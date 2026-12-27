@@ -479,7 +479,11 @@ namespace OfficeIMO.Visio {
             foreach (VisioShape child in shape.Children) {
                 WriteShapeElement(writer, ns, child, persistedIds, effectiveMasters, packageMasters, layerIndexes);
             }
-            foreach (XElement deleted in shape.DeletedChildElements) deleted.WriteTo(writer);
+            for (int index = 0; index < shape.DeletedChildElements.Count; index++) {
+                var deleted = new XElement(shape.DeletedChildElements[index]);
+                if (persistedIds.TryGetValue(DeletedChildKey(shape, index), out string? id)) deleted.SetAttributeValue("ID", id);
+                deleted.WriteTo(writer);
+            }
             writer.WriteEndElement();
         }
     }

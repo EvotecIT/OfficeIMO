@@ -71,7 +71,7 @@ namespace OfficeIMO.Visio {
             if (foreign) {
                 if (VisioForeignImage.TryGetProjection(shape, page, canvas.Projection.GeometryDensity, options.ImageDiagnostics, options.ImageDiagnosticSource, out OfficeImageProjection projection))
                     canvas.DrawImage(VisioForeignImage.Decode(shape, options.ImageCodec, options.ImageDiagnostics, options.ImageDiagnosticSource, options.CancellationToken), projection.Translate(0, canvas.Projection.ContentOffsetY));
-            } else if (VisioLineRendering.TryGetOutlines(shape, canvas.Projection.DrawingToPhysical, out List<VisioShapeGeometryPath> preservedPaths, out List<VisioArrowOutline> arrows)) {
+            } else if (VisioLineRendering.TryGetOutlines(shape, canvas.Projection.DrawingToPhysical, options.InheritedGeometry, out List<VisioShapeGeometryPath> preservedPaths, out List<VisioArrowOutline> arrows)) {
                 List<RenderedPreservedPath> renderedPaths = new();
                 foreach (VisioShapeGeometryPath preservedPath in preservedPaths) {
                     List<(double X, double Y)> points = new();

@@ -44,9 +44,9 @@ internal static class VisioLineRendering {
         : VisioFillGradient.Cell(shape, "DisplayMode") switch { "0" => (false, false), "1" => (true, false), _ => (true, true) };
 
     /// <summary>Outlines of a shape as Visio draws them, with rounded corners and arrowheads; false when it has no native outline.</summary>
-    internal static bool TryGetOutlines(VisioShape shape, double drawingToPhysical, out List<VisioShapeGeometryPath> paths, out List<VisioArrowOutline> arrows) {
+    internal static bool TryGetOutlines(VisioShape shape, double drawingToPhysical, VisioInheritedGeometryBudget budget, out List<VisioShapeGeometryPath> paths, out List<VisioArrowOutline> arrows) {
         arrows = new List<VisioArrowOutline>();
-        if (!VisioShapeGeometry.TryGetRenderClosedPaths(shape, out paths)) return false;
+        if (!VisioShapeGeometry.TryGetRenderClosedPaths(shape, budget, out paths)) return false;
         Round(paths, shape.ThemeCells);
         if (shape.LinePattern != 0 && shape.LineWeight > 0D && shape.LineColor.A > 0)
             arrows = AddArrows(paths, Value("BeginArrow", shape.ThemeLook?.BeginArrow, 0), Value("EndArrow", shape.ThemeLook?.EndArrow, 0),
@@ -151,7 +151,13 @@ internal static class VisioLineRendering {
             if (path.IsClosed || path.NoLine || path.Points.Count < 2) continue;
             if (beginArrow > 0) path = AddArrow(path, beginArrow, beginSize, true);
             if (endArrow > 0) path = AddArrow(path, endArrow, endSize, false);
-            paths[i] = path;
+            if (ReferenceEquals(path, paths[i])) continue;
+            if (paths[i].CanFill) {
+                // The line ends behind the arrowhead, but the fill keeps the whole outline.
+                VisioShapeGeometryPath outline = paths[i];
+                paths[i++] = new VisioShapeGeometryPath(outline.Points, false, true, outline.IsClosed, outline.Segments, outline.HasFlattenedCurves);
+                paths.Insert(i, new VisioShapeGeometryPath(path.Points, true, false, path.IsClosed, path.Segments, path.HasFlattenedCurves));
+            } else paths[i] = path;
         }
         return arrows;
 
@@ -165,7 +171,7 @@ internal static class VisioLineRendering {
             foreach (VisioShapeGeometryPath outline in outlines)
                 arrows.Add(new VisioArrowOutline(new VisioShapeGeometryPath(outline.Points.Select(At).ToList(), !filled, filled, outline.IsClosed,
                     outline.Segments?.Select(segment => segment.Map(At)).ToList()), kind, filled, atStart, weightInches / drawingToPhysical));
-            return setback > 0D ? Shorten(path, atStart, tip, back, setback * scale, length) : path;
+            return setback > 0D ? Shorten(path, atStart, tip, back, setback * scale, length, filled) : path;
         }
     }
 
@@ -205,17 +211,48 @@ internal static class VisioLineRendering {
         return new VisioShapeGeometryPath(points, false, false, true, segments);
     }
 
-    // The arrowhead covers the end of a curve, and a line shorter than its arrowhead stays as it is.
+    // A filled arrowhead covers the end of a curve, and a line shorter than its arrowhead stays as it is.
     private static VisioShapeGeometryPath Shorten(VisioShapeGeometryPath path, bool atStart, (double X, double Y) tip,
-        (double X, double Y) back, double distance, double length) {
-        if (distance >= length) return path;
+        (double X, double Y) back, double distance, double length, bool covered) {
         var points = path.Points.ToList();
         List<VisioGeometrySegment>? segments = path.Segments?.ToList();
         int end = atStart ? 0 : points.Count - 1;
-        if (segments != null && (segments.Count < 2 || (atStart ? segments[1] : segments[segments.Count - 1]).IsCubic)) return path;
+        if (segments != null && segments.Count < 2) return path;
+        if (segments != null && (atStart ? segments[1] : segments[segments.Count - 1]).IsCubic)
+            return covered ? path : ShortenCurve(path, points, segments, atStart, tip, distance);
+        if (distance >= length) return path;
         (double X, double Y) moved = Along(tip, back, distance);
         points[end] = moved;
         if (segments != null) segments[atStart ? 0 : segments.Count - 1] = VisioGeometrySegment.Line(moved);
+        return new VisioShapeGeometryPath(points, path.NoFill, path.NoLine, path.IsClosed, segments, path.HasFlattenedCurves);
+    }
+
+    /// <summary>Cuts a curve where it enters a hollow arrowhead.</summary>
+    private static VisioShapeGeometryPath ShortenCurve(VisioShapeGeometryPath path, List<(double X, double Y)> points, List<VisioGeometrySegment> segments,
+        bool atStart, (double X, double Y) tip, double distance) {
+        int index = atStart ? 1 : segments.Count - 1;
+        (double X, double Y) from = segments[index - 1].End, control1 = segments[index].Control1, control2 = segments[index].Control2, to = segments[index].End;
+        // Work from the tip, whichever end it is at.
+        if (!atStart) (from, control1, control2, to) = (to, control2, control1, from);
+        if (Length(to, tip) <= distance) return path;
+        double inside = 0D, outside = 1D;
+        for (int step = 0; step < 40; step++) {
+            double middle = (inside + outside) / 2D;
+            if (Length(Bezier(from, control1, control2, to, middle), tip) < distance) inside = middle; else outside = middle;
+        }
+        (double X, double Y) Between((double X, double Y) a, (double X, double Y) b) => (a.X + (b.X - a.X) * outside, a.Y + (b.Y - a.Y) * outside);
+        (double X, double Y) first = Between(control1, control2), end2 = Between(control2, to);
+        (double X, double Y) end1 = Between(first, end2), cut = Bezier(from, control1, control2, to, outside);
+        if (atStart) {
+            segments[0] = VisioGeometrySegment.Line(cut);
+            segments[1] = VisioGeometrySegment.Cubic(end1, end2, to);
+        } else segments[index] = VisioGeometrySegment.Cubic(end2, end1, cut);
+        if (!atStart) points.Reverse();
+        int hidden = 0;
+        while (hidden < points.Count - 1 && Length(points[hidden], tip) < distance) hidden++;
+        points.RemoveRange(0, hidden);
+        points.Insert(0, cut);
+        if (!atStart) points.Reverse();
         return new VisioShapeGeometryPath(points, path.NoFill, path.NoLine, path.IsClosed, segments, path.HasFlattenedCurves);
     }
 

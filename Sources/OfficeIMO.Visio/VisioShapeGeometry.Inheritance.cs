@@ -2,6 +2,27 @@ using System.Globalization;
 using System.Xml.Linq;
 
 namespace OfficeIMO.Visio {
+    /// <summary>Counts the rows taken from masters, once for each shape that uses them.</summary>
+    internal sealed class VisioInheritedGeometryBudget {
+        internal const int DefaultLimit = 1_000_000;
+        private readonly int _limit;
+        private int _rows;
+
+        internal VisioInheritedGeometryBudget(int limit = DefaultLimit) => _limit = limit;
+
+        internal void Charge(VisioShape master) {
+            foreach (XElement section in master.PreservedGeometrySections)
+                foreach (XElement row in section.Elements()) {
+                    // A row has a handful of cells; count longer ones as several.
+                    int rows = 1;
+                    if (row.HasElements) rows += row.Elements().Count() / 16;
+                    if (rows > _limit - _rows) throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxGeometryPoints", _limit,
+                        message: "The outlines that Visio shapes take from their masters exceed MaxGeometryPoints.");
+                    _rows += rows;
+                }
+        }
+    }
+
     internal static partial class VisioShapeGeometry {
         /// <summary>
         /// Completes geometry with the sections, rows and cells it leaves to its master, or returns null when it needs
@@ -9,9 +30,11 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="own">The sections the object has of its own.</param>
         /// <param name="master">The master shape the object was made from.</param>
+        /// <param name="budget">The rows that may still be taken from masters.</param>
         /// <param name="target">The shape that takes the master's formulas at its own size, or null to keep the master's values.</param>
-        internal static IReadOnlyList<XElement>? CompleteSections(IList<XElement> own, VisioShape? master, VisioShape? target = null) {
+        internal static IReadOnlyList<XElement>? CompleteSections(IList<XElement> own, VisioShape? master, VisioInheritedGeometryBudget budget, VisioShape? target = null) {
             if (own.Count == 0 || master == null || master.PreservedGeometrySections.Count == 0) return null;
+            budget.Charge(master);
             if (target != null && target.WidthInches == master.WidthInches && target.HeightInches == master.HeightInches) target = null;
             XNamespace ns = own[0].Name.Namespace;
             Dictionary<string, XElement> ownSections = ByIndex(own, "0");

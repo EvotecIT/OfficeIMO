@@ -160,9 +160,9 @@ namespace OfficeIMO.Visio {
                         clipPathId: "visio-foreign-clip-" + (++foreignImageIndex).ToString(CultureInfo.InvariantCulture));
                 }
             } else {
-                WriteShapeGeometry(writer, page, shape, projection);
+                WriteShapeGeometry(writer, page, shape, projection, options.InheritedGeometry);
                 if (transform.HasReflection && VisioShapeGeometry.ResolveRenderKind(shape) == "database"
-                    && !VisioShapeGeometry.TryGetRenderClosedPaths(shape, out _))
+                    && !VisioShapeGeometry.TryGetRenderClosedPaths(shape, options.InheritedGeometry, out _))
                     VisioNativeShapeTransform.ReportArtwork(shape, options.ImageDiagnostics, options.ImageDiagnosticSource);
             }
 

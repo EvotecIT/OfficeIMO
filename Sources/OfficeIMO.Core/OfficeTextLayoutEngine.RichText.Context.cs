@@ -8,7 +8,7 @@ internal static partial class OfficeTextLayoutEngine {
             token.ThrowIfCancellationRequested();
             if (!item.HardBreak && !item.IsWhitespace && !item.IsTab && !item.GeneratedHyphen) {
                 word.Add(item);
-                if (!breakAfterHyphen || item.Text.Length < 2 || item.Text[item.Text.Length - 1] != '-') continue;
+                if (!breakAfterHyphen || item.Text.Length + word.Count < 3 || item.Text[item.Text.Length - 1] != '-') continue;
                 yield return word.Count == 1 ? word[0] : RichTextToken.CreateWord(word.ToArray());
                 word.Clear();
                 continue;

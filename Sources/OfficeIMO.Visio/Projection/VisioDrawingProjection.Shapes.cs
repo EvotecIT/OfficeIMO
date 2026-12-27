@@ -48,7 +48,7 @@ internal sealed partial class VisioDrawingProjection {
         element.Name.LocalName == "Section" && (string?)element.Attribute("N") == "FillGradient";
 
     private void ProjectGeometry(OfficeDrawing drawing, VisioShape shape, VisioRenderProjection projection, VisioNativeShapeTransform transform, string location) {
-        bool native = VisioLineRendering.TryGetOutlines(shape, projection.DrawingToPhysical, out List<VisioShapeGeometryPath> paths, out List<VisioArrowOutline> arrows);
+        bool native = VisioLineRendering.TryGetOutlines(shape, projection.DrawingToPhysical, _inheritedGeometry, out List<VisioShapeGeometryPath> paths, out List<VisioArrowOutline> arrows);
         if (!native) {
             string kind = VisioShapeGeometry.ResolveRenderKind(shape);
             paths.Add(kind is "ellipse" or "circle"

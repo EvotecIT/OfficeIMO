@@ -155,11 +155,11 @@ public sealed class VisioDrawingProjectionTests {
     }
 
     [Fact]
-    public void FittedAndOverflowingTextRemainSearchableAndImpossibleFramesReportLocatedOmission() {
+    public void TextTallerThanItsFrameRemainsSearchable() {
         VisioDocument source = VisioDocument.Create(); source.UseMastersByDefault = false;
         VisioPage page = source.AddPage("Fitting");
         page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.3, page.DefaultUnit)), "Fit me fully").TextStyle = new VisioTextStyle { FontSize = OfficeLength.Points(24) };
-        page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.001, page.DefaultUnit)), "Cannot fit").TextStyle = new VisioTextStyle {
+        page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.001, page.DefaultUnit)), "Tiny frame").TextStyle = new VisioTextStyle {
             FontSize = OfficeLength.Points(24), TopMargin = OfficeLength.Inches(0), BottomMargin = OfficeLength.Inches(0)
         };
         // Like Visio, text taller than its block overflows it instead of disappearing.
@@ -173,8 +173,8 @@ public sealed class VisioDrawingProjectionTests {
             string text = NormalizeText(PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes())).ExtractText());
             Assert.Contains("Fit me fully", text);
             Assert.Contains("Overflows the block", text);
-            Assert.Contains(resultReport.Diagnostics, item => item.Code == "VISIO_DRAWING_TEXT_CLIPPED" &&
-                item.LossKind == OfficeConversionLossKind.Omission && item.Location!.StartsWith("page:1:Fitting:shape:"));
+            Assert.Contains("Tiny frame", text);
+            Assert.DoesNotContain(resultReport.Diagnostics, item => item.Code == "VISIO_DRAWING_TEXT_CLIPPED");
             Assert.Equal(before, document.ToVdx().Value);
         }
     }

@@ -124,6 +124,8 @@ internal sealed class VisioFillGradient {
         var rows = new SortedDictionary<int, List<XElement>>();
         foreach (VisioShape source in Chain(shape))
             foreach (XElement section in source.PreservedNonGeometrySections.Where(section => (string?)section.Attribute("N") == "FillGradient")) {
+                // A deleted section leaves out the stops of the masters as well.
+                if ((string?)section.Attribute("Del") is "1" or "true") return rows;
                 int position = 0;
                 foreach (XElement row in section.Elements(section.Name.Namespace + "Row")) {
                     int index = int.TryParse((string?)row.Attribute("IX"), NumberStyles.None, CultureInfo.InvariantCulture, out int number) ? number : position;

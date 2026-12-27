@@ -7,7 +7,7 @@ public partial class VisioDocument {
     private static VisioConnector? LoadConnector(XElement connectorElement, XNamespace vNs,
         IReadOnlyDictionary<string, VisioMaster> masters, IReadOnlyDictionary<int, string> faceNamesById,
         VisioPage page, VisioShape? fromShape, VisioShape? toShape, string? fromCell, string? toCell, IReadOnlyDictionary<int, string>? textBackgroundColors,
-        VisioNativePaintStyleResolver? paintStyles = null) {
+        VisioInheritedGeometryBudget inheritedGeometry, VisioNativePaintStyleResolver? paintStyles = null) {
         OfficePoint? startPoint = ReadConnectorPoint(connectorElement, vNs, "Begin");
         OfficePoint? endPoint = ReadConnectorPoint(connectorElement, vNs, "End");
         if (fromShape == null && !startPoint.HasValue || toShape == null && !endPoint.HasValue) return null;
@@ -227,7 +227,7 @@ public partial class VisioDocument {
         };
         connector.NativeGeometry = new VisioConnectorNativeGeometry(frame, startPoint ?? connector.StartPoint, endPoint ?? connector.EndPoint,
             connector.RoutingKind, IsFlipped(connectorElement, "FlipX", inheritedPaint), IsFlipped(connectorElement, "FlipY", inheritedPaint),
-            VisioShapeGeometry.CompleteSections(connector.PreservedGeometrySections, inheritedPaint));
+            VisioShapeGeometry.CompleteSections(connector.PreservedGeometrySections, inheritedPaint, inheritedGeometry));
         if (connector.LabelPlacement is VisioConnectorLabelPlacement placement && placement.AbsolutePinX.HasValue && placement.AbsolutePinY.HasValue) {
             (double x, double y) = connector.NativeGeometry.SourceToPage(placement.AbsolutePinX.Value, placement.AbsolutePinY.Value);
             placement.SetAbsolutePin(x, y);

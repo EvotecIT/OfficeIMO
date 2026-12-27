@@ -66,9 +66,9 @@ namespace OfficeIMO.Visio {
             return kind;
         }
 
-        internal static bool TryGetRenderClosedPaths(VisioShape shape, out List<VisioShapeGeometryPath> paths) {
+        internal static bool TryGetRenderClosedPaths(VisioShape shape, VisioInheritedGeometryBudget budget, out List<VisioShapeGeometryPath> paths) {
             VisioShape? masterShape = shape.MasterShape ?? shape.Master?.Shape;
-            if (TryGetClosedPaths(shape, CompleteSections(shape.PreservedGeometrySections, masterShape, shape) ?? (IEnumerable<XElement>)shape.PreservedGeometrySections, false, out paths)) {
+            if (TryGetClosedPaths(shape, CompleteSections(shape.PreservedGeometrySections, masterShape, budget, shape) ?? (IEnumerable<XElement>)shape.PreservedGeometrySections, false, out paths)) {
                 return true;
             }
 
@@ -80,6 +80,7 @@ namespace OfficeIMO.Visio {
                 return true;
             }
 
+            if (masterShape != null) budget.Charge(masterShape);
             if (masterShape == null ||
                 !TryGetPreservedClosedPaths(masterShape, out List<VisioShapeGeometryPath> masterPaths)) {
                 paths = new List<VisioShapeGeometryPath>();

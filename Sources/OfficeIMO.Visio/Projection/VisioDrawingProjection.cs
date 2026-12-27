@@ -6,11 +6,13 @@ internal sealed partial class VisioDrawingProjection {
     private readonly VisioDrawingOptions _options;
     private readonly VisioDrawingConversionReport _report;
     private readonly CancellationToken _token;
+    private readonly VisioInheritedGeometryBudget _inheritedGeometry;
     private int _shapes, _points;
     private long _imagePixels, _imageBytes;
 
     internal VisioDrawingProjection(VisioDrawingOptions options, VisioDrawingConversionReport report, CancellationToken token) {
         _options = options; _report = report; _token = token;
+        _inheritedGeometry = new VisioInheritedGeometryBudget(options.MaxGeometryPoints);
     }
 
     internal OfficeDrawing Project(VisioPage page, int ordinal) {

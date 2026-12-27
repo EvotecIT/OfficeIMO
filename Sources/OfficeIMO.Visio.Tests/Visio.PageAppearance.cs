@@ -47,11 +47,13 @@ public sealed class VisioPageAppearanceTests {
     public void WordsBreakAfterAHyphenAndNotWhereTheirStyleChanges() {
         const string rows = "<Section N='Character'><Row IX='0'><Cell N='Size' V='0.1666666666666667'/></Row><Row IX='1'><Cell N='Size' V='0.1666666666666667'/><Cell N='Color' V='#aa0000'/></Row></Section><Section N='Paragraph'><Row IX='0'><Cell N='HorzAlign' V='0'/></Row></Section>";
         XElement svg = Render(Open($"<Shape ID='1' Type='Shape' TextStyle='9'>{Frame}<Cell N='TxtWidth' V='1.1'/>{rows}<Text>Browser-defined</Text></Shape>" +
-            $"<Shape ID='2' Type='Shape' TextStyle='9'>{Frame}<Cell N='TxtWidth' V='1.1'/>{rows}<Text>Storage a<cp IX='1'/>ccount</Text></Shape>",
+            $"<Shape ID='2' Type='Shape' TextStyle='9'>{Frame}<Cell N='TxtWidth' V='1.1'/>{rows}<Text>Storage a<cp IX='1'/>ccount</Text></Shape>" +
+            $"<Shape ID='3' Type='Shape' TextStyle='9'>{Frame}<Cell N='TxtWidth' V='1.1'/>{rows}<Text>Browser<cp IX='1'/>-<cp IX='0'/>defined</Text></Shape>",
             style: "<StyleSheet ID='9' NameU='Body' LineStyle='0' FillStyle='0' TextStyle='0'><Cell N='LeftMargin' V='0'/></StyleSheet>"));
 
         Assert.Equal(new[] { "Browser-", "defined" }, Lines(svg, "1"));
         Assert.Equal(new[] { "Storage", "account" }, Lines(svg, "2"));
+        Assert.Equal(new[] { "Browser-", "defined" }, Lines(svg, "3"));
     }
 
     [Fact]
@@ -78,6 +80,49 @@ public sealed class VisioPageAppearanceTests {
             Assert.Contains("#112233", svg, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("#445566", svg, StringComparison.OrdinalIgnoreCase);
         }
+
+        document.Pages[0].AddRectangle(OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "New");
+        document.Pages[0].SelectShapes(shape => shape.Children.Count > 0).Duplicate();
+        using var saved = new ZipArchive(new MemoryStream(document.ToBytes()));
+        List<XElement> written = PackageEntries.ReadXml(saved, "visio/pages/page1.xml").Descendants(XName.Get("Shape", Namespace)).ToList();
+        Assert.Equal(new[] { "8", "8" }, written.Where(shape => (string?)shape.Attribute("Del") == "1").Select(shape => (string?)shape.Attribute("MasterShape")));
+        Assert.Equal(written.Count, written.Select(shape => (string?)shape.Attribute("ID")).Distinct().Count());
+    }
+
+    [Fact]
+    public void TextFarTallerThanItsFrameIsKeptInADrawing() {
+        string text = string.Join("\n", Enumerable.Range(1, 100).Select(line => "Line " + line));
+        VisioDocument document = Open($"<Shape ID='1' Type='Shape'>{Frame}<Cell N='TxtHeight' V='0.2'/><Text>{text}</Text></Shape>");
+
+        OfficeConversionReport? report = null;
+        document.Pages[0].ToDrawing(new VisioDrawingOptions { OnReport = value => report = value });
+
+        Assert.DoesNotContain(report!.Diagnostics, diagnostic => diagnostic.Code == "VISIO_DRAWING_TEXT_CLIPPED");
+    }
+
+    [Fact]
+    public void OutlinesTakenFromMastersCountTowardsThePointLimit() {
+        string shape = "Type='Shape' Master='7'>" + Frame + "<Section N='Geometry' IX='0'><Row T='RelLineTo' IX='2'><Cell N='X' V='0.5'/></Row></Section></Shape>";
+        VisioDocument document = Open($"<Shape ID='1' {shape}<Shape ID='2' {shape}", $"<Shape ID='5' Type='Shape'>{Frame}{Outline.Replace("<Row", "<Cell N='NoShow' V='1'/><Row")}</Shape>");
+
+        // Two shapes take four rows and their cells from a master that draws nothing, so no point is ever counted.
+        Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToDrawing(new VisioDrawingOptions { MaxGeometryPoints = 8 }));
+        document.Pages[0].ToDrawing(new VisioDrawingOptions { MaxGeometryPoints = 100 });
+    }
+
+    [Theory]
+    [InlineData("2", 1)]
+    [InlineData("41", 0)]
+    public void ArrowheadShortensTheLineButNotTheFill(string arrow, int filledHeads) {
+        string open = Outline.Replace("<Row T='RelLineTo' IX='4'><Cell N='X' V='0'/><Cell N='Y' V='0'/></Row>", "");
+        XElement svg = Render(Open($"<Shape ID='1' Type='Shape'>{Frame}<Cell N='FillForegnd' V='#112233'/><Cell N='FillPattern' V='1'/><Cell N='EndArrow' V='{arrow}'/>{open}</Shape>"));
+
+        List<XElement> paths = svg.Descendants(Svg + "path").ToList();
+        XElement fill = paths.First(path => (string?)path.Attribute("fill") == "#112233");
+        Assert.Contains("288 144", (string?)fill.Attribute("d"));
+        Assert.DoesNotContain(paths, path => path.Attribute("data-officeimo-connector-arrow") == null && path.Attribute("stroke") is { Value: not "none" }
+            && path.Attribute("d")!.Value.Contains("288 144", StringComparison.Ordinal));
+        Assert.Equal(filledHeads, paths.Count(path => path.Attribute("data-officeimo-connector-arrow") != null && (string?)path.Attribute("fill") != "none"));
     }
 
     [Fact]
@@ -86,6 +131,15 @@ public sealed class VisioPageAppearanceTests {
             $"<Section N='FillGradient'><Row IX='1'><Cell N='GradientStopColor' V='#ebebeb'/><Cell N='GradientStopPosition' V='1'/></Row></Section>{Outline}</Shape>"));
 
         Assert.Equal(new[] { "#FFFFFF", "#EBEBEB" }, svg.Descendants(Svg + "stop").Select(stop => ((string?)stop.Attribute("stop-color"))!.ToUpperInvariant()));
+    }
+
+    [Fact]
+    public void DeletedGradientDoesNotTakeTheStopsOfItsMaster() {
+        const string gradient = "<Cell N='FillForegnd' V='#112233'/><Cell N='FillPattern' V='1'/><Cell N='FillGradientEnabled' V='1'/><Section N='FillGradient'><Row IX='1'><Cell N='GradientStopColor' V='#ebebeb'/><Cell N='GradientStopPosition' V='1'/></Row></Section>";
+        XElement svg = Render(Open($"<Shape ID='1' Type='Shape' Master='7'>{Frame}<Section N='FillGradient' Del='1'/></Shape>", $"<Shape ID='5' Type='Shape'>{Frame}{gradient}{Outline}</Shape>"));
+
+        Assert.Empty(svg.Descendants(Svg + "stop"));
+        Assert.Contains(svg.Descendants(Svg + "path"), path => (string?)path.Attribute("fill") == "#112233");
     }
 
     [Fact]
@@ -115,7 +169,8 @@ public sealed class VisioPageAppearanceTests {
         VisioDocument source = VisioDocument.Create();
         source.AddPage("Page", OfficeLength.Inches(4), OfficeLength.Inches(4));
         using var stream = new MemoryStream();
-        stream.Write(source.ToBytes());
+        byte[] bytes = source.ToBytes();
+        stream.Write(bytes, 0, bytes.Length);
         using (var package = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
             string page = package.Entries.Single(entry => entry.FullName.EndsWith("/page1.xml", StringComparison.Ordinal)).FullName;
             Write(page, $"<PageContents xmlns='{Namespace}' xml:space='preserve'><Shapes>{shapes}</Shapes></PageContents>");
