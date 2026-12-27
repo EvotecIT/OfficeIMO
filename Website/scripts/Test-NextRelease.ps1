@@ -57,7 +57,7 @@ try {
     $groups = @(
         @('Sync-PSWriteOfficeApiDocs.ps1 -GuidesOnly'),
         # Counts the documentation pages, so it needs the guides.
-        @("../../Build/Test-AotProjectCoverage.ps1 -JsonOutputPath '$copy/Website/static/data/aot-compatibility.json'",
+        @("../../Build/Test-AotProjectCoverage.ps1 -JsonOutputPath '$($copy.Replace("'", "''"))/Website/static/data/aot-compatibility.json'",
             'Build-Releases.ps1', 'Test-AgentIntegrations.ps1', 'Test-ShowcaseGenerationEvidence.ps1'),
         @('Build-CapabilityCatalog.ps1'),
         @('Test-CapabilityClaims.ps1', 'Build-ApiCrossLinks.ps1'),
