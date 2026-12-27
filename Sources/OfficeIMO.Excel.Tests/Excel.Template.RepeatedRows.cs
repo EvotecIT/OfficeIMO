@@ -352,6 +352,32 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_ExcelTemplate_SplitRulesKeepRelativeColumns() {
+            using var stream = new MemoryStream();
+            using (var document = ExcelDocument.Create(new MemoryStream())) {
+                ExcelSheet template = AddAmountTemplate(document);
+                template.Cell(3, 1).Value("{{Lines.Product}}");
+                template.Range("A2").ConditionalFormat().Formula("AND(B4>0,$B4>0,B$1>0)");
+                document.Save(stream);
+            }
+            using (SpreadsheetDocument package = SpreadsheetDocument.Open(stream, true)) {
+                Worksheet worksheet = GetWorksheetPartByNameForTemplateTests(package, "Invoice").Worksheet!;
+                worksheet.Elements<ConditionalFormatting>().Single().SequenceOfReferences = new DocumentFormat.OpenXml.ListValue<DocumentFormat.OpenXml.StringValue> { InnerText = "A2 C3" };
+                worksheet.Save();
+            }
+            using var loaded = ExcelDocument.Load(stream);
+
+            loaded["Invoice"].ApplyTemplateRows(2, new[] {
+                new TemplateOrder("A", new List<TemplateOrderLine> { new TemplateOrderLine("Pen", 1), new TemplateOrderLine("Ink", 3) })
+            }, new ExcelTemplateOptions { RowsPerItem = 3 });
+
+            InspectTemplateOutput(loaded, (workbook, _) => Assert.Equal(
+                new[] { "A2: AND(B5>0,$B5>0,B$1>0)", "C3:C4: AND(D5>0,$B5>0,D$1>0)" },
+                workbook.WorksheetParts.Single().Worksheet!.Elements<ConditionalFormatting>()
+                    .Select(rule => rule.SequenceOfReferences!.InnerText + ": " + rule.Descendants<Formula>().Single().Text)));
+        }
+
+        [Fact]
         public void Test_ExcelTemplate_RejectsFormulasThatWouldGetTooLongForOneRepeatedRow() {
             string formula = string.Join("+", Enumerable.Repeat("SUM(B2)", 1000));
             using var document = ExcelDocument.Create(new MemoryStream());

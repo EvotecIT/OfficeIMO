@@ -75,9 +75,11 @@ namespace OfficeIMO.Excel {
             if (formulas.All(formula => ReadsOnlyRow(formula, anchor, rows))) return copies;
 
             int anchorTemplate = rows.TemplateRowAt(anchor);
+            int? anchorColumn = null;
             var found = new Dictionary<string, TemplateRuleCopy>(StringComparer.Ordinal);
             foreach (ReferenceListPart part in SplitReferenceList(references)) {
                 if (!TryParseReference(part, out var bounds)) continue;
+                anchorColumn ??= bounds.c1;
                 if (bounds.r2 < rows.FirstRow || bounds.r1 > rows.FirstItemEnd) {
                     Add(bounds.r1, bounds.r2, bounds.c1, bounds.c2, item: 0, templateRow: 0, line: 0);
                     continue;
@@ -111,7 +113,9 @@ namespace OfficeIMO.Excel {
                     .ToArray();
                 string key = distances.ToString();
                 if (!found.TryGetValue(key, out TemplateRuleCopy? copy)) {
-                    copy = new TemplateRuleCopy(own);
+                    // An area in another column becomes the first one of its rule, so relative columns count from there.
+                    int columns = firstColumn - anchorColumn!.Value;
+                    copy = new TemplateRuleCopy(columns == 0 ? own : own.Select(formula => TranslateSharedFormula(formula, 0, columns)).ToArray());
                     found.Add(key, copy);
                     copies.Add(copy);
                 }
