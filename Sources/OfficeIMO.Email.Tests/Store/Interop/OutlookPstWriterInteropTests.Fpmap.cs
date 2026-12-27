@@ -32,7 +32,7 @@ public sealed partial class OutlookPstWriterInteropTests {
             }
 
             using EmailStorePstWriter resumed = EmailStorePstWriter.Resume(checkpoint);
-            Assert.Equal(messageCount, resumed.Complete().ItemCount);
+            Assert.Equal(messageCount, resumed.Complete().ItemsWritten);
         } finally {
             EmailStorePstWriter.DeleteCheckpoint(checkpoint);
         }

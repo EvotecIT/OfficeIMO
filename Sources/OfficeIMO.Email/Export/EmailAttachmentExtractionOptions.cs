@@ -102,14 +102,14 @@ public sealed class EmailAttachmentExtractionEntry {
 public sealed class EmailAttachmentExtractionResult {
     internal EmailAttachmentExtractionResult(IReadOnlyList<EmailAttachmentExtractionEntry> entries, long bytesRead,
         bool truncated, IReadOnlyList<EmailDiagnostic> diagnostics) {
-        Entries = entries; BytesRead = bytesRead; Truncated = truncated; Diagnostics = diagnostics;
+        Entries = entries; BytesRead = bytesRead; WasTruncated = truncated; Diagnostics = diagnostics;
     }
     /// <summary>Ordered outcomes, including failures and skipped attachments.</summary>
     public IReadOnlyList<EmailAttachmentExtractionEntry> Entries { get; }
     /// <summary>Bytes consumed or generated during this operation, including rejected payloads.</summary>
     public long BytesRead { get; }
     /// <summary>Whether a count, nesting, or aggregate resource limit stopped traversal.</summary>
-    public bool Truncated { get; }
+    public bool WasTruncated { get; }
     /// <summary>Operation-level bounds and traversal diagnostics.</summary>
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 }

@@ -11,9 +11,9 @@ internal sealed class PstConversionCheckpointState {
     internal string DurableFingerprint { get; set; } = string.Empty;
     internal string OptionsFingerprint { get; set; } = string.Empty;
     internal string WriterDestination { get; set; } = string.Empty;
-    internal int InspectedItems { get; set; }
-    internal int ConvertedItems { get; set; }
-    internal int SkippedItems { get; set; }
+    internal int ItemsScanned { get; set; }
+    internal int ItemsWritten { get; set; }
+    internal int ItemsSkipped { get; set; }
     internal string? MappingPath { get; set; }
     internal long MappingLength { get; set; }
     internal int MappingCount { get; set; }
@@ -33,9 +33,9 @@ internal sealed class PstConversionCheckpointState {
             writer.Write(DurableFingerprint);
             writer.Write(OptionsFingerprint);
             writer.Write(WriterDestination);
-            writer.Write(InspectedItems);
-            writer.Write(ConvertedItems);
-            writer.Write(SkippedItems);
+            writer.Write(ItemsScanned);
+            writer.Write(ItemsWritten);
+            writer.Write(ItemsSkipped);
             WriteNullableString(writer, MappingPath);
             writer.Write(MappingLength);
             writer.Write(MappingCount);
@@ -75,9 +75,9 @@ internal sealed class PstConversionCheckpointState {
                 DurableFingerprint = reader.ReadString(),
                 OptionsFingerprint = reader.ReadString(),
                 WriterDestination = Path.GetFullPath(reader.ReadString()),
-                InspectedItems = reader.ReadInt32(),
-                ConvertedItems = reader.ReadInt32(),
-                SkippedItems = reader.ReadInt32(),
+                ItemsScanned = reader.ReadInt32(),
+                ItemsWritten = reader.ReadInt32(),
+                ItemsSkipped = reader.ReadInt32(),
                 MappingPath = ReadNullableString(reader),
                 MappingLength = reader.ReadInt64(),
                 MappingCount = reader.ReadInt32()
@@ -89,8 +89,8 @@ internal sealed class PstConversionCheckpointState {
             int diagnosticCount = ReadCount(reader, "diagnostic");
             for (int index = 0; index < diagnosticCount; index++) state.Diagnostics.Add(ReadDiagnostic(reader));
             if (stream.Position != stream.Length || state.SourceLength < 0 ||
-                state.InspectedItems < 0 || state.ConvertedItems < 0 || state.SkippedItems < 0 ||
-                state.ConvertedItems + state.SkippedItems > state.InspectedItems ||
+                state.ItemsScanned < 0 || state.ItemsWritten < 0 || state.ItemsSkipped < 0 ||
+                state.ItemsWritten + state.ItemsSkipped > state.ItemsScanned ||
                 state.MappingLength < 0 || state.MappingCount < 0 ||
                 state.CatalogFingerprint.Length != 64 || state.DurableFingerprint.Length != 64 ||
                 state.OptionsFingerprint.Length != 64) {

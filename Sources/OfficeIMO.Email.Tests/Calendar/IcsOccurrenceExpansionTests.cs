@@ -106,7 +106,7 @@ public sealed class IcsOccurrenceExpansionTests {
         Assert.Equal(ParseDates(expected), result.Occurrences.Select(item => item.StartInstant.ToString("yyyy-MM-dd'T'HH:mmzzz",
             CultureInfo.InvariantCulture)));
         Assert.Empty(result.Diagnostics);
-        Assert.False(result.Truncated);
+        Assert.False(result.WasTruncated);
     }
 
     /// <summary>
@@ -534,7 +534,7 @@ public sealed class IcsOccurrenceExpansionTests {
 
         Assert.Equal("20260101T000000", Starts(result));
         Assert.InRange(result.CandidatesInspected, 0, 1000000);
-        Assert.Equal(result.Truncated, result.Diagnostics.Any(item => item.Code == "ICAL_OCCURRENCE_CANDIDATE_LIMIT"));
+        Assert.Equal(result.WasTruncated, result.Diagnostics.Any(item => item.Code == "ICAL_OCCURRENCE_CANDIDATE_LIMIT"));
     }
 
     [Fact]
@@ -546,7 +546,7 @@ public sealed class IcsOccurrenceExpansionTests {
             new IcsOccurrenceExpansionOptions { MaxCandidates = 500 });
 
         Assert.Equal("20260101T000000,20260201T000000", Starts(result));
-        Assert.True(result.Truncated);
+        Assert.True(result.WasTruncated);
         EmailDiagnostic diagnostic = Assert.Single(result.Diagnostics);
         Assert.Equal("ICAL_OCCURRENCE_CANDIDATE_LIMIT", diagnostic.Code);
         Assert.Equal("VCALENDAR[0]/VEVENT[0]", diagnostic.Location);
@@ -563,13 +563,13 @@ public sealed class IcsOccurrenceExpansionTests {
             new IcsOccurrenceExpansionOptions { MaxOccurrences = 4 });
 
         Assert.Equal("20260101T060000,20260101T120000,20260102T000000,20260102T060000", Starts(result));
-        Assert.True(result.Truncated);
+        Assert.True(result.WasTruncated);
         Assert.Equal("ICAL_OCCURRENCE_LIMIT", Assert.Single(result.Diagnostics).Code);
         Assert.True(result.CandidatesInspected < 100);
 
         IcsOccurrenceExpansionResult exact = Expand(Event("DTSTART:20260101T120000Z", "RRULE:FREQ=DAILY;COUNT=4"),
             "20260101", "99990101", new IcsOccurrenceExpansionOptions { MaxOccurrences = 4 });
-        Assert.False(exact.Truncated);
+        Assert.False(exact.WasTruncated);
         Assert.Equal(4, exact.Occurrences.Count);
     }
 
@@ -648,7 +648,7 @@ public sealed class IcsOccurrenceExpansionTests {
         string dates = "RDATE:" + string.Join(",", Enumerable.Repeat("20210101T000000", 50)) + ",invalid";
         IcsOccurrenceExpansionResult limited = Expand(start + dates + end + item, "20260101", "20270101",
             new IcsOccurrenceExpansionOptions { MaxCandidates = 20 });
-        Assert.True(limited.Truncated);
+        Assert.True(limited.WasTruncated);
         Assert.Empty(limited.Occurrences);
         Assert.Equal("ICAL_OCCURRENCE_CANDIDATE_LIMIT", Assert.Single(limited.Diagnostics).Code);
     }

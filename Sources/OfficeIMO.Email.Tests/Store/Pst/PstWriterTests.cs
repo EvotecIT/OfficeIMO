@@ -17,7 +17,7 @@ public sealed class PstWriterTests {
 
             Assert.True(File.Exists(path));
             Assert.True(report.BytesWritten >= 0x4800);
-            Assert.Equal(0, report.ItemCount);
+            Assert.Equal(0, report.ItemsWritten);
             AssertMaterializedNameToIdStreams(path);
             using EmailStore session = EmailStore.Open(path);
             Assert.Equal(EmailStoreFormat.Pst, session.Format);
@@ -256,7 +256,7 @@ public sealed class PstWriterTests {
 
             Assert.All(references.Concat(references), reference =>
                 Assert.Equal(6, Assert.Single(session.ReadItem(reference).Document.Attachments).Content!.Length));
-            Assert.Equal(2, session.SaveAsMbox(path + ".mbox").SucceededCount);
+            Assert.Equal(2, session.SaveAsMbox(path + ".mbox").ItemsWritten);
 
             // Reading the whole store at once keeps every attachment, so there the limit covers all of them.
             OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => session.ReadAll());
@@ -278,8 +278,8 @@ public sealed class PstWriterTests {
                 source, "mailbox.ost", leaveOpen: true)) {
                 EmailStorePstExportReport report = sourceSession.SaveAsPst(path);
                 Assert.Equal(EmailStoreFormat.Ost, report.SourceFormat);
-                Assert.Equal(1, report.ConvertedItems);
-                Assert.Equal(0, report.SkippedItems);
+                Assert.Equal(1, report.ItemsWritten);
+                Assert.Equal(0, report.ItemsSkipped);
                 Assert.NotNull(report.Verification);
                 Assert.True(report.Verification.IsSuccessful,
                     string.Join(" | ", report.Verification.Issues.SelectMany(issue =>
@@ -487,7 +487,7 @@ public sealed class PstWriterTests {
             using (EmailStorePstWriter resumed = EmailStorePstWriter.Resume(checkpoint, progress)) {
                 resumed.AddItem(new EmailStoreFolderId(folderId), EmailDocument.Create().Subject("second"));
                 EmailStorePstWriteReport report = resumed.Complete();
-                Assert.Equal(2, report.ItemCount);
+                Assert.Equal(2, report.ItemsWritten);
             }
 
             Assert.True(File.Exists(path));
@@ -596,8 +596,8 @@ public sealed class PstWriterTests {
             Assert.Equal(new FileInfo(source).Length, report.SourceIdentity.Length);
             Assert.Equal(64, report.SourceIdentity.CatalogFingerprint.Length);
             Assert.Equal(64, report.SourceIdentity.DurableFingerprint.Length);
-            Assert.Equal(3, report.ConvertedItems);
-            Assert.Equal(0, report.SkippedItems);
+            Assert.Equal(3, report.ItemsWritten);
+            Assert.Equal(0, report.ItemsSkipped);
             Assert.False(report.HasLoss);
             Assert.False(report.HasLoss);
             Assert.Null(report.Verification);
@@ -658,7 +658,7 @@ public sealed class PstWriterTests {
                 });
 
             Assert.True(report.WasResumed);
-            Assert.Equal(3, report.ConvertedItems);
+            Assert.Equal(3, report.ItemsWritten);
             Assert.True(report.Verification?.IsSuccessful);
             Assert.Equal(3, report.Verification?.AttemptedItems);
             Assert.False(File.Exists(checkpoint));

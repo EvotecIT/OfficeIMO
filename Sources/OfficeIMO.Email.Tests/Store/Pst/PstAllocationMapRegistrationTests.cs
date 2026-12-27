@@ -112,7 +112,7 @@ public sealed class PstAllocationMapRegistrationTests {
 
                 resumed.AddItem(resumed.AddFolder("After resume"), CreateMessage(40));
                 EmailStorePstWriteReport report = resumed.Complete();
-                Assert.Equal(41, report.ItemCount);
+                Assert.Equal(41, report.ItemsWritten);
                 Assert.False(report.HasErrors);
                 Assert.False(report.HasLoss);
             }

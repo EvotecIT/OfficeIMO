@@ -109,7 +109,7 @@ public static class EmailHtmlExportExtensions {
                     Uri.EscapeDataString(System.IO.Path.GetFileName(assets)) + "/" +
                     Uri.EscapeDataString(System.IO.Path.GetFileName(entry.OutputPath)));
             }
-            if (extraction.Truncated || extraction.Entries.Any(e => e.OutputPath == null))
+            if (extraction.WasTruncated || extraction.Entries.Any(e => e.OutputPath == null))
                 throw new InvalidDataException("HTML resources could not all be exported. Earlier resource files remain; inspect the source's content availability and extraction limits.");
         }
         string body = CreateSafeBody(projection, diagnostics, _ => {

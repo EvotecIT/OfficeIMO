@@ -387,7 +387,7 @@ public sealed partial class EmailStore {
             StagingPath = stagingPath;
             WriteReport = writeReport;
             Verification = verification;
-            SkippedItems = skippedItems;
+            ItemsSkipped = skippedItems;
             Diagnostics = diagnostics;
         }
         internal EmailStorePstSplitPlanPart Plan { get; }
@@ -396,12 +396,12 @@ public sealed partial class EmailStore {
         internal bool DestinationExisted { get; set; }
         internal EmailStorePstWriteReport WriteReport { get; }
         internal EmailStorePstVerificationReport Verification { get; }
-        internal int SkippedItems { get; }
+        internal int ItemsSkipped { get; }
         internal IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
         internal EmailStorePstSplitPartReport ToCommittedReport() {
             EmailStorePstWriteReport report = WriteReport.WithDestination(Plan.DestinationPath, new FileInfo(Plan.DestinationPath).Length);
             return new EmailStorePstSplitPartReport(Plan, report, Verification,
-                SkippedItems, Diagnostics);
+                ItemsSkipped, Diagnostics);
         }
     }
 }

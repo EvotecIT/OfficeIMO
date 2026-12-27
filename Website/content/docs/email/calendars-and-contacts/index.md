@@ -60,7 +60,7 @@ foreach (IcsOccurrence occurrence in result.Occurrences) {
 }
 ```
 
-`result.Diagnostics` lists what could not be expanded, such as an unknown time zone, and `result.Truncated` tells you when a limit left out occurrences.
+`result.Diagnostics` lists what could not be expanded, such as an unknown time zone, and `result.WasTruncated` tells you when a limit left out occurrences.
 
 ## Update a vCard contact
 

@@ -629,7 +629,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
             if (readable > 0) {
                 EmailStorePstSplitReport split = store.SplitToPst(Path.Combine(parent, "split"),
                     new EmailStorePstSplitOptions { LossPolicy = OfficeLossPolicy.Report });
-                Assert.Equal(readable, split.WrittenItems);
+                Assert.Equal(readable, split.ItemsWritten);
                 Assert.True(split.HasLoss);
             }
         } finally {

@@ -60,8 +60,8 @@ EmailStorePstExportReport report = source.SaveAsPst(
         Scope = { IncludeAssociatedItems = true, IncludeOrphanedItems = true }
     });
 
-Console.WriteLine($"Converted: {report.ConvertedItems}");
-Console.WriteLine($"Skipped: {report.SkippedItems}");
+Console.WriteLine($"Converted: {report.ItemsWritten}");
+Console.WriteLine($"Skipped: {report.ItemsSkipped}");
 Console.WriteLine($"Verified: {report.Verification?.IsSuccessful}");
 ```
 

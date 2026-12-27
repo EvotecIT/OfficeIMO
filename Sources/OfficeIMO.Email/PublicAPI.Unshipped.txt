@@ -574,7 +574,7 @@ OfficeIMO.Email.EmailAttachmentExtractionResult
 OfficeIMO.Email.EmailAttachmentExtractionResult.BytesRead.get -> long
 OfficeIMO.Email.EmailAttachmentExtractionResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
 OfficeIMO.Email.EmailAttachmentExtractionResult.Entries.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailAttachmentExtractionEntry!>!
-OfficeIMO.Email.EmailAttachmentExtractionResult.Truncated.get -> bool
+OfficeIMO.Email.EmailAttachmentExtractionResult.WasTruncated.get -> bool
 OfficeIMO.Email.EmailAttachmentFluent
 OfficeIMO.Email.EmailAttachmentOptions
 OfficeIMO.Email.EmailAttachmentOptions.ContentId.get -> string?
@@ -611,7 +611,7 @@ OfficeIMO.Email.EmailAuthenticationClaim.AuthenticationServer.get -> string?
 OfficeIMO.Email.EmailAuthenticationClaim.HeaderIndex.get -> int
 OfficeIMO.Email.EmailAuthenticationClaim.HeaderName.get -> string!
 OfficeIMO.Email.EmailAuthenticationClaim.IsMalformed.get -> bool
-OfficeIMO.Email.EmailAuthenticationClaim.Truncated.get -> bool
+OfficeIMO.Email.EmailAuthenticationClaim.WasTruncated.get -> bool
 OfficeIMO.Email.EmailAuthenticationClaim.Results.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailAuthenticationClaimResult!>!
 OfficeIMO.Email.EmailAuthenticationClaimProperty
 OfficeIMO.Email.EmailAuthenticationClaimProperty.Name.get -> string!
@@ -746,7 +746,7 @@ OfficeIMO.Email.EmailDeliveryHop.Index.get -> int
 OfficeIMO.Email.EmailDeliveryHop.Protocol.get -> string?
 OfficeIMO.Email.EmailDeliveryPath
 OfficeIMO.Email.EmailDeliveryPath.Hops.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDeliveryHop!>!
-OfficeIMO.Email.EmailDeliveryPath.Truncated.get -> bool
+OfficeIMO.Email.EmailDeliveryPath.WasTruncated.get -> bool
 OfficeIMO.Email.EmailDeliveryPath.SubmissionDelay.get -> System.TimeSpan?
 OfficeIMO.Email.EmailDeliveryPath.TotalDuration.get -> System.TimeSpan?
 OfficeIMO.Email.EmailDeliveryStatusClass
@@ -1753,7 +1753,7 @@ OfficeIMO.Email.IcsOccurrenceExpansionResult
 OfficeIMO.Email.IcsOccurrenceExpansionResult.CandidatesInspected.get -> long
 OfficeIMO.Email.IcsOccurrenceExpansionResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
 OfficeIMO.Email.IcsOccurrenceExpansionResult.Occurrences.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.IcsOccurrence!>!
-OfficeIMO.Email.IcsOccurrenceExpansionResult.Truncated.get -> bool
+OfficeIMO.Email.IcsOccurrenceExpansionResult.WasTruncated.get -> bool
 OfficeIMO.Email.IcsRecurrenceOverride
 OfficeIMO.Email.IcsRecurrenceOverride.BusyStatus.get -> int?
 OfficeIMO.Email.IcsRecurrenceOverride.BusyStatus.set -> void
@@ -2411,7 +2411,7 @@ OfficeIMO.Email.OutlookRecurrenceExpansionOptionsFluent
 OfficeIMO.Email.OutlookRecurrenceExpansionResult
 OfficeIMO.Email.OutlookRecurrenceExpansionResult.CandidateDaysInspected.get -> int
 OfficeIMO.Email.OutlookRecurrenceExpansionResult.Occurrences.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.OutlookRecurrenceOccurrence!>!
-OfficeIMO.Email.OutlookRecurrenceExpansionResult.Truncated.get -> bool
+OfficeIMO.Email.OutlookRecurrenceExpansionResult.WasTruncated.get -> bool
 OfficeIMO.Email.OutlookRecurrenceExpansionResult.TruncationReason.get -> string?
 OfficeIMO.Email.OutlookRecurrenceFluent
 OfficeIMO.Email.OutlookRecurrenceFrequency
@@ -3046,11 +3046,11 @@ OfficeIMO.Email.Store.EmailStoreExportFolder
 OfficeIMO.Email.Store.EmailStoreExportFolder.BytesWritten.get -> long
 OfficeIMO.Email.Store.EmailStoreExportFolder.DestinationPath.get -> string!
 OfficeIMO.Email.Store.EmailStoreExportFolder.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
-OfficeIMO.Email.Store.EmailStoreExportFolder.FailedCount.get -> int
+OfficeIMO.Email.Store.EmailStoreExportFolder.ItemsFailed.get -> int
 OfficeIMO.Email.Store.EmailStoreExportFolder.Name.get -> string!
 OfficeIMO.Email.Store.EmailStoreExportFolder.ParentFolderId.get -> OfficeIMO.Email.Store.EmailStoreFolderId?
 OfficeIMO.Email.Store.EmailStoreExportFolder.SourceFolderId.get -> OfficeIMO.Email.Store.EmailStoreFolderId
-OfficeIMO.Email.Store.EmailStoreExportFolder.SucceededCount.get -> int
+OfficeIMO.Email.Store.EmailStoreExportFolder.ItemsWritten.get -> int
 OfficeIMO.Email.Store.EmailStoreExportOptions
 OfficeIMO.Email.Store.EmailStoreExportOptions.Clone() -> OfficeIMO.Email.Store.EmailStoreExportOptions!
 OfficeIMO.Email.Store.EmailStoreExportOptions.ContinueOnError.get -> bool
@@ -3073,11 +3073,10 @@ OfficeIMO.Email.Store.EmailStoreExportReport
 OfficeIMO.Email.Store.EmailStoreExportReport.BytesWritten.get -> long
 OfficeIMO.Email.Store.EmailStoreExportReport.DestinationPath.get -> string?
 OfficeIMO.Email.Store.EmailStoreExportReport.Entries.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.Store.EmailStoreExportEntry!>!
-OfficeIMO.Email.Store.EmailStoreExportReport.FailedCount.get -> int
+OfficeIMO.Email.Store.EmailStoreExportReport.ItemsFailed.get -> int
 OfficeIMO.Email.Store.EmailStoreExportReport.HasErrors.get -> bool
 OfficeIMO.Email.Store.EmailStoreExportReport.ManifestPath.get -> string?
 OfficeIMO.Email.Store.EmailStoreExportReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
-OfficeIMO.Email.Store.EmailStoreExportReport.SucceededCount.get -> int
 OfficeIMO.Email.Store.EmailStoreExportReport.WasTruncated.get -> bool
 OfficeIMO.Email.Store.EmailStoreField
 OfficeIMO.Email.Store.EmailStoreField.DisplayName.get -> string!
@@ -3311,12 +3310,12 @@ OfficeIMO.Email.Store.EmailStoreMergeSourceReport.Completed.get -> bool
 OfficeIMO.Email.Store.EmailStoreMergeSourceReport.DuplicateItems.get -> int
 OfficeIMO.Email.Store.EmailStoreMergeSourceReport.FolderCount.get -> int
 OfficeIMO.Email.Store.EmailStoreMergeSourceReport.Format.get -> OfficeIMO.Email.Store.EmailStoreFormat
-OfficeIMO.Email.Store.EmailStoreMergeSourceReport.InspectedItems.get -> int
+OfficeIMO.Email.Store.EmailStoreMergeSourceReport.ItemsScanned.get -> int
 OfficeIMO.Email.Store.EmailStoreMergeSourceReport.RetryCount.get -> int
-OfficeIMO.Email.Store.EmailStoreMergeSourceReport.SkippedItems.get -> int
+OfficeIMO.Email.Store.EmailStoreMergeSourceReport.ItemsSkipped.get -> int
 OfficeIMO.Email.Store.EmailStoreMergeSourceReport.SourcePath.get -> string!
 OfficeIMO.Email.Store.EmailStoreMergeSourceReport.WasTruncated.get -> bool
-OfficeIMO.Email.Store.EmailStoreMergeSourceReport.WrittenItems.get -> int
+OfficeIMO.Email.Store.EmailStoreMergeSourceReport.ItemsWritten.get -> int
 OfficeIMO.Email.Store.EmailStorePstCompactionOptions
 OfficeIMO.Email.Store.EmailStorePstCompactionOptions.Clone() -> OfficeIMO.Email.Store.EmailStorePstCompactionOptions!
 OfficeIMO.Email.Store.EmailStorePstCompactionOptions.ContinueOnError.get -> bool
@@ -3383,10 +3382,9 @@ OfficeIMO.Email.Store.EmailStorePstExportOptions.VerifyAfterWrite.get -> bool
 OfficeIMO.Email.Store.EmailStorePstExportOptions.VerifyAfterWrite.set -> void
 OfficeIMO.Email.Store.EmailStorePstExportOptionsFluent
 OfficeIMO.Email.Store.EmailStorePstExportReport
-OfficeIMO.Email.Store.EmailStorePstExportReport.ConvertedItems.get -> int
-OfficeIMO.Email.Store.EmailStorePstExportReport.InspectedItems.get -> int
+OfficeIMO.Email.Store.EmailStorePstExportReport.ItemsScanned.get -> int
 OfficeIMO.Email.Store.EmailStorePstExportReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
-OfficeIMO.Email.Store.EmailStorePstExportReport.SkippedItems.get -> int
+OfficeIMO.Email.Store.EmailStorePstExportReport.ItemsSkipped.get -> int
 OfficeIMO.Email.Store.EmailStorePstExportReport.SourceBytes.get -> long
 OfficeIMO.Email.Store.EmailStorePstExportReport.SourceFolders.get -> int
 OfficeIMO.Email.Store.EmailStorePstExportReport.SourceFormat.get -> OfficeIMO.Email.Store.EmailStoreFormat
@@ -3435,15 +3433,14 @@ OfficeIMO.Email.Store.EmailStorePstMergeReport
 OfficeIMO.Email.Store.EmailStorePstMergeReport.DiagnosticsTruncated.get -> bool
 OfficeIMO.Email.Store.EmailStorePstMergeReport.DuplicateItems.get -> int
 OfficeIMO.Email.Store.EmailStorePstMergeReport.HasIssues.get -> bool
-OfficeIMO.Email.Store.EmailStorePstMergeReport.InspectedItems.get -> int
+OfficeIMO.Email.Store.EmailStorePstMergeReport.ItemsScanned.get -> int
 OfficeIMO.Email.Store.EmailStorePstMergeReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
 OfficeIMO.Email.Store.EmailStorePstMergeReport.RetryCount.get -> int
-OfficeIMO.Email.Store.EmailStorePstMergeReport.SkippedItems.get -> int
+OfficeIMO.Email.Store.EmailStorePstMergeReport.ItemsSkipped.get -> int
 OfficeIMO.Email.Store.EmailStorePstMergeReport.Sources.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.Store.EmailStoreMergeSourceReport!>!
 OfficeIMO.Email.Store.EmailStorePstMergeReport.Verification.get -> OfficeIMO.Email.Store.EmailStorePstVerificationReport?
 OfficeIMO.Email.Store.EmailStorePstMergeReport.WasTruncated.get -> bool
 OfficeIMO.Email.Store.EmailStorePstMergeReport.WriteReport.get -> OfficeIMO.Email.Store.EmailStorePstWriteReport!
-OfficeIMO.Email.Store.EmailStorePstMergeReport.WrittenItems.get -> int
 OfficeIMO.Email.Store.EmailStorePstMutationFolder
 OfficeIMO.Email.Store.EmailStorePstMutationFolder.ContainerClass.get -> string?
 OfficeIMO.Email.Store.EmailStorePstMutationFolder.Id.get -> OfficeIMO.Email.Store.EmailStoreFolderId
@@ -3579,7 +3576,7 @@ OfficeIMO.Email.Store.EmailStorePstSplitPartReport.ExceededEstimatedTarget.get -
 OfficeIMO.Email.Store.EmailStorePstSplitPartReport.IsVerified.get -> bool
 OfficeIMO.Email.Store.EmailStorePstSplitPartReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
 OfficeIMO.Email.Store.EmailStorePstSplitPartReport.Plan.get -> OfficeIMO.Email.Store.EmailStorePstSplitPlanPart!
-OfficeIMO.Email.Store.EmailStorePstSplitPartReport.SkippedItems.get -> int
+OfficeIMO.Email.Store.EmailStorePstSplitPartReport.ItemsSkipped.get -> int
 OfficeIMO.Email.Store.EmailStorePstSplitPartReport.Verification.get -> OfficeIMO.Email.Store.EmailStorePstVerificationReport!
 OfficeIMO.Email.Store.EmailStorePstSplitPartReport.WriteReport.get -> OfficeIMO.Email.Store.EmailStorePstWriteReport!
 OfficeIMO.Email.Store.EmailStorePstSplitPlan
@@ -3607,7 +3604,6 @@ OfficeIMO.Email.Store.EmailStorePstSplitReport.IsSuccessful.get -> bool
 OfficeIMO.Email.Store.EmailStorePstSplitReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
 OfficeIMO.Email.Store.EmailStorePstSplitReport.Parts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.Store.EmailStorePstSplitPartReport!>!
 OfficeIMO.Email.Store.EmailStorePstSplitReport.Plan.get -> OfficeIMO.Email.Store.EmailStorePstSplitPlan!
-OfficeIMO.Email.Store.EmailStorePstSplitReport.WrittenItems.get -> int
 OfficeIMO.Email.Store.EmailStorePstVerificationIssue
 OfficeIMO.Email.Store.EmailStorePstVerificationIssue.Code.get -> string!
 OfficeIMO.Email.Store.EmailStorePstVerificationIssue.DestinationFolderId.get -> OfficeIMO.Email.Store.EmailStoreFolderId?
@@ -3637,7 +3633,6 @@ OfficeIMO.Email.Store.EmailStorePstWriteReport.DestinationPath.get -> string!
 OfficeIMO.Email.Store.EmailStorePstWriteReport.DiagnosticsTruncated.get -> bool
 OfficeIMO.Email.Store.EmailStorePstWriteReport.FolderCount.get -> int
 OfficeIMO.Email.Store.EmailStorePstWriteReport.HasErrors.get -> bool
-OfficeIMO.Email.Store.EmailStorePstWriteReport.ItemCount.get -> int
 OfficeIMO.Email.Store.EmailStorePstWriteReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
 OfficeIMO.Email.Store.EmailStorePstWriter
 OfficeIMO.Email.Store.EmailStorePstWriter.Abandon() -> void
@@ -3797,12 +3792,11 @@ OfficeIMO.Email.Store.EmailStoreRecoveryExportReport
 OfficeIMO.Email.Store.EmailStoreRecoveryExportReport.DestinationDirectory.get -> string!
 OfficeIMO.Email.Store.EmailStoreRecoveryExportReport.Discovery.get -> OfficeIMO.Email.Store.EmailStoreRecoveryReport!
 OfficeIMO.Email.Store.EmailStoreRecoveryExportReport.Entries.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.Store.EmailStoreExportEntry!>!
-OfficeIMO.Email.Store.EmailStoreRecoveryExportReport.FailedCount.get -> int
+OfficeIMO.Email.Store.EmailStoreRecoveryExportReport.ItemsFailed.get -> int
 OfficeIMO.Email.Store.EmailStoreRecoveryExportReport.HasErrors.get -> bool
 OfficeIMO.Email.Store.EmailStoreRecoveryExportReport.IsComplete.get -> bool
 OfficeIMO.Email.Store.EmailStoreRecoveryExportReport.ManifestPath.get -> string?
 OfficeIMO.Email.Store.EmailStoreRecoveryExportReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
-OfficeIMO.Email.Store.EmailStoreRecoveryExportReport.SucceededCount.get -> int
 OfficeIMO.Email.Store.EmailStoreRecoveryOptions
 OfficeIMO.Email.Store.EmailStoreRecoveryOptions.Clone() -> OfficeIMO.Email.Store.EmailStoreRecoveryOptions!
 OfficeIMO.Email.Store.EmailStoreRecoveryOptions.EmailStoreRecoveryOptions() -> void
@@ -4026,7 +4020,7 @@ OfficeIMO.Email.Store.EmailStoreValidationReport
 OfficeIMO.Email.Store.EmailStoreValidationReport.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
 OfficeIMO.Email.Store.EmailStoreValidationReport.IsComplete.get -> bool
 OfficeIMO.Email.Store.EmailStoreValidationReport.IsValid.get -> bool
-OfficeIMO.Email.Store.EmailStoreValidationReport.ItemsExamined.get -> int
+OfficeIMO.Email.Store.EmailStoreValidationReport.ItemsScanned.get -> int
 OfficeIMO.Email.Store.EmailStoreValidationReport.ItemsFailed.get -> int
 OfficeIMO.Email.Store.EmailStoreValidationReport.Mode.get -> OfficeIMO.Email.Store.EmailStoreValidationMode
 OfficeIMO.Email.Store.EmailStoreValidationReport.OrphanedItems.get -> int
@@ -5711,13 +5705,12 @@ OfficeIMO.Email.Store.EmailStoreFolderExportReport
 OfficeIMO.Email.Store.EmailStoreFolderExportReport.BytesWritten.get -> long
 OfficeIMO.Email.Store.EmailStoreFolderExportReport.IsCommitted.get -> bool
 OfficeIMO.Email.Store.EmailStoreFolderExportReport.DestinationPath.get -> string!
-OfficeIMO.Email.Store.EmailStoreFolderExportReport.FailedCount.get -> int
+OfficeIMO.Email.Store.EmailStoreFolderExportReport.ItemsFailed.get -> int
 OfficeIMO.Email.Store.EmailStoreFolderExportReport.Folders.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.Store.EmailStoreExportFolder!>!
 OfficeIMO.Email.Store.EmailStoreFolderExportReport.HasErrors.get -> bool
 OfficeIMO.Email.Store.EmailStoreFolderExportReport.LossPolicy.get -> OfficeIMO.OfficeLossPolicy
 OfficeIMO.Email.Store.EmailStoreFolderExportReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
 OfficeIMO.Email.Store.EmailStoreFolderExportReport.SourceFormat.get -> OfficeIMO.Email.Store.EmailStoreFormat
-OfficeIMO.Email.Store.EmailStoreFolderExportReport.SucceededCount.get -> int
 OfficeIMO.Email.Store.EmailStoreFolderExportReport.WasTruncated.get -> bool
 OfficeIMO.Email.Store.EmailStoreFolderInfo.MapiProperties.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.MapiProperty!>!
 OfficeIMO.Email.Store.EmailStoreScope
@@ -5767,12 +5760,12 @@ OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationReport.CheckpointDirectory.g
 OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationReport.DestinationDirectory.get -> string!
 OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationReport.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
 OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationReport.HasLoss.get -> bool
-OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationReport.InspectedItems.get -> int
+OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationReport.ItemsScanned.get -> int
 OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationReport.IsCommitted.get -> bool
-OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationReport.SkippedItems.get -> int
+OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationReport.ItemsSkipped.get -> int
 OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationReport.Verification.get -> OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationVerification?
 OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationReport.WasResumed.get -> bool
-OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationReport.WrittenItems.get -> int
+OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationReport.ItemsWritten.get -> int
 OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationVerification
 OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationVerification.AttachmentCount.get -> int
 OfficeIMO.Email.Store.EmailStoreThunderbirdMigrationVerification.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!

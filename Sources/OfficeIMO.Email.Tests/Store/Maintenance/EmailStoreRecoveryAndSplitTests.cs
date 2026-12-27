@@ -19,8 +19,8 @@ public sealed class EmailStoreRecoveryAndSplitTests {
 
             Assert.Equal(2, report.Discovery.RecoveredItems.Count);
             Assert.Equal(2, report.Entries.Count);
-            Assert.Equal(1, report.SucceededCount);
-            Assert.Equal(1, report.FailedCount);
+            Assert.Equal(1, report.ItemsWritten);
+            Assert.Equal(1, report.ItemsFailed);
             Assert.False(report.IsComplete);
             Assert.NotNull(report.ManifestPath);
             string manifest = File.ReadAllText(report.ManifestPath!);
@@ -67,7 +67,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
             EmailStorePstSplitReport report = session.ExecutePstSplit(plan);
 
             Assert.True(report.IsSuccessful);
-            Assert.Equal(2, report.WrittenItems);
+            Assert.Equal(2, report.ItemsWritten);
             Assert.False(report.HasLoss);
             report.ThrowIfLoss();
             Assert.All(report.Parts, part => {

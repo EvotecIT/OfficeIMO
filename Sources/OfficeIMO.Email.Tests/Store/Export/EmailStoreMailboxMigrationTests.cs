@@ -263,7 +263,7 @@ public sealed class EmailStoreThunderbirdMigrationTests {
 
         Assert.True(report.IsCommitted, string.Join("\n", report.Diagnostics.Select(diagnostic => diagnostic.Message)));
         Assert.True(report.HasLoss);
-        Assert.Equal(1, report.SkippedItems);
+        Assert.Equal(1, report.ItemsSkipped);
         var limit = Assert.Single(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_MAILBOX_MIGRATION_WRITE_LIMIT");
         Assert.Contains("MaxParts", limit.Message, StringComparison.Ordinal);
         Assert.Equal("Second", Assert.Single(new EmailMailboxReader().ReadEntries(FindMailbox(fixture.Destination))).Entry.Document.Subject);
@@ -306,7 +306,7 @@ public sealed class EmailStoreThunderbirdMigrationTests {
         EmailStoreThunderbirdMigrationReport report = EmailStore.MigrateToThunderbird(fixture.Source,
             fixture.Destination, new EmailStoreThunderbirdMigrationOptions { MaxItems = 1 });
 
-        Assert.Equal(1, report.InspectedItems);
+        Assert.Equal(1, report.ItemsScanned);
         Assert.True(report.HasLoss);
         Assert.False(report.IsCommitted);
         Assert.False(Directory.Exists(fixture.Destination));
@@ -322,9 +322,9 @@ public sealed class EmailStoreThunderbirdMigrationTests {
             new EmailStoreThunderbirdMigrationOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.True(report.IsCommitted);
         Assert.True(report.HasLoss);
-        Assert.Equal(2, report.InspectedItems);
-        Assert.Equal(2, report.WrittenItems);
-        Assert.Equal(0, report.SkippedItems);
+        Assert.Equal(2, report.ItemsScanned);
+        Assert.Equal(2, report.ItemsWritten);
+        Assert.Equal(0, report.ItemsSkipped);
         var verification = Assert.IsType<EmailStoreThunderbirdMigrationVerification>(report.Verification);
         Assert.True(verification.IsSuccessful);
         Assert.Equal(2, verification.ItemCount);
@@ -383,7 +383,7 @@ public sealed class EmailStoreThunderbirdMigrationTests {
         EmailStoreThunderbirdMigrationReport blocked = EmailStore.MigrateToThunderbird(fixture.Source, fixture.Destination);
         Assert.False(blocked.IsCommitted);
         Assert.True(blocked.HasLoss);
-        Assert.Equal(0, blocked.InspectedItems);
+        Assert.Equal(0, blocked.ItemsScanned);
         Assert.False(Directory.Exists(blocked.CheckpointDirectory));
         Assert.False(Directory.Exists(fixture.Destination));
 
@@ -481,9 +481,9 @@ public sealed class EmailStoreThunderbirdMigrationTests {
         string diagnostics = string.Join(Environment.NewLine,
             report.Diagnostics.Select(diagnostic => diagnostic.Code + " " + diagnostic.Message));
         Assert.True(report.IsCommitted, diagnostics);
-        Assert.Equal(2, report.InspectedItems);
-        Assert.Equal(2, report.WrittenItems);
-        Assert.Equal(0, report.SkippedItems);
+        Assert.Equal(2, report.ItemsScanned);
+        Assert.Equal(2, report.ItemsWritten);
+        Assert.Equal(0, report.ItemsSkipped);
         var verification = Assert.IsType<EmailStoreThunderbirdMigrationVerification>(report.Verification);
         Assert.True(verification.IsSuccessful);
         Assert.Equal(2, verification.ItemCount);

@@ -240,10 +240,15 @@ Reports that repeated each other are one type. `HasLoss` tells what `Disposition
 | `EmailStorePstCompactionReport.IsVerified` | `EmailStorePstExportReport.Verification?.IsSuccessful` |  |
 | `EmailStorePstMutationVerificationReport, EmailStorePstMutationVerificationIssue` | `EmailStorePstVerificationReport, EmailStorePstVerificationIssue` | The item and folder identifiers are null when they do not apply. |
 | `EmailStorePstConversionReport.Disposition` | `EmailStorePstExportReport.HasLoss` |  |
-| `EmailStoreRecoveryExportReport.RecoveredCount` | `EmailStoreRecoveryExportReport.SucceededCount` |  |
+| `EmailStoreRecoveryExportReport.RecoveredCount` | `EmailStoreRecoveryExportReport.ItemsWritten` |  |
 | `EmailStorePstSplitPlan.QueryPlan` | `EmailStorePstSplitPlan.Options.Query` |  |
 | `EmailStoreMailboxConversionReport.Committed` | `EmailStoreFolderExportReport.IsCommitted` |  |
 | `EmailStoreReminderQueue.ScannedItems, EmailStoreAssociatedDataCatalog.ScannedItems` | `ItemsScanned` |  |
+| `InspectedItems, EmailStoreValidationReport.ItemsExamined` | `ItemsScanned` |  |
+| `SkippedItems` | `ItemsSkipped` | Lists keep their names, such as `ArchiveExtractionResult.SkippedFiles`. |
+| `WrittenItems, SucceededCount, EmailStorePstConversionReport.ConvertedItems, EmailStorePstWriteReport.ItemCount` | `ItemsWritten` | A `long` on conversion and export reports, where `OfficeConversionReport` has it. It was always 0 there. |
+| `FailedCount` | `ItemsFailed` |  |
+| `EmailAttachmentExtractionResult.Truncated, OutlookRecurrenceExpansionResult.Truncated, EmailIndexTextResult.Truncated` | `WasTruncated` |  |
 
 ### Selecting folders and item kinds
 

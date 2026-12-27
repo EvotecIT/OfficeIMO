@@ -344,7 +344,7 @@
         },
         {
           "old": "EmailStoreRecoveryExportReport.RecoveredCount",
-          "new": "EmailStoreRecoveryExportReport.SucceededCount"
+          "new": "EmailStoreRecoveryExportReport.ItemsWritten"
         },
         {
           "old": "EmailStorePstSplitPlan.QueryPlan",
@@ -357,6 +357,28 @@
         {
           "old": "EmailStoreReminderQueue.ScannedItems, EmailStoreAssociatedDataCatalog.ScannedItems",
           "new": "ItemsScanned"
+        },
+        {
+          "old": "InspectedItems, EmailStoreValidationReport.ItemsExamined",
+          "new": "ItemsScanned"
+        },
+        {
+          "old": "SkippedItems",
+          "new": "ItemsSkipped",
+          "note": "Lists keep their names, such as `ArchiveExtractionResult.SkippedFiles`."
+        },
+        {
+          "old": "WrittenItems, SucceededCount, EmailStorePstConversionReport.ConvertedItems, EmailStorePstWriteReport.ItemCount",
+          "new": "ItemsWritten",
+          "note": "A `long` on conversion and export reports, where `OfficeConversionReport` has it. It was always 0 there."
+        },
+        {
+          "old": "FailedCount",
+          "new": "ItemsFailed"
+        },
+        {
+          "old": "EmailAttachmentExtractionResult.Truncated, OutlookRecurrenceExpansionResult.Truncated, EmailIndexTextResult.Truncated",
+          "new": "WasTruncated"
         }
       ]
     },

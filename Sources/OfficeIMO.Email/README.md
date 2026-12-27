@@ -186,10 +186,10 @@ using OfficeIMO.Email.Store;
 using EmailStore mailbox = EmailStore.Open("archive.mbox");
 
 EmailStoreExportReport export = mailbox.SaveAsMessages("exported-mail");
-Console.WriteLine($"{export.SucceededCount} exported, {export.FailedCount} failed");
+Console.WriteLine($"{export.ItemsWritten} exported, {export.ItemsFailed} failed");
 
 EmailStorePstExportReport converted = mailbox.SaveAsPst("converted.pst");
-Console.WriteLine($"{converted.ConvertedItems} items converted, {converted.SkippedItems} skipped");
+Console.WriteLine($"{converted.ItemsWritten} items converted, {converted.ItemsSkipped} skipped");
 ```
 
 ### Create a message
@@ -1438,7 +1438,7 @@ var options = new EmailStorePstExportOptions {
 using EmailStore source = EmailStore.Open("source-mail");
 EmailStorePstExportReport migration = source.SaveAsPst("destination.pst", options);
 Console.WriteLine($"Loss reported: {migration.HasLoss}; resumed: {migration.WasResumed}");
-Console.WriteLine($"Inspected {migration.InspectedItems}; converted {migration.ConvertedItems}");
+Console.WriteLine($"Inspected {migration.ItemsScanned}; converted {migration.ItemsWritten}");
 ```
 
 Attachment streams remain bounded and operation-scoped. A requested verification manifest records keyed fingerprints,
@@ -1482,7 +1482,7 @@ using EmailStore mailbox = EmailStore.Open("archive.pst");
 EmailStoreFolderExportReport converted = mailbox.SaveAsMboxTree("archive-mbox");
 
 foreach (EmailStoreExportFolder folder in converted.Folders) {
-    Console.WriteLine($"{folder.Name}: {folder.SucceededCount} written, {folder.FailedCount} failed");
+    Console.WriteLine($"{folder.Name}: {folder.ItemsWritten} written, {folder.ItemsFailed} failed");
 }
 Console.WriteLine($"Committed: {converted.IsCommitted}; loss reported: {converted.HasLoss}");
 ```
@@ -1560,7 +1560,7 @@ using OfficeIMO.Email.Store;
 
 using EmailStore mailbox = EmailStore.Open("archive.pst");
 EmailStoreFolderExportReport zimbra = mailbox.SaveAsZimbraArchive("mailbox.tgz");
-Console.WriteLine($"{zimbra.SucceededCount} written, {zimbra.FailedCount} failed, loss reported: {zimbra.HasLoss}");
+Console.WriteLine($"{zimbra.ItemsWritten} written, {zimbra.ItemsFailed} failed, loss reported: {zimbra.HasLoss}");
 ```
 
 It holds messages as EML, contacts as vCard, and appointments and tasks as iCalendar files in folder paths, without `.meta`
@@ -1682,7 +1682,7 @@ foreach (EmailStoreItemReference reference in source.EnumerateItems()) {
     Console.WriteLine($"{summary.SentAt:u} {summary.From} {summary.Subject}");
 }
 EmailStoreExportReport report = source.SaveAsMessages("Exported EML");
-Console.WriteLine($"{report.SucceededCount} messages exported, {report.FailedCount} failed");
+Console.WriteLine($"{report.ItemsWritten} messages exported, {report.ItemsFailed} failed");
 foreach (EmailDiagnostic diagnostic in source.Diagnostics) Console.WriteLine(diagnostic.Message);
 ```
 

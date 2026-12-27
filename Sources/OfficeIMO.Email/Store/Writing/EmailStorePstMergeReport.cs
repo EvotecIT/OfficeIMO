@@ -11,11 +11,12 @@ public sealed class EmailStorePstMergeReport : OfficeConversionReport {
         IReadOnlyList<EmailDiagnostic> diagnostics, bool diagnosticsTruncated,
         EmailStorePstVerificationReport? verification = null) {
         WriteReport = writeReport;
+        OutputPath = writeReport.DestinationPath;
         Sources = sources;
-        InspectedItems = inspectedItems;
-        WrittenItems = writtenItems;
+        ItemsScanned = inspectedItems;
+        ItemsWritten = writtenItems;
         DuplicateItems = duplicateItems;
-        SkippedItems = skippedItems;
+        ItemsSkipped = skippedItems;
         RetryCount = retryCount;
         DiagnosticsTruncated = diagnosticsTruncated;
         Verification = verification;
@@ -75,13 +76,11 @@ public sealed class EmailStorePstMergeReport : OfficeConversionReport {
     /// </summary>
     public EmailStorePstVerificationReport? Verification { get; }
     /// <summary>Total source items inspected.</summary>
-    public int InspectedItems { get; }
-    /// <summary>Total items written.</summary>
-    public int WrittenItems { get; }
+    public int ItemsScanned { get; }
     /// <summary>Total semantic duplicates omitted.</summary>
     public int DuplicateItems { get; }
     /// <summary>Total items skipped after reported failures or mapping decisions.</summary>
-    public int SkippedItems { get; }
+    public int ItemsSkipped { get; }
     /// <summary>Total transient source I/O retries consumed.</summary>
     public int RetryCount { get; }
     /// <summary>Every retained finding of the merge and the PST writer, and the summary of what was left out.</summary>

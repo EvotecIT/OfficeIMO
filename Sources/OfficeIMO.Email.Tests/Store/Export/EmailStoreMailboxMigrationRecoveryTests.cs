@@ -17,7 +17,7 @@ public sealed class EmailStoreThunderbirdMigrationRecoveryTests {
         EmailStoreThunderbirdMigrationReport result = Migrate(fixture);
 
         AssertPublished(result);
-        Assert.Equal(0, result.SkippedItems);
+        Assert.Equal(0, result.ItemsSkipped);
         Assert.DoesNotContain(result.Diagnostics,
             diagnostic => diagnostic.Code == "EMAIL_STORE_MAILBOX_MIGRATION_FOLDER_COUNT");
     }
@@ -30,7 +30,7 @@ public sealed class EmailStoreThunderbirdMigrationRecoveryTests {
 
         AssertPublished(result);
         Assert.True(result.HasLoss);
-        Assert.Equal(2, result.InspectedItems);
+        Assert.Equal(2, result.ItemsScanned);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_CONTENTS_ITEM_INCONSISTENT");
     }
 
@@ -42,9 +42,9 @@ public sealed class EmailStoreThunderbirdMigrationRecoveryTests {
 
         Assert.True(result.IsCommitted);
         Assert.True(result.HasLoss);
-        Assert.Equal(2, result.InspectedItems);
-        Assert.Equal(1, result.WrittenItems);
-        Assert.Equal(1, result.SkippedItems);
+        Assert.Equal(2, result.ItemsScanned);
+        Assert.Equal(1, result.ItemsWritten);
+        Assert.Equal(1, result.ItemsSkipped);
         const string code = "EMAIL_STORE_MAILBOX_MIGRATION_READ_FAILED";
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == code);
         Assert.Single(File.ReadLines(Path.Combine(fixture.Destination, "officeimo-mailbox-manifest.tsv")),
@@ -62,7 +62,7 @@ public sealed class EmailStoreThunderbirdMigrationRecoveryTests {
 
         Assert.Equal(publishes, result.IsCommitted);
         Assert.Equal(publishes, Directory.Exists(fixture.Destination));
-        Assert.Equal(2, result.WrittenItems);
+        Assert.Equal(2, result.ItemsWritten);
         Assert.True(result.HasLoss);
         Assert.Equal(256, result.Diagnostics.Count(diagnostic =>
             diagnostic.Code == "EMAIL_STORE_PST_CONTENTS_ITEM_MISSING"));
@@ -88,9 +88,9 @@ public sealed class EmailStoreThunderbirdMigrationRecoveryTests {
 
         Assert.False(result.IsCommitted);
         Assert.True(result.HasLoss);
-        Assert.Equal(3, result.InspectedItems);
-        Assert.Equal(2, result.WrittenItems);
-        Assert.Equal(1, result.SkippedItems);
+        Assert.Equal(3, result.ItemsScanned);
+        Assert.Equal(2, result.ItemsWritten);
+        Assert.Equal(1, result.ItemsSkipped);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == Duplicate);
         Assert.False(Directory.Exists(fixture.Destination));
     }
@@ -107,8 +107,8 @@ public sealed class EmailStoreThunderbirdMigrationRecoveryTests {
         AssertPublished(result);
         Assert.True(result.WasResumed);
         Assert.True(result.HasLoss);
-        Assert.Equal(3, result.InspectedItems);
-        Assert.Equal(1, result.SkippedItems);
+        Assert.Equal(3, result.ItemsScanned);
+        Assert.Equal(1, result.ItemsSkipped);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == Duplicate);
         string manifest = Path.Combine(fixture.Destination, "officeimo-mailbox-manifest.tsv");
         Assert.Single(File.ReadLines(manifest),
@@ -169,7 +169,7 @@ public sealed class EmailStoreThunderbirdMigrationRecoveryTests {
             diagnostic.Severity == OfficeDiagnosticSeverity.Error && diagnostic.Location == workspace);
         Assert.False(report.IsCommitted);
         Assert.False(report.WasResumed);
-        Assert.Equal(0, report.InspectedItems);
+        Assert.Equal(0, report.ItemsScanned);
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == invalidCheckpoint);
         Assert.Equal("existing file", File.ReadAllText(workspace));
         Assert.False(Directory.Exists(fixture.Destination));
@@ -184,7 +184,7 @@ public sealed class EmailStoreThunderbirdMigrationRecoveryTests {
     private static void AssertPublished(EmailStoreThunderbirdMigrationReport result) {
         string diagnostics = string.Join(Environment.NewLine, result.Diagnostics.Select(item => item.Message));
         Assert.True(result.IsCommitted, diagnostics);
-        Assert.Equal(2, result.WrittenItems);
+        Assert.Equal(2, result.ItemsWritten);
         var verification = Assert.IsType<EmailStoreThunderbirdMigrationVerification>(result.Verification);
         Assert.True(verification.IsSuccessful);
         Assert.Equal(2, verification.ItemCount);

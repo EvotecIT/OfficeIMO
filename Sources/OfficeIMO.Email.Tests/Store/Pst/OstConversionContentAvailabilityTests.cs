@@ -15,7 +15,7 @@ public sealed class OstConversionContentAvailabilityTests {
                 conversionOptions: new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report });
 
             Assert.Equal(EmailStoreFormat.Ost, report.SourceFormat);
-            Assert.Equal(1, report.ConvertedItems);
+            Assert.Equal(1, report.ItemsWritten);
             Assert.True(report.Verification?.IsSuccessful);
             Assert.Equal(OfficeConversionLossKind.Omission,
                 Assert.Single(report.Diagnostics, diagnostic => diagnostic.Code == HeaderOnlyCode).LossKind);

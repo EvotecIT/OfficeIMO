@@ -282,7 +282,7 @@ public sealed class OutlookRecurrenceTests {
                 MaxOccurrences = 20
             });
 
-        Assert.False(result.Truncated);
+        Assert.False(result.WasTruncated);
         Assert.Equal(3, result.Occurrences.Count);
         Assert.Equal(new DateTime(2007, 4, 13, 10, 0, 0), result.Occurrences[0].Start);
         Assert.Equal(new DateTime(2007, 4, 16, 11, 0, 0), result.Occurrences[1].Start);
@@ -306,7 +306,7 @@ public sealed class OutlookRecurrenceTests {
                 MaxCandidateDays = 100
             });
 
-        Assert.True(result.Truncated);
+        Assert.True(result.WasTruncated);
         Assert.Equal("MaxOccurrences was reached.", result.TruncationReason);
         Assert.Equal(3, result.Occurrences.Count);
     }
@@ -328,7 +328,7 @@ public sealed class OutlookRecurrenceTests {
                 MaxCandidateDays = 3
             });
 
-        Assert.True(result.Truncated);
+        Assert.True(result.WasTruncated);
         Assert.Equal("MaxCandidateDays was reached.", result.TruncationReason);
         Assert.Equal(3, result.CandidateDaysInspected);
         Assert.Single(result.Occurrences);
@@ -351,14 +351,14 @@ public sealed class OutlookRecurrenceTests {
                 MaxCandidateDays = 1
             });
 
-        Assert.False(result.Truncated);
+        Assert.False(result.WasTruncated);
         Assert.Null(result.TruncationReason);
         Assert.Equal(1, result.CandidateDaysInspected);
         Assert.Single(result.Occurrences);
 
         recurrence.DeletedOccurrenceDates.Add(recurrence.Start.Date);
         OutlookRecurrenceExpansionResult deleted = recurrence.Expand(new OutlookRecurrenceExpansionOptions { MaxOccurrences = 10, MaxCandidateDays = 1 });
-        Assert.False(deleted.Truncated);
+        Assert.False(deleted.WasTruncated);
         Assert.Empty(deleted.Occurrences);
 
         recurrence.DeletedOccurrenceDates.Clear();
@@ -368,7 +368,7 @@ public sealed class OutlookRecurrenceTests {
                 MaxOccurrences = 10,
                 MaxCandidateDays = 1
             });
-        Assert.False(outsideWindow.Truncated);
+        Assert.False(outsideWindow.WasTruncated);
         Assert.Empty(outsideWindow.Occurrences);
     }
 
@@ -520,7 +520,7 @@ public sealed class OutlookRecurrenceTests {
 
         OutlookRecurrenceOccurrence occurrence = Assert.Single(result.Occurrences);
         Assert.Equal(DateTime.MaxValue, occurrence.End);
-        Assert.False(result.Truncated);
+        Assert.False(result.WasTruncated);
     }
 
     private static byte[] FromHex(string value) {

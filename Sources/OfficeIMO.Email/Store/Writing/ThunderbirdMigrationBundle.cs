@@ -24,7 +24,7 @@ internal sealed class ThunderbirdMigrationBundle {
 
     internal string SourceFingerprint { get; private set; } = string.Empty;
     internal string RequestFingerprint { get; private set; } = string.Empty;
-    internal int InspectedItems { get; private set; }
+    internal int ItemsScanned { get; private set; }
     internal int ItemCount { get; private set; }
     internal int AttachmentCount { get; private set; }
     internal int FolderCount => _folders.Count;
@@ -126,7 +126,7 @@ internal sealed class ThunderbirdMigrationBundle {
                     string.IsNullOrEmpty(ThunderbirdMigrationJournal.Decode(row[2])))
                     throw Invalid("The mailbox manifest item order or identity is invalid.");
                 _activeFolderItems = checked(_activeFolderItems + 1);
-                InspectedItems = checked(InspectedItems + 1);
+                ItemsScanned = checked(ItemsScanned + 1);
                 if (!isItem) {
                     HasItemLoss = true;
                     continue;
@@ -182,9 +182,9 @@ internal sealed class ThunderbirdMigrationBundle {
     private void ReadFooter(string[] row) {
         RequireRow(row, 5, "complete");
         if (!_budgetStopped && _completedFolders != _folders.Count ||
-            ThunderbirdMigrationJournal.ParseCount(row[1]) != InspectedItems ||
+            ThunderbirdMigrationJournal.ParseCount(row[1]) != ItemsScanned ||
             ThunderbirdMigrationJournal.ParseCount(row[2]) != ItemCount ||
-            ThunderbirdMigrationJournal.ParseCount(row[3]) != InspectedItems - ItemCount ||
+            ThunderbirdMigrationJournal.ParseCount(row[3]) != ItemsScanned - ItemCount ||
             (row[4] != "0" && row[4] != "1") || HasItemLoss && row[4] != "1")
             throw Invalid("The mailbox manifest totals do not reconcile.");
         HasLoss = row[4] == "1";
@@ -194,7 +194,7 @@ internal sealed class ThunderbirdMigrationBundle {
     private void ValidateCheckpoint(ThunderbirdMigrationCheckpoint checkpoint) {
         int expectedFolder = _budgetStopped ? _folders.Count : _completedFolders;
         if (_hasFooter || _journalHash != checkpoint.JournalHash ||
-            InspectedItems != checkpoint.InspectedItems || ItemCount != checkpoint.WrittenItems ||
+            ItemsScanned != checkpoint.ItemsScanned || ItemCount != checkpoint.ItemsWritten ||
             checkpoint.FolderIndex != expectedFolder || checkpoint.FolderItems != _activeFolderItems ||
             HasItemLoss && !checkpoint.HasLoss)
             throw Invalid("The mailbox manifest no longer matches its checkpoint.");

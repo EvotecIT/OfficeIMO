@@ -70,7 +70,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             ThunderbirdMigrationBundle retained = ThunderbirdMigrationBundle.Inspect(
                 StagedBundle, cancellationToken, state);
             MatchRequest(retained, sourceFingerprint, folders);
-            if (state.InspectedItems > _options.MaxItems)
+            if (state.ItemsScanned > _options.MaxItems)
                 throw new OfficeLimitExceededException(OfficeLimitOwners.EmailStore, "MaxItems", _options.MaxItems, message: "A migration checkpoint exceeds the requested source item budget.");
             retained.TrimUncommittedTail(state);
             if (state.HasLoss) Add("EMAIL_STORE_MAILBOX_MIGRATION_PRIOR_LOSS",
@@ -84,7 +84,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         WriteMailboxes(session, folders, state, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         if (state.HasLoss && _options.LossPolicy == OfficeLossPolicy.Fail ||
-            state.WrittenItems == 0 && state.SkippedItems > 0) {
+            state.ItemsWritten == 0 && state.ItemsSkipped > 0) {
             Add("EMAIL_STORE_MAILBOX_MIGRATION_LOSS_BLOCKED",
                 "The migration did not publish because the loss policy rejected the result or every selected item was skipped.",
                 OfficeDiagnosticSeverity.Error);
@@ -234,8 +234,8 @@ internal sealed partial class ThunderbirdMailboxMigration {
         if (published == null) return Result(new ThunderbirdMigrationCheckpoint(), false, true, verification);
         MatchRequest(published, sourceFingerprint, folders);
         var state = new ThunderbirdMigrationCheckpoint {
-            InspectedItems = published.InspectedItems,
-            WrittenItems = published.ItemCount,
+            ItemsScanned = published.ItemsScanned,
+            ItemsWritten = published.ItemCount,
             HasLoss = published.HasLoss
         };
         if (ThunderbirdMigrationPaths.Exists(_workspace)) RemoveSpentWorkspace(published);
@@ -259,8 +259,8 @@ internal sealed partial class ThunderbirdMailboxMigration {
                 ThunderbirdMigrationPaths.RequireFile(stateFile);
                 if (published != null) {
                     ThunderbirdMigrationCheckpoint previous = ThunderbirdMigrationCheckpoint.Read(_workspace);
-                    if (previous.FolderIndex != published.FolderCount || previous.InspectedItems != published.InspectedItems ||
-                        previous.WrittenItems != published.ItemCount || previous.HasLoss != published.HasLoss) return;
+                    if (previous.FolderIndex != published.FolderCount || previous.ItemsScanned != published.ItemsScanned ||
+                        previous.ItemsWritten != published.ItemCount || previous.HasLoss != published.HasLoss) return;
                 }
             }
             string stagingFile = Path.Combine(_workspace, ThunderbirdMigrationCheckpoint.StagingFileName);
@@ -316,6 +316,6 @@ internal sealed partial class ThunderbirdMailboxMigration {
 
     private EmailStoreThunderbirdMigrationReport Result(ThunderbirdMigrationCheckpoint state, bool committed,
         bool resumed, EmailStoreThunderbirdMigrationVerification? verification) =>
-        new EmailStoreThunderbirdMigrationReport(_destination, _workspace, committed, resumed, state.InspectedItems,
-            state.WrittenItems, state.SkippedItems, state.HasLoss, verification, _diagnostics.ToArray());
+        new EmailStoreThunderbirdMigrationReport(_destination, _workspace, committed, resumed, state.ItemsScanned,
+            state.ItemsWritten, state.ItemsSkipped, state.HasLoss, verification, _diagnostics.ToArray());
 }

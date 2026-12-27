@@ -117,18 +117,18 @@ public sealed partial class EmailStore {
                     break;
                 }
                 sourceOrdinal++;
-                if (sourceOrdinal <= state.InspectedItems) continue;
+                if (sourceOrdinal <= state.ItemsScanned) continue;
                 EmailStoreFolderInfo? sourceFolder = Folders.FirstOrDefault(item => item.Id == reference.FolderId);
                 if (sourceFolder?.IsSearchFolder == true && !effective.IncludeSearchFolders) {
                     // A search folder only lists messages its other folders hold, so leaving it out loses nothing.
-                    state.InspectedItems++;
+                    state.ItemsScanned++;
                     ReportConversionProgress(effective, state, OfficeProgressStage.Rendering, destination);
                     CheckpointMigrationInterval(writer, mappings, state, diagnostics, effective);
                     continue;
                 }
                 if (!state.FolderMap.TryGetValue(reference.FolderId.Value, out string? destinationFolder)) {
-                    state.SkippedItems++;
-                    state.InspectedItems++;
+                    state.ItemsSkipped++;
+                    state.ItemsScanned++;
                     diagnostics.Add(EmailDiagnostic.ForStore(
                         "EMAIL_STORE_PST_CONVERT_FOLDER_UNMAPPED",
                         "An item was skipped because its source folder could not be mapped.",
@@ -145,7 +145,7 @@ public sealed partial class EmailStore {
                     item = ReadStreamedItem(reference, readOptions, cancellationToken);
                 } catch (Exception exception) when (effective.ContinueOnError &&
                     IsUnreadableItem(exception)) {
-                    state.SkippedItems++;
+                    state.ItemsSkipped++;
                     diagnostics.Add(EmailDiagnostic.ForStore(
                         "EMAIL_STORE_PST_CONVERT_ITEM_SKIPPED",
                         string.Concat("A source item could not be read: ", exception.Message),
@@ -156,12 +156,12 @@ public sealed partial class EmailStore {
                     destinationMutationUncertain = true;
                     EmailStoreItemId destinationItemId = writer.AddItem(new EmailStoreFolderId(destinationFolder), item.Document,
                         reference.IsAssociated, cancellationToken);
-                    int conversionOrdinal = checked(state.ConvertedItems + 1);
+                    int conversionOrdinal = checked(state.ItemsWritten + 1);
                     if (effective.VerifyAfterWrite) {
                         mappings!.Add(conversionOrdinal, reference,
                             destinationFolder, destinationItemId.Value);
                     }
-                    state.ConvertedItems = conversionOrdinal;
+                    state.ItemsWritten = conversionOrdinal;
                     if (reference.IsOrphaned) {
                         diagnostics.Add(EmailDiagnostic.ForStore(
                             "EMAIL_STORE_PST_CONVERT_ORPHAN_RECOVERED",
@@ -169,7 +169,7 @@ public sealed partial class EmailStore {
                             OfficeDiagnosticSeverity.Information, reference.Id.Value));
                     }
                 }
-                state.InspectedItems++;
+                state.ItemsScanned++;
                 destinationMutationUncertain = false;
                 ReportConversionProgress(effective, state, OfficeProgressStage.Rendering, destination);
                 CheckpointMigrationInterval(writer, mappings, state, diagnostics, effective);
@@ -224,8 +224,8 @@ public sealed partial class EmailStore {
             mappings?.DeleteOnDispose();
             ReportConversionProgress(effective, state, OfficeProgressStage.Completed, destination, writeReport.BytesWritten);
             return new EmailStorePstExportReport(Format, writeReport,
-                Folders.Count, state.ConvertedItems, state.SkippedItems, verification,
-                diagnostics.ToArray(), sourceIdentity, wasResumed, state.InspectedItems, truncated);
+                Folders.Count, state.ItemsWritten, state.ItemsSkipped, verification,
+                diagnostics.ToArray(), sourceIdentity, wasResumed, state.ItemsScanned, truncated);
         } catch {
             if (destinationMutationUncertain && !writerCompleted && writer != null) {
                 writer.Abandon();
@@ -273,7 +273,7 @@ public sealed partial class EmailStore {
         PstConversionMappingJournal? mappings, PstConversionCheckpointState state,
         IList<EmailDiagnostic> diagnostics, EmailStorePstExportOptions options) {
         if (options.CheckpointPath == null ||
-            state.InspectedItems % options.CheckpointInterval != 0) return;
+            state.ItemsScanned % options.CheckpointInterval != 0) return;
         CommitMigrationCheckpoint(writer, mappings, state, diagnostics);
     }
 
@@ -349,7 +349,7 @@ public sealed partial class EmailStore {
 
     private static void ReportConversionProgress(EmailStorePstExportOptions options, PstConversionCheckpointState state,
         OfficeProgressStage stage, string destination, long? bytes = null) =>
-        options.Progress?.Report(new OfficeProgress(stage, state.InspectedItems, destinationPath: destination, completedBytes: bytes));
+        options.Progress?.Report(new OfficeProgress(stage, state.ItemsScanned, destinationPath: destination, completedBytes: bytes));
 
     private void ValidateMigrationCheckpointPath(string destination,
         EmailStorePstExportOptions options) {
