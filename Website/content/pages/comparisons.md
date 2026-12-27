@@ -101,8 +101,8 @@ meta.primary_url: "/compatibility/"
     </article>
     <article class="imo-comparison-card">
       <div class="imo-comparison-card__top"><span class="imo-comparison-card__mark" aria-hidden="true">@</span><span class="imo-comparison-card__type">Email and stores</span></div>
-      <h3><a href="/comparisons/officeimo-email-vs-mimekit/">OfficeIMO.Email vs MimeKit</a></h3>
-      <p>Choose a mature MIME specialist or persisted Outlook and mailbox workflows across MSG, PST, OST, OLM, and TNEF.</p>
+      <h3><a href="/comparisons/officeimo-email-vs-mimekit/">OfficeIMO.Email vs MimeKit, MsgReader, XstReader</a></h3>
+      <p>Choose an email library by the files and signatures you need, and find the matching call for code you already have.</p>
       <div class="imo-comparison-card__tags"><span>MSG</span><span>PST / OST</span><span>MIME</span></div>
       <a class="imo-comparison-card__link" href="/comparisons/officeimo-email-vs-mimekit/">Compare email libraries <span aria-hidden="true">→</span></a>
     </article>
