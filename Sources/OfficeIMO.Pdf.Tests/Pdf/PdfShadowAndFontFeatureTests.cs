@@ -69,6 +69,25 @@ public class PdfShadowAndFontFeatureTests {
         Assert.All(shadows, height => Assert.True(height < 1.5D * (words[0].BoundingBox.Bottom - words[1].BoundingBox.Bottom)));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ATableInAHeaderOrAPlacedFrameKeepsItsShadow(bool header) {
+        using PdfDocument document = PdfDocument.Create();
+        var options = new PdfTableOptions { Style = new PdfTableStyle { Shadow = new OfficeShadow(OfficeColor.Red, 1, 5, 5) } };
+        if (header) {
+            document.Header(builder => builder.Content(content => content.Table(new[] { new[] { "Cell" } }, options), OfficeLength.Points(20)));
+            document.Content.Paragraph("Body");
+        } else {
+            using PdfDocument story = PdfDocument.Create();
+            story.Content.Table(new[] { new[] { "Cell" } }, options);
+            document.Content.Canvas(page => page.PlacedFlow(story.Blocks.ToList(), 100, 100, 200, 100, 100, 100, 200, 100));
+        }
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes());
+        Assert.Single(pdf.GetPage(1).Paths, path => path.IsFilled && path.FillColor!.ToRGBValues() is (1d, 0d, 0d));
+    }
+
     [Fact]
     public void TheShadowOfAPictureHasTheShapeThatItsClipAndRotationLeave() {
         using PdfDocument document = PdfDocument.Create();

@@ -142,6 +142,8 @@ internal static partial class PdfWriter {
         /// <paramref name="orderWithForegroundImages"/> moves the in-front paint into the page's foreground layer.
         /// </summary>
         private void ApplyDeferredTextLayers(bool orderWithForegroundImages = false) {
+            // Before the layers, because a shadow can become one of them.
+            CompleteTableShadows();
             if (behindTextCanvases.Count > 0) {
                 var behind = new System.Text.StringBuilder();
                 foreach (var canvas in behindTextCanvases.OrderBy(item => item.ZOrder)) behind.Append(canvas.Content);
