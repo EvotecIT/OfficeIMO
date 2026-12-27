@@ -41,6 +41,15 @@ internal static partial class PdfWriter {
 
         private PaintedCellAnchorArea? paragraphCanvasCell;
 
+        /// <summary>Measures the boxes that resize to their text before the rows that hold them are laid out.</summary>
+        private void MeasureCellDrawings(TableBlock table) {
+            foreach (PdfTableCell cell in table.Cells.SelectMany(row => row))
+                foreach (PdfCanvasBlock? canvas in cell.Paragraphs.Select(paragraph => paragraph.AnchoredCanvas)
+                    .Concat(cell.Blocks.OfType<RichParagraphBlock>().Select(paragraph => paragraph.Style?.AnchoredCanvas)))
+                    foreach (PdfCanvasCellAnchorItem item in canvas?.Items.OfType<PdfCanvasCellAnchorItem>() ?? Enumerable.Empty<PdfCanvasCellAnchorItem>())
+                        if (item.Wrapped is { FittedContent: not null } wrapped) wrapped.FittedBox = GetAnchoredItemBox(wrapped);
+        }
+
         private void RenderCellAnchoredDrawing(PdfCanvasCellAnchorItem item) {
             if (paragraphCanvasCell is not { } cell || paragraphCanvasLeft is not { } contentLeft) {
                 RenderCanvasItems(item.Items);

@@ -98,4 +98,31 @@ public sealed partial class WordPdfWordLayoutTests {
             : Paragraph("FIRST", 240, earlier) + Paragraph("TEXT", 240, follower));
         Assert.Equal(left, RedPath(pdf).GetBoundingRectangle()!.Value.Left, 0.1D);
     }
+
+    // A box that resizes to its text takes the room of its text in the cell, not the height that the file stores.
+    [Fact]
+    public void SaveAsPdf_CellMakesRoomForAFittedBoxByItsText() {
+        static double End(double stored) {
+            string box = AnchoredShape(1, 0, stored, "339382", Exact("BOX", 20D), "t").Replace("<a:noAutofit/>", "<a:spAutoFit/>")
+                .Replace("relativeFrom=\"page\"><wp:posOffset>" + Emus(200D), "relativeFrom=\"column\"><wp:posOffset>0")
+                .Replace("relativeFrom=\"page\"><wp:posOffset>" + Emus(150D), "relativeFrom=\"paragraph\"><wp:posOffset>0")
+                .Replace("<wp:wrapNone/>", "<wp:wrapSquare wrapText=\"bothSides\"/>");
+            using PdfPigDocument pdf = RenderIn(WordCompatibilityMode.Word2013, ShapeInCell(Paragraph("TEXT", 240, box)));
+            return Baseline(pdf, "END");
+        }
+        Assert.Equal(End(27.2D), End(150D), 0.1D);
+    }
+
+    // From Word 2013 layout on, the row also holds the distance that text keeps below a wrapped drawing.
+    [Theory]
+    [InlineData(WordCompatibilityMode.Word2010, 0D)]
+    [InlineData(WordCompatibilityMode.Word2013, 9D)]
+    public void SaveAsPdf_RowHoldsTheDistanceBelowAWrappedDrawing(WordCompatibilityMode mode, double added) {
+        double End(double distance) {
+            string shape = CellShape("column", 0D, "paragraph", 0D, "wrapSquare").Replace("distB=\"0\"", $"distB=\"{Emus(distance)}\"");
+            using PdfPigDocument pdf = RenderIn(mode, ShapeInCell(Paragraph("TEXT", 240, shape)));
+            return Baseline(pdf, "END");
+        }
+        Assert.Equal(added, End(0D) - End(9D), 0.1D);
+    }
 }

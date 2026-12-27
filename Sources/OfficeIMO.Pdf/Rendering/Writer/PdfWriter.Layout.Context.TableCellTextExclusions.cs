@@ -33,7 +33,7 @@ internal static partial class PdfWriter {
                 return true;
             }
 
-            /// <summary>The depth of the lowest drawing, which Word makes the row hold.</summary>
+            /// <summary>The depth of the lowest drawing, which Word makes the row hold, from Word 2013 layout on with its distance from the text.</summary>
             internal double Depth { get; private set; }
 
             internal double Add(PdfTableCellParagraph paragraph, int index, double lineDepth) =>
@@ -62,12 +62,14 @@ internal static partial class PdfWriter {
                     PdfAnchoredImagePosition position = wrapped.Position;
                     double left = ResolveCellAnchorLeft(item.Anchor, area, position.X - position.AuthoredLeftMargin, wraps: true);
                     double top = ResolveCellAnchorTop(item.Anchor, position, -lineDepth, spacingBefore + canvas.SpaceAbove);
+                    (double boxLeft, double down, double width, double height) = wrapped.FittedBox ?? (0D, 0D, wrapped.Width, wrapped.Height);
+                    top -= down;
                     TextExclusionBounds region = GetPictureTextExclusion(new PictureAnchorPlacement(default, 0, 0D, true,
-                        left, top, wrapped.Width, wrapped.Height, wrapped.Exclusion!));
+                        left + boxLeft, top, width, height, wrapped.Exclusion!));
                     holdsDrawing = true;
                     regions.Add(region);
                     StartAgainFor(region, index, -lineDepth + spacingBefore);
-                    Depth = Math.Max(Depth, wrapped.Height - top);
+                    Depth = Math.Max(Depth, olderLayout ? height - top : Math.Max(height - top, -region.Bottom));
                 }
                 if (holdsDrawing) placed.Add(index, lineDepth);
                 return 0D;
