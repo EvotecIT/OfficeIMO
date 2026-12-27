@@ -8,6 +8,10 @@ internal static class OfficeLineMarkerGeometry {
             if (!OfficePathGeometry.TryOpenMarkerEndpoints(shape.PathCommands, out start, out var inwardStart, out end, out var inwardEnd)) return false;
             startOutward = new(-inwardStart.X, -inwardStart.Y);
             endOutward = new(-inwardEnd.X, -inwardEnd.Y);
+            if (IsSingleOpenContour(shape.PathCommands)) {
+                Turn(shape.StrokeEndMarker, shape.PathCommands, ref endOutward);
+                if (shape.StrokeStartMarker?.LineInset > 0D) Turn(shape.StrokeStartMarker, Reverse(shape.PathCommands), ref startOutward);
+            }
             return true;
         }
         if (shape.Kind != OfficeShapeKind.Line || shape.Points.Count < 2) return false;
@@ -15,40 +19,76 @@ internal static class OfficeLineMarkerGeometry {
         startOutward = new(start.X - end.X, start.Y - end.Y);
         endOutward = new(-startOutward.X, -startOutward.Y);
         return startOutward.X != 0 || startOutward.Y != 0;
+
+        // A marker longer than the last piece of its line points from where the line enters it.
+        static void Turn(OfficeLineMarker? marker, IReadOnlyList<OfficePathCommand> commands, ref OfficePoint outward) {
+            if (marker == null || !(marker.LineInset > 0D)) return;
+            int piece = FindEntry(commands, marker.LineInset, out OfficePoint entry);
+            OfficePoint tip = commands[commands.Count - 1].Point;
+            if (piece < commands.Count - 1 && !tip.Equals(entry)) outward = new OfficePoint(tip.X - entry.X, tip.Y - entry.Y);
+        }
+    }
+
+    private static bool IsSingleOpenContour(IReadOnlyList<OfficePathCommand> commands) =>
+        commands.Count > 1 && !commands.Skip(1).Any(command => command.Kind is OfficePathCommandKind.MoveTo or OfficePathCommandKind.Close);
+
+    /// <summary>
+    /// The piece of a line on which it comes within <paramref name="reach"/> of its last point for good, and the point where it does.
+    /// Piece 0 stands for a line that lies within reach as a whole.
+    /// </summary>
+    private static int FindEntry(IReadOnlyList<OfficePathCommand> commands, double reach, out OfficePoint entry) {
+        int piece = commands.Count - 1;
+        OfficePoint tip = commands[piece].Point;
+        while (piece > 0 && IsWithin(commands[piece - 1].Point) && (commands[piece].Kind == OfficePathCommandKind.LineTo || IsWithin(commands[piece].ControlPoint1) &&
+            (commands[piece].Kind == OfficePathCommandKind.QuadraticBezierTo || IsWithin(commands[piece].ControlPoint2)))) piece--;
+        entry = commands[piece].Point;
+        if (piece > 0 && commands[piece].Kind == OfficePathCommandKind.LineTo) {
+            OfficePoint from = commands[piece - 1].Point;
+            double x = entry.X - from.X, y = entry.Y - from.Y, left = from.X - tip.X, top = from.Y - tip.Y;
+            double a = x * x + y * y, b = left * x + top * y, c = left * left + top * top - reach * reach;
+            double share = (-b - Math.Sqrt(Math.Max(0D, b * b - a * c))) / a;
+            if (share > 0D && share < 1D) entry = new OfficePoint(from.X + x * share, from.Y + y * share);
+        }
+        return piece;
+
+        bool IsWithin(OfficePoint point) => (point.X - tip.X) * (point.X - tip.X) + (point.Y - tip.Y) * (point.Y - tip.Y) <= reach * reach;
+    }
+
+    private static List<OfficePathCommand> Reverse(IReadOnlyList<OfficePathCommand> commands) {
+        var reversed = new List<OfficePathCommand>(commands.Count) { OfficePathCommand.MoveTo(commands[commands.Count - 1].Point) };
+        for (int index = commands.Count - 1; index > 0; index--) {
+            OfficePoint point = commands[index - 1].Point;
+            reversed.Add(commands[index].Kind switch {
+                OfficePathCommandKind.CubicBezierTo => OfficePathCommand.CubicBezierTo(commands[index].ControlPoint2, commands[index].ControlPoint1, point),
+                OfficePathCommandKind.QuadraticBezierTo => OfficePathCommand.QuadraticBezierTo(commands[index].ControlPoint1, point),
+                _ => OfficePathCommand.LineTo(point)
+            });
+        }
+        return reversed;
     }
 
     /// <summary>
     /// The shape whose open line stops before its end points where a marker asks for it. Markers keep the end points of
-    /// the original shape. A curve's last piece moves back along its own direction. The line of a filled path is shortened
+    /// the original shape. A curve's last piece moves back along its own direction, and a line that its markers cover is not drawn. The line of a filled path is shortened
     /// alone: <paramref name="fill"/> is then the fill with its full area, to paint below the returned line.
     /// </summary>
     internal static OfficeShape TrimLine(OfficeShape shape, out OfficeShape? fill) {
         fill = null;
         double startInset = shape.StrokeStartMarker?.LineInset ?? 0D, endInset = shape.StrokeEndMarker?.LineInset ?? 0D;
         if (startInset <= 0D && endInset <= 0D || !TryEndpoints(shape, out _, out OfficePoint startOutward, out _, out OfficePoint endOutward)) return shape;
-        OfficePoint start = Inward(startOutward, startInset), end = Inward(endOutward, endInset);
         if (shape.Kind == OfficeShapeKind.Line) {
+            OfficePoint start = Inward(startOutward, startInset), end = Inward(endOutward, endInset);
             OfficePoint first = shape.Points[0], last = shape.Points[shape.Points.Count - 1];
             double length = Math.Sqrt((last.X - first.X) * (last.X - first.X) + (last.Y - first.Y) * (last.Y - first.Y));
             // Markers that cover the whole line leave nothing of it to draw.
             if (startInset + endInset >= length) return shape.WithoutStroke();
             return shape.WithLinePoints(Move(first, start), Move(last, end));
         }
-        var commands = shape.PathCommands.ToList();
         // A path of several contours carries its markers on the first and the last one, which this does not shorten.
-        if (commands.Count < 2 || commands.Skip(1).Any(command => command.Kind is OfficePathCommandKind.MoveTo or OfficePathCommandKind.Close)) return shape;
-        // Pieces without a length at the ends have no direction to move back along.
-        int kept = 1, lastKept = commands.Count - 1;
-        while (kept < lastKept && HasNoLength(commands[0].Point, commands[kept])) kept++;
-        while (lastKept > kept && HasNoLength(commands[lastKept - 1].Point, commands[lastKept])) lastKept--;
-        commands.RemoveRange(lastKept + 1, commands.Count - lastKept - 1);
-        commands.RemoveRange(1, kept - 1);
-        int lastIndex = commands.Count - 1;
-        commands[lastIndex] = ToCubic(commands[lastIndex - 1].Point, commands[lastIndex]);
-        commands[1] = ToCubic(commands[0].Point, commands[1]);
-        commands[0] = OfficePathCommand.MoveTo(Move(commands[0].Point, start));
-        commands[1] = MoveCommand(commands[1], start, default);
-        commands[lastIndex] = MoveCommand(commands[lastIndex], default, end);
+        if (!IsSingleOpenContour(shape.PathCommands)) return shape;
+        List<OfficePathCommand> commands = ShortenEnd(Reverse(ShortenEnd(shape.PathCommands, endInset, endOutward)), startInset, startOutward);
+        if (commands.Count < 2) return shape.WithoutStroke();
+        commands = Reverse(commands);
         OfficeShape line = shape.WithPathCommands(commands);
         if (shape.FillColor.HasValue || shape.FillGradient != null || shape.FillRadialGradient != null) {
             fill = shape.WithoutStroke();
@@ -61,9 +101,16 @@ internal static class OfficeLineMarkerGeometry {
         }
         return line;
 
-        static bool HasNoLength(OfficePoint from, OfficePathCommand command) => command.Point.Equals(from) &&
-            (command.Kind == OfficePathCommandKind.LineTo || command.ControlPoint1.Equals(from) &&
-                (command.Kind == OfficePathCommandKind.QuadraticBezierTo || command.ControlPoint2.Equals(from)));
+        static List<OfficePathCommand> ShortenEnd(IReadOnlyList<OfficePathCommand> path, double inset, OfficePoint outward) {
+            var kept = path.ToList();
+            if (!(inset > 0D) || kept.Count < 2) return kept;
+            int piece = FindEntry(kept, inset, out OfficePoint entry);
+            kept.RemoveRange(piece + 1, kept.Count - piece - 1);
+            if (piece == 0) return kept;
+            kept[piece] = kept[piece].Kind == OfficePathCommandKind.LineTo ? OfficePathCommand.LineTo(entry)
+                : piece < path.Count - 1 ? kept[piece] : MoveEnd(ToCubic(kept[piece - 1].Point, kept[piece]), Inward(outward, inset));
+            return kept;
+        }
         static OfficePoint Inward(OfficePoint outward, double distance) {
             double length = Math.Sqrt(outward.X * outward.X + outward.Y * outward.Y);
             return length > 0D && distance > 0D ? new OfficePoint(-outward.X / length * distance, -outward.Y / length * distance) : default;
@@ -74,11 +121,8 @@ internal static class OfficeLineMarkerGeometry {
             : OfficePathCommand.CubicBezierTo(TowardsControl(from, command.ControlPoint1), TowardsControl(command.Point, command.ControlPoint1), command.Point);
         static OfficePoint TowardsControl(OfficePoint point, OfficePoint control) =>
             new OfficePoint(point.X + (control.X - point.X) * 2D / 3D, point.Y + (control.Y - point.Y) * 2D / 3D);
-        static OfficePathCommand MoveCommand(OfficePathCommand command, OfficePoint first, OfficePoint last) => command.Kind switch {
-            OfficePathCommandKind.CubicBezierTo => OfficePathCommand.CubicBezierTo(Move(command.ControlPoint1, first), Move(command.ControlPoint2, last), Move(command.Point, last)),
-            OfficePathCommandKind.LineTo => OfficePathCommand.LineTo(Move(command.Point, last)),
-            _ => command
-        };
+        static OfficePathCommand MoveEnd(OfficePathCommand curve, OfficePoint offset) =>
+            OfficePathCommand.CubicBezierTo(curve.ControlPoint1, Move(curve.ControlPoint2, offset), Move(curve.Point, offset));
     }
 
     private static IReadOnlyList<OfficePoint> CreatePolygonContour(OfficeLineMarker? marker, OfficePoint tip, OfficePoint lineDirection) {
