@@ -37,7 +37,7 @@ public static partial class OfficeSvgDrawingReader {
             }
         }
         ApplyTextAnchors(runs);
-        ApplyTextPaths(runs, textPaths, references, drawing.Fonts, viewX, viewY, observer: null, ref unsupported);
+        ApplyTextPaths(runs, textPaths, references, drawing.Fonts, viewX, viewY, observer: null, cursor.OptionalRuns, ref unsupported);
         foreach (SvgTextRun run in runs) {
             AddTextRun(
                 drawing,
@@ -83,7 +83,7 @@ public static partial class OfficeSvgDrawingReader {
             unsupported++;
             return;
         }
-        if (runs.Count >= MaximumTextRuns) {
+        if (cursor.IsFull(runs)) {
             ReportTextRunLimit(ref cursor, ref unsupported);
             return;
         }
@@ -118,7 +118,7 @@ public static partial class OfficeSvgDrawingReader {
         bool adjustLength = TryReadTextLengthAdjustment(element, out double authoredLength, out bool adjustGlyphs, ref unsupported);
 
         foreach (XNode node in element.Nodes()) {
-            if (runs.Count >= MaximumTextRuns) {
+            if (cursor.IsFull(runs)) {
                 ReportTextRunLimit(ref cursor, ref unsupported);
                 return;
             }
@@ -135,7 +135,7 @@ public static partial class OfficeSvgDrawingReader {
                 }
                 int firstTextRun = runs.Count;
                 foreach (SvgCoveredText covered in SplitSvgTextByFontCoverage(text, style, fonts, references)) {
-                    if (runs.Count >= MaximumTextRuns) {
+                    if (cursor.IsFull(runs)) {
                         ReportTextRunLimit(ref cursor, ref unsupported);
                         return;
                     }
@@ -208,7 +208,7 @@ public static partial class OfficeSvgDrawingReader {
     private static void EndSvgTextLine(
         in SvgPaintContext style, OfficeFontFaceCollection fonts, SvgElementReferenceRegistry references, OfficeTransform transform,
         double baselineShift, SvgTextPositioning? positioning, double viewX, double viewY, IList<SvgTextRun> runs, ref SvgTextCursor cursor, ref int unsupported) {
-        if (!cursor.PendingSpace || !cursor.HasText || runs.Count >= MaximumTextRuns) return;
+        if (!cursor.PendingSpace || !cursor.HasText || cursor.IsFull(runs)) return;
         cursor.PendingSpace = false;
         if (style.WritingMode != SvgWritingMode.HorizontalTb) AddVerticalTextRuns(" ", style, fonts, references, transform, baselineShift, positioning, viewX, viewY, runs, ref cursor, ref unsupported);
         else AddHorizontalTextRuns(" ", style, fonts, references, transform, baselineShift, positioning, viewX, viewY, runs, ref cursor, ref unsupported);
@@ -297,7 +297,7 @@ public static partial class OfficeSvgDrawingReader {
         }
         SvgTextRun? previous = null;
         foreach (string glyph in OfficeTextElements.Split(text)) {
-            if (runs.Count >= MaximumTextRuns) {
+            if (cursor.IsFull(runs)) {
                 ReportTextRunLimit(ref cursor, ref unsupported);
                 return;
             }
@@ -341,7 +341,7 @@ public static partial class OfficeSvgDrawingReader {
         double fontSize = Math.Max(0.1D, style.FontSize);
         foreach (string glyph in SplitVerticalSvgText(text, whole: positioning?.RequiresPerCharacterRuns != true && style.LetterSpacing.Value == 0D,
                      alwaysSideways, style.TextOrientation == SvgTextOrientation.Upright)) {
-            if (runs.Count >= MaximumTextRuns) {
+            if (cursor.IsFull(runs)) {
                 ReportTextRunLimit(ref cursor, ref unsupported);
                 return;
             }
@@ -478,6 +478,7 @@ public static partial class OfficeSvgDrawingReader {
             run.HasExplicitAdvance = true;
         }
         cursor.X = origin + ((cursor.X - origin) * scale);
+        cursor.Shift = inheritedShift + (cursor.Shift - inheritedShift) * scale;
     }
 
     private static bool TryParseSvgBaseline(string value, out SvgDominantBaseline baseline) {
@@ -769,6 +770,10 @@ public static partial class OfficeSvgDrawingReader {
         /// <summary>True after a space that already ends the text, so another one collapses into it.</summary>
         internal bool EndsWithSpace;
         internal bool LimitReported;
+        /// <summary>The runs that only exist because text was cut into pieces of one direction and font.</summary>
+        internal int OptionalRuns;
+        /// <summary>Pieces have their own limit, so they never take the place of later text.</summary>
+        internal readonly bool IsFull(ICollection<SvgTextRun> runs) => runs.Count - OptionalRuns >= MaximumTextRuns;
         /// <summary>Text on a path only has a position along the path, so it ignores the other coordinate.</summary>
         internal bool IgnoresX, IgnoresY;
     }

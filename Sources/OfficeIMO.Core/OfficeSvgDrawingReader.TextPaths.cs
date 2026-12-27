@@ -11,6 +11,7 @@ public static partial class OfficeSvgDrawingReader {
         double viewX,
         double viewY,
         SvgContentSafetyTextObserver? observer,
+        int optionalRuns,
         ref int unsupported) {
         foreach (SvgTextPathLayout layout in layouts.OrderByDescending(item => item.FirstRun)) {
             int end = Math.Min(layout.EndRun, runs.Count);
@@ -22,7 +23,7 @@ public static partial class OfficeSvgDrawingReader {
             }
 
             var replacements = new List<SvgTextRun>();
-            int remainingRuns = MaximumTextRuns - (runs.Count - (end - layout.FirstRun));
+            int remainingRuns = MaximumTextRuns + optionalRuns - (runs.Count - (end - layout.FirstRun));
             bool runLimitExceeded = false;
             for (int runIndex = layout.FirstRun; runIndex < end; runIndex++) {
                 SvgTextRun source = runs[runIndex];

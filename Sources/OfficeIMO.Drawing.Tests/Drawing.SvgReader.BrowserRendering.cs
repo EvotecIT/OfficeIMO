@@ -1,3 +1,4 @@
+using OfficeIMO.TestAssets;
 using System.Text;
 using OfficeIMO.Drawing;
 using Xunit;
@@ -175,16 +176,49 @@ public sealed class DrawingSvgBrowserRenderingTests {
         OfficeRasterImage scaled = Render("<text font-family='Hebrew' dx='10' y='15' font-size='12'>\u05D0<tspan fill='red' textLength='13' lengthAdjust='spacingAndGlyphs'>B</tspan><tspan fill='blue'>D</tspan></text>", TestFonts());
         Assert.True(Columns(scaled, pixel => pixel.R > 200 && pixel.B < 100).Max() < Columns(scaled, pixel => pixel.B > 200 && pixel.R < 100).Min());
 
+        // The same holds for the text after a scaled element that has a dx inside.
+        scaled = Render("<text font-family='Hebrew' x='1' dx='0 0 4 0' y='15' font-size='8'>\u05D0<tspan fill='red' textLength='24' lengthAdjust='spacingAndGlyphs'>BC</tspan><tspan fill='blue'>D</tspan></text>", TestFonts());
+        Assert.True(Columns(scaled, pixel => pixel.R > 200 && pixel.B < 100).Max() < Columns(scaled, pixel => pixel.B > 200 && pixel.R < 100).Min());
+        // Letters cut from shaped text are not kerned again, so the gaps between them are equal.
+        OfficeDrawingText[] kerned = Texts("<text font-family='Kerned' x='1' y='15' font-size='4' textLength='30'>AATa\u0301</text>");
+        for (int index = 2; index < kerned.Length; index++)
+            Assert.Equal(kerned[1].X - Right(kerned[0]), kerned[index].X - Right(kerned[index - 1]), 3);
+
         // A letter inside a joined shape can have its own x, while dx leaves the shape whole.
         Assert.Equal(new[] { 5D, 30D }, Texts("<text x='5 30' y='15' font-size='4' font-family='Arabic'>\u0644\u0627</text>").Select(text => text.X));
         Assert.Single(Texts("<text x='5' dx='0 9' y='15' font-size='4' font-family='Arabic'>\u0644\u0627</text>"));
     }
 
+    [Fact]
+    public void ShapingNeverCostsTextOrCountsAsMissingContent() {
+        // Every line is cut into an Arabic and a number piece, and the pieces do not use up the room for the lines after them.
+        string lines = string.Concat(Enumerable.Repeat("<tspan x='5' y='15'>\u06281</tspan>", 3500));
+        Assert.Equal(3500, string.Concat(Texts($"<text font-size='4' font-family='Arabic'>{lines}</text>").Select(text => text.Text)).Count(letter => letter == '1'));
+
+        // Letters that are placed one by one share a limit in a document. Past it they keep their places, without joined forms.
+        string placed = string.Concat(Enumerable.Repeat($"<text x='5' y='15' font-size='1' rotate='0' font-family='Arabic'>{new string('\u0628', 3000)}</text>", 22));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(Document(placed).Replace("width='40'", "width='4000'")), TestFonts(), out OfficeDrawing? many, out _));
+        OfficeDrawingText[] letters = Flatten(many!).ToArray();
+        Assert.Equal(66000, letters.Length);
+        Assert.NotNull(letters[0].PreparedShaping);
+        Assert.Null(letters[65999].PreparedShaping);
+
+        // This font has no anchors for the mark, so the mark is only placed approximately.
+        var options = new OfficeSvgDrawingReaderOptions();
+        options.Fonts.Add("Plain", ManagedTextShapingTestAssets.CreateFont(0x0627, 0xFE8D, 0x064E));
+        byte[] svg = Encoding.UTF8.GetBytes(Document("<text x='5' y='15' font-size='4' font-family='Plain'>\u0627\u064E</text>"));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, options, out OfficeDrawing? drawing, out int unsupported));
+        Assert.Equal(0, unsupported);
+        Assert.Equal("\u0627\u064E", Assert.Single(Assert.IsType<OfficeDrawingGroup>(Assert.Single(drawing!.Elements)).Drawing.Elements.OfType<OfficeDrawingText>()).Text);
+    }
+
+    private static IEnumerable<OfficeDrawingText> Flatten(OfficeDrawing drawing) =>
+        drawing.Elements.SelectMany(element => element is OfficeDrawingGroup group ? Flatten(group.Drawing) : element is OfficeDrawingText text ? new[] { text } : Enumerable.Empty<OfficeDrawingText>());
     private static int[] Columns(OfficeRasterImage image, Func<OfficeColor, bool> matches) =>
         Enumerable.Range(0, image.Width).Where(x => Enumerable.Range(0, image.Height).Any(y => matches(image.GetPixel(x, y)))).ToArray();
     private static OfficeSvgDrawingReaderOptions TestFonts() {
         var options = new OfficeSvgDrawingReaderOptions();
-        foreach ((string name, string file) in new[] { ("Arabic", "NotoSansArabic-Regular.ttf"), ("Hebrew", "OpenSans-Bold.ttf") })
+        foreach ((string name, string file) in new[] { ("Arabic", "NotoSansArabic-Regular.ttf"), ("Hebrew", "OpenSans-Bold.ttf"), ("Kerned", "SourceSansPro-Regular.otf") })
             options.Fonts.Add(name, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", file)));
         return options;
     }

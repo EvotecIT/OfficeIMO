@@ -23,6 +23,8 @@ internal static partial class PdfWriter {
             var segments = CreatePositionedTextLine(new[] { run }, size, size * 1.2D, currentOpts).Lines[0];
             if (segments.Count != 1 || ResolvePreparedDrawingFont(segments[0], currentOpts) is not { } font
                 || !PdfExternalTextShaper.MatchesPreparedFont(prepared, font)) return false;
+            // The text commands of a prepared run do not hold the tracking of the font.
+            if (font.HasTracking) return false;
             // The outlines of a run whose pen moves backwards start at another origin.
             double signedAdvance = 0D;
             for (int index = 0; index < prepared.Result.Glyphs.Count; index++) {

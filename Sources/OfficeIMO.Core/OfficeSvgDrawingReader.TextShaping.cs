@@ -49,22 +49,24 @@ public static partial class OfficeSvgDrawingReader {
         var parts = new List<SvgTextFontRun>();
         foreach (OfficeBidiTextRun bidi in OfficeBidiTextResolver.ResolveRuns(text, baseDirection, references.CancellationToken)) {
             parts.AddRange(ResolveSvgTextFontRuns(bidi.Text, fontSize, style, fonts, bidi.Direction, visualOrder: false, references.CancellationToken));
-            // Text that changes direction this often stays in one piece, which leaves room for the text after it.
-            if (runs.Count + parts.Count > (separate ? MaximumTextRuns : MaximumTextRuns / 2)) return false;
+            // Text that changes direction this often stays in one piece.
+            if (parts.Count + (separate ? runs.Count - cursor.OptionalRuns : cursor.OptionalRuns) > MaximumTextRuns) return false;
         }
-        // Repeated text with many directions would multiply its pieces, so the rest of the document keeps it whole.
-        if (!separate && !references.TryChargeTextPieces(parts.Count - 1)) return false;
+        // Repeated text with many directions would multiply its pieces, so past a limit the rest of the document keeps it whole.
+        // Letters that are placed one by one count as well, and past the limit they are placed without shaping.
+        if (!references.TryChargeTextPieces(separate ? CountSvgCharacters(text) : parts.Count - 1)) return false;
+        if (!separate) cursor.OptionalRuns += parts.Count - 1;
 
         for (int index = 0; index < parts.Count; index++) {
             SvgTextFontRun part = parts[index];
             OfficePreparedTextShaping? shaping = ShapeSvgText(part, style, references, ref unsupported);
             double width = shaping?.Measure(fontSize) ?? part.Width;
             IReadOnlyList<SvgShapedLetter> letters = separate
-                ? SplitPlacedSvgLetters(SplitShapedSvgLetters(part.Text, shaping, fontSize, style, fonts, MaximumTextRuns - runs.Count + 1, references.CancellationToken),
+                ? SplitPlacedSvgLetters(SplitShapedSvgLetters(part.Text, shaping, fontSize, style, fonts, MaximumTextRuns + cursor.OptionalRuns - runs.Count + 1, references.CancellationToken),
                     positioning, fontSize, style, fonts, references.CancellationToken)
                 : new[] { new SvgShapedLetter(part.Text, CountSvgCharacters(part.Text), width, part.Program, shaping) };
             foreach (SvgShapedLetter letter in letters) {
-                if (runs.Count >= MaximumTextRuns) {
+                if (cursor.IsFull(runs)) {
                     ReportTextRunLimit(ref cursor, ref unsupported);
                     return true;
                 }
@@ -135,7 +137,9 @@ public static partial class OfficeSvgDrawingReader {
                 .WithSynthesizedStyle(style.FontStyle, part.FaceStyle);
             double width = prepared.Measure(Math.Max(0.1D, style.FontSize));
             if (width <= 0D || double.IsNaN(width) || double.IsInfinity(width)) return null;
-            if (approximated && (OfficeTextElements.ContainsCombiningMark(part.Text) || OfficeArabicTextShaper.RequiresLamAlefLigatureShaping(part.Text))) unsupported++;
+            // Ordinary text is all there, and counting it could replace the whole picture with an image that cannot be searched.
+            if (approximated && RequiresPaintedTextOutline(style)
+                && (OfficeTextElements.ContainsCombiningMark(part.Text) || OfficeArabicTextShaper.RequiresLamAlefLigatureShaping(part.Text))) unsupported++;
             return prepared;
         } catch (ArgumentException) {
             // Color glyphs and glyphs without one source position are drawn as ordinary text.

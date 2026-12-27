@@ -148,7 +148,7 @@ public static partial class OfficeSvgDrawingReader {
         for (int start = 0; start < text.Length;) {
             int space = text.IndexOf(' ', start);
             int end = space < 0 ? text.Length : space + 1;
-            if (runs.Count >= MaximumTextRuns) {
+            if (cursor.IsFull(runs)) {
                 ReportTextRunLimit(ref cursor, ref unsupported);
                 return;
             }
@@ -223,7 +223,8 @@ public static partial class OfficeSvgDrawingReader {
             double x = run.X + moved;
             SvgTextRun? previous = null;
             foreach (SvgShapedLetter element in split) {
-                if (previous != null) {
+                // The width of a letter from shaped text already holds its kerning.
+                if (previous is { Shaping: null }) {
                     double kerning = SvgLetterKerning(previous, element.Text, element.Program, element.Width);
                     previous.InlineAdvance += kerning;
                     x += kerning;
