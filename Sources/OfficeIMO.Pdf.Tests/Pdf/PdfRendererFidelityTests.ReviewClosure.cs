@@ -7,12 +7,13 @@ namespace OfficeIMO.Tests.Pdf;
 
 public sealed partial class PdfRendererFidelityTests {
     [Fact]
-    public void TransientAppearanceRejectsCorruptToUnicodeWithoutSuppressingLimits() {
+    public void TransientAppearanceUsesAStandardFontWhenToUnicodeIsCorrupt() {
         PdfReadDocument document = CreateTransientType0TextWidget("Identity-H", "(A)", 0, 0, "broken", "[65 [600]]");
         PdfStream cmap = (PdfStream)document.Objects[7].Value;
         cmap.Dictionary.Items["Filter"] = new PdfName("FlateDecode");
-        Assert.False(PdfFormFiller.TryCreateTransientWidgetAppearance(document.Objects,
-            (PdfDictionary)document.Objects[5].Value, (PdfDictionary)document.Objects[8].Value, out _));
+        Assert.True(PdfFormFiller.TryCreateTransientWidgetAppearance(document.Objects,
+            (PdfDictionary)document.Objects[5].Value, (PdfDictionary)document.Objects[8].Value, out PdfStream appearance));
+        Assert.Contains("/Helv 12 Tf", Encoding.ASCII.GetString(appearance.Data));
     }
 
     [Theory]
@@ -23,14 +24,12 @@ public sealed partial class PdfRendererFidelityTests {
             (includesMaskGlyph ? "1 beginbfchar\n<002A> <002A>\nendbfchar" : "");
         PdfReadDocument document = CreateTransientType0TextWidget("Identity-H", "(AA)", 8192, 0,
             mapping, "[42 [500] 65 [600]]");
-        bool created = PdfFormFiller.TryCreateTransientWidgetAppearance(document.Objects,
-            (PdfDictionary)document.Objects[5].Value, (PdfDictionary)document.Objects[8].Value, out PdfStream appearance);
-        Assert.Equal(includesMaskGlyph, created);
-        if (created) {
-            string content = Encoding.ASCII.GetString(appearance.Data);
-            Assert.Contains("<002A002A>", content);
-            Assert.DoesNotContain("00410041", content);
-        }
+        Assert.True(PdfFormFiller.TryCreateTransientWidgetAppearance(document.Objects,
+            (PdfDictionary)document.Objects[5].Value, (PdfDictionary)document.Objects[8].Value, out PdfStream appearance));
+        string content = Encoding.ASCII.GetString(appearance.Data);
+        // Without the mask character in the field's font a standard font draws it.
+        Assert.Contains(includesMaskGlyph ? "<002A002A>" : "<2A2A>", content);
+        Assert.DoesNotContain("41", content);
     }
 
     [Theory]

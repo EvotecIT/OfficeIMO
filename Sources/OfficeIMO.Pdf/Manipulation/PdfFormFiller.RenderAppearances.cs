@@ -56,6 +56,7 @@ internal static partial class PdfFormFiller {
 
         foreach (PdfDictionary owner in resourceOwners) defaultResources = ReadDefaultResources(objects, owner, defaultResources);
 
+        PdfDictionary?[] fontResources = { defaultResources, TryReadNormalAppearanceResources(objects, widget), TryReadWidgetPageResources(objects, widget) };
         int fieldFlags = flags ?? 0;
         int turn = ReadWidgetRotation(objects, widget, ref width, ref height);
         PdfFormFieldStyle style = ReadWidgetAppearanceStyle(objects, widget, fieldFlags, quadding, maxLength, defaultAppearance);
@@ -67,7 +68,7 @@ internal static partial class PdfFormFiller {
                 case "Tx":
                 case "Ch":
                     if (fieldType == "Ch" && (fieldFlags & ComboChoiceFlag) == 0 && choiceOptions != null) {
-                        if (!TryBuildTransientChoiceAppearance(objects, defaultAppearance, defaultResources, width, height,
+                        if (!TryBuildTransientChoiceAppearance(objects, defaultAppearance, fontResources, width, height,
                                 choiceOptions, value, choiceIndices, choiceTopIndex, fieldFlags, style,
                                 out content, out resources, maximumDecodedBytes, maximumVisibleTextCharacters, cancellationToken)) return false;
                         break;
@@ -77,14 +78,14 @@ internal static partial class PdfFormFiller {
                         var lookup = ChoiceOptionLookup.Create(objects, choiceOptions);
                         text = lookup.ResolveDisplayValue(text) ?? text;
                     }
-                    if (!TryBuildTransientTextAppearance(objects, defaultAppearance, defaultResources, width, height,
+                    if (!TryBuildTransientTextAppearance(objects, defaultAppearance, fontResources, width, height,
                             text, style, out content, out resources, maximumDecodedBytes, maximumVisibleTextCharacters, cancellationToken)) return false;
                     break;
                 case "Btn":
                     if ((fieldFlags & PushButtonFlag) != 0) {
                         string caption = characteristics == null ? string.Empty : TryReadText(objects, characteristics, "CA") ?? string.Empty;
                         style.TextAlignment = PdfFormFieldTextAlignment.Center;
-                        if (!TryBuildTransientTextAppearance(objects, defaultAppearance, defaultResources, width, height,
+                        if (!TryBuildTransientTextAppearance(objects, defaultAppearance, fontResources, width, height,
                                 caption, style, out content, out resources, maximumDecodedBytes, maximumVisibleTextCharacters, cancellationToken)) return false;
                         break;
                     }

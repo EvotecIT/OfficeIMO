@@ -7,13 +7,36 @@ internal static partial class PdfFormFiller {
     private static readonly ConditionalWeakTable<PdfDictionary, SimpleFontCodes> SimpleFonts = new();
 
     /// <summary>
-    /// The text to choose a font for, and for a field with one line a second one without the spaces that stand for its
-    /// line breaks: a font without a space then still draws the rest.
+    /// The texts to choose a font for: what the field shows, and for a field with one line the same without the spaces
+    /// that stand for its line breaks, so that a font without a space still draws the rest.
     /// </summary>
     private static string[] GetDisplayValueCandidates(string value, PdfFormFieldStyle style) {
         string shown = PdfAcroFormDictionaryBuilder.GetTextFieldAppearanceDisplayValue(value, style);
         string joined = style.IsMultiline || style.IsPassword ? shown : PdfAcroFormDictionaryBuilder.ReplaceLineBreaks(value, string.Empty);
         return shown == joined ? new[] { shown } : new[] { shown, joined };
+    }
+
+    /// <summary>
+    /// Chooses a font the form brings, in the same order for display, filling and appended updates: the one the field names,
+    /// then any composite font that can write the text. <paramref name="displayValue"/> is the text the plan was made for.
+    /// </summary>
+    private static bool TryCreateFormFontPlan(Dictionary<int, PdfIndirectObject> objects, string? defaultAppearance, string[] candidates,
+        out string displayValue, out TextAppearanceFontPlan? fontPlan, bool addsObjects, ref int nextObjectNumber, int maximumDecodedBytes,
+        bool compositeOnly, CancellationToken cancellationToken, params PdfDictionary?[] resources) {
+        foreach (string candidate in candidates) {
+            displayValue = candidate;
+            if (TryCreateSelectedFontPlan(objects, defaultAppearance, candidate, out fontPlan, addsObjects, ref nextObjectNumber,
+                    maximumDecodedBytes, compositeOnly, cancellationToken, resources)) return true;
+        }
+        foreach (string candidate in candidates) {
+            displayValue = candidate;
+            foreach (PdfDictionary source in EnumerateCandidateTextAppearanceResources(resources)) {
+                if (TryCreateInheritedTextAppearanceFontPlan(objects, source, candidate, out fontPlan, maximumDecodedBytes, cancellationToken)) return true;
+            }
+        }
+        displayValue = candidates[0];
+        fontPlan = null;
+        return false;
     }
 
     /// <summary>Uses the font a default appearance names, with its own codes and widths, when it can write the text.</summary>

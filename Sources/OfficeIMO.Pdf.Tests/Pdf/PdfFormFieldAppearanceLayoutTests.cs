@@ -65,14 +65,21 @@ public class PdfFormFieldAppearanceLayoutTests {
         }
     }
 
-    [Fact]
-    public void AFontWithOnlyALigatureDoesNotDrawListRowsOfItsParts() {
-        const string entries = "/FT /Ch /Opt [(f) (i)] /DR << /Font << /Named << /Type /Font /Subtype /Type0 /BaseFont /Composite /Encoding /Identity-H /ToUnicode 11 0 R " +
-            "/DescendantFonts [<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Composite /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /DW 500 >>] >> >> >> /DA (/Named 10 Tf 0 g)";
-        // A shown page falls back to the drawing stored in the file, a filled form to a font that has the letters.
-        Dictionary<int, PdfIndirectObject> shown = Read(Build("f", entries, 100D, 40D));
-        Assert.False(PdfFormFiller.TryCreateTransientWidgetAppearance(shown, Widget(shown), (PdfDictionary)shown[5].Value, out _));
-        Assert.Contains("<69> Tj", Draw("fill", "f", entries, 100D, 40D), StringComparison.Ordinal);
+    [Theory]
+    [InlineData("0\n0", "/Form", "/Form", "3030")]       // the field's font without the space comes before one that has it
+    [InlineData("0 0", "/Spaced", "/Spaced", "000100020001")]
+    [InlineData("0 0", "/Ligature", "/Spaced", "000100020001")]                                // a composite font that cannot write the text leaves it to the others
+    [InlineData("A", "/Ligature", "/Helv", "41")]
+    [InlineData("f", "/Ligature", "/Helv", "66", "/FT /Ch /Opt [(f) (i)]")]          // rows are not joined to the "fi" the font has
+    public void DisplayAndFillingChooseTheSameTextAndFont(string value, string font, string expectedFont, string codes, string entries = "") {
+        string Composite(string name, int map) => name + " << /Type /Font /Subtype /Type0 /BaseFont /Composite /Encoding /Identity-H /ToUnicode " + map +
+            " 0 R /DescendantFonts [<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Composite /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /DW 500 >>] >>";
+        entries += " /DR << /Font << " + Composite("/Ligature", 11) + Composite(" /Spaced", 12) + " >> >> /DA (" + font + " 10 Tf 0 g)";
+        string shown = Draw("display", value, entries, 100D, 40D);
+        Assert.Contains(expectedFont + " 10 Tf", shown, StringComparison.Ordinal);
+        Assert.Contains("<" + codes + "> Tj", shown, StringComparison.Ordinal);
+        Assert.Equal(shown, Draw("fill", value, entries, 100D, 40D));
+        Assert.Equal(shown, Draw("append", value, entries, 100D, 40D));
     }
 
     [Fact]
@@ -197,7 +204,8 @@ public class PdfFormFieldAppearanceLayoutTests {
             MapStream("<0002> <0030>"),
             MapStream("<30> <0030>", "<31> <" + string.Concat(Enumerable.Repeat("0041", 40)) + ">"),
             "<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Length 0 >>\nstream\n\nendstream",
-            MapStream("<0001> <00660069>")
+            MapStream("<0001> <00660069>"),
+            MapStream("<0001> <0030>", "<0002> <0020>")
         };
         var pdf = new StringBuilder("%PDF-1.7\n");
         var offsets = new int[objects.Length];

@@ -193,14 +193,13 @@ internal static partial class PdfFormFiller {
         TextAppearanceFontPlan? fontPlan = preparedFontPlan;
         bool configuresFont = options?.HasAppearanceFontFamily == true || options?.HasAppearanceFontFallbacks == true;
         if (fontPlan is null) {
-            foreach (string candidate in choiceAppearance != null ? new[] { displayValue } : GetDisplayValueCandidates(value, effectiveStyle)) {
-                if (!TryCreateSelectedFontPlan(objects, defaultAppearance, candidate, out fontPlan, addsObjects, ref nextObjectNumber, maximumDecodedBytes, compositeOnly: configuresFont, cancellationToken, inheritedDefaultResources, widgetAppearanceResources, widgetPageResources)) continue;
-                if (candidate != displayValue) value = displayValue = candidate;
-                break;
-            }
+            string shown = displayValue;
+            TryCreateFormFontPlan(objects, defaultAppearance, choiceAppearance != null ? new[] { shown } : GetDisplayValueCandidates(value, effectiveStyle),
+                out displayValue, out fontPlan, addsObjects, ref nextObjectNumber, maximumDecodedBytes, compositeOnly: configuresFont, cancellationToken,
+                inheritedDefaultResources, widgetAppearanceResources, widgetPageResources);
+            if (displayValue != shown) value = displayValue;
         }
         if (fontPlan is null &&
-            !TryCreateInheritedTextAppearanceFontPlan(objects, inheritedDefaultResources, widgetAppearanceResources, widgetPageResources, displayValue, out fontPlan, maximumDecodedBytes, cancellationToken) &&
             !TryCreateEmbeddedTextAppearanceFontPlan(options, displayValue, diagnosticSource, ref nextObjectNumber, out fontPlan, out string? configuredFontFailure) &&
             !(addsObjects && TryCreateInstalledInheritedTextAppearanceFontPlan(objects, options, displayValue, diagnosticSource, ref nextObjectNumber, out fontPlan,
                 inheritedDefaultResources, widgetAppearanceResources, widgetPageResources)) &&

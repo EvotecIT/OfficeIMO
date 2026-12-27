@@ -4,7 +4,7 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfFormFiller {
     private static bool TryBuildTransientChoiceAppearance(Dictionary<int, PdfIndirectObject> objects,
-        string? defaultAppearance, PdfDictionary? defaultResources, double width, double height,
+        string? defaultAppearance, PdfDictionary?[] fontResources, double width, double height,
         PdfArray options, PdfObject? value, PdfArray? indices, int? topIndex, int flags, PdfFormFieldStyle style,
         out string content, out PdfDictionary? resources, int maximumDecodedBytes,
         int maximumVisibleTextCharacters, CancellationToken cancellationToken) {
@@ -16,7 +16,7 @@ internal static partial class PdfFormFiller {
         IReadOnlyList<int> selected = data.Selected;
         double fontSize = ResolveRowFontSize(ReadWidgetAppearanceFontSize(defaultAppearance), height);
         string visibleText = data.VisibleText(height, fontSize, cancellationToken);
-        if (!TryPrepareTransientTextFont(objects, defaultAppearance, defaultResources, visibleText,
+        if (!TryPrepareTransientTextFont(objects, defaultAppearance, fontResources, new[] { visibleText }, out _,
                 out string fontName, out TextAppearanceFontPlan? plan, out resources, maximumDecodedBytes, cancellationToken)) return false;
         content = PdfAcroFormDictionaryBuilder.BuildChoiceListAppearanceContent(width, height, labels.Count, data.GetTopIndex(height, fontSize),
             selected, fontSize, style, (builder, index, baseline, textStyle) => {
