@@ -536,6 +536,10 @@ internal static partial class ResourceResolver {
                 hasDeclaredEncoding = baseEncoding is not null;
                 encoding = baseEncoding?.Name ?? encoding;
                 differences = BuildDifferencesMap(encodingDict.Items.TryGetValue("Differences", out var diffObj) ? diffObj : null, objects, encoding, preserveUnmappedGlyphs: cffStream != null);
+                if (baseEncoding is null && cffStream is null && differences is not null && encoding == "WinAnsiEncoding" &&
+                    fontVal.Get<PdfName>("Subtype")?.Name is "Type1" or "MMType1") {
+                    differences = AddStandardEncodingBase(differences);
+                }
             }
         }
 
@@ -618,6 +622,21 @@ internal static partial class ResourceResolver {
             if (drawingProgram != null) return resource.WithDrawingProgram(drawingProgram);
             return embeddedProgram.LoadingProgram != null ? resource : DrawWithCffProgram(resource, fontVal, graph, cancellationToken);
         }, embeddedProgram, hasOtherProgram: cffStream != null);
+    }
+
+    /// <summary>
+    /// Differences without a base encoding change the font's own encoding, which is the standard one for a Type 1 font
+    /// that is not embedded (ISO 32000-1, table 114). Codes the standard encoding leaves open keep the Windows characters.
+    /// </summary>
+    private static Dictionary<int, string> AddStandardEncodingBase(IReadOnlyDictionary<int, string> differences) {
+        var result = new Dictionary<int, string>();
+        foreach (KeyValuePair<int, string> difference in differences) result[difference.Key] = difference.Value;
+        for (int code = 32; code < 256; code++) {
+            if (result.ContainsKey(code)) continue;
+            string standard = PdfStandardEncoding.Decode(new[] { (byte)code });
+            if (standard.Length > 0 && standard != PdfWinAnsiEncoding.Decode(new[] { (byte)code }, int.MaxValue)) result[code] = standard;
+        }
+        return result;
     }
 
     private static PdfFontResource DrawWithCffProgram(PdfFontResource resource, PdfDictionary fontVal,

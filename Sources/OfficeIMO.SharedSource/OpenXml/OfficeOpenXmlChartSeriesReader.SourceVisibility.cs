@@ -15,19 +15,21 @@ namespace OfficeIMO.OpenXml.Internal {
             // Literal cached charts have no workbook source whose hidden rows can affect plotting.
             OfficeXmlNode plot = chart.Child(NsC, "plotArea");
             if (plot.DescendantsWhere(IsSourceFormula, limit: 1).Count == 0) return true;
+            // A linked workbook is not part of the file. Office plots the stored points without opening it.
+            if (part.EmbeddedPackages(1).Count == 0 && part.IsExternalRelationship(part.ChartSpace.Child(NsC, "externalData").Attribute(NsR, "id"))) return true;
             try {
                 // Without any workbook reference the cache is the only source, and Office plots it
-                // as written. An unresolved or external workbook link fails closed.
+                // as written.
                 var embedded = OfficeOpenXmlChartWriter.GetSharedEmbeddedWorkbook(part);
                 if (embedded == null) return true;
                 using OfficeOpcPackage workbook = OpenWorkbook(embedded);
                 string? workbookPart = GetWorkbookPart(workbook);
                 if (workbookPart == null) return Fail("The embedded chart workbook has no workbook part.", out reason);
-                const int s = SpreadsheetNamespace;
                 var sheets = new Dictionary<string, OfficeOpenXmlChartHiddenCells>(StringComparer.OrdinalIgnoreCase);
                 var hiddenBySheet = new Dictionary<string, OfficeOpenXmlChartHiddenCells>(StringComparer.OrdinalIgnoreCase);
                 OfficeXmlNode root = ReadRoot(workbook, workbookPart, out OfficePooledBytes workbookBytes);
                 using (workbookBytes) {
+                    int s = GetSpreadsheetNamespace(root);
                     if (!root.Is(s, "workbook")) return Fail("The embedded chart workbook has no workbook part.", out reason);
                     foreach (OfficeXmlNode sheet in root.Child(s, "sheets").Children(s, "sheet")) {
                         string? name = sheet.Attribute("name");
@@ -39,9 +41,10 @@ namespace OfficeIMO.OpenXml.Internal {
                         if (!hiddenBySheet.TryGetValue(partName, out OfficeOpenXmlChartHiddenCells? hidden)) {
                             OfficeXmlNode worksheet = ReadRoot(workbook, partName, out OfficePooledBytes sheetBytes);
                             using (sheetBytes) {
-                                if (!worksheet.Is(s, "worksheet"))
+                                int cells = GetSpreadsheetNamespace(worksheet);
+                                if (!worksheet.Is(cells, "worksheet"))
                                     return Fail("The embedded chart workbook has an unresolved or duplicate sheet.", out reason);
-                                hidden = new OfficeOpenXmlChartHiddenCells(worksheet);
+                                hidden = new OfficeOpenXmlChartHiddenCells(worksheet, worksheet.Child(cells, "sheetData"), cells);
                             }
                             hiddenBySheet.Add(partName, hidden);
                         }
@@ -53,7 +56,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 List<OfficeXmlNode> formulas = plot.DescendantsWhere(element => element.Is(NsC, "f"), limit: 10001);
                 if (formulas.Count > 10000) return Fail("The chart has more source references than are supported.", out reason);
                 var visible = new Dictionary<OfficeXmlNode, int[]>();
-                long cells = 0;
+                long cellCount = 0;
                 foreach (OfficeXmlNode formula in formulas) {
                     string formulaText = formula.InnerText;
                     if (string.IsNullOrWhiteSpace(formulaText)) continue;
@@ -76,8 +79,8 @@ namespace OfficeIMO.OpenXml.Internal {
                     if (source.IsNone || !(reference.IsChart("numRef") || reference.IsChart("strRef")) || !seriesSource && !errorAmounts)
                         return Fail("A hidden chart source cell feeds chart content that cannot leave it out.", out reason);
                     long count = ((long)lastRow - firstRow + 1) * ((long)lastColumn - firstColumn + 1);
-                    cells += count;
-                    if (cells > OfficeOpenXmlChartWriter.MaximumSharedChartPoints)
+                    cellCount += count;
+                    if (cellCount > OfficeOpenXmlChartWriter.MaximumSharedChartPoints)
                         return Fail("The chart source ranges exceed the supported point limit.", out reason);
                     // Each cached point maps to one cell only when the cache covers the whole range.
                     if (reference.FirstDescendant(NsC, "ptCount").UIntVal() != count)
@@ -92,12 +95,10 @@ namespace OfficeIMO.OpenXml.Internal {
                         ? offsets.Length
                         : (long?)source.FirstDescendant(NsC, "ptCount").UIntVal() ?? 0L;
                     // A series whose value cells are all hidden is left out with its categories, so it needs no
-                    // padding and sets no length; the others are padded to the longest series or category list kept.
+                    // padding and sets no length; the others are padded to the longest series kept.
                     var kept = plot.ContentDescendants(NsC, "val")
-                        .Select(values => (Values: Length(values), Categories: values.Parent.Child(NsC, "cat") is { IsNone: false } categories ? Length(categories) : 0L))
-                        .Where(item => item.Values != 0L).ToArray();
-                    long projected = kept.Select(item => Math.Max(item.Values, item.Categories)).DefaultIfEmpty(0L).Max();
-                    if (kept.Any(item => item.Values < projected))
+                        .Select(Length).Where(length => length != 0L).ToArray();
+                    if (kept.Distinct().Count() > 1)
                         return Fail("Hidden cells leave chart series shorter than the chart, which a zero blank rule would draw.", out reason);
                 }
                 visibility = new SourceVisibility(visible);

@@ -5,6 +5,7 @@ namespace OfficeIMO.Drawing;
 public static partial class OfficeSvgDrawingReader {
     private static bool TryAddSvgPatternStroke(
         XElement? pattern,
+        SvgPaintAnchor? anchor,
         OfficeDrawingShape shape,
         OfficeDrawing drawing,
         in SvgPaintContext style,
@@ -29,7 +30,7 @@ public static partial class OfficeSvgDrawingReader {
             return false;
         }
         IReadOnlyList<XElement> chain = paintServers.GetReferenceChain(pattern);
-        if (!TryResolveSvgPatternGeometry(chain, shape, drawing.Width, drawing.Height, viewX, viewY,
+        if (!TryResolveSvgPatternGeometry(chain, shape, anchor, elementTransform, drawing.Width, drawing.Height, viewX, viewY,
                 out double originX, out double originY, out double tileWidth, out double tileHeight,
                 out OfficeTransform patternTransform, out OfficeTransform contentTransform, out (double Width, double Height)? contentViewport)
             || !TryCreateShapeStrokeClipPath(shape.Shape, references, out OfficeClipPath? strokeClip, out OfficePoint clipOffset)) {
@@ -42,10 +43,11 @@ public static partial class OfficeSvgDrawingReader {
         tile.Fonts.AddRange(drawing.Fonts);
         pattern = chain.FirstOrDefault(server => server.HasElements) ?? pattern;
         SvgPaintContext tileStyle = ResolveDefinitionPaintContext(pattern, paintServers, ref unsupported);
+        if ((contentViewport ?? references.PatternViewport) is { } box) tileStyle.DashPercentageReference = NormalizedSvgDiagonal(box.Width, box.Height);
         long chargedTiles = references.NestedPatternTiles;
         // Pattern x/y places the tile. Its content starts at the tile origin.
         AddSvgPatternTile(pattern, tile, tileStyle, paintServers, references, contentTransform,
-            contentViewport ?? references.PatternViewport ?? (drawing.Width, drawing.Height),
+            contentViewport ?? references.PatternViewport ?? ResolvePatternViewport(pattern, drawing, references),
             maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
             ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
         if (tile.Elements.Count == 0) {
@@ -54,40 +56,12 @@ public static partial class OfficeSvgDrawingReader {
             return false;
         }
 
-        var repeated = new OfficeDrawing(drawing.Width, drawing.Height);
-        try {
-            AddPatternTiles(repeated, tile,
-                ResolvePatternArea(drawing, strokeClip!, shape.X + clipOffset.X, shape.Y + clipOffset.Y),
-                patternTransform, originX - viewX, originY - viewY, references, chargedTiles);
-        } catch (ArgumentException) {
-            unsupported++;
-            ClearShapeStroke(shape.Shape);
-            return false;
-        } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException) {
+        if (!TryCreatePatternLayer(tile, drawing, strokeClip!, shape.X + clipOffset.X, shape.Y + clipOffset.Y, patternTransform,
+                originX - viewX, originY - viewY, elementTransform, style.StrokeOpacity * style.Opacity, references, chargedTiles, out patternLayer)) {
             unsupported++;
             ClearShapeStroke(shape.Shape);
             return false;
         }
-
-        var clipped = new OfficeDrawing(drawing.Width, drawing.Height);
-        try {
-            double clipX = shape.X + clipOffset.X, clipY = shape.Y + clipOffset.Y;
-            clipped.AddClippedDrawingForRendering(repeated, clipX, clipY, strokeClip!, -clipX, -clipY);
-        } catch (ArgumentOutOfRangeException) {
-            unsupported++;
-            ClearShapeStroke(shape.Shape);
-            return false;
-        }
-        if (!references.TryChargePatternSurfaces(drawing.Width, drawing.Height, tileWidth, tileHeight)) {
-            unsupported++;
-            ClearShapeStroke(shape.Shape);
-            return false;
-        }
-        patternLayer = new OfficeDrawing(drawing.Width, drawing.Height);
-        patternLayer.AddEffectDrawing(
-            clipped,
-            elementTransform,
-            Math.Max(0D, Math.Min(1D, style.StrokeOpacity * style.Opacity)));
         ClearShapeStroke(shape.Shape);
         return true;
     }

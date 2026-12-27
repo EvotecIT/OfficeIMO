@@ -72,7 +72,10 @@ namespace OfficeIMO.OpenXml.Internal {
 
         internal static bool? BoolVal(this OfficeXmlNode node) => node.BoolAttr("val");
         internal static double? DoubleVal(this OfficeXmlNode node) => node.DoubleAttr("val");
-        internal static uint? UIntVal(this OfficeXmlNode node) => node.UIntAttr("val");
+        internal static uint? UIntVal(this OfficeXmlNode node) =>
+            // Some files number their axes below zero. Such a number stands for the unsigned one with the same bits.
+            node.LocalName is "axId" or "crossAx" && node.Val() is { } text && text.TrimStart().StartsWith("-", StringComparison.Ordinal)
+                ? unchecked((uint)XmlConvert.ToInt32(text)) : node.UIntAttr("val");
         internal static int? IntVal(this OfficeXmlNode node) => node.IntAttr("val");
         internal static long? LongVal(this OfficeXmlNode node) => node.LongAttr("val");
         internal static ushort? UShortVal(this OfficeXmlNode node) => node.UShortAttr("val");

@@ -60,6 +60,20 @@ public sealed class XpsRadialNumericalTests {
         }
     }
 
+    [Fact]
+    public void RepeatedFieldWithAnExpandedRadiusBeyondTheCoordinateLimitConverts() {
+        var document = Create(XpsFormat.Xps, "Repeat", small: false);
+        var page = document.Pages[0]; var xml = page.GetMarkup();
+        var brush = xml.Descendants().Single(element => element.Name.LocalName == "RadialGradientBrush");
+        brush.SetAttributeValue("Center", "0,0"); brush.SetAttributeValue("GradientOrigin", "1000000,0");
+        brush.SetAttributeValue("RadiusX", "1000000"); brush.SetAttributeValue("RadiusY", "1");
+        brush.SetAttributeValue("Transform", "0.0001,0,0,1,0,0");
+        brush.Parent!.Parent!.SetAttributeValue("Data", "M0,0H50V5H0Z");
+        page.ReplaceMarkup(xml);
+
+        Assert.Contains("radialGradient", page.ToSvg().Svg);
+    }
+
     internal static XpsDocument Create(XpsFormat format, string spread, bool small) {
         var document = XpsDocument.Create(new XpsCreateOptions { Format = format }); var page = document.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(200), global::OfficeIMO.OfficeLength.Pixels(160)));
         var xml = page.GetMarkup(); var ns = xml.Name.Namespace;

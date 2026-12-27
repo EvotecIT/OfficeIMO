@@ -984,7 +984,7 @@ public static partial class ExcelOdsConverterExtensions {
                 convertedValidations++;
             }
             ApplyOdsConditionalStyles(sheet, conditionalPlans, conditionalTargets,
-                conditionalTargetLimits, convertedConditionalStyles);
+                conditionalTargetLimits, convertedConditionalStyles, precedingRules: listedConditions.Rules.Count);
             conditionalTargetLimitFailures += conditionalTargetLimits.Count;
             AddConditionalRules(sheet, listedConditions.Rules);
             sheetConditions += listedConditions.Converted;

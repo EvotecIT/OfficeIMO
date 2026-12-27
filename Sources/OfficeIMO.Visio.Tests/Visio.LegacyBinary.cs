@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(expected.Pages.Count, imported.Value.Pages.Count);
             Assert.Equal(3, imported.Value.Masters.Count);
             Assert.Equal(expected.Masters.Select(master => master.Id), imported.Value.Masters.Select(master => master.Id));
-            Assert.All(imported.Value.Masters, master => Assert.Equal("Master-" + master.Id, master.NameU));
+            Assert.Equal(expected.Masters.Select(master => master.NameU), imported.Value.Masters.Select(master => master.NameU));
             Assert.Null(imported.Value.FilePath);
             Assert.Equal(LegacyImportQuality.Structured, imported.Report.Quality);
             Assert.True(imported.Report.HasLoss);

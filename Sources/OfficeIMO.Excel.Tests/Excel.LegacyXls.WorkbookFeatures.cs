@@ -2389,7 +2389,7 @@ namespace OfficeIMO.Tests {
             using SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(packageStream, false);
             WorksheetPart worksheetPart = spreadsheet.WorkbookPart!.WorksheetParts.First();
             ConditionalFormattingRule rule = Assert.Single(Assert.Single(worksheetPart.Worksheet.Elements<ConditionalFormatting>()).Elements<ConditionalFormattingRule>());
-            Assert.Equal(1, (int)rule.Priority!.Value);
+            Assert.Equal(7, (int)rule.Priority!.Value);
             Assert.True(rule.StopIfTrue!.Value);
         }
 

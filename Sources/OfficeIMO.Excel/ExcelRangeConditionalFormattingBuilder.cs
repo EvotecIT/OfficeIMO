@@ -24,7 +24,7 @@ namespace OfficeIMO.Excel {
         /// <param name="formula2">Secondary value or formula for Between and NotBetween.</param>
         /// <param name="fillColor">Optional literal or theme-based fill applied when the rule matches.</param>
         /// <param name="stopIfTrue">Whether lower-priority rules stop when this rule matches.</param>
-        /// <param name="priority">Optional explicit rule priority.</param>
+        /// <param name="priority">Rule priority, where 1 applies first. Without it the rule applies after the existing rules of the sheet.</param>
         public ExcelConditionalFormat CellIs(ExcelConditionalFormattingOperator @operator, string formula1, string? formula2 = null,
             OfficeColor? fillColor = null, bool stopIfTrue = false, int? priority = null) =>
             _range.Sheet.CreateConditionalCellIsRule(_range.Reference, @operator, formula1, formula2, fillColor, stopIfTrue, priority);
@@ -33,7 +33,7 @@ namespace OfficeIMO.Excel {
         /// <param name="formula">Formula relative to the top-left cell of the range.</param>
         /// <param name="fillColor">Optional literal or theme-based fill applied when the rule matches.</param>
         /// <param name="stopIfTrue">Whether lower-priority rules stop when this rule matches.</param>
-        /// <param name="priority">Optional explicit rule priority.</param>
+        /// <param name="priority">Rule priority, where 1 applies first. Without it the rule applies after the existing rules of the sheet.</param>
         public ExcelConditionalFormat Formula(string formula, OfficeColor? fillColor = null, bool stopIfTrue = false, int? priority = null) =>
             _range.Sheet.CreateConditionalFormulaRule(_range.Reference, formula, fillColor, stopIfTrue, priority);
 

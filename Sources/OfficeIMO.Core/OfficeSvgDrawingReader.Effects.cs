@@ -108,7 +108,10 @@ public static partial class OfficeSvgDrawingReader {
                     content.Fonts.AddRange(fonts);
                     var use = new XElement(image.Name.Namespace + "use", new XAttribute("href", href));
                     int before = missing;
-                    AddElement(use, content, SvgPaintContext.CreateDefault(paintServers.DefaultFontFamily), paintServers, references, transform, viewX, viewY,
+                    SvgPaintContext imageStyle = SvgPaintContext.CreateDefault(paintServers.DefaultFontFamily);
+                    imageStyle.RootFontSize = paintServers.RootFontSize;
+                    imageStyle.DashPercentageReference = paintServers.ViewDiagonal;
+                    AddElement(use, content, imageStyle, paintServers, references, transform, viewX, viewY,
                         maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
                         ref elements, ref commands, ref exceeded, ref missing);
                     node.Content = content;
@@ -477,9 +480,14 @@ public static partial class OfficeSvgDrawingReader {
         SvgPaintServerRegistry paintServers,
         ref int unsupported) {
         SvgPaintContext context = SvgPaintContext.CreateDefault(paintServers.DefaultFontFamily);
+        context.RootFontSize = paintServers.InitialFontSize;
+        context.DashPercentageReference = paintServers.ViewDiagonal;
         foreach (XElement ancestor in definition.Ancestors().Reverse()) {
             context = ResolvePaintContext(ancestor, context, paintServers, ref unsupported);
+            context.RootFontSize = paintServers.RootFontSize;
         }
+        // Opacity is not inherited: it applies to what an ancestor shows, and definitions are shown elsewhere.
+        context.Opacity = 1D;
         return ResolvePaintContext(definition, context, paintServers, ref unsupported);
     }
 

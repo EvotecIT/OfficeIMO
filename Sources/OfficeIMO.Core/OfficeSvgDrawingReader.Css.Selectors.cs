@@ -153,8 +153,24 @@ public static partial class OfficeSvgDrawingReader {
 
     /// <summary>Whether a selector only matches while somebody uses the page, as <c>:hover</c> does.</summary>
     private static bool IsInteractiveSvgSelector(string selector) {
-        foreach (string state in new[] { ":hover", ":active", ":focus", ":visited", ":target" }) {
-            if (selector.IndexOf(state, StringComparison.OrdinalIgnoreCase) >= 0) return selector.IndexOf(":not(", StringComparison.OrdinalIgnoreCase) < 0;
+        char quote = '\0';
+        int depth = 0;
+        for (int index = 0; index < selector.Length; index++) {
+            char character = selector[index];
+            if (quote != '\0') {
+                if (character == quote) quote = '\0';
+            } else if (character is '\'' or '"') {
+                quote = character;
+            } else if (character is '[' or '(') {
+                depth++;
+            } else if (character is ']' or ')') {
+                depth--;
+            } else if (character == ':' && depth == 0) {
+                // Inside parentheses, as in :not(:hover), the rest can still match.
+                foreach (string state in new[] { "hover", "active", "focus", "visited", "target" }) {
+                    if (string.Compare(selector, index + 1, state, 0, state.Length, StringComparison.OrdinalIgnoreCase) == 0) return true;
+                }
+            }
         }
         return false;
     }

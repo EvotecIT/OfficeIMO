@@ -567,6 +567,7 @@ namespace OfficeIMO.Excel {
             }
 
             foreach (OfficeXmlNode child in properties.Children()) {
+                if (IsNeutralImageExportShapeNode(child) || OfficeOpenXmlChartTextReader.IsUnusedTextPaint(properties, child)) continue;
                 if (allowSolidFill && child.Is(A, "solidFill")) {
                     if (!TryGetSolidFill(properties, workbookPart, out _)) {
                         return false;

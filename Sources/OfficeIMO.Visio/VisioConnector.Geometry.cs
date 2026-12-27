@@ -23,6 +23,8 @@ internal sealed class VisioConnectorNativeGeometry {
 
     internal bool FlipX => _flipX;
     internal bool FlipY => _flipY;
+    /// <summary>Mirroring the connector once turns the angle of its text the other way.</summary>
+    internal int TextSign => _flipX != _flipY ? -1 : 1;
 
     internal void CaptureRoute(VisioConnector connector) => _waypoints = connector.Waypoints.Select(p => (p.XInches, p.YInches)).ToList();
     internal VisioConnectorNativeGeometry CopyFor(VisioConnector connector) {
@@ -128,7 +130,11 @@ internal static class VisioConnectorGeometry {
 
     /// <summary>Resolves outline visibility separately from routes used by labels, routing and inspection.</summary>
     internal static bool HasVisibleLine(VisioConnector connector) =>
-        connector.LinePattern != 0 && connector.HasLineWeight && connector.LineColor.A > 0 &&
+        connector.LineColor.A > 0 && HasLine(connector);
+
+    /// <summary>Whether a connector has a line, which can be fully transparent.</summary>
+    internal static bool HasLine(VisioConnector connector) =>
+        connector.LinePattern != 0 && connector.HasLineWeight &&
         (connector.NativeGeometry == null || !connector.NativeGeometry.TryHasVisibleLine(connector, out bool visible) || visible);
 
     /// <summary>The outlines of a connector that its fill covers, such as those of a block arrow.</summary>

@@ -216,7 +216,7 @@ public static partial class ExcelOdsConverterExtensions {
     private static void ApplyOdsConditionalStyles(ExcelSheet sheet,
         Dictionary<string, IReadOnlyList<OdsConditionalStylePlan>?> plans,
         Dictionary<string, List<string>> targets, HashSet<string> limits,
-        HashSet<string> convertedStyles) {
+        HashSet<string> convertedStyles, int precedingRules) {
         var rules = new List<ExcelConditionalFormat>();
         foreach (KeyValuePair<string, List<string>> entry in targets) {
             if (limits.Contains(entry.Key) || entry.Value.Count == 0) continue;
@@ -224,13 +224,14 @@ public static partial class ExcelOdsConverterExtensions {
             rules.AddRange(plans[entry.Key]!.Select(plan => CreateConditionalFormat(range, plan, ExcelConditionalFormatType.CellIs)));
             convertedStyles.Add(entry.Key);
         }
-        AddConditionalRules(sheet, rules);
+        AddConditionalRules(sheet, rules, precedingRules);
     }
 
-    /// <summary>Adds rules, the one that counts first in front. A new rule is stored before those that a sheet has, so the last one is added first.</summary>
-    private static void AddConditionalRules(ExcelSheet sheet, List<ExcelConditionalFormat> rules) {
+    /// <summary>Adds rules, the one that counts first in front. <paramref name="precedingRules"/> of the sheet count before them.</summary>
+    private static void AddConditionalRules(ExcelSheet sheet, List<ExcelConditionalFormat> rules, int precedingRules = 0) {
+        // A new rule is stored before those that a sheet has, so the last one is added first.
         for (int index = rules.Count - 1; index >= 0; index--) {
-            rules[index].Priority = index + 1;
+            rules[index].Priority = precedingRules + index + 1;
             sheet.AddConditionalFormattingRule(rules[index]);
         }
     }

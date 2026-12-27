@@ -27,8 +27,8 @@ public sealed partial class ExcelChart {
                 Warn(ExcelImageExportDiagnosticCodes.ChartBubbleSettingsApproximated, "Unsupported sizeRepresents value is rendered as bubble area.");
             OfficeXmlNode negative = bubble.Child(C, "showNegBubbles");
             showNegative = negative.Exists && negative.BoolVal() != false;
-            if (bubble.Descendants(C, "bubble3D").Any(item => item.BoolVal() != false))
-                Warn(ExcelImageExportDiagnosticCodes.ChartBubbleSettingsApproximated, "Three-dimensional bubbles are rendered as flat bubbles.");
+            if (OfficeOpenXmlChartPlotDetails.HasMixedBubbles(bubble, 1_000_000))
+                Warn(ExcelImageExportDiagnosticCodes.ChartBubbleSettingsApproximated, "Three-dimensional bubbles beside flat ones are rendered as flat bubbles.");
         }
         return (scale, mode, showNegative, diagnostics);
 

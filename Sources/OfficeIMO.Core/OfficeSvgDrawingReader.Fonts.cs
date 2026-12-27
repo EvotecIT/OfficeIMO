@@ -8,24 +8,49 @@ public static partial class OfficeSvgDrawingReader {
     private const int MaximumSvgRetainedFontBytes = 32 * 1024 * 1024;
     private const int MaximumSvgFontLoadWorkBytes = 128 * 1024 * 1024;
 
-    /// <summary>Per-document font limits include failed loads and repeated registrations, not just final faces.</summary>
+    /// <summary>
+    /// The font limits of a document and the SVG images inside it. They include failed loads and repeated registrations,
+    /// not just final faces.
+    /// </summary>
+    private sealed class SvgFontBudget {
+        internal int FaceCount;
+        internal int RemainingRetainedBytes = MaximumSvgRetainedFontBytes;
+        internal int RemainingLoadWorkBytes = MaximumSvgFontLoadWorkBytes;
+        /// <summary>The faces of contained images by the hash of their rule, because an image shown again needs the same ones.</summary>
+        internal Dictionary<string, OfficeFontFaceCollection> ContainedFaces { get; } = new(StringComparer.Ordinal);
+    }
+
     private sealed class SvgEmbeddedFontImports {
-        internal SvgEmbeddedFontImports(OfficeFontFaceCollection fonts, CancellationToken cancellationToken) {
+        private readonly HashSet<string> _reused = new(StringComparer.Ordinal);
+        private readonly bool _contained;
+
+        internal SvgEmbeddedFontImports(OfficeFontFaceCollection fonts, CancellationToken cancellationToken, SvgFontBudget? budget = null, bool contained = false) {
             Fonts = fonts;
             CancellationToken = cancellationToken;
+            Budget = budget ?? new SvgFontBudget();
+            _contained = contained;
         }
 
         internal OfficeFontFaceCollection Fonts { get; }
         internal CancellationToken CancellationToken { get; }
-        internal int FaceCount;
-        internal int RemainingRetainedBytes = MaximumSvgRetainedFontBytes;
-        internal int RemainingLoadWorkBytes = MaximumSvgFontLoadWorkBytes;
+        internal SvgFontBudget Budget { get; }
+
+        /// <summary>Takes a face that another showing of a contained image already loaded, once per rule and document.</summary>
+        internal bool TryReuse(string body, out string? key) {
+            key = null;
+            if (!_contained) return false;
+            using (var hash = System.Security.Cryptography.SHA256.Create()) key = Convert.ToBase64String(hash.ComputeHash(Encoding.UTF8.GetBytes(body)));
+            if (!Budget.ContainedFaces.TryGetValue(key, out OfficeFontFaceCollection? known) || !_reused.Add(key)) return false;
+            Fonts.AddRange(known);
+            return true;
+        }
     }
 
     /// <summary>Imports only embedded fonts; no URL resolver, installed-font loader or caller callback is invoked.</summary>
     private static bool TryImportSvgFontFace(string body, SvgEmbeddedFontImports imports, ref int declarationCount) {
         imports.CancellationToken.ThrowIfCancellationRequested();
-        if (++imports.FaceCount > MaximumSvgEmbeddedFontFaces) return false;
+        if (imports.TryReuse(body, out string? reuseKey)) return true;
+        if (++imports.Budget.FaceCount > MaximumSvgEmbeddedFontFaces) return false;
         IReadOnlyList<SvgCssDeclaration> declarations = ParseSvgCssDeclarations(body, ref declarationCount, out bool complete);
         if (!complete) return false;
         var descriptors = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -57,13 +82,14 @@ public static partial class OfficeSvgDrawingReader {
             !OfficeFontUnicodeRangeSet.TryParseCss(rangeValue, out ranges)) return false;
 
         bool loaded = false;
+        OfficeFontFaceCollection? face = null;
         foreach (string source in SplitSvgCssTopLevel(sources, ',')) {
             imports.CancellationToken.ThrowIfCancellationRequested();
             if (!TryReadSvgEmbeddedFontSource(source.Trim(), out string dataUri)) {
                 complete = false;
                 continue;
             }
-            int limit = Math.Min(MaximumSvgDecodedFontBytes, Math.Min(imports.RemainingRetainedBytes, imports.RemainingLoadWorkBytes));
+            int limit = Math.Min(MaximumSvgDecodedFontBytes, Math.Min(imports.Budget.RemainingRetainedBytes, imports.Budget.RemainingLoadWorkBytes));
             if (limit <= 0 || !TryDecodeSvgFontDataUri(dataUri, limit, out byte[] data)) {
                 complete = false;
                 continue;
@@ -77,15 +103,17 @@ public static partial class OfficeSvgDrawingReader {
             bool sourceLoaded = accepted.TryAddBounded(family, data, descriptor, ranges, limit, out int retainedBytes, out _, applyDescriptorAxes: true);
             imports.CancellationToken.ThrowIfCancellationRequested();
             // A failed decoder may have allocated its entire allowance before rejecting input.
-            imports.RemainingLoadWorkBytes -= sourceLoaded ? retainedBytes : limit;
+            imports.Budget.RemainingLoadWorkBytes -= sourceLoaded ? retainedBytes : limit;
             if (!sourceLoaded) {
                 complete = false;
             } else if (!loaded) {
                 loaded = true;
-                imports.RemainingRetainedBytes -= retainedBytes;
+                imports.Budget.RemainingRetainedBytes -= retainedBytes;
                 imports.Fonts.AddRange(accepted);
+                face = accepted;
             }
         }
+        if (loaded && complete && reuseKey != null) imports.Budget.ContainedFaces[reuseKey] = face!;
         return loaded && complete;
     }
 

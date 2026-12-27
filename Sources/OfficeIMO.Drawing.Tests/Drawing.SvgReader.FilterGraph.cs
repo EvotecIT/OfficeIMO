@@ -160,6 +160,38 @@ public partial class DrawingTests {
     }
 
     [Theory]
+    [InlineData("<rect width='10' height='20'/>", 0D)]
+    [InlineData("<path d='M5 0H10L5 20Z'/>", 5D)]
+    public void FilteredLinksEndAtTheClipOfTheirGroup(string shape, double left) {
+        string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20'><defs>"
+            + "<filter id='f'><feColorMatrix/></filter><clipPath id='c'>" + shape + "</clipPath></defs>"
+            + "<g filter='url(#f)'><g clip-path='url(#c)'><a href='https://example.test/shown'><rect width='30' height='20'/></a>"
+            + "<a href='https://example.test/hidden'><rect x='15' width='10' height='20'/></a></g></g></svg>";
+        OfficeDrawingLink link = Assert.Single(FilterGraphElements(ReadFilterGraph(svg)).OfType<OfficeDrawingLink>());
+        Assert.Equal("https://example.test/shown", link.Uri);
+        Assert.Equal((left, 10D), (link.X, link.X + link.Width));
+    }
+
+    [Fact]
+    public void FilteredGroupsWithTheirOwnTextKeepTheirLinks() {
+        const string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20'><filter id='f'><feColorMatrix/></filter>"
+            + "<g filter='url(#f)'><foreignObject width='40' height='20'><p xmlns='http://www.w3.org/1999/xhtml'>x</p></foreignObject></g></svg>";
+        var options = new OfficeSvgDrawingReaderOptions {
+            ForeignObjectRenderer = context => {
+                var paint = new OfficeDrawing(context.Width, context.Height);
+                paint.AddText("glyphs", 0D, 0D, 20D, 10D, new OfficeFontInfo("Arial", 8D), OfficeColor.Black);
+                paint.AddHyperlink("https://example.test/kept", 5D, 5D, 10D, 5D);
+                return new OfficeDrawing(context.Width, context.Height).AddActualTextDrawing("Logical", paint, 0D, 10D);
+            }
+        };
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), options, out OfficeDrawing? drawing, out _));
+
+        OfficeDrawingElement[] elements = FilterGraphElements(drawing!).ToArray();
+        Assert.Equal((5D, 5D), (Assert.Single(elements.OfType<OfficeDrawingLink>()).X, Assert.Single(elements.OfType<OfficeDrawingLink>()).Y));
+        Assert.Equal("Logical", Assert.Single(elements.OfType<OfficeDrawingGroup>(), group => group.ActualText != null).ActualText);
+    }
+
+    [Theory]
     [InlineData("<feOffset in='later' dx='1' result='a'/><feOffset in='a' result='later'/>")]
     [InlineData("<feColorMatrix values='1 0'/>")]
     [InlineData("<feBlend in='SourceGraphic' in2='SourceGraphic' mode='hue'/>")]
@@ -174,16 +206,17 @@ public partial class DrawingTests {
     }
 
     [Fact]
-    public void SvgFilterGraphDoesNotRasterizeSearchableTextOrNestedLinks() {
+    public void FilteredContentKeepsItsTextAndLinks() {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30'><defs>"
             + "<filter id='f'><feColorMatrix/></filter></defs><g filter='url(#f)'>"
             + "<text x='5' y='15'>Searchable label</text><a href='https://example.test/kept'>"
             + "<rect x='60' y='2' width='5' height='5'/></a></g></svg>";
         Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
-        Assert.Equal(1, unsupported);
+        Assert.Equal(0, unsupported);
         Assert.Contains("Searchable label", OfficeDrawingSvgExporter.ToSvg(drawing!), StringComparison.Ordinal);
-        Assert.Single(FilterGraphElements(drawing!).OfType<OfficeDrawingLink>());
-        Assert.Empty(FilterGraphElements(drawing!).OfType<OfficeDrawingImage>());
+        OfficeDrawingLink link = Assert.Single(FilterGraphElements(drawing!).OfType<OfficeDrawingLink>());
+        Assert.Equal(60D, link.X, 1);
+        Assert.Single(FilterGraphElements(drawing!).OfType<OfficeDrawingImage>());
     }
 
     [Fact]

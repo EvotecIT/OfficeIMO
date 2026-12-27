@@ -43,7 +43,9 @@ internal static partial class MimeWriter {
         !contentType.StartsWith("message/global", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Finds the transfer encoding for content that must not be encoded, or null when it cannot be sent like that.</summary>
-    private static string? FindMessageTransferEncoding(Stream input, long maximumInputBytes) {
+    private static string? FindMessageTransferEncoding(Stream input, long maximumInputBytes, bool refusesQuotedFromLines = false) {
+        const string QuotedFrom = ">From ";
+        int quoted = 0;
         var buffer = new byte[81920];
         long total = 0;
         int lineLength = 0;
@@ -57,7 +59,7 @@ internal static partial class MimeWriter {
             for (int index = 0; index < read; index++) {
                 byte value = buffer[index];
                 if (value == '\n') {
-                    lineLength = 0;
+                    lineLength = quoted = 0;
                     afterReturn = false;
                     continue;
                 }
@@ -66,6 +68,7 @@ internal static partial class MimeWriter {
                     afterReturn = true;
                     continue;
                 }
+                if (refusesQuotedFromLines && quoted == lineLength && value == QuotedFrom[quoted] && ++quoted == QuotedFrom.Length) return null;
                 if (++lineLength > MaximumLineLength) return null;
                 has8Bit |= value > 127;
             }

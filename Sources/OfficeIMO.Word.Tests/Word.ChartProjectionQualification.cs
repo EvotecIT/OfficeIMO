@@ -25,10 +25,32 @@ public sealed class WordChartProjectionQualificationTests {
         Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
     }
 
+    [Theory]
+    [InlineData("0", false, true)]
+    [InlineData("0\"\u5E74\"", false, false)]
+    [InlineData("0", true, false)]
+    public void Snapshot_RejectsTextSettingsOnlyWhenAnyTextUsesThem(string format, bool underlined, bool drawn) {
+        using var document = WordDocument.Create();
+        var chart = document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 3d }) }));
+        WordChartXml.Edit(document, chart, space => {
+            C.NumberingFormat axis = space.Descendants<C.ValueAxis>().Single().NumberingFormat!;
+            axis.FormatCode = format;
+            axis.SourceLinked = false;
+            var defaults = new A.DefaultRunProperties(new A.UnderlineFill(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })),
+                new A.LatinFont { Typeface = "Arial" }, new A.EastAsianFont { Typeface = "Yu Gothic" });
+            space.AddChild(new C.TextProperties(new A.BodyProperties(), new A.ListStyle(), new A.Paragraph(new A.ParagraphProperties(defaults))), true);
+            if (underlined) {
+                foreach (A.DefaultRunProperties own in space.Descendants<A.DefaultRunProperties>().Where(item => item != defaults)) own.Underline = A.TextUnderlineValues.Single;
+            }
+        });
+        bool read = chart.TryGetOfficeSnapshot(null, null, out _, out string? reason, out _);
+        Assert.True(drawn == read, reason);
+    }
+
     [Fact]
     public void Snapshot_RejectsDifferentChartScriptTypeface() {
         using var document = WordDocument.Create();
-        var chart = document.AddChart(OfficeChartType.ColumnClustered,            new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 3d }) }));
+        var chart = document.AddChart(OfficeChartType.ColumnClustered,            new OfficeChartData(new[] { "\u6771\u4EAC" }, new[] { new OfficeSeries("Values", new[] { 3d }) }));
         WordChartXml.Edit(document, chart, space =>
             space.AddChild(new C.TextProperties(new A.BodyProperties(), new A.ListStyle(),
                 new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties(
@@ -223,8 +245,34 @@ public sealed class WordChartProjectionQualificationTests {
         Assert.Equal(new[] { 6d, 7d, 8d }, Assert.Single(snapshot.Data.Series).Values);
     }
 
+    // The column loses its hidden second value, and shares its axis with a line that keeps all three.
     [Fact]
-    public void Snapshot_RejectsZeroBlanksWhenASeriesIsShorterThanItsCategories() {
+    public void Snapshot_KeepsTheAxisOfAllGroupsWhenOneLosesAHiddenValue() {
+        using var document = WordDocument.Create();
+        var chart = AddChartWithTwoSeries(document);
+        WordChartXml.Edit(document, chart, space => {
+            C.PlotArea plot = space.Descendants<C.PlotArea>().Single();
+            C.BarChart bars = plot.GetFirstChild<C.BarChart>()!;
+            C.BarChartSeries[] both = bars.Elements<C.BarChartSeries>().ToArray();
+            C.Formula hidden = both[0].GetFirstChild<C.Values>()!.Descendants<C.Formula>().Single();
+            hidden.Text = hidden.Text.Replace("$2:", "$12:").Replace("$4", "$14");
+            both[1].Remove();
+            var line = new C.LineChart(new C.Grouping { Val = C.GroupingValues.Standard }, new C.VaryColors { Val = false },
+                new C.LineChartSeries(both[1].ChildElements.Where(item => item is C.Index or C.Order or C.SeriesText or C.CategoryAxisData or C.Values).Select(item => item.CloneNode(true))));
+            foreach (C.AxisId id in bars.Elements<C.AxisId>()) line.Append(id.CloneNode(true));
+            plot.InsertAfter(line, bars);
+        });
+        EditEmbeddedWorksheet(document, chart, worksheet =>
+            worksheet.GetFirstChild<S.SheetData>()!.Append(new S.Row { RowIndex = 13U, Hidden = true }));
+
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        Assert.Equal(3, snapshot!.Data.Categories.Count);
+        Assert.Equal(new[] { false, false, true }, snapshot.Data.Series[0].Values.Select(double.IsNaN));
+        Assert.DoesNotContain(snapshot.Data.Series[1].Values, double.IsNaN);
+    }
+
+    [Fact]
+    public void Snapshot_LeavesOutTheNamesPastTheLastValue() {
         using var document = WordDocument.Create();
         var chart = AddChartWithTwoSeries(document);
         WordChartXml.Edit(document, chart, space => {
@@ -240,8 +288,10 @@ public sealed class WordChartProjectionQualificationTests {
             Row(worksheet, 3).Hidden = true;
         });
 
-        // The zero blank rule would draw the missing third point as zero.
-        Assert.False(chart.TryGetOfficeSnapshot(out _));
+        // The axis is as long as the longest list of values, so there is no missing third point to draw as zero.
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        Assert.Equal(2, snapshot!.Data.Categories.Count);
+        Assert.Equal(2, Assert.Single(snapshot.Data.Series).Values.Count);
     }
 
     [Fact]
