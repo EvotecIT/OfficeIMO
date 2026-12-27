@@ -74,9 +74,9 @@ internal static partial class PdfWriter {
         private double GetTablePageHeight(PdfTableStyle style) =>
             style.Position != null || isRunningContent ? currentOpts.PageHeight.ToPoints() : GetMaximumBlockContinuationHeight();
 
-        private PdfTableStyle FitSetRowHeightsToPage(PdfTableStyle style) {
+        private PdfTableStyle FitSetRowHeightsToPage(PdfTableStyle style, double? pageHeight = null) {
             if (!style.FitRowsToPage) return style;
-            double limit = GetTablePageHeight(style);
+            double limit = pageHeight ?? GetTablePageHeight(style);
             bool TooTall(OfficeLength? height) => height?.ToPoints() > limit;
             if (!TooTall(style.MinRowHeight) && style.RowMinHeights?.Any(TooTall) != true && style.FixedRowHeights?.Any(TooTall) != true) return style;
             OfficeLength? Fit(OfficeLength? height) => TooTall(height) ? OfficeLength.Points(limit) : height;
@@ -87,9 +87,9 @@ internal static partial class PdfWriter {
             return style;
         }
 
-        private PdfTableStyle FitRowsToPage(PdfTableStyle style, double[] heights) {
+        private PdfTableStyle FitRowsToPage(PdfTableStyle style, double[] heights, double? pageHeight = null) {
             if (!style.FitRowsToPage) return style;
-            double limit = GetTablePageHeight(style) + .001D;
+            double limit = (pageHeight ?? GetTablePageHeight(style)) + .001D;
             bool StartsPage(int row) => heights[row] > limit &&
                 (row < GetTableRepeatHeaderRowCount(style) || !GetTableRowAllowBreakAcrossPages(style, row));
             int repeated = GetTableRepeatHeaderRowCount(style);

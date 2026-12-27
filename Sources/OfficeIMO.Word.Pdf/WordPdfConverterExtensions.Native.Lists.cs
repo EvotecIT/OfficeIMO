@@ -110,8 +110,11 @@ namespace OfficeIMO.Word.Pdf {
             if (GetNativeListMarkerRevision(paragraph) != null) return false;
             // A list block keeps its markers at the left.
             if (IsNativeBiDiParagraph(paragraph)) return false;
-            // List blocks have no paragraph fill; shaded items use the panel-backed paragraph path.
-            if (ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)).HasValue) return false;
+            // List blocks have no paragraph fill or borders; such items use the panel-backed paragraph path.
+            NativeParagraphBorders borders = GetNativeEffectiveParagraphBorders(paragraph);
+            if (ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)).HasValue || HasNativeParagraphBorder(borders) ||
+                GetNativeUndrawnBorderSpace(paragraph, borders.Top, next: false) > 0D ||
+                GetNativeUndrawnBorderSpace(paragraph, borders.Bottom, next: true) > 0D) return false;
 
             // A list block spans its frame; an item that stops short of the right margin is laid out as a paragraph.
             if (Math.Abs(paragraph.IndentEnd?.ToPoints() ?? GetNativeParagraphStyleDefaults(paragraph).RightIndent ??
@@ -161,7 +164,8 @@ namespace OfficeIMO.Word.Pdf {
             List<WordParagraph> runs = GetNativeRuns(paragraph);
             if (runs.Any(run => !IsNativeHiddenTextRun(run, paragraph) &&
                 run.GetNonTextBreakPositions()?.Values.Any(type => type == WordBreakType.Page || type == WordBreakType.Column) == true)) return false;
-            if (runs.Any(run => run.IsImage) || HasNativeParagraphShapeGroups(runs)) {
+            if (runs.Any(run => run.IsImage || run.IsSmartArt || run.EnumerateShapes().Any() || run.EnumerateCharts().Any() || run.GetTextBoxes().Any()) ||
+                HasNativeParagraphShapeGroups(runs)) {
                 return false;
             }
 
@@ -252,7 +256,8 @@ namespace OfficeIMO.Word.Pdf {
 
             // Each item is a Word paragraph. Its before/after spacing collapses
             // to the larger gap even when several paragraphs share a PDF list.
-            style.ItemSpacing = global::OfficeIMO.OfficeLength.Points(Math.Max(style.SpacingBefore.GetValueOrDefault().ToPoints(), style.SpacingAfter?.ToPoints() ?? 0D));
+            double itemBefore = style.SpacingBefore.GetValueOrDefault().ToPoints(), itemAfter = style.SpacingAfter?.ToPoints() ?? 0D;
+            style.ItemSpacing = global::OfficeIMO.OfficeLength.Points(nativeDefaults.AddsParagraphSpacing ? itemBefore + itemAfter : Math.Max(itemBefore, itemAfter));
 
             style.KeepTogether = paragraph.Node().WChild("pPr").WChild("keepLines").OnOff() ?? styleDefaults.KeepTogether ?? false;
             style.KeepTogetherOverflow = UsesModernNativeWordLayout(paragraph._document)

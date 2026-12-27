@@ -253,7 +253,6 @@ namespace OfficeIMO.Word.Pdf {
                 CreateNativeGroupTextLayout(pdf, nativeDefaults.RunningContentSection ?? paragraph.GetBodySection(), getMarker, footnoteNumbersById, options, nativeDefaults, nativeFontMap));
             renderedFlowObject |= RenderNativeSmartArt(pdf, smartArtDrawings, objectAlign, objectSpacing);
             foreach (WordShape blockShape in blockShapes) {
-                ReportNativeLineEnds(blockShape, options);
                 if (TryAddNativeAnchoredShape(pdf, blockShape, style, paragraph.GetBodySection() ?? nativeDefaults.RunningContentSection, options, ref groupedImageCount))
                     continue;
                 bool renderedShape = RenderNativeShape(pdf, blockShape, options, ref groupedImageCount, spacingAfter: objectOnly ? 0D : 6D, paragraphSpacing: objectSpacing);
@@ -326,19 +325,26 @@ namespace OfficeIMO.Word.Pdf {
             // paragraph flow for its pictures and other inline content.
             bool renderHeading = !string.IsNullOrWhiteSpace(headingText);
             if (RenderNativeDocumentStartSpacing(pdf, paragraph, style.SpacingBefore.GetValueOrDefault().ToPoints())) {
-                KeepNativeAnchorsAboveStartSpacing(style, style.SpacingBefore.GetValueOrDefault().ToPoints());
+                KeepNativeAnchorsAboveLeadingSpace(style, style.SpacingBefore.GetValueOrDefault().ToPoints());
+                style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
+            } else if (style.AnchoredCanvas != null && pdf is NativeSpacingCollapseFlow preserving &&
+                preserving.EmitPreservedSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints()) is double preserved) {
+                KeepNativeAnchorsAboveLeadingSpace(style, preserved);
                 style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
             }
             global::OfficeIMO.OfficeColor? headingColor = GetNativeHeadingColor(headingLevel, defaultColor);
-            PdfCore.PdfHorizontalRuleStyle? topBorderRuleStyle = marker == null || HasNativeRemovedNumber(paragraph) ? CreateNativeTopBorderRuleStyle(paragraph, style) : null;
+            PdfCore.PdfHorizontalRuleStyle? topBorderRuleStyle = CreateNativeTopBorderRuleStyle(paragraph, style);
             PdfCore.PdfParagraphStyle paragraphStyle = topBorderRuleStyle == null ? style : style.Clone();
             if (topBorderRuleStyle != null) {
                 paragraphStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0);
                 if (pdf is NativeSpacingCollapseFlow topCollapse)
                     topBorderRuleStyle.SpacingBefore = OfficeLength.Points(topCollapse.ResolveSpacingBefore(topBorderRuleStyle.SpacingBefore.ToPoints()));
-                RenderNativeBorderRule(pdf, topBorderRuleStyle, GetNativeEffectiveParagraphBorders(paragraph).Top);
+                NativeParagraphBorderSide top = GetNativeEffectiveParagraphBorders(paragraph).Top;
+                RenderNativeBorderRule(pdf, topBorderRuleStyle, top);
+                KeepNativeAnchorsAboveLeadingSpace(paragraphStyle,
+                    topBorderRuleStyle.SpacingBefore.ToPoints() + GetNativeBorderThickness(top) + topBorderRuleStyle.SpacingAfter.ToPoints());
             }
-            PdfCore.PdfHorizontalRuleStyle? bottomBorderRuleStyle = marker == null || HasNativeRemovedNumber(paragraph) ? CreateNativeBottomBorderRuleStyle(paragraph, paragraphStyle) : null;
+            PdfCore.PdfHorizontalRuleStyle? bottomBorderRuleStyle = CreateNativeBottomBorderRuleStyle(paragraph, paragraphStyle);
             if (bottomBorderRuleStyle != null) {
                 if (ReferenceEquals(paragraphStyle, style)) paragraphStyle = style.Clone();
                 paragraphStyle.SpacingAfter = OfficeLength.Zero;
@@ -903,6 +909,7 @@ namespace OfficeIMO.Word.Pdf {
 
             if (rightToLeft)
                 foreach (PdfCore.PdfTextRun label in builder.Runs) label.Embedding = new PdfCore.PdfTextEmbedding(true, true);
+            foreach (PdfCore.PdfTextRun label in builder.Runs) label.IsLabel = true;
             int bodyRunStart = builder.Runs.Count;
             var emittedNoteTokens = new HashSet<int>();
             IReadOnlyList<WordTabStop> tabStops = GetNativeParagraphEffectiveTabStops(paragraph)
@@ -974,7 +981,8 @@ namespace OfficeIMO.Word.Pdf {
             bool preserveEmptyLine = marker != null ||
                 (builder.Runs.Count > bodyRunStart && ShouldRenderNativeEmptyParagraphLineBox(paragraph));
             bool needsParagraphMark = NeedsNativeParagraphMarkStrut(builder.Runs.Skip(bodyRunStart), preserveEmptyLine);
-            bool pictureNeedsMinimumMark = inlineImages?.Count > 0 && EndsWithNativePicture(builder.Runs.Skip(bodyRunStart));
+            bool pictureNeedsMinimumMark = inlineImages?.Count > 0 && EndsWithNativePicture(builder.Runs.Skip(bodyRunStart)) &&
+                !PictureLineLeavesOutNativeMark(paragraph, NativeTableStyleDefaults.Empty, nativeDefaults);
             if (needsParagraphMark || pictureNeedsMinimumMark) {
                 PdfCore.PdfTextRun mark = CreateNativeParagraphMarkStrut(paragraph,
                     NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap);
@@ -1281,6 +1289,7 @@ namespace OfficeIMO.Word.Pdf {
             // The shading fills the heading's text frame between its indents and excludes the spacing
             // around it, so the panel owns that spacing and the keep. Border rules stay with the caller.
             PdfCore.PdfPanelStyle panelStyle = frame ?? new PdfCore.PdfPanelStyle {
+                OpenSideOutset = NativeParagraphBorderHorizontalGapPoints,
                 Background = fill,
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0D),
                 Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D)),
@@ -1464,7 +1473,7 @@ namespace OfficeIMO.Word.Pdf {
 
             NativeResolvedTextStyle style = ResolveNativeTextRunStyle(run, paragraphStyleFallback, nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
             style = style with { FontSize = style.FontSize ?? nativeFontMap.DefaultFontSize ?? nativeDefaults.FontSize };
-            MapNativeSymbolFontText(ref text, ref style, run);
+            MapNativeSymbolFontText(ref text, ref style, run, nativeFontMap);
             int firstRun = builder.Runs.Count;
             if (CreateNativeLegacyCheckBoxRun(text, run, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap, style) is { } checkBox)
                 builder.AddRuns(new[] { checkBox });

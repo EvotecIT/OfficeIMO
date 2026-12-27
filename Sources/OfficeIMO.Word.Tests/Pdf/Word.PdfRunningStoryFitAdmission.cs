@@ -1,4 +1,5 @@
 using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
 using W = DocumentFormat.OpenXml.Wordprocessing;
 using Xunit;
 
@@ -98,6 +99,48 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(expected, OfficeIMO.Pdf.PdfInspector.Inspect(bytes).PageLabels
                 .Select(label => label.StartPageIndex + "|" + label.Style + "|" + label.Prefix + "|" + label.StartNumber));
+        }
+
+        // The section's dashes belong to its page number; a field with its own format and the page count have none.
+        [Fact]
+        public void SaveAsPdf_PageNumberStandsBetweenTheDashesOfItsSection() {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("BODY");
+            WordPartXml.EditSectionProperties(document.Sections[0], section => section.AddChild(new W.PageNumberType { Start = 7, Format = W.NumberFormatValues.NumberInDash }));
+            foreach (string field in new[] { "PAGE", "PAGE \\* Arabic", "NUMPAGES" })
+                document.PageSetup.Footer.AddParagraph("F:").Edit(paragraph =>
+                    paragraph.Append(new W.SimpleField(new W.Run(new W.Text("0"))) { Instruction = field }));
+
+            using var pdf = OpenJoinedParagraphPdf(document);
+            string text = string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)).Replace(" ", "");
+            Assert.Contains("F:-7-F:7F:1", text);
+        }
+
+        // Character spacing and a footer font of the export take the field through other routes, where its own format counts too.
+        // Fields without spacing keep theirs as well, also where only one of them has a format or both stand in one paragraph.
+        [Theory]
+        [InlineData(false, 20, "PAGE|PAGE \\* Arabic|PAGE \\* ROMAN", "F:-7-F:7F:VII")]
+        [InlineData(true, 20, "PAGE|PAGE \\* Arabic|PAGE \\* ROMAN", "F:-7-F:7F:VII")]
+        [InlineData(true, 0, "PAGE|PAGE \\* Arabic|PAGE \\* ROMAN", "F:-7-F:7F:VII")]
+        [InlineData(true, 0, "PAGE|PAGE \\* Arabic", "F:-7-F:7")]
+        [InlineData(true, 0, "PAGE \\* Arabic", "F:7")]
+        [InlineData(true, 0, "PAGE,PAGE \\* Arabic", "F:-7-7")]
+        public void SaveAsPdf_PageNumberWithItsOwnFormatHasNoDashes(bool footerFont, int spacing, string fields, string expected) {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("BODY");
+            WordPartXml.EditSectionProperties(document.Sections[0], section => section.AddChild(new W.PageNumberType { Start = 7, Format = W.NumberFormatValues.NumberInDash }));
+            foreach (string line in fields.Split('|'))
+                document.PageSetup.Footer.AddParagraph("F:").Edit(paragraph => {
+                    foreach (string field in line.Split(','))
+                        paragraph.Append(new W.SimpleField(new W.Run(new W.RunProperties(new W.Spacing { Val = spacing }), new W.Text("0"))) { Instruction = field });
+                });
+
+            var options = new OfficeIMO.Pdf.PdfCreateOptions();
+            if (footerFont) options.FooterFontSize = global::OfficeIMO.OfficeLength.Points(11D);
+            using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new WordPdfExportOptions { PdfOptions = options, IncludePageNumbers = false })
+                .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+            string text = string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)).Replace(" ", "");
+            Assert.Contains(expected, text);
         }
 
         [Theory]

@@ -35,10 +35,14 @@ namespace OfficeIMO.PowerPoint {
                     ?? throw new InvalidDataException("The drawing payload and its relationships could not be copied.");
             }
             OfficeXmlNode preview = ole ? originalPayload.Child(OfficeXmlNamespaces.PresentationML, "pic") : default;
-            uint firstId = AllocateShapeIds(ShapeNodesToRenumber(original).Count() + (preview.Exists ? 1 : 0));
+            // A picture in the VML drawing belongs to the source's shape there, so the duplicate stores its own.
+            PowerPointImage? vmlPreview = ole && preview.IsNone ? ((PowerPointEmbeddedObject)shape).PreviewPicture : null;
+            byte[]? vmlImage = vmlPreview?.ToBytes();
+            uint firstId = AllocateShapeIds(ShapeNodesToRenumber(original).Count() + (preview.Exists || vmlImage is { Length: > 0 } ? 1 : 0));
 
             OfficeXmlTree tree = original.Tree!;
             OfficeXmlNode clone = new(tree, tree.ImportFragment(tree, original.Node));
+            if (ole) PowerPointOleMarkup.FindForEdit(clone);
             PowerPointShape duplicate = WrapSlideShape(clone, part)
                 ?? throw new InvalidOperationException("Duplicated shape type is not supported.");
             // Adding missing nonvisual properties must not change the reserved drawing ID range.
@@ -66,13 +70,20 @@ namespace OfficeIMO.PowerPoint {
             parent.InsertBefore(clone, original.NextNode());
             part.MarkEdited();
             ShapeList.Insert(index + 1, duplicate);
+            if (vmlImage is { Length: > 0 } && vmlPreview!.ContentType is { } contentType && duplicate is PowerPointEmbeddedObject copy)
+                copy.SetPreview(vmlImage, contentType, Path.GetExtension(vmlPreview.GetImagePartRef().Name), vmlPreview.Crop, firstId + (uint)nodes.Count);
             return duplicate;
+        }
+
+        internal uint AllocateOlePictureId() {
+            EnsureShapeIdsResolved();
+            return AllocateShapeIds(1);
         }
 
         private static OfficeXmlNode DrawingPayloadReference(OfficeXmlNode frame, bool chart, bool ole) {
             if (!chart && !ole) return default;
             OfficeXmlNode data = frame.Child(OfficeXmlNamespaces.DrawingML, "graphic").Child(OfficeXmlNamespaces.DrawingML, "graphicData");
-            return chart ? data.Child(OfficeXmlNamespaces.Chart, "chart") : data.Child(OfficeXmlNamespaces.PresentationML, "oleObj");
+            return chart ? data.Child(OfficeXmlNamespaces.Chart, "chart") : PowerPointOleMarkup.FindIn(data);
         }
 
         private static IEnumerable<OfficeXmlNode> ShapeNodesToRenumber(OfficeXmlNode clone) {

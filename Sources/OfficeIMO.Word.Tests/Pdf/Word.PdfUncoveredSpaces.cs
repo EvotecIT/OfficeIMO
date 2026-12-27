@@ -82,6 +82,28 @@ public sealed class WordPdfUncoveredSpaceTests {
         }
     }
 
+    // Word draws a space that the font lacks at the height of that font, whatever other fonts are installed.
+    [Fact]
+    public void AnInstalledFontThatHasTheSpaceDoesNotChangeTheLineHeight() {
+        Assert.Equal(FollowingBaseline(0x2002), FollowingBaseline(), 2);
+
+        static double FollowingBaseline(params int[] spaces) {
+            using var document = WordDocument.Create();
+            foreach (string text in new[] { "Al\u2002Be", "Next" }) {
+                WordParagraph run = document.AddParagraph().AddText(text);
+                run.FontFamily = ManagedTextShapingTestAssets.FamilyName;
+                run.FontSize = OfficeLength.Points(20);
+            }
+            var options = new PdfCreateOptions();
+            options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(ManagedTextShapingTestAssets.FamilyName,
+                ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(true, "AlBeNxt".Select(character => (int)character).Concat(spaces).ToArray())));
+            byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
+                .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+            using var pdf = PdfPigDocument.Open(bytes);
+            return pdf.GetPage(1).Letters.First(letter => letter.Value == "N").StartBaseLine.Y;
+        }
+    }
+
     // Two fonts with the same name inside, in sections that share a page, with no or one place left for a named font.
     [Theory]
     [InlineData(0)]

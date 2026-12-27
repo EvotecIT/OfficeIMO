@@ -31,8 +31,22 @@ public sealed class OfficeLineMarker {
     /// <summary>Marker length in the caller's layout unit.</summary>
     public double Length { get; }
 
+    /// <summary>How far the tip lies beyond the end point of the line. Zero puts the tip on the end point.</summary>
+    internal double TipOffset { get; set; }
+
+    /// <summary>How far before its end point the line itself stops, so that it does not show beside the marker's tip.</summary>
+    internal double LineInset { get; set; }
+
+    /// <summary>The distance from the tip to the notch of a stealth marker, or null for the default share of its length.</summary>
+    internal double? NotchLength { get; set; }
+
+    /// <summary>Whether the open arrow ends its two strokes with round caps instead of the line's own.</summary>
+    internal bool RoundCaps { get; set; }
+
     /// <summary>Creates a detached copy of this marker.</summary>
-    public OfficeLineMarker Clone() => new OfficeLineMarker(Kind, Width, Length);
+    public OfficeLineMarker Clone() => new OfficeLineMarker(Kind, Width, Length) {
+        TipOffset = TipOffset, LineInset = LineInset, NotchLength = NotchLength, RoundCaps = RoundCaps
+    };
 
     private static void ValidatePositiveFinite(double value, string paramName) {
         if (double.IsNaN(value) || double.IsInfinity(value) || value <= 0D) {

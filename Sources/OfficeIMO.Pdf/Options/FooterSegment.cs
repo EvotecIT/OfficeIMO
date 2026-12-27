@@ -9,6 +9,8 @@ public sealed class PdfFooterSegment {
     /// <summary>Optional visual styling for this segment.</summary>
     /// <remarks>Header/footer rich text supports text styling only. Links, inline visuals, and paragraph tabs are not accepted.</remarks>
     public PdfTextRun? StyledRun { get; }
+    /// <summary>The page number's own format, which leaves out the format and the dashes of its section; null takes the section's.</summary>
+    internal PdfPageNumberStyle? PageNumberStyle { get; set; }
 
     /// <summary>Creates a new footer segment.</summary>
     public PdfFooterSegment(PdfFooterSegmentKind kind, string? text = null) {

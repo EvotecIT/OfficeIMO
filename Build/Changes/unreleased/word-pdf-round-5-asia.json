@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf"],
+  "description": "Word to PDF export ends the lines of Chinese, Japanese and Korean text where Word does when a line has several runs, spaces or Latin words, lets the rules for punctuation follow the language of the text, keeps balanced spaces half a character wide, gives East Asian fonts Word's exact line height, puts a picture on a line grid in the rows it needs, shows page numbers between dashes, uses Word's own spacing where a document declares no paragraph defaults, and adds up the space between paragraphs where a document turns HTML spacing off.",
+  "pr": 4948
+}

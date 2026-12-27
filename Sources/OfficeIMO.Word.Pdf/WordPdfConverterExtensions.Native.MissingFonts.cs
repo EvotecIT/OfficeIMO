@@ -13,6 +13,9 @@ namespace OfficeIMO.Word.Pdf {
         // Word draws a font its font table does not describe with Cambria.
         private static readonly string[] NativeUndescribedFontSubstitutes = { "Cambria" };
 
+        // Word knows Palatino by name, whatever the font table says about it, and draws it with an installed Palatino face.
+        private static readonly string[] NativePalatinoSubstitutes = { "Book Antiqua", "Palatino Linotype" };
+
         /// <summary>
         /// The fonts Word draws a missing Latin font with when its font-table entry names no alternate: the faces
         /// closest to its PANOSE classification, or Calibri when it has no usable classification and is not recorded as a serif or decorative face.

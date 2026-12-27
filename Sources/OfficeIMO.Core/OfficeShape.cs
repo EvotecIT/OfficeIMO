@@ -379,8 +379,31 @@ public sealed partial class OfficeShape {
         return copy;
     }
 
+    /// <summary>Whether the path may pass its width and height, as the middle of a connector can.</summary>
+    internal bool PathLeavesFrame { get; set; }
+
+    internal OfficeShape WithLinePoints(OfficePoint start, OfficePoint end) {
+        OfficeShape copy = Clone();
+        copy.Points = new ReadOnlyCollection<OfficePoint>(new[] { start, end });
+        return copy;
+    }
+
+    internal OfficeShape WithPathCommands(IList<OfficePathCommand> commands) {
+        OfficeShape copy = Clone();
+        copy.PathCommands = new ReadOnlyCollection<OfficePathCommand>(commands);
+        return copy;
+    }
+
+    internal OfficeShape WithoutStroke() {
+        OfficeShape copy = Clone();
+        copy.StrokeWidth = 0D;
+        copy.StrokeColor = null;
+        return copy;
+    }
+
     /// <summary>Creates a detached copy of this shape.</summary>
     public OfficeShape Clone() => new OfficeShape {
+        PathLeavesFrame = PathLeavesFrame,
         Kind = Kind,
         Width = Width,
         Height = Height,

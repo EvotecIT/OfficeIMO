@@ -128,7 +128,7 @@ internal static class VisioConnectorGeometry {
 
     /// <summary>Resolves outline visibility separately from routes used by labels, routing and inspection.</summary>
     internal static bool HasVisibleLine(VisioConnector connector) =>
-        connector.LinePattern != 0 && connector.LineWeight > 0 && connector.LineColor.A > 0 &&
+        connector.LinePattern != 0 && connector.HasLineWeight && connector.LineColor.A > 0 &&
         (connector.NativeGeometry == null || !connector.NativeGeometry.TryHasVisibleLine(connector, out bool visible) || visible);
 
     /// <summary>The outlines of a connector that its fill covers, such as those of a block arrow.</summary>

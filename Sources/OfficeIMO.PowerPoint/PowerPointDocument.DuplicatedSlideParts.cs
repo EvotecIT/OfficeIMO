@@ -103,10 +103,19 @@ namespace OfficeIMO.PowerPoint {
 
         internal Func<string>? PlanDuplicatedDrawingPayload(PowerPointPartRef owner, string relationshipId, bool isChart) {
             if (EditablePackage is not { } package ||
-                !owner.TryGetRelationship(relationshipId, out PowerPointRelationship original) ||
-                original.IsExternal || original.TargetPart.ContentType is not { } contentType) return null;
+                !owner.TryGetRelationship(relationshipId, out PowerPointRelationship original)) return null;
+            if (!isChart && original.IsExternal) {
+                return () => {
+                    string id = package.AddRelationship(owner.Name, original.Type, original.Target, external: true);
+                    PackageStructureChanged();
+                    return id;
+                };
+            }
+            if (original.IsExternal || original.TargetPart.ContentType is not { } contentType) return null;
             string type = isChart ? AuthoredChartRelationship : EmbeddedObjectRelationshipType;
-            if (OfficeXmlNamespaces.NormalizeRelationshipType(original.Type) != type) return null;
+            if (!isChart && OfficeXmlNamespaces.NormalizeRelationshipType(original.Type) == PowerPointChartPart.PackageRelationshipType) {
+                type = PowerPointChartPart.PackageRelationshipType;
+            } else if (OfficeXmlNamespaces.NormalizeRelationshipType(original.Type) != type) return null;
             if (!TryGetDuplicatedPartStem(owner.Name, type, contentType, out string stem, out string extension)) return null;
             string destination = isChart ? NextPartName(package, contentType, stem, extension)
                 : UniquePartName(package, contentType, stem + extension);

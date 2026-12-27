@@ -177,6 +177,8 @@ internal static partial class PdfWriter {
         internal PdfTextLineBreakRules? LineBreakRules { get; set; }
         /// <summary>The directions the source run states for itself and its paragraph.</summary>
         internal PdfTextEmbedding? Embedding { get; set; }
+        /// <summary>Whether the source run is one the layout adds to the text of its paragraph.</summary>
+        internal bool IsLabel { get; set; }
         /// <summary>Whether the last character is a hyphen this layout added, not one the document has.</summary>
         internal bool EndsWithAddedHyphen { get; set; }
         /// <summary>Whether this segment starts a line with the rest of a word that hyphenated text broke after <paramref name="previous"/>.</summary>
@@ -205,7 +207,8 @@ internal static partial class PdfWriter {
         /// What readers extract where it differs from the painted glyphs; null when they are the same. An added hyphen reads as a soft
         /// hyphen, which PDF gives to division at a line end, so search and copied text put the word back together.
         /// </summary>
-        internal string? ReplacementText => SourceText ?? (EndsWithAddedHyphen ? AuthoredText + "\u00AD" : null);
+        internal string? ReplacementText => SourceText ?? (!EndsWithAddedHyphen ? null
+            : AuthoredText.Length > 0 && AuthoredText[AuthoredText.Length - 1] == PdfTextLineBreakRules.OptionalHyphen ? AuthoredText : AuthoredText + PdfTextLineBreakRules.OptionalHyphen);
 
         public double MeasuredWidth { get; internal set; }
 
@@ -225,6 +228,7 @@ internal static partial class PdfWriter {
             StartsPositionedPiece = source.StartsPositionedPiece;
             LineBreakRules = source.LineBreakRules;
             Embedding = source.Embedding;
+            IsLabel = source.IsLabel;
             Effects = source.Effects;
             EndsWithAddedHyphen = source.EndsWithAddedHyphen;
             PreservesPaintedGlyphs = source.PreservesPaintedGlyphs;
@@ -380,6 +384,10 @@ internal static partial class PdfWriter {
 
         public RichSeg WithoutLink() =>
             new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, null, null, null, Font, FontSize, Baseline, MeasuredWidth, LeadingSpace, LeadingAdvance, LeadingSpaceIsExpandable, LeadingTabLeader, EndsWithHardBreak, EndsWithTextSeparator, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingStrikethroughStyle, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);
+
+        /// <summary>The single character before a space between East Asian and Latin text, without that space.</summary>
+        internal RichSeg WithoutEndingGap(double gap) =>
+            new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents, Font, FontSize, Baseline, MeasuredWidth - gap, LeadingSpace, LeadingAdvance, LeadingSpaceIsExpandable, LeadingTabLeader, EndsWithHardBreak, EndsWithTextSeparator, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingStrikethroughStyle, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing - gap, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);
 
         public RichSeg WithLeadingAdvance(double advance) =>
             new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents, Font, FontSize, Baseline, MeasuredWidth, advance > 0, advance, LeadingSpaceIsExpandable, LeadingTabLeader, EndsWithHardBreak, EndsWithTextSeparator, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingStrikethroughStyle, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);

@@ -1405,15 +1405,15 @@ public partial class Word {
     }
 
     [Fact]
-    public void SaveAsPdf_ContextualSpacingComparesTheLastCellParagraphWithTheNextCellOrRow() {
+    public void SaveAsPdf_ContextualSpacingComparesTheLastCellParagraphWithTheNextCellButNotTheNextRow() {
         double sameStyleNext = RenderContextualSpacingRowGap(nextCellUsesSameStyle: true, spacedParagraphInLastCell: false);
         double otherStyleNext = RenderContextualSpacingRowGap(nextCellUsesSameStyle: false, spacedParagraphInLastCell: false);
         double lastCell = RenderContextualSpacingRowGap(nextCellUsesSameStyle: true, spacedParagraphInLastCell: true);
 
         Assert.True(otherStyleNext > sameStyleNext + 25D,
             $"Expected the next cell's same-style first paragraph to suppress the spacing. Same style: {sameStyleNext:0.##}; other style: {otherStyleNext:0.##}.");
-        Assert.True(Math.Abs(lastCell - sameStyleNext) < 1D,
-            $"Expected the next row's same-style first paragraph to suppress the spacing. Last cell: {lastCell:0.##}; first cell: {sameStyleNext:0.##}.");
+        Assert.True(Math.Abs(lastCell - otherStyleNext) < 1D,
+            $"Expected the last cell to keep its spacing above a same-style row. Last cell: {lastCell:0.##}; other style: {otherStyleNext:0.##}.");
     }
 
     [Fact]
@@ -1436,6 +1436,55 @@ public partial class Word {
         double wrapped = Gap(contextual: true, wrapped: true);
         Assert.Equal(Gap(contextual: true, wrapped: false), wrapped, 1);
         Assert.True(Gap(contextual: false, wrapped: true) > wrapped + 25D);
+    }
+
+    [Theory]
+    [InlineData(true, false, 0D)]
+    [InlineData(false, false, 30D)]
+    [InlineData(true, true, 0D)]
+    [InlineData(true, true, 30D, "Custom")]
+    public void SaveAsPdf_ContextualSpacingComparesParagraphsAroundATable(bool contextual, bool afterTable, double expected, string style = "Normal") {
+        // The end of a row counts as a paragraph of the default style.
+        string Paragraph(string text, bool spaced, bool contextual) => "<w:p><w:pPr><w:pStyle w:val=\"" + style + "\"/><w:spacing w:before=\"0\" w:after=\"" + (spaced ? 600 : 0) +
+            "\"/>" + (contextual ? "<w:contextualSpacing/>" : "") + "</w:pPr><w:r><w:t>" + text + "</w:t></w:r></w:p>";
+        double Gap(bool spaced) {
+            // Only the paragraph before the table, or the one in its last cell, carries the space.
+            string body = Paragraph("Above", spaced && !afterTable, contextual) +
+                "<w:tbl><w:tblPr><w:tblW w:w=\"3000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr><w:tc>" +
+                Paragraph("Cell", spaced && afterTable, contextual) + "</w:tc></w:tr></w:tbl>" + Paragraph("Below", false, contextual);
+            using WordDocument document = LoadReviewMarkupDocument(body);
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleName { Val = "Custom" }) {
+                Type = StyleValues.Paragraph, StyleId = "Custom", CustomStyle = true
+            }));
+            using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+            var words = pdf.GetPage(1).GetWords().ToList();
+            return Assert.Single(words, word => word.Text == "Above").Letters[0].StartBaseLine.Y -
+                Assert.Single(words, word => word.Text == "Below").Letters[0].StartBaseLine.Y;
+        }
+
+        Assert.Equal(expected, Gap(spaced: true) - Gap(spaced: false), 1);
+    }
+
+    // Content controls, custom XML and bookmarks do not come between the paragraphs that Word compares.
+    [Theory]
+    [InlineData("<w:tr><w:tc>{0}</w:tc></w:tr>")]
+    [InlineData("<w:tr><w:tc><w:bookmarkStart w:id=\"1\" w:name=\"mark\"/>{0}<w:bookmarkEnd w:id=\"1\"/></w:tc></w:tr>")]
+    [InlineData("<w:tr><w:tc><w:sdt><w:sdtContent>{0}</w:sdtContent></w:sdt></w:tc></w:tr>")]
+    [InlineData("<w:tr><w:sdt><w:sdtContent><w:tc>{0}</w:tc></w:sdtContent></w:sdt></w:tr>")]
+    [InlineData("<w:tr><w:customXml w:element=\"part\"><w:tc>{0}</w:tc></w:customXml></w:tr>")]
+    [InlineData("<w:sdt><w:sdtContent><w:tr><w:tc>{0}</w:tc></w:tr></w:sdtContent></w:sdt>")]
+    public void SaveAsPdf_ContextualSpacingIgnoresWhatWrapsTheParagraphs(string row) {
+        double Gap(int spacing) {
+            string Spaced(string text) => "<w:p><w:pPr><w:spacing w:before=\"" + spacing + "\" w:after=\"" + spacing + "\"/><w:contextualSpacing/></w:pPr><w:r><w:t>" + text + "</w:t></w:r></w:p>";
+            using WordDocument document = LoadReviewMarkupDocument(Spaced("Above") + "<w:tbl><w:tblPr><w:tblW w:w=\"3000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid>" +
+                string.Format(row, Spaced("One")) + string.Format(row, Spaced("Two")) + "</w:tbl>" + Spaced("Below"));
+            using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+            var words = pdf.GetPage(1).GetWords().ToList();
+            Assert.Equal(4, words.Count);
+            return words.Max(word => word.Letters[0].StartBaseLine.Y) - words.Min(word => word.Letters[0].StartBaseLine.Y);
+        }
+
+        Assert.Equal(Gap(0), Gap(200), 1);
     }
 
     // Row one holds the spaced paragraph (30pt after, contextual) in the first or the last cell; row two starts with the same style.

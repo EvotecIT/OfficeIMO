@@ -23,7 +23,7 @@ namespace OfficeIMO.PowerPoint {
         public string? ProgId {
             get => OleElement.Attribute("progId");
             set {
-                OleElement.SetAttribute("progId", string.IsNullOrWhiteSpace(value) ? null : value);
+                OleElementForEdit.SetAttribute("progId", string.IsNullOrWhiteSpace(value) ? null : value);
                 OwnerPartRef.MarkEdited();
             }
         }
@@ -32,7 +32,7 @@ namespace OfficeIMO.PowerPoint {
         public bool ShowAsIcon {
             get => OleElement.BooleanAttribute("showAsIcon") == true;
             set {
-                OleElement.SetBooleanAttribute("showAsIcon", value ? true : null);
+                OleElementForEdit.SetBooleanAttribute("showAsIcon", value ? true : null);
                 OwnerPartRef.MarkEdited();
             }
         }
@@ -48,7 +48,7 @@ namespace OfficeIMO.PowerPoint {
                 throw new ArgumentOutOfRangeException(nameof(token), token, "Unsupported PowerPointOleFollowColorScheme token.");
             }
             set {
-                OfficeXmlNode embed = OleEmbedElement;
+                OfficeXmlNode embed = OleElementForEdit.Child(OfficeXmlNamespaces.PresentationML, "embed");
                 if (embed.IsNone) {
                     throw new InvalidOperationException("The OLE object is linked rather than embedded.");
                 }
@@ -59,62 +59,68 @@ namespace OfficeIMO.PowerPoint {
 
         private OfficeXmlNode OleElement {
             get {
-                const int drawing = OfficeXmlNamespaces.DrawingML;
-                OfficeXmlNode ole = XmlElement.Child(drawing, "graphic").Child(drawing, "graphicData")
-                    .Child(OfficeXmlNamespaces.PresentationML, "oleObj");
+                OfficeXmlNode ole = PowerPointOleMarkup.Find(XmlElement);
                 return ole.Exists ? ole : throw new InvalidOperationException("The graphic frame has no OLE object definition.");
             }
         }
 
+        private OfficeXmlNode OleElementForEdit => PowerPointOleMarkup.FindForEdit(XmlElement);
+
         private OfficeXmlNode OleEmbedElement => OleElement.Child(OfficeXmlNamespaces.PresentationML, "embed");
 
+        private const string OleObjectRelationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "oleObject";
+
+        // An Office document is embedded as it is, through a package relationship; other objects are OLE storages.
         internal PowerPointPartRef EmbeddedPartRef {
             get {
                 string id = OleElement.Attribute(OfficeXmlNamespaces.Relationships, "id") ??
                     throw new InvalidOperationException("The OLE object has no embedded-part relationship.");
-                const string oleObject = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "oleObject";
                 if (OwnerPartRef.TryGetRelationship(id, out PowerPointRelationship edge) && !edge.TargetPart.IsNone &&
-                    OfficeXmlNamespaces.NormalizeRelationshipType(edge.Type) == oleObject) return edge.TargetPart;
+                    OfficeXmlNamespaces.NormalizeRelationshipType(edge.Type) is OleObjectRelationship or PowerPointChartPart.PackageRelationshipType) return edge.TargetPart;
                 throw new InvalidOperationException("The OLE relationship does not target an embedded-object part.");
             }
         }
 
         /// <summary>The picture PowerPoint shows for the object until it's opened, or null when it has none.</summary>
-        public byte[]? PreviewImage {
-            get {
-                string? id = PreviewBlip.Attribute(OfficeXmlNamespaces.Relationships, "embed");
-                if (string.IsNullOrEmpty(id) || !OwnerPartRef.TryGetRelationship(id!, out PowerPointRelationship image)
-                    || image.TargetPart.IsNone) return null;
-                return image.TargetPart.ReadBytes();
-            }
-        }
+        public byte[]? PreviewImage => PreviewPicture?.ToBytes();
 
         /// <summary>Replaces the picture PowerPoint shows for the object; the previous picture goes when nothing else uses it.</summary>
         [PowerForge.Fluent.FluentMutator]
         internal void SetPreviewImage(byte[] image, OfficeImageFormat format) {
             ArgumentNullException.ThrowIfNull(image);
             if (image.Length == 0) throw new ArgumentException("The preview image is empty.", nameof(image));
+            SetPreview((byte[])image.Clone(), PowerPointImageContentTypes.For(format), PowerPointImageContentTypes.GetExtension(format));
+        }
+
+        /// <summary>Stores the picture beside the object, also where the file had it only in its VML drawing.</summary>
+        internal void SetPreview(byte[] image, string contentType, string extension, OfficeImageSourceCrop crop = default, uint? pictureId = null) {
             PowerPointPartRef part = OwnerPartRef;
             if (part.Document is not { CanEditPackage: true } document) throw new InvalidOperationException("The presentation can't be edited.");
             const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
-            OfficeXmlNode picture = OleElement.Child(p, "pic");
-            if (picture.IsNone) throw new InvalidOperationException("The OLE object has no preview picture element.");
+            OfficeXmlNode picture = OleElementForEdit.Child(p, "pic");
+            if (picture.IsNone) {
+                PowerPointSlide slide = OwnerSlide ?? throw new InvalidOperationException("The OLE object has no preview picture element.");
+                picture = PowerPointSlide.AppendOlePicture(OleElementForEdit, pictureId ?? slide.AllocateOlePictureId(), Name ?? "Object",
+                    Left.ToEmus(), Top.ToEmus(), Width.ToEmus(), Height.ToEmus());
+            }
             OfficeXmlNode fill = picture.Child(p, "blipFill");
             if (fill.IsNone) fill = picture.InsertBefore(picture.CreateElement(p, "blipFill"), picture.Child(p, "spPr"));
             string? previous = fill.Child(a, "blip").Attribute(OfficeXmlNamespaces.Relationships, "embed");
-            if (!document.TryAddPackageImagePart(part.Name, (byte[])image.Clone(), PowerPointImageContentTypes.For(format), PowerPointImageContentTypes.GetExtension(format),
+            if (!document.TryAddPackageImagePart(part.Name, image, contentType, extension,
                     out string id, out _, out _, reuse: true, rootedTarget: false)) {
                 throw new InvalidOperationException("The preview image could not be added.");
             }
             foreach (OfficeXmlNode child in fill.Children().ToList()) child.Remove();
             fill.Append(fill.CreateElement(a, "blip")).SetAttribute(OfficeXmlNamespaces.Relationships, "embed", id);
+            if (crop.HasCrop) {
+                OfficeXmlNode source = fill.Append(fill.CreateElement(a, "srcRect"));
+                foreach ((string side, double value) in new[] { ("l", crop.Left), ("t", crop.Top), ("r", crop.Right), ("b", crop.Bottom) })
+                    source.SetInt32Attribute(side, (int)Math.Round(value * 100000D));
+            }
             fill.Append(fill.CreateElement(a, "stretch")).Append(fill.CreateElement(a, "fillRect"));
             if (previous != null && previous != id) part.RemoveRelationshipIfUnused(previous, default);
             part.MarkEdited();
         }
-
-        private OfficeXmlNode PreviewBlip => OleElement.Child(OfficeXmlNamespaces.PresentationML, "pic")
-            .Child(OfficeXmlNamespaces.PresentationML, "blipFill").Child(OfficeXmlNamespaces.DrawingML, "blip");
 
         /// <summary>Gets the MIME content type of the embedded object part.</summary>
         public string ContentType => EmbeddedPartRef.ContentType
@@ -153,7 +159,12 @@ namespace OfficeIMO.PowerPoint {
                     ?? "The embedded object is not an OLE compound storage.");
             }
             PowerPointPartRef owner = OwnerPartRef;
-            if (owner.Document?.TryUpdatePackageOleStorage(owner, EmbeddedPartRef, OleElement, storageBytes) != true) {
+            OfficeXmlNode ole = OleElementForEdit;
+            if (owner.TryGetRelationship(ole.Attribute(OfficeXmlNamespaces.Relationships, "id") ?? string.Empty, out PowerPointRelationship edge) &&
+                OfficeXmlNamespaces.NormalizeRelationshipType(edge.Type) == PowerPointChartPart.PackageRelationshipType) {
+                throw new InvalidOperationException("The object is an embedded Office document, which an OLE storage cannot replace.");
+            }
+            if (owner.Document?.TryUpdatePackageOleStorage(owner, EmbeddedPartRef, ole, storageBytes) != true) {
                 throw new InvalidOperationException("The embedded OLE object could not be edited.");
             }
         }

@@ -36,9 +36,7 @@ public static partial class WordPdfConverterExtensions {
     /// take one more word when the document's default East Asian font is an East Asian one.
     /// </summary>
     private static bool SqueezesNativeOlderSpaces(WordDocument document) => !UsesModernNativeWordLayout(document) &&
-        !UsesNativeWordPerfectJustification(document) && CompressesNativePunctuation(document) &&
-        NativeLineBreaks.IsEastAsianFont(GetNativeRunFontFamilies(document, document.StylesNode().WChild("docDefaults").WChild("rPrDefault")
-            .WChild("rPr").WChild("rFonts")).EastAsia);
+        !UsesNativeWordPerfectJustification(document) && CompressesNativePunctuation(document) && HasNativeEastAsianDefaultFont(document);
 
     private static bool CompressesNativePunctuation(WordDocument document) =>
         document.SettingsNode().WChild("characterSpacingControl").WVal() is "compressPunctuation" or "compressPunctuationAndJapaneseKana";

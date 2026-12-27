@@ -14,12 +14,12 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     [Theory]
-    [InlineData("shadow")]
+    [InlineData("scaledShadow")]
+    [InlineData("skewedShadow")]
     [InlineData("glow")]
     [InlineData("softEdge")]
     [InlineData("effectDag")]
     [InlineData("bevel3d")]
-    [InlineData("themeEffect")]
     [InlineData("themeFill")]
     [InlineData("themeLine")]
     [InlineData("gradientOutline")]
@@ -61,6 +61,8 @@ public partial class Word {
 
     [Theory]
     [InlineData("emptyEffects")]
+    [InlineData("shadow")]
+    [InlineData("themeEffect")]
     [InlineData("plainOutline")]
     [InlineData("noFillOutline")]
     public void SaveAsPdf_PlainRunningTextBoxPaintKeepsPreciseAdmission(string paint) {
@@ -122,9 +124,12 @@ public partial class Word {
             ((Wps.WordprocessingShape)shape.Parent).AddChild(style, true);
         }
         switch (paint) {
+            case "scaledShadow":
+            case "skewedShadow":
             case "shadow":
                 shape.AddChild(new A.EffectList(new A.OuterShadow(new A.RgbColorModelHex { Val = "FF0000" }) {
-                    BlurRadius = 12700L, Distance = 25400L, Direction = 0 }), true); return;
+                    BlurRadius = 12700L, Distance = 25400L, Direction = 0, HorizontalRatio = paint == "scaledShadow" ? 50000 : 100000, VerticalRatio = 100000,
+                    HorizontalSkew = paint == "skewedShadow" ? 1200000 : 0 }), true); return;
             case "glow":
                 shape.AddChild(new A.EffectList(new A.Glow(new A.RgbColorModelHex { Val = "FF0000" }) { Radius = 25400L }), true); return;
             case "softEdge":

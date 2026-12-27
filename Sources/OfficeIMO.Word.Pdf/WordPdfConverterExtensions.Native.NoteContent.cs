@@ -85,6 +85,7 @@ public static partial class WordPdfConverterExtensions {
             backgroundColor: style.BackgroundColor, underlineStyle: style.UnderlineStyle,
             strikethroughStyle: style.StrikeStyle, linkDestinationName: destination));
         if (definition != null) marker = marker.WithFootnoteReference(definition);
+        marker.IsLabel = true;
         return true;
     }
 

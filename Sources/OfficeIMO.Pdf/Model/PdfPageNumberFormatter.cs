@@ -1,6 +1,8 @@
 namespace OfficeIMO.Pdf;
 
 internal static class PdfPageNumberFormatter {
+    internal static string FormatInDashes(int number, PdfPageNumberStyle style) => "- " + Format(number, style) + " -";
+
     internal static string Format(int number, PdfPageNumberStyle style) {
         Guard.PageNumberStyle(style, nameof(style));
         if (number < 0)

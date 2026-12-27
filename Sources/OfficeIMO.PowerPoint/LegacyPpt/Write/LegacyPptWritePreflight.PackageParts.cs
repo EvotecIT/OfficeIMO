@@ -232,9 +232,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
         private static OfficeXmlNode OleObjectElement(OfficeXmlNode frame) =>
             frame.Is(LegacyPptXml.P, "graphicFrame")
-                ? frame.Child(LegacyPptXml.A, "graphic")
-                    .Child(LegacyPptXml.A, "graphicData")
-                    .Child(LegacyPptXml.P, "oleObj")
+                ? PowerPointOleMarkup.Find(frame)
                 : default;
 
         private static void AddExternalRelationshipFindings(

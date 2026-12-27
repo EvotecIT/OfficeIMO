@@ -37,6 +37,12 @@ public sealed class PdfRunningContentContext {
     public global::OfficeIMO.OfficeLength PageHeight { get; }
     /// <summary>Number style selected for this page's visible numbering sequence.</summary>
     public PdfPageNumberStyle PageNumberStyle { get; }
+    internal bool PageNumberInDashes { get; set; }
+
+    /// <summary>The current page number as the page's numbering shows it, unless a field asks for its own style.</summary>
+    internal string FormatCurrentPageNumber(PdfPageNumberStyle? style) =>
+        PageNumberInDashes && !style.HasValue ? PdfPageNumberFormatter.FormatInDashes(PageNumber, PageNumberStyle) : FormatPageNumber(PageNumber, style);
+
     /// <summary>Formats a positive page count using the supplied style or this page's numbering style.</summary>
     public string FormatPageNumber(int number, PdfPageNumberStyle? style = null) =>
         PdfPageNumberFormatter.Format(number, style ?? PageNumberStyle);

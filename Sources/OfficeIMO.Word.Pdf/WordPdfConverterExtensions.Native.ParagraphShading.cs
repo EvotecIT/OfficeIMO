@@ -5,7 +5,7 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>Paints the collapsed gap between matching paragraph fills inside the first panel without changing text placement.</summary>
         private static PdfCore.PdfParagraphStyle JoinNativeAdjacentParagraphShading(WordParagraph? nextParagraph,
             PdfCore.PdfParagraphStyle paragraphStyle, PdfCore.PdfPanelStyle panelStyle, NativeDocumentDefaults nativeDefaults) {
-            if (nextParagraph == null || nextParagraph.IsPageBreak || HasNativePageBreakBefore(nextParagraph) ||
+            if (nextParagraph == null || nativeDefaults.AddsParagraphSpacing || nextParagraph.IsPageBreak || HasNativePageBreakBefore(nextParagraph) ||
                 string.IsNullOrEmpty(nextParagraph.Text) || GetHeadingLevel(nextParagraph) > 0 ||
                 !panelStyle.Background.HasValue || HasNativePanelBorders(panelStyle)) return paragraphStyle;
             PdfCore.PdfParagraphStyle nextStyle = CreateNativeParagraphStyle(nextParagraph, nativeDefaults);

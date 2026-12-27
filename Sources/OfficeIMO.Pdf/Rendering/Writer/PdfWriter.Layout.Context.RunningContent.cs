@@ -70,7 +70,7 @@ internal static partial class PdfWriter {
                 ? previousRunningPages[pages.Count].SectionPages : sectionPage;
             return new PdfRunningContentContext(currentVisiblePageNumber, total, pages.Count + 1,
                 Math.Max(1, previousDocumentPages), sectionPage, sectionPages, width, currentOpts.PageWidth.ToPoints(), currentOpts.PageHeight.ToPoints(),
-                currentOpts.PageNumberStyle);
+                currentOpts.PageNumberStyle) { PageNumberInDashes = currentOpts.PageNumberInDashes };
         }
 
         private IReadOnlyList<IPdfBlock> MaterializeRunningContent(PdfRunningContent content, PdfRunningContentContext context) {

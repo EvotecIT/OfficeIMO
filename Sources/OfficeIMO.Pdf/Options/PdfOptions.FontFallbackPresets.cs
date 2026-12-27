@@ -205,6 +205,9 @@ public sealed partial class PdfCreateOptions {
         AddShapedScriptFallbacks(runs, existing, reservedFontSlots, CancellationToken.None);
     }
 
+    /// <summary>Whether the caller chose a fallback font, alone or beside those of the preset.</summary>
+    internal bool HasCallerFallbackFont => _embeddedFontFallbacks != null && HasCallerFallback(_embeddedFontFallbacks.Candidates);
+
     // Fallback fonts the caller chose keep their place, alone or beside the preset's.
     private bool HasCallerFallback(IReadOnlyList<PdfEmbeddedFontFallbackCandidate> candidates) =>
         candidates.Any(candidate => _presetRunFonts?.Contains(candidate.FontName) != true);
@@ -285,11 +288,6 @@ public sealed partial class PdfCreateOptions {
                             ? candidate.WithRegisteredFamilyName(candidate.FontName + " 2") : candidate),
                     requiredText!, 6, candidates, coveredLength, selectableLength);
             }
-            // Each fallback can later need a second family, for styled text that only its regular face can paint.
-            AddFixedWidthSpaceCandidates(requiredText!, Math.Min(6, (MaximumNamedFontFamilies - CountNamedFontFamilies()) / 2), candidates,
-                document ? DefaultDocumentFontFamilyFallback : string.Empty,
-                multilingual ? InstalledMultilingualFontFamilyFallback : string.Empty,
-                symbols ? DefaultDocumentSymbolAndEmojiFontFamilyFallback : string.Empty);
             if (candidates.Count == 0) return false;
             RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(candidates));
             return true;
@@ -385,29 +383,6 @@ public sealed partial class PdfCreateOptions {
             }
         }
         return coveredLength;
-    }
-
-    // Fixed-width spaces, such as U+3000, use an installed font that has them when the text itself and
-    // the document's own fonts leave room for one. They are looked for last, so that they never take the place of a
-    // font for visible text.
-    private static void AddFixedWidthSpaceCandidates(string requiredText, int maximumCandidates,
-        List<PdfEmbeddedFontFallbackCandidate> candidates, params string[] familyNames) {
-        string spaces = new(requiredText.Where(PdfBlankSpaceFont.IsFixedWidthSpace).Distinct().ToArray());
-        if (spaces.Length == 0) return;
-        int missing = CountMissing(candidates);
-        var tried = new HashSet<string>(candidates.Select(candidate => candidate.FontName), StringComparer.OrdinalIgnoreCase);
-        // Check before advancing: the installed enumeration loads each family it yields.
-        using IEnumerator<PdfEmbeddedFontFallbackCandidate> available = familyNames.Where(names => names.Length > 0)
-            .SelectMany(names => EnumerateInstalledCandidates(names, tried, null)).GetEnumerator();
-        while (missing > 0 && candidates.Count < maximumCandidates && available.MoveNext()) {
-            candidates.Add(available.Current);
-            int left = CountMissing(candidates);
-            if (left < missing) missing = left;
-            else candidates.RemoveAt(candidates.Count - 1);
-        }
-
-        int CountMissing(List<PdfEmbeddedFontFallbackCandidate> fonts) => fonts.Count == 0 ? spaces.Length
-            : spaces.Length - PdfTextDiagnostics.PlanEmbeddedFontFallbackText(spaces, fonts).Segments.Sum(segment => segment.Length);
     }
 
     private static int CountRequiredFallbackTextLength(string text) {

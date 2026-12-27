@@ -63,6 +63,7 @@ public sealed partial class PdfCreateOptions {
             WordJustificationOverflowEms = WordJustificationOverflowEms,
             LayoutPageNumberStyle = LayoutPageNumberStyle,
             LayoutPageNumberStyleUnsupported = LayoutPageNumberStyleUnsupported,
+            PageNumberInDashes = PageNumberInDashes,
             PageLabelPrefix = PageLabelPrefix,
             _pageLabelRanges = ClonePageLabelRanges(_pageLabelRanges),
             FlattenVisualAnnotations = FlattenVisualAnnotations,

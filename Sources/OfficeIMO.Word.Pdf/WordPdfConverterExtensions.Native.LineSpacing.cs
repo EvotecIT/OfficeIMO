@@ -104,15 +104,34 @@ namespace OfficeIMO.Word.Pdf {
 
         // A paragraph mark or a large run on another line must not impose a
         // paragraph-wide minimum on every content line. Runs retain their own sizes.
+        // A line that holds only a line break is as tall as the break's own font, and the empty line after a final
+        // break is as tall as the paragraph mark, so both can be shorter than every line of text.
         private static double ResolveNativeParagraphLayoutFontSize(WordParagraph paragraph, NativeDocumentDefaults nativeDefaults,
             NativeParagraphStyleDefaults styleDefaults, NativeTableRunStyleDefaults tableRunStyleDefaults = default) {
             double? minimum = null;
+            bool endsWithLineBreak = false;
+            // Headers and footers have no pages to break, so a page break in them ends a line like any other break.
+            bool running = paragraph.Node().Ancestors().Any(parent => parent.IsW("hdr") || parent.IsW("ftr"));
             foreach (WordParagraph run in GetNativeRuns(paragraph)) {
-                if (!IsNativeParagraphMetricBearingRun(run, paragraph, nativeDefaults.NoteContentSection != null)) continue;
+                string text = run.IsImage || IsNativeHiddenTextRun(run, paragraph) ? string.Empty : run.Text ?? string.Empty;
+                if (running) text = text.Replace('\u2028', '\n');
+                // A picture after the break shares its line with the paragraph mark, and a hidden one takes no part.
+                if (!IsNativeTrailingSpacingOnly(text)) endsWithLineBreak = EndsWithNativeLineBreak(text);
+                if (text.IndexOf('\n') < 0 && !IsNativeParagraphMetricBearingRun(run, paragraph, nativeDefaults.NoteContentSection != null)) continue;
                 double size = ResolveNativeTextRunStyle(run, paragraph, tableRunStyleDefaults, nativeDefaults).FontSize ?? nativeDefaults.FontSize;
                 if (size > 0D) minimum = minimum.HasValue ? Math.Min(minimum.Value, size) : size;
             }
-            if (minimum.HasValue) return minimum.Value;
+            if (minimum.HasValue && !endsWithLineBreak) return minimum.Value;
+            // The pictures alone size their lines on a line grid, so the paragraph asks for no more than one row.
+            if (!minimum.HasValue && GetNativeRuns(paragraph, includeInlineContentControls: true).Any(run => !IsNativeHiddenTextRun(run, paragraph) &&
+                    run.EffectiveRunContentNodes().Any(node => node.IsW("drawing") && node.Child(WordXml.Wp, "inline").Exists)) &&
+                PictureLineLeavesOutNativeMark(paragraph, NativeTableStyleDefaults.Empty, nativeDefaults)) return 1D;
+            double markFontSize = ResolveNativeParagraphMarkFontSize(paragraph, nativeDefaults, styleDefaults, tableRunStyleDefaults);
+            return minimum.HasValue ? Math.Min(minimum.Value, markFontSize) : markFontSize;
+        }
+
+        private static double ResolveNativeParagraphMarkFontSize(WordParagraph paragraph, NativeDocumentDefaults nativeDefaults,
+            NativeParagraphStyleDefaults styleDefaults, NativeTableRunStyleDefaults tableRunStyleDefaults) {
             OfficeXmlNode markProperties = paragraph.Node().WChild("pPr").WChild("rPr");
             NativeCharacterStyleDefaults markStyle = GetNativeCharacterStyleDefaults(paragraph._document, markProperties);
             // The mark of a right-to-left paragraph is complex-script text, so an empty line takes that size.

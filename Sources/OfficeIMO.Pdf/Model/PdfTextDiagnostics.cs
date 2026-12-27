@@ -1005,12 +1005,12 @@ internal static partial class PdfTextDiagnostics {
         return diagnostics;
     }
 
-    // The source index of each UTF-16 unit that remains once U+200B is removed.
+    // The source index of each UTF-16 unit that remains once optional breaks are removed.
     private static int[] MapOptionalBreakFreeIndexes(string text, int length) {
         var indexes = new int[length];
         int next = 0;
         for (int index = 0; index < text.Length; index++) {
-            if (text[index] != '\u200B') indexes[next++] = index;
+            if (!PdfWriter.IsOptionalBreak(text[index])) indexes[next++] = index;
         }
         return indexes;
     }

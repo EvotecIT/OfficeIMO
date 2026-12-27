@@ -425,10 +425,10 @@ namespace OfficeIMO.Excel {
         private static void SetMarkerText(OfficeXmlNode marker, string localName, string text) =>
             marker.SetOrdered(marker.NewText(Xdr, localName, text), ExcelDrawingXml.MarkerOrder);
 
-        private static int ParseMarkerIndex(string? text)
+        internal static int ParseMarkerIndex(string? text)
             => int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) && value >= 0 ? value : 0;
 
-        private static long ParseMarkerOffset(string? text)
+        internal static long ParseMarkerOffset(string? text)
             => long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out long value) ? value : 0L;
     }
 }

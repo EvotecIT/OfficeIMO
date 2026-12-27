@@ -109,7 +109,7 @@ namespace OfficeIMO.PowerPoint {
                         if (!data.Child(OfficeXmlNamespaces.DrawingML, "tbl").IsNone) return PowerPointShapeContentType.Table;
                         if (!data.Child(OfficeXmlNamespaces.Chart, "chart").IsNone) return PowerPointShapeContentType.Chart;
                         if (!data.Child(OfficeXmlNamespaces.Diagram, "relIds").IsNone) return PowerPointShapeContentType.SmartArt;
-                        if (!data.Child(OfficeXmlNamespaces.PresentationML, "oleObj").IsNone) return PowerPointShapeContentType.OleObject;
+                        if (PowerPointOleMarkup.FindIn(data).Exists) return PowerPointShapeContentType.OleObject;
                         return PowerPointShapeContentType.Unknown;
                     }
                     case "cxnSp":

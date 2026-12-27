@@ -93,7 +93,9 @@ internal static partial class PdfWriter {
                     throw new ArgumentException("Container height exceeds the available page content height while KeepTogether is enabled.");
                 }
 
-                while (keepHeight.Value > GetMaximumBlockContinuationHeight() + .001D || ShouldAdvanceForBlockHeight(keepHeight.Value)) {
+                // Like the space after a paragraph, the space after an object paragraph may run past the end of the page.
+                double trailing = style.KeepTogetherOnlyWhenItFits ? style.SpacingAfter.ToPoints() : 0D;
+                while (keepHeight.Value > GetMaximumBlockContinuationHeight() + .001D || ShouldAdvanceForBlockHeight(keepHeight.Value - trailing)) {
                     NewBlockFrame();
                     style = ResolveContainerStyle(container);
                     spacingBefore = ResolveContainerSpacingBefore(style);
@@ -300,8 +302,10 @@ internal static partial class PdfWriter {
             bool end = scope.Style.RepeatFragmentDecoration || !continues;
             if (scope.Style.Background.HasValue || scope.Style.Shadow != null) {
                 var background = new StringBuilder();
-                DrawPanelShadow(background, scope.Style, scope.OuterX, bottom, scope.OuterWidth, fragmentHeight, rounded: top || end);
-                if (scope.Style.Background.HasValue) DrawRoundedRowFill(background, scope.Style.Background.Value, scope.OuterX, bottom, scope.OuterWidth, fragmentHeight, scope.Style.CornerRadius.ToPoints(), top, top, end, end, emitGeneratedStructure);
+                (double fillX, double fillWidth) = scope.Style.GetFillFrame(scope.OuterX, scope.OuterWidth);
+                DrawPanelShadow(background, scope.Style, fillX, bottom, fillWidth, fragmentHeight, rounded: top || end);
+                if (scope.Style.Background.HasValue)
+                    DrawRoundedRowFill(background, scope.Style.Background.Value, fillX, bottom, fillWidth, fragmentHeight, scope.Style.CornerRadius.ToPoints(), top, top, end, end, emitGeneratedStructure);
                 sb.Insert(scope.InsertionIndex, background.ToString());
                 pageDirty = true;
             }
