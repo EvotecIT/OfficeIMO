@@ -320,6 +320,8 @@ public sealed class WordChartFamilyTests {
     [InlineData("different connector lines", false)]
     [InlineData("a setting without a place", false)]
     [InlineData("raised title", false)]
+    [InlineData("a font for East Asian names", false)]
+    [InlineData("a font for East Asian names that the chart does not have", true)]
     public void ChartExWaterfall_KeepsItsFallbackWhenASettingWouldBeLost(string change, bool drawn) {
         using WordDocument document = WordDocument.Create();
         document.AddChart(OfficeChartType.Waterfall, Data(new[] { "Sales", "Costs" }, 0));
@@ -337,6 +339,12 @@ public sealed class WordChartFamilyTests {
                     new System.Xml.Linq.XElement(a + "solidFill", new System.Xml.Linq.XElement(a + "srgbClr", new System.Xml.Linq.XAttribute("val", "C00000"))))));
             } else if (change == "a setting without a place") {
                 root.Descendants(cx + "plotArea").Single().Add(new System.Xml.Linq.XElement(cx + "spPr"));
+            } else if (change.StartsWith("a font for East Asian names", StringComparison.Ordinal)) {
+                if (!drawn) foreach (System.Xml.Linq.XElement names in root.Descendants(cx + "strDim")) names.Descendants(cx + "pt").First().Value = "\u58F2\u4E0A";
+                System.Xml.Linq.XElement axis = root.Descendants(cx + "axis").Single(element => element.Element(cx + "catScaling") != null);
+                axis.Element(cx + "txPr")?.Remove();
+                axis.Element(cx + "tickLabels")!.AddAfterSelf(new System.Xml.Linq.XElement(cx + "txPr", new System.Xml.Linq.XElement(a + "bodyPr"), new System.Xml.Linq.XElement(a + "p",
+                    new System.Xml.Linq.XElement(a + "pPr", new System.Xml.Linq.XElement(a + "defRPr", new System.Xml.Linq.XElement(a + "ea", new System.Xml.Linq.XAttribute("typeface", "MS Mincho")))))));
             } else if (change == "raised title") {
                 root.Element(cx + "chart")!.Element(cx + "title")?.Remove();
                 root.Element(cx + "chart")!.AddFirst(new System.Xml.Linq.XElement(cx + "title", new System.Xml.Linq.XElement(cx + "tx", new System.Xml.Linq.XElement(cx + "rich",

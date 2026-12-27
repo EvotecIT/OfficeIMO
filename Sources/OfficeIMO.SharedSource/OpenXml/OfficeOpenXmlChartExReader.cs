@@ -143,7 +143,10 @@ internal static class OfficeOpenXmlChartExReader {
         private readonly XElement? _rules;
         private readonly Func<string, bool, string?>? _resolve;
         private const int MaximumPoints = 200_000;
+        // Text longer than this counts as several points.
+        private const int PointCharacters = 32;
         private int _points;
+        private bool _scripts;
 
         internal Restatement(XElement? rules, Func<string, bool, string?>? resolve) {
             _rules = rules;
@@ -155,6 +158,9 @@ internal static class OfficeOpenXmlChartExReader {
             XElement plot = chart.Element(Cx + "plotArea") ?? throw new NotSupportedException("The chart part has no plot area.");
             XElement region = plot.Element(Cx + "plotAreaRegion") ?? throw new NotSupportedException("The chart part has no series.");
             List<XElement> series = ShownSeries(space, stored: _resolve == null);
+            // Cells may hold any text.
+            _scripts = _resolve != null || space.Descendants().Any(item =>
+                (item.Name == Cx + "pt" || item.Name == Cx + "v" || item.Name == A + "t") && OfficeOpenXmlChartTextReader.HasScriptCharacter(item.Value));
             RecordLeftOut(space);
             if (series.Count == 0 || series.Any(item => Attribute(item, "layoutId") != "waterfall"))
                 throw new NotSupportedException("The chart does not consist of waterfall series.");
@@ -224,7 +230,7 @@ internal static class OfficeOpenXmlChartExReader {
         };
 
         /// <summary>Records every stored setting that the restatement has no place for.</summary>
-        private static void RecordLeftOut(XElement element) {
+        private void RecordLeftOut(XElement element) {
             string name = element.Name.LocalName;
             if (element.Name == Cx + "txPr") RecordText(element, runs: true);
             else if (element.Name == Cx + "rich") RecordText(element, runs: false);
@@ -245,11 +251,11 @@ internal static class OfficeOpenXmlChartExReader {
             OfficeOpenXmlChartFidelityScope.Record("The stored '" + name + "' of '" + owner + "' is not drawn.");
 
         // TextProperties takes size, weight, slant, underline, fill, typeface and rotation. The classic reader judges the runs of titles.
-        private static void RecordText(XElement text, bool runs) {
+        private void RecordText(XElement text, bool runs) {
             foreach (XAttribute item in text.Element(A + "bodyPr")?.Attributes() ?? Enumerable.Empty<XAttribute>())
                 if (!(item.Name.LocalName is "rot" or "vert" or "spcFirstLastPara" or "vertOverflow" or "horzOverflow" or "anchorCtr" or "lIns" or "tIns" or "rIns" or "bIns" ||
                     item.Name.LocalName == "wrap" && item.Value is "square" or "none" || item.Name.LocalName == "anchor" && item.Value == "ctr")) RecordSetting("bodyPr", item.Name.LocalName);
-            if (text.Element(A + "bodyPr")?.Elements().FirstOrDefault(item => item.Name.LocalName is not ("noAutofit" or "spAutoFit" or "normAutofit")) is { } body)
+            if (text.Element(A + "bodyPr")?.Elements().FirstOrDefault(item => item.Name.LocalName is not ("noAutofit" or "spAutoFit") && !(item.Name.LocalName == "normAutofit" && !item.HasAttributes)) is { } body)
                 RecordSetting("bodyPr", body.Name.LocalName);
             if (text.Element(A + "lstStyle")?.HasElements == true) RecordSetting(text.Name.LocalName, "lstStyle");
             if (runs && text.Elements(A + "p").Skip(1).Any()) RecordSetting("txPr", "p");
@@ -263,6 +269,10 @@ internal static class OfficeOpenXmlChartExReader {
                 foreach (XAttribute item in run.Attributes())
                     if (!(item.Name.LocalName is "sz" or "b" or "i" or "u" or "lang" or "altLang" or "dirty" or "err" or "smtClean" or "smtId" or "noProof" or "kumimoji" or "kern" ||
                         item.Value is "0" or "none" or "noStrike")) RecordSetting("text", item.Name.LocalName);
+                foreach (XElement item in run.Elements().Where(item => item.Name == A + "ea" || item.Name == A + "cs"))
+                    if (_scripts && Attribute(item, "typeface") is { Length: > 0 } font &&
+                        !OfficeOpenXmlChartTextReader.IsSameTypeface(Attribute(run.Element(A + "latin"), "typeface") ?? "+mn-lt", font))
+                        OfficeOpenXmlChartFidelityScope.Record("Text in other scripts is drawn with the font for Latin text.");
                 foreach (XElement item in run.Elements())
                     if (!(IsFill(item) || item.Name.LocalName is "latin" or "ea" or "cs" or "sym" || item.Name == A + "ln" && item.Element(A + "noFill") != null ||
                         item.Name == A + "effectLst" && !item.HasElements ||
@@ -315,8 +325,8 @@ internal static class OfficeOpenXmlChartExReader {
             if (cells != null) return new XElement(C + (kind + "Ref"), new XElement(C + "f", cells));
             if (dimension.Element(Cx + "lvl") is not { } level) return null;
             // Several series can name the same stored values, each of which is copied.
-            _points += level.Elements(Cx + "pt").Take(MaximumPoints + 1).Count();
-            if (_points > MaximumPoints) throw new NotSupportedException("The chart has too many values.");
+            foreach (XElement point in level.Elements(Cx + "pt"))
+                if ((_points += 1 + point.Value.Length / PointCharacters) > MaximumPoints) throw new NotSupportedException("The chart has too many values.");
             string? format = Attribute(level, "formatCode");
             return new XElement(C + (kind + "Ref"), new XElement(C + (kind + "Cache"),
                 kind == "num" && !string.IsNullOrEmpty(format) ? new XElement(C + "formatCode", format) : null, Val("ptCount", Attribute(level, "ptCount") ?? "0"),
