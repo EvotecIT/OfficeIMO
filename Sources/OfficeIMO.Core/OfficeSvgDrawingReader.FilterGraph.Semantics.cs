@@ -28,7 +28,10 @@ public static partial class OfficeSvgDrawingReader {
                         inner = inner.Then(destination);
                         frame = frame.Then(destination);
                     }
-                    var clip = frame.Then(placement).TransformRectangleBounds(0D, 0D, group.ClipPath.Width, group.ClipPath.Height);
+                    // Filters leave the active area of a link as it is, clip shapes do not. A link stays a rectangle, so it is cut to the bounds of the shape.
+                    var shape = ReadClipBounds(group.ClipPath);
+                    if (!(shape.Right > shape.Left && shape.Bottom > shape.Top)) shape = default;
+                    var clip = frame.Then(placement).TransformRectangleBounds(shape.Left, shape.Top, shape.Right - shape.Left, shape.Bottom - shape.Top);
                     AddFilteredSemantics(group.InnerDrawing, inner.Then(placement), target,
                         (Math.Max(visible.Left, clip.Left), Math.Max(visible.Top, clip.Top), Math.Min(visible.Right, clip.Right), Math.Min(visible.Bottom, clip.Bottom)),
                         linksOnly || group.ActualText != null);
@@ -52,6 +55,18 @@ public static partial class OfficeSvgDrawingReader {
             OfficePoint anchor = placement.TransformPoint(new OfficePoint(x, y));
             target.AddActualTextDrawing(text, new OfficeDrawing(target.Width, target.Height), anchor.X, anchor.Y);
         }
+    }
+
+    /// <summary>The area that a clip shape, and every shape it is combined with, can show.</summary>
+    private static (double Left, double Top, double Right, double Bottom) ReadClipBounds(OfficeClipPath clip) {
+        (double Left, double Top, double Right, double Bottom) bounds = clip.Commands.Count > 0
+            ? OfficePathGeometry.Bounds(clip.Commands)
+            : (0D, 0D, clip.Width, clip.Height);
+        foreach (OfficeClipPath other in clip.Intersections) {
+            var next = ReadClipBounds(other);
+            bounds = (Math.Max(bounds.Left, next.Left), Math.Max(bounds.Top, next.Top), Math.Min(bounds.Right, next.Right), Math.Min(bounds.Bottom, next.Bottom));
+        }
+        return bounds;
     }
 
     /// <summary>The descriptions of the pictures in a drawing, for the one picture that replaces them.</summary>

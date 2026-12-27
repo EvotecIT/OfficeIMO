@@ -159,15 +159,17 @@ public partial class DrawingTests {
         Assert.True(OfficeDrawingRasterRenderer.Render(drawing).GetPixel(6, 3).R > 240);
     }
 
-    [Fact]
-    public void FilteredLinksEndAtTheClipOfTheirGroup() {
-        const string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20'><defs>"
-            + "<filter id='f'><feColorMatrix/></filter><clipPath id='c'><rect width='10' height='20'/></clipPath></defs>"
-            + "<g filter='url(#f)'><g clip-path='url(#c)'><a href='https://example.test/shown'><rect x='5' width='30' height='20'/></a>"
+    [Theory]
+    [InlineData("<rect width='10' height='20'/>", 0D)]
+    [InlineData("<path d='M5 0H10L5 20Z'/>", 5D)]
+    public void FilteredLinksEndAtTheClipOfTheirGroup(string shape, double left) {
+        string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20'><defs>"
+            + "<filter id='f'><feColorMatrix/></filter><clipPath id='c'>" + shape + "</clipPath></defs>"
+            + "<g filter='url(#f)'><g clip-path='url(#c)'><a href='https://example.test/shown'><rect width='30' height='20'/></a>"
             + "<a href='https://example.test/hidden'><rect x='15' width='10' height='20'/></a></g></g></svg>";
         OfficeDrawingLink link = Assert.Single(FilterGraphElements(ReadFilterGraph(svg)).OfType<OfficeDrawingLink>());
         Assert.Equal("https://example.test/shown", link.Uri);
-        Assert.Equal((5D, 10D), (link.X, link.X + link.Width));
+        Assert.Equal((left, 10D), (link.X, link.X + link.Width));
     }
 
     [Fact]

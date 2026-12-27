@@ -228,6 +228,12 @@ public static partial class OfficeSvgDrawingReader {
     }
 
 
+    /// <summary>A view box sets the coordinates of the tile instead of patternContentUnits.</summary>
+    private static bool HasSvgPatternViewBox(IReadOnlyList<XElement> chain, out IReadOnlyList<double> viewBox) {
+        viewBox = Array.Empty<double>();
+        return FindSvgAttribute(chain, "viewBox") is string text && TryParseNumberList(text, out viewBox) && viewBox.Count == 4;
+    }
+
     private static bool TryResolveSvgPatternGeometry(
         IReadOnlyList<XElement> chain,
         OfficeDrawingShape shape,
@@ -277,8 +283,7 @@ public static partial class OfficeSvgDrawingReader {
             height = heightFraction * boxHeight;
         }
         if (width <= 0D || height <= 0D || width > viewportWidth * 4D || height > viewportHeight * 4D) return false;
-        string? viewBoxText = FindSvgAttribute(chain, "viewBox");
-        if (viewBoxText != null && TryParseNumberList(viewBoxText, out IReadOnlyList<double> viewBox) && viewBox.Count == 4) {
+        if (HasSvgPatternViewBox(chain, out IReadOnlyList<double> viewBox)) {
             if (viewBox[2] <= 0D || viewBox[3] <= 0D
                 || !TryParsePreserveAspectRatio(FindSvgAttribute(chain, "preserveAspectRatio"), out SvgAspectAlignment alignment, out bool slice)) return false;
             contentViewport = (viewBox[2], viewBox[3]);
