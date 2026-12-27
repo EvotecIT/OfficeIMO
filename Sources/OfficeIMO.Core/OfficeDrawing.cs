@@ -7,13 +7,6 @@ namespace OfficeIMO.Drawing;
 /// Coordinates are expressed in the caller's layout unit and use a local top-left origin.
 /// </summary>
 public sealed partial class OfficeDrawing {
-    private long _remainingChartLabelCharacters = 1_048_576;
-
-    internal void ChargeChartLabel(long characters, int runs) {
-        if (characters > 4096 || runs > 1024 || (_remainingChartLabelCharacters -= characters) < 0)
-            throw new System.IO.InvalidDataException("Chart labels exceed the drawing text limit.");
-    }
-
     private readonly List<OfficeDrawingShape> _shapes = new List<OfficeDrawingShape>();
     private readonly ReadOnlyCollection<OfficeDrawingShape> _shapesView;
     private readonly List<OfficeDrawingImage> _images = new List<OfficeDrawingImage>();

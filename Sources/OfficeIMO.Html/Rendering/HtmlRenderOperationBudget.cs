@@ -1,6 +1,11 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.Html;
 
 internal sealed class HtmlRenderOperationBudget {
+    internal System.Runtime.CompilerServices.ConditionalWeakTable<string,
+        Dictionary<(string? Family, OfficeFontFaceDescriptor Descriptor), bool>> ColorGlyphChecks { get; } = new();
+
     internal long LayoutOperations { get; private set; }
     internal long BackgroundImageTiles { get; private set; }
 

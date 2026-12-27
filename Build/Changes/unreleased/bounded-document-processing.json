@@ -16,5 +16,5 @@
     "OfficeIMO.Html",
     "OfficeIMO.Html.Pdf"
   ],
-  "description": "Document readers and renderers limit nested content, repeated layout work and expanded images, fonts and chart labels. Large documents reuse lookups for fields, styles, formulas and page geometry."
+  "description": "Large documents reuse rich text, picture bullets, chart data and layout measurements. When oversized labels or detailed wrap shapes cannot be drawn as authored, the renderer simplifies them and reports a warning."
 }

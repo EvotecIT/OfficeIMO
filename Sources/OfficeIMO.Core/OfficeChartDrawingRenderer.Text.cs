@@ -558,8 +558,13 @@ public static partial class OfficeChartDrawingRenderer {
     private const double AxisTitleLineHeight = 1.17D;
 
     private static string[] GetAxisTitleLines(string title) {
-        if (title.Length > 16384 || title.Count(c => c == '\n') >= 256)
-            throw new System.IO.InvalidDataException("A chart axis title exceeds 16384 characters or 256 lines.");
+        if (title.Length > 16384 || title.Count(c => c == '\n') >= 256) {
+            ReportRenderApproximation("Axis title", "An oversized chart axis title was shortened to its first line.");
+            int end = title.IndexOf('\n', 0, Math.Min(title.Length, 256));
+            if (end < 0) end = Math.Min(title.Length, 256);
+            if (end > 0 && char.IsHighSurrogate(title[end - 1])) end--;
+            return new[] { title.Substring(0, end).TrimEnd('\r') + "…" };
+        }
         return title.Replace("\r", string.Empty).Split('\n');
     }
 

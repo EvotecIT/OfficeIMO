@@ -138,7 +138,7 @@ public sealed class OfficeC2paSigner : IOfficeProvenanceSigner {
             // The open file is checked and then copied, so another file put in its place meanwhile is not signed unchecked.
             C2paExamination existingMedia = OfficeC2paVerifier.Examine(source, input, trust, new C2paWorkBudget(source.Length, cancellationToken));
             if (existingMedia.Store != null || existingMedia.Findings.Items.Count > 0) CheckExisting(existingMedia.Store, parent);
-            WriteMedia(source, staging, writer, budget, limits.MaxAssetBytes);
+            WriteMedia(source, staging, writer, budget);
             return;
         }
         byte[] data = OfficeProvenanceBinary.ReadBounded(source, limits.MaxAssetBytes, cancellationToken);
@@ -219,11 +219,11 @@ public sealed class OfficeC2paSigner : IOfficeProvenanceSigner {
         return output;
     }
 
-    private static void WriteMedia(Stream source, string staging, C2paManifestWriter writer, C2paWorkBudget budget, long maximumTableBytes) {
+    private static void WriteMedia(Stream source, string staging, C2paManifestWriter writer, C2paWorkBudget budget) {
         const string label = "c2pa.hash.bmff.v3";
         int length = writer.Create(label, C2paMediaWriter.CreateBinding(new byte[32]), sign: false).Length;
         using FileStream output = CreateStaging(staging);
-        long start = new C2paMediaWriter(source, maximumTableBytes, budget.CancellationToken).Write(output, length);
+        long start = new C2paMediaWriter(source, budget.CancellationToken).Write(output, length);
         output.Flush();
         byte[] hash = new C2paMediaBinding(output, budget).Hash(C2paMediaWriter.CreateBinding(new byte[32]), C2paManifestWriter.HashAlgorithm);
         byte[] store = writer.Create(label, C2paMediaWriter.CreateBinding(hash), sign: true);

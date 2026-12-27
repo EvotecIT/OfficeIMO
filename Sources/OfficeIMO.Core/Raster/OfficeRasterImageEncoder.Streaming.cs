@@ -149,7 +149,17 @@ internal static partial class OfficeRasterImageEncoder {
                 OfficeGifWriter.EncodeTo(image, destination, effective.Gif, cancellationToken);
                 break;
             case OfficeImageExportFormat.Avif:
-                byte[] avif = OfficeAvifWriter.Encode(image, effective.Avif, budget.RemainingBytes, cancellationToken);
+                long remaining = budget.RemainingBytes;
+                byte[] avif;
+                try {
+                    avif = OfficeAvifWriter.Encode(image, effective.Avif, remaining, cancellationToken);
+                } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.ImageExportBatch) {
+                    // A tile or alpha plane may also have an allowance smaller than the remaining batch.
+                    long used = budget.MaxBytes - (exception.Limit ?? remaining);
+                    long attempted = exception.Actual ?? remaining;
+                    throw OfficeImageBatchLimit.Exceeded(nameof(OfficeImageExportOptions.MaxOutputBytes),
+                        used > long.MaxValue - attempted ? long.MaxValue : used + attempted, budget.MaxBytes);
+                }
                 destination.Write(avif, 0, avif.Length);
                 break;
             case OfficeImageExportFormat.Icon:
