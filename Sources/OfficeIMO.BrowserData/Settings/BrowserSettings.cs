@@ -10,9 +10,9 @@ public enum BrowserStartup {
     BlankPage,
     /// <summary>The windows and tabs of the last time.</summary>
     LastSession,
-    /// <summary>The pages in <see cref="BrowserSettingsInfo.StartupPages"/>.</summary>
+    /// <summary>The pages in <see cref="BrowserSettings.StartupPages"/>.</summary>
     Pages,
-    /// <summary>The windows and tabs of the last time, and the pages in <see cref="BrowserSettingsInfo.StartupPages"/>.</summary>
+    /// <summary>The windows and tabs of the last time, and the pages in <see cref="BrowserSettings.StartupPages"/>.</summary>
     LastSessionAndPages
 }
 
@@ -23,8 +23,8 @@ public enum BrowserStartup {
 /// browser's own default isn't guessed. Settings that a company policy or an extension forces aren't stored as the profile's own, so
 /// the browser may behave differently. Only these settings are read. Accounts, tokens, site data and everything else in the same files are not.
 /// </remarks>
-public sealed class BrowserSettingsInfo {
-    internal BrowserSettingsInfo(BrowserProfile profile) => (Browser, ProfileName) = (profile.Browser, profile.Name);
+public sealed class BrowserSettings {
+    internal BrowserSettings(BrowserProfile profile) => (Browser, ProfileName) = (profile.Browser, profile.Name);
 
     /// <summary>The browser of the profile.</summary>
     public BrowserKind Browser { get; }

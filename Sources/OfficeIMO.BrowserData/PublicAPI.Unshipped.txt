@@ -194,9 +194,9 @@ OfficeIMO.BrowserData.BrowserExtensionsLoadOptions.MaxExtensions.set -> void
 OfficeIMO.BrowserData.BrowserExtensionsLoadOptions.MaxInputBytes.get -> long
 OfficeIMO.BrowserData.BrowserExtensionsLoadOptions.MaxInputBytes.set -> void
 OfficeIMO.BrowserData.BrowserExtensionsLoadOptionsFluent
-OfficeIMO.BrowserData.BrowserExtensionsResult
-OfficeIMO.BrowserData.BrowserExtensionsResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
-OfficeIMO.BrowserData.BrowserExtensionsResult.Extensions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.BrowserData.BrowserExtensionInfo!>!
+OfficeIMO.BrowserData.BrowserExtensions
+OfficeIMO.BrowserData.BrowserExtensions.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
+OfficeIMO.BrowserData.BrowserExtensions.Extensions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.BrowserData.BrowserExtensionInfo!>!
 OfficeIMO.BrowserData.BrowserHistory
 OfficeIMO.BrowserData.BrowserHistory.Browser.get -> OfficeIMO.BrowserData.BrowserKind
 OfficeIMO.BrowserData.BrowserHistory.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
@@ -247,9 +247,9 @@ OfficeIMO.BrowserData.BrowserProfile.Browser.get -> OfficeIMO.BrowserData.Browse
 OfficeIMO.BrowserData.BrowserProfile.BrowserVersion.get -> string?
 OfficeIMO.BrowserData.BrowserProfile.IsDefault.get -> bool
 OfficeIMO.BrowserData.BrowserProfile.LoadBookmarks(OfficeIMO.BrowserData.BrowserBookmarksLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.BrowserData.BrowserBookmarks!
-OfficeIMO.BrowserData.BrowserProfile.LoadExtensions(OfficeIMO.BrowserData.BrowserExtensionsLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.BrowserData.BrowserExtensionsResult!
+OfficeIMO.BrowserData.BrowserProfile.LoadExtensions(OfficeIMO.BrowserData.BrowserExtensionsLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.BrowserData.BrowserExtensions!
 OfficeIMO.BrowserData.BrowserProfile.LoadHistory(OfficeIMO.BrowserData.BrowserHistoryLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.BrowserData.BrowserHistory!
-OfficeIMO.BrowserData.BrowserProfile.LoadSettings(OfficeIMO.BrowserData.BrowserSettingsLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.BrowserData.BrowserSettingsInfo!
+OfficeIMO.BrowserData.BrowserProfile.LoadSettings(OfficeIMO.BrowserData.BrowserSettingsLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.BrowserData.BrowserSettings!
 OfficeIMO.BrowserData.BrowserProfile.Name.get -> string!
 OfficeIMO.BrowserData.BrowserProfile.Path.get -> string!
 OfficeIMO.BrowserData.BrowserProfile.PlanRestore(OfficeIMO.BrowserData.BrowserBookmarks! bookmarks, OfficeIMO.BrowserData.BrowserRestoreOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.BrowserData.BrowserRestorePlan!
@@ -276,23 +276,23 @@ OfficeIMO.BrowserData.BrowserRestoreReport
 OfficeIMO.BrowserData.BrowserRestoreReport.KeptFiles.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.BrowserData.BrowserRestoreReport.Method.get -> OfficeIMO.BrowserData.BrowserRestoreMethod
 OfficeIMO.BrowserData.BrowserRestoreReport.NextStep.get -> string!
-OfficeIMO.BrowserData.BrowserSettingsInfo
-OfficeIMO.BrowserData.BrowserSettingsInfo.AsksWhereToSave.get -> bool?
-OfficeIMO.BrowserData.BrowserSettingsInfo.Browser.get -> OfficeIMO.BrowserData.BrowserKind
-OfficeIMO.BrowserData.BrowserSettingsInfo.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
-OfficeIMO.BrowserData.BrowserSettingsInfo.DisplayLanguage.get -> string?
-OfficeIMO.BrowserData.BrowserSettingsInfo.DownloadFolder.get -> string?
-OfficeIMO.BrowserData.BrowserSettingsInfo.HomePages.get -> System.Collections.Generic.IReadOnlyList<string!>?
-OfficeIMO.BrowserData.BrowserSettingsInfo.IsHomePageNewTab.get -> bool?
-OfficeIMO.BrowserData.BrowserSettingsInfo.IsSafeBrowsingOn.get -> bool?
-OfficeIMO.BrowserData.BrowserSettingsInfo.IsSyncOn.get -> bool?
-OfficeIMO.BrowserData.BrowserSettingsInfo.PageLanguages.get -> System.Collections.Generic.IReadOnlyList<string!>?
-OfficeIMO.BrowserData.BrowserSettingsInfo.ProfileName.get -> string!
-OfficeIMO.BrowserData.BrowserSettingsInfo.SavesFormData.get -> bool?
-OfficeIMO.BrowserData.BrowserSettingsInfo.SavesPasswords.get -> bool?
-OfficeIMO.BrowserData.BrowserSettingsInfo.SearchEngine.get -> string?
-OfficeIMO.BrowserData.BrowserSettingsInfo.Startup.get -> OfficeIMO.BrowserData.BrowserStartup?
-OfficeIMO.BrowserData.BrowserSettingsInfo.StartupPages.get -> System.Collections.Generic.IReadOnlyList<string!>?
+OfficeIMO.BrowserData.BrowserSettings
+OfficeIMO.BrowserData.BrowserSettings.AsksWhereToSave.get -> bool?
+OfficeIMO.BrowserData.BrowserSettings.Browser.get -> OfficeIMO.BrowserData.BrowserKind
+OfficeIMO.BrowserData.BrowserSettings.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
+OfficeIMO.BrowserData.BrowserSettings.DisplayLanguage.get -> string?
+OfficeIMO.BrowserData.BrowserSettings.DownloadFolder.get -> string?
+OfficeIMO.BrowserData.BrowserSettings.HomePages.get -> System.Collections.Generic.IReadOnlyList<string!>?
+OfficeIMO.BrowserData.BrowserSettings.IsHomePageNewTab.get -> bool?
+OfficeIMO.BrowserData.BrowserSettings.IsSafeBrowsingOn.get -> bool?
+OfficeIMO.BrowserData.BrowserSettings.IsSyncOn.get -> bool?
+OfficeIMO.BrowserData.BrowserSettings.PageLanguages.get -> System.Collections.Generic.IReadOnlyList<string!>?
+OfficeIMO.BrowserData.BrowserSettings.ProfileName.get -> string!
+OfficeIMO.BrowserData.BrowserSettings.SavesFormData.get -> bool?
+OfficeIMO.BrowserData.BrowserSettings.SavesPasswords.get -> bool?
+OfficeIMO.BrowserData.BrowserSettings.SearchEngine.get -> string?
+OfficeIMO.BrowserData.BrowserSettings.Startup.get -> OfficeIMO.BrowserData.BrowserStartup?
+OfficeIMO.BrowserData.BrowserSettings.StartupPages.get -> System.Collections.Generic.IReadOnlyList<string!>?
 OfficeIMO.BrowserData.BrowserSettingsLoadOptions
 OfficeIMO.BrowserData.BrowserSettingsLoadOptions.BrowserSettingsLoadOptions() -> void
 OfficeIMO.BrowserData.BrowserSettingsLoadOptions.MaxInputBytes.get -> long

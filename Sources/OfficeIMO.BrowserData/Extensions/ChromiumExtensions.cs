@@ -9,7 +9,7 @@ internal static class ChromiumExtensions {
         CommandLine = 8, Policy = 9, ExternalComponent = 10;
     private const int BookmarkApp = 1 << 4, Malware = 1, HighestBlockState = 15;
 
-    internal static BrowserExtensionsResult Read(BrowserProfile profile, BrowserExtensionsLoadOptions options, CancellationToken cancellationToken) {
+    internal static BrowserExtensions Read(BrowserProfile profile, BrowserExtensionsLoadOptions options, CancellationToken cancellationToken) {
         var findings = new StoredFindings(ExtensionValues.Format);
         ChromiumPreferences preferences = ChromiumPreferences.Open(profile, options.MaxInputBytes, findings, cancellationToken);
         var files = new ExtensionFiles(profile, findings, cancellationToken);
@@ -216,7 +216,7 @@ internal static class ExtensionValues {
         }
     }
 
-    internal static BrowserExtensionsResult Result(IEnumerable<BrowserExtensionInfo> extensions, StoredFindings findings) => new(
+    internal static BrowserExtensions Result(IEnumerable<BrowserExtensionInfo> extensions, StoredFindings findings) => new(
         extensions.OrderBy(static extension => extension.Name == null).ThenBy(static extension => extension.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(static extension => extension.Id, StringComparer.Ordinal).ToArray(), findings.ToArray());
 

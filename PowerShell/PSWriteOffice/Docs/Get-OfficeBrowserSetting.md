@@ -78,7 +78,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.BrowserData.BrowserSettingsInfo`
+- `OfficeIMO.BrowserData.BrowserSettings`
 
 ## RELATED LINKS
 
