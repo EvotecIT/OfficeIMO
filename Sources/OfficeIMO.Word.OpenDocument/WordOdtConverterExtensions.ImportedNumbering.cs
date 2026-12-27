@@ -118,6 +118,8 @@ public static partial class WordOdtConverterExtensions {
             bullet = "\uF0B7";
             font = "Symbol";
         }
+        // The square bullet of that font has a code that no other font knows.
+        if (bullet == "\uE00A") bullet = "\u25A0";
         bool symbol = bullet![0] is >= '\uE000' and <= '\uF8FF';
         if (symbol && string.IsNullOrEmpty(font)) return;
         target.LevelText = bullet;

@@ -382,6 +382,10 @@ public static partial class PowerPointOdpConverterExtensions {
             if (placeholder) target.ClearBullet();
             return;
         }
+        // The round bullet of the symbol font that comes with LibreOffice looks at 45 % like the ordinary one at full size.
+        bool largeDot = (string?)level.Attribute(OdfNamespaces.Text + "bullet-char") == "\u25CF" && placement.LabelRun?.FontFamily is "StarSymbol" or "OpenSymbol";
+        // Its square bullet has a code that no other font knows.
+        bool square = (string?)level.Attribute(OdfNamespaces.Text + "bullet-char") == "\uE00A";
         int depth = int.TryParse((string?)level.Attribute(OdfNamespaces.Text + "level"), out int declared) ? Math.Min(9, Math.Max(1, declared)) : 1;
         if (depth > 1) target.Level = depth - 1;
         foreach (int deeper in numbering.Keys.Where(key => key > depth).ToArray()) numbering.Remove(deeper);
@@ -392,16 +396,17 @@ public static partial class PowerPointOdpConverterExtensions {
             target.SetNumbered(scheme, start);
             numbering[depth] = (placement.Number, start, scheme);
         } else {
-            target.SetBullet(((string?)level.Attribute(OdfNamespaces.Text + "bullet-char") ?? "•")[0]);
+            target.SetBullet(largeDot ? '•' : square ? '\u25A0' : ((string?)level.Attribute(OdfNamespaces.Text + "bullet-char") ?? "•")[0]);
             numbering.Remove(depth);
         }
         if (placement.LabelRun is not { } label) return;
         XElement? properties = level.Element(OdfNamespaces.Style + "text-properties");
         if (source.FontSizeValue is { } size && size.TryToPoints(out double points) && points > 0D) {
             int percent = (int)Math.Round(label.FontSize.ToPoints() / points * 100D);
+            if (largeDot) percent = percent * 100 / 45;
             if (percent != 100) target.BulletSizePercent = Math.Min(400, Math.Max(25, percent));
         }
-        if (properties?.Attribute(OdfNamespaces.Fo + "font-family") != null || properties?.Attribute(OdfNamespaces.Style + "font-name") != null) target.BulletFontFamily = label.FontFamily;
+        if (properties?.Attribute(OdfNamespaces.Fo + "font-family") != null || properties?.Attribute(OdfNamespaces.Style + "font-name") != null) target.BulletFontFamily = largeDot || square ? "Arial" : label.FontFamily;
         if (properties?.Attribute(OdfNamespaces.Fo + "color") != null) target.SetBulletColor(label.Color);
     }
 

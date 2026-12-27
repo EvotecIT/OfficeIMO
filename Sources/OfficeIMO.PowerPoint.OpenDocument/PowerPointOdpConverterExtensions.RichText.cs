@@ -285,6 +285,9 @@ public static partial class PowerPointOdpConverterExtensions {
                     }
                     if (node.Kind == OdpInlineNodeKind.Other) approximatedRuns++;
                     OdpHyperlink? hyperlink = leaf.TargetLink;
+                    // LibreOffice shows a link that states no color of its own in dark blue.
+                    if (hyperlink != null && options.IncludeBasicFormatting && leaf.Run?.Color == null && hyperlink.Color == null)
+                        foreach (PowerPointTextRun targetRun in targetRuns) targetRun.Color = OfficeColor.FromRgb(0, 0, 128);
                     if (hyperlink != null) {
                         if (convertedLinks.Add(hyperlink)
                             && (!string.IsNullOrWhiteSpace(hyperlink.TargetFrameName)

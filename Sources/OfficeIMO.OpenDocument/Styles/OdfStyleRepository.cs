@@ -236,6 +236,11 @@ public sealed partial class OdfStyleRepository {
     internal OdfStyle? FindNamed(OdfStyleFamily family, string name) =>
         GetLookupIndex().Named.TryGetValue((family, name), out OdfStyle? style) ? style : null;
 
+    /// <summary>Finds a table template, which belongs to the common styles, by name.</summary>
+    internal XElement? FindTableTemplate(string name) => !_document.Package.ContainsEntry("styles.xml") ? null
+        : _document.GetXml("styles.xml").Root?.Element(OdfNamespaces.Office + "styles")?.Elements(OdfNamespaces.Table + "table-template")
+            .FirstOrDefault(template => ((string?)template.Attribute(OdfNamespaces.Table + "name") ?? (string?)template.Attribute(OdfNamespaces.Text + "style-name")) == name);
+
     /// <summary>Finds a number, date or text format by name among the styles of <paramref name="container"/>.</summary>
     internal XElement? FindDataStyle(XElement container, string name) {
         lock (_indexLock) {

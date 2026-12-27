@@ -13,8 +13,9 @@ public abstract partial class OdpShape : OdfShape {
     internal static OdpShape? Wrap(OdpDocument presentation, XElement element) {
         if (element.Name == OdfNamespaces.Draw + "frame") {
             if (element.Element(OdfNamespaces.Draw + "text-box") != null) return new OdpTextBox(presentation, element);
-            if (element.Element(OdfNamespaces.Draw + "image") != null) return new OdpImage(presentation, element);
+            // A picture beside a table only previews it for programs without tables.
             if (element.Element(OdfNamespaces.Table + "table") != null) return new OdpTable(presentation, element);
+            if (element.Element(OdfNamespaces.Draw + "image") != null) return new OdpImage(presentation, element);
         }
         if (element.Name == OdfNamespaces.Draw + "rect") return new OdpRectangle(presentation, element);
         if (element.Name == OdfNamespaces.Draw + "ellipse") return new OdpEllipse(presentation, element);

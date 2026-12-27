@@ -574,8 +574,9 @@ public static partial class PowerPointOdpConverterExtensions {
                     foreach (OdpTableCell cell in cells) {
                         if (!cell.IsCovered) {
                             int targetColumn = column;
-                            if (effective.IncludeBasicFormatting) CopyOdpCellAppearance(cell, converted.GetCell(row, column), converted);
+                            if (effective.IncludeBasicFormatting) CopyOdpCellAppearance(cell, converted.GetCell(row, column), converted, column);
                             CopyParagraphs(ReadOdpParagraphs(source, cell.Element), paragraphTexts => converted.GetCell(row, targetColumn).SetParagraphs(paragraphTexts));
+                            if (effective.IncludeBasicFormatting) LightenOdpCellText(source, cell, converted.GetCell(row, column));
                             if (cell.RowSpan > 1 || cell.ColumnSpan > 1)
                                 merges.Add((row, column, cell.RowSpan, cell.ColumnSpan));
                         }
