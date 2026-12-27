@@ -62,7 +62,7 @@ public static partial class OfficeChartDrawingRenderer {
         if (shown.Length == 0) return;
         OfficeColor fill = style?.FillColor ?? color;
         OfficePoint[] outline = shown.Select(side => space.Project(first[side])).Concat(new[] { space.Project(first[(shown[shown.Length - 1] + 1) % count]) })
-            .Concat(new[] { space.Project(second[(shown[shown.Length - 1] + 1) % count]) }).Concat(shown.Reverse().Select(side => space.Project(second[side]))).ToArray();
+            .Concat(new[] { space.Project(second[(shown[shown.Length - 1] + 1) % count]) }).Concat(shown.AsEnumerable().Reverse().Select(side => space.Project(second[side]))).ToArray();
         if (style?.NoFill != true) {
             if (straight && hidden >= 0) {
                 double low = outline.Min(Across), high = outline.Max(Across);

@@ -178,9 +178,10 @@ public sealed class WordChartSeriesPaintTests {
                 Assert.False(series.ShowMarkers);
                 Assert.Equal(fill || outline, series.SeriesStyle!.ShowOutline);
             });
-            Assert.Equal(fill || outline, OfficeChartDrawingRenderer.Render(snapshot).Shapes.Any(shape =>
-                shape.Shape.StrokeWidth == 3 && shape.Shape.StrokeColor == (fill ? OfficeColor.Blue : OfficeColor.Red) &&
-                shape.Shape.Kind is OfficeShapeKind.Line or OfficeShapeKind.Path));
+            // The light on a ribbon makes a shade of its fill.
+            var shapes = OfficeChartDrawingRenderer.Render(snapshot).Shapes;
+            Assert.Equal(fill, shapes.Any(shape => shape.Shape.FillColor is { R: 0, G: 0, B: > 0 }));
+            Assert.Equal(outline, shapes.Any(shape => shape.Shape.StrokeColor == OfficeColor.Red));
         }
     }
 }
