@@ -6,8 +6,17 @@ namespace OfficeIMO.Visio;
 
 /// <summary>Cached native gradient fill of a shape, resolved through its master without evaluating formulas.</summary>
 internal sealed class VisioFillGradient {
+    // A gradient from the middle of the shape reaches its corners, and so does one from a corner.
+    private static readonly double CenterReach = Math.Sqrt(0.5D), CornerReach = Math.Sqrt(2D);
+    private readonly double _centerX = 0.5D, _centerY = 0.5D;
+
     private VisioFillGradient(int direction, double angle, IReadOnlyList<OfficeGradientStop> stops) {
         Direction = direction; Angle = angle; Stops = stops;
+    }
+
+    // The center is a fraction of the shape's width and height from its bottom left corner.
+    private VisioFillGradient(int direction, double centerX, double centerY, IReadOnlyList<OfficeGradientStop> stops) : this(direction, 0D, stops) {
+        _centerX = centerX; _centerY = centerY;
     }
 
     /// <summary>FillGradientDir: 0 linear, 1-7 radial, 8-12 rectangular, 13 path.</summary>
@@ -23,10 +32,9 @@ internal sealed class VisioFillGradient {
     /// <summary>Reads an enabled gradient. Returns false when the shape has none; <paramref name="unreadable"/> is set for an enabled gradient whose stops are not cached literals.</summary>
     internal static bool TryResolve(VisioShape shape, out VisioFillGradient? gradient, out bool unreadable) {
         gradient = null; unreadable = false;
-        if (Cell(shape, "FillGradientEnabled") is not string enabled) return false;
         // Theme-driven values are outside the cached literal profile, like other theme formatting.
-        if (!VisioShapeGeometry.TryParseLiteralWithoutShape(enabled, out double flag)) return false;
-        if (flag == 0) return false;
+        if (!VisioShapeGeometry.TryParseLiteralWithoutShape(Cell(shape, "FillGradientEnabled"), out double flag) || flag == 0)
+            return (gradient = FromPattern(shape)) != null;
         int direction = VisioShapeGeometry.TryParseLiteralWithoutShape(Cell(shape, "FillGradientDir"), out double rawDirection)
             && rawDirection >= 0 && rawDirection <= 13 ? (int)rawDirection : 0;
         double angle = VisioShapeGeometry.TryParseLiteralWithoutShape(Cell(shape, "FillGradientAngle"), out double rawAngle)
@@ -51,6 +59,7 @@ internal sealed class VisioFillGradient {
                 previous = position;
             }
         }
+        if (rows.Count == 0 && (gradient = FromPattern(shape)) != null) return true;
         if (stops.Count < 2) { unreadable = true; return false; }
         // Visio pads before the first and after the last stop; the shared model spans the full 0..1 range.
         if (stops[0].Offset > 0D) stops.Insert(0, new OfficeGradientStop(0D, stops[0].Color));
@@ -60,11 +69,30 @@ internal sealed class VisioFillGradient {
     }
 
     /// <summary>
+    /// Fill patterns 25 to 40 are gradients between the foreground and background colors: 25-30 linear, 31-34 rectangular
+    /// and 36-39 radial from the corners, 35 and 40 from the middle.
+    /// </summary>
+    private static VisioFillGradient? FromPattern(VisioShape shape) {
+        int pattern = shape.FillPattern;
+        if (pattern < 25 || pattern > 40 || !VisioHelpers.TryResolveColor(Cell(shape, "FillBkgnd") ?? Styled(shape, "FillBkgnd") ?? "0", shape.OwnerPage?.OwnerDocument, out OfficeColor back)) return null;
+        if (VisioShapeGeometry.TryParseLiteralWithoutShape(Cell(shape, "FillBkgndTrans") ?? Styled(shape, "FillBkgndTrans"), out double transparency) && transparency > 0 && transparency <= 1)
+            back = OfficeColor.FromRgba(back.R, back.G, back.B, (byte)Math.Round(back.A * (1D - transparency)));
+        OfficeColor front = shape.FillColor;
+        OfficeGradientStop[] stops = pattern is 26 or 29
+            ? new[] { new OfficeGradientStop(0D, back), new OfficeGradientStop(0.5D, front), new OfficeGradientStop(1D, back) }
+            : new[] { new OfficeGradientStop(0D, front), new OfficeGradientStop(1D, back) };
+        if (pattern <= 30) return new VisioFillGradient(0, pattern switch { 27 => Math.PI, 28 or 29 => Math.PI / 2D, 30 => Math.PI * 1.5D, _ => 0D }, stops);
+        int direction = pattern <= 35 ? 8 : 1, corner = (pattern - 31) % 5;
+        return corner == 4 ? new VisioFillGradient(direction, 0D, stops)
+            : new VisioFillGradient(direction, corner % 2, corner < 2 ? 1D : 0D, stops);
+    }
+
+    /// <summary>
     /// Places the gradient in a renderer's coordinates. <paramref name="map"/> takes local shape inches.
     /// A linear gradient yields its start and end points; FillGradientAngle follows the Office convention,
     /// clockwise from left-to-right as displayed, and the line spans the frame's projected extent. Other
     /// directions yield a frame whose unit square maps the gradient circle (centre 0.5, radius 0.5) onto an
-    /// ellipse reaching the corners of the shape's local frame.
+    /// ellipse reaching the farthest corners of the shape's local frame.
     /// </summary>
     internal bool TryPlace(VisioShape shape, Func<double, double, OfficePoint> map,
         out OfficePoint start, out OfficePoint end, out OfficeTransform radialFrame) {
@@ -77,10 +105,10 @@ internal sealed class VisioFillGradient {
             end = map(width / 2D + dx * half, height / 2D + dy * half);
             return start.X != end.X || start.Y != end.Y;
         }
-        double reach = Math.Sqrt(2D);
-        OfficePoint origin = map(width / 2D - reach * width / 2D, height / 2D + reach * height / 2D);
-        OfficePoint unitX = map(width / 2D + reach * width / 2D, height / 2D + reach * height / 2D);
-        OfficePoint unitY = map(width / 2D - reach * width / 2D, height / 2D - reach * height / 2D);
+        double reach = _centerX == 0.5D ? CenterReach : CornerReach;
+        OfficePoint origin = map((_centerX - reach) * width, (_centerY + reach) * height);
+        OfficePoint unitX = map((_centerX + reach) * width, (_centerY + reach) * height);
+        OfficePoint unitY = map((_centerX - reach) * width, (_centerY - reach) * height);
         radialFrame = new OfficeTransform(unitX.X - origin.X, unitX.Y - origin.Y, unitY.X - origin.X, unitY.Y - origin.Y, origin.X, origin.Y);
         return radialFrame.TryInvert(out _);
     }
@@ -118,6 +146,8 @@ internal sealed class VisioFillGradient {
                 if ((string?)cell.Attribute("N") == name) return (string?)cell.Attribute("V");
         return null;
     }
+
+    private static string? Styled(VisioShape shape, string name) => shape.ThemeCells != null && shape.ThemeCells.TryGetValue(name, out string? value) ? value : null;
 
     // Rows by number, each with the shape's own cells before those of its masters.
     private static SortedDictionary<int, List<XElement>> Rows(VisioShape shape) {

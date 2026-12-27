@@ -9,17 +9,41 @@ using W = DocumentFormat.OpenXml.Wordprocessing;
 namespace OfficeIMO.Tests;
 
 public partial class Word {
-    [Fact]
-    public void SaveAsPdf_MissingParagraphDefaultsUseWord2007LineAndAfterSpacing() {
-        double missing = MeasureParagraphDefaultsAdvance(null, "12");
+    [Theory]
+    [InlineData("12")]
+    [InlineData("14")]
+    [InlineData("15")]
+    public void SaveAsPdf_MissingParagraphDefaultsUseWordsOwnLineAndAfterSpacing(string mode) {
+        double missing = MeasureParagraphDefaultsAdvance(null, mode);
         double declared = MeasureParagraphDefaultsAdvance(new W.ParagraphPropertiesDefault(new W.ParagraphPropertiesBaseStyle(
-            new W.SpacingBetweenLines { After = "160", Line = "278", LineRule = W.LineSpacingRuleValues.Auto })), "12");
-        double empty = MeasureParagraphDefaultsAdvance(new W.ParagraphPropertiesDefault(), "12");
+            new W.SpacingBetweenLines { After = "160", Line = "278", LineRule = W.LineSpacingRuleValues.Auto })), mode);
+        double empty = MeasureParagraphDefaultsAdvance(new W.ParagraphPropertiesDefault(), mode);
 
         Assert.Equal(declared, missing, 2);
         Assert.True(missing - empty > 8D, $"Missing defaults advanced {missing}, empty defaults {empty}.");
-        // A later layout mode keeps single spacing with no gap.
-        Assert.Equal(empty, MeasureParagraphDefaultsAdvance(null, "14"), 2);
+    }
+
+    // The lines are 18 points high, with 8 points after the first and 5 points or automatic spacing before the second.
+    // Without HTML paragraph spacing Word adds the two and takes the stated 5 points for the automatic ones.
+    [Theory]
+    [InlineData(false, false, 26D)]
+    [InlineData(false, true, 32D)]
+    [InlineData(true, false, 31D)]
+    [InlineData(true, true, 31D)]
+    public void SaveAsPdf_ParagraphSpacingAddsUpWithoutHtmlSpacing(bool withoutHtml, bool automatic, double advance) {
+        using var document = WordDocument.Create();
+        if (withoutHtml) WordPartXml.EditSettings(document, settings =>
+            (settings.GetFirstChild<W.Compatibility>() ?? settings.AppendChild(new W.Compatibility())).PrependChild(new W.DoNotUseHTMLParagraphAutoSpacing()));
+        void Add(string text, W.SpacingBetweenLines spacing) => document.AddParagraph(text).Edit(p => {
+            spacing.Line = "360";
+            spacing.LineRule = W.LineSpacingRuleValues.Exact;
+            (p.ParagraphProperties ??= new W.ParagraphProperties()).SpacingBetweenLines = spacing;
+        });
+        Add("First", new W.SpacingBetweenLines { Before = "0", After = "160" });
+        Add("Second", new W.SpacingBetweenLines { Before = "100", BeforeAutoSpacing = automatic, After = "0" });
+
+        using var pdf = OpenParagraphDefaultsPdf(document);
+        Assert.Equal(advance, ParagraphDefaultsBaseline(pdf, "First") - ParagraphDefaultsBaseline(pdf, "Second"), 2);
     }
 
     [Fact]

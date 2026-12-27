@@ -54,6 +54,16 @@ public sealed class PdfPanelStyle {
     // Imported paragraph indents may exceed the frame they land in; the insets then shrink to
     // keep a narrow text column, as Word does, or the width that the panel sets, instead of failing the layout.
     internal bool FitInsetsToFrame { get; set; }
+    /// <summary>How far the fill and the other borders reach past a side that has no border, as a Word paragraph's do.</summary>
+    internal double OpenSideOutset { get; set; }
+
+    /// <summary>The fill's horizontal extent: up to the inner edge of a side border, past an open side by its outset.</summary>
+    internal (double X, double Width) GetFillFrame(double x, double width) {
+        if (OpenSideOutset <= 0D) return (x, width);
+        double left = Outset(_leftBorder), right = Outset(_rightBorder);
+        return (x - left, width + left + right);
+        double Outset(PdfPanelBorder? border) => border == null ? OpenSideOutset : border.Offset.ToPoints() - border.Width.ToPoints() / 2D;
+    }
     /// <summary>Imported document policy releasing <see cref="KeepTogether"/> when the whole container can't fit a page frame, so it flows instead of failing.</summary>
     internal bool KeepTogetherOnlyWhenItFits { get; set; }
     internal double TopPadding => PaddingTopOverride ?? _padding.Top.ToPoints();
@@ -220,6 +230,7 @@ public sealed class PdfPanelStyle {
             PaddingBottomOverride = PaddingBottomOverride,
             AllowTrailingPaddingOverflow = AllowTrailingPaddingOverflow,
             FitInsetsToFrame = FitInsetsToFrame,
+            OpenSideOutset = OpenSideOutset,
             KeepTogetherOnlyWhenItFits = KeepTogetherOnlyWhenItFits,
             BorderWidth = BorderWidth,
             CornerRadius = CornerRadius,

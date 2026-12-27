@@ -863,7 +863,7 @@ public partial class PdfFormFillerTests {
         System.Text.RegularExpressions.Match position = System.Text.RegularExpressions.Regex.Match(output,
             @"(?<x>[0-9.]+) [0-9.]+ Td <1388> Tj");
         Assert.True(position.Success);
-        Assert.Equal(194D, double.Parse(position.Groups["x"].Value, System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(193.3D, double.Parse(position.Groups["x"].Value, System.Globalization.CultureInfo.InvariantCulture), 2);
     }
 
     [Fact]
@@ -895,7 +895,6 @@ public partial class PdfFormFillerTests {
         Assert.Equal("Wire", field.Value);
         Assert.Contains(field.Widgets, widget => widget.AppearanceState == "Wire");
         Assert.Equal(2, field.Widgets.Count(widget => widget.AppearanceState == "Off"));
-        Assert.Contains(" c S", output, StringComparison.Ordinal);
         Assert.DoesNotContain("1.25 w", output, StringComparison.Ordinal);
     }
 

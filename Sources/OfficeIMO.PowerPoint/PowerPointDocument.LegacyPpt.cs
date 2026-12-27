@@ -302,7 +302,7 @@ namespace OfficeIMO.PowerPoint {
                         using var storage = new MemoryStream(
                             shape.OleObject.ToBytes(), writable: false);
                         PowerPointEmbeddedObject ole = slide.AddEmbeddedObject(storage,
-                            shape.OleObject.ProgId ?? "Package", OfficeIMO.OfficeLength.Emus(left), OfficeIMO.OfficeLength.Emus(top),
+                            string.IsNullOrWhiteSpace(shape.OleObject.ProgId) ? "Package" : shape.OleObject.ProgId!, OfficeIMO.OfficeLength.Emus(left), OfficeIMO.OfficeLength.Emus(top),
                             OfficeIMO.OfficeLength.Emus(width), OfficeIMO.OfficeLength.Emus(height));
                         ole.ShowAsIcon = shape.OleObject.DrawAspect
                             == LegacyPptOleDrawAspect.Icon;

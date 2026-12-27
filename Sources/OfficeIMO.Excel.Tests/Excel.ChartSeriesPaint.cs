@@ -70,6 +70,8 @@ public sealed class ExcelChartSeriesPaintTests
         Assert.False(series.ShowMarkers);
         Assert.Equal(fill || outline, series.SeriesStyle!.ShowOutline);
         var drawing = OfficeChartDrawingRenderer.Render(snapshot);
-        Assert.Equal(fill || outline, drawing.Shapes.Any(shape => shape.Shape.StrokeWidth == 3 && shape.Shape.StrokeColor == (fill ? OfficeColor.Blue : OfficeColor.Red) && shape.Shape.Kind is OfficeShapeKind.Line or OfficeShapeKind.Path));
+        // The light on a ribbon makes a shade of its fill.
+        Assert.Equal(fill, drawing.Shapes.Any(shape => shape.Shape.FillColor is { R: 0, G: 0, B: > 0 }));
+        Assert.Equal(outline, drawing.Shapes.Any(shape => shape.Shape.StrokeColor == OfficeColor.Red));
     }
 }

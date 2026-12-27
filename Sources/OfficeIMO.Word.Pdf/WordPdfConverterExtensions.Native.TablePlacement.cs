@@ -9,7 +9,7 @@ public static partial class WordPdfConverterExtensions {
     private static void ApplyNativeInlineTablePlacement(WordTable table, TableLayout layout,
         PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults, bool containedTable = false) {
         if (layout.Rows.Count == 0 || layout.Rows[0].Count == 0) return;
-        if (IsNativeFloatingTablePosition(table.PropertiesNode().WChild("tblpPr"))) {
+        if (IsNativeFloatingTablePosition(GetNativeTablePosition(table))) {
             ApplyNativeLegacyFloatingTableHang(table, layout, style, containedTable);
             return;
         }
@@ -74,7 +74,7 @@ public static partial class WordPdfConverterExtensions {
     private static void ApplyNativeLegacyFloatingTableHang(WordTable table, TableLayout layout,
         PdfCore.PdfTableStyle style, bool containedTable) {
         if (containedTable || UsesModernNativeWordLayout(table.Document) ||
-            MapNativeTableAlignment(ResolveNativeTablePositionAlignment(table.PropertiesNode().WChild("tblpPr"))) !=
+            MapNativeTableAlignment(ResolveNativeTablePositionAlignment(GetNativeTablePosition(table))) !=
                 global::OfficeIMO.OfficeAlignment.Left) return;
         int firstColumn = GetNativeTableRowStartColumn(layout, 0);
         double border = GetNativeTableCellBorderInset(style, 0, firstColumn, right: false);

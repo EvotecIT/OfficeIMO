@@ -57,8 +57,10 @@ choose a modern output path explicitly. The matching modern families are VSDX,
 VSSX and VSTX.
 
 The profile reconstructs cached transforms, group nesting, master identities and
-references, basic line/fill and character styles, MoveTo/LineTo/ArcTo/Ellipse
-geometry and cached string text fields. The existing SVG and
+references, line, fill, character, paragraph and text block formats, all outline
+rows including elliptical arcs, splines, polylines and NURBS curves, the drawing
+order of shapes and group members, stored bitmap and metafile pictures and cached
+string text fields. The existing SVG and
 [PDF adapter](../Sources/OfficeIMO.Visio.Pdf/README.md) project imported pages; retain both
 the import report and the subsequent projection report. To render a page-less
 stencil, place a recovered master on a drawing page first.
@@ -83,14 +85,16 @@ rows, text margins, connector mirroring and gradient stops that a shape leaves t
 master or style are taken from there, and members deleted from an instance stay
 deleted. A group's text and outline are drawn over or behind its members as
 `DisplayMode` says. Geometryless native
-master children remain text-only in previews. Non-solid fill patterns use a
-foreground-color approximation in managed SVG and PDF; the modern package retains
-the cached pattern cells. Cached `FillGradient` stops, resolved through the master, paint linear and radial gradients in SVG, PNG and PDF alike. Text backgrounds inherited from text style sheets (`TextBkgnd`, `TextBkgndTrans`) are painted; when no cell or style sheet sets one, text stays transparent as in Visio, in SVG, PNG and PDF alike. Connector labels added through the API save the opaque white background of Visio's Connector style unless their text style sets one.
+master children remain text-only in previews. Fill patterns 25 to 40 are drawn as
+gradients from the foreground to the background color. Other non-solid patterns use
+a foreground-color approximation; the modern package retains the cached pattern
+cells. Connectors with a fill, such as block arrows, are filled with their
+foreground color. Cached `FillGradient` stops, resolved through the master, paint linear and radial gradients in SVG, PNG and PDF alike. Text backgrounds inherited from text style sheets (`TextBkgnd`, `TextBkgndTrans`) are painted; when no cell or style sheet sets one, text stays transparent as in Visio, in SVG, PNG and PDF alike. Connector labels added through the API save the opaque white background of Visio's Connector style unless their text style sets one.
 Exact native appearance remains unqualified.
 
 This is a lossy conversion. Native page/master/shape names use stable fallback
 names. Formulas, recalculation, unresolved or numeric fields, custom data,
-advanced styling, unsupported curves and foreign objects are omitted or
+advanced styling and embedded objects are omitted or
 approximated with diagnostics. Active content is never executed. Original binary
 carriers and binary save-back are not supported.
 

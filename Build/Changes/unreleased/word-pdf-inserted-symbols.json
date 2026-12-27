@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf"],
+  "description": "Symbols inserted in Word from Symbol, Wingdings or Webdings are drawn with that font when it is available, so their lines keep their height.",
+  "pr": 4948
+}

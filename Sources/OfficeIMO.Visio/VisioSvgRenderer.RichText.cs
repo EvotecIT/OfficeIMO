@@ -16,8 +16,7 @@ internal static partial class VisioSvgRenderer {
         writer.WriteAttributeString("data-officeimo-rich-text", "true");
         ConfigureSvgTextAttributes(writer, style, labelAdjusted);
         if (ResolveTextBackground(style) is OfficeColor background && background.A > 0) {
-            OfficeTextBlockBackgroundBounds bounds = VisioRichTextLayout.Background(layout, projection, style,
-                x, y, width, height, 3D, 2D);
+            OfficeTextBlockBackgroundBounds bounds = VisioRichTextLayout.Background(layout, style, x, y, width, height);
             writer.WriteStartElement("rect", SvgNamespace);
             writer.WriteAttributeString("x", OfficeSvgFormatting.FormatNumber(bounds.Left));
             writer.WriteAttributeString("y", OfficeSvgFormatting.FormatNumber(bounds.Top));
@@ -31,7 +30,7 @@ internal static partial class VisioSvgRenderer {
         }
         var markup = new StringBuilder();
         markup.AppendSvgRichTextBlock(layout, x - width / 2D, y - height / 2D, width, height,
-            projection.RenderAlignment, VisioDrawingTextAlignment.ToOfficeTextVerticalAlignment(style?.VerticalAlignment),
+            OfficeAlignment.Left, VisioDrawingTextAlignment.ToOfficeTextVerticalAlignment(style?.VerticalAlignment),
             RadiansToDegrees(-rotationRadians), x, pivotY, centerLineInLineHeight: false);
         writer.WriteRaw(markup.ToString());
         writer.WriteEndElement();

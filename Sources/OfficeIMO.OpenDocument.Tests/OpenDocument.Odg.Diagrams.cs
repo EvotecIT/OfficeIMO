@@ -134,13 +134,13 @@ public class OpenDocumentOdgDiagramTests {
     }
 
     [Fact]
-    public void PreservesAndReportsUnsupportedConnectorRouting() {
+    public void DrawsAndReportsAConnectorWithoutASavedRoute() {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var a = page.Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 2, 2)); var b = page.Shapes.AddEllipse(OdfTestGeometry.Cm(5, 1, 2, 2));
         var connector = page.Shapes.AddConnector(a.AddGluePoint(OdgGluePointAlignment.Right), b.AddGluePoint(OdgGluePointAlignment.Left));
         connector.ConnectorKind = OdgConnectorKind.Curve;
         var reopened = OdgDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal(OdgConnectorKind.Curve, reopened.Pages[0].Shapes[2].ConnectorKind);
-        Assert.Throws<OdfConversionLossException>(() => reopened.Pages[0].ProjectDrawing().RequireSupported());
+        Assert.Single(reopened.Pages[0].ProjectDrawing().Report.Mappings, mapping => mapping.Feature.EndsWith(":route", StringComparison.Ordinal));
     }
 }

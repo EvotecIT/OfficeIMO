@@ -75,23 +75,28 @@ public partial class Word {
 
     // The page holds a note and has room for one more line, but not for that line's note. Up to Word 2010 the line stays,
     // ends the page and its note opens the next one, unless the paragraph can break before it. Word 2013 always moves the
-    // line along with its note.
+    // line along with its note. The space below the paragraph does not have to fit when the note leaves. Both notes of a line
+    // leave together, although the first one has room without that space.
     [Theory]
     [InlineData(14, false, 1)]
+    [InlineData(14, false, 1, 240)]
     [InlineData(14, true, 2)]
     [InlineData(15, false, 2)]
-    public void SaveAsPdf_LineWhoseNoteHasNoRoomEndsThePageInOlderLayouts(int mode, bool insideParagraph, int expected) {
+    [InlineData(14, false, 1, 400, 160)]
+    public void SaveAsPdf_LineWhoseNoteHasNoRoomEndsThePageInOlderLayouts(int mode, bool insideParagraph, int expected, int spaceAfter = 0, int twoNotes = 0) {
         string opening = insideParagraph ? string.Concat(Enumerable.Repeat("OPENING</w:t><w:br/><w:t>", 5)) : string.Empty;
         string rest = insideParagraph ? "<w:r><w:br/><w:t>REST</w:t><w:br/><w:t>REST</w:t></w:r>" : string.Empty;
-        string Line(string word, int height, string more = "") =>
-            $"<w:p><w:pPr><w:spacing w:line=\"{height}\" w:lineRule=\"exact\"/></w:pPr><w:r><w:t>{word}</w:t></w:r>{more}</w:p>";
+        string Line(string word, int height, string more = "", int after = 0) =>
+            $"<w:p><w:pPr><w:spacing w:after=\"{after}\" w:line=\"{height}\" w:lineRule=\"exact\"/></w:pPr><w:r><w:t>{word}</w:t></w:r>{more}</w:p>";
         string Reference(int id) => $"<w:r><w:footnoteReference w:id=\"{id}\"/></w:r>";
-        using PdfPigDocument pdf = RenderTextFlow(Line("START", 400, Reference(1)) + string.Concat(Enumerable.Repeat(Line("FILL", 400), insideParagraph ? 29 : 32)) +
-            Line(opening + "NOTED", 240, Reference(2) + rest) + Line("AFTER", 20), string.Format(TextFlowDefaults, string.Empty), compatibilityMode: mode,
-            footnotes: string.Concat(Enumerable.Range(1, 2).Select(id => $"<w:footnote w:id=\"{id}\"><w:p><w:r><w:t>NOTE{id}</w:t></w:r></w:p></w:footnote>")));
+        using PdfPigDocument pdf = RenderTextFlow(Line("START", 400, Reference(1)) + string.Concat(Enumerable.Repeat(Line("FILL", 400), insideParagraph ? 29 : twoNotes > 0 ? 31 : 32)) +
+            (twoNotes > 0 ? Line("ROOM", twoNotes) : string.Empty) +
+            Line(opening + "NOTED", 240, Reference(2) + (twoNotes > 0 ? Reference(3) : string.Empty) + rest, spaceAfter) + Line("AFTER", 20), string.Format(TextFlowDefaults, string.Empty), compatibilityMode: mode,
+            footnotes: string.Concat(Enumerable.Range(1, twoNotes > 0 ? 3 : 2).Select(id => $"<w:footnote w:id=\"{id}\"><w:p><w:r><w:t>NOTE{id}</w:t></w:r></w:p></w:footnote>")));
 
         int Page(string word) => Assert.Single(pdf.GetPages(), page => page.GetWords().Any(item => item.Text.StartsWith(word, StringComparison.Ordinal))).Number;
         Assert.Equal(new[] { 1, expected, 2, 2 }, new[] { Page("NOTE1"), Page("NOTED"), Page("AFTER"), Page("NOTE2") });
+        if (twoNotes > 0) Assert.Equal(2, Page("NOTE3"));
     }
 
     // The note of the first line does not fit on any page and waits for the next one. The note of the line after it comes later,

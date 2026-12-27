@@ -190,7 +190,7 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeColor otherColor = otherStyle?.FillColor ?? GetPointColor(style, values, categories.Count);
         AddPieSlice(drawing, mainX, centerY, radius, otherAngle - otherSweep / 2D, otherSweep, otherColor, otherStyle, separated: false);
         QueueOfficeSliceLabel(labels, drawing, snapshot, layout, style, values, 0, categories.Count, "Other", other, mainX, centerY, radius, 0D,
-            otherAngle - otherSweep / 2D, otherSweep, other * total * scale);
+            start, otherSweep, other * total * scale);
 
         // The second pie continues where the combined slice ends.
         double angle = otherAngle + otherSweep / 2D, top = centerY - secondRadius;

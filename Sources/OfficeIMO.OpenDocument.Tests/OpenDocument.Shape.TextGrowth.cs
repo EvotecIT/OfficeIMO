@@ -46,20 +46,19 @@ public sealed class OpenDocumentShapeTextGrowthTests {
         Assert.Equal(160, capped.Shape.Width); Assert.InRange(capped.Shape.Height, 24.001, 399);
         Assert.Equal(before, XmlState(document));
         box.TextBoxMaximumHeight = OfficeLength.Points(24);
-        var clipped = page.ProjectDrawing(); Assert.Equal(24, Paint(clipped).Shape.Height); AssertClipped(clipped.Report);
-        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
+        Assert.Equal(24, Paint(page.ProjectDrawing().RequireSupported()).Shape.Height);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void WidthCapReportsHorizontalOrVerticalClippingWhenHeightIsFixed(bool wrap) {
+    public void WidthCapStopsGrowthAndTheTextRunsOverTheEdge(bool wrap) {
         var document = Create("Alpha beta gamma delta END", height: 24); var page = document.Pages[0]; var box = page.Shapes[0];
         box.AutoGrowWidth = true; box.WrapText = wrap;
         box.TextBoxMinimumWidth = OfficeLength.Points(40); box.TextBoxMaximumWidth = OfficeLength.Points(60);
         string[] before = XmlState(document); var result = page.ProjectDrawing();
-        Assert.Equal(60, Paint(result).Shape.Width); Assert.Equal(24, Paint(result).Shape.Height); AssertClipped(result.Report);
-        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
+        Assert.Equal(60, Paint(result).Shape.Width); Assert.Equal(24, Paint(result).Shape.Height);
+        Assert.True(Assert.Single(result.RequireSupported().Value.Drawn<OfficeDrawingRichText>()).Height > 24);
         Assert.Equal(before, XmlState(document));
     }
 
@@ -102,20 +101,6 @@ public sealed class OpenDocumentShapeTextGrowthTests {
         Assert.Equal(before, XmlState(document));
     }
 
-    [Fact]
-    public void UnsupportedWidthGrowthKeepsOrdinaryFixedFrameAlignment() {
-        var document = Create("Alpha beta gamma delta END", height: 60); var page = document.Pages[0]; var box = page.Shapes[0];
-        box.WrapText = false; box.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Middle;
-        box.Paragraphs[0].Alignment = OfficeAlignment.Right; box.Paragraphs[0].Underline = true;
-        string ordinary = OfficeDrawingSvgExporter.ToSvg(page.ProjectDrawing().Value);
-        box.AutoGrowWidth = true; string[] before = XmlState(document);
-        var result = page.ProjectDrawing();
-        Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":text-auto-size", StringComparison.Ordinal) &&
-            m.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Equal(ordinary, OfficeDrawingSvgExporter.ToSvg(result.Value));
-        Assert.Equal(40, Paint(result).Shape.Width); Assert.Equal(before, XmlState(document));
-    }
-
     private static OdgDocument Create(string text, double height) {
         var document = OdgDocument.Create(); var box = document.AddPage().Shapes.AddTextBox(new OfficeRect(
             OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(40), OfficeLength.Points(height)), text, "Growth");
@@ -135,6 +120,4 @@ public sealed class OpenDocumentShapeTextGrowthTests {
         }
     }
     private static string[] XmlState(OdfDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString() };
-    private static void AssertClipped(OdfConversionReport report) => Assert.Contains(report.Mappings,
-        m => m.Feature.EndsWith(":text-clipped", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
 }

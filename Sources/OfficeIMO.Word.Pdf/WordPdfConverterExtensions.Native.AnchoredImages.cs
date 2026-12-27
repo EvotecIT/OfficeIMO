@@ -5,7 +5,7 @@ namespace OfficeIMO.Word.Pdf;
 
 
 public static partial class WordPdfConverterExtensions {
-    private readonly record struct NativeAnchoredImagePlacement(double X, double Y, bool MarginX, bool ParagraphY, bool FirstLineY);
+    private readonly record struct NativeAnchoredImagePlacement(double X, double Y, bool MarginX, bool ParagraphY, bool FirstLineY, int LineCharacter);
 
     /// <summary>Shares supported picture-anchor geometry between running-story admission and emission.</summary>
     private static bool TryResolveNativeAnchoredImagePlacement(WordDocument document, OfficeXmlNode drawing,
@@ -30,12 +30,8 @@ public static partial class WordPdfConverterExtensions {
             double.IsNaN(height) || double.IsInfinity(height)) return false;
         bool marginX = layout.HorizontalRelativeFrom is "margin" or "column";
         bool marginY = layout.VerticalRelativeFrom == "margin";
-        // A line-relative position is measured from the top of the line holding the anchor. The paragraph top is
-        // the nearest edge the flow exposes, and it is the same edge only when the anchor is known to sit on the
-        // first line. Content before the anchor can wrap or break onto a later line, which the flow cannot locate.
-        // A wrapping picture moves text by its position, so it needs the exact line. A picture without wrapping
-        // moves nothing: measured from the paragraph top it is off by the lines before the anchor, while flowing
-        // it would push the following text down by its whole height.
+        // A line-relative position is measured from the top of the line holding the anchor, which the finished lines
+        // give. A wrapping picture moves those lines by its position, so it is only placed from the first one.
         if (layout.VerticalRelativeFrom == "line" && layout.WrapKind != WordDrawingWrapKind.None &&
             HasNativeLineContentBefore(document, drawing)) return false;
         bool paragraphY = layout.VerticalRelativeFrom is "paragraph" or "line";
@@ -50,29 +46,103 @@ public static partial class WordPdfConverterExtensions {
                 pageSize.Width.ToPoints(), margins.Left.ToPoints(), margins.Right.ToPoints(), width, false, out double x, drawing.Child(WordXml.Wp, "anchor")) ||
             !TryGetNativeGroupAxis(vertical, layout.VerticalOffsetPoints, layout.VerticalAlignment,
                 pageSize.Height.ToPoints(), margins.Top.ToPoints(), margins.Bottom.ToPoints(), height, true, out double y)) return false;
-        placement = new NativeAnchoredImagePlacement(x, y, marginX, paragraphY, layout.VerticalRelativeFrom == "line");
+        placement = new NativeAnchoredImagePlacement(x, y, marginX, paragraphY, layout.VerticalRelativeFrom == "line",
+            layout.VerticalRelativeFrom == "line" ? GetNativeAnchorLineCharacter(document, drawing) : 0);
         return true;
     }
 
     /// <summary>
     /// True when anything that takes up line space comes before the anchor in its paragraph: text, tabs, symbols,
     /// line breaks or inline objects. Only an anchor with none of these is known to be on the first line.
-    /// Hidden runs are skipped by the same rule the renderer uses, because they produce no line content. Deleted
+    /// Hidden runs are skipped by the same rule the renderer uses, because they produce no line content, as does an
+    /// optional hyphen away from the end of its line. Deleted
     /// text takes up line space only in a view that draws revision markup.
     /// </summary>
-    private static bool HasNativeLineContentBefore(WordDocument document, OfficeXmlNode drawing) {
+    private static bool HasNativeLineContentBefore(WordDocument document, OfficeXmlNode drawing) =>
+        EnumerateNativeLineContent(document, drawing).TakeWhile(item => !item.AfterAnchor).Any(item => !item.Element.IsW("softHyphen"));
+
+    /// <summary>
+    /// The paragraph's content that takes up line space, in order: of alternatives the one that is drawn, and of fields the
+    /// result. Text inside another drawing belongs to that drawing.
+    /// </summary>
+    private static IEnumerable<(OfficeXmlNode Element, bool AfterAnchor)> EnumerateNativeLineContent(WordDocument document, OfficeXmlNode drawing) {
         OfficeXmlNode paragraph = drawing.Ancestor(WordXml.W, "p");
-        if (paragraph.IsNone) return false;
-        bool deletedTextShown = ShowsNativeRevisionMarkup;
-        foreach (OfficeXmlNode element in paragraph.DescendantElements()) {
-            if (element == drawing) return false;
-            if (((element.IsW("t") || deletedTextShown && element.IsW("delText")) && element.InnerText.Length > 0 ||
-                element.IsW("cr") || element.IsW("br") && element.WAttr("type") is null or "textWrapping" ||
-                element.IsW("tab") && element.Parent.IsW("r") || element.IsW("ptab") || element.IsW("sym") ||
-                element.IsW("noBreakHyphen") || element.IsW("object") || element.Is(WordXml.Wp, "inline")) &&
-                !IsNativeHiddenRunContent(document, element)) return true;
+        if (paragraph.IsNone) yield break;
+        bool deletedTextShown = ShowsNativeRevisionMarkup, after = false, shown = true;
+        IReadOnlyList<OfficeXmlNode>? visibleChildren = null;
+        var fieldVisibility = WordConverterNodes.FieldVisibilityForParagraph(paragraph);
+        foreach (OfficeXmlNode element in WordStoryContent.Descendants(paragraph, traverseOpaqueWrappers: true)) {
+            if (element == drawing) after = true;
+            if (element.IsW("r") && element.Ancestor(WordXml.W, "p") == paragraph)
+                shown = fieldVisibility.GetVisibleRunNode(element, out visibleChildren).Exists;
+            // A run can hold the code of a field beside its result.
+            if (shown && (visibleChildren == null || visibleChildren.Contains(element) || element.Ancestors().Any(visibleChildren.Contains)) && ((element.IsW("t") || deletedTextShown && element.IsW("delText")) && element.InnerText.Length > 0 ||
+                IsNativeLineBreak(element) ||
+                element.IsW("tab") && element.Parent.IsW("r") || element.IsW("ptab") ||
+                element.IsW("sym") && TryMapNativeSymbol(element, out _) ||
+                element.IsW("noBreakHyphen") || element.IsW("softHyphen") || element.IsW("object") || element.Is(WordXml.Wp, "inline")) &&
+                element.Ancestor(WordXml.W, "p") == paragraph &&
+                // A ruby's annotation stands above its base text and takes no place in the line.
+                element.Ancestor(WordXml.W, "rt").IsNone &&
+                // Text that a tracked change removed or moved away is not there without its markup.
+                (deletedTextShown || element.Ancestor(WordXml.W, "del").IsNone && element.Ancestor(WordXml.W, "moveFrom").IsNone) &&
+                !IsNativeHiddenRunContent(document, element)) yield return (element, after);
         }
-        return false;
+    }
+
+    /// <summary>
+    /// The same content with its text. A header or footer with page fields draws their values for the page and not the stored
+    /// results, and holds what its projection keeps.
+    /// </summary>
+    private static IEnumerable<(OfficeXmlNode Element, string Text, bool AfterAnchor)> EnumerateNativeAnchorLineContent(WordDocument document, OfficeXmlNode drawing) {
+        OfficeXmlNode paragraph = drawing.Ancestor(WordXml.W, "p");
+        var projected = new List<(OfficeXmlNode Run, string Text, bool IsField, OfficeXmlNode SourceChild, PdfCore.PdfPageNumberStyle? FieldStyle)>();
+        if (NativeRunningContentScope.Value is { } context && paragraph.Exists &&
+            TryBuildNativeHeaderFooterParagraphText(document.ParagraphView(paragraph), out _, out _, projected)) {
+            bool after = false;
+            foreach (var item in projected) {
+                OfficeXmlNode child = item.SourceChild;
+                if (item.IsField) yield return (child, FormatNativeRunningPageTokens(item.Text, context, item.FieldStyle), after);
+                else if (child.IsW("t") || child.IsW("tab") || child.IsW("ptab")) yield return (child, item.Text, after);
+                else if (child.IsW("br")) {
+                    if (IsNativeLineBreak(child)) yield return (child, string.Empty, after);
+                } else if (child == drawing || drawing.Ancestors().Contains(child)) after = true;
+                else if (child.HasDescendant(WordXml.Wp, "inline")) yield return (child, string.Empty, after);
+            }
+            yield break;
+        }
+        foreach ((OfficeXmlNode element, bool afterAnchor) in EnumerateNativeLineContent(document, drawing)) {
+            string text = element.IsW("t") || element.IsW("delText") ? element.InnerText : string.Empty;
+            if (element.IsW("sym")) TryMapNativeSymbol(element, out text);
+            yield return (element, text, afterAnchor);
+        }
+    }
+
+    private static bool IsNativeLineBreak(OfficeXmlNode element) =>
+        element.IsW("cr") || element.IsW("br") && element.WAttr("type") is null or "textWrapping";
+
+    /// <summary>
+    /// The visible character on whose line the anchor stands: the one before it, or the one after it when a space or a
+    /// line break separates the anchor from the text before it. Zero when nothing visible comes before the anchor.
+    /// After a line break only spaces can follow on the anchor's line, so the next character is always on it.
+    /// </summary>
+    private static int GetNativeAnchorLineCharacter(WordDocument document, OfficeXmlNode drawing) {
+        int character = 0;
+        bool separated = false, startsLine = false;
+        foreach ((OfficeXmlNode element, string text, bool afterAnchor) in EnumerateNativeAnchorLineContent(document, drawing)) {
+            bool space = element.IsW("tab") || element.IsW("ptab");
+            if (afterAnchor) return startsLine || separated && !space && !(text.Length > 0 && char.IsWhiteSpace(text[0])) ? character + 1 : character;
+            if (space) separated = true;
+            else if (text.Length == 0) { character++; separated = startsLine = IsNativeLineBreak(element); }
+            else {
+                // The font of a symbol can draw as one code what is a surrogate pair in Unicode.
+                int visible = text.Count(value => !char.IsWhiteSpace(value) && !char.IsLowSurrogate(value));
+                character += visible;
+                startsLine &= visible == 0;
+                separated = char.IsWhiteSpace(text[text.Length - 1]);
+            }
+        }
+        return separated && character > 0 ? character + 1 : character;
     }
 
     /// <summary>Retains picture anchors and supported rectangular wrapping on their source paragraph.</summary>
@@ -81,7 +151,7 @@ public static partial class WordPdfConverterExtensions {
         WordParagraph? paragraph, WordPdfExportOptions? options, string source, WordSection? anchorSection = null,
         bool runningStory = false) {
         OfficeXmlNode drawing = GetNativeFloatingPictureNode(image);
-        if (drawing.IsNone || !TryReadNativeFloatingPictureLayout(drawing, out WordDrawingLayoutInfo layout))
+        if (drawing.IsNone || !TryReadNativeFloatingPictureLayout(drawing, out WordDrawingLayoutInfo layout, image.Document))
             return false;
 
         WordSection? section = paragraph?.GetBodySection() ?? anchorSection;
@@ -110,7 +180,6 @@ public static partial class WordPdfConverterExtensions {
 
         if (!TryResolveNativeAnchoredImagePlacement(image.Document, drawing, layout, section, pdf.PageSize, margins, width, height,
                 out NativeAnchoredImagePlacement placement)) return false;
-        ReportNativeLineRelativeApproximation(image.Document, drawing, layout, options, source, "picture");
 
         var imageCanvas = new PdfCore.PdfPageCanvas();
         PdfCore.PdfImageStyle imageStyle = CreateNativeImageStyle(image, options, source);
@@ -130,7 +199,7 @@ public static partial class WordPdfConverterExtensions {
         });
         IReadOnlyList<PdfCore.PdfCanvasItem> items = imageCanvas.Items;
         if (placement.MarginX) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasMarginAnchorItem(items, margins.Left.ToPoints()) };
-        if (placement.ParagraphY) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasParagraphAnchorItem(items, placement.FirstLineY) };
+        if (placement.ParagraphY) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasParagraphAnchorItem(items, placement.FirstLineY, placement.LineCharacter) };
         if (behindText) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasBehindTextItem(items, layout.RelativeHeight) };
         else if (storyLayer) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasInFrontOfTextItem(items, layout.RelativeHeight) };
         PdfCore.PdfPageCanvas canvas = target ?? new PdfCore.PdfPageCanvas();
@@ -142,13 +211,5 @@ public static partial class WordPdfConverterExtensions {
             AddNativeExportWarning(options, "native-anchored-image-clipped", source,
                 "The anchored image extends beyond the page; the page boundary clips its visible appearance.");
         return true;
-    }
-
-    /// <summary>Reports a line-relative object placed from the paragraph top while content precedes its anchor.</summary>
-    private static void ReportNativeLineRelativeApproximation(WordDocument document, OfficeXmlNode drawing, WordDrawingLayoutInfo layout,
-        WordPdfExportOptions? options, string source, string kind) {
-        if (options != null && layout.VerticalRelativeFrom == "line" && HasNativeLineContentBefore(document, drawing))
-            AddNativeExportWarning(options, "native-anchored-" + (kind == "picture" ? "image" : kind) + "-line-approximated", source,
-                "The " + kind + " is positioned from its line, which may not be the paragraph's first line; it is placed from the paragraph top.");
     }
 }

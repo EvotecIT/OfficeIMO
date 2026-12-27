@@ -9,13 +9,12 @@ internal sealed partial class VisioRichTextProjection {
     internal IReadOnlyList<OfficeRichTextRun> Runs { get; }
     internal OfficeAlignment Alignment { get; }
     internal IReadOnlyList<OfficeRichTextParagraph> Paragraphs { get; }
-    internal OfficeAlignment RenderAlignment => Paragraphs.Count > 0 ? OfficeAlignment.Left : Alignment;
 
     private VisioRichTextProjection(IReadOnlyList<OfficeRichTextRun> runs, OfficeAlignment alignment,
-        IReadOnlyList<OfficeRichTextParagraph>? paragraphs = null) {
+        IReadOnlyList<OfficeRichTextParagraph> paragraphs) {
         Runs = runs;
         Alignment = alignment;
-        Paragraphs = paragraphs ?? Array.Empty<OfficeRichTextParagraph>();
+        Paragraphs = paragraphs;
     }
 
     internal static VisioRichTextProjection? Create(VisioPage page, VisioShape shape, double scale,
@@ -32,7 +31,7 @@ internal sealed partial class VisioRichTextProjection {
             bool replacement = !string.Equals(shape.Text, shape.PreservedTextValue, StringComparison.Ordinal);
             return Create(page.OwnerDocument, shape.Text, shape.Text,
                 replacement || shape.PreservedTextElement == null ? PlainText(shape.Text) : shape.PreservedTextElement, null,
-                resolver.Resolve(shape, true, replacement), resolver.Resolve(shape, false, replacement), scale, 10D, cancellationToken, true);
+                resolver.Resolve(shape, true, replacement), resolver.Resolve(shape, false, replacement), scale, 10D, cancellationToken, true, Tabs(shape));
         }
         return Create(page.OwnerDocument, shape.Text,
             shape.PreservedTextValue, shape.PreservedTextElement, shape.TextStyle,
@@ -40,7 +39,7 @@ internal sealed partial class VisioRichTextProjection {
                 (explicitStyle || shape.MasterShape == null ? null : TextSection(shape.MasterShape, character: true)),
             TextSection(shape, character: false) ??
                 (explicitStyle || shape.MasterShape == null ? null : TextSection(shape.MasterShape, character: false)),
-            scale, 10D, cancellationToken);
+            scale, 10D, cancellationToken, tabs: Tabs(shape));
     }
 
     internal static VisioRichTextProjection? Create(VisioPage page, VisioConnector connector, double scale,
@@ -56,7 +55,7 @@ internal sealed partial class VisioRichTextProjection {
             bool replacement = !string.Equals(connector.Label, connector.PreservedTextValue, StringComparison.Ordinal);
             return Create(page.OwnerDocument, connector.Label, connector.Label,
                 replacement || connector.PreservedTextElement == null ? PlainText(connector.Label) : connector.PreservedTextElement, null,
-                resolver.Resolve(connector, true, replacement), resolver.Resolve(connector, false, replacement), scale, 9D, cancellationToken, true);
+                resolver.Resolve(connector, true, replacement), resolver.Resolve(connector, false, replacement), scale, 9D, cancellationToken, true, Tabs(connector.PreservedNonGeometrySections));
         }
         return Create(page.OwnerDocument, connector.Label,
             connector.PreservedTextValue, connector.PreservedTextElement, connector.TextStyle,
@@ -64,7 +63,7 @@ internal sealed partial class VisioRichTextProjection {
                 connector.CharacterSectionSource, connector.TextStyle, character: true),
             TextSection(connector.PreservedNonGeometrySections,
                 connector.ParagraphSectionSource, connector.TextStyle, character: false),
-            scale, 9D, cancellationToken);
+            scale, 9D, cancellationToken, tabs: Tabs(connector.PreservedNonGeometrySections));
     }
 
     private static XElement PlainText(string? text) => new(XName.Get("Text", VisioDocument.VisioNamespace), text ?? string.Empty);
@@ -90,6 +89,11 @@ internal sealed partial class VisioRichTextProjection {
         return VisioDocument.GetRenderTextSection(sections, source, style, character);
     }
 
+    private static XElement? Tabs(VisioShape shape) => Tabs(shape.PreservedNonGeometrySections) ??
+        (shape.MasterShape == null ? null : Tabs(shape.MasterShape.PreservedNonGeometrySections));
+
+    private static XElement? Tabs(IEnumerable<XElement> sections) => sections.FirstOrDefault(section => (string?)section.Attribute("N") == "Tabs");
+
     private static XElement? Character(IEnumerable<XElement>? sections) => sections?.FirstOrDefault(section =>
         (string?)section.Attribute("N") is "Character" or "Char");
 
@@ -102,7 +106,8 @@ internal sealed partial class VisioRichTextProjection {
 
     private static VisioRichTextProjection? Create(VisioDocument? document, string? text,
         string? preservedValue, XElement? element, VisioTextStyle? style, XElement? characters,
-        XElement? paragraph, double scale, double defaultSize, CancellationToken cancellationToken, bool effectiveStyle = false) {
+        XElement? paragraph, double scale, double defaultSize, CancellationToken cancellationToken, bool effectiveStyle = false,
+        XElement? tabs = null) {
         // Replacing the plain label deliberately replaces its native run boundaries.
         if (element == null || !string.Equals(text, preservedValue, StringComparison.Ordinal)) return null;
         if (text != null && text.Length > OfficeTextLayoutEngine.MaximumLayoutTextCharacters) return null;
@@ -118,37 +123,23 @@ internal sealed partial class VisioRichTextProjection {
         OfficeAlignment alignment = VisioDrawingTextAlignment.ToOfficeAlignment(style?.HorizontalAlignment);
         if (paragraph != null) {
             VisioRichTextProjection? projection = CreateParagraphProjection(document, element, rows, paragraph, style,
-                scale, defaultSize, alignment, cancellationToken);
+                scale, defaultSize, alignment, cancellationToken, tabs);
             if (projection != null) return projection;
         }
         if (rows.Count < (effectiveStyle ? 1 : 2)) return null;
-        string index = "0";
-        var runs = new List<OfficeRichTextRun>();
-        foreach (XNode node in element.DescendantNodes()) {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (node is XElement marker && marker.Name == ns + "cp") {
-                index = VisioNativeTextStyleResolver.RowIndex((string?)marker.Attribute("IX"));
-            } else if (node is XText value && value.Value.Length > 0) {
-                if (!rows.TryGetValue(index, out XElement? row) || runs.Count >= 4096) return null;
-                runs.Add(CreateRun(value.Value, row, document, style, scale, defaultSize));
-            }
-        }
-        if (runs.Count == 0) return null;
         // Unsupported spacing or geometry does not discard a single row's supported alignment.
         List<XElement>? paragraphs = paragraph?.Elements(ns + "Row").Take(2).ToList();
         XElement? para = paragraphs?.Count == 1 ? paragraphs[0] : null;
         if (para != null && TryInt(Cell(para, "HorzAlign"), out int align) && align >= 0 && align <= 3)
             alignment = VisioDrawingTextAlignment.ToOfficeAlignment((OfficeAlignment)align);
-        return new VisioRichTextProjection(runs, alignment);
+        return CreateParagraphProjection(document, element, rows, null, style, scale, defaultSize, alignment, cancellationToken, tabs);
     }
 
     private static OfficeRichTextRun CreateRun(string text, XElement row, VisioDocument? document,
         VisioTextStyle? fallback, double scale, double defaultSize) {
         int bits = TryInt(Cell(row, "Style"), out int parsedBits) ? parsedBits :
             (fallback?.Bold == true ? 1 : 0) | (fallback?.Italic == true ? 2 : 0) | (fallback?.Underline == true ? 4 : 0);
-        double points = fallback?.FontSizePoints ?? defaultSize;
-        if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(Cell(row, "Size"), NumberStyles.Float, CultureInfo.InvariantCulture, out double inches)
-            && inches > 0D && !double.IsInfinity(inches)) points = inches * 72D;
+        double points = FontSize(row, fallback, defaultSize);
         int casing = TryInt(Cell(row, "Case"), out int parsedCase) ? parsedCase : (int?)fallback?.Capitalization ?? 0;
         if (casing == 1) text = OfficeTextCaseTransformer.Apply(text, OfficeTextCase.Uppercase, CultureInfo.InvariantCulture);
         else if (casing == 2) text = OfficeTextCaseTransformer.Apply(text, OfficeTextCase.Capitalize, CultureInfo.InvariantCulture);
@@ -170,6 +161,10 @@ internal sealed partial class VisioRichTextProjection {
             Font(Cell(row, "Font"), document, fallback?.FontFamily), strike != OfficeTextDecorationStyle.None,
             underlineStyle: underlineStyle, strikethroughStyle: strike, baseline: baseline);
     }
+
+    private static double FontSize(XElement row, VisioTextStyle? fallback, double defaultSize) =>
+        OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(Cell(row, "Size"), NumberStyles.Float, CultureInfo.InvariantCulture, out double inches)
+            && inches > 0D && !double.IsInfinity(inches) ? inches * 72D : fallback?.FontSizePoints ?? defaultSize;
 
     private static OfficeTextDecorationStyle ResolveDecoration(XElement row, string doubleName, string? singleName,
         OfficeTextDecorationStyle fallback) {

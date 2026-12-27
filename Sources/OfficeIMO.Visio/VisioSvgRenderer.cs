@@ -175,7 +175,7 @@ namespace OfficeIMO.Visio {
                     VisioNativeShapeTransform.ReportArtwork(shape, options.ImageDiagnostics, options.ImageDiagnosticSource);
             }
 
-            if (options.RenderText && !string.IsNullOrEmpty(shape.Text)) {
+            if (options.RenderText && VisioTextFramePlacement.ShowsText(shape)) {
                 WriteShapeText(writer, page, shape, projection, options, textStyles, transform);
             }
         }

@@ -37,7 +37,7 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 ## PDF export
 
 - **Excel to PDF fidelity**: Improve charts, pivot table snapshots, conditional formatting, stored values from external links and advanced page setup, checked against Excel-produced pages.
-- **Embedded object previews**: Draw the preview picture of embedded objects, usually an EMF, from `objectPr` and the sheet's VML drawing in PDF, images and HTML. These objects are only counted and reported today.
+- **Drawings that start in hidden cells**: Draw the part over the visible rows and columns, as Excel does. PDF and images of a whole sheet leave out pictures, charts, shapes and objects whose first row or column is hidden.
 - **Large sheets to PDF**: Reduce the time spent laying out and painting table cell text, about half of the conversion, in the shared PDF table code. Pages, text and geometry stay identical, with time and allocation recorded on Windows, Linux and macOS.
 
 ## Other formats and data sources

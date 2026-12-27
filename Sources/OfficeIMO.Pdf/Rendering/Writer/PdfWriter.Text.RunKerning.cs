@@ -40,6 +40,15 @@ internal static partial class PdfWriter {
             return GetAdjustment(left.Concat(right).ToArray()) - GetAdjustment(left) - GetAdjustment(right);
         }
 
+        /// <summary>Measures what kerning changes between the last character of a run and the first of the next, however long the two are.</summary>
+        public double MeasureMeeting(RichSeg left, RichSeg right) {
+            if (_options == null || left.Text.Length == 0 || right.Text.Length == 0 || !HasKerningFeature(left) || !HasKerningFeature(right)) return 0D;
+            int last = left.Text.Length - (char.IsLowSurrogate(left.Text[left.Text.Length - 1]) && left.Text.Length > 1 ? 2 : 1);
+            int first = char.IsHighSurrogate(right.Text[0]) && right.Text.Length > 1 ? 2 : 1;
+            return MeasureJoin(new[] { left.WithBidiPaintSlice(left.Text.Substring(last), first: last == 0, last: true, _options) },
+                new[] { right.WithBidiPaintSlice(right.Text.Substring(0, first), first: true, last: first == right.Text.Length, _options) });
+        }
+
         public void Apply(IReadOnlyList<RichSeg> line) => PositionSpans(line, apply: true);
 
         /// <summary>
@@ -112,6 +121,8 @@ internal static partial class PdfWriter {
             && left.Text.Length > 0 && right.Text.Length > 0
             && !char.IsWhiteSpace(left.Text, left.Text.Length - 1) && !char.IsWhiteSpace(right.Text, 0)
             && !char.IsControl(left.Text, left.Text.Length - 1) && !char.IsControl(right.Text, 0)
+            && (!_options.UseFontUnitTextLayout || left.Text[left.Text.Length - 1] != PdfTextLineBreakRules.OptionalHyphen &&
+                right.Text[0] != PdfTextLineBreakRules.OptionalHyphen)
             && left.Font == right.Font && left.NamedFont == right.NamedFont
             && left.FontSize == right.FontSize && left.Baseline == right.Baseline && left.BaselineShift == right.BaselineShift
             && left.HorizontalTextScaling == right.HorizontalTextScaling && left.CharacterSpacing == right.CharacterSpacing

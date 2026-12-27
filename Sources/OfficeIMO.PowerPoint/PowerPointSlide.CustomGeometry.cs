@@ -232,7 +232,31 @@ namespace OfficeIMO.PowerPoint {
             IReadOnlyList<OfficePathCommand> commands) {
             OfficeXmlNode custom = owner.CreateElement(CustomGeometryDrawing, "custGeom");
             AppendGeometryChild(custom, "avLst");
-            OfficeXmlNode path = AppendGeometryChild(AppendGeometryChild(custom, "pathLst"), "path");
+            AppendGeometryPath(AppendGeometryChild(custom, "pathLst"), geometry, commands);
+            return custom;
+        }
+
+        /// <summary>Replaces the preset outline of a shape with paths in points from the corner of its frame.</summary>
+        internal static void SetCustomGeometry(PowerPointShape target, double width, double height,
+            IReadOnlyList<(IReadOnlyList<OfficePathCommand> Commands, bool Filled, bool Stroked)> paths) {
+            OfficeXmlNode properties = target.ShapePropertiesElement(create: true);
+            var frame = OfficeShape.Rectangle(width, height);
+            OfficeXmlNode custom = properties.CreateElement(CustomGeometryDrawing, "custGeom");
+            AppendGeometryChild(custom, "avLst");
+            OfficeXmlNode list = AppendGeometryChild(custom, "pathLst");
+            foreach ((IReadOnlyList<OfficePathCommand> commands, bool filled, bool stroked) in paths) {
+                OfficeXmlNode path = AppendGeometryPath(list, frame, commands);
+                if (!filled) path.SetAttribute("fill", "none");
+                if (!stroked) path.SetBooleanAttribute("stroke", false);
+            }
+            OfficeXmlNode transform = properties.Child(CustomGeometryDrawing, "xfrm");
+            properties.RemoveChildren(CustomGeometryDrawing, "prstGeom");
+            properties.InsertBefore(custom, transform.NextNode());
+            target.OwnerPartRef.MarkEdited();
+        }
+
+        private static OfficeXmlNode AppendGeometryPath(OfficeXmlNode list, OfficeShape geometry, IReadOnlyList<OfficePathCommand> commands) {
+            OfficeXmlNode path = AppendGeometryChild(list, "path");
             path.SetInt64Attribute("w", CustomGeometryCoordinateSize);
             path.SetInt64Attribute("h", CustomGeometryCoordinateSize);
             foreach (OfficePathCommand command in commands) {
@@ -263,7 +287,7 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
 
-            return custom;
+            return path;
         }
 
         private static OfficeXmlNode AppendGeometryChild(OfficeXmlNode parent, string localName) =>
@@ -319,7 +343,7 @@ namespace OfficeIMO.PowerPoint {
             result.OwnerPartRef.MarkEdited();
         }
 
-        private static void ApplyCustomGeometryLineCapAndJoin(OfficeXmlNode outline, OfficeShape geometry) {
+        internal static void ApplyCustomGeometryLineCapAndJoin(OfficeXmlNode outline, OfficeShape geometry) {
             outline.SetAttribute("cap", geometry.StrokeLineCap switch {
                 OfficeStrokeLineCap.Round => "rnd",
                 OfficeStrokeLineCap.Square => "sq",

@@ -16,6 +16,11 @@ internal static partial class OfficeDrawingTextLayout {
         return natural.Width + natural.Left + natural.Right;
     }
 
+    /// <summary>The width of unwrapped paragraphs without the room their ink may need beyond it.</summary>
+    internal static double NaturalParagraphWidth(IReadOnlyList<OfficeRichTextParagraph> paragraphs,
+        OfficeDrawingTextMetrics metrics, CancellationToken cancellationToken) =>
+        MeasureNaturalHorizontalPaint(paragraphs, metrics, 1D, cancellationToken).Width;
+
     private static (double Width, double Left, double Right) MeasureNaturalHorizontalPaint(
         IReadOnlyList<OfficeRichTextParagraph> paragraphs, OfficeDrawingTextMetrics metrics,
         double scale, CancellationToken cancellationToken = default) {

@@ -631,7 +631,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
     }
 
     [Fact]
-    public void OdpDirectShapeGeometryAndPresentationStyleAreExplicitLoss() {
+    public void OdpDirectShapeGeometryIsExplicitLossAndPresentationStyleIsMapped() {
         OdpDocument source = OdpDocument.Create();
         source.AddSlide().AddRectangle(OdfTestGeometry.Cm(1, 1, 4, 2));
         XElement element = source.Package.GetXml("content.xml")
@@ -645,6 +645,14 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         style.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "fill", "solid");
         style.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "fill-color", "#FF0000");
         element.SetAttributeValue(OdfNamespaces.Presentation + "style-name", style.Name);
+        source.Package.MarkXmlDirty("content.xml");
+        var converted = source.ConvertToPowerPointWithEvidence();
+        using PowerPointDocument target = converted.Value;
+        Assert.DoesNotContain(converted.Report.Mappings, mapping => mapping.Feature == "shape-appearance");
+        Assert.Equal("FF0000", Assert.Single(target.Slides[0].Shapes).FillColor?.ToRgbHex());
+
+        // Only one of two style references can be followed.
+        element.SetAttributeValue(OdfNamespaces.Draw + "style-name", source.Styles.CreateNamed("Plain", OdfStyleFamily.Graphic).Name);
         source.Package.MarkXmlDirty("content.xml");
         AssertLoss(source, "shape-appearance");
     }

@@ -17,6 +17,10 @@ public sealed partial class OdfStyleRepository {
     internal OdfDataStyle? FindCommonDataStyle(string name) =>
         FindDataStyleInContainer(name, "styles.xml", OdfNamespaces.Office + "styles");
 
+    /// <summary>Finds a common data style through the index, for lookups that every cell repeats.</summary>
+    internal XElement? FindCommonDataStyleElement(string name) => _document.Package.ContainsEntry("styles.xml") &&
+        _document.GetXml("styles.xml").Root?.Element(OdfNamespaces.Office + "styles") is { } common ? FindDataStyle(common, name) : null;
+
     private OdfDataStyle? FindDataStyleInContainer(string name, string partPath, XName container) {
         if (!_document.Package.ContainsEntry(partPath)) return null;
         XElement[] matches = (_document.GetXml(partPath).Root?.Element(container)?.Elements() ?? Enumerable.Empty<XElement>())

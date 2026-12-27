@@ -187,6 +187,9 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static OfficeChartLayout WithDateSlots(OfficeChartSnapshot snapshot, OfficeChartLayout layout) {
         if (layout.PlotDetails is not { DateAxis: { } axis } details) return layout;
+        // A surface has its categories side by side in the stored order, whatever their dates are.
+        if (details.ThreeD?.Surface != null)
+            return layout with { CategoryAxisNumberFormat = axis.NumberFormat ?? layout.CategoryAxisNumberFormat, PlotDetails = details with { DateAxis = null } };
         double backward = 0D, forward = 0D;
         foreach (OfficeSeries series in snapshot.Data.Series) {
             if (series.Trendline is not { } trendline || trendline.Type == OfficeChartTrendlineType.MovingAverage) continue;

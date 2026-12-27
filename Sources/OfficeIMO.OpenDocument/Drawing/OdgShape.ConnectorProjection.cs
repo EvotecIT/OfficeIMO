@@ -9,8 +9,8 @@ public sealed partial class OdgShape {
         _projectionBounds.TryGetValue(Element, out OdfPointBounds bounds) ? bounds : ReadPointBounds();
 
     internal OdgShape WithProjectionBounds(IReadOnlyDictionary<XElement, OdfPointBounds> bounds) =>
-        new OdgShape((OdgDocument)Document, Element) { _projectionBounds = bounds };
+        new OdgShape(Document, Element) { _projectionBounds = bounds };
 
     private OdgShape AttachmentShape(XElement element) =>
-        new OdgShape((OdgDocument)Document, element) { _projectionBounds = _projectionBounds };
+        new OdgShape(Document, element) { _projectionBounds = _projectionBounds };
 }

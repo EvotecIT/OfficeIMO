@@ -5,9 +5,9 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Word;
 
 public partial class WordChart {
-    /// <summary>Reads supported native charts into the shared two-dimensional Drawing contract.</summary>
+    /// <summary>Reads supported native charts into the shared Drawing contract.</summary>
     /// <remarks>Includes bubble charts and supported category combinations with secondary value axes.
-    /// Legacy three-dimensional bar, line, area and pie charts retain their flat cached-data projection.
+    /// Three-dimensional bar, line, area and pie charts and surface charts keep their view.
     /// Unqualified families, appearances and cached data return false without modifying the document.</remarks>
     /// <param name="snapshot">The cached chart data and supported presentation metadata.</param>
     /// <returns>True when a complete supported chart projection can be produced.</returns>
@@ -33,8 +33,8 @@ public partial class WordChart {
             if (DocumentRemapsThemeColors()) return Fail("The document remaps theme color slots.", out failureReason);
             double renderWidth = width ?? GetWidthPoints();
             double renderHeight = height ?? GetHeightPoints();
-            // Preserve the existing flat projection for single legacy 3-D groups. A rejected
-            // 2-D projection must never fall back through a less strict legacy reader.
+            // A single 3-D group that the shared reader rejects keeps the flat projection of its cached data.
+            // A rejected 2-D projection must never fall back through a less strict legacy reader.
             OfficeXmlNode plotArea = chart.Child(NsC, "plotArea");
             List<OfficeXmlNode>? groups = null;
             if (!plotArea.IsNone) {
@@ -46,7 +46,12 @@ public partial class WordChart {
                 }
             }
             if (groups?.Count > 10000) return Fail("The chart has too many chart groups.", out failureReason);
-            if (groups?.Count == 1 && groups[0].NamespaceId == NsC && groups[0].LocalName is "bar3DChart" or "line3DChart" or "area3DChart" or "pie3DChart") {
+            OfficeXmlNode scheme = ThemeColorScheme;
+            bool flatFallback = groups != null && groups.Count == 1 && groups[0].NamespaceId == NsC && groups[0].LocalName is "bar3DChart" or "line3DChart" or "area3DChart" or "pie3DChart";
+            int checkpoint = OfficeOpenXmlChartFidelityScope.Checkpoint;
+            if (flatFallback && groups != null) {
+                if (TryReadShared(out snapshot, out _)) return true;
+                OfficeOpenXmlChartFidelityScope.RollBack(checkpoint);
                 if (!TryGetSnapshot(chart, out var legacy) || !OfficeOpenXmlChartSeriesReader.TryReadKind(groups[0], out var legacyKind)) return Fail("The three-dimensional chart has no flat projection.", out failureReason);
                 snapshot = new OfficeChartSnapshot(legacyKind, new OfficeChartData(legacy.Data.Categories, legacy.Data.Series.Select(series => series.ToOfficeSeries()).ToArray())) {
                     Name = legacy.Name,
@@ -58,39 +63,54 @@ public partial class WordChart {
                 projectionNotice = "The three-dimensional " + groups[0].LocalName.Replace("3DChart", string.Empty) + " chart is drawn as a flat two-dimensional chart.";
                 return true;
             }
-            OfficeXmlNode scheme = ThemeColorScheme;
-            var data = OfficeOpenXmlChartSeriesReader.ReadPlot(part, chart, scheme, (int)MaxCachedChartPoints,
-                out var kind, out var bubbleScale, out var bubbleMode);
-            if (data == null) return Fail("The chart family, series appearance or cached data has no shared chart projection.", out failureReason);
-            var textReader = new OfficeOpenXmlChartTextReader(ThemeFontScheme);
-            OfficeChartStyle? textStyle = null;
-            string? axisTitleFont = null;
-            if (textReader.TryReadSharedTextStyle(chart, out var sharedText) &&
-                textReader.TryReadAxisTitleTypeface(chart, OfficeOpenXmlChartTextReader.ReadChartDefaultTypeface(chart), out var titleFont)) {
-                textStyle = sharedText;
-                axisTitleFont = titleFont;
-            } else if (OfficeOpenXmlChartFidelityScope.AllowsApproximation) {
-                OfficeOpenXmlChartFidelityScope.Record("Chart text that mixes fonts is drawn in the default chart font.");
-            } else {
-                return Fail("The chart text formatting cannot be projected.", out failureReason);
+            return TryReadShared(out snapshot, out failureReason);
+
+            bool TryReadShared(out OfficeChartSnapshot result, out string? failure) {
+                try {
+                    return ReadShared(out result, out failure);
+                } catch (Exception exception) when (flatFallback) {
+                    result = null!;
+                    failure = exception.Message;
+                    return false;
+                }
             }
-            OfficeChartData officeData = data.ToData();
-            snapshot = new OfficeChartSnapshot(kind, officeData) {
-                Name = ReadDrawingName(),
-                Title = ReadTitle(chart) ?? OfficeOpenXmlChartPlotSemantics.ReadAutomaticTitle(chart),
-                Width = global::OfficeIMO.OfficeLength.Points(renderWidth),
-                Height = global::OfficeIMO.OfficeLength.Points(renderHeight),
-                Style = OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(part, chart, kind, scheme, textStyle, data.Categories.Count, visibility: data.Visibility),
-                Layout = OfficeOpenXmlChartSeriesReader.ReadLayout(chart, kind, officeData, axisTitleFont, scheme, data),
-                BubbleScalePercent = bubbleScale,
-                BubbleSizeMode = bubbleMode,
-                RadialLayout = OfficeOpenXmlChartRadialLayout.Read(chart)
-            };
-            if (OfficeChartDrawingRenderer.HasUnsupportedAxisUnitBudget(snapshot)) {
-                snapshot = null!;
-                return Fail("The axis units produce more ticks than the shared chart renderer draws.", out failureReason);
+
+            bool ReadShared(out OfficeChartSnapshot result, out string? failure) {
+                result = null!;
+                failure = null;
+                var data = OfficeOpenXmlChartSeriesReader.ReadPlot(part, chart, scheme, (int)MaxCachedChartPoints,
+                    out var kind, out var bubbleScale, out var bubbleMode);
+                if (data == null) return Fail("The chart family, series appearance or cached data has no shared chart projection.", out failure);
+                var textReader = new OfficeOpenXmlChartTextReader(ThemeFontScheme);
+                OfficeChartStyle? textStyle = null;
+                string? axisTitleFont = null;
+                if (textReader.TryReadSharedTextStyle(chart, out var sharedText) &&
+                    textReader.TryReadAxisTitleTypeface(chart, OfficeOpenXmlChartTextReader.ReadChartDefaultTypeface(chart), out var titleFont)) {
+                    textStyle = sharedText;
+                    axisTitleFont = titleFont;
+                } else if (OfficeOpenXmlChartFidelityScope.AllowsApproximation) {
+                    OfficeOpenXmlChartFidelityScope.Record("Chart text that mixes fonts is drawn in the default chart font.");
+                } else {
+                    return Fail("The chart text formatting cannot be projected.", out failure);
+                }
+                OfficeChartData officeData = data.ToData();
+                result = new OfficeChartSnapshot(kind, officeData) {
+                    Name = ReadDrawingName(),
+                    Title = ReadTitle(chart) ?? OfficeOpenXmlChartPlotSemantics.ReadAutomaticTitle(chart),
+                    Width = global::OfficeIMO.OfficeLength.Points(renderWidth),
+                    Height = global::OfficeIMO.OfficeLength.Points(renderHeight),
+                    Style = OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(part, chart, kind, scheme, textStyle, data.Categories.Count, visibility: data.Visibility),
+                    Layout = OfficeOpenXmlChartSeriesReader.ReadLayout(chart, kind, officeData, axisTitleFont, scheme, data),
+                    BubbleScalePercent = bubbleScale,
+                    BubbleSizeMode = bubbleMode,
+                    RadialLayout = OfficeOpenXmlChartRadialLayout.Read(chart)
+                };
+                if (OfficeChartDrawingRenderer.HasUnsupportedAxisUnitBudget(result)) {
+                    result = null!;
+                    return Fail("The axis units produce more ticks than the shared chart renderer draws.", out failure);
+                }
+                return true;
             }
-            return true;
         } catch (Exception exception) {
             snapshot = null!;
             failureReason = exception is NotSupportedException or InvalidDataException

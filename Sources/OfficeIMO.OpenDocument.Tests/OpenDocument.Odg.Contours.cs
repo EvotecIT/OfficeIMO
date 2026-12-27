@@ -76,8 +76,7 @@ public class OpenDocumentOdgContourTests {
         }
         var (document, page, path) = Path(data.ToString()); Bind(path);
         string before = document.GetXml("content.xml").ToString(); var result = page.ProjectDrawing();
-        Assert.Equal(2, result.Value.Elements.OfType<OfficeDrawingShape>().Count());
-        Assert.Empty(result.Value.Elements.OfType<OfficeDrawingEffectGroup>());
+        Assert.Equal(2, result.Value.Drawn<OfficeDrawingShape>().Count());
         Assert.Equal(OdfConversionMappingStatus.Unsupported, Assert.Single(result.Report.ForFeature("shape:Contours:markers")).Status);
         Assert.Empty(result.Report.ForFeature("shape:Contours:marker-start")); Assert.Empty(result.Report.ForFeature("shape:Contours:marker-end"));
         Assert.Equal(before, document.GetXml("content.xml").ToString());

@@ -147,6 +147,27 @@ namespace OfficeIMO.Excel.Pdf {
                     ReadWorksheetImageLink(image, options, sheetName)) { Absolute = absolute });
             }
 
+            foreach (ExcelObjectPreview preview in workbookSheet.GetObjectPreviews()) {
+                options.CancellationToken.ThrowIfCancellationRequested();
+                string cell = ExcelA1.CellReference(preview.RowIndex, preview.ColumnIndex);
+                if (exportsAnchor?.Invoke(cell) == false) continue;
+                byte[] prepared = Array.Empty<byte>();
+                string? reason = "it could not be read within the remaining image budget.";
+                if (!preview.TryReadBytes(budget.RemainingBytes, out byte[] bytes)
+                    || !(OfficeImageInfo.FromContentType(preview.ContentType) is OfficeImageFormat.Svg or OfficeImageFormat.Emf or OfficeImageFormat.Wmf
+                        ? PdfCore.PdfDocument.TryPrepareImageKeepingSvg(bytes, default, out prepared, out _, out reason)
+                        : TryPreparePdfImageBytes(bytes, preview.ContentType, out prepared, out reason))
+                    || Math.Max(bytes.LongLength, prepared.LongLength) > budget.RemainingBytes) {
+                    AddWarning(options, sheetName, OfficeDiagnosticCodes.EmbeddedObjectsOmitted,
+                        $"The picture of the embedded object at {cell} is not drawn in the PDF: {reason}", OfficeConversionLossKind.Omission);
+                    continue;
+                }
+                budget.Consume(Math.Max(bytes.LongLength, prepared.LongLength));
+                // Hidden cells can be part of the PDF, so the size is set in MeasureObjectPictures.
+                images.Add(new WorksheetImageExportData(prepared, preview.Width.ToPoints(), preview.Height.ToPoints(), cell, preview.RowIndex, preview.ColumnIndex,
+                    preview.OffsetX.ToPoints(), preview.OffsetY.ToPoints(), 0D, false, false, null, preview.Crop.HasCrop ? preview.Crop : null, null) { ObjectPreview = preview });
+            }
+
             return images;
         }
 
@@ -214,6 +235,8 @@ namespace OfficeIMO.Excel.Pdf {
                         $"Worksheet chart '{GetChartDisplayName(snapshot)}' was not exported because it does not contain renderable chart categories and series.",
                         OfficeConversionLossKind.Omission);
                 } else if (IsSupportedChartSnapshot(snapshot, out string? unsupportedReason, out List<(string Code, string Message)> approximationWarnings)) {
+                    if (OfficeChartDrawingRenderer.LosesView(snapshot.Layout, options.ChartRendering.Layout))
+                        approximationWarnings.Add((OfficeDiagnosticCodes.ChartFlattened, OfficeChartDrawingRenderer.ReplacedViewNotice));
                     charts.Add(new WorksheetChartExportData(snapshot));
                     IReadOnlyList<string> undrawn = chart.GetUndrawnWords();
                     if (undrawn.Count > 0) AddWarning(options, sheetName, "worksheet-chart",
@@ -265,8 +288,8 @@ namespace OfficeIMO.Excel.Pdf {
                 unsupportedReason = $"chart type '{snapshot.ChartType}' is not supported by the first-party PDF chart renderer.";
                 return false;
             }
-            // 3-D, pie-of-pie, stock and surface families are drawn as flat projections; say what is left out.
-            if (ExcelRangeImageRenderer.TryMapChartKind(snapshot.ChartType, out _, out string? projection) &&
+            // Stock charts, and 3-D and surface charts whose view could not be read, are drawn as flat projections; say what is left out.
+            if (!ExcelRangeImageRenderer.IsDrawnWithDepth(snapshot) && ExcelRangeImageRenderer.TryMapChartKind(snapshot.ChartType, out _, out string? projection) &&
                 !string.IsNullOrWhiteSpace(projection)) {
                 approximationWarnings.Add((ExcelRangeImageRenderer.IsFlatChartProjection(snapshot.ChartType) ? OfficeDiagnosticCodes.ChartFlattened : OfficeDiagnosticCodes.ChartApproximation, projection!));
             }

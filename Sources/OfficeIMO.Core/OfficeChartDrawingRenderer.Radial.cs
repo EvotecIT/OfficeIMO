@@ -113,6 +113,23 @@ public static partial class OfficeChartDrawingRenderer {
         }
         var outside = new List<RadialOutsideLabel>();
         double start = GetFirstSliceAngle(snapshot.RadialLayout);
+        ThreeDPie? solidPie = null;
+        PieTilt tilt = PieTilt.None;
+        if (layout.PlotDetails?.ThreeD is { } view && secondPlot == null) {
+            double share = officeLabelsBeside ? OfficeRadialLabelScale : 1D;
+            double areaWidth = Math.Max(Math.Min(visualWidth, 20D), visualWidth - 2D * OfficeBubblePlotMargin), areaHeight = Math.Max(Math.Min(contentHeight, 20D), contentHeight - OfficeBubblePlotMargin - 7.5D);
+            if (layout.PlotAreaLayout is OfficeChartManualLayout placed) {
+                areaWidth = Math.Max(1D, placed.Resolve(horizontal: true, width, centerX - areaWidth / 2D, areaWidth).Item2);
+                areaHeight = Math.Max(1D, placed.Resolve(horizontal: false, height, centerY - areaHeight / 2D, areaHeight).Item2);
+            }
+            solidPie = new ThreeDPie(drawing, view, centerX, centerY, areaWidth * share, areaHeight * share, maximumExplosion / 100D);
+            (centerX, centerY) = (solidPie.Center.X, solidPie.Center.Y);
+            radius = solidPie.Radius;
+            tilt = solidPie.Tilt;
+            start += view.Rotation * Math.PI / 180D;
+        }
+        // The slices of a pie with a height are drawn from the back to the front.
+        var solidSlices = new List<(double Nearness, Action Draw)>();
         int zeroLabelIndex = 0;
         OfficeColor zeroLabelColor = GetPointDataLabelColor(style, values,
             Enumerable.Range(0, categories.Count).First(index => TryGetSeriesValue(values, index, out double firstValue) && firstValue > 0));
@@ -131,11 +148,15 @@ public static partial class OfficeChartDrawingRenderer {
                 double middle = start + sweep / 2D;
                 int explosion = values.PointExplosions?[i] ?? 0;
                 double sliceCenterX = centerX + Math.Cos(middle) * radius * explosion / 100D;
-                double sliceCenterY = centerY + Math.Sin(middle) * radius * explosion / 100D;
+                double sliceCenterY = centerY + Math.Sin(middle) * radius * tilt.Flatten * explosion / 100D;
                 OfficeColor sliceColor = GetPointColor(style, values, i);
-                AddPieSlice(drawing, sliceCenterX, sliceCenterY, radius, start, sweep, sliceColor, GetPointStyle(values, i), separated: layout.PlotDetails == null);
+                if (solidPie != null) {
+                    double sliceStart = start;
+                    OfficeChartPointStyle? sliceStyle = GetPointStyle(values, i);
+                    solidSlices.Add((Math.Sin(middle), () => solidPie.AddSlice(sliceStart, sweep, Math.Cos(middle) * explosion / 100D, Math.Sin(middle) * explosion / 100D, sliceColor, sliceStyle)));
+                } else AddPieSlice(drawing, sliceCenterX, sliceCenterY, radius, start, sweep, sliceColor, GetPointStyle(values, i), separated: layout.PlotDetails == null);
                 if (office) {
-                    QueueOfficeSliceLabel(officeLabels, drawing, snapshot, layout, style, values, 0, i, categories[i], ratio, sliceCenterX, sliceCenterY, radius, 0D, start, sweep);
+                    QueueOfficeSliceLabel(officeLabels, drawing, snapshot, layout, style, values, 0, i, categories[i], ratio, sliceCenterX, sliceCenterY, radius, 0D, start, sweep, tilt: tilt);
                 } else if (ShouldShowDataLabel(layout, 0, i)) {
                     if (outsideLabels || movedOutside.Contains(i)) QueueRadialOutsideLabel(outside, layout, style, categories[i], values,
                         value, total, sliceCenterX, sliceCenterY, radius, middle, hasSlice: true,
@@ -146,7 +167,7 @@ public static partial class OfficeChartDrawingRenderer {
 
                 start = end;
             } else if (office) {
-                QueueOfficeSliceLabel(officeLabels, drawing, snapshot, layout, style, values, 0, i, categories[i], 0D, centerX, centerY, radius, 0D, start, 0D);
+                QueueOfficeSliceLabel(officeLabels, drawing, snapshot, layout, style, values, 0, i, categories[i], 0D, centerX, centerY, radius, 0D, start, 0D, tilt: tilt);
             } else if (ShouldShowDataLabel(layout, 0, i)) {
                 if (outsideLabels) QueueRadialOutsideLabel(outside, layout, style, categories[i], values,
                     0D, total, centerX, centerY, radius, GetFirstSliceAngle(snapshot.RadialLayout), hasSlice: false,
@@ -155,6 +176,7 @@ public static partial class OfficeChartDrawingRenderer {
                 zeroLabelIndex++;
             }
         }
+        foreach ((_, Action draw) in solidSlices.OrderBy(slice => slice.Nearness)) draw();
         DrawOfficeSliceLabels(drawing, officeLabels);
         if (outside.Count > 0) AddRadialOutsideLabels(drawing, outside, layout, style, snapshot.Name,
             labelLeftBound, labelRightBound, contentTop, height - categoryBottomLegendHeight, centerX,

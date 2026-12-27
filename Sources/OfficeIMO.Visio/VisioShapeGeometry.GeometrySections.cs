@@ -152,6 +152,9 @@ namespace OfficeIMO.Visio {
                         points[points.Count - 1],
                         secondControl
                     };
+                    // B, A and C of the first row are the first, second and last knot; A of the others is the one that follows.
+                    bool hasKnots = TryReadCell(row, ns, "A", shape, out double secondKnot);
+                    List<double> knots = new() { TryReadCell(row, ns, "B", shape, out double firstKnot) ? firstKnot : 0D, secondKnot };
                     while (rowIndex + 1 < rows.Count &&
                            string.Equals(rows[rowIndex + 1].Attribute("T")?.Value, "SplineKnot", StringComparison.OrdinalIgnoreCase)) {
                         rowIndex++;
@@ -164,9 +167,13 @@ namespace OfficeIMO.Visio {
                         }
 
                         splinePoints.Add(knotPoint);
+                        hasKnots &= TryReadCell(rows[rowIndex], ns, "A", shape, out double knot);
+                        knots.Add(knot);
                     }
 
-                    AppendSpline(points, splinePoints, degree);
+                    hasKnots &= TryReadCell(row, ns, "C", shape, out double lastKnot);
+                    knots.Add(lastKnot);
+                    AppendSpline(points, splinePoints, hasKnots ? knots : null, degree);
                     if (degree > 1 && splinePoints.Count > 2) recorder.MarkFlattened();
                     continue;
                 }

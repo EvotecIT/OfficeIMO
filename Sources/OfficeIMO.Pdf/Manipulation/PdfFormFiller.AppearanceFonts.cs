@@ -13,6 +13,22 @@ internal static partial class PdfFormFiller {
         return ResolveDictionary(objects, defaultResourcesObject);
     }
 
+    /// <summary>The fonts a field's text can name: its own, then those of its parents and the form it doesn't list itself.</summary>
+    internal static PdfDictionary? ReadDefaultResources(Dictionary<int, PdfIndirectObject> objects, PdfDictionary field, PdfDictionary? inherited) {
+        PdfDictionary? own = TryReadDefaultResources(objects, field);
+        if (own == null || inherited == null || ReferenceEquals(own, inherited)) return own ?? inherited;
+        if (ResolveDictionary(objects, inherited.Items.TryGetValue("Font", out PdfObject? inheritedFontsObject) ? inheritedFontsObject : null) is not PdfDictionary inheritedFonts) return own;
+        var fonts = new PdfDictionary();
+        foreach (KeyValuePair<string, PdfObject> font in inheritedFonts.Items) fonts.Items[font.Key] = font.Value;
+        if (ResolveDictionary(objects, own.Items.TryGetValue("Font", out PdfObject? ownFontsObject) ? ownFontsObject : null) is PdfDictionary ownFonts) {
+            foreach (KeyValuePair<string, PdfObject> font in ownFonts.Items) fonts.Items[font.Key] = font.Value;
+        }
+        var resources = new PdfDictionary();
+        foreach (KeyValuePair<string, PdfObject> resource in own.Items) resources.Items[resource.Key] = resource.Value;
+        resources.Items["Font"] = fonts;
+        return resources;
+    }
+
     private static bool TryCreateInheritedTextAppearanceFontPlan(
         Dictionary<int, PdfIndirectObject> objects,
         PdfDictionary? defaultResources,
@@ -27,7 +43,7 @@ internal static partial class PdfFormFiller {
         }
 
         foreach (PdfDictionary resources in EnumerateCandidateTextAppearanceResources(defaultResources, widgetAppearanceResources, widgetPageResources)) {
-            if (TryCreateInheritedTextAppearanceFontPlan(objects, resources, displayValue, out fontPlan, maximumDecodedBytes, cancellationToken)) {
+            if (TryCreateInheritedTextAppearanceFontPlan(objects, resources, displayValue, out fontPlan, maximumDecodedBytes, canDraw: null, cancellationToken)) {
                 return true;
             }
         }
@@ -40,7 +56,7 @@ internal static partial class PdfFormFiller {
         PdfDictionary? defaultResources,
         string displayValue,
         out TextAppearanceFontPlan? fontPlan, int maximumDecodedBytes = PdfReadLimits.DefaultMaxDecodedStreamBytes,
-        CancellationToken cancellationToken = default) {
+        Func<TextAppearanceFontPlan, string, bool>? canDraw = null, CancellationToken cancellationToken = default) {
         fontPlan = null;
         if (string.IsNullOrEmpty(displayValue) || defaultResources is null) {
             return false;
@@ -52,14 +68,14 @@ internal static partial class PdfFormFiller {
         }
 
         if (fonts.Items.TryGetValue(DefaultAppearanceFontName, out PdfObject? defaultFontResourceObject) &&
-            TryCreateInheritedTextAppearanceFontPlan(objects, DefaultAppearanceFontName, defaultFontResourceObject, displayValue, out fontPlan, maximumDecodedBytes, cancellationToken)) {
+            TryCreateInheritedTextAppearanceFontPlan(objects, DefaultAppearanceFontName, defaultFontResourceObject, displayValue, out fontPlan, maximumDecodedBytes, canDraw, cancellationToken)) {
             return true;
         }
 
         foreach (string fontResourceName in fonts.Items.Keys
             .Where(name => !string.Equals(name, DefaultAppearanceFontName, StringComparison.Ordinal))
             .OrderBy(name => name, StringComparer.Ordinal)) {
-            if (TryCreateInheritedTextAppearanceFontPlan(objects, fontResourceName, fonts.Items[fontResourceName], displayValue, out fontPlan, maximumDecodedBytes, cancellationToken)) {
+            if (TryCreateInheritedTextAppearanceFontPlan(objects, fontResourceName, fonts.Items[fontResourceName], displayValue, out fontPlan, maximumDecodedBytes, canDraw, cancellationToken)) {
                 return true;
             }
         }
@@ -129,7 +145,7 @@ internal static partial class PdfFormFiller {
         PdfObject fontResourceObject,
         string displayValue,
         out TextAppearanceFontPlan? fontPlan, int maximumDecodedBytes = 256 * 1024 * 1024,
-        CancellationToken cancellationToken = default) {
+        Func<TextAppearanceFontPlan, string, bool>? canDraw = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         fontPlan = null;
         if (ResolveDictionary(objects, fontResourceObject) is not PdfDictionary font ||
@@ -153,7 +169,9 @@ internal static partial class PdfFormFiller {
         resources.Items["Font"] = appearanceFonts;
         if (!TryCreateInheritedType0TextMeasure(objects, resources, fontResourceName, cmap,
             out Func<string, double, double>? measureTextSegmentWidth, maximumDecodedBytes, cancellationToken)) return false;
-        fontPlan = new TextAppearanceFontPlan(fontResourceName, resources, mappedHex, segmentEncoder, measureTextSegmentWidth, encodeTextSegments: null, materialize: null);
+        var plan = new TextAppearanceFontPlan(fontResourceName, resources, mappedHex, segmentEncoder, measureTextSegmentWidth, encodeTextSegments: null, materialize: null);
+        if (canDraw?.Invoke(plan, displayValue) == false) return false;
+        fontPlan = plan;
         return true;
     }
 
@@ -180,25 +198,17 @@ internal static partial class PdfFormFiller {
     private static bool TryCreateTextSegmentEncoder(ToUnicodeCMap cmap, string displayValue, out string? encodedTextHex, out Func<string, string?>? encodeTextSegmentHex) {
         encodedTextHex = null;
         encodeTextSegmentHex = segment => cmap.TryEncodeText(segment, out string segmentHex) ? segmentHex : null;
-        if (cmap.TryEncodeText(displayValue, out string mappedHex)) {
-            encodedTextHex = mappedHex;
-            return true;
-        }
-
         string normalized = displayValue.Replace("\r\n", "\n").Replace('\r', '\n');
         string[] lines = normalized.Split('\n');
-        if (lines.Length == 1) {
-            encodeTextSegmentHex = null;
-            return false;
-        }
-
+        // Lines are drawn one by one, and a code for a whole text says nothing about its parts.
         for (int i = 0; i < lines.Length; i++) {
-            if (lines[i].Length > 0 && !cmap.TryEncodeText(lines[i], out _)) {
+            if ((lines[i].Length > 0 || lines.Length == 1) && !cmap.TryEncodeText(lines[i], out _)) {
                 encodeTextSegmentHex = null;
                 return false;
             }
         }
 
+        if (cmap.TryEncodeText(displayValue, out string mappedHex)) encodedTextHex = mappedHex;
         return true;
     }
 

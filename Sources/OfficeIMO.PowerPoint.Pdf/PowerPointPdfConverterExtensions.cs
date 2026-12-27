@@ -228,6 +228,20 @@ public static partial class PowerPointPdfConverterExtensions {
             }
 
             AddWarning(options, slideNumber, "invalid-slide-background-gradient", "Used a white fallback because the PowerPoint slide background gradient colors could not be parsed.", lossKind: OfficeConversionLossKind.Omission);
+        } else if (background.Tiles is { } tiles && tiles.Place(pageWidth, pageHeight) is { } corners) {
+            RenderFallbackBackground(canvas, pageWidth, pageHeight);
+            try {
+                PdfCore.PdfCanvasImageResource image = PdfCore.PdfCanvasImageResource.Create(tiles.Image);
+                canvas.Clip(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(pageWidth), OfficeLength.Points(pageHeight), target => {
+                    foreach (OfficePoint corner in corners) {
+                        target.ImageShared(image, corner.X, corner.Y, tiles.Width, tiles.Height,
+                            style: new PdfCore.PdfImageStyle { Fit = OfficeImageFit.Stretch }, altText: "PowerPoint slide background");
+                    }
+                });
+            } catch (Exception ex) {
+                AddWarning(options, slideNumber, "unsupported-slide-background-image", "Used a white fallback because the PowerPoint slide background image could not be embedded as a PDF image: " + ex.Message, lossKind: OfficeConversionLossKind.Omission);
+            }
+            return;
         } else if (background.Kind == PptCore.PowerPointSlideBackgroundKind.Unsupported) {
             AddWarning(options, slideNumber, "unsupported-slide-background", "Used a white fallback because " + (background.UnsupportedReason ?? "the PowerPoint slide background is not supported."), lossKind: OfficeConversionLossKind.Omission);
         }
@@ -302,7 +316,9 @@ public static partial class PowerPointPdfConverterExtensions {
         };
     }
 
-    private static void RenderPicture(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointImage picture, double x, double y, double width, double height, int slideNumber, PowerPointPdfExportOptions options) {
+    private static void RenderPicture(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointImage picture, double x, double y, double width, double height, int slideNumber, PowerPointPdfExportOptions options, PptCore.PowerPointShape? frame = null) {
+        // The preview of an embedded object fills the frame of the object.
+        frame ??= picture;
         try {
             PdfCore.PdfImageStyle style = new();
             OfficeImageSourceCrop crop = picture.Crop;
@@ -345,11 +361,11 @@ public static partial class PowerPointPdfConverterExtensions {
                 global::OfficeIMO.OfficeLength.Points(height),
                 style: style,
                 linkUri: linkUri,
-                linkContents: linkUri != null ? picture.AltText : null,
-                altText: picture.AltText,
-                rotation: -(picture.Rotation ?? 0D),
-                horizontalFlip: picture.HorizontalFlip == true,
-                verticalFlip: picture.VerticalFlip == true);
+                linkContents: linkUri != null ? frame.AltText : null,
+                altText: frame.AltText,
+                rotation: -(frame.Rotation ?? 0D),
+                horizontalFlip: frame.HorizontalFlip == true,
+                verticalFlip: frame.VerticalFlip == true);
             if (destination != null) RenderSlideLinkFrame(canvas, picture, destination, x, y, width, height);
         } catch (Exception ex) {
             AddLayoutWarning(
@@ -369,18 +385,7 @@ public static partial class PowerPointPdfConverterExtensions {
 
     private static void RenderAutoShape(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointAutoShape autoShape, double x, double y, double width, double height, int slideNumber, PowerPointPdfExportOptions options) {
         if (!autoShape.ShapeType.HasValue) {
-            if (PptCore.PowerPointSlideImageRenderer
-                    .TryCreateCustomGeometryDrawing(autoShape, width, height,
-                        out OfficeDrawing? drawing, out string? reason)
-                && drawing != null) {
-                // Freeform points may lie outside the shape's frame. PowerPoint draws them there.
-                canvas.DrawingForClippedRendering(drawing, x, y, width, height,
-                    style: new PdfCore.PdfDrawingStyle {
-                        AltText = string.IsNullOrWhiteSpace(autoShape.Name)
-                            ? "PowerPoint custom geometry"
-                            : autoShape.Name
-                    });
-            } else {
+            if (!RenderCustomGeometry(canvas, autoShape, x, y, width, height, out string? reason)) {
                 AddLayoutWarning(options, slideNumber,
                     "unsupported-custom-geometry",
                     "Skipped a PowerPoint custom-geometry shape: " + reason,
@@ -391,7 +396,7 @@ public static partial class PowerPointPdfConverterExtensions {
             }
             return;
         }
-        OfficeShape? shape = CreateOfficeShape(autoShape.ShapeType, width, height);
+        OfficeShape? shape = CreateOfficeShape(autoShape, autoShape.ShapeType, width, height);
         if (shape == null) {
             AddWarning(options, slideNumber, "unsupported-auto-shape", "Skipped unsupported PowerPoint auto-shape type '" + GetShapePresetName(autoShape.ShapeType) + "'.", lossKind: OfficeConversionLossKind.Omission);
             return;
@@ -404,11 +409,12 @@ public static partial class PowerPointPdfConverterExtensions {
 
     private static bool RenderTextBoxGeometry(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointTextBox textBox, double x, double y, double width, double height, int slideNumber, PowerPointPdfExportOptions options) {
         OfficePresetShapeType? type = textBox.ShapeType;
+        if (!type.HasValue) return RenderCustomGeometry(canvas, textBox, x, y, width, height, out _);
         if (type == OfficePresetShapeType.Rectangle) {
             return false;
         }
 
-        OfficeShape? shape = CreateOfficeShape(type, width, height);
+        OfficeShape? shape = CreateOfficeShape(textBox, type, width, height);
         if (shape == null) {
             return false;
         }
@@ -419,9 +425,17 @@ public static partial class PowerPointPdfConverterExtensions {
         return true;
     }
 
-    private static OfficeShape? CreateOfficeShape(OfficePresetShapeType? type, double width, double height) {
+    private static bool RenderCustomGeometry(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointShape shape, double x, double y, double width, double height, out string? reason) {
+        if (!PptCore.PowerPointSlideImageRenderer.TryCreateCustomGeometryDrawing(shape, width, height, out OfficeDrawing? drawing, out reason) || drawing == null) return false;
+        // Freeform points may lie outside the shape's frame. PowerPoint draws them there.
+        canvas.DrawingForClippedRendering(drawing, x, y, width, height,
+            style: new PdfCore.PdfDrawingStyle { AltText = string.IsNullOrWhiteSpace(shape.Name) ? "PowerPoint custom geometry" : shape.Name });
+        return true;
+    }
+
+    private static OfficeShape? CreateOfficeShape(PptCore.PowerPointShape source, OfficePresetShapeType? type, double width, double height) {
         return type.HasValue &&
-               OfficeShapePresets.TryCreate(GetShapePresetName(type), width, height, false, false, out OfficeShape? shape)
+               PptCore.PowerPointSlideImageRenderer.TryCreatePresetForExport(source, GetShapePresetName(type), width, height, out OfficeShape? shape)
             ? shape
             : null;
     }

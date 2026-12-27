@@ -128,18 +128,33 @@ internal static class VisioConnectorGeometry {
 
     /// <summary>Resolves outline visibility separately from routes used by labels, routing and inspection.</summary>
     internal static bool HasVisibleLine(VisioConnector connector) =>
-        connector.LinePattern != 0 && connector.LineWeight > 0 && connector.LineColor.A > 0 &&
+        connector.LinePattern != 0 && connector.HasLineWeight && connector.LineColor.A > 0 &&
         (connector.NativeGeometry == null || !connector.NativeGeometry.TryHasVisibleLine(connector, out bool visible) || visible);
 
-    /// <summary>Transforms the authored text box center without moving it when a renderer expands its fitting box.</summary>
-    internal static (double X, double Y) GetLabelCenter(VisioConnector connector, double pinX, double pinY, double width, double height) {
+    /// <summary>The outlines of a connector that its fill covers, such as those of a block arrow.</summary>
+    internal static List<VisioShapeGeometryPath> GetFilledOutlines(VisioConnector connector, List<VisioShapeGeometryPath> outlines) =>
+        connector.LoadedFillPattern == 0 || connector.LoadedFillColor.A == 0 ? new List<VisioShapeGeometryPath>()
+            : outlines.FindAll(path => path.CanFill);
+
+    /// <summary>Transforms the authored text box center. A box that a renderer expands keeps its center, or the edge its text is aligned to.</summary>
+    internal static (double X, double Y) GetLabelCenter(VisioConnector connector, double pinX, double pinY, double width, double height, double drawingToPhysical) {
         VisioConnectorLabelPlacement? placement = VisioConnectorLabelFrame.ResolvePlacement(connector);
         double authoredWidth = connector.TextStyle?.TextWidthInches ?? placement?.WidthInches ?? width;
         double authoredHeight = connector.TextStyle?.TextHeightInches ?? placement?.HeightInches ?? height;
         double dx = authoredWidth / 2 - (placement?.LocPinX ?? connector.TextStyle?.TextLocPinXInches ?? authoredWidth / 2);
         double dy = authoredHeight / 2 - (placement?.LocPinY ?? connector.TextStyle?.TextLocPinYInches ?? authoredHeight / 2);
+        double grown = Math.Max(0D, height - authoredHeight) / 2D;
+        double top = Margin(connector.TextStyle?.TopMarginInches, "TopMargin"), bottom = Margin(connector.TextStyle?.BottomMarginInches, "BottomMargin");
+        dy += connector.TextStyle?.VerticalAlignment switch {
+            OfficeTextVerticalAlignment.Bottom => grown + bottom,
+            OfficeTextVerticalAlignment.Top => -grown - top,
+            _ => (bottom - top) / 2D
+        };
         double angle = VisioConnectorLabelFrame.ResolveAngle(connector);
         return (pinX + dx * Math.Cos(angle) - dy * Math.Sin(angle), pinY + dx * Math.Sin(angle) + dy * Math.Cos(angle));
+
+        double Margin(double? own, string name) => (own ?? (connector.ThemeCells != null && connector.ThemeCells.TryGetValue(name, out string? raw) &&
+            VisioShapeGeometry.TryParseLiteralWithoutShape(raw, out double inherited) && inherited >= 0D ? inherited : 0D)) / drawingToPhysical;
     }
 
     internal static VisioShape CreateShape(VisioConnector connector) {

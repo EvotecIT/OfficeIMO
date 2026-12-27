@@ -81,15 +81,19 @@ public sealed class WordChartImageExportTests {
     }
 
     [Fact]
-    public void FlattenedThreeDimensionalChartReportsTheApproximation() {
+    public void ThreeDimensionalChartIsDrawnWithDepth() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Column3DClustered, new OfficeChartData(new[] { "a", "b" },
             new[] { new OfficeSeries("Series", new[] { 1d, 2d }) { Color = OfficeColor.Parse("#4472C4") } }),
             new OfficeChartOptions { Title = "Volume" });
 
-        OfficeImageExportResult image = chart.ToImage();
-        Assert.Contains(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartFlattened &&
-            diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+        OfficeImageExportResult image = chart.ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg });
+        Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartFlattened);
+        // The front of a column has the colour of its series; its side and its top are darker.
+        string[] fills = System.Xml.Linq.XElement.Parse(Encoding.UTF8.GetString(image.Bytes)).Descendants()
+            .Select(element => element.Attribute("fill")?.Value).OfType<string>().Distinct().ToArray();
+        Assert.Contains("#4472C4", fills);
+        Assert.True(fills.Count(fill => fill.StartsWith("#", StringComparison.Ordinal) && OfficeColor.Parse(fill) is var color && color.B > color.R + 20) >= 3);
     }
 
     [Fact]

@@ -78,14 +78,15 @@ namespace OfficeIMO.PowerPoint {
         /// list, meaning PowerPoint's defaults apply.
         /// </summary>
         public IReadOnlyDictionary<string, long> AdjustmentValues {
-            get {
-                var values = new Dictionary<string, long>(StringComparer.Ordinal);
-                OfficeXmlNode list = AdjustmentList(create: false);
-                foreach (OfficeXmlNode guide in list.Children(GeometryDrawing, "gd")) {
-                    if (guide.Attribute("name") is { Length: > 0 } name && TryParseGuideValue(guide.Attribute("fmla"), out long value)) values[name] = value;
-                }
-                return values;
+            get => ReadAdjustmentValues(AdjustmentList(create: false));
+        }
+
+        internal static IReadOnlyDictionary<string, long> ReadAdjustmentValues(OfficeXmlNode list) {
+            var values = new Dictionary<string, long>(StringComparer.Ordinal);
+            foreach (OfficeXmlNode guide in list.Children(GeometryDrawing, "gd")) {
+                if (guide.Attribute("name") is { Length: > 0 } name && TryParseGuideValue(guide.Attribute("fmla"), out long value)) values[name] = value;
             }
+            return values;
         }
 
         /// <summary>Sets one adjustment value of a preset shape, or removes it when <paramref name="value"/> is null.</summary>

@@ -125,7 +125,9 @@ internal static partial class PdfAdvancedUnderstandingStages {
             for (int start = 0; start < ordered.Length;) {
                 int end = start + 1;
                 while (end < ordered.Length && SharesSourceRun(ordered[start].SourceRuns, ordered[end].SourceRuns)) end++;
-                if (end - start > 1 && AllHaveSourceSequence(ordered, start, end)) {
+                // Glyphs painted from left to right have no logical sequence to preserve.
+                if (end - start > 1 && ordered[start].SourceRuns.All(static run => run.VisualGlyphLengths is null) &&
+                    AllHaveSourceSequence(ordered, start, end)) {
                     SortOwnedRange(context, ordered, start, end - start,
                         static (left, right) => Nullable.Compare(left.SourceSequence, right.SourceSequence));
                 }
@@ -152,12 +154,14 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     static (left, right) => Nullable.Compare(left.SourceSequence, right.SourceSequence));
                 PdfReadingDirection requested = context.LayoutOptions.ReadingDirection;
                 if (requested != PdfReadingDirection.Auto) return requested;
+                PdfReadingDirection first = PdfReadingDirection.LeftToRight;
                 for (int index = 0; index < count; index++) {
                     OfficeTextDirection direction = OfficeTextElements.ResolveBaseDirection(sorted[index].Text);
-                    if (direction == OfficeTextDirection.RightToLeft) return PdfReadingDirection.RightToLeft;
-                    if (direction == OfficeTextDirection.LeftToRight) return PdfReadingDirection.LeftToRight;
+                    if (direction == OfficeTextDirection.Auto) continue;
+                    if (direction == OfficeTextDirection.RightToLeft) first = PdfReadingDirection.RightToLeft;
+                    break;
                 }
-                return PdfReadingDirection.LeftToRight;
+                return ResolvePaintedDirection(sorted, count, first);
             } finally {
                 System.Buffers.ArrayPool<PdfUnderstandingWord>.Shared.Return(sorted, clearArray: true);
             }
@@ -177,7 +181,22 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 first = word;
                 firstDirection = direction;
             }
-            return firstDirection == OfficeTextDirection.RightToLeft ? PdfReadingDirection.RightToLeft : PdfReadingDirection.LeftToRight;
+            return ResolvePaintedDirection(words, words.Count,
+                firstDirection == OfficeTextDirection.RightToLeft ? PdfReadingDirection.RightToLeft : PdfReadingDirection.LeftToRight);
+        }
+
+        private static PdfReadingDirection ResolvePaintedDirection(IReadOnlyList<PdfUnderstandingWord> words, int count,
+            PdfReadingDirection sourceDirection) {
+            var painted = new PdfTextDirectionAnalysis.PaintedDirection();
+            PdfTextSpan? previous = null;
+            for (int index = 0; index < count; index++) {
+                foreach (PdfTextSpan run in words[index].SourceRuns) {
+                    if (ReferenceEquals(run, previous)) continue;
+                    painted.Add(run);
+                    previous = run;
+                }
+            }
+            return painted.Resolve(sourceDirection);
         }
 
         private static double GetGroupingNormal(PdfUnderstandingWord word, double radians, bool selectionAnchor) {

@@ -25,6 +25,19 @@ public class PdfDeferredTableRowGroupingTests {
         }
     }
 
+    // A header cell set for one row stays with that row in a later part of the table.
+    [Fact]
+    public void RowsStyle_MovesHeaderScopesWithTheirRows() {
+        var source = new PdfTableStyle {
+            CellHeaderScopes = new Dictionary<(int Row, int Column), PdfCanvasTableHeaderScope> {
+                [(1, 0)] = PdfCanvasTableHeaderScope.Column, [(3, 0)] = PdfCanvasTableHeaderScope.Row
+            }
+        };
+        var moved = Assert.Single(DeferredTableBlock.CreateRowsStyle(source, new[] { 2, 3 }).CellHeaderScopes!);
+        Assert.Equal((1, 0), moved.Key);
+        Assert.Equal(PdfCanvasTableHeaderScope.Row, moved.Value);
+    }
+
     private static byte[] RenderMinimumBodyRows(string mode, int batchSize) {
         bool roles = mode == "roles";
         var rows = new List<string[]>();

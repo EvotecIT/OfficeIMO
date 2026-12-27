@@ -27,7 +27,7 @@ public class OpenDocumentOdgNativePartialLineTests {
         var bounds = target.Bounds;
         target.Bounds = new OfficeRect(OfficeLength.Points(bounds.Left.ToPoints() + 3), OfficeLength.Points(bounds.Top.ToPoints() + 4), bounds.Width, bounds.Height);
         Assert.Throws<NotSupportedException>(() => connector.ConnectorRouteCommands);
-        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ProjectDrawing().RequireSupported());
+        Assert.Single(document.Pages[0].ProjectDrawing().Report.Mappings, mapping => mapping.Feature.EndsWith(":route", StringComparison.Ordinal));
         connector.ConnectorRoute(new[] {
             OfficePathCommand.MoveTo(connector.X1.ToPoints(), connector.Y1.ToPoints()),
             OfficePathCommand.LineTo(connector.X2.ToPoints(), connector.Y2.ToPoints())

@@ -36,7 +36,7 @@ public partial class VisioDocument {
                     }
                     break;
                 case "LineWeight":
-                    connector.LineWeight = ParseDouble(v);
+                    connector.LoadLineWeight(ParseDouble(v));
                     break;
                 case "LinePattern":
                     if (TryParseCellIntValue(v, out int connectorLinePattern)) {
@@ -175,6 +175,8 @@ public partial class VisioDocument {
             connector.LoadedPaintMaster = paintMaster;
         }
         paintStyles?.Apply(connector, connectorElement, inheritedPaint);
+        connector.NativeFillCells = connectorElement.Elements(vNs + "Cell").Where(cell => (string?)cell.Attribute("N") is "FillPattern" or "FillForegnd")
+            .Select(cell => new XElement(cell)).ToList();
         MarkLocalLineCells(connector, connectorElement, vNs);
         // Connectors are saved without their MasterShape, so a master sub-shape stops being the source.
         connector.InheritsLoadedPaint = connectorElement.Attribute("MasterShape") == null;
@@ -219,11 +221,14 @@ public partial class VisioDocument {
         connector.ToConnectionPoint = toShape == null ? null : ResolveConnectionPoint(toShape, toCell);
         if (fromShape != null && startPoint.HasValue) connector.StartAttachment = new VisioConnectorAttachment(fromShape, startPoint.Value);
         if (toShape != null && endPoint.HasValue) connector.EndAttachment = new VisioConnectorAttachment(toShape, endPoint.Value);
+        // Files leave out the cells that match the master. Connectors without any use page coordinates.
+        VisioShape? inheritedFrame = connectorElement.Elements(vNs + "Cell").Any(cell => VisioConnectorGeometry.IsTransformCell((string?)cell.Attribute("N"))) ? inheritedPaint : null;
+        double FrameCell(string name, double? inherited) => TryGetNumericCellValue(connectorElement, vNs, name, out double value) ? value : inherited ?? 0D;
         VisioShape frame = new("connector-frame") {
             PinXInches = GetCellValue(connectorElement, vNs, "PinX"), PinYInches = GetCellValue(connectorElement, vNs, "PinY"),
-            WidthInches = GetCellValue(connectorElement, vNs, "Width"), HeightInches = GetCellValue(connectorElement, vNs, "Height"),
-            LocPinXInches = GetCellValue(connectorElement, vNs, "LocPinX"), LocPinYInches = GetCellValue(connectorElement, vNs, "LocPinY"),
-            Angle = GetCellValue(connectorElement, vNs, "Angle")
+            WidthInches = FrameCell("Width", inheritedFrame?.WidthInches), HeightInches = FrameCell("Height", inheritedFrame?.HeightInches),
+            LocPinXInches = FrameCell("LocPinX", inheritedFrame?.LocPinXInches), LocPinYInches = FrameCell("LocPinY", inheritedFrame?.LocPinYInches),
+            Angle = FrameCell("Angle", inheritedFrame?.Angle)
         };
         connector.NativeGeometry = new VisioConnectorNativeGeometry(frame, startPoint ?? connector.StartPoint, endPoint ?? connector.EndPoint,
             connector.RoutingKind, IsFlipped(connectorElement, "FlipX", inheritedPaint), IsFlipped(connectorElement, "FlipY", inheritedPaint),

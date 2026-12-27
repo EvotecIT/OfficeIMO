@@ -136,8 +136,16 @@ namespace OfficeIMO.PowerPoint {
 
             byte[] imageBytes = image.ReadBytes(maximumImageBytes);
             OfficeXmlNode crop = blipFill.Child(drawing, "srcRect");
-            if (blipFill.Child(drawing, "tile").Exists) {
-                return PowerPointSlideBackground.Unsupported("The slide background image uses tiled placement, which is not currently supported by OfficeIMO exporters.");
+            OfficeXmlNode tile = blipFill.Child(drawing, "tile");
+            if (tile.Exists) {
+                const string reason = "The slide background image uses tiled placement, which is not currently supported by OfficeIMO exporters.";
+                if (tile.Attribute("flip") is not (null or "none") || crop.Exists && crop.Attributes().Any() ||
+                    !OfficeImageReader.TryIdentifyByContent(imageBytes, null, out OfficeImageInfo info)) return PowerPointSlideBackground.Unsupported(reason);
+                // A resolution declared on the fill replaces that of the picture.
+                double dpi = blipFill.Int32Attribute("dpi") ?? 0;
+                return PowerPointSlideBackground.Tiled(new PowerPointBackgroundTiles(imageBytes, contentType,
+                    info.Width * 72D / (dpi > 0D ? dpi : info.DpiX) * (tile.Int32Attribute("sx") ?? 100000) / 100000D, info.Height * 72D / (dpi > 0D ? dpi : info.DpiY) * (tile.Int32Attribute("sy") ?? 100000) / 100000D,
+                    tile.Attribute("algn"), PowerPointUnits.ToPoints(tile.Int64Attribute("tx") ?? 0L), PowerPointUnits.ToPoints(tile.Int64Attribute("ty") ?? 0L)), reason);
             }
 
             return PowerPointSlideBackground.Image(imageBytes, contentType, OfficeImageSourceCrop.FromClampedFractions(

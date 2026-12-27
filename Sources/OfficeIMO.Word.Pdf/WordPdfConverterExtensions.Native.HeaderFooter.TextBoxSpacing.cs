@@ -32,7 +32,7 @@ public static partial class WordPdfConverterExtensions {
             foreach (var item in GetNativeHeaderFooterVisibleTextRuns(paragraph)) {
                 if (IsNativeHiddenTextRun(item.Run, paragraph)) continue;
                 if (item.IsField || !item.Run.RunNode().HasDescendant(WordXml.W, "txbxContent")) {
-                    AppendRun(paragraph, item.Run, item.Text, item.IsField);
+                    AppendRun(paragraph, item.Run, item.Text, item.IsField, item.FieldStyle);
                     continue;
                 }
 
@@ -56,8 +56,8 @@ public static partial class WordPdfConverterExtensions {
             }
         }
 
-        void AppendRun(WordParagraph paragraph, WordParagraph run, string text, bool fieldToken) {
-            replacements.AddRange(CreateNativeHeaderFooterSpacingReplacements(paragraph, run, text, fieldToken, fontMap));
+        void AppendRun(WordParagraph paragraph, WordParagraph run, string text, bool fieldToken, OfficeIMO.Pdf.PdfPageNumberStyle? fieldStyle = null) {
+            replacements.AddRange(CreateNativeHeaderFooterSpacingReplacements(paragraph, run, text, fieldToken, fieldStyle, fontMap));
         }
     }
 }

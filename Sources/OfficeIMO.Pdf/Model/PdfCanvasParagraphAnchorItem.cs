@@ -2,15 +2,22 @@ namespace OfficeIMO.Pdf;
 
 /// <summary>Defers a canvas's paragraph-relative vertical origin until its first line is laid out.</summary>
 internal sealed class PdfCanvasParagraphAnchorItem : PdfCanvasItem {
-    internal PdfCanvasParagraphAnchorItem(IReadOnlyList<PdfCanvasItem> items, bool fromFirstLine = false) : base(0D, 0D) {
+    internal PdfCanvasParagraphAnchorItem(IReadOnlyList<PdfCanvasItem> items, bool fromFirstLine = false, int lineCharacter = 0) : base(0D, 0D) {
         Items = items;
         FromFirstLine = fromFirstLine;
+        LineCharacter = lineCharacter;
     }
 
     internal IReadOnlyList<PdfCanvasItem> Items { get; }
 
     /// <summary>Measures from the first line instead of from above the paragraph's space before.</summary>
     internal bool FromFirstLine { get; }
+
+    /// <summary>
+    /// The paragraph character whose line the drawing is measured from, counted from one over visible characters, inline
+    /// objects and line breaks; white space does not count. Zero stands for the first line.
+    /// </summary>
+    internal int LineCharacter { get; }
 }
 
 /// <summary>Defers a margin-relative canvas's horizontal origin until its anchor page is laid out.</summary>
