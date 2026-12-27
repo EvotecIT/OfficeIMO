@@ -1011,7 +1011,11 @@ public static partial class OfficeSvgDrawingReader {
         parsed = OfficeTransform.Translate(-x, -y).Then(parsed).Then(OfficeTransform.Translate(x, y));
         // The limits apply to pixels of the viewport, because units of the view box can be far smaller.
         OfficeTransform fit = ResolveRootFit(root, viewWidth, viewHeight, viewportWidth, viewportHeight);
-        if (IsSupportedSvgTransform(parsed) && fit.TryInvert(out OfficeTransform unfit)) return inherited.Then(fit).Then(parsed).Then(unfit);
+        // The fit only scales and moves, and its scale can be too small for the general inverse.
+        double unscaleX = 1D / fit.M11, unscaleY = 1D / fit.M22;
+        if (IsSupportedSvgTransform(parsed) && !double.IsInfinity(unscaleX) && !double.IsInfinity(unscaleY)) {
+            return inherited.Then(fit).Then(parsed).Then(OfficeTransform.Translate(-fit.OffsetX, -fit.OffsetY)).Then(OfficeTransform.Scale(unscaleX, unscaleY));
+        }
         unsupported++;
         return inherited;
     }

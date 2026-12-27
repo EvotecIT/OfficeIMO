@@ -25,6 +25,8 @@ public static partial class OfficeSvgDrawingReader {
             !TryViewportLength(element, "height", drawing.Height, out double height) || height <= 0D) return;
         style.SetStroke(default);
         style.SetFill(new SvgResolvedPaint(style.Color));
+        // The opacity of SVG paint does not reach HTML text.
+        style.FillOpacity = 1D;
         style.TextDecoration = SvgTextDecorationLine.None;
         style.WritingMode = SvgWritingMode.HorizontalTb;
         style.TextAnchor = "start";
@@ -323,10 +325,13 @@ public static partial class OfficeSvgDrawingReader {
             string authoredWidth = Read(css, "width");
             bool hasWidth = TryHtmlLength(authoredWidth, fontSize, available, out double width) && width >= 0D;
             if (authoredWidth is "max-content" or "fit-content") shrink = true;
-            if (TryHtmlLength(Read(css, "max-width"), fontSize, available, out double maximum) && maximum > 0D) {
+            if (TryHtmlLength(Read(css, "max-width"), fontSize, available, out double maximum) && maximum >= 0D) {
                 limit = Math.Min(limit, maximum + (borderBox ? 0D : padding));
-                if (!hasWidth && !shrink && limit < available) { hasWidth = true; width = borderBox ? limit : limit - padding; }
+                if (hasWidth) width = Math.Min(width, maximum);
+                else if (!shrink && limit < available) { hasWidth = true; width = borderBox ? limit : limit - padding; }
             }
+            if (!TryHtmlLength(Read(css, "min-width"), fontSize, available, out double least)) least = 0D;
+            if (hasWidth) width = Math.Max(width, least);
             double inner = Math.Max(0D, hasWidth ? (borderBox ? width - padding : width) : limit - padding);
             box.Flex = display is "flex" or "inline-flex";
             box.FlexColumn = box.Flex && Read(css, "flex-direction").StartsWith("column", StringComparison.Ordinal);
@@ -334,13 +339,18 @@ public static partial class OfficeSvgDrawingReader {
             box.Justify = Position(Read(css, "justify-content"));
             if (box.Flex) FillFlex(box, element, style, inner, depth);
             else FillBlock(box, element, style, inner, depth, name == "li" ? "\u2022" : null);
-            box.NaturalWidth = hasWidth ? inner + padding : box.NaturalWidth + padding;
+            box.NaturalWidth = hasWidth ? inner + padding : Math.Max(box.NaturalWidth + padding, least + (borderBox ? 0D : padding));
             box.Fill = !shrink && !hasWidth;
             box.Width = box.NaturalWidth;
             double contentHeight = box.Height;
             if (TryHtmlLength(Read(css, "height"), fontSize, 0D, out double height) && !Read(css, "height").EndsWith("%", StringComparison.Ordinal)) {
                 box.Height = Math.Max(0D, borderBox ? height - box.PadTop - box.PadBottom : height);
-            } else if (TryHtmlLength(Read(css, "min-height"), fontSize, 0D, out double minimum)) box.Height = Math.Max(box.Height, minimum);
+            }
+            double edges = borderBox ? box.PadTop + box.PadBottom : 0D;
+            if (TryHtmlLength(Read(css, "max-height"), fontSize, 0D, out double most) && !Read(css, "max-height").EndsWith("%", StringComparison.Ordinal)) {
+                box.Height = Math.Min(box.Height, Math.Max(0D, most - edges));
+            }
+            if (TryHtmlLength(Read(css, "min-height"), fontSize, 0D, out double minimum)) box.Height = Math.Max(box.Height, minimum - edges);
             if (box.Flex) AlignFlex(box, contentHeight);
             box.Height += box.PadTop + box.PadBottom;
             box.Baseline += box.PadTop;
@@ -526,14 +536,14 @@ public static partial class OfficeSvgDrawingReader {
         private void AddInline(XElement element, SvgHtmlStyle inherited, List<SvgHtmlFragment> inline, double available, int depth, ref bool pendingSpace) {
             if (IsNotDrawn(element) || !Enter(depth)) return;
             string name = element.Name.LocalName.ToLowerInvariant();
+            Dictionary<string, string> css = ReadDeclarations(element);
+            string display = Read(css, "display");
+            if (display == "none") return;
             if (name == "br") {
                 inline.Add(new SvgHtmlFragment { LineBreak = true, Style = inherited });
                 pendingSpace = false;
                 return;
             }
-            Dictionary<string, string> css = ReadDeclarations(element);
-            string display = Read(css, "display");
-            if (display == "none") return;
             if (!display.StartsWith("inline-", StringComparison.Ordinal) && HasUnknownLayout(name, display, css)) Unsupported++;
             if (display is "inline-block" or "inline-flex" or "inline-table") {
                 SvgHtmlBox? box = CreateBox(element, inherited, available, shrink: true, depth);

@@ -153,8 +153,7 @@ public static partial class OfficeSvgDrawingReader {
                 return;
             }
             AddHorizontalTextRuns(text.Substring(start, end - start), style, fonts, references, transform, baselineShift,
-                positioning, viewX, viewY, runs, ref cursor, ref unsupported);
-            if (space >= 0) cursor.X += spacing;
+                positioning, viewX, viewY, runs, ref cursor, ref unsupported, trailingSpace: space >= 0 ? spacing : 0D);
             start = end;
         }
     }

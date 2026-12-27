@@ -26,8 +26,12 @@ public static partial class OfficeSvgDrawingReader {
             MaxViewportPixels = maximumViewportPixels;
             ViewX = viewX;
             ViewY = viewY;
-            ViewWidth = viewWidth;
-            ViewHeight = viewHeight;
+            // The reader draws a view box beyond the limits at the size of its viewport, so its text is measured there too.
+            if (!IsSupportedSvgViewport(viewWidth, viewHeight, maximumViewportDimension, maximumViewportPixels)) {
+                ViewScale = Math.Min(viewportWidth / viewWidth, viewportHeight / viewHeight);
+            }
+            ViewWidth = viewWidth * ViewScale;
+            ViewHeight = viewHeight * ViewScale;
             ViewportWidth = viewportWidth;
             ViewportHeight = viewportHeight;
             MaximumVisualComparisons = maximumVisualComparisons;
@@ -41,6 +45,10 @@ public static partial class OfficeSvgDrawingReader {
         internal double MaxViewportPixels { get; }
         internal double ViewX { get; }
         internal double ViewY { get; }
+        /// <summary>From units of the authored view box to those of <see cref="ViewWidth"/> and <see cref="ViewHeight"/>.</summary>
+        internal double ViewScale { get; } = 1D;
+        /// <summary>Whether a transform could not be applied, so the size of the text is not known.</summary>
+        internal bool HasUncertainTransform { get; set; }
         internal double ViewWidth { get; }
         internal double ViewHeight { get; }
         internal double ViewportWidth { get; }

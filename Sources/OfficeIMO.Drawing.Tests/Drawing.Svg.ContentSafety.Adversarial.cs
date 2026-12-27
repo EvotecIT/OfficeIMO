@@ -327,6 +327,20 @@ public sealed class SvgContentSafetyAdversarialTests {
         Assert.DoesNotContain(OfficeSvgDrawingReader.InspectContentSafety(svg).Findings, item => item.Kind == OfficeContentConcealmentKind.OffCanvas);
     }
 
+    [Theory]
+    // A view box beyond the limits, enlarged by the root, shows this text ten pixels high.
+    [InlineData("width='100' height='100' viewBox='0 0 200000000 200000000' transform='matrix(20 0 0 20 950 950)'", "<text x='1000000' y='1000000' font-size='1000000'>readable</text>")]
+    [InlineData("width='100' height='100' viewBox='0 0 200000000 200000000'", "<g transform='scale(1000)'><text x='1%' y='50000' font-size='20000'>readable</text></g>")]
+    // The transform is beyond the limits, so nothing is known about the size of the text.
+    [InlineData("width='200' height='100'", "<g transform='scale(2000)'><text x='.01' y='.02' font-size='.01'>readable</text></g>")]
+    public void TextThatATransformMakesReadableIsNeverRemoved(string attributes, string text) {
+        byte[] svg = Encoding.UTF8.GetBytes($"<svg xmlns='http://www.w3.org/2000/svg' {attributes}>{text}</svg>");
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
+
+        Assert.DoesNotContain(OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings, item =>
+            item.CleanupCapability == OfficeContentCleanupCapability.RemoveText);
+    }
+
     [Fact]
     public void TextSpreadOverItsLengthIsStillInspected() {
         // Only the measured letters show that the transform makes this text too small to read.

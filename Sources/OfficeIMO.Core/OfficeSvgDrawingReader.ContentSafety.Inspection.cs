@@ -24,6 +24,9 @@ public static partial class OfficeSvgDrawingReader {
             throw new InvalidDataException("The SVG stylesheet or inline-style cascade uses unsupported constructs or exceeds the bounded CSS inspection limits.");
         }
 
+        if (document.ViewScale != 1D) {
+            ResolveSvgViewPercentages(computedRoot, document.ViewWidth / document.ViewScale, document.ViewHeight / document.ViewScale, 0);
+        }
         IReadOnlyList<SvgContentSafetyCandidate> candidates = CreateSvgContentSafetyCandidates(
             document.Root,
             computedRoot,
@@ -192,6 +195,14 @@ public static partial class OfficeSvgDrawingReader {
                 zeroDimensionBounds = true;
             }
 
+            bool uncertainSize = document.HasUncertainTransform && concealment is { Kind: OfficeContentConcealmentKind.TinyText };
+            if (uncertainSize) {
+                concealment = new SvgContentSafetyConcealment(
+                    concealment!.Value.Kind,
+                    concealment.Value.Evidence + " A transform outside the bounded range was not applied, so the text can be larger and cleanup is report-only.",
+                    concealment.Value.Risk);
+            }
+
             if (concealment.HasValue) {
                 bool layoutCoupled = HasSvgLayoutCoupledText(candidate);
                 if (contextDependent) {
@@ -218,7 +229,7 @@ public static partial class OfficeSvgDrawingReader {
                     targets,
                     candidate,
                     concealment.Value,
-                    contextDependent || incompleteNativePaintProjection || offCanvasBounds || zeroDimensionBounds || layoutCoupled || visualConcealment
+                    contextDependent || incompleteNativePaintProjection || offCanvasBounds || zeroDimensionBounds || uncertainSize || layoutCoupled || visualConcealment
                         ? OfficeContentCleanupCapability.ReportOnly
                         : OfficeContentCleanupCapability.RemoveText);
             } else if (contextDependent || incompleteNativePaintProjection) {
@@ -404,10 +415,13 @@ public static partial class OfficeSvgDrawingReader {
         var paintServers = new SvgPaintServerRegistry(definitions, defaultFontFamily);
         var references = new SvgElementReferenceRegistry(definitions, readerOptions?.ForeignObjectRenderer);
         SvgPaintContext defaults = SvgPaintContext.CreateDefault(defaultFontFamily);
-        defaults.DashPercentageReference = NormalizedSvgDiagonal(document.ViewWidth, document.ViewHeight);
+        defaults.DashPercentageReference = NormalizedSvgDiagonal(document.ViewWidth, document.ViewHeight) / document.ViewScale;
         SvgPaintContext rootStyle = ResolvePaintContext(root, defaults, paintServers, ref unsupported);
-        OfficeTransform rootTransform = ResolveRootTransform(root, OfficeTransform.Identity,
+        int beforeTransform = unsupported;
+        OfficeTransform rootTransform = ResolveRootTransform(root,
+            document.ViewScale == 1D ? OfficeTransform.Identity : OfficeTransform.Scale(document.ViewScale, document.ViewScale),
             document.ViewWidth, document.ViewHeight, document.ViewportWidth, document.ViewportHeight, ref unsupported);
+        document.HasUncertainTransform |= unsupported != beforeTransform;
         CollectSvgContentSafetyTextElements(
             root,
             rootStyle,
@@ -446,7 +460,9 @@ public static partial class OfficeSvgDrawingReader {
         foreach (XElement child in parent.Elements()) {
             if (!IsNativeSvgElement(child, document.Root.Name.Namespace)) continue;
             SvgPaintContext style = ResolvePaintContext(child, inheritedStyle, paintServers, ref unsupported);
+            int beforeTransform = unsupported;
             OfficeTransform transform = ResolveTransform(child, inheritedTransform, viewX, viewY, ref unsupported);
+            document.HasUncertainTransform |= unsupported != beforeTransform;
             double childViewX = viewX;
             double childViewY = viewY;
             double childViewWidth = viewWidth;
@@ -540,13 +556,13 @@ public static partial class OfficeSvgDrawingReader {
             double rootViewportScale = ResolveSvgContentSafetyRootViewportScale(document);
             double size = candidate.HasBounds && candidate.MaximumEffectiveFontSize > 0D
                 ? candidate.MaximumEffectiveFontSize
-                : style.FontSize;
+                : style.FontSize * document.ViewScale;
             size *= rootViewportScale;
             double sizePoints = size * 72D / 96D;
             bool tiny = sizePoints <= options.MaximumTinyFontSize.ToPoints();
             if (!candidate.HasBounds && !tiny &&
                 TryFindSvgTinyFont(candidate.ComputedElement, options, out double authoredSize)) {
-                sizePoints = authoredSize * rootViewportScale * 72D / 96D;
+                sizePoints = authoredSize * document.ViewScale * rootViewportScale * 72D / 96D;
                 tiny = sizePoints <= options.MaximumTinyFontSize.ToPoints();
             }
             if (tiny) {

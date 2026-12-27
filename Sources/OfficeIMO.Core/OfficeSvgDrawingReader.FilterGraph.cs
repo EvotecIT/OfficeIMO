@@ -326,7 +326,7 @@ public static partial class OfficeSvgDrawingReader {
     private static double[] ReadFilterMatrix(XElement p) {
         string? text = p.Attribute("values")?.Value;
         bool read = TryParseNumberList(text, 20, out IReadOnlyList<double> values)
-            && values.All(value => FiniteFilterNumber(value) && Math.Abs(value) <= 1E9D);
+            && values.All(value => Math.Abs(value) <= float.MaxValue);
         switch (p.Attribute("type")?.Value.Trim()) {
             case "saturate": return read && values.Count == 1 ? SaturateFilterMatrix(values[0]) : IdentityFilterMatrix;
             case "hueRotate": return read && values.Count == 1 ? HueRotateFilterMatrix(values[0]) : IdentityFilterMatrix;
