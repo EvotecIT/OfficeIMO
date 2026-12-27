@@ -51,20 +51,7 @@ public static partial class PowerPointOdpConverterExtensions {
         else target.Element.AddFirst(elements);
     }
 
-    private sealed class CommentBudget {
-        private int _characters = 4_194_304, _paragraphs = 100_000;
-
-        internal void Charge(string text) {
-            if (text.Length > 32000 || (_characters -= text.Length) < 0)
-                throw new InvalidDataException("PowerPoint comments exceed the ODP text limit.");
-            int count = 1;
-            for (int i = 0; i < text.Length; i++)
-                if (text[i] == '\r' || text[i] == '\n' && (i == 0 || text[i - 1] != '\r')) count++;
-            if ((_paragraphs -= count) < 0) throw new InvalidDataException("PowerPoint comments exceed 100000 paragraphs.");
-        }
-    }
-
-    private static int WriteOdpComments(PowerPointSlide source, OdpSlide target, CommentBudget budget, ref int approximated) {
+    private static int WriteOdpComments(PowerPointSlide source, OdpSlide target, ref int approximated, Action simplified) {
         int comments = 0;
         foreach (PowerPointClassicComment comment in source.ClassicComments)
             Write(() => comment.Author, comment.Text, comment.Created, comment.X, comment.Y);
@@ -77,7 +64,6 @@ public static partial class PowerPointOdpConverterExtensions {
 
         bool Write(Func<PowerPointCommentAuthor> readAuthor, string text, DateTimeOffset? created, OfficeLength x, OfficeLength y) {
             if (string.IsNullOrWhiteSpace(text)) return false;
-            budget.Charge(text);
             string author;
             try {
                 author = readAuthor().Name;
@@ -89,10 +75,33 @@ public static partial class PowerPointOdpConverterExtensions {
                 new XAttribute(OdfNamespaces.Svg + "y", OdfLength.From(y).ToString()),
                 new XElement(OdfNamespaces.Dc + "creator", author));
             if (created is { } date) annotation.Add(new XElement(OdfNamespaces.Dc + "date", date.ToString("o", CultureInfo.InvariantCulture)));
-            foreach (string line in text.Replace("\r\n", "\n").Split('\r', '\n')) {
+            // Stream the paragraphs instead of retaining a second copy of every line.
+            // Beyond PowerPoint's authoring range keep the rest of the text in one paragraph.
+            int start = 0, paragraphs = 0;
+            char[] breaks = { '\r', '\n' };
+            while (true) {
+                int end = text.IndexOfAny(breaks, start);
                 var paragraph = new XElement(OdfNamespaces.Text + "p");
-                OdfTextCodec.Append(paragraph, line);
+                if (end >= 0 && ++paragraphs >= 1024) {
+                    var tail = new System.Text.StringBuilder();
+                    bool lineBreak = false;
+                    for (int i = start; i < text.Length; i++) {
+                        if (text[i] is '\r' or '\n') {
+                            if (!lineBreak) tail.Append(' ');
+                            lineBreak = true;
+                        } else {
+                            lineBreak = false;
+                            tail.Append(text[i]);
+                        }
+                    }
+                    OdfTextCodec.Append(paragraph, tail.ToString());
+                    simplified();
+                    end = -1;
+                } else OdfTextCodec.Append(paragraph, end < 0 ? text.Substring(start) : text.Substring(start, end - start));
                 annotation.Add(paragraph);
+                if (end < 0) break;
+                start = end + 1;
+                if (text[end] == '\r' && start < text.Length && text[start] == '\n') start++;
             }
             target.Element.Add(annotation);
             comments++;

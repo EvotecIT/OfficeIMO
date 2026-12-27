@@ -8,7 +8,7 @@ internal static partial class XlsbWorksheetPartWriter {
         var groups = XlsbFormulaGroup.ReadGroups(records);
         var index = new ExcelCellRangeIndex<XlsbWriteCell>(cells.Where(cell => XlsbFormulaGroup.IsGroupReference(cell.FormulaPayload) || cell.FormulaGroup != null)
             .Select(cell => (cell.Row, cell.Column, cell.Row, cell.Column, cell)));
-        ExcelCellRangeIndex<XlsbFormulaGroup> groupIndex = XlsbFormulaGroup.CreateRangeIndex(groups);
+        var groupIndex = new XlsbFormulaGroup.OwnerIndex(groups);
         ILookup<XlsbFormulaGroup?, XlsbWriteCell> owned = cells.ToLookup(cell => XlsbFormulaGroup.FindOwner(groupIndex, cell.Row, cell.Column, cell.FormulaPayload));
         foreach (var group in groups) {
             var members = owned[group].ToArray();

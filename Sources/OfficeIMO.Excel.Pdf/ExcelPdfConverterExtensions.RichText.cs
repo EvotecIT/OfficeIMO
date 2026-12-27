@@ -18,8 +18,7 @@ namespace OfficeIMO.Excel.Pdf {
             ExcelCellStyleInfo?[,]? styles, string?[,]? cellReferences, Lazy<bool> sharedStringsMayHaveRuns, ExcelPdfExportOptions options) {
             if (workbookSheet == null || cellReferences == null || !options.Uses(ExcelPdfWorksheetFeatures.CellStyles)) return null;
             Dictionary<string, IReadOnlyList<ExcelRichTextRun>>? result = null;
-            int remainingRuns = 1_000_000;
-            long remainingCharacters = 16_777_216;
+            var cache = new Dictionary<(int Index, int Font), IReadOnlyList<ExcelRichTextRun>>();
             var plainStyle = new ExcelCellStyleInfo();
             for (int row = 0; row < values.GetLength(0); row++) {
                 options.CancellationToken.ThrowIfCancellationRequested();
@@ -27,12 +26,8 @@ namespace OfficeIMO.Excel.Pdf {
                     if (values[row, column] is not string { Length: > 0 } || cellReferences[row, column] is not string reference) continue;
                     (int Row, int Col) cell = ExcelA1.ParseCellRef(reference);
                     IReadOnlyList<ExcelRichTextRun> runs = workbookSheet.GetDisplayRichText(cell.Row, cell.Col,
-                        GetCellStyle(styles, row, column) ?? plainStyle, sharedStringsMayHaveRuns.Value);
+                        GetCellStyle(styles, row, column) ?? plainStyle, sharedStringsMayHaveRuns.Value, cache);
                     if (runs.Count == 0) continue;
-                    remainingRuns -= runs.Count;
-                    remainingCharacters -= ((string)values[row, column]!).Length;
-                    if (remainingRuns < 0 || remainingCharacters < 0)
-                        throw new System.IO.InvalidDataException("Worksheet rich text exceeds the PDF export limit.");
                     result ??= new Dictionary<string, IReadOnlyList<ExcelRichTextRun>>(StringComparer.Ordinal);
                     result[reference] = runs;
                 }

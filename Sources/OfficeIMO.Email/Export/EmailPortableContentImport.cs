@@ -45,7 +45,9 @@ internal static class EmailPortableContentImport {
     /// decides whether an event becomes an appointment, or a meeting request, cancellation or response.
     /// </summary>
     /// <remarks>
-    /// Each item keeps the calendar text it was read from. Saving it to an Outlook format reports what that format cannot hold,
+    /// Each item keeps its event or task text. If copying shared metadata would dominate the output, the first item
+    /// keeps the full calendar header and the others keep the method and calendar scale. The report records this.
+    /// Saving it to an Outlook format reports what that format cannot hold,
     /// and <see cref="EmailPortableContentExport.ToCalendar"/> returns the text while the item is unchanged. The report names the
     /// values that could not be read as written, those the item has no field for, and components that are not items.
     /// </remarks>
@@ -59,15 +61,13 @@ internal static class EmailPortableContentImport {
         var timer = Stopwatch.StartNew();
         var documents = new List<EmailDocument>();
         var diagnostics = new List<EmailDiagnostic>();
-        const long maximumCalendarBytes = 64L * 1024 * 1024;
-        long generatedBytes = 0;
-        foreach (KeyValuePair<OutlookItemKind, Func<string>> item in IcsCalendarItems.Split(calendar, () => (int)(maximumCalendarBytes - generatedBytes))) {
+        void ReducedMetadata() => diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_SHARED_HEADER",
+            "The first item keeps the full calendar header. Other items keep the calendar method and scale.",
+            OfficeDiagnosticSeverity.Warning, "calendar", OfficeConversionLossKind.Approximation));
+        foreach (KeyValuePair<OutlookItemKind, Func<string>> item in IcsCalendarItems.Split(calendar, ReducedMetadata)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (documents.Count == maxItems) throw EmailLimit.Exceeded(nameof(EmailItemImportOptions.MaxItems), documents.Count + 1, maxItems);
-            if (generatedBytes >= maximumCalendarBytes) throw EmailLimit.Exceeded("CalendarBytes", generatedBytes + 1, maximumCalendarBytes);
             string text = item.Value();
-            generatedBytes += Encoding.UTF8.GetByteCount(text);
-            if (generatedBytes > maximumCalendarBytes) throw EmailLimit.Exceeded("CalendarBytes", generatedBytes, maximumCalendarBytes);
             var document = new EmailDocument();
             var found = new List<EmailDiagnostic>();
             if (!IcsCalendarCodec.TryProject(text, document, found, "calendar",

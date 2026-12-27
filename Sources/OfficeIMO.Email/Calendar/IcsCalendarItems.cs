@@ -6,7 +6,7 @@ internal static class IcsCalendarItems {
     /// Splits a calendar file into its event and task series. Each text is written only when it is asked for, with the time
     /// zones the series names, so a file with many zones and events does not multiply in memory.
     /// </summary>
-    internal static IReadOnlyList<KeyValuePair<OutlookItemKind, Func<string>>> Split(IcsDocument document, Func<int>? remainingBytes = null) {
+    internal static IReadOnlyList<KeyValuePair<OutlookItemKind, Func<string>>> Split(IcsDocument document, Action? reducedMetadata = null) {
         var result = new List<KeyValuePair<OutlookItemKind, Func<string>>>();
         foreach (ContentLineComponent calendar in document.Calendars) {
             var zones = new Dictionary<string, ContentLineComponent>(StringComparer.OrdinalIgnoreCase);
@@ -26,19 +26,36 @@ internal static class IcsCalendarItems {
                 }
                 group.Add(component);
             }
+            // Calendar-level extensions belong to the calendar, not each meeting. Keep one full
+            // copy when duplicating the header would dwarf the meetings themselves.
+            IEnumerable<ContentLineProperty> repeated = calendar.Properties;
+            if (reducedMetadata != null && order.Count > 4) {
+                long shared = Size(calendar.Properties);
+                long items = order.Sum(group => group.Sum(component => component.EnumerateAll().Sum(child => Size(child.Properties))));
+                if (shared * (order.Count - 1L) > 4L * (shared + items) + 2048L * order.Count) {
+                    repeated = calendar.Properties.Where(p => p.Name.Equals("METHOD", StringComparison.OrdinalIgnoreCase)
+                        || p.Name.Equals("CALSCALE", StringComparison.OrdinalIgnoreCase)).ToArray();
+                    reducedMetadata();
+                }
+            }
             foreach (List<ContentLineComponent> group in order) {
+                var properties = ReferenceEquals(group, order[0]) ? calendar.Properties : repeated;
                 OutlookItemKind kind = string.Equals(group[0].Name, "VEVENT", StringComparison.OrdinalIgnoreCase)
                     ? OutlookItemKind.Appointment : OutlookItemKind.Task;
-                result.Add(new KeyValuePair<OutlookItemKind, Func<string>>(kind, () => Write(group, calendar, zones, remainingBytes?.Invoke() ?? int.MaxValue)));
+                result.Add(new KeyValuePair<OutlookItemKind, Func<string>>(kind, () => Write(group, properties, zones)));
             }
         }
         return result;
     }
 
-    private static string Write(List<ContentLineComponent> series, ContentLineComponent source, Dictionary<string, ContentLineComponent> zones, int maximumBytes) {
+    private static long Size(IEnumerable<ContentLineProperty> properties) =>
+        properties.Sum(p => 1L + p.Name.Length + p.Value.Length + (p.Group?.Length ?? 0)
+            + p.Parameters.Sum(parameter => 1L + parameter.Name.Length + parameter.Values.Sum(value => 1L + value.Length)));
+
+    private static string Write(List<ContentLineComponent> series, IEnumerable<ContentLineProperty> properties, Dictionary<string, ContentLineComponent> zones) {
         IcsDocument document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars[0];
-        foreach (ContentLineProperty property in source.Properties) {
+        foreach (ContentLineProperty property in properties) {
             if (!string.Equals(property.Name, "PRODID", StringComparison.OrdinalIgnoreCase) &&
                 !string.Equals(property.Name, "VERSION", StringComparison.OrdinalIgnoreCase)) calendar.Properties.Add(property);
         }
@@ -49,7 +66,8 @@ internal static class IcsCalendarItems {
         }
         foreach (ContentLineComponent component in series.OrderBy(static component =>
                      component.GetFirstProperty("RECURRENCE-ID") == null ? 0 : 1)) calendar.Components.Add(component);
-        return document.ToIcs(new ContentLineSaveOptions { MaxOutputBytes = maximumBytes });
+        // The calendar is in memory already, so its size was accepted when it was read or built.
+        return document.ToIcs(new ContentLineSaveOptions { MaxOutputBytes = int.MaxValue });
     }
 
     internal static bool IsItem(ContentLineComponent component) =>

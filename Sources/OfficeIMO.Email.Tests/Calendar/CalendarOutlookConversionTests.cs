@@ -6,6 +6,25 @@ namespace OfficeIMO.Email.Tests;
 
 /// <summary>Follows events, series and meeting messages between iCalendar, EML, MSG and PST with the default loss policy.</summary>
 public sealed class CalendarOutlookConversionTests {
+    [Fact]
+    public void LargeSharedHeaderIsPreservedOnceWithoutLosingMeetings() {
+        string events = string.Concat(Enumerable.Range(0, 20).Select(i =>
+            $"BEGIN:VEVENT\nUID:item-{i}\nDTSTAMP:20261001T120000Z\nDTSTART:20261006T070000Z\nDTEND:20261006T080000Z\nSUMMARY:Meeting-{i}\nEND:VEVENT\n"));
+        var calendar = IcsDocument.Parse("BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Office//EN\n" + events + "END:VCALENDAR\n");
+        string metadata = new string('a', 16384);
+        calendar.Calendars[0].AddProperty("X-SHARED", metadata);
+
+        var imported = EmailPortableContentImport.FromCalendar(calendar);
+        Assert.Contains(imported.Report.Diagnostics, warning => warning.Code == "EMAIL_ICALENDAR_SHARED_HEADER");
+        Assert.Equal(20, imported.Value.Count);
+        for (int i = 0; i < imported.Value.Count; i++) {
+            using EmailDocument item = imported.Value[i];
+            Assert.Equal($"Meeting-{i}", item.Subject);
+            var header = EmailPortableContentExport.ToCalendar(item).Document.Calendars[0];
+            Assert.Equal(i == 0 ? metadata : null, header.GetFirstProperty("X-SHARED")?.Value);
+        }
+    }
+
     private const string Warsaw =
         "BEGIN:VTIMEZONE\nTZID:Europe/Warsaw\nBEGIN:DAYLIGHT\nTZOFFSETFROM:+0100\nTZOFFSETTO:+0200\nDTSTART:19700329T020000\n" +
         "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU\nEND:DAYLIGHT\nBEGIN:STANDARD\nTZOFFSETFROM:+0200\nTZOFFSETTO:+0100\n" +
