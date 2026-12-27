@@ -86,9 +86,9 @@ namespace OfficeIMO.Excel {
             return normalized.StartsWith("=", StringComparison.Ordinal) ? normalized.Substring(1).Trim() : normalized;
         }
 
-        private enum RuleValueKind { Unknown, Error, Blank, Number, Text }
+        private enum RuleValueKind { Unknown, Error, Blank, Number, Text, Logical }
 
-        /// <summary>What a comparison reads. A blank counts as zero beside a number and as empty text beside text.</summary>
+        /// <summary>What a comparison reads. A blank counts as zero beside a number, as empty text beside text and as FALSE beside a logical value. Numbers, text and logical values are listed in the order in which they compare.</summary>
         private readonly struct RuleValue {
             internal RuleValue(RuleValueKind kind, double number = 0D, string text = "") {
                 Kind = kind;
@@ -102,27 +102,36 @@ namespace OfficeIMO.Excel {
 
             internal string Text { get; }
 
-            internal static RuleValue FromText(string text) =>
-                new(text.StartsWith("#", StringComparison.Ordinal) ? RuleValueKind.Error : RuleValueKind.Text, text: text);
-
+            /// <summary>Reads a value by the type that the cell stores, whatever its text looks like.</summary>
             internal static RuleValue Read(ExcelSheet sheet, int row, int column) {
                 ExcelCellData data = sheet.GetCellValueSnapshot(row, column);
-                if (TryGetCellNumericValue(data, out double number)) return new RuleValue(RuleValueKind.Number, number);
-                if (data.IsBlank) return new RuleValue(RuleValueKind.Blank);
-                if (data.Kind == ExcelCellDataKind.Error) return new RuleValue(RuleValueKind.Error);
-                if (data.Value is not string text) return default;
-                if (data.Kind == ExcelCellDataKind.Formula) return FromText(text);
-                // A date can be stored as text.
-                return sheet.TryGetIsoDate(row, column, out _, out double serial) ? new RuleValue(RuleValueKind.Number, serial) : new RuleValue(RuleValueKind.Text, text: text);
+                switch (data.Kind == ExcelCellDataKind.Formula ? data.ResultKind : data.Kind) {
+                    case ExcelCellDataKind.Blank:
+                        return new RuleValue(RuleValueKind.Blank);
+                    case ExcelCellDataKind.Error:
+                        return new RuleValue(RuleValueKind.Error);
+                    case ExcelCellDataKind.Boolean:
+                        return new RuleValue(RuleValueKind.Logical, data.Value is true ? 1D : 0D);
+                    case ExcelCellDataKind.Number when data.Value is double number:
+                        return new RuleValue(RuleValueKind.Number, number);
+                    case ExcelCellDataKind.Text:
+                        // Only a cell of the date type stores its date as text.
+                        return sheet.TryGetIsoDate(row, column, out _, out double serial)
+                            ? new RuleValue(RuleValueKind.Number, serial)
+                            : new RuleValue(RuleValueKind.Text, text: data.Value as string ?? string.Empty);
+                    default:
+                        return default;
+                }
             }
 
-            /// <summary>Compares as Excel does: any text is greater than any number, and nothing holds for an error. Null when the answer is not known.</summary>
+            /// <summary>Compares as Excel does: logical values are greater than any text and text is greater than any number, and nothing holds for an error. Null when the answer is not known.</summary>
             internal static bool? Compare(RuleValue left, RuleValue right, string op) {
                 if (left.Kind == RuleValueKind.Error || right.Kind == RuleValueKind.Error) return false;
                 if (left.Kind == RuleValueKind.Unknown || right.Kind == RuleValueKind.Unknown) return null;
-                if (left.Kind != RuleValueKind.Text && right.Kind != RuleValueKind.Text) return CompareNumbers(left.Number, right.Number, op);
-                if (left.Kind == RuleValueKind.Number) return CompareNumbers(0D, 1D, op);
-                if (right.Kind == RuleValueKind.Number) return CompareNumbers(1D, 0D, op);
+                RuleValueKind leftKind = left.Kind == RuleValueKind.Blank ? right.Kind : left.Kind;
+                RuleValueKind rightKind = right.Kind == RuleValueKind.Blank ? leftKind : right.Kind;
+                if (leftKind != rightKind) return CompareNumbers((double)leftKind, (double)rightKind, op);
+                if (leftKind != RuleValueKind.Text) return CompareNumbers(left.Number, right.Number, op);
                 bool equal = string.Equals(left.Text, right.Text, StringComparison.OrdinalIgnoreCase);
                 // Which of two texts comes first depends on the language of the reader.
                 return equal || op is "=" or "<>" ? CompareNumbers(equal ? 0D : 1D, 0D, op) : null;
@@ -166,6 +175,8 @@ namespace OfficeIMO.Excel {
                 };
             }
 
+            internal static RuleOperand FromText(string text) => new() { _constant = new RuleValue(RuleValueKind.Text, text: text) };
+
             internal RuleValue Read(ExcelVisualCell cell) {
                 if (_sheet == null) return _constant;
                 int row = _absoluteRow ? _row : _row + cell.Row - _originRow;
@@ -178,18 +189,17 @@ namespace OfficeIMO.Excel {
         private sealed class RuleComparison {
             private readonly ExcelSheet _sheet;
             private readonly ExcelConditionalFormat _rule;
-            private readonly RuleOperand? _left, _right, _second;
+            private readonly RuleOperand? _left, _second;
+            private readonly RuleOperand _right;
             private readonly string _operator;
-            private readonly string? _text;
 
-            private RuleComparison(ExcelSheet sheet, ExcelConditionalFormat rule, string op, RuleOperand? left, RuleOperand? right, RuleOperand? second = null, string? text = null) {
+            private RuleComparison(ExcelSheet sheet, ExcelConditionalFormat rule, string op, RuleOperand? left, RuleOperand right, RuleOperand? second = null) {
                 _sheet = sheet;
                 _rule = rule;
                 _operator = op;
                 _left = left;
                 _right = right;
                 _second = second;
-                _text = text;
             }
 
             /// <summary>Null when the rule is no comparison that can be evaluated.</summary>
@@ -206,7 +216,6 @@ namespace OfficeIMO.Excel {
                     return null;
                 }
 
-                if (TryReadTextOperand(rule, out string? text)) return new RuleComparison(sheet, rule, "=", null, null, text: text);
                 string? comparison = rule.Operator switch {
                     ExcelConditionalFormattingOperator.GreaterThan => ">",
                     ExcelConditionalFormattingOperator.LessThan => "<",
@@ -216,6 +225,7 @@ namespace OfficeIMO.Excel {
                     ExcelConditionalFormattingOperator.NotEqual => "<>",
                     _ => null
                 };
+                if (comparison != null && TryReadTextOperand(rule, out string? text)) return new RuleComparison(sheet, rule, comparison, null, RuleOperand.FromText(text!));
                 if (comparison == null || RuleOperand.Parse(sheet, rule.Range, rule.Formulas[0]) is not { } first) return null;
                 if (rule.Operator is not (ExcelConditionalFormattingOperator.Between or ExcelConditionalFormattingOperator.NotBetween)) return new RuleComparison(sheet, rule, comparison, null, first);
                 return rule.Formulas.Count > 1 && RuleOperand.Parse(sheet, rule.Range, rule.Formulas[1]) is { } second
@@ -224,25 +234,16 @@ namespace OfficeIMO.Excel {
 
             /// <summary>Whether the rule applies to the cell; null when a value it needs is not known.</summary>
             internal bool? Holds(ExcelVisualCell cell) {
-                if (_text != null) return MatchesTextOperand(cell, _rule, _text);
-                RuleValue value = _left != null ? _left.Read(cell) : ReadOwnValue(cell);
-                RuleValue first = _right!.Read(cell);
+                RuleValue value = _left != null ? _left.Read(cell) : RuleValue.Read(_sheet, cell.Row, cell.Column);
+                RuleValue first = _right.Read(cell);
                 if (_second == null) return RuleValue.Compare(value, first, _operator);
 
                 RuleValue second = _second.Read(cell);
                 if (value.Kind == RuleValueKind.Error || first.Kind == RuleValueKind.Error || second.Kind == RuleValueKind.Error) return false;
-                if (first.Kind is RuleValueKind.Unknown or RuleValueKind.Text || second.Kind is RuleValueKind.Unknown or RuleValueKind.Text) return null;
+                if (first.Kind is not (RuleValueKind.Number or RuleValueKind.Blank) || second.Kind is not (RuleValueKind.Number or RuleValueKind.Blank)) return null;
                 bool swap = first.Number > second.Number;
                 bool? above = RuleValue.Compare(value, swap ? second : first, ">="), below = RuleValue.Compare(value, swap ? first : second, "<=");
                 return above == null || below == null ? null : (above.Value && below.Value) == (_rule.Operator == ExcelConditionalFormattingOperator.Between);
-            }
-
-            private RuleValue ReadOwnValue(ExcelVisualCell cell) {
-                RuleValue value = RuleValue.Read(_sheet, cell.Row, cell.Column);
-                if (value.Kind == RuleValueKind.Number) return value;
-                if (TryGetConditionalNumericValue(cell.RuleText, out double shown)) return new RuleValue(RuleValueKind.Number, shown);
-                // The export may have calculated a formula that has no saved result.
-                return value.Kind == RuleValueKind.Unknown && cell.RuleText.Length > 0 ? RuleValue.FromText(cell.RuleText) : value;
             }
         }
     }

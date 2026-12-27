@@ -397,6 +397,42 @@ public partial class Excel {
         Assert.DoesNotContain(result.Warnings, warning => warning.Code.Contains("CONDITIONAL", StringComparison.OrdinalIgnoreCase));
     }
 
+    [Theory]
+    [InlineData("t=\"str\"><v>1</v>", true)]
+    [InlineData("t=\"str\"><f>LEFT(1)</f><v>1</v>", true)]
+    [InlineData("t=\"str\"><f>LEFT(1)</f><v>#tag</v>", true)]
+    [InlineData("t=\"b\"><v>1</v>", true)]
+    [InlineData("t=\"d\"><v>2026-01-01</v>", false)]
+    [InlineData("t=\"e\"><f>1/0</f><v>#DIV/0!</v>", false)]
+    [InlineData("><f>5+5</f><v>10</v>", false)]
+    [InlineData("><f>5+5</f>", null)]
+    public void ConditionalComparisonsReadTheStoredTypeOfAValue(string cell, bool? greater) {
+        using var package = new MemoryStream();
+        using (ExcelDocument created = ExcelDocument.Create()) {
+            ExcelSheet source = created.AddSheet("Rules");
+            source.Cell(1, 1).Value(1);
+            source.AddConditionalFormattingRule(new ExcelConditionalFormat { Range = "A1", Type = ExcelConditionalFormatType.CellIs, Operator = ExcelConditionalFormattingOperator.GreaterThan, Formulas = new[] { "50000" }, DifferentialFillColor = OfficeColor.Red });
+            source.Range("B1").ConditionalFormat().Formula("A1>50000", fillColor: OfficeColor.Red);
+            created.Save(package);
+        }
+        using (var archive = new System.IO.Compression.ZipArchive(package, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            using Stream part = archive.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+            string xml = new StreamReader(part).ReadToEnd();
+            byte[] edited = Encoding.UTF8.GetBytes(Regex.Replace(xml, "<(x:)?c r=\"A1\".*?</(x:)?c>", match => "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" r=\"A1\" " + cell + "</c>"));
+            part.SetLength(0);
+            part.Write(edited, 0, edited.Length);
+        }
+        package.Position = 0;
+        using ExcelDocument document = ExcelDocument.Load(package);
+        ExcelSheet sheet = document.Sheets[0];
+        var diagnostics = new List<OfficeDiagnostic>();
+
+        ExcelConditionalVisualState state = ExcelConditionalVisualEvaluator.Evaluate(sheet, ExcelRangeVisualSnapshotBuilder.Build(sheet, "A1:B1", new ExcelImageExportOptions()).Cells, "A1:B1", new DateTime(2026, 1, 1), diagnostics);
+
+        Assert.Equal(greater == true ? new[] { "1:1", "1:2" } : Array.Empty<string>(), state.CellFormats.Keys.OrderBy(key => key, StringComparer.Ordinal));
+        Assert.Equal(greater == null ? 2 : 0, diagnostics.Count);
+    }
+
     [Fact]
     public void SaveAsPdf_ConditionalRulesReadTheSheetThatTheyName() {
         using ExcelDocument document = ExcelDocument.Create();
