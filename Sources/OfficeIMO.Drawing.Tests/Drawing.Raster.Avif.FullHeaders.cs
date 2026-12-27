@@ -56,7 +56,12 @@ public sealed class DrawingAvifFullHeaderTests {
             Assert.True(OfficeAv1StillSequenceReader.TryRead(bytes, item, options, out var sequence));
             Assert.False(sequence!.ReducedStillHeader);
             var (sizeOffset, payloadOffset) = FindSequence(bytes, item);
-            foreach (int mask in new[] { 4, 1, 16 }) { // Timing model, multiple operating points, non-still sequence.
+            // Encoders made for video leave still_picture unset; the picture is the same.
+            byte[] video = (byte[])bytes.Clone(); video[payloadOffset] ^= 16;
+            Assert.True(OfficeAvifCodec.TryDecode(video, options, out var fromVideo));
+            Assert.True(OfficeAvifCodec.TryDecode(bytes, options, out var fromStill));
+            Assert.Equal(fromStill!.PixelBuffer, fromVideo!.PixelBuffer);
+            foreach (int mask in new[] { 4, 1 }) { // Timing model, multiple operating points.
                 byte[] unsupported = (byte[])bytes.Clone(); unsupported[payloadOffset] ^= (byte)mask;
                 Assert.False(OfficeAvifCodec.TryDecode(unsupported, options, out _, out bool unsupportedEligible, out _));
                 Assert.False(unsupportedEligible);

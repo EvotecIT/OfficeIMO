@@ -48,20 +48,26 @@ internal sealed partial class OfficeAvifContainerReader {
         cursor.End();
     }
 
-    private OfficeAvifImageItem ResolveItem(uint id, bool alpha) {
-        Require(_types.TryGetValue(id, out string? type) && type == "av01");
+    /// <summary>A tile of an alpha grid need not repeat the auxiliary type.</summary>
+    private enum ItemRole { Color, Alpha, ColorTile, AlphaTile }
+
+    private OfficeAvifImageItem ResolveItem(uint id, ItemRole role, List<Box>? gridTransforms = null) {
+        bool alpha = role is ItemRole.Alpha or ItemRole.AlphaTile, tile = role is ItemRole.ColorTile or ItemRole.AlphaTile;
+        Require(_types.TryGetValue(id, out string? type) && (type == "av01" || (type == "grid" && !tile)));
+        Require(!_premultipliedItems.Contains(id));
         Require(_locations.TryGetValue(id, out var location));
         Require(_associations.TryGetValue(id, out var properties));
         int width = 0, height = 0, pixelChannels = 0, pixelDepth = 0;
         byte[]? configuration = null;
         OfficeAvifColorDescription? color = null;
         bool hasAuxiliaryType = false;
+        List<Box>? transforms = null;
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var association in properties!) {
             _options.CancellationToken.ThrowIfCancellationRequested();
             Box property = _properties[association.Index - 1];
-            // Never silently omit crop/rotation or layer selection, even when incorrectly marked non-essential.
-            Require(property.Type is not ("clap" or "irot" or "imir" or "lsel" or "a1op" or "a1lx"));
+            // Never silently omit layer selection, even when incorrectly marked non-essential.
+            Require(property.Type is not ("lsel" or "a1op" or "a1lx"));
             switch (property.Type) {
                 case "ispe": {
                     Require(seen.Add(property.Type));
@@ -71,12 +77,23 @@ internal sealed partial class OfficeAvifContainerReader {
                     Require(OfficeRasterGuards.TryEnsurePixelCount(width, height, _options.MaxDecodedPixels, out _));
                     break;
                 }
+                case "clap": case "irot": case "imir":
+                    Require(seen.Add(property.Type));
+                    if (tile) {
+                        // Some encoders repeat the transforms of the grid on its tiles. They apply once, to the whole picture.
+                        Require(gridTransforms != null && gridTransforms.Exists(box => box.Start == property.Start));
+                        break;
+                    }
+                    (transforms ??= new List<Box>()).Add(property);
+                    break;
                 case "av1C":
-                    Require(seen.Add(property.Type) && property.Length == 4 && _bytes[property.Start] == 0x81);
+                    // The codec configuration may repeat the sequence header and carry metadata; the picture has its own header.
+                    Require(seen.Add(property.Type) && type == "av01" && property.Length >= 4 && _bytes[property.Start] == 0x81);
                     configuration = new byte[4];
                     Buffer.BlockCopy(_bytes, property.Start, configuration, 0, 4);
-                    // Tier remains zero; extra configuration OBUs are outside this path.
-                    Require(ProfileAllows(configuration[1] >> 5, configuration[2]) && (configuration[2] & 0x80) == 0 && configuration[3] == 0);
+                    // Tier remains zero. The last byte only holds a delay for presenting a video.
+                    Require(ProfileAllows(configuration[1] >> 5, configuration[2]) && (configuration[2] & 0x80) == 0 && configuration[3] >> 5 == 0);
+                    configuration[3] = 0;
                     bool monochrome = (configuration[2] & 0x10) != 0;
                     Require(!alpha || monochrome);
                     if (monochrome) Require((configuration[2] & 3) == 0);
@@ -104,7 +121,7 @@ internal sealed partial class OfficeAvifContainerReader {
                     int p = FullBox(property, 0, out uint flags);
                     Require(flags == 0);
                     var cursor = new Cursor(this, p, property.End);
-                    Require(cursor.TerminatedString() == "urn:mpeg:mpegB:cicp:systems:auxiliary:alpha");
+                    Require(cursor.TerminatedString() == AlphaType);
                     // Remaining aux_subtype bytes are opaque and bounded by this property box.
                     hasAuxiliaryType = true;
                     break;
@@ -114,11 +131,20 @@ internal sealed partial class OfficeAvifContainerReader {
                     break;
             }
         }
-        Require(width > 0 && height > 0 && configuration != null && (!alpha || hasAuxiliaryType));
+        Require(width > 0 && height > 0 && (role != ItemRole.Alpha || hasAuxiliaryType));
+        OfficeAvifImageItem[]? tiles = null;
+        int columns = 1;
+        if (type == "grid") {
+            tiles = ResolveGrid(id, location.Offset, location.Length, width, height, alpha, transforms, out columns);
+            configuration = tiles[0].Configuration;
+            color ??= tiles[0].ColorDescription;
+        }
+        Require(configuration != null);
         // pixi may precede av1C in the association list; validate their agreement after reading both.
         Require(pixelChannels == 0 || pixelChannels == ((configuration![2] & 0x10) != 0 ? 1 : 3));
         Require(pixelDepth == 0 || pixelDepth == ((configuration![2] & 0x40) == 0 ? 8 : (configuration[2] & 0x20) == 0 ? 10 : 12));
-        return new OfficeAvifImageItem(id, width, height, location.Offset, location.Length, configuration!, alpha, color);
+        return new OfficeAvifImageItem(id, width, height, location.Offset, location.Length, configuration!, alpha, color,
+            ReadPresentation(transforms, width, height), tiles, columns);
     }
 
     /// <summary>Checks the declared depth and chroma layout against the profile; the sequence header must repeat them.</summary>

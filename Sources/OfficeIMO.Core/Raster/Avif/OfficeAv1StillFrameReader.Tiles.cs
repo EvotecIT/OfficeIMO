@@ -64,20 +64,24 @@ internal static partial class OfficeAv1StillFrameReader {
         return value;
     }
 
-    private static void ReadTileGroup(byte[] bytes, OfficeAv1Bits bits, OfficeAv1StillSequence sequence,
-        OfficeAv1StillFrame frame, OfficeRasterDecodeOptions options) {
-        int cols = frame.MiColStarts.Length - 1, rows = frame.MiRowStarts.Length - 1;
-        int count = cols * rows;
-        // OBU_FRAME requires tile_start_and_end_present_flag=0, even for an explicit full range.
-        Require(count == 1 || !bits.Flag());
+    /// <summary>Reads one tile group; groups follow each other without gaps, and the last tile of each fills its OBU.</summary>
+    private static void ReadTileGroup(byte[] bytes, OfficeAv1Bits bits, int end, bool separate,
+        OfficeAv1StillFrame frame, ref int next, OfficeRasterDecodeOptions options) {
+        int cols = frame.MiColStarts.Length - 1, last = frame.Tiles.Length - 1;
+        if (frame.Tiles.Length > 1 && bits.Flag()) {
+            // OBU_FRAME requires tile_start_and_end_present_flag=0, even for an explicit full range.
+            Require(separate);
+            int tileBits = frame.TileColsLog2 + frame.TileRowsLog2;
+            Require(bits.Read(tileBits) == next);
+            last = bits.Read(tileBits);
+        }
+        Require(next <= last && last < frame.Tiles.Length);
         bits.AlignZero();
-        int p = bits.ByteOffset, end = sequence.FrameOffset + sequence.FrameLength;
-        frame.TileGroupHeaderBytes = p - sequence.FrameOffset - frame.HeaderBytes;
-        var tiles = new OfficeAv1Tile[count];
-        for (int i = 0; i < count; i++) {
+        int p = bits.ByteOffset;
+        for (; next <= last; next++) {
             options.CancellationToken.ThrowIfCancellationRequested();
             int length;
-            if (i == count - 1) {
+            if (next == last) {
                 length = end - p;
             } else {
                 Require(frame.TileSizeBytes >= 1 && frame.TileSizeBytes <= 4 && p <= end - frame.TileSizeBytes);
@@ -87,12 +91,11 @@ internal static partial class OfficeAv1StillFrameReader {
                 length = (int)sizeMinusOne + 1;
             }
             Require(length > 0 && p <= end - length);
-            int row = i / cols, col = i % cols;
-            tiles[i] = new OfficeAv1Tile(p, length, frame.MiRowStarts[row], frame.MiRowStarts[row + 1],
+            int row = next / cols, col = next % cols;
+            frame.Tiles[next] = new OfficeAv1Tile(p, length, frame.MiRowStarts[row], frame.MiRowStarts[row + 1],
                 frame.MiColStarts[col], frame.MiColStarts[col + 1]);
             p += length;
         }
         Require(p == end);
-        frame.Tiles = tiles;
     }
 }

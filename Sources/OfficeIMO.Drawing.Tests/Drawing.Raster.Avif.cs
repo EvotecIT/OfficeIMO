@@ -185,7 +185,10 @@ public sealed class DrawingAvifTests {
 
         bytes = Fixture("avif-alpha");
         int auxiliary = Tag(bytes, "auxC");
-        bytes[auxiliary + 8] = (byte)'x';
+        bytes[auxiliary + 8] = (byte)'x'; // Another kind of auxiliary picture, such as a depth map, is no transparency.
+        Assert.True(OfficeAvifContainerReader.TryRead(bytes, new OfficeRasterDecodeOptions(), out var withoutAlpha));
+        Assert.Null(withoutAlpha!.Alpha);
+        Encoding.ASCII.GetBytes("zzzz").CopyTo(bytes, auxiliary);
         Assert.False(OfficeAvifContainerReader.TryRead(bytes, new OfficeRasterDecodeOptions(), out _));
 
         bytes = (byte[])opaque.Clone();
@@ -197,7 +200,7 @@ public sealed class DrawingAvifTests {
     [InlineData("clap")]
     [InlineData("irot")]
     [InlineData("imir")]
-    public void UnimplementedTransformsAreRejectedEvenIfNotMarkedEssential(string transform) {
+    public void MalformedTransformsAreRejectedEvenIfNotMarkedEssential(string transform) {
         byte[] bytes = Fixture("avif-opaque");
         Encoding.ASCII.GetBytes(transform).CopyTo(bytes, Tag(bytes, "pixi"));
         Assert.False(OfficeAvifContainerReader.TryRead(bytes, new OfficeRasterDecodeOptions(), out _));

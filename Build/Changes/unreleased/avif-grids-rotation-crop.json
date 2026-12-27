@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "AVIF photos stored as a grid of tiles now open, and rotation, mirroring and crop stored in the file are applied. Files from video encoders, with depth maps, with separate tile groups or with extra codec configuration data open as well."
+}

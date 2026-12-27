@@ -15,13 +15,13 @@ internal static class OfficeAvifCodec {
         try {
             var colorItem = container!.Color;
             var retained = options.WithAdditionalRetainedManagedBytes(bytes.LongLength);
-            var color = DecodeItem(bytes, colorItem, options, out var sequence);
+            var color = DecodePicture(bytes, colorItem, options, out var sequence);
             OfficeAv1ReconstructedFrame? alpha = null;
             if (container.Alpha != null)
-                alpha = DecodeItem(bytes, container.Alpha, options.WithAdditionalRetainedManagedBytes(color.StorageBytes), out _);
+                alpha = DecodePicture(bytes, container.Alpha, options.WithAdditionalRetainedManagedBytes(color.StorageBytes), out _);
             try {
                 OfficeAvifColorDescription description = colorItem.ColorDescription ?? sequence.Color;
-                image = OfficeAvifColorConverter.Compose(color, description, alpha, retained, sequence.ChromaSamplePosition);
+                image = OfficeAvifColorConverter.Compose(color, description, alpha, retained, sequence.ChromaSamplePosition, colorItem.Presentation);
                 toneMapped = OfficeCodedColorConverter.IsHdr(description.Transfer);
             } catch (NotSupportedException) {
                 // Both selected items are validated and all composition bounds passed.
@@ -35,6 +35,34 @@ internal static class OfficeAvifCodec {
         } catch (OverflowException) {
             return false;
         }
+    }
+
+    /// <summary>Decodes one coded picture, or the tiles of a grid one after another into planes of the whole picture.</summary>
+    private static OfficeAv1ReconstructedFrame DecodePicture(byte[] bytes, OfficeAvifImageItem item,
+        OfficeRasterDecodeOptions options, out OfficeAv1StillSequence sequence) {
+        if (item.Tiles == null) return DecodeItem(bytes, item, options, out sequence);
+        int subX = item.Monochrome ? 1 : item.Configuration[2] >> 3 & 1, subY = item.Monochrome ? 1 : item.Configuration[2] >> 2 & 1;
+        int stride = (item.Width + 1) & ~1, rows = (item.Height + 1) & ~1;
+        long luma = (long)stride * rows, chroma = item.Monochrome ? 0 : (long)(stride >> subX) * (rows >> subY);
+        long storage = (luma + 2 * chroma) * sizeof(ushort);
+        if (options.RetainedManagedBytes > OfficeRasterGuards.MaxDecodedBytes - bytes.LongLength - storage)
+            throw new FormatException("AVIF grid exceeds retained memory.");
+        var planes = new ushort[item.Monochrome ? 1 : 3][];
+        for (int plane = 0; plane < planes.Length; plane++) planes[plane] = new ushort[plane == 0 ? luma : chroma];
+        var picture = new OfficeAv1ReconstructedFrame(item.Width, item.Height, stride, rows, item.BitDepth, planes, subX, subY);
+        OfficeRasterDecodeOptions tileOptions = options.WithAdditionalRetainedManagedBytes(storage);
+        OfficeAv1StillSequence? first = null;
+        for (int i = 0; i < item.Tiles.Length; i++) {
+            OfficeAvifImageItem tile = item.Tiles[i];
+            OfficeAv1ReconstructedFrame decoded = DecodeItem(bytes, tile, tileOptions, out var parsed);
+            first ??= parsed;
+            // The planes are converted together, so every tile has to mean the same by its samples.
+            if (parsed.Color.Matrix != first.Color.Matrix || parsed.Color.FullRange != first.Color.FullRange)
+                throw new FormatException("AVIF grid tiles have different color descriptions.");
+            decoded.CopyTo(picture, i % item.TileColumns * tile.Width, i / item.TileColumns * tile.Height);
+        }
+        sequence = first!;
+        return picture;
     }
 
     private static OfficeAv1ReconstructedFrame DecodeItem(byte[] bytes, OfficeAvifImageItem item,
