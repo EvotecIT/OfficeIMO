@@ -84,6 +84,7 @@ internal static partial class PdfWriter {
                 scaledRun.ScriptLineBox = run.ScriptLineBox with {
                     FontSize = ScaleTableFontSizeForShrink(run.ScriptLineBox.FontSize, runFontSizeScale, minimumShrinkFontSize)!.Value
                 };
+            else scaledRun.ScriptLineBox = run.ScriptLineBox;
             scaledRuns.Add(run.InlineElement is PdfInlineRule rule ? PdfTextRun.Inline(rule, scaledRun) : scaledRun);
         }
 

@@ -135,7 +135,7 @@ internal static partial class PdfWriter {
             } else {
                 GetRichRunLineMetrics(segment.Font, segment.NamedFont,
                     ResolveScriptLineBoxSize(segment.FontSize, segment.ScriptLineBox, spacing), segment.Baseline,
-                    options, spacing, out double runAscent, out double runDescent);
+                    options, spacing, out double runAscent, out double runDescent, segment.ScriptLineBox);
                 ascent = Math.Max(ascent, runAscent);
                 raised.Add(runAscent, segment.ContributesLineBoxDescent ? runDescent : 0D, segment.BaselineShift - segment.ScriptLineBox.Rise, spacing);
                 if (segment.ContributesLineBoxDescent) {
@@ -208,7 +208,7 @@ internal static partial class PdfWriter {
 
     private static void GetRichRunLineMetrics(PdfStandardFont font, PdfNamedFontFace? namedFont,
         double fontSize, OfficeTextBaseline baseline, PdfCreateOptions? options, PdfLineSpacing? spacing,
-        out double ascent, out double descent) {
+        out double ascent, out double descent, PdfScriptLineBox lineBox = default) {
         // Word-processor line boxes (font line-box spacing) size superscript and subscript runs at their
         // stated size without the shift: they never make the line taller, and a line set only in raised
         // text keeps the baseline of plain text at that size.
@@ -223,7 +223,8 @@ internal static partial class PdfWriter {
             ascent = rise + (spacing.FixedFontLeading.HasValue
                 ? spacing.GetFixedFontLineBox(size, IsFixedPitchFont(font, metrics))
                 : size * (metrics?.HorizontalAdvanceRatio ?? natural)) - fontDescent;
-            descent = fontDescent - rise;
+            descent = fontDescent - rise + lineBox.EffectBelow;
+            ascent += lineBox.EffectAbove;
         } else {
             ascent = rise + GetAscenderForOptions(font, namedFont, size, options);
             descent = GetDescenderForOptions(font, namedFont, size, options) - rise;

@@ -1002,7 +1002,7 @@ internal static partial class PdfWriter {
             bool usesSourceTextMetrics = UsesInlineRunTextMetrics(run.InlineElement);
             currentRunIsInline = run.InlineElement != null && !usesSourceTextMetrics;
             GetRichRunLineMetrics(fontForRun, currentRunNamedFont, runLineBoxSize, baseline, options, lineSpacing,
-                out currentRunAscent, out currentRunDescent);
+                out currentRunAscent, out currentRunDescent, run.ScriptLineBox);
             if (!currentRunContributesDescent) currentRunDescent = 0D;
             if (run.IsLineBoxStrut) {
                 // A tab after a picture that no stop on the line can take moves to the next line with the paragraph mark.

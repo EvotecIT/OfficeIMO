@@ -52,7 +52,9 @@ public sealed partial class PdfTextRun {
         copy.FontSize = global::OfficeIMO.OfficeLength.Points((FontSize ?? fallbackFontSize).ToPoints() * factor);
         copy.CharacterSpacing = global::OfficeIMO.OfficeLength.Points(CharacterSpacing.ToPoints() * factor);
         copy.BaselineShift = BaselineShift * factor;
-        copy.ScriptLineBox = new PdfScriptLineBox(ScriptLineBox.FontSize * factor, ScriptLineBox.Rise * factor);
+        copy.ScriptLineBox = new PdfScriptLineBox(ScriptLineBox.FontSize * factor, ScriptLineBox.Rise * factor) {
+            EffectAbove = ScriptLineBox.EffectAbove * factor, EffectBelow = ScriptLineBox.EffectBelow * factor
+        };
         return copy;
     }
 }

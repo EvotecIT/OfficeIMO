@@ -29,4 +29,24 @@ public sealed partial class WordPdfWordLayoutTests {
             styles: "<w:style w:type=\"paragraph\" w:styleId=\"Quoted\"><w:name w:val=\"Quoted\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\" w:cs=\"Arial\"/></w:rPr></w:style>");
         Assert.Contains("Arial", Assert.Single(pdf.GetPage(1).Letters).FontName, StringComparison.Ordinal);
     }
+
+    // The line of a shadowed run reaches as far as its shadow, in the body and in a header.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_TextShadowMakesItsLineTaller(bool inHeader) {
+        const string shadow = "<w14:shadow xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" w14:blurRad=\"50800\" w14:dist=\"0\" w14:dir=\"0\" w14:sx=\"100000\" w14:sy=\"100000\" " +
+            "w14:kx=\"0\" w14:ky=\"0\" w14:algn=\"tl\"><w14:srgbClr w14:val=\"000000\"/></w14:shadow>";
+        string Row(string text, string effect) => "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr>" +
+            $"<w:r><w:rPr>{PlainArial}<w:sz w:val=\"24\"/>{effect}</w:rPr><w:t>{text}</w:t></w:r></w:p>";
+        double[] Steps(string effect) {
+            string rows = Row("ONE", string.Empty) + Row("TWO", effect) + Row("THREE", string.Empty);
+            using PdfPigDocument pdf = inHeader ? Render("<w:p/>", header: rows) : Render(rows);
+            return new[] { Baseline(pdf, "ONE") - Baseline(pdf, "TWO"), Baseline(pdf, "TWO") - Baseline(pdf, "THREE") };
+        }
+        double[] plain = Steps(string.Empty), shadowed = Steps(shadow);
+        // Word adds 1.1 points above and 1.2 below at this size for a blur of 4 points.
+        Assert.Equal(1.1D, shadowed[0] - plain[0], 0.15D);
+        Assert.Equal(1.2D, shadowed[1] - plain[1], 0.15D);
+    }
 }
