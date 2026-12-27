@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4980,
   "packages": [
     "OfficeIMO.Word",
     "OfficeIMO.Excel",
