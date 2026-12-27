@@ -2253,7 +2253,7 @@ public static partial class OfficeChartDrawingRenderer {
                 }
             }
             if (!layout.FillRadarSeries) AddSeriesShadow(drawing, outlineStart, series[s].SeriesStyle);
-            else if (series[s].SeriesStyle?.Hatch == null && drawing.Elements.Count > outlineStart) AddShapeEffects(drawing, series[s].SeriesStyle);
+            else if (series[s].SeriesStyle?.Hatch == null) AddShapeEffects(drawing, outlineStart, series[s].SeriesStyle);
 
             if (layout.ShowMarkers && series[s].ShowMarkers) {
                 for (int i = 0; i < points.Length; i++) {

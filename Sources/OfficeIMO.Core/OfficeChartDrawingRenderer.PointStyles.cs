@@ -49,7 +49,7 @@ public static partial class OfficeChartDrawingRenderer {
         baseShape.FillGradient = style?.GetFillGradient(shape.Width, shape.Height);
         AddShape(drawing, baseShape, x, y, fill, style?.Hatch == null ? outline : null,
             style?.Hatch == null && outline.HasValue ? width : 0);
-        AddShapeEffects(drawing, style);
+        AddShapeEffects(drawing, drawing.Elements.Count - 1, style);
         if (style?.Hatch is OfficeChartHatchPattern hatch && shape.Width > 0 && shape.Height > 0) {
             OfficeClipPath clip;
             if (shape.Kind == OfficeShapeKind.Ellipse) {
@@ -81,11 +81,11 @@ public static partial class OfficeChartDrawingRenderer {
         if (pointStyle?.Hatch == null) {
             AddPolygonShape(drawing, points, fill, outline, outline.HasValue ? outlineWidth : 0,
                 strokeLineJoin: pointStyle?.OutlineJoin, fillStyle: pointStyle);
-            if (drawing.Elements.Count > start) AddShapeEffects(drawing, pointStyle);
+            AddShapeEffects(drawing, start, pointStyle);
             return;
         }
         AddPolygonShape(drawing, points, fill, null, 0);
-        if (drawing.Elements.Count > start) AddShapeEffects(drawing, pointStyle);
+        AddShapeEffects(drawing, start, pointStyle);
         if (pointStyle?.Hatch is OfficeChartHatchPattern hatch) {
             AddPointHatch(drawing, points, hatch, pointStyle.HatchColor!.Value);
         }

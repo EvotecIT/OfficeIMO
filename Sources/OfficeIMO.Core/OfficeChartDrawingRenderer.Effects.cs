@@ -67,10 +67,10 @@ public static partial class OfficeChartDrawingRenderer {
             if (drawing.Elements[index] is OfficeDrawingShape shape) shape.Shape.Shadow = shadow;
     }
 
-    /// <summary>Adds the shadow and the bevel of a filled shape, the last one of the drawing.</summary>
-    private static void AddShapeEffects(OfficeDrawing drawing, OfficeChartPointStyle? style) {
-        if (style?.Effects is not OfficeChartEffects effects || drawing.Elements.Count == 0 ||
-            drawing.Elements[drawing.Elements.Count - 1] is not OfficeDrawingShape element || !element.Shape.FillColor.HasValue) return;
+    /// <summary>Adds the shadow and the bevel of the filled shape that was added at an index, if there is one.</summary>
+    private static void AddShapeEffects(OfficeDrawing drawing, int added, OfficeChartPointStyle? style) {
+        if (style?.Effects is not OfficeChartEffects effects || drawing.Elements.Count <= added ||
+            drawing.Elements[added] is not OfficeDrawingShape element || !element.Shape.FillColor.HasValue) return;
         OfficeShape shape = element.Shape;
         shape.Shadow = effects.Shadow;
         // The shadow of a half transparent fill is only half as strong.
