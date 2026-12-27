@@ -1,12 +1,12 @@
 ---
 title: "ZIP, TAR, CAB and MSI Archives"
-description: "Read, verify and safely extract ZIP, 7z, RAR5, TAR, gzip, CAB and MSI files, and create ZIP, TAR and 7z archives, split or encrypted, in managed .NET."
+description: "Read, verify and safely extract ZIP, 7z, RAR, TAR, gzip, CAB and MSI files, and create ZIP, TAR and 7z archives, split or encrypted, in managed .NET."
 order: 58
 meta.seo_title: "Create and extract ZIP, TAR, CAB and MSI files in C#"
-verified: 2026-12-08
+verified: 2026-12-27
 ---
 
-`OfficeIMO.Archives` inspects ZIP and Microsoft Cabinet archives and ordinary Windows Installer (MSI) databases, reads complete verified members into memory and extracts payloads to disk. It also reads and extracts 7z, RAR5, TAR, .tar.gz and gzip files and ISO 9660 disc images, including UDF file systems and El Torito boot images, and Windows imaging files (WIM), creates ZIP, TAR, 7z, CAB, ar, cpio, ISO 9660 and single compressed files, and edits ZIP, TAR and 7z archives in place. Unencrypted ZIP, TAR and gzip output depends only on its input; WinZip AES encryption adds random salts, so encrypted ZIP bytes differ between runs. It is fully managed, needs no native archive tools and never runs installer actions, scripts or custom actions.
+`OfficeIMO.Archives` inspects ZIP and Microsoft Cabinet archives and ordinary Windows Installer (MSI) databases, reads complete verified members into memory and extracts payloads to disk. It also reads and extracts 7z, RAR 4, RAR 5, TAR, single compressed files, ISO 9660 disc images (including UDF file systems and El Torito boot images), Windows imaging files (WIM), RPM, Debian and macOS packages, creates ZIP, TAR, 7z, CAB, ar, cpio, ISO 9660 and single compressed files, and edits ZIP, TAR and 7z archives in place. Unencrypted ZIP, TAR and gzip output depends only on its input; WinZip AES encryption adds random salts, so encrypted ZIP bytes differ between runs. It is fully managed, needs no native archive tools and never runs installer actions, scripts or custom actions.
 
 ```shell
 dotnet add package OfficeIMO.Archives
@@ -98,7 +98,7 @@ using (ArchiveWriter writer = ArchiveWriter.Create("report.zip", ArchiveFormat.Z
 
 Each entry can carry a Unix mode, and `ArchiveWriteEntry.SymbolicLink` and `HardLink` add links: TAR stores both, while ZIP, 7z, cpio and ISO 9660 store symbolic links. `ArchiveWriteEntry.FromDirectory` can record a folder's permissions and store its symbolic links without following them. Set `Password` on `SevenZipArchiveWriterOptions` to encrypt 7z data with AES-256, and `EncryptHeader` to hide the file names too. `ZipArchiveWriterOptions.Password` encrypts ZIP files with AES-256; Windows Explorer cannot extract those, so `Encryption = ZipEncryptionMethod.WeakZipCrypto` writes the older ZIP encryption it opens. That encryption is weak and only for compatibility. 7z archives use LZMA2 unless you choose `Lzma` or `Stored`, and compress small files together in solid folders of up to 16 MiB; `SolidBlockSize` changes that size and `Solid = false` turns it off. Set `VolumeSize` on a path writer to split the output: a ZIP becomes a split ZIP (`name.z01`, `name.z02`, ..., `name.zip`) that ZIP tools open as one archive, and other formats become numbered slices (`name.001`, `name.002`, ...).
 
-The same input gives the same bytes on Windows, macOS and Linux and on every target framework: Deflate uses a managed encoder rather than the platform's zlib, timestamps are fixed (or taken from `SOURCE_DATE_EPOCH`), attributes are constant and folder entries are sorted. ZIP members are stored or Deflate-compressed with UTF-8 names and ZIP64 only where sizes, offsets or counts need it. TAR uses ustar headers and adds pax records only for long or non-ASCII names, large sizes and out-of-range times. Names go through the same safety checks as extraction.
+The same input gives the same bytes on Windows, macOS and Linux and on every target framework: Deflate uses a managed encoder rather than the platform's zlib, timestamps are fixed (or taken from `SOURCE_DATE_EPOCH`), attributes are constant and folder entries are sorted. ZIP members use Deflate unless you choose Stored, bzip2, Zstandard or XZ, with UTF-8 names and ZIP64 only where sizes, offsets or counts need it. TAR uses ustar headers and adds pax records only for long or non-ASCII names, large sizes and out-of-range times. Names go through the same safety checks as extraction.
 
 ## Read TAR and gzip
 
@@ -157,7 +157,7 @@ ArchiveEditor.Update("bundle.zip", edits => {
 });
 ```
 
-`ArchiveEditor.Update` adds, removes, renames and replaces members of a ZIP, TAR (plain or compressed) or 7z file. The result is built beside the archive and replaces it only if the original has not changed meanwhile. ZIP keeps the compressed bytes of unchanged members; TAR and 7z are rewritten in the same format, and archives holding links or special files are refused.
+`ArchiveEditor.Update` adds, removes, renames and replaces members of a ZIP, TAR (plain or compressed) or 7z file. The result is built beside the archive and replaces it only if the original has not changed meanwhile. ZIP keeps the compressed bytes of unchanged members; TAR and 7z are rewritten in the same format. A TAR keeps its symbolic and hard links but not file owners. Archives with other special files, 7z archives with links and encrypted 7z archives are refused.
 
 ## Read documents inside large archives
 
@@ -200,18 +200,21 @@ A budget you pass keeps counting across every read that uses it, so create a new
 
 | Container | Supported profile |
 |---|---|
-| ZIP | Single-disk archives with stored, Deflate, Deflate64, bzip2, LZMA, Zstandard, XZ or PPMd members, ZIP64 and UTF-8 names. Members of every method can use ZipCrypto or WinZip AES when `Password` is set. Legacy code pages only through an explicit `ZipLegacyCodePage` |
+| ZIP | Single-disk archives with stored, Shrink, Reduce, Implode, Deflate, Deflate64, bzip2, LZMA, Zstandard, XZ or PPMd members, ZIP64 and UTF-8 names. Members of every method can use ZipCrypto or WinZip AES when `Password` is set. Legacy code pages only through an explicit `ZipLegacyCodePage` |
 | 7z | Copy, LZMA, LZMA2 and PPMd, optionally followed by Delta, BCJ, ARM or ARM64 filters; BCJ2; BZip2, Deflate and Deflate64 in simple folders; AES-encrypted payloads and headers, read and written; PPMd is read-only; solid folders and split volumes. `ArchiveReader.Open` lists the file table and `ReadFiles` returns complete verified files. |
 | RAR 5 | Stored files and version-0 compression methods 1–5, including solid groups and ordered split volumes, with CRC-32 or BLAKE2sp. Compressed members need a known unpacked size and a dictionary of at most 64 MiB, or more with `MaxWindowBytes`. `ArchiveReader.Open` lists entries and the archive comment, and `ReadFiles` returns verified data. Pass the paths in volume order to `ArchiveReader.Extract` for extraction. |
 | RAR 4 and older | Stored and version-29 members, LZ and PPMd, with windows up to 4 MiB and RAR's standard filters, including solid groups and volume sets, with Unicode names, AES-128 encryption, archive comments, symbolic links and self-extracting files. Members of older RAR versions and older ciphers are unsupported. |
-| CAB | Single cabinets with Store, MSZIP and LZX compression |
-| TAR | ustar, pax, GNU and v7 headers, plain or gzip-compressed; regular files and directories are extracted, links are created on request, devices are listed only. Names that are not UTF-8 need an explicit `TarLegacyCodePage` |
-| gzip | Single and concatenated RFC 1952 members |
+| CAB | Cabinets with Store, MSZIP and LZX compression, and cabinet sets when you pass every volume in order |
+| TAR | ustar, pax, GNU and v7 headers, plain or compressed with gzip, bzip2, xz, lzip, LZ4, Zstandard, Unix compress or Brotli; regular files and directories are extracted, links are created on request, devices are listed only. Names that are not UTF-8 need an explicit `TarLegacyCodePage` |
+| Single compressed files | gzip, bzip2, xz, lzip, LZ4, Zstandard, LZMA, Unix compress and Brotli |
 | MSI | Ordinary installer databases with Directory, Component, File and Media tables and embedded cabinets; raw storage streams are listed |
+| ISO 9660, WIM, RPM, Debian packages, XAR, macOS packages, cpio, ar | Read and extracted; ISO 9660, cpio and ar are also written. WIM files with LZMS compression are unsupported |
 
 Every operation is bounded: input size, entry count, per-member and aggregate expansion, decompression work, MSI metadata and path length and depth. Pass one `ArchiveOperationBudget` to related operations, and `CreateNested()` to child containers, to share those limits. Quota failures throw `OfficeLimitExceededException` with the exact limit name; malformed content throws `OfficeInvalidFileException`. Set `MaxCompressionRatio` to also reject reads that expand beyond that multiple of the compressed bytes.
 
 ## Limits
+
+The support matrix starts with the [known gaps](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md#known-gaps). The main ones:
 
 - PKWARE strong encryption and other compression methods are rejected. Prepended self-extracting stubs are rejected unless you allow a passive prefix with `MaxPrefixBytes`. Ambiguous ZIP layouts fail rather than being guessed.
 - CAB Quantum compression, embedded MSI cabinet sets and writing spanning cabinets are not supported. Cabinet sets are read when you supply every volume in order.

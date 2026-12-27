@@ -2,6 +2,42 @@
 
 This matrix describes the current public contract for persisted email and Outlook artifacts. It keeps transport outside the artifact engine while sharing bounded CMS/X.509 processing with PDF through `OfficeIMO.Security`.
 
+## Known gaps
+
+What to know before you rely on the package. The tables below have the details.
+
+**Doesn't work**
+
+- **Folders of MSG files as a mailbox.** `EmailStore.Open` on a folder reads EML, EMLX and Maildir messages. It leaves out MSG, OFT, TNEF, PST and other store files and names them in a diagnostic. Open each one on its own.
+- **Repairing a PST that won't open.** Deleted and orphaned items can be recovered from a PST or OST that still opens. `EmailStore.Salvage` reads damaged DBX and OLM files only.
+- **Editing a PST in place.** `EmailStorePstMutationTransaction` writes a new, checked file and swaps it in, so it needs free space for a second copy, and items get new IDs. OST, ANSI and password-protected PST files can't be edited.
+- **Compressed offline address books.** Expand the download first. Entries are read from version 4 Full Details files; versions 2 and 3 can only be inspected.
+- **Writing OLM, NSF, DBX or OST files.** Convert them to PST, mbox, Maildir or single messages instead.
+- **Creating signatures other than S/MIME.** OpenPGP is verified and decrypted, never created. DKIM and ARC are verified with keys you look up, never created. SPF and DMARC are not evaluated, and nothing queries DNS.
+- **Newer OpenPGP.** Version 6 keys and signatures, AEAD data and messages with only a password are reported as unsupported.
+- **Private keys that can't be exported, on .NET Framework.** S/MIME decryption there needs an exportable RSA key.
+
+**Loses or changes data**
+
+- **DKIM and ARC signatures break when a message is written again.** `Save` refuses by default. To copy an unchanged message, set `PreserveRawSource` when loading and when saving. Converting a whole mailbox removes these signatures and reports it.
+- **An edited EML file is rebuilt.** Nested multiparts, address groups and headers on single parts can change.
+- **Bcc is left out of saved EML files** unless you set `IncludeBccHeader`.
+- **Zimbra archives keep only the date and the read state.** Tags and other flags are reported as lost. Contact groups, journals and notes are not written.
+- **Outlook for Mac (OLM).** Only simple weekly series become recurring appointments. Other patterns and exceptions stay as source data. Contact groups are not read, and contact photos are missing when the export has no picture data.
+- **Notes (NSF).** The read state is not read. Encrypted messages and attachments stored outside the database (DAOS) are reported as incomplete, and encrypted databases are refused.
+
+**Not tested, or only partly**
+
+- **Notes calendars, tasks and meeting mail** were checked only with generated databases. File versions 53 and 55 were not checked on mail.
+- **Safe HTML** was checked in Chromium. Firefox and Safari were not checked.
+- **Classic Outlook** has not been used to open rewritten MSG files or generated PST files in a recorded test.
+- **Zimbra archives** made here have not been imported into a Zimbra server.
+
+**Limits and speed**
+
+- **Folder depth.** Mailbox folders deeper than 64 levels are refused by default. Raise `EmailStoreReaderOptions.MaxDirectoryDepth`.
+- **Reading only the subject of loose files** is slower than with libraries that stop at the headers. In a mailbox, `ReadSummary` avoids reading the whole message.
+
 ## Formats and workflows
 
 | Capability | Status | Current contract | Boundary |

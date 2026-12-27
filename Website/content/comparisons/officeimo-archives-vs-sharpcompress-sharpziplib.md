@@ -7,9 +7,9 @@ meta.primary_label: "Read the archives guide"
 meta.primary_url: "/docs/archives/"
 ---
 
-SharpCompress and SharpZipLib have been the usual choices for archives in .NET for many years. OfficeIMO.Archives covers more containers, checks each file before handing it over, and extracts with limits and path checks already on. The other two have a much longer record in production, and SharpCompress reads more formats on the fly, where OfficeIMO stores all but TAR and ZIP first.
+SharpCompress and SharpZipLib have been the usual choices for archives in .NET for many years. OfficeIMO.Archives covers more containers, checks each file before handing it over, and extracts with limits and path checks already on. The other two have a much longer record in production, and SharpCompress reads more formats as they arrive. OfficeIMO does that for plain TAR and, on request, ZIP, and stores the rest first.
 
-The facts here were checked on 26 December 2026 against SharpCompress 0.50.12, SharpZipLib 1.4.2 and the [.NET guidance for ZIP and TAR](https://learn.microsoft.com/en-us/dotnet/standard/io/zip-tar-best-practices). The sources are the [SharpCompress format list](https://github.com/adamhathcock/sharpcompress/blob/0.50.12/docs/FORMATS.md), its [usage guide](https://github.com/adamhathcock/sharpcompress/blob/0.50.12/docs/USAGE.md) and the [SharpZipLib repository](https://github.com/icsharpcode/SharpZipLib). All three libraries are managed code under the MIT license.
+The facts here were checked on 27 December 2026 against SharpCompress 0.50.12, SharpZipLib 1.4.2 and the [.NET guidance for ZIP and TAR](https://learn.microsoft.com/en-us/dotnet/standard/io/zip-tar-best-practices). The sources are the [SharpCompress format list](https://github.com/adamhathcock/sharpcompress/blob/0.50.12/docs/FORMATS.md), its [usage guide](https://github.com/adamhathcock/sharpcompress/blob/0.50.12/docs/USAGE.md) and the [SharpZipLib repository](https://github.com/icsharpcode/SharpZipLib). All three libraries are managed code under the MIT license.
 
 ## Choose System.IO.Compression when
 
@@ -21,7 +21,7 @@ It is part of .NET and needs no package. .NET 11 also [adds ZIP passwords and Zs
 
 ## Choose SharpCompress when
 
-- a ZIP arrives over the network and has to be processed entry by entry without storing it first. `ReaderFactory` does that, and `ArchiveReader.Enumerate` does it only for plain TAR;
+- a RAR or a compressed TAR arrives over the network and has to be processed entry by entry without storing it first. `ReaderFactory` does that. `ArchiveReader.Enumerate` does it only for plain TAR, and for ZIP with `ReadZipForward`;
 - you write a lot of Zstandard data and speed matters most. In [our measurements](https://github.com/EvotecIT/OfficeIMO/blob/master/Build/Archives/Evidence/archive-codecs-net10.md#zstandard-writes), the ZstdSharp encoder that SharpCompress builds on took about two thirds of OfficeIMO's time on a 4 MiB sheet;
 - you need ARC, ARJ or ACE files, or a codec you plug in yourself;
 - you want the library most .NET projects already use. It had more than 430 million NuGet downloads on the date above, and OfficeIMO.Archives is new.
@@ -42,7 +42,7 @@ It is part of .NET and needs no package. .NET 11 also [adds ZIP passwords and Zs
 
 ## Compare the formats
 
-"Read" and "write" refer to the archive APIs of each library. OfficeIMO's details and limits are in its [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md).
+"Read" and "write" refer to the archive APIs of each library. OfficeIMO's details and limits are in its [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md), which starts with the [known gaps](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md#known-gaps).
 
 | Format | OfficeIMO.Archives | SharpCompress 0.50.12 | SharpZipLib 1.4.2 |
 | --- | --- | --- | --- |
@@ -67,12 +67,12 @@ The libraries also differ in what happens while reading:
 | Behavior | OfficeIMO.Archives | SharpCompress | SharpZipLib |
 | --- | --- | --- | --- |
 | ZIP from a stream that cannot seek | Stored privately first, within `MaxInputBytes`, or read as it arrives with `ReadZipForward` and compared with the directory at the end | Read as it arrives | Read as it arrives |
-| When ZIP checksums are checked | Before you get the first byte of a file | As you read; complete the stream to be sure | `ZipInputStream` checks as you read. With `ZipFile` and `FastZip`, call `TestArchive(true)` first |
+| When ZIP checksums are checked | Before you get the first byte of a file. With `ReadZipForward`, some files are checked only when you have read them | When extracting to a folder. Reading a damaged file with `OpenEntryStream` raised no error in our check | `ZipInputStream` checks as you read. With `ZipFile` and `FastZip`, call `TestArchive(true)` first |
 | Limits on expanded size and file count | On by default, set per call | Dictionary limits for the whole process; output limits are up to you | Up to you |
 | Extracting into a folder that has files | Refused unless you choose `Skip`, `Overwrite` or `OverwriteIfNewer` | `Overwrite` option | `FastZip.Overwrite` option |
 | Failed extraction | Leaves no partly written folder by default | Files written so far stay | Files written so far stay |
 
-Checking a file first costs memory or temporary disk space for large members. If you only stream trusted data from one place to another, that is work you may not need.
+Checking a file first costs memory or temporary disk space for large members. If you only stream trusted data from one place to another, that is work you may not need. It shows most with thousands of very small files in a ZIP: reading them one by one takes longer than with `System.IO.Compression` or SharpZipLib.
 
 ## Move from SharpCompress
 
@@ -85,12 +85,12 @@ Checking a file first costs memory or temporary disk space for large members. If
 | Read one file | `entry.OpenEntryStream()` | `reader.OpenRead(path)` or `reader.OpenRead(entry.Ordinal)` |
 | Extract everything | `archive.WriteToDirectory(folder)`, the folder must exist | `ArchiveReader.Extract(path, folder)`, the folder is created |
 | Solid RAR or 7z in one pass | `archive.ExtractAllEntries()` | `ArchiveReader.Extract` or `reader.ReadFiles()` |
-| Go through a stream | `ReaderFactory.OpenReader(stream)`, `MoveToNextEntry()` | `ArchiveReader.Enumerate(stream)` |
+| Go through a stream | `ReaderFactory.OpenReader(stream)`, `MoveToNextEntry()` | `ArchiveReader.Enumerate(stream)`, for ZIP with `ReadZipForward = true` |
 | Split archives | `ArchiveFactory.OpenArchive(parts)` | `ArchiveReader.Open(paths)` |
 | Write an archive | `WriterFactory.OpenWriter(stream, type, options)` | `ArchiveWriter.Create(path, format)` |
 | Pack a folder | `writer.WriteAll(folder, "*", SearchOption.AllDirectories)` | `ArchiveWriter.CreateFromDirectory(folder, path)` |
 | Change a ZIP | `ZipArchive.OpenArchive(path)`, `AddEntry`, `SaveTo` | `ArchiveEditor.Update(path, edits => ...)` |
-| Compress one stream | `new GZipStream(target, CompressionMode.Compress)` | `ArchiveCodec.Compress(source, target, ArchiveCompression.Gzip)` |
+| Compress one stream | `new GZipStream(target, CompressionMode.Compress)` | `ArchiveCodec.Compress(source, target, ArchiveCompression.GZip)` |
 
 ## Move from SharpZipLib
 
@@ -101,7 +101,8 @@ Checking a file first costs memory or temporary disk space for large members. If
 | Find one file | `zip.GetEntry(name)` | `reader.FindEntry(path)` |
 | Read one file | `zip.GetInputStream(entry)` | `reader.OpenRead(path)` |
 | Test an archive | `zip.TestArchive(true)` | `reader.Verify()` |
-| Go through a stream | `new ZipInputStream(stream)`, `GetNextEntry()` | `ArchiveReader.Enumerate(stream)` |
+| Go through a stream | `new ZipInputStream(stream)`, `GetNextEntry()` | `ArchiveReader.Enumerate(stream)` with `ReadZipForward = true` |
+| Open with a password | `zip.Password = "..."` | `new ArchiveReaderOptions { Password = "..." }` |
 | Write entries | `new ZipOutputStream(stream)`, `PutNextEntry` | `ArchiveWriter.Create(path, ArchiveFormat.Zip)`, `Add` |
 | Write with AES | `entry.AESKeySize = 256`, `zipStream.Password` | `new ZipArchiveWriterOptions { Password = "..." }` |
 | Change a ZIP | `BeginUpdate()`, `Add`, `Delete`, `CommitUpdate()` | `ArchiveEditor.Update(path, edits => ...)` |
@@ -163,6 +164,32 @@ foreach (ArchiveStreamEntry item in ArchiveReader.Enumerate(input)) {
 }
 ```
 
+For a ZIP, `ReadZipForward` avoids storing the whole archive first. Its list of files is at the end, so nothing is confirmed until the loop finishes without an exception. Keep what you wrote apart until then.
+
+```csharp
+using OfficeIMO.Archives;
+
+using Stream input = File.OpenRead("upload.zip");
+foreach (ArchiveStreamEntry item in ArchiveReader.Enumerate(input, new ArchiveReaderOptions { ReadZipForward = true })) {
+    if (item.Entry.IsDirectory) continue;
+    using Stream content = item.OpenRead();
+    content.CopyTo(Stream.Null);
+    Console.WriteLine(item.Entry.Path);
+}
+Console.WriteLine("The archive is complete.");
+```
+
+### Read a password-protected archive
+
+```csharp
+using OfficeIMO.Archives;
+
+using ArchiveReader reader = ArchiveReader.Open("reports.zip", new ArchiveReaderOptions { Password = "correct horse" });
+using Stream report = reader.OpenRead("report.pdf");
+using Stream target = File.Create("report-copy.pdf");
+report.CopyTo(target);
+```
+
 ### Create a password-protected ZIP
 
 ```csharp
@@ -173,6 +200,8 @@ using ArchiveWriter writer = ArchiveWriter.Create("reports.zip", ArchiveFormat.Z
 writer.Add(ArchiveWriteEntry.FromFile("report.pdf"));
 writer.Complete();
 ```
+
+This uses AES-256, which Windows Explorer cannot open. `Encryption = ZipEncryptionMethod.WeakZipCrypto` writes the old, weak ZIP encryption that it can.
 
 Call `Complete` when every file is in; it returns a report. Disposing the writer without it also finishes the archive with the files added so far, even when your own code threw between two files. After an `Add` or `Complete` that failed or was cancelled, disposal leaves no archive and keeps an existing one. The one exception is an entry with its own compression outside ZIP, whose refusal doesn't stop the writer. A progress callback that throws once the archive is in place doesn't undo it.
 
@@ -210,7 +239,8 @@ using (Stream target = File.Create("events-copy.log")) {
 - Names use forward slashes in `ArchiveEntry.Path`. `RawName` keeps the stored name.
 - An archive with duplicate names, or names Windows cannot store, fails by default. `UnsupportedMembers` can skip or rename those files.
 - Links are refused by default. Set `Links` to `Skip` or `Create`.
-- `ArchiveWriter` writes fixed file times unless you ask for the real ones, so the same input gives the same archive.
+- Packed files get a fixed date, 1 January 1980 in a ZIP, so the same input gives the same archive. `ArchiveWriteEntry.FromDirectory(folder, preserveFileTimes: true)` and `FromFile` with the same argument keep the real dates.
+- Limits are on: 512 MiB of input, 200,000 files, 256 MiB for one file and 1 GiB in total. For your own archives, call `UseTrustedInputLimits()` on the options.
 - `CreateFromDirectory` replaces an existing archive. Set `FileConflict` to `Fail` to keep it.
 - Damaged input raises `OfficeInvalidFileException`, often with the byte position.
 

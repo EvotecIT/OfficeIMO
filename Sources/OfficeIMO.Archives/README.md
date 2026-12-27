@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, RPM, Debian packages, XAR, macOS installer packages, ar, ASCII cpio, ISO 9660 (including UDF and El Torito boot images), Windows imaging files (WIM) and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP or LZX CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members and 7z AES-256 archives, updates ZIP archives while preserving retained compressed payloads, and rewrites TAR and 7z archives with added, removed, renamed or replaced members. MSI operations inspect and extract payloads without executing installer actions.
+OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR 5, RAR 4, CAB, ordinary MSI, RPM, Debian packages, XAR, macOS installer packages, ar, cpio, ISO 9660 (including UDF and El Torito boot images), Windows imaging files (WIM) and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and LZMA files within ZIP archives. It creates deterministic ZIP, Copy, LZMA or LZMA2 7z, MSZIP or LZX CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members and 7z AES-256 archives, updates ZIP archives while preserving retained compressed payloads, and rewrites TAR and 7z archives with added, removed, renamed or replaced members. MSI operations inspect and extract payloads without executing installer actions.
 
 ## Install
 
@@ -8,7 +8,7 @@ OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qual
 dotnet add package OfficeIMO.Archives
 ```
 
-Coming from SharpCompress, SharpZipLib or `System.IO.Compression`? The [switching guide](https://officeimo.com/comparisons/officeimo-archives-vs-sharpcompress-sharpziplib/) compares formats and behavior and maps the common calls.
+Coming from SharpCompress, SharpZipLib or `System.IO.Compression`? The [switching guide](https://officeimo.com/comparisons/officeimo-archives-vs-sharpcompress-sharpziplib/) compares formats and behavior and maps the common calls. The support matrix starts with the [known gaps](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md#known-gaps).
 
 ## Inspect and read a member without extraction
 
@@ -70,6 +70,8 @@ Dispose a returned batch to close all its member streams and release its member 
 To read one member, use its path:
 
 ```csharp
+using OfficeIMO.Archives;
+
 using var package = ArchiveReader.Open("package.zip");
 using Stream readme = package.OpenRead("docs/readme.txt");
 ArchiveEntry? license = package.FindEntry("LICENSE");
@@ -219,7 +221,7 @@ using OfficeIMO.Archives;
 ArchiveEditor.Update("bundle.zip", edits => {
     int oldIndex = edits.Names.ToList().IndexOf("old-name.txt");
     edits.Rename(oldIndex, "notes.txt");
-    edits.Add(ArchiveWriteEntry.File("manifest.txt", manifestBytes));
+    edits.Add(ArchiveWriteEntry.File("manifest.txt", File.ReadAllBytes("manifest.txt")));
 });
 ```
 
@@ -234,8 +236,10 @@ Set `ZipArchiveWriterOptions.Password` to encrypt files with AES-256 (AE-2), wha
 Windows Explorer lists the files of an AES-256 ZIP but cannot extract them (checked on Windows 11 26H2), and neither can some older programs. `tar.exe` in Windows, 7-Zip and WinZip can. For a recipient whose program cannot open AES ZIPs, choose traditional ZIP encryption (ZipCrypto):
 
 ```csharp
+using OfficeIMO.Archives;
+
 ArchiveWriter.CreateFromDirectory("reports", "reports.zip", options: new ZipArchiveWriterOptions {
-    Password = password,
+    Password = "correct horse",
     Encryption = ZipEncryptionMethod.WeakZipCrypto
 });
 ```
@@ -251,6 +255,8 @@ folder keeps its decoder history across cabinet boundaries and verifies the
 available checksums on every physical piece.
 
 ```csharp
+using OfficeIMO.Archives;
+
 using var first = File.OpenRead("part1.cab");
 using var second = File.OpenRead("part2.cab");
 using var reader = ArchiveReader.Open(new Stream[] { first, second });
@@ -268,8 +274,10 @@ for the profile and limits.
 ## Write MSZIP and LZX cabinets
 
 ```csharp
+using OfficeIMO.Archives;
+
 using (ArchiveWriter writer = ArchiveWriter.Create("report.cab", ArchiveFormat.Cab)) {
-    writer.Add(ArchiveWriteEntry.File("docs/report.txt", reportBytes));
+    writer.Add(ArchiveWriteEntry.File("docs/report.txt", File.ReadAllBytes("report.txt")));
     writer.Add(ArchiveWriteEntry.File("empty.txt", Array.Empty<byte>()));
     writer.Complete();
 }
@@ -324,7 +332,10 @@ The gzip writer writes RFC 1952 members with the same managed Deflate encoder, a
 ## Read archives forward
 
 ```csharp
-using var input = await httpClient.GetStreamAsync(url);
+using OfficeIMO.Archives;
+
+using var client = new HttpClient();
+using Stream input = await client.GetStreamAsync("https://example.com/logs.tar");
 foreach (ArchiveStreamEntry item in ArchiveReader.Enumerate(input)) {
     if (item.Entry.Kind != ArchiveEntryKind.File) continue;
     using Stream content = item.OpenRead();
@@ -339,15 +350,21 @@ foreach (ArchiveStreamEntry item in ArchiveReader.Enumerate(input)) {
 The directory that decides which members a ZIP has is at its end, so `Enumerate` stores a ZIP before it lists it. Set `ReadZipForward` to read the members from the headers in front of them instead, for example from an upload:
 
 ```csharp
+using OfficeIMO.Archives;
+
+using Stream upload = File.OpenRead("upload.zip"); // or the body of a web request
 var options = new ArchiveReaderOptions { ReadZipForward = true };
-var received = new List<string>();
-foreach (ArchiveStreamEntry item in ArchiveReader.Enumerate(request.Body, options)) {
+var received = new List<(string Name, string TemporaryFile)>();
+foreach (ArchiveStreamEntry item in ArchiveReader.Enumerate(upload, options)) {
     if (item.Entry.Kind != ArchiveEntryKind.File) continue;
     using Stream content = item.OpenRead();
-    received.Add(SaveToHoldingArea(item.Entry.Path, content));
+    string temporaryFile = Path.GetTempFileName();
+    using Stream target = File.Create(temporaryFile);
+    content.CopyTo(target);
+    received.Add((item.Entry.Path, temporaryFile));
 }
 // The enumeration ended without an exception, so the directory agrees with what was read.
-Accept(received);
+Console.WriteLine($"{received.Count} files received");
 ```
 
 - Keep what you read apart until the enumeration has ended. The headers and the directory can disagree, and other programs follow the directory. At the end the reader checks the directory with the rules `Open` uses and compares the name, position, sizes, checksum, method and encryption of every member. It throws `OfficeInvalidFileException` when a member is missing, added, repeated or different. `ArchiveStreamEntry.IsProvisional` is true until that check has passed. If you stop early, it was never made.
@@ -363,6 +380,8 @@ A ZIP that doesn't start with a member, such as a self-extracting program, is st
 `ArchiveCodec` handles one compressed stream at a time. `Compress` and `CompressAsync` write gzip, bzip2, xz, lzip, LZ4, Zstandard and Brotli, and `CreateCompressionStream` returns a stream that compresses what is written to it and finishes the stream when disposed. `Decompress` and `DecompressAsync` also read LZMA-alone and Unix compress, detect the method from the content, verify every checksum the format carries, and return an `ArchiveDecompressionResult` with the `Method`, decoded `Length`, `MemberCount` and, for gzip, the stored `FileName` and `ModificationTime`. Brotli and LZMA-alone have no signature: set `ArchiveDecompressionOptions.Method` for them. `Decompress` writes output as it is decoded, so a failure can leave partial output; `DecompressAsync` writes to the destination only after the whole stream is decoded and verified.
 
 ```csharp
+using OfficeIMO.Archives;
+
 using (var source = File.OpenRead("logs.xz"))
 using (var target = File.Create("logs")) {
     ArchiveDecompressionResult result = ArchiveCodec.Decompress(source, target);
@@ -381,6 +400,8 @@ ZIP method 14 is available through the normal read, verification and extraction 
 ## Read and write bzip2
 
 ```csharp
+using OfficeIMO.Archives;
+
 using var source = File.OpenRead("reports.tar");
 using var destination = File.Create("reports.tar.bz2");
 ArchiveCodec.Compress(source, destination, ArchiveCompression.BZip2);
@@ -416,6 +437,8 @@ magic signature, so signature-only detection cannot identify it.
 xz and Zstandard can split the input into parts of a fixed size and encode the parts at once on several threads. Set `PartSize` (64 KiB to 1 GiB) and `MaxDegreeOfParallelism` on `ArchiveCompressionOptions`, or on `ArchiveWriterOptions` for .tar.xz, .tar.zst and ZIP members compressed with xz or Zstandard. Part boundaries depend only on `PartSize`, so the output is the same for every thread count and every pattern of writes, and a build on a one-core machine gives the same bytes as one on a 32-core machine.
 
 ```csharp
+using OfficeIMO.Archives;
+
 var options = new ArchiveCompressionOptions { PartSize = 16 * 1024 * 1024, MaxDegreeOfParallelism = Environment.ProcessorCount };
 using (var source = File.OpenRead("dump.sql"))
 using (var target = File.Create("dump.sql.xz"))
@@ -429,6 +452,8 @@ Each xz part is one Block whose header records its compressed and uncompressed s
 Set `ZstandardSeekTable` together with `PartSize` to write each part as its own frame and end the stream with a seek table, as the [Zstandard seekable format](https://github.com/facebook/zstd/blob/dev/contrib/seekable_format/zstd_seekable_compression_format.md) describes. The table sits in a skippable frame, so decoders that don't use it and read every frame still decode the whole stream (one that stops after the first frame returns only the first part), while readers that do skip the frames before a range and decode only the frames it touches.
 
 ```csharp
+using OfficeIMO.Archives;
+
 var options = new ArchiveCompressionOptions { PartSize = 1024 * 1024, ZstandardSeekTable = true };
 using (var source = File.OpenRead("app.log"))
 using (var target = File.Create("app.log.zst"))
@@ -510,7 +535,7 @@ For lzip, they write one member with the same LZMA encoder (literal context 3, p
 ```csharp
 using OfficeIMO.Archives;
 
-using var package = ArchiveReader.Open(new MemoryStream(packageBytes), new ArchiveReaderOptions {
+using var package = ArchiveReader.Open("package.zip", new ArchiveReaderOptions {
     MaxInputBytes = 32L * 1024 * 1024,
     MaxEntryBytes = 8L * 1024 * 1024,
     MaxExpandedBytes = 64L * 1024 * 1024
@@ -527,6 +552,8 @@ Each `Bytes` is a `ReadOnlyMemory<byte>` that stays usable after the reader is d
 Supply every volume in archive order. The volume overloads of `ArchiveReader.Open` and `ArchiveReader.Extract` take a list of paths or streams and read ZIP, 7z, CAB, legacy RAR and RAR5 sets and detect the format from the leading bytes of the set. ZIP accepts both disk-relative sets and byte-sliced sets. Any other format split into byte slices, such as `backup.tar.gz.001`, `.002`, is joined and read as one archive. A single `.001` path also opens its consecutively numbered siblings.
 
 ```csharp
+using OfficeIMO.Archives;
+
 using var split = ArchiveReader.Open(new[] {
     "backup.z01", "backup.z02", "backup.zip"
 });
@@ -539,7 +566,7 @@ using var prefixed = ArchiveReader.Open("backup.sfx", new ArchiveReaderOptions {
 
 Pass the same list to `ArchiveReader.Extract` to publish a verified extraction.
 
-For legacy RAR, pass the first `.rar` and its `.r00`, `.r01` and later paths, or `.part01.rar`, `.part02.rar` and later paths. See the [legacy RAR support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md#legacy-rar-reading) for the compressed, solid and encrypted profiles. Archives RAR 6.24 writes with default settings open, including executables and other files it compresses with a filter; members that use PPMd fail on their own with `NotSupportedException`.
+For legacy RAR, pass the first `.rar` and its `.r00`, `.r01` and later paths, or `.part01.rar`, `.part02.rar` and later paths. See the [legacy RAR support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md#legacy-rar-reading) for the compressed, solid and encrypted profiles. Archives RAR 6.24 writes with default settings open, including executables and other files it compresses with a filter, and so do members that use PPMd.
 
 ## Read encrypted ZIP members
 
@@ -548,7 +575,7 @@ Set `Password` on reader or extraction options to open members encrypted with tr
 ```csharp
 using OfficeIMO.Archives;
 
-using var package = ArchiveReader.Open(new MemoryStream(packageBytes), new ArchiveReaderOptions { Password = password });
+using var package = ArchiveReader.Open("package.zip", new ArchiveReaderOptions { Password = "correct horse" });
 var files = package.ReadFiles();
 ```
 
@@ -565,6 +592,8 @@ Set `MaxCompressionRatio` on reader or extraction options to stop an operation w
 ## Recover members from a damaged archive
 
 ```csharp
+using OfficeIMO.Archives;
+
 using (var damaged = File.OpenRead("damaged.tar.gz"))
 using (var repaired = File.Create("repaired.tar.gz")) {
     ArchiveRecoveryResult report = ArchiveRecovery.Recover(damaged, repaired);
@@ -592,6 +621,8 @@ ZIP is rewritten as ZIP and TAR as TAR with the same compression and Unix modes,
 ## Verify, copy and budget related containers
 
 ```csharp
+using OfficeIMO.Archives;
+
 var budget = new ArchiveOperationBudget(new ArchiveOperationLimits {
     MaxInputBytes = 256L * 1024 * 1024,
     MaxExpandedBytes = 512L * 1024 * 1024,
@@ -631,6 +662,8 @@ See [the opt-in qualification consumer](https://github.com/EvotecIT/OfficeIMO/bl
 ## Write compressed TAR and 7z archives
 
 ```csharp
+using OfficeIMO.Archives;
+
 var readme = ArchiveWriteEntry.File("docs/readme.txt", System.Text.Encoding.UTF8.GetBytes("Example"));
 using (ArchiveWriter tar = ArchiveWriter.Create("docs.tar.zst", ArchiveFormat.TarZstandard)) {
     tar.Add(readme);
@@ -670,13 +703,15 @@ listable without the password unless `EncryptHeader` is also set. Each folder
 uses a random IV, so encrypted archives differ on every run.
 
 ```csharp
+using OfficeIMO.Archives;
+
 using (ArchiveWriter sevenZip = ArchiveWriter.Create("private.7z", ArchiveFormat.SevenZip,
     new SevenZipArchiveWriterOptions {
         Compression = ArchiveCompression.Lzma2,
         Password = "correct horse battery staple",
         EncryptHeader = true
     })) {
-    sevenZip.Add(readme);
+    sevenZip.Add(ArchiveWriteEntry.FromFile("readme.txt"));
     sevenZip.Complete();
 }
 using var archive = ArchiveReader.Open("private.7z",
@@ -686,6 +721,8 @@ using var archive = ArchiveReader.Open("private.7z",
 ## Read and extract RAR5 archives
 
 ```csharp
+using OfficeIMO.Archives;
+
 using var archive = ArchiveReader.Open("comic.cbr");
 Console.WriteLine(archive.Comment);
 foreach (ArchiveEntry entry in archive.Entries) {
@@ -718,6 +755,8 @@ See [RAR5 reading](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/Off
 An RPM opens as the files it installs. A `.deb` keeps opening as the ar archive it is unless `OpenPackagesAsInstalledFiles` is set:
 
 ```csharp
+using OfficeIMO.Archives;
+
 using var package = ArchiveReader.Open("sample_1.2-3_amd64.deb", new ArchiveReaderOptions { OpenPackagesAsInstalledFiles = true });
 foreach (ArchiveEntry file in package.Entries)
     Console.WriteLine($"{file.Path} {file.Length}");
@@ -732,6 +771,8 @@ algorithm; `Verify` lists `Digest` only for files it checked. `ReadLinuxPackageI
 either format without decompressing its files and needs no option:
 
 ```csharp
+using OfficeIMO.Archives;
+
 LinuxPackageInfo metadata = ArchiveReader.ReadLinuxPackageInfo("sample-1.2-3.x86_64.rpm");
 Console.WriteLine($"{metadata.Name} {metadata.FullVersion} ({metadata.Architecture})");
 foreach (LinuxPackageDependency dependency in metadata.Dependencies)
@@ -749,6 +790,8 @@ A flat macOS installer package is a XAR archive and opens as one, with members s
 Set `OpenPackagesAsInstalledFiles` to list the files it installs instead:
 
 ```csharp
+using OfficeIMO.Archives;
+
 using var package = ArchiveReader.Open("sample.pkg", new ArchiveReaderOptions { OpenPackagesAsInstalledFiles = true });
 foreach (ArchiveEntry file in package.Entries.Where(entry => !entry.IsAssociatedFile))
     Console.WriteLine($"{file.Path} {file.Length}");
