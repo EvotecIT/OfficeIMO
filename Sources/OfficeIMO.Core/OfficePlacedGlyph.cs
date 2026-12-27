@@ -49,5 +49,5 @@ internal interface IOfficeGlyphRunFontProgram {
     /// Returns a standalone static font file with this program's glyph ids and advances. The caller must not
     /// change the bytes. Returns false when the program has none.
     /// </summary>
-    bool TryGetStaticFontData(out byte[] data);
+    bool TryGetStaticFontData(out byte[] data, CancellationToken cancellationToken = default, OfficeTrueTypeVariations.WorkBudget? work = null);
 }

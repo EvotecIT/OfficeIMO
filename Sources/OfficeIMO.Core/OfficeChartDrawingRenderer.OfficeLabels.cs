@@ -95,6 +95,7 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeChartLayout layout = settings?.ApplyTo(chartLayout) ?? chartLayout;
         OfficeChartStyle style = settings?.ApplyTo(chartStyle) ?? chartStyle;
         List<OfficeLabelText> text = GetOfficeLabelText(layout, style, settings, series, pointIndex, category, ratio, value ?? series.Values[pointIndex]);
+        drawing.ChargeChartLabel(text.Sum(run => (long)run.Text.Length), text.Count);
         bool blank = text.All(run => string.IsNullOrWhiteSpace(run.Text));
         // Office draws no legend key alone in a bubble chart.
         if (blank && (!layout.ShowDataLabelLegendKeys || kind == OfficeChartType.Bubble)) return null;
@@ -137,11 +138,15 @@ public static partial class OfficeChartDrawingRenderer {
         string? cellText = null;
         bool hasCellText = settings?.CellTexts?.TryGetValue(pointIndex, out cellText) == true;
         if (settings?.Text is { } typed) {
+            int remainingCharacters = 4096;
             var texts = new List<OfficeLabelText>();
             var alike = new StringBuilder();
             OfficeLabelText look = default;
             foreach (OfficeChartLabelRun run in typed) {
-                var text = new OfficeLabelText(Resolve(run).Replace("\r\n", "\n").Replace('\r', '\n'), 0D, run.FontSize ?? fontSize,
+                string resolved = Resolve(run);
+                if ((remainingCharacters -= resolved.Length) < 0)
+                    throw new System.IO.InvalidDataException("A chart label exceeds 4096 characters.");
+                var text = new OfficeLabelText(resolved.Replace("\r\n", "\n").Replace('\r', '\n'), 0D, run.FontSize ?? fontSize,
                     string.IsNullOrWhiteSpace(run.FontFamily) ? fontFamily : run.FontFamily!, run.FontStyle ?? fontStyle, run.Color ?? color);
                 // Runs that look alike are drawn as one text.
                 if (text.Text.Length == 0) continue;

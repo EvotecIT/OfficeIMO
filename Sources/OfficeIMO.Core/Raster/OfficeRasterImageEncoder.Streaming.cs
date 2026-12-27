@@ -66,7 +66,7 @@ internal static partial class OfficeRasterImageEncoder {
         CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(budget);
         using var guarded = new OfficeImageExportEncodingStream(destination, budget, cancellationToken);
-        EncodeToCore(image, format, guarded, options, cancellationToken, checkpointObserver: null);
+        EncodeToCore(image, format, guarded, options, budget, cancellationToken, checkpointObserver: null);
         cancellationToken.ThrowIfCancellationRequested();
     }
 
@@ -81,7 +81,7 @@ internal static partial class OfficeRasterImageEncoder {
         ArgumentNullException.ThrowIfNull(checkpointObserver);
         var budget = new OfficeImageExportEncodingBudget(maxEncodedBytes);
         using var guarded = new OfficeImageExportEncodingStream(destination, budget, cancellationToken);
-        EncodeToCore(image, format, guarded, options, cancellationToken, checkpointObserver);
+        EncodeToCore(image, format, guarded, options, budget, cancellationToken, checkpointObserver);
         cancellationToken.ThrowIfCancellationRequested();
     }
 
@@ -90,6 +90,7 @@ internal static partial class OfficeRasterImageEncoder {
         OfficeImageExportFormat format,
         Stream destination,
         OfficeRasterEncodingOptions? options,
+        OfficeImageExportEncodingBudget budget,
         CancellationToken cancellationToken,
         Action<OfficeRasterEncodingCheckpoint>? checkpointObserver = null) {
         ArgumentNullException.ThrowIfNull(image);
@@ -148,7 +149,7 @@ internal static partial class OfficeRasterImageEncoder {
                 OfficeGifWriter.EncodeTo(image, destination, effective.Gif, cancellationToken);
                 break;
             case OfficeImageExportFormat.Avif:
-                byte[] avif = OfficeAvifWriter.Encode(image, effective.Avif, cancellationToken);
+                byte[] avif = OfficeAvifWriter.Encode(image, effective.Avif, cancellationToken, budget.RemainingBytes);
                 destination.Write(avif, 0, avif.Length);
                 break;
             case OfficeImageExportFormat.Icon:

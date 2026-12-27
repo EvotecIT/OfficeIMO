@@ -557,7 +557,11 @@ public static partial class OfficeChartDrawingRenderer {
     // The distance between the lines of an axis title, as a share of its font size.
     private const double AxisTitleLineHeight = 1.17D;
 
-    private static string[] GetAxisTitleLines(string title) => title.Replace("\r", string.Empty).Split('\n');
+    private static string[] GetAxisTitleLines(string title) {
+        if (title.Length > 16384 || title.Count(c => c == '\n') >= 256)
+            throw new System.IO.InvalidDataException("A chart axis title exceeds 16384 characters or 256 lines.");
+        return title.Replace("\r", string.Empty).Split('\n');
+    }
 
     private static string? GetHorizontalAxisTitle(OfficeChartType chartKind, OfficeChartLayout layout) =>
         IsBarChart(chartKind) ? layout.ValueAxisTitle : layout.CategoryAxisTitle;

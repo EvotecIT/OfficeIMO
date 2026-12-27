@@ -17,8 +17,9 @@ internal static class OfficeAv1StillEncoder {
     /// <param name="settings">Search settings.</param>
     /// <param name="options">Retained memory and cancellation.</param>
     /// <param name="level">Receives the sequence level for the container.</param>
+    /// <param name="maximumBytes">Bytes still available for encoded tiles.</param>
     internal static byte[] Encode(byte[][] planes, int width, int height, int quantizer, OfficeAv1EncoderSettings settings,
-        OfficeRasterDecodeOptions options, out int level) {
+        OfficeRasterDecodeOptions options, out int level, long maximumBytes = long.MaxValue) {
         bool monochrome = planes.Length == 1;
         level = Level(width, height);
         var sequence = new OfficeAv1StillSequence {
@@ -48,9 +49,10 @@ internal static class OfficeAv1StillEncoder {
                     col = tile.MiColStart;
                     row += SuperblockUnits;
                 }
-            }, options.CancellationToken);
+            }, options.CancellationToken, maximumBytes);
             reconstruction.EncodeTile(tile, reader, symbols);
             payloads.Add(symbols.ToArray());
+            maximumBytes -= payloads[payloads.Count - 1].LongLength;
         }
         return Assemble(sequence, frame, payloads);
     }

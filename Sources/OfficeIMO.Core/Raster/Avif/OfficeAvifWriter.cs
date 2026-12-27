@@ -13,15 +13,16 @@ internal static class OfficeAvifWriter {
     // Source, planes, reconstruction and block state take about ten bytes per pixel of the 256 MiB working memory.
     internal const long MaximumPixels = 24_000_000L;
 
-    internal static byte[] Encode(OfficeRasterImage image, OfficeAvifEncodeOptions options, CancellationToken cancellation) {
+    internal static byte[] Encode(OfficeRasterImage image, OfficeAvifEncodeOptions options, CancellationToken cancellation, long maximumBytes = long.MaxValue) {
         if (options.Quality < 1 || options.Quality > 100) throw new ArgumentOutOfRangeException(nameof(options), "AVIF quality must be from 1 through 100.");
-        return Encode(image, Quantizer(options.Quality), OfficeAv1EncoderSettings.For(options.Effort), cancellation);
+        return Encode(image, Quantizer(options.Quality), OfficeAv1EncoderSettings.For(options.Effort), cancellation, maximumBytes);
     }
 
     /// <summary>Follows the quality steps of JPEG: photos of equal quality have about the same structural similarity.</summary>
     internal static int Quantizer(int quality) => Math.Max(4, (int)Math.Round(255D * Math.Pow(1D - quality / 100D, 0.65D)));
 
-    internal static byte[] Encode(OfficeRasterImage image, int quantizer, OfficeAv1EncoderSettings settings, CancellationToken cancellation) {
+    internal static byte[] Encode(OfficeRasterImage image, int quantizer, OfficeAv1EncoderSettings settings, CancellationToken cancellation, long maximumBytes = long.MaxValue) {
+        if (maximumBytes < 32) throw OfficeImageBatchLimit.Exceeded(nameof(OfficeImageExportOptions.MaxOutputBytes), 32, maximumBytes);
         int width = image.Width, height = image.Height;
         if (width > MaximumDimension || height > MaximumDimension || (long)width * height > MaximumPixels) {
             throw new InvalidOperationException($"AVIF encoding supports images up to {MaximumDimension} pixels in either direction and {MaximumPixels / 1_000_000} million pixels in total.");
@@ -31,13 +32,13 @@ internal static class OfficeAvifWriter {
         var options = new OfficeRasterDecodeOptions { CancellationToken = cancellation }
             .WithAdditionalRetainedManagedBytes(checked(image.PixelBuffer.LongLength + padded * 3 / 2));
         byte[][] planes = Planes(pixels, width, height, cancellation, out bool transparent);
-        byte[] color = OfficeAv1StillEncoder.Encode(planes, width, height, quantizer, settings, options, out int level);
+        byte[] color = OfficeAv1StillEncoder.Encode(planes, width, height, quantizer, settings, options, out int level, maximumBytes);
         byte[]? alpha = null;
         if (transparent) {
             byte[][] coverage = { AlphaPlane(pixels, width, height) };
-            alpha = OfficeAv1StillEncoder.Encode(coverage, width, height, Math.Max(1, quantizer / 2), settings, options, out _);
+            alpha = OfficeAv1StillEncoder.Encode(coverage, width, height, Math.Max(1, quantizer / 2), settings, options, out _, maximumBytes - color.LongLength);
         }
-        return Container(width, height, color, planes.Length == 1, alpha, level, null, null);
+        return Container(width, height, color, planes.Length == 1, alpha, level, null, null, maximumBytes);
     }
 
     /// <summary>Rebuilds a file from this writer with an Exif item, an XMP item, or both.</summary>
@@ -112,8 +113,8 @@ internal static class OfficeAvifWriter {
     private static byte Clip(int value) => (byte)Math.Max(0, Math.Min(255, value));
 
     /// <summary>One primary AV1 item, an auxiliary alpha item when needed, and metadata items (ISO/IEC 23008-12 and the AVIF specification).</summary>
-    private static byte[] Container(int width, int height, byte[] color, bool monochrome, byte[]? alpha, int level, byte[]? exif, byte[]? xmp) {
-        var file = new OfficeBoxWriter();
+    private static byte[] Container(int width, int height, byte[] color, bool monochrome, byte[]? alpha, int level, byte[]? exif, byte[]? xmp, long maximumBytes = long.MaxValue) {
+        var file = new OfficeBoxWriter(maximumBytes);
         var items = new List<(string Type, string Name, string? Relation, byte[] Data)> { ("av01", "Color", null, color) };
         if (alpha != null) items.Add(("av01", "Alpha", "auxl", alpha));
         if (exif != null) items.Add(("Exif", "Exif", "cdsc", new byte[4].Concat(exif).ToArray())); // the TIFF header follows the offset field
@@ -229,6 +230,14 @@ internal static class OfficeAvifWriter {
 /// <summary>Writes nested ISO base media boxes and fills in their sizes.</summary>
 internal sealed class OfficeBoxWriter {
     private readonly MemoryStream _output = new();
+    private readonly long _limit;
+
+    internal OfficeBoxWriter(long limit = long.MaxValue) => _limit = limit;
+
+    private void Check(int count) {
+        long end = _output.Position + count;
+        if (end > _limit) throw OfficeImageBatchLimit.Exceeded(nameof(OfficeImageExportOptions.MaxOutputBytes), end, _limit);
+    }
 
     internal int Length => checked((int)_output.Length);
 
@@ -246,15 +255,20 @@ internal sealed class OfficeBoxWriter {
     });
 
     internal void Text(string value) {
+        Check(value.Length);
         foreach (char character in value) _output.WriteByte((byte)character);
     }
 
     /// <summary>Writes a big-endian integer; widths above four bytes are padded with leading zeros.</summary>
     internal void Integer(int value, int bytes) {
+        Check(bytes);
         for (int i = bytes - 1; i >= 0; i--) _output.WriteByte(i > 3 ? (byte)0 : (byte)(value >> (i * 8)));
     }
 
-    internal void Bytes(byte[] value) => _output.Write(value, 0, value.Length);
+    internal void Bytes(byte[] value) {
+        Check(value.Length);
+        _output.Write(value, 0, value.Length);
+    }
 
     internal void Patch(int position, int value) {
         _output.Position = position;

@@ -291,8 +291,10 @@ internal static class OfficeOpenXmlChartPlotDetails {
         if (!position.HasValue && split is not (OfficeChartSecondPlotSplit.Automatic or OfficeChartSecondPlotSplit.Custom))
             split = OfficeChartSecondPlotSplit.Automatic;
         var custom = new List<int>();
+        var seen = new HashSet<int>();
         foreach (OfficeXmlNode point in group.Child(NsC, "custSplit").Children(NsC, "secondPiePt"))
-            if (point.UIntVal() is uint index && index <= int.MaxValue) custom.Add((int)index);
+            if (point.UIntVal() is uint index && index < 100_000 && seen.Add((int)index))
+                custom.Add((int)index);
         int gap = group.Child(NsC, "gapWidth").UShortVal() is ushort gapWidth ? Math.Min((int)gapWidth, 500) : 150;
         int size = group.Child(NsC, "secondPieSize").UShortVal() is ushort pieSize ? Math.Max(5, Math.Min((int)pieSize, 200)) : 75;
         OfficeXmlNode lines = group.Child(NsC, "serLines");

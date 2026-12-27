@@ -5,6 +5,7 @@ namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Whether paint so far contains a blended group, so enclosing stacking contexts have to isolate it.</summary>
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<IElement, object> _planeIds = new();
     private bool _usesBlendModes;
     /// <summary>Whether finished pages contain filters or 3D planes that still have to become ordinary paint.</summary>
     private bool _projectsEffects;
@@ -40,7 +41,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool hidden = box?.BackfaceHidden == true && (transform != null || joinsParent);
         // An unprojected 3D transform is an ordinary 2D transform of the box.
         if (perspective == null && !preserve && !hidden && !joinsParent && (transform == null || transform.TryGetAffine(out _))) return null;
-        return new HtmlRenderGroup3D(element ?? new object(), parent) {
+        return new HtmlRenderGroup3D(element == null ? new object() : _planeIds.GetOrCreateValue(element),
+            parent == null ? null : _planeIds.GetOrCreateValue(parent)) {
             Transform = transform,
             Perspective = perspective,
             Preserve3D = preserve,

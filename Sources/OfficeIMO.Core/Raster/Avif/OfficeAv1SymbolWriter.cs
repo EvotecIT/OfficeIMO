@@ -13,6 +13,7 @@ internal sealed class OfficeAv1SymbolWriter : OfficeAv1SymbolReader {
     private int[] _queue = new int[4096];
     private int _head, _tail;
     // The decoder tracks the complement of the bitstream, so the interval is kept in that domain and inverted at the end.
+    private readonly long _maximumBytes;
     private byte[] _output = new byte[4096];
     private int _length;
     private ulong _low;
@@ -20,7 +21,8 @@ internal sealed class OfficeAv1SymbolWriter : OfficeAv1SymbolReader {
     private int _pendingBits;
 
     /// <summary>Creates a writer that calls <paramref name="refill"/> whenever the reader needs the next superblock.</summary>
-    internal OfficeAv1SymbolWriter(Action refill, CancellationToken cancellation) : base(cancellation) {
+    internal OfficeAv1SymbolWriter(Action refill, CancellationToken cancellation, long maximumBytes = long.MaxValue) : base(cancellation) {
+        _maximumBytes = maximumBytes;
         _refill = refill;
         _cancellation = cancellation;
     }
@@ -98,6 +100,8 @@ internal sealed class OfficeAv1SymbolWriter : OfficeAv1SymbolReader {
             carry >>= 8;
         }
         if (_length >= OfficeRasterGuards.MaxEncodedBytes) throw new InvalidOperationException("The AVIF image exceeds the managed encoded-size limit.");
+        if (_length >= _maximumBytes)
+            throw OfficeImageBatchLimit.Exceeded(nameof(OfficeImageExportOptions.MaxOutputBytes), _length + 1L, _maximumBytes);
         if (_length == _output.Length) Array.Resize(ref _output, checked(_output.Length * 2));
         _output[_length++] = (byte)value;
     }
