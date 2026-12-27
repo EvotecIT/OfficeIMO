@@ -45,7 +45,7 @@ public static partial class OfficeSvgDrawingReader {
         var layerBudget = references.CaptureSurfaceBudget();
         bool rendered = false;
         SvgPaintContext shown = style;
-        if (references.UsesContextPaint(element)) {
+        if (references.UsesContextPaint) {
             SetContextPaint(ref shown, style, new SvgPaintAnchor {
                 Box = new SvgInteractiveBounds(shape.X, shape.Y, shape.X + shape.Shape.Width, shape.Y + shape.Shape.Height),
                 ViewX = viewX, ViewY = viewY, ViewWidth = drawing.Width, ViewHeight = drawing.Height, Transform = elementTransform

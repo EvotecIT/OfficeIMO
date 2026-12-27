@@ -480,10 +480,11 @@ public static partial class OfficeSvgDrawingReader {
         SvgPaintServerRegistry paintServers,
         ref int unsupported) {
         SvgPaintContext context = SvgPaintContext.CreateDefault(paintServers.DefaultFontFamily);
-        context.RootFontSize = paintServers.RootFontSize;
+        context.RootFontSize = paintServers.InitialFontSize;
         context.DashPercentageReference = paintServers.ViewDiagonal;
         foreach (XElement ancestor in definition.Ancestors().Reverse()) {
             context = ResolvePaintContext(ancestor, context, paintServers, ref unsupported);
+            context.RootFontSize = paintServers.RootFontSize;
         }
         return ResolvePaintContext(definition, context, paintServers, ref unsupported);
     }

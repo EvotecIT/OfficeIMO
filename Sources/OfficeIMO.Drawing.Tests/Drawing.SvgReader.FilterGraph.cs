@@ -170,6 +170,25 @@ public partial class DrawingTests {
         Assert.Equal((5D, 10D), (link.X, link.X + link.Width));
     }
 
+    [Fact]
+    public void FilteredGroupsWithTheirOwnTextKeepTheirLinks() {
+        const string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20'><filter id='f'><feColorMatrix/></filter>"
+            + "<g filter='url(#f)'><foreignObject width='40' height='20'><p xmlns='http://www.w3.org/1999/xhtml'>x</p></foreignObject></g></svg>";
+        var options = new OfficeSvgDrawingReaderOptions {
+            ForeignObjectRenderer = context => {
+                var paint = new OfficeDrawing(context.Width, context.Height);
+                paint.AddText("glyphs", 0D, 0D, 20D, 10D, new OfficeFontInfo("Arial", 8D), OfficeColor.Black);
+                paint.AddHyperlink("https://example.test/kept", 5D, 5D, 10D, 5D);
+                return new OfficeDrawing(context.Width, context.Height).AddActualTextDrawing("Logical", paint, 0D, 10D);
+            }
+        };
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), options, out OfficeDrawing? drawing, out _));
+
+        OfficeDrawingElement[] elements = FilterGraphElements(drawing!).ToArray();
+        Assert.Equal((5D, 5D), (Assert.Single(elements.OfType<OfficeDrawingLink>()).X, Assert.Single(elements.OfType<OfficeDrawingLink>()).Y));
+        Assert.Equal("Logical", Assert.Single(elements.OfType<OfficeDrawingGroup>(), group => group.ActualText != null).ActualText);
+    }
+
     [Theory]
     [InlineData("<feOffset in='later' dx='1' result='a'/><feOffset in='a' result='later'/>")]
     [InlineData("<feColorMatrix values='1 0'/>")]

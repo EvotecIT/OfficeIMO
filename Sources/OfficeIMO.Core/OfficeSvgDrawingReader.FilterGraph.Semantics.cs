@@ -9,7 +9,7 @@ public static partial class OfficeSvgDrawingReader {
         AddFilteredSemantics(source, placement, target, (0D, 0D, target.Width, target.Height));
 
     private static void AddFilteredSemantics(OfficeDrawing source, OfficeTransform placement, OfficeDrawing target,
-        (double Left, double Top, double Right, double Bottom) visible) {
+        (double Left, double Top, double Right, double Bottom) visible, bool linksOnly = false) {
         foreach (OfficeDrawingElement element in source.Elements) {
             switch (element) {
                 case OfficeDrawingText text:
@@ -18,10 +18,9 @@ public static partial class OfficeSvgDrawingReader {
                 case OfficeDrawingRichText rich:
                     AddText(string.Concat(rich.Runs.Select(run => run.Text)), rich.X, rich.Y + rich.Height);
                     break;
-                case OfficeDrawingGroup { ActualText: string actual } group:
-                    AddText(actual, group.ActualTextAnchorX, group.ActualTextAnchorY);
-                    break;
                 case OfficeDrawingGroup group: {
+                    // The text of the group replaces that of its content, which can still hold links.
+                    if (group.ActualText != null) AddText(group.ActualText, group.ActualTextAnchorX, group.ActualTextAnchorY);
                     OfficeTransform inner = OfficeTransform.Translate(group.X + group.ContentOffsetX, group.Y + group.ContentOffsetY);
                     OfficeTransform frame = OfficeTransform.Translate(group.X, group.Y);
                     if (group.FrameTransform.HasValue) {
@@ -31,11 +30,12 @@ public static partial class OfficeSvgDrawingReader {
                     }
                     var clip = frame.Then(placement).TransformRectangleBounds(0D, 0D, group.ClipPath.Width, group.ClipPath.Height);
                     AddFilteredSemantics(group.InnerDrawing, inner.Then(placement), target,
-                        (Math.Max(visible.Left, clip.Left), Math.Max(visible.Top, clip.Top), Math.Min(visible.Right, clip.Right), Math.Min(visible.Bottom, clip.Bottom)));
+                        (Math.Max(visible.Left, clip.Left), Math.Max(visible.Top, clip.Top), Math.Min(visible.Right, clip.Right), Math.Min(visible.Bottom, clip.Bottom)),
+                        linksOnly || group.ActualText != null);
                     break;
                 }
                 case OfficeDrawingEffectGroup effect:
-                    AddFilteredSemantics(effect.InnerDrawing, effect.Transform.Then(placement), target, visible);
+                    AddFilteredSemantics(effect.InnerDrawing, effect.Transform.Then(placement), target, visible, linksOnly);
                     break;
                 case OfficeDrawingLink link: {
                     var bounds = placement.TransformRectangleBounds(link.X, link.Y, link.Width, link.Height);
@@ -48,7 +48,7 @@ public static partial class OfficeSvgDrawingReader {
         }
 
         void AddText(string text, double x, double y) {
-            if (string.IsNullOrWhiteSpace(text)) return;
+            if (linksOnly || string.IsNullOrWhiteSpace(text)) return;
             OfficePoint anchor = placement.TransformPoint(new OfficePoint(x, y));
             target.AddActualTextDrawing(text, new OfficeDrawing(target.Width, target.Height), anchor.X, anchor.Y);
         }

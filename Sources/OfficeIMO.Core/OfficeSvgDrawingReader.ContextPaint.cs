@@ -43,7 +43,7 @@ public static partial class OfficeSvgDrawingReader {
         ref int visited,
         ref int pathCommands,
         ref bool pathCommandLimitExceeded) {
-        if (style.ClipContent || !references.UsesContextPaint(use)) return;
+        if (style.ClipContent || !references.UsesContextPaint) return;
         var anchor = new SvgPaintAnchor { ViewX = viewX, ViewY = viewY, ViewWidth = drawing.Width, ViewHeight = drawing.Height, Transform = placement };
         if ((style.FillPaint.NeedsBox(paintServers) || style.StrokePaint.NeedsBox(paintServers)) && placement.TryInvert(out OfficeTransform inverse)) {
             // The box is that of the shown content, so its geometry is drawn once more without paint and effects.

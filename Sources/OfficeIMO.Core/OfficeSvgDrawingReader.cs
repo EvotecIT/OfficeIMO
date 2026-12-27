@@ -101,6 +101,7 @@ public static partial class OfficeSvgDrawingReader {
                 DefaultFontFamily = defaultFontFamily,
                 CallerFonts = options?.Fonts,
                 FontBudget = fontBudget,
+                RootViewport = (viewWidth, viewHeight),
                 PixelScale = Math.Max(0.01D, Math.Min(viewportWidth / viewWidth, viewportHeight / viewHeight))
             };
             if (container != null) references.ContinueBudgets(container.References);
@@ -111,7 +112,7 @@ public static partial class OfficeSvgDrawingReader {
             if (!fitsRootViewport && !references.TryChargeIntermediateSurface(viewWidth, viewHeight)) return false;
             SvgPaintContext rootDefaults = SvgPaintContext.CreateDefault(defaultFontFamily);
             rootDefaults.DashPercentageReference = authoredDiagonal;
-            rootDefaults.RootFontSize = options?.RootFontSize ?? rootDefaults.RootFontSize;
+            rootDefaults.RootFontSize = paintServers.InitialFontSize = options?.RootFontSize ?? rootDefaults.RootFontSize;
             var context = ResolvePaintContext(root, rootDefaults, paintServers, ref unsupportedFeatureCount);
             context.RootFontSize = paintServers.RootFontSize = options?.RootFontSize ?? context.FontSize;
             OfficeTransform rootTransform = ResolveRootTransform(root, viewScale == 1D ? OfficeTransform.Identity : OfficeTransform.Scale(viewScale, viewScale),

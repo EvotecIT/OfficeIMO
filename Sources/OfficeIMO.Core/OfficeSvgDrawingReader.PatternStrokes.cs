@@ -47,7 +47,7 @@ public static partial class OfficeSvgDrawingReader {
         long chargedTiles = references.NestedPatternTiles;
         // Pattern x/y places the tile. Its content starts at the tile origin.
         AddSvgPatternTile(pattern, tile, tileStyle, paintServers, references, contentTransform,
-            contentViewport ?? references.PatternViewport ?? (drawing.Width, drawing.Height),
+            contentViewport ?? references.PatternViewport ?? ResolvePatternViewport(pattern, drawing, references),
             maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
             ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
         if (tile.Elements.Count == 0) {

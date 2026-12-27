@@ -48,7 +48,7 @@ public static partial class OfficeSvgDrawingReader {
         long chargedTiles = references.NestedPatternTiles;
         // Pattern x/y places the tile. Its content starts at the tile origin.
         AddSvgPatternTile(pattern, tile, tileStyle, paintServers, references, contentTransform,
-            contentViewport ?? references.PatternViewport ?? (drawing.Width, drawing.Height),
+            contentViewport ?? references.PatternViewport ?? ResolvePatternViewport(pattern, drawing, references),
             maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
             ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
         if (tile.Elements.Count == 0) {
@@ -102,6 +102,11 @@ public static partial class OfficeSvgDrawingReader {
             return false;
         }
     }
+
+    /// <summary>Percentages in a pattern refer to the viewport around the pattern, not to a symbol that is painted with it.</summary>
+    private static (double Width, double Height) ResolvePatternViewport(XElement pattern, OfficeDrawing drawing, SvgElementReferenceRegistry references) =>
+        references.RootViewport is { } root && pattern.Ancestors().Count(ancestor => ancestor.Name.LocalName == "svg") == 1
+            ? root : (drawing.Width, drawing.Height);
 
     /// <summary>Draws the content of a pattern. A pattern that needs itself has no paint inside its own tile.</summary>
     private static void AddSvgPatternTile(

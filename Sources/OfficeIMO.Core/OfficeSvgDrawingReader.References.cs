@@ -78,7 +78,7 @@ public static partial class OfficeSvgDrawingReader {
         private bool? _usesContextPaint;
 
         /// <summary>Whether the document paints anything with context-fill or context-stroke.</summary>
-        internal bool UsesContextPaint(XElement element) => _usesContextPaint ??= element.AncestorsAndSelf().Last().DescendantsAndSelf()
+        internal bool UsesContextPaint => _usesContextPaint ??= _definitions.Root.DescendantsAndSelf()
             .Any(item => item.Attributes().Any(attribute => attribute.Value.IndexOf("context-", StringComparison.OrdinalIgnoreCase) >= 0));
 
         private readonly SvgDefinitionRegistry _definitions;
@@ -117,10 +117,10 @@ public static partial class OfficeSvgDrawingReader {
         /// <summary>How many SVG images contain this document.</summary>
         internal int ImageDepth { get; private set; }
 
-        /// <summary>Continues the work budgets of the document that shows this one as an image.</summary>
         /// <summary>The font limits that SVG images inside this document share with it.</summary>
         internal SvgFontBudget? FontBudget { get; set; }
 
+        /// <summary>Continues the work budgets of the document that shows this one as an image.</summary>
         internal void ContinueBudgets(SvgElementReferenceRegistry outer) {
             ImageDepth = outer.ImageDepth + 1;
             CffOperationBudget = outer.CffOperationBudget;
@@ -376,6 +376,9 @@ public static partial class OfficeSvgDrawingReader {
             ResolveSvgViewPercentages(content, size.Width, size.Height, 0, authored);
             _contentViewports.Add(content, (size, authored));
         }
+
+        /// <summary>The view box of the document.</summary>
+        internal (double Width, double Height)? RootViewport { get; set; }
 
         /// <summary>The size that percentages inside the pattern being drawn refer to, if there is one.</summary>
         internal (double Width, double Height)? PatternViewport { get; set; }

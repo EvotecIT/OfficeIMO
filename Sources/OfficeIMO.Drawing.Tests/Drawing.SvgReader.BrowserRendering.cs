@@ -86,6 +86,11 @@ public sealed class DrawingSvgBrowserRenderingTests {
     [InlineData("<filter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feFlood flood-color='#808080'/><feColorMatrix style='color-interpolation-filters:unset' values='.5 0 0 0 0 0 .5 0 0 0 0 0 .5 0 0 0 0 0 1 0'/></filter><rect width='40' height='20' filter='url(#f)'/>", "#404040", "#404040")]
     [InlineData("<filter id='f' x='0' y='0' width='1' height='1'><feConvolveMatrix order='2' kernelMatrix='1e308 1e308 1e308 1e308'/></filter><rect width='40' height='20' fill='red' filter='url(#f)'/>", None, None)]
     [InlineData("<filter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feComponentTransfer><feFuncR type='gamma' amplitude='-1' exponent='-1'/></feComponentTransfer></filter><rect width='40' height='20' fill='blue' filter='url(#f)'/>", Blue, Blue)]
+    // The font size of the outermost element counts once inside definitions, and their percentages follow its viewport.
+    [InlineData("<style>svg{font-size:2rem}</style><pattern id='p' width='40' height='20' patternUnits='userSpaceOnUse'><rect width='.5em' height='20' fill='red'/></pattern><rect width='40' height='20' fill='url(#p)'/>", Red, None)]
+    [InlineData("<pattern id='p' width='4' height='2' patternUnits='userSpaceOnUse'><rect width='10%' height='2' fill='red'/></pattern><symbol id='s' viewBox='0 0 4 2'><rect width='4' height='2' fill='url(#p)'/></symbol><use href='#s' width='40' height='20'/>", Red, Red)]
+    // A filter that shows another element does not hide context paint after it.
+    [InlineData("<filter id='f' x='0' y='0' width='1' height='1'><feImage href='#a'/></filter><defs><rect id='a' width='10' height='20' fill='lime'/><rect id='c' x='20' width='20' height='20' fill='context-fill'/></defs><rect width='10' height='20' filter='url(#f)'/><use href='#c' fill='red'/>", Lime, Red)]
     public void DrawsWhatABrowserShows(string content, string left, string right) {
         OfficeRasterImage image = Render(content);
 
@@ -115,6 +120,10 @@ public sealed class DrawingSvgBrowserRenderingTests {
         Assert.Equal(20D, Right(texts[1]), 3);
         Assert.Equal(40D, Right(texts[3]), 3);
         Assert.Equal(texts[2].X - Right(texts[1]), texts[3].X - Right(texts[2]), 3);
+
+        // Fitted letters count towards the limit on runs, so the text after them stays whole.
+        string letters = new string('A', 3000);
+        Assert.True(Texts($"<text font-size='1' textLength='8000'><tspan textLength='4000'>{letters}</tspan>{letters}</text>").Length <= 4096);
 
         // One letter has no gap to spread, and a path ignores the other coordinate.
         Assert.Equal(Texts("<text y='15' font-size='4'>A</text>")[0].Width, Texts("<text y='15' font-size='4' textLength='30'>A</text>")[0].Width, 3);

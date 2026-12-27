@@ -173,16 +173,17 @@ public static partial class OfficeSvgDrawingReader {
         ref SvgTextCursor cursor) {
         double origin = runs[firstRun].X;
         double natural = 0D;
-        int count = 0;
+        int count = 0, total = 0;
         var letters = new List<SvgTextRun>();
         for (int index = firstRun; index < runs.Count; index++) {
             SvgTextRun run = runs[index];
             if (run.IsVertical || run.GlyphScale != 1D && run.LengthOwner == null || run.Chunk != runs[firstRun].Chunk) return false;
             natural = Math.Max(natural, run.X + run.InlineAdvance - origin);
             // Text that a child already fitted to its own length only moves as a whole.
-            if (run.LengthOwner == null) count += Math.Max(1, OfficeTextElements.Split(run.Text).Count);
-            else if (index == firstRun || run.LengthOwner != runs[index - 1].LengthOwner) count++;
-            if (firstRun + count > MaximumTextRuns) return false;
+            int runLetters = run.LengthOwner == null ? Math.Max(1, OfficeTextElements.Split(run.Text).Count) : 1;
+            if (run.LengthOwner == null || index == firstRun || run.LengthOwner != runs[index - 1].LengthOwner) count += runLetters;
+            total += runLetters;
+            if (firstRun + total > MaximumTextRuns) return false;
         }
         // One letter has no gap to spread.
         if (count < 2) return true;
