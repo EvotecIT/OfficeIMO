@@ -136,6 +136,27 @@ public sealed partial class ZipVolumePrefixTests {
     }
 
     [Fact]
+    public void ARefusedPrefixNamesTheLargestOne() {
+        using var archive = new MemoryStream();
+        using (ArchiveWriter writer = ArchiveWriter.Create(archive, ArchiveFormat.Zip)) {
+            writer.Add(ArchiveWriteEntry.File("a.txt", new byte[] { 1, 2, 3 }));
+            writer.Complete();
+        }
+        // The prefix holds the end record of an empty ZIP whose comment reaches to the end of the file.
+        const int prefix = 193, empty = 32;
+        byte[] file = new byte[prefix].Concat(archive.ToArray()).ToArray();
+        BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(empty), 0x06054b50U);
+        BinaryPrimitives.WriteUInt16LittleEndian(file.AsSpan(empty + 20), checked((ushort)(file.Length - empty - 22)));
+
+        var refused = Assert.ThrowsAny<Exception>(() => ArchiveReader.Open(new MemoryStream(file), new ArchiveReaderOptions { MaxPrefixBytes = 1 }));
+
+        Assert.Contains("has 193 bytes in front of it", refused.Message);
+        // Both archives fit under that limit, so the file stays refused, now because it can be read in two ways.
+        var ambiguous = Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(new MemoryStream(file), new ArchiveReaderOptions { MaxPrefixBytes = prefix }));
+        Assert.Contains("more than one admissible directory", ambiguous.Message);
+    }
+
+    [Fact]
     public void RejectsPrefixedZip64WithARelativeLocatorAndAbsoluteDirectory() {
         byte[] source = File.ReadAllBytes(Fixture("zip64-prefix", "adjusted.zip"));
         Span<byte> locatorOffset = source.AsSpan(source.Length - 22 - 20 + 8, 8);

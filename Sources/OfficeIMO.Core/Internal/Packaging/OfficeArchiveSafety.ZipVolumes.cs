@@ -50,7 +50,7 @@ internal static partial class OfficeArchiveSafety {
             long remainingMetadata = maximumMetadataBytes;
             List<ZipCentralDirectoryRecord>? accepted = null;
             ZipCentralDirectoryScanResult result = ZipCentralDirectoryScanResult.Invalid("The ZIP archive is truncated or corrupt: its end-of-central-directory record was not found.");
-            string? prefixTooLong = null;
+            ZipPrefixTooLongException? prefixTooLong = null;
             int firstEnd = FindTerminalZipEndRecord(tail, 0, token);
             bool competingEnd = firstEnd >= 0 && FindTerminalZipEndRecord(tail, firstEnd + 1, token) >= 0;
             for (int index = firstEnd; index >= 0; index = FindTerminalZipEndRecord(tail, index + 1, token)) {
@@ -95,7 +95,8 @@ internal static partial class OfficeArchiveSafety {
                     } catch (InvalidDataException error) {
                         if (accepted == null) result = ZipCentralDirectoryScanResult.Invalid(error.Message);
                     } catch (ZipPrefixTooLongException error) {
-                        prefixTooLong ??= error.Message;
+                        // A smaller one can be another end record inside the real prefix.
+                        if (prefixTooLong == null || error.PrefixLength > prefixTooLong.PrefixLength) prefixTooLong = error;
                     }
                 }
             }
@@ -103,7 +104,7 @@ internal static partial class OfficeArchiveSafety {
                 foreach (var entry in accepted) records.Add(entry);
             } else if (prefixTooLong != null) {
                 // The caller can raise this setting, so no other mistake in the file hides it.
-                return ZipCentralDirectoryScanResult.Invalid(prefixTooLong);
+                return ZipCentralDirectoryScanResult.Invalid(prefixTooLong.Message);
             }
             return result;
         } finally {
@@ -309,7 +310,9 @@ internal static partial class OfficeArchiveSafety {
     }
 
     private sealed class ZipPrefixTooLongException(long length, int maximum) : Exception(FormattableString.Invariant(
-        $"The ZIP archive has {length} bytes in front of it, more than the {maximum} that ArchiveReaderOptions.MaxPrefixBytes allows."));
+        $"The ZIP archive has {length} bytes in front of it, more than the {maximum} that ArchiveReaderOptions.MaxPrefixBytes allows.")) {
+        internal long PrefixLength { get; } = length;
+    }
 
     private static void ValidateZipVolumeMembers(Stream source, List<ZipCentralDirectoryRecord> records, ZipVolumeEnd end,
         int maximumPrefixBytes, bool splitMarker, CancellationToken token, ref long remainingMetadata, long maximumMetadataBytes) {

@@ -3,5 +3,5 @@
   "packages": [
     "OfficeIMO.Archives"
   ],
-  "description": "A ZIP with more data in front of it than `ArchiveReaderOptions.MaxPrefixBytes` allows now names that setting even when a second end record in the file is damaged."
+  "description": "A ZIP with more data in front of it than `ArchiveReaderOptions.MaxPrefixBytes` allows now names that setting even when a second end record in the file is damaged. With several end records it names the longest prefix."
 }
