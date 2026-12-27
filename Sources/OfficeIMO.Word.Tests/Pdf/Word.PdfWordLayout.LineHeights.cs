@@ -115,4 +115,19 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(eastAsianStep, eastAsian.Step, 2);
         Assert.Equal(3D, latin.First - eastAsian.First, 2);
     }
+
+    // Of the code pages for Korean, Word gives only the common one the taller line, not the Johab set of bit 21.
+    [Theory]
+    [InlineData(0x00080000, 26D)]
+    [InlineData(0x00200000, 20D)]
+    public void SaveAsPdf_OnlyAFontWithACommonEastAsianCodePageHasATallerSingleLine(int codePages, double expected) {
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Arial",
+            ManagedTextShapingTestAssets.CreateFontWithCodePages(codePages, 800, -200, 0, 200, Enumerable.Range(32, 95).ToArray())));
+        using WordDocument document = Load(string.Concat(new[] { "FIRST", "SECOND" }.Select(text =>
+            "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr>" +
+            $"<w:r><w:rPr><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\"/><w:sz w:val=\"40\"/></w:rPr><w:t>{text}</w:t></w:r></w:p>")));
+        using PdfPigDocument pdf = Export(document, options);
+        Assert.Equal(expected, Baseline(pdf, "FIRST") - Baseline(pdf, "SECOND"), 2);
+    }
 }

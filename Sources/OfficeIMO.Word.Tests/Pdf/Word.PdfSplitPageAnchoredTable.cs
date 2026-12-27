@@ -88,4 +88,24 @@ public partial class Word {
         Assert.Equal((1, 2, lastRowPage), (Page("FIRST"), Page("SECOND"), Page("LAST")));
         Assert.Equal(lines, pdf.GetPages().Sum(page => page.GetWords().Count(word => word.Text == "SECOND")));
     }
+
+    // Word draws floating tables over each other also where they forbid it, so the second table stays at its place and
+    // its part on this page ends where that place asks for it.
+    [Fact]
+    public void SaveAsPdf_PageAnchoredTableOverAnotherKeepsItsPlaceAndItsRows() {
+        string Floating(string name, int left, params int[] heights) =>
+            "<w:tbl><w:tblPr><w:tblpPr w:vertAnchor=\"page\" w:horzAnchor=\"page\" w:tblpX=\"" + left + "\" w:tblpY=\"5000\"/><w:tblOverlap w:val=\"never\"/><w:tblW w:w=\"3000\" w:type=\"dxa\"/>" +
+            "<w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid>" + string.Concat(heights.Select((height, row) =>
+                "<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val=\"" + height * 20 + "\" w:hRule=\"exact\"/></w:trPr><w:tc><w:p><w:r><w:t>" + name + (row + 1) + "</w:t></w:r></w:p></w:tc></w:tr>")) + "</w:tbl><w:p/>";
+        using WordDocument document = LoadReviewMarkupDocument(
+            "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"11200\" w:lineRule=\"exact\"/></w:pPr><w:r><w:t>Text</w:t></w:r></w:p>" +
+            Floating("A", 1440, 100) + Floating("B", 2440, 40, 100));
+        document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+        (int Page, double Y) At(string text) => pdf.GetPages().SelectMany(page => page.GetWords()
+            .Where(word => word.Text == text).Select(word => (page.Number, word.Letters[0].StartBaseLine.Y))).Single();
+        Assert.Equal(At("A1"), At("B1"));
+        Assert.Equal(2, At("B2").Page);
+    }
 }

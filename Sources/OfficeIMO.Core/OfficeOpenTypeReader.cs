@@ -417,7 +417,8 @@ internal sealed class OfficeOpenTypeReader {
     }
 
     /// <summary>
-    /// Whether the OS/2 table declares a Japanese, Chinese or Korean code page; null when it declares no code page at all.
+    /// Whether the OS/2 table declares a Japanese, Chinese or Korean code page, bits 17 to 20; null when it declares no code page
+    /// at all. Word treats a font with only the Johab set of bit 21 like a Western one.
     /// </summary>
     internal bool? ReadEastAsianCodePages() {
         if (!TryGetTable("OS/2", out int offset, out int length) || length < 86 || ReadUInt16(offset) == 0) return null;

@@ -112,6 +112,8 @@ internal static partial class PdfWriter {
             && left.Text.Length > 0 && right.Text.Length > 0
             && !char.IsWhiteSpace(left.Text, left.Text.Length - 1) && !char.IsWhiteSpace(right.Text, 0)
             && !char.IsControl(left.Text, left.Text.Length - 1) && !char.IsControl(right.Text, 0)
+            && (!_options.UseFontUnitTextLayout || left.Text[left.Text.Length - 1] != PdfTextLineBreakRules.OptionalHyphen &&
+                right.Text[0] != PdfTextLineBreakRules.OptionalHyphen)
             && left.Font == right.Font && left.NamedFont == right.NamedFont
             && left.FontSize == right.FontSize && left.Baseline == right.Baseline && left.BaselineShift == right.BaselineShift
             && left.HorizontalTextScaling == right.HorizontalTextScaling && left.CharacterSpacing == right.CharacterSpacing

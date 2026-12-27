@@ -8,9 +8,10 @@ public static partial class WordPdfConverterExtensions {
     /// its position in place of those of the source table.
     /// </summary>
     private sealed class NativeTableRowGroup {
-        internal NativeTableRowGroup(WordTable table, IReadOnlyList<WordTableRow> rows, OfficeXmlNode frame, bool hasMergedRows, bool hasNestedTables) {
+        internal NativeTableRowGroup(WordTable table, IReadOnlyList<WordTableRow> rows, int firstRow, OfficeXmlNode frame, bool hasMergedRows, bool hasNestedTables) {
             Table = table.Node();
             Rows = rows;
+            FirstRow = firstRow;
             if (frame.Exists) {
                 Position = CreateNativeDetachedBodyElement(table.Document, "tblpPr");
                 SetNativeFrameTablePosition(Position, frame);
@@ -21,6 +22,9 @@ public static partial class WordPdfConverterExtensions {
 
         internal OfficeXmlNode Table { get; }
         internal IReadOnlyList<WordTableRow> Rows { get; }
+
+        /// <summary>The index of the first row among the visible rows of the source table.</summary>
+        internal int FirstRow { get; }
         internal OfficeXmlNode Position { get; }
 
         /// <summary>Whether the whole source table holds another one, read once for all its groups.</summary>
@@ -100,9 +104,11 @@ public static partial class WordPdfConverterExtensions {
         bool hasMergedRows = table.Node().HasDescendant(WordXml.W, "vMerge"), hasNestedTables = HasNativeNestedTables(table);
         NativeTableRowGroup? outer = ActiveNativeTableRowGroup.Value;
         try {
+            int firstRow = 0;
             foreach (var group in groups) {
-                ActiveNativeTableRowGroup.Value = new NativeTableRowGroup(table, group.Rows, group.Frame, hasMergedRows, hasNestedTables);
+                ActiveNativeTableRowGroup.Value = new NativeTableRowGroup(table, group.Rows, firstRow, group.Frame, hasMergedRows, hasNestedTables);
                 render();
+                firstRow += group.Rows.Count;
             }
         } finally {
             ActiveNativeTableRowGroup.Value = outer;

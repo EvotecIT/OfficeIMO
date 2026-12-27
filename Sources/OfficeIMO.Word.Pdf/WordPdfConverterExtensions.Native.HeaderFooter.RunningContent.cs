@@ -444,6 +444,7 @@ public static partial class WordPdfConverterExtensions {
             using IDisposable? resolutionScope = resolutionSnapshot?.Use();
             using IDisposable trackedChangeScope = UseNativeTrackedChangeView(trackedChangeView);
             using IDisposable reviewMarkupScope = UseNativeReviewMarkup(reviewMarkup);
+            using IDisposable runningContentScope = new NativeRunningContentRestore(context);
             options?.CancellationToken.ThrowIfCancellationRequested();
             // Header and footer stories lay out on one page, so positioned frames can float there.
             var flow = new NativeSpacingCollapseFlow(new NativePdfColumnFlow(content,
@@ -548,6 +549,17 @@ public static partial class WordPdfConverterExtensions {
                 column += span;
             }
         }
+    }
+
+    /// <summary>The page whose header or footer is being drawn.</summary>
+    private static readonly AsyncLocal<PdfCore.PdfRunningContentContext?> NativeRunningContentScope = new();
+
+    private sealed class NativeRunningContentRestore : IDisposable {
+        private readonly PdfCore.PdfRunningContentContext? _previous = NativeRunningContentScope.Value;
+
+        internal NativeRunningContentRestore(PdfCore.PdfRunningContentContext context) => NativeRunningContentScope.Value = context;
+
+        public void Dispose() => NativeRunningContentScope.Value = _previous;
     }
 
     private static List<WordParagraph> GetNativeRunningContentRuns(WordParagraph paragraph, PdfCore.PdfRunningContentContext? context) {
