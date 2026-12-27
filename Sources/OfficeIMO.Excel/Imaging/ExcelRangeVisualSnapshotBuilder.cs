@@ -491,16 +491,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (!drawing.Absolute.HasValue && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && IsHiddenAnchorInRange(drawing.CellOutline?.Row ?? drawing.Row, drawing.CellOutline?.Column ?? drawing.Column, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
-                    diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                        OfficeDiagnosticSeverity.Warning,
-                        ExcelImageExportDiagnosticCodes.DrawingShapeAnchorHidden,
-                        "Worksheet drawing object is anchored to a hidden row or column and was omitted from the image export.",
-                        GetDrawingDiagnosticSource(sheet, drawing)));
-                    continue;
-                }
-
-                if (!TryGetImageAnchor(geometry,
+                bool shown = TryGetImageAnchor(geometry,
                     options,
                     firstRow,
                     firstColumn,
@@ -524,9 +515,17 @@ namespace OfficeIMO.Excel {
                     out double width,
                     out double height,
                     drawing.RotationDegrees,
-                    anchorsTurnedOutline: drawing.CellOutline.HasValue)) {
+                    anchorsTurnedOutline: drawing.CellOutline.HasValue);
+                if (!drawing.Absolute.HasValue && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && IsHiddenAnchor(shown, drawing.CellOutline?.Row ?? drawing.Row, drawing.CellOutline?.Column ?? drawing.Column, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
+                    diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
+                        OfficeDiagnosticSeverity.Warning,
+                        ExcelImageExportDiagnosticCodes.DrawingShapeAnchorHidden,
+                        "Worksheet drawing object is anchored to a hidden row or column and was omitted from the image export.",
+                        GetDrawingDiagnosticSource(sheet, drawing)));
                     continue;
                 }
+
+                if (!shown) continue;
 
                 if (!drawing.ShapeKind.HasValue) {
                     continue;
@@ -624,16 +623,7 @@ namespace OfficeIMO.Excel {
 
             foreach (ExcelImage image in sheet.Images) {
                 bool absoluteAnchor = image.TryGetAbsoluteAnchorBounds(out OfficeLength absoluteX, out OfficeLength absoluteY, out OfficeLength absoluteWidth, out OfficeLength absoluteHeight);
-                if (!absoluteAnchor && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && IsHiddenAnchorInRange(image.RowIndex, image.ColumnIndex, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
-                    diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                        OfficeDiagnosticSeverity.Warning,
-                        ExcelImageExportDiagnosticCodes.ImageAnchorHidden,
-                        "Worksheet image is anchored to a hidden row or column and was omitted from the image export.",
-                        GetImageDiagnosticSource(sheet, image)));
-                    continue;
-                }
-
-                if (!TryGetImageAnchor(geometry,
+                bool shown = TryGetImageAnchor(geometry,
                     options,
                     firstRow,
                     firstColumn,
@@ -657,9 +647,17 @@ namespace OfficeIMO.Excel {
                     out double width,
                     out double height,
                     image.Rotation,
-                    anchorsTurnedOutline: !absoluteAnchor && image.IsQuarterTurned)) {
+                    anchorsTurnedOutline: !absoluteAnchor && image.IsQuarterTurned);
+                if (!absoluteAnchor && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && IsHiddenAnchor(shown, image.RowIndex, image.ColumnIndex, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
+                    diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
+                        OfficeDiagnosticSeverity.Warning,
+                        ExcelImageExportDiagnosticCodes.ImageAnchorHidden,
+                        "Worksheet image is anchored to a hidden row or column and was omitted from the image export.",
+                        GetImageDiagnosticSource(sheet, image)));
                     continue;
                 }
+
+                if (!shown) continue;
 
                 string source = GetImageDiagnosticSource(sheet, image);
                 if (!image.TryReadBytes(sourceImageBudget.RemainingBytes, out byte[] bytes)) {
@@ -711,7 +709,7 @@ namespace OfficeIMO.Excel {
             // Objects lie over the drawing layer.
             int order = int.MaxValue / 2;
             foreach (ExcelObjectPreview preview in sheet.GetObjectPreviews()) {
-                if (!options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && (!preview.HasVisibleSize || IsHiddenAnchorInRange(preview.RowIndex, preview.ColumnIndex, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions))
+                if (!options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && (!preview.HasVisibleSize || IsHiddenAnchor(true, preview.RowIndex, preview.ColumnIndex, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions))
                     || !TryGetImageAnchor(geometry, options, firstRow, firstColumn, rowDefinitions, defaultRowsHidden, columnDefinitions, columnsByIndex, rowsByIndex,
                         preview.ColumnIndex, preview.RowIndex, ExcelImageExportLimits.OffsetPixels(preview.OffsetX), ExcelImageExportLimits.OffsetPixels(preview.OffsetY),
                         ExcelImageExportLimits.ExtentPixels(preview.Width), ExcelImageExportLimits.ExtentPixels(preview.Height),
@@ -845,16 +843,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 bool absoluteAnchor = chart.TryGetAbsoluteAnchorBounds(out int absoluteX, out int absoluteY, out int absoluteWidth, out int absoluteHeight);
-                if (!absoluteAnchor && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && IsHiddenAnchorInRange(chartSnapshot.RowIndex, chartSnapshot.ColumnIndex, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
-                    diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                        OfficeDiagnosticSeverity.Warning,
-                        ExcelImageExportDiagnosticCodes.ChartAnchorHidden,
-                        "Worksheet chart is anchored to a hidden row or column and was omitted from the image export.",
-                        sheet.Name + "!" + chartSnapshot.Name));
-                    continue;
-                }
-
-                if (!TryGetImageAnchor(geometry,
+                bool shown = TryGetImageAnchor(geometry,
                     options,
                     firstRow,
                     firstColumn,
@@ -876,9 +865,17 @@ namespace OfficeIMO.Excel {
                     out double x,
                     out double y,
                     out double width,
-                    out double height)) {
+                    out double height);
+                if (!absoluteAnchor && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && IsHiddenAnchor(shown, chartSnapshot.RowIndex, chartSnapshot.ColumnIndex, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
+                    diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
+                        OfficeDiagnosticSeverity.Warning,
+                        ExcelImageExportDiagnosticCodes.ChartAnchorHidden,
+                        "Worksheet chart is anchored to a hidden row or column and was omitted from the image export.",
+                        sheet.Name + "!" + chartSnapshot.Name));
                     continue;
                 }
+
+                if (!shown) continue;
 
                 charts.Add(new ExcelVisualChart(chartSnapshot, chart.DrawingOrder, x, y, width, height));
             }

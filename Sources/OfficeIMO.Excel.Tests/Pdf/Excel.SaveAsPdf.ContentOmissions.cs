@@ -260,6 +260,12 @@ public partial class Excel {
             .Images.Single(image => image.Name == "Hidden");
         Assert.Equal(20D, hidden.Height, 0);
 
+        // An object that starts in a hidden row is left out of a range as well, also when the range starts below that row.
+        document.Sheets[0].RowHidden(10, true);
+        Assert.Equal(new[] { "Below", "Above" }, document.Sheets[0].CreateVisualSnapshot().Images.Select(image => image.Name));
+        Assert.Empty(document.Sheets[0].Range("A12:D14").CreateVisualSnapshot().Images);
+        document.Sheets[0].RowHidden(10, false);
+
         // Rows are 15 points high. The PDF measures the objects with the rows it shows.
         Assert.Equal(new[] { 45D, 60D, 30D }, PdfHeights(ExcelPdfWorksheetFeatures.All));
         Assert.Equal(new[] { 45D, 60D, 15D, 45D }, PdfHeights(ExcelPdfWorksheetFeatures.All & ~ExcelPdfWorksheetFeatures.HiddenRowsAndColumns));

@@ -63,6 +63,12 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(includeHidden.Diagnostics, diagnostic => diagnostic.Code.StartsWith("excel-hidden-", StringComparison.Ordinal));
             Assert.DoesNotContain(includeHidden.Diagnostics, diagnostic => diagnostic.Code.EndsWith("AnchorHidden", StringComparison.Ordinal));
 
+            // The chart starts in the hidden row above this range and reaches into it; the picture does not.
+            ExcelRangeVisualInfo below = sheet.Range("A3:C6").CreateVisualSnapshot();
+            Assert.Empty(below.Charts);
+            AssertDiagnosticSourcePrefix(below.Diagnostics, ExcelImageExportDiagnosticCodes.ChartAnchorHidden, "Hidden!Chart");
+            Assert.DoesNotContain(below.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ImageAnchorHidden);
+
             OfficeImageInfo defaultInfo = OfficeImageReader.Identify(png.Bytes);
             OfficeImageInfo includeHiddenInfo = OfficeImageReader.Identify(includeHiddenPng.Bytes);
             Assert.True(includeHiddenInfo.Width > defaultInfo.Width, $"Expected including hidden columns to make the PNG wider. default={defaultInfo.Width}, includeHidden={includeHiddenInfo.Width}");

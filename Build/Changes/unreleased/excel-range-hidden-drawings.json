@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4978,
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Images of a range leave out pictures, charts and shapes that start in a hidden row or column outside the range, and report them, as images of a whole sheet already did."
+}
