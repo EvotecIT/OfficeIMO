@@ -5005,8 +5005,8 @@
     {
       "id": "pdf-branded-invoice-example.pdf",
       "path": "/downloads/showcase/workflows/pdf-branded-invoice/example.pdf",
-      "bytes": 58963,
-      "sha256": "74623f8441fc8f91033dea68b3b7b2097161d43658ed2a6ea1a761345fad9b02",
+      "bytes": 58964,
+      "sha256": "0abc4e08918de8e7e27494f2d5abb0942ad7018fa1c6c33ed7e5af7b447f14d9",
       "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-branded-invoice",
       "evidence": "The PDF written by the published C# program."
     },
@@ -5014,15 +5014,15 @@
       "id": "pdf-branded-invoice-example.xml",
       "path": "/downloads/showcase/workflows/pdf-branded-invoice/example.xml",
       "bytes": 8236,
-      "sha256": "0078ab65c60461fe06db8942632e9bb2786451e45aa83892e996f62005f391d9",
+      "sha256": "a390243d365569c5b1b2a70bc2a7729f3ae5b772f66f443a3aa89e9301462f33",
       "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-branded-invoice",
       "evidence": "The invoice XML embedded in the generated PDF."
     },
     {
       "id": "pdf-branded-invoice-preview.webp",
       "path": "/downloads/showcase/workflows/pdf-branded-invoice/preview.webp",
-      "bytes": 84826,
-      "sha256": "84646f8a06fae39487f1602ad58446c43daf3f9a3b72c707adfd744546fc78d4",
+      "bytes": 84830,
+      "sha256": "ede86b3b8fbe2e915a269744e10aa7ec4b19aa8441ce240675a4d8a694aa99f5",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "Independent page 1 rasterization of the downloadable PDF."
     },
@@ -5030,23 +5030,23 @@
       "id": "pdf-branded-invoice-source",
       "path": "/downloads/showcase/workflows/pdf-branded-invoice/pdf-branded-invoice.cs.txt",
       "bytes": 3062,
-      "sha256": "17220f8604b912720cde8c525822d950803a9a90939b201f776a6c407531197c",
+      "sha256": "f2ccd5d18e2a230c58c52359a1741e2003153fbd5115b880c0bc5fdf93324a8d",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "pdf-sales-report-example.pdf",
       "path": "/downloads/showcase/workflows/pdf-sales-report/example.pdf",
-      "bytes": 25404,
-      "sha256": "90ca2447655caf14ccaa4d886050463dffe1f27ad3e1fbbd836b51bad6c19d82",
+      "bytes": 25402,
+      "sha256": "7aad7ad7097ae2fefcc46cd65d4493e12be551bace37f86e217ff6b6078f0ecf",
       "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-sales-report",
       "evidence": "The PDF written by the published C# program."
     },
     {
       "id": "pdf-sales-report-preview.webp",
       "path": "/downloads/showcase/workflows/pdf-sales-report/preview.webp",
-      "bytes": 40916,
-      "sha256": "2439fa7af6c760891c7b2dc887fd247ed6281ca0d099c209762b4bdc0ea540c2",
+      "bytes": 40908,
+      "sha256": "ba79c369091e2e07d58ccd721190be73242814b96318d1037eb46c6b0a7e5f66",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "Independent page 1 rasterization of the downloadable PDF."
     },
@@ -5061,8 +5061,8 @@
     {
       "id": "pdf-sales-report-source",
       "path": "/downloads/showcase/workflows/pdf-sales-report/pdf-sales-report.cs.txt",
-      "bytes": 8054,
-      "sha256": "8de61869343db735ea4906a0f855b0dbb13bf769d0f94c2162fbe482a6e10c9c",
+      "bytes": 8173,
+      "sha256": "83db70f528850afda6ee6a66a82e22b535a075920abdb4e608d6d12e9b54a168",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -5173,16 +5173,16 @@
     {
       "id": "pdf-shipping-label-example.pdf",
       "path": "/downloads/showcase/workflows/pdf-shipping-label/example.pdf",
-      "bytes": 42674,
-      "sha256": "5f94920c7c3b1423fced1db813aa3ada728a7c98f3bc1d736465a29f9075943f",
+      "bytes": 42316,
+      "sha256": "e244e9b1adb2a91f73df9a698d44f2ea0ed249435ebe897e7ad58c95aa838363",
       "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-shipping-label",
       "evidence": "The PDF written by the published C# program."
     },
     {
       "id": "pdf-shipping-label-preview.webp",
       "path": "/downloads/showcase/workflows/pdf-shipping-label/preview.webp",
-      "bytes": 41288,
-      "sha256": "d4e784bfe08749dbdfa2adc03d262083d817bd3a8004aa1d65c7b4bbe3c0675f",
+      "bytes": 41036,
+      "sha256": "7a5f09669bed92faec439b554a3172d3c2205acceade39aa90d482ecb21d5db9",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "Independent page 1 rasterization of the downloadable PDF."
     },
@@ -5190,47 +5190,47 @@
       "id": "pdf-shipping-label-source",
       "path": "/downloads/showcase/workflows/pdf-shipping-label/pdf-shipping-label.cs.txt",
       "bytes": 3391,
-      "sha256": "224fa9452e00198ef75df6469fcd687bcc49d8b3e320bbe734c7ee963c758905",
+      "sha256": "f6c9309facbcc1849ab1e0af1ebe4e36f8b955bf56bedf29928fe6a8c18e1759",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "pdf-arabic-quotation-example.pdf",
       "path": "/downloads/showcase/workflows/pdf-arabic-quotation/example.pdf",
-      "bytes": 40542,
-      "sha256": "5c0e03947384473396ee3613f25096707068e4df62d1056cce43772b26eef983",
+      "bytes": 40965,
+      "sha256": "96e9a71437457dc77581e3f41a3b6d0c5424635f8f3ca9a4ad79c2d99b3690ef",
       "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-arabic-quotation",
       "evidence": "The PDF written by the published C# program."
     },
     {
       "id": "pdf-arabic-quotation-preview.webp",
       "path": "/downloads/showcase/workflows/pdf-arabic-quotation/preview.webp",
-      "bytes": 41502,
-      "sha256": "80e2e4e9df7de0708397c1bcea5e94debc1ce7af44ea0350add08b5b0d8111a1",
+      "bytes": 42426,
+      "sha256": "d9ff9fea2960c799c828b189ceb6da81e7eba92cb90edb9b132a2d03330452f0",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "Independent page 1 rasterization of the downloadable PDF."
     },
     {
       "id": "pdf-arabic-quotation-source",
       "path": "/downloads/showcase/workflows/pdf-arabic-quotation/pdf-arabic-quotation.cs.txt",
-      "bytes": 6821,
-      "sha256": "2f3fe93bd0f3453a1624618f3ce8500128bd38ac857a9b177884a99095039f05",
+      "bytes": 6932,
+      "sha256": "c394bc467e6b26a2a3efaf88bab1d413763db907a8f17ecd1ad6dd5cfe6bee54",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
       "id": "pdf-business-letter-example.pdf",
       "path": "/downloads/showcase/workflows/pdf-business-letter/example.pdf",
-      "bytes": 43419,
-      "sha256": "e8d745e2a86c0399ceea859a8727a83dfce013af82c1de7ce974d2ed9d92be75",
+      "bytes": 43418,
+      "sha256": "9ee690f0ea72f07516c066995f3c54201de46bbda95b618d7720b44ab31401ae",
       "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-business-letter",
       "evidence": "The PDF written by the published C# program."
     },
     {
       "id": "pdf-business-letter-preview.webp",
       "path": "/downloads/showcase/workflows/pdf-business-letter/preview.webp",
-      "bytes": 65194,
-      "sha256": "56638df820738bf5c0cf9fda9beac6a1f206c7ebfd1d104cdbee72dbf4da3076",
+      "bytes": 66354,
+      "sha256": "666c34e6fc0e1303db025792e04de2fb1311de7ee62ac0b529d4079fbe17f7d8",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
       "evidence": "Independent page 1 rasterization of the downloadable PDF."
     },
@@ -5238,7 +5238,7 @@
       "id": "pdf-business-letter-source",
       "path": "/downloads/showcase/workflows/pdf-business-letter/pdf-business-letter.cs.txt",
       "bytes": 6127,
-      "sha256": "40533a191ac23aa8469c6ac5f952d23aeb3354a2536d178289e5c7468012b707",
+      "sha256": "bd8d4902ff34475f7d4de7a23cecb430cdc15bffa51db9a8bf605e2b477613b8",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },

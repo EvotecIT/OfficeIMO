@@ -22,7 +22,7 @@ var invoice = new Invoice {
         Address = new InvoiceAddress { Line1 = "Kaistraße 18", City = "Hamburg", PostCode = "20457", CountryCode = "DE" }
     }
 };
-invoice.Seller.AddTaxRegistration(new InvoiceTaxRegistration("DE123456789", InvoiceTaxRegistration.VatScheme));
+invoice.Seller.AddTaxRegistration(new InvoiceTaxRegistration("DE123456788", InvoiceTaxRegistration.VatScheme));
 invoice.AddPayment(new InvoicePayment {
     MeansCode = "58", // SEPA credit transfer
     MeansText = "SEPA credit transfer",

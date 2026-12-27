@@ -6,7 +6,7 @@ using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.CodeGlyphX;
 
 var parcel = new {
-    Sscc = "059012345000001238",
+    Sscc = "059012345000001231",
     Route = "GDN-07",
     Service = "Next day",
     Weight = "4.2 kg",

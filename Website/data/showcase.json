@@ -1446,7 +1446,7 @@
       "source_path": "Build/DocumentationExamples/PdfGallery/pdf-invoice.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-invoice",
+      "run_command": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-invoice",
       "downloads": [
         {
           "label": "PDF",
@@ -1535,7 +1535,7 @@
       "source_path": "Build/DocumentationExamples/PdfGallery/pdf-branded-invoice.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-branded-invoice",
+      "run_command": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-branded-invoice",
       "downloads": [
         {
           "label": "PDF",
@@ -1590,7 +1590,7 @@
       "languages": [
         "csharp"
       ],
-      "source_sha256": "17220f8604b912720cde8c525822d950803a9a90939b201f776a6c407531197c"
+      "source_sha256": "f2ccd5d18e2a230c58c52359a1741e2003153fbd5115b880c0bc5fdf93324a8d"
     },
     {
       "id": "pdf-sales-report",
@@ -1627,7 +1627,7 @@
       "source_path": "Build/DocumentationExamples/PdfGallery/pdf-sales-report.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-sales-report",
+      "run_command": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-sales-report",
       "downloads": [
         {
           "label": "PDF",
@@ -1683,7 +1683,7 @@
       "languages": [
         "csharp"
       ],
-      "source_sha256": "8de61869343db735ea4906a0f855b0dbb13bf769d0f94c2162fbe482a6e10c9c"
+      "source_sha256": "83db70f528850afda6ee6a66a82e22b535a075920abdb4e608d6d12e9b54a168"
     },
     {
       "id": "pdf-contract",
@@ -1722,7 +1722,7 @@
       "source_path": "Build/DocumentationExamples/PdfGallery/pdf-contract.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-contract",
+      "run_command": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-contract",
       "downloads": [
         {
           "label": "PDF",
@@ -1815,7 +1815,7 @@
       "source_path": "Build/DocumentationExamples/PdfGallery/pdf-application-form.cs",
       "guide_url": "/docs/pdf/forms/",
       "api_url": "/api/pdf/",
-      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-application-form",
+      "run_command": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-application-form",
       "downloads": [
         {
           "label": "PDF",
@@ -1902,7 +1902,7 @@
       "source_path": "Build/DocumentationExamples/PdfGallery/pdf-price-list.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-price-list",
+      "run_command": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-price-list",
       "downloads": [
         {
           "label": "PDF",
@@ -1989,7 +1989,7 @@
       "source_path": "Build/DocumentationExamples/PdfGallery/pdf-certificate.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-certificate",
+      "run_command": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-certificate",
       "downloads": [
         {
           "label": "PDF",
@@ -2076,7 +2076,7 @@
       "source_path": "Build/DocumentationExamples/PdfGallery/pdf-shipping-label.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-shipping-label",
+      "run_command": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-shipping-label",
       "downloads": [
         {
           "label": "PDF",
@@ -2126,7 +2126,7 @@
       "languages": [
         "csharp"
       ],
-      "source_sha256": "224fa9452e00198ef75df6469fcd687bcc49d8b3e320bbe734c7ee963c758905"
+      "source_sha256": "f6c9309facbcc1849ab1e0af1ebe4e36f8b955bf56bedf29928fe6a8c18e1759"
     },
     {
       "id": "pdf-arabic-quotation",
@@ -2164,7 +2164,7 @@
       "source_path": "Build/DocumentationExamples/PdfGallery/pdf-arabic-quotation.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-arabic-quotation",
+      "run_command": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-arabic-quotation",
       "downloads": [
         {
           "label": "PDF",
@@ -2214,7 +2214,7 @@
       "languages": [
         "csharp"
       ],
-      "source_sha256": "2f3fe93bd0f3453a1624618f3ce8500128bd38ac857a9b177884a99095039f05"
+      "source_sha256": "c394bc467e6b26a2a3efaf88bab1d413763db907a8f17ecd1ad6dd5cfe6bee54"
     },
     {
       "id": "pdf-business-letter",
@@ -2251,7 +2251,7 @@
       "source_path": "Build/DocumentationExamples/PdfGallery/pdf-business-letter.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-business-letter",
+      "run_command": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-business-letter",
       "downloads": [
         {
           "label": "PDF",
@@ -2301,7 +2301,7 @@
       "languages": [
         "csharp"
       ],
-      "source_sha256": "40533a191ac23aa8469c6ac5f952d23aeb3354a2536d178289e5c7468012b707"
+      "source_sha256": "bd8d4902ff34475f7d4de7a23cecb430cdc15bffa51db9a8bf605e2b477613b8"
     },
     {
       "id": "pdf-expense-ledger",
@@ -2338,7 +2338,7 @@
       "source_path": "Build/DocumentationExamples/PdfGallery/pdf-expense-ledger.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-expense-ledger",
+      "run_command": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-expense-ledger",
       "downloads": [
         {
           "label": "PDF",

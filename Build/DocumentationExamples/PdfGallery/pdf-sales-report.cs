@@ -4,9 +4,12 @@ using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 
+// Write numbers the English way on every computer.
+CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-GB");
+
 string[] months = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep" };
 double[] thisYear = { 412, 438, 465, 452, 498, 531, 549, 572, 618 };
-double[] lastYear = { 388, 401, 419, 430, 442, 461, 470, 488, 503 };
+double[] lastYear = { 396, 412, 431, 436, 456, 471, 486, 497, 517 };
 var regions = new[] {
     new Region("Nordics", 1482, 1296, 1450),
     new Region("Central Europe", 1207, 1088, 1260),

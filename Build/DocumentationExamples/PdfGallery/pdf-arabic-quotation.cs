@@ -57,7 +57,7 @@ PdfDocument.Create(pdf => pdf.Page(page => page
         foreach (Item item in items) {
             rows.Add(new[] {
                 PdfTableCell.RichTextCell(new[] { PdfTextRun.Create(item.Name).Bold(), PdfTextRun.LineBreak(), PdfTextRun.Create(item.Note, muted, Pt(11)) }),
-                Cell(Number(item.Quantity)), Cell(Number(item.Price)), Cell(Number(item.Total))
+                Cell(Number(item.Quantity, "0")), Cell(Money(item.Price)), Cell(Money(item.Total))
             });
         }
         content.Table(rows, new PdfTableOptions { Style = new PdfTableStyle {
@@ -84,9 +84,9 @@ PdfDocument.Create(pdf => pdf.Page(page => page
                 .Paragraph("التسليم خلال ثلاثة أسابيع من تأكيد الطلب. الدفع نصف المبلغ عند الطلب والباقي عند التسليم.", style: Space(0)),
                 new PdfPanelStyle { Background = tint, CornerRadius = Pt(6), Padding = OfficeInsets.Uniform(Pt(12)) }), 1.3);
             row.RelativeColumn(c => c.Table(new[] {
-                new[] { "المجموع", Number(net) },
-                new[] { "ضريبة القيمة المضافة ٥٪", Number(tax) },
-                new[] { "الإجمالي بالدرهم", Number(net + tax) }
+                new[] { "المجموع", Money(net) },
+                new[] { "ضريبة القيمة المضافة ٥٪", Money(tax) },
+                new[] { "الإجمالي بالدرهم", Money(net + tax) }
             }, new PdfTableOptions { Style = new PdfTableStyle {
                 HeaderRowCount = 0,
                 RowSeparatorColor = OfficeColor.Parse("#D5E2E7"),
@@ -121,9 +121,11 @@ static PdfTableCell Cell(string text) => PdfTableCell.TextCell(text);
 static PdfParagraphStyle Space(double after) => new() { SpacingBefore = Pt(0), SpacingAfter = Pt(after) };
 static OfficeLength Pt(double points) => OfficeLength.Points(points);
 
-// Arabic digits with the Arabic thousands separator.
-static string Number(decimal value) => string.Concat(value.ToString("#,##0", CultureInfo.InvariantCulture)
-    .Select(c => c == ',' ? '٬' : char.IsDigit(c) ? (char)('٠' + (c - '0')) : c));
+static string Money(decimal value) => Number(value, "#,##0.00");
+
+// Arabic digits with the Arabic thousands and decimal separators.
+static string Number(decimal value, string format) => string.Concat(value.ToString(format, CultureInfo.InvariantCulture)
+    .Select(c => c == ',' ? '٬' : c == '.' ? '٫' : char.IsDigit(c) ? (char)('٠' + (c - '0')) : c));
 
 record Item(string Name, string Note, int Quantity, decimal Price) {
     public decimal Total => Quantity * Price;

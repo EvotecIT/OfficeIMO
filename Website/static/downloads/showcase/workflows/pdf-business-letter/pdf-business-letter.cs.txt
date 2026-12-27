@@ -20,7 +20,7 @@ PdfDocument.Create(pdf => pdf.Page(page => page
         .HorizontalRule(Pt(0.75), OfficeColor.Parse("#D9DEE2"), Pt(0), Pt(6))
         .Row(row => {
             row.Gap(Pt(12));
-            foreach (string text in new[] { "Lantern & Oak\nTimber Row 9\n61-748 Poznań", "+48 61 555 01 42\nhello@lanternoak.example\nlanternoak.example", "Company no. 0000417265\nVAT PL7811234567\nRegistered in Poznań" })
+            foreach (string text in new[] { "Lantern & Oak\nTimber Row 9\n61-748 Poznań", "+48 61 555 01 42\nhello@lanternoak.example\nlanternoak.example", "Company no. 0000417265\nVAT PL7811234563\nRegistered in Poznań" })
                 row.RelativeColumn(c => c.Paragraph(p => p.AddText(text).FontSize(Pt(8)), color: muted, style: Space(0)));
         }), distanceFromEdge: Mm(10)))
     .Content(content => {
