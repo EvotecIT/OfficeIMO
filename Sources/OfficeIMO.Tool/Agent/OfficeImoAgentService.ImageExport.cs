@@ -36,7 +36,6 @@ internal sealed partial class OfficeImoAgentService {
             _ => throw new AgentUsageException("Image format must be png, jpeg, webp, tiff, or svg.")
         };
         if (scale is <= 0 or > 8 || double.IsNaN(scale)) throw new AgentUsageException("Scale must be greater than 0 and at most 8.");
-        if (maxInputBytes is < 1 or > 268435456) throw new AgentUsageException("maxInputBytes must be from 1 through 268435456.");
         if (maxOutputBytes is < 1 or > 536870912) throw new AgentUsageException("maxOutputBytes must be from 1 through 536870912.");
         OfficePageSelector? selector;
         try { selector = pages is null ? null : OfficePageSelector.Parse(pages); }
@@ -44,11 +43,7 @@ internal sealed partial class OfficeImoAgentService {
             throw new AgentUsageException("The page selection is not valid: " + AgentJson.Limit(exception.Message, 200), exception);
         }
 
-        string input = _pathPolicy.ResolveInput(path);
-        string extension = Path.GetExtension(input).ToLowerInvariant();
-        if (!File.Exists(input) || !ImageExportExtensions.Contains(extension))
-            throw new AgentUsageException("Select one local " + string.Join(", ", ImageExportExtensions) + " file.");
-        if (new FileInfo(input).Length > maxInputBytes) throw new AgentUsageException("The input exceeds maxInputBytes.");
+        (string input, string extension) = ResolveImageSource(path, maxInputBytes);
         string destination = PreparePdfOutput(outputDirectory, [input], true, false, "export-images", maxOutputCharacters);
 
         T Configure<T>(T options) where T : OfficeImageExportOptions {
@@ -110,6 +105,16 @@ internal sealed partial class OfficeImoAgentService {
             if (Directory.Exists(staging) && OfficeImoToolPathSafety.GetPhysicalIdentityKey(staging) == identity)
                 Directory.Delete(staging, recursive: true);
         }
+    }
+
+    private (string Input, string Extension) ResolveImageSource(string path, long maxInputBytes) {
+        if (maxInputBytes is < 1 or > 268435456) throw new AgentUsageException("maxInputBytes must be from 1 through 268435456.");
+        string input = _pathPolicy.ResolveInput(path);
+        string extension = Path.GetExtension(input).ToLowerInvariant();
+        if (!File.Exists(input) || !ImageExportExtensions.Contains(extension))
+            throw new AgentUsageException("Select one local " + string.Join(", ", ImageExportExtensions) + " file.");
+        if (new FileInfo(input).Length > maxInputBytes) throw new AgentUsageException("The input exceeds maxInputBytes.");
+        return (input, extension);
     }
 
     private static OfficeConversionReport Save<TDocument>(TDocument document, Func<TDocument, OfficeConversionReport> save)

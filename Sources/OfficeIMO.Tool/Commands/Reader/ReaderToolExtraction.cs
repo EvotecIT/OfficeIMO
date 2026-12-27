@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json.Serialization;
 using OfficeIMO.Reader;
 
@@ -11,6 +12,9 @@ internal sealed class ReaderToolExtraction {
     public int OcrCandidateCount { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool NeedsOcr { get; init; }
+    /// <summary>Pages of the document itself whose pictures may hold text that was not read, such as 2,4-6. A long list ends with three dots.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? OcrPages { get; init; }
 
     internal static ReaderToolExtraction FromDocument(OfficeDocumentReadResult document) {
         bool partial = false;
@@ -30,8 +34,26 @@ internal sealed class ReaderToolExtraction {
             Status = partial ? "partial" : needsRecognition ? "needs-ocr" : "read",
             DiagnosticCount = diagnostics,
             OcrCandidateCount = candidates,
-            NeedsOcr = needsRecognition
+            NeedsOcr = needsRecognition,
+            OcrPages = needsRecognition ? DescribeOcrPages(document) : null
         };
+    }
+
+    private static string? DescribeOcrPages(OfficeDocumentReadResult document) {
+        int[] pages = document.OcrCandidates.Select(static candidate => candidate.Location.PageNumber)
+            .Concat(document.Diagnostics.Where(static diagnostic => diagnostic.Code == "ocr-needed").Select(static diagnostic => diagnostic.Location?.PageNumber))
+            .OfType<int>().Distinct().Order().ToArray();
+        var text = new StringBuilder();
+        for (int index = 0; index < pages.Length; index++) {
+            int first = pages[index];
+            while (index + 1 < pages.Length && pages[index + 1] == pages[index] + 1) index++;
+            if (text.Length > 0) text.Append(',');
+            // The whole answer has a character budget, and this list must not use it up.
+            if (text.Length > 100) return text.Append("...").ToString();
+            text.Append(first);
+            if (pages[index] > first) text.Append('-').Append(pages[index]);
+        }
+        return text.Length == 0 ? null : text.ToString();
     }
 
     // Ordinary embedded images can be OCR candidates even when the owner extracted native text from that container.

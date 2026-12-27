@@ -801,6 +801,10 @@ titles, headers, sender metadata and snippets. Their compact `contentSafety` sum
 flags and absent concealment are omitted from JSON. These fields report bounded selected-email-body
 evidence only. Other document formats and metadata-only mailbox searches report `NotInspected`.
 
+When pages of a PDF hold pictures whose text was not read, such as scans, `extraction.status` is `needs-ocr` and `extraction.ocrPages`
+names them, for example `2,4-6`. An agent can look at them with `officeimo_view_page` or pass the list as `pages` to `officeimo_ocr_pdf`.
+A long list ends with `...`.
+
 Agent/MCP email reads and semantic email body searches omit exact removable HTML concealment findings through
 the shared email projection. Report-only findings remain with a warning, and uninspectable HTML bodies produce
 an omission notice. Plain text and visible instruction-like requests remain source data, including inline Base64;
@@ -823,6 +827,7 @@ The server exposes:
 - `officeimo_fetch`
 - `officeimo_convert` — Markdown or Reader JSON, iWork packages, data files, and every catalog route the CLI runs, selected by the source and output extensions. The output extension selects the format; pass `format` only to confirm it or to ask for `reader-json`, and a format that does not fit the extension is refused. `json` from YAML, TOML, CSV, TSV, XML, JSONL or XLSX is the data itself; `reader-json` is the Reader document.
 - `officeimo_list_capabilities`
+- `officeimo_view_page` — one page, slide or worksheet as a PNG picture in the answer, without saving a file. `page` takes a number, `last` or a worksheet name, and `range` draws part of a worksheet. The picture is at most 1,568 pixels on its longest side (`maxSize` up to 3,000) and 700 KB; larger pages are scaled down. The answer names the page, the number of pages and the resolution.
 - `officeimo_export_images` — pages, slides or worksheets of Word, Excel, PowerPoint, PDF, Visio, OpenDocument, RTF, email and EPUB files as PNG, JPEG, WebP, TIFF or SVG images in a new folder
 - `officeimo_extract_pdf_pages` — an ordered page selection copied into a separate PDF
 - `officeimo_decrypt_pdf` — an unencrypted copy, opened with the owner password
