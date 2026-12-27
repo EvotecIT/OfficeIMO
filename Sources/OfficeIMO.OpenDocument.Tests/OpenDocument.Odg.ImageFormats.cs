@@ -39,7 +39,7 @@ public sealed class OpenDocumentOdgImageFormatTests {
     [InlineData(OfficeImageFormat.Svg, false)]
     public void ImagesOutsideTheSharedRenderProfileRemainPreservedButCannotPassStrictProjection(OfficeImageFormat format, bool background) {
         var document = Drawing(); byte[] bytes = Resource(format);
-        if (format == OfficeImageFormat.Svg) bytes = WithoutIntrinsicDimensions(bytes);
+        if (format == OfficeImageFormat.Svg) bytes = Oversized(bytes);
         string path = AddResource(document, bytes, format);
         Assert.True(OfficeImageReader.TryValidateContent(bytes, null, out OfficeImageInfo info)); Assert.Equal(format, info.Format);
         string feature;
@@ -70,7 +70,7 @@ public sealed class OpenDocumentOdgImageFormatTests {
 
     [Fact]
     public void PartiallySupportedSvgPaintRetainsItsCaptionAndReportsContentLoss() {
-        var document = Drawing(); byte[] bytes = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><script>alert(1)</script><rect width='10' height='10' fill='red'/></svg>");
+        var document = Drawing(); byte[] bytes = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><image width='32' height='16' href='https://example.com/a.png'/><rect width='10' height='10' fill='red'/></svg>");
         var frame = document.Pages[0].Shapes.AddImage(bytes, new OfficeRect(P(10), P(10), P(20), P(10)), new OdfImageOptions { FileName = "partial.svg", Name = "Partial" });
         frame.AddParagraph("Retained caption"); string[] before = Parts(document); var result = document.Pages[0].ProjectDrawing();
         Assert.Single(result.Value.Drawn<OfficeDrawingImage>());
@@ -135,8 +135,8 @@ public sealed class OpenDocumentOdgImageFormatTests {
 
     private static OdgDocument Drawing() { var document = OdgDocument.Create(); document.AddPage("Resources", P(100), P(80)); return document; }
     private static OfficeLength P(double value) => OfficeLength.Points(value);
-    private static byte[] WithoutIntrinsicDimensions(byte[] svg) => Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(svg)
-        .Replace("<svg xmlns='http://www.w3.org/2000/svg' width='20' height='10'", "<svg xmlns='http://www.w3.org/2000/svg'"));
+    private static byte[] WithoutIntrinsicDimensions(byte[] svg) => Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(svg).Replace(" width='20' height='10'>", ">"));
+    private static byte[] Oversized(byte[] svg) => Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(svg).Replace(" width='20' height='10'>", " width='9000' height='10'>"));
     private static string[] Parts(OdgDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString() };
     private static string AddResource(OdgDocument document, byte[] bytes, OfficeImageFormat format) {
         string path = "Pictures/native" + OfficeImageInfo.GetDefaultExtension(format);

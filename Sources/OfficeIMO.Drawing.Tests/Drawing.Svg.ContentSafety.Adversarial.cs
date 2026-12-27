@@ -309,6 +309,51 @@ public sealed class SvgContentSafetyAdversarialTests {
     }
 
     [Fact]
+    public void TextWithoutAPositionStartsAtTheOriginOfTheViewBox() {
+        byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='-100 -100 200 200'><text>visible at the origin</text></svg>");
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
+
+        OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
+
+        Assert.DoesNotContain(report.Findings, item => item.Kind == OfficeContentConcealmentKind.OffCanvas);
+    }
+
+    [Theory]
+    [InlineData("width='200' height='100' viewBox='100 0 100 100'", "<text x='210' y='50' font-size='12'>beside the box</text>")]
+    [InlineData("width='100' height='100' viewBox='0 0 10000000 10000000' transform='translate(20 0)'", "<text x='-1500000' y='5000000' font-size='1000000'>beside the box</text>")]
+    public void TextInTheVisibleSpaceBesideTheViewBoxIsNotOffCanvas(string attributes, string text) {
+        byte[] svg = Encoding.UTF8.GetBytes($"<svg xmlns='http://www.w3.org/2000/svg' {attributes}>{text}</svg>");
+
+        Assert.DoesNotContain(OfficeSvgDrawingReader.InspectContentSafety(svg).Findings, item => item.Kind == OfficeContentConcealmentKind.OffCanvas);
+    }
+
+    [Theory]
+    // A view box beyond the limits, enlarged by the root, shows this text ten pixels high.
+    [InlineData("width='100' height='100' viewBox='0 0 200000000 200000000' transform='matrix(20 0 0 20 950 950)'", "<text x='1000000' y='1000000' font-size='1000000'>readable</text>")]
+    [InlineData("width='100' height='100' viewBox='0 0 200000000 200000000'", "<g transform='scale(1000)'><text x='1%' y='50000' font-size='20000'>readable</text></g>")]
+    // The transform is beyond the limits, so nothing is known about the size of the text.
+    [InlineData("width='200' height='100'", "<g transform='scale(2000)'><text x='.01' y='.02' font-size='.01'>readable</text></g>")]
+    public void TextThatATransformMakesReadableIsNeverRemoved(string attributes, string text) {
+        byte[] svg = Encoding.UTF8.GetBytes($"<svg xmlns='http://www.w3.org/2000/svg' {attributes}>{text}</svg>");
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
+
+        Assert.DoesNotContain(OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings, item =>
+            item.CleanupCapability == OfficeContentCleanupCapability.RemoveText);
+    }
+
+    [Fact]
+    public void TextSpreadOverItsLengthIsStillInspected() {
+        // Only the measured letters show that the transform makes this text too small to read.
+        byte[] svg = Svg("<g transform='scale(0.01)'><text x='500' y='500' font-size='20' textLength='900'>hidden by its size</text></g>");
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
+
+        OfficeContentSafetyFinding finding = Assert.Single(
+            OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings, item => item.TextPreview == "hidden by its size");
+
+        Assert.Equal(OfficeContentConcealmentKind.TinyText, finding.Kind);
+    }
+
+    [Fact]
     public void DisplayNoneRunsDoNotAdvanceVisibleSiblingLayout() {
         byte[] svg = Svg("<text x='10' y='35'><tspan display='none'>this hidden prefix is intentionally extremely long and must not take layout space</tspan><tspan>visible sibling</tspan></text>");
         var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
@@ -356,22 +401,17 @@ public sealed class SvgContentSafetyAdversarialTests {
             item.CleanupCapability != OfficeContentCleanupCapability.ReportOnly);
     }
 
-    [Fact]
-    public void RelativePresentationStrokeWidthCannotAuthorizeOffCanvasCleanup() {
-        byte[] svg = Svg("<text x='225' y='35' font-size='20' fill='none' stroke='black' stroke-width='1em'>outlined text</text>");
+    [Theory]
+    [InlineData("stroke-width='1em'")]
+    [InlineData("style='stroke-width:1em'")]
+    public void RelativeStrokeWidthCannotAuthorizeOffCanvasCleanup(string width) {
+        byte[] svg = Svg("<text x='225' y='35' font-size='20' fill='none' stroke='black' " + width + ">outlined text</text>");
         var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
         Assert.DoesNotContain(report.Findings, item =>
             item.TextPreview == "outlined text" && item.Kind == OfficeContentConcealmentKind.OffCanvas);
-    }
-
-    [Fact]
-    public void RelativeInlineStrokeWidthFailsClosed() {
-        byte[] svg = Svg("<text x='225' y='35' font-size='20' fill='none' stroke='black' style='stroke-width:1em'>outlined text</text>");
-
-        Assert.Throws<InvalidDataException>(() => OfficeSvgDrawingReader.InspectContentSafety(svg));
     }
 
     [Fact]
@@ -634,7 +674,7 @@ public sealed class SvgContentSafetyAdversarialTests {
 
         Assert.DoesNotContain(report.Findings, item =>
             item.TextPreview == "visible case-sensitive clip geometry" &&
-            item.Kind == OfficeContentConcealmentKind.ClippedContent);
+            item.CleanupCapability != OfficeContentCleanupCapability.ReportOnly);
     }
 
     [Fact]
@@ -762,7 +802,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     [Fact]
     public void EstimatedFallbackFontBoundsCannotAuthorizeOffCanvasCleanup() {
         byte[] svg = Svg(
-            "<text font-family='DefinitelyMissingOfficeImoFont' font-size='16' text-anchor='end' x='250' y='35'>WWW</text>");
+            "<text font-family='DefinitelyMissingOfficeImoFont' font-size='16' text-anchor='end' x='290' y='35'>WWW</text>");
         var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(

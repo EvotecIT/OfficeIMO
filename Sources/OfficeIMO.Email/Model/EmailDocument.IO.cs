@@ -370,6 +370,10 @@ public sealed partial class EmailDocument : IOfficeDocument {
     /// Returns the message as bytes, as EML unless <see cref="EmailSaveOptions.Format"/> names another format. This also applies to a
     /// message loaded from another format: pass <see cref="Format"/> to keep the format it was loaded from.
     /// </summary>
+    /// <remarks>
+    /// The result has no place for warnings, for example about a DKIM signature that was removed. They come through
+    /// <see cref="OfficeOutputOptions.OnReport"/>, or in the result of <see cref="Save(Stream, EmailSaveOptions, CancellationToken)"/>.
+    /// </remarks>
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the encoding.</param>
     public byte[] ToBytes(EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {

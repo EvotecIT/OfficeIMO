@@ -28,8 +28,6 @@
         <ProjectReference Include="..\\OfficeIMO.Excel.CodeGlyphX\\OfficeIMO.Excel.CodeGlyphX.csproj" />
         <ProjectReference Include="..\\OfficeIMO.PowerPoint.CodeGlyphX\\OfficeIMO.PowerPoint.CodeGlyphX.csproj" />
         <ProjectReference Include="..\\OfficeIMO.Pdf.CodeGlyphX\\OfficeIMO.Pdf.CodeGlyphX.csproj" />
-        <ProjectReference Include="..\\OfficeIMO.Invoicing\\OfficeIMO.Invoicing.csproj" />
-        <ProjectReference Include="..\\OfficeIMO.Invoicing.Pdf\\OfficeIMO.Invoicing.Pdf.csproj" />
         <ProjectReference Include="..\\OfficeIMO.Markdown\\OfficeIMO.Markdown.csproj" />
         <ProjectReference Include="..\\OfficeIMO.Markdown.Pdf\\OfficeIMO.Markdown.Pdf.csproj" />
         <ProjectReference Include="..\\OfficeIMO.Rtf\\OfficeIMO.Rtf.csproj" />

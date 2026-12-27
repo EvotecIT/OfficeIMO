@@ -24,6 +24,21 @@ public sealed class EmailPgpTests {
 
     internal static OfficeOpenPgpKeySet PublicKeys(params string[] names) => new(names.Select(Key));
 
+    /// <summary>Signs a MIME entity with the test key of Bob as PGP/MIME.</summary>
+    internal static byte[] CreateClearSignedMessage(string headers, string entity) {
+        using var keyStream = PgpUtilities.GetDecoderStream(new MemoryStream(Key("bobSecret")));
+        PgpSecretKey key = new PgpSecretKeyRing(keyStream).GetSecretKey();
+        var generator = new PgpSignatureGenerator(key.PublicKey.Algorithm, HashAlgorithmTag.Sha512);
+        generator.InitSign(PgpSignature.BinaryDocument, key.ExtractPrivateKey(Array.Empty<char>()));
+        generator.Update(Encoding.GetEncoding("iso-8859-1").GetBytes(entity));
+        using var armored = new MemoryStream();
+        using (var armor = new ArmoredOutputStream(armored)) generator.Generate().Encode(armor);
+        string signature = Encoding.ASCII.GetString(armored.ToArray()).Replace("\r\n", "\n").Replace("\n", "\r\n");
+        return Encoding.GetEncoding("iso-8859-1").GetBytes(headers +
+            "Content-Type: multipart/signed; protocol=\"application/pgp-signature\"; micalg=pgp-sha512; boundary=signed\r\n\r\n--signed\r\n" + entity +
+            "\r\n--signed\r\nContent-Type: application/pgp-signature; name=signature.asc\r\n\r\n" + signature + "\r\n--signed--\r\n");
+    }
+
     private static OfficeOpenPgpKeySet BobSecret(params string[] publicKeys) => new(publicKeys.Select(Key), new[] { Key("bobSecret") });
 
     [Theory]

@@ -32,6 +32,10 @@ document.UpdateProperties(new PdfDocumentProperties { Title = "Quarterly report"
 document.Save("report.pdf");
 ```
 
+## Start from a finished document
+
+The [PDF samples](/showcase/pdf/) are complete C# programs for an invoice, a Factur-X invoice, a sales report with charts, a contract with signature fields, a fillable form, a shipping label and more. See every page, copy the code and open the PDF it writes.
+
 ## Choose the workflow you need
 
 | Workflow | Use it for |

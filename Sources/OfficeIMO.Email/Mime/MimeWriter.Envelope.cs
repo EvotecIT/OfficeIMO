@@ -52,9 +52,10 @@ internal static partial class MimeWriter {
         }
         var projectedMetadataNames = new HashSet<string>(
             projectedMetadataHeaders.Select(header => header.Name), StringComparer.OrdinalIgnoreCase);
+        bool hasArcSignature = EmailTransportIntegrity.HasArcSignature(document.Headers);
         foreach (EmailHeader header in document.Headers) {
             if (projectedMetadataNames.Contains(header.Name) || conversationHeaders.Contains(header.Name) ||
-                EmailTransportIntegrity.ShouldOmit(header.Name, options)) continue;
+                EmailTransportIntegrity.ShouldOmit(header.Name, hasArcSignature, options, writesMime: true)) continue;
             if (options.RequirePortableMailboxAddresses && MimeMessageMetadataProjection.IsReceiptHeader(header.Name)) {
                 WriteProjectedMetadataHeader(output, header, options);
             } else if (!ManagedHeaders.Contains(header.Name)) {

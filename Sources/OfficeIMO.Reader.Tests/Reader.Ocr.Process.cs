@@ -1,6 +1,7 @@
 using OfficeIMO.Ocr;
 using OfficeIMO.Reader;
 using OfficeIMO.Ocr.Process;
+using OfficeIMO.Processes.Internal;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
@@ -85,7 +86,7 @@ public sealed class ReaderOcrProcessTests {
             bool windows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
             string scriptPath = Path.Combine(directory, windows ? "output.cmd" : "output.sh");
             File.WriteAllText(scriptPath, windows ? "@echo 1234567890\r\n" : "printf 1234567890\n");
-            OcrProcessResult result = await OcrProcessRunner.RunAsync(new OcrProcessCommand {
+            OfficeProcessResult result = await OfficeProcessRunner.RunAsync(new OfficeProcessCommand {
                 FileName = windows ? Environment.GetEnvironmentVariable("ComSpec") ?? "cmd.exe" : "/bin/sh",
                 Arguments = windows ? new[] { "/d", "/c", scriptPath } : new[] { scriptPath },
                 MaxStandardOutputCharacters = 5,
@@ -106,13 +107,13 @@ public sealed class ReaderOcrProcessTests {
         string directory = Path.Combine(Path.GetTempPath(), "officeimo-ocr-runner-pipe-test-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         int? childProcessId = null;
-        Task<OcrProcessResult>? operation = null;
+        Task<OfficeProcessResult>? operation = null;
         using var cancellation = new CancellationTokenSource();
         try {
             string scriptPath = Path.Combine(directory, "inherited-pipe.sh");
             string childProcessPath = Path.Combine(directory, "child.pid");
             File.WriteAllText(scriptPath, "(trap '' HUP; sleep 30) &\necho $! > \"$1.tmp\"\necho $$ >> \"$1.tmp\"\nmv \"$1.tmp\" \"$1\"\nexit 0\n");
-            operation = OcrProcessRunner.RunAsync(new OcrProcessCommand {
+            operation = OfficeProcessRunner.RunAsync(new OfficeProcessCommand {
                 FileName = "/bin/sh",
                 Arguments = new[] { scriptPath, childProcessPath },
                 Timeout = TimeSpan.FromSeconds(30)
@@ -145,7 +146,7 @@ public sealed class ReaderOcrProcessTests {
     [Fact]
     public async Task OcrProcessRunner_ReportsConfiguredTimeout() {
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return;
-        await Assert.ThrowsAsync<TimeoutException>(() => OcrProcessRunner.RunAsync(new OcrProcessCommand {
+        await Assert.ThrowsAsync<TimeoutException>(() => OfficeProcessRunner.RunAsync(new OfficeProcessCommand {
             FileName = "/bin/sh",
             Arguments = new[] { "-c", "sleep 30" },
             Timeout = TimeSpan.FromMilliseconds(100)

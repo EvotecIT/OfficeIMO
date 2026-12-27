@@ -97,6 +97,64 @@ public static partial class OfficeSvgDrawingReader {
         value.Equals("lighter", StringComparison.OrdinalIgnoreCase) || value.Equals("wider", StringComparison.OrdinalIgnoreCase) ||
         value.Equals("narrower", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Puts the fonts that browsers use for a generic family in front of it. The generic families of Office documents
+    /// start with Aptos or Consolas, which have other widths than the text was laid out for.
+    /// </summary>
+    private static string ResolveSvgGenericFontFamilies(string value) {
+        value = AddSvgFamiliesOfFaceNames(value);
+        if (value.IndexOf("sans-serif", StringComparison.OrdinalIgnoreCase) < 0 &&
+            value.IndexOf("monospace", StringComparison.OrdinalIgnoreCase) < 0) {
+            // Without a generic family a browser ends at its serif font. Families with known substitutes keep those.
+            List<string> families = OfficeFontFamilyParser.Parse(value);
+            string last = families[families.Count - 1];
+            return last.Equals("serif", StringComparison.OrdinalIgnoreCase) || OfficeSystemFontFamilyAliases.IsSystemUi(last) ||
+                OfficeSystemFontFamilyAliases.IsMath(last) || OfficeDocumentFontSubstitutions.EnumerateGeneric(last).Contains(last, StringComparer.OrdinalIgnoreCase) ||
+                OfficeDocumentFontSubstitutions.Enumerate(last).Any() || OfficeDocumentFontSubstitutions.PreservesSemanticFont(last)
+                ? value : value + ", Times New Roman";
+        }
+        List<string> parts = SplitSvgCssTopLevel(value, ',').Select(part => part.Trim()).ToList();
+        for (int index = 0; index < parts.Count; index++) {
+            if (parts[index].Equals("sans-serif", StringComparison.OrdinalIgnoreCase)) parts[index] = "Arial, Helvetica, Liberation Sans, sans-serif";
+            else if (parts[index].Equals("monospace", StringComparison.OrdinalIgnoreCase)) parts[index] = "Menlo, Consolas, DejaVu Sans Mono, monospace";
+            else continue;
+            break;
+        }
+        return string.Join(", ", parts);
+    }
+
+    /// <summary>Illustration programs write the name of a face, such as ArialMT or Roboto-Regular. Its family follows it as a fallback.</summary>
+    private static string AddSvgFamiliesOfFaceNames(string value) {
+        if (value.IndexOf("MT", StringComparison.Ordinal) < 0 && value.IndexOf('-') < 0) return value;
+        IReadOnlyList<string> parts = SplitSvgCssTopLevel(value, ',');
+        // A longer list has fonts that no text asks for.
+        if (parts.Count > OfficeFontFamilyParser.DefaultMaximumCandidates) return value;
+        bool added = false;
+        var families = new List<string>(parts.Count * 2);
+        foreach (string part in parts) {
+            families.Add(part.Trim());
+            List<string> decoded = OfficeFontFamilyParser.Parse(part);
+            if (decoded.Count != 1) continue;
+            string name = decoded[0];
+            int face = name.IndexOf('-');
+            string family = face > 0 && IsFaceName(name.Substring(face + 1)) ? name.Substring(0, face) : name;
+            if (family.EndsWith("MT", StringComparison.Ordinal)) family = family.Substring(0, family.Length - 2);
+            if (family.Length == name.Length) continue;
+            if (family.EndsWith("PS", StringComparison.Ordinal)) family = family.Substring(0, family.Length - 2);
+            family = family switch { "TimesNewRoman" => "Times New Roman", "CourierNew" => "Courier New", _ => family };
+            if (family.Length == 0) continue;
+            families.Add(OfficeFontFamilyParser.Quote(family));
+            added = true;
+        }
+        return added ? string.Join(", ", families) : value;
+
+        static bool IsFaceName(string face) {
+            if (face.EndsWith("MT", StringComparison.Ordinal)) face = face.Substring(0, face.Length - 2);
+            return face is "Regular" or "Roman" or "Book" or "Light" or "Medium" or "SemiBold" or "Semibold" or "Bold" or "Black"
+                or "Italic" or "Oblique" or "LightItalic" or "MediumItalic" or "BoldItalic" or "BoldOblique";
+        }
+    }
+
     private static bool TryReadSvgFontFamily(string value, out string family) {
         family = string.Empty;
         string normalized = value.Trim();

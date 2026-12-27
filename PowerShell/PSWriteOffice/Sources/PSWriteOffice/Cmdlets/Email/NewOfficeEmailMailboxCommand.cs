@@ -37,11 +37,11 @@ public sealed class NewOfficeEmailMailboxCommand : OfficeNewLifecycleCmdlet<Emai
     /// <inheritdoc />
     protected override void ProcessRecord() {
         RunDocument(Path, true, Force, path => path == null ? EmailMailbox.Create() : EmailMailbox.Create(path),
-            (document, path, allowLoss) => {
+            (document, path, _) => {
                 var options = SaveOptions?.Clone() ?? new EmailMailboxSaveOptions();
-                options.LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+                OfficeSwitch.ApplyLossPolicy(MyInvocation.BoundParameters, options);
                 return document.Save(path, options);
-            }, saveOptions: SaveOptions);
+            }, saveOptions: SaveOptions, saveRefusesLoss: true);
     }
 
     /// <inheritdoc />

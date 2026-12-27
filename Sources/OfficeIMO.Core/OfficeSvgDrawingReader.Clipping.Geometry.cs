@@ -3,6 +3,28 @@ using System.Xml.Linq;
 namespace OfficeIMO.Drawing;
 
 public static partial class OfficeSvgDrawingReader {
+    /// <summary>Whether browsers paint nothing for a shape either, because it has no size, no length or no data.</summary>
+    private static bool IsUnpaintedSvgGeometry(XElement element, string name, in SvgPaintContext style, double width, double height) {
+        // Round and square caps turn a line without length into a dot.
+        bool caps = style.LineCap != OfficeStrokeLineCap.Butt;
+        switch (name) {
+            case "path":
+                string? data = element.Attribute("d")?.Value;
+                return string.IsNullOrWhiteSpace(data) ||
+                    OfficeSvgPathDataParser.TryParse(data, MaximumSvgPathCommands, out IReadOnlyList<OfficePathCommand> commands, out _, allowEmptyGeometry: true) && commands.All(command => command.Kind == OfficePathCommandKind.MoveTo || !caps && command.Kind == OfficePathCommandKind.Close);
+            case "polyline":
+            case "polygon":
+                string? points = element.Attribute("points")?.Value;
+                return string.IsNullOrWhiteSpace(points) ||
+                    TryParseNumberList(points, MaximumSvgPathCommands, out IReadOnlyList<double> values) && (values.Count < 2 || values.Count < 4 && name == "polyline" ||
+                    !caps && !values.Where((value, index) => value != values[index % 2]).Any());
+            case "line":
+                return !caps && new[] { "x1", "y1", "x2", "y2" }.All(side => TryViewportLength(element.Attribute(side)?.Value ?? "0", width, out _, out _));
+            default:
+                return IsEmptySvgClipGeometry(element, width, height);
+        }
+    }
+
     private static bool IsEmptySvgClipGeometry(XElement element, double width, double height) {
         bool IsAutoOrMissing(string name) {
             string? authored = ReadPresentationProperty(element, name);

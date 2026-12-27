@@ -524,23 +524,17 @@ public class PdfLayoutControlTests {
     private static OfficeLength Points(double value) => OfficeLength.Points(value);
 
     [Theory]
-    [InlineData(PdfComplianceProfile.PdfA1B, "1b")]
-    [InlineData(PdfComplianceProfile.PdfA1A, "1a")]
-    [InlineData(PdfComplianceProfile.PdfA2A, "2a")]
-    public void TurnedAndRightToLeftPagesPassPdfA(PdfComplianceProfile profile, string flavour) {
+    [InlineData(PdfComplianceProfile.PdfA1B)]
+    [InlineData(PdfComplianceProfile.PdfA1A)]
+    [InlineData(PdfComplianceProfile.PdfA2A)]
+    public void TurnedAndRightToLeftPagesPassPdfA(PdfComplianceProfile profile) {
         byte[] font = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledTrueTypeFont()!);
         byte[] bytes = PdfDocument.Create(document => document.Content(content => BuildStandardsContent(content, withLink: true)),
             Options(OfficeTextDirection.RightToLeft).PdfA(profile, "en-US")
                 .EmbedStandardFont(PdfStandardFont.Helvetica, font, "Text").EmbedStandardFont(PdfStandardFont.HelveticaBold, font, "Text")).ToBytes();
 
         Assert.True(PageTexts(bytes).Length > 1);
-        PdfExternalValidator validator = PdfExternalValidator.VeraPdf(flavour);
-        if (!validator.IsAvailable) {
-            PdfExternalValidator.SkipUnlessRequired(validator);
-            return;
-        }
-        PdfExternalProcessResult result = validator.Run(bytes, "layout-controls-" + flavour + ".pdf");
-        Assert.True(result.ExitCode == 0, result.GetDiagnosticText());
+        PdfVeraPdf.AssertPasses(bytes, profile);
     }
 
     [Theory]

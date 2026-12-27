@@ -7,7 +7,7 @@ public static partial class OfficeSvgDrawingReader {
         XElement use,
         XElement symbol,
         OfficeDrawing drawing,
-        SvgPaintContext inheritedStyle,
+        in SvgPaintContext inheritedStyle,
         SvgPaintServerRegistry paintServers,
         SvgElementReferenceRegistry references,
         OfficeTransform inheritedTransform,
@@ -33,10 +33,10 @@ public static partial class OfficeSvgDrawingReader {
             return;
         }
 
-        if (!TrySymbolLength(use, symbol, "width", hasViewBox ? viewBox[2] : drawing.Width, out double width)
-            || !TrySymbolLength(use, symbol, "height", hasViewBox ? viewBox[3] : drawing.Height, out double height)
-            || !TryOptionalUseLength(use, "x", out double x)
-            || !TryOptionalUseLength(use, "y", out double y)
+        if (!TrySymbolLength(use, symbol, "width", drawing.Width, out double width)
+            || !TrySymbolLength(use, symbol, "height", drawing.Height, out double height)
+            || !TryOptionalUseLength(use, "x", drawing.Width, out double x)
+            || !TryOptionalUseLength(use, "y", drawing.Height, out double y)
             || width <= 0D
             || height <= 0D
             || !IsSupportedSvgViewport(width, height, maximumViewportDimension, maximumViewportPixels)) {
@@ -74,6 +74,11 @@ public static partial class OfficeSvgDrawingReader {
 
         OfficeTransform viewportTransform = ResolveViewportTransform(viewBox[2], viewBox[3], width, height, alignment, slice);
 
+        OfficeTransform placement = OfficeTransform.Translate(x - parentViewX, y - parentViewY).Then(inheritedTransform);
+        if (IsSvgOverflowVisible(symbol)) {
+            AddOverflowingSvgScene(drawing, scene, viewportTransform.Then(placement), references, maximumViewportDimension, maximumViewportPixels, ref unsupported);
+            return;
+        }
         OfficeDrawing viewport = FitSvgViewport(scene, width, height, viewportTransform,
             maximumViewportDimension, maximumViewportPixels, ref unsupported, out double additionalSurfacePixels);
         if (!references.TryChargeNestedViewportExpansion(additionalSurfacePixels)) {
@@ -83,7 +88,30 @@ public static partial class OfficeSvgDrawingReader {
         }
         var clipped = new OfficeDrawing(width, height);
         clipped.AddClippedDrawing(viewport, 0D, 0D, OfficeClipPath.Rectangle(width, height));
-        drawing.AddEffectDrawing(clipped, OfficeTransform.Translate(x - parentViewX, y - parentViewY).Then(inheritedTransform));
+        drawing.AddEffectDrawing(clipped, placement);
+    }
+
+    private static bool IsSvgOverflowVisible(XElement element) {
+        string? overflow = ReadPresentationProperty(element, "overflow")?.Trim();
+        return overflow != null && (overflow.Equals("visible", StringComparison.OrdinalIgnoreCase) || overflow.Equals("auto", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Adds content that may leave its own viewport, so only the containing drawing clips it.</summary>
+    private static void AddOverflowingSvgScene(OfficeDrawing drawing, OfficeDrawing scene, OfficeTransform transform, SvgElementReferenceRegistry references,
+        double maximumDimension, double maximumPixels, ref int unsupported) {
+        if (HasOverflowingLocalGeometry(scene) && transform.TryInvert(out OfficeTransform inverse)) {
+            var visible = inverse.TransformRectangleBounds(0D, 0D, drawing.Width, drawing.Height);
+            double before = scene.MeasureRetainedViewportSurfacePixels();
+            if (scene.TryExpandViewportCanvas(visible.Left, visible.Top, visible.Right, visible.Bottom, maximumDimension, maximumPixels,
+                    out OfficeDrawing expanded, out double left, out double top)
+                && references.TryChargeNestedViewportExpansion(expanded.MeasureRetainedViewportSurfacePixels() - before)) {
+                scene = expanded;
+                transform = OfficeTransform.Translate(left, top).Then(transform);
+            } else {
+                unsupported++;
+            }
+        }
+        drawing.AddEffectDrawing(scene, transform);
     }
 
     private static OfficeTransform ResolveViewportTransform(
@@ -109,11 +137,12 @@ public static partial class OfficeSvgDrawingReader {
 
     private static bool TrySymbolLength(XElement use, XElement symbol, string name, double fallback, out double value) {
         string? text = use.Attribute(name)?.Value ?? symbol.Attribute(name)?.Value;
-        if (string.IsNullOrWhiteSpace(text)) {
+        // Without a size, a symbol fills the viewport that contains it.
+        if (string.IsNullOrWhiteSpace(text) || text!.Trim().Equals("auto", StringComparison.OrdinalIgnoreCase)) {
             value = fallback;
             return true;
         }
-        return TrySvgLength(text, out value);
+        return TryViewportLength(text, fallback, out value, out _);
     }
 
     private static bool TryParsePreserveAspectRatio(string? value, out SvgAspectAlignment alignment, out bool slice) {

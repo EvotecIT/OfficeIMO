@@ -359,8 +359,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private double ResolveColumnFlexCrossOffset(FlexItem item, HtmlRenderBoxStyle containerStyle, double lineCrossSize) {
         string alignment = ResolveFlexAlignment(item.Style.AlignSelf, containerStyle.AlignItems);
         double outerWidth = ResolveColumnFlexOuterWidth(item.Style, lineCrossSize);
-        double remaining = Math.Max(0D, lineCrossSize - outerWidth);
+        double remaining = lineCrossSize - outerWidth;
         if (item.Style.MarginLeftAuto || item.Style.MarginRightAuto) {
+            remaining = Math.Max(0D, remaining);
             if (item.Style.MarginLeftAuto && item.Style.MarginRightAuto) return remaining / 2D;
             return item.Style.MarginLeftAuto ? remaining : 0D;
         }

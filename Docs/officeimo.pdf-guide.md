@@ -58,7 +58,7 @@ Use `ExtractAssetsTo` to open a stream for each bundle file, or `ExtractEmbedded
 | Convert to or from Word, Excel, PowerPoint or HTML | [Convert](#convert) |
 | Run in a service, browser or container | [Deploy](#deploy) |
 
-For complete workflows, see the [weekly brief](../Sources/OfficeIMO.Examples/Showcase/Workflows/WeeklyBrief.cs), [equipment inspection](../Sources/OfficeIMO.Examples/Showcase/Workflows/EquipmentInspection.cs), and [branded invoice](../Sources/OfficeIMO.Examples/Showcase/Workflows/BrandedInvoice.cs). They create a report with embedded fonts and tags, an editable form with a permanent record, and matching invoice XML and PDF. The [examples guide](../Sources/OfficeIMO.Examples/README.md#run) shows how to run each workflow.
+For complete documents to start from, see the [PDF samples](https://officeimo.com/showcase/pdf/): an invoice, a Factur-X invoice, a sales report, a contract, a form, a shipping label and more, each one a single C# program in [`Build/DocumentationExamples/PdfGallery`](../Build/DocumentationExamples/PdfGallery). For longer workflows, see the [weekly brief](../Sources/OfficeIMO.Examples/Showcase/Workflows/WeeklyBrief.cs) and [equipment inspection](../Sources/OfficeIMO.Examples/Showcase/Workflows/EquipmentInspection.cs). They create a report with embedded fonts and tags, and an editable form with a permanent record. The [examples guide](../Sources/OfficeIMO.Examples/README.md#run) shows how to run each workflow.
 
 ## Create PDFs
 
@@ -2474,14 +2474,8 @@ PdfComplianceArtifact artifact = PdfDocument.Create(pdf => pdf.Content(content =
 byte[] pdf = artifact.ToBytes();
 File.WriteAllBytes("archive.pdf", pdf);
 
-// Create this result from the validator invocation in your build or release lane.
-PdfExternalValidationResult validation = PdfExternalValidationResult.PassedForArtifact(
-    PdfExternalValidatorKind.VeraPdf,
-    "veraPDF",
-    "1.30.2",
-    "PDF/A-2b validation passed.",
-    pdf,
-    "PDF/A-2b");
+// Runs the installed veraPDF on the same bytes, against the profile of the artifact.
+PdfExternalValidationResult validation = await artifact.ValidateWithVeraPdfAsync("/opt/verapdf/verapdf");
 
 PdfComplianceProofReport proof = artifact.AssessProof(new[] { validation });
 
@@ -2490,9 +2484,17 @@ PdfDeclaredComplianceClaimsReport declaredClaims = PdfDocument
     .AssessDeclaredComplianceClaims(new[] { validation });
 
 if (!proof.CanClaimConformance || !declaredClaims.CanClaimAllDeclaredConformance) {
-    throw new InvalidOperationException(proof.ExternalProofSummary);
+    throw new InvalidOperationException(proof.ExternalProofSummary + Environment.NewLine + validation.Diagnostic);
 }
 ```
+
+`ValidateWithVeraPdfAsync` takes the path of a veraPDF command that you installed; on Windows that is `verapdf.bat`. OfficeIMO starts it directly, never downloads it, and removes its temporary copy of the PDF afterwards; if the copy cannot be removed, `Warnings` names its folder. It covers PDF/A, PDF/UA and the PDF/A-3 container of Factur-X and ZUGFeRD invoices, and works for opened files too: `PdfDocument.Load("archive.pdf").CreateComplianceArtifact(PdfComplianceProfile.PdfA2B)`. PDF/X and the invoice XML need their own validators, whose result you create with `PdfExternalValidationResult.PassedForArtifact` or its constructor.
+
+- `Passed`: veraPDF finished the check and the PDF conforms. `ValidatorVersion` holds the veraPDF version.
+- `Failed`: the PDF breaks the profile. `Diagnostic` has one line for each failed rule, such as `6.1.3-1 (ISO 19005-3:2012, 1 failed check): ...`.
+- `Error`: the PDF was not judged, and `Diagnostic` says why: veraPDF or Java is missing, it ran longer than `timeout` (two minutes by default), or its report is unreadable, incomplete or for another file or profile. A PDF that needs a password to open also ends here, because veraPDF is never given one.
+
+From PowerShell, `Test-OfficeDocument -Path ./archive.pdf -Check Compliance -Options @{ Profile = 'PdfA2B'; VeraPdfPath = '/opt/verapdf/verapdf' }` runs the same check.
 
 Formal generation gates are available for PDF/A-1a/b, PDF/A-2a/b/u, PDF/A-3a/b/u, PDF/A-4/4e/4f, PDF/UA-1, PDF/UA-2, PDF/X-1a:2003, PDF/X-3:2003, PDF/X-4, PDF/X-6, Factur-X, and ZUGFeRD. `PdfA(...)` and `PdfUa(...)` enable strict generation and saved-artifact checks. When combined, both declared profiles must pass those checks. `RequireCompliance(...)` selects a strict gate without configuring its prerequisites. For metadata-only preparation, use `ConfigurePdfAGroundwork(...)` or `ConfigurePdfUaGroundwork(...)`. PDF/A-4 stores document metadata in XMP and omits the trailer Info dictionary. PDF/A-4f requires an emitted embedded file. PDF/A-1 is written as PDF 1.4 without transparency, embedded files or layers: images with alpha, shadows, background images and image watermarks are flattened over `PdfXTransparencyBackground` (white by default), and opacity on text or shapes, blend modes, masks and other groups that still need transparency stop generation with a list of what to change. A soft shadow over a coloured area is mixed with that background colour too, so it can show a lighter edge. PNG color emoji and a translucent bottom layer of a layered one are flattened the same way; a translucent layer over another one, or a translucent gradient or SVG glyph, stops generation. Configured embedded files and emitted structure-associated files, including tagged Formula MathML supplements, count toward that requirement; supplements suppressed in untagged output do not. A conformance claim still requires a passing external result for the same profile, SHA-256, and byte length; validators are build-time tools and are not runtime dependencies of `OfficeIMO.Pdf`.
 

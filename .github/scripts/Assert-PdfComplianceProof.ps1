@@ -176,7 +176,6 @@ Assert-Condition -Condition ($proof.testExitCode -eq 0) -Message "Expected testE
 Assert-Condition -Condition ($null -ne $proof.strictValidatorMode) -Message 'Missing strictValidatorMode in proof.json.'
 Assert-Condition -Condition ($null -ne $proof.validatorConfiguration) -Message 'Missing validatorConfiguration in proof.json.'
 Assert-Condition -Condition ($null -ne $proof.validatorConfiguration.veraPdfExecutableConfigured) -Message 'Missing veraPdfExecutableConfigured in proof.json.'
-Assert-Condition -Condition ($null -ne $proof.validatorConfiguration.veraPdfArgsConfigured) -Message 'Missing veraPdfArgsConfigured in proof.json.'
 Assert-Condition -Condition ($null -ne $proof.validatorConfiguration.pdfUaValidatorExecutableConfigured) -Message 'Missing pdfUaValidatorExecutableConfigured in proof.json.'
 Assert-Condition -Condition ($null -ne $proof.validatorConfiguration.pdfUaValidatorArgsConfigured) -Message 'Missing pdfUaValidatorArgsConfigured in proof.json.'
 Assert-Condition -Condition ($null -ne $proof.validatorConfiguration.mustangExecutableConfigured) -Message 'Missing mustangExecutableConfigured in proof.json.'

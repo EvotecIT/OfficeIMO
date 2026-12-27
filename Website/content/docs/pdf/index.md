@@ -23,6 +23,7 @@ Create, read and change PDF files in .NET with OfficeIMO's own PDF engine — no
 ## Task guides
 
 - [Quick start](/docs/pdf/quick-start/): create a PDF and read it back.
+- [PDF samples](/showcase/pdf/): complete programs for invoices, reports, contracts, forms, labels and letters.
 - [Merge, split, and select pages](/docs/pdf/merge-split/)
 - [Extract text and tables](/docs/pdf/extract-text-tables/)
 - [Fill and flatten forms](/docs/pdf/forms/)
