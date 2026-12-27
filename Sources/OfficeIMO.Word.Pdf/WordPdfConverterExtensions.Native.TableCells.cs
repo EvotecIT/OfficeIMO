@@ -161,6 +161,7 @@ namespace OfficeIMO.Word.Pdf {
                 Width = global::OfficeIMO.OfficeLength.Points((size ?? 4U) / 8D),
                 DashStyle = ToNativeBorderDashStyle(borderStyle),
                 LineStyle = ToNativeBorderLineStyle(borderStyle),
+                StyleRank = GetNativeBorderStyleRank(borderStyle),
                 MinimumPairGap = 0D
             };
         }
@@ -189,6 +190,16 @@ namespace OfficeIMO.Word.Pdf {
 
             return OfficeIMO.Drawing.OfficeStrokeDashStyle.Solid;
         }
+
+        /// <summary>The order in which Word prefers line styles of the same width on an edge two cells share.</summary>
+        private static int GetNativeBorderStyleRank(string? borderStyle) => borderStyle switch {
+            "dotted" => PdfCore.PdfCellBorderSide.DottedRank,
+            "dashed" => PdfCore.PdfCellBorderSide.DashedRank,
+            "single" => PdfCore.PdfCellBorderSide.SingleRank,
+            "thick" => PdfCore.PdfCellBorderSide.ThickRank,
+            "double" => PdfCore.PdfCellBorderSide.DoubleRank,
+            _ => PdfCore.PdfCellBorderSide.DoubleRank + 1
+        };
 
         private static PdfCore.PdfCellBorderLineStyle ToNativeBorderLineStyle(string? borderStyle) =>
             borderStyle == "double"

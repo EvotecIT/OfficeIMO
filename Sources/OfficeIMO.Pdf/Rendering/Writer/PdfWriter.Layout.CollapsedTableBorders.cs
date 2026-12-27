@@ -4,12 +4,13 @@ internal static partial class PdfWriter {
     /// <summary>Resolves source cell rules only against neighbours painted in the same physical table frame.</summary>
     private sealed class CollapsedTableBorders {
         private sealed class Edge {
-            public Edge(bool top, PdfCellBorderPriority priority, double left, double right, double y,
+            public Edge(bool top, PdfCellBorderPriority priority, PdfCellBorderSide side, double left, double right, double y,
                 Action<StringBuilder, double, double> paint) {
-                Top = top; Priority = priority; Left = left; Right = right; Y = y; Paint = paint;
+                Top = top; Priority = priority; Side = side; Left = left; Right = right; Y = y; Paint = paint;
             }
             public bool Top { get; }
             public PdfCellBorderPriority Priority { get; }
+            public PdfCellBorderSide Side { get; }
             public double Left { get; }
             public double Right { get; }
             public double Y { get; }
@@ -24,13 +25,13 @@ internal static partial class PdfWriter {
             ISet<int>? hidden = null, double[]? widths = null) {
             if (right <= left || !enabled || !IsRenderableCellBorderSide(side)) return;
             if (hidden == null || hidden.Count == 0 || widths == null) {
-                edges.Add(new Edge(top, priority, left, right, y, paint));
+                edges.Add(new Edge(top, priority, side!, left, right, y, paint));
                 return;
             }
             double position = left;
             for (int index = 0; index < widths.Length && position < right; index++) {
                 double end = index == widths.Length - 1 ? right : Math.Min(right, position + widths[index]);
-                if (!hidden.Contains(index) && end > position) edges.Add(new Edge(top, priority, position, end, y, paint));
+                if (!hidden.Contains(index) && end > position) edges.Add(new Edge(top, priority, side!, position, end, y, paint));
                 position = end;
             }
         }
@@ -68,6 +69,6 @@ internal static partial class PdfWriter {
         }
 
         private static bool Suppresses(Edge winner, Edge other) =>
-            winner.Priority == PdfCellBorderPriority.Cell && other.Priority == PdfCellBorderPriority.Table;
+            winner.Priority == other.Priority ? winner.Side.Outranks(other.Side) : winner.Priority == PdfCellBorderPriority.Cell;
     }
 }

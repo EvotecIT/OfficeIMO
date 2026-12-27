@@ -80,4 +80,24 @@ public partial class Word {
                 Assert.False(across > 2D && down > -.1D || down > 2D && across > -.1D, $"{lines[first]} and {lines[second]} are painted on each other.");
             }
     }
+
+    // Two cells give their common edge different lines, and Word shows only one of them.
+    [Theory]
+    [InlineData("dashed", 24, "single", 4)]
+    [InlineData("dotted", 24, "dashed", 4)]
+    [InlineData("single", 4, "double", 4)]
+    [InlineData("single", 4, "single", 12)]
+    public void SaveAsPdf_ShowsOnlyTheStrongerLineOfASharedCellEdge(string hidden, int hiddenSize, string shown, int shownSize) {
+        static string Row(string leftCell, string rightCell) {
+            static string Cell(string border) => "<w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/><w:tcBorders>" + border + "</w:tcBorders></w:tcPr><w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc>";
+            return "<w:tr>" + Cell("<w:right " + leftCell + "/>") + Cell("<w:left " + rightCell + "/>") + "</w:tr>";
+        }
+        string weak = $"w:val=\"{hidden}\" w:sz=\"{hiddenSize}\" w:space=\"0\" w:color=\"FF0000\"", strong = $"w:val=\"{shown}\" w:sz=\"{shownSize}\" w:space=\"0\" w:color=\"0000FF\"";
+        using WordDocument document = LoadReviewMarkupDocument("<w:tbl><w:tblPr><w:tblW w:w=\"4000\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr>" +
+            "<w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/></w:tblGrid>" + Row(weak, strong) + Row(strong, weak) + "</w:tbl><w:p/>");
+        string commands = PdfOperatorSearchText.From(document.ToPdf(DrawingRuleOptions()).ToBytes());
+
+        Assert.Matches(@"(?m)^0 0 1 (rg|RG)\s*$", commands);
+        Assert.DoesNotMatch(@"(?m)^1 0 0 (rg|RG)\s*$", commands);
+    }
 }
