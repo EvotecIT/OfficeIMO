@@ -488,7 +488,7 @@ Percentages are literal in every row. Use relative weights for proportional fill
 
 ### Shadows on panels, pictures, tables and shapes
 
-`PdfPanelStyle`, `PdfImageStyle` and `PdfTableStyle` have a `Shadow`, and shapes keep theirs on `OfficeShape.Shadow`. All of them take the same `OfficeShadow`: a colour, an opacity, an offset, a blur and a spread, in points. A positive spread makes the shadow larger than the block, a negative one smaller, as in CSS.
+`PdfPanelStyle`, `PdfImageStyle` and `PdfTableStyle` have a `Shadow`, and shapes keep theirs on `OfficeShape.Shadow`. All of them take the same `OfficeShadow`: a colour, an opacity, an offset, a blur and a spread, in points. A positive spread makes the shadow larger than the block, a negative one smaller, as in CSS. Only rectangles, rounded rectangles and ellipses without a clip can have a smaller shadow; other shapes, and pictures clipped to a path, ignore a negative spread.
 
 ```csharp
 var shadow = new OfficeShadow(OfficeColor.FromRgb(15, 23, 42), opacity: 0.35, offsetX: 3, offsetY: 5, blurRadius: 10) {

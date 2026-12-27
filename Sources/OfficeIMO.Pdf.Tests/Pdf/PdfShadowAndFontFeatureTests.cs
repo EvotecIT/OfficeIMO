@@ -53,6 +53,58 @@ public class PdfShadowAndFontFeatureTests {
     }
 
     [Fact]
+    public void TablesBelowEachOtherCastSeparateShadowsInAThemeColor() {
+        using PdfDocument document = PdfDocument.Create();
+        var options = new PdfTableOptions { Style = new PdfTableStyle { Shadow = new OfficeShadow(OfficeColor.Accent1, 1, 5, 5) } };
+        document.Content.Table(new[] { new[] { "First" } }, options);
+        document.Content.Table(new[] { new[] { "Second" } }, options);
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes());
+        var words = pdf.GetPage(1).GetWords().ToArray();
+        OfficeColor color = PdfThemeColors.Literal(OfficeColor.Accent1);
+        double[] shadows = pdf.GetPage(1).Paths.Where(path => path.IsFilled && path.FillColor!.ToRGBValues() is var (red, _, blue) &&
+            Math.Round(red * 255D) == color.R && Math.Round(blue * 255D) == color.B).Select(path => path.GetBoundingRectangle()!.Value.Height).ToArray();
+
+        Assert.Equal(2, shadows.Length);
+        Assert.All(shadows, height => Assert.True(height < 1.5D * (words[0].BoundingBox.Bottom - words[1].BoundingBox.Bottom)));
+    }
+
+    [Fact]
+    public void TheShadowOfAPictureHasTheShapeThatItsClipAndRotationLeave() {
+        using PdfDocument document = PdfDocument.Create();
+        byte[] picture = OfficeJpegCodec.Encode(new OfficeRasterImage(8, 8, OfficeColor.Blue));
+        document.Content.Image(picture, OfficeLength.Points(100), OfficeLength.Points(100), new PdfImageStyle {
+            Rotation = 45, ClipPath = OfficeClipPath.Rectangle(100, 100), Shadow = new OfficeShadow(OfficeColor.Red, 1, 0, 0)
+        });
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes());
+        var shadow = Assert.Single(pdf.GetPage(1).Paths, path => path.IsFilled && path.FillColor!.ToRGBValues() is (1d, 0d, 0d));
+
+        // A square turned by 45 degrees in a square of the same size is an octagon.
+        Assert.Equal(8, shadow.SelectMany(part => part.Commands).OfType<UglyToad.PdfPig.Core.PdfSubpath.Line>()
+            .SelectMany(line => new[] { line.From, line.To }).Select(point => (Math.Round(point.X, 1), Math.Round(point.Y, 1))).Distinct().Count());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ATableCellViewportCutsTheShadowOfItsPicture(bool canvas) {
+        using PdfDocument document = PdfDocument.Create();
+        var picture = new PdfTableCellImage(OfficeJpegCodec.Encode(new OfficeRasterImage(8, 8, OfficeColor.Blue)), OfficeLength.Points(80), OfficeLength.Points(80),
+            new PdfImageStyle { Shadow = new OfficeShadow(OfficeColor.Red, 1, 5, 5) });
+        PdfTableCell cell = PdfTableCell.WithImages(string.Empty, new[] { picture }).WithViewport(new PdfTableCellViewport(
+            OfficeLength.Points(200), OfficeLength.Points(200), OfficeLength.Points(60), OfficeLength.Points(60)));
+        var style = new PdfTableStyle { ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(60) } };
+        if (canvas) document.Content.Canvas(page => page.Table(new[] { new[] { cell } }, OfficeLength.Points(100), OfficeLength.Points(100), OfficeLength.Points(60), OfficeLength.Points(60), style: style));
+        else document.Content.Table(new[] { new[] { cell } }, new PdfTableOptions { Style = style });
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes(), new UglyToad.PdfPig.ParsingOptions { ClipPaths = true });
+        var shadow = Assert.Single(pdf.GetPage(1).Paths, path => path.IsFilled && path.FillColor!.ToRGBValues() is (1d, 0d, 0d)).GetBoundingRectangle()!.Value;
+        Assert.InRange(shadow.Width, 1D, 60.1D);
+        Assert.InRange(shadow.Height, 1D, 60.1D);
+    }
+
+    [Fact]
     public void NumberFeaturesApplyToDigitsAndAMissingFeatureIsReported() {
         byte[] font = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledOpenTypeCffFont()!);
         var report = new PdfConversionReport();

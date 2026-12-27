@@ -472,7 +472,7 @@ internal static partial class PdfWriter {
                         innerWidth,
                         formFieldTop,
                         pageImage => WriteTableCellViewportImage(pageImage, clip), clip,
-                        (pageImage, shadow) => DrawImageShadow(pageImage, shadow, onCanvas: true));
+                        (pageImage, shadow) => DrawImageShadow(pageImage, shadow, onCanvas: true, clip));
                 }
             }
 

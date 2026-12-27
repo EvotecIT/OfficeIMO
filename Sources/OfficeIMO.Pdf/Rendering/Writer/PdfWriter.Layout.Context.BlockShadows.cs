@@ -30,7 +30,7 @@ internal static partial class PdfWriter {
             public bool CutBottom { get; set; }
         }
 
-        private static bool CastsShadow(OfficeShadow? shadow) => shadow != null && shadow.Opacity > 0D && shadow.Color.A > 0;
+        private static bool CastsShadow(OfficeShadow? shadow) => shadow != null && shadow.Opacity > 0D && PdfThemeColors.Literal(shadow.Color).A > 0;
 
         /// <summary>Paints the shadow of a block's box at the current place, which must be below the block itself.</summary>
         /// <param name="shadow">The shadow, or null for none.</param>
@@ -40,8 +40,9 @@ internal static partial class PdfWriter {
         /// <param name="opaque">Whether the block hides everything below it. The shadow is cut out of any other box.</param>
         /// <param name="onCanvas">Whether the block has its place in a canvas, whose items keep their order.</param>
         /// <param name="slice">The lowest and highest place the shadow may reach, or null for no limit.</param>
+        /// <param name="viewport">The table cell that cuts the block and its shadow, or null.</param>
         private void DrawBlockShadow(OfficeShadow? shadow, OfficeShape outline, double x, double bottom, bool opaque, bool onCanvas = false,
-            (double Low, double High)? slice = null) {
+            (double Low, double High)? slice = null, TableCellContentFrame? viewport = null) {
             if (!CastsShadow(shadow) || outline.Width <= 0D || outline.Height <= 0D) return;
             outline.FillColor = global::OfficeIMO.OfficeColor.Black;
             outline.StrokeColor = null;
@@ -54,14 +55,14 @@ internal static partial class PdfWriter {
                 StringBuilder page = sb;
                 sb = new StringBuilder();
                 try {
-                    PaintBlockShadow(shadow!, outline, x, bottom, opaque, slice);
+                    PaintBlockShadow(shadow!, outline, x, bottom, opaque, slice, viewport);
                     behindTextCanvases.Add((long.MinValue, sb.ToString()));
                 } finally {
                     sb = page;
                 }
                 return;
             }
-            PaintBlockShadow(shadow!, outline, x, bottom, opaque, slice);
+            PaintBlockShadow(shadow!, outline, x, bottom, opaque, slice, viewport);
         }
 
         /// <summary>How far a shadow reaches past the outline that casts it, at most.</summary>
@@ -85,10 +86,13 @@ internal static partial class PdfWriter {
                 slice: (cutBottom ? bottom : bottom - reach, bottom + boxHeight + (cutTop ? 0D : reach)));
         }
 
-        private void PaintBlockShadow(OfficeShadow shadow, OfficeShape outline, double x, double bottom, bool opaque, (double Low, double High)? slice) {
+        private void PaintBlockShadow(OfficeShadow shadow, OfficeShape outline, double x, double bottom, bool opaque, (double Low, double High)? slice,
+            TableCellContentFrame? viewport) {
             bool artifact = emitGeneratedStructure && !_suppressCanvasAccessibilityWrappers;
             AppendArtifactBegin(sb, artifact);
             double reach = ShadowReach(shadow);
+            if (viewport is { } cell)
+                new ContentStreamBuilder(sb).SaveState().Rectangle(cell.Left, cell.Top - cell.Height, cell.Width, cell.Height).ClipPath().EndPath();
             if (slice is { } part)
                 new ContentStreamBuilder(sb).SaveState().Rectangle(x - reach, part.Low, outline.Width + reach * 2D, part.High - part.Low).ClipPath().EndPath();
             if (!opaque) {
@@ -103,13 +107,19 @@ internal static partial class PdfWriter {
                 double left = turn.HasValue ? 0D : x, low = turn.HasValue ? 0D : bottom;
                 content.Rectangle(left - reach, low - reach, outline.Width + reach * 2D, outline.Height + reach * 2D);
                 sb.Append('\n');
-                AppendCornerRoundedPath(content, left, low, outline.Width, outline.Height, outline.CornerRadius, true, true, true, true);
-                content.ClosePath().ClipPath(OfficeFillRule.EvenOdd).EndPath();
+                if (outline.Kind == OfficeShapeKind.Path) {
+                    AppendPathCommands(content, outline.PathCommands, left, low, outline.Height);
+                } else {
+                    AppendCornerRoundedPath(content, left, low, outline.Width, outline.Height, outline.CornerRadius, true, true, true, true);
+                    content.ClosePath();
+                }
+                content.ClipPath(OfficeFillRule.EvenOdd).EndPath();
                 if (turn.HasValue && turn.Value.TryInvert(out OfficeTransform back)) content.TransformMatrix(back);
             }
             DrawShapeShadowAt(outline, x, bottom);
             if (!opaque) new ContentStreamBuilder(sb).RestoreState();
             if (slice.HasValue) new ContentStreamBuilder(sb).RestoreState();
+            if (viewport.HasValue) new ContentStreamBuilder(sb).RestoreState();
             AppendArtifactEnd(sb, artifact);
             pageDirty = true;
         }
@@ -133,8 +143,11 @@ internal static partial class PdfWriter {
 
         private void DrawImageShadow(PageImage image, OfficeShadow? shadow) => DrawImageShadow(image, shadow, onCanvas: false);
 
+        private Action<PageImage, OfficeShadow?> ViewportImageShadowWriter(TableCellContentFrame clip) =>
+            (image, shadow) => DrawImageShadow(image, shadow, onCanvas: false, clip);
+
         /// <summary>Paints the shadow of a placed picture around the area it shows.</summary>
-        private void DrawImageShadow(PageImage image, OfficeShadow? shadow, bool onCanvas) {
+        private void DrawImageShadow(PageImage image, OfficeShadow? shadow, bool onCanvas, TableCellContentFrame? viewport = null) {
             if (!CastsShadow(shadow)) return;
             OfficeImageSourceCrop crop = image.SourceCrop;
             double left = image.X + image.W * (image.HorizontalFlip ? crop.Right : crop.Left);
@@ -145,24 +158,20 @@ internal static partial class PdfWriter {
             OfficeShape outline;
             if (image.ClipPath is { } clip) {
                 // A clip belongs to the frame and does not turn with the picture.
-                if (clip.Kind == OfficeClipPathKind.Empty) return;
+                if (clip.Kind == OfficeClipPathKind.Empty || clip.Width <= 0D || clip.Height <= 0D || right <= left || high <= low) return;
                 double clipLow = image.ClipY + image.ClipHeight - clip.Height;
                 if (clip.Kind == OfficeClipPathKind.Path && clip.Commands.Count > 0) {
                     outline = OfficeShape.Path(clip.Width, clip.Height, clip.Commands);
                     outline.FillRule = clip.FillRule;
-                    DrawBlockShadow(shadow, outline, image.ClipX, clipLow, opaque: true, onCanvas);
-                    return;
-                }
-                if (image.RotationAngle == 0D) {
-                    left = Math.Max(left, image.ClipX);
-                    right = Math.Min(right, image.ClipX + clip.Width);
-                    low = Math.Max(low, clipLow);
-                    high = Math.Min(high, clipLow + clip.Height);
                 } else {
-                    (left, right, low, high) = (image.ClipX, image.ClipX + clip.Width, clipLow, clipLow + clip.Height);
+                    outline = CreateBoxOutline(clip.Width, clip.Height, clip.CornerRadius);
                 }
-                if (right <= left || high <= low) return;
-                DrawBlockShadow(shadow, CreateBoxOutline(right - left, high - low, clip.CornerRadius), left, low, opaque, onCanvas);
+                double centerX = image.RotationCenterX ?? left, centerY = image.RotationCenterY ?? low, angle = image.RotationAngle * Math.PI / 180D;
+                OfficePoint Corner(double x, double y) => new(
+                    centerX + (x - centerX) * Math.Cos(angle) - (y - centerY) * Math.Sin(angle) - image.ClipX,
+                    clipLow + clip.Height - centerY - (x - centerX) * Math.Sin(angle) - (y - centerY) * Math.Cos(angle));
+                if (CutOutline(outline, Corner(left, high), Corner(right, high), Corner(right, low), Corner(left, low)) is { } shown)
+                    DrawBlockShadow(shadow, shown, image.ClipX, clipLow, opaque, onCanvas, viewport: viewport);
                 return;
             }
             if (right <= left || high <= low) return;
@@ -170,7 +179,45 @@ internal static partial class PdfWriter {
             // Picture angles count in page space, where y points up; outlines have y pointing down.
             if (image.RotationAngle != 0D)
                 outline.Transform = OfficeTransform.RotateDegrees(-image.RotationAngle, (image.RotationCenterX ?? left) - left, high - (image.RotationCenterY ?? low));
-            DrawBlockShadow(shadow, outline, left, low, opaque, onCanvas);
+            DrawBlockShadow(shadow, outline, left, low, opaque, onCanvas, viewport: viewport);
+        }
+
+        /// <summary>Returns the part of an outline inside a picture, whose corners run clockwise, or null when nothing is left.</summary>
+        private static OfficeShape? CutOutline(OfficeShape outline, params OfficePoint[] picture) {
+            // Positive to the left of an edge, which is outside, in points.
+            double Outside(OfficePoint point, int edge) {
+                OfficePoint a = picture[edge], b = picture[(edge + 1) % picture.Length];
+                return ((b.Y - a.Y) * (point.X - a.X) - (b.X - a.X) * (point.Y - a.Y)) /
+                    Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y));
+            }
+            IReadOnlyList<OfficeFlattenedPathContour> contours = OfficeStrokeGeometry.FlattenShape(outline, 4D);
+            // A picture that fills the clip leaves its curves as they are.
+            if (contours.All(contour => contour.Points.All(point => Enumerable.Range(0, picture.Length).All(edge => Outside(point, edge) <= .01D)))) return outline;
+            var commands = new List<OfficePathCommand>();
+            foreach (OfficeFlattenedPathContour contour in contours) {
+                List<OfficePoint> points = contour.Points.ToList();
+                for (int edge = 0; edge < picture.Length && points.Count > 0; edge++) {
+                    var kept = new List<OfficePoint>(points.Count + 2);
+                    for (int index = 0; index < points.Count; index++) {
+                        OfficePoint from = points[index], to = points[(index + 1) % points.Count];
+                        double first = Outside(from, edge), second = Outside(to, edge);
+                        if (first <= 0D) kept.Add(from);
+                        if (first <= 0D != second <= 0D) {
+                            double part = first / (first - second);
+                            kept.Add(new OfficePoint(from.X + (to.X - from.X) * part, from.Y + (to.Y - from.Y) * part));
+                        }
+                    }
+                    points = kept;
+                }
+                if (points.Count < 3) continue;
+                commands.Add(OfficePathCommand.MoveTo(points[0]));
+                commands.AddRange(points.Skip(1).Select(OfficePathCommand.LineTo));
+                commands.Add(OfficePathCommand.Close());
+            }
+            if (commands.Count == 0) return null;
+            OfficeShape result = OfficeShape.Path(outline.Width, outline.Height, commands);
+            result.FillRule = outline.FillRule;
+            return result;
         }
 
         /// <summary>
@@ -180,11 +227,12 @@ internal static partial class PdfWriter {
         private void AddTableShadowRow(OfficeShadow? shadow, double left, double tableWidth, double top, double rowHeight,
             double gap, double cornerRadius, bool startsTable, bool endsTable) {
             if (!CastsShadow(shadow) || rowHeight <= 0D) return;
-            for (int index = _tableShadows.Count - 1; index >= 0; index--) {
+            // A table that begins right below another one of the same style casts its own shadow.
+            for (int index = startsTable ? -1 : _tableShadows.Count - 1; index >= 0; index--) {
                 TableShadow open = _tableShadows[index];
                 // Page summary rows are a table of their own that shares the style.
                 if (!ReferenceEquals(open.Shadow, shadow) || !ReferenceEquals(open.Content, sb) ||
-                    Math.Abs(open.Left - left) > .001D || Math.Abs(open.Bottom - gap - top) > .01D) continue;
+                    Math.Abs(open.Left - left) > .001D || Math.Abs(open.Width - tableWidth) > .001D || Math.Abs(open.Bottom - gap - top) > .01D) continue;
                 open.Bottom = top - rowHeight;
                 open.CutBottom = !endsTable;
                 open.CornerRadius = Math.Max(open.CornerRadius, cornerRadius);

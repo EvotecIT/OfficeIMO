@@ -793,8 +793,8 @@ public sealed partial class PdfDocument {
             if (!(options.TryGetEmbeddedStandardFontProgram(runFont, out trueType) && trueType != null))
                 options.TryGetEmbeddedStandardOpenTypeCffFontProgram(runFont, out cff);
         }
-        // Fallback fonts are chosen per character later on.
-        if (trueType == null && cff == null && options.EmbeddedFontFallbacksSnapshot != null) return;
+        // Text that the standard font cannot write gets its fallback fonts later on.
+        if (trueType == null && cff == null && options.EmbeddedFontFallbacksSnapshot != null && !PdfWinAnsiEncoding.CanEncode(run.Text, out _)) return;
         PdfOpenTypeFontInfo? info = PdfTextDiagnostics.GetLayoutInfo(trueType, cff);
         string fontName = info?.FontName ?? runFont.ToString();
         foreach (KeyValuePair<string, int> feature in run.FeatureSettings.Features) {

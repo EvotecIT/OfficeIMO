@@ -141,7 +141,9 @@ internal static class OfficeShadowLayerPlanner {
             // An outline of twice the spread, half of it outside, grows any other geometry.
             result = shape.Clone();
             if (spread > 0D) {
-                OfficeBlurredShapeEffect.ResolveShadowPaint(shape, out _, out bool hasStroke);
+                OfficeBlurredShapeEffect.ResolveShadowPaint(shape, out bool hasFill, out bool hasStroke);
+                // A shape without any paint casts a filled shadow, which the outline must not empty.
+                if (!hasFill && !hasStroke) result.FillColor = shadow.Color;
                 result.StrokeWidth = (hasStroke ? Math.Max(0D, shape.StrokeWidth) : 0D) + spread * 2D;
                 result.StrokeColor = shadow.Color;
                 result.StrokeGradient = null;

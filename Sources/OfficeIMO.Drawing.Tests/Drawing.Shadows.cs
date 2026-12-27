@@ -247,6 +247,17 @@ public partial class DrawingTests {
     }
 
     [Fact]
+    public void SpreadShadow_OfAShapeWithoutPaintStaysFilled() {
+        OfficeShape triangle = OfficeShape.Polygon(new OfficePoint(0D, 0D), new OfficePoint(100D, 0D), new OfficePoint(50D, 100D));
+        triangle.StrokeWidth = 0D;
+        triangle.Shadow = new OfficeShadow(OfficeColor.Red, 1D, 0D, 0D) { SpreadRadius = 5D };
+
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(new OfficeDrawing(120D, 120D).AddShape(triangle, 10D, 10D), background: OfficeColor.White);
+
+        Assert.Equal(OfficeColor.Red, raster.GetPixel(60, 40));
+    }
+
+    [Fact]
     public void BlurredGlow_OfAnElongatedEllipseFollowsItsOutline() {
         // Near the ends of a 200 x 2 ellipse the outline 10 units out stays about 10 units tall;
         // the ellipse grown along its axes would be only about 6 units tall there.

@@ -28,7 +28,7 @@ public sealed class OfficeShadow {
 
     /// <summary>
     /// Distance the shadow grows beyond the shape on every side before it is blurred, in the caller's layout unit.
-    /// A negative value makes the shadow smaller than a rectangle, rounded rectangle or ellipse; other shapes only grow.
+    /// A negative value makes the shadow of a rectangle, rounded rectangle or ellipse without a clip smaller; other shapes only grow.
     /// </summary>
     public double SpreadRadius {
         get => _spreadRadius;
