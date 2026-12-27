@@ -145,14 +145,15 @@ public sealed class ExcelChartDataSourceIntegrityTests {
             var part = ChartPart(package.WorkbookPart!);
             static C.ChartShapeProperties Lined() => new(new A.NoFill(), new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "D9D9D9" }),
                 new A.Round()) { Width = 9525 }, new A.EffectList());
-            C.ValueAxis axis = part.ChartSpace.Descendants<C.ValueAxis>().Single();
-            axis.RemoveAllChildren<C.ChartShapeProperties>();
-            axis.RemoveAllChildren<C.MajorGridlines>();
-            axis.RemoveAllChildren<C.TextProperties>();
-            axis.AddChild(new C.MajorGridlines(Lined()), true);
-            axis.AddChild(Lined(), true);
-            axis.AddChild(new C.TextProperties(new A.BodyProperties(), new A.ListStyle(), new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties(
-                new A.LatinFont { Typeface = "+mn-lt" }, new A.EastAsianFont { Typeface = "+mn-ea" }, new A.ComplexScriptFont { Typeface = "+mn-cs" }) { FontSize = 900 }))), true);
+            foreach (OpenXmlCompositeElement axis in part.ChartSpace.Descendants<OpenXmlCompositeElement>().Where(item => item is C.ValueAxis or C.CategoryAxis).ToArray()) {
+                axis.RemoveAllChildren<C.ChartShapeProperties>();
+                axis.RemoveAllChildren<C.MajorGridlines>();
+                axis.RemoveAllChildren<C.TextProperties>();
+                if (axis is C.ValueAxis) axis.AddChild(new C.MajorGridlines(Lined()), true);
+                axis.AddChild(Lined(), true);
+                axis.AddChild(new C.TextProperties(new A.BodyProperties(), new A.ListStyle(), new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties(
+                    new A.LatinFont { Typeface = "+mn-lt" }, new A.EastAsianFont { Typeface = "+mn-ea" }, new A.ComplexScriptFont { Typeface = "+mn-cs" }) { FontSize = 900 }))), true);
+            }
             part.ChartSpace.Save();
         });
 

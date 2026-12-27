@@ -112,19 +112,17 @@ public sealed class PowerPointChartDataShapesTests {
     }
 
     // The paint of an underline that is not there and a typeface for East Asian text change nothing in a chart with Latin text.
-    [Theory]
-    [InlineData("A", true)]
-    [InlineData("\u6771\u4EAC", false)]
-    public void UnusedTextSettingsAreIgnored(string name, bool drawn) {
+    [Fact]
+    public void UnusedTextSettingsAreIgnored() {
         using PowerPointDocument document = Edit(part => {
-            part.ChartSpace!.Descendants<C.StringCache>().Last().Descendants<C.NumericValue>().First().Text = name;
+            foreach (C.TextProperties own in part.ChartSpace!.Descendants<C.TextProperties>().ToArray()) own.Remove();
             part.ChartSpace.AddChild(new C.TextProperties(new A.BodyProperties(), new A.ListStyle(), new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties(
                 new A.UnderlineFill(new A.SolidFill(new A.RgbColorModelHex { Val = "FFFFFF" })), new A.LatinFont { Typeface = "Arial" },
                 new A.EastAsianFont { Typeface = "DejaVu Sans" }) { FontSize = 1800 }))), true);
         });
 
-        Assert.Equal(drawn, document.Slides[0].Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
-        if (drawn) Assert.Equal(18D, snapshot!.Layout.AxisLabelFontSize.ToPoints());
+        Assert.True(document.Slides[0].Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        Assert.Equal(18D, snapshot!.Layout.AxisLabelFontSize.ToPoints());
     }
 
     private static OfficeChartData Data(double first) => new(new[] { "A", "B", "C" }, new[] { new OfficeSeries("Total", new[] { first, 2D, 3D }) });

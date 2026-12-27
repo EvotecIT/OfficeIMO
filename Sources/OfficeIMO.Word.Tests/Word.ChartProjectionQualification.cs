@@ -28,7 +28,7 @@ public sealed class WordChartProjectionQualificationTests {
     [Fact]
     public void Snapshot_RejectsDifferentChartScriptTypeface() {
         using var document = WordDocument.Create();
-        var chart = document.AddChart(OfficeChartType.ColumnClustered,            new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 3d }) }));
+        var chart = document.AddChart(OfficeChartType.ColumnClustered,            new OfficeChartData(new[] { "\u6771\u4EAC" }, new[] { new OfficeSeries("Values", new[] { 3d }) }));
         WordChartXml.Edit(document, chart, space =>
             space.AddChild(new C.TextProperties(new A.BodyProperties(), new A.ListStyle(),
                 new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties(
@@ -224,7 +224,7 @@ public sealed class WordChartProjectionQualificationTests {
     }
 
     [Fact]
-    public void Snapshot_RejectsZeroBlanksWhenASeriesIsShorterThanItsCategories() {
+    public void Snapshot_LeavesOutTheNamesPastTheLastValue() {
         using var document = WordDocument.Create();
         var chart = AddChartWithTwoSeries(document);
         WordChartXml.Edit(document, chart, space => {
@@ -240,8 +240,10 @@ public sealed class WordChartProjectionQualificationTests {
             Row(worksheet, 3).Hidden = true;
         });
 
-        // The zero blank rule would draw the missing third point as zero.
-        Assert.False(chart.TryGetOfficeSnapshot(out _));
+        // The axis is as long as the longest list of values, so there is no missing third point to draw as zero.
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        Assert.Equal(2, snapshot!.Data.Categories.Count);
+        Assert.Equal(2, Assert.Single(snapshot.Data.Series).Values.Count);
     }
 
     [Fact]
