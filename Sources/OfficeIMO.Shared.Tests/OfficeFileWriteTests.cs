@@ -158,6 +158,52 @@ public sealed class OfficeFileWriteTests : IDisposable {
 #endif
     }
 
+    [Fact]
+    public void AFailedOwnerOnlyWriteKeepsTheOldFilesAccess() {
+        if (!Windows) return;
+        File.WriteAllText(_path, "old");
+        Assert.True(SetStream(OfficeIMO.Core.Internal.OfficeTemporaryFile.ToExtendedPath(_path) + ":Zone.Identifier", "[ZoneTransfer]"));
+        string expected = Access(_path).GetSecurityDescriptorSddlForm(AccessControlSections.Access);
+        var options = new OfficeFileWriteOptions { OwnerOnly = true, LockTimeout = TimeSpan.Zero };
+
+        using (HoldOpen()) Assert.Throws<OfficeFileInUseException>(() => OfficeFile.WriteAllText(_path, "secret", options));
+
+        AssertOnlyFileIs("old");
+        Assert.Equal(expected, Access(_path).GetSecurityDescriptorSddlForm(AccessControlSections.Access));
+
+        OfficeFile.WriteAllText(_path, "secret", options);
+        Assert.True(Access(_path).AreAccessRulesProtected);
+    }
+
+    [Fact]
+    public async Task MissingRightsAreNotMistakenForAFileInUse() {
+        if (!Windows) return;
+        File.WriteAllText(_path, "old");
+        SecurityIdentifier user = WindowsIdentity.GetCurrent().User!;
+        var denyFile = new FileSystemAccessRule(user, FileSystemRights.Delete, AccessControlType.Deny);
+        var denyFolder = new FileSystemAccessRule(user, FileSystemRights.DeleteSubdirectoriesAndFiles, AccessControlType.Deny);
+        var folder = new DirectoryInfo(_root);
+        FileSecurity fileAccess = Access(_path);
+        DirectorySecurity folderAccess = folder.GetAccessControl(AccessControlSections.Access);
+        fileAccess.AddAccessRule(denyFile);
+        folderAccess.AddAccessRule(denyFolder);
+        new FileInfo(_path).SetAccessControl(fileAccess);
+        folder.SetAccessControl(folderAccess);
+        try {
+            // This reader allows the file to be replaced.
+            using var reader = new FileStream(_path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var giveUp = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+                Save("new", asynchronous: true, new OfficeFileWriteOptions { LockTimeout = Timeout.InfiniteTimeSpan }, giveUp.Token));
+        } finally {
+            folderAccess.RemoveAccessRule(denyFolder);
+            folder.SetAccessControl(folderAccess);
+            fileAccess.RemoveAccessRule(denyFile);
+            new FileInfo(_path).SetAccessControl(fileAccess);
+        }
+        AssertOnlyFileIs("old");
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

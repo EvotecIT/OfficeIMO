@@ -228,6 +228,10 @@ public static class OfficeFile {
         internal FileStream Create(FileOptions options) {
             FileStream stream = OfficeFileCommit.CreateTemporaryFile(Path, options, out string stagingPath);
             StagingPath = stagingPath;
+            if (Settings.OwnerOnly && !OfficeTemporaryFile.IsOwnerOnly(stagingPath)) {
+                stream.Dispose();
+                throw new IOException($"'{Path}' can't be limited to its owner, because the file system it is on doesn't support permissions.");
+            }
             return stream;
         }
 

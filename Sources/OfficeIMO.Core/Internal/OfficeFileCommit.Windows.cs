@@ -24,19 +24,18 @@ namespace OfficeIMO.Core.Internal {
             string temporary = OfficeTemporaryFile.ToExtendedPath(temporaryPath);
             try {
                 FileAttributes attributes = File.GetAttributes(targetPath);
-                if ((attributes & needsReplace) != 0 || HasAlternateStreams(target)) return false;
+                // Owner-only output takes nothing else from the file it replaces.
+                if (!ownerOnly && ((attributes & needsReplace) != 0 || HasAlternateStreams(target))) return false;
                 File.SetCreationTimeUtc(temporaryPath, File.GetCreationTimeUtc(targetPath));
                 File.SetAttributes(temporaryPath, (attributes & kept) | FileAttributes.Archive);
 
-                const uint delete = 0x00010000;
-                const uint synchronize = 0x00100000;
-                const uint shareAll = 7;
-                const uint openExisting = 3;
                 // Opened before the permissions change, which can leave this account without the right to rename the file.
-                using SafeFileHandle handle = OpenForRename(temporary, delete | synchronize, shareAll, IntPtr.Zero, openExisting, 0, IntPtr.Zero);
+                using SafeFileHandle handle = OpenForDeletion(temporary);
                 if (handle.IsInvalid) return false;
-                if (!ownerOnly) OfficeTemporaryFile.CopyWindowsPermissions(targetPath, temporaryPath);
-                int error = RenameOver(handle, target);
+                int error = 0;
+                bool Rename() => (error = RenameOver(handle, target)) == 0;
+                if (ownerOnly) Rename();
+                else OfficeTemporaryFile.PublishWithWindowsPermissions(targetPath, temporaryPath, Rename);
                 if (error == 0) return true;
                 if (error is WindowsSharingViolation or WindowsLockViolation)
                     throw new IOException($"'{targetPath}' is open in another program.", unchecked((int)0x80070000) | error);
@@ -46,6 +45,39 @@ namespace OfficeIMO.Core.Internal {
                 // File.Replace decides: it either succeeds or reports the reason.
                 return false;
             }
+        }
+
+        /// <summary>Replaces the destination and keeps the staged file's own permissions, where the single rename isn't available.</summary>
+        private static void MoveOverWindows(string temporaryPath, string targetPath) {
+            const int replaceExisting = 1;
+            if (MoveFileEx(OfficeTemporaryFile.ToExtendedPath(temporaryPath), OfficeTemporaryFile.ToExtendedPath(targetPath), replaceExisting)) return;
+            int error = Marshal.GetLastWin32Error();
+            string message = $"Unable to replace '{targetPath}' (OS error {error}).";
+            const int accessDenied = 5;
+            throw error == accessDenied ? new UnauthorizedAccessException(message) : new IOException(message, unchecked((int)0x80070000) | error);
+        }
+
+#pragma warning disable CA1416 // Only the Windows replacement calls this.
+        private static void KeepEncryption(string temporaryPath, string targetPath) {
+            if ((File.GetAttributes(targetPath) & FileAttributes.Encrypted) != 0 &&
+                (File.GetAttributes(temporaryPath) & FileAttributes.Encrypted) == 0) File.Encrypt(temporaryPath);
+        }
+#pragma warning restore CA1416
+
+        // Asks for the access a replacement needs. Handles that allow deletion don't get in its way, and missing rights
+        // are reported as access denied, so only a program that really blocks the replacement counts.
+        private static bool IsDeletionBlockedByAnotherHandle(string path) {
+            using SafeFileHandle handle = OpenForDeletion(OfficeTemporaryFile.ToExtendedPath(path));
+            return handle.IsInvalid && Marshal.GetLastWin32Error() is (WindowsSharingViolation or WindowsLockViolation);
+        }
+
+        private static SafeFileHandle OpenForDeletion(string path) {
+            const uint delete = 0x00010000;
+            const uint synchronize = 0x00100000;
+            const uint shareAll = 7;
+            const uint openExisting = 3;
+            const uint openReparsePoint = 0x00200000;
+            return OpenForRename(path, delete | synchronize, shareAll, IntPtr.Zero, openExisting, openReparsePoint, IntPtr.Zero);
         }
 
         private static int RenameOver(SafeFileHandle handle, string target) {
@@ -81,6 +113,10 @@ namespace OfficeIMO.Core.Internal {
         [DllImport("kernel32.dll", EntryPoint = "CreateFileW", CharSet = CharSet.Unicode, SetLastError = true)]
         private static extern SafeFileHandle OpenForRename(string path, uint access, uint share, IntPtr security,
             uint creationDisposition, uint flags, IntPtr templateFile);
+
+        [DllImport("kernel32.dll", EntryPoint = "MoveFileExW", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool MoveFileEx(string from, string to, int flags);
 
         [DllImport("kernel32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]

@@ -27,7 +27,7 @@ public sealed class OfficeFileWriteOptions {
     /// <summary>
     /// Gives access only to the account that writes the file, plus SYSTEM and administrators on Windows. The content is never
     /// readable by others, not even while it is being written. When off, a replaced file keeps its permissions and a new file gets
-    /// the folder's. Default: <see langword="false"/>.
+    /// the folder's. The write fails on a file system without permissions, such as FAT. Default: <see langword="false"/>.
     /// </summary>
     public bool OwnerOnly { get; set; }
 

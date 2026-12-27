@@ -21,6 +21,7 @@ namespace OfficeIMO.Core.Internal {
         internal static void Commit(string temporaryPath, string targetPath, CommitSettings settings,
             CancellationToken cancellationToken = default) {
             var commit = new PendingCommit(temporaryPath, targetPath, settings);
+            cancellationToken.ThrowIfCancellationRequested();
             while (commit.TryPublish() is { } delay) {
                 if (cancellationToken.WaitHandle.WaitOne(delay)) cancellationToken.ThrowIfCancellationRequested();
             }
@@ -30,6 +31,7 @@ namespace OfficeIMO.Core.Internal {
         internal static async Task CommitAsync(string temporaryPath, string targetPath, CommitSettings settings,
             CancellationToken cancellationToken = default) {
             var commit = new PendingCommit(temporaryPath, targetPath, settings);
+            cancellationToken.ThrowIfCancellationRequested();
             while (commit.TryPublish() is { } delay) await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
         }
 
@@ -94,9 +96,13 @@ namespace OfficeIMO.Core.Internal {
                     return;
                 }
 
+                if (_settings.OwnerOnly) KeepEncryption(_temporaryPath, _targetPath);
                 if (TryRenameOverWindows(_temporaryPath, _targetPath, _settings.OwnerOnly)) return;
-                // File.Replace keeps the access list of the file it replaces, so that file is restricted first.
-                if (_settings.OwnerOnly) OfficeTemporaryFile.ApplyOwnerOnlyWindowsPermissions(_targetPath);
+                if (_settings.OwnerOnly) {
+                    // File.Replace would give the new content the access list of the file it replaces.
+                    MoveOverWindows(_temporaryPath, _targetPath);
+                    return;
+                }
                 File.Replace(_temporaryPath, _targetPath, destinationBackupFileName: null);
             }
 
@@ -126,13 +132,7 @@ namespace OfficeIMO.Core.Internal {
             // Windows reports a file that is held open as a sharing violation or as access denied, depending on how it is held.
             private bool IsInUse(Exception exception) {
                 if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return false;
-                if (IsSharingViolation(exception)) return true;
-                try {
-                    using var probe = new FileStream(_targetPath, FileMode.Open, FileAccess.Read, FileShare.None);
-                    return false;
-                } catch (Exception error) when (error is IOException or UnauthorizedAccessException) {
-                    return IsSharingViolation(error);
-                }
+                return IsSharingViolation(exception) || IsDeletionBlockedByAnotherHandle(_targetPath);
             }
 
             // ERROR_SHARING_VIOLATION and ERROR_LOCK_VIOLATION.

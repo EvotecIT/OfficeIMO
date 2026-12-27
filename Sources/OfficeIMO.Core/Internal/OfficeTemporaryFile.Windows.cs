@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Core.Internal {
     internal static partial class OfficeTemporaryFile {
@@ -57,23 +58,16 @@ namespace OfficeIMO.Core.Internal {
             int readError = ReadWindowsDacl(path, out IntPtr current, out _, out bool isProtected);
             LocalFree(current);
             if (IsWithoutAclSupport(readError) || (readError == 0 && !isProtected)) return;
-            SetWindowsDacl(path, "D:", UnprotectedDaclInformation, "the destination folder's permissions");
-        }
 
-        // Closes a file that others can read, for a replacement that keeps the replaced file's permissions.
-        internal static void ApplyOwnerOnlyWindowsPermissions(string path) =>
-            SetWindowsDacl(path, OwnerOnlyDacl, ProtectedDaclInformation, "owner-only permissions");
-
-        private static void SetWindowsDacl(string path, string sddl, uint protection, string description) {
-            if (!ConvertStringSecurityDescriptorToSecurityDescriptor(sddl, 1, out IntPtr descriptor, out _))
-                throw new IOException("Unable to prepare " + description + " (OS error " + Marshal.GetLastWin32Error() + ").");
+            if (!ConvertStringSecurityDescriptorToSecurityDescriptor("D:", 1, out IntPtr descriptor, out _))
+                throw new IOException("Unable to prepare inherited Windows permissions (OS error " + Marshal.GetLastWin32Error() + ").");
             try {
                 if (!GetSecurityDescriptorDacl(descriptor, out bool present, out IntPtr dacl, out _) || !present || dacl == IntPtr.Zero)
-                    throw new IOException("Unable to prepare " + description + " (OS error " + Marshal.GetLastWin32Error() + ").");
-                int error = SetNamedSecurityInfo(ToExtendedPath(path), FileObject, DaclInformation | protection,
+                    throw new IOException("Unable to prepare inherited Windows permissions (OS error " + Marshal.GetLastWin32Error() + ").");
+                int error = SetNamedSecurityInfo(ToExtendedPath(path), FileObject, DaclInformation | UnprotectedDaclInformation,
                     IntPtr.Zero, IntPtr.Zero, dacl, IntPtr.Zero);
                 if (error != 0 && !IsWithoutAclSupport(error))
-                    throw new IOException("Unable to apply " + description + " to '" + path + "' (OS error " + error + ").");
+                    throw new IOException("Unable to apply the destination folder's permissions to '" + path + "' (OS error " + error + ").");
             } finally {
                 LocalFree(descriptor);
             }
@@ -100,6 +94,35 @@ namespace OfficeIMO.Core.Internal {
             } finally {
                 LocalFree(descriptor);
             }
+        }
+
+        /// <summary>
+        /// Gives a staging file the permissions of the file it replaces and publishes it. When that fails the staging file gets
+        /// its own permissions back, because the copied ones can keep this account from deleting it.
+        /// </summary>
+        internal static void PublishWithWindowsPermissions(string sourcePath, string stagingPath, Func<bool> publish) {
+            int error = ReadWindowsDacl(stagingPath, out IntPtr descriptor, out IntPtr dacl, out bool isProtected);
+            bool published = false;
+            try {
+                CopyWindowsPermissions(sourcePath, stagingPath);
+                published = publish();
+            } finally {
+                if (!published && error == 0) {
+                    SetNamedSecurityInfo(ToExtendedPath(stagingPath), FileObject,
+                        DaclInformation | (isProtected ? ProtectedDaclInformation : UnprotectedDaclInformation),
+                        IntPtr.Zero, IntPtr.Zero, dacl, IntPtr.Zero);
+                }
+                LocalFree(descriptor);
+            }
+        }
+
+        /// <summary>Whether a staging file really has the owner-only access it was created with. FAT volumes, for example, have no permissions.</summary>
+        internal static bool IsOwnerOnly(string path) {
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+                return (OfficePathIdentity.GetMetadata(path).UnixMode & 0x3FU) == 0;
+            int error = ReadWindowsDacl(path, out IntPtr descriptor, out _, out bool isProtected);
+            LocalFree(descriptor);
+            return error == 0 && isProtected;
         }
 
         // Returns the Win32 error. The caller frees the descriptor, which owns the DACL.
