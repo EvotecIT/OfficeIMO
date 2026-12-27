@@ -182,29 +182,30 @@ Console.WriteLine("The archive is complete.");
 ### Read a password-protected archive
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Archives;
 
 using ArchiveReader reader = ArchiveReader.Open("reports.zip", new ArchiveReaderOptions { Password = "correct horse" });
 using Stream report = reader.OpenRead("report.pdf");
-using Stream target = File.Create("report-copy.pdf");
-report.CopyTo(target);
+OfficeFile.Write("report-copy.pdf", target => report.CopyTo(target), OfficeFileConflictPolicy.Fail);
 ```
 
 ### Create a password-protected ZIP
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Archives;
 
-var options = new ZipArchiveWriterOptions { Password = "correct horse" };
+var options = new ZipArchiveWriterOptions { Password = "correct horse", FileConflict = OfficeFileConflictPolicy.Fail };
 ArchiveWriteEntry report = ArchiveWriteEntry.FromFile("report.pdf"); // fails here if the file is missing
 using ArchiveWriter writer = ArchiveWriter.Create("reports.zip", ArchiveFormat.Zip, options);
 writer.Add(report);
 writer.Complete();
 ```
 
-This uses AES-256, which Windows Explorer cannot open. `Encryption = ZipEncryptionMethod.WeakZipCrypto` writes the old, weak ZIP encryption that it can.
+`Fail` refuses to replace an existing file. The default is to replace it. The password uses AES-256, which Windows Explorer cannot open. `Encryption = ZipEncryptionMethod.WeakZipCrypto` writes the old, weak ZIP encryption that it can.
 
-Call `Complete` when every file is in; it returns a report. Disposing the writer without it also finishes the archive with the files added so far, even when your own code threw between two files. So prepare the entries before you create the writer, as here; otherwise a missing file could replace a good archive with an empty one. After an `Add` or `Complete` that failed or was cancelled, disposal leaves no archive and keeps an existing one. The one exception is an entry with its own compression outside ZIP, whose refusal doesn't stop the writer. A progress callback that throws once the archive is in place doesn't undo it.
+Call `Complete` when every file is in; it returns a report. Disposing the writer without it also finishes the archive with the files added so far, even when your own code threw between two files. So prepare the entries before you create the writer, as here; otherwise a missing file leaves an empty archive, which can also replace a good one when `FileConflict` is not set. After an `Add` or `Complete` that failed or was cancelled, disposal leaves no archive and keeps an existing one. The one exception is an entry with its own compression outside ZIP, whose refusal doesn't stop the writer. A progress callback that throws once the archive is in place doesn't undo it.
 
 ### Change files in a ZIP
 
@@ -226,12 +227,12 @@ using OfficeIMO;
 using OfficeIMO.Archives;
 
 using (Stream source = File.OpenRead("events.log")) {
-    OfficeFile.Write("events.log.zst", target => ArchiveCodec.Compress(source, target, ArchiveCompression.Zstandard));
+    OfficeFile.Write("events.log.zst", target => ArchiveCodec.Compress(source, target, ArchiveCompression.Zstandard), OfficeFileConflictPolicy.Fail);
 }
 
 using (Stream source = File.OpenRead("events.log.zst")) {
-    // Writes beside the target and replaces it only when everything was read.
-    OfficeFile.Write("events-copy.log", target => ArchiveCodec.Decompress(source, target));
+    // The file appears only when everything was read, and an existing one is never replaced.
+    OfficeFile.Write("events-copy.log", target => ArchiveCodec.Decompress(source, target), OfficeFileConflictPolicy.Fail);
 }
 ```
 

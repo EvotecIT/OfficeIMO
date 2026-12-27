@@ -142,6 +142,7 @@ Existing files are never replaced. A name that is taken gets a number, and chara
 ### Create a message and save it as EML and MSG
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Email;
 
 using EmailDocument message = EmailDocument.Create();
@@ -155,21 +156,26 @@ message.Body.Html = "<p>The report is attached.</p><img src=\"cid:logo\">";
 message.AddAttachment("report.pdf");
 message.AddAttachment("logo.png", new EmailAttachmentOptions { IsInline = true, ContentId = "logo" });
 
-message.Save("report.eml");
-message.Save("report.msg");
+var options = new EmailSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail };
+message.Save("report.eml", options);
+message.Save("report.msg", options);
 ```
+
+`Fail` refuses to replace an existing file. The default is to replace it.
 
 ### Save received mail again
 
 Most received mail has a DKIM signature, and writing the message again breaks it. `Save` removes a DKIM, DomainKeys or ARC signature that no longer matches and reports a warning.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Email;
 
 using EmailDocument message = EmailDocument.Load("received.eml");
 message.Subject = "Reviewed: " + message.Subject;
 
-EmailSaveReport report = message.Save("reviewed.eml");
+EmailSaveReport report = message.Save("reviewed.eml",
+    new EmailSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail });
 foreach (EmailDiagnostic diagnostic in report.NativeDiagnostics) {
     Console.WriteLine($"{diagnostic.Severity}: {diagnostic.Message}");
 }

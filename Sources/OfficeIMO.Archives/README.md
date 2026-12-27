@@ -145,12 +145,13 @@ boot images appear under a `[BOOT]` folder. See
 [ISO 9660 support](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md#iso-9660-images) for the supported UDF profiles.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Archives;
 using System;
 
 IReadOnlyList<ArchiveWriteEntry> entries = ArchiveWriteEntry.FromDirectory("disc");
 using (ArchiveWriter writer = ArchiveWriter.Create("disc.iso", ArchiveFormat.Iso9660,
-    new Iso9660ArchiveWriterOptions { Timestamp = DateTimeOffset.FromUnixTimeSeconds(0) })) {
+    new Iso9660ArchiveWriterOptions { Timestamp = DateTimeOffset.FromUnixTimeSeconds(0), FileConflict = OfficeFileConflictPolicy.Fail })) {
     foreach (ArchiveWriteEntry entry in entries)
         writer.Add(entry);
     writer.Complete();
@@ -179,15 +180,19 @@ files use, is not supported. See
 `ArchiveWriter.CreateFromDirectory("site", "site.zip")` archives a whole folder in one call and takes the format from the file name unless you pass one. The archive can be inside the folder; it is left out of itself.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Archives;
 using System.Text;
 
+// Without this setting, an existing archive is replaced.
+var keepExisting = new ArchiveWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail };
+
 // A folder, with the format taken from the file name.
-ArchiveWriter.CreateFromDirectory("site", "site.tar.gz");
+ArchiveWriter.CreateFromDirectory("site", "site.tar.gz", options: keepExisting);
 
 // The same with file times, which are left out by default so equal content gives equal bytes.
 IReadOnlyList<ArchiveWriteEntry> siteEntries = ArchiveWriteEntry.FromDirectory("site", preserveFileTimes: true);
-using (ArchiveWriter writer = ArchiveWriter.Create("site.zip", ArchiveFormat.Zip)) {
+using (ArchiveWriter writer = ArchiveWriter.Create("site.zip", ArchiveFormat.Zip, keepExisting)) {
     foreach (ArchiveWriteEntry entry in siteEntries)
         writer.Add(entry);
     writer.Complete();
@@ -195,7 +200,7 @@ using (ArchiveWriter writer = ArchiveWriter.Create("site.zip", ArchiveFormat.Zip
 
 // Explicit entries, in the order given, with one member stored instead of deflated.
 using (ArchiveWriter writer = ArchiveWriter.Create("report.zip", ArchiveFormat.Zip,
-    new ZipArchiveWriterOptions { Timestamp = ArchiveTimestamp.FromSourceDateEpoch() })) {
+    new ZipArchiveWriterOptions { Timestamp = ArchiveTimestamp.FromSourceDateEpoch(), FileConflict = OfficeFileConflictPolicy.Fail })) {
     writer.Add(ArchiveWriteEntry.File("mimetype", Encoding.ASCII.GetBytes("application/example"),
         compression: ArchiveCompression.Stored));
     writer.Add(ArchiveWriteEntry.Directory("data"));
@@ -238,11 +243,13 @@ Set `ZipArchiveWriterOptions.Password` to encrypt files with AES-256 (AE-2), wha
 Windows Explorer lists the files of an AES-256 ZIP but cannot extract them (checked on Windows 11 26H2), and neither can some older programs. `tar.exe` in Windows, 7-Zip and WinZip can. For a recipient whose program cannot open AES ZIPs, choose traditional ZIP encryption (ZipCrypto):
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Archives;
 
 ArchiveWriter.CreateFromDirectory("reports", "reports.zip", options: new ZipArchiveWriterOptions {
     Password = "correct horse",
-    Encryption = ZipEncryptionMethod.WeakZipCrypto
+    Encryption = ZipEncryptionMethod.WeakZipCrypto,
+    FileConflict = OfficeFileConflictPolicy.Fail
 });
 ```
 
@@ -276,10 +283,12 @@ for the profile and limits.
 ## Write MSZIP and LZX cabinets
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Archives;
 
 byte[] report = File.ReadAllBytes("report.txt");
-using (ArchiveWriter writer = ArchiveWriter.Create("report.cab", ArchiveFormat.Cab)) {
+using (ArchiveWriter writer = ArchiveWriter.Create("report.cab", ArchiveFormat.Cab,
+    new CabArchiveWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail })) {
     writer.Add(ArchiveWriteEntry.File("docs/report.txt", report));
     writer.Add(ArchiveWriteEntry.File("empty.txt", Array.Empty<byte>()));
     writer.Complete();
@@ -306,10 +315,12 @@ See [7z limits and codec coverage](https://github.com/EvotecIT/OfficeIMO/blob/ma
 ## Write and read TAR and gzip
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Archives;
 
 IReadOnlyList<ArchiveWriteEntry> entries = ArchiveWriteEntry.FromDirectory("site");
-using (ArchiveWriter writer = ArchiveWriter.Create("site.tar.gz", ArchiveFormat.TarGZip)) {
+using (ArchiveWriter writer = ArchiveWriter.Create("site.tar.gz", ArchiveFormat.TarGZip,
+    new ArchiveWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail })) {
     foreach (ArchiveWriteEntry entry in entries)
         writer.Add(entry);
     writer.Complete();
@@ -323,8 +334,8 @@ using (ArchiveReader tar = ArchiveReader.Open("site.tar.gz")) {
 ArchiveReader.Extract("site.tar.gz", "site-copy");
 
 using (var source = File.OpenRead("data.csv"))
-using (var target = File.Create("data.csv.gz"))
-    ArchiveCodec.Compress(source, target, ArchiveCompression.GZip, new ArchiveCompressionOptions { FileName = "data.csv" });
+    OfficeFile.Write("data.csv.gz", target => ArchiveCodec.Compress(source, target, ArchiveCompression.GZip,
+        new ArchiveCompressionOptions { FileName = "data.csv" }), OfficeFileConflictPolicy.Fail);
 ```
 
 The TAR writer writes POSIX ustar headers and adds a pax extended header only when a name is longer than ustar can split, contains non-ASCII characters, a size reaches 8 GiB or a time falls outside the ustar range. Owner and group are 0 with empty names, files are 0644 and directories 0755, times follow the same `Timestamp` rules as ZIP with the Unix epoch as default, and the archive ends with two zero blocks padded to a 10,240-byte record. TAR compression comes from the format: `ArchiveFormat.TarGZip` wraps the archive in one gzip member with no file name and a zero MTIME. The output is identical on every platform and target framework.
@@ -393,11 +404,11 @@ using OfficeIMO;
 using OfficeIMO.Archives;
 
 using (var source = File.OpenRead("logs.xz")) {
-    // Writes beside the target and replaces it only when everything was read.
+    // The file appears only when everything was read, and an existing one is never replaced.
     OfficeFile.Write("logs", target => {
         ArchiveDecompressionResult result = ArchiveCodec.Decompress(source, target);
         Console.WriteLine($"{result.Method}: {result.Length} bytes");
-    });
+    }, OfficeFileConflictPolicy.Fail);
 }
 ```
 
@@ -412,11 +423,11 @@ ZIP method 14 is available through the normal read, verification and extraction 
 ## Read and write bzip2
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Archives;
 
 using var source = File.OpenRead("reports.tar");
-using var destination = File.Create("reports.tar.bz2");
-ArchiveCodec.Compress(source, destination, ArchiveCompression.BZip2);
+OfficeFile.Write("reports.tar.bz2", target => ArchiveCodec.Compress(source, target, ArchiveCompression.BZip2), OfficeFileConflictPolicy.Fail);
 ```
 
 `ArchiveCodec.Decompress` accepts concatenated bzip2 members and verifies their
@@ -449,12 +460,12 @@ magic signature, so signature-only detection cannot identify it.
 xz and Zstandard can split the input into parts of a fixed size and encode the parts at once on several threads. Set `PartSize` (64 KiB to 1 GiB) and `MaxDegreeOfParallelism` on `ArchiveCompressionOptions`, or on `ArchiveWriterOptions` for .tar.xz, .tar.zst and ZIP members compressed with xz or Zstandard. Part boundaries depend only on `PartSize`, so the output is the same for every thread count and every pattern of writes, and a build on a one-core machine gives the same bytes as one on a 32-core machine.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Archives;
 
 var options = new ArchiveCompressionOptions { PartSize = 16 * 1024 * 1024, MaxDegreeOfParallelism = Environment.ProcessorCount };
 using (var source = File.OpenRead("dump.sql"))
-using (var target = File.Create("dump.sql.xz"))
-    ArchiveCodec.Compress(source, target, ArchiveCompression.Xz, options);
+    OfficeFile.Write("dump.sql.xz", target => ArchiveCodec.Compress(source, target, ArchiveCompression.Xz, options), OfficeFileConflictPolicy.Fail);
 ```
 
 Each xz part is one Block whose header records its compressed and uncompressed sizes and whose dictionary is the level's or, for a smaller part, the smallest power of two that holds the part, so `xz -T` can also decode the parts in parallel. A Zstandard part is a run of blocks in the same frame that refers to nothing in an earlier part, and its window is no larger than the part. Matches don't cross part boundaries, so small parts cost some ratio; parts of a few MiB or more stay close to one-part output. Up to `MaxDegreeOfParallelism` parts are encoded at once while one more is filled, and each keeps its input buffer, encoded output and encoder until the writer is disposed, so memory grows with the thread count. Without `PartSize` the input is encoded as one part on the calling thread, as before.
@@ -464,16 +475,16 @@ Each xz part is one Block whose header records its compressed and uncompressed s
 Set `ZstandardSeekTable` together with `PartSize` to write each part as its own frame and end the stream with a seek table, as the [Zstandard seekable format](https://github.com/facebook/zstd/blob/dev/contrib/seekable_format/zstd_seekable_compression_format.md) describes. The table sits in a skippable frame, so decoders that don't use it and read every frame still decode the whole stream (one that stops after the first frame returns only the first part), while readers that do skip the frames before a range and decode only the frames it touches.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Archives;
 
 var options = new ArchiveCompressionOptions { PartSize = 1024 * 1024, ZstandardSeekTable = true };
 using (var source = File.OpenRead("app.log"))
-using (var target = File.Create("app.log.zst"))
-    ArchiveCodec.Compress(source, target, ArchiveCompression.Zstandard, options);
+    OfficeFile.Write("app.log.zst", target => ArchiveCodec.Compress(source, target, ArchiveCompression.Zstandard, options), OfficeFileConflictPolicy.Fail);
 
 using ArchiveReader reader = ArchiveReader.Open("app.log.zst");
 using Stream content = reader.OpenRead(0);
-content.Position = 700L * 1024 * 1024;    // seeks without decoding
+content.Position = 200L * 1024 * 1024;    // seeks without decoding
 var buffer = new byte[4096];
 int read = content.Read(buffer, 0, buffer.Length);    // decodes only the frame that holds this position
 ```
@@ -487,12 +498,12 @@ using OfficeIMO;
 using OfficeIMO.Archives;
 
 using (var source = File.OpenRead("events.json.zst"))
-    OfficeFile.Write("events.json", target => ArchiveCodec.Decompress(source, target));
+    OfficeFile.Write("events.json", target => ArchiveCodec.Decompress(source, target), OfficeFileConflictPolicy.Fail);
 
 ZstandardDictionary dictionary = ZstandardDictionary.Load(File.ReadAllBytes("messages.dict"));
 using (var source = File.OpenRead("message.zst"))
     OfficeFile.Write("message.txt", target => ArchiveCodec.Decompress(source, target,
-        new ArchiveDecompressionOptions { ZstandardDictionary = dictionary }));
+        new ArchiveDecompressionOptions { ZstandardDictionary = dictionary }), OfficeFileConflictPolicy.Fail);
 ```
 
 The Zstandard writer writes one checksummed frame, against a dictionary when `ArchiveCompressionOptions.ZstandardDictionary` sets one (see [Zstandard dictionaries](#zstandard-dictionaries)). The five compression levels select windows of 64 KiB, 256 KiB, 2 MiB, 4 MiB and 8 MiB from Fastest through Smallest. The encoder can match across blocks, reuse recent distances, and build Huffman and FSE tables from the observed symbols. ZIP members and compressed TAR streams use the same encoder.
@@ -502,16 +513,16 @@ The Zstandard writer writes one checksummed frame, against a dictionary when `Ar
 Small inputs such as JSON records, log lines or messages have little inside them to match, so they barely compress on their own. A dictionary trained on samples of them holds the content they share, with entropy tables for their symbols, and every frame starts from it.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Archives;
 
 ZstandardDictionary dictionary = ZstandardDictionary.Train(
     Directory.EnumerateFiles("samples").Select(File.ReadAllBytes), maxSize: 64 * 1024);
-File.WriteAllBytes("records.dict", dictionary.ToBytes());
+OfficeFile.Write("records.dict", target => target.Write(dictionary.ToBytes()), OfficeFileConflictPolicy.Fail);
 
 var options = new ArchiveCompressionOptions { ZstandardDictionary = dictionary };
 using (var source = File.OpenRead("record.json"))
-using (var target = File.Create("record.json.zst"))
-    ArchiveCodec.Compress(source, target, ArchiveCompression.Zstandard, options);
+    OfficeFile.Write("record.json.zst", target => ArchiveCodec.Compress(source, target, ArchiveCompression.Zstandard, options), OfficeFileConflictPolicy.Fail);
 ```
 
 `ZstandardDictionary.Train` keeps segments that at least two samples share, preferring those most samples share, and tries several segment lengths, keeping the one whose content compresses the samples smallest. It then builds the literal, literal length, match length and offset tables from compressing the samples against that content, and writes the RFC 8878 dictionary format with an ID that frames record. The same samples always give the same dictionary. `zstd -D` reads both the dictionary and frames compressed with it, and `ArchiveCompressionOptions.ZstandardDictionary` takes dictionaries from `zstd --train` too. The encoder starts each frame with the dictionary content as history and its repeat offsets and tables, which a block reuses when they code its symbols in fewer bits. A dictionary applies to Zstandard output without `PartSize`, because a part after the first couldn't reach it. On 500 held-out generated JSON records of about 260 bytes, a 16 KiB dictionary trained on 1,500 others brings them from 92 % of their size to 21 %, and zstd 1.5.7 at level 3 compresses them within 1 % of the size it reaches with its own `--train` dictionary from the same samples.
@@ -525,11 +536,10 @@ using OfficeIMO;
 using OfficeIMO.Archives;
 
 using (var source = File.OpenRead("report.txt"))
-using (var target = File.Create("report.txt.xz"))
-    ArchiveCodec.Compress(source, target, ArchiveCompression.Xz);
+    OfficeFile.Write("report.txt.xz", target => ArchiveCodec.Compress(source, target, ArchiveCompression.Xz), OfficeFileConflictPolicy.Fail);
 
 using (var source = File.OpenRead("notes.lz"))
-    OfficeFile.Write("notes", target => ArchiveCodec.Decompress(source, target));
+    OfficeFile.Write("notes", target => ArchiveCodec.Decompress(source, target), OfficeFileConflictPolicy.Fail);
 ```
 
 The xz reader reads concatenated xz streams with stream padding. A block can use up to three Delta, x86, PowerPC, IA-64, ARM, ARM Thumb, SPARC, ARM64 or RISC-V filters before LZMA2. It verifies CRC-32, CRC-64 or SHA-256 block checks on the restored bytes and checks declared block sizes, the index and the footer. The lzip reader reads concatenated lzip members and verifies each member's CRC-32, data size and member size. It rejects data after the last member.
@@ -614,7 +624,7 @@ using (var damaged = File.OpenRead("damaged.tar.gz")) {
             Console.WriteLine($"Skipped {range.Length} bytes at {range.Offset}: {range.Reason}");
         foreach (ArchiveSkippedMember member in report.SkippedMembers)
             Console.WriteLine($"Skipped {member.Path}: {member.Reason}");
-    });
+    }, OfficeFileConflictPolicy.Fail);
 }
 ```
 
@@ -676,15 +686,17 @@ See [the opt-in qualification consumer](https://github.com/EvotecIT/OfficeIMO/bl
 ## Write compressed TAR and 7z archives
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Archives;
 
 var readme = ArchiveWriteEntry.File("docs/readme.txt", System.Text.Encoding.UTF8.GetBytes("Example"));
-using (ArchiveWriter tar = ArchiveWriter.Create("docs.tar.zst", ArchiveFormat.TarZstandard)) {
+using (ArchiveWriter tar = ArchiveWriter.Create("docs.tar.zst", ArchiveFormat.TarZstandard,
+    new ArchiveWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail })) {
     tar.Add(readme);
     tar.Complete();
 }
 await using (ArchiveWriter sevenZip = ArchiveWriter.Create("docs.7z", ArchiveFormat.SevenZip,
-    new SevenZipArchiveWriterOptions { SolidBlockSize = 64L * 1024 * 1024 })) {
+    new SevenZipArchiveWriterOptions { SolidBlockSize = 64L * 1024 * 1024, FileConflict = OfficeFileConflictPolicy.Fail })) {
     await sevenZip.AddAsync(readme);
     await sevenZip.CompleteAsync();
 }
@@ -717,6 +729,7 @@ listable without the password unless `EncryptHeader` is also set. Each folder
 uses a random IV, so encrypted archives differ on every run.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Archives;
 
 ArchiveWriteEntry readme = ArchiveWriteEntry.FromFile("readme.txt"); // before the writer, so a missing file changes nothing
@@ -724,7 +737,8 @@ using (ArchiveWriter sevenZip = ArchiveWriter.Create("private.7z", ArchiveFormat
     new SevenZipArchiveWriterOptions {
         Compression = ArchiveCompression.Lzma2,
         Password = "correct horse battery staple",
-        EncryptHeader = true
+        EncryptHeader = true,
+        FileConflict = OfficeFileConflictPolicy.Fail
     })) {
     sevenZip.Add(readme);
     sevenZip.Complete();

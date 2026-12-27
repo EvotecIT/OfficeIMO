@@ -22,11 +22,12 @@ meta.software.price_currency: "USD"
 `OfficeIMO.Email` reads, writes, converts, searches, and verifies persisted email and Outlook data through managed .NET APIs. It does not require Outlook, COM, MailKit, MimeKit, MsgKit, or a native storage library.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Email;
 
 EmailDocument message = EmailDocument.Load("message.eml");
 Console.WriteLine(message.Subject);
-message.Save("message.msg");
+message.Save("message.msg", new EmailSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail });
 ```
 
 ## Formats and workflows
@@ -57,6 +58,7 @@ EmailStorePstExportReport report = source.SaveAsPst(
     "mailbox-export.pst",
     new EmailStorePstExportOptions {
         LossPolicy = OfficeLossPolicy.Report,
+        FileConflict = OfficeFileConflictPolicy.Fail,
         Scope = { IncludeAssociatedItems = true, IncludeOrphanedItems = true }
     });
 

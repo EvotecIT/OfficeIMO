@@ -58,7 +58,9 @@ foreach (var file in result.Files)
     Console.WriteLine($"{file.RelativePath}: {file.Length} bytes");
 ```
 
-The format is detected from bytes, not the file name. By default the destination must be absent or empty: files are written to a sibling staging directory, verified, then moved into place. Set `FileConflict` to `ArchiveExtractionConflict.Skip`, `Overwrite` or `OverwriteIfNewer` to merge into a folder that already has files; `result.SkippedFiles` lists the files that were kept. `Progress` reports each extracted file, and `ArchiveReader.ExtractAsync` reads a nonseekable stream asynchronously. Paths are checked for traversal, absolute paths, alternate data streams, reserved device names and case collisions before anything is written. A failure or cancellation removes staging output.
+The format is detected from bytes, not the file name, except for Brotli and LZMA (`.lzma`), which have no signature. Those need a file name that ends in `.br`, `.tar.br` or `.lzma`; for a stream, set `SourceName` on the options, as in `SourceName = "site.tar.br"`.
+
+By default the destination must be absent or empty: files are written to a sibling staging directory, verified, then moved into place. Set `FileConflict` to `ArchiveExtractionConflict.Skip`, `Overwrite` or `OverwriteIfNewer` to merge into a folder that already has files; `result.SkippedFiles` lists the files that were kept. `Progress` reports each extracted file, and `ArchiveReader.ExtractAsync` reads a nonseekable stream asynchronously. Paths are checked for traversal, absolute paths, alternate data streams, reserved device names and case collisions before anything is written. A failure or cancellation removes staging output.
 
 Archives from other systems can hold names your platform cannot, such as `Readme` beside `readme`, repeated names, or `aux.c` on Windows. Set `UnsupportedMembers` to `Skip` to leave them out or to `Rename` to extract them under a changed name, then read `result.AdjustedMembers` to see what happened to each one.
 
@@ -82,12 +84,14 @@ foreach (var file in files)
 ## Create archives
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Archives;
 
-ArchiveWriter.CreateFromDirectory("site", "site.tar.gz");
+ArchiveWriter.CreateFromDirectory("site", "site.tar.gz",
+    options: new ArchiveWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail });
 
 using (ArchiveWriter writer = ArchiveWriter.Create("report.zip", ArchiveFormat.Zip,
-    new ZipArchiveWriterOptions { Timestamp = ArchiveTimestamp.FromSourceDateEpoch() })) {
+    new ZipArchiveWriterOptions { Timestamp = ArchiveTimestamp.FromSourceDateEpoch(), FileConflict = OfficeFileConflictPolicy.Fail })) {
     writer.Add(ArchiveWriteEntry.Directory("data"));
     writer.Add(ArchiveWriteEntry.File("data/summary.csv", () => File.OpenRead("summary.csv")));
     writer.Complete();
@@ -135,15 +139,15 @@ using OfficeIMO;
 using OfficeIMO.Archives;
 
 using (var source = File.OpenRead("data.csv"))
-using (var target = File.Create("data.csv.gz"))
-    ArchiveCodec.Compress(source, target, ArchiveCompression.GZip, new ArchiveCompressionOptions { FileName = "data.csv" });
+    OfficeFile.Write("data.csv.gz", target => ArchiveCodec.Compress(source, target, ArchiveCompression.GZip,
+        new ArchiveCompressionOptions { FileName = "data.csv" }), OfficeFileConflictPolicy.Fail);
 
 using (var source = File.OpenRead("logs.xz")) {
-    // Writes beside the target and replaces it only when everything was read.
+    // The file appears only when everything was read, and an existing one is never replaced.
     OfficeFile.Write("logs", target => {
         ArchiveDecompressionResult result = ArchiveCodec.Decompress(source, target);
         Console.WriteLine($"{result.Method}: {result.Length} bytes");
-    });
+    }, OfficeFileConflictPolicy.Fail);
 }
 ```
 
@@ -208,8 +212,8 @@ A budget you pass keeps counting across every read that uses it, so create a new
 | RAR 5 | Stored files and version-0 compression methods 1–5, including solid groups and ordered split volumes, with CRC-32 or BLAKE2sp. Compressed members need a known unpacked size and a dictionary of at most 64 MiB, or more with `MaxWindowBytes`. `ArchiveReader.Open` lists entries and the archive comment, and `ReadFiles` returns verified data. Pass the paths in volume order to `ArchiveReader.Extract` for extraction. |
 | RAR 4 and older | Stored and version-29 members, LZ and PPMd, with windows up to 4 MiB and RAR's standard filters, including solid groups and volume sets, with Unicode names, AES-128 encryption, archive comments, symbolic links and self-extracting files. Members of older RAR versions and older ciphers are unsupported. |
 | CAB | Cabinets with Store, MSZIP and LZX compression, and cabinet sets when you pass every volume in order |
-| TAR | ustar, pax, GNU and v7 headers, plain or compressed with gzip, bzip2, xz, lzip, LZ4, Zstandard, Unix compress or Brotli; regular files and directories are extracted, links are created on request, devices are listed only. Names that are not UTF-8 need an explicit `TarLegacyCodePage` |
-| Single compressed files | gzip, bzip2, xz, lzip, LZ4, Zstandard, LZMA, Unix compress and Brotli |
+| TAR | ustar, pax, GNU and v7 headers, plain or compressed with gzip, bzip2, xz, lzip, LZ4, Zstandard, Unix compress or Brotli ([needs its file name](#extract-to-disk)); regular files and directories are extracted, links are created on request, devices are listed only. Names that are not UTF-8 need an explicit `TarLegacyCodePage` |
+| Single compressed files | gzip, bzip2, xz, lzip, LZ4, Zstandard, LZMA, Unix compress and Brotli; LZMA and Brotli [need their file name](#extract-to-disk) |
 | MSI | Ordinary installer databases with Directory, Component, File and Media tables and embedded cabinets; raw storage streams are listed |
 | ISO 9660, WIM, RPM, Debian packages, XAR, macOS packages, cpio, ar | Read and extracted; ISO 9660, cpio and ar are also written. WIM files with LZMS compression are unsupported |
 
