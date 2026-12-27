@@ -101,10 +101,10 @@ namespace OfficeIMO.Visio {
             }
         }
 
-        private void AddPicture(XElement sheet, VisioBinaryChunks.Chunk chunk, int kind) {
+        private bool AddPicture(XElement sheet, VisioBinaryChunks.Chunk chunk, int kind) {
             const int BitmapHeader = 40;
             string? type = kind switch { 1 => "Bitmap", 4 => "EnhMetaFile", _ => null };
-            if (type == null || sheet.Element(Ns + "ForeignData") != null) { _embeddedObjects = true; Unmapped(chunk.Type); return; }
+            if (type == null) { _embeddedObjects = true; Unmapped(chunk.Type); return false; }
             if (chunk.Length > _options.MaxDecompressedBytes - _pictureBytes)
                 throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxDecompressedBytes", _options.MaxDecompressedBytes, message: "Binary Visio cumulative decoded-byte budget exceeded.");
             _pictureBytes += chunk.Length;
@@ -124,6 +124,7 @@ namespace OfficeIMO.Visio {
                 }
             }
             sheet.Add(new XElement(Ns + "ForeignData", new XAttribute("ForeignType", type), Convert.ToBase64String(bytes)));
+            return true;
         }
     }
 }

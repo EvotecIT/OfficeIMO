@@ -7,7 +7,8 @@ namespace OfficeIMO.Visio {
         private XElement ReadSheet(List<VisioBinaryChunks.Chunk> chunks, string kind, uint id) {
             var sheet = new XElement(Ns + kind, Id(id));
             XElement? geometry = null;
-            int pictureKind = 0;
+            int pictureKind = 0, geometries = 0, outlineRows = 0;
+            bool hidden = false, hasPicture = false;
             var names = new Dictionary<uint, string>();
             var fields = new SortedDictionary<uint, string>();
             var points = new Dictionary<uint, VisioBinaryChunks.Chunk>();
@@ -75,20 +76,21 @@ namespace OfficeIMO.Visio {
                         sheet.Add(new XElement(Ns + "Foreign", Cell("ImgOffsetX", chunk.Number(1)), Cell("ImgOffsetY", chunk.Number(10)),
                             Cell("ImgWidth", chunk.Number(19)), Cell("ImgHeight", chunk.Number(28))));
                         pictureKind = chunk.Byte(36); break;
-                    case 0xc: AddPicture(sheet, chunk, pictureKind); break;
+                    case 0xc: hasPicture |= AddPicture(sheet, chunk, hasPicture ? 0 : pictureKind); break;
                     case 0x6c:
-                        geometry = new XElement(Ns + "Geom", new XAttribute("IX", sheet.Elements(Ns + "Geom").Count())); sheet.Add(geometry); break;
+                        geometry = NewGeometry(); break;
                     case 0x89:
-                        geometry ??= NewGeometry(sheet);
+                        geometry ??= NewGeometry();
                         geometry.Add(Cell("NoFill", chunk.Byte(0) & 1), Cell("NoLine", (chunk.Byte(0) >> 1) & 1), Cell("NoShow", (chunk.Byte(0) >> 2) & 1)); break;
                     case 0x8a: case 0x8b: case 0x8c: case 0x8d: case 0x8f: case 0x90: case 0xa5: case 0xa6: case 0xc1: case 0xc3:
-                        geometry ??= NewGeometry(sheet);
+                        geometry ??= NewGeometry();
                         if (OutlineRow(chunk, points) is XElement row) {
-                            row.SetAttributeValue("IX", OutlineRows(geometry) + 1);
+                            row.SetAttributeValue("IX", ++outlineRows);
                             geometry.Add(row);
                         } else {
                             Unmapped(chunk.Type);
-                            geometry.SetElementValue(Ns + "NoShow", "1");
+                            if (!hidden) geometry.SetElementValue(Ns + "NoShow", "1");
+                            hidden = true;
                         }
                         break;
                     case 0xa1:
@@ -117,6 +119,13 @@ namespace OfficeIMO.Visio {
                     sourceLocation: kind + ":" + id));
             }
             return sheet;
+
+            XElement NewGeometry() {
+                var added = new XElement(Ns + "Geom", new XAttribute("IX", geometries++));
+                sheet.Add(added);
+                outlineRows = 0; hidden = false;
+                return added;
+            }
         }
 
         internal static string ExpandCachedTextFields(string source, IReadOnlyDictionary<uint, string> fields,
@@ -140,10 +149,6 @@ namespace OfficeIMO.Visio {
             return output.ToString();
         }
 
-        private static XElement NewGeometry(XElement sheet) {
-            var geometry = new XElement(Ns + "Geom", new XAttribute("IX", sheet.Elements(Ns + "Geom").Count()));
-            sheet.Add(geometry); return geometry;
-        }
         private static string Color(VisioBinaryChunks.Chunk chunk, int offset) =>
             "#" + chunk.Byte(offset).ToString("X2", CultureInfo.InvariantCulture) + chunk.Byte(offset + 1).ToString("X2", CultureInfo.InvariantCulture) + chunk.Byte(offset + 2).ToString("X2", CultureInfo.InvariantCulture);
 
