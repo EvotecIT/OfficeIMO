@@ -76,6 +76,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 3).Formula("B2/B3");
             sheet.Cell(2, 4).Formula("SUM(B$2:B2)");
             sheet.Cell(2, 5).Formula("B2/SUM($B$2:$B$2)");
+            sheet.Cell(2, 6).Formula("SUM(B2:B$2)");
             sheet.Cell(3, 2).Formula("SUM(B2)");
 
             sheet.ApplyTemplateRows(2, TemplateAmounts(1, 2, 5));
@@ -85,6 +86,33 @@ namespace OfficeIMO.Tests {
             Assert.Equal(3d, sheet.Cell(3, 4).GetValue<double>());
             Assert.Equal(0.25, sheet.Cell(3, 5).GetValue<double>());
             Assert.Equal(8d, sheet.Cell(4, 4).GetValue<double>());
+            Assert.Equal(3d, sheet.Cell(3, 6).GetValue<double>());
+            InspectTemplateOutput(document, (_, cell) => Assert.Equal("SUM(B4:B$2)", cell("Invoice", "F4").CellFormula!.Text));
+        }
+
+        [Fact]
+        public void Test_ExcelTemplate_CalculatedColumnsOfOtherTablesCoverEveryCopy() {
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = AddAmountTemplate(document);
+            sheet.Cell(1, 3).Value("Share");
+            sheet.AddTable("A1:C2", hasHeaderRow: true, name: "Lines", style: ExcelTableStyle.TableStyleMedium2);
+            sheet.Table("Lines").CalculatedColumn("Share", "B2/SUM($B$2)");
+            ExcelSheet summary = document.AddSheet("Summary");
+            summary.Cell(1, 1).Value("Name");
+            summary.Cell(1, 2).Value("Total");
+            summary.Cell(2, 1).Value("First");
+            summary.AddTable("A1:B2", hasHeaderRow: true, name: "Totals", style: ExcelTableStyle.TableStyleMedium2);
+            summary.Table("Totals").CalculatedColumn("Total", "SUM(Invoice!$B$2)");
+
+            sheet.ApplyTemplateRows(2, TemplateAmounts(1, 2, 3));
+            summary.ResizeTable("Totals", "A1:B3");
+            document.Calculate();
+
+            Assert.Equal(6d, summary.Cell(2, 2).GetValue<double>());
+            Assert.Equal(6d, summary.Cell(3, 2).GetValue<double>());
+            InspectTemplateOutput(document, (workbook, _) => Assert.Equal(new[] { "B2/SUM($B$2)", "SUM(Invoice!$B$2:$B$4)" },
+                workbook.WorksheetParts.SelectMany(part => part.TableDefinitionParts).SelectMany(part => part.Table!.Descendants<CalculatedColumnFormula>())
+                    .Select(formula => formula.Text).OrderBy(text => text, StringComparer.Ordinal)));
         }
 
         [Fact]

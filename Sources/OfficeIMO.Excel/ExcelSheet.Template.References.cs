@@ -49,9 +49,13 @@ namespace OfficeIMO.Excel {
 
                 foreach (ExcelPartRef table in part.PartsOfKind(ExcelPartKind.Table)) {
                     bool tableChanged = false;
+                    bool holdsRows = ownSheet && ExcelA1.TryParseRange(table.Root.Attribute("ref") ?? string.Empty, out int firstRow, out _, out int lastRow, out _)
+                        && firstRow <= rows.LastBlockRow && lastRow >= rows.FirstRow;
                     foreach (OfficeXmlNode formula in ReadTableColumnFormulas(table.Root)) {
-                        if (formula.LocalName != "totalsRowFormula") continue;
-                        tableChanged |= RewriteTemplateReferenceText(formula, text => ExtendFormula(text, rows, ownSheet));
+                        // The formula of a column moves with each row of the table, so only its fixed rows name the same cells for all of them.
+                        bool perRow = formula.LocalName != "totalsRowFormula";
+                        if (perRow && holdsRows) continue;
+                        tableChanged |= RewriteTemplateReferenceText(formula, text => ExtendFormula(text, rows, ownSheet, onlyFixedRows: perRow));
                     }
                     if (tableChanged) table.SaveRoot();
                 }
@@ -181,7 +185,9 @@ namespace OfficeIMO.Excel {
                 }
 
                 bool isCell = reference.Kind == ExcelReferenceKind.Cell;
-                bool reversed = reference.Start.Row > reference.End.Row;
+                // B2:B$2 counts from its fixed end, as B$2:B2 does.
+                bool reversed = reference.Start.Row > reference.End.Row
+                    || reference.Start.Row == reference.End.Row && !reference.Start.RowAbsolute && reference.End.RowAbsolute;
                 ExcelReferencePoint low = reversed ? reference.End : reference.Start;
                 ExcelReferencePoint high = reversed ? reference.Start : reference.End;
                 bool fixedRows = HasFixedRows(reference);
@@ -205,7 +211,6 @@ namespace OfficeIMO.Excel {
                 if (!isCell && rows.Contains(high.Row) && rows.TemplateRowAt(high.Row) is int end && rows.GroupOf(end) != ownGroup) {
                     targetHigh = rows.Row(item, end, rows.Lines(item, end) - 1);
                 }
-                if (!isCell && targetHigh < targetLow) return match.Text;
                 int targetStart = reversed ? targetHigh : targetLow;
                 int targetEnd = reversed ? targetLow : targetHigh;
                 return targetStart == reference.Start.Row && targetEnd == reference.End.Row
