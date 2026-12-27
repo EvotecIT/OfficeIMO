@@ -1022,7 +1022,7 @@ public static partial class OfficeChartDrawingRenderer {
         bool positiveOutside = true,
         int intervals = 4, IReadOnlyList<double>? fractions = null) {
         // The steps of a date axis may be far apart although its days are not.
-        if (tickMark == OfficeChartAxisTickMark.None || MinimumTickMarkDistance * (fractions?.Count ?? intervals) > plotWidth) {
+        if (tickMark == OfficeChartAxisTickMark.None || MinimumTickMarkDistance * (fractions?.Count - 1 ?? intervals) > plotWidth) {
             return;
         }
         fractions ??= Enumerable.Range(0, intervals).Select(index => (index + 0.5D) / intervals).ToArray();
@@ -1147,7 +1147,7 @@ public static partial class OfficeChartDrawingRenderer {
         double lineWidth,
         int intervals = 4, IReadOnlyList<double>? fractions = null) {
         // The steps of a date axis may be far apart although its days are not.
-        if (tickMark == OfficeChartAxisTickMark.None || MinimumTickMarkDistance * (fractions?.Count ?? intervals) > plotHeight) {
+        if (tickMark == OfficeChartAxisTickMark.None || MinimumTickMarkDistance * (fractions?.Count - 1 ?? intervals) > plotHeight) {
             return;
         }
         fractions ??= Enumerable.Range(0, intervals).Select(index => (index + 0.5D) / intervals).ToArray();

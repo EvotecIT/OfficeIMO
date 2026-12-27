@@ -392,7 +392,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 // The cells of a pivot table also hold totals, which only the stored points of its chart leave out.
-                bool cacheOnly = IsPivotChart(chartPart);
+                bool cacheOnly = UsesPivotPoints(chartPart);
 
                 // Excel takes the categories from the first series that has them and counts the points of a chart without any.
                 bool scatter = IsScatterSeries(seriesList[0]);
@@ -472,8 +472,12 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        /// <summary>Whether a chart draws a pivot table.</summary>
-        internal static bool IsPivotChart(ExcelPartRef chartPart) => chartPart.Root.Child(C, "pivotSource").Exists;
+        /// <summary>Whether a chart draws the stored points of a pivot table. One that was written without them reads its cells.</summary>
+        internal static bool UsesPivotPoints(ExcelPartRef chartPart) => chartPart.Root.Child(C, "pivotSource").Exists &&
+            !chartPart.Root.Child(C, "chart").Child(C, "plotArea").Descendants(C, "ser")
+                .SelectMany(series => new[] { series.Child(C, "cat"), series.Child(C, "val") })
+                .Any(source => source.Child(C, "numRef").Exists && source.Child(C, "numRef").Child(C, "numCache").IsNone ||
+                    source.Child(C, "strRef").Exists && source.Child(C, "strRef").Child(C, "strCache").IsNone);
 
         private static bool HasCategorySource(OfficeXmlNode series) => series.Child(C, IsScatterSeries(series) ? "xVal" : "cat").Exists;
 

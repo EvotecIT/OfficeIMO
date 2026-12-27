@@ -204,7 +204,7 @@ namespace OfficeIMO.Excel {
             unsupportedReason = null;
             try {
                 ExcelPartRef chartPart = ChartPartRef();
-                bool pivot = ExcelChartUtils.IsPivotChart(chartPart);
+                bool pivot = ExcelChartUtils.UsesPivotPoints(chartPart);
                 ExcelChartDataRange? range = _dataRange ?? (pivot ? null : ExcelChartUtils.TryExtractDataRange(chartPart));
                 ExcelSheet sheet = DataContextSheet(range);
                 ExcelChartData? chartData = range == null

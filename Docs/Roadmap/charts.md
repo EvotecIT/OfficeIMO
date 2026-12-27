@@ -11,7 +11,7 @@ Drawing charts from Word, Excel and PowerPoint files in images and PDF. The [ima
 ## Fills and point styles
 
 - **Chart fills**: Draw path gradients, gradient markers, picture fills, inverted patterns and gradients, and more pattern fills as Office does. They are approximated or skipped with a reported reason today.
-- **Spheres of 3-D bubbles**: Draw the reflection at the lower edge of 3-D bubbles, shade their legend keys, and draw charts that mix flat and 3-D bubbles, as in the [PowerPoint export](../../Sources/OfficeIMO.TestAssets/Documents/Charts/DataShapes/PROVENANCE.md). Mixed charts are reported today.
+- **Spheres of 3-D bubbles**: Draw the reflection at the lower edge of 3-D bubbles, shade their legend keys and bubbles with a pattern fill, and draw charts that mix flat and 3-D bubbles, as in the [PowerPoint export](../../Sources/OfficeIMO.TestAssets/Documents/Charts/DataShapes/PROVENANCE.md). Mixed charts are reported today.
 - **Shadows and bevels**: Draw the shadows and bevels of series that older Excel templates store. They are left out and reported today.
 - **Area point styles**: Confirm in native Office files what fill and outline of single area chart points mean, then draw them. They are reported today; the [LibreOffice reference](../../Sources/OfficeIMO.TestAssets/Documents/Charts/LibreOffice/PROVENANCE.md#area-point-paint) stores point fills but paints one series area.
 

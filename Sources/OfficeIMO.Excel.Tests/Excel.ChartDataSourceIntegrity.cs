@@ -137,9 +137,11 @@ public sealed class ExcelChartDataSourceIntegrityTests {
         Assert.Equal(expected ?? "x,y,z", string.Join(",", snapshot!.Data.Categories));
     }
 
-    // The cells of a pivot table end with a total, which its chart leaves out of its stored points.
-    [Fact]
-    public void PivotChartPlotsItsStoredPoints() {
+    // The cells of a pivot table end with a total, which its chart leaves out of its stored points. Without stored points only the cells are left.
+    [Theory]
+    [InlineData(true, "North,South")]
+    [InlineData(false, "North,South,Grand Total")]
+    public void PivotChartPlotsItsStoredPoints(bool stored, string expected) {
         using ExcelDocument original = ExcelDocument.Create();
         original.AddSheet("Summary").AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "North", "South", "Grand Total" },
             new[] { new OfficeSeries("Sum", new[] { 1d, 2d, 3d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6 });
@@ -148,6 +150,10 @@ public sealed class ExcelChartDataSourceIntegrityTests {
             part.ChartSpace.InsertBefore(new C.PivotSource(new C.PivotTableName { Text = "[Book.xlsx]Summary!PivotTable1" }, new C.FormatId { Val = 0U }), part.ChartSpace.GetFirstChild<C.Chart>());
             foreach (OpenXmlElement cache in part.ChartSpace.Descendants().Where(item => item.LocalName is "strCache" or "numCache").ToArray()) {
                 if (cache.Ancestors<C.SeriesText>().Any()) continue;
+                if (!stored) {
+                    cache.Remove();
+                    continue;
+                }
                 cache.Elements<C.PointCount>().Single().Val = 2U;
                 cache.LastChild!.Remove();
             }
@@ -155,8 +161,8 @@ public sealed class ExcelChartDataSourceIntegrityTests {
         });
 
         Assert.True(document.Sheets[0].Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
-        Assert.Equal(new[] { "North", "South" }, snapshot!.Data.Categories);
-        Assert.Equal(new[] { 1d, 2d }, snapshot.Data.Series.Single().Values);
+        Assert.Equal(expected, string.Join(",", snapshot!.Data.Categories));
+        Assert.Equal(Enumerable.Range(1, snapshot.Data.Categories.Count).Select(value => (double)value), snapshot.Data.Series.Single().Values);
     }
 
     // Excel stores these on every chart it creates, and none of them changes what is drawn.
