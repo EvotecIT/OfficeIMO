@@ -9,6 +9,7 @@ namespace OfficeIMO.PowerPoint {
     public partial class PowerPointChart {
         internal const string Cx = OfficeOpenXmlChartExWriter.Namespace;
         private bool IsExtended => XmlElement.Child(ANs, "graphic").Child(ANs, "graphicData").Child(Cx, "chart").Exists;
+        private bool IsWaterfall => OfficeOpenXmlChartExReader.IsWaterfall(ChartSpaceNode);
         private OfficeXmlNode ExtendedChart => ChartSpaceNode.Child(Cx, "chart");
         private OfficeXmlNode ExtendedRegion => ExtendedChart.Child(Cx, "plotArea").Child(Cx, "plotAreaRegion");
         private string ExtendedRenderNotice => "Image and PDF export cannot draw the ChartEx layout '" +

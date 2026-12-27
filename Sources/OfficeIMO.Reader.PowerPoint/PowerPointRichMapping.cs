@@ -36,7 +36,7 @@ internal static partial class PowerPointRichMapping {
             var slideBlocks = new List<OfficeDocumentBlock>();
             var slideTables = new List<ReaderTable>();
             var slideLinks = new List<OfficeDocumentLink>();
-            PowerPointShape[] slideShapes = slide.EnumerateShownShapes(options.IncludeHiddenShapes).ToArray();
+            PowerPointShape[] slideShapes = slide.EnumerateShownShapes(options.IncludeHiddenShapes, drawnCharts: false).ToArray();
             for (int shapeIndex = 0; shapeIndex < slideShapes.Length; shapeIndex++) {
                 PowerPointShape shape = slideShapes[shapeIndex];
                 shapeCount++;

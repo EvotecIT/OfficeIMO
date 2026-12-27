@@ -8,7 +8,9 @@ namespace OfficeIMO.Word.Html {
     internal partial class WordToHtmlConverter {
         private static bool HasExtendedChart(OfficeXmlNode element) =>
             element.DescendantElements().Any(child => child.LocalName == "chart" &&
-                child.NamespaceUri == "http://schemas.microsoft.com/office/drawing/2014/chartex");
+                child.NamespaceUri == "http://schemas.microsoft.com/office/drawing/2014/chartex" &&
+                !WordConverterNodes.DrawingOwnsChart(child.Ancestor(WordXml.W, "drawing")));
+
         private static IElement? CreateChartImage(IDocument owner, WordChart chart,
             WordHtmlExportOptions options, ref long embeddedImageBytes) {
             if (!chart.TryGetOfficeSnapshot(out var snapshot)) {
