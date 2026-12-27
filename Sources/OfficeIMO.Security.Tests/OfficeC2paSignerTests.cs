@@ -226,6 +226,16 @@ public sealed class OfficeC2paSignerTests : IDisposable {
         byte[] cleaned = OfficeProvenanceRemover.Remove(damagedFile, "input.jpg").ToBytes();
         Assert.True(cleaned.Length < damagedFile.Length);
         Assert.Equal(damagedFile.Take(end + notesLength), cleaned.Take(end + notesLength));
+
+        // Nothing repairs such an index, so inspection says that it is damaged. One that can be read but names wrong places does not stop signing.
+        const string warning = "index of the pictures";
+        Assert.DoesNotContain(OfficeProvenanceInspector.Inspect(pictures, "input.jpg").Diagnostics, item => item.Contains(warning));
+        Assert.DoesNotContain(OfficeProvenanceInspector.Inspect(File.ReadAllBytes(signed), "input.jpg").Diagnostics, item => item.Contains(warning));
+        Assert.Contains(OfficeProvenanceInspector.Inspect(damagedFile, "input.jpg").Diagnostics, item => item.Contains(warning));
+        byte[] misplaced = Join(first.Take(2).ToArray(), Index(end + 1, second.Length - 1), first.Skip(2).ToArray(), second);
+        OfficeProvenanceSigningResult warned = CreateSigner().Sign(new OfficeProvenanceSigningRequest(Save("misplaced.jpg", misplaced), Output(".jpg"), NewClaim));
+        Assert.True(warned.Succeeded, string.Join(Environment.NewLine, warned.Findings));
+        Assert.Contains(warned.Findings, item => item.Contains(warning));
     }
 
     [Fact]

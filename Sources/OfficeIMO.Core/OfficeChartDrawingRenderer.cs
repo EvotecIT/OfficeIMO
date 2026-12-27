@@ -1967,15 +1967,17 @@ public static partial class OfficeChartDrawingRenderer {
                     null, currentSeries.SourceXValue?.Invoke(xValues[pointIndex]) ?? xValues[pointIndex],
                     GetSourceSeriesValue(currentSeries, pointIndex, currentSeries.Values[pointIndex])));
                 double x = pointIndex < xValues.Count ? currentSeries.SourceXValue?.Invoke(xValues[pointIndex]) ?? xValues[pointIndex] : 0D;
+                OfficeChartLabelSettings? labelSettings = GetBubbleLabelSettings(layout, sourceSeriesIndex, pointIndex);
+                OfficeChartLayout pointLayout = labelSettings?.ApplyTo(layout) ?? layout;
                 string labelCategory = currentSeries.XValues != null && pointIndex < xValues.Count
                     ? layout.PlotDetails?.OfficeAxisSteps == true
-                        ? FormatAxisValue(x, layout, percentDefault: false, layout.DataLabelNumberFormat ?? currentSeries.LineDetails?.XFormats?[pointIndex] ?? "General")
+                        ? FormatAxisValue(x, layout, percentDefault: false, pointLayout.DataLabelNumberFormat ?? currentSeries.LineDetails?.XFormats?[pointIndex] ?? "General")
                         : x.ToString("0.####", LabelCulture)
                     : pointIndex < categories.Count ? categories[pointIndex] : string.Empty;
                 if (currentSeries.BubbleSizes != null && layout.PlotDetails?.OfficeAxisSteps == true) {
-                    AddBubbleDataLabel(labels, snapshot, layout, style, labelCategory, currentSeries, point,
+                    AddBubbleDataLabel(labels, snapshot, pointLayout, labelSettings?.ApplyTo(style) ?? style, labelCategory, currentSeries, point,
                         GetBubbleDiameter(currentSeries, pointIndex, maximumBubbleSize, maximumBubbleDiameter, snapshot.BubbleSizeMode, showNegativeBubbles) / 2D,
-                        sourceSeriesIndex, pointIndex);
+                        sourceSeriesIndex, pointIndex, pointColor, labelSettings);
                     continue;
                 }
                 AddPointDataLabel(

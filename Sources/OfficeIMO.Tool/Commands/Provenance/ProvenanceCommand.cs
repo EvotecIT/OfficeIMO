@@ -23,6 +23,9 @@ Usage:
              [--keep-c2pa] [--keep-external-c2pa] [--keep-ai-source]
              [--remove-invalidated-signatures] [--no-embedded]
              [--max-input-bytes <bytes>] [--max-output-bytes <bytes>] [--format json|text]
+  officeimo provenance sign <input> --output <path> --certificate <file.pfx> [--certificate-password-env <name>]
+             --parent <original> | --source-type <type> [--action <action>]...
+             [--timestamp-server <url>] [--force] [--format json|text]
   officeimo provenance audit <file-or-directory>... [--include <wildcard>] [--exclude <wildcard>]
              [--no-recursive] [--max-items <1-10000>] [--format json|text|ndjson|sarif]
   officeimo provenance check <file-or-directory>... [--fail-on dangerous-text|carriers|any] [audit options]
@@ -38,6 +41,12 @@ audit and check never modify files. Directory discovery skips symbolic links, .g
 check defaults to dangerous Unicode findings; exit 1 means the selected evidence policy found findings.
 Missing inputs, incomplete discovery and failed assessments return their existing nonzero error codes.
 JSON is the default output and carries a versioned schema identifier.
+sign writes a copy with a new Content Credential. --parent names the file it was made from, whose credential is kept;
+name the input itself to add to its own credential. Without a parent, --source-type says how the content came about:
+digital-capture, algorithmic-media, trained-algorithmic-media, composite-with-trained-algorithmic-media or composite-capture.
+--action states what was done and is never guessed: edited, edited-metadata, converted, repackaged, transcoded, added-text,
+cropped, resized, published or unknown. Without --timestamp-server no server is contacted and the credential has no
+timestamp. It then stops being valid when the certificate expires.
 Removal preserves the input format, refuses existing output unless --force is supplied,
 and blocks invalidating package signatures unless --remove-invalidated-signatures is explicit.
 """;
@@ -66,6 +75,9 @@ and blocks invalidating package signatures unless --remove-invalidated-signature
                     ? JsonSerializer.Serialize(new ProvenanceDoctorDto("officeimo.provenance.doctor.v1", readiness.Available, readiness.ExecutablePath, readiness.Version, readiness.Diagnostic), ProvenanceJsonContext.Default.ProvenanceDoctorDto)
                     : $"{(readiness.Available ? "Available" : "Unavailable")}: {readiness.Version ?? "unknown version"}. {readiness.Diagnostic}").ConfigureAwait(false);
                 return readiness.Available ? (int)OfficeImoToolExitCode.Success : (int)OfficeImoToolExitCode.OperationFailed;
+            }
+            if (parsed.Command == ProvenanceCommandKind.Sign) {
+                return await ProvenanceSigning.RunAsync(parsed, standardOutput, standardError, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             IOfficeProvenanceWorkflowRunner activeRunner = runner ?? new OfficeWorkflowRunner(
                 provenanceVerifier: parsed.C2paToolPath != null ? new C2paToolProvenanceVerifier(parsed.C2paToolPath)

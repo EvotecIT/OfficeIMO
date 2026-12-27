@@ -51,7 +51,7 @@ namespace OfficeIMO.OpenXml.Internal {
             bool allowMultilineTitles = allowMultiline || presentation && kind == OfficeChartType.Scatter;
             var titleText = ReadTitleText(chart, chart.Child(NsC, "title"), scheme, allowMultilineTitles);
             var defaultText = ReadNativeText(chart, chart, scheme, allowMultiline);
-            var labelText = ReadLabels(chart, scheme, visibility);
+            var labels = ReadLabels(chart, scheme, visibility);
             var legendText = ReadNativeText(chart, chart.Child(NsC, "legend"), scheme, allowMultilineTitles);
             var axisText = ReadUniformNativeText(chart, TextAxes(chart), scheme, allowMultiline);
             var axisTitleText = ReadUniformNativeText(chart, TextAxes(chart).Select(axis => axis.Child(NsC, "title")).Where(title => !title.IsNone), scheme, allowMultilineTitles);
@@ -102,7 +102,11 @@ namespace OfficeIMO.OpenXml.Internal {
                 ChartBorderDashStyle = area.Dash,
                 PlotAreaBorderDashStyle = plotStyle.Dash,
                 LegendTextColor = legendText.Color,
-                DataLabelTextColor = labelText.TextColor ?? defaultText.Color ?? automatic.Text,
+                DataLabelTextColor = labels.TextColor ?? defaultText.Color ?? automatic.Text,
+                DataLabelFillColor = labels.Fill,
+                DataLabelBorderColor = labels.Border,
+                DataLabelBorderWidth = OfficeChartValues.Points(labels.BorderWidth),
+                DataLabelBorderDashStyle = labels.BorderDash,
                 CategoryAxisColor = category.NoOutline ? OfficeColor.Transparent : category.Stroke ?? automatic.Line,
                 ValueAxisColor = value.NoOutline ? OfficeColor.Transparent : value.Stroke ?? automatic.Line,
                 CategoryAxisLineWidth = OfficeChartValues.Points(category.Width ?? OfficeOpenXmlChartAutomaticFrame.LineWidth),
@@ -133,67 +137,5 @@ namespace OfficeIMO.OpenXml.Internal {
             };
         }
 
-        // The chart groups whose c:ser follows the pie series schema.
-        private static bool IsPieSeriesGroup(OfficeXmlNode group) =>
-            group.NamespaceId == NsC && group.LocalName is "pieChart" or "pie3DChart" or "doughnutChart" or "ofPieChart";
-
-        private readonly struct Surface {
-            internal Surface(OfficeColor? fill, OfficeColor? stroke, double? width, OfficeStrokeDashStyle? dash, bool noFill, bool noOutline) {
-                Fill = fill; Stroke = stroke; Width = width; Dash = dash; NoFill = noFill; NoOutline = noOutline;
-            }
-            internal OfficeColor? Fill { get; }
-            internal OfficeColor? Stroke { get; }
-            internal double? Width { get; }
-            internal OfficeStrokeDashStyle? Dash { get; }
-            internal bool NoFill { get; }
-            internal bool NoOutline { get; }
-        }
-
-        private static Surface ReadSurface(OfficeXmlNode properties, OfficeXmlNode scheme, OfficeXmlNode colorMap) {
-            if (properties.IsNone) return default;
-            // An empty effect list, as Office writes on most chart surfaces, draws nothing.
-            if (properties.Children().ToList().Any(child => !child.IsDrawing("solidFill") && !child.IsDrawing("noFill") && !child.IsDrawing("ln") &&
-                !(child.IsDrawing("effectLst") && !child.HasChildElements())))
-                OfficeOpenXmlChartFidelityScope.Approximate("The chart surface has an unsupported fill or effect.",
-                    "A chart surface fill or effect the renderer cannot draw is left out.");
-            var outline = properties.Child(NsA, "ln");
-            // Office writes cap="flat" cmpd="sng" algn="ctr" and a round join on every chart surface.
-            // Those defaults draw exactly; caps and joins only touch frame corners and axis-line ends,
-            // which stay within a fraction of the hairline width at chart scale.
-            if (outline.Attribute("cmpd") is string compound && compound != "sng")
-                OfficeOpenXmlChartFidelityScope.Approximate("The chart outline attributes cannot be projected.",
-                    "A compound chart outline is drawn as a single line.");
-            if (outline.Attribute("algn") is string alignment && alignment != "ctr")
-                OfficeOpenXmlChartFidelityScope.Approximate("The chart outline attributes cannot be projected.",
-                    "An inset chart outline is drawn centred on its edge.");
-            if (outline.Children().ToList().Any(child => !child.IsDrawing("solidFill") && !child.IsDrawing("noFill") && !child.IsDrawing("prstDash") &&
-                    !child.IsDrawing("round") && !child.IsDrawing("bevel") && !(child.IsDrawing("miter") && !child.HasChildElements())))
-                OfficeOpenXmlChartFidelityScope.Approximate("The chart surface has an unsupported outline.",
-                    "A chart outline fill or line end the renderer cannot draw is drawn as a plain line.");
-            if (OfficeOpenXmlThemeColorResolver.HasUnsupportedTransforms(properties.Child(NsA, "solidFill")) ||
-                OfficeOpenXmlThemeColorResolver.HasUnsupportedTransforms(outline.Child(NsA, "solidFill")))
-                OfficeOpenXmlChartFidelityScope.Approximate("The chart surface has an unsupported colour transform.",
-                    "A chart surface colour transform the renderer cannot apply is ignored.");
-            OfficeColor? fill = OfficeOpenXmlThemeColorResolver.ResolveColor(properties.Child(NsA, "solidFill"), scheme, colorMap: colorMap);
-            OfficeColor? stroke = OfficeOpenXmlThemeColorResolver.ResolveColor(outline.Child(NsA, "solidFill"), scheme, colorMap: colorMap);
-            if (!properties.Child(NsA, "solidFill").IsNone && !fill.HasValue || !outline.Child(NsA, "solidFill").IsNone && !stroke.HasValue)
-                OfficeOpenXmlChartFidelityScope.Approximate("The chart surface colour cannot be resolved.",
-                    "A chart surface colour that cannot be resolved is drawn with the default chart colour.");
-            if (!outline.IsNone && outline.Child(NsA, "noFill").IsNone && !stroke.HasValue)
-                OfficeOpenXmlChartFidelityScope.Approximate("The chart surface outline colour cannot be projected.",
-                    "A chart surface outline colour that cannot be resolved is drawn with the default chart colour.");
-            double? width = outline.IntAttr("w") is int emus ? emus / 12700d : null;
-            if (width.HasValue && (width < 0 || width > OfficeChartStyleBounds.MaximumLineWidthPoints))
-                throw new NotSupportedException("The chart outline width is outside the supported range.");
-            if (width == 0) {
-                width = outline.Child(NsA, "noFill").IsNone
-                    ? OfficeChartStyleBounds.HairlineWidthPoints
-                    : null;
-            }
-            var dash = ReadDash(outline);
-            if (!outline.Child(NsA, "prstDash").IsNone && !dash.HasValue)
-                throw new NotSupportedException("The chart outline dash pattern cannot be projected.");
-            return new Surface(fill, stroke, width, dash, !properties.Child(NsA, "noFill").IsNone, !outline.Child(NsA, "noFill").IsNone);
-        }
     }
 }

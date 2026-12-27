@@ -150,7 +150,7 @@ public sealed class PdfSigningCommandTests : IDisposable {
     }
 
     /// <summary>An RFC 3161 authority on this computer. Its certificate is made for the test and trusted by nobody.</summary>
-    private sealed class TimestampAuthority : IDisposable {
+    internal sealed class TimestampAuthority : IDisposable {
         private readonly HttpListener _listener = new();
         private readonly X509Certificate2 _certificate;
         private int _requests;

@@ -34,6 +34,7 @@ internal static class EmailStoreMessageReader {
         EmailLoadOptions message = options.EmlxMessageOptions?.Clone() ?? new EmailLoadOptions();
         // The raw Apple Mail source includes the envelope and property list, not just this MIME segment.
         if (message.ContentStorage == EmailReadContentStorage.Memory) message.PreserveRawSource = false;
+        message.SourceStaysInStore = options.EmlxMessageOptions == null;
         message.MaxInputBytes = options.MaxMessageBytes;
         message.MaxAttachmentBytes = options.MaxAttachmentBytes;
         message.MaxTotalAttachmentBytes = options.MaxTotalAttachmentBytes;

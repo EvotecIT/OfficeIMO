@@ -101,7 +101,7 @@ public sealed partial class EmailStore {
         plan.ContinueFrom?.Validate(plan, fingerprint!);
         long start = plan.ContinueFrom?.ItemOffset ?? 0;
 
-        var state = new SearchState(progress);
+        var state = new SearchState(progress, plan);
         var results = new List<EmailStoreSearchResult>();
         using (plan.Terms.Count > 0 ? BeginBulkRead(cancellationToken) : BeginBulkSummaryRead(cancellationToken)) {
             foreach (EmailStoreSearchCandidate match in ScanItems(plan, start, plan.MaxResults, state, CanSkip(plan), cancellationToken)) {
@@ -126,7 +126,7 @@ public sealed partial class EmailStore {
             }
             next = EmailStoreSearchCheckpoint.AfterItem(plan, start + state.ItemsScanned, fingerprint);
         }
-        return new EmailStoreSearchReport(results.AsReadOnly(), state.Diagnostics, state.ItemsScanned, state.ItemsSkipped,
+        return new EmailStoreSearchReport(results.AsReadOnly(), WithResumeHint(plan, state.Diagnostics, state.StoppedAtItemLimit || state.StoppedAtResultLimit), state.ItemsScanned, state.ItemsSkipped,
             state.StoppedAtItemLimit, state.StoppedAtResultLimit, next);
     }
 
@@ -147,7 +147,7 @@ public sealed partial class EmailStore {
         DateTime? writeTime = GetOwnedFileWriteTime();
         string? fingerprint = plan.Resumable ? GetDurableSourceFingerprint(cancellationToken) : null;
         plan.ContinueFrom?.Validate(plan, fingerprint!);
-        var state = new SearchState(progress);
+        var state = new SearchState(progress, plan);
         var rows = new List<EmailStoreQueryRow>();
         using (plan.Terms.Count > 0 ? BeginBulkRead(cancellationToken) : BeginBulkSummaryRead(cancellationToken)) {
             foreach (EmailStoreSearchCandidate match in ScanItems(plan, 0, int.MaxValue, state, CanSkip(plan), cancellationToken)) {
@@ -188,10 +188,17 @@ public sealed partial class EmailStore {
                     : EmailStoreSearchCheckpoint.AfterMatch(plan, row, matches.SourceFingerprint));
         }
         bool hasMore = start + count < rows.Count;
-        return new EmailStoreSearchReport(Array.AsReadOnly(results), matches.Diagnostics, matches.ItemsScanned,
+        return new EmailStoreSearchReport(Array.AsReadOnly(results), WithResumeHint(plan, matches.Diagnostics, hasMore), matches.ItemsScanned,
             matches.ItemsSkipped, matches.StoppedAtItemLimit, hasMore,
             hasMore && count > 0 ? results[count - 1].ResumeAfter : null, rows.Count);
     }
+
+    private static IReadOnlyList<EmailDiagnostic> WithResumeHint(EmailStoreSearchPlan plan, IReadOnlyList<EmailDiagnostic> diagnostics,
+        bool hasMore) => plan.Resumable || !hasMore ? diagnostics : Array.AsReadOnly(diagnostics.Concat(new[] {
+            EmailDiagnostic.ForStore("EMAIL_STORE_SEARCH_NOT_RESUMABLE",
+                "The search ended at a limit and cannot be continued. Set Resumable on the query to get a checkpoint for the next page, or raise the limit.",
+                OfficeDiagnosticSeverity.Information)
+        }).ToArray());
 
     // Only a caller that reports the limits passes a state and reads one reference beyond them.
     private IEnumerable<EmailStoreSearchCandidate> ScanItems(EmailStoreSearchPlan plan, long startOffset, int maxResults,
@@ -272,9 +279,11 @@ public sealed partial class EmailStore {
     /// <summary>Counters, skipped items and progress of one scan.</summary>
     private sealed class SearchState {
         private readonly IProgress<OfficeProgress>? _progress;
+        private readonly string _skippedCode;
         private readonly List<EmailDiagnostic> _diagnostics = new List<EmailDiagnostic>();
-        internal SearchState(IProgress<OfficeProgress>? progress) {
+        internal SearchState(IProgress<OfficeProgress>? progress, EmailStoreSearchPlan plan) {
             _progress = progress;
+            _skippedCode = plan.Terms.Count > 0 ? "EMAIL_STORE_CONTENT_SEARCH_ITEM_SKIPPED" : "EMAIL_STORE_SEARCH_ITEM_SKIPPED";
             Diagnostics = _diagnostics.AsReadOnly();
         }
 
@@ -290,7 +299,7 @@ public sealed partial class EmailStore {
         }
 
         internal void AddSkipped(EmailStoreSearchCandidate item) => _diagnostics.Add(EmailDiagnostic.ForStore(
-            "EMAIL_STORE_CONTENT_SEARCH_ITEM_SKIPPED",
+            _skippedCode,
             item.Error!.Message,
             item.Error is OfficeLimitExceededException ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Error,
             string.Concat("item/", item.Reference.Id.Value)));

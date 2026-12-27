@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "The MSG reader decodes 8-bit text with the code page of the message and uses the code page of the HTML only when the first is missing or does not fit, as the PST reader does. EmailDocument.OutlookCodePage reports the code page of the message, and HTML keeps its own code page when the message is saved again.",
+  "breaking": [
+    "email/msg-code-page"
+  ]
+}

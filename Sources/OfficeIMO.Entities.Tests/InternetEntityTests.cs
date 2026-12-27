@@ -17,6 +17,7 @@ public sealed class InternetEntityTests {
     [InlineData("user(comment)@example.com")]
     [InlineData("user@-example.com")]
     [InlineData("user@example..com")]
+    [InlineData("user@example-.com")]
     public void MailboxValidationRejectsInvalidRfcShapes(string written) =>
         Assert.False(InternetSchemes.Email.IsValid(written));
 

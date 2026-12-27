@@ -6,6 +6,9 @@ internal static class OfficeProvenanceJpeg {
 
     internal static void Inspect(byte[] data, OfficeProvenanceOptions options, OfficeProvenanceContext context) {
         Walk(data, options, context, output: null, removalOptions: null, changes: null);
+        if (HasDamagedPictureIndex(data, options.MaxContainerEntries)) {
+            context.Diagnostics.Add("The index of the pictures in this JPEG file is damaged: it does not say where they are. OfficeIMO does not repair it, and other programs may show only the first picture.");
+        }
     }
 
     internal static byte[] Remove(byte[] data, OfficeProvenanceRemovalOptions options, List<OfficeProvenanceChange> changes, out bool reserialized) {
@@ -40,29 +43,54 @@ internal static class OfficeProvenanceJpeg {
     /// <param name="move">Returns the new place of a position in the old file.</param>
     /// <param name="maximumMarkers">Limit for the markers in front of the first picture's data.</param>
     internal static void UpdatePictureIndex(byte[] before, byte[] after, Func<int, int> move, int maximumMarkers) {
-        int index = FindPictureIndex(before, maximumMarkers, out int segmentEnd);
-        if (index < 0) return;
+        List<(int Entry, long Start, long End)>? pictures = ReadPictureIndex(before, maximumMarkers, out int index);
+        if (index < 0 || pictures == null) return;
         int moved = move(index);
         bool littleEndian = before[index] == 'I';
-        uint Read(long offset) => OfficeProvenanceBinary.ReadUInt32(before, (int)offset, littleEndian);
-        long directory = index + (long)Read(index + 4);
-        if (directory + 2 > segmentEnd) return;
-        int count = OfficeProvenanceBinary.ReadUInt16(before, (int)directory, littleEndian);
-        for (int item = 0; item < count && directory + 14 + item * 12L <= segmentEnd; item++) {
-            long position = directory + 2 + item * 12L;
-            if (OfficeProvenanceBinary.ReadUInt16(before, (int)position, littleEndian) != 0xB002) continue;
-            long pictures = index + (long)Read(position + 8), end = pictures + Read(position + 4);
-            if (end > segmentEnd) return;
-            for (long entry = pictures; entry + 16 <= end; entry += 16) {
-                // The first picture starts with the file. The others count from the index.
-                long offset = Read(entry + 8), start = offset == 0 ? 0 : index + offset, stop = start + Read(entry + 4), target = moved + entry - index;
-                if (stop > before.Length || target + 16 > after.Length) continue;
-                int newStart = move((int)start);
-                OfficeProvenanceBinary.WriteUInt32(after, (int)target + 4, (uint)(move((int)stop) - newStart), littleEndian);
-                if (offset != 0) OfficeProvenanceBinary.WriteUInt32(after, (int)target + 8, (uint)(newStart - moved), littleEndian);
-            }
-            return;
+        foreach ((int entry, long start, long stop) in pictures) {
+            int target = moved + entry - index;
+            if (stop > before.Length || target + 16 > after.Length) continue;
+            int newStart = move((int)start);
+            OfficeProvenanceBinary.WriteUInt32(after, target + 4, (uint)(move((int)stop) - newStart), littleEndian);
+            if (start != 0) OfficeProvenanceBinary.WriteUInt32(after, target + 8, (uint)(newStart - moved), littleEndian);
         }
+    }
+
+    /// <summary>Whether the file has an index of its pictures that cannot be read or names places without a picture.</summary>
+    private static bool HasDamagedPictureIndex(byte[] data, int maximumMarkers) {
+        List<(int Entry, long Start, long End)>? pictures = ReadPictureIndex(data, maximumMarkers, out int index);
+        return index >= 0 && (pictures == null || pictures.Any(picture =>
+            picture.End != picture.Start && // An entry without a length is not used.
+            (picture.End > data.Length || picture.End - picture.Start < 4 || data[picture.Start] != 0xFF || data[picture.Start + 1] != 0xD8)));
+    }
+
+    /// <summary>
+    /// Reads where each picture starts and ends, and where its entry is. Returns null for an index that points outside its segment,
+    /// and no pictures when it lists none, as in a picture that was taken out of such a file.
+    /// </summary>
+    private static List<(int Entry, long Start, long End)>? ReadPictureIndex(byte[] data, int maximumMarkers, out int index) {
+        var result = new List<(int, long, long)>();
+        int origin = index = FindPictureIndex(data, maximumMarkers, out int segmentEnd);
+        if (origin < 0) return result;
+        bool littleEndian = data[origin] == 'I';
+        uint Read(long offset) => OfficeProvenanceBinary.ReadUInt32(data, (int)offset, littleEndian);
+        long directory = origin + (long)Read(origin + 4);
+        if (directory + 2 > segmentEnd) return null;
+        int count = OfficeProvenanceBinary.ReadUInt16(data, (int)directory, littleEndian);
+        for (int item = 0; item < count; item++) {
+            long position = directory + 2 + item * 12L;
+            if (position + 12 > segmentEnd) return null;
+            if (OfficeProvenanceBinary.ReadUInt16(data, (int)position, littleEndian) != 0xB002) continue;
+            long entries = origin + (long)Read(position + 8), end = entries + Read(position + 4);
+            if (end > segmentEnd) return null;
+            for (long entry = entries; entry + 16 <= end; entry += 16) {
+                // The first picture starts with the file. The others count from the index.
+                long offset = Read(entry + 8), start = offset == 0 ? 0 : origin + offset;
+                result.Add(((int)entry, start, start + Read(entry + 4)));
+            }
+            break;
+        }
+        return result;
     }
 
     /// <summary>Position from which the index of the pictures counts, or a negative number without an index.</summary>

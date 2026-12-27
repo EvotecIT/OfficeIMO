@@ -54,7 +54,8 @@ public sealed class OfficeC2paVerifier : IOfficeProvenanceVerifier, IOfficeSelfC
         return Examine(stream, path, trust, new C2paWorkBudget(stream.Length, cancellationToken));
     }
 
-    private static C2paExamination Examine(Stream stream, string fileName, C2paTrust trust, C2paWorkBudget budget) {
+    /// <summary>Checks an open file. A stream that can seek has to be at its start, and can be left at another position.</summary>
+    internal static C2paExamination Examine(Stream stream, string fileName, C2paTrust trust, C2paWorkBudget budget) {
         var limits = new OfficeProvenanceOptions { CaptureC2paStores = true, CancellationToken = budget.CancellationToken };
         if (stream.CanSeek && OfficeProvenanceIsoMedia.DetectFormat(stream) == OfficeProvenanceAssetFormat.Mp4) {
             // Audio and video is hashed as it is read, so its size is only limited by the time allowed.

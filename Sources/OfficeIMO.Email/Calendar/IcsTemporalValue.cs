@@ -159,12 +159,15 @@ public readonly struct IcsTemporalValue : IEquatable<IcsTemporalValue> {
     private static bool TryGetOptionalSingletonParameter(ContentLineProperty property, string name,
         out string? value) {
         value = null;
-        ContentLineParameter[] parameters = property.Parameters.Where(parameter =>
-            string.Equals(parameter.Name, name, StringComparison.OrdinalIgnoreCase)).ToArray();
-        if (parameters.Length == 0) return true;
-        if (parameters.Length != 1 || parameters[0].Values.Count != 1 ||
-            string.IsNullOrWhiteSpace(parameters[0].Values[0])) return false;
-        value = parameters[0].Values[0];
+        ContentLineParameter? found = null;
+        foreach (ContentLineParameter parameter in property.Parameters) {
+            if (!string.Equals(parameter.Name, name, StringComparison.OrdinalIgnoreCase)) continue;
+            if (found != null) return false;
+            found = parameter;
+        }
+        if (found == null) return true;
+        if (found.Values.Count != 1 || string.IsNullOrWhiteSpace(found.Values[0])) return false;
+        value = found.Values[0];
         return true;
     }
 

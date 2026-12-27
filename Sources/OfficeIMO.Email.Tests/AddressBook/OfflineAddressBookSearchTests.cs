@@ -27,6 +27,20 @@ public sealed class OfflineAddressBookSearchTests {
     }
 
     [Fact]
+    public void FindsNamesAcrossIrregularWhitespace() {
+        var fixture = new OabV4Fixture();
+        fixture.AddPerson("Rosa \t  Weiss\n", "rosa@example.test", "rosa", "Rosa", "Weiss", "Sales");
+        using var stream = new MemoryStream(fixture.Build(), writable: false);
+        using OfflineAddressBook session = OfflineAddressBook.Open(stream, "synthetic.oab");
+
+        OfflineAddressBookSearchReport report = session.Search(new OfflineAddressBookSearchQuery {
+            Terms = { "rosa weiss" }, Fields = OfflineAddressBookSearchFields.Names
+        });
+
+        Assert.Equal("Rosa Weiss", Assert.Single(report.Results).Snippet);
+    }
+
+    [Fact]
     public void SearchesSemanticFieldsAndReturnsBoundedSummaries() {
         using (var stream = new MemoryStream(new OabV4Fixture().Build(), writable: false))
         using (OfflineAddressBook session = OfflineAddressBook.Open(stream, "synthetic.oab")) {

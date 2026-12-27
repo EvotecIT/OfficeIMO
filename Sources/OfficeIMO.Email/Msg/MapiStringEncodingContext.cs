@@ -31,14 +31,35 @@ internal sealed class MapiStringEncodingContext {
     internal MapiStringEncodingContext WithPreferredCodePage(int codePage) =>
         codePage == PrimaryCodePage ? this : new MapiStringEncodingContext(new[] { codePage }.Concat(_candidateCodePages));
 
+    /// <summary>
+    /// Encodes HTML with the first code page that holds every character: the one it was read with, the one of the message,
+    /// or UTF-8. Returns null for half a surrogate pair, which no encoding can store.
+    /// </summary>
+    internal static byte[]? EncodeHtml(string html, int? sourceCodePage, int messageCodePage, out int codePage) {
+        foreach (int candidate in new[] { sourceCodePage ?? messageCodePage, messageCodePage, 65001 }) {
+            if (!TryGetStrictEncoding(candidate, out Encoding? encoding)) continue;
+            try {
+                byte[] bytes = encoding!.GetBytes(html);
+                codePage = candidate;
+                return bytes;
+            } catch (EncoderFallbackException) {
+                // The next code page can hold more characters.
+            }
+        }
+        codePage = messageCodePage;
+        return null;
+    }
+
     internal static MapiStringEncodingContext Resolve(
         byte[] propertyStream,
         int headerLength,
         MapiStringEncodingContext? inherited) {
         var candidates = new List<int>();
+        // MS-OXCMSG 2.2.1.4 assigns PidTagMessageCodepage to 8-bit strings. PidTagInternetCodepage describes the HTML and
+        // is often 65001 or 28591 while the strings are in the ANSI code page of the sender.
+        AddPropertyCodePage(candidates, propertyStream, headerLength, MapiKnownProperties.PidTag.MessageCodepage);
         AddPropertyCodePage(candidates, propertyStream, headerLength, MapiKnownProperties.PidTag.InternetCodepage);
         AddPropertyCodePage(candidates, propertyStream, headerLength, MapiKnownProperties.PidTag.CodePageId);
-        AddPropertyCodePage(candidates, propertyStream, headerLength, MapiKnownProperties.PidTag.MessageCodepage);
 
         int? localeId = ReadInt32Property(propertyStream, headerLength, MapiKnownProperties.PidTag.MessageLocaleId);
         if (localeId > 0) {
@@ -120,6 +141,40 @@ internal sealed class MapiStringEncodingContext {
         StrictEncodings.TryGetValue(codePage, out Encoding? encoding) ? encoding
             : StrictEncodings[codePage] = OfficeCodePages.GetEncoding(codePage, EncoderFallback.ExceptionFallback,
                 DecoderFallback.ExceptionFallback);
+
+    /// <summary>
+    /// Turns 8-bit strings into Unicode when the code page of the message lacks one of their characters. Text with half a
+    /// surrogate pair is left as it is, because Unicode would store another character in its place.
+    /// </summary>
+    internal static IReadOnlyList<MapiProperty> WithEncodableStrings(IReadOnlyList<MapiProperty> properties, int codePage) {
+        MapiProperty[]? result = null;
+        for (int index = 0; index < properties.Count; index++) {
+            MapiProperty property = properties[index];
+            if (property.PropertyType is not (MapiPropertyType.String8 or MapiPropertyType.MultipleString8) ||
+                IsEncodable(property, codePage) || !IsEncodable(property, 65001)) continue;
+            result ??= properties.ToArray();
+            result[index] = new MapiProperty(property.PropertyId,
+                property.PropertyType == MapiPropertyType.String8 ? MapiPropertyType.Unicode : MapiPropertyType.MultipleUnicode,
+                property.Value, property.Flags, property.Name);
+        }
+        return result ?? properties;
+    }
+
+    private static bool IsEncodable(MapiProperty property, int codePage) {
+        if (property.PropertyType == MapiPropertyType.String8 && property.RawData != null) return true;
+        try {
+            Encoding encoding = GetStrictEncoding(codePage);
+            if (property.PropertyType == MapiPropertyType.String8) {
+                encoding.GetByteCount(Convert.ToString(property.Value, CultureInfo.InvariantCulture) ?? string.Empty);
+            } else {
+                foreach (object value in MsgValueWriter.GetMultipleValues(property))
+                    encoding.GetByteCount(Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty);
+            }
+            return true;
+        } catch (EncoderFallbackException) {
+            return false;
+        }
+    }
 
     private static bool TryGetStrictEncoding(int codePage, out Encoding? encoding) {
         encoding = null;

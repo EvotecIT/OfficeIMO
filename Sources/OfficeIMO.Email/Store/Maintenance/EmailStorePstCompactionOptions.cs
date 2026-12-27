@@ -15,7 +15,7 @@ public sealed class EmailStorePstCompactionOptions : OfficeOutputOptions {
 
     private string? _displayName;
 
-    /// <summary>Whether an unreadable item is reported and skipped.</summary>
+    /// <summary>Whether an unreadable item is reported and skipped. Off by default, unlike in exports, because the result is meant to replace the PST.</summary>
     public bool ContinueOnError { get; set; }
     /// <summary>Items kept in the compacted PST. The default also keeps associated items and recovers orphaned ones. Every folder and its normal items are always included.</summary>
     public EmailStoreScope Scope { get; set; } = new EmailStoreScope { IncludeAssociatedItems = true, IncludeOrphanedItems = true };

@@ -8,7 +8,7 @@ using OfficeIMO.Security;
 namespace OfficeIMO.Tool.Agent;
 
 /// <summary>Requests signature timestamps from the one RFC 3161 server the caller named.</summary>
-internal sealed class PdfTimestampServer {
+internal sealed class TimestampServer {
     private const int MaximumResponseBytes = 1024 * 1024;
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
     // A redirect would lead to a server nobody named, so it counts as a failed request.
@@ -24,11 +24,14 @@ internal sealed class PdfTimestampServer {
     private readonly CancellationToken _cancellationToken;
     private readonly Rfc3161TimestampClient _client;
 
-    internal PdfTimestampServer(Uri address, CertificateValidationOptions? trust, CancellationToken cancellationToken) {
+    internal TimestampServer(Uri address, CertificateValidationOptions? trust, CancellationToken cancellationToken) {
         _address = address;
         _cancellationToken = cancellationToken;
         _client = new Rfc3161TimestampClient(SendAsync, trust, MaximumResponseBytes);
     }
+
+    /// <summary>For signers that send the request themselves. They report the message of a failed request.</summary>
+    internal Rfc3161TimestampClient Client => _client;
 
     /// <summary>Why the last request failed, in words that hold no text from the server.</summary>
     internal string? Failure { get; private set; }
@@ -61,7 +64,9 @@ internal sealed class PdfTimestampServer {
         request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/timestamp-query");
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/timestamp-reply"));
         using HttpResponseMessage response = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token).ConfigureAwait(false);
-        if (response.StatusCode != HttpStatusCode.OK) throw new HttpRequestException(null, null, response.StatusCode);
+        if (response.StatusCode != HttpStatusCode.OK) {
+            throw new HttpRequestException("The timestamp server " + _address.Host + " answered with HTTP status " + (int)response.StatusCode + ".", null, response.StatusCode);
+        }
         await using Stream body = await response.Content.ReadAsStreamAsync(limit.Token).ConfigureAwait(false);
         using var answer = new MemoryStream();
         byte[] buffer = new byte[16 * 1024];

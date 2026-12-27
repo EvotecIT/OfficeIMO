@@ -38,7 +38,7 @@ public sealed class EmailConversionReport : OfficeConversionReport {
         Array.AsReadOnly(diagnostics.Select(static diagnostic =>
             new global::OfficeIMO.OfficeDiagnostic(
                 diagnostic.Code,
-                diagnostic.LossKind == global::OfficeIMO.OfficeConversionLossKind.None ? global::OfficeIMO.OfficeDiagnosticSeverity.Information : global::OfficeIMO.OfficeDiagnosticSeverity.Warning,
+                diagnostic.Severity,
                 string.IsNullOrWhiteSpace(diagnostic.Message)
                     ? diagnostic.Code + " was reported without a diagnostic message."
                     : diagnostic.Message,

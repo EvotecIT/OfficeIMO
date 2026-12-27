@@ -36,6 +36,26 @@ public sealed class MapiStringEncodingTests {
         Assert.Equal("Zażółć gęślą", decoded);
     }
 
+    [Theory]
+    // The strings are in the code page of the message; the other one describes the HTML.
+    [InlineData(65001, 1252, "63616680", "caf\u20ac")]
+    [InlineData(28591, 1252, "9361949F", "\u201ca\u201d\u0178")]
+    // Text in code page 1252 that is valid UTF-8 as well.
+    [InlineData(65001, 1252, "C3A9", "\u00c3\u00a9")]
+    [InlineData(1252, 65001, "C3A9", "\u00e9")]
+    [InlineData(65001, 932, "93FA967B", "\u65e5\u672c")]
+    // The other code page helps when the one of the message is missing or does not fit.
+    [InlineData(65001, 0, "C3A9", "\u00e9")]
+    [InlineData(1252, 65001, "E9", "\u00e9")]
+    public void EightBitStringsUseTheMessageCodePageFirst(int internetCodePage, int messageCodePage, string bytes, string expected) {
+        byte[] propertyStream = new byte[64];
+        WriteProperty(propertyStream, 32, 0x3FDE, internetCodePage);
+        if (messageCodePage != 0) WriteProperty(propertyStream, 48, 0x3FFD, messageCodePage);
+        byte[] content = Enumerable.Range(0, bytes.Length / 2).Select(index => Convert.ToByte(bytes.Substring(index * 2, 2), 16)).ToArray();
+
+        Assert.Equal(expected, MapiStringEncodingContext.Resolve(propertyStream, 32, null).Decode(content, new List<EmailDiagnostic>(), "subject"));
+    }
+
     private static byte[] BuildPropertyStream(ushort propertyId, int value) {
         byte[] stream = new byte[48];
         WriteProperty(stream, 32, propertyId, value);

@@ -164,7 +164,7 @@ internal static partial class HtmlNormalizer {
         builder.Append('>');
         if (!VoidElements.Contains(name)) {
             if (name == "style" && options.PreserveStyleElements) {
-                string styleText = NormalizeCssUrls(HtmlStyleElementText.Read(element), options.BaseUri, GetResourceUrlPolicy(options), options.Limits, cancellationToken);
+                string styleText = NormalizeCssUrls(HtmlStyleElementText.Read(element), options.BaseUri, options, cancellationToken);
                 if (styleText.Length > 0) {
                     // Only the style element of HTML holds raw text. In SVG and MathML the text is ordinary
                     // character data, where an unescaped tag would become an element.
@@ -261,11 +261,11 @@ internal static partial class HtmlNormalizer {
         }
 
         if (string.Equals(name, "style", StringComparison.OrdinalIgnoreCase)) {
-            return NormalizeCssUrls(value, options.BaseUri, GetResourceUrlPolicy(options), options.Limits, cancellationToken, trimOuterWhitespace: true);
+            return NormalizeCssUrls(value, options.BaseUri, options, cancellationToken, trimOuterWhitespace: true);
         }
 
         if (CssUrlAttributes.Contains(name) && value.IndexOf('(') >= 0) {
-            return NormalizeCssUrls(value, options.BaseUri, GetResourceUrlPolicy(options), options.Limits, cancellationToken, keepFragments: true);
+            return NormalizeCssUrls(value, options.BaseUri, options, cancellationToken, keepFragments: true);
         }
 
         if (string.Equals(name, "class", StringComparison.OrdinalIgnoreCase)) {
@@ -301,7 +301,8 @@ internal static partial class HtmlNormalizer {
             PreserveSkippedElementMarkers = options.PreserveSkippedElementMarkers,
             PreserveStyleElements = options.PreserveStyleElements,
             RemoveEventHandlerAttributes = options.RemoveEventHandlerAttributes,
-            CollapseTextWhitespace = options.CollapseTextWhitespace
+            CollapseTextWhitespace = options.CollapseTextWhitespace,
+            CssBudget = options.CssBudget ?? new HtmlCssByteBudget(limits)
         };
     }
 

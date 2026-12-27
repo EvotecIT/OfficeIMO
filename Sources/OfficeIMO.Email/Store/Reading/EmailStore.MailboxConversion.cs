@@ -101,7 +101,7 @@ public sealed partial class EmailStore {
             budget.ThrowIfExceeded();
 
             IReadOnlyList<EmailDiagnostic> candidateDiagnostics = Diagnostics.Concat(diagnostics).ToArray();
-            bool hasLoss = EmailStoreFolderExportReport.Project(candidateDiagnostics, folders, truncated,
+            bool hasLoss = EmailStoreFolderExportReport.Collect(candidateDiagnostics, folders, truncated,
                 destination).Any(static diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None);
             int written = folders.Sum(static folder => folder.SucceededCount);
             int failed = folders.Sum(static folder => folder.FailedCount);
@@ -203,7 +203,7 @@ public sealed partial class EmailStore {
                 published ? report.SucceededCount : 0,
                 published ? report.FailedCount : report.Entries.Count,
                 published ? report.BytesWritten : 0,
-                CollectFolderDiagnostics(renamed.Concat(report.NativeDiagnostics),
+                CollectFolderDiagnostics(renamed.Concat(report.SessionDiagnostics),
                     report.Entries.SelectMany(static entry => entry.Diagnostics), staging, destination)));
             if (!options.ContinueOnError && (!published || report.FailedCount > 0)) {
                 truncated |= folder.ItemCount == null || report.Entries.Count < folder.ItemCount.Value;
@@ -261,7 +261,7 @@ public sealed partial class EmailStore {
             MessageOptions = options.CreateMessageOptions(),
             SkipSearchFolders = true
         }), budget, cancellationToken);
-        diagnostics.AddRange(CollectFolderDiagnostics(report.NativeDiagnostics, Array.Empty<EmailDiagnostic>(),
+        diagnostics.AddRange(CollectFolderDiagnostics(report.SessionDiagnostics, Array.Empty<EmailDiagnostic>(),
             staging, destination));
         bool truncated = report.WasTruncated;
         if (!options.ContinueOnError && report.Entries.Any(static entry => !entry.Succeeded)) {

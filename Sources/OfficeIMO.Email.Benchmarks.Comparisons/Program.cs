@@ -1,7 +1,16 @@
+#if NET10_0_OR_GREATER
 using System.Text.Json;
 using BenchmarkDotNet.Running;
+using OfficeIMO.Email.Benchmarks.Comparisons.ParserComparison;
+#endif
 using OfficeIMO.Email.Benchmarks.Comparisons;
 
+if (args.Length > 0 && args[0] == "workflows") {
+    Environment.ExitCode = EmailWorkflowRunner.Run(args.Skip(1).ToArray());
+    return;
+}
+
+#if NET10_0_OR_GREATER
 if (args.Length > 0 && args[0] == "--mailbox-migration-scale") {
     Environment.ExitCode = ThunderbirdMailboxScaleProbe.Run(args.Skip(1).ToArray());
     return;
@@ -14,6 +23,11 @@ if (args.Length > 0 && string.Equals(args[0], "--evidence-probe", StringComparis
 
 if (args.Length > 0 && string.Equals(args[0], "--evidence", StringComparison.OrdinalIgnoreCase)) {
     Environment.ExitCode = EmailMimeEvidenceRunner.RunEvidence(args.Skip(1).ToArray());
+    return;
+}
+
+if (args.Length > 0 && args[0] == "compare-parsers") {
+    Environment.ExitCode = ParserComparisonRunner.Run(args.Skip(1).ToArray());
     return;
 }
 
@@ -44,3 +58,6 @@ static string? ReadOption(string[] values, string name) {
     }
     return null;
 }
+#else
+throw new PlatformNotSupportedException("On .NET Framework this program runs the workflows command only.");
+#endif

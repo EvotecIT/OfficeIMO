@@ -46,10 +46,8 @@ internal static partial class OfficeDeflateStreamValidator {
         private bool _compressedBlock;
         private bool _finished;
         private bool _disposed;
-#if NET8_0_OR_GREATER
         private FastBlockTables? _fast;
         private int _fastSymbols;
-#endif
 
         internal DeflateReadStream(Stream source, long expectedLength, bool deflate64, CancellationToken token) {
             _source = source;
@@ -110,13 +108,11 @@ internal static partial class OfficeDeflateStreamValidator {
                     _produced += length;
                     head += length;
                 } else if (_compressedBlock) {
-#if NET8_0_OR_GREATER
                     if (_fast is { Ready: true }) {
                         int before = head;
                         head = InflateFast(head, end);
                         if (head != before || !_compressedBlock || _matchRemaining != 0) continue;
                     }
-#endif
                     if (!_literals.TryDecode(_reader, out int symbol)) throw InvalidFraming();
                     if (symbol < 256) {
                         CheckOutput(1);
@@ -156,16 +152,13 @@ internal static partial class OfficeDeflateStreamValidator {
                     throw InvalidFraming();
             }
             _compressedBlock = true;
-#if NET8_0_OR_GREATER
             // Deflate64's extended length and distance codes stay with the bit-at-a-time decoder.
             if (!_deflate64) {
                 _fast ??= new FastBlockTables();
                 _fast.Build(_literals, _distances);
             }
-#endif
         }
 
-#if NET8_0_OR_GREATER
         /// <summary>
         /// Decodes symbols with the block's lookup tables into history from <paramref name="head"/> up to
         /// <paramref name="end"/>. Stops before any symbol it can't settle, leaving it to the bit-at-a-time decoder; a
@@ -177,9 +170,13 @@ internal static partial class OfficeDeflateStreamValidator {
             int[] literalTable = tables.Literals, distanceTable = tables.Distances;
             int literalBits = tables.LiteralBits, literalMaximumBits = tables.LiteralMaximumBits, distanceBits = tables.DistanceBits;
             int literalMask = (1 << literalBits) - 1, distanceMask = (1 << distanceBits) - 1;
-            ref byte input = ref System.Runtime.InteropServices.MemoryMarshal.GetArrayDataReference(window);
             byte[] history = _history;
+#if NET8_0_OR_GREATER
+            ref byte input = ref System.Runtime.InteropServices.MemoryMarshal.GetArrayDataReference(window);
             ref byte output = ref System.Runtime.InteropServices.MemoryMarshal.GetArrayDataReference(history);
+#else
+            byte[] input = window, output = history;
+#endif
             int symbols = _fastSymbols;
             long produced = _produced;
             long expected = _expectedLength;
@@ -200,7 +197,7 @@ internal static partial class OfficeDeflateStreamValidator {
                 available -= bits;
                 if (action == 0) {
                     // The loop condition keeps head below end, which lies within history.
-                    System.Runtime.CompilerServices.Unsafe.Add(ref output, head++) = (byte)(entry >> 8);
+                    DeflateBitReader.StoreInflated(ref output, head++, (byte)(entry >> 8));
                     produced++;
                     continue;
                 }
@@ -246,7 +243,6 @@ internal static partial class OfficeDeflateStreamValidator {
             if (ended) EndBlock();
             return head;
         }
-#endif
 
         private void CopyMatch(int head, int length) {
             int source = (head - _distance) & _windowMask;
@@ -295,9 +291,7 @@ internal static partial class OfficeDeflateStreamValidator {
             if (disposing && !_disposed) {
                 _disposed = true;
                 _workspace?.Dispose();
-#if NET8_0_OR_GREATER
                 _fast?.Dispose();
-#endif
                 _reader.Dispose();
                 ReturnBytes(_history);
                 _source.Dispose();
