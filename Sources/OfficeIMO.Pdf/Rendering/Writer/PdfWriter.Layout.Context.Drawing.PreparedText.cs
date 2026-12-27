@@ -6,6 +6,33 @@ internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         private OfficeCffOperationBudget? preparedDrawingCffBudget;
 
+        /// <summary>Shows retained glyphs as text when the document embeds the font they were shaped with.</summary>
+        private bool TryDrawPreparedGlyphText(OfficeDrawingText text, OfficePreparedTextShaping prepared, double originX, double originTopY) {
+            if (prepared.Result.Direction != OfficeTextDirection.RightToLeft || prepared.SynthesizedStyle != OfficeFontStyle.Regular
+                || text.WrapText || text.ShrinkToFit || text.StackedText || text.HasPadding || text.HasParagraphIndent
+                || text.VerticalAlignment != OfficeTextVerticalAlignment.Top || text.OutlineStrokeColor.HasValue || text.FillSuppressed
+                || text.Text != prepared.Text || text.RasterText != prepared.Text || text.FontMetricScale != 1D
+                || !string.IsNullOrEmpty(text.FontPalette) && text.FontPalette != "normal") return false;
+            OfficeDrawingText selected = currentOpts.ResolveDrawingFont(text);
+            double size = text.Font.Size * text.BaselineScale, advance = text.TextAdvanceWidth ?? prepared.Measure(size);
+            var run = new PdfTextRun(text.Text, text.Font.IsBold, text.Font.IsUnderline, ToPdfColor(text.Color ?? OfficeColor.Black),
+                text.Font.IsItalic, text.Font.IsStrikethrough, global::OfficeIMO.OfficeLength.Points(size),
+                ResolveDrawingTextFont(selected.Font.FamilyName), fontFamily: selected.Font.FamilyName,
+                underlineStyle: text.UnderlineStyle, strikethroughStyle: text.StrikethroughStyle, decorationColor: ToPdfColor(text.DecorationColor))
+                .WithTextDirection(OfficeTextDirection.RightToLeft);
+            var segments = CreatePositionedTextLine(new[] { run }, size, size * 1.2D, currentOpts).Lines[0];
+            if (segments.Count != 1 || ResolvePreparedDrawingFont(segments[0], currentOpts) is not { } font
+                || !PdfExternalTextShaper.MatchesPreparedFont(prepared, font)) return false;
+            double frameX = originX + text.X, frameTopY = originTopY - text.Y;
+            void Paint() => WriteDrawingPositionedRun(run, OfficeTextPlacement.ResolveLineLeft(frameX, text.Width, advance, text.Alignment),
+                frameTopY - text.Font.Size - text.BaselineOffset, advance, frameX, frameTopY - text.Height, text.Width, text.Height,
+                text.Color ?? OfficeColor.Black, text.DecorationColor, clipToFrame: text.ClipToFrame, prepared: prepared);
+            if (text.HasFrameTransform)
+                RenderEffectGroup(ToTopLeftPageTransform(text.CreateFrameTransform().CreateDestinationTransform(), originX, originTopY), 1D, Paint);
+            else Paint();
+            return true;
+        }
+
         // A retained run belongs to its exact program, before profile aliases or fresh shaping can replace it.
         private void DrawPreparedDrawingTextAt(OfficeDrawingText text, OfficePreparedTextShaping prepared,
             double originX, double originTopY) {

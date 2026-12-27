@@ -423,6 +423,15 @@ public static partial class OfficeSvgDrawingReader {
             return SvgElementReferenceEntryResult.Entered;
         }
 
+        /// <summary>Counts the pieces that text is cut into because its direction or font changes, over the whole document.</summary>
+        internal bool TryChargeTextPieces(int count) {
+            if (count > MaximumTextRuns * 16 - _textPieces) return false;
+            _textPieces += count;
+            return true;
+        }
+
+        private int _textPieces;
+
         /// <summary>The font file for the shared shaper, copied at most once per font and document.</summary>
         internal byte[] FontDataForShaping(IOfficeFontProgram program) {
             if (program is OfficeTrueTypeFont trueType) return trueType.FontDataForShaping;

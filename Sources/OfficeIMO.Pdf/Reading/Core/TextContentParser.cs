@@ -168,7 +168,7 @@ internal static partial class TextContentParser {
         public string Decode(TextOutputBudget budget) {
             if (_bytes != null) {
                 budget.EnsureActualTextMayFit(PdfTextString.GetDecodedCharacterCount(_bytes));
-                return PdfTextString.Decode(_bytes);
+                return PdfGlyphClusters.SplitLamAlef(PdfTextString.Decode(_bytes));
             }
 
             string text = _text ?? string.Empty;
@@ -179,7 +179,7 @@ internal static partial class TextContentParser {
         /// <summary>Decodes a text of at most this many characters, or returns null for a longer one.</summary>
         internal string? DecodeUpTo(int maximumCharacters) =>
             (_bytes != null ? PdfTextString.GetDecodedCharacterCount(_bytes) : _text?.Length ?? 0) > maximumCharacters ? null
-                : _bytes != null ? PdfTextString.Decode(_bytes) : _text ?? string.Empty;
+                : _bytes != null ? PdfGlyphClusters.SplitLamAlef(PdfTextString.Decode(_bytes)) : _text ?? string.Empty;
     }
 
     internal sealed partial class MarkedContentState {

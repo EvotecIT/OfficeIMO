@@ -52,13 +52,18 @@ public static partial class OfficeSvgDrawingReader {
             // Text that changes direction this often stays in one piece.
             if (runs.Count + parts.Count > MaximumTextRuns) return false;
         }
+        // Repeated text with many directions would multiply its pieces, so the rest of the document keeps it whole.
+        if (!separate && !references.TryChargeTextPieces(parts.Count - 1)) {
+            unsupported++;
+            return false;
+        }
 
         for (int index = 0; index < parts.Count; index++) {
             SvgTextFontRun part = parts[index];
             OfficePreparedTextShaping? shaping = ShapeSvgText(part, style, references, ref unsupported);
             double width = shaping?.Measure(fontSize) ?? part.Width;
             IReadOnlyList<SvgShapedLetter> letters = separate
-                ? SplitShapedSvgLetters(part.Text, shaping, fontSize, style, fonts, references.CancellationToken)
+                ? SplitShapedSvgLetters(part.Text, shaping, fontSize, style, fonts, MaximumTextRuns - runs.Count + 1, references.CancellationToken)
                 : new[] { new SvgShapedLetter(part.Text, CountSvgCharacters(part.Text), width, part.Program, shaping) };
             foreach (SvgShapedLetter letter in letters) {
                 if (runs.Count >= MaximumTextRuns) {
@@ -125,14 +130,14 @@ public static partial class OfficeSvgDrawingReader {
         }
     }
 
-    /// <summary>Cuts shaped text between its letters in reading order, without shaping the pieces again.</summary>
+    /// <summary>Cuts shaped text between its letters in reading order, without shaping the pieces again. Stops after the letters that can still be shown.</summary>
     private static IReadOnlyList<SvgShapedLetter> SplitShapedSvgLetters(string text, OfficePreparedTextShaping? shaping, double fontSize,
-        in SvgPaintContext style, OfficeFontFaceCollection fonts, CancellationToken cancellationToken) {
+        in SvgPaintContext style, OfficeFontFaceCollection fonts, int maximumLetters, CancellationToken cancellationToken) {
         IReadOnlyList<string> elements = OfficeTextElements.Split(text);
         var letters = new List<SvgShapedLetter>(elements.Count);
         if (shaping != null) {
             int start = 0, index = 0;
-            while (index < elements.Count) {
+            while (index < elements.Count && letters.Count < maximumLetters) {
                 OfficePreparedTextShaping? slice = null;
                 int length = 0, count = 0;
                 while (slice == null && count < MaximumShapedClusterLetters && index + count < elements.Count) {
@@ -144,10 +149,11 @@ public static partial class OfficeSvgDrawingReader {
                 start += length;
                 index += count;
             }
-            if (index == elements.Count) return letters;
+            if (index == elements.Count || letters.Count >= maximumLetters) return letters;
             letters.Clear();
         }
         foreach (string element in elements) {
+            if (letters.Count >= maximumLetters) break;
             double width = MeasureSvgText(element, fontSize, style, fonts, out IOfficeFontProgram? program, cancellationToken);
             letters.Add(new SvgShapedLetter(element, CountSvgCharacters(element), width, program, null));
         }

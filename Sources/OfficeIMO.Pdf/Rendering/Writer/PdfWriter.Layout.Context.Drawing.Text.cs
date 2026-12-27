@@ -11,6 +11,7 @@ internal static partial class PdfWriter {
             if (text.GlyphTransform.HasValue) throw new NotSupportedException(
                 "PDF drawing export does not support affine positioned glyphs; render the drawing to an image or SVG instead.");
             if (text.PreparedShaping is OfficePreparedTextShaping prepared) {
+                if (TryDrawPreparedGlyphText(text, prepared, originX, originTopY)) return;
                 DrawPreparedDrawingTextAt(text, prepared, originX, originTopY);
                 return;
             }

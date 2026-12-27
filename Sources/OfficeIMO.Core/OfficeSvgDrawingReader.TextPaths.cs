@@ -33,8 +33,8 @@ public static partial class OfficeSvgDrawingReader {
                 }
                 var glyphs = new List<string>(Math.Min(source.Text.Length, availableRuns));
                 IReadOnlyList<SvgShapedLetter>? shaped = source.Shaping == null ? null
-                    : SplitShapedSvgLetters(source.Text, source.Shaping, source.FontSize, source.Style, fonts, references.CancellationToken);
-                foreach (string glyph in shaped?.Select(letter => letter.Text) ?? OfficeTextElements.Split(source.Text)) {
+                    : SplitShapedSvgLetters(source.Text, source.Shaping, source.FontSize, source.Style, fonts, MaximumTextRuns + 1, references.CancellationToken);
+                foreach (string glyph in shaped?.Select(letter => letter.Text) ?? OfficeTextElements.Enumerate(source.Text)) {
                     if (glyphs.Count >= availableRuns) {
                         runLimitExceeded = true;
                         break;
