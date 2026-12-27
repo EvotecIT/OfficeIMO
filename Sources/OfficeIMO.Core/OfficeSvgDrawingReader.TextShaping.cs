@@ -185,7 +185,7 @@ public static partial class OfficeSvgDrawingReader {
         foreach (int index in order) {
             SvgTextRun run = runs[index];
             if ((levels[index] & 1) != 0) {
-                run.TextDirection = OfficeTextDirection.RightToLeft;
+                if (runs.Count > 1) run.TextDirection = OfficeTextDirection.RightToLeft;
                 // Word spacing belongs to the space, which lies left of its word here. Browsers keep letter spacing on the right.
                 if (run.Text.EndsWith(" ", StringComparison.Ordinal)) run.LeadingSpace = run.InlineAdvance - run.Width;
             }
@@ -194,10 +194,10 @@ public static partial class OfficeSvgDrawingReader {
         }
     }
 
-    /// <summary>Returns the runs from left to right, or null when that is their reading order.</summary>
+    /// <summary>Returns the runs from left to right, or null when no text reads from right to left.</summary>
     private static int[]? ResolveSvgVisualOrder(IReadOnlyList<SvgTextRun> runs, string logicalText, OfficeTextDirection direction, out int[] runLevels) {
         runLevels = Array.Empty<int>();
-        if (runs.Count < 2 || direction != OfficeTextDirection.RightToLeft && !OfficeUnicodeBidi.ContainsRightToLeft(logicalText)) return null;
+        if (runs.Count == 0 || direction != OfficeTextDirection.RightToLeft && !OfficeUnicodeBidi.ContainsRightToLeft(logicalText)) return null;
         int[] scalars = OfficeUnicodeBidi.ToScalars(logicalText, out int[] starts);
         byte[] levels = OfficeUnicodeBidi.Resolve(scalars, direction == OfficeTextDirection.RightToLeft ? 1 : 0).GetLineLevels(0, scalars.Length);
         runLevels = new int[runs.Count];

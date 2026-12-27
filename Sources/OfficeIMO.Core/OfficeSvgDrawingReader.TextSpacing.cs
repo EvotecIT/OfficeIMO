@@ -237,6 +237,11 @@ public static partial class OfficeSvgDrawingReader {
             end = Math.Max(end, x);
         }
         firstLetters[runs.Count - firstRun] = firstRun + letters.Count;
+        // The gaps lie between the letters as they are seen, so only the last one on the right has none after it.
+        string text = string.Concat(letters.Select(letter => letter.Text));
+        int[] order = ResolveSvgVisualOrder(letters, text, ResolveSvgLineDirection(letters[0].Style, text), out _) ?? Enumerable.Range(0, letters.Count).ToArray();
+        // Other text can lie between the parts of a fitted child, which adds a gap.
+        gapCount = Enumerable.Range(1, order.Length - 1).Count(index => gaps[order[index - 1]] != gaps[order[index]]);
         double shift = (origin + authoredLength - end) / gapCount;
         for (int index = 0; index < textPaths.Count; index++) {
             SvgTextPathLayout path = textPaths[index];
@@ -247,12 +252,8 @@ public static partial class OfficeSvgDrawingReader {
             letters[index].MoveHorizontally(shift * gaps[index]);
             runs.Add(letters[index]);
         }
-        // The gaps lie between the letters as they are seen, so only the last one on the right has none after it.
-        string text = string.Concat(letters.Select(letter => letter.Text));
-        int[]? order = ResolveSvgVisualOrder(letters, text, ResolveSvgLineDirection(letters[0].Style, text), out _);
-        for (int index = 1; index < letters.Count; index++) {
-            int before = order?[index - 1] ?? index - 1;
-            if (gaps[before] != gaps[order?[index] ?? index]) letters[before].InlineAdvance += shift;
+        for (int index = 1; index < order.Length; index++) {
+            if (gaps[order[index - 1]] != gaps[order[index]]) letters[order[index - 1]].InlineAdvance += shift;
         }
         cursor.X = origin + authoredLength;
         return true;

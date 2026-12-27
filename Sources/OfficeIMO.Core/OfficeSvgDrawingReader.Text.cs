@@ -467,11 +467,13 @@ public static partial class OfficeSvgDrawingReader {
             unsupported++;
             return;
         }
+        // The distance that dx moved the start of the element is not part of its length.
+        double inheritedShift = adjusted[0].InlineShift;
         foreach (SvgTextRun run in adjusted) {
             run.X = origin + ((run.X - origin) * scale);
             run.Width *= scale;
             run.InlineAdvance *= scale;
-            run.InlineShift *= scale;
+            run.InlineShift = inheritedShift + (run.InlineShift - inheritedShift) * scale;
             run.GlyphScale *= scale;
             run.HasExplicitAdvance = true;
         }
