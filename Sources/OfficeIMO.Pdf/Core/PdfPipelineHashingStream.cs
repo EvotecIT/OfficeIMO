@@ -1,3 +1,5 @@
+using OfficeIMO.Internal;
+
 namespace OfficeIMO.Pdf;
 
 /// <summary>Hashes sequential PDF output while preserving the destination stream contract.</summary>
@@ -30,7 +32,7 @@ internal sealed class PdfPipelineHashingStream : Stream {
 
         return PdfArtifactInfo.FromDigest(
             _bytesWritten,
-            ToLowerHex(_sha256.Hash ?? Array.Empty<byte>()),
+            OfficeRuntimeCompatibility.ToLowerHexString(_sha256.Hash ?? Array.Empty<byte>()),
             pageCount);
     }
 
@@ -55,16 +57,5 @@ internal sealed class PdfPipelineHashingStream : Stream {
         }
 
         base.Dispose(disposing);
-    }
-
-    private static string ToLowerHex(byte[] bytes) {
-        const string hex = "0123456789abcdef";
-        char[] chars = new char[bytes.Length * 2];
-        for (int i = 0; i < bytes.Length; i++) {
-            chars[i * 2] = hex[bytes[i] >> 4];
-            chars[(i * 2) + 1] = hex[bytes[i] & 0x0F];
-        }
-
-        return new string(chars);
     }
 }

@@ -139,6 +139,7 @@ public sealed class OdpTableRow {
 [PowerForge.Fluent.Fluent]
 public sealed partial class OdpTableCell {
     private readonly OdpDocument _presentation; private XElement _element; private long _repeatOffset;
+    internal OdpDocument Presentation => _presentation;
     private Func<OdfRepeatedElementPosition>? _resolveRowCell;
     internal OdpTableCell(OdpDocument presentation, XElement element, long repeatOffset = 0,
         Func<OdfRepeatedElementPosition>? resolveRowCell = null) {

@@ -2,6 +2,7 @@ using System.Text;
 using System.Globalization;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf.Filters;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Pdf;
 
@@ -661,7 +662,7 @@ internal static partial class PdfWriter {
         using var hash = System.Security.Cryptography.SHA256.Create();
         AppendImageStreamHash(hash, image);
         hash.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-        return ToHex(hash.Hash ?? Array.Empty<byte>());
+        return OfficeRuntimeCompatibility.ToLowerHexString(hash.Hash ?? Array.Empty<byte>());
     }
 
     private static void AppendImageStreamHash(System.Security.Cryptography.HashAlgorithm hash, PdfImageStream image) {
@@ -723,17 +724,6 @@ internal static partial class PdfWriter {
             (byte)(length & 0xFF)
         };
         hash.TransformBlock(bytes, 0, bytes.Length, bytes, 0);
-    }
-
-    private static string ToHex(byte[] bytes) {
-        char[] chars = new char[bytes.Length * 2];
-        const string hex = "0123456789abcdef";
-        for (int i = 0; i < bytes.Length; i++) {
-            chars[i * 2] = hex[bytes[i] >> 4];
-            chars[i * 2 + 1] = hex[bytes[i] & 0xF];
-        }
-
-        return new string(chars);
     }
 
     internal static bool TryBuildImageStream(byte[] data, OfficeImageInfo info, double fallbackWidth, double fallbackHeight, out PdfImageStream image, out string? unsupportedReason) =>

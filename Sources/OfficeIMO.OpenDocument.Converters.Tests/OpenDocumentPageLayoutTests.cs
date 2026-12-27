@@ -15,6 +15,8 @@ namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 /// <summary>Page setup and layout written the way Writer and Calc write it, up to the pages of the PDF.</summary>
 public sealed class OpenDocumentPageLayoutTests {
+    private static readonly XNamespace CalcExt = "urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0";
+
     private const string TwoPageStyles = """
         <style:page-layout style:name="Upright"><style:page-layout-properties fo:page-width="21cm" fo:page-height="29.7cm" style:print-orientation="portrait" fo:margin="2cm"/><style:header-style/></style:page-layout>
         <style:page-layout style:name="Wide"><style:page-layout-properties fo:page-width="29.7cm" fo:page-height="21cm" style:print-orientation="landscape" fo:margin="1cm"/><style:header-style/></style:page-layout>
@@ -269,17 +271,18 @@ public sealed class OpenDocumentPageLayoutTests {
         Assert.InRange(actual, points - 0.8D, points + 0.8D);
     }
 
-    private static OdtDocument Text(string styles, string body) {
+    internal static OdtDocument Text(string styles, string body) {
         OdtDocument document = OdtDocument.Create();
         Fill(document, "content.xml", "automatic-styles", styles);
         Fill(document, "content.xml", "text", body);
         return document;
     }
 
-    private static void Fill(OdfDocument document, string part, string element, string content) {
+    internal static void Fill(OdfDocument document, string part, string element, string content) {
         var names = new Dictionary<string, XNamespace> {
             ["office"] = OdfNamespaces.Office, ["style"] = OdfNamespaces.Style, ["text"] = OdfNamespaces.Text, ["table"] = OdfNamespaces.Table,
-            ["draw"] = OdfNamespaces.Draw, ["fo"] = OdfNamespaces.Fo, ["svg"] = OdfNamespaces.Svg, ["xlink"] = OdfNamespaces.XLink
+            ["draw"] = OdfNamespaces.Draw, ["fo"] = OdfNamespaces.Fo, ["svg"] = OdfNamespaces.Svg, ["xlink"] = OdfNamespaces.XLink,
+            ["presentation"] = OdfNamespaces.Presentation, ["loext"] = OdfNamespaces.LoExt, ["calcext"] = CalcExt
         };
         XElement parsed = XElement.Parse("<x " + string.Join(" ", names.Select(name => $"xmlns:{name.Key}=\"{name.Value}\"")) + ">" + content + "</x>");
         XElement root = document.Package.GetXml(part).Root!;
@@ -290,14 +293,14 @@ public sealed class OpenDocumentPageLayoutTests {
         document.Package.MarkXmlDirty(part);
     }
 
-    private static string PartText(byte[] package, string part) {
+    internal static string PartText(byte[] package, string part) {
         using var archive = new System.IO.Compression.ZipArchive(new MemoryStream(package));
         using var reader = new StreamReader(archive.GetEntry(part)!.Open());
         return reader.ReadToEnd();
     }
 
-    private static PdfDocument Export(PdfDocument pdf) =>
+    internal static PdfDocument Export(PdfDocument pdf) =>
         PdfDocument.Load(new MemoryStream(pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
 
-    private static string Flat(string text) => string.Join(" ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    internal static string Flat(string text) => string.Join(" ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 }

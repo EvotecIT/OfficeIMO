@@ -37,15 +37,24 @@ public static partial class ExcelOdsConverterExtensions {
         internal bool? Strike { get; }
         internal string? FontName { get; }
         internal double? FontSizePoints { get; }
+        /// <summary>Whether the style states only what an Excel condition cannot change.</summary>
+        internal bool IsWithoutMappedLook { get; init; }
     }
 
     private static void CollectOdsConditionalTarget(OdsDocument source, string styleName,
         int row, int column, Dictionary<string, IReadOnlyList<OdsConditionalStylePlan>?> plans,
-        Dictionary<string, List<string>> targets, HashSet<string> limits) {
+        Dictionary<string, List<string>> targets, HashSet<string> limits, OdsSheetConditions sheetConditions,
+        HashSet<string> repeatedStyles, HashSet<string> unrepeatedStyles) {
         if (!plans.TryGetValue(styleName, out IReadOnlyList<OdsConditionalStylePlan>? stylePlans)) {
             stylePlans = CreateOdsConditionalStylePlans(source, styleName);
             plans.Add(styleName, stylePlans);
         }
+        // Conditions of the sheet itself that cover this cell stand in for those of its style.
+        if (sheetConditions.Replaced.Contains(row, column)) {
+            (sheetConditions.Incomplete.Contains(row, column) ? unrepeatedStyles : repeatedStyles).Add(styleName);
+            return;
+        }
+        unrepeatedStyles.Add(styleName);
         if (stylePlans == null || limits.Contains(styleName)) return;
         if (!targets.TryGetValue(styleName, out List<string>? references)) {
             references = new List<string>();
@@ -77,46 +86,50 @@ public static partial class ExcelOdsConverterExtensions {
         if (!TryParseNumericCellCondition(map.Condition,
                 out ExcelConditionalFormattingOperator comparison, out string formula1,
                 out string? formula2)) return null;
-        OdfStyle[] appliedStyles = source.Styles.Named.Where(style =>
-            style.Family == OdfStyleFamily.TableCell &&
-            string.Equals(style.Name, map.ApplyStyleName, StringComparison.Ordinal))
-            .Take(2).ToArray();
-        if (appliedStyles.Length != 1) return null;
-        OdfColor? fill;
-        OdfColor? fontColor;
+        OdsConditionalStylePlan? plan = ReadConditionalStyle(source, map.ApplyStyleName, comparison, formula1, formula2);
+        // Nothing of such a style would arrive, so the map is reported instead.
+        return plan is { IsWithoutMappedLook: true } ? null : plan;
+    }
+
+    /// <summary>Reads what the style of a condition changes: its fill and font, also those it takes from its parents.</summary>
+    private static OdsConditionalStylePlan? ReadConditionalStyle(OdsDocument source, string styleName,
+        ExcelConditionalFormattingOperator comparison, string formula1, string? formula2) {
+        OdfStyle[] applied = source.Styles.Named.Where(style => style.Family == OdfStyleFamily.TableCell &&
+            string.Equals(style.Name, styleName, StringComparison.Ordinal)).Take(2).ToArray();
+        // The conditions of a sheet name the style as the application shows it.
+        if (applied.Length == 0) applied = source.Styles.Named.Where(style => style.Family == OdfStyleFamily.TableCell &&
+            string.Equals((string?)style.Element.Attribute(OdfNamespaces.Style + "display-name"), styleName, StringComparison.Ordinal)).Take(2).ToArray();
+        if (applied.Length != 1) return null;
+        // Every cell already has the default style, so what a style takes from it says nothing about the condition.
+        List<OdfStyle> chain = source.Styles.Resolve(applied[0]).Where((style, index) => index == 0 || style.Name != "Default").ToList();
+        T? Read<T>(Func<OdfStyle, T?> read) where T : struct => chain.Select(read).FirstOrDefault(static value => value.HasValue);
+        OfficeColor? fill, fontColor;
         try {
-            fill = appliedStyles[0].BackgroundColor;
-            fontColor = appliedStyles[0].Color;
-        } catch (FormatException) {
-            return null;
-        } catch (ArgumentException) {
+            // The nearest style that states a background decides, also when it states none.
+            fill = chain.Select(static style => (Stated: style.TryGetBackgroundColor(out OdfColor? color), Color: color)).FirstOrDefault(static item => item.Stated).Color;
+            fontColor = Read(static style => style.Color);
+        } catch (Exception exception) when (exception is FormatException or ArgumentException) {
             return null;
         }
-        bool? bold = appliedStyles[0].Bold;
-        bool? italic = appliedStyles[0].Italic;
-        bool? underline = appliedStyles[0].Underline;
-        bool? strike = appliedStyles[0].Strikethrough;
-        if (strike == true && (appliedStyles[0].UsesNonSolidLineThroughStyle == true
-            || appliedStyles[0].NativeLineThroughType == OdfTextDecorationType.Double)) strike = null;
-        string? fontName = OdfFontFamilySyntax.TryParse(appliedStyles[0].FontFamily, out OdfFontFamilySyntax? family)
-            && !family!.HasFallbacks ? family.PrimaryFamily : null;
+        bool? bold = Read(static style => style.Bold);
+        bool? italic = Read(static style => style.Italic);
+        bool? underline = Read(static style => style.Underline);
+        bool? strike = Read(static style => style.Strikethrough);
+        if (strike == true && (Read(static style => style.UsesNonSolidLineThroughStyle) == true ||
+                Read(static style => style.NativeLineThroughType) == OdfTextDecorationType.Double)) strike = null;
+        string? fontName = OdfFontFamilySyntax.TryParse(chain.Select(static style => style.FontFamily).FirstOrDefault(static family => family != null),
+            out OdfFontFamilySyntax? syntax) && !syntax!.HasFallbacks ? syntax.PrimaryFamily : null;
         double? fontSizePoints = null;
         try {
-            OdfLength? fontSize = appliedStyles[0].FontSizeValue;
-            if (fontSize.HasValue && fontSize.Value.TryToPoints(out double points)
-                && points >= 1D && points <= 409D) fontSizePoints = points;
-        } catch (FormatException) {
-            // A malformed optional size does not discard other supported conditional styling.
-        } catch (ArgumentException) {
+            if (Read(static style => style.FontSizeValue) is { } fontSize && fontSize.TryToPoints(out double points) && points is >= 1D and <= 409D) fontSizePoints = points;
+        } catch (Exception exception) when (exception is FormatException or ArgumentException) {
             // A malformed optional size does not discard other supported conditional styling.
         }
-        if (!fill.HasValue && !fontColor.HasValue && !bold.HasValue && !italic.HasValue && !underline.HasValue && !strike.HasValue
-            && fontName == null && !fontSizePoints.HasValue)
-            return null;
-        return new OdsConditionalStylePlan(comparison, formula1, formula2,
-            fill.HasValue ? OfficeColor.Parse(fill.Value.ToString()) : null,
-            fontColor.HasValue ? OfficeColor.Parse(fontColor.Value.ToString()) : null,
-            bold, italic, underline, strike, fontName, fontSizePoints);
+        // A condition whose style changes nothing still counts: the conditions after it do not apply to its cells.
+        return new OdsConditionalStylePlan(comparison, formula1, formula2, fill, fontColor, bold, italic, underline, strike, fontName, fontSizePoints) {
+            IsWithoutMappedLook = fill == null && fontColor == null && bold == null && italic == null && underline == null && strike == null && fontName == null &&
+                fontSizePoints == null && applied[0].Element.Elements().Any(static properties => properties.HasAttributes)
+        };
     }
 
     private static bool TryParseNumericCellCondition(string condition,
@@ -155,6 +168,11 @@ public static partial class ExcelOdsConverterExtensions {
             comparisonToken = "=";
         } else return false;
         string operand = remainder.Substring(comparisonToken.Length).Trim();
+        if (operand.Length > 1 && operand[0] == '"' && operand[operand.Length - 1] == '"' &&
+            operand.Substring(1, operand.Length - 2).Replace("\"\"", string.Empty).IndexOf('"') < 0) {
+            formula1 = operand;
+            return true;
+        }
         if (!decimal.TryParse(operand, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
                 CultureInfo.InvariantCulture, out decimal number)) return false;
         formula1 = number.ToString(CultureInfo.InvariantCulture);
@@ -198,30 +216,40 @@ public static partial class ExcelOdsConverterExtensions {
     private static void ApplyOdsConditionalStyles(ExcelSheet sheet,
         Dictionary<string, IReadOnlyList<OdsConditionalStylePlan>?> plans,
         Dictionary<string, List<string>> targets, HashSet<string> limits,
-        HashSet<string> convertedStyles) {
+        HashSet<string> convertedStyles, int precedingRules) {
+        var rules = new List<ExcelConditionalFormat>();
         foreach (KeyValuePair<string, List<string>> entry in targets) {
             if (limits.Contains(entry.Key) || entry.Value.Count == 0) continue;
-            foreach (OdsConditionalStylePlan plan in plans[entry.Key]!) {
-                sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
-                    Source = ExcelConditionalFormattingSource.Standard,
-                    Range = string.Join(" ", entry.Value),
-                    Type = ExcelConditionalFormatType.CellIs,
-                    StopIfTrue = true,
-                    Operator = plan.Comparison,
-                    Formulas = plan.Formula2 == null
-                        ? new[] { plan.Formula1 }
-                        : new[] { plan.Formula1, plan.Formula2 },
-                    DifferentialFillColor = plan.FillColor,
-                    DifferentialFontColor = plan.FontColor,
-                    DifferentialFontBold = plan.Bold,
-                    DifferentialFontItalic = plan.Italic,
-                    DifferentialFontUnderline = plan.Underline,
-                    DifferentialFontStrikethrough = plan.Strike,
-                    DifferentialFontName = plan.FontName,
-                    DifferentialFontSize = plan.FontSizePoints.HasValue ? global::OfficeIMO.OfficeLength.Points(plan.FontSizePoints.Value) : null
-                });
-            }
+            string range = string.Join(" ", entry.Value);
+            rules.AddRange(plans[entry.Key]!.Select(plan => CreateConditionalFormat(range, plan, ExcelConditionalFormatType.CellIs)));
             convertedStyles.Add(entry.Key);
         }
+        AddConditionalRules(sheet, rules, precedingRules);
     }
+
+    /// <summary>Adds rules, the one that counts first in front. <paramref name="precedingRules"/> of the sheet count before them.</summary>
+    private static void AddConditionalRules(ExcelSheet sheet, List<ExcelConditionalFormat> rules, int precedingRules = 0) {
+        // A new rule is stored before those that a sheet has, so the last one is added first.
+        for (int index = rules.Count - 1; index >= 0; index--) {
+            rules[index].Priority = precedingRules + index + 1;
+            sheet.AddConditionalFormattingRule(rules[index]);
+        }
+    }
+
+    private static ExcelConditionalFormat CreateConditionalFormat(string range, OdsConditionalStylePlan plan, ExcelConditionalFormatType type) => new() {
+        Source = ExcelConditionalFormattingSource.Standard,
+        Range = range,
+        Type = type,
+        StopIfTrue = true,
+        Operator = type == ExcelConditionalFormatType.CellIs ? plan.Comparison : null,
+        Formulas = plan.Formula1.Length == 0 ? Array.Empty<string>() : plan.Formula2 == null ? new[] { plan.Formula1 } : new[] { plan.Formula1, plan.Formula2 },
+        DifferentialFillColor = plan.FillColor,
+        DifferentialFontColor = plan.FontColor,
+        DifferentialFontBold = plan.Bold,
+        DifferentialFontItalic = plan.Italic,
+        DifferentialFontUnderline = plan.Underline,
+        DifferentialFontStrikethrough = plan.Strike,
+        DifferentialFontName = plan.FontName,
+        DifferentialFontSize = plan.FontSizePoints.HasValue ? OfficeLength.Points(plan.FontSizePoints.Value) : null
+    };
 }

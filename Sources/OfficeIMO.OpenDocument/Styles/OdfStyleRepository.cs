@@ -7,6 +7,8 @@ public sealed partial class OdfStyleRepository {
     private LookupIndex? _lookupIndex;
     private readonly Dictionary<XElement, Dictionary<string, XElement>> _dataStyles = new();
     private int _dataStylesVersion = -1;
+    private readonly Dictionary<XElement, (Dictionary<XElement, long> Starts, long Count)> _tablePositions = new();
+    private int _tablePositionsVersion = -1;
     private HashSet<string>? _allocatedNames;
     private int _allocatedNamesVersion = -1;
     private readonly Dictionary<string, int> _nextAutomaticIndex = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -236,6 +238,34 @@ public sealed partial class OdfStyleRepository {
     internal OdfStyle? FindNamed(OdfStyleFamily family, string name) =>
         GetLookupIndex().Named.TryGetValue((family, name), out OdfStyle? style) ? style : null;
 
+    /// <summary>Finds a table template, which belongs to the common styles, by name.</summary>
+    internal XElement? FindTableTemplate(string name) => GetLookupIndex().TableTemplates.TryGetValue(name, out XElement? template) ? template : null;
+
+    /// <summary>
+    /// Finds which row of a table, or cell of a row, an element is, and how many there are. The positions of a container are
+    /// counted once, until the content changes.
+    /// </summary>
+    internal (long Index, long Count) FindTablePosition(XElement container, XElement element, Func<XElement, IEnumerable<XElement>> read, string repeat) {
+        lock (_indexLock) {
+            // Tables of master pages are in styles.xml. This version counts the changes of both parts.
+            int version = _document.Package.StyleLookupVersion;
+            if (_tablePositionsVersion != version) {
+                _tablePositions.Clear();
+                _tablePositionsVersion = version;
+            }
+            if (!_tablePositions.TryGetValue(container, out (Dictionary<XElement, long> Starts, long Count) positions)) {
+                var starts = new Dictionary<XElement, long>();
+                long count = 0;
+                foreach (XElement item in read(container)) {
+                    starts[item] = count;
+                    count += OdsRepeatModel.Read(item, OdfNamespaces.Table + repeat);
+                }
+                _tablePositions.Add(container, positions = (starts, count));
+            }
+            return (positions.Starts.TryGetValue(element, out long index) ? index : 0L, positions.Count);
+        }
+    }
+
     /// <summary>Finds a number, date or text format by name among the styles of <paramref name="container"/>.</summary>
     internal XElement? FindDataStyle(XElement container, string name) {
         lock (_indexLock) {
@@ -287,7 +317,12 @@ public sealed partial class OdfStyleRepository {
                     }
                 }
             }
-            _lookupIndex = new LookupIndex(version, automatic, named, all, defaults);
+            var templates = new Dictionary<string, XElement>(StringComparer.Ordinal);
+            if (_document.GetExistingXml("styles.xml")?.Root?.Element(OdfNamespaces.Office + "styles") is { } common)
+                foreach (XElement template in common.Elements(OdfNamespaces.Table + "table-template"))
+                    if (((string?)template.Attribute(OdfNamespaces.Table + "name") ?? (string?)template.Attribute(OdfNamespaces.Text + "style-name")) is { } name && !templates.ContainsKey(name))
+                        templates.Add(name, template);
+            _lookupIndex = new LookupIndex(version, automatic, named, all, defaults, templates);
             return _lookupIndex;
         }
     }
@@ -297,14 +332,15 @@ public sealed partial class OdfStyleRepository {
             Dictionary<(string Part, OdfStyleFamily Family, string Name), OdfStyle> automatic,
             Dictionary<(OdfStyleFamily Family, string Name), OdfStyle> named,
             Dictionary<(OdfStyleFamily Family, string Name), OdfStyle> all,
-            Dictionary<OdfStyleFamily, XElement> defaults) {
-            Version = version; Automatic = automatic; Named = named; All = all; Defaults = defaults;
+            Dictionary<OdfStyleFamily, XElement> defaults, Dictionary<string, XElement> tableTemplates) {
+            Version = version; Automatic = automatic; Named = named; All = all; Defaults = defaults; TableTemplates = tableTemplates;
         }
         internal int Version { get; }
         internal Dictionary<(string Part, OdfStyleFamily Family, string Name), OdfStyle> Automatic { get; }
         internal Dictionary<(OdfStyleFamily Family, string Name), OdfStyle> Named { get; }
         internal Dictionary<(OdfStyleFamily Family, string Name), OdfStyle> All { get; }
         internal Dictionary<OdfStyleFamily, XElement> Defaults { get; }
+        internal Dictionary<string, XElement> TableTemplates { get; }
     }
 
     private static XNode CloneNode(XNode node) {

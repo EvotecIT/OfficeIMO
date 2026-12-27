@@ -76,22 +76,22 @@ internal static class OfficeInvalidFile {
 
     /// <summary>
     /// Reads content under a byte limit and reports only an exceeded limit as <paramref name="owner"/>'s, named after the
-    /// <paramref name="limitName"/> the caller set. Other failures stay as they are.
+    /// <paramref name="limitName"/> the caller set, with <paramref name="message"/> when there is one. Other failures stay as they are.
     /// </summary>
-    internal static T ReadLimited<T>(string owner, Func<T> read, string limitName = "MaxInputBytes") {
+    internal static T ReadLimited<T>(string owner, Func<T> read, string limitName = "MaxInputBytes", string? message = null) {
         try {
             return read();
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
-            throw ContentLimit(owner, limitName, exception);
+            throw ContentLimit(owner, limitName, exception, message);
         }
     }
 
     /// <inheritdoc cref="ReadLimited{T}"/>
-    internal static async Task<T> ReadLimitedAsync<T>(string owner, Func<Task<T>> read, string limitName = "MaxInputBytes") {
+    internal static async Task<T> ReadLimitedAsync<T>(string owner, Func<Task<T>> read, string limitName = "MaxInputBytes", string? message = null) {
         try {
             return await read().ConfigureAwait(false);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
-            throw ContentLimit(owner, limitName, exception);
+            throw ContentLimit(owner, limitName, exception, message);
         }
     }
 
@@ -124,8 +124,8 @@ internal static class OfficeInvalidFile {
     internal static OfficeInvalidFileException Package(string message, Exception? innerException = null, string? partName = null) =>
         new(OfficeLimitOwners.Office, message, innerException, item: partName);
 
-    private static OfficeLimitExceededException ContentLimit(string owner, string limitName, InvalidDataException exception) =>
-        new(owner, limitName, OfficeStreamReader.GetExceededSizeLimit(exception), message: exception.Message, innerException: exception);
+    private static OfficeLimitExceededException ContentLimit(string owner, string limitName, InvalidDataException exception, string? message = null) =>
+        new(owner, limitName, OfficeStreamReader.GetExceededSizeLimit(exception), message: message ?? exception.Message, innerException: exception);
 
     /// <summary>Creates the exception a load throws for <paramref name="exception"/>.</summary>
     internal static IOException Translate(string owner, Exception exception) {

@@ -239,7 +239,7 @@ internal static class MarkupCommand {
         CancellationToken cancellationToken) {
         if (options.UseStdin || string.Equals(options.InputPath, "-", StringComparison.Ordinal)) {
             try {
-                byte[] bytes = await ReadBoundedAsync(standardInput, options.MaxInputBytes, cancellationToken).ConfigureAwait(false);
+                byte[] bytes = await ToolInput.ReadBytesAsync(standardInput, options.MaxInputBytes, cancellationToken).ConfigureAwait(false);
                 return DecodeUtf8(bytes);
             } catch (IOException ex) {
                 throw new MarkupInputException(ex.Message, ex);
@@ -262,7 +262,7 @@ internal static class MarkupCommand {
                     FileShare.ReadWrite | FileShare.Delete,
                     bufferSize: 8192,
                     options: FileOptions.Asynchronous | FileOptions.SequentialScan);
-                byte[] bytes = await ReadBoundedAsync(input, options.MaxInputBytes, cancellationToken).ConfigureAwait(false);
+                byte[] bytes = await ToolInput.ReadBytesAsync(input, options.MaxInputBytes, cancellationToken).ConfigureAwait(false);
                 return DecodeUtf8(bytes);
             } catch (MarkupInputException) {
                 throw;
@@ -314,22 +314,6 @@ internal static class MarkupCommand {
 
         Directory.CreateDirectory(directory);
         return fullPath;
-    }
-
-    private static async Task<byte[]> ReadBoundedAsync(
-        Stream input,
-        long maxBytes,
-        CancellationToken cancellationToken) {
-        var buffer = new byte[8192];
-        using var output = new MemoryStream((int)Math.Min(maxBytes, 64 * 1024));
-        while (true) {
-            int read = await input.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false);
-            if (read == 0) return output.ToArray();
-            if (output.Length > maxBytes - read) {
-                throw new OfficeLimitExceededException("tool", "MaxInputBytes", maxBytes, message: "Input exceeds the configured byte limit.");
-            }
-            await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-        }
     }
 
     private static string DecodeUtf8(byte[] bytes) {

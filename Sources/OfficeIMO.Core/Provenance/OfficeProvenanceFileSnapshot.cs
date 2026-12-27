@@ -52,7 +52,7 @@ internal sealed class OfficeProvenanceFileSnapshot : IDisposable {
     internal long Length { get; }
 
     /// <summary>Gets the digest of the immutable captured bytes.</summary>
-    internal string Sha256Hex => BitConverter.ToString(_sha256).Replace("-", "").ToLowerInvariant();
+    internal string Sha256Hex => OfficeRuntimeCompatibility.ToLowerHexString(_sha256);
 
     /// <summary>Captures local relative manifest references beside the immutable asset snapshot.</summary>
     internal void CaptureExternalManifestDependencies(

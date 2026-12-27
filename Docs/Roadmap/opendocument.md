@@ -4,12 +4,14 @@ Open work for ODT, ODS, ODP and Draw files. The [OpenDocument guide](../officeim
 
 ## Text, spreadsheets and presentations
 
-- **Text boxes and drawings in ODT**: Convert text boxes to Word text boxes at their own place instead of text and pictures in the line, and carry over shapes and charts.
+- **Text boxes and drawings in ODT**: Carry over shapes and charts, boxes that hold drawings, notes or other boxes, borders on single sides, and the order in which boxes and pictures cover each other.
+- **ODT backgrounds**: Keep tiled pictures behind pages, the backgrounds of sections, and page colors that change within a document.
 - **ODT pages**: Give the pages after the first one their own paper size when a page style hands over to another, follow page styles that alternate over several pages, start endnotes on a page of their own, and move a picture that does not fit to the next page.
-- **ODT lists and tables**: Match list numbering with very high start values, item overrides and levels that restart under a parent list, and the width of nested and narrow tables.
+- **ODT lists and tables**: Match list numbering with very high start values, item overrides and levels that restart under a parent list, the width of nested and narrow tables, and the remaining symbol-font bullets.
 - **ODS charts**: Convert stock, bubble and add-in charts, charts that mix series kinds, and charts whose value cells are empty.
+- **ODS conditions**: Convert conditions on dates, color scales, data bars and icon sets.
 - **ODS cell and header text**: Write dates in the language of the cell, percentages without their sign, the file name in headers, and the text of custom shapes.
-- **Presentations to PDF**: Close the remaining text differences of ODP files, such as centred titles without a style, line spacing and list indents. Draw charts from their data instead of their words, shadows, 3-D scenes and media poster frames.
+- **Presentations to PDF**: Close the remaining text differences of ODP files, such as titles without a style, line height and list indents. Draw charts from their data instead of their words, text and shape shadows, outlined text, 3-D scenes and media poster frames.
 - **Damaged and unusual files**: Open packages with duplicate parts, a missing media type or template types under a document name when their content is safe to read, and print sheets above the cell limit of the PDF export in parts.
 - **LibreOffice object previews**: Draw the StarView metafiles that older OpenDocument files keep as the picture of an embedded object.
 - **Speed and memory**: Measure style-heavy documents, wide and repeated tables, formula chains and bounded Reader extraction on Windows, Linux and macOS, including memory outside .NET. Assess streaming package output before adopting a new writer.
@@ -21,7 +23,7 @@ Open work for ODT, ODS, ODP and Draw files. The [OpenDocument guide](../officeim
 - **Custom shapes**: Leave the overlap of crossing outlines empty in PowerPoint files, as ODF does, turn square and elliptical gradients by their angle, and draw extruded shapes with their depth, text on a path and turned text of [enhanced geometry](../officeimo.opendocument-guide.md#draw-enhanced-geometry), and add 3-D scenes and measure lines.
 - **Lines and markers**: Check line markers on unevenly scaled shapes, so caps and marker positions match LibreOffice.
 - **Gradients and transparency**: Draw square and rectangular gradients as nested boxes, and extended and SVG gradients. Add group opacity, opacity gradients and shadows, and keep gradients correct when a shape is transformed.
-- **Images**: Crop SVG images, draw the SVG pictures that the PDF export still refuses, open flat files that hold one damaged picture, and keep image density when other applications resave the file.
+- **Images**: Crop SVG images, draw the SVG pictures that the PDF export still refuses or paints black, open flat files that hold one damaged picture, and keep image density when other applications resave the file.
 - **Page backgrounds**: Add hatches, repeat and scale modes, opacity gradients, vector images and negative or relative margins to [page backgrounds](../officeimo.opendocument-guide.md#draw-page-backgrounds), with authoring controls.
 - **Placement checks**: Compare [master artwork](../officeimo.opendocument-guide.md#draw-master-artwork), corner radii, fill rules, opacity, mirrored images, nested groups and off-page coordinates with drawings rendered by other producers.
 

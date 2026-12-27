@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Email;
 
@@ -11,5 +12,5 @@ internal static class EmailHashing {
     }
 
     internal static string ToHexLower(byte[] value) =>
-        BitConverter.ToString(value).Replace("-", string.Empty).ToLowerInvariant();
+        OfficeRuntimeCompatibility.ToLowerHexString(value);
 }

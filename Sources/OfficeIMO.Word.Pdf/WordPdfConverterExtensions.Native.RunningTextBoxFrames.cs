@@ -240,9 +240,11 @@ public static partial class WordPdfConverterExtensions {
             // A stored height no taller than the insets still grows to its text.
             if (growsWithText) contentHeight = Math.Max(contentHeight, 1D);
             IReadOnlyList<WordParagraph> inner = GetNativeTextBoxParagraphs(box);
+            IReadOnlyList<WordElement> elements = box.ContentNode().Elements().Any(node => node.IsW("tbl"))
+                ? CollapseNativeParagraphElements(box.Elements).ToList() : inner;
             IReadOnlyList<PdfCore.IPdfBlock> blocks = inner.Count > 0 && contentWidth > 0D && contentHeight > 0D
                 ? pdf.CaptureBlocks(builder => RenderNativeTextBoxFrameContent(builder,
-                    pdf.PageSize, section, inner, getMarker, notes, options, defaults, fontMap, contentWidth))
+                    pdf.PageSize, section, elements, getMarker, notes, options, defaults, fontMap, contentWidth))
                 : Array.Empty<PdfCore.IPdfBlock>();
             // Links never lead into a cell, whose row can repeat on every page.
             if (box.DrawingNode().Ancestor(WordXml.W, "tc").Exists) blocks = blocks.Where(block => block is not PdfCore.BookmarkBlock).ToArray();
@@ -354,16 +356,16 @@ public static partial class WordPdfConverterExtensions {
     /// spacing and contextual-spacing rules, markers, shading and borders, at the box's content width.
     /// </summary>
     private static void RenderNativeTextBoxFrameContent(PdfCore.PdfContentBuilder builder, global::OfficeIMO.OfficePageSize pageSize,
-        WordSection section, IReadOnlyList<WordParagraph> paragraphs, Func<WordParagraph, (int Level, string Marker)?> getMarker,
+        WordSection section, IReadOnlyList<WordElement> elements, Func<WordParagraph, (int Level, string Marker)?> getMarker,
         NativeNoteNumbering notes, WordPdfExportOptions? options, NativeDocumentDefaults defaults, NativeFontMap fontMap,
         double contentWidth) {
         var flow = new NativeSpacingCollapseFlow(new NativePdfColumnFlow(builder, pageSize), defaults, preserveInitialSpacingBefore: true);
         var destinations = new Dictionary<OfficeXmlNode, string>();
-        for (int index = 0; index < paragraphs.Count; index++) {
+        for (int index = 0; index < elements.Count; index++) {
             options?.CancellationToken.ThrowIfCancellationRequested();
-            RenderNativeElement(flow, paragraphs[index], section, getMarker, Array.Empty<int>(), notes, options,
+            RenderNativeElement(flow, elements[index], section, getMarker, Array.Empty<int>(), notes, options,
                 Array.Empty<NativeTableOfContentsEntry>(), destinations, contentWidth, defaults, fontMap,
-                index + 1 < paragraphs.Count ? paragraphs[index + 1] : null);
+                index + 1 < elements.Count ? elements[index + 1] : null);
         }
     }
 
@@ -469,8 +471,9 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode properties = box.ShapePropertiesNode();
         OfficeXmlNode drawing = box.DrawingNode();
         OfficeXmlNode content = box.ContentNode();
-        // Nested boxes keep the bounded flow; a frame lays out ordinary paragraphs only.
-        if (content.IsNone || content.HasDescendant(WordXml.W, "txbxContent") || content.ModelDescendants("tbl").Any()) return false;
+        // Nested boxes and tables in tables keep the bounded flow; a frame lays out ordinary paragraphs and tables.
+        if (content.IsNone || content.HasDescendant(WordXml.W, "txbxContent") ||
+            content.ModelDescendants("tbl").Any(table => table.Parent != content)) return false;
         if (drawing.IsNone) return TryGetNativeVmlTextBoxFrame(box, section, options, page, out frame);
         bool bodyBox = !drawing.Ancestors().Any(parent => parent.IsW("hdr") || parent.IsW("ftr"));
         // A body box of any shape floats with its own geometry; a header or footer places rectangles only.

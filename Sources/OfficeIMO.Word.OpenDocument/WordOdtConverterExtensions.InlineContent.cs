@@ -19,7 +19,7 @@ public static partial class WordOdtConverterExtensions {
             context.Scripts.Add(OdtDocument.SourceOf(element));
             return true;
         }
-        return CopyOdtEquation(element, target, context);
+        return CopyOdtEquation(element, target, context) || CopyTextBox(element, target, context);
     }
 
     private static void CopyOdtImage(OdtImage image, WordParagraph target, OdtImportContext context, bool inLine = false) {
@@ -124,6 +124,7 @@ public static partial class WordOdtConverterExtensions {
             if (value.Length > 0) context.FormControls++;
             return value;
         }
+        if (KeepsTextBox(element, context)) return string.Empty;
         return element.Name.Namespace == OdfNamespaces.Draw ? ReadShownText(element, context) : node.Text;
     }
 

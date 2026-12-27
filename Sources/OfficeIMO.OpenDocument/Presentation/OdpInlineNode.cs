@@ -122,6 +122,8 @@ public sealed class OdpHyperlink {
         _materializeForEdit = materializeForEdit;
     }
 
+    internal XElement Element => _element;
+
     /// <summary>Decoded display text.</summary>
     public string Text { get => OdfTextCodec.Read(_element); set { OdfTextCodec.Replace(EnsureMaterialized(), value); Dirty(); } }
     /// <summary>Ordered text and runs inside this hyperlink.</summary>

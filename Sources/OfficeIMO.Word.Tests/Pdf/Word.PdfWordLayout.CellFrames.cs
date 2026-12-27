@@ -86,6 +86,19 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal((1D, 1D, 1D), (r, g, b));
     }
 
+    // A picture in the text of a turned cell does not take the shading away.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_TurnedCellParagraphKeepsItsShading(bool picture) {
+        const string Picture = "<w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" type=\"#_x0000_t75\" style=\"width:8pt;height:8pt\"><v:imagedata r:id=\"{image}\"/></v:shape></w:pict></w:r>";
+        string content = FramedParagraph("CELL", Shade("FF0000"));
+        if (picture) content = content.Replace("</w:p>", Picture + "</w:p>");
+        using PdfPigDocument pdf = Render(Table(200D, Row(Cell(200D, content, "<w:textDirection w:val=\"btLr\"/>"))) + Paragraph("END", 240));
+        Assert.Equal(picture ? 1 : 0, pdf.GetPage(1).NumberOfImages);
+        Assert.Contains(pdf.GetPage(1).Paths, path => path.IsFilled && path.FillColor!.ToRGBValues() == (1D, 0D, 0D));
+    }
+
     // The shading of a cell without margins stays between the lines of the grid, also below a table inside the cell.
     [Theory]
     [InlineData(false)]

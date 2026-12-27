@@ -1,0 +1,16 @@
+{
+  "kind": "fixed",
+  "pr": 4982,
+  "packages": [
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.Word.OpenDocument",
+    "OfficeIMO.Excel.OpenDocument",
+    "OfficeIMO.PowerPoint.OpenDocument",
+    "OfficeIMO.Word",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "ODT, ODS and ODP files made with LibreOffice keep more of their look in Word, Excel, PowerPoint and PDF. ODT text boxes become Word text boxes at their own place with fill, border, lists and tables, and dark or colored pages, header lines, page numbers, headings and links look as in LibreOffice. ODS cells keep borders, diagonals, turned text, indents and partly formatted text, sheets keep their pictures, and conditional formats stored with the sheet become Excel rules. ODP tables are no longer replaced by their preview picture and take fills, borders and text colors from their template, and links and bullets have the right color and size. In PDF, Word text boxes may hold tables, and shaded paragraphs in table cells are painted. Theme colors follow the color mapping of the Word document, so light text on dark pages keeps its colors. Excel conditional rules also change the font and borders in PDF, and rules that PDF cannot show are reported."
+}

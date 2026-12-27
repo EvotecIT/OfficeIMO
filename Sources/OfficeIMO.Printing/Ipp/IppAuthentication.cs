@@ -5,6 +5,7 @@ using System.Net.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Printing;
 
@@ -185,7 +186,7 @@ internal sealed class IppAuthenticator {
         string realm = challenge["realm"] ?? string.Empty, nonce = challenge["nonce"]!;
         string Hash(string value) {
             using HashAlgorithm hash = sha ? SHA256.Create() : MD5.Create();
-            return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(value))).Replace("-", string.Empty).ToLowerInvariant();
+            return OfficeRuntimeCompatibility.ToLowerHexString(hash.ComputeHash(Encoding.UTF8.GetBytes(value)));
         }
         string first = Hash(credential.UserName + ":" + realm + ":" + credential.Password);
         if (session) first = Hash(first + ":" + nonce + ":" + clientNonce);
@@ -206,7 +207,7 @@ internal sealed class IppAuthenticator {
     private static string CreateNonce() {
         var bytes = new byte[16];
         using (RandomNumberGenerator random = RandomNumberGenerator.Create()) random.GetBytes(bytes);
-        return BitConverter.ToString(bytes).Replace("-", string.Empty).ToLowerInvariant();
+        return OfficeRuntimeCompatibility.ToLowerHexString(bytes);
     }
 
     private string? ReadLocalCertificate() {

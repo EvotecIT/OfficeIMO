@@ -72,7 +72,7 @@ public static partial class PdfProvenance {
         PdfLoadOptions? readOptions) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         options ??= new OfficeProvenanceOptions();
-        byte[] pdf = ReadBounded(path, options.MaxAssetBytes, options.CancellationToken);
+        byte[] pdf = OfficeProvenanceBinary.ReadBounded(path, options.MaxAssetBytes, options.CancellationToken);
         return Inspect(pdf, options, readOptions);
     }
 
@@ -246,7 +246,7 @@ public static partial class PdfProvenance {
         ArgumentException.ThrowIfNullOrWhiteSpace(inputPath);
         ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
         options ??= new OfficeProvenanceRemovalOptions();
-        byte[] pdf = ReadBounded(inputPath, options.Limits.MaxAssetBytes, options.Limits.CancellationToken);
+        byte[] pdf = OfficeProvenanceBinary.ReadBounded(inputPath, options.Limits.MaxAssetBytes, options.Limits.CancellationToken);
         OfficeProvenanceRemovalResult result = Remove(pdf, options);
         OfficeFileCommit.WriteAllBytes(Path.GetFullPath(outputPath), result.ToBytes());
         return result;
@@ -1293,10 +1293,5 @@ public static partial class PdfProvenance {
         internal bool IsValid(int fileSpecObjectNumber) => fileSpecObjectNumber > 0 &&
             (_objectLevel.Contains(fileSpecObjectNumber) ||
              _documentLevel.Contains(fileSpecObjectNumber) && _secondaryDocumentReferences.Contains(fileSpecObjectNumber));
-    }
-
-    private static byte[] ReadBounded(string filePath, long maximumBytes, System.Threading.CancellationToken cancellationToken) {
-        using var stream = File.OpenRead(Path.GetFullPath(filePath));
-        return OfficeProvenanceBinary.ReadBounded(stream, maximumBytes, cancellationToken);
     }
 }

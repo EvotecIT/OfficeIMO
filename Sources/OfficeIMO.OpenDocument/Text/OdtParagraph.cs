@@ -168,7 +168,23 @@ public sealed class OdtParagraph {
         ResolveStyleValue(style => style.UsesNonSolidLineThroughStyle) == true;
 
     internal bool HidesText => ResolveStyleValue(style => style.HidesText) == true;
-    internal OdfLength? FontSizeValue => ResolveStyleValue(style => style.FontSizeValue);
+    internal OdfLength? FontSizeValue => ResolveStyleValue(style => style.FontSizeValue) is not { } size ? null
+        : size.TryToPoints(out _) ? size : ResolveRelativeFontSize(new XElement[0]) ?? size;
+
+    /// <summary>
+    /// The size of text whose nearest style states a share of the size it is based on, or null when that cannot be read.
+    /// Text outside of links and spans takes the styles of the paragraph alone.
+    /// </summary>
+    internal OdfLength? ResolveRelativeFontSize(params XElement[] inline) {
+        OdfStyle? style = StyleName == null ? null : _document.Styles.FindInPart(OdfStyleFamily.Paragraph, StyleName, _partPath);
+        try {
+            double size = OdfTextStyleResolver.ResolveFontSize(inline.SelectMany(element => OdfInlineStyleResolver.InlineStyles(_document.Styles, element, _partPath))
+                .Concat(_document.Styles.ResolveWithDefault(style, OdfStyleFamily.Paragraph)));
+            return OdfLength.Points(size);
+        } catch (Exception exception) when (exception is FormatException or ArgumentException or NotSupportedException or OverflowException) {
+            return null;
+        }
+    }
     /// <summary>Explicit or inherited font size.</summary>
     public OfficeLength? FontSize {
         get => OdfLength.ToOfficeLength(ResolveStyleValue(style => style.FontSizeValue));

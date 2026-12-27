@@ -544,7 +544,7 @@ namespace OfficeIMO.Excel {
             return drawingObjects;
         }
 
-        private static ExcelCellStyleInfo CloneStyleWithConditionalFormat(ExcelCellStyleInfo style, ExcelConditionalCellFormat format) {
+        internal static ExcelCellStyleInfo CloneStyleWithConditionalFormat(ExcelCellStyleInfo style, ExcelConditionalCellFormat format) {
             string? fillColorArgb = string.IsNullOrWhiteSpace(format.FillColorArgb) ? null : format.FillColorArgb;
             return new ExcelCellStyleInfo {
                 StyleIndex = style.StyleIndex,

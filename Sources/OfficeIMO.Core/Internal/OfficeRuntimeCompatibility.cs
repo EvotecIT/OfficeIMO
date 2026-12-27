@@ -66,14 +66,19 @@ namespace OfficeIMO.Internal {
 #if NET8_0_OR_GREATER
             return Convert.ToHexString(bytes);
 #else
-            const string digits = "0123456789ABCDEF";
+            return ToHexString(bytes, "0123456789ABCDEF");
+#endif
+        }
+
+        internal static string ToLowerHexString(byte[] bytes) => ToHexString(bytes, "0123456789abcdef");
+
+        private static string ToHexString(byte[] bytes, string digits) {
             var result = new char[checked(bytes.Length * 2)];
             for (int index = 0; index < bytes.Length; index++) {
                 result[index * 2] = digits[bytes[index] >> 4];
                 result[index * 2 + 1] = digits[bytes[index] & 15];
             }
             return new string(result);
-#endif
         }
 
         internal static bool FixedTimeEquals(byte[] left, byte[] right) {

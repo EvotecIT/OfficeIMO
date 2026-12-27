@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Core.Internal {
     /// <summary>Stages a bounded provider stream for engines that require a seekable local input.</summary>
@@ -59,7 +60,7 @@ namespace OfficeIMO.Core.Internal {
                     }
                     token.ThrowIfCancellationRequested();
                     hash.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-                    fingerprint = BitConverter.ToString(hash.Hash!).Replace("-", string.Empty);
+                    fingerprint = OfficeRuntimeCompatibility.ToHexString(hash.Hash!);
                     if (expectedFingerprint != null && !string.Equals(expectedFingerprint, fingerprint, StringComparison.OrdinalIgnoreCase)) {
                         throw new IOException("The input changed after it was selected. Select it again before running the workflow.");
                     }

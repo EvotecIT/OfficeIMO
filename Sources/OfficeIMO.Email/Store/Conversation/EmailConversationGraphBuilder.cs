@@ -1,4 +1,5 @@
 using OfficeIMO.Email;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Email.Store;
 
@@ -402,7 +403,7 @@ internal sealed class EmailConversationGraphBuilder {
 
     private static string? Hex(byte[]? value) => value == null || value.Length == 0
         ? null
-        : BitConverter.ToString(value).Replace("-", string.Empty);
+        : OfficeRuntimeCompatibility.ToHexString(value);
 
     private bool CanContinue(Exception exception) =>
         _options.ContinueOnError && (exception is InvalidDataException || exception is KeyNotFoundException ||
