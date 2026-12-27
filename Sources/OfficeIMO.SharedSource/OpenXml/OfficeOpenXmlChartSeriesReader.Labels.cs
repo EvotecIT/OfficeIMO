@@ -228,13 +228,16 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                 return default;
             }, "data label");
             var runs = new List<OfficeChartLabelRun>();
+            Dictionary<string, string>? cellFields = null;
+            // The formats are in the order of the runs, without those that have no text.
+            int next = 0;
             foreach (OfficeXmlNode paragraph in rich.Children(NsA, "p")) {
                 if (runs.Count > 0) runs.Add(new OfficeChartLabelRun("\n"));
                 foreach (OfficeXmlNode run in paragraph.Children()) {
                     if (run.Is(NsA, "br")) runs.Add(new OfficeChartLabelRun("\n"));
                     if (!run.Is(NsA, "r") && !run.Is(NsA, "fld")) continue;
-                    NativeText format = formats?.Where(item => item.Run == run).Select(item => (NativeText?)item.Text).FirstOrDefault() ?? inherited;
-                    runs.Add(ReadLabelRun(label, run) with { FontSize = format.Size, FontFamily = format.Family, FontStyle = format.Style, Color = format.Color });
+                    NativeText format = formats != null && next < formats.Count && formats[next].Run == run ? formats[next++].Text : inherited;
+                    runs.Add(ReadLabelRun(run, cellFields ??= ReadCellFields(label)) with { FontSize = format.Size, FontFamily = format.Family, FontStyle = format.Style, Color = format.Color });
                 }
             }
             current.Text = runs;
@@ -261,7 +264,7 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
             "A data label with text or a position that cannot be read is drawn as a standard label.");
 
     // A field shows the current value of its part. One for another cell shows the text stored for that cell.
-    private static OfficeChartLabelRun ReadLabelRun(OfficeXmlNode label, OfficeXmlNode run) {
+    private static OfficeChartLabelRun ReadLabelRun(OfficeXmlNode run, Dictionary<string, string> cellFields) {
         string text = run.Child(NsA, "t").InnerText;
         if (!run.Is(NsA, "fld")) return new OfficeChartLabelRun(text);
         switch (run.Attribute("type")) {
@@ -273,11 +276,18 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
             case "BUBBLESIZE": return new OfficeChartLabelRun(text, OfficeChartLabelField.BubbleSize);
             case "CELLRANGE": return new OfficeChartLabelRun(text, OfficeChartLabelField.CellText);
         }
-        string? id = run.Attribute("id");
-        OfficeXmlNode entry = LabelExtensions(label).FirstOrDefault(element => element.LocalName == "dlblFTEntry" && id != null &&
-            element.Children().ToList().Any(child => child.LocalName == "txfldGUID" && string.Equals(child.InnerText.Trim(), id, StringComparison.OrdinalIgnoreCase)));
-        OfficeXmlNode cached = entry.IsNone ? default : entry.DescendantsWhere(element => element.Is(NsC, "v"), includeExtensionMarkup: true).FirstOrDefault();
-        return new OfficeChartLabelRun(cached.IsNone ? text : cached.InnerText);
+        return new OfficeChartLabelRun(run.Attribute("id") is string id && cellFields.TryGetValue(id, out string? cached) ? cached : text);
+    }
+
+    // The stored texts of the fields that show other cells, by the id of the field.
+    private static Dictionary<string, string> ReadCellFields(OfficeXmlNode label) {
+        var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (OfficeXmlNode entry in LabelExtensions(label).Where(element => element.LocalName == "dlblFTEntry")) {
+            OfficeXmlNode id = entry.Children().ToList().FirstOrDefault(child => child.LocalName == "txfldGUID");
+            OfficeXmlNode cached = entry.DescendantsWhere(element => element.Is(NsC, "v"), includeExtensionMarkup: true).FirstOrDefault();
+            if (!id.IsNone && !cached.IsNone && !fields.ContainsKey(id.InnerText.Trim())) fields.Add(id.InnerText.Trim(), cached.InnerText);
+        }
+        return fields;
     }
 
     private static IEnumerable<OfficeXmlNode> LabelExtensions(OfficeXmlNode owner) =>

@@ -225,6 +225,8 @@ public static partial class OfficeChartDrawingRenderer {
                         int middle = (end + upper + 1) / 2;
                         if (Measure(from, middle) <= available) end = middle; else upper = middle - 1;
                     }
+                    // The two halves of a character stay together, also when only one of them fits.
+                    if (SplitsCharacter(text, end)) end = end - 1 > from ? end - 1 : end + 1;
                 }
                 lines.Add(Slice(from, end));
                 from = end < to && text[end] == ' ' ? end + 1 : end;
@@ -233,6 +235,9 @@ public static partial class OfficeChartDrawingRenderer {
             lines.Add(Slice(from, to));
         }
     }
+
+    private static bool SplitsCharacter(string text, int index) =>
+        index > 0 && index < text.Length && char.IsHighSurrogate(text[index - 1]) && char.IsLowSurrogate(text[index]);
 
     // Office ends the text of a label that is too small for it with an ellipsis.
     private static void CutOfficeLabelLines(List<List<OfficeLabelText>> lines, int count, double available) {
@@ -244,8 +249,8 @@ public static partial class OfficeChartDrawingRenderer {
         double before = GetOfficeLineWidth(last) - run.Width;
         string text = run.Text;
         double width;
-        while ((width = MeasureChartTextWidth(text + "…", run.FontFamily, run.FontSize, run.FontStyle)) + before > available && text.Length > 1)
-            text = text.Substring(0, text.Length - 1);
+        while ((width = MeasureChartTextWidth(text + "…", run.FontFamily, run.FontSize, run.FontStyle)) + before > available && text.Length > (SplitsCharacter(text, 1) ? 2 : 1))
+            text = text.Substring(0, text.Length - (SplitsCharacter(text, text.Length - 1) ? 2 : 1));
         last[last.Count - 1] = run with { Text = text + "…", Width = width };
     }
 

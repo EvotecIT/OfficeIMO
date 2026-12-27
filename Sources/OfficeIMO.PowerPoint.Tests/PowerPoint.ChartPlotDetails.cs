@@ -402,6 +402,32 @@ public sealed class PowerPointChartPlotDetailsTests {
         Assert.Contains(image.Diagnostics, item => item.Code == OfficeDiagnosticCodes.ChartApproximation && item.Message.Contains("not stored in the chart"));
     }
 
+    // Labels that break or cut a long word keep characters of two code units whole, whatever stands before them.
+    [Theory]
+    [InlineData("", 0.05)]
+    [InlineData("x", 0.05)]
+    [InlineData("", 0.06)]
+    [InlineData("x", 0.06)]
+    [InlineData("x", 0.001)]
+    public void BrokenLabelsKeepCharactersWhole(string before, double width) {
+        using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, "DataLabels", "label-fields.pptx"));
+        PowerPointChart chart = document.Slides[38].Charts.Single();
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            C.DataLabel label = space.Descendants<C.DataLabel>().First();
+            label.RemoveAllChildren<C.ChartText>();
+            label.AddChild(new C.ChartText("<c:tx xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><c:rich><a:bodyPr/><a:p><a:r><a:t>" +
+                before + string.Concat(Enumerable.Repeat("\U0001F600", 60)) + "</a:t></a:r></a:p></c:rich></c:tx>"), true);
+            foreach (var item in label.Descendants().Where(element => element.LocalName == "w").ToArray())
+                item.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("val", string.Empty, width.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        });
+
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        string[] lines = OfficeChartDrawingRenderer.Render(snapshot!).Elements.OfType<OfficeDrawingText>().Select(text => text.Text).Where(text => text.Any(char.IsSurrogate)).ToArray();
+        Assert.True(lines.Length > 1);
+        Assert.Contains(lines, line => line.EndsWith("…", StringComparison.Ordinal));
+        Assert.All(lines, line => Assert.DoesNotContain("\uFFFD", Encoding.UTF8.GetString(Encoding.UTF8.GetBytes(line)), StringComparison.Ordinal));
+    }
+
     // The box of a label belongs to that label, also when only its typed text shows it.
     [Theory]
     [InlineData(58)]
