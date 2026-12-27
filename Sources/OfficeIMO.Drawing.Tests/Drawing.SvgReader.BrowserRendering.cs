@@ -1,3 +1,4 @@
+using OfficeIMO.TestAssets;
 using System.Text;
 using OfficeIMO.Drawing;
 using Xunit;
@@ -130,17 +131,102 @@ public sealed class DrawingSvgBrowserRenderingTests {
 
         // One letter has no gap to spread, and a path ignores the other coordinate.
         Assert.Equal(Texts("<text y='15' font-size='4'>A</text>")[0].Width, Texts("<text y='15' font-size='4' textLength='30'>A</text>")[0].Width, 3);
+        // The font joins these two letters into one shape, which leaves a gap only between two such words.
+        const string joined = "\u0644\u0627";
+        OfficeDrawingText natural = Assert.Single(Texts($"<text y='15' font-size='4' font-family='Arabic'>{joined}</text>"));
+        OfficeDrawingText alone = Assert.Single(Texts($"<text y='15' font-size='4' font-family='Arabic' textLength='30'>{joined}</text>"));
+        Assert.Equal((natural.X, natural.Width), (alone.X, alone.Width));
+        OfficeDrawingText[] pair = Texts($"<text y='15' font-size='4' font-family='Arabic' textLength='30'><tspan>{joined}</tspan><tspan fill='red'>{joined}</tspan></text>");
+        Assert.Equal(2, pair.Length);
+        Assert.Equal(0D, pair.Min(text => text.X), 3);
+        Assert.Equal(30D, pair.Max(Right), 3);
         const string path = "<path id='t' d='M0 15H40' fill='none'/>";
         Assert.Equal(Color(path, ""), Color(path, " y='90'"));
 
-        static double Right(OfficeDrawingText text) => text.X + text.Width;
-        static OfficeDrawingText[] Texts(string content) {
-            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(Document(content)), null, out OfficeDrawing? drawing, out int unsupported));
-            Assert.Equal(0, unsupported);
-            return Assert.IsType<OfficeDrawingGroup>(Assert.Single(drawing!.Elements)).Drawing.Elements.OfType<OfficeDrawingText>().ToArray();
-        }
         static byte[] Color(string path, string position) =>
             Render(path + $"<text font-size='12'><textPath href='#t'><tspan{position}>MMM</tspan></textPath></text>").GetPixels();
+    }
+
+    [Fact]
+    public void SpacingLiesBetweenLettersAndWordsAsTheyAreSeen() {
+        const string words = "\u05D0\u05D1 \u05D2\u05D3", letters = "\u05D0\u05D1\u05D2", mixed = "\u05D01\u05D1";
+        double plain = Texts($"<text font-family='Hebrew' x='5' y='15' font-size='4'>{words}</text>").Max(Right);
+
+        // The space of the first word is on its left, so the text still ends at its last letter.
+        OfficeDrawingText[] spaced = Texts($"<text font-family='Hebrew' x='5' y='15' font-size='4' word-spacing='5'>{words}</text>").OrderBy(text => text.X).ToArray();
+        Assert.Equal(plain + 5D, spaced.Max(Right), 3);
+        Assert.Equal(5D, spaced[1].X - Right(spaced[0]), 3);
+        Assert.Equal(OfficeTextDirection.RightToLeft, spaced[1].TextDirection);
+        Assert.Equal(40D, Texts($"<text font-family='Hebrew' x='40' y='15' font-size='4' direction='rtl' word-spacing='5'>{words}</text>").Max(Right), 3);
+
+        // Letter spacing stays on the right of every letter, and the gaps of textLength leave none at either end.
+        Assert.Equal(35D, Texts($"<text font-family='Hebrew' x='40' y='15' font-size='4' direction='rtl' letter-spacing='5'>{letters}</text>").Max(Right), 3);
+        foreach (string text in new[] { letters, mixed }) {
+            foreach (string place in new[] { " x='5'", " x='35' text-anchor='end'", " x='35' direction='rtl'" }) {
+                OfficeDrawingText[] fitted = Texts($"<text font-family='Hebrew' y='15' font-size='4' textLength='30'{place}>{text}</text>").OrderBy(letter => letter.X).ToArray();
+                Assert.Equal((5D, 35D), (Math.Round(fitted[0].X, 3), Math.Round(Right(fitted[2]), 3)));
+                Assert.Equal(fitted[1].X - Right(fitted[0]), fitted[2].X - Right(fitted[1]), 3);
+            }
+        }
+
+        // Text between the parts of a fitted child adds a gap, and one word keeps the space on its left as well.
+        Assert.Equal(35D, Texts("<text font-family='Hebrew' x='5' y='15' font-size='4' textLength='30'><tspan textLength='15' letter-spacing='1' lengthAdjust='spacingAndGlyphs'>\u05D01</tspan>2C</text>").Max(Right), 3);
+        Assert.Equal(35D, Texts("<text font-family='Hebrew' x='35' y='15' font-size='4' direction='rtl' word-spacing='5' xml:space='preserve'>\u05D0\u05D1 </text>").Max(Right), 3);
+        // A dx before a scaled element moves it once, so it stays left of the letter after it.
+        OfficeRasterImage scaled = Render("<text font-family='Hebrew' dx='10' y='15' font-size='12'>\u05D0<tspan fill='red' textLength='13' lengthAdjust='spacingAndGlyphs'>B</tspan><tspan fill='blue'>D</tspan></text>", TestFonts());
+        Assert.True(Columns(scaled, pixel => pixel.R > 200 && pixel.B < 100).Max() < Columns(scaled, pixel => pixel.B > 200 && pixel.R < 100).Min());
+
+        // The same holds for the text after a scaled element that has a dx inside.
+        scaled = Render("<text font-family='Hebrew' x='1' dx='0 0 4 0' y='15' font-size='8'>\u05D0<tspan fill='red' textLength='24' lengthAdjust='spacingAndGlyphs'>BC</tspan><tspan fill='blue'>D</tspan></text>", TestFonts());
+        Assert.True(Columns(scaled, pixel => pixel.R > 200 && pixel.B < 100).Max() < Columns(scaled, pixel => pixel.B > 200 && pixel.R < 100).Min());
+        // Letters cut from shaped text are not kerned again, so the gaps between them are equal.
+        OfficeDrawingText[] kerned = Texts("<text font-family='Kerned' x='1' y='15' font-size='4' textLength='30'>AATa\u0301</text>");
+        for (int index = 2; index < kerned.Length; index++)
+            Assert.Equal(kerned[1].X - Right(kerned[0]), kerned[index].X - Right(kerned[index - 1]), 3);
+
+        // A letter inside a joined shape can have its own x, while dx leaves the shape whole.
+        Assert.Equal(new[] { 5D, 30D }, Texts("<text x='5 30' y='15' font-size='4' font-family='Arabic'>\u0644\u0627</text>").Select(text => text.X));
+        Assert.Single(Texts("<text x='5' dx='0 9' y='15' font-size='4' font-family='Arabic'>\u0644\u0627</text>"));
+    }
+
+    [Fact]
+    public void ShapingNeverCostsTextOrCountsAsMissingContent() {
+        // Every line is cut into an Arabic and a number piece, and the pieces do not use up the room for the lines after them.
+        string lines = string.Concat(Enumerable.Repeat("<tspan x='5' y='15'>\u06281</tspan>", 3500));
+        Assert.Equal(3500, string.Concat(Texts($"<text font-size='4' font-family='Arabic'>{lines}</text>").Select(text => text.Text)).Count(letter => letter == '1'));
+
+        // Letters that are placed one by one share a limit in a document. Past it they keep their places, without joined forms.
+        string placed = string.Concat(Enumerable.Repeat($"<text x='5' y='15' font-size='1' rotate='0' font-family='Arabic'>{new string('\u0628', 3000)}</text>", 22));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(Document(placed).Replace("width='40'", "width='4000'")), TestFonts(), out OfficeDrawing? many, out _));
+        OfficeDrawingText[] letters = Flatten(many!).ToArray();
+        Assert.Equal(66000, letters.Length);
+        Assert.NotNull(letters[0].PreparedShaping);
+        Assert.Null(letters[65999].PreparedShaping);
+
+        // This font has no anchors for the mark, so the mark is only placed approximately.
+        var options = new OfficeSvgDrawingReaderOptions();
+        options.Fonts.Add("Plain", ManagedTextShapingTestAssets.CreateFont(0x0627, 0xFE8D, 0x064E));
+        byte[] svg = Encoding.UTF8.GetBytes(Document("<text x='5' y='15' font-size='4' font-family='Plain'>\u0627\u064E</text>"));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, options, out OfficeDrawing? drawing, out int unsupported));
+        Assert.Equal(0, unsupported);
+        Assert.Equal("\u0627\u064E", Assert.Single(Assert.IsType<OfficeDrawingGroup>(Assert.Single(drawing!.Elements)).Drawing.Elements.OfType<OfficeDrawingText>()).Text);
+    }
+
+    private static IEnumerable<OfficeDrawingText> Flatten(OfficeDrawing drawing) =>
+        drawing.Elements.SelectMany(element => element is OfficeDrawingGroup group ? Flatten(group.Drawing) : element is OfficeDrawingText text ? new[] { text } : Enumerable.Empty<OfficeDrawingText>());
+    private static int[] Columns(OfficeRasterImage image, Func<OfficeColor, bool> matches) =>
+        Enumerable.Range(0, image.Width).Where(x => Enumerable.Range(0, image.Height).Any(y => matches(image.GetPixel(x, y)))).ToArray();
+    private static OfficeSvgDrawingReaderOptions TestFonts() {
+        var options = new OfficeSvgDrawingReaderOptions();
+        foreach ((string name, string file) in new[] { ("Arabic", "NotoSansArabic-Regular.ttf"), ("Hebrew", "OpenSans-Bold.ttf"), ("Kerned", "SourceSansPro-Regular.otf") })
+            options.Fonts.Add(name, File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", file)));
+        return options;
+    }
+    private static double Right(OfficeDrawingText text) => text.X + text.Width;
+    private static OfficeDrawingText[] Texts(string content) {
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(Document(content)), TestFonts(), out OfficeDrawing? drawing, out int unsupported));
+        Assert.Equal(0, unsupported);
+        return Assert.IsType<OfficeDrawingGroup>(Assert.Single(drawing!.Elements)).Drawing.Elements.OfType<OfficeDrawingText>().ToArray();
     }
 
     [Theory]
@@ -283,8 +369,8 @@ public sealed class DrawingSvgBrowserRenderingTests {
     private static string Document(string content) =>
         "<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='40' height='20'>" + content + "</svg>";
 
-    private static OfficeRasterImage Render(string content) {
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(Document(content)), null, out OfficeDrawing? drawing, out _));
+    private static OfficeRasterImage Render(string content, OfficeSvgDrawingReaderOptions? options = null) {
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(Document(content)), options, out OfficeDrawing? drawing, out _));
         return OfficeDrawingRasterRenderer.Render(drawing!);
     }
 

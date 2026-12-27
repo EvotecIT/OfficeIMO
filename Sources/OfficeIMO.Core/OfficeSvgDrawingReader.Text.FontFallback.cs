@@ -2,17 +2,19 @@ namespace OfficeIMO.Drawing;
 
 public static partial class OfficeSvgDrawingReader {
     private readonly struct SvgTextFontRun {
-        internal SvgTextFontRun(string text, IOfficeFontProgram? program, double width, OfficeTextDirection direction) {
+        internal SvgTextFontRun(string text, IOfficeFontProgram? program, double width, OfficeTextDirection direction, OfficeFontStyle faceStyle = OfficeFontStyle.Regular) {
             Text = text;
             Program = program;
             Width = width;
             Direction = direction;
+            FaceStyle = faceStyle;
         }
 
         internal string Text { get; }
         internal IOfficeFontProgram? Program { get; }
         internal double Width { get; }
         internal OfficeTextDirection Direction { get; }
+        internal OfficeFontStyle FaceStyle { get; }
     }
 
     /// <summary>Uses the shared grapheme/face plan for both SVG advances and painted contours.</summary>
@@ -33,15 +35,15 @@ public static partial class OfficeSvgDrawingReader {
             for (int index = 0; index < planned.Count; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 OfficeFontFallbackRun part = planned[reverse ? planned.Count - index - 1 : index];
-                IOfficeFontProgram? program = fonts.ResolveForText(part.Text, part.FamilyRequest, style.FontFace, fontSize, out _)
-                    ?? OfficeTrueTypeFont.LoadFontFamilyForTextOrNull(part.FamilyRequest, style.FontFace, part.Text, out _)
+                IOfficeFontProgram? program = fonts.ResolveForText(part.Text, part.FamilyRequest, style.FontFace, fontSize, out OfficeFontStyle faceStyle)
+                    ?? OfficeTrueTypeFont.LoadFontFamilyForTextOrNull(part.FamilyRequest, style.FontFace, part.Text, out faceStyle)
                         ?.ForInstalledOpticalSize(fontSize, style.FontFace.Weight >= 600);
                 double width = program?.Measure(part.Text, fontSize) ?? double.NaN;
                 if (double.IsNaN(width) || double.IsInfinity(width) || width <= 0D) {
                     program = null;
                     width = EstimateSvgTextWidth(part.Text, fontSize);
                 }
-                result.Add(new SvgTextFontRun(part.Text, program, width, runDirection));
+                result.Add(new SvgTextFontRun(part.Text, program, width, runDirection, faceStyle));
             }
         }
     }
@@ -66,11 +68,14 @@ public static partial class OfficeSvgDrawingReader {
             if (double.IsNaN(lineHeight) || double.IsInfinity(lineHeight) || lineHeight <= 0D ||
                 double.IsNaN(baselineOffset) || double.IsInfinity(baselineOffset)) return false;
             baselineOffset = Math.Max(0D, Math.Min(lineHeight, baselineOffset));
-            OfficeManagedTextFallback shaped = OfficeManagedTextShaper.Resolve(
-                part.Text, bounded, part.Direction, references.CancellationToken);
+            OfficeManagedTextFallback shaped = run.Shaping != null
+                ? new OfficeManagedTextFallback(part.Text, used: false, incomplete: false)
+                : OfficeManagedTextShaper.Resolve(part.Text, bounded, part.Direction, references.CancellationToken);
             if (shaped.Incomplete) unsupported++;
             string outlineText = shaped.Used ? shaped.Text : part.Text;
-            List<List<OfficePoint>> ink = bounded is IOfficeCffBoundedFontProgram cff
+            List<List<OfficePoint>> ink = run.Shaping != null
+                ? run.Shaping.GetContours(x, run.Baseline - baselineOffset, run.FontSize, pointAllowance, references.CancellationToken, references.CffOperationBudget)
+                : bounded is IOfficeCffBoundedFontProgram cff
                 ? OfficeFontContours.Mutable(cff.GetTextContoursBounded(outlineText, x, run.Baseline - baselineOffset, run.FontSize,
                     pointAllowance, references.CancellationToken, references.CffOperationBudget))
                 : OfficeFontContours.Mutable(bounded.GetTextContoursBounded(outlineText, x, run.Baseline - baselineOffset, run.FontSize,
