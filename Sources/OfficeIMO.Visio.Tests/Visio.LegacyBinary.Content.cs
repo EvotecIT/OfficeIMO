@@ -13,15 +13,17 @@ namespace OfficeIMO.Tests {
         public void FormattingOutlinesAndOrderMatchTheXmlVisioSavedForTheSameDrawing() {
             XDocument expected = XDocument.Load(Fixture("vdx"));
             XDocument actual = new VisioLegacyBinaryCodec(File.ReadAllBytes(Fixture("vsd")), new VsdImportOptions(), CancellationToken.None).Read();
+            var compared = new HashSet<string>();
             foreach (string kind in new[] { "StyleSheet", "Shape" }) {
                 XElement[] originals = expected.Descendants(Ns + kind).ToArray(), sheets = actual.Descendants(Ns + kind).ToArray();
                 Assert.Equal(originals.Select(sheet => (string?)sheet.Attribute("ID")), sheets.Select(sheet => (string?)sheet.Attribute("ID")));
                 foreach ((XElement original, XElement sheet) in originals.Zip(sheets, (first, second) => (first, second))) {
                     foreach (string section in new[] { "Line", "TextBlock", "Char", "Para", "Misc", "Group", "Geom" })
                         foreach ((XElement originalRow, XElement row) in original.Elements(Ns + section).Zip(sheet.Elements(Ns + section), (first, second) => (first, second)))
-                            Compare(originalRow, row, kind + " " + (string?)sheet.Attribute("ID") + " " + section);
+                            Compare(originalRow, row, kind + " " + (string?)sheet.Attribute("ID") + " " + section, compared);
                 }
             }
+            Assert.Superset(new HashSet<string> { "Rounding", "EndArrow", "BeginArrowSize", "Case", "Pos", "ColorTrans", "IndFirst", "SpLine", "HorzAlign", "Bullet", "DefaultTabStop", "HideText", "DisplayMode", "NoFill", "X" }, compared);
         }
 
         [Fact]
@@ -162,15 +164,17 @@ namespace OfficeIMO.Tests {
 
         private static byte[] Join(params byte[][] parts) => parts.SelectMany(part => part).ToArray();
 
-        private static void Compare(XElement original, XElement row, string location) {
+        private static void Compare(XElement original, XElement row, string location, HashSet<string> compared) {
             foreach (XElement cell in row.Elements()) {
                 XElement? source = original.Elements(cell.Name).FirstOrDefault(other => (string?)other.Attribute("IX") == (string?)cell.Attribute("IX"));
                 // The XML names palette colors that the binary drawing also stores as red, green and blue.
                 if (source == null || cell.Value.StartsWith("#", StringComparison.Ordinal)) continue;
                 string at = location + " " + cell.Name.LocalName;
-                if (cell.HasElements) Compare(source, cell, at);
-                else if (double.TryParse(source.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
+                if (cell.HasElements) Compare(source, cell, at, compared);
+                else if (double.TryParse(source.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)) {
                     Assert.True(double.TryParse(cell.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double read) && Math.Abs(value - read) < 1e-6, at + ": " + source.Value + " / " + cell.Value);
+                    compared.Add(cell.Name.LocalName);
+                }
             }
         }
 

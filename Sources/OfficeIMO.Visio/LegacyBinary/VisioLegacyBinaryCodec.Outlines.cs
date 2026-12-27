@@ -7,11 +7,13 @@ namespace OfficeIMO.Visio {
         private static int OutlineRows(XElement geometry) => geometry.Elements().Count(element => element.Attribute("IX") != null);
 
         /// <summary>A shape with an outline of its own lists every row it has, so later rows of its master are not used.</summary>
-        private static void DeleteMasterRows(XElement shape, int[] masterRows) {
+        private void DeleteMasterRows(XElement shape, int[] masterRows) {
             int index = 0;
             foreach (var geometry in shape.Elements(Ns + "Geom")) {
                 if (index == masterRows.Length) return;
-                for (int row = OutlineRows(geometry) + 1; row <= masterRows[index]; row++)
+                int own = OutlineRows(geometry);
+                _container.CountRecords(Math.Max(0, masterRows[index] - own));
+                for (int row = own + 1; row <= masterRows[index]; row++)
                     geometry.Add(new XElement(Ns + "LineTo", new XAttribute("IX", row), new XAttribute("Del", "1")));
                 index++;
             }

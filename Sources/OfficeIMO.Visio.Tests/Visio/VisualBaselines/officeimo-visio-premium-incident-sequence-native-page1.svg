@@ -3,7 +3,7 @@
   <g data-officeimo-visio-page="Premium Incident Sequence">
     <g data-visio-shape-id="title" data-visio-nameu="Text Box">
       <path d="M 76.8 115.2 L 1329.6 115.2 L 1329.6 72 L 76.8 72 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
-      <text x="703.2" y="90.667" font-family="Aptos Display" font-size="29.333" text-anchor="middle" dominant-baseline="middle" fill="#000000" font-weight="700">
+      <text x="703.2" y="92.427" font-family="Aptos Display" font-size="29.333" text-anchor="middle" dominant-baseline="middle" fill="#000000" font-weight="700">
         <tspan x="703.2" dy="0">Payment Timeout - Detection and Recovery</tspan>
       </text>
     </g>
@@ -13,7 +13,7 @@
         <circle cx="136.8" cy="159.728" r="3.238" fill="none" stroke="#FFFFFF" stroke-opacity="0.824" stroke-width="1.012" stroke-linecap="round" stroke-linejoin="round" />
         <path d="M131.336 169.239Q136.8 163.775 142.264 169.239" fill="none" stroke="#FFFFFF" stroke-opacity="0.824" stroke-width="1.113" stroke-linecap="round" stroke-linejoin="round" />
       </g>
-      <text x="136.8" y="177.227" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
+      <text x="136.8" y="178.027" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
         <tspan x="136.8" dy="0">Support</tspan>
       </text>
     </g>
@@ -27,7 +27,7 @@
         <line x1="415.548" y1="162.156" x2="424.452" y2="162.156" stroke="#FFFFFF" stroke-opacity="0.824" stroke-width="1" stroke-linecap="round" />
         <line x1="415.548" y1="164.989" x2="424.452" y2="164.989" stroke="#FFFFFF" stroke-opacity="0.824" stroke-width="1" stroke-linecap="round" />
       </g>
-      <text x="420" y="177.227" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
+      <text x="420" y="178.027" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
         <tspan x="420" dy="0">Monitor</tspan>
       </text>
     </g>
@@ -36,7 +36,7 @@
     </g>
     <g data-visio-shape-id="api" data-visio-nameu="Rectangle">
       <path d="M 643.2 208.32 L 763.2 208.32 L 763.2 148.8 L 643.2 148.8 Z" data-officeimo-preserved-geometry="true" fill="#1E293B" stroke="#CBD5E1" stroke-width="1.92" />
-      <text x="703.2" y="177.227" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
+      <text x="703.2" y="178.027" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
         <tspan x="703.2" dy="0">Payments API</tspan>
       </text>
     </g>
@@ -50,7 +50,7 @@
         <line x1="981.948" y1="162.156" x2="990.852" y2="162.156" stroke="#FFFFFF" stroke-opacity="0.824" stroke-width="1" stroke-linecap="round" />
         <line x1="981.948" y1="164.989" x2="990.852" y2="164.989" stroke="#FFFFFF" stroke-opacity="0.824" stroke-width="1" stroke-linecap="round" />
       </g>
-      <text x="986.4" y="177.227" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
+      <text x="986.4" y="178.027" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#FFFFFF" font-weight="700">
         <tspan x="986.4" dy="0">Retry Queue</tspan>
       </text>
     </g>
@@ -63,7 +63,7 @@
         <path d="M1263.327 159.615C1263.327 157.267 1275.873 157.267 1275.873 159.615L1275.873 167.126C1275.873 169.474 1263.327 169.474 1263.327 167.126Z" fill="none" stroke="#FFFFFF" stroke-opacity="0.824" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
         <path d="M1263.327 159.615C1263.327 161.962 1275.873 161.962 1275.873 159.615" fill="none" stroke="#FFFFFF" stroke-opacity="0.824" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
       </g>
-      <text x="1269.6" y="177.227" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#F1F5F9" font-weight="700">
+      <text x="1269.6" y="178.027" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#F1F5F9" font-weight="700">
         <tspan x="1269.6" dy="0">Ledger</tspan>
       </text>
     </g>
@@ -132,15 +132,15 @@
     </g>
     <g data-visio-shape-id="recovery-fragment-label" data-visio-nameu="Text Box">
       <path d="M 152.16 394.522 L 278.88 394.522 L 278.88 365.722 L 152.16 365.722 Z" data-officeimo-preserved-geometry="true" fill="#111827" stroke="none" />
-      <rect data-officeimo-text-background="true" x="154.92" y="369.988" width="81.048" height="20.267" fill="#111827" />
-      <text x="157.92" y="378.788" font-family="Aptos" font-size="13.333" text-anchor="start" dominant-baseline="middle" fill="#F1F5F9" font-weight="700">
+      <rect data-officeimo-text-background="true" x="157.92" y="372.122" width="75.048" height="16" fill="#111827" />
+      <text x="157.92" y="379.588" font-family="Aptos" font-size="13.333" text-anchor="start" dominant-baseline="middle" fill="#F1F5F9" font-weight="700">
         <tspan x="157.92" dy="0">alt recovery</tspan>
       </text>
     </g>
     <g data-visio-shape-id="latency-guard-label" data-visio-nameu="Text Box">
       <path d="M 156 419.482 L 291.36 419.482 L 291.36 396.442 L 156 396.442 Z" data-officeimo-preserved-geometry="true" fill="#111827" stroke="none" />
-      <rect data-officeimo-text-background="true" x="158.76" y="399.562" width="93.787" height="16.8" fill="#111827" />
-      <text x="161.76" y="406.895" font-family="Aptos" font-size="10.667" text-anchor="start" dominant-baseline="middle" fill="#F1F5F9">
+      <rect data-officeimo-text-background="true" x="161.76" y="401.562" width="87.787" height="12.8" fill="#111827" />
+      <text x="161.76" y="407.535" font-family="Aptos" font-size="10.667" text-anchor="start" dominant-baseline="middle" fill="#F1F5F9">
         <tspan x="161.76" dy="0">[timeout elevated]</tspan>
       </text>
     </g>
@@ -152,14 +152,14 @@
     </g>
     <g data-visio-shape-id="settlement-partition-label" data-visio-nameu="Text Box">
       <path d="M 156 625.882 L 312.48 625.882 L 312.48 602.842 L 156 602.842 Z" data-officeimo-preserved-geometry="true" fill="#111827" stroke="none" />
-      <rect data-officeimo-text-background="true" x="158.76" y="605.962" width="114.373" height="16.8" fill="#111827" />
-      <text x="161.76" y="613.295" font-family="Aptos" font-size="10.667" text-anchor="start" dominant-baseline="middle" fill="#F1F5F9">
+      <rect data-officeimo-text-background="true" x="161.76" y="607.962" width="108.373" height="12.8" fill="#111827" />
+      <text x="161.76" y="613.935" font-family="Aptos" font-size="10.667" text-anchor="start" dominant-baseline="middle" fill="#F1F5F9">
         <tspan x="161.76" dy="0">[settlement confirmed]</tspan>
       </text>
     </g>
     <g data-visio-shape-id="runbook-note" data-visio-nameu="Rectangle">
       <path d="M 217.92 585.6 L 395.52 585.6 L 395.52 516.48 L 217.92 516.48 Z" data-officeimo-preserved-geometry="true" fill="#111827" stroke="#64748B" stroke-width="1.344" />
-      <text x="306.72" y="549.707" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#F1F5F9" font-weight="700">
+      <text x="306.72" y="550.507" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#F1F5F9" font-weight="700">
         <tspan x="306.72" dy="0">Runbook active</tspan>
       </text>
     </g>
@@ -181,64 +181,64 @@
     <g data-visio-connector-id="alert">
       <path d="M 418.08 273.6 L 154.56 273.6" fill="none" stroke="#93C5FD" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
       <path data-officeimo-connector-arrow="end" d="M 138.72 273.6 L 154.56 278.88 L 154.56 268.32 Z" fill="#93C5FD" stroke="none" />
-      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="222.48" y="249.04" width="111.84" height="18.4" fill="#FFFFFF" />
-      <text x="278.4" y="257.04" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="225.48" y="251.04" width="105.84" height="14.4" fill="#FFFFFF" />
+      <text x="278.4" y="257.76" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
         <tspan x="278.4" dy="0">Alert: timeout spike</tspan>
       </text>
     </g>
     <g data-visio-connector-id="check">
       <path d="M 138.72 344.64 L 685.44 344.64" fill="none" stroke="#93C5FD" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
       <path data-officeimo-connector-arrow="end" d="M 701.28 344.64 L 685.44 339.36 L 685.44 349.92 Z" fill="#93C5FD" stroke="none" />
-      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="239.52" y="320.08" width="77.76" height="18.4" fill="#FFFFFF" />
-      <text x="278.4" y="328.08" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="242.52" y="322.08" width="71.76" height="14.4" fill="#FFFFFF" />
+      <text x="278.4" y="328.8" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
         <tspan x="278.4" dy="0">Check health</tspan>
       </text>
     </g>
     <g data-visio-connector-id="message-3">
       <path d="M 701.28 415.68 L 138.72 415.68" fill="none" stroke="#D8B4FE" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="13.44 9.6" />
       <path data-officeimo-connector-arrow="end" d="M 144 420.96 L 138.72 415.68 L 144 410.4" fill="none" stroke="#D8B4FE" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
-      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="512.82" y="391.12" width="97.56" height="18.4" fill="#FFFFFF" />
-      <text x="561.6" y="399.12" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="515.82" y="393.12" width="91.56" height="14.4" fill="#FFFFFF" />
+      <text x="561.6" y="399.84" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
         <tspan x="561.6" dy="0">Gateway latency</tspan>
       </text>
     </g>
     <g data-visio-connector-id="pause">
       <path d="M 138.72 486.72 L 984.48 486.72" fill="none" stroke="#5EEAD4" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
       <path data-officeimo-connector-arrow="end" d="M 979.2 481.44 L 984.48 486.72 L 979.2 492" fill="none" stroke="#5EEAD4" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
-      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="522.66" y="462.16" width="77.88" height="18.4" fill="#FFFFFF" />
-      <text x="561.6" y="470.16" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="525.66" y="464.16" width="71.88" height="14.4" fill="#FFFFFF" />
+      <text x="561.6" y="470.88" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
         <tspan x="561.6" dy="0">Pause retries</tspan>
       </text>
     </g>
     <g data-visio-connector-id="verify">
       <path d="M 705.12 557.76 L 1251.84 557.76" fill="none" stroke="#93C5FD" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
       <path data-officeimo-connector-arrow="end" d="M 1267.68 557.76 L 1251.84 552.48 L 1251.84 563.04 Z" fill="#93C5FD" stroke="none" />
-      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="795.9" y="533.2" width="97.8" height="18.4" fill="#FFFFFF" />
-      <text x="844.8" y="541.2" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="798.9" y="535.2" width="91.8" height="14.4" fill="#FFFFFF" />
+      <text x="844.8" y="541.92" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
         <tspan x="844.8" dy="0">Verify settlement</tspan>
       </text>
     </g>
     <g data-visio-connector-id="message-6">
       <path d="M 1267.68 628.8 L 705.12 628.8" fill="none" stroke="#D8B4FE" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="13.44 9.6" />
       <path data-officeimo-connector-arrow="end" d="M 710.4 634.08 L 705.12 628.8 L 710.4 623.52" fill="none" stroke="#D8B4FE" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
-      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="812.88" y="604.24" width="63.84" height="18.4" fill="#FFFFFF" />
-      <text x="844.8" y="612.24" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="815.88" y="606.24" width="57.84" height="14.4" fill="#FFFFFF" />
+      <text x="844.8" y="612.96" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
         <tspan x="844.8" dy="0">Consistent</tspan>
       </text>
     </g>
     <g data-visio-connector-id="resume">
       <path d="M 984.48 699.84 L 705.12 699.84" fill="none" stroke="#5EEAD4" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
       <path data-officeimo-connector-arrow="end" d="M 710.4 705.12 L 705.12 699.84 L 710.4 694.56" fill="none" stroke="#5EEAD4" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
-      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="775.74" y="675.28" width="138.12" height="18.4" fill="#FFFFFF" />
-      <text x="844.8" y="683.28" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="778.74" y="677.28" width="132.12" height="14.4" fill="#FFFFFF" />
+      <text x="844.8" y="684" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
         <tspan x="844.8" dy="0">Resume controlled drain</tspan>
       </text>
     </g>
     <g data-visio-connector-id="record">
       <path d="M 138.72 770.88 L 208.8 770.88 L 208.8 805.44 L 154.56 805.44" fill="none" stroke="#93C5FD" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
       <path data-officeimo-connector-arrow="end" d="M 138.72 805.44 L 154.56 810.72 L 154.56 800.16 Z" fill="#93C5FD" stroke="none" />
-      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="238.86" y="776.56" width="91.08" height="32.8" fill="#FFFFFF" />
-      <text x="284.4" y="784.56" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="241.86" y="778.56" width="85.08" height="28.8" fill="#FFFFFF" />
+      <text x="284.4" y="785.28" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1E293B">
         <tspan x="284.4" dy="0">Update incident</tspan>
         <tspan x="284.4" dy="14.4">record</tspan>
       </text>
