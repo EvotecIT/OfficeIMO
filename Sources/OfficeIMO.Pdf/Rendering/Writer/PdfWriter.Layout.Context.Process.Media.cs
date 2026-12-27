@@ -63,6 +63,7 @@ internal static partial class PdfWriter {
             double xImg = GetAlignedObjectX(currentOpts.MarginLeft.ToPoints(), contentWidth, imageBox.Width, imageStyle.Alignment);
             RecordFlowPlacement(y);
             PageImage pageImage = CreatePageImage(ib, imageStyle, xImg, y - imageBox.Height, imageBox.Width, imageBox.Height);
+            DrawImageShadow(pageImage, imageStyle.Shadow);
             currentPage!.Images.Add(pageImage);
             if (!string.IsNullOrWhiteSpace(pageImage.AlternativeText)) {
                 int? markedContentId = RegisterFigureStructureElement(pageImage.AlternativeText!);

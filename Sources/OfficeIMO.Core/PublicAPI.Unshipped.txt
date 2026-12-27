@@ -4358,6 +4358,8 @@ override OfficeIMO.Drawing.OfficeAvifEncodeOptions.Format.get -> OfficeIMO.Offic
 OfficeIMO.Provenance.OfficeProvenanceAssetFormat.Avif = 12 -> OfficeIMO.Provenance.OfficeProvenanceAssetFormat
 OfficeIMO.Provenance.OfficeProvenanceAssetFormat.Heic = 13 -> OfficeIMO.Provenance.OfficeProvenanceAssetFormat
 OfficeIMO.Provenance.OfficeProvenanceAssetFormat.Mp4 = 14 -> OfficeIMO.Provenance.OfficeProvenanceAssetFormat
+OfficeIMO.Drawing.OfficeShadow.SpreadRadius.init -> void
+OfficeIMO.Drawing.OfficeShadow.SpreadRadius.get -> double
 OfficeIMO.OfficeFileInUseException
 OfficeIMO.OfficeFileInUseException.Path.get -> string!
 OfficeIMO.OfficeFileWriteOptions
@@ -4383,3 +4385,7 @@ static OfficeIMO.OfficeFileWriteOptionsFluent.FileConflict(this OfficeIMO.Office
 static OfficeIMO.OfficeFileWriteOptionsFluent.FlushToDisk(this OfficeIMO.OfficeFileWriteOptions! officeFileWriteOptions, bool value = true) -> OfficeIMO.OfficeFileWriteOptions!
 static OfficeIMO.OfficeFileWriteOptionsFluent.LockTimeout(this OfficeIMO.OfficeFileWriteOptions! officeFileWriteOptions, System.TimeSpan value) -> OfficeIMO.OfficeFileWriteOptions!
 static OfficeIMO.OfficeFileWriteOptionsFluent.OwnerOnly(this OfficeIMO.OfficeFileWriteOptions! officeFileWriteOptions, bool value = true) -> OfficeIMO.OfficeFileWriteOptions!
+static OfficeIMO.OfficeFile.ReadAllBytes(string! path, long maxBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+static OfficeIMO.OfficeFile.ReadAllBytes(System.IO.Stream! stream, long maxBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+static OfficeIMO.OfficeFile.ReadAllBytesAsync(string! path, long maxBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+static OfficeIMO.OfficeFile.ReadAllBytesAsync(System.IO.Stream! stream, long maxBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!

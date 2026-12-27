@@ -9,6 +9,8 @@ namespace OfficeIMO.Drawing;
 /// <see cref="OfficeDrawing"/> maps to output; document models use <see cref="OfficeLength"/> instead.
 /// </remarks>
 public sealed class OfficeShadow {
+    private readonly double _spreadRadius;
+
     /// <summary>Shadow color.</summary>
     public OfficeColor Color { get; }
 
@@ -24,6 +26,19 @@ public sealed class OfficeShadow {
     /// <summary>Approximate blur radius in the caller's layout unit.</summary>
     public double BlurRadius { get; }
 
+    /// <summary>
+    /// Distance the shadow grows beyond the shape on every side before it is blurred, in the caller's layout unit.
+    /// A negative value makes the shadow of a rectangle, rounded rectangle or ellipse without a clip smaller, and the shadow of an outline without a fill
+    /// narrower; other shapes only grow.
+    /// </summary>
+    public double SpreadRadius {
+        get => _spreadRadius;
+        init {
+            ValidateFinite(value, nameof(SpreadRadius));
+            _spreadRadius = value;
+        }
+    }
+
     /// <summary>Creates a shadow descriptor.</summary>
     public OfficeShadow(OfficeColor color, double opacity, double offsetX, double offsetY, double blurRadius = 0D) {
         ValidateOpacity(opacity, nameof(opacity));
@@ -38,8 +53,10 @@ public sealed class OfficeShadow {
         BlurRadius = blurRadius;
     }
 
-    /// <summary>Creates a detached copy.</summary>
-    public OfficeShadow Clone() => new OfficeShadow(Color, Opacity, OffsetX, OffsetY, BlurRadius);
+    /// <summary>Creates a detached copy with the same values, spread included.</summary>
+    public OfficeShadow Clone() => new OfficeShadow(Color, Opacity, OffsetX, OffsetY, BlurRadius) { SpreadRadius = SpreadRadius };
+
+    internal OfficeShadow WithColor(OfficeColor color) => new OfficeShadow(color, Opacity, OffsetX, OffsetY, BlurRadius) { SpreadRadius = SpreadRadius };
 
     private static void ValidateOpacity(double value, string paramName) {
         if (double.IsNaN(value) || double.IsInfinity(value) || value < 0D || value > 1D) {
@@ -49,7 +66,7 @@ public sealed class OfficeShadow {
 
     private static void ValidateFinite(double value, string paramName) {
         if (double.IsNaN(value) || double.IsInfinity(value)) {
-            throw new ArgumentOutOfRangeException(paramName, "Shadow offsets must be finite numbers.");
+            throw new ArgumentOutOfRangeException(paramName, "Shadow offsets and spread must be finite numbers.");
         }
     }
 

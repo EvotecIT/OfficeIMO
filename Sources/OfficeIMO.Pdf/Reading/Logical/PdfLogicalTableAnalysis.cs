@@ -285,7 +285,7 @@ public static class PdfLogicalTableAnalysis {
                 PdfLogicalTextBlock block = page.TextBlocks[blockIndex];
                 ScopeRepresentation representation = IsTextBlockRepresentedByAnyTable(
                     block,
-                    page.Tables,
+                    page,
                     normalizedRows,
                     ref remainingComparisons);
                 if (representation == ScopeRepresentation.NotRepresented) {
@@ -422,16 +422,19 @@ public static class PdfLogicalTableAnalysis {
 
     private static ScopeRepresentation IsTextBlockRepresentedByAnyTable(
         PdfLogicalTextBlock block,
-        IReadOnlyList<PdfLogicalTable> tables,
+        PdfLogicalPage page,
         IDictionary<PdfLogicalTable, Dictionary<int, ScopeComparisonText>> normalizedRows,
         ref int remainingComparisons) {
         ScopeComparisonText? normalizedBlock = null;
-        for (int tableIndex = 0; tableIndex < tables.Count; tableIndex++) {
+        for (int tableIndex = 0; tableIndex < page.Tables.Count; tableIndex++) {
             if (remainingComparisons-- <= 0) return ScopeRepresentation.Incomplete;
-            PdfLogicalTable table = tables[tableIndex];
-            double top = Math.Max(table.YTop, table.YBottom);
-            double bottom = Math.Min(table.YTop, table.YBottom);
+            PdfLogicalTable table = page.Tables[tableIndex];
+            (double left, double bottom, double right, double top) = table.GetUserBounds(page);
             if (block.BaselineY > top + 1D || block.BaselineY < bottom - 1D) {
+                continue;
+            }
+            // Beside a sideways table are the lines above and below it.
+            if (table.CoordinateSpace == PdfTableCoordinateSpace.VisualTopLeft && (block.XStart > right + 1D || block.XEnd < left - 1D)) {
                 continue;
             }
 

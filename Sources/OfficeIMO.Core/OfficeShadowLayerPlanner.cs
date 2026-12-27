@@ -114,6 +114,55 @@ internal static class OfficeShadowLayerPlanner {
         return layers;
     }
 
+    /// <summary>
+    /// Returns a shape whose shadow has no spread left: the shape is grown or shrunk instead. The result casts the same
+    /// shadow from the same top-left position. A shape that shrinks to nothing loses its shadow.
+    /// </summary>
+    internal static OfficeShape ApplySpread(OfficeShape shape) {
+        OfficeShadow? shadow = shape.Shadow;
+        if (shadow == null || shadow.SpreadRadius == 0D) return shape;
+        double spread = shadow.SpreadRadius, offsetX = shadow.OffsetX, offsetY = shadow.OffsetY;
+        OfficeShape result;
+        OfficeBlurredShapeEffect.ResolveShadowPaint(shape, out bool hasFill, out bool hasStroke);
+        if (hasStroke && !hasFill) {
+            // Only the outline casts a shadow, so its band gets wider or narrower on both sides.
+            result = shape.Clone();
+            result.StrokeWidth = Math.Max(0D, shape.StrokeWidth) + spread * 2D;
+            if (result.StrokeWidth <= 0D) {
+                result.StrokeWidth = 0D;
+                result.Shadow = null;
+                return result;
+            }
+        } else if (shape.ClipPath == null && shape.Kind is OfficeShapeKind.Rectangle or OfficeShapeKind.RoundedRectangle or OfficeShapeKind.Ellipse) {
+            if (Math.Min(shape.Width, shape.Height) + spread * 2D <= 0D) {
+                result = shape.Clone();
+                result.Shadow = null;
+                return result;
+            }
+            result = CreateExpandedShape(shape, spread);
+            if (shape.CornerRadius <= 0D) result.CornerRadius = 0D;
+            if (shape.Transform is { } transform) {
+                result.Transform = OfficeTransform.Translate(-spread, -spread).Then(transform);
+            } else {
+                offsetX -= spread;
+                offsetY -= spread;
+            }
+        } else {
+            // An outline of twice the spread, half of it outside, grows any other geometry.
+            result = shape.Clone();
+            if (spread > 0D) {
+                // A shape without any paint casts a filled shadow, which the outline must not empty.
+                if (!hasFill) result.FillColor = shadow.Color;
+                result.StrokeWidth = (hasStroke ? Math.Max(0D, shape.StrokeWidth) : 0D) + spread * 2D;
+                result.StrokeColor = shadow.Color;
+                result.StrokeGradient = null;
+                result.StrokeRadialGradient = null;
+            }
+        }
+        result.Shadow = new OfficeShadow(shadow.Color, shadow.Opacity, offsetX, offsetY, shadow.BlurRadius);
+        return result;
+    }
+
     internal static bool CanExpand(OfficeShape shape) => shape != null
         && !shape.Transform.HasValue
         && shape.ClipPath == null

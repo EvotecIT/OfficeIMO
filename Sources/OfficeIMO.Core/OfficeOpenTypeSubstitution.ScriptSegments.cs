@@ -5,10 +5,10 @@ namespace OfficeIMO.Drawing;
 internal sealed partial class OfficeOpenTypeSubstitution {
     // Resolve Common characters only where the adjacent strong scripts agree.
     // A mixed-script boundary remains scalar rather than selecting either script's features.
-    private static bool[] GetLatinDefaultEligibility(IReadOnlyList<int> scalars, IReadOnlyList<bool>? breakBefore = null, bool breakAfterLast = false) {
+    private static bool[] GetLatinDefaultEligibility(IReadOnlyList<int> scalars, IReadOnlyList<bool>? breakBefore = null, bool breakAfterLast = false, bool withoutLetters = false) {
         if (!breakAfterLast && TryGetPrintableAsciiEligibility(scalars, breakBefore, out bool hasLatin)) {
             var asciiEligible = new bool[scalars.Count];
-            if (hasLatin) for (int index = 0; index < asciiEligible.Length; index++) asciiEligible[index] = true;
+            if (hasLatin || withoutLetters) for (int index = 0; index < asciiEligible.Length; index++) asciiEligible[index] = true;
             return asciiEligible;
         }
         var strong = new int[scalars.Count];
@@ -32,6 +32,11 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             strong[index] = IsLatinScriptScalar(scalars[index]) ? 1
                 : letter && scalars[index] != 0x00B5 ? -1
                 : category == UnicodeCategory.Control || category == UnicodeCategory.Format ? -1 : 0;
+        }
+        // Numbers and signs alone belong to no script, so only features the caller asked for apply to them.
+        if (withoutLetters && !breakAfterLast && Array.TrueForAll(strong, static value => value == 0) &&
+            Array.TrueForAll(marks, static value => !value) && breakBefore?.Contains(true) != true) {
+            for (int index = 0; index < strong.Length; index++) strong[index] = 1;
         }
         var nextStrong = new int[scalars.Count];
         int next = breakAfterLast ? -1 : 0;
@@ -64,7 +69,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         return true;
     }
 
-    internal static int FindLatinDefaultInputIndex(string text) {
+    internal static int FindLatinDefaultInputIndex(string text, bool withoutLetters = false) {
         // Printable ASCII is either wholly eligible (it contains a Latin letter) or wholly not,
         // matching GetLatinDefaultEligibility without building scalar lists for every run.
         bool printableAscii = true, hasLatin = false;
@@ -72,7 +77,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             if ((uint)(character - 32) > 94U) { printableAscii = false; break; }
             hasLatin |= character >= 'A' && character <= 'Z' || character >= 'a' && character <= 'z';
         }
-        if (printableAscii) return hasLatin ? 0 : -1;
+        if (printableAscii) return text.Length > 0 && (hasLatin || withoutLetters) ? 0 : -1;
         var scalars = new List<int>();
         var indexes = new List<int>();
         for (int index = 0; index < text.Length; index++) {
@@ -83,7 +88,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
                 scalars.Add(char.IsSurrogate(text[index]) ? 0xFFFD : text[index]);
             }
         }
-        bool[] eligible = GetLatinDefaultEligibility(scalars);
+        bool[] eligible = GetLatinDefaultEligibility(scalars, withoutLetters: withoutLetters);
         for (int index = 0; index < eligible.Length; index++) if (eligible[index]) return indexes[index];
         return -1;
     }

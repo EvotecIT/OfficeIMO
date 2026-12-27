@@ -96,6 +96,7 @@ internal sealed class OfficeBlurredShapeEffect {
 
     /// <summary>Returns the blurred shadow, or <see langword="null"/> for none or a hard (unblurred) shadow.</summary>
     internal static OfficeBlurredShapeEffect? CreateShadow(OfficeShape shape) {
+        shape = OfficeShadowLayerPlanner.ApplySpread(shape);
         OfficeShadow? shadow = shape.Shadow;
         if (shadow == null || shadow.Opacity <= 0D || shadow.Color.A == 0 || !(shadow.BlurRadius > 0D)) return null;
         if (shape.ClipPath?.Kind == OfficeClipPathKind.Empty) return null;

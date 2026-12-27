@@ -4,6 +4,24 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public partial class DrawingTests {
+    [Theory]
+    [InlineData(5D, 0D, 42, true)]
+    [InlineData(0D, 0D, 42, false)]
+    [InlineData(-5D, 10D, 42, true)]
+    [InlineData(-5D, 10D, 47, false)]
+    public void ShadowSpreadMovesTheShadowEdge(double spread, double offsetY, int y, bool shadowed) {
+        OfficeShape box = OfficeShape.Rectangle(40D, 20D);
+        box.FillColor = OfficeColor.White;
+        box.StrokeWidth = 0D;
+        box.Shadow = new OfficeShadow(OfficeColor.Red, 1D, 0D, offsetY, 0D) { SpreadRadius = spread };
+        var drawing = new OfficeDrawing(80D, 80D);
+        drawing.AddShape(box, 20D, 20D);
+
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing, background: OfficeColor.White);
+
+        Assert.Equal(shadowed ? OfficeColor.Red : OfficeColor.White, raster.GetPixel(40, y));
+    }
+
     [Fact]
     public void OfficeShadowLayerPlanner_PublishedCallerSignaturePreservesUninsetShadowCore() {
         IReadOnlyList<OfficeShadowLayer> layers = OfficeShadowLayerPlanner.Create(
@@ -226,6 +244,36 @@ public partial class DrawingTests {
         byte[] normalCoverage = normalEffect.RenderCoverage(4D, System.Threading.CancellationToken.None, out _, out _);
 
         Assert.NotEqual(crispCoverage, normalCoverage);
+    }
+
+    [Theory]
+    [InlineData(4D, 5, true)]
+    [InlineData(4D, 6, false)]
+    [InlineData(-1D, 2, false)]
+    public void SpreadShadow_OfAnOutlineGrowsAndShrinksOnBothSides(double spread, int distance, bool shadowed) {
+        OfficeShape box = OfficeShape.Rectangle(40D, 40D);
+        box.StrokeColor = OfficeColor.White;
+        box.StrokeWidth = 4D;
+        box.Shadow = new OfficeShadow(OfficeColor.Red, 1D, 0D, 60D) { SpreadRadius = spread };
+
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(new OfficeDrawing(80D, 140D).AddShape(box, 20D, 20D), background: OfficeColor.White);
+
+        // The left edge of the shadow's band is centered on x = 20.
+        OfficeColor expected = shadowed ? OfficeColor.Red : OfficeColor.White;
+        Assert.Equal(expected, raster.GetPixel(20 + distance, 100));
+        Assert.Equal(expected, raster.GetPixel(19 - distance, 100));
+        Assert.Equal(OfficeColor.Red, raster.GetPixel(20, 100));
+    }
+
+    [Fact]
+    public void SpreadShadow_OfAShapeWithoutPaintStaysFilled() {
+        OfficeShape triangle = OfficeShape.Polygon(new OfficePoint(0D, 0D), new OfficePoint(100D, 0D), new OfficePoint(50D, 100D));
+        triangle.StrokeWidth = 0D;
+        triangle.Shadow = new OfficeShadow(OfficeColor.Red, 1D, 0D, 0D) { SpreadRadius = 5D };
+
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(new OfficeDrawing(120D, 120D).AddShape(triangle, 10D, 10D), background: OfficeColor.White);
+
+        Assert.Equal(OfficeColor.Red, raster.GetPixel(60, 40));
     }
 
     [Fact]

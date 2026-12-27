@@ -1,3 +1,5 @@
+using OfficeIMO.Internal;
+
 namespace OfficeIMO.Pdf;
 
 /// <summary>
@@ -122,7 +124,7 @@ public sealed class PdfArtifactInfo {
         cancellationToken.ThrowIfCancellationRequested();
 #if NET8_0_OR_GREATER
         if (!cancellationToken.CanBeCanceled)
-            return ToLowerHex(System.Security.Cryptography.SHA256.HashData(bytes.Span));
+            return OfficeRuntimeCompatibility.ToLowerHexString(System.Security.Cryptography.SHA256.HashData(bytes.Span));
 #endif
         using var sha256 = System.Security.Cryptography.IncrementalHash.CreateHash(
             System.Security.Cryptography.HashAlgorithmName.SHA256);
@@ -149,17 +151,6 @@ public sealed class PdfArtifactInfo {
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        return ToLowerHex(sha256.GetHashAndReset());
-    }
-
-    internal static string ToLowerHex(byte[] bytes) {
-        const string hex = "0123456789abcdef";
-        char[] chars = new char[bytes.Length * 2];
-        for (int i = 0; i < bytes.Length; i++) {
-            chars[i * 2] = hex[bytes[i] >> 4];
-            chars[(i * 2) + 1] = hex[bytes[i] & 0x0F];
-        }
-
-        return new string(chars);
+        return OfficeRuntimeCompatibility.ToLowerHexString(sha256.GetHashAndReset());
     }
 }

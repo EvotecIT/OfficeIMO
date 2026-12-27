@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using OfficeIMO.Drawing;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Pdf;
 
@@ -146,7 +147,7 @@ internal static partial class PdfWriter {
         using var hash = SHA256.Create();
         AppendHashBytes(hash, data);
         hash.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-        string sourceHash = ToHex(hash.Hash ?? Array.Empty<byte>());
+        string sourceHash = OfficeRuntimeCompatibility.ToLowerHexString(hash.Hash ?? Array.Empty<byte>());
         return sourceHash + ":" +
             ((int)options.Mode).ToString(CultureInfo.InvariantCulture) + ":" +
             ((int)options.MetadataPolicy).ToString(CultureInfo.InvariantCulture) + ":" +

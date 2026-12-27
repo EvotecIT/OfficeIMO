@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Pdf;
 
@@ -223,7 +224,7 @@ public static class PdfVisualComparer {
             sha256.AppendData(BitConverter.GetBytes((long)image.Length));
             sha256.AppendData(image);
         }
-        return PdfArtifactInfo.ToLowerHex(sha256.GetHashAndReset());
+        return OfficeRuntimeCompatibility.ToLowerHexString(sha256.GetHashAndReset());
     }
 
     private static PdfVisualPageComparison CompareRasters(

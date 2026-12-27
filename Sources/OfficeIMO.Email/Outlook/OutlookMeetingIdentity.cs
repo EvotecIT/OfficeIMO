@@ -1,3 +1,5 @@
+using OfficeIMO.Internal;
+
 namespace OfficeIMO.Email;
 
 /// <summary>
@@ -23,7 +25,7 @@ internal static class OutlookMeetingIdentity {
 
     internal static string? GetUid(byte[]? globalObjectId) {
         if (globalObjectId == null || globalObjectId.Length == 0) return null;
-        if (!IsGlobalObjectId(globalObjectId)) return ToHex(globalObjectId);
+        if (!IsGlobalObjectId(globalObjectId)) return OfficeRuntimeCompatibility.ToHexString(globalObjectId);
         int length = globalObjectId.Length - DataOffset;
         if (length > ForeignMarker.Length && StartsWith(globalObjectId, DataOffset, ForeignMarker)) {
             int start = DataOffset + ForeignMarker.Length;
@@ -32,7 +34,7 @@ internal static class OutlookMeetingIdentity {
                 (end < 0 ? globalObjectId.Length : end) - start);
             if (!string.IsNullOrWhiteSpace(uid)) return uid;
         }
-        return ToHex(WithOccurrence(globalObjectId, null));
+        return OfficeRuntimeCompatibility.ToHexString(WithOccurrence(globalObjectId, null));
     }
 
     /// <summary>Gets the occurrence a message is about, or null when it is about the whole series or a single meeting.</summary>
@@ -80,12 +82,6 @@ internal static class OutlookMeetingIdentity {
             if (value[offset + index] != prefix[index]) return false;
         }
         return true;
-    }
-
-    private static string ToHex(byte[] value) {
-        var result = new StringBuilder(value.Length * 2);
-        foreach (byte item in value) result.Append(item.ToString("X2", CultureInfo.InvariantCulture));
-        return result.ToString();
     }
 
     private static bool TryParseHex(string value, out byte[] result) {

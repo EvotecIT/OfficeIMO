@@ -651,6 +651,41 @@ namespace OfficeIMO.Tests {
             }
         }
 
+#if NET
+        [Fact]
+        public void StencilCatalogManifestDropsAnOutsideLinkThatPointsIntoItsFolder() {
+            string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            string baseDirectory = Directory.CreateDirectory(Path.Combine(root, "catalog")).FullName;
+            string alias = Path.Combine(root, "alias");
+            try {
+                try {
+                    Directory.CreateSymbolicLink(alias, baseDirectory);
+                } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+                    // Windows allows links only in developer mode or as an administrator. A junction needs neither.
+                    using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{alias}\" \"{baseDirectory}\"") { CreateNoWindow = true, RedirectStandardOutput = true })!;
+                    process.WaitForExit();
+                    Assert.Equal(0, process.ExitCode);
+                }
+                string inside = Path.Combine(baseDirectory, "masters.vssx");
+
+                Assert.Equal(inside, LoadSourcePackagePath(baseDirectory, inside));
+                Assert.Null(LoadSourcePackagePath(baseDirectory, Path.Combine(alias, "masters.vssx")));
+            } finally {
+                if (Directory.Exists(alias)) Directory.Delete(alias);
+                Directory.Delete(root, recursive: true);
+            }
+        }
+
+        private static string? LoadSourcePackagePath(string baseDirectory, string sourcePackagePath) {
+            string manifestPath = Path.Combine(baseDirectory, "catalog.xml");
+            VisioStencilCatalog.Create("Catalog", builder => builder.Add("linked.master", "Linked", "Linked", "External",
+                OfficeLength.Inches(1), OfficeLength.Inches(1), keywords: null, aliases: null, tags: null, iconNameU: "Linked",
+                defaultUnit: null, sourcePackagePath: sourcePackagePath)).Save(manifestPath);
+            return VisioStencilCatalog.Load(manifestPath, new VisioStencilCatalogLoadOptions { AllowSourcePackagePaths = true })
+                .Get("linked.master").SourcePackagePath;
+        }
+#endif
+
         [Fact]
         public void PackageStencilCatalogLoadsSupportedMastersFromVssxWithoutRuntimeTemplateDependency() {
             string packagePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vssx");
