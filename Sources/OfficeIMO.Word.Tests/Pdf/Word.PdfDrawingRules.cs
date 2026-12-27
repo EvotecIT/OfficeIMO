@@ -114,4 +114,20 @@ public partial class Word {
         Assert.InRange(color.G, green - 12, green + 12);
         Assert.InRange(color.B, blue - 12, blue + 12);
     }
+
+    // Since Word 2013 a picture that text runs around does not rise into the top margin with its paragraph.
+    [Theory]
+    [InlineData(WordCompatibilityMode.Word2013, "wrapSquare wrapText=\"bothSides\"", 72)]
+    [InlineData(WordCompatibilityMode.Word2010, "wrapSquare wrapText=\"bothSides\"", 52)]
+    [InlineData(WordCompatibilityMode.Word2013, "wrapNone", 52)]
+    public void SaveAsPdf_KeepsAWrappedPictureBelowTheTopMargin(WordCompatibilityMode mode, string wrap, int top) {
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:pPr>" + DrawingRuleSpacing + "</w:pPr><w:r>" +
+            Regex.Replace(drawing, "<wp:inline[^>]*>", "<wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">" +
+                "<wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>1270000</wp:posOffset></wp:positionH>" +
+                "<wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>-254000</wp:posOffset></wp:positionV>")
+                .Replace("</wp:inline>", "</wp:anchor>").Replace("<wp:docPr", "<wp:" + wrap + "/><wp:docPr") +
+            "</w:r><w:r><w:t>Text</w:t></w:r></w:p>", mode);
+
+        Assert.InRange(FindColor(RenderDrawingRulePage(document), IsRed).Top / 4D, top - .5D, top + .5D);
+    }
 }
