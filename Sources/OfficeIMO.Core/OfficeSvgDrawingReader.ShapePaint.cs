@@ -79,10 +79,10 @@ public static partial class OfficeSvgDrawingReader {
         bool NeedsBox(OfficeLinearGradient? linear, OfficeRadialGradient? radial, SvgGradientDefinition? deferred, XElement? pattern) =>
             linear != null || radial != null || deferred is { UserSpaceOnUse: false } ||
             pattern != null && FindSvgAttribute(paintServers.GetReferenceChain(pattern), "patternUnits")?.Trim() != "userSpaceOnUse";
-        if (NeedsBox(style.FillGradient, style.FillRadialGradient, style.FillDeferredGradient, style.FillPattern)) {
+        if (NeedsBox(style.FillGradient, style.FillRadialGradient, style.FillDeferredGradient, style.FillPatternAnchor == null ? style.FillPattern : null)) {
             style.SetFill(style.FillFallback.HasValue ? new SvgResolvedPaint(style.FillFallback.Value) : default);
         }
-        if (NeedsBox(style.StrokeGradient, style.StrokeRadialGradient, style.StrokeDeferredGradient, style.StrokePattern)) {
+        if (NeedsBox(style.StrokeGradient, style.StrokeRadialGradient, style.StrokeDeferredGradient, style.StrokePatternAnchor == null ? style.StrokePattern : null)) {
             style.SetStroke(style.StrokeFallback.HasValue ? new SvgResolvedPaint(style.StrokeFallback.Value) : default);
         }
         ApplyPaint(shape, style);

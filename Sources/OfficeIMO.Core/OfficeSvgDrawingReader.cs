@@ -1548,6 +1548,8 @@ public static partial class OfficeSvgDrawingReader {
             case "fill":
                 if (normalized.StartsWith("context-", StringComparison.OrdinalIgnoreCase)) {
                     style.SetFill(style.ResolveContextPaint(normalized));
+                    style.FillFollowsColor = false;
+                    style.FillFallback = null;
                     break;
                 }
                 if (!TryPaint(normalized, paintServers, style.Color, out SvgResolvedPaint fill)) {
@@ -1561,6 +1563,8 @@ public static partial class OfficeSvgDrawingReader {
             case "stroke":
                 if (normalized.StartsWith("context-", StringComparison.OrdinalIgnoreCase)) {
                     style.SetStroke(style.ResolveContextPaint(normalized));
+                    style.StrokeFollowsColor = false;
+                    style.StrokeFallback = null;
                     break;
                 }
                 if (!TryPaint(normalized, paintServers, style.Color, out SvgResolvedPaint stroke)) {
@@ -1809,9 +1813,10 @@ public static partial class OfficeSvgDrawingReader {
         double viewportHeight,
         double viewX,
         double viewY,
+        OfficeTransform elementTransform,
         ref int unsupported) {
         if (style.FillDeferredGradient != null) {
-            if (style.FillDeferredGradient.TryCreateForShape(shape, shapeX, shapeY, viewportWidth, viewportHeight, viewX, viewY, out OfficeLinearGradient? linear, out OfficeRadialGradient? radial)) {
+            if (style.FillDeferredGradient.TryCreateForShape(shape, shapeX, shapeY, viewportWidth, viewportHeight, viewX, viewY, elementTransform, out OfficeLinearGradient? linear, out OfficeRadialGradient? radial)) {
                 shape.FillGradient = linear;
                 shape.FillRadialGradient = radial;
             } else {
@@ -1819,7 +1824,7 @@ public static partial class OfficeSvgDrawingReader {
             }
         }
         if (style.StrokeDeferredGradient != null) {
-            if (style.StrokeDeferredGradient.TryCreateForShape(shape, shapeX, shapeY, viewportWidth, viewportHeight, viewX, viewY, out OfficeLinearGradient? linear, out OfficeRadialGradient? radial)) {
+            if (style.StrokeDeferredGradient.TryCreateForShape(shape, shapeX, shapeY, viewportWidth, viewportHeight, viewX, viewY, elementTransform, out OfficeLinearGradient? linear, out OfficeRadialGradient? radial)) {
                 shape.StrokeGradient = linear;
                 shape.StrokeRadialGradient = radial;
             } else {
@@ -2066,7 +2071,7 @@ public static partial class OfficeSvgDrawingReader {
     private static bool IsSvgNumberListWhitespace(char character) =>
         character is ' ' or '\t' or '\r' or '\n';
 
-    private struct SvgPaintContext {
+    private partial struct SvgPaintContext {
         internal OfficeColor Color;
         internal OfficeColor? Fill;
         internal OfficeLinearGradient? FillGradient;
@@ -2117,7 +2122,8 @@ public static partial class OfficeSvgDrawingReader {
         internal SvgWritingMode WritingMode;
         internal SvgTextOrientation TextOrientation;
         /// <summary>The paint of the shape or use element that shows this content, for context-fill and context-stroke.</summary>
-        internal OfficeColor? ContextFill, ContextStroke;
+        internal SvgResolvedPaint ContextFill, ContextStroke;
+        internal SvgPaintAnchor? FillPatternAnchor, StrokePatternAnchor;
         /// <summary>The colors after a paint server reference.</summary>
         internal OfficeColor? FillFallback, StrokeFallback;
         /// <summary>The order of fill (f), stroke (s) and markers (m) where it is not the usual one.</summary>
@@ -2132,17 +2138,13 @@ public static partial class OfficeSvgDrawingReader {
         internal bool VisibilityVisible;
         internal readonly bool Visible => Displayed && VisibilityVisible;
 
-        internal readonly SvgResolvedPaint ResolveContextPaint(string keyword) {
-            OfficeColor? color = keyword.Equals("context-fill", StringComparison.OrdinalIgnoreCase) ? ContextFill : ContextStroke;
-            return color.HasValue ? new SvgResolvedPaint(color.Value) : default;
-        }
-
         internal void SetFill(SvgResolvedPaint paint) {
             Fill = paint.Color;
             FillGradient = paint.LinearGradient;
             FillRadialGradient = paint.RadialGradient;
             FillDeferredGradient = paint.DeferredGradient;
             FillPattern = paint.Pattern;
+            FillPatternAnchor = paint.PatternAnchor;
         }
 
         internal void SetStroke(SvgResolvedPaint paint) {
@@ -2151,6 +2153,7 @@ public static partial class OfficeSvgDrawingReader {
             StrokeRadialGradient = paint.RadialGradient;
             StrokeDeferredGradient = paint.DeferredGradient;
             StrokePattern = paint.Pattern;
+            StrokePatternAnchor = paint.PatternAnchor;
         }
 
         internal static SvgPaintContext Default => CreateDefault("Arial");

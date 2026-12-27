@@ -415,7 +415,7 @@ public static partial class OfficeSvgDrawingReader {
 
         ReplaceBoxPaintOnFlatShape(shape.Shape, ref style, paintServers);
         ScaleDashesToPathLength(element, shape.Shape);
-        ApplyDeferredPaint(shape.Shape, style, shape.X, shape.Y, drawing.Width, drawing.Height, viewX, viewY, ref unsupported);
+        ApplyDeferredPaint(shape.Shape, style, shape.X, shape.Y, drawing.Width, drawing.Height, viewX, viewY, transform, ref unsupported);
 
         ApplyTransform(shape, transform);
 
@@ -425,6 +425,7 @@ public static partial class OfficeSvgDrawingReader {
             var featureBudget = references.CaptureSurfaceBudget();
             bool hasPattern = TryAddSvgPatternFill(
                 style.FillPattern,
+                style.FillPatternAnchor,
                 shape,
                 drawing,
                 style,
@@ -446,6 +447,7 @@ public static partial class OfficeSvgDrawingReader {
             featureBudget = references.CaptureSurfaceBudget();
             bool hasStrokePattern = TryAddSvgPatternStroke(
                 style.StrokePattern,
+                style.StrokePatternAnchor,
                 shape,
                 drawing,
                 style,

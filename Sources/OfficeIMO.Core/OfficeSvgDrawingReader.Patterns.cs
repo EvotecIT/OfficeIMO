@@ -7,6 +7,7 @@ public static partial class OfficeSvgDrawingReader {
 
     private static bool TryAddSvgPatternFill(
         XElement? pattern,
+        SvgPaintAnchor? anchor,
         OfficeDrawingShape shape,
         OfficeDrawing drawing,
         in SvgPaintContext style,
@@ -31,7 +32,7 @@ public static partial class OfficeSvgDrawingReader {
             return false;
         }
         IReadOnlyList<XElement> chain = paintServers.GetReferenceChain(pattern);
-        if (!TryResolveSvgPatternGeometry(chain, shape, drawing.Width, drawing.Height, viewX, viewY,
+        if (!TryResolveSvgPatternGeometry(chain, shape, anchor, elementTransform, drawing.Width, drawing.Height, viewX, viewY,
                 out double originX, out double originY, out double tileWidth, out double tileHeight,
                 out OfficeTransform patternTransform, out OfficeTransform contentTransform, out (double Width, double Height)? contentViewport)) {
             unsupported++;
@@ -55,48 +56,50 @@ public static partial class OfficeSvgDrawingReader {
             return false;
         }
 
-        var repeated = new OfficeDrawing(drawing.Width, drawing.Height);
-        if (!TryCreateShapeClipPath(shape.Shape, out OfficeClipPath? clipPath)) {
+        if (!TryCreateShapeClipPath(shape.Shape, out OfficeClipPath? clipPath)
+            || !TryCreatePatternLayer(tile, drawing, clipPath!, shape.X, shape.Y, patternTransform, originX - viewX, originY - viewY,
+                elementTransform, style.FillOpacity * style.Opacity, references, chargedTiles, out patternLayer)) {
             unsupported++;
             ClearShapeFill(shape.Shape);
             return false;
         }
-        double localOriginX = originX - viewX;
-        double localOriginY = originY - viewY;
-        OfficeTransform repeatTransform = patternTransform;
-        try {
-            AddPatternTiles(repeated, tile, ResolvePatternArea(drawing, clipPath!, shape.X, shape.Y),
-                repeatTransform, localOriginX, localOriginY, references, chargedTiles);
-        } catch (ArgumentException) {
-            unsupported++;
-            ClearShapeFill(shape.Shape);
-            return false;
-        } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException) {
-            unsupported++;
-            ClearShapeFill(shape.Shape);
-            return false;
-        }
-
-        var clipped = new OfficeDrawing(drawing.Width, drawing.Height);
-        try {
-            clipped.AddClippedDrawingForRendering(repeated, shape.X, shape.Y, clipPath!, -shape.X, -shape.Y);
-        } catch (ArgumentOutOfRangeException) {
-            unsupported++;
-            ClearShapeFill(shape.Shape);
-            return false;
-        }
-        if (!references.TryChargePatternSurfaces(drawing.Width, drawing.Height, tileWidth, tileHeight)) {
-            unsupported++;
-            ClearShapeFill(shape.Shape);
-            return false;
-        }
-        patternLayer = new OfficeDrawing(drawing.Width, drawing.Height);
-        patternLayer.AddEffectDrawing(
-            clipped,
-            elementTransform,
-            Math.Max(0D, Math.Min(1D, style.FillOpacity * style.Opacity)));
         ClearShapeFill(shape.Shape);
         return true;
+    }
+
+    /// <summary>
+    /// Repeats the tile inside the clip. The transform of the element moves the clip and the tiles, so the part of the
+    /// shape that ends up inside the drawing is filled wherever the shape was before.
+    /// </summary>
+    private static bool TryCreatePatternLayer(
+        OfficeDrawing tile,
+        OfficeDrawing drawing,
+        OfficeClipPath? clip,
+        double clipX,
+        double clipY,
+        OfficeTransform patternTransform,
+        double originX,
+        double originY,
+        OfficeTransform elementTransform,
+        double opacity,
+        SvgElementReferenceRegistry references,
+        long chargedTiles,
+        out OfficeDrawing? patternLayer) {
+        patternLayer = null;
+        try {
+            if (!TryTransformSvgClip(ref clip, ref clipX, ref clipY, elementTransform)) return false;
+            var repeated = new OfficeDrawing(drawing.Width, drawing.Height);
+            AddPatternTiles(repeated, tile, ResolvePatternArea(drawing, clip!, clipX, clipY),
+                patternTransform.Then(elementTransform), originX, originY, references, chargedTiles);
+            var clipped = new OfficeDrawing(drawing.Width, drawing.Height);
+            clipped.AddClippedDrawingForRendering(repeated, clipX, clipY, clip!, -clipX, -clipY);
+            if (!references.TryChargePatternSurfaces(drawing.Width, drawing.Height, tile.Width, tile.Height)) return false;
+            patternLayer = new OfficeDrawing(drawing.Width, drawing.Height);
+            patternLayer.AddEffectDrawing(clipped, OfficeTransform.Identity, Math.Max(0D, Math.Min(1D, opacity)));
+            return true;
+        } catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or OfficeLimitExceededException) {
+            return false;
+        }
     }
 
     /// <summary>Draws the content of a pattern. A pattern that needs itself has no paint inside its own tile.</summary>
@@ -220,6 +223,8 @@ public static partial class OfficeSvgDrawingReader {
     private static bool TryResolveSvgPatternGeometry(
         IReadOnlyList<XElement> chain,
         OfficeDrawingShape shape,
+        SvgPaintAnchor? anchor,
+        OfficeTransform elementTransform,
         double viewportWidth,
         double viewportHeight,
         double viewX,
@@ -236,6 +241,16 @@ public static partial class OfficeSvgDrawingReader {
         transform = contentTransform = OfficeTransform.Identity;
         // Browsers use the default for units they do not know.
         bool userSpace = "userSpaceOnUse".Equals(FindSvgAttribute(chain, "patternUnits")?.Trim(), StringComparison.OrdinalIgnoreCase);
+        double boxX = shape.X, boxY = shape.Y, boxWidth = shape.Shape.Width, boxHeight = shape.Shape.Height, shownX = viewX, shownY = viewY;
+        OfficeTransform toShape = OfficeTransform.Identity;
+        if (anchor != null) {
+            // Another element places the pattern. Its coordinates lead through the drawing to those of the shape.
+            if (!elementTransform.TryInvert(out OfficeTransform inverse)) return false;
+            toShape = anchor.Transform.Then(inverse);
+            if (anchor.Box is { } box) (boxX, boxY, boxWidth, boxHeight) = (box.Left, box.Top, box.Right - box.Left, box.Bottom - box.Top);
+            (viewX, viewY, viewportWidth, viewportHeight) = (anchor.ViewX, anchor.ViewY, anchor.ViewWidth, anchor.ViewHeight);
+            contentViewport = (viewportWidth, viewportHeight);
+        }
         bool objectBoundingBoxContent = "objectBoundingBox".Equals(FindSvgAttribute(chain, "patternContentUnits")?.Trim(), StringComparison.OrdinalIgnoreCase);
 
         if (userSpace) {
@@ -248,10 +263,10 @@ public static partial class OfficeSvgDrawingReader {
                 || !TryPatternBoxFraction(FindSvgAttribute(chain, "y"), 0D, out double yFraction)
                 || !TryPatternBoxFraction(FindSvgAttribute(chain, "width"), double.NaN, out double widthFraction)
                 || !TryPatternBoxFraction(FindSvgAttribute(chain, "height"), double.NaN, out double heightFraction)) return false;
-            x = viewX + shape.X + (xFraction * shape.Shape.Width);
-            y = viewY + shape.Y + (yFraction * shape.Shape.Height);
-            width = widthFraction * shape.Shape.Width;
-            height = heightFraction * shape.Shape.Height;
+            x = viewX + boxX + (xFraction * boxWidth);
+            y = viewY + boxY + (yFraction * boxHeight);
+            width = widthFraction * boxWidth;
+            height = heightFraction * boxHeight;
         }
         if (width <= 0D || height <= 0D || width > viewportWidth * 4D || height > viewportHeight * 4D) return false;
         string? viewBoxText = FindSvgAttribute(chain, "viewBox");
@@ -262,9 +277,13 @@ public static partial class OfficeSvgDrawingReader {
             contentTransform = OfficeTransform.Translate(-viewBox[0], -viewBox[1])
                 .Then(ResolveViewportTransform(viewBox[2], viewBox[3], width, height, alignment, slice));
         } else if (objectBoundingBoxContent) {
-            contentTransform = OfficeTransform.Scale(shape.Shape.Width, shape.Shape.Height);
+            contentTransform = OfficeTransform.Scale(boxWidth, boxHeight);
         }
-        transform = SvgPaintServerRegistry.ResolveServerTransform(chain, "patternTransform");
+        // The transform refers to the origin of the coordinates, which is not the corner of the drawing when the view box starts elsewhere.
+        transform = OfficeTransform.Translate(viewX, viewY).Then(SvgPaintServerRegistry.ResolveServerTransform(chain, "patternTransform"))
+            .Then(OfficeTransform.Translate(-viewX, -viewY)).Then(toShape);
+        x += shownX - viewX;
+        y += shownY - viewY;
         return true;
     }
 

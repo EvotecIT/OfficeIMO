@@ -66,15 +66,15 @@ public static partial class OfficeSvgDrawingReader {
 
         var scene = new OfficeDrawing(viewBox[2], viewBox[3]);
         scene.Fonts.AddRange(drawing.Fonts);
+        OfficeTransform viewportTransform = ResolveViewportTransform(viewBox[2], viewBox[3], width, height, alignment, slice);
+        OfficeTransform placement = OfficeTransform.Translate(x - parentViewX, y - parentViewY).Then(inheritedTransform);
         SvgPaintContext style = ResolvePaintContext(symbol, inheritedStyle, paintServers, ref unsupported);
+        style.EnterDrawing(viewportTransform.Then(placement));
         OfficeTransform symbolTransform = ResolveTransform(symbol, OfficeTransform.Identity, viewBox[0], viewBox[1], ref unsupported);
         AddChildren(symbol, scene, style, paintServers, references, symbolTransform, viewBox[0], viewBox[1],
             maximumElements, maximumViewportDimension, maximumViewportPixels, depth,
             ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
 
-        OfficeTransform viewportTransform = ResolveViewportTransform(viewBox[2], viewBox[3], width, height, alignment, slice);
-
-        OfficeTransform placement = OfficeTransform.Translate(x - parentViewX, y - parentViewY).Then(inheritedTransform);
         if (IsSvgOverflowVisible(symbol)) {
             AddOverflowingSvgScene(drawing, scene, viewportTransform.Then(placement), references, maximumViewportDimension, maximumViewportPixels, ref unsupported);
             return;

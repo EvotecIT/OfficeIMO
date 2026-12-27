@@ -24,6 +24,8 @@ public static partial class OfficeSvgDrawingReader {
         internal int Width, Height;
         /// <summary>Grid pixels per scene unit, and per unit of the element along each axis.</summary>
         internal double Scale, ScaleX, ScaleY;
+        /// <summary>Grid pixels per pixel of the picture.</summary>
+        internal double PictureScale = 1D;
         internal double Left, Top, ViewWidth, ViewHeight;
         /// <summary>The filter region in grid pixels.</summary>
         internal SvgInteractiveBounds Region;
@@ -38,8 +40,6 @@ public static partial class OfficeSvgDrawingReader {
         SvgElementReferenceRegistry references, OfficeTransform transform, out OfficeDrawing result) {
         result = source;
         graph = graph.ForSource(source);
-        // A raster filter must never silently discard searchable text or interactive metadata.
-        if (!graph.SourceOnTop && ContainsSvgFilterSemantics(source)) return false;
         bool visible = transform.TryInvert(out OfficeTransform inverse);
         bool hasGeometry = TryGetSvgFilterGeometryBounds(source.Elements, out SvgInteractiveBounds sceneBounds);
         if (!visible || graph.Nodes.Count == 0 ||
@@ -47,6 +47,7 @@ public static partial class OfficeSvgDrawingReader {
             region.Right <= region.Left || region.Bottom <= region.Top) {
             // A filter without a region, and one without steps, shows nothing.
             result = hasGeometry ? CreateEmptySvgFilterResult(source, sceneBounds) : new OfficeDrawing(source.Width, source.Height);
+            AddFilteredSemantics(source, OfficeTransform.Identity, result);
             return true;
         }
 
@@ -60,7 +61,9 @@ public static partial class OfficeSvgDrawingReader {
             byte[] png = OfficeRasterImageEncoder.Encode(painted, OfficeImageExportFormat.Png, null, 16L * 1024L * 1024L, token);
             double width = grid.Width / grid.Scale, height = grid.Height / grid.Scale;
             var tile = new OfficeDrawing(width, height);
-            tile.AddImage(png, "image/png", new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, width, height)));
+            string? description = graph.SourceOnTop ? null : ReadFilteredDescriptions(source);
+            tile.AddImage(png, "image/png", new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, width, height)),
+                description == null ? null : new OfficeDrawingImageOptions { AltText = description });
             var filtered = new OfficeDrawing(source.Width, source.Height);
             filtered.Fonts.AddRange(source.Fonts);
             if (grid.Upright) {
@@ -90,6 +93,9 @@ public static partial class OfficeSvgDrawingReader {
                 if (graph.Unbounded) filtered.AddDrawingForClippedRendering(source, 0D, 0D, null);
                 else filtered.AddDrawingForClippedRendering(ClipMaskToRegion(source, region.Left, region.Top,
                     region.Right - region.Left, region.Bottom - region.Top, transform), 0D, 0D, null);
+            } else {
+                // A picture must not take the text and the links of the element away.
+                AddFilteredSemantics(source, OfficeTransform.Identity, filtered);
             }
             result = filtered;
             return true;
@@ -118,7 +124,7 @@ public static partial class OfficeSvgDrawingReader {
         bool cropped = false;
         while (true) {
             SvgInteractiveBounds area = MeasureFilterArea(source, graph, inverse, box, region);
-            var grid = new SvgFilterGrid { Scale = shown * refinement, Transform = transform, Upright = upright, ViewWidth = source.Width, ViewHeight = source.Height };
+            var grid = new SvgFilterGrid { Scale = shown * refinement, Transform = transform, PictureScale = refinement, Upright = upright, ViewWidth = source.Width, ViewHeight = source.Height };
             grid.ScaleX = unitX * grid.Scale;
             grid.ScaleY = unitY * grid.Scale;
             // Pixels of an upright grid coincide with those of the picture.
@@ -174,7 +180,8 @@ public static partial class OfficeSvgDrawingReader {
 
     /// <summary>Limits a region that is too large to the visible part and what can move into it.</summary>
     private static bool TryCropFilterRegion(OfficeDrawing source, SvgFilterGraph graph, OfficeTransform inverse, SvgInteractiveBounds box, ref SvgInteractiveBounds region) {
-        if (graph.Nodes.Any(node => node.Operation is SvgFilterOperation.Tile or SvgFilterOperation.Image)) return false;
+        if (graph.Nodes.Any(node => node.Operation is SvgFilterOperation.Tile or SvgFilterOperation.Image
+                or SvgFilterOperation.Turbulence)) return false;
         (double reachX, double reachY) = MeasureFilterReach(graph, box);
         SvgInteractiveBounds seen = new SvgInteractiveBounds(0D, 0D, source.Width, source.Height).Transform(inverse);
         var cropped = new SvgInteractiveBounds(Math.Max(region.Left, seen.Left - reachX), Math.Max(region.Top, seen.Top - reachY),
@@ -215,6 +222,7 @@ public static partial class OfficeSvgDrawingReader {
             SvgFilterOperation.Morphology => 2D * (Math.Min(Math.Abs(x), grid.Width) + Math.Min(Math.Abs(y), grid.Height)) + 4D,
             SvgFilterOperation.Convolve => 2D * node.Values[0] * node.Values[1] + 8D,
             SvgFilterOperation.Lighting => 60D,
+            SvgFilterOperation.Turbulence => 10D + 40D * Math.Max(0D, node.Values[0]),
             SvgFilterOperation.Matrix or SvgFilterOperation.Transfer => 20D,
             SvgFilterOperation.Merge => 4D + 4D * node.Inputs.Length,
             _ => 8D
@@ -276,6 +284,7 @@ public static partial class OfficeSvgDrawingReader {
                 double scaleY = node.X * grid.ScaleY * (graph.ObjectPrimitives ? box.Bottom - box.Top : 1D);
                 return DisplaceFilterPixels(input(0), input(1), width, height, scaleX, scaleY, (int)node.Values[0], (int)node.Values[1], token);
             case SvgFilterOperation.Lighting: return LightFilterPixels(input(0), node, graph, grid, box, region, token);
+            case SvgFilterOperation.Turbulence: return TurbulenceFilterPixels(node, graph, grid, region, token);
             case SvgFilterOperation.Tile:
                 SvgInteractiveBounds tile = node.Inputs[0] >= 0 ? results[node.Inputs[0]]!.Region : grid.Region;
                 return TileFilterPixels(input(0), width, height, tile, token);
@@ -366,20 +375,6 @@ public static partial class OfficeSvgDrawingReader {
     });
 
     private static bool IsTranslucent(OfficeColor? color) => color is { A: > 0 and < 255 };
-
-    private static bool ContainsSvgFilterSemantics(OfficeDrawing drawing) {
-        foreach (OfficeDrawingElement element in drawing.Elements) {
-            if (element is OfficeDrawingText or OfficeDrawingRichText or OfficeDrawingLink) return true;
-            if (element is OfficeDrawingImage image && image.AltText != null) return true;
-            if (element is OfficeDrawingGroup group &&
-                (group.ActualText != null || ContainsSvgFilterSemantics(group.InnerDrawing))) return true;
-            if (element is OfficeDrawingEffectGroup effect &&
-                (ContainsSvgFilterSemantics(effect.InnerDrawing) ||
-                (effect.SoftMask != null && ContainsSvgFilterSemantics(effect.SoftMask.InnerDrawing)))) return true;
-            if (element is OfficeDrawingTilingPattern pattern && ContainsSvgFilterSemantics(pattern.InnerTile)) return true;
-        }
-        return false;
-    }
 
     /// <summary>Resolves the box of the element and the filter region, both in the coordinates of the element.</summary>
     private static bool TryResolveFilterRegion(SvgFilterGraph graph, OfficeDrawing source, OfficeTransform inverse, bool hasGeometry,

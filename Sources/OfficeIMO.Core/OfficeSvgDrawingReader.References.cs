@@ -35,13 +35,19 @@ public static partial class OfficeSvgDrawingReader {
         }
 
         try {
-            style.ContextFill = style.Fill;
-            style.ContextStroke = style.Stroke;
             string targetName = target!.Name.LocalName.ToLowerInvariant();
             if (targetName is "defs" or "lineargradient" or "radialgradient" or "stop") {
                 unsupported++;
                 return;
             }
+            if (!TryOptionalUseLength(use, "x", drawing.Width, out double x) || !TryOptionalUseLength(use, "y", drawing.Height, out double y)) {
+                unsupported++;
+                return;
+            }
+            OfficeTransform placement = OfficeTransform.Translate(x, y).Then(transform);
+            SetUseContextPaint(use, target, drawing, ref style, paintServers, references, transform, placement, viewX, viewY,
+                maximumElements, maximumViewportDimension, maximumViewportPixels, depth,
+                ref visited, ref pathCommands, ref pathCommandLimitExceeded);
             if (targetName == "symbol") {
                 AddReferencedSymbol(use, target, drawing, style, paintServers, references, transform,
                     viewX, viewY,
@@ -49,12 +55,6 @@ public static partial class OfficeSvgDrawingReader {
                     ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
                 return;
             }
-            if (!TryOptionalUseLength(use, "x", drawing.Width, out double x) || !TryOptionalUseLength(use, "y", drawing.Height, out double y)) {
-                unsupported++;
-                return;
-            }
-
-            OfficeTransform placement = OfficeTransform.Translate(x, y).Then(transform);
             AddElement(target, drawing, style, paintServers, references, placement, viewX, viewY,
                 maximumElements, maximumViewportDimension, maximumViewportPixels, depth,
                 ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
@@ -75,6 +75,11 @@ public static partial class OfficeSvgDrawingReader {
     private sealed class SvgElementReferenceRegistry {
         internal bool RetainSourceElementIds { get; set; }
         internal int MaxGeometryCommands { get; set; } = MaximumSvgPathCommands;
+        private bool? _usesContextPaint;
+
+        /// <summary>Whether the document paints anything with context-fill or context-stroke.</summary>
+        internal bool UsesContextPaint(XElement element) => _usesContextPaint ??= element.AncestorsAndSelf().Last().DescendantsAndSelf()
+            .Any(item => item.Attributes().Any(attribute => attribute.Value.IndexOf("context-", StringComparison.OrdinalIgnoreCase) >= 0));
 
         private readonly SvgDefinitionRegistry _definitions;
         private readonly ISet<string> _activeIds = new HashSet<string>(StringComparer.Ordinal);

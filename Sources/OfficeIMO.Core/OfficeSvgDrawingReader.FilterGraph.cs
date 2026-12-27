@@ -7,7 +7,7 @@ public static partial class OfficeSvgDrawingReader {
     private const int MaximumFilterStages = 16;
     private const int FilterSource = -1, FilterSourceAlpha = -2;
 
-    private enum SvgFilterOperation { Blur, Offset, Matrix, Transfer, Composite, Blend, Merge, Flood, Image, Tile, Morphology, Convolve, Displacement, Lighting }
+    private enum SvgFilterOperation { Blur, Offset, Matrix, Transfer, Composite, Blend, Merge, Flood, Image, Tile, Morphology, Convolve, Displacement, Lighting, Turbulence }
 
     private sealed class SvgFilterNode {
         internal SvgFilterOperation Operation;
@@ -222,6 +222,9 @@ public static partial class OfficeSvgDrawingReader {
                     node.Values = new[] { Number(p, "surfaceScale", 1D), Math.Max(0D, Number(p, node.Specular ? "specularConstant" : "diffuseConstant", 1D)),
                         Math.Min(128D, Math.Max(1D, Number(p, "specularExponent", 1D))) };
                     if (node.Light == null) Clear(node);
+                    break;
+                case "feTurbulence":
+                    ReadFilterTurbulence(p, node);
                     break;
                 case "feImage":
                     node.Operation = SvgFilterOperation.Image;
