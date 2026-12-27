@@ -203,6 +203,11 @@ public static partial class WordPdfConverterExtensions {
         return runs.Count > 0 ? runs : new[] { CreateNativeRunContentView(source, pending) };
     }
 
+    /// <summary>The character a run child without text of its own draws in the line: a symbol or a special hyphen.</summary>
+    private static string? GetNativeInlineGlyphText(OfficeXmlNode child) =>
+        child.IsW("sym") ? TryMapNativeSymbol(child, out string symbol) ? symbol : null :
+        child.IsW("noBreakHyphen") || child.IsW("softHyphen") ? WordOwnedText.ReadVisibleRunControl(child) : null;
+
     /// <summary>
     /// Maps a <c>w:sym</c> to Unicode: Symbol, Wingdings and Webdings codes through the font's
     /// encoding, and plain Unicode characters of other text fonts as written. Private-use codes and

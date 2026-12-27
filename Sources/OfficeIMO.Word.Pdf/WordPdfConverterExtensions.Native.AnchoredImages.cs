@@ -103,8 +103,9 @@ public static partial class WordPdfConverterExtensions {
             foreach (var item in projected) {
                 OfficeXmlNode child = item.SourceChild;
                 if (item.IsField) yield return (child, FormatNativeRunningPageTokens(item.Text, context, item.FieldStyle), after);
-                else if (child.IsW("t") || child.IsW("tab") || child.IsW("ptab")) yield return (child, item.Text, after);
-                else if (child.IsW("br")) {
+                else if (child.IsW("t") || child.IsW("tab") || child.IsW("ptab") || child.IsW("sym") || child.IsW("noBreakHyphen") || child.IsW("softHyphen"))
+                    yield return (child, item.Text, after);
+                else if (child.IsW("br") || child.IsW("cr")) {
                     if (IsNativeLineBreak(child)) yield return (child, string.Empty, after);
                 } else if (child == drawing || drawing.Ancestors().Contains(child)) after = true;
                 else if (child.HasDescendant(WordXml.Wp, "inline")) yield return (child, string.Empty, after);
