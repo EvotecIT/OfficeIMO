@@ -180,6 +180,16 @@ public partial class PdfExternalDocumentCompatibilityTests {
     }
 
     [Fact]
+    public void MarksWiderThanTheirNumbersAreNotRowLabels() {
+        string[] glyphs = "N|/|A|1|2|3|4|5".Split('|');
+        string Row(int row, double x, params string[] values) => string.Concat(values.Select((value, column) => ShowText(glyphs, x + column * 40, 700 - row * 14, value)));
+        using var loaded = PdfDocument.Load(BuildMappedPdf(glyphs, Row(0, 154, "N/A", "N/A", "N/A") +
+            Row(1, 160, "1", "2", "3") + Row(2, 160, "4", "5", "1") + Row(3, 160, "2", "3", "4") + Row(4, 160, "5", "1", "2")));
+        Assert.Equal(new[] { "N/A|N/A|N/A", "1|2|3", "4|5|1", "2|3|4", "5|1|2" },
+            Assert.Single(loaded.Read().Pages[0].Tables).Rows.Select(static row => string.Join("|", row)));
+    }
+
+    [Fact]
     public void AWideNumberDoesNotJoinTwoNumbersOfAnotherRow() {
         string[] glyphs = "1|2|3|4|5".Split('|');
         string Row(double y, params (double X, string Text)[] values) =>
@@ -255,9 +265,12 @@ public partial class PdfExternalDocumentCompatibilityTests {
     [InlineData("Model|Serial", "Printer 123|Device 456", "Printer 124|Device 457", "Printer 125|Device 458", "Printer 126|Device 459", "Printer 127|Device 460")]
     public void ATableOfNumberedLabelsIsNotAnIndexPage(params string[] rows) {
         string[] glyphs = string.Concat(rows).Where(static character => character != '|').Distinct().Select(static character => character.ToString()).ToArray();
+        // The same labels below, on both sides of the table, belong to something else.
         using var loaded = PdfDocument.Load(BuildMappedPdf(glyphs, string.Concat(rows.SelectMany((row, index) =>
-            row.Split('|').Select((cell, column) => ShowText(glyphs, 72 + column * 160, 700 - index * 14, cell))))));
-        Assert.Equal(rows, Assert.Single(loaded.Read().Pages[0].Tables).Rows.Select(static row => string.Join("|", row)));
+            row.Split('|').SelectMany((cell, column) => new[] {
+                ShowText(glyphs, 200 + column * 130, 700 - index * 14, cell), ShowText(glyphs, 20 + column * 460, 400 - index * 40, cell)
+            })))));
+        Assert.Equal(rows, Assert.Single(loaded.Read().Pages[0].Tables).Rows.Take(rows.Length).Select(static row => string.Join("|", row)));
     }
 
     private static void AssertReadByColumn(int columns, int lines, double columnWidth, Func<int, int, string> line, Func<int, int, double>? lowered = null) {

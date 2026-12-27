@@ -126,7 +126,7 @@ internal static partial class TableDetector {
 
         // Text of a neighbouring page column can share the baselines of the rows. The labels are what stays together
         // next to the values.
-        double labelFrom = GetLabelStart(rows, start, end, firstValue);
+        double labelFrom = GetLabelStart(rows, start, end, firstValue, columns);
         var table = new PdfStructuredTable { YTop = rows[start].Line.Y, YBottom = rows[end - 1].Line.Y, Kind = "number-columns" };
         var sourceRuns = new List<PdfTextSpan>();
         var sourceLines = new List<TextLayoutEngine.TextLine>();
@@ -242,12 +242,14 @@ internal static partial class TableDetector {
 
     // The labels start after the widest gap that separates every row's words from what precedes them, if those
     // preceding words read as prose; otherwise they are part of the labels.
-    private static double GetLabelStart(NumberLine[] rows, int start, int end, double firstValue) {
+    private static double GetLabelStart(NumberLine[] rows, int start, int end, double firstValue, NumberColumnSet values) {
         var labels = new NumberColumnSet();
         for (int index = start; index < end; index++) {
+            // A mark can be wider than the numbers of its column and start before them.
+            double limit = values.HasLine(index) && rows[index].ValueCount > 0 ? Math.Min(firstValue, rows[index].Pieces[rows[index].FirstValue].From) : firstValue;
             foreach (NumberPiece phrase in rows[index].GetPhrases()) {
-                if (phrase.From >= firstValue) break;
-                labels.AddInterval(phrase.From, Math.Min(phrase.To, firstValue), index);
+                if (phrase.From >= limit) break;
+                labels.AddInterval(phrase.From, Math.Min(phrase.To, limit), index);
             }
         }
         List<NumberColumn> columns = labels.GetColumns();

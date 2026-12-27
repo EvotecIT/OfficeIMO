@@ -395,6 +395,19 @@ namespace OfficeIMO.Tests.Pdf {
         }
 
         [Theory]
+        [InlineData("/F1 1 Tf 12 0 0 12 72 720 Tm (secret word) Tj", "/F1 1 Tf 12 0 0 12 73.6 718.4 Tm (secret word) Tj")]
+        [InlineData("/F1 1 Tf 12 0 0 12 72 720 Tm (secret word) Tj", "/F1 12 Tf 73.6 718.4 Td (secret word) Tj")]
+        [InlineData("/F1 12 Tf 72 720 Td (secret word) Tj", "/F1 12 Tf 73.6 718.4 Td (secret  word) Tj")]
+        public void WholeBlockSearchFindsTheSameCopiesAsReading(string text, string shadow) {
+            PdfDocument source = PdfDocument.Load(BuildTextContentRedactionSource($"BT {text} ET BT {shadow} ET BT /F1 12 Tf 72 690 Td (Kept) Tj ET"));
+            Assert.Equal(new[] { "secret word", "Kept" }, source.Read().Pages[0].TextBlocks.Select(static block => block.Text));
+            PdfRedactionPlan plan = source.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("secret"));
+            Assert.True(plan.IsReviewable, DescribeFindings(plan));
+
+            Assert.Equal("Kept", source.Redactions.Apply(plan).ToDocument().ExtractText().Trim());
+        }
+
+        [Theory]
         [InlineData(2D)]
         [InlineData(-2D)]
         public void ABlockThatEndsInsideARunEndsThereInEveryCopy(double shift) {
