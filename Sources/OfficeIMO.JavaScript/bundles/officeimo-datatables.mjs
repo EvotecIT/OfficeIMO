@@ -40,7 +40,9 @@ function checkAbort(signal) {
     if (signal?.aborted)
         throw signal.reason;
 }
-/** Race a pending producer or sink operation without leaving abort listeners behind. */
+/** Race a pending producer or sink operation without leaving abort listeners behind.
+ * Finish or cancel a stream reader afterwards, but do not call its releaseLock(): a garbage collection that starts
+ * inside that call freezes the page in Safari for good (https://bugs.webkit.org/show_bug.cgi?id=330031). */
 function withAbort(promise, signal) {
     if (!signal)
         return Promise.resolve(promise);
@@ -1635,7 +1637,6 @@ class EntryWriter {
         this.cleaned = true;
         this.signal?.removeEventListener("abort", this.abort);
         this.writer?.releaseLock();
-        this.reader?.releaseLock();
     }
 }
 const _exports = Object.freeze({ Crc32: _m29.Crc32, zipLimit: _m30.zipLimit, zipSize: zipSize, EntryWriter: EntryWriter });
@@ -6577,7 +6578,6 @@ class PdfObjects {
         finally {
             if (!complete)
                 void reader.cancel(this.signal?.reason).catch(() => { });
-            reader.releaseLock();
         }
     }
     async finish(root, info) {
@@ -10469,9 +10469,6 @@ async function pngPixels(source, shape, signal) {
         void reader.cancel(error).catch(() => { });
         throw error;
     }
-    finally {
-        reader.releaseLock();
-    }
 }
 /** Feed bounded IDAT slices without retaining another copy of the compressed image. */
 function pngCompressedInput(source, header, signal, changeLastByte = false) {
@@ -10530,7 +10527,6 @@ async function verifyPngZlibEnd(source, header, expected, signal) {
     }
     finally {
         void reader.cancel().catch(() => { });
-        reader.releaseLock();
     }
 }
 function pngChunk(source, view, offset) {

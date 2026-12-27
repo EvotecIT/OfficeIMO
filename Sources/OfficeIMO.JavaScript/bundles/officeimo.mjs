@@ -40,7 +40,9 @@ function checkAbort(signal) {
     if (signal?.aborted)
         throw signal.reason;
 }
-/** Race a pending producer or sink operation without leaving abort listeners behind. */
+/** Race a pending producer or sink operation without leaving abort listeners behind.
+ * Finish or cancel a stream reader afterwards, but do not call its releaseLock(): a garbage collection that starts
+ * inside that call freezes the page in Safari for good (https://bugs.webkit.org/show_bug.cgi?id=330031). */
 function withAbort(promise, signal) {
     if (!signal)
         return Promise.resolve(promise);
@@ -1180,7 +1182,6 @@ class EntryWriter {
         this.cleaned = true;
         this.signal?.removeEventListener("abort", this.abort);
         this.writer?.releaseLock();
-        this.reader?.releaseLock();
     }
 }
 const _exports = Object.freeze({ Crc32: _m16.Crc32, zipLimit: _m17.zipLimit, zipSize: zipSize, EntryWriter: EntryWriter });
@@ -6577,7 +6578,6 @@ class PdfObjects {
         finally {
             if (!complete)
                 void reader.cancel(this.signal?.reason).catch(() => { });
-            reader.releaseLock();
         }
     }
     async finish(root, info) {
@@ -10469,9 +10469,6 @@ async function pngPixels(source, shape, signal) {
         void reader.cancel(error).catch(() => { });
         throw error;
     }
-    finally {
-        reader.releaseLock();
-    }
 }
 /** Feed bounded IDAT slices without retaining another copy of the compressed image. */
 function pngCompressedInput(source, header, signal, changeLastByte = false) {
@@ -10530,7 +10527,6 @@ async function verifyPngZlibEnd(source, header, expected, signal) {
     }
     finally {
         void reader.cancel().catch(() => { });
-        reader.releaseLock();
     }
 }
 function pngChunk(source, view, offset) {
@@ -12070,6 +12066,6 @@ const _m0 = (() => {
 const _exports = Object.freeze({ core: _m1, zip: _m14, xml: _m18, opc: _m20, xlsx: _m23, csv: _m52, pdf: _m56, Workbook: _m23.Workbook, Worksheet: _m23.Worksheet, Cell: _m23.Cell, FormulaCell: _m23.FormulaCell, StyleRegistry: _m23.StyleRegistry, NumberFormats: _m23.NumberFormats, writeXlsx: _m23.writeXlsx, writeXlsxTo: _m23.writeXlsxTo, writeCsv: _m52.writeCsv, writeCsvTo: _m52.writeCsvTo, createGroupedReport: _m8.createGroupedReport, writeGroupedXlsx: _m50.writeGroupedXlsx, writeGroupedXlsxTo: _m50.writeGroupedXlsxTo, addGroupedXlsx: _m50.addGroupedXlsx, writeGroupedPdf: _m85.writeGroupedPdf, writeGroupedPdfTo: _m85.writeGroupedPdfTo, pdfGroupedTable: _m85.pdfGroupedTable, writePdf: _m56.writePdf, writePdfTo: _m56.writePdfTo, writePdfDocument: _m56.writePdfDocument, writePdfDocumentTo: _m56.writePdfDocumentTo, pdfTable: _m56.pdfTable, PdfFont: _m56.PdfFont, preflightPdfText: _m56.preflightPdfText, OfficeIMOError: _m1.OfficeIMOError, NotSupportedError: _m1.NotSupportedError, detectFeatures: _m1.detectFeatures, saveBlob: _m1.saveBlob, ExportCell: _m1.ExportCell });
 return _exports;
 })();
-const __officeimoModules = Object.freeze({ "dff0c3acbc45e18386e0d6089bc64080af043e53f3e817c13a29b03e29f89184": _m1, "4eea31c4336d3c43bc743739843a3ef31803d8f0ed553f5645ee9de2554eb244": _m25, "54ba06fbd3b0382bdc9436a091831eb266a791d8c71e1dfb014c47434f87af5b": _m52, "0544ef5ddb2b6f8d6d557e6718e9774e963a55fb18b50ef76eae13a596906841": _m23, "4cc3e7153138bac449640daed2d5bd9b00277113c0319c93f21e9d162b899a95": _m56, "d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2": _m49, "732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5": _m5, "d56b24243cff6f3552a2f7b45521af4491494375ec76117e9ac1ebb047ce02da": _m32, "87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3": _m4, "42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3671": _m9, "50b3c10b690ceff693c8c5f809195ba6845b20e60f408e791a750d2ecbd5c669": _m10, "0391fe35ea7d02b25804ab4d0e7543136d6bb615f368f268c74aa135f23aa6bc": _m11, "f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208": _m55, "6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02": _m58, "fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96": _m45, "d9c1509dff0538488752433e47cd0927ece5f93c559ad0e32dc56602dfd44596": _m65, "77014560cae1e2c5acf1ebeefcf211c898ac2ebdfd23ef96da92fbd7ba4b22ec": _m85, "204def412284dfb11df9aececd57c8c0455db2927ebdb483dd255e7b29f6f359": _m27, "1ef90142638438d2c0de3947e1547737bb23f8c88b7fd56fb18a44cbb902f1a7": _m28, "117b39256debcb31748725a19f23b7b734e5da3df93c7ad7ed007b98d68fc678": _m29, "99baea6eda9c124f43c9513041f720a360e5f0bf7f12beabe71b8ed750e7d47e": _m8, "846d8aaa97e21e0d2908a46ecf06b14f1534d4dca41c4ca5f0ab435926144b75": _m12, "b037f213f5ebb64073ca583338a962b6cefa2b5a0202293d39ff55c6386297cd": _m18, "5337d1e3bd5ae0c1d10a476fcd31540d20337ccf7aa93c7e9e26c2b1a7dab92b": _m3, "59911f0fe023545e9e97521b268551078bdc4c5f303e446a13b7d52f905e8070": _m69, "d5c945064d81fdd257960f48c421125e106e5f270427d170bb05587dd96a44ea": _m2, "e716b8b1da464094622f5f671518493c78e63ff22a029d61544d2d193b63ce8f": _m62, "32ca4982f963f400829c2e364b7d3479f36d91740dafb32d600f29b5cac487ec": _m87, "6b0244b5ec6d550c705b4e4cbb47997331f1ecd99e2bf8a06f7c646eebbffbf8": _m88, "297c79681cfe61ba78879af7fc09dce015dd46a25cae3d75b80e9d84eac6b8d6": _m26 });
+const __officeimoModules = Object.freeze({ "3919ee0ea51746c8f152fc3b0553bb0f9d59f5236a27ff27fc741b1874169ed5": _m1, "4eea31c4336d3c43bc743739843a3ef31803d8f0ed553f5645ee9de2554eb244": _m25, "6bc2193e93dfdd99be77e06d595c5bf8ad79d0b4cdd3ba1938a1e3a848ee6385": _m52, "bc6cda4fde7bae5127579673a84ed40e7482d0b2cef9c1181bab6d4839c83b4d": _m23, "13f31a3bdb3e5282387f098fc661eb55f58fa8496c66d513b904c981929ccdd3": _m56, "d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2": _m49, "732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5": _m5, "d56b24243cff6f3552a2f7b45521af4491494375ec76117e9ac1ebb047ce02da": _m32, "49b326fff94dba31363da5f42302954c9bd2713ec0997abcfa18ff438b5f51b7": _m4, "42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3671": _m9, "50b3c10b690ceff693c8c5f809195ba6845b20e60f408e791a750d2ecbd5c669": _m10, "01e9c5c6ea082612da3eda1be4a8110c0090ec5f5ad74216c3e90e207c7a3c43": _m11, "f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208": _m55, "f263c57b5d050b26319698bd654afce3db9667bca72ef8dc83927e00e78e3947": _m58, "fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96": _m45, "e25b010ef67eee2b86c9c193ef805ccf45cd6de03ecd11ca46c5dff282841ef1": _m65, "ac6e3cf809148f8a1a6512d2ebfe7df06419fe5911c1214f9d1333dd5f0cbcfe": _m85, "204def412284dfb11df9aececd57c8c0455db2927ebdb483dd255e7b29f6f359": _m27, "a077f56c51ea79883327e1ae573417756e0652226f0276ef3a2c708b0ff886d6": _m28, "c1f791a5fb45d86ac965a4f0f1cb4c176e3255ba95889c13ecaff0cb2302ae36": _m29, "ed33343d6872af8feab49599be3a20643ec6c33d81505cbb194e8bfbc28ac489": _m8, "846d8aaa97e21e0d2908a46ecf06b14f1534d4dca41c4ca5f0ab435926144b75": _m12, "95755d0075bf3cbb0bfdc5599b78ed40b5ff167d74e68fb44e2513c8118747de": _m18, "81bde95736ea8cbf57b5e875eef8983433a2473710afd539aa030204108ad7bc": _m3, "d18f3f477e8b0d77c1aa8093d019ba5eacfb3f80e1034a05a1d4f6fad41a63af": _m69, "d5c945064d81fdd257960f48c421125e106e5f270427d170bb05587dd96a44ea": _m2, "7ff7540a6fe46fcff41182a7bb8b920e8cc831d80fcf77cca1c365be0b45ebaa": _m62, "1aa1f333bd5187cbc1689692fc40642a9b404ab2a5cc5a9e11d60e966c8d7d0e": _m87, "cc7400b6c6be942efd08b206fa064d4ec6f90e9369b3016ad08595c9eb74acb0": _m88, "a4c310dd9787bbcbccd6a6ef113efc47c17504cc7a855a8f5fb9b8b605eedcfa": _m26 });
 const { core, zip, xml, opc, xlsx, csv, pdf, Workbook, Worksheet, Cell, FormulaCell, StyleRegistry, NumberFormats, writeXlsx, writeXlsxTo, writeCsv, writeCsvTo, createGroupedReport, writeGroupedXlsx, writeGroupedXlsxTo, addGroupedXlsx, writeGroupedPdf, writeGroupedPdfTo, pdfGroupedTable, writePdf, writePdfTo, writePdfDocument, writePdfDocumentTo, pdfTable, PdfFont, preflightPdfText, OfficeIMOError, NotSupportedError, detectFeatures, saveBlob, ExportCell } = _m0;
 export { core, zip, xml, opc, xlsx, csv, pdf, Workbook, Worksheet, Cell, FormulaCell, StyleRegistry, NumberFormats, writeXlsx, writeXlsxTo, writeCsv, writeCsvTo, createGroupedReport, writeGroupedXlsx, writeGroupedXlsxTo, addGroupedXlsx, writeGroupedPdf, writeGroupedPdfTo, pdfGroupedTable, writePdf, writePdfTo, writePdfDocument, writePdfDocumentTo, pdfTable, PdfFont, preflightPdfText, OfficeIMOError, NotSupportedError, detectFeatures, saveBlob, ExportCell, __officeimoModules };
