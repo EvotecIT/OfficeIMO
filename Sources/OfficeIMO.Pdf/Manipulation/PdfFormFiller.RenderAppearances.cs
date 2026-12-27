@@ -24,6 +24,7 @@ internal static partial class PdfFormFiller {
         PdfArray? choiceOptions = null, choiceIndices = null;
         int? choiceTopIndex = null;
         PdfDictionary? defaultResources = null;
+        var resourceOwners = new Stack<PdfDictionary>();
         int? flags = null, quadding = null, maxLength = null;
         var visited = new HashSet<PdfDictionary>();
         PdfDictionary? field = widget;
@@ -35,7 +36,7 @@ internal static partial class PdfFormFiller {
                     field.Items.TryGetValue("TI", out PdfObject? topObject) ? topObject : new PdfNumber(-1), out double top) &&
                     top <= int.MaxValue && top == Math.Truncate(top)) choiceTopIndex = (int)top;
             defaultAppearance ??= TryReadText(objects, field, "DA");
-            defaultResources ??= TryReadDefaultResources(objects, field);
+            if (field.Items.ContainsKey("DR")) resourceOwners.Push(field);
             if (value == null && field.Items.TryGetValue("V", out PdfObject? valueObject)) value = ResolveObject(objects, valueObject);
             if (flags == null && ResolveObject(objects, field.Items.TryGetValue("Ff", out PdfObject? flagsObject) ? flagsObject : null) is PdfNumber flagNumber) {
                 flags = (int)flagNumber.Value;
@@ -46,17 +47,16 @@ internal static partial class PdfFormFiller {
         }
         if (acroForm != null) {
             defaultAppearance ??= TryReadText(objects, acroForm, "DA");
-            defaultResources ??= TryReadDefaultResources(objects, acroForm);
+            defaultResources = TryReadDefaultResources(objects, acroForm);
             if (quadding == null && TryReadQuadding(objects, acroForm, out int formQuadding)) quadding = formQuadding;
         }
+
+        foreach (PdfDictionary owner in resourceOwners) defaultResources = ReadDefaultResources(objects, owner, defaultResources);
 
         int fieldFlags = flags ?? 0;
         int turn = ReadWidgetRotation(objects, widget, ref width, ref height);
         PdfFormFieldStyle style = ReadWidgetAppearanceStyle(objects, widget, fieldFlags, quadding, maxLength, defaultAppearance);
-        // Authoring defaults do not apply: without /MK colours a viewer paints no background or border.
         PdfDictionary? characteristics = ResolveDictionary(objects, widget.Items.TryGetValue("MK", out PdfObject? characteristicsObject) ? characteristicsObject : null);
-        if (characteristics == null || !TryReadColor(objects, characteristics, "BG", out _)) style.BackgroundColor = null;
-        if (characteristics == null || !TryReadColor(objects, characteristics, "BC", out _)) style.BorderColor = null;
         string content;
         PdfDictionary? resources = null;
         try {

@@ -54,7 +54,7 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 - **Very large progressive scans**: Reduce progressive JPEG, JPEG 2000 and arithmetic-coded images above 50 million pixels while decoding, as baseline JPEG and PNG are. They are left out with a diagnostic today.
 - **Forms used many times**: Share the geometry of a form between its uses. A form with 4,200 rectangles used 1,500 times needs about 4 GB today.
 - **Scanned page layers**: Combine JBIG2 masks with JPEG layers correctly, and stop nested clips beyond the drawing area from failing InDesign pages.
-- **Form field appearances**: Draw missing appearances for rotated, comb and rich-text fields, ZapfDingbats check styles, and lists with inherited selection and scrolling.
+- **Form field appearances**: Draw missing rich-text field appearances and the ZapfDingbats check styles a button names in `/MK /CA`. Surveyed official and public forms store their own drawings for both.
 - **JPEG 2000 and JBIG2**: Decode Part 2 extensions, high-throughput JPEG 2000 (Part 15) and JBIG2 `EXTTEMPLATE` and color extensions, with output identical to an independent decoder. Keep explicit failures for unsupported content.
 - **CCITT fax images**: Recover uncompressed modes and damaged rows within output limits, and open large inline 600-dpi scans from Ghostscript, which exceed the raster limits today.
 - **Page scale and rotation everywhere**: Apply `/UserUnit`, rotation and crop boxes equally in every renderer, viewer interaction and PDF conversion, checked with files from independent producers.

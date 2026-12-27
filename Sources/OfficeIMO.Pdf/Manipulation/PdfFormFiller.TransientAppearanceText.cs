@@ -10,7 +10,7 @@ internal static partial class PdfFormFiller {
         string displayedText = PdfAcroFormDictionaryBuilder.GetTextFieldAppearanceDisplayValue(text, style);
         if (!TryPrepareTransientTextFont(objects, defaultAppearance, defaultResources, displayedText,
                 out string fontName, out TextAppearanceFontPlan? plan, out resources, maximumDecodedBytes, cancellationToken)) return false;
-        double fontSize = ReadWidgetAppearanceFontSize(defaultAppearance, height);
+        double fontSize = ReadWidgetAppearanceFontSize(defaultAppearance);
         content = PdfAcroFormDictionaryBuilder.BuildTextFieldAppearanceContent(width, height, text, fontSize, style,
             encodedTextHex: plan?.EncodedTextHex, fontResourceName: fontName,
             encodeTextSegmentHex: plan?.EncodeTextSegmentHex, measureTextSegmentWidth: plan?.MeasureTextSegmentWidth,
@@ -34,23 +34,16 @@ internal static partial class PdfFormFiller {
                         maximumDecodedBytes, cancellationToken)) return false;
                 resources = plan!.Resources;
                 fontName = selectedName;
-            } else if (IsTransientWinAnsiFont(objects, font)) {
-                TryCreateDefaultAppearanceSimpleFontResources(objects, defaultAppearance, defaultResources, null, null,
-                    out _, out resources);
-                fontName = selectedName;
             }
+        }
+        int unusedObjectNumber = 0;
+        if (plan == null && TryCreateSelectedSimpleFontPlan(objects, defaultAppearance, displayedText, out plan, addsObjects: false, ref unusedObjectNumber, maximumDecodedBytes, cancellationToken, defaultResources)) {
+            resources = plan!.Resources;
+            fontName = plan.FontResourceName;
         }
         if (plan == null && !PdfWinAnsiEncoding.CanEncode(displayedText, out _, cancellationToken)) return false;
         resources ??= CreateAppearanceResources();
         return true;
-    }
-
-    private static bool IsTransientWinAnsiFont(Dictionary<int, PdfIndirectObject> objects, PdfDictionary font) {
-        if (font.Get<PdfName>("Subtype")?.Name is not ("Type1" or "TrueType")) return false;
-        PdfObject? encoding = ResolveObject(objects, font.Items.TryGetValue("Encoding", out PdfObject? item) ? item : null);
-        return encoding is PdfName name ? name.Name == "WinAnsiEncoding" :
-            encoding is PdfDictionary dictionary && TryReadName(objects, dictionary, "BaseEncoding") == "WinAnsiEncoding" &&
-            !dictionary.Items.ContainsKey("Differences");
     }
 
     private static bool TryResolveTransientRadioSelection(Dictionary<int, PdfIndirectObject> objects,

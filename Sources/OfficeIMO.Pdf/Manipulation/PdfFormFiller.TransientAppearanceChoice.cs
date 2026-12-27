@@ -14,7 +14,7 @@ internal static partial class PdfFormFiller {
             maximumVisibleTextCharacters, cancellationToken);
         IReadOnlyList<string> labels = data.Labels;
         IReadOnlyList<int> selected = data.Selected;
-        double fontSize = ReadWidgetAppearanceFontSize(defaultAppearance, height);
+        double fontSize = ResolveRowFontSize(ReadWidgetAppearanceFontSize(defaultAppearance), height);
         string visibleText = data.VisibleText(height, fontSize, cancellationToken);
         if (!TryPrepareTransientTextFont(objects, defaultAppearance, defaultResources, visibleText,
                 out string fontName, out TextAppearanceFontPlan? plan, out resources, maximumDecodedBytes, cancellationToken)) return false;

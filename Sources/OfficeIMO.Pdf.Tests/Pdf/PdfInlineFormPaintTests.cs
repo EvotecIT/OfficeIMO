@@ -151,7 +151,7 @@ public sealed class PdfInlineFormPaintTests {
                     .WithFormField(field),
                 PdfTextRun.Create(" TAIL")
             }))))).ToBytes();
-        PdfFormWidget widget = Assert.Single(Assert.Single(PdfReadDocument.Open(source).FormFields).Widgets);
+        Assert.Single(Assert.Single(PdfReadDocument.Open(source).FormFields).Widgets);
         byte[] initial = PdfDocument.Load(source).Edited(copy => copy.Forms.Flatten()).ToBytes();
         using var initialPdf = PdfPigDocument.Open(initial);
         var initialWords = initialPdf.GetPage(1).GetWords().ToArray();
@@ -177,7 +177,7 @@ public sealed class PdfInlineFormPaintTests {
         var initialInk = InkRaster(initial);
         var filledInk = InkRaster(flattened);
         int oldRegionLeft = (int)Math.Ceiling(replacement.Letters.Last().EndBaseLine.X * 2D) + 2;
-        int oldRegionRight = (int)Math.Floor(widget.X2 * 2D) - 1;
+        int oldRegionRight = (int)Math.Floor(words.Single(word => word.Text == "TAIL").Letters[0].StartBaseLine.X * 2D) - 1;
         Assert.True(oldRegionLeft < separatorLeft && oldRegionRight > separatorRight,
             "The cached separator must lie beyond the shorter replacement's painted region.");
         Assert.True(InkBetweenX(initialInk, oldRegionLeft, oldRegionRight) > 0,

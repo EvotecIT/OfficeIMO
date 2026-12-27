@@ -1,0 +1,85 @@
+using System.Runtime.CompilerServices;
+using OfficeIMO.Pdf.Filters;
+
+namespace OfficeIMO.Pdf;
+
+internal static partial class PdfFormFiller {
+    private static readonly ConditionalWeakTable<PdfDictionary, SimpleFontCodes> SimpleFonts = new();
+
+    /// <summary>Uses the single-byte font a default appearance names, with its own codes and widths, when it can write the text.</summary>
+    private static bool TryCreateSelectedSimpleFontPlan(Dictionary<int, PdfIndirectObject> objects, string? defaultAppearance, string displayValue,
+        out TextAppearanceFontPlan? fontPlan, bool addsObjects, ref int nextObjectNumber, int maximumDecodedBytes, CancellationToken cancellationToken, params PdfDictionary?[] resourceCandidates) {
+        fontPlan = null;
+        if (!PdfDefaultAppearanceParser.TryReadFontResourceName(defaultAppearance, out string name)) return false;
+        PdfObject? fontObject = null;
+        foreach (PdfDictionary resources in EnumerateCandidateTextAppearanceResources(resourceCandidates)) {
+            if (ResolveDictionary(objects, resources.Items.TryGetValue("Font", out PdfObject? fontsObject) ? fontsObject : null) is PdfDictionary fonts &&
+                fonts.Items.TryGetValue(name, out fontObject)) break;
+        }
+        bool storesFont = addsObjects && fontObject == null;
+        if (fontObject == null && ResourceResolver.TryGetStandardMetrics(name, out PdfStandardFont standardFont)) {
+            fontObject = PdfStandardFontDictionaryBuilder.BuildStandardType1FontDictionary(standardFont);
+        }
+        if (ResolveDictionary(objects, fontObject) is not PdfDictionary font || font.Get<PdfName>("Subtype")?.Name is not ("Type1" or "TrueType" or "MMType1")) return false;
+
+        var appearanceFonts = new PdfDictionary();
+        appearanceFonts.Items[name] = fontObject!;
+        var appearanceResources = new PdfDictionary();
+        appearanceResources.Items["Font"] = appearanceFonts;
+        SimpleFontCodes codes = SimpleFonts.GetValue(font, _ => SimpleFontCodes.Read(objects, appearanceResources, name, maximumDecodedBytes, cancellationToken));
+        foreach (char character in displayValue) {
+            if (character is not ('\r' or '\n') && !codes.Contains(character)) return false;
+        }
+        if (storesFont) {
+            int fontObjectNumber = nextObjectNumber++;
+            objects[fontObjectNumber] = new PdfIndirectObject(fontObjectNumber, 0, font);
+            appearanceFonts.Items[name] = new PdfReference(fontObjectNumber, 0);
+        }
+        fontPlan = new TextAppearanceFontPlan(name, appearanceResources, null, codes.Encode, codes.Measure, encodeTextSegments: null, materialize: null);
+        return true;
+    }
+
+    /// <summary>The character each code of a single-byte font paints, and its width.</summary>
+    private sealed class SimpleFontCodes {
+        private readonly Dictionary<char, (byte Code, double Width)> _codes = new();
+
+        internal bool Contains(char character) => _codes.ContainsKey(character);
+
+        internal string? Encode(string text) {
+            var bytes = new byte[text.Length];
+            for (int index = 0; index < text.Length; index++) {
+                if (!_codes.TryGetValue(text[index], out var entry)) return null;
+                bytes[index] = entry.Code;
+            }
+            return PdfSyntaxEscaper.HexString(bytes).Trim('<', '>');
+        }
+
+        internal double Measure(string text, double fontSize) {
+            double width = 0D;
+            foreach (char character in text) {
+                if (_codes.TryGetValue(character, out var entry)) width += entry.Width;
+            }
+            return width * fontSize / 1000D;
+        }
+
+        internal static SimpleFontCodes Read(Dictionary<int, PdfIndirectObject> objects, PdfDictionary resources, string name,
+            int maximumDecodedBytes, CancellationToken cancellationToken) {
+            PdfFontResource? font = null;
+            if (!ResourceResolver.GetFontWidthProvidersForResources(resources, objects, (resourceName, dictionary, sourceObjects) =>
+                    font = ResourceResolver.CreateFontResource(resourceName, dictionary, sourceObjects,
+                        stream => StreamDecoder.Decode(stream, sourceObjects, maximumDecodedBytes, cancellationToken)))
+                    .TryGetValue(name, out Func<byte[], double>? measure) || font == null) return new SimpleFontCodes();
+            Func<byte[], string> decode = ResourceResolver.BuildDecoderForFont(font, 32);
+            var result = new SimpleFontCodes();
+            for (int code = 32; code < 256; code++) {
+                byte[] bytes = { (byte)code };
+                string text = decode(bytes);
+                // A subset gives the codes it has no glyph for no width.
+                if (text.Length != 1 || text[0] < ' ' || measure(bytes) is not (> 0D and var width)) continue;
+                // Several codes can paint one character; the usual one keeps the text readable elsewhere.
+                if (!result._codes.ContainsKey(text[0]) || PdfWinAnsiEncoding.Decode((byte)code) == text[0]) result._codes[text[0]] = ((byte)code, width);
+            }
+            return result;
+        }
+    }
+}

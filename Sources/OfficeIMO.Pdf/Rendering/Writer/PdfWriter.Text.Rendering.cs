@@ -469,7 +469,9 @@ internal static partial class PdfWriter {
                         content.TextMatrix(lineXOrigin + xCursor, lineY);
                     }
                     leadingGapStartX = xCursor;
-                    AddLeadingTextRules(ref textRules, s, opts, lineXOrigin + xCursor, gap, lineY, defaultRuleColor, baselineFont ?? ChooseNormal(opts.DefaultFont));
+                    // A field's appearance draws the rule between its own words, so filling the field replaces it.
+                    bool insideInlineField = captureInlineForms && s.FormField != null && si > 0 && ReferenceEquals(segs[si - 1].FormField, s.FormField);
+                    if (!insideInlineField) AddLeadingTextRules(ref textRules, s, opts, lineXOrigin + xCursor, gap, lineY, defaultRuleColor, baselineFont ?? ChooseNormal(opts.DefaultFont));
 
                     if (s.InlineElement is PdfInlineFormWidget) {
                         // A control's measured separator has no ink. Icon-only

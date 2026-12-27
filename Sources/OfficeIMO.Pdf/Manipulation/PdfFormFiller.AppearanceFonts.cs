@@ -13,6 +13,22 @@ internal static partial class PdfFormFiller {
         return ResolveDictionary(objects, defaultResourcesObject);
     }
 
+    /// <summary>The fonts a field's text can name: its own, then those of its parents and the form it doesn't list itself.</summary>
+    internal static PdfDictionary? ReadDefaultResources(Dictionary<int, PdfIndirectObject> objects, PdfDictionary field, PdfDictionary? inherited) {
+        PdfDictionary? own = TryReadDefaultResources(objects, field);
+        if (own == null || inherited == null || ReferenceEquals(own, inherited)) return own ?? inherited;
+        if (ResolveDictionary(objects, inherited.Items.TryGetValue("Font", out PdfObject? inheritedFontsObject) ? inheritedFontsObject : null) is not PdfDictionary inheritedFonts) return own;
+        var fonts = new PdfDictionary();
+        foreach (KeyValuePair<string, PdfObject> font in inheritedFonts.Items) fonts.Items[font.Key] = font.Value;
+        if (ResolveDictionary(objects, own.Items.TryGetValue("Font", out PdfObject? ownFontsObject) ? ownFontsObject : null) is PdfDictionary ownFonts) {
+            foreach (KeyValuePair<string, PdfObject> font in ownFonts.Items) fonts.Items[font.Key] = font.Value;
+        }
+        var resources = new PdfDictionary();
+        foreach (KeyValuePair<string, PdfObject> resource in own.Items) resources.Items[resource.Key] = resource.Value;
+        resources.Items["Font"] = fonts;
+        return resources;
+    }
+
     private static bool TryCreateInheritedTextAppearanceFontPlan(
         Dictionary<int, PdfIndirectObject> objects,
         PdfDictionary? defaultResources,
