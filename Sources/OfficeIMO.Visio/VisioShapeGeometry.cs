@@ -49,8 +49,6 @@ namespace OfficeIMO.Visio {
                 ? shape.MasterShape
                 : null;
 
-        private static string SectionIndex(XElement section) => (string?)section.Attribute("IX") ?? "0";
-
         internal static string ResolveRenderKind(VisioShape shape) {
             string kind = NormalizeKind(ResolvePrimitiveName(shape, shape.MasterNameU ?? shape.NameU ?? shape.Name) ?? string.Empty);
             if (IsSemanticTerminatorShape(shape, kind)) {
@@ -69,14 +67,14 @@ namespace OfficeIMO.Visio {
         }
 
         internal static bool TryGetRenderClosedPaths(VisioShape shape, out List<VisioShapeGeometryPath> paths) {
-            if (TryGetPreservedClosedPaths(shape, out paths)) {
+            VisioShape? masterShape = shape.MasterShape ?? shape.Master?.Shape;
+            if (TryGetClosedPaths(shape, CompleteSections(shape.PreservedGeometrySections, masterShape, shape) ?? (IEnumerable<XElement>)shape.PreservedGeometrySections, false, out paths)) {
                 return true;
             }
 
-            VisioShape? masterShape = shape.MasterShape ?? shape.Master?.Shape;
             // A shape that deletes every outline it has, its master's included, draws none.
             if (shape.PreservedGeometrySections.Count > 0 && shape.PreservedGeometrySections.All(IsDeleted) &&
-                masterShape?.PreservedGeometrySections.All(inherited => shape.PreservedGeometrySections.Any(own => SectionIndex(own) == SectionIndex(inherited))) != false) {
+                masterShape?.PreservedGeometrySections.All(inherited => shape.PreservedGeometrySections.Any(own => IndexOf(own, "0") == IndexOf(inherited, "0"))) != false) {
                 paths = new List<VisioShapeGeometryPath>();
                 return true;
             }
@@ -89,6 +87,9 @@ namespace OfficeIMO.Visio {
                 VisioShape? referencedChild = GetReferencedMasterChild(shape);
                 if (referencedChild?.NativeStyleReferences != null && shape.PreservedGeometrySections.Count == 0 &&
                     referencedChild.PreservedGeometrySections.Count == 0) return true;
+                // The same holds for any other shape of a file without Geometry of its own or from its master.
+                if (shape.NativeStyleReferences != null && shape.PreservedGeometrySections.Count == 0 &&
+                    (masterShape == null || (masterShape.NativeStyleReferences != null && masterShape.PreservedGeometrySections.Count == 0))) return true;
                 // Groups without their own geometry are containers, not implicit rectangles.
                 return shape.Children.Count > 0 || string.Equals(shape.Type, "Group", StringComparison.OrdinalIgnoreCase);
             }
@@ -98,10 +99,13 @@ namespace OfficeIMO.Visio {
         }
 
         /// <summary>Projects preserved paths; structural callers can retain geometry whose outline is hidden.</summary>
-        internal static bool TryGetPreservedClosedPaths(VisioShape shape, out List<VisioShapeGeometryPath> paths, bool includeHidden = false) {
+        internal static bool TryGetPreservedClosedPaths(VisioShape shape, out List<VisioShapeGeometryPath> paths, bool includeHidden = false) =>
+            TryGetClosedPaths(shape, shape.PreservedGeometrySections, includeHidden, out paths);
+
+        private static bool TryGetClosedPaths(VisioShape shape, IEnumerable<XElement> sections, bool includeHidden, out List<VisioShapeGeometryPath> paths) {
             paths = new List<VisioShapeGeometryPath>();
             bool handledGeometry = false;
-            foreach (XElement section in shape.PreservedGeometrySections) {
+            foreach (XElement section in sections) {
                 if (IsDeleted(section)) continue;
                 if (!TryParseGeometrySection(shape, section, includeHidden, out List<VisioShapeGeometryPath> sectionPaths)) {
                     paths.Clear();

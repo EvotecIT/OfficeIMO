@@ -11,7 +11,7 @@ namespace OfficeIMO.Visio {
             double scale = projection.GeometryDensity;
             string kind = VisioShapeGeometry.ResolveRenderKind(shape);
             string? fillPaint = WriteFillGradient(writer, page, shape, projection);
-            if (VisioShapeGeometry.TryGetRenderClosedPaths(shape, out List<VisioShapeGeometryPath> preservedPaths)) {
+            if (VisioLineRendering.TryGetOutlines(shape, projection.DrawingToPhysical, out List<VisioShapeGeometryPath> preservedPaths, out List<VisioArrowOutline> arrows)) {
                 List<VisioShapeGeometryPath> fillContours = preservedPaths.FindAll(contour => contour.CanFill);
                 if (preservedPaths.Count == 1 || fillContours.Count == 0 || shape.FillPattern == 0 || shape.FillColor.A == 0) {
                     foreach (VisioShapeGeometryPath contour in preservedPaths) {
@@ -21,6 +21,12 @@ namespace OfficeIMO.Visio {
                     WritePreservedGeometryFillPath(writer, page, shape, fillContours, projection, fillPaint);
                     WritePreservedGeometryStrokePaths(writer, page, shape, preservedPaths, projection);
                 }
+                VisioNativeShapeTransform arrowTransform = VisioNativeShapeTransform.Create(shape);
+                foreach (VisioArrowOutline arrow in arrows) WriteArrow(writer, arrow, shape.LineColor, projection, point => {
+                    OfficePoint pagePoint = arrowTransform.PagePoint(point.X, point.Y);
+                    (double x, double y) = ToSvg(page, pagePoint.X, pagePoint.Y, projection);
+                    return new OfficePoint(x, y);
+                });
 
                 return;
             }
@@ -231,7 +237,7 @@ namespace OfficeIMO.Visio {
                 OfficeSvgFormatting.WriteColorAttribute(writer, "stroke", shape.LineColor);
                 double strokeWidth = Math.Max(shape.LineWeight * scale, 0.75D);
                 writer.WriteNumberAttribute("stroke-width", strokeWidth);
-                writer.WriteStrokeDashStyleAttribute(OfficeStrokeDashStyleMapper.FromVisioLinePattern(shape.LinePattern), strokeWidth);
+                WriteDashes(writer, shape.LinePattern, strokeWidth, roundCaps: false);
             }
         }
 

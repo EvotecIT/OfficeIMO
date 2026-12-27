@@ -46,13 +46,14 @@ internal sealed class VisioThemeResolver {
         binding == "LineStyle" ? IsLineCell(name) : binding == "TextStyle" ? IsTextCell(name) : IsFillCell(name);
 
     private static bool IsLineCell(string name) => name is "LineColor" or "LineColorTrans" or "LineWeight" or "LinePattern" or "BeginArrow" or "EndArrow"
-        or "BeginArrowSize" or "EndArrowSize" or "QuickStyleLineColor" or "QuickStyleLineMatrix";
+        or "BeginArrowSize" or "EndArrowSize" or "Rounding" or "QuickStyleLineColor" or "QuickStyleLineMatrix";
 
     private static bool IsFillCell(string name) => name is "FillForegnd" or "FillForegndTrans" or "FillPattern" or "QuickStyleFillColor" or "QuickStyleFillMatrix"
         or "QuickStyleType" or "QuickStyleVariation" or "ColorSchemeIndex" or "EffectSchemeIndex" or "ConnectorSchemeIndex"
         or "FontSchemeIndex" or "VariationColorIndex" or "VariationStyleIndex";
 
-    private static bool IsTextCell(string name) => name is "QuickStyleFontColor" or "QuickStyleFontMatrix";
+    private static bool IsTextCell(string name) => name is "QuickStyleFontColor" or "QuickStyleFontMatrix"
+        or "LeftMargin" or "RightMargin" or "TopMargin" or "BottomMargin" or "VerticalAlign";
 
     internal void Apply(IEnumerable<VisioShape> shapes, CancellationToken cancellationToken) {
         foreach (VisioShape shape in shapes) {

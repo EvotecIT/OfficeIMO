@@ -60,16 +60,12 @@ namespace OfficeIMO.Visio {
                     var contentProjection = VisioRenderProjection.CreateForContent(contentPage, page, options.PixelsPerInch);
                     var contentVisibility = background ? new VisioRenderLayerVisibility(contentPage, options.LayerMode) : layerVisibility;
                     var textStyles = new VisioNativeTextStyleResolver(contentPage.OwnerDocument, options.CancellationToken, options.ImageDiagnostics, options.ImageDiagnosticSource);
-                    foreach (VisioShape shape in contentPage.Shapes) {
-                        options.CancellationToken.ThrowIfCancellationRequested();
-                        WriteShape(writer, contentPage, shape, options, contentProjection, textStyles, contentVisibility, ref foreignImageIndex);
-                    }
                     VisioRenderLabelLayout? labelLayout = options.ResolveConnectorLabelOverlaps
                         ? VisioRenderLabelLayout.Create(contentPage, contentVisibility) : null;
-                    foreach (VisioConnector connector in contentPage.Connectors) {
+                    foreach ((VisioShape? shape, VisioConnector? connector) in contentPage.InDrawingOrder()) {
                         options.CancellationToken.ThrowIfCancellationRequested();
-                        if (!contentVisibility.IsVisible(connector)) continue;
-                        WriteConnector(writer, contentPage, connector, options, contentProjection, labelLayout, textStyles);
+                        if (shape != null) WriteShape(writer, contentPage, shape, options, contentProjection, textStyles, contentVisibility, ref foreignImageIndex);
+                        else if (connector != null && contentVisibility.IsVisible(connector)) WriteConnector(writer, contentPage, connector, options, contentProjection, labelLayout, textStyles);
                     }
                     if (background) writer.WriteEndElement();
                 }
@@ -141,6 +137,18 @@ namespace OfficeIMO.Visio {
                 writer.WriteAttributeString("data-visio-nameu", shape.NameU);
             }
 
+            (bool visible, bool overMembers) = VisioLineRendering.GetGroupDisplay(shape);
+            if (visible && !overMembers) WriteShapeContent(writer, page, shape, options, projection, textStyles, transform, ref foreignImageIndex);
+            foreach (VisioShape child in shape.Children) {
+                options.CancellationToken.ThrowIfCancellationRequested();
+                WriteShape(writer, page, child, options, projection, textStyles, layerVisibility, ref foreignImageIndex);
+            }
+            if (visible && overMembers) WriteShapeContent(writer, page, shape, options, projection, textStyles, transform, ref foreignImageIndex);
+
+            writer.WriteEndElement();
+        }
+
+        private static void WriteShapeContent(XmlWriter writer, VisioPage page, VisioShape shape, VisioSvgRenderSettings options, VisioRenderProjection projection, VisioNativeTextStyleResolver textStyles, VisioNativeShapeTransform transform, ref int foreignImageIndex) {
             bool foreign = VisioForeignImage.IsForeign(shape);
             if (foreign) {
                 if (VisioForeignImage.TryGetProjection(shape, page, projection.GeometryDensity, options.ImageDiagnostics, options.ImageDiagnosticSource, out OfficeImageProjection imageProjection)) {
@@ -170,13 +178,6 @@ namespace OfficeIMO.Visio {
             if (options.RenderText && !string.IsNullOrEmpty(shape.Text)) {
                 WriteShapeText(writer, page, shape, projection, options, textStyles, transform);
             }
-
-            foreach (VisioShape child in shape.Children) {
-                options.CancellationToken.ThrowIfCancellationRequested();
-                WriteShape(writer, page, child, options, projection, textStyles, layerVisibility, ref foreignImageIndex);
-            }
-
-            writer.WriteEndElement();
         }
 
 

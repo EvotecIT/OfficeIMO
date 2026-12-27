@@ -60,7 +60,7 @@ public sealed class VisioThemedDrawingsTests {
 
         VisioShape Complete(XElement own) {
             var shape = new VisioShape("connector") { WidthInches = 2, HeightInches = 1 };
-            foreach (XElement section in VisioConnectorNativeGeometry.Complete(new[] { own }, master)!) shape.PreservedGeometrySections.Add(section);
+            foreach (XElement section in VisioShapeGeometry.CompleteSections(new[] { own }, master)!) shape.PreservedGeometrySections.Add(section);
             return shape;
         }
 

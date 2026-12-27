@@ -56,7 +56,7 @@ internal sealed partial class VisioRichTextProjection {
             if (runs.Count >= OfficeTextLayoutEngine.MaximumLayoutTextRuns) return false;
             XElement row = fallbackCharacter;
             if (characters.Count > 0 && !characters.TryGetValue(characterIndex, out row!)) return false;
-            OfficeRichTextRun run = CreateRun(value, row, document, style, scale, defaultSize);
+            OfficeRichTextRun run = CreateRun(value.Replace('\u2028', '\n'), row, document, style, scale, defaultSize);
             if (run.Text.Length > OfficeTextLayoutEngine.MaximumLayoutTextCharacters - projectedCharacters) return false;
             projectedCharacters += run.Text.Length;
             runs.Add(run); paragraphRuns.Add(run);
@@ -107,10 +107,18 @@ internal sealed partial class VisioRichTextProjection {
         if (!TryParagraphLabel(row, runs[0], document, scale, left + first, remainingCharacters, out OfficeTextParagraphLabel? label)) return null;
         OfficeLineSpacing? lineSpacing = height is double exact ? OfficeLineSpacing.Exact(OfficeLength.Points(exact))
             : factor is double multiple ? OfficeLineSpacing.Multiple(multiple) : null;
-        if (label == null) return new OfficeRichTextParagraph(runs, alignment, lineSpacing, margins, indent);
+        if (label == null) return KeepSpaces(new OfficeRichTextParagraph(runs, alignment, lineSpacing, margins, indent), scale);
         if (runs.Count >= OfficeTextLayoutEngine.MaximumLayoutTextRuns) return null;
-        return new OfficeRichTextParagraph(runs, label, alignment, lineSpacing, margins, indent);
+        return KeepSpaces(new OfficeRichTextParagraph(runs, label, alignment, lineSpacing, margins, indent), scale);
     }
+
+    /// <summary>
+    /// Spaces at the start of a line indent it in Visio, and tabs advance to stops half an inch apart. The shared layout
+    /// drops the former and expands the latter unless a paragraph has tab stops.
+    /// </summary>
+    private static OfficeRichTextParagraph KeepSpaces(OfficeRichTextParagraph paragraph, double scale) =>
+        paragraph.Runs.Any(run => run.Text.Length > 0 && (run.Text[0] == ' ' || run.Text.IndexOf('\t') >= 0 || run.Text.IndexOf("\n ", StringComparison.Ordinal) >= 0))
+            ? paragraph.WithTabStops(new OfficeTextTabStops(Array.Empty<OfficeTextTabStop>(), .5D * scale).WithParagraphAlignment()) : paragraph;
 
     private static double ParagraphLength(XElement row, string name, double scale) =>
         TryParagraphNumber(row, name, out double value) ? value * scale : 0D;

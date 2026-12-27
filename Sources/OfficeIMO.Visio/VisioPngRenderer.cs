@@ -35,16 +35,12 @@ namespace OfficeIMO.Visio {
                 canvas.Projection = VisioRenderProjection.CreateForContent(contentPage, page, options.PixelsPerInch, options.Supersampling);
                 var contentVisibility = ReferenceEquals(contentPage, page) ? layerVisibility : new VisioRenderLayerVisibility(contentPage, options.LayerMode);
                 var textStyles = new VisioNativeTextStyleResolver(contentPage.OwnerDocument, options.CancellationToken, options.ImageDiagnostics, options.ImageDiagnosticSource);
-                foreach (VisioShape shape in contentPage.Shapes) {
-                    options.CancellationToken.ThrowIfCancellationRequested();
-                    DrawShape(canvas, contentPage, shape, options, textStyles, contentVisibility);
-                }
                 VisioRenderLabelLayout? labelLayout = options.ResolveConnectorLabelOverlaps
                     ? VisioRenderLabelLayout.Create(contentPage, contentVisibility) : null;
-                foreach (VisioConnector connector in contentPage.Connectors) {
+                foreach ((VisioShape? shape, VisioConnector? connector) in contentPage.InDrawingOrder()) {
                     options.CancellationToken.ThrowIfCancellationRequested();
-                    if (!contentVisibility.IsVisible(connector)) continue;
-                    DrawConnector(canvas, contentPage, connector, options, labelLayout, textStyles);
+                    if (shape != null) DrawShape(canvas, contentPage, shape, options, textStyles, contentVisibility);
+                    else if (connector != null && contentVisibility.IsVisible(connector)) DrawConnector(canvas, contentPage, connector, options, labelLayout, textStyles);
                 }
             }
 
@@ -53,10 +49,13 @@ namespace OfficeIMO.Visio {
 
         private static void DrawShape(RasterCanvas canvas, VisioPage page, VisioShape shape, VisioRasterRenderSettings options, VisioNativeTextStyleResolver textStyles, VisioRenderLayerVisibility layerVisibility) {
             options.CancellationToken.ThrowIfCancellationRequested();
-            if (layerVisibility.IsVisible(shape)) DrawShapeContent(canvas, page, shape, options, textStyles);
+            (bool visible, bool overMembers) = VisioLineRendering.GetGroupDisplay(shape);
+            visible &= layerVisibility.IsVisible(shape);
+            if (visible && !overMembers) DrawShapeContent(canvas, page, shape, options, textStyles);
             foreach (VisioShape child in shape.Children) {
                 DrawShape(canvas, page, child, options, textStyles, layerVisibility);
             }
+            if (visible && overMembers) DrawShapeContent(canvas, page, shape, options, textStyles);
         }
 
         private static void DrawShapeContent(RasterCanvas canvas, VisioPage page, VisioShape shape, VisioRasterRenderSettings options, VisioNativeTextStyleResolver textStyles) {
@@ -72,7 +71,7 @@ namespace OfficeIMO.Visio {
             if (foreign) {
                 if (VisioForeignImage.TryGetProjection(shape, page, canvas.Projection.GeometryDensity, options.ImageDiagnostics, options.ImageDiagnosticSource, out OfficeImageProjection projection))
                     canvas.DrawImage(VisioForeignImage.Decode(shape, options.ImageCodec, options.ImageDiagnostics, options.ImageDiagnosticSource, options.CancellationToken), projection.Translate(0, canvas.Projection.ContentOffsetY));
-            } else if (VisioShapeGeometry.TryGetRenderClosedPaths(shape, out List<VisioShapeGeometryPath> preservedPaths)) {
+            } else if (VisioLineRendering.TryGetOutlines(shape, canvas.Projection.DrawingToPhysical, out List<VisioShapeGeometryPath> preservedPaths, out List<VisioArrowOutline> arrows)) {
                 List<RenderedPreservedPath> renderedPaths = new();
                 foreach (VisioShapeGeometryPath preservedPath in preservedPaths) {
                     List<(double X, double Y)> points = new();
@@ -93,8 +92,12 @@ namespace OfficeIMO.Visio {
                 if (gradientFill != null && contours.Count > 0) canvas.FillPolygonsEvenOdd(contours, gradientFill);
                 else if (fill.A > 0 && contours.Count > 0) canvas.FillPolygonsEvenOdd(contours, fill);
                 foreach (RenderedPreservedPath renderedPath in renderedPaths) {
-                    StrokeRenderedPreservedPath(canvas, renderedPath, stroke, strokeWidth, OfficeStrokeDashStyleMapper.FromVisioLinePattern(shape.LinePattern));
+                    StrokeRenderedPreservedPath(canvas, renderedPath, stroke, strokeWidth, VisioLineRendering.GetDashes(shape.LinePattern, strokeWidth, roundCaps: true));
                 }
+                foreach (VisioArrowOutline arrow in arrows) DrawArrow(canvas, arrow, stroke, point => {
+                    OfficePoint pagePoint = transform.PagePoint(point.X, point.Y);
+                    return ToRaster(page, pagePoint.X, pagePoint.Y, canvas.Projection);
+                });
             } else if (kind == "ellipse" || kind == "circle") {
                 (double centerX, double centerY) = GetPagePoint(shape, shape.WidthInches / 2D, shape.HeightInches / 2D);
                 (double cx, double cy) = ToRaster(page, centerX, centerY, canvas.Projection);
@@ -107,7 +110,7 @@ namespace OfficeIMO.Visio {
                     shape.FillPattern == 0 || ellipseGradient != null ? Color.Transparent : shape.FillColor,
                     HasVisibleLine(shape) ? shape.LineColor : Color.Transparent,
                     Math.Max(shape.LineWeight * canvas.Projection.PhysicalDensity, canvas.Supersampling),
-                    OfficeStrokeDashStyleMapper.FromVisioLinePattern(shape.LinePattern),
+                    VisioLineRendering.GetDashes(shape.LinePattern, Math.Max(shape.LineWeight * canvas.Projection.PhysicalDensity, canvas.Supersampling), roundCaps: true),
                     ToRasterRotation(Math.Atan2(transform.Matrix.M12, transform.Matrix.M11)),
                     cx,
                     cy);
@@ -124,7 +127,8 @@ namespace OfficeIMO.Visio {
 
                 if (FillBuiltinGradient(canvas, page, shape, transform, local) == null)
                     canvas.FillPolygon(points, shape.FillPattern == 0 ? Color.Transparent : shape.FillColor);
-                canvas.StrokePolygon(points, HasVisibleLine(shape) ? shape.LineColor : Color.Transparent, Math.Max(shape.LineWeight * canvas.Projection.PhysicalDensity, canvas.Supersampling), OfficeStrokeDashStyleMapper.FromVisioLinePattern(shape.LinePattern));
+                double builtinWidth = Math.Max(shape.LineWeight * canvas.Projection.PhysicalDensity, canvas.Supersampling);
+                canvas.StrokePolygon(points, HasVisibleLine(shape) ? shape.LineColor : Color.Transparent, builtinWidth, VisioLineRendering.GetDashes(shape.LinePattern, builtinWidth, roundCaps: true));
             }
 
             if (!foreign && options.RenderStencilArtwork) {
@@ -161,12 +165,12 @@ namespace OfficeIMO.Visio {
             RenderedPreservedPath renderedPath,
             Color stroke,
             double strokeWidth,
-            OfficeStrokeDashStyle dashStyle) {
+            double[]? dashes) {
             Color pathStroke = renderedPath.Path.NoLine ? Color.Transparent : stroke;
             if (renderedPath.Path.IsClosed) {
-                canvas.StrokePolygon(renderedPath.Points, pathStroke, strokeWidth, dashStyle);
+                canvas.StrokePolygon(renderedPath.Points, pathStroke, strokeWidth, dashes);
             } else {
-                canvas.StrokePolyline(renderedPath.Points, pathStroke, strokeWidth, dashStyle);
+                canvas.StrokePolyline(renderedPath.Points, pathStroke, strokeWidth, dashes);
             }
         }
 
@@ -194,7 +198,7 @@ namespace OfficeIMO.Visio {
             Color fill = shape.FillPattern == 0 ? Color.Transparent : shape.FillColor;
             Color stroke = HasVisibleLine(shape) ? shape.LineColor : Color.Transparent;
             double strokeWidth = Math.Max(shape.LineWeight * canvas.Projection.PhysicalDensity, canvas.Supersampling);
-            OfficeStrokeDashStyle dashStyle = OfficeStrokeDashStyleMapper.FromVisioLinePattern(shape.LinePattern);
+            double[]? dashStyle = VisioLineRendering.GetDashes(shape.LinePattern, strokeWidth, roundCaps: true);
 
             List<(double X, double Y)> body = new() {
                 ToRasterPoint(page, shape, 0D, capHeight, canvas.Projection),
@@ -258,21 +262,14 @@ namespace OfficeIMO.Visio {
 
         private static void DrawConnector(RasterCanvas canvas, VisioPage page, VisioConnector connector, VisioRasterRenderSettings options, VisioRenderLabelLayout? labelLayout, VisioNativeTextStyleResolver textStyles) {
             List<(double X, double Y)> pagePoints = GetConnectorPoints(connector);
-            List<(double X, double Y)> points = new();
-            for (int i = 0; i < pagePoints.Count; i++) {
-                points.Add(ToRaster(page, pagePoints[i].X, pagePoints[i].Y, canvas.Projection));
-            }
-
-            bool visibleLine = VisioConnectorGeometry.HasVisibleLine(connector);
-            double weight = Math.Max(connector.LineWeight * canvas.Projection.PhysicalDensity, canvas.Supersampling);
-            canvas.StrokePolyline(points, visibleLine ? connector.LineColor : Color.Transparent, weight, OfficeStrokeDashStyleMapper.FromVisioLinePattern(connector.LinePattern));
-
-            if (visibleLine && connector.StartArrow.HasValue && connector.StartArrow.Value != OfficeLineMarkerKind.None && OfficeGeometry.TryGetArrowheadSegment(points, fromStart: true, out (double X, double Y) beginTip, out (double X, double Y) beginFrom)) {
-                DrawArrow(canvas, beginTip, beginFrom, connector.LineColor, weight);
-            }
-
-            if (visibleLine && connector.EndArrow.HasValue && connector.EndArrow.Value != OfficeLineMarkerKind.None && OfficeGeometry.TryGetArrowheadSegment(points, fromStart: false, out (double X, double Y) endTip, out (double X, double Y) endFrom)) {
-                DrawArrow(canvas, endTip, endFrom, connector.LineColor, weight);
+            if (VisioConnectorGeometry.HasVisibleLine(connector)) {
+                (double X, double Y) Map((double X, double Y) point) => ToRaster(page, point.X, point.Y, canvas.Projection);
+                double weight = Math.Max(connector.LineWeight * canvas.Projection.PhysicalDensity, canvas.Supersampling);
+                double[]? dashes = VisioLineRendering.GetDashes(connector.LinePattern, weight, roundCaps: true);
+                List<VisioShapeGeometryPath> outlines = VisioLineRendering.GetOutlines(connector, canvas.Projection.DrawingToPhysical, out List<VisioArrowOutline> arrows, out _);
+                foreach (VisioShapeGeometryPath path in outlines)
+                    StrokeRenderedPreservedPath(canvas, new RenderedPreservedPath(path, path.Points.Select(Map).ToList()), connector.LineColor, weight, dashes);
+                foreach (VisioArrowOutline arrow in arrows) DrawArrow(canvas, arrow, connector.LineColor, Map);
             }
 
             if (options.RenderConnectorLabels && !string.IsNullOrEmpty(connector.Label)) {
@@ -287,26 +284,11 @@ namespace OfficeIMO.Visio {
             }
         }
 
-        private static void DrawArrow(RasterCanvas canvas, (double X, double Y) tip, (double X, double Y) from, Color color, double weight) {
-            if (!OfficeGeometry.TryCreateArrowheadPoints(
-                    new OfficePoint(tip.X, tip.Y),
-                    new OfficePoint(from.X, from.Y),
-                    weight,
-                    out OfficePoint[] arrow,
-                    minimumLength: canvas.Supersampling * 8D)) {
-                return;
-            }
-
-            canvas.FillPolygon(ToTuples(arrow), color);
-        }
-
-        private static List<(double X, double Y)> ToTuples(IReadOnlyList<OfficePoint> points) {
-            List<(double X, double Y)> converted = new(points.Count);
-            for (int i = 0; i < points.Count; i++) {
-                converted.Add((points[i].X, points[i].Y));
-            }
-
-            return converted;
+        private static void DrawArrow(RasterCanvas canvas, VisioArrowOutline arrow, Color color, Func<(double X, double Y), (double X, double Y)> map) {
+            List<(double X, double Y)> points = arrow.Path.Points.Select(map).ToList();
+            if (arrow.Filled) canvas.FillPolygon(points, color);
+            else StrokeRenderedPreservedPath(canvas, new RenderedPreservedPath(arrow.Path, points), color,
+                Math.Max(arrow.StrokeWidth * canvas.Projection.GeometryDensity, canvas.Supersampling), null);
         }
 
     }

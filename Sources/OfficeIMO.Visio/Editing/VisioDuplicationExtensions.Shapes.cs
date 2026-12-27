@@ -71,6 +71,7 @@ namespace OfficeIMO.Visio {
             CopyProtection(source.Protection, clone.Protection);
             CopyElements(source.PreservedGeometrySections, clone.PreservedGeometrySections);
             CopyElements(source.PreservedCellElements, clone.PreservedCellElements);
+            CopyElements(source.DeletedChildElements, clone.DeletedChildElements);
             CopyElements(source.PreservedNonGeometrySections, clone.PreservedNonGeometrySections);
             CopyElements(source.PreservedDataRows, clone.PreservedDataRows);
 

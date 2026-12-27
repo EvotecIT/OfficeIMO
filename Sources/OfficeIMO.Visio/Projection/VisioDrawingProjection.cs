@@ -42,19 +42,34 @@ internal sealed partial class VisioDrawingProjection {
             _report.Add("VISIO_DRAWING_PAGE_CONTENT", "Comments and opaque page content are retained in the source but are not projected.", OfficeConversionLossKind.Omission, location);
         var visibility = new VisioRenderLayerVisibility(page, _options.LayerMode);
         var styles = new VisioNativeTextStyleResolver(page.OwnerDocument, _token, imageDiagnostics, location);
-        var pending = new Stack<VisioShape>();
-        for (int index = page.Shapes.Count - 1; index >= 0; index--) pending.Push(page.Shapes[index]);
-        while (pending.Count > 0) {
-            VisioShape shape = pending.Pop(); ChargeShape();
-            string shapeLocation = location + ":shape:" + shape.Id;
-            if (visibility.IsVisible(shape)) ProjectShape(page, drawing, shape, projection, styles, imageDiagnostics, shapeLocation);
-            else _report.Add("VISIO_DRAWING_LAYER_EXCLUDED", "The shape is excluded by the selected layer policy; its children are considered independently.", OfficeConversionLossKind.None, shapeLocation);
-            for (int index = shape.Children.Count - 1; index >= 0; index--) pending.Push(shape.Children[index]);
+        var pending = new Stack<(VisioShape Shape, bool Entered)>();
+        foreach ((VisioShape? root, VisioConnector? connector) in page.InDrawingOrder()) {
+            if (root != null) { pending.Push((root, false)); ProjectPending(); }
+            else if (connector != null) {
+                ChargeShape(); string connectorLocation = location + ":connector:" + connector.Id;
+                if (visibility.IsVisible(connector)) ProjectConnector(page, drawing, connector, projection, styles, connectorLocation);
+                else _report.Add("VISIO_DRAWING_LAYER_EXCLUDED", "The connector is excluded by the selected layer policy.", OfficeConversionLossKind.None, connectorLocation);
+            }
         }
-        foreach (VisioConnector connector in page.Connectors) {
-            ChargeShape(); string connectorLocation = location + ":connector:" + connector.Id;
-            if (visibility.IsVisible(connector)) ProjectConnector(page, drawing, connector, projection, styles, connectorLocation);
-            else _report.Add("VISIO_DRAWING_LAYER_EXCLUDED", "The connector is excluded by the selected layer policy.", OfficeConversionLossKind.None, connectorLocation);
+
+        void ProjectPending() {
+            while (pending.Count > 0) {
+                (VisioShape shape, bool entered) = pending.Pop();
+                (bool visible, bool overMembers) = VisioLineRendering.GetGroupDisplay(shape);
+                if (!entered) {
+                    ChargeShape();
+                    if (overMembers) { pending.Push((shape, true)); PushMembers(shape); continue; }
+                }
+                string shapeLocation = location + ":shape:" + shape.Id;
+                if (!visible) { }
+                else if (visibility.IsVisible(shape)) ProjectShape(page, drawing, shape, projection, styles, imageDiagnostics, shapeLocation);
+                else _report.Add("VISIO_DRAWING_LAYER_EXCLUDED", "The shape is excluded by the selected layer policy; its children are considered independently.", OfficeConversionLossKind.None, shapeLocation);
+                if (!entered) PushMembers(shape);
+            }
+        }
+
+        void PushMembers(VisioShape shape) {
+            for (int index = shape.Children.Count - 1; index >= 0; index--) pending.Push((shape.Children[index], false));
         }
     }
 

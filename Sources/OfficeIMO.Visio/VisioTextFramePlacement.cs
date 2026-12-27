@@ -26,8 +26,8 @@ internal readonly struct VisioTextFramePlacement {
         double height = style?.TextHeightInches ?? shape.HeightInches;
         // Text-block margins are physical inches even on a scaled drawing. Convert them
         // before composing the inset with the cached drawing-unit frame and local pins.
-        double left = (style?.LeftMarginInches ?? 0.05D) / drawingToPhysical, right = (style?.RightMarginInches ?? 0.05D) / drawingToPhysical;
-        double top = (style?.TopMarginInches ?? 0.03D) / drawingToPhysical, bottom = (style?.BottomMarginInches ?? 0.03D) / drawingToPhysical;
+        double left = Margin(style?.LeftMarginInches, "LeftMargin", 0.05D), right = Margin(style?.RightMarginInches, "RightMargin", 0.05D);
+        double top = Margin(style?.TopMarginInches, "TopMargin", 0.03D), bottom = Margin(style?.BottomMarginInches, "BottomMargin", 0.03D);
         double angle = style?.TextAngle ?? 0D;
         // Visio's local Y axis points up: a larger top margin moves the content down.
         var offset = new OfficePoint(width / 2D - (style?.TextLocPinXInches ?? width / 2D) + (left - right) / 2D,
@@ -40,5 +40,9 @@ internal readonly struct VisioTextFramePlacement {
         double y = (style?.TextPinYInches ?? shape.HeightInches / 2D) + rotated.Y;
         OfficePoint center = transform.PagePoint(x, y);
         return new VisioTextFramePlacement(center.X, center.Y, width - left - right, height - top - bottom, transform.TextAngle(angle));
+
+        // A margin the shape doesn't set comes from its text style.
+        double Margin(double? own, string name, double fallback) => (own ?? (shape.ThemeCells != null && shape.ThemeCells.TryGetValue(name, out string? raw) &&
+            VisioShapeGeometry.TryParseLiteralWithoutShape(raw, out double inherited) && inherited >= 0D ? inherited : fallback)) / drawingToPhysical;
     }
 }
