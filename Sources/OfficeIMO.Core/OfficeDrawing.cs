@@ -962,6 +962,17 @@ public sealed partial class OfficeDrawing {
         _elements.Insert(index, group);
     }
 
+    /// <summary>Inserts shapes that may reach beyond this drawing at a place in the paint order.</summary>
+    internal void InsertShapes(int index, IReadOnlyList<OfficeDrawingShape> shapes) {
+        _shapes.InsertRange(GetTypedElementInsertIndex<OfficeDrawingShape>(index), shapes);
+        _elements.InsertRange(index, shapes);
+    }
+
+    internal void RemoveShapes(Predicate<OfficeShape> match) {
+        _shapes.RemoveAll(item => match(item.Shape));
+        _elements.RemoveAll(item => item is OfficeDrawingShape shape && match(shape.Shape));
+    }
+
     /// <summary>
     /// Defers behind-content ordering so importers can add many background elements in linear time.
     /// Paint order is restored when the returned scope is disposed.

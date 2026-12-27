@@ -47,8 +47,8 @@ internal static class OfficeOpenXmlChartPointStyles {
         // Drop lines, up and down bars and the like are drawn without effects.
         if (!owner.IsChart("ser") && !owner.IsChart("dPt") && !owner.IsChart("marker")) return false;
         bool line = IsLineOwner(owner);
-        // A single point of a line has no shadow of its own.
-        if (line && owner.IsChart("dPt")) return false;
+        // A single point of a line or an area is drawn without effects of its own.
+        if (owner.IsChart("dPt") && (line || owner.Parent.Parent.IsChart("areaChart"))) return false;
         OfficeXmlNode paint = FindFill(properties);
         if (effect.LocalName == "effectLst")
             return effect.Children().ToList().TrueForAll(child => child.IsDrawing("outerShdw") && ReadShadow(child, scheme) != null) &&
@@ -237,9 +237,9 @@ internal static class OfficeOpenXmlChartPointStyles {
                 throw new System.IO.InvalidDataException("The native point appearance cannot be projected by the shared chart model.");
             var style = ReadStyle(properties, scheme);
             // Office does not draw the effects of the series on a point with its own properties.
-            bool marker = properties.Parent.IsChart("marker");
-            if (!flattenThreeDimensional && (marker || !IsLineOwner(point)))
-                style = (style ?? new OfficeChartPointStyle()).WithEffects(ReadEffects(point, properties, scheme, marker) ?? OfficeChartEffects.None);
+            // On a line, such a point is its marker, which still has those of the theme.
+            if (!flattenThreeDimensional)
+                style = (style ?? new OfficeChartPointStyle()).WithEffects(ReadEffects(point, properties, scheme, marker: true) ?? OfficeChartEffects.None);
             if (style == null) continue;
             styles ??= new OfficeChartPointStyle?[count];
             styles[(int)index.Value] = style;

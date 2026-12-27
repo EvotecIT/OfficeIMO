@@ -62,6 +62,91 @@ public sealed class PowerPointChartEffectsTests {
             diagnostic.Severity == OfficeDiagnosticSeverity.Information && diagnostic.LossKind == OfficeConversionLossKind.None));
     }
 
+    // Every gap starts a new line with a shadow of its own.
+    [Theory]
+    [InlineData(400, true)]
+    [InlineData(600, false)]
+    public void ShadowsLoseTheirBlurWhenTheChartHasManyOfThem(int lines, bool blurred) {
+        double[] values = Enumerable.Range(0, 3 * lines).Select(index => index % 3 == 2 ? double.NaN : 1D + index % 3).ToArray();
+        OfficeSeries series = new OfficeSeries("Line", values) with { ShowMarkers = false,
+            SeriesStyle = new OfficeChartPointStyle().WithEffects(new OfficeChartEffects(new OfficeShadow(OfficeColor.Black, 0.5D, 2D, 2D, 4D), null)) };
+        var snapshot = new OfficeChartSnapshot(OfficeChartType.Line,
+            new OfficeChartData(values.Select((_, index) => "C" + index).ToArray(), new[] { series }));
+
+        OfficeShadow[] shadows = Shapes(OfficeChartDrawingRenderer.Render(snapshot)).Select(shape => shape.Shadow).OfType<OfficeShadow>().ToArray();
+
+        Assert.Equal(lines, shadows.Length);
+        Assert.All(shadows, shadow => Assert.Equal(blurred, shadow.BlurRadius > 0D));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MarkerShadowsLieBelowTheLines(bool fixedAxis) {
+        double[] values = { 1D, 2D, 3D };
+        OfficeSeries series = new OfficeSeries("Line", values) with { XValues = values, ConnectLine = true, ShowMarkers = true, Color = OfficeColor.Red };
+        series = series.WithLineDetails(new OfficeSeriesLineDetails(false, false, false) { MarkerEffects = new OfficeChartEffects(new OfficeShadow(OfficeColor.Black, 0.5D, 2D, 2D, 0D), null) });
+        var snapshot = new OfficeChartSnapshot(OfficeChartType.Scatter, new OfficeChartData(new[] { "1", "2", "3" }, new[] { series })) {
+            Layout = new OfficeChartLayout { ConnectScatterPoints = true, VerticalAxisMinimum = fixedAxis ? 0D : null }
+        };
+
+        List<OfficeShape> shapes = Shapes(OfficeChartDrawingRenderer.Render(snapshot)).ToList();
+
+        int line = shapes.FindIndex(shape => shape.StrokeColor == OfficeColor.Red && shape.FillColor == null);
+        Assert.Equal(3, shapes.Count(shape => shape.Shadow != null));
+        Assert.InRange(shapes.FindLastIndex(shape => shape.Shadow != null), 0, line - 1);
+    }
+
+    [Fact]
+    public void ThemeBevelsOfGradientsAreReported() {
+        using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, "theme-effects.pptx"));
+        PowerPointPackageFixture.EditChartSpace(document.Slides[3].Charts.Single(), space => {
+            var series = space.Descendants<C.BarChartSeries>().First();
+            series.RemoveAllChildren<C.ChartShapeProperties>();
+            series.InsertAfter(new C.ChartShapeProperties(Named("<c:spPr>" + Gradient + "</c:spPr>")), series.GetFirstChild<C.SeriesText>());
+        });
+
+        OfficeImageExportResult image = document.Slides[3].ToImage();
+
+        Assert.Contains(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation && diagnostic.LossKind != OfficeConversionLossKind.None);
+    }
+
+    [Fact]
+    public void ShadowsOfAreaPointsAreReported() {
+        using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, "effects.pptx"));
+        PowerPointPackageFixture.EditChartSpace(document.Slides[17].Charts.Single(), space => {
+            var series = space.Descendants<C.AreaChartSeries>().First();
+            series.InsertBefore(new C.DataPoint(Named("<c:dPt><c:idx val=\"0\"/><c:spPr>" + Shadow + "</c:spPr></c:dPt>")), series.GetFirstChild<C.CategoryAxisData>());
+        });
+
+        OfficeImageExportResult image = document.Slides[17].ToImage(new PowerPointImageExportOptions { ChartRendering = { Fidelity = OfficeChartFidelity.BestEffort } });
+
+        Assert.Contains(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation && diagnostic.LossKind != OfficeConversionLossKind.None);
+        Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.UnsupportedChart);
+    }
+
+    [Fact]
+    public void ALinePointWithItsOwnPropertiesHasNoShadowOfTheSeries() {
+        using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, "effects.pptx"));
+        PowerPointChart chart = document.Slides[15].Charts.Single();
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            var series = space.Descendants<C.LineChartSeries>().Single();
+            series.InsertAfter(new C.DataPoint(Named("<c:dPt><c:idx val=\"0\"/><c:spPr><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill></c:spPr></c:dPt>")),
+                series.GetFirstChild<C.Marker>());
+        });
+
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        OfficeSeries line = snapshot!.Data.Series.Single();
+        Assert.NotNull(line.LineDetails!.MarkerEffects!.Shadow);
+        Assert.Equal(OfficeChartEffects.None, line.PointStyles![0]!.Effects);
+    }
+
+    private static IEnumerable<OfficeShape> Shapes(OfficeDrawing drawing) => drawing.Elements.SelectMany(element => element switch {
+        OfficeDrawingShape shape => new[] { shape.Shape },
+        OfficeDrawingGroup group => Shapes(group.Drawing),
+        _ => Enumerable.Empty<OfficeShape>()
+    });
+
     private static int CountShapes(OfficeDrawing drawing) => drawing.Elements.Count + drawing.Elements.OfType<OfficeDrawingGroup>().Sum(group => CountShapes(group.Drawing));
 
     [Theory]
@@ -86,9 +171,9 @@ public sealed class PowerPointChartEffectsTests {
         OfficeImageExportResult image = document.Slides[0].ToImage(new PowerPointImageExportOptions { ChartRendering = { Fidelity = OfficeChartFidelity.BestEffort } });
 
         Assert.Contains(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation && diagnostic.LossKind != OfficeConversionLossKind.None);
-
-        static string Named(string xml) => xml.Insert(xml.IndexOf('>'), " xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"");
     }
+
+    private static string Named(string xml) => xml.Insert(xml.IndexOf('>'), " xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"");
 
     private const string Shadow = "<a:effectLst><a:outerShdw dist=\"38100\"><a:srgbClr val=\"000000\"/></a:outerShdw></a:effectLst>";
     private const string Bevel = "<a:scene3d><a:camera prst=\"orthographicFront\"/><a:lightRig rig=\"threePt\" dir=\"t\"/></a:scene3d><a:sp3d><a:bevelT/></a:sp3d>";

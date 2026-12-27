@@ -39,7 +39,6 @@ public static partial class OfficeChartDrawingRenderer {
                 };
             }
         }
-        snapshot = LimitEffects(snapshot, diagnostics);
         bool useMinimumCanvas = options?.ExpandToMinimumCanvas ?? true;
         // A layout of the caller has no view.
         if (flattened) diagnostics?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning, OfficeDiagnosticCodes.ChartFlattened,
@@ -53,7 +52,7 @@ public static partial class OfficeChartDrawingRenderer {
         CultureInfo? previousCulture = _renderPassCulture;
         _renderPassCulture = options?.Culture;
         try {
-            return KeepInsideCanvas(RenderCore(snapshot, useMinimumCanvas, diagnostics, pointRendered), snapshot.Name);
+            return KeepInsideCanvas(FinishEffects(RenderCore(snapshot, useMinimumCanvas, diagnostics, pointRendered), snapshot.Name), snapshot.Name);
         } finally {
             _renderPassLabels = previousLabels;
             _renderPassHiddenLabels = previousHiddenLabels;
@@ -98,6 +97,7 @@ public static partial class OfficeChartDrawingRenderer {
         if (HasUnsupportedAreaPointStyles(snapshot)) diagnostics?.Add(OfficeImageExportDiagnostics.Create(
             OfficeDiagnosticSeverity.Warning, OfficeDiagnosticCodes.ChartApproximation, AreaPointStyleWarning,
             snapshot.Name, OfficeConversionLossKind.Approximation));
+        if (HasUndrawnBevels(snapshot)) ReportRenderApproximation(snapshot.Name, "The bevels of shapes without an opaque, solid fill are not drawn.");
 
         double width = useMinimumCanvas ? Math.Max(MinimumChartCanvasWidth, snapshot.Width.ToPoints()) : Math.Max(1D, snapshot.Width.ToPoints());
         double height = useMinimumCanvas ? Math.Max(MinimumChartCanvasHeight, snapshot.Height.ToPoints()) : Math.Max(1D, snapshot.Height.ToPoints());
@@ -2128,7 +2128,10 @@ public static partial class OfficeChartDrawingRenderer {
             }
         }
         if (clipPlot) {
+            int first = drawing.Elements.Count;
             if (lineGeometry.Elements.Count > 0) AddClippedPlotGeometry(drawing, lineGeometry, centerBounds);
+            // The shadows of the markers lie below the lines too.
+            MoveShadowsBelow(drawing, first, clipBounds, geometry);
             AddClippedPlotGeometry(drawing, geometry, labels, clipBounds);
         } else if (labelsOnTop && labels.Elements.Count > 0) {
             drawing.AddDrawing(labels, 0D, 0D);
