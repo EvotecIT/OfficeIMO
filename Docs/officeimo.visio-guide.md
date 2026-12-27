@@ -81,7 +81,9 @@ style lists. Values inherited that way stay themed when the file is saved; a
 shape's own cell that names the theme is saved with the color it stands for. A theme's gradient fill
 uses its first color. Shapes and connectors cast the shadow of their own cells,
 their page or their theme, with its offset, size and blur; glow, soft edges,
-reflections, bevels and oblique or patterned shadows are not drawn. All
+reflections, bevels and oblique or patterned shadows are not drawn. A drawing
+scene leaves out shadows that would take it over its image or geometry limits
+and reports them once as `VISIO_DRAWING_SHADOW_LIMIT`. All
 outlines of a shape share one fill, so overlapping outlines leave a hole. Outline
 rows, text margins, connector mirroring and gradient stops that a shape leaves to its
 master or style are taken from there, and members deleted from an instance stay

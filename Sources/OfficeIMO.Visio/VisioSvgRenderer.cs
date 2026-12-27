@@ -166,7 +166,7 @@ namespace OfficeIMO.Visio {
                         (double x, double y) = ToSvg(page, pagePoint.X, pagePoint.Y, projection);
                         return new OfficePoint(x, y);
                     }
-                    WriteShadow(writer, page, shape.Id, VisioShadowOutlines.Create(shape, projection.DrawingToPhysical, options.InheritedGeometry),
+                    WriteShadow(writer, page, shape.Id, VisioShadowOutlines.Create(shape, projection.DrawingToPhysical),
                         Map, Map((shape.LocPinXInches, shape.LocPinYInches)), projection);
                 }
                 WriteShapeGeometry(writer, page, shape, projection, options.InheritedGeometry);
