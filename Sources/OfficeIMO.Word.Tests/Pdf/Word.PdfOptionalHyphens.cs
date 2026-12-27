@@ -21,6 +21,19 @@ public partial class Word {
         Assert.Equal(new[] { "Plainwordsthenextra-", "ordinarycircumstances" }, lines);
     }
 
+    // Fonts draw a hyphen or an empty box for U+00AD, but Word draws nothing for an optional hyphen inside a line.
+    [Theory]
+    [InlineData("Courier New")]
+    [InlineData("Unknown Hyphen Font")]
+    public void SaveAsPdf_OptionalHyphenInsideALineDrawsNothing(string font) {
+        Assert.Equal(Drawn("ab"), Drawn("a</w:t><w:softHyphen/><w:t>b"));
+
+        string[] Drawn(string text) {
+            using PdfPigDocument pdf = RenderTextFlow("<w:p><w:r><w:t>" + text + "</w:t></w:r></w:p>", MonospacedDefaults.Replace("Courier New", font));
+            return pdf.GetPage(1).Letters.Select(letter => letter.Value + letter.StartBaseLine.X.ToString("0.0")).ToArray();
+        }
+    }
+
     // The large hyphen would pass the end of the line of 44 points, but the small letters and the hyphen after them stay before it.
     [Fact]
     public void SaveAsPdf_LineEndsBehindAnOptionalHyphenThatHasNoRoomToShow() {

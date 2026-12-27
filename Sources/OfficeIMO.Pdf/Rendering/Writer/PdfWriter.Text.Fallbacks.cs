@@ -563,7 +563,7 @@ internal static partial class PdfWriter {
         ch == '\n' || ch == '\r' || ch == '\t';
 
     private static bool TryGetSelectedFontCoveredFallbackTextLength(string text, int index, PdfTextRun run, PdfStandardFont fontForRun, PdfCreateOptions? options, out int length) {
-        if (text[index] == '\u200B') {
+        if (IsOptionalBreak(text[index])) {
             length = 1;
             return true;
         }

@@ -3,9 +3,13 @@ using System.Text;
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
-    // Layout retains U+200B as a break opportunity. Font operations see only
-    // painted text; linguistic join controls remain part of that text.
-    internal static string WithoutOptionalBreaks(string text) => text.Replace("\u200B", string.Empty);
+    // Layout retains U+200B and the optional hyphen as break opportunities. Font operations see only
+    // painted text; linguistic join controls remain part of that text. A line that ends at an optional
+    // hyphen paints a hyphen of its own, whatever glyph the font has for U+00AD.
+    internal static string WithoutOptionalBreaks(string text) =>
+        text.Replace("\u200B", string.Empty).Replace("\u00AD", string.Empty);
+
+    internal static bool IsOptionalBreak(char value) => value is '\u200B' or PdfTextLineBreakRules.OptionalHyphen;
 
     // A single unspaced identifier may wrap at authored zero-width opportunities.
     // Its selection/search text must remain the identifier, without those layout controls.
