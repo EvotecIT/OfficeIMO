@@ -6,7 +6,6 @@ using OfficeIMO.Spreadsheet;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private int _nextConditionalFormattingPriority;
 
         internal bool HasConditionalFormatting => ReadConditionalFormattingOwners().Any();
 
@@ -239,10 +238,10 @@ namespace OfficeIMO.Excel {
             var priorities = new int[rules.Length];
             int last = 0;
             for (int index = 0; index < rules.Length; index++) {
-                int priority = NormalizeConditionalFormattingPriority(rules[index]);
-                if (priority <= last || priority == int.MaxValue) {
-                    renumber |= last >= int.MaxValue - 1;
-                    priority = renumber ? int.MaxValue : last + 1;
+                int priority = rules[index].Int32Attribute("priority") ?? 0;
+                if (priority <= last) {
+                    renumber |= last == int.MaxValue;
+                    priority = renumber ? last : last + 1;
                 }
                 priorities[index] = last = priority;
             }
@@ -253,7 +252,7 @@ namespace OfficeIMO.Excel {
                 rules[index].SetInt32Attribute("priority", priority);
                 changed = true;
             }
-            _nextConditionalFormattingPriority = 0;
+            Persistence.LastConditionalFormattingPriority = 0;
             return changed;
         }
 
@@ -629,7 +628,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (changed) {
-                _nextConditionalFormattingPriority = 0;
+                Persistence.LastConditionalFormattingPriority = 0;
             }
         }
 
@@ -661,23 +660,23 @@ namespace OfficeIMO.Excel {
         }
 
         private int TakeConditionalFormattingPriority(int? priority) {
-            if (priority is not int given) return GetNextConditionalFormattingPriority();
+            if (priority is not > 0) return GetNextConditionalFormattingPriority();
+            int given = priority.Value;
             // The next rule without a priority still has to follow this one.
-            if (given >= _nextConditionalFormattingPriority) _nextConditionalFormattingPriority = 0;
+            if (given > Persistence.LastConditionalFormattingPriority) Persistence.LastConditionalFormattingPriority = 0;
             return given;
         }
 
         private int GetNextConditionalFormattingPriority() {
-            if (_nextConditionalFormattingPriority is > 0 and < int.MaxValue) return _nextConditionalFormattingPriority++;
+            if (Persistence.LastConditionalFormattingPriority is > 0 and < int.MaxValue) return ++Persistence.LastConditionalFormattingPriority;
             // Rules without a usable priority apply last, so they need their numbers before the new rule gets the next one.
             RepairConditionalFormattingPriorities();
             int highest = ReadHighestPriority();
-            if (highest >= int.MaxValue - 1) {
+            if (highest == int.MaxValue) {
                 RepairConditionalFormattingPriorities(renumber: true);
                 highest = ReadHighestPriority();
             }
-            _nextConditionalFormattingPriority = highest + 2;
-            return highest + 1;
+            return Persistence.LastConditionalFormattingPriority = highest + 1;
 
             int ReadHighestPriority() => EnumerateAttachedConditionalFormattingRules()
                 .Select(static rule => rule.Int32Attribute("priority") ?? 0).DefaultIfEmpty(0).Max();

@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel {
                 SetConditionalOwnerRange(container, range, extended);
                 ApplyConditionalFormattingRule(rule, definition, extended, creating: true, replaceFormulas: true, replaceVisual: true, replaceStyle: true);
                 OfficeXmlNode attached = extended ? parent.Append(container) : InsertConditionalFormattingMarkup(parent, container);
-                _nextConditionalFormattingPriority = 0;
+                Persistence.LastConditionalFormattingPriority = 0;
                 result = ReadConditionalRuleMarkup(ReadConditionalRuleChildren(attached, extended).First(), range);
             });
             return result!;
@@ -56,7 +56,7 @@ namespace OfficeIMO.Excel {
                 }
                 SetConditionalOwnerRange(owner, range, extended);
                 ApplyConditionalFormattingRule(backing, rule, extended, creating: false, replaceFormulas, replaceVisual, replaceStyle);
-                _nextConditionalFormattingPriority = 0;
+                Persistence.LastConditionalFormattingPriority = 0;
                 rule.Priority = backing.Int32Attribute("priority") ?? 0;
                 CaptureConditionalFormattingProjectionSignatures(rule);
             });
@@ -66,6 +66,7 @@ namespace OfficeIMO.Excel {
         public ExcelConditionalFormat CloneConditionalFormattingRule(
             ExcelConditionalFormat rule, string targetRange, int? priority = null) {
             ArgumentNullException.ThrowIfNull(rule);
+            if (priority.HasValue) ArgumentOutOfRangeException.ThrowIfNegativeOrZero(priority.Value, nameof(priority));
             string range = ValidateConditionalFormattingRange(targetRange);
             using var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
             ExcelConditionalFormat? result = null;
@@ -73,7 +74,6 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode backing = RequireAttachedConditionalFormattingRule(rule);
                 bool extended = backing.Is(Spreadsheet2010Namespace, "cfRule");
                 int assignedPriority = TakeConditionalFormattingPriority(priority);
-                ArgumentOutOfRangeException.ThrowIfNegativeOrZero(assignedPriority, nameof(priority));
                 OfficeXmlNode container = CloneConditionalOwner(rule.OwnerContainer, backing, range, extended);
                 OfficeXmlNode clone = ReadConditionalRuleChildren(container, extended).First();
                 SetConditionalFormattingPriority(clone, assignedPriority);
@@ -98,7 +98,7 @@ namespace OfficeIMO.Excel {
                 CleanupEmptyConditionalFormattingOwners();
                 rule.BackingRule = default;
                 rule.OwnerContainer = default;
-                _nextConditionalFormattingPriority = 0;
+                Persistence.LastConditionalFormattingPriority = 0;
             });
         }
 
@@ -122,7 +122,7 @@ namespace OfficeIMO.Excel {
                     SetConditionalFormattingPriority(orderedBacking[index], index + 1);
                     orderedRules[index].Priority = orderedRules[index].ProjectedPriority = index + 1;
                 }
-                _nextConditionalFormattingPriority = orderedRules.Count + 1;
+                Persistence.LastConditionalFormattingPriority = orderedRules.Count;
             });
         }
 

@@ -58,11 +58,18 @@ public class ExcelConditionalFormattingPriorities {
     public void RuleWithoutPriorityFollowsAnExplicitOneAndExhaustedNumbersStartAgain() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
+        // Zero stands for no priority, and another object for the same sheet sees the same rules.
+        ExcelSheet same = document["Data"];
+        Assert.Equal(1, sheet.Range("B1").ConditionalFormat().Formula("B1>1", priority: 0).Priority);
+        Assert.Equal(2, same.Range("B1").ConditionalFormat().Formula("B1>2").Priority);
+        ExcelConditionalFormat third = sheet.Range("B1").ConditionalFormat().Formula("B1>3");
+        Assert.Equal(3, third.Priority);
+        foreach (ExcelConditionalFormat rule in sheet.GetConditionalFormattingRules().ToList()) sheet.RemoveConditionalFormattingRule(rule);
         ExcelRangeConditionalFormattingBuilder rules = sheet.Range("A1").ConditionalFormat();
         rules.Formula("A1>1");
         rules.Formula("A1>2", priority: 10);
         Assert.Equal(11, rules.Formula("A1>3").Priority);
-        ExcelConditionalFormat last = rules.Formula("A1>4", priority: int.MaxValue - 1);
+        ExcelConditionalFormat last = rules.Formula("A1>4", priority: int.MaxValue);
         Assert.Equal(5, rules.Formula("A1>5").Priority);
         // The rule was read before the numbers started again; updating it must not bring the old one back.
         last.StopIfTrue = true;
