@@ -19,7 +19,7 @@ namespace OfficeIMO.Visio {
                 DrawRichText(canvas, richText, centerX, centerY, style, maxWidth, maxHeight, rotateRadians);
                 return;
             }
-            text = ResolveRasterDisplayText(text, style);
+            text = ResolveRasterDisplayText(VisioRichTextProjection.WithoutFinalBreak(text), style);
             double pointSize = style?.FontSizePoints ?? defaultSize;
             double pixelHeight = Math.Max(canvas.Supersampling * 7D, pointSize * canvas.Projection.PhysicalDensity / 72D);
             Color color = style?.Color ?? Color.FromRgb(17, 24, 39);

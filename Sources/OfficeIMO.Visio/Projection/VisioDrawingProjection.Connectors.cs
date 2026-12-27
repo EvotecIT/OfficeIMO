@@ -45,6 +45,7 @@ internal sealed partial class VisioDrawingProjection {
             (double px, double py) = projection.PagePoint(x, y);
             return new OfficePoint(px, py);
         }
+        if (VisioShadowOutlines.Create(connector, paths, arrows) is { } shadow) ProjectShadow(drawing, shadow, Map, Center(paths, Map), projection);
         List<VisioShapeGeometryPath> filled = VisioConnectorGeometry.GetFilledOutlines(connector, paths);
         if (filled.Count > 0) {
             if (connector.LoadedFillPattern != 1)
@@ -65,13 +66,17 @@ internal sealed partial class VisioDrawingProjection {
         if (visible) ProjectArrows(drawing, arrows, connector.LineColor, projection, Map, location);
     }
 
+    private static void AddArrow(OfficeDrawing drawing, VisioArrowOutline arrow, OfficeColor color, VisioRenderProjection projection, Func<double, double, OfficePoint> map) {
+        List<OfficePathCommand> commands = CreateCommands(arrow.Path, map, arrow.Path.IsClosed);
+        if (arrow.Filled) AddPath(drawing, commands, new FillPaint(color, null, null, default), null, 0, null);
+        else AddPath(drawing, commands, default, color, Math.Max(arrow.StrokeWidth * projection.GeometryDensity, VisioLineRendering.HairlineWidth), null, rounded: true);
+    }
+
     private void ProjectArrows(OfficeDrawing drawing, List<VisioArrowOutline> arrows, OfficeColor color, VisioRenderProjection projection,
         Func<double, double, OfficePoint> map, string location) {
         foreach (VisioArrowOutline arrow in arrows) {
             ChargePoints(arrow.Path.Points.Count);
-            List<OfficePathCommand> commands = CreateCommands(arrow.Path, map, arrow.Path.IsClosed);
-            if (arrow.Filled) AddPath(drawing, commands, new FillPaint(color, null, null, default), null, 0, null);
-            else AddPath(drawing, commands, default, color, Math.Max(arrow.StrokeWidth * projection.GeometryDensity, VisioLineRendering.HairlineWidth), null, rounded: true);
+            AddArrow(drawing, arrow, color, projection, map);
             if (!arrow.IsNative)
                 _report.Add("VISIO_DRAWING_ARROW_KIND", $"Arrow kind {arrow.Kind} is drawn as a filled triangle.", OfficeConversionLossKind.Approximation, location);
         }

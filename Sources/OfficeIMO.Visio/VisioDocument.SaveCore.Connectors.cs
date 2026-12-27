@@ -396,7 +396,9 @@ namespace OfficeIMO.Visio {
                     return true;
                 case "TxtAngle":
                     if (!string.IsNullOrEmpty(connector.Label) || connector.TextStyle?.TextAngle.HasValue == true || connector.LabelPlacement != null)
-                        WriteFrameCell(writer, ns, connector.NativeFrameCells, "TxtAngle", VisioConnectorLabelFrame.ResolveAngle(connector) - VisioConnectorGeometry.CreateShape(connector).Angle);
+                        WriteFrameCell(writer, ns, connector.NativeFrameCells, "TxtAngle",
+                            (VisioConnectorLabelFrame.ResolveAngle(connector) - VisioConnectorGeometry.CreateShape(connector).Angle) *
+                            (connector.NativeGeometry?.AppliesTo(connector) == true ? connector.NativeGeometry.TextSign : 1));
                     return true;
                 case "TxtPinX":
                     if (TryResolveConnectorLabelPlacement(connector, startX, startY, endX, endY, out double txtPinX, out _, out _, out _, out _, out _)) {

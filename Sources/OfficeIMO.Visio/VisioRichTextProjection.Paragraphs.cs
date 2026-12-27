@@ -125,8 +125,8 @@ internal sealed partial class VisioRichTextProjection {
         double before = isFirst ? 0D : ParagraphLength(row, "SpBefore", scale);
         double after = ParagraphLength(row, "SpAfter", scale);
         // Signed first-line indents become a shared left inset and nonnegative offsets.
-        // Hanging text outside the native frame and overlapping paragraph margins
-        // remain preserved native content, outside this layout profile.
+        // Visio stops a first line that hangs out further than the left indent at the edge of the frame.
+        if (left >= 0D && left + first < 0D) first = -left;
         double inset = left + Math.Min(0D, first);
         if (!Finite(first) || !Finite(inset) || !Finite(right) || !Finite(before) || !Finite(after)
             || inset < 0D || right < 0D || before < 0D || after < 0D) return null;
@@ -138,7 +138,7 @@ internal sealed partial class VisioRichTextProjection {
         if (height.HasValue && (!Finite(height.Value) || height.Value <= 0D)) return null;
         var margins = new OfficeTextPadding(inset, before, right, after);
         var indent = new OfficeTextParagraphIndent(Math.Max(0D, first), Math.Max(0D, -first));
-        if (!TryParagraphLabel(row, runs[0], document, scale, left + first, remainingCharacters, out OfficeTextParagraphLabel? label)) return null;
+        if (!TryParagraphLabel(row, runs[0], document, scale, left + first, first < 0D ? -first : .25D * scale, remainingCharacters, out OfficeTextParagraphLabel? label)) return null;
         OfficeLineSpacing? lineSpacing = height is double exact ? OfficeLineSpacing.Exact(OfficeLength.Points(exact))
             : factor is double multiple ? OfficeLineSpacing.Multiple(multiple) : null;
         if (label == null) return KeepSpaces(VisioRichTextLayout.WithLineRules(new OfficeRichTextParagraph(runs, alignment, lineSpacing, margins, indent)), scale, tabStops);

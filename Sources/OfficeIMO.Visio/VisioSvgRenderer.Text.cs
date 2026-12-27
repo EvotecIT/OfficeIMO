@@ -47,7 +47,7 @@ namespace OfficeIMO.Visio {
                     connectorLabel, labelAdjusted, cancellationToken);
                 return;
             }
-            text = ResolveSvgDisplayText(text, style);
+            text = ResolveSvgDisplayText(VisioRichTextProjection.WithoutFinalBreak(text), style);
             double fontSize = PointsToSvgPixels(style?.FontSizePoints ?? defaultSize, scale);
             string fontFamily = ResolveSvgTextFontFamily(style);
             OfficeFontStyle fontStyle = ResolveOfficeFontStyle(style);

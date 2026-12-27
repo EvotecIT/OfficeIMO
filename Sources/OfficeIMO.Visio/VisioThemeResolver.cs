@@ -18,6 +18,7 @@ internal sealed class VisioThemeLook {
     internal OfficeColor TextColor { get; set; } = OfficeColor.Black;
     internal int TextStyle { get; set; }
     internal string? Font { get; set; }
+    internal VisioShadow? Shadow { get; set; }
 }
 
 /// <summary>Works out the values of cells Visio stores as "Themed" from the page's theme and the shape's quick style.</summary>
@@ -33,7 +34,7 @@ internal sealed class VisioThemeResolver {
         var page = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (XElement cell in pageSheet?.Elements(pageSheet.Name.Namespace + "Cell") ?? Enumerable.Empty<XElement>()) {
             string? name = (string?)cell.Attribute("N"), value = (string?)cell.Attribute("V");
-            if (name != null && value != null && IsThemeCell(name)) page[name] = value;
+            if (name != null && value != null && (IsThemeCell(name) || name.StartsWith("Shdw", StringComparison.Ordinal))) page[name] = value;
         }
         _page = page;
     }
@@ -50,7 +51,9 @@ internal sealed class VisioThemeResolver {
 
     private static bool IsFillCell(string name) => name is "FillForegnd" or "FillForegndTrans" or "FillBkgnd" or "FillBkgndTrans" or "FillPattern" or "QuickStyleFillColor" or "QuickStyleFillMatrix"
         or "QuickStyleType" or "QuickStyleVariation" or "ColorSchemeIndex" or "EffectSchemeIndex" or "ConnectorSchemeIndex"
-        or "FontSchemeIndex" or "VariationColorIndex" or "VariationStyleIndex";
+        or "FontSchemeIndex" or "VariationColorIndex" or "VariationStyleIndex" or "QuickStyleShadowColor" or "QuickStyleEffectsMatrix"
+        or "ShdwPattern" or "ShdwForegnd" or "ShdwForegndTrans" or "ShapeShdwShow" or "ShapeShdwType" or "ShapeShdwOffsetX" or "ShapeShdwOffsetY"
+        or "ShapeShdwScaleFactor" or "ShapeShdwBlur";
 
     private static bool IsTextCell(string name) => name is "QuickStyleFontColor" or "QuickStyleFontMatrix"
         or "LeftMargin" or "RightMargin" or "TopMargin" or "BottomMargin" or "VerticalAlign";
@@ -59,7 +62,11 @@ internal sealed class VisioThemeResolver {
         foreach (VisioShape shape in shapes) {
             cancellationToken.ThrowIfCancellationRequested();
             if (shape.Parent?.ThemeCells is { } group && shape.ThemeCells is { } member) shape.ThemeCells = WithGroupTheme(shape, member, group);
-            if (shape.ThemeCells is { } cells && Resolve(cells, connector: false) is { } look) shape.ApplyTheme(cells, look);
+            if (shape.ThemeCells is { } cells) {
+                VisioThemeLook? look = Resolve(cells, connector: false);
+                if (look != null) shape.ApplyTheme(cells, look);
+                shape.Shadow = VisioShadow.Create(cells, look?.Shadow, _page, isMember: shape.Parent != null);
+            }
             Apply(shape.Children, cancellationToken);
         }
     }
@@ -84,7 +91,10 @@ internal sealed class VisioThemeResolver {
     }
 
     internal void Apply(VisioConnector connector) {
-        if (connector.ThemeCells is { } cells && Resolve(cells, connector: true) is { } look) connector.ApplyTheme(cells, look);
+        if (connector.ThemeCells is not { } cells) return;
+        VisioThemeLook? look = Resolve(cells, connector: true);
+        if (look != null) connector.ApplyTheme(cells, look);
+        connector.Shadow = VisioShadow.Create(cells, look?.Shadow, _page, isMember: false);
     }
 
     private VisioThemeLook? Resolve(IReadOnlyDictionary<string, string> cells, bool connector) {
@@ -135,6 +145,12 @@ internal sealed class VisioThemeResolver {
             if (area.Name.LocalName == "noFill") look.FillPattern = 0;
             if (Paint(area, fill, colors) is { } color) look.FillColor = color;
         }
+
+        (XElement? effectFormat, int effectStyle, _) = Pick(Number(cells, "QuickStyleEffectsMatrix", 100), "effectIdx");
+        if (Entry(effectFormat, "effectStyleLst", effectStyle)?.Descendants().FirstOrDefault(element => element.Name.LocalName == "outerShdw") is { } shadow &&
+            shadow.Elements().FirstOrDefault() is { } shadowPaint &&
+            ReadColor(shadowPaint, SchemeColor(colors, Number(cells, "QuickStyleShadowColor", 100), colorVariant), colors) is { } shadowColor)
+            look.Shadow = VisioShadow.FromTheme(shadowColor, Attribute(shadow, "dist", 0) / 914400D, Attribute(shadow, "dir", 0) / 60000D, Attribute(shadow, "blurRad", 0) / 914400D);
 
         (XElement? fontFormat, int fontStyle, bool fontOfConnector) = Pick(Number(cells, "QuickStyleFontMatrix", 100), "fontIdx");
         XElement? font = Theme(fontFormat)?.Descendants().FirstOrDefault(element =>
@@ -323,6 +339,8 @@ public partial class VisioShape {
     internal void LoadLineWeight(double weight, bool hairline = true) { LineWeight = weight; IsHairline = hairline && weight == 0D; }
 
     internal IReadOnlyDictionary<string, string>? ThemeCells { get; set; }
+    /// <summary>The shadow the shape was loaded with. It is only drawn; its cells stay as they are.</summary>
+    internal VisioShadow? Shadow { get; set; }
     /// <summary>The look the page's theme gives this shape, or null when the file names no theme.</summary>
     internal VisioThemeLook? ThemeLook { get; set; }
 
@@ -348,6 +366,7 @@ public partial class VisioConnector {
 
     internal IReadOnlyDictionary<string, string>? ThemeCells { get; set; }
     internal VisioThemeLook? ThemeLook { get; set; }
+    internal VisioShadow? Shadow { get; set; }
     // Arrows from the master, style or theme. A connector's own arrow cells win, and only those are saved.
     internal int? InheritedBeginArrowCode { get; set; }
     internal int? InheritedEndArrowCode { get; set; }

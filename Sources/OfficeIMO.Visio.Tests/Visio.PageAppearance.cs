@@ -7,7 +7,7 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 /// <summary>Checks what Visio leaves to masters, styles and defaults when it stores a page.</summary>
-public sealed class VisioPageAppearanceTests {
+public sealed partial class VisioPageAppearanceTests {
     private const string Namespace = "http://schemas.microsoft.com/office/visio/2012/main";
     private static readonly XNamespace Svg = "http://www.w3.org/2000/svg";
     private const string Frame = "<Cell N='PinX' V='2'/><Cell N='PinY' V='2'/><Cell N='Width' V='2'/><Cell N='Height' V='1'/><Cell N='LocPinX' V='1'/><Cell N='LocPinY' V='0.5'/>";

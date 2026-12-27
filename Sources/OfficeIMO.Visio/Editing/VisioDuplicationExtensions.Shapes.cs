@@ -18,7 +18,7 @@ namespace OfficeIMO.Visio {
                 Type = source.Type,
                 Master = source.Master,
                 MasterShapeId = source.MasterShapeId,
-                MasterShape = source.MasterShape, ThemeCells = source.ThemeCells, ThemeLook = source.ThemeLook,
+                MasterShape = source.MasterShape, ThemeCells = source.ThemeCells, ThemeLook = source.ThemeLook, Shadow = source.Shadow,
                 LineWeight = source.LineWeight,
                 LocPinXInches = source.LocPinXInches,
                 LocPinYInches = source.LocPinYInches,
