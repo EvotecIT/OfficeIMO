@@ -58,6 +58,7 @@ public sealed class PdfVeraPdfValidationTests : IDisposable {
     [InlineData("stopped early", 0, "jobEndStatus=\"normal\"", "jobEndStatus=\"timeout\"")]
     [InlineData("encrypted", 0, "encrypted=\"0\"", "encrypted=\"1\"")]
     [InlineData("contradicts itself", 0, "failedRules=\"0\"", "failedRules=\"2\"")]
+    [InlineData("failure without its rules", 1, "isCompliant=\"true\"", "isCompliant=\"false\"")]
     [InlineData("no outcome", 0, "isCompliant=\"true\"", "")]
     [InlineData("no version", 0, "id=\"core\"", "id=\"apps\"")]
     [InlineData("cut off", 0, "</report>", "")]

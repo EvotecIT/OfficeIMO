@@ -64,6 +64,8 @@ internal sealed class PdfVeraPdfReport {
                     throw new InvalidDataException("The report says the PDF conforms and also lists failures.");
                 return new PdfVeraPdfReport(version!, true, failedRules);
             case "false":
+                if (failedRules.Length == 0 || (string?)details.Attribute("failedRules") != failedRules.Length.ToString(CultureInfo.InvariantCulture))
+                    throw new InvalidDataException("The report says the PDF doesn't conform but doesn't list every failed rule.");
                 return new PdfVeraPdfReport(version!, false, failedRules);
             default:
                 throw new InvalidDataException("The report doesn't say whether the PDF conforms.");
