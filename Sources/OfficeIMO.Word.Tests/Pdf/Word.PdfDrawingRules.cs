@@ -131,6 +131,11 @@ public partial class Word {
         Assert.InRange(FindColor(RenderDrawingRulePage(document), IsRed).Top / 4D, top - .5D, top + .5D);
     }
 
+    private static string DrawingRuleVmlPicture(string drawing, string attributes = "") =>
+        "<w:pict xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\">" +
+        "<v:shape id=\"picture\" type=\"#_x0000_t75\" style=\"width:60pt;height:40pt\" " + attributes + "><v:imagedata r:id=\"" +
+        Regex.Match(drawing, "r:embed=\"([^\"]+)\"").Groups[1].Value + "\"/></v:shape></w:pict>";
+
     [Fact]
     public void SaveAsPdf_DrawsTheLineOfAPictureAroundIt() {
         using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:pPr><w:spacing w:before=\"400\"/></w:pPr><w:r>" +
@@ -164,5 +169,17 @@ public partial class Word {
         Assert.InRange(second.Top - first.Bottom, 0, 1);
         // The first one takes its 10 points after, the second one the 5 points its space before is larger.
         Assert.InRange((second.Bottom - second.Top - (first.Bottom - first.Top)) / 4D, -5.5D, -4.5D);
+    }
+
+    // A break after the picture, and border colours without a border, keep the picture a character of its line.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_IndentsAPictureThatStartsItsParagraph(bool vml) {
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:pPr><w:ind w:firstLine=\"480\"/></w:pPr><w:r>" + (vml
+            ? DrawingRuleVmlPicture(drawing, "o:bordertopcolor=\"this\"") + "</w:r></w:p>"
+            : drawing + "</w:r><w:r><w:br w:type=\"page\"/></w:r></w:p><w:p><w:r><w:t>Next</w:t></w:r></w:p>"));
+
+        Assert.InRange(FindColor(RenderDrawingRulePage(document), IsRed).Left / 4D, 95.5D, 96.5D);
     }
 }
