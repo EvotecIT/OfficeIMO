@@ -42,7 +42,7 @@ public static partial class WordPdfConverterExtensions {
     private static string? GetNativeLegacyFormFieldText(OfficeXmlNode fieldBegin) {
         if (!fieldBegin.IsW("fldChar") || fieldBegin.WAttr("fldCharType") != "begin") return null;
         OfficeXmlNode data = fieldBegin.WChild("ffData");
-        if (data.IsNone || HasNativeFieldSeparator(fieldBegin)) return null;
+        if (data.IsNone || HasNativeStoredFieldResult(fieldBegin)) return null;
 
         OfficeXmlNode checkBox = data.WChild("checkBox");
         if (checkBox.Exists) {
@@ -80,22 +80,26 @@ public static partial class WordPdfConverterExtensions {
     private static bool IsNativeRenderedLegacyFormField(OfficeXmlNode fieldBegin) =>
         GetNativeLegacyFormFieldText(fieldBegin) != null;
 
-    private static bool HasNativeFieldSeparator(OfficeXmlNode fieldBegin) {
+    // Some programs separate a field from a result that they leave empty; Word still draws the state of its form field.
+    private static bool HasNativeStoredFieldResult(OfficeXmlNode fieldBegin) {
         OfficeXmlNode paragraph = fieldBegin.Ancestor(WordXml.W, "p");
         if (paragraph.IsNone) return false;
-        bool started = false;
+        bool started = false, separated = false;
         int depth = 0;
-        foreach (OfficeXmlNode marker in paragraph.ModelDescendants("fldChar")) {
+        foreach (OfficeXmlNode node in paragraph.DescendantElements()) {
             if (!started) {
-                started = marker == fieldBegin;
+                started = node == fieldBegin;
                 continue;
             }
-            switch (marker.WAttr("fldCharType")) {
+            if (separated && (node.IsW("t") || node.IsW("delText")) && node.InnerText.Length > 0 || separated && (node.IsW("sym") || node.IsW("drawing"))) return true;
+            if (!node.IsW("fldChar")) continue;
+            switch (node.WAttr("fldCharType")) {
                 case "begin":
                     depth++;
                     break;
                 case "separate" when depth == 0:
-                    return true;
+                    separated = true;
+                    break;
                 case "end" when depth == 0:
                     return false;
                 case "end":
@@ -103,7 +107,8 @@ public static partial class WordPdfConverterExtensions {
                     break;
             }
         }
-        return false;
+        // A result that goes on in the next paragraph.
+        return separated;
     }
 
     /// <summary>
