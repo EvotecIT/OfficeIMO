@@ -230,6 +230,7 @@ internal static partial class PdfWriter {
 
         double backgroundYOffset = 0D;
         double xOrigin = xOverride ?? opts.MarginLeft.ToPoints();
+        double columnLeft = barClipFrame.HasValue ? xOrigin : opts.MarginLeft.ToPoints();
         // A page or column fragment keeps the direction its whole paragraph resolved to.
         System.Collections.Generic.IReadOnlyList<BidiParagraphLine?> bidiParagraphLevels =
             MapBidiLevelsToPaintRows(paragraphBidiLevels ?? ResolveRichParagraphBidiLevels(logicalRows, block.ExplicitBidiLevel), paintRows);
@@ -276,10 +277,7 @@ internal static partial class PdfWriter {
             double wordSpacing = justification[li].WordSpacing;
             BidiLineLayout? backgroundBidi = bidiLayouts?[li];
             double lineWForAlign = justification[li].Width + (backgroundBidi?.WidthAdjustment ?? 0D);
-            double dx = 0;
-            if (lineAlign == OfficeAlignment.Center || justification[li].AlignCenter) dx = Math.Max(0, (lineWidthUsed - lineWForAlign) / 2);
-            else if (lineAlign == OfficeAlignment.Right) dx = Math.Max(0, lineWidthUsed - lineWForAlign);
-            else if (justification[li].AlignRight) dx = Math.Max(0, lineWidthUsed - lineWForAlign);
+            double dx = AlignRichLine(columnLeft, lineXOrigin, lineWidthUsed, lineWForAlign, lineAlign, justification[li], opts);
 
             double xCursor = dx;
             for (int si = 0; si < segs.Count; si++) {
@@ -352,6 +350,7 @@ internal static partial class PdfWriter {
         int? textStructElementIndex = FindStructElementIndex(structurePage, markedContentId, structureType);
         ContentStreamBuilder content = new ContentStreamBuilder(sb)
             .BeginText()
+            .GridOrigin(columnLeft)
             .TextLeading(defaultLeading);
 
         double yOffset = 0D;
@@ -370,10 +369,7 @@ internal static partial class PdfWriter {
                 startY - yOffset - (lineTopGaps != null ? lineTopGaps[li] : 0D) + baselineAscent, defaultLeading, paragraphSpacingBefore, paragraphSpacingAfter);
             BidiLineLayout? bidi = bidiLayouts?[li];
             double lineWForAlign = justification[li].Width + (bidi?.WidthAdjustment ?? 0D);
-            double dx = 0;
-            if (lineAlign == OfficeAlignment.Center || justification[li].AlignCenter) dx = Math.Max(0, (lineWidthUsed - lineWForAlign) / 2);
-            else if (lineAlign == OfficeAlignment.Right) dx = Math.Max(0, lineWidthUsed - lineWForAlign);
-            else if (justification[li].AlignRight) dx = Math.Max(0, lineWidthUsed - lineWForAlign);
+            double dx = AlignRichLine(columnLeft, lineXOrigin, lineWidthUsed, lineWForAlign, lineAlign, justification[li], opts);
             content
                 .TextMatrix(lineXOrigin + dx, lineY)
                 .WordSpacing(pdfWordSpacing);

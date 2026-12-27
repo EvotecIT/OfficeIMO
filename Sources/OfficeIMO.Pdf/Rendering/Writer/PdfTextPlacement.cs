@@ -32,6 +32,13 @@ internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double 
 
     internal double GetGridLine(double position) => Math.Floor(position / Unit + 0.5D + 1E-6D);
 
+    /// <summary>
+    /// Returns the column of a position across the page. Positions count from the left edge of the page's text column or the table
+    /// cell they are in, which is rounded to a column first, and down from half a step.
+    /// </summary>
+    internal double GetColumn(double x, double origin) =>
+        WholeAdvances ? Math.Ceiling(origin / Unit - 0.5D - 1E-6D) + GetGridLine(x - origin) : GetGridLine(x);
+
     /// <summary>The page size the device has for a layout's page: whole steps.</summary>
     internal double GetPageLength(double length) => Math.Max(1D, GetGridLine(length)) * Unit;
 

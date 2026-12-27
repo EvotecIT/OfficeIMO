@@ -13,6 +13,7 @@ internal sealed partial class ContentStreamBuilder {
     private const double GridMeasure = 1024D;
     // Smaller same-line moves restate the layout position between runs rather than move the text.
     private const double MaximumGridRestatement = 0.02D;
+    private double _gridOrigin;
 
     /// <summary>
     /// Paints glyphs the way a layout made for a fixed-resolution device does: the font size and every advance are whole
@@ -36,7 +37,7 @@ internal sealed partial class ContentStreamBuilder {
         double pen = layout + T._penOffset;
         double measure = placement.AdvanceScale / unit;
         if (!T._onGrid || Math.Abs(T._gridPosition - T._gridStart - (layout - T._gridStartLayout) * measure) > GridLayoutTolerance + 1D) {
-            T._gridPosition = T._gridStart = placement.GetGridLine(layout);
+            T._gridPosition = T._gridStart = placement.GetColumn(layout, _gridOrigin);
             T._gridStartLayout = layout;
             T._gridPlacement = placement;
             T._onGrid = false;
@@ -124,6 +125,12 @@ internal sealed partial class ContentStreamBuilder {
         T._penOffset = pen - layout;
         T._gridAfterSpace = limit > start && glyphs[limit - 1].UnicodeText == " ";
         return true;
+    }
+
+    /// <summary>Has positions on the device grid count from the left edge of the text column or table cell of the text that follows.</summary>
+    public ContentStreamBuilder GridOrigin(double x) {
+        _gridOrigin = x;
+        return this;
     }
 
     /// <summary>Has the next glyph start exactly on its grid position, as the first one of a source run does.</summary>

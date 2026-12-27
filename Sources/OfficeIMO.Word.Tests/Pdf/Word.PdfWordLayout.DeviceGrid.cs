@@ -97,6 +97,25 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(46.32D, page.Height - Assert.Single(page.Letters).StartBaseLine.Y, 2);
     }
 
+    // A left margin of 20 mm lies halfway between two columns. The text and the table count from the lower one, and every cell counts from its own edge.
+    [Fact]
+    public void TextCellsAndTableRulesCountFromTheRoundedMargin() {
+        int[] widths = { 579, 583, 587 };
+        string borders = string.Concat(new[] { "top", "left", "bottom", "right", "insideH", "insideV" }.Select(side => $"<w:{side} w:val=\"single\" w:sz=\"4\" w:color=\"000000\"/>"));
+        string[] alignments = { string.Empty, "<w:jc w:val=\"center\"/>", "<w:jc w:val=\"right\"/>" };
+        string cells = string.Concat(widths.Select((width, index) =>
+            $"<w:tc><w:tcPr><w:tcW w:w=\"{width}\" w:type=\"dxa\"/></w:tcPr>" + GridParagraph(GridText("LCR"[index].ToString(), 20), SingleSpacing + alignments[index]) + "</w:tc>"));
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText("E", 20)) +
+            $"<w:tbl><w:tblPr><w:tblW w:w=\"1749\" w:type=\"dxa\"/><w:tblBorders>{borders}</w:tblBorders><w:tblLayout w:type=\"fixed\"/>" +
+            "<w:tblCellMar><w:left w:w=\"108\" w:type=\"dxa\"/><w:right w:w=\"108\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr><w:tblGrid>" +
+            string.Concat(widths.Select(width => $"<w:gridCol w:w=\"{width}\"/>")) + "</w:tblGrid><w:tr>" + cells + "</w:tr></w:tbl>", 1134);
+
+        var page = pdf.GetPage(1);
+        Assert.Equal(new[] { 472, 520, 807, 1099 }, Columns(pdf, "ELCR"));
+        Assert.Equal(new[] { 472, 713, 956, 1201 }, page.Paths.Where(path => path.IsFilled).SelectMany(path => path).Select(part => part.GetBoundingRectangle()!.Value)
+            .Where(rule => rule.Height > rule.Width).Select(rule => Step(rule.Left, page.Width)).Distinct().OrderBy(column => column));
+    }
+
     // The space above a paragraph, its text and what follows the text, leading and space together, are each rounded.
     [Theory]
     [InlineData("w:before=\"0\" w:after=\"160\" w:line=\"259\" w:lineRule=\"auto\"", 387, 500, 681, 794)]

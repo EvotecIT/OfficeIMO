@@ -19,6 +19,7 @@ internal static partial class PdfWriter {
             pageDirty = true;
             AppendMarkedContentBegin(sb, structureType, markedContentId);
             var content = new ContentStreamBuilder(sb)
+                .GridOrigin(currentOpts.MarginLeft.ToPoints())
                 .BeginText()
                 .Font(fontRes, fontSize, currentOpts.NeedsSyntheticOblique(ResolveFontFromResourceName(fontRes, ChooseNormal(currentOpts.DefaultFont)), namedFont), syntheticBold: currentOpts.NeedsSyntheticBold(ResolveFontFromResourceName(fontRes, ChooseNormal(currentOpts.DefaultFont)), namedFont))
                 .TextLeading(lineHeight);
