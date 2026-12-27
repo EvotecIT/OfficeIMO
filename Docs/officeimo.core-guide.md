@@ -546,7 +546,7 @@ Every call creates a missing folder and returns the full path it wrote. `OfficeF
 | `FlushToDisk` | `true` | Waits until the content is on the disk before publishing it, so a power failure can't leave an empty file under the name. Turn it off for large batches that are easy to produce again. |
 | `OwnerOnly` | `false` | Gives access only to the account that writes the file, plus SYSTEM and administrators on Windows, also when the replaced file was open to others. The write fails on a file system without permissions, such as FAT. |
 
-Without `OwnerOnly`, a replaced file keeps its permissions, and a new file gets the folder's. On Windows a replaced file also keeps its creation time and attributes and, without `OwnerOnly`, its extra data streams, such as the mark of a downloaded file. Such a file, or one with encryption or compression, needs several steps to replace, so for a moment another program may not find it.
+Without `OwnerOnly`, a replaced file keeps its permissions, and a new file gets the folder's. On Windows a replaced file also keeps its creation time and attributes and, without `OwnerOnly`, its compression and extra data streams, such as the mark of a downloaded file. Such a file, or an encrypted one, needs several steps to replace, so for a moment another program may not find it.
 
 `OfficeFile.WriteViaPath` does the same for a writer that takes a path, and `OfficeFile.Publish` puts a finished file in place.
 
