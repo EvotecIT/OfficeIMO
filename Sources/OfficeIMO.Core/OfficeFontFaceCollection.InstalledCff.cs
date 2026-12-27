@@ -1,6 +1,7 @@
 namespace OfficeIMO.Drawing;
 
 public sealed partial class OfficeFontFaceCollection {
+    internal const int MaximumInstalledCffCandidates = 32;
     private readonly Dictionary<string, List<OfficeFontFace>> _installedCffSources = new(StringComparer.Ordinal);
 
     // The same bounded source reader and scoped decoder used by mathematical fonts
@@ -17,7 +18,7 @@ public sealed partial class OfficeFontFaceCollection {
         foreach (string path in paths) {
             cancellationToken.ThrowIfCancellationRequested();
             if (!visited.Add(path)) continue;
-            if (candidates.Count >= 32) break;
+            if (candidates.Count >= MaximumInstalledCffCandidates) break;
             candidates.Add(path);
         }
         bool nativeSelection = FontProgramProvider == null && FontVariationResolver == null;

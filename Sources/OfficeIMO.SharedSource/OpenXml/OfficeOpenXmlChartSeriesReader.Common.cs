@@ -1,0 +1,152 @@
+using static OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartTextReader;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Drawing;
+using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
+
+namespace OfficeIMO.OpenXml.Internal {
+    // What reading labels and presentation share. The Excel reader links only this part and the labels.
+    internal static partial class OfficeOpenXmlChartSeriesReader {
+        /// <summary>The cached points a visible-cells-only chart plots, by data source (c:val, c:cat, c:xVal, c:yVal,
+        /// c:bubbleSize, and the c:plus and c:minus amounts of custom error bars).</summary>
+        internal sealed class SourceVisibility {
+            private readonly Dictionary<OfficeXmlNode, int[]> _visible;
+
+            internal SourceVisibility(Dictionary<OfficeXmlNode, int[]> visible) => _visible = visible;
+
+            /// <summary>Keeps the cached points whose source cells are visible, closing the gaps as Office does.</summary>
+            internal static IReadOnlyList<T> Select<T>(SourceVisibility? visibility, OfficeXmlNode source, IReadOnlyList<T> values) {
+                if (visibility == null || source.IsNone || !visibility._visible.TryGetValue(source, out int[]? offsets)) return values;
+                var visible = new List<T>(offsets.Length);
+                foreach (int offset in offsets) {
+                    if (offset < values.Count) visible.Add(values[offset]);
+                }
+                return visible;
+            }
+
+            /// <summary>The positions of a source's drawn points in its cache, or null when all of them are drawn.</summary>
+            internal static int[]? VisibleOffsets(SourceVisibility? visibility, OfficeXmlNode source) =>
+                visibility != null && !source.IsNone && visibility._visible.TryGetValue(source, out int[]? offsets) ? offsets : null;
+
+            /// <summary>Reads the number formats of the visible points; null when nothing is hidden.</summary>
+            internal static OfficeOpenXmlChartSourceFormats.CellReader? Formats(SourceVisibility? visibility) => visibility == null ? null
+                : new OfficeOpenXmlChartSourceFormats.CellReader(
+                    source => visibility._visible.TryGetValue(source, out int[]? offsets) ? OfficeOpenXmlChartSourceFormats.Read(source)?.Select(offsets) : null,
+                    source => visibility._visible.TryGetValue(source, out int[]? offsets) && offsets.Length == 0);
+
+            internal static bool Filters(SourceVisibility? visibility, OfficeXmlNode source) =>
+                visibility != null && !source.IsNone && visibility._visible.ContainsKey(source);
+        }
+
+        /// <summary>
+        /// The cached points below <paramref name="node"/> in document order: numeric points (<c>c:pt</c> of
+        /// <c>c:numCache</c> and <c>c:numLit</c>) or string points (of <c>c:strCache</c>, <c>c:strLit</c> and <c>c:lvl</c>),
+        /// in the schema positions of those caches. Points inside extension markup below the node are left out.
+        /// </summary>
+        private static IEnumerable<OfficeXmlNode> CachePoints(OfficeXmlNode node, bool numeric) {
+            // Walked without recursion, so deeply nested markup under a cache can't exhaust the stack, and outside
+            // extension markup, whose content is not read as chart markup.
+            for (OfficeXmlNode current = node.FirstChild; !current.IsNone; current = current.NextContentInSubtree(node)) {
+                if (current.IsChart("pt") && IsPointParent(current.Parent, numeric)) yield return current;
+            }
+        }
+
+        private static bool IsPointParent(OfficeXmlNode node, bool numeric) =>
+            node.NamespaceId == NsC && (numeric
+                ? node.LocalName is "numCache" or "numLit"
+                : node.LocalName is "strCache" or "strLit" or "lvl");
+
+        // The chart groups whose c:ser follows the pie series schema.
+        private static bool IsPieSeriesGroup(OfficeXmlNode group) =>
+            group.NamespaceId == NsC && group.LocalName is "pieChart" or "pie3DChart" or "doughnutChart" or "ofPieChart";
+
+        private readonly struct Surface {
+            internal Surface(OfficeColor? fill, OfficeColor? stroke, double? width, OfficeStrokeDashStyle? dash, bool noFill, bool noOutline) {
+                Fill = fill; Stroke = stroke; Width = width; Dash = dash; NoFill = noFill; NoOutline = noOutline;
+            }
+            internal OfficeColor? Fill { get; }
+            internal OfficeColor? Stroke { get; }
+            internal double? Width { get; }
+            internal OfficeStrokeDashStyle? Dash { get; }
+            internal bool NoFill { get; }
+            internal bool NoOutline { get; }
+        }
+
+        private static Surface ReadSurface(OfficeXmlNode properties, OfficeXmlNode scheme, OfficeXmlNode colorMap) {
+            if (properties.IsNone) return default;
+            // An empty effect list, as Office writes on most chart surfaces, draws nothing.
+            if (properties.Children().ToList().Any(child => !child.IsDrawing("solidFill") && !child.IsDrawing("noFill") && !child.IsDrawing("ln") &&
+                !(child.IsDrawing("effectLst") && !child.HasChildElements())))
+                OfficeOpenXmlChartFidelityScope.Approximate("The chart surface has an unsupported fill or effect.",
+                    "A chart surface fill or effect the renderer cannot draw is left out.");
+            var outline = properties.Child(NsA, "ln");
+            // Office writes cap="flat" cmpd="sng" algn="ctr" and a round join on every chart surface.
+            // Those defaults draw exactly; caps and joins only touch frame corners and axis-line ends,
+            // which stay within a fraction of the hairline width at chart scale.
+            if (outline.Attribute("cmpd") is string compound && compound != "sng")
+                OfficeOpenXmlChartFidelityScope.Approximate("The chart outline attributes cannot be projected.",
+                    "A compound chart outline is drawn as a single line.");
+            if (outline.Attribute("algn") is string alignment && alignment != "ctr")
+                OfficeOpenXmlChartFidelityScope.Approximate("The chart outline attributes cannot be projected.",
+                    "An inset chart outline is drawn centred on its edge.");
+            if (outline.Children().ToList().Any(child => !child.IsDrawing("solidFill") && !child.IsDrawing("noFill") && !child.IsDrawing("prstDash") &&
+                    !child.IsDrawing("round") && !child.IsDrawing("bevel") && !(child.IsDrawing("miter") && !child.HasChildElements())))
+                OfficeOpenXmlChartFidelityScope.Approximate("The chart surface has an unsupported outline.",
+                    "A chart outline fill or line end the renderer cannot draw is drawn as a plain line.");
+            if (OfficeOpenXmlThemeColorResolver.HasUnsupportedTransforms(properties.Child(NsA, "solidFill")) ||
+                OfficeOpenXmlThemeColorResolver.HasUnsupportedTransforms(outline.Child(NsA, "solidFill")))
+                OfficeOpenXmlChartFidelityScope.Approximate("The chart surface has an unsupported colour transform.",
+                    "A chart surface colour transform the renderer cannot apply is ignored.");
+            OfficeColor? fill = OfficeOpenXmlThemeColorResolver.ResolveColor(properties.Child(NsA, "solidFill"), scheme, colorMap: colorMap);
+            OfficeColor? stroke = OfficeOpenXmlThemeColorResolver.ResolveColor(outline.Child(NsA, "solidFill"), scheme, colorMap: colorMap);
+            if (!properties.Child(NsA, "solidFill").IsNone && !fill.HasValue || !outline.Child(NsA, "solidFill").IsNone && !stroke.HasValue)
+                OfficeOpenXmlChartFidelityScope.Approximate("The chart surface colour cannot be resolved.",
+                    "A chart surface colour that cannot be resolved is drawn with the default chart colour.");
+            if (!outline.IsNone && outline.Child(NsA, "noFill").IsNone && !stroke.HasValue)
+                OfficeOpenXmlChartFidelityScope.Approximate("The chart surface outline colour cannot be projected.",
+                    "A chart surface outline colour that cannot be resolved is drawn with the default chart colour.");
+            double? width = outline.IntAttr("w") is int emus ? emus / 12700d : null;
+            if (width.HasValue && (width < 0 || width > OfficeChartStyleBounds.MaximumLineWidthPoints))
+                throw new NotSupportedException("The chart outline width is outside the supported range.");
+            if (width == 0) {
+                width = outline.Child(NsA, "noFill").IsNone
+                    ? OfficeChartStyleBounds.HairlineWidthPoints
+                    : null;
+            }
+            var dash = ReadDash(outline);
+            if (!outline.Child(NsA, "prstDash").IsNone && !dash.HasValue)
+                throw new NotSupportedException("The chart outline dash pattern cannot be projected.");
+            return new Surface(fill, stroke, width, dash, !properties.Child(NsA, "noFill").IsNone, !outline.Child(NsA, "noFill").IsNone);
+        }
+
+        private static OfficeStrokeDashStyle? ReadDash(OfficeXmlNode outline) => OfficeOpenXmlChartTrendlines.ReadDash(outline);
+
+        /// <summary>
+        /// Reads chart text formatting. Strict projections reject text the renderer cannot reproduce; best-effort
+        /// projections draw that text with the default formatting and report it.
+        /// </summary>
+        internal static NativeText ReadTextOrApproximate(Func<NativeText> read, string role) {
+            int checkpoint = OfficeOpenXmlChartFidelityScope.Checkpoint;
+            try {
+                return read();
+            } catch (NotSupportedException exception) when (OfficeOpenXmlChartFidelityScope.AllowsApproximation) {
+                OfficeOpenXmlChartFidelityScope.RollBack(checkpoint);
+                OfficeOpenXmlChartFidelityScope.Record("The " + role + " text is drawn with default formatting: " + exception.Message);
+                return default;
+            }
+        }
+
+        // Whether a bubble chart shows any label at all. Labels that are switched off need no formatting that can be drawn.
+        private static bool HasEnabledBubbleDataLabels(OfficeXmlNode chart) =>
+            chart.ContentDescendants(NsC, "showLegendKey").Any(item => item.BoolVal() != false) ||
+            chart.ContentDescendants(NsC, "showVal").Any(item => item.BoolVal() != false) ||
+            chart.ContentDescendants(NsC, "showCatName").Any(item => item.BoolVal() != false) ||
+            chart.ContentDescendants(NsC, "showSerName").Any(item => item.BoolVal() != false) ||
+            chart.ContentDescendants(NsC, "showPercent").Any(item => item.BoolVal() != false) ||
+            chart.ContentDescendants(NsC, "showBubbleSize").Any(item => item.BoolVal() != false) ||
+            chart.ContentDescendants(NsC, "dLbl").Any(label => {
+                OfficeXmlNode delete = label.Child(NsC, "delete");
+                return !label.Child(NsC, "tx").IsNone &&
+                    (delete.IsNone || delete.BoolVal() == false);
+            });
+    }
+}

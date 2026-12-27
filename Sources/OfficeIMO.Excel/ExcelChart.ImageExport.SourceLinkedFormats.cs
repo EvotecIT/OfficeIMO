@@ -44,7 +44,7 @@ public sealed partial class ExcelChart {
         }
 
         // The visible cells of a source; null when none is hidden or the chart does not store a point for each cell of a long range.
-        private int[]? FindVisible(OfficeXmlNode source) {
+        internal int[]? FindVisible(OfficeXmlNode source) {
             if (VisibleOffsets == null || source.IsNone) return null;
             int? count = GetAddress(source, out _) is { } address
                 ? (address.End.Row - address.Start.Row + 1) * (address.End.Column - address.Start.Column + 1)

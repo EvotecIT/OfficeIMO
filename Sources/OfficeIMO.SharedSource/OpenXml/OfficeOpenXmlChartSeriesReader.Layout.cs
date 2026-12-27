@@ -18,9 +18,6 @@ namespace OfficeIMO.OpenXml.Internal {
             OfficeXmlNode plot = chart.Child(NsC, "plotArea");
             ReportPlacedAxisTitles(plot);
             var labels = ReadLabels(chart, scheme, source?.Visibility);
-            labels.ResolveSelection(source?.Series.Select(series => series.SourceIndex).ToArray() ??
-                    Enumerable.Range(0, data.Series.Count).Select(index => (uint)index).ToArray(),
-                out int[]? labeledSeries, out var labeledPoints, out var hiddenLabelPoints);
             var defaultText = ReadTextOrApproximate(() => ReadNativeText(chart, chart, scheme), "chart");
             var legendText = ReadTextOrApproximate(() => ReadNativeText(chart, chart.Child(NsC, "legend"), scheme), "legend");
             var axisText = ReadTextOrApproximate(() => ReadUniformNativeText(chart, TextAxes(chart), scheme), "axis label");
@@ -32,9 +29,9 @@ namespace OfficeIMO.OpenXml.Internal {
                 position == "b" ? OfficeChartLegendPosition.Bottom :
                 position == "t" ? OfficeChartLegendPosition.Top :
                 position == "tr" ? OfficeChartLegendPosition.TopRight : OfficeChartLegendPosition.Right;
-            // Pie and doughnut legends, and those of a single series coloured by point, list categories.
+            // Pie and doughnut legends, and those of a single series with points of their own colour, list categories.
             bool radial = kind == OfficeChartType.Pie || kind == OfficeChartType.Doughnut;
-            bool categoryLegend = radial || !OfficeOpenXmlChartPlotSemantics.GetPointColoredSeries(plot).IsNone;
+            bool categoryLegend = radial || OfficeOpenXmlChartPlotSemantics.ListsPointsInLegend(plot);
             var hidden = categoryLegend && !legend.IsNone ? legend.Children(NsC, "legendEntry").ToList()
                 .Where(entry => entry.Child(NsC, "delete") is { IsNone: false } delete && delete.BoolVal() != false)
                 .Select(entry => entry.Child(NsC, "idx").UIntVal()).Where(value => value.HasValue && value.Value <= int.MaxValue)
@@ -88,24 +85,15 @@ namespace OfficeIMO.OpenXml.Internal {
                 horizontal = valueAxis;
                 vertical = categoryAxis;
             }
-            return new OfficeChartLayout() {
+            var layout = new OfficeChartLayout() {
                 LegendFontSize = OfficeChartValues.Points(legendText.Size) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
                 LegendFontFamily = legendText.Family,
                 AxisLabelFontSize = OfficeChartValues.Points(axisText.Size) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
                 AxisTextFontFamily = axisText.Family,
                 ShowLegend = !legend.IsNone,
                 LegendPosition = sharedPosition,
-                ShowDataLabels = labels.Visible,
-                ShowDataLabelValues = labels.Values,
-                ShowDataLabelPercentages = labels.Percentages,
-                ShowDataLabelCategoryNames = labels.Categories,
-                ShowDataLabelSeriesNames = labels.SeriesNames,
-                ShowDataLabelBubbleSizes = labels.Sizes,
-                DataLabelSeparator = labels.Separator,
-                DataLabelFontSize = OfficeChartValues.Points(labels.FontSize ?? defaultText.Size) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
-                DataLabelFontFamily = labels.FontFamily ?? defaultText.Family,
-                DataLabelPosition = labels.Position,
-                DataLabelNumberFormat = labels.NumberFormat,
+                DataLabelFontSize = OfficeChartValues.Points(defaultText.Size) ?? OfficeLength.Points(OfficeOpenXmlChartAutomaticFrame.TextSize),
+                DataLabelFontFamily = defaultText.Family,
                 CategoryAxisTitle = ReadLayoutTitle(categoryAxis),
                 ValueAxisTitle = ReadLayoutTitle(valueAxis),
                 HorizontalAxisNumberFormat = horizontal.IsChart("valAx") ? OfficeOpenXmlChartSecondaryAxis.ReadDrawableNumberFormat(horizontal, cells: source?.VisibleFormats) : null,
@@ -123,7 +111,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 OverlayTitle = chart.Child(NsC, "title").Child(NsC, "overlay") is { IsNone: false } title && title.BoolVal() != false,
                 LegendFontStyle = legendText.Style,
                 AxisTextFontStyle = axisText.Style,
-                DataLabelFontStyle = labels.FontStyle ?? defaultText.Style,
+                DataLabelFontStyle = defaultText.Style,
                 AxisTitleFontSize = OfficeChartValues.Points(axisTitleText.Size),
                 AxisTitleFontFamily = axisTitleFont,
                 AxisTitleFontStyle = axisTitleText.Style,
@@ -141,14 +129,12 @@ namespace OfficeIMO.OpenXml.Internal {
                 VerticalAxisMinorTickMark = ReadLayoutTick(vertical.ChildVal(NsC, "minorTickMark")),
                 CategoryAxisNumberFormat = OfficeOpenXmlChartCategoryDetails.ReadNumberFormat(categoryAxis, source?.VisibleFormats),
                 CategoryAxisOrientationSpecified = !categoryAxis.IsChart("valAx") && !categoryAxis.Child(NsC, "scaling").Child(NsC, "orientation").IsNone,
-                DataLabelSeriesIndexes = labeledSeries,
-                DataLabelPointIndexes = labeledPoints,
-                HiddenDataLabelPointIndexes = hiddenLabelPoints,
                 HiddenCategoryLegendIndexes = hidden,
                 OverlayLegend = legend.Child(NsC, "overlay") is { IsNone: false } overlay && overlay.BoolVal() != false,
-                SecondaryValueAxis = OfficeOpenXmlChartSecondaryAxis.Read(plot, source?.VisibleFormats),
-                ShowDataLabelLeaderLines = labels.LeaderLines
-            }
+                SecondaryValueAxis = OfficeOpenXmlChartSecondaryAxis.Read(plot, source?.VisibleFormats)
+            };
+            return labels.ApplyTo(layout, source?.Series.Select(series => series.SourceIndex).ToArray() ??
+                    Enumerable.Range(0, data.Series.Count).Select(index => (uint)index).ToArray())
                 .WithCategoryGeometry(plot, scheme, source?.VisibleFormats)
                 .WithPlotSemantics(chart);
         }
@@ -190,21 +176,6 @@ namespace OfficeIMO.OpenXml.Internal {
             return !properties.HasAttributes && !outline.IsNone &&
                 properties.Children().ToList().All(child => child.IsDrawing("ln") || child.IsDrawing("noFill") || child.IsDrawing("effectLst") && !child.HasChildElements()) &&
                 outline.Children().Count == 1 && !outline.Child(NsA, "noFill").IsNone;
-        }
-
-        /// <summary>
-        /// Reads chart text formatting. Strict projections reject text the renderer cannot reproduce; best-effort
-        /// projections draw that text with the default formatting and report it.
-        /// </summary>
-        internal static NativeText ReadTextOrApproximate(Func<NativeText> read, string role) {
-            int checkpoint = OfficeOpenXmlChartFidelityScope.Checkpoint;
-            try {
-                return read();
-            } catch (NotSupportedException exception) when (OfficeOpenXmlChartFidelityScope.AllowsApproximation) {
-                OfficeOpenXmlChartFidelityScope.RollBack(checkpoint);
-                OfficeOpenXmlChartFidelityScope.Record("The " + role + " text is drawn with default formatting: " + exception.Message);
-                return default;
-            }
         }
 
         private static string? ReadLayoutTitle(OfficeXmlNode axis) {
