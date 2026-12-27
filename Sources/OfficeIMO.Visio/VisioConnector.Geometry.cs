@@ -23,6 +23,8 @@ internal sealed class VisioConnectorNativeGeometry {
 
     internal bool FlipX => _flipX;
     internal bool FlipY => _flipY;
+    /// <summary>Mirroring the connector once turns the angle of its text the other way.</summary>
+    internal int TextSign => _flipX != _flipY ? -1 : 1;
 
     internal void CaptureRoute(VisioConnector connector) => _waypoints = connector.Waypoints.Select(p => (p.XInches, p.YInches)).ToList();
     internal VisioConnectorNativeGeometry CopyFor(VisioConnector connector) {

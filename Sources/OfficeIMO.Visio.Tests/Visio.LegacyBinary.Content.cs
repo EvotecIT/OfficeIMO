@@ -19,12 +19,12 @@ namespace OfficeIMO.Tests {
                 XElement[] originals = expected.Descendants(Ns + kind).ToArray(), sheets = actual.Descendants(Ns + kind).ToArray();
                 Assert.Equal(originals.Select(sheet => (string?)sheet.Attribute("ID")), sheets.Select(sheet => (string?)sheet.Attribute("ID")));
                 foreach ((XElement original, XElement sheet) in originals.Zip(sheets, (first, second) => (first, second))) {
-                    foreach (string section in new[] { "Line", "TextBlock", "Char", "Para", "Misc", "Group", "Geom" })
+                    foreach (string section in new[] { "Line", "Fill", "TextBlock", "Char", "Para", "Misc", "Group", "Geom" })
                         foreach ((XElement originalRow, XElement row) in original.Elements(Ns + section).Zip(sheet.Elements(Ns + section), (first, second) => (first, second)))
                             Compare(originalRow, row, kind + " " + (string?)sheet.Attribute("ID") + " " + section, compared);
                 }
             }
-            Assert.Superset(new HashSet<string> { "Rounding", "EndArrow", "BeginArrowSize", "Case", "Pos", "ColorTrans", "IndFirst", "SpLine", "HorzAlign", "Bullet", "DefaultTabStop", "HideText", "DisplayMode", "NoFill", "X" }, compared);
+            Assert.Superset(new HashSet<string> { "Rounding", "EndArrow", "BeginArrowSize", "Case", "Pos", "ColorTrans", "IndFirst", "SpLine", "HorzAlign", "Bullet", "DefaultTabStop", "HideText", "DisplayMode", "NoFill", "X", "ShdwPattern", "ShapeShdwOffsetX", "ShapeShdwOffsetY" }, compared);
         }
 
         [Fact]
@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
                 Record(0x46, 0, 1, new byte[4]), Record(0x92, 1, 2, PageSize(8, 8)),
                 Order(0x65, 2, 2, 1, 0), Record(0x83, 0, 3, Data(4, (0, 5))), Record(0x83, 1, 3, Data(4, (0, 9))),
                 Record(0x48, 5, 1, ShapeHeader()), Record(0x9b, 1, 2, Frame(4, 4, 2, 1)),
-                Order(0x6c, 2, 2, 0, 1, 2, 3), Record(0xc3, 3, 3, CurveRow(2, 1, 7)), Record(0x89, 0, 3, new byte[3]),
+                Order(0x6c, 2, 2, 0, 1, 2, 3, 4), Record(0xc3, 3, 3, CurveRow(2, 1, 7)), Record(0xc3, 4, 3, CurveRow(2, 2, 0xfffffffe)), Record(0x89, 0, 3, new byte[3]),
                 Record(0x8b, 2, 3, Numbers((1, 1), (10, 0))), Record(0x8a, 1, 3, Numbers((1, 0), (10, 0))), Record(0xd1, 7, 2, CurvePoints((1.5, 1), (2, 0.5))),
                 Record(0x48, 9, 1, ShapeHeader()), Record(0x9b, 1, 2, Frame(4, 2, 4, 0)), Record(0x9d, 2, 2, Numbers((1, 2), (10, 2), (19, 6), (28, 2))),
                 Record(0xe, 3, 2, Join(new byte[8], Encoding.Unicode.GetBytes("on the line"))));
@@ -52,8 +52,10 @@ namespace OfficeIMO.Tests {
             Assert.True(first.IndexOf("data-visio-connector-id=\"9\"", StringComparison.Ordinal) is >= 0 and int line
                 && line < first.IndexOf("data-visio-shape-id=\"5\"", StringComparison.Ordinal));
             XElement outline = new VisioLegacyBinaryCodec(source, new VsdImportOptions(), CancellationToken.None).Read().Descendants(Ns + "Geom").Single();
-            Assert.Equal(new[] { "MoveTo", "LineTo", "NURBSTo" }, outline.Elements().Where(row => row.Attribute("IX") != null).Select(row => row.Name.LocalName));
+            Assert.Equal(new[] { "MoveTo", "LineTo", "NURBSTo", "NURBSTo" }, outline.Elements().Where(row => row.Attribute("IX") != null).Select(row => row.Name.LocalName));
             Assert.Equal("NURBS(1, 2, 1, 1, 1.5, 1, 0, 1, 2, 0.5, 0, 1)", outline.Element(Ns + "NURBSTo")!.Element(Ns + "E")!.Value);
+            // The second curve takes its points from the master.
+            Assert.Null(outline.Elements(Ns + "NURBSTo").Last().Element(Ns + "E"));
             VisioConnectorLabelPlacement label = Assert.Single(document.Pages[0].Connectors).LabelPlacement!;
             Assert.Equal((4D, 2D), (label.AbsolutePinX, label.AbsolutePinY));
             Assert.Contains("data:image/", document.Pages[1].ToSvgText());
@@ -193,8 +195,9 @@ namespace OfficeIMO.Tests {
                 if (source == null || cell.Value.StartsWith("#", StringComparison.Ordinal)) continue;
                 string at = location + " " + cell.Name.LocalName;
                 if (cell.HasElements) Compare(source, cell, at, compared);
+                // The binary drawing keeps transparency in one byte.
                 else if (double.TryParse(source.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)) {
-                    Assert.True(double.TryParse(cell.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double read) && Math.Abs(value - read) < 1e-6, at + ": " + source.Value + " / " + cell.Value);
+                    Assert.True(double.TryParse(cell.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double read) && Math.Abs(value - read) < (cell.Name.LocalName.EndsWith("Trans", StringComparison.Ordinal) ? 0.5 / 255 : 1e-6), at + ": " + source.Value + " / " + cell.Value);
                     compared.Add(cell.Name.LocalName);
                 }
             }

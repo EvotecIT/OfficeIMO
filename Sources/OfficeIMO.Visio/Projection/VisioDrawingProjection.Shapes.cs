@@ -76,11 +76,17 @@ internal sealed partial class VisioDrawingProjection {
         }
         bool fill = shape.FillPattern != 0 && shape.FillColor.A > 0;
         bool stroke = shape.LinePattern != 0 && shape.HasLineWeight && shape.LineColor.A > 0;
+        ProjectShadow(drawing, VisioShadowOutlines.Create(shape, projection.DrawingToPhysical, _inheritedGeometry), Map,
+            Map(shape.LocPinXInches, shape.LocPinYInches), projection);
         FillPaint paint = fill ? ResolveFill(shape, Map, location) : default;
         if (fill) {
             var commands = new List<OfficePathCommand>();
             foreach (var item in rendered.Where(item => item.Path.CanFill)) AppendFillContour(commands, item.Path, item.Commands);
-            if (commands.Count > 0) AddPath(drawing, commands, paint, null, 0, null);
+            if (commands.Count > 0 && paint.Sides != null) {
+                foreach (VisioFillGradient.RectangularSide side in paint.Sides)
+                    AddPath(drawing, commands, new FillPaint(null, OfficeLinearGradient.CreateImported(side.Start.X, side.Start.Y, side.End.X, side.End.Y, side.Stops), null, default),
+                        null, 0, null, clip: side.Regions);
+            } else if (commands.Count > 0) AddPath(drawing, commands, paint, null, 0, null);
         }
         double weight = Math.Max(shape.LineWeight * projection.PhysicalDensity, VisioLineRendering.HairlineWidth);
         if (stroke) foreach (var item in rendered.Where(item => !item.Path.NoLine && item.Path.Points.Count >= 2)) {
@@ -95,7 +101,8 @@ internal sealed partial class VisioDrawingProjection {
             if (gradient!.TryPlace(shape, map, out OfficePoint start, out OfficePoint end, out OfficeTransform frame)) {
                 if (gradient.IsLinear)
                     return new FillPaint(null, OfficeLinearGradient.CreateImported(start.X, start.Y, end.X, end.Y, gradient.Stops), null, default);
-                if (gradient.Direction != 1)
+                if (gradient.IsRectangular) return new FillPaint(gradient.Sides(frame));
+                if (gradient.Direction > 7)
                     _report.Add("VISIO_DRAWING_FILL_GRADIENT", "The " + VisioFillGradient.Describe(gradient.Direction) + " gradient is drawn as a centred radial gradient.", OfficeConversionLossKind.Approximation, location);
                 return new FillPaint(null, null, new OfficeRadialGradient(0.5, 0.5, 0, 0.5, 0.5, 0.5, gradient.Stops), frame);
             }
@@ -108,7 +115,7 @@ internal sealed partial class VisioDrawingProjection {
     }
 
     /// <summary>Builds move, line and cubic commands; flattened points are used only where no exact segment exists.</summary>
-    private static List<OfficePathCommand> CreateCommands(VisioShapeGeometryPath path, Func<double, double, OfficePoint> map, bool close) {
+    internal static List<OfficePathCommand> CreateCommands(VisioShapeGeometryPath path, Func<double, double, OfficePoint> map, bool close) {
         var commands = new List<OfficePathCommand>();
         if (path.Segments is { Count: > 1 } segments) {
             commands.Add(OfficePathCommand.MoveTo(map(segments[0].End.X, segments[0].End.Y)));
@@ -140,7 +147,7 @@ internal sealed partial class VisioDrawingProjection {
         if (close) commands.Add(OfficePathCommand.Close());
     }
 
-    private static IEnumerable<OfficePoint> CommandPoints(IEnumerable<OfficePathCommand> commands) {
+    internal static IEnumerable<OfficePoint> CommandPoints(IEnumerable<OfficePathCommand> commands) {
         foreach (OfficePathCommand command in commands) {
             if (command.Kind == OfficePathCommandKind.Close) continue;
             if (command.Kind == OfficePathCommandKind.CubicBezierTo) { yield return command.ControlPoint1; yield return command.ControlPoint2; }
@@ -150,7 +157,7 @@ internal sealed partial class VisioDrawingProjection {
     }
 
     private static void AddPath(OfficeDrawing drawing, List<OfficePathCommand> commands, FillPaint fill,
-        OfficeColor? stroke, double weight, double[]? dashes, bool rounded = false) {
+        OfficeColor? stroke, double weight, double[]? dashes, bool rounded = false, OfficePoint[][]? clip = null) {
         if (commands.Count == 0) return;
         // Keep off-page coordinates in the placement transform so each path has valid, non-negative local
         // bounds. A curve lies inside its control polygon, so control points bound it too.
@@ -169,6 +176,12 @@ internal sealed partial class VisioDrawingProjection {
             geometry.FillRadialGradient = fill.Radial?.TransformCoordinates(fill.RadialFrame.Then(pageToBox));
         }
         geometry.FillRule = OfficeFillRule.EvenOdd;
+        if (clip != null) {
+            var outline = new List<OfficePathCommand>();
+            foreach (OfficePoint[] region in clip) AppendPath(outline, CutToBox(region, x, y, width, height), close: true);
+            if (outline.Count == 0) return;
+            geometry.ClipPath = OfficeClipPath.Path(width, height, outline);
+        }
         if (rounded) { geometry.StrokeLineCap = OfficeStrokeLineCap.Round; geometry.StrokeLineJoin = OfficeStrokeLineJoin.Round; }
         if (dashes != null) {
             geometry.SetStrokeDashArray(dashes);
@@ -182,6 +195,25 @@ internal sealed partial class VisioDrawingProjection {
             local.AddShape(geometry, padding, padding);
             drawing.AddEffectDrawing(local, OfficeTransform.Translate(x - padding, y - padding));
         } else drawing.AddShape(geometry, 0, 0);
+    }
+
+    /// <summary>The part of a convex region inside a box, in the coordinates of the box: clip paths have no negative ones.</summary>
+    private static List<OfficePoint> CutToBox(IEnumerable<OfficePoint> region, double x, double y, double width, double height) {
+        var points = region.Select(point => new OfficePoint(point.X - x, point.Y - y)).ToList();
+        foreach (Func<OfficePoint, double> inside in new Func<OfficePoint, double>[] { point => point.X, point => width - point.X, point => point.Y, point => height - point.Y }) {
+            var kept = new List<OfficePoint>(points.Count + 1);
+            for (int index = 0; index < points.Count; index++) {
+                OfficePoint from = points[index], to = points[(index + 1) % points.Count];
+                double first = inside(from), second = inside(to);
+                if (first >= 0D) kept.Add(from);
+                if (first < 0D != second < 0D) {
+                    double part = first / (first - second);
+                    kept.Add(new OfficePoint(Math.Max(0D, from.X + (to.X - from.X) * part), Math.Max(0D, from.Y + (to.Y - from.Y) * part)));
+                }
+            }
+            points = kept;
+        }
+        return points;
     }
 
     private static IReadOnlyList<OfficePoint> ShapeCorners(VisioShape shape, VisioRenderProjection projection, VisioNativeShapeTransform transform) {
@@ -202,8 +234,12 @@ internal sealed partial class VisioDrawingProjection {
     /// <summary>Fill paint in drawing coordinates: a solid color, a linear gradient, or a radial gradient with its unit frame.</summary>
     private readonly struct FillPaint {
         internal FillPaint(OfficeColor? color, OfficeLinearGradient? linear, OfficeRadialGradient? radial, OfficeTransform radialFrame) {
-            Color = color; Linear = linear; Radial = radial; RadialFrame = radialFrame;
+            Color = color; Linear = linear; Radial = radial; RadialFrame = radialFrame; Sides = null;
         }
+
+        internal FillPaint(IReadOnlyList<VisioFillGradient.RectangularSide> sides) : this(null, null, null, default) => Sides = sides;
+
+        internal IReadOnlyList<VisioFillGradient.RectangularSide>? Sides { get; }
 
         internal OfficeColor? Color { get; }
 

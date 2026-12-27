@@ -39,6 +39,7 @@ namespace OfficeIMO.Visio {
                         if (width <= 0 || height <= 0 || pageScale <= 0 || drawingScale <= 0)
                             throw new InvalidDataException("Binary Visio page size and scale must be positive.");
                         sheet.Add(new XElement(Ns + "PageProps", Cell("PageWidth", width), Cell("PageHeight", height),
+                            Cell("ShdwOffsetX", chunk.Number(19)), Cell("ShdwOffsetY", chunk.Number(28)),
                             new XElement(Ns + "PageScale", new XAttribute("Unit", "IN"), OfficeIMO.Core.Internal.OfficeRoundTripText.Format(pageScale, CultureInfo.InvariantCulture)),
                             new XElement(Ns + "DrawingScale", new XAttribute("Unit", "IN"), OfficeIMO.Core.Internal.OfficeRoundTripText.Format(drawingScale, CultureInfo.InvariantCulture)))); break;
                     case 0x85:
@@ -53,7 +54,12 @@ namespace OfficeIMO.Visio {
                             Cell("FillForegnd", indexed ? chunk.Byte(0).ToString(CultureInfo.InvariantCulture) : Color(chunk, 1)),
                             Cell("FillBkgnd", indexed ? chunk.Byte(5).ToString(CultureInfo.InvariantCulture) : Color(chunk, 6)),
                             Cell("FillForegndTrans", chunk.Byte(4) / 255D), Cell("FillBkgndTrans", chunk.Byte(9) / 255D),
-                            Cell("FillPattern", chunk.Byte(10)))); break;
+                            Cell("FillPattern", chunk.Byte(10))));
+                        // Records of earlier versions end before the shadow.
+                        if (chunk.Length >= 41) sheet.Elements(Ns + "Fill").Last().Add(
+                            Cell("ShdwForegnd", Enumerable.Range(12, 4).All(offset => chunk.Byte(offset) == 0) ? chunk.Byte(11).ToString(CultureInfo.InvariantCulture) : Color(chunk, 12)),
+                            Cell("ShdwForegndTrans", chunk.Byte(15) / 255D), Cell("ShdwPattern", chunk.Byte(21)),
+                            Cell("ShapeShdwType", chunk.Byte(22)), Cell("ShapeShdwOffsetX", chunk.Number(24)), Cell("ShapeShdwOffsetY", chunk.Number(33))); break;
                     case 0x87:
                         sheet.Add(new XElement(Ns + "TextBlock", Cell("LeftMargin", chunk.Number(1)), Cell("RightMargin", chunk.Number(10)),
                             Cell("TopMargin", chunk.Number(19)), Cell("BottomMargin", chunk.Number(28)), Cell("VerticalAlign", chunk.Byte(36)),

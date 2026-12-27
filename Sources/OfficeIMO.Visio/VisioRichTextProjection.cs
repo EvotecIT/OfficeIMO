@@ -66,6 +66,11 @@ internal sealed partial class VisioRichTextProjection {
             scale, 9D, cancellationToken, tabs: Tabs(connector.PreservedNonGeometrySections));
     }
 
+    /// <summary>The line break that ends the last paragraph adds no line.</summary>
+    internal static string WithoutFinalBreak(string text) =>
+        text.EndsWith("\r\n", StringComparison.Ordinal) ? text.Substring(0, text.Length - 2)
+            : text.Length > 0 && text[text.Length - 1] is '\n' or '\r' ? text.Substring(0, text.Length - 1) : text;
+
     private static XElement PlainText(string? text) => new(XName.Get("Text", VisioDocument.VisioNamespace), text ?? string.Empty);
 
     // Captured single rows and native-only multirow sections share the same edit
