@@ -26,7 +26,7 @@ public static partial class HtmlMarkdownConverterExtensions {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
         ApplyDocumentPolicies(document, operation);
-        var converter = new HtmlToMarkdownConverter(cancellationToken);
+        var converter = new HtmlToMarkdownConverter(cancellationToken, limits: document.Limits);
         MarkdownDocument value;
         if (CanProjectSourceReadOnly(document, operation)) {
             value = document.ProjectSourceDocument(sourceDocument =>
@@ -63,7 +63,7 @@ public static partial class HtmlMarkdownConverterExtensions {
         } else {
             HtmlActiveMediaFilter.FilterUnsupportedPictureSources(prepared, cancellationToken);
         }
-        return new HtmlToMarkdownConverter(cancellationToken, fallbackResourcePolicy).ConvertReadOnlyDocumentToDocument(
+        return new HtmlToMarkdownConverter(cancellationToken, fallbackResourcePolicy, document.Limits).ConvertReadOnlyDocumentToDocument(
             prepared, operation, document.SourceHtml.Length).ToMarkdown(operation.Output, cancellationToken);
     }
 
