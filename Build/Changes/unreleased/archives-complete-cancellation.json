@@ -1,7 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": [
-    "OfficeIMO.Archives"
-  ],
-  "description": "Cancelling `ArchiveWriter.Complete` or `CompleteAsync` stops the compression of 7z, CAB, cpio, ar and ISO 9660 archives. These formats are written when the archive is completed, and the token was only checked before that work began."
-}

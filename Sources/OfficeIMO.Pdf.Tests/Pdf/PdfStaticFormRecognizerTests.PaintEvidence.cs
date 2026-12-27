@@ -168,8 +168,9 @@ public sealed partial class PdfStaticFormRecognizerTests {
 
     [Fact]
     public void RepeatedNonrectangularTextClipChecksShareRecognitionWorkBudget() {
+        // Different labels, because the same one a point apart would be one label with a shadow.
         string text = string.Join(" ", Enumerable.Range(0, 16).Select(index =>
-            $"BT /F1 12 Tf 10 {85 + index} Td (Name) Tj ET"));
+            $"BT /F1 12 Tf 10 {85 + index} Td (Name {(char)('A' + index)}) Tj ET"));
         byte[] source = StaticPdf("q 0 0 m 240 0 l 120 200 l h W n " + text + " Q",
             "/Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >>");
 

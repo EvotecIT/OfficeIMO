@@ -26,9 +26,12 @@ public sealed partial class OfficeManagedTextShapingProvider : IOfficeTextShapin
 
     /// <summary>Retains bounded joining and mark-cluster ordering after complete shaping is declined.</summary>
     /// <remarks>Consumers retain approximation diagnostics and must not record provider success.</remarks>
-    internal OfficeTextShapingResult? ShapeDiagnosedFallback(OfficeTextShapingRequest request) {
+    /// <param name="request">The run that complete shaping declined.</param>
+    /// <param name="includeSimpleJoining">Also shape joined letters without marks or required ligatures, where nothing is approximated but the font's own alternates.</param>
+    internal OfficeTextShapingResult? ShapeDiagnosedFallback(OfficeTextShapingRequest request, bool includeSimpleJoining = false) {
         ArgumentNullException.ThrowIfNull(request);
         if (request.ApplyDefaultLatinLigatures ||
+            !(includeSimpleJoining && OfficeTextElements.ContainsJoiningScript(request.Text)) &&
             !OfficeTextElements.ContainsCombiningMark(request.Text) &&
             !OfficeArabicTextShaper.RequiresLamAlefLigatureShaping(request.Text, request.FeatureSettings)) return null;
         return ShapeTextCore(request, allowDiagnosedFallback: true);

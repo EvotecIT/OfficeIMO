@@ -1,6 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Word.Pdf"],
-  "description": "Converting a document to PDF no longer fails, or paints a missing-glyph box, when no available font has one of its spaces, such as the ideographic space U+3000 or a thin space. The space keeps its width, lines still break after it, and it stays in the extracted text.",
-  "pr": 4946
-}

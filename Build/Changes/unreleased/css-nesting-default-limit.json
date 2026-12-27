@@ -1,8 +1,0 @@
-{
-  "kind": "fixed",
-  "pr": 4941,
-  "packages": [
-    "OfficeIMO.Html"
-  ],
-  "description": "CSS nested more than 256 levels deep is refused with a limit error also where no limits are configured, such as in `HtmlRoundTripScorer`."
-}

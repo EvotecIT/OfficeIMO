@@ -1,8 +1,0 @@
-{
-  "kind": "fixed",
-  "pr": 4942,
-  "packages": [
-    "OfficeIMO.Pdf"
-  ],
-  "description": "XMP metadata in a PDF is read up to 256 nested XML levels. A packet beyond that is treated like other metadata that can't be read, in inspection, metadata edits, PDF/A conversion, compliance checks and hidden data removal alike. `PdfFormDataSet.ParseXfdf` and `ParseXfdfBytes` apply the same depth and stop with a limit error."
-}
