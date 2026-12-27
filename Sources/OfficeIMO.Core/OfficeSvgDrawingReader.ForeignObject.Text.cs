@@ -39,10 +39,7 @@ public static partial class OfficeSvgDrawingReader {
         OfficeDrawing target = drawing;
         OfficeTransform placement = OfficeTransform.Translate(x, y).Then(transform);
         bool leaves = layout.Paints.Any(paint => paint.Leaves(width, height)), visible = IsSvgOverflowVisible(element);
-        bool cut = layout.Paints.Any(paint => paint.Clip.HasValue);
-        // Cut content is drawn in the label's own area, which content may not leave then.
-        if (cut && visible && leaves) unsupported++;
-        bool clipped = cut || !visible && leaves;
+        bool clipped = !visible && leaves;
         if (clipped) {
             if (!references.TryChargeEffectSurfaces(drawing.Width, drawing.Height, hasSoftMask: false)) {
                 unsupported++;
@@ -54,26 +51,37 @@ public static partial class OfficeSvgDrawingReader {
             x = y = 0D;
         }
         OfficeDrawing area = target;
+        OfficeTransform areaTransform = transform;
+        double areaX = x, areaY = y;
         (double Left, double Top, double Right, double Bottom)? clip = null;
         void EndClip() {
             if (clip is not { } box) return;
-            if (box.Right > box.Left && box.Bottom > box.Top) {
-                area.AddClippedDrawing(target, box.Left, box.Top, OfficeClipPath.Rectangle(box.Right - box.Left, box.Bottom - box.Top), -box.Left, -box.Top);
+            OfficeClipPath edge = OfficeClipPath.Rectangle(target.Width, target.Height);
+            OfficeTransform position = OfficeTransform.Translate(areaX + box.Left, areaY + box.Top).Then(areaTransform);
+            if (position == OfficeTransform.Translate(position.OffsetX, position.OffsetY)) {
+                area.AddClippedDrawingForRendering(target, position.OffsetX, position.OffsetY, edge, 0D, 0D);
+            } else {
+                var cut = new OfficeDrawing(target.Width, target.Height);
+                cut.AddClippedDrawing(target, 0D, 0D, edge);
+                area.AddEffectDrawing(cut, position);
             }
-            target = area;
             clip = null;
         }
         foreach (SvgHtmlPaint paint in layout.Paints) {
             if (clip != paint.Clip) {
                 EndClip();
-                if (paint.Clip.HasValue) {
-                    if (!references.TryChargeEffectSurfaces(width, height, hasSoftMask: false)) {
+                (target, transform, x, y) = (area, areaTransform, areaX, areaY);
+                if (paint.Clip is { } inside) {
+                    // Nothing is left of the paint.
+                    if (inside.Right <= inside.Left || inside.Bottom <= inside.Top) continue;
+                    if (!references.TryChargeEffectSurfaces(inside.Right - inside.Left, inside.Bottom - inside.Top, hasSoftMask: false)) {
                         unsupported++;
                         return;
                     }
-                    clip = paint.Clip;
-                    target = new OfficeDrawing(width, height);
+                    clip = inside;
+                    target = new OfficeDrawing(inside.Right - inside.Left, inside.Bottom - inside.Top);
                     target.Fonts.AddRange(drawing.Fonts);
+                    (transform, x, y) = (OfficeTransform.Identity, -inside.Left, -inside.Top);
                 }
             }
             if (paint.Text == null) {
@@ -99,7 +107,7 @@ public static partial class OfficeSvgDrawingReader {
         EndClip();
         if (!clipped) return;
         var layer = new OfficeDrawing(width, height);
-        layer.AddClippedDrawing(target, 0D, 0D, OfficeClipPath.Rectangle(width, height));
+        layer.AddClippedDrawing(area, 0D, 0D, OfficeClipPath.Rectangle(width, height));
         drawing.AddEffectDrawing(layer, placement);
     }
 

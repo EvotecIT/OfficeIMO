@@ -73,6 +73,8 @@ public sealed class DrawingSvgBrowserRenderingTests {
     [InlineData("<filter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feColorMatrix values='0 0 0 0 1e10 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0'/></filter><rect width='40' height='20' fill='blue' filter='url(#f)'/>", Red, Red)]
     // A box in a label cuts off its content, and a column stretches the items that have no width.
     [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='width:20px;height:20px;overflow:hidden'><div style='width:40px;height:20px;background:red'></div></div></foreignObject>", Red, None)]
+    [InlineData("<foreignObject width='2' height='2' style='overflow:visible'><div xmlns='http://www.w3.org/1999/xhtml' style='width:20px;height:20px;overflow:hidden'><div style='width:40px;height:20px;background:red'></div></div></foreignObject>", Red, None)]
+    [InlineData("<foreignObject width='2' height='2' transform='rotate(180 20 10)' style='overflow:visible'><div xmlns='http://www.w3.org/1999/xhtml' style='width:20px;height:20px;overflow:hidden'><div style='width:40px;height:20px;background:red'></div></div></foreignObject>", None, Red)]
     [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='display:flex;flex-direction:column'><div style='height:20px;background:red'></div></div></foreignObject>", Red, Red)]
     [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='display:flex;flex-direction:column;align-items:flex-start'><div style='height:20px;background:red'></div></div></foreignObject>", None, None)]
     [InlineData("<marker id='m' opacity='0' markerUnits='userSpaceOnUse' markerWidth='40' markerHeight='20'><rect width='40' height='20' fill='red'/></marker><path d='M0 0H1' marker-start='url(#m)'/>", None, None)]
@@ -115,7 +117,7 @@ public sealed class DrawingSvgBrowserRenderingTests {
         Assert.Equal(texts[2].X - Right(texts[1]), texts[3].X - Right(texts[2]), 3);
 
         // One letter has no gap to spread, and a path ignores the other coordinate.
-        Assert.Equal(Texts("<text y='15'>A</text>")[0].Width, Texts("<text y='15' textLength='30'>A</text>")[0].Width, 3);
+        Assert.Equal(Texts("<text y='15' font-size='4'>A</text>")[0].Width, Texts("<text y='15' font-size='4' textLength='30'>A</text>")[0].Width, 3);
         const string path = "<path id='t' d='M0 15H40' fill='none'/>";
         Assert.Equal(Color(path, ""), Color(path, " y='90'"));
 
