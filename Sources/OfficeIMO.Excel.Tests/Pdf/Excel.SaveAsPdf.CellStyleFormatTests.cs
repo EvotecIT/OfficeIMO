@@ -352,6 +352,44 @@ public partial class Excel {
     }
 
     [Fact]
+    public void SaveAsPdf_FillsWithTheFirstRuleThatSetsOneAlsoAboveColorScales() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Rules");
+        for (int column = 1; column <= 2; column++) {
+            sheet.Cell(1, column).Value(1);
+            sheet.Cell(2, column).Value(2);
+        }
+        sheet.Range("A1:A2").ConditionalFormat().Formula("A1>1", fillColor: OfficeColor.Blue);
+        sheet.Range("A1:A2").ConditionalFormat().ColorScale(OfficeColor.Red, OfficeColor.Lime);
+        sheet.Range("B1:B2").ConditionalFormat().ColorScale(OfficeColor.Yellow, OfficeColor.Cyan);
+        sheet.Range("B1:B2").ConditionalFormat().Formula("B1>1", fillColor: OfficeColor.Black);
+
+        string content = Encoding.ASCII.GetString(document.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false, HeaderRowCount = 0, PdfOptions = new PdfCore.PdfCreateOptions { CompressContentStreams = false } }).ToBytes());
+
+        Assert.All(new[] { "1 0 0 rg", "0 0 1 rg", "1 1 0 rg", "0 1 1 rg" }, fill => Assert.Contains(fill, content));
+        Assert.DoesNotContain("0 1 0 rg", content);
+    }
+
+    [Fact]
+    public void SaveAsPdf_ConditionalRulesReadTheSheetThatTheyName() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Rules");
+        ExcelSheet limits = document.AddSheet("My limits");
+        sheet.Cell(1, 1).Value(1);
+        sheet.Cell(1, 2).Value(1);
+        limits.Cell(1, 1).Value(9);
+        sheet.Range("A1").ConditionalFormat().Formula("'My limits'!A1>5", fillColor: OfficeColor.Red);
+        sheet.Range("B1").ConditionalFormat().Formula("Missing!A1<5", fillColor: OfficeColor.Blue);
+
+        var result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions { IncludeSheetHeadings = false, HeaderRowCount = 0, PdfOptions = new PdfCore.PdfCreateOptions { CompressContentStreams = false } });
+        string content = Encoding.ASCII.GetString(result.Value.ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+
+        Assert.Contains("1 0 0 rg", content);
+        Assert.DoesNotContain("0 0 1 rg", content);
+        Assert.Contains("Rules!B1", Assert.Single(result.Warnings, warning => warning.Code.Contains("CONDITIONAL", StringComparison.OrdinalIgnoreCase)).Message);
+    }
+
+    [Fact]
     public void SaveAsPdf_ExcelWorkbook_Maps_Conditional_DataBar_Overlays() {
         string workbookPath = Path.Combine(_directoryWithFiles, "ExcelPdfConditionalDataBar.xlsx");
 

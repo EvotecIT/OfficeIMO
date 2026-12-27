@@ -39,6 +39,16 @@ internal sealed class ExcelCellAreas {
         return false;
     }
 
+    /// <summary>Every covered cell once, row by row, however much the areas overlap.</summary>
+    internal IEnumerable<(int Row, int Column)> Cells() {
+        for (int row = _areas.Count == 0 ? 0 : _areas.Min(static area => area.Row); row > 0;) {
+            MoveTo(row);
+            foreach ((int first, int last) in _columns)
+                for (int column = first; column <= last; column++) yield return (row, column);
+            row = _columns.Count > 0 ? row + 1 : _next < _areas.Count ? _areas[_next].Row : 0;
+        }
+    }
+
     private void MoveTo(int row) {
         if (!_sorted) _areas.Sort(static (first, second) => first.Row.CompareTo(second.Row));
         if (!_sorted || row < _row) {

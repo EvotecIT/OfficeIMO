@@ -850,16 +850,24 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            if (!TryResolveCellReference(sheet, cell, ruleRange, normalized, out int row, out int column)) return false;
+            if (normalized.IndexOf('!') >= 0) {
+                // A reference to a sheet that is not in this workbook cannot be evaluated.
+                if (!SheetNameLookup.TryParseSheetQualifiedReference(normalized, out string sheetName, out normalized, allowExternalWorkbookReferences: false)) return false;
+                if (!string.Equals(sheetName, sheet.Name, StringComparison.OrdinalIgnoreCase)) {
+                    if (!sheet.Document.TryGetSheet(sheetName, out ExcelSheet? other) || other == null) return false;
+                    sheet = other;
+                }
+            }
+            if (!TryResolveCellReference(cell, ruleRange, normalized, out int row, out int column)) return false;
             if (TryGetCellNumericValue(sheet, row, column, out value)) return true;
             if (!emptyAsZero) return false;
             ExcelCellData data = sheet.GetCellValueSnapshot(row, column);
             return data.Value == null && string.IsNullOrEmpty(data.CachedText);
         }
 
-        private static bool TryResolveCellReference(ExcelSheet sheet, ExcelVisualCell cell, string ruleRange, string reference, out int row, out int column) {
+        private static bool TryResolveCellReference(ExcelVisualCell cell, string ruleRange, string reference, out int row, out int column) {
             row = column = 0;
-            string normalized = NormalizeCellReference(StripSheetPrefix(reference), out bool absoluteColumn, out bool absoluteRow);
+            string normalized = NormalizeCellReference(reference, out bool absoluteColumn, out bool absoluteRow);
             if (!ExcelA1.TryParseCellReferenceFast(normalized, out int referenceRow, out int referenceColumn)) {
                 return false;
             }
@@ -995,39 +1003,8 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private static IEnumerable<(int Row, int Column)> EnumerateReferenceCells(
-            string referenceList,
-            int maximumCells = MaxConditionalReferenceCells) {
-            if (string.IsNullOrWhiteSpace(referenceList)) {
-                yield break;
-            }
-
-            var seen = new HashSet<string>(StringComparer.Ordinal);
-            int emitted = 0;
-            foreach (string rawToken in referenceList.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) {
-                if (emitted >= maximumCells) yield break;
-                string token = StripSheetPrefix(rawToken).Replace("$", string.Empty);
-                if (ExcelA1.TryParseRange(token, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
-                    for (int row = firstRow; row <= lastRow; row++) {
-                        for (int column = firstColumn; column <= lastColumn; column++) {
-                            if (emitted >= maximumCells) yield break;
-                            if (seen.Add(Key(row, column))) {
-                                emitted++;
-                                yield return (row, column);
-                            }
-                        }
-                    }
-
-                    continue;
-                }
-
-                if (ExcelA1.TryParseCellReferenceFast(token, out int singleRow, out int singleColumn) &&
-                    seen.Add(Key(singleRow, singleColumn))) {
-                    emitted++;
-                    yield return (singleRow, singleColumn);
-                }
-            }
-        }
+        private static IEnumerable<(int Row, int Column)> EnumerateReferenceCells(string referenceList, int maximumCells = MaxConditionalReferenceCells) =>
+            ExcelCellAreas.Parse(referenceList).Cells().Take(maximumCells);
 
         private static string StripSheetPrefix(string reference) {
             int bang = reference.LastIndexOf('!');
@@ -1081,6 +1058,7 @@ namespace OfficeIMO.Excel {
 
             if (string.IsNullOrWhiteSpace(format.FillColorArgb) && ToLiteralArgb(rule.DifferentialFillColor) is string fill) {
                 format.FillColorArgb = fill;
+                format.FillPriority = NormalizePriority(rule.Priority);
             }
 
             if (string.IsNullOrWhiteSpace(format.FontColorArgb) && ToLiteralArgb(rule.DifferentialFontColor) is string font) {
@@ -1169,6 +1147,9 @@ namespace OfficeIMO.Excel {
 
     internal sealed class ExcelConditionalCellFormat {
         internal string? FillColorArgb { get; set; }
+
+        /// <summary>The priority of the rule that set the fill; null when a color scale did.</summary>
+        internal int? FillPriority { get; set; }
 
         internal string? FontColorArgb { get; set; }
 
