@@ -133,7 +133,9 @@ public static partial class OfficeSvgDrawingReader {
         var families = new List<string>(parts.Count * 2);
         foreach (string part in parts) {
             families.Add(part.Trim());
-            string name = part.Trim().Trim('\'', '"');
+            List<string> decoded = OfficeFontFamilyParser.Parse(part);
+            if (decoded.Count != 1) continue;
+            string name = decoded[0];
             int face = name.IndexOf('-');
             string family = face > 0 && IsFaceName(name.Substring(face + 1)) ? name.Substring(0, face) : name;
             if (family.EndsWith("MT", StringComparison.Ordinal)) family = family.Substring(0, family.Length - 2);
@@ -141,7 +143,7 @@ public static partial class OfficeSvgDrawingReader {
             if (family.EndsWith("PS", StringComparison.Ordinal)) family = family.Substring(0, family.Length - 2);
             family = family switch { "TimesNewRoman" => "Times New Roman", "CourierNew" => "Courier New", _ => family };
             if (family.Length == 0) continue;
-            families.Add("'" + family + "'");
+            families.Add(OfficeFontFamilyParser.Quote(family));
             added = true;
         }
         return added ? string.Join(", ", families) : value;

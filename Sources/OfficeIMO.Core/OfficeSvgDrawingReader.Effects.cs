@@ -279,7 +279,7 @@ public static partial class OfficeSvgDrawingReader {
         if (effect == null) return true;
         effect.UsedGraph = false;
         bool vector = effect.Kind != SvgFilterEffectKind.Graph;
-        if (!vector || effect.BlurRadius > 0D) {
+        if (!vector || effect.BlurRadius > 0D || effect.Graphs.Any(graph => !ReferenceEquals(graph, graph.ForSource(source)))) {
             if (TryApplySvgFilterGraphs(source, effect.Graphs, references, transform, out result)) {
                 effect.UsedGraph = true;
                 return true;

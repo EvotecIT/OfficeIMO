@@ -686,14 +686,17 @@ public partial class DrawingTests {
         Assert.True(unsupported > 0);
     }
 
-    [Fact]
-    public void FullCanvasBlursExhaustTheSharedFilterWork() {
-        string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4096 4096'><defs>" +
-            "<filter id='blur'><feGaussianBlur stdDeviation='2'/></filter></defs>" +
-            string.Concat(Enumerable.Repeat("<rect width='4096' height='4096' filter='url(#blur)'/>", 5)) + "</svg>";
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(400, true)]
+    public void RepeatedFiltersExhaustTheSharedFilterWork(int count, bool exhausted) {
+        // One filter keeps little of its surface but does much work, so only the sum of the work can run out.
+        string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64'><defs><filter id='blur' x='0' y='0' width='1' height='1'>" +
+            string.Concat(Enumerable.Repeat("<feGaussianBlur stdDeviation='4'/>", 100)) + "</filter></defs>" +
+            string.Concat(Enumerable.Repeat("<rect width='64' height='64' filter='url(#blur)'/>", count)) + "</svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out _, out int unsupported));
-        Assert.True(unsupported > 0);
+        Assert.Equal(exhausted, unsupported > 0);
     }
 
     [Fact]

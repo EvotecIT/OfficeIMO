@@ -37,6 +37,7 @@ public static partial class OfficeSvgDrawingReader {
     private static bool TryApplySvgFilterGraph(OfficeDrawing source, SvgFilterGraph graph,
         SvgElementReferenceRegistry references, OfficeTransform transform, out OfficeDrawing result) {
         result = source;
+        graph = graph.ForSource(source);
         // A raster filter must never silently discard searchable text or interactive metadata.
         if (!graph.SourceOnTop && ContainsSvgFilterSemantics(source)) return false;
         bool visible = transform.TryInvert(out OfficeTransform inverse);
@@ -338,6 +339,21 @@ public static partial class OfficeSvgDrawingReader {
         ((OfficeDrawingGroup)result.Elements[0]).UnfilteredGeometryBounds = (bounds.Left, bounds.Top, bounds.Right, bounds.Bottom);
         return result;
     }
+
+    /// <summary>Whether paint lets what is under it show through. Pictures count as opaque.</summary>
+    private static bool ContainsTranslucentFilterPaint(OfficeDrawing drawing) => drawing.Elements.Any(element => element switch {
+        OfficeDrawingShape { Shape: OfficeShape shape } => IsTranslucent(shape.FillColor) && shape.FillGradient == null && shape.FillRadialGradient == null
+            || IsTranslucent(shape.StrokeColor) || shape.FillOpacity is > 0D and < 1D || shape.StrokeOpacity is > 0D and < 1D
+            || shape.FillGradient?.Stops.Any(stop => stop.Color.A < 255) == true || shape.FillRadialGradient?.Stops.Any(stop => stop.Color.A < 255) == true,
+        OfficeDrawingText text => IsTranslucent(text.Color),
+        OfficeDrawingRichText text => text.Runs.Any(run => IsTranslucent(run.Color)),
+        OfficeDrawingGroup group => ContainsTranslucentFilterPaint(group.InnerDrawing),
+        OfficeDrawingEffectGroup effect => effect.Opacity is > 0D and < 1D || effect.SoftMask != null || ContainsTranslucentFilterPaint(effect.InnerDrawing),
+        OfficeDrawingTilingPattern pattern => ContainsTranslucentFilterPaint(pattern.InnerTile),
+        _ => false
+    });
+
+    private static bool IsTranslucent(OfficeColor? color) => color is { A: > 0 and < 255 };
 
     private static bool ContainsSvgFilterSemantics(OfficeDrawing drawing) {
         foreach (OfficeDrawingElement element in drawing.Elements) {

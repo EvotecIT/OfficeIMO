@@ -28,6 +28,7 @@ public static partial class OfficeSvgDrawingReader {
         internal string? RegionX, RegionY, RegionWidth, RegionHeight;
         /// <summary>A step inside one primitive, which leaves clipping to the primitive's last step.</summary>
         internal bool Unclipped;
+        internal SvgFilterNode Clone() => (SvgFilterNode)MemberwiseClone();
         internal bool HasRegion => RegionX != null || RegionY != null || RegionWidth != null || RegionHeight != null;
     }
 
@@ -51,12 +52,14 @@ public static partial class OfficeSvgDrawingReader {
 
     /// <summary>A resolved, acyclic list: input indices refer only to preceding results or the two source images.</summary>
     private sealed class SvgFilterGraph {
-        internal readonly List<SvgFilterNode> Nodes = new();
+        internal List<SvgFilterNode> Nodes { get; private set; } = new();
         internal bool UserRegion, ObjectPrimitives;
         /// <summary>A CSS filter function, which paints as far as its effect reaches.</summary>
         internal bool Unbounded;
         /// <summary>The element itself is painted over the result, so it can stay as it is.</summary>
         internal bool SourceOnTop;
+        /// <summary>The last step with the element in it, when it mixes colours in linear light and the drawing does not.</summary>
+        private SvgFilterNode? _linearOverlay;
         internal double ViewX, ViewY;
         internal string X = "-10%", Y = "-10%", Width = "120%", Height = "120%";
 
@@ -90,6 +93,7 @@ public static partial class OfficeSvgDrawingReader {
             if (Nodes.Count == 0) return;
             SvgFilterNode last = Nodes[Nodes.Count - 1];
             if (last.HasRegion) return;
+            SvgFilterNode complete = last.Clone();
             if (last.Operation == SvgFilterOperation.Merge && last.Inputs.Length > 1 && last.Inputs[last.Inputs.Length - 1] == FilterSource) {
                 last.Inputs = last.Inputs.Take(last.Inputs.Length - 1).ToArray();
             } else if (last.Inputs.Length == 2 && last.Inputs[0] == FilterSource
@@ -101,6 +105,17 @@ public static partial class OfficeSvgDrawingReader {
                 return;
             }
             SourceOnTop = true;
+            if (complete.Linear) _linearOverlay = complete;
+        }
+
+        /// <summary>Puts a translucent element back into a last step that mixes colours in linear light. Opaque paint covers either way.</summary>
+        internal SvgFilterGraph ForSource(OfficeDrawing source) {
+            if (_linearOverlay == null || !ContainsTranslucentFilterPaint(source)) return this;
+            var graph = (SvgFilterGraph)MemberwiseClone();
+            graph.Nodes = new List<SvgFilterNode>(Nodes) { [Nodes.Count - 1] = _linearOverlay };
+            graph.SourceOnTop = false;
+            graph._linearOverlay = null;
+            return graph;
         }
     }
 

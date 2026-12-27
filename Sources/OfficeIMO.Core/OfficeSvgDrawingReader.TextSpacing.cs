@@ -174,14 +174,18 @@ public static partial class OfficeSvgDrawingReader {
         ref SvgTextCursor cursor) {
         double origin = runs[firstRun].X;
         double natural = 0D;
+        int count = 0;
         var letters = new List<SvgTextRun>();
         for (int index = firstRun; index < runs.Count; index++) {
             SvgTextRun run = runs[index];
             if (run.IsVertical || run.GlyphScale != 1D || run.Chunk != runs[firstRun].Chunk) return false;
             natural = Math.Max(natural, run.X + run.InlineAdvance - origin);
+            count += Math.Max(1, OfficeTextElements.Split(run.Text).Count);
+            if (firstRun + count > MaximumTextRuns) return false;
         }
         double difference = authoredLength - natural;
-        if (natural <= 0D || Math.Abs(difference) <= natural * 0.03D) return false;
+        // Nothing below gives up, because the runs change from here on.
+        if (count < 2 || natural <= 0D || Math.Abs(difference) <= natural * 0.03D) return false;
         var firstLetters = new int[runs.Count - firstRun + 1];
         // Letters measured on their own have no kerning, so the text after them moves.
         double moved = 0D, end = origin;
@@ -189,7 +193,6 @@ public static partial class OfficeSvgDrawingReader {
             SvgTextRun run = runs[index];
             firstLetters[index - firstRun] = firstRun + letters.Count;
             IReadOnlyList<string> elements = OfficeTextElements.Split(run.Text);
-            if (firstRun + letters.Count + elements.Count > MaximumTextRuns) return false;
             if (elements.Count <= 1) {
                 run.X += moved;
                 run.RotationCenterX += moved;
@@ -207,7 +210,6 @@ public static partial class OfficeSvgDrawingReader {
             end = Math.Max(end, x);
         }
         firstLetters[runs.Count - firstRun] = firstRun + letters.Count;
-        if (letters.Count < 2) return false;
         double shift = (origin + authoredLength - end) / (letters.Count - 1);
         for (int index = 0; index < textPaths.Count; index++) {
             SvgTextPathLayout path = textPaths[index];
@@ -271,13 +273,23 @@ public static partial class OfficeSvgDrawingReader {
             int slash = token.IndexOf('/');
             string size = slash < 0 ? token : token.Substring(0, slash);
             string family = value.Substring(cursor).Trim();
-            if (slash < 0 && family.StartsWith("/", StringComparison.Ordinal)) return false;
+            string? lineHeight = slash < 0 ? null : token.Substring(slash + 1);
+            if (slash < 0 && family.StartsWith("/", StringComparison.Ordinal)) {
+                lineHeight = string.Empty;
+                family = family.Substring(1).TrimStart();
+            }
+            if (lineHeight?.Length == 0) {
+                int stop = 0;
+                while (stop < family.Length && !IsSvgCssWhitespace(family[stop])) stop++;
+                lineHeight = family.Substring(0, stop);
+                family = family.Substring(stop).Trim();
+            }
             if (family.Length == 0 || !TryRelativeSvgFontSize(size, 16D, out _) && !TrySvgFontSize(size, out _)) return false;
             result.Add(new KeyValuePair<string, string>("font-style", style));
             result.Add(new KeyValuePair<string, string>("font-weight", weight));
             result.Add(new KeyValuePair<string, string>("font-stretch", stretch));
             result.Add(new KeyValuePair<string, string>("font-size", size));
-            if (slash >= 0 && slash + 1 < token.Length) result.Add(new KeyValuePair<string, string>("line-height", token.Substring(slash + 1)));
+            if (lineHeight != null) result.Add(new KeyValuePair<string, string>("line-height", lineHeight));
             result.Add(new KeyValuePair<string, string>("font-family", family));
             return true;
         }

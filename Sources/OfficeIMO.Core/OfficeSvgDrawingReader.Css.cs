@@ -602,7 +602,7 @@ public static partial class OfficeSvgDrawingReader {
         value.IndexOf("url(", StringComparison.OrdinalIgnoreCase) >= 0 || value.IndexOf("gradient(", StringComparison.OrdinalIgnoreCase) >= 0;
 
     private static bool IsSvgBackgroundColor(string value) =>
-        value.IndexOf("var(", StringComparison.OrdinalIgnoreCase) >= 0 || OfficeColor.TryParse(value, OfficeColorSyntax.Css, out _);
+        value.IndexOf("var(", StringComparison.OrdinalIgnoreCase) >= 0 || value.Equals("currentcolor", StringComparison.OrdinalIgnoreCase) || OfficeColor.TryParse(value, OfficeColorSyntax.Css, out _);
 
     /// <summary>Documents and images are drawn in the light colour scheme, so light-dark() gives its first colour.</summary>
     private static string ResolveSvgLightDark(string value) {

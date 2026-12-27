@@ -60,7 +60,17 @@ public static partial class OfficeSvgDrawingReader {
             }
         }
         double scale = length / authored;
-        if (scale > 0D && !double.IsInfinity(scale)) shape.SetStrokeDashArray(shape.StrokeDashArray.Select(dash => dash * scale).ToArray(), shape.StrokeDashOffset * scale);
+        if (!(scale > 0D) || double.IsInfinity(scale)) return;
+        double[] dashes = shape.StrokeDashArray.Select(dash => dash * scale).ToArray();
+        double offset = shape.StrokeDashOffset * scale;
+        if (dashes.Any(double.IsInfinity) || double.IsInfinity(offset)) return;
+        if (dashes.Any(dash => dash > 0D)) {
+            shape.SetStrokeDashArray(dashes, offset);
+        } else {
+            // Dashes too short for a number cannot be told from a line.
+            shape.SetStrokeDashArray(null);
+            shape.StrokeDashStyle = OfficeStrokeDashStyle.Solid;
+        }
     }
 
     /// <summary>A shape without a width or a height has no box for a gradient or pattern, so its fallback color paints it.</summary>

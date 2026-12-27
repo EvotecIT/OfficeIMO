@@ -45,8 +45,12 @@ public sealed class DrawingSvgBrowserRenderingTests {
     [InlineData("<foreignObject width='10' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='width:40px;height:20px;background:red'></div></foreignObject>", Red, None)]
     [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='display:flex'><div style='width:10px;height:20px;background:red;opacity:0'></div><div style='width:30px;height:20px;background:red'></div></div></foreignObject>", None, Red)]
     [InlineData("<pattern id='p' patternUnits='userSpaceOnUse' width='10' height='10' viewBox='0 0 100 100'><rect width='100%' height='100%' fill='red'/></pattern><rect width='40' height='20' fill='url(#p)'/>", Red, Red)]
-    [InlineData("<pattern id='p' patternUnits='userSpaceOnUse' width='20' height='20'><rect x='25%' width='25%' height='100%' fill='red'/></pattern><rect width='40' height='20' fill='url(#p)'/>", None, None)]
+    [InlineData("<pattern id='p' patternUnits='userSpaceOnUse' width='20' height='20'><rect x='25%' width='25%' height='100%' fill='red'/></pattern><rect width='40' height='20' fill='url(#p)'/>", None, Red)]
     [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='display:flex;visibility:hidden'><div style='width:20px;height:20px;background:red'></div><div style='width:20px;height:20px;background:red;visibility:visible'></div></div></foreignObject>", None, Red)]
+    [InlineData("<mask id='m' maskContentUnits='objectBoundingBox'><rect width='1.25%' height='5%' fill='white'/></mask><rect width='40' height='20' fill='red' mask='url(#m)'/>", Red, None)]
+    [InlineData("<path d='M0 10H1' stroke='red' pathLength='1e300' stroke-dasharray='1e-100 1e-100'/><rect width='40' height='20' fill='red'/>", Red, Red)]
+    [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='width:20px;height:20px;background:red!important;background:blue'></div></foreignObject>", Red, None)]
+    [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='font:4.5px/ 2 Arial'><span style='visibility:hidden'>A</span><div style='height:2px;background:red'></div></div></foreignObject>", Red, Red)]
     public void DrawsWhatABrowserShows(string content, string left, string right) {
         OfficeRasterImage image = Render(content);
 
@@ -77,6 +81,37 @@ public sealed class DrawingSvgBrowserRenderingTests {
         Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out _));
 
         Assert.Equal(painted, OfficeDrawingRasterRenderer.Render(drawing!).GetPixel(20, 10).A > 128);
+    }
+
+    [Theory]
+    [InlineData("", 188)]
+    [InlineData("color-interpolation-filters='sRGB'", 128)]
+    public void TranslucentPaintMixesInTheColorSpaceOfItsFilter(string attributes, int expected) {
+        OfficeRasterImage image = Render($"<filter id='f' x='0' y='0' width='1' height='1' {attributes}><feFlood flood-color='blue' result='b'/>" +
+            "<feMerge><feMergeNode in='b'/><feMergeNode in='SourceGraphic'/></feMerge></filter><rect width='40' height='20' fill='red' fill-opacity='.5' filter='url(#f)'/>");
+
+        Assert.InRange(image.GetPixel(20, 10).R, expected - 2, expected + 2);
+    }
+
+    [Fact]
+    public void TheRootBackgroundCanUseTheTextColor() {
+        byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20' style='color:red;background:currentcolor'/>");
+
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out _));
+
+        Assert.Equal(OfficeColor.Red, OfficeDrawingRasterRenderer.Render(drawing!).GetPixel(20, 10));
+    }
+
+    [Fact]
+    public void AnApostropheInAFontNameKeepsTheFallbacks() {
+        byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'><text x='5' y='15' font-size='8' font-family='\"Bob&apos;s-Regular\", Arial'>A</text></svg>");
+
+        string? used = null;
+        var options = new OfficeSvgDrawingReaderOptions { FontTextUsageObserver = (_, family, _) => used = family };
+
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, options, out _, out _));
+
+        Assert.Contains("Arial", OfficeFontFamilyParser.Parse(used));
     }
 
     [Theory]
@@ -148,6 +183,7 @@ public sealed class DrawingSvgBrowserRenderingTests {
     [InlineData("<foreignObject width='20' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='background:linear-gradient(red,blue)'>A</div></foreignObject>", false)]
     [InlineData("<foreignObject width='20' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='opacity:.5'>A</div></foreignObject>", false)]
     [InlineData("<foreignObject width='20' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='letter-spacing:4px'>A</div></foreignObject>", false)]
+    [InlineData("<foreignObject width='20' height='20'><div xmlns='http://www.w3.org/1999/xhtml'><span style='border:1px solid red'>A</span></div></foreignObject>", false)]
     [InlineData("<image width='5' height='5' href='https://example.com/a.png'/>", false)]
     [InlineData("<style>rect:nth-child(2n){fill:red}</style><rect width='5' height='5'/>", false)]
     [InlineData("<filter id='f'><feTurbulence/></filter><rect width='5' height='5' filter='url(#f)'/>", false)]

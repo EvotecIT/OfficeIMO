@@ -189,7 +189,12 @@ public static partial class OfficeSvgDrawingReader {
 
         private static Dictionary<string, string> ReadDeclarations(XElement element) {
             var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (SvgCssDeclaration declaration in ParseSvgCssDeclarations(element.Attribute("style")?.Value)) result[declaration.Name] = declaration.Value;
+            HashSet<string>? important = null;
+            foreach (SvgCssDeclaration declaration in ParseSvgCssDeclarations(element.Attribute("style")?.Value)) {
+                if (declaration.Important) (important ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase)).Add(declaration.Name);
+                else if (important?.Contains(declaration.Name) == true) continue;
+                result[declaration.Name] = declaration.Value;
+            }
             return result;
         }
 
@@ -305,7 +310,7 @@ public static partial class OfficeSvgDrawingReader {
             var box = new SvgHtmlBox { Hidden = style.Hidden };
             ReadEdges(css, "margin", fontSize, available, ref box.MarginTop, ref box.MarginRight, ref box.MarginBottom, ref box.MarginLeft, out box.AutoMargins);
             ReadEdges(css, "padding", fontSize, available, ref box.PadTop, ref box.PadRight, ref box.PadBottom, ref box.PadLeft, out _);
-            if (css.TryGetValue("background-color", out string? background) && OfficeColor.TryParse(background, OfficeColorSyntax.Css, out OfficeColor fill) && fill.A > 0) box.Background = fill;
+            if (TryReadBackground(css, style, out OfficeColor fill)) box.Background = fill;
             if (css.TryGetValue("border", out string? border)) ReadBorder(border, box);
             box.PadLeft += box.BorderWidth; box.PadRight += box.BorderWidth; box.PadTop += box.BorderWidth; box.PadBottom += box.BorderWidth;
             bool borderBox = Read(css, "box-sizing") == "border-box";
@@ -354,6 +359,12 @@ public static partial class OfficeSvgDrawingReader {
             "box-shadow", "text-shadow", "text-transform", "text-indent", "word-spacing", "filter", "clip-path", "mask",
             "border-top", "border-right", "border-bottom", "border-left", "gap", "column-count"
         };
+
+        private static bool TryReadBackground(Dictionary<string, string> css, SvgHtmlStyle style, out OfficeColor fill) {
+            fill = style.Paint.Color;
+            string value = Read(css, "background-color");
+            return value.Length > 0 && (value == "currentcolor" || OfficeColor.TryParse(value, OfficeColorSyntax.Css, out fill)) && fill.A > 0;
+        }
 
         private static bool HasPicture(string background) =>
             background.IndexOf("url(", StringComparison.Ordinal) >= 0 || background.IndexOf("gradient(", StringComparison.Ordinal) >= 0;
@@ -525,13 +536,19 @@ public static partial class OfficeSvgDrawingReader {
             SvgHtmlStyle style = inherited;
             ApplyElementDefaults(element, name, ref style, css);
             ApplyTextStyle(css, ref style);
+            if (css.TryGetValue("border", out string? border)) {
+                // Borders are drawn around boxes, not around parts of a line.
+                var edge = new SvgHtmlBox();
+                ReadBorder(border, edge);
+                if (edge.Border.HasValue) Unsupported++;
+            }
             int first = inline.Count;
             foreach (XNode node in element.Nodes()) {
                 if (node is XText text) AddText(text.Value, style, inline, ref pendingSpace);
                 else if (node is XElement child && child.Name.NamespaceName == SvgHtmlNamespace) AddInline(child, style, inline, available, depth + 1, ref pendingSpace);
                 else if (node is XElement) Unsupported++;
             }
-            if (css.TryGetValue("background-color", out string? background) && OfficeColor.TryParse(background, OfficeColorSyntax.Css, out OfficeColor fill) && fill.A > 0) {
+            if (TryReadBackground(css, style, out OfficeColor fill)) {
                 for (int index = first; index < inline.Count; index++) {
                     if (inline[index].Box != null || inline[index].LineBreak) continue;
                     inline[index].Box = new SvgHtmlBox { Background = fill };
