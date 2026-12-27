@@ -218,6 +218,7 @@ internal static partial class TableDetector {
             while (last >= first && char.IsWhiteSpace(text[last])) last--;
             if (first <= last) {
                 PdfTextSpan piece = span.WithVisualText(text.Substring(first, last - first + 1)).WithOffset(boundaries[first], 0D);
+                piece.VisualGlyphLengths = span.SliceVisualGlyphLengths(first, last - first + 1);
                 // Line building measures gaps from each piece's own width, not the whole run's.
                 piece.SetLogicalLayoutAdvance(boundaries[last + 1] - boundaries[first]);
                 fragments[piece] = span;

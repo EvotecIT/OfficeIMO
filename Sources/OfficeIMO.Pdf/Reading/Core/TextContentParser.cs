@@ -1720,43 +1720,43 @@ internal static partial class TextContentParser {
 
             // The run with a space for each blank glyph no map names, and U+FFFD for each other one.
             // Null when nothing in the run has text of its own.
-            string? GetPartlyMappedText(string spanText) {
+            PdfPartlyMappedText? GetPartlyMappedText() {
                 if (decodingEvidenceForResource == null || decodedGlyphBytes.Count == 0 ||
                     decodedGlyphBytes.Count != decodedGlyphCharacterLengths.Count) return null;
-                int start = paintedRun.IndexOf(spanText, StringComparison.Ordinal);
-                if (start < 0) return null;
-                var text = new StringBuilder(spanText.Length + 4);
+                var glyphs = new List<string>(decodedGlyphBytes.Count + 1);
                 bool hasMappedText = false;
                 int offset = 0, undecoded = 0;
                 for (int index = 0; index <= decodedGlyphBytes.Count; index++) {
                     for (; undecodedGlyphs != null && undecoded < undecodedGlyphs.Count && undecodedGlyphs[undecoded].Position == index; undecoded++) {
-                        AppendUnmapped(undecodedGlyphs[undecoded].Code, 1);
+                        AddUnmapped(undecodedGlyphs[undecoded].Code, 1);
                     }
                     if (index == decodedGlyphBytes.Count) break;
                     byte[] code = decodedGlyphBytes[index];
                     int length = decodedGlyphCharacterLengths[index];
                     if (offset + length > paintedRun.Length) return null;
-                    // Whitespace trimmed off the run's edges stays off.
-                    int from = Math.Max(offset, start), to = Math.Min(offset + length, start + spanText.Length);
                     if (decodingEvidenceForResource(font, code).FailureCode is null) {
-                        if (to > from) {
-                            string mapped = paintedRun.Substring(from, to - from);
-                            hasMappedText |= !string.IsNullOrWhiteSpace(mapped);
-                            text.Append(mapped);
-                        }
-                    } else if (to > from) {
-                        AppendUnmapped(code, to - from);
+                        string mapped = paintedRun.Substring(offset, length);
+                        hasMappedText |= !string.IsNullOrWhiteSpace(mapped);
+                        glyphs.Add(mapped);
+                    } else if (length > 0) {
+                        AddUnmapped(code, length);
                     }
                     offset += length;
                 }
-                return hasMappedText ? text.ToString() : null;
+                if (!hasMappedText) return null;
+                // Blank glyphs become spaces first, so only those are trimmed off the edges.
+                string text = NormalizeShatteredSpan(string.Concat(glyphs));
+                return new PdfPartlyMappedText(text, PaintsRightToLeftGlyphsFromTheLeft() ? GetVisualGlyphLengths(glyphs, text) : null);
 
-                void AppendUnmapped(byte[] code, int count) {
+                void AddUnmapped(byte[] code, int count) {
                     if (decodingEvidenceForResource(font, code).FailureCode is null) return;
                     bool blank = code.Length == 1 && code[0] == 0x20 || isEmptyPaintedGlyphForResource?.Invoke(font, code) == true;
-                    text.Append(blank ? ' ' : '\uFFFD', count);
+                    glyphs.Add(new string(blank ? ' ' : '\uFFFD', count));
                 }
             }
+
+            bool PaintsRightToLeftGlyphsFromTheLeft() => rightToLeftGlyphs is not null && actualTextState is null &&
+                !usedWholeDecodedText && advTotal > 0D && unitDeterminant > 0D;
 
             void AddTextSpan(string rawText) {
                 bool logicalLeadingSpace = char.IsWhiteSpace(rawText[0]);
@@ -1886,10 +1886,7 @@ internal static partial class TextContentParser {
                     adoptEvidenceArrays: true,
                     drawingFontSource: drawingFontForResource?.Invoke(font));
                 span.HorizontalScale = hScale;
-                if (rightToLeftGlyphs is not null && actualTextState is null && !usedWholeDecodedText &&
-                    advTotal > 0D && unitDeterminant > 0D) {
-                    span.VisualGlyphLengths = GetVisualGlyphLengths(rightToLeftGlyphs, spanText);
-                }
+                if (PaintsRightToLeftGlyphsFromTheLeft()) span.VisualGlyphLengths = GetVisualGlyphLengths(rightToLeftGlyphs!, spanText);
                 if (!wordSpacingApplied && Math.Abs(wordSpacing) > 0.000001D && Math.Abs(charSpacing) <= 0.000001D) {
                     span.MarkUnusedWordSpacing();
                 }
@@ -1909,7 +1906,7 @@ internal static partial class TextContentParser {
                     : decodingEvidenceForResource?.Invoke(font, bytes) ?? PdfTextDecodingEvidence.Unknown;
                 span.SetDecodingEvidence(actualTextState is not null ? decodingEvidence.WithActualText() : decodingEvidence);
                 if (actualTextState is null && !usedWholeDecodedText && decodingEvidence.UnmappedCodeBytes > 0 &&
-                    wholeRunMappingFailure is null) span.PartlyMappedText = GetPartlyMappedText(spanText);
+                    wholeRunMappingFailure is null) span.PartlyMappedText = GetPartlyMappedText();
                 if (actualTextState is not null) span.SetSourceActualText(rawText);
                 else if (ignoreActualText && GetActiveActualTextState() is { ActualTextEmitted: false } unread) {
                     span.SetSourceActualText(unread.ReadAndChargeActualText(textOutputBudget));

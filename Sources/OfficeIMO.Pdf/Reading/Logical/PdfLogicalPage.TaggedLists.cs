@@ -91,26 +91,64 @@ public sealed partial class PdfLogicalPage {
             line = null;
             if (!PdfTextDirectionAnalysis.HasRightToLeftFragment(block.Spans, static span => span.Text, default)) return false;
             var label = new List<PdfTextSpan>();
-            PdfTextSpan? body = null;
+            var body = new List<PdfTextSpan>();
             foreach (PdfTextSpan span in block.Spans) {
                 Consume();
                 if (string.IsNullOrWhiteSpace(span.Text)) continue;
                 if (!owners.TryGetValue(span, out var owner) || item is not null && !ReferenceEquals(item, owner.Item)) return false;
                 item = owner.Item;
                 if (owner.Label) label.Add(span);
-                else body ??= span;
+                else body.Add(span);
             }
             if (item is null) return false;
             line = new TaggedListLine(block);
             int bodyStart = 0;
             if (label.Count > 0) {
                 string labelText = TextLayoutEngine.BuildLineText(label, new TextLayoutEngine.Options()).Trim();
-                if (body is null) bodyStart = block.Text.Length;
+                if (body.Count == 0) bodyStart = block.Text.Length;
                 else if (block.Text.StartsWith(labelText, StringComparison.Ordinal)) bodyStart = labelText.Length;
                 if (bodyStart > 0) line.Label.Append(block.Text, 0, bodyStart, label[0]);
             }
-            if (body is not null) line.Body.Append(block.Text, bodyStart, block.Text.Length, body);
+            if (body.Count > 0) AppendStyledText(line.Body, block.Text, bodyStart, body);
             return true;
+        }
+
+        // Finds each run's own words in the line, so that they keep its font, weight and color. What no run is found
+        // for, such as a space between two of them, goes with the run before it.
+        void AppendStyledText(TaggedListText target, string text, int start, List<PdfTextSpan> spans) {
+            var owned = new PdfTextSpan?[text.Length];
+            int cursor = start;
+            // The line reads from the right, so the rightmost run is the most likely one to come next.
+            PdfStableSort.Sort(spans, static (first, second) => second.X.CompareTo(first.X));
+            foreach (PdfTextSpan span in spans) {
+                string words = PdfTextDirectionAnalysis.GetLogicalText(span).Trim();
+                analysis.ConsumeWork?.Invoke(words.Length);
+                int index = FindFree(words, cursor);
+                if (index < 0 && cursor > start) {
+                    analysis.ConsumeWork?.Invoke(text.Length);
+                    index = FindFree(words, start);
+                }
+                if (index < 0) continue;
+                for (int position = index; position < index + words.Length; position++) owned[position] = span;
+                cursor = index + words.Length;
+            }
+            PdfTextSpan source = owned.FirstOrDefault(static owner => owner is not null) ?? spans[0];
+            for (int from = start; from < text.Length;) {
+                source = owned[from] ?? source;
+                int to = from + 1;
+                while (to < text.Length && (owned[to] is null || ReferenceEquals(owned[to], source))) to++;
+                target.Append(text, from, to, source);
+                from = to;
+            }
+
+            int FindFree(string words, int from) {
+                int index = words.Length == 0 ? -1 : text.IndexOf(words, from, StringComparison.Ordinal);
+                while (index >= 0 && owned[index] is not null) {
+                    analysis.ConsumeWork?.Invoke(1);
+                    index = index + 1 < text.Length ? text.IndexOf(words, index + 1, StringComparison.Ordinal) : -1;
+                }
+                return index;
+            }
         }
 
         void Consume() {

@@ -20,7 +20,11 @@ internal sealed partial class PdfUnderstandingPipeline {
                 for (int previous = 0; previous < index; previous++) retained.Add(runs[previous]);
                 diagnostics ??= new PdfTextDecodingDiagnosticsBuilder(context);
             }
-            if (run.PartlyMappedText is { } mapped) retained.Add(run.WithVisualText(mapped));
+            if (run.PartlyMappedText is { } mapped) {
+                PdfTextSpan recovered = run.WithVisualText(mapped.Text);
+                recovered.VisualGlyphLengths = mapped.VisualGlyphLengths;
+                retained.Add(recovered);
+            }
             diagnostics!.Add(code, run.FontResource, run.ContentStreamObjectNumber);
         }
         if (diagnostics is not null) context.TextDecodingDiagnostics = diagnostics.ToDiagnostics();

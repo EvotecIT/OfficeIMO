@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace OfficeIMO.Drawing;
@@ -25,7 +26,8 @@ internal static partial class OfficeBidiTextResolver {
     /// mirrored when the source names their painted shape, which shows as a pair that closes before it opens.
     /// </summary>
     internal static string RestoreLogicalGlyphText(IReadOnlyList<string> visualGlyphs, OfficeTextDirection baseDirection,
-        CancellationToken token = default) {
+        bool marksPrecedeLetters, CancellationToken token = default) {
+        visualGlyphs = JoinMarks(visualGlyphs, marksPrecedeLetters);
         byte[] levels = ResolveVisualFragmentLevels(visualGlyphs, static glyph => glyph, baseDirection, token);
         var glyphs = new (string Text, bool RightToLeft)[levels.Length];
         for (int index = 0; index < glyphs.Length; index++) glyphs[index] = (visualGlyphs[index], (levels[index] & 1) == 1);
@@ -34,6 +36,56 @@ internal static partial class OfficeBidiTextResolver {
         var text = new StringBuilder();
         foreach ((string glyph, bool rightToLeft) in glyphs) text.Append(mirror && rightToLeft ? MirrorText(glyph) : glyph);
         return text.ToString();
+    }
+
+    /// <summary>
+    /// Whether the marks of right-to-left text are painted before their letters. Shaping engines reverse the whole
+    /// logical text, marks included, while other writers paint each letter and then its marks. A mark without a letter
+    /// on one of its sides tells which; without one, the order of shaping engines is assumed.
+    /// </summary>
+    internal static bool PaintsMarksBeforeLetters(IReadOnlyList<string> visualGlyphs) {
+        int before = 0, after = 0;
+        bool letter = false;
+        for (int index = 0; index < visualGlyphs.Count;) {
+            if (!IsMark(visualGlyphs[index])) {
+                letter = GetVisualFragmentKind(visualGlyphs[index]) == VisualFragmentKind.RightToLeft;
+                index++;
+                continue;
+            }
+            while (index < visualGlyphs.Count && IsMark(visualGlyphs[index])) index++;
+            bool letterFollows = index < visualGlyphs.Count && GetVisualFragmentKind(visualGlyphs[index]) == VisualFragmentKind.RightToLeft;
+            if (letterFollows && !letter) before++;
+            else if (letter && !letterFollows) after++;
+        }
+        return after <= before;
+    }
+
+    // Marks stay with their letter when the letters change places.
+    private static IReadOnlyList<string> JoinMarks(IReadOnlyList<string> glyphs, bool marksPrecedeLetters) {
+        List<string>? joined = null;
+        for (int index = 0; index < glyphs.Count;) {
+            int end = index + 1;
+            string text = glyphs[index];
+            if (marksPrecedeLetters && IsMark(text)) {
+                while (end < glyphs.Count && IsMark(glyphs[end])) end++;
+                if (end < glyphs.Count && GetVisualFragmentKind(glyphs[end]) == VisualFragmentKind.RightToLeft) end++;
+                text = string.Concat(glyphs.Skip(index).Take(end - index).Reverse());
+            } else if (!marksPrecedeLetters && GetVisualFragmentKind(text) == VisualFragmentKind.RightToLeft) {
+                while (end < glyphs.Count && IsMark(glyphs[end])) end++;
+                if (end > index + 1) text = string.Concat(glyphs.Skip(index).Take(end - index));
+            }
+            if (end > index + 1 && joined == null) joined = glyphs.Take(index).ToList();
+            joined?.Add(text);
+            index = end;
+        }
+        return joined ?? glyphs;
+    }
+
+    private static bool IsMark(string text) {
+        foreach (char character in text) {
+            if (char.GetUnicodeCategory(character) is not (UnicodeCategory.NonSpacingMark or UnicodeCategory.EnclosingMark)) return false;
+        }
+        return text.Length > 0;
     }
 
     private static bool ClosesBeforeOpening((string Text, bool RightToLeft)[] logicalGlyphs) {
@@ -61,6 +113,8 @@ internal static partial class OfficeBidiTextResolver {
         JoinNumbersToLeftToRightText(kinds);
 
         bool rightToLeftBase = baseDirection == OfficeTextDirection.RightToLeft;
+        bool[]? rightToLeftFollows = rightToLeftBase ? null : FindRightToLeftTextAhead(kinds);
+        bool rightToLeftPrecedes = false;
         var levels = new byte[count];
         VisualFragmentKind before = VisualFragmentKind.Neutral;
         for (int start = 0; start < count;) {
@@ -78,8 +132,9 @@ internal static partial class OfficeBidiTextResolver {
             levels[end] = after switch {
                 VisualFragmentKind.RightToLeft => 1,
                 VisualFragmentKind.LeftToRight => (byte)(rightToLeftBase ? 2 : 0),
-                _ => (byte)(rightToLeftBase || IsBetweenRightToLeftText(kinds, end) ? 2 : 0)
+                _ => (byte)(rightToLeftBase || rightToLeftPrecedes && rightToLeftFollows![end] ? 2 : 0)
             };
+            if (after != VisualFragmentKind.Number) rightToLeftPrecedes = after == VisualFragmentKind.RightToLeft;
             before = levels[end] == 0 ? VisualFragmentKind.LeftToRight : after;
             start = end + 1;
         }
@@ -135,12 +190,16 @@ internal static partial class OfficeBidiTextResolver {
         }
     }
 
-    private static bool IsBetweenRightToLeftText(VisualFragmentKind[] kinds, int index) {
-        int left = index - 1, right = index + 1;
-        while (left >= 0 && kinds[left] is VisualFragmentKind.Neutral or VisualFragmentKind.Number) left--;
-        while (right < kinds.Length && kinds[right] is VisualFragmentKind.Neutral or VisualFragmentKind.Number) right++;
-        return left >= 0 && right < kinds.Length && kinds[left] == VisualFragmentKind.RightToLeft &&
-            kinds[right] == VisualFragmentKind.RightToLeft;
+    // For each fragment, whether the nearest letters after it are right-to-left.
+    private static bool[] FindRightToLeftTextAhead(VisualFragmentKind[] kinds) {
+        var follows = new bool[kinds.Length];
+        bool rightToLeft = false;
+        for (int index = kinds.Length - 1; index >= 0; index--) {
+            follows[index] = rightToLeft;
+            if (kinds[index] is VisualFragmentKind.LeftToRight or VisualFragmentKind.RightToLeft)
+                rightToLeft = kinds[index] == VisualFragmentKind.RightToLeft;
+        }
+        return follows;
     }
 
     // Levels reach two at most, so left-to-right runs inside right-to-left text turn first and then the text around them.

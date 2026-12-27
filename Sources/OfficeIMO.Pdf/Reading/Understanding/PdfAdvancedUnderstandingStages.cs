@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Pdf;
 
@@ -206,11 +207,13 @@ internal static partial class PdfAdvancedUnderstandingStages {
         if (current.HasMarkedWordSeparatorBefore && current.SourceSequence == previous.SourceSequence + 1 ||
             previous.HasMarkedWordSeparatorBefore && previous.SourceSequence == current.SourceSequence + 1) return true;
         if (SharesSourceRun(previous.SourceRuns, current.SourceRuns)) return true;
-        if (HasExplicitBoundarySpace(previous.SourceRuns, current.SourceRuns, direction)) return true;
         double radians = angle * Math.PI / 180D;
-        double gap = Math.Max(
-            GetProjectedAlongStart(previous, radians) - GetProjectedAlongEnd(current, radians),
-            GetProjectedAlongStart(current, radians) - GetProjectedAlongEnd(previous, radians));
+        double previousStart = GetProjectedAlongStart(previous, radians), previousEnd = GetProjectedAlongEnd(previous, radians);
+        double currentStart = GetProjectedAlongStart(current, radians), currentEnd = GetProjectedAlongEnd(current, radians);
+        bool readsFromRight = PdfTextDirectionAnalysis.ReadsFromRight(previous.Text, previousStart + previousEnd,
+            current.Text, currentStart + currentEnd, direction);
+        if (HasExplicitBoundarySpace(previous.SourceRuns, current.SourceRuns, readsFromRight)) return true;
+        double gap = Math.Max(previousStart - currentEnd, currentStart - previousEnd);
         double threshold = Math.Max(1D, Math.Min(previous.FontSize, current.FontSize) * 0.18D);
         return gap > threshold;
     }
@@ -229,19 +232,12 @@ internal static partial class PdfAdvancedUnderstandingStages {
     private static bool HasExplicitBoundarySpace(
         IReadOnlyList<PdfTextSpan> left,
         IReadOnlyList<PdfTextSpan> right,
-        PdfReadingDirection direction) {
+        bool readsFromRight) {
         if (left.Count == 0 || right.Count == 0) return false;
-        PdfTextSpan previous = left[left.Count - 1];
-        PdfTextSpan current = right[0];
-        return direction == PdfReadingDirection.RightToLeft
-            ? previous.LogicalLeadingSpace ||
-              current.LogicalTrailingSpace ||
-              (previous.Text.Length > 0 && char.IsWhiteSpace(previous.Text[0])) ||
-              (current.Text.Length > 0 && char.IsWhiteSpace(current.Text[current.Text.Length - 1]))
-            : previous.LogicalTrailingSpace ||
-              current.LogicalLeadingSpace ||
-              (previous.Text.Length > 0 && char.IsWhiteSpace(previous.Text[previous.Text.Length - 1])) ||
-              (current.Text.Length > 0 && char.IsWhiteSpace(current.Text[0]));
+        // Joined runs are kept in the order they are painted, from left to right.
+        PdfTextSpan previous = left[readsFromRight ? 0 : left.Count - 1];
+        PdfTextSpan current = right[readsFromRight ? right.Count - 1 : 0];
+        return previous.HasSpaceOnSide(right: !readsFromRight) || current.HasSpaceOnSide(right: readsFromRight);
     }
 
     private static double ProjectAlong(PdfUnderstandingWord word, double radians) =>
@@ -443,10 +439,19 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 new PdfInferenceEvidence("word-kerned-fragment-join",
                     "Adjacent same-baseline glyph runs without whitespace were joined into one word.", 0.9D)
             };
-            // The fragment painted to the right of a right-to-left word starts it.
-            bool precedes = run.VisualGlyphLengths is not null || previousRun.VisualGlyphLengths is not null;
+            // The fragment painted to the right of a right-to-left word starts it, and so does one beside punctuation in
+            // such text. Two parts of a left-to-right word or number inside it read in the order they are painted.
+            string text = previous.Text + wordText;
+            if (ReadsLeftToRight(previous.Text) && ReadsLeftToRight(wordText)) {
+                if (!char.IsLetterOrDigit(previous.Text[previous.Text.Length - 1]) && char.IsLetterOrDigit(previousText[previousText.Length - 1])) {
+                    // Punctuation painted before the word already moved behind its first part.
+                    int end = previous.Text.Length;
+                    while (!char.IsLetterOrDigit(previous.Text[end - 1])) end--;
+                    text = previous.Text.Insert(end, wordText);
+                }
+            } else if (run.VisualGlyphLengths is not null || previousRun.VisualGlyphLengths is not null) text = wordText + previous.Text;
             result[result.Count - 1] = new PdfUnderstandingWord(
-                precedes ? wordText + previous.Text : previous.Text + wordText,
+                text,
                 Math.Min(previous.XStart, Math.Min(startX, endX)),
                 Math.Max(previous.XEnd, Math.Max(startX, endX)),
                 previous.BaselineY,
@@ -469,6 +474,8 @@ internal static partial class PdfAdvancedUnderstandingStages {
             (ReadsLeftToRight(previous) && ReadsLeftToRight(run) ||
              IsLigature(run) && (ReadsLeftToRight(previous) || IsSingleGlyph(previous)) ||
              IsLigature(previous) && (ReadsLeftToRight(run) || IsSingleGlyph(run)));
+
+        private static bool ReadsLeftToRight(string text) => text.Any(char.IsLetterOrDigit) && !OfficeTextElements.ContainsRightToLeft(text);
 
         private static bool ReadsLeftToRight(PdfTextSpan run) => run.GlyphSequenceProgressesLeftToRight ||
             !run.HasActualText && run.GlyphCharacterLengths is { Count: > 1 } && AdvancesLeftToRight(run);

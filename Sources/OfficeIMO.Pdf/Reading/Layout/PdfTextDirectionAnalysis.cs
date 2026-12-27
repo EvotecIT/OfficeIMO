@@ -96,6 +96,17 @@ internal static class PdfTextDirectionAnalysis {
         return key != 0 ? key : left.PaintOrder.CompareTo(right.PaintOrder);
     }
 
+    /// <summary>
+    /// Whether the second of two neighbors in reading order is painted to the left of the first. Right-to-left text does
+    /// that inside a left-to-right line too. The doubled centers tell, because a mark can start a little inside the letter
+    /// it follows; left-to-right text is not measured, because its runs can overlap.
+    /// </summary>
+    internal static bool ReadsFromRight(string first, double firstCenter, string second, double secondCenter, PdfReadingDirection direction) {
+        if (direction != PdfReadingDirection.RightToLeft && !OfficeTextElements.ContainsRightToLeft(first) &&
+            !OfficeTextElements.ContainsRightToLeft(second)) return false;
+        return firstCenter == secondCenter ? direction == PdfReadingDirection.RightToLeft : firstCenter > secondCenter;
+    }
+
     /// <summary>The logical text of a run. Only right-to-left runs painted from left to right are in another order.</summary>
     internal static string GetLogicalText(PdfTextSpan run, PdfReadingDirection? lineDirection = null) =>
         run.VisualGlyphLengths is null ? run.Text : new VisualRunReader(run, lineDirection).Read(0, run.Text.Length);
@@ -105,6 +116,7 @@ internal static class PdfTextDirectionAnalysis {
         private readonly string _text;
         private readonly IReadOnlyList<int> _glyphLengths;
         private readonly OfficeTextDirection _direction;
+        private readonly bool _marksPrecedeLetters;
         private int _glyph;
         private int _offset;
 
@@ -112,17 +124,28 @@ internal static class PdfTextDirectionAnalysis {
             _text = run.Text;
             _glyphLengths = run.VisualGlyphLengths!;
             _direction = lineDirection is { } direction ? ToTextDirection(direction) : GetDominantDirection(_text);
+            var glyphs = new List<string>(_glyphLengths.Count);
+            int offset = 0;
+            foreach (int length in _glyphLengths) {
+                glyphs.Add(_text.Substring(offset, length));
+                offset += length;
+            }
+            _marksPrecedeLetters = OfficeBidiTextResolver.PaintsMarksBeforeLetters(glyphs);
         }
 
         internal string Read(int start, int length) {
             var glyphs = new List<string>(length);
-            for (; _glyph < _glyphLengths.Count && _offset < start + length; _glyph++) {
-                int glyphStart = Math.Max(start, _offset);
-                _offset += _glyphLengths[_glyph];
-                int glyphEnd = Math.Min(start + length, _offset);
-                if (glyphEnd > glyphStart) glyphs.Add(_text.Substring(glyphStart, glyphEnd - glyphStart));
+            int end = start + length;
+            while (_glyph < _glyphLengths.Count && _offset < end) {
+                int glyphEnd = _offset + _glyphLengths[_glyph];
+                int from = Math.Max(start, _offset), to = Math.Min(end, glyphEnd);
+                if (to > from) glyphs.Add(_text.Substring(from, to - from));
+                // One glyph can stand for text with a space in it; the next part starts with the rest of it.
+                if (glyphEnd > end) break;
+                _offset = glyphEnd;
+                _glyph++;
             }
-            return OfficeBidiTextResolver.RestoreLogicalGlyphText(glyphs, _direction);
+            return OfficeBidiTextResolver.RestoreLogicalGlyphText(glyphs, _direction, _marksPrecedeLetters);
         }
     }
 
@@ -132,21 +155,26 @@ internal static class PdfTextDirectionAnalysis {
     /// direction the first one does: a label before one right-to-left word reads from the left.
     /// </summary>
     internal struct PaintedDirection {
+        private PdfTextSpan? _previous;
         private PdfTextSpan? _previousRightToLeft;
+        private OfficeTextDirection _word;
         private bool _isPaintedLeftToRight;
         private int _leftToRight;
         private int _rightToLeft;
 
         internal void Add(PdfTextSpan span) {
-            CountWords(span.Text, out int leftToRight, out int rightToLeft);
+            // Glyphs placed one by one still make one word.
+            if (_previous is not { } before || before.LogicalTrailingSpace || span.LogicalLeadingSpace || !Continues(before, span, 0.1D)) _word = OfficeTextDirection.Auto;
+            _previous = span;
+            CountWords(span.Text, ref _word, out int leftToRight, out int rightToLeft, out bool hasRightToLeft);
             _leftToRight += leftToRight;
             _rightToLeft += rightToLeft;
-            if (span.HasActualText || rightToLeft == 0) {
+            if (span.HasActualText || !hasRightToLeft) {
                 if (span.Text != " ") _previousRightToLeft = null;
                 return;
             }
             _isPaintedLeftToRight |= span.VisualGlyphLengths is not null ||
-                _previousRightToLeft is { } previous && Continues(previous, span);
+                _previousRightToLeft is { } previous && Continues(previous, span, 1D);
             _previousRightToLeft = span;
         }
 
@@ -155,32 +183,33 @@ internal static class PdfTextDirectionAnalysis {
                 : _rightToLeft == _leftToRight ? sourceDirection
                 : _rightToLeft > _leftToRight ? PdfReadingDirection.RightToLeft : PdfReadingDirection.LeftToRight;
 
-        private static bool Continues(PdfTextSpan previous, PdfTextSpan span) {
+        private static bool Continues(PdfTextSpan previous, PdfTextSpan span, double gap) {
             double size = Math.Max(previous.FontSize, span.FontSize);
             return CompareSourceOrder(previous, span) <= 0 && previous.PaintOrder <= span.PaintOrder &&
                 Math.Abs(previous.RotationDegrees - span.RotationDegrees) <= 0.5D &&
-                FollowsOnBaseline(previous, span, size);
+                FollowsOnBaseline(previous, span, size, gap);
         }
 
-        private static bool FollowsOnBaseline(PdfTextSpan previous, PdfTextSpan span, double size) {
+        private static bool FollowsOnBaseline(PdfTextSpan previous, PdfTextSpan span, double size, double gap) {
             double radians = span.RotationDegrees * Math.PI / 180D;
             double dx = span.X - previous.X, dy = span.Y - previous.Y;
             double along = dx * Math.Cos(radians) + dy * Math.Sin(radians);
             double across = dy * Math.Cos(radians) - dx * Math.Sin(radians);
-            return Math.Abs(across) <= size * 0.1D && along > 0D && along - previous.Advance <= size;
+            return Math.Abs(across) <= size * 0.1D && along > 0D && along - previous.Advance <= size * gap;
         }
     }
 
     private static OfficeTextDirection GetDominantDirection(string text) {
-        CountWords(text, out int leftToRight, out int rightToLeft);
+        OfficeTextDirection word = OfficeTextDirection.Auto;
+        CountWords(text, ref word, out int leftToRight, out int rightToLeft, out _);
         if (rightToLeft == leftToRight) return OfficeTextElements.ResolveBaseDirection(text);
         return rightToLeft > leftToRight ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight;
     }
 
-    private static void CountWords(string text, out int leftToRight, out int rightToLeft) {
+    private static void CountWords(string text, ref OfficeTextDirection word, out int leftToRight, out int rightToLeft, out bool hasRightToLeft) {
         leftToRight = 0;
         rightToLeft = 0;
-        OfficeTextDirection word = OfficeTextDirection.Auto;
+        hasRightToLeft = false;
         for (int index = 0; index < text.Length; index += char.IsSurrogatePair(text, index) ? 2 : 1) {
             if (!char.IsLetter(text, index)) {
                 if (char.IsWhiteSpace(text[index])) word = OfficeTextDirection.Auto;
@@ -188,6 +217,7 @@ internal static class PdfTextDirectionAnalysis {
             }
             OfficeTextDirection direction = OfficeUnicodeTextData.GetBidiClass(PdfUnicodeScalarAnalysis.ScalarAt(text, index))
                 is OfficeBidiClass.R or OfficeBidiClass.AL ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight;
+            hasRightToLeft |= direction == OfficeTextDirection.RightToLeft;
             if (direction == word) continue;
             word = direction;
             if (direction == OfficeTextDirection.RightToLeft) rightToLeft++;

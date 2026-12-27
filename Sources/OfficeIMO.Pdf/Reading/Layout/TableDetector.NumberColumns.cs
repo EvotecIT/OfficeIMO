@@ -43,7 +43,7 @@ internal static partial class TableDetector {
             }
             int end = CollectNumberRows(rows, index, out NumberColumnSet columns, consumeWork);
             if (columns.LineCount >= MinimumNumberRows && columns.AreAligned() &&
-                BuildNumberTable(rows, index, end, columns) is PdfStructuredTable table) {
+                BuildNumberTable(rows, index, end, columns, consumeWork) is PdfStructuredTable table) {
                 ReplaceWithNumberTable(tables, table, consumeWork);
             }
             index = end;
@@ -103,7 +103,7 @@ internal static partial class TableDetector {
         return end;
     }
 
-    private static PdfStructuredTable? BuildNumberTable(NumberLine[] rows, int start, int end, NumberColumnSet columns) {
+    private static PdfStructuredTable? BuildNumberTable(NumberLine[] rows, int start, int end, NumberColumnSet columns, Action<long>? consumeWork) {
         List<NumberColumn> values = columns.GetColumns();
         if (values.Count < MinimumNumberColumns || values.Count >= MaximumPositionedRecoveryColumns) return null;
         double firstValue = values[0].From;
@@ -117,12 +117,17 @@ internal static partial class TableDetector {
         bool hasLabels = labelFrom < firstValue;
         int offset = hasLabels ? 1 : 0;
         double right = values[values.Count - 1].To;
+        // What stands beside the table stays where it is, unless it is painted with a cell: a run belongs to one place.
+        var trailing = new List<string>();
+        var claimed = new List<PdfTextSpan>();
 
         int headerStart = FindNumberTableHeader(rows, start, values, labelFrom);
         if (headerStart < start) {
             var header = new string[values.Count + offset];
             for (int index = 0; index < header.Length; index++) header[index] = string.Empty;
+            var headerNotes = new List<string>();
             for (int index = headerStart; index < start; index++) {
+                claimed.Clear();
                 foreach (NumberPiece phrase in rows[index].GetPhrases()) {
                     if (phrase.To <= labelFrom - 0.5D || phrase.From >= right) continue;
                     int column = FindHeaderColumn(phrase, values, labelFrom);
@@ -130,10 +135,15 @@ internal static partial class TableDetector {
                     header[cell] = header[cell].Length == 0 ? phrase.Text : header[cell] + " " + phrase.Text;
                     AddRuns(rows[index], phrase.From, phrase.To);
                 }
+                foreach (NumberPiece phrase in rows[index].GetPhrases()) {
+                    if (phrase.To <= labelFrom - 0.5D && TryClaim(rows[index], phrase)) header[0] = header[0].Length == 0 ? phrase.Text : header[0] + " " + phrase.Text;
+                    else if (phrase.From >= right && TryClaim(rows[index], phrase)) headerNotes.Add(phrase.Text);
+                }
                 sourceLines.Add(rows[index].Line);
             }
             table.YTop = rows[headerStart].Line.Y;
             table.MutableRows.Add(header);
+            trailing.Add(string.Join(" ", headerNotes));
         }
 
         for (int index = start; index < end; index++) {
@@ -142,9 +152,14 @@ internal static partial class TableDetector {
             for (int cell = 0; cell < cells.Length; cell++) cells[cell] = string.Empty;
             bool placesValues = columns.HasLine(index);
             var label = new List<NumberPiece>();
+            var beside = new List<NumberPiece>();
+            claimed.Clear();
             for (int piece = 0; piece < row.Pieces.Count; piece++) {
                 NumberPiece value = row.Pieces[piece];
-                if (value.To <= labelFrom - 0.5D) continue;
+                if (value.To <= labelFrom - 0.5D) {
+                    beside.Add(value);
+                    continue;
+                }
                 if (placesValues && piece >= row.FirstValue && piece < row.FirstValue + row.ValueCount) {
                     int column = values.FindIndex(candidate => value.From < candidate.To && value.To > candidate.From);
                     if (column < 0) return null;
@@ -153,16 +168,21 @@ internal static partial class TableDetector {
                 } else if (!placesValues || piece < row.FirstValue) {
                     label.Add(value);
                 } else {
+                    beside.Add(value);
                     continue;
                 }
                 AddRuns(row, value.From, value.To);
             }
+            NumberPiece[] kept = beside.Where(piece => TryClaim(row, piece)).ToArray();
+            label.InsertRange(0, kept.Where(piece => piece.From < firstValue));
+            string note = string.Join(" ", kept.Where(piece => piece.From >= firstValue).Select(static piece => piece.Text));
             if (label.Count > 0) {
                 string text = JoinLabel(label);
                 cells[0] = cells[0].Length == 0 ? text : text + " " + cells[0];
             }
-            if (cells.All(static cell => cell.Length == 0)) continue;
+            if (note.Length == 0 && cells.All(static cell => cell.Length == 0)) continue;
             table.MutableRows.Add(cells);
+            trailing.Add(note);
             sourceLines.Add(row.Line);
         }
 
@@ -173,14 +193,29 @@ internal static partial class TableDetector {
                 To = index == values.Count - 1 ? right : (values[index].To + values[index + 1].From) / 2D
             });
         }
+        if (trailing.Any(static note => note.Length > 0)) {
+            for (int index = 0; index < table.MutableRows.Count; index++)
+                table.MutableRows[index] = table.MutableRows[index].Append(trailing[index]).ToArray();
+            table.MutableColumns.Add(new PdfStructuredTableColumn { From = right, To = Math.Max(right, sourceRuns.Max(static span => span.X + Math.Max(0D, span.Advance))) });
+        }
         table.SourceRuns = sourceRuns.Distinct().ToArray();
         table.SourceLines = sourceLines;
         return table;
 
         void AddRuns(NumberLine row, double from, double to) {
+            consumeWork?.Invoke(row.Line.Spans.Count);
             foreach (PdfTextSpan span in row.Line.Spans) {
-                if (span.X < to && span.X + Math.Max(0D, span.Advance) > from) sourceRuns.Add(span);
+                if (span.X >= to || span.X + Math.Max(0D, span.Advance) <= from) continue;
+                sourceRuns.Add(span);
+                claimed.Add(span);
             }
+        }
+
+        bool TryClaim(NumberLine row, NumberPiece piece) {
+            consumeWork?.Invoke(claimed.Count);
+            if (!claimed.Exists(span => span.X < piece.To && span.X + Math.Max(0D, span.Advance) > piece.From)) return false;
+            AddRuns(row, piece.From, piece.To);
+            return true;
         }
     }
 
@@ -432,7 +467,7 @@ internal static partial class TableDetector {
 
     // Numbers with their usual signs, and the marks tables use where there is no number: a dash, (NA), (X), n.a.
     private static bool IsNumberValue(string text) {
-        if (text.Length == 0 || text.Length > 24 || IsDotLeader(text) && text.Length != 3) return false;
+        if (text.Length == 0 || text.Length > 24 || IsDotLeader(text) && text.Length != 3 && text != "\u2026") return false;
         if (text is "-" or "\u2013" or "\u2014" or "\u2212" or "--" or "..." or "\u2026" or "*" or "NA" or "N/A" or "n.a." or "n/a" or "X") return true;
         if (text.Length <= 5 && text[0] == '(' && text[text.Length - 1] == ')' && text.Skip(1).Take(text.Length - 2).All(static character => char.IsUpper(character))) return true;
         int digits = 0, letters = 0;
@@ -471,11 +506,12 @@ internal static partial class TableDetector {
             var touched = new HashSet<NumberColumn>();
             for (int index = row.FirstValue; index < row.FirstValue + row.ValueCount; index++) {
                 NumberPiece value = row.Pieces[index];
-                NumberColumn? first = null;
+                HashSet<int>? joined = null;
                 foreach (NumberColumn column in _columns) {
                     if (value.From >= column.To || value.To <= column.From) continue;
-                    if (!touched.Add(column) || first != null && first.Lines.Overlaps(column.Lines)) return false;
-                    first ??= column;
+                    if (!touched.Add(column) || joined?.Overlaps(column.Lines) == true) return false;
+                    if (joined == null) joined = new HashSet<int>(column.Lines);
+                    else joined.UnionWith(column.Lines);
                 }
             }
             for (int index = row.FirstValue; index < row.FirstValue + row.ValueCount; index++)
