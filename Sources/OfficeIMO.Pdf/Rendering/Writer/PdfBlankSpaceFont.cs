@@ -74,9 +74,11 @@ internal static class PdfBlankSpaceFont {
         // The tables that decide line height and underline position, for every reading of them.
         var tables = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
         int count = source[4] << 8 | source[5];
-        for (int record = 12; record < 12 + count * 16; record += 16) {
+        // Preserve the last directory entry for each tag and copy its bytes only once.
+        for (int record = 12 + (count - 1) * 16; record >= 12; record -= 16) {
             string tag = Encoding.ASCII.GetString(source, record, 4);
             if (tag is not ("OS/2" or "VDMX" or "head" or "hhea" or "post")) continue;
+            if (tables.ContainsKey(tag)) continue;
             var table = new byte[Read32(source, record + 12)];
             Buffer.BlockCopy(source, Read32(source, record + 8), table, 0, table.Length);
             tables[tag] = table;

@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4984,
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Pdf.Word", "OfficeIMO.Reader.Pdf", "OfficeIMO.Tool", "PSWriteOffice"],
+  "description": "`Read()` follows the reading order of more PDF pages. Text in columns with narrow gaps, newspaper pages and upright paragraphs on turned pages comes back column by column instead of mixed line by line, and columns of text are no longer taken for tables. Exponents, indices and note marks stay in their line. In `ExtractText()` and `Read()`, words with narrow gaps are separated, figures placed with wide character spacing are separate, Arabic presentation forms become ordinary letters, and Type 1 fonts that change only some characters keep the right quotation marks and dashes."
+}

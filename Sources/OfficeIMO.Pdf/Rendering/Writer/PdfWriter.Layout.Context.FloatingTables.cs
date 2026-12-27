@@ -219,11 +219,22 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>The block whose content stands right before the one at <paramref name="blockIndex"/>, floating tables aside.</summary>
-        private static IPdfBlock? GetPrecedingFlowBlock(IList<IPdfBlock> blocks, int blockIndex) {
-            int previous = blockIndex - 1;
-            while (previous >= 0 && (IsNonVisualFlowMarker(blocks[previous]) || blocks[previous] is TableBlock { Style.Position: not null })) previous--;
-            return previous < 0 ? null : blocks[previous];
+        private IPdfBlock? GetPrecedingFlowBlock(IList<IPdfBlock> blocks, int blockIndex) {
+            if (!_previousFlow.TryGetValue(blocks, out int[]? previous) || previous.Length != blocks.Count + 1) {
+                _previousFlow.Remove(blocks);
+                previous = new int[blocks.Count + 1];
+                int last = -1;
+                for (int i = 0; i < blocks.Count; i++) {
+                    previous[i] = last;
+                    if (!IsNonVisualFlowMarker(blocks[i]) && blocks[i] is not TableBlock { Style.Position: not null }) last = i;
+                }
+                previous[blocks.Count] = last;
+                _previousFlow.Add(blocks, previous);
+            }
+            return previous[blockIndex] < 0 ? null : blocks[previous[blockIndex]];
         }
+
+        private readonly System.Runtime.CompilerServices.ConditionalWeakTable<IList<IPdfBlock>, int[]> _previousFlow = new();
 
         private static bool KeepsFloatOnPage(PdfTablePosition position) =>
             position.StaysOnPage && position.VerticalAnchor != PdfTableAnchor.Flow;

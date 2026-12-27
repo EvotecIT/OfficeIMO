@@ -150,7 +150,7 @@ internal static partial class OfficeRasterImageEncoder {
             checked(GetRetainedManagedBytes(image, format, effective) + additionalRetainedManagedBytes));
         if (format == OfficeImageExportFormat.Webp) effective.Webp.RetainedManagedBytes = checked(effective.Webp.RetainedManagedBytes + additionalRetainedManagedBytes);
         try {
-            EncodeToCore(image, format, output, effective, cancellationToken);
+            EncodeToCore(image, format, output, effective, budget, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             return output.ToBoundedArray();
         } catch {

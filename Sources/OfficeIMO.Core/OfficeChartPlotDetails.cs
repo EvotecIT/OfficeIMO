@@ -169,7 +169,7 @@ internal sealed record OfficeChartSecondPlot(bool Bars, OfficeChartSecondPlotSpl
         switch (Split) {
             case OfficeChartSecondPlotSplit.Percent: points = points.Where(index => IsSlice(values[index]) && values[index] / largest / total * 100D < SplitAt); break;
             case OfficeChartSecondPlotSplit.Value: points = points.Where(index => IsSlice(values[index]) && values[index] < SplitAt); break;
-            case OfficeChartSecondPlotSplit.Custom: points = points.Where(CustomPoints.Contains); break;
+            case OfficeChartSecondPlotSplit.Custom: points = points.Where(new HashSet<int>(CustomPoints).Contains); break;
             default:
                 int last = Split == OfficeChartSecondPlotSplit.Position ? (int)Math.Max(0D, Math.Min(count, SplitAt)) : (count + 2) / 3;
                 points = points.Skip(count - last);
@@ -237,6 +237,9 @@ internal sealed record OfficeChartPlotDetails {
 
     /// <summary>Whether the bubbles of a chart that varies colours by point keep the stored fill of their series.</summary>
     internal bool KeepsBubbleFill { get; init; }
+
+    /// <summary>Whether bubbles are drawn as spheres.</summary>
+    internal bool SphericalBubbles { get; init; }
 
     /// <summary>The diameter of the largest bubble, set while the chart is rendered.</summary>
     internal double? BubbleDiameter { get; init; }

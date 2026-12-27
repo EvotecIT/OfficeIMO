@@ -103,10 +103,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
         foreach (HtmlRenderVisual visual in visuals) {
             if (visual is HtmlRenderText text) {
                 if (text.Color.A == 0) continue;
+                var checks = _operationBudget.ColorGlyphChecks.GetOrCreateValue(text.Text);
+                var key = (text.Font.FamilyName, text.FontDescriptor);
+                if (checks.TryGetValue(key, out bool painted)) {
+                    if (painted) return true;
+                    continue;
+                }
                 foreach (OfficeFontFallbackRun run in _fonts.PlanFallbackRuns(text.Text, text.Font.FamilyName, text.FontDescriptor)) {
                     if (_fonts.TryResolveFaceForText(run.Text, run.FamilyRequest, out OfficeFontFace? face, text.FontDescriptor)
-                        && face?.Program is OfficeTrueTypeFont font && font.ContainsPaintedColorGlyph(run.Text, _cancellationToken)) return true;
+                        && face?.Program is OfficeTrueTypeFont font && font.ContainsPaintedColorGlyph(run.Text, _cancellationToken)) {
+                        checks[key] = true;
+                        return true;
+                    }
                 }
+                checks[key] = false;
             } else if (visual is not HtmlRenderEffectGroup { Opacity: <= 0D } && GetGroupChildren(visual) is { } children && ContainsColorGlyphs(children)) return true;
         }
         return false;

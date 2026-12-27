@@ -950,7 +950,7 @@ namespace OfficeIMO.Excel.Xlsb {
             }
 
             worksheet.FormulaGroups = XlsbFormulaGroup.ReadGroups(records);
-            ExcelCellRangeIndex<XlsbFormulaGroup> groupIndex = XlsbFormulaGroup.CreateRangeIndex(worksheet.FormulaGroups);
+            var groupIndex = new XlsbFormulaGroup.OwnerIndex(worksheet.FormulaGroups);
             foreach (var member in worksheet.Cells.Where(cell => XlsbFormulaGroup.IsGroupReference(cell.FormulaPayloadBytes))) {
                 var group = XlsbFormulaGroup.FindOwner(groupIndex, member.Row, member.Column, member.FormulaPayloadBytes);
                 if (group != null) {

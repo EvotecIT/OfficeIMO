@@ -141,11 +141,14 @@ public sealed class PdfInlineImage : PdfInlineElement {
 
     internal PdfInlineImage(byte[] imageBytes, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height,
         PdfImageStyle style, global::OfficeIMO.OfficeLength baselineOffset, string? linkUri)
+        : this(PdfDocument.PrepareImageKeepingSvg(imageBytes), width, height, style, baselineOffset, linkUri) { }
+
+    internal PdfInlineImage(PdfDocument.PreparedImage prepared, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height,
+        PdfImageStyle style, global::OfficeIMO.OfficeLength baselineOffset, string? linkUri)
         : base(width, height, baselineOffset, style?.AltText) {
         Guard.NotNull(style, nameof(style));
         PdfImageStyle imageStyle = style!;
         PdfDocument.ValidateImageStyleForBox(imageStyle, width.ToPoints(), height.ToPoints(), nameof(style));
-        PdfDocument.PreparedImage prepared = PdfDocument.PrepareImageKeepingSvg(imageBytes);
         PdfDocument.ValidateImageFitDimensions(prepared.Info, imageStyle.Fit, nameof(style));
         Block = new ImageBlock(
             prepared.Data,

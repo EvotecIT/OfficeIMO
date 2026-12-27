@@ -15,13 +15,6 @@ internal sealed class EmailStoreReadResources : IDisposable {
 
     internal EmailStoreReadResources(EmailStoreReaderOptions options) => _options = options;
 
-    /// <summary>
-    /// Decoded size of the source. Files of all its items fit into it, so only repeated reads, or items that share content,
-    /// can keep more. Those stop at this size or at <see cref="EmailStoreReaderOptions.MaxTotalAttachmentBytes"/>,
-    /// whichever is larger.
-    /// </summary>
-    internal long SourceBytes { get; set; }
-
     /// <summary>Keeps the files of one item until the session is disposed, or until the operation that reads it releases it.</summary>
     /// <param name="result">Item whose document lists all attachments.</param>
     /// <param name="additional">Owner of further files that attachments of the same document use.</param>
@@ -35,7 +28,7 @@ internal sealed class EmailStoreReadResources : IDisposable {
                 _items + 1L, _options.MaxItems);
         }
         long itemBytes = EmailStoreAttachmentBudget.Measure(document ?? result.Document, _options.MaxTotalAttachmentBytes);
-        long maximum = Math.Max(_options.MaxTotalAttachmentBytes, SourceBytes);
+        long maximum = _options.MaxTotalAttachmentBytes;
         // All files that exist now share the limit, whoever deletes them.
         long keptBytes = _attachmentBytes + _streams.Sum(static open => open.AttachmentBytes);
         if (itemBytes > maximum - keptBytes) {

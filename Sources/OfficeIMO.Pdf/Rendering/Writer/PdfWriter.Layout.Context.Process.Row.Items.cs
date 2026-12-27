@@ -206,8 +206,8 @@ internal static partial class PdfWriter {
                     items.Add(new ColDrawing { Block = db2 });
                 } else if (cb is TransformBlock transform2) {
                     items.Add(new ColTransform { Block = transform2 });
-                } else if (cb is TextFieldBlock || cb is CheckBoxBlock || cb is ChoiceFieldBlock || cb is RadioButtonGroupBlock) {
-                    items.Add(new ColForm { Block = cb });
+                } else if (cb is FormFieldBlock field2) {
+                    items.Add(new ColForm { Block = field2 });
                 } else if (cb is TextAnnotationBlock || cb is FreeTextAnnotationBlock || cb is HighlightAnnotationBlock) {
                     items.Add(new ColAnnotation { Block = cb });
                 } else if (cb is BookmarkBlock bookmark2) {
@@ -385,7 +385,7 @@ internal static partial class PdfWriter {
             }
 
             if (item is ColForm form) {
-                return ResolveColumnSpacingBefore(GetFormFieldSpacingBefore(form.Block), consumedBefore) + GetFormFieldHeight(form.Block) + GetFormFieldSpacingAfter(form.Block);
+                return ResolveColumnSpacingBefore(form.Block.SpacingBefore, consumedBefore) + form.Block.Height + form.Block.SpacingAfter;
             }
 
             if (item is ColAnnotation annotation) {
@@ -456,7 +456,7 @@ internal static partial class PdfWriter {
             }
 
             if (item is ColForm form) {
-                return GetFormFieldSpacingBefore(form.Block) + GetFormFieldHeight(form.Block) + GetFormFieldSpacingAfter(form.Block);
+                return form.Block.SpacingBefore + form.Block.Height + form.Block.SpacingAfter;
             }
 
             if (item is ColAnnotation annotation) {

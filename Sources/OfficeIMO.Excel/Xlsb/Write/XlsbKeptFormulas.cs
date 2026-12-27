@@ -41,12 +41,14 @@ internal static class XlsbKeptFormulas {
     }
 
     /// <summary>Whether a kept formula uses a column of the table, given by its loaded position. An area counts with its first and last column.</summary>
-    internal static bool UseColumns(ExcelDocument document, XlsbWorkbook source, XlsbDefinedNameRewrite names,
-        XlsbKeptContent kept, XlsbSourceFormulas sourceFormulas, uint table, ICollection<int> columns) {
-        bool found = false;
-        VisitTokens(document, source, names, kept, sourceFormulas, (data, token, operand) =>
-            found |= XlsbReferenceMap.TryReadColumns(data, token, operand, out uint id, out int first, out int last) && id == table
-                && (columns.Contains(first) || columns.Contains(last)));
+    internal static HashSet<(uint Table, int Column)> ReferencedColumns(ExcelDocument document, XlsbWorkbook source, XlsbDefinedNameRewrite names,
+        XlsbKeptContent kept, XlsbSourceFormulas sourceFormulas) {
+        var found = new HashSet<(uint, int)>();
+        VisitTokens(document, source, names, kept, sourceFormulas, (data, token, operand) => {
+            if (!XlsbReferenceMap.TryReadColumns(data, token, operand, out uint id, out int first, out int last)) return;
+            found.Add((id, first));
+            found.Add((id, last));
+        });
         return found;
     }
 

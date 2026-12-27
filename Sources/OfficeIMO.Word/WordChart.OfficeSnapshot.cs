@@ -21,6 +21,7 @@ public partial class WordChart {
         failureReason = null;
         projectionNotice = null;
         try {
+            if (IsChartEx) return Fail("Image and PDF export cannot draw the Office 2016 chart type '" + ReadChartExKind() + "'. Its data and formatting are kept.", out failureReason);
             IOfficeChartPart? part = SharedChartPart;
             OfficeXmlNode chart = ResolvedForReading(CurrentChart, part);
             if (part == null || chart.IsNone) return Fail("The chart part is missing or has no chart.", out failureReason);

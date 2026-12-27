@@ -120,7 +120,17 @@ internal sealed partial class PdfAConverter {
         }
     }
 
-    private bool IsOpaqueMask(PdfStream mask) =>
+    private readonly Dictionary<PdfStream, bool> _opaqueMasks = new();
+
+    private bool IsOpaqueMask(PdfStream mask) {
+        if (!_opaqueMasks.TryGetValue(mask, out bool opaque)) {
+            opaque = ReadMaskOpacity(mask);
+            _opaqueMasks.Add(mask, opaque);
+        }
+        return opaque;
+    }
+
+    private bool ReadMaskOpacity(PdfStream mask) =>
         ReadNumber(mask.Dictionary, "BitsPerComponent") == 8D && !mask.Dictionary.Items.ContainsKey("Decode") && !mask.Dictionary.Items.ContainsKey("Matte") &&
         LastFilterName(mask.Dictionary) is not ("DCTDecode" or "JPXDecode") &&
         ReadNumber(mask.Dictionary, "Width") * ReadNumber(mask.Dictionary, "Height") is double samples && samples >= 1D &&

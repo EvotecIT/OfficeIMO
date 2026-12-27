@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel {
                 SetConditionalOwnerRange(container, range, extended);
                 ApplyConditionalFormattingRule(rule, definition, extended, creating: true, replaceFormulas: true, replaceVisual: true, replaceStyle: true);
                 OfficeXmlNode attached = extended ? parent.Append(container) : InsertConditionalFormattingMarkup(parent, container);
-                _nextConditionalFormattingPriority = 0;
+                Persistence.LastConditionalFormattingPriority = 0;
                 result = ReadConditionalRuleMarkup(ReadConditionalRuleChildren(attached, extended).First(), range);
             });
             return result!;
@@ -56,7 +56,8 @@ namespace OfficeIMO.Excel {
                 }
                 SetConditionalOwnerRange(owner, range, extended);
                 ApplyConditionalFormattingRule(backing, rule, extended, creating: false, replaceFormulas, replaceVisual, replaceStyle);
-                _nextConditionalFormattingPriority = 0;
+                Persistence.LastConditionalFormattingPriority = 0;
+                rule.Priority = backing.Int32Attribute("priority") ?? 0;
                 CaptureConditionalFormattingProjectionSignatures(rule);
             });
         }
@@ -65,14 +66,14 @@ namespace OfficeIMO.Excel {
         public ExcelConditionalFormat CloneConditionalFormattingRule(
             ExcelConditionalFormat rule, string targetRange, int? priority = null) {
             ArgumentNullException.ThrowIfNull(rule);
+            if (priority.HasValue) ArgumentOutOfRangeException.ThrowIfNegativeOrZero(priority.Value, nameof(priority));
             string range = ValidateConditionalFormattingRange(targetRange);
             using var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
             ExcelConditionalFormat? result = null;
             WriteLock(() => {
                 OfficeXmlNode backing = RequireAttachedConditionalFormattingRule(rule);
                 bool extended = backing.Is(Spreadsheet2010Namespace, "cfRule");
-                int assignedPriority = priority ?? GetNextConditionalFormattingPriority();
-                ArgumentOutOfRangeException.ThrowIfNegativeOrZero(assignedPriority, nameof(priority));
+                int assignedPriority = TakeConditionalFormattingPriority(priority);
                 OfficeXmlNode container = CloneConditionalOwner(rule.OwnerContainer, backing, range, extended);
                 OfficeXmlNode clone = ReadConditionalRuleChildren(container, extended).First();
                 SetConditionalFormattingPriority(clone, assignedPriority);
@@ -97,7 +98,7 @@ namespace OfficeIMO.Excel {
                 CleanupEmptyConditionalFormattingOwners();
                 rule.BackingRule = default;
                 rule.OwnerContainer = default;
-                _nextConditionalFormattingPriority = 0;
+                Persistence.LastConditionalFormattingPriority = 0;
             });
         }
 
@@ -119,9 +120,9 @@ namespace OfficeIMO.Excel {
                 }
                 for (int index = 0; index < orderedBacking.Count; index++) {
                     SetConditionalFormattingPriority(orderedBacking[index], index + 1);
-                    orderedRules[index].Priority = index + 1;
+                    orderedRules[index].Priority = orderedRules[index].ProjectedPriority = index + 1;
                 }
-                _nextConditionalFormattingPriority = orderedRules.Count + 1;
+                Persistence.LastConditionalFormattingPriority = orderedRules.Count;
             });
         }
 
@@ -131,7 +132,10 @@ namespace OfficeIMO.Excel {
             SetRuleAttribute(rule, "operator", definition.Operator?.ToOpenXmlToken() ?? definition.UnrecognizedOperatorToken);
             SetRuleAttribute(rule, "text", definition.Text);
             SetRuleAttribute(rule, "timePeriod", definition.TimePeriod?.ToOpenXmlToken() ?? definition.UnrecognizedTimePeriodToken);
-            rule.SetInt32Attribute("priority", definition.Priority > 0 ? definition.Priority : creating ? GetNextConditionalFormattingPriority() : 1);
+            // Other rules can be numbered again after this one was read, so an unchanged priority stays as the worksheet has it.
+            if (creating || definition.Priority != definition.ProjectedPriority) {
+                rule.SetInt32Attribute("priority", definition.Priority > 0 ? definition.Priority : creating ? GetNextConditionalFormattingPriority() : 1);
+            }
             rule.SetBooleanAttribute("stopIfTrue", definition.StopIfTrue);
             if (!extended) {
                 uint? differential = replaceStyle ? CreateOrReuseStandardConditionalDifferentialFormat(definition) : definition.DifferentialFormatId;

@@ -127,7 +127,13 @@ internal static class XlsbMovedCellCheck {
     }
 
     // The first three bits of BrtBeginECParam say where the value comes from; 2 is a cell.
-    private static bool HasCellParameter(byte[] connections) => ReadRecords(connections).Any(static record => record.Type == BrtBeginECParam && record.Data.Length != 0 && (record.Data[0] & 7) == 2);
+    private static bool HasCellParameter(byte[] connections) {
+        using var input = new MemoryStream(connections, writable: false);
+        bool found = false;
+        while (XlsbRecordReader.TryRead(input, XlsbRecordReader.DefaultMaxRecordBytes, out XlsbRecord record))
+            found |= record.Type == BrtBeginECParam && record.Data.Length != 0 && (record.Data[0] & 7) == 2;
+        return found;
+    }
 
     private static IReadOnlyList<XlsbRecord> ReadRecords(byte[] part) {
         using var input = new MemoryStream(part, writable: false);

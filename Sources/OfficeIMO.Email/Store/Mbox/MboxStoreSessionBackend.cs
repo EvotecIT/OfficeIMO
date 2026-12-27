@@ -25,7 +25,6 @@ internal sealed class MboxStoreSessionBackend : IEmailStoreBulkReadBackend, IEma
         _resources = new EmailStoreReadResources(options);
         _ownsResources = true;
         _sourceLength = stream.Length;
-        _resources.SourceBytes = _sourceLength;
         DisplayName = GetDisplayName(sourceName);
         _sourceGuard = new EmailStoreSourceGuard(stream, _sourceLength, options.MaxInputBytes, _resources.Dispose, cancellationToken, isSnapshot);
         try { Index(stream, cancellationToken); _sourceGuard.Validate(stream, cancellationToken); }

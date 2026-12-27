@@ -141,6 +141,7 @@ public static partial class OfficeChartDrawingRenderer {
     private static IReadOnlyList<double> RestackOnLogarithmicAxis(OfficeChartSnapshot snapshot, List<OfficeSeries> series,
         Func<double, double> toPlot, OfficeChartAxisGroup group) {
         var totals = new List<double>();
+        var sums = new Dictionary<OfficeChartType, double[]>();
         var runningByKind = new Dictionary<OfficeChartType, double[]>();
         var belowZeroByKind = new Dictionary<OfficeChartType, bool[]>();
         // Below the end of every axis, to which bars are cut.
@@ -191,8 +192,17 @@ public static partial class OfficeChartDrawingRenderer {
 
             series[index] = plotted.WithStackedSteps(steps, bases, source, GetPlainStackKind(kind));
 
-            double GetStackSum(int point) => snapshot.Data.Series.Where(item => IsInAxisGroup(item, group) && GetEffectiveSeriesKind(snapshot, item) == kind)
-                .Sum(item => TryGetSeriesValue(item, point, out double value) ? value : 0D);
+            double GetStackSum(int point) {
+                if (!sums.TryGetValue(kind, out double[]? values)) {
+                    sums[kind] = values = new double[length];
+                    foreach (OfficeSeries item in snapshot.Data.Series) {
+                        if (!IsInAxisGroup(item, group) || GetEffectiveSeriesKind(snapshot, item) != kind) continue;
+                        for (int i = 0; i < item.Values.Count; i++)
+                            if (TryGetSeriesValue(item, i, out double number)) values[i] += number;
+                    }
+                }
+                return values[point];
+            }
         }
 
         return totals;

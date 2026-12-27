@@ -13,6 +13,37 @@ internal sealed class PdfVerticalMetrics {
     private readonly Dictionary<int, (double Advance, double OriginX, double OriginY)> _glyphs = new();
     private readonly List<(int First, int Last, double Advance, double OriginX, double OriginY)> _ranges = new();
 
+    private int[] _starts = Array.Empty<int>();
+    private int[] _owners = Array.Empty<int>();
+
+    // Keep the first matching range at every boundary, including overlaps in damaged fonts.
+    private void IndexRanges() {
+        var events = new SortedDictionary<int, List<int>>();
+        for (int i = 0; i < _ranges.Count; i++) {
+            var range = _ranges[i];
+            if (range.First > range.Last) continue;
+            Add(range.First, i);
+            Add(range.Last + 1, ~i);
+        }
+        var active = new SortedSet<int>();
+        _starts = new int[events.Count];
+        _owners = new int[events.Count];
+        int boundary = 0;
+        foreach (var entry in events) {
+            foreach (int change in entry.Value) {
+                if (change >= 0) active.Add(change);
+                else active.Remove(~change);
+            }
+            _starts[boundary] = entry.Key;
+            _owners[boundary++] = active.Count == 0 ? -1 : active.Min;
+        }
+
+        void Add(int position, int change) {
+            if (!events.TryGetValue(position, out List<int>? list)) events.Add(position, list = new List<int>());
+            list.Add(change);
+        }
+    }
+
     private PdfVerticalMetrics(double defaultOriginY, double defaultAdvance) {
         _defaultOriginY = defaultOriginY;
         _defaultAdvance = defaultAdvance;
@@ -25,6 +56,7 @@ internal sealed class PdfVerticalMetrics {
         double[] defaults = descendant == null ? Array.Empty<double>() : ReadNumbers(Entry(descendant, "DW2"));
         PdfVerticalMetrics metrics = defaults.Length == 2 ? new(defaults[0], defaults[1]) : new(880D, -1000D);
         if (descendant != null && PdfObjectLookup.ResolveChain(objects, Entry(descendant, "W2")) is PdfArray widths) metrics.ReadWidths(widths, objects);
+        if (metrics._ranges.Count > 0) metrics.IndexRanges();
         return metrics;
 
         double[] ReadNumbers(PdfObject? value) => PdfObjectLookup.ResolveChain(objects, value) is PdfArray array
@@ -63,8 +95,11 @@ internal sealed class PdfVerticalMetrics {
     internal (double Advance, double OriginX, double OriginY) Get(int? cid, double horizontalWidth) {
         if (cid is int glyph) {
             if (_glyphs.TryGetValue(glyph, out (double Advance, double OriginX, double OriginY) own)) return own;
-            foreach ((int first, int last, double advance, double x, double y) in _ranges) {
-                if (glyph >= first && glyph <= last) return (advance, x, y);
+            int position = Array.BinarySearch(_starts, glyph);
+            if (position < 0) position = ~position - 1;
+            if (position >= 0 && _owners[position] >= 0) {
+                var range = _ranges[_owners[position]];
+                return (range.Advance, range.OriginX, range.OriginY);
             }
         }
         return (_defaultAdvance, horizontalWidth / 2D, _defaultOriginY);

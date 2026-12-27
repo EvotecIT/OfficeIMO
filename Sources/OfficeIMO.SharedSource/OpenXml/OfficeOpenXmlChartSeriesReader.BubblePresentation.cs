@@ -6,18 +6,11 @@ namespace OfficeIMO.OpenXml.Internal {
         /// <summary>Whether the axes of a bubble chart cannot be read. The rest of its presentation is read like that of other charts.</summary>
         internal static bool HasUnsupportedBubblePresentation(OfficeXmlNode plotArea, OfficeXmlNode bubble, int maximumPointOverrides) {
             if (HasUnsupportedBubbleAxes(plotArea, bubble)) return true;
-            if (IsEnabledFlag(bubble.Child(NsC, "bubble3D")) ||
-                bubble.Children(NsC, "ser").ToList().Any(series => IsEnabledFlag(series.Child(NsC, "bubble3D")) ||
-                    OfficeOpenXmlChartPointStyles.GetBoundedPoints(series, maximumPointOverrides)
-                        .Any(point => IsEnabledFlag(point.Child(NsC, "bubble3D")))))
-                OfficeOpenXmlChartFidelityScope.Approximate("Three-dimensional bubbles cannot be projected.",
-                    "Three-dimensional bubbles are drawn flat.");
+            if (OfficeOpenXmlChartPlotDetails.HasMixedBubbles(bubble, maximumPointOverrides))
+                OfficeOpenXmlChartFidelityScope.Approximate("A chart with flat and three-dimensional bubbles cannot be projected.",
+                    "Three-dimensional bubbles beside flat ones are drawn flat.");
             return false;
         }
-
-        // c:bubble3D: present with a val other than false.
-        private static bool IsEnabledFlag(OfficeXmlNode flag) =>
-            !flag.IsNone && flag.BoolVal() != false;
 
         private static bool HasUnsupportedBubbleAxes(OfficeXmlNode plotArea, OfficeXmlNode chart) =>
             !TryGetReferencedBubbleAxes(plotArea, chart, out OfficeXmlNode horizontalAxis, out OfficeXmlNode verticalAxis) ||

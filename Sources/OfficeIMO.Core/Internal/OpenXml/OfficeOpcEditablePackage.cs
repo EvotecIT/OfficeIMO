@@ -491,6 +491,13 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     internal string? GetPartName(string partName) => Find(partName)?.Name;
 
     /// <summary>A read-only stream of the current bytes of a part. Stored members are decoded on demand.</summary>
+    internal Stream OpenXmlPartRead(string partName) {
+        Part part = Find(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
+        if (part.AssembledFromPieces || part.Content == null && part.Writer == null && part.Tree == null && part.StagedContent == null)
+            ValidateStoredXmlLength(part);
+        return OpenPartRead(partName);
+    }
+
     internal Stream OpenPartRead(string partName) {
         Part part = Find(partName) ?? throw new InvalidDataException("The package has no part '" + partName + "'.");
         if (part.Tree != null || part.Writer != null || part.ContentPooled)

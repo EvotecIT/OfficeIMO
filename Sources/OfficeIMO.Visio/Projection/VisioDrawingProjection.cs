@@ -10,8 +10,8 @@ internal sealed partial class VisioDrawingProjection {
     private int _shapes, _points;
     private long _imagePixels, _imageBytes;
 
-    internal VisioDrawingProjection(VisioDrawingOptions options, VisioDrawingConversionReport report, CancellationToken token) {
-        _options = options; _report = report; _token = token;
+    private VisioDrawingProjection(VisioDrawingOptions options, VisioDrawingConversionReport report, CancellationToken token, bool withShadows) {
+        _options = options; _report = report; _token = token; _withShadows = withShadows;
         _inheritedGeometry = new VisioInheritedGeometryBudget(options.MaxGeometryPoints);
     }
 

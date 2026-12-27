@@ -36,6 +36,20 @@ public partial class Word {
         Assert.Equal(4096, Assert.Single(WordDocumentTraversal.BuildListMarkers(document)).Value.Marker.Length);
     }
 
+    [Theory]
+    [InlineData("%CurrentLevel")]
+    [InlineData("%2")]
+    public void InspectionChecksPatternLengthBeforeHidingTheMarker(string placeholder) {
+        using WordDocument document = WordDocument.Create();
+        WordList list = document.AddCustomList();
+        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.Decimal));
+        list.Numbering.Levels[0].NumberFormat = WordNumberFormat.None;
+        list.Numbering.Levels[0].LevelText = string.Concat(Enumerable.Repeat(placeholder, 4096 / placeholder.Length + 1));
+        list.AddItem("Hidden marker");
+
+        Assert.Contains("list marker", Assert.Throws<InvalidDataException>(() => document.Inspect()).Message);
+    }
+
     [Fact]
     public void InspectionBoundsTotalGeneratedListMarkerCharacters() {
         using WordDocument document = WordDocument.Create();
