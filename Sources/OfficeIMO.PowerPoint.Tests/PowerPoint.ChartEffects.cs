@@ -112,16 +112,68 @@ public sealed class PowerPointChartEffectsTests {
     }
 
     [Theory]
-    [InlineData(true, true)]
-    [InlineData(false, false)]
-    public void BevelsOfSeeThroughMarkersAreReported(bool markers, bool reported) {
-        OfficeSeries series = new OfficeSeries("Line", new[] { 1D, 2D }) with { ShowMarkers = markers, Color = OfficeColor.FromRgba(255, 0, 0, 128) };
+    [InlineData(true, 128, OfficeChartMarkerShape.Circle, true)]
+    [InlineData(false, 128, OfficeChartMarkerShape.Circle, false)]
+    [InlineData(true, 255, OfficeChartMarkerShape.X, true)] // no area
+    [InlineData(true, 255, OfficeChartMarkerShape.Circle, false)]
+    public void BevelsThatMarkersCannotShowAreReported(bool markers, byte alpha, OfficeChartMarkerShape shape, bool reported) {
+        OfficeSeries series = new OfficeSeries("Line", new[] { 1D, 2D }) with { ShowMarkers = markers, MarkerShape = shape, Color = OfficeColor.FromRgba(255, 0, 0, alpha) };
         series = series.WithLineDetails(new OfficeSeriesLineDetails(false, false, false) { MarkerEffects = new OfficeChartEffects(null, new OfficeChartBevel(2D, 1D, 0D)) });
         var diagnostics = new List<OfficeDiagnostic>();
 
         OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B" }, new[] { series })), null, diagnostics);
 
         Assert.Equal(reported, diagnostics.Any(diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation));
+    }
+
+    // A bevel follows the inside of an area, which is above the baseline and then below it.
+    [Fact]
+    public void BevelsOfAnAreaThatCrossesItsBaselineStayInside() {
+        OfficeRasterImage plain = Draw(null), bevelled = Draw(new OfficeChartBevel(8D, 4D, 0D));
+
+        int changed = 0;
+        for (int y = 0; y < plain.Height; y++)
+            for (int x = 0; x < plain.Width; x++) {
+                if (plain.GetPixel(x, y) == bevelled.GetPixel(x, y)) continue;
+                changed++;
+                Assert.NotEqual(OfficeColor.White, plain.GetPixel(x, y));
+            }
+        Assert.True(changed > 100);
+
+        static OfficeRasterImage Draw(OfficeChartBevel? bevel) => OfficeDrawingRasterRenderer.Render(AreaChart(new[] { 1D, -1D, 1D }, bevel, null));
+    }
+
+    [Theory]
+    [InlineData(300, false)]
+    [InlineData(301, true)] // its outline has more than 600 edges
+    public void AnAreaWithVeryManyPointsReportsItsMissingBevel(int points, bool reported) {
+        var diagnostics = new List<OfficeDiagnostic>();
+
+        AreaChart(Enumerable.Repeat(1D, points).ToArray(), new OfficeChartBevel(2D, 1D, 0D), diagnostics);
+
+        Assert.Equal(reported, diagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Information));
+    }
+
+    private static OfficeDrawing AreaChart(double[] values, OfficeChartBevel? bevel, ICollection<OfficeDiagnostic>? diagnostics) =>
+        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Area, new OfficeChartData(values.Select((_, index) => "C" + index).ToArray(),
+            new[] { new OfficeSeries("Area", values) with { SeriesStyle = new OfficeChartPointStyle(OfficeColor.Red, showOutline: false).WithEffects(new OfficeChartEffects(null, bevel)) } })) {
+            Layout = new OfficeChartLayout { ShowCategoryAxis = false, ShowValueAxis = false }
+        }, null, diagnostics);
+
+    [Fact]
+    public void TheShadowOfALineGroupFallsOnTheGroupBefore() {
+        var details = new OfficeChartPlotDetails { LineGroups = new Dictionary<int, OfficeChartPlotDetails> { [0] = new(), [1] = new() } };
+        OfficeSeries[] series = new[] { OfficeColor.Red, OfficeColor.Blue }.Select((color, group) => (new OfficeSeries("Line " + group, new[] { 1D, 2D }) with {
+            ShowMarkers = false, Color = color, SeriesStyle = new OfficeChartPointStyle().WithEffects(new OfficeChartEffects(new OfficeShadow(OfficeColor.Black, 0.5D, 2D, 2D, 0D), null))
+        }).WithLineDetails(new OfficeSeriesLineDetails(false, false, false) { LineGroup = group })).ToArray();
+
+        List<OfficeShape> shapes = Shapes(OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B" }, series)) {
+            Layout = new OfficeChartLayout { PlotDetails = details, ShowLegend = false }
+        })).ToList();
+
+        int first = shapes.FindIndex(shape => shape.StrokeColor == OfficeColor.Red && shape.Shadow == null);
+        int second = shapes.FindIndex(shape => shape.StrokeColor == OfficeColor.Blue && shape.Shadow == null);
+        Assert.InRange(shapes.FindIndex(shape => shape.StrokeColor == OfficeColor.Blue && shape.Shadow != null), first + 1, second - 1);
     }
 
     [Fact]

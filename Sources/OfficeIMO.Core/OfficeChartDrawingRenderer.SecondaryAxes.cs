@@ -239,9 +239,7 @@ public static partial class OfficeChartDrawingRenderer {
         AddBarSeries(drawing, snapshot, plotLeft, plotTop, plotWidth, plotHeight, style, layout,
             range, axisGroup);
         MoveShadowsBelow(drawing, start, bounds);
-        start = drawing.Elements.Count;
         AddLineSeries(drawing, snapshot, plotLeft, plotTop, plotWidth, plotHeight, style, layout,
             range, axisGroup);
-        MoveShadowsBelow(drawing, start, bounds);
     }
 }

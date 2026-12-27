@@ -1,7 +1,7 @@
 namespace OfficeIMO.Drawing;
 
 public static partial class OfficeChartDrawingRenderer {
-    // Shapes with more edges than this are only lit, not bevelled.
+    // A chart that has a shape with more edges than this is only lit, not bevelled.
     private const int MaximumBevelEdges = 600;
     // Curves are split for facets of about the size that this many pixels per point need.
     private const double BevelDensity = 0.25D;
@@ -9,6 +9,8 @@ public static partial class OfficeChartDrawingRenderer {
     private const int MaximumChartFacets = 6000;
     // The shadows of a chart with more of them than the first number have hard edges, and beyond the second number none are drawn.
     private const int MaximumSoftShadows = 500, MaximumShadows = 5000;
+    // Soft shadows are pictures, which together may cover the chart this many times.
+    private const double MaximumSoftCover = 50D;
     // Neighbouring facets overlap by this much, so that no line shows between them.
     private const double FacetOverlap = 0.35D;
 
@@ -16,13 +18,14 @@ public static partial class OfficeChartDrawingRenderer {
     /// way for all of its shapes.</summary>
     private static OfficeDrawing FinishEffects(OfficeDrawing drawing, string source) {
         int facets = 0, shadows = 0;
+        double cover = 0D;
         bool undrawn = false;
         Count(drawing);
-        bool flat = facets > MaximumChartFacets, hard = shadows > MaximumSoftShadows, none = shadows > MaximumShadows;
+        bool flat = facets > MaximumChartFacets, hard = shadows > MaximumSoftShadows || cover > MaximumSoftCover, none = shadows > MaximumShadows;
         Finish(drawing);
         if (undrawn) ReportRenderApproximation(source, "The bevels of shapes without an opaque, solid fill are not drawn.");
         if (flat || hard) _renderPassDiagnostics?.Add(new OfficeDiagnostic(OfficeDiagnosticCodes.ChartApproximation, OfficeDiagnosticSeverity.Information,
-            "The chart has so many shapes that " + (flat ? hard ? "its bevels and shadows are" : "its bevels are" : "its shadows are") + " simplified or left out.",
+            "The chart has so many points that " + (flat ? hard ? "its bevels and shadows are" : "its bevels are" : "its shadows are") + " simplified or left out.",
             source));
         return drawing;
 
@@ -31,12 +34,16 @@ public static partial class OfficeChartDrawingRenderer {
                 if (element is OfficeDrawingGroup group) Count(group.InnerDrawing);
                 if (element is not OfficeDrawingShape { Shape: OfficeShape shape }) continue;
                 if (shape.Shadow != null) shadows++;
+                if (shape.Shadow is { BlurRadius: > 0D }) cover += shape.Width * shape.Height / (drawing.Width * drawing.Height);
                 if (ReferenceEquals(shape.ChartBevel, UndrawnBevel)) {
                     undrawn = true;
                     shape.ChartBevel = null;
                 }
-                if (facets <= MaximumChartFacets && shape.ChartBevel is { Width: > 0D, Height: > 0D })
-                    facets += OfficeStrokeGeometry.FlattenShape(shape, BevelDensity).Sum(contour => GetBevelCorners(contour.Points).Count);
+                if (facets > MaximumChartFacets || shape.ChartBevel is not { Width: > 0D, Height: > 0D }) continue;
+                foreach (OfficeFlattenedPathContour contour in OfficeStrokeGeometry.FlattenShape(shape, BevelDensity)) {
+                    int edges = GetBevelCorners(contour.Points).Count;
+                    facets += edges > MaximumBevelEdges ? MaximumChartFacets + 1 : edges;
+                }
             }
         }
 
@@ -56,11 +63,14 @@ public static partial class OfficeChartDrawingRenderer {
     // Marks a shape whose bevel the renderer cannot shade.
     private static readonly OfficeChartBevel UndrawnBevel = new(0D, 0D, 0D);
 
-    /// <summary>Gives the shapes added since <paramref name="from"/> the shadow of a series.</summary>
+    /// <summary>Gives the shapes added since <paramref name="from"/> the shadow of a series or of a marker without an area.</summary>
     private static void AddSeriesShadow(OfficeDrawing drawing, int from, OfficeChartPointStyle? style) {
-        if (style?.Effects?.Shadow is not OfficeShadow shadow) return;
-        for (int index = from; index < drawing.Elements.Count; index++)
-            if (drawing.Elements[index] is OfficeDrawingShape shape) shape.Shape.Shadow = shadow;
+        if (style?.Effects is not OfficeChartEffects effects) return;
+        for (int index = from; index < drawing.Elements.Count; index++) {
+            if (drawing.Elements[index] is not OfficeDrawingShape { Shape: OfficeShape shape }) continue;
+            shape.Shadow = effects.Shadow;
+            if (effects.Bevel != null) shape.ChartBevel = UndrawnBevel;
+        }
     }
 
     /// <summary>Sets the shadow and the bevel of the filled shape that was added at an index, if there is one.</summary>
@@ -99,13 +109,13 @@ public static partial class OfficeChartDrawingRenderer {
         drawing.InsertShapes(index + 1, facets.Shapes);
     }
 
-    // The corners of a contour without repeated points; none when it gets no facets.
+    // The corners of a contour without repeated points; none when it has no area.
     private static List<OfficePoint> GetBevelCorners(IReadOnlyList<OfficePoint> contour) {
         var corners = new List<OfficePoint>(contour.Count);
         foreach (OfficePoint point in contour)
             if (corners.Count == 0 || Distance(corners[corners.Count - 1], point) > 1E-4D) corners.Add(point);
         while (corners.Count > 1 && Distance(corners[0], corners[corners.Count - 1]) <= 1E-4D) corners.RemoveAt(corners.Count - 1);
-        if (corners.Count < 3 || corners.Count > MaximumBevelEdges) corners.Clear();
+        if (corners.Count < 3) corners.Clear();
         return corners;
 
         static double Distance(OfficePoint first, OfficePoint second) =>

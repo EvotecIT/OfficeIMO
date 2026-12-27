@@ -30,6 +30,7 @@ public static partial class OfficeChartDrawingRenderer {
         IReadOnlyList<OfficeSeries> series = snapshot.Data.Series;
         bool clipPlot = HasExplicitValueBounds(layout, axisGroup, IsBarChart(snapshot.ChartType));
         var plotBounds = new ChartPlotBounds(plotLeft, plotTop, plotWidth, plotHeight);
+        int first = drawing.Elements.Count;
         OfficeDrawing geometry = clipPlot ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
         OfficeDrawing labels = clipPlot ? new OfficeDrawing(drawing.Width, drawing.Height) : drawing;
         // Drop lines go under the lines and up/down bars over them, but their ends are only known once all lines are stacked.
@@ -200,6 +201,8 @@ public static partial class OfficeChartDrawingRenderer {
             if (!clipPlot) drawing.AddDrawing(labels, 0D, 0D);
         }
         if (clipPlot) AddClippedPlotGeometry(drawing, geometry, labels, plotBounds);
+        // The shadows of a group fall on the groups drawn before it.
+        else MoveShadowsBelow(drawing, first, plotBounds);
     }
 
 }
