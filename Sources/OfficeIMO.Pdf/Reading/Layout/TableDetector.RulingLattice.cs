@@ -241,8 +241,6 @@ internal static partial class TableDetector {
     private static double ClipEnd(PdfTextSpan span, double end) =>
         span.ClipPath is PdfPageClipPath clip && clip.IsRectangle ? Math.Min(end, clip.X + clip.Width) : end;
 
-    private static double GetVisibleEnd(PdfTextSpan span, double[] x) => ClipEnd(span, VisibleExtent(span, x).End);
-
     /// <summary>
     /// The span of a run's painted characters. Character boundaries give it exactly; without them a run far wider
     /// than its characters could be (word spacing stretching a space the decoder trimmed) keeps its ink at the end.
@@ -416,7 +414,7 @@ internal static partial class TableDetector {
     /// also when the producer wrote it in several runs. Runs that both keep to their columns are values of their own.
     /// </summary>
     private static void JoinTextAcrossUndrawnDividers(List<PdfTextSpan>?[] cells, double[] x, int rowCount,
-        List<PdfTableRuling> verticals, PdfUnderstandingPageContext context) {
+        List<PdfTableRuling> verticals, Dictionary<PdfTextSpan, PdfTextSpan> fragments, PdfUnderstandingPageContext context) {
         int columnCount = x.Length - 1;
         var rowRuns = new List<(PdfTextSpan Run, int Column, int Line)>();
         for (int row = 0; row < rowCount; row++) {
@@ -445,8 +443,8 @@ internal static partial class TableDetector {
                 (PdfTextSpan previous, int target, int previousLine) = rowRuns[index - 1];
                 (PdfTextSpan run, int column, int line) = rowRuns[index];
                 if (column <= target || line != previousLine) continue;
-                double previousEnd = GetVisibleEnd(previous, x);
-                if (previousEnd <= x[column] + LatticeAxisTolerance || VisibleExtent(run, x).Start - previousEnd > run.FontSize * 0.5D) continue;
+                double previousEnd = ClipEnd(previous, GetExtent(previous).End);
+                if (previousEnd <= x[column] + LatticeAxisTolerance || GetExtent(run).Start - previousEnd > run.FontSize * 0.5D) continue;
                 double middle = run.Y + Math.Max(0D, run.FontSize) * 0.3D;
                 context.ConsumeWork(verticals.Count);
                 if (verticals.Any(divider => divider.Left > x[target] + LatticeMinimumCellSize && divider.Left <= x[column] + LatticeMinimumCellSize &&
@@ -457,6 +455,13 @@ internal static partial class TableDetector {
                 cells[row * columnCount + target]!.Add(run);
                 rowRuns[index] = (run, target, line);
             }
+        }
+
+        // A piece of a split run keeps the advance of the whole run. Its own width is the one it is laid out with.
+        (double Start, double End) GetExtent(PdfTextSpan run) {
+            if (fragments.ContainsKey(run)) return (run.X, run.X + run.LogicalLayoutAdvance);
+            (double start, double end, _) = VisibleExtent(run, x);
+            return (start, end);
         }
     }
 
@@ -504,7 +509,7 @@ internal static partial class TableDetector {
             if (!TrySplitAtColumns(span, x, drawn, column, row, columnCount, cells, fragments)) return null;
         }
         if (owned == 0) return null;
-        JoinTextAcrossUndrawnDividers(cells, x, rowCount, verticals, context);
+        JoinTextAcrossUndrawnDividers(cells, x, rowCount, verticals, fragments, context);
         int[]? spanAnchors = MergeVerticalSpans(cells, x, y, horizontals, context);
 
         var values = new string[rowCount][];

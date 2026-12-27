@@ -141,11 +141,11 @@ internal static partial class PdfAdvancedUnderstandingStages {
     }
 
     // Bold headings on both sides of the gutter, above entries that each start anew, make a table. The lines of a
-    // wrapped paragraph mostly continue in lower case.
+    // wrapped paragraph mostly continue in lower case or, in a script without case, hold sentence punctuation.
     private static bool HasHeadedEntries(PdfUnderstandingTableCandidate table, ColumnGutter gutter, double top) {
         if (!table.Evidence.Any(static item => item.Code == "table-header-emphasis")) return false;
         bool headsLeft = false, headsRight = false;
-        int entries = 0, continued = 0;
+        int lines = 0, continued = 0;
         foreach (PdfUnderstandingLine line in table.SourceLines) {
             if (line.BaselineY >= top - 2D) {
                 foreach (PdfUnderstandingWord word in line.Words) {
@@ -153,15 +153,25 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     else if (word.XStart >= gutter.End - 1.5D) headsRight = true;
                     else return false;
                 }
-            } else if (StartsAnew(line.Text)) entries++;
-            else continued++;
+            } else {
+                lines++;
+                if (ReadsAsWrappedText(line.Text)) continued++;
+            }
         }
-        return headsLeft && headsRight && entries >= continued * 3;
+        return headsLeft && headsRight && continued * 4 <= lines;
     }
 
-    private static bool StartsAnew(string text) {
-        string start = text.TrimStart();
-        return start.Length > 0 && (char.IsUpper(start, 0) || char.IsDigit(start, 0));
+    private static bool ReadsAsWrappedText(string text) {
+        int start = 0;
+        while (start < text.Length && !char.IsLetterOrDigit(text, start)) start += char.IsSurrogatePair(text, start) ? 2 : 1;
+        if (start == text.Length || char.IsDigit(text, start) || char.IsUpper(text, start)) return false;
+        if (char.IsLower(text, start)) return true;
+        for (int index = start; index < text.Length; index++) {
+            // Chinese and Japanese, Arabic and Indic marks, and the common ones where they end a word.
+            if (text[index] is '\u3001' or '\u3002' or '\uFF0C' or '\uFF0E' or '\uFF1B' or '\u060C' or '\u061B' or '\u06D4' or '\u0964') return true;
+            if (text[index] is ',' or '.' or ';' && (index + 1 == text.Length || char.IsWhiteSpace(text[index + 1]))) return true;
+        }
+        return false;
     }
 
     private static bool IsNearBaseline(double[] sorted, double baseline, double tolerance) {

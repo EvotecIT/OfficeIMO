@@ -109,9 +109,10 @@ public partial class PdfUnderstandingPipelineTests {
 
     [Fact]
     public void SupplementaryRightToLeftLettersCountAsTheEndsOfALine() {
-        // Adlam words around one Latin word, painted from left to right.
-        const string adlam = "\uD83A\uDD00\uD83A\uDD01";
-        PdfTextSpan[] spans = Enumerable.Range(0, 5).Select(index => new PdfTextSpan(index == 2 ? "abc" : adlam, "F1", 12, 50 + index * 16, 700, 12)).ToArray();
+        // Phoenician words around one Latin word, painted from left to right.
+        // .NET Framework does not know the letters of scripts added to Unicode later, such as Adlam.
+        const string phoenician = "\uD802\uDD00\uD802\uDD01";
+        PdfTextSpan[] spans = Enumerable.Range(0, 5).Select(index => new PdfTextSpan(index == 2 ? "abc" : phoenician, "F1", 12, 50 + index * 16, 700, 12)).ToArray();
         var direction = new PdfTextDirectionAnalysis.PaintedDirection();
         foreach (PdfTextSpan span in spans) direction.Add(span);
 
@@ -119,16 +120,24 @@ public partial class PdfUnderstandingPipelineTests {
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void BoldHeadingsOverSeparateEntriesMakeATableButOverWrappedTextDoNot(bool entries) {
-        string[] left = entries ? new[] { "Northern coastal region", "Southern mountain area", "Eastern border district", "Western island group", "Central lowland plain" }
-            : new[] { "The council met in spring", "and agreed that the road", "needs a second bridge for", "people who walk to school", "every day of the week" };
-        string[] right = entries ? new[] { "Fishing and shipbuilding", "Forestry and winter sport", "Trade and light industry", "Tourism and wine growing", "Farming and food making" }
-            : new[] { "Work on the bridge starts", "when the snow has melted", "and will take about three", "months if the weather is", "kind to the builders" };
+    [InlineData(true, "Region of the country", "Main source of income",
+        "Northern coastal region|Southern mountain area|Eastern border district|Western island group|Central lowland plain",
+        "Fishing and shipbuilding|Forestry and winter sport|Trade and light industry|Tourism and wine growing|Farming and food making")]
+    [InlineData(false, "Decision of the council", "Plan for the building",
+        "The council met in spring|and agreed that the road|needs a second bridge for|people who walk to school|every day of the week",
+        "Work on the bridge starts|when the snow has melted|and will take about three|months if the weather is|kind to the builders")]
+    [InlineData(true, "\u5730\u533A\u540D\u79F0\u548C\u6240\u5728\u7684\u4F4D\u7F6E", "\u4E3B\u8981\u6536\u5165\u6765\u6E90\u548C\u884C\u4E1A",
+        "\u5317\u90E8\u6CBF\u6D77\u5730\u533A\u4EE5\u53CA\u9644\u8FD1\u7684\u5C9B\u5C7F|\u5357\u90E8\u5C71\u533A\u4EE5\u53CA\u5927\u7247\u68EE\u6797\u5730\u5E26|\u4E1C\u90E8\u8FB9\u5883\u5730\u533A\u4EE5\u53CA\u6CB3\u8C37\u5730\u5E26|\u897F\u90E8\u7FA4\u5C9B\u4EE5\u53CA\u51E0\u4E2A\u6E14\u6E2F\u57CE\u9547|\u4E2D\u90E8\u5E73\u539F\u4EE5\u53CA\u6E56\u6CCA\u5468\u56F4\u5730\u533A",
+        "\u6D77\u6D0B\u6E14\u4E1A\u4EE5\u53CA\u5927\u578B\u9020\u8239\u5DE5\u4E1A|\u6797\u4E1A\u4EE5\u53CA\u51AC\u5B63\u4F53\u80B2\u65C5\u6E38\u670D\u52A1|\u8FB9\u5883\u8D38\u6613\u4EE5\u53CA\u8F7B\u5DE5\u4E1A\u52A0\u5DE5\u533A|\u65C5\u6E38\u4E1A\u4EE5\u53CA\u8461\u8404\u79CD\u690D\u548C\u917F\u9152|\u519C\u4E1A\u4EE5\u53CA\u5404\u79CD\u98DF\u54C1\u52A0\u5DE5\u884C\u4E1A")]
+    [InlineData(false, "\u5E02\u8BAE\u4F1A\u7684\u51B3\u5B9A\u548C\u7406\u7531", "\u5927\u6865\u5EFA\u8BBE\u7684\u8BA1\u5212\u4E66",
+        "\u5E02\u8BAE\u4F1A\u5728\u4ECA\u5E74\u6625\u5929\u5F00\u4F1A\uFF0C\u4E00\u81F4\u540C|\u610F\u5728\u8FD9\u6761\u8DEF\u4E0A\u518D\u5EFA\u4E00\u5EA7\u65B0\u7684\u5927\u6865|\u3002\u8FD9\u6837\u6BCF\u5929\u8D70\u8DEF\u53BB\u4E0A\u5B66\u7684\u5B66\u751F\u5C31|\u4F1A\u66F4\u52A0\u5B89\u5168\uFF0C\u4ED6\u4EEC\u7684\u7236\u6BCD\u548C\u8001\u5E08|\u4E5F\u5C31\u80FD\u591F\u653E\u5FC3\u4E86\uFF0C\u5927\u5BB6\u90FD\u5F88\u9AD8\u5174",
+        "\u7B49\u5230\u5C71\u4E0A\u7684\u96EA\u5316\u4E86\u4EE5\u540E\u5C31\u4F1A\u5F00\u59CB|\u65BD\u5DE5\uFF0C\u5982\u679C\u5929\u6C14\u4E00\u76F4\u90FD\u6BD4\u8F83\u597D\uFF0C|\u5927\u7EA6\u9700\u8981\u4E09\u4E2A\u6708\u7684\u65F6\u95F4\u624D\u80FD\u5B8C\u6210|\u3002\u5DE5\u4EBA\u4F1A\u5728\u767D\u5929\u5DE5\u4F5C\uFF0C\u665A\u4E0A\u8FD9\u6761|\u8DEF\u4F1A\u5F00\u653E\uFF0C\u8F66\u8F86\u8FD8\u662F\u53EF\u4EE5\u901A\u8FC7\u7684")]
+    public void BoldHeadingsOverSeparateEntriesMakeATableButOverWrappedTextDoNot(bool isTable, string leftHeading, string rightHeading,
+        string leftLines, string rightLines) {
+        string[] left = leftLines.Split('|'), right = rightLines.Split('|');
         var spans = new List<PdfTextSpan> {
-            new PdfTextSpan(entries ? "Region of the country" : "Decision of the council", "F2", 10, 50, 700, 120, baseFont: "Helvetica-Bold"),
-            new PdfTextSpan(entries ? "Main source of income" : "Plan for the building", "F2", 10, 230, 700, 120, baseFont: "Helvetica-Bold")
+            new PdfTextSpan(leftHeading, "F2", 10, 50, 700, 120, baseFont: "Helvetica-Bold"),
+            new PdfTextSpan(rightHeading, "F2", 10, 230, 700, 120, baseFont: "Helvetica-Bold")
         };
         for (int row = 0; row < left.Length; row++) {
             spans.Add(new PdfTextSpan(left[row], "F1", 10, 50, 686 - row * 14, 120));
@@ -137,8 +146,22 @@ public partial class PdfUnderstandingPipelineTests {
 
         PdfLogicalPage page = Assert.Single(ReadPages(spans.ToArray()));
 
-        if (entries) Assert.Equal(6, Assert.Single(page.Tables).Rows.Count);
+        if (isTable) Assert.Equal(6, Assert.Single(page.Tables).Rows.Count);
         else Assert.Empty(page.Tables);
+    }
+
+    [Fact]
+    public void APieceOfASplitRunEndsWhereItsOwnTextEnds() {
+        // The last row is one run across the drawn first divider. The second divider is not drawn there.
+        string rules = "50 640 m 350 640 l 50 670 m 350 670 l 50 700 m 350 700 l 50 730 m 350 730 l 50 640 m 50 730 l 350 640 m 350 730 l " +
+            "150 640 m 150 730 l 250 670 m 250 730 l S\n";
+        string text = "BT /F1 11 Tf 1 0 0 1 60 710 Tm (Region) Tj 1 0 0 1 160 710 Tm (Sold) Tj 1 0 0 1 260 710 Tm (Left) Tj " +
+            "1 0 0 1 60 680 Tm (North) Tj 1 0 0 1 160 680 Tm (12) Tj 1 0 0 1 260 680 Tm (15) Tj " +
+            "1 0 0 1 60 650 Tm 65 Tw (South coast) Tj 0 Tw 1 0 0 1 260 650 Tm (25) Tj ET";
+
+        PdfLogicalTable table = Assert.Single(Assert.Single(PdfDocument.Load(ContentPdf(rules + text)).Read().Pages).Tables);
+
+        Assert.Equal(new[] { "South", "coast", "25" }, table.Rows[table.Rows.Count - 1]);
     }
 
     [Fact]
