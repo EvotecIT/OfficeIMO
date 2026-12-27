@@ -109,11 +109,13 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(nodes, paragraph.ParagraphNode.Tree!.NodeCount);
     }
 
-    // The stored result of a drop-down field can be a hyphen or a tab instead of text. An empty or hidden one is filled in.
+    // The stored result of a drop-down field can be a hyphen, a tab or a picture instead of text. One that is empty, hidden or not drawn is filled in.
     [Theory]
     [InlineData("<w:noBreakHyphen/>", false)]
     [InlineData("<w:tab/>", false)]
     [InlineData("<w:t></w:t>", true)]
+    [InlineData("<w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" type=\"#_x0000_t75\" style=\"width:20pt;height:20pt\"><v:imagedata r:id=\"{image}\"/></v:shape></w:pict>", false)]
+    [InlineData("<w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" type=\"#_x0000_t75\" style=\"position:absolute;width:20pt;height:20pt;flip:x\"><v:imagedata r:id=\"{image}\"/></v:shape></w:pict>", true)]
     [InlineData("<w:rPr><w:vanish/></w:rPr><w:tab/>", true)]
     [InlineData("<w:rPr><w:vanish/></w:rPr><w:t>STORED</w:t>", true)]
     public void SaveAsPdf_DropDownWithAStoredControlIsNotFilledIn(string result, bool filled) {
