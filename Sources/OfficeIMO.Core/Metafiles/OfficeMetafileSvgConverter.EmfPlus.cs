@@ -501,7 +501,8 @@ internal static partial class OfficeMetafileSvgConverter {
         }
 
         private void Intersect(PlusRegion region) {
-            if (region.IsInfinite) return;
+            // Short records can select one large stored region again and again, also one that clips nothing.
+            if (!_canvas.TryChargePoints(1) || region.IsInfinite) return;
             if (region.Intersection != null) {
                 foreach (PlusRegion part in region.Intersection) Intersect(part);
                 return;
@@ -590,7 +591,7 @@ internal static partial class OfficeMetafileSvgConverter {
             double width = Math.Max(_canvas.Hairline, pen.Unit is 0 or 1 ? pen.Width * _canvas.LengthScale : pen.Width * UnitPixels(pen.Unit) * _canvas.OutputScale);
             int cap = pen.Dashes != null ? pen.DashCap : pen.Cap;
             // Transparent lines are kept apart: joined into one path they would no longer darken where they cross.
-            string attributes = " fill=\"none\"" + StrokeMarkup(ColorRef(color), opacity, width, cap == 0 ? "butt" : cap is 1 or 0x11 ? "square" : "round",
+            string attributes = " fill=\"none\"" + StrokeMarkup(_canvas, ColorRef(color), opacity, width, cap == 0 ? "butt" : cap is 1 or 0x11 ? "square" : "round",
                 pen.Join == 1 ? "bevel" : pen.Join == 2 ? "round" : "miter", pen.Dashes, width, pen.DashOffset);
             if (opacity >= 1D) _canvas.AddStroke(path, attributes, open: false);
             else _canvas.AddElement("<path d=\"" + path + "\"" + attributes + "/>");
@@ -621,6 +622,11 @@ internal static partial class OfficeMetafileSvgConverter {
             }
 
             if (brush.Stops.Count == 0) return null;
+            // Every shape writes all colours of the gradient; past the limit it takes one colour.
+            if (!_canvas.TryChargePoints(brush.Stops.Count)) {
+                uint average = MainColor(brush);
+                return (Color(ColorRef(average)), (average >> 24) / 255D);
+            }
             Matrix transform = Matrix.Then(brush.Transform, brush.IgnoresWorld ? Matrix.Identity : _canvas.State.World);
             double scale = _canvas.OutputScale;
             transform = Matrix.Then(transform, new Matrix(scale, 0, 0, scale, 0, 0));
@@ -1028,7 +1034,7 @@ internal static partial class OfficeMetafileSvgConverter {
                     if (IsMetafile(data)) return ReadPicture(data);
                     if (_canvas.TryChargeBitmap(0, data.Length) && OfficeImageReader.TryIdentifyByContent(data, null, out OfficeImageInfo? info) && info != null &&
                         OfficeRasterGuards.TryEnsurePixelCount(info.Width, info.Height, out int pixels) && _canvas.TryChargeBitmap(pixels, 0)) {
-                        raster = OfficeRasterImageDecoder.TryDecode(data, out OfficeRasterImage? decoded) ? decoded : null;
+                        raster = OfficeRasterImageDecoder.TryDecode(data, out OfficeRasterImage? decoded, cancellationToken: _canvas.CancellationToken) ? decoded : null;
                         // A photograph keeps its compressed form.
                         if (raster != null && info.Format == OfficeImageFormat.Jpeg)
                             return new PlusImage { Uri = "data:image/jpeg;base64," + Convert.ToBase64String(data), Width = info.Width, Height = info.Height };

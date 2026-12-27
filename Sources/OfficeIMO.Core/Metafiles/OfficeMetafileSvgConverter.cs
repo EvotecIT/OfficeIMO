@@ -297,7 +297,7 @@ internal static partial class OfficeMetafileSvgConverter {
         internal MetafileBrush? InvertBrush { get; private set; }
         private Inversion? _inversion;
         /// <summary>The levels of elements below the root.</summary>
-        internal int Nesting { get; private set; } = DefinitionNestingDepth;
+        internal int Nesting { get; private set; }
         internal PendingBitmap? Pending { get; set; }
         internal int PatternFills { get; set; }
         internal double PixelsPerMillimeterX { get; }
@@ -485,6 +485,7 @@ internal static partial class OfficeMetafileSvgConverter {
             string id = "p" + (++_paintCount).ToString(CultureInfo.InvariantCulture);
             string definition = create(id);
             Budget.SpendCharacters(definition.Length);
+            Nesting = Math.Max(Nesting, DefinitionNestingDepth);
             _definitions.Append(definition);
             // Only the short ones are kept for comparison; a long one is rarely repeated.
             if (content.Length <= 2048 && _shared.Count < 4096) _shared.Add(content, id);
@@ -853,10 +854,15 @@ internal static partial class OfficeMetafileSvgConverter {
         // An opaque background mode paints the character cells in the background colour before the glyphs.
         if (state.BackgroundMode == 2) AddBar(baseline - size * 0.905D, size * 1.117D, state.BackgroundColor);
 
+        bool staggered = verticalAdvances != null && verticalAdvances.Count == text.Length && verticalAdvances.Any(advance => advance != 0);
+        double highest = 0, lowest = 0, rise = 0;
+        for (int index = 0; staggered && index < text.Length; index++) {
+            (highest, lowest) = (Math.Min(highest, rise), Math.Max(lowest, rise));
+            rise += verticalAdvances![index] * signedVerticalScale;
+        }
         // An advance of zero moves nothing but its character is still drawn. Text outside the picture is not written; the SVG reader counts it as content it cannot draw.
         bool visible = rotation.Length != 0 || left < canvas.ViewLeft + canvas.ViewWidth && left + (width > 0 ? width * 1.5D : size * 0.5D) > canvas.ViewLeft &&
-            baseline - size < canvas.ViewTop + canvas.ViewHeight && baseline + size * 0.05D > canvas.ViewTop;
-        bool staggered = verticalAdvances != null && verticalAdvances.Count == text.Length && verticalAdvances.Any(advance => advance != 0);
+            baseline + highest - size < canvas.ViewTop + canvas.ViewHeight && baseline + lowest + size * 0.05D > canvas.ViewTop;
         var element = new StringBuilder();
         element.Append("<text x=\"");
         int first = 0, last = text.Length;

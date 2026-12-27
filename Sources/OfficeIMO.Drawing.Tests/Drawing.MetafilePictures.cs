@@ -113,6 +113,8 @@ public partial class DrawingTests {
 
     [Theory]
     [InlineData("stored path", "size limit")]
+    [InlineData("stored region", "size limit")]
+    [InlineData("stored gradient", "size limit")]
     [InlineData("pictures inside the picture", "size limit")]
     [InlineData("picture under a deep clip", "picture inside the picture")]
     [InlineData("mask larger than its bitmaps", "size limit")]
@@ -127,6 +129,21 @@ public partial class DrawingTests {
             for (int index = 0; index < 20_000; index++) plus.AddRange(fill);
             plus.AddRange(PlusRecord(0x400A, 0x8000, Ints(unchecked((int)0xFF0000FF), 1, Single(0), Single(0), Single(100), Single(100))));
             records = new List<byte[]> { PlusComment(plus.ToArray()) };
+        } else if (content == "stored region") {
+            // A balanced tree of 4,096 infinite regions, selected 200,000 times. It clips nothing.
+            IEnumerable<int> Region(int depth) => depth == 0 ? new[] { 0x10000003 } : new[] { 1 }.Concat(Region(depth - 1)).Concat(Region(depth - 1));
+            var plus = new List<byte>(PlusRecord(0x4008, 0x0400, Ints(new[] { unchecked((int)0xDBC01002), 8190 }.Concat(Region(12)).ToArray())));
+            byte[] select = PlusRecord(0x4034, 0x0100);
+            for (int index = 0; index < 200_000; index++) plus.AddRange(select);
+            plus.AddRange(BlueRectangle(0, 0, 100, 100));
+            records = new List<byte[]> { PlusComment(plus.ToArray()) };
+        } else if (content == "stored gradient") {
+            // Rectangles that each write the 20 colours of one gradient, which come out as the same definition.
+            const int Colors = 20;
+            int[] brush = new[] { unchecked((int)0xDBC01002), 4, 4, 0, Single(0), Single(0), Single(100), Single(100), 0, 0, 0, 0, Colors }
+                .Concat(Enumerable.Range(0, Colors).Select(index => Single(index / (Colors - 1F)))).Concat(Enumerable.Range(0, Colors).Select(index => unchecked((int)0xFF000000) | index)).ToArray();
+            int[] rectangles = Enumerable.Range(0, 250_000).SelectMany(_ => new[] { 0, 100 | 100 << 16 }).ToArray();
+            records = new List<byte[]> { PlusComment(PlusRecord(0x4008, 0x0100, Ints(brush)).Concat(PlusRecord(0x400A, 0x4000, Ints(new[] { 0, 250_000 }.Concat(rectangles).ToArray()))).ToArray()) };
         } else if (content == "pictures inside the picture") {
             // Each of the nine pictures stays below the limit on its own.
             byte[] inner = BuildEmf(100, 100, new List<byte[]> { OversizedBitmapRecord(), EmfRecord(43, 10, 10, 90, 90) });
@@ -137,7 +154,7 @@ public partial class DrawingTests {
             // A picture of 20,000 shapes drawn 50,000 times where it nests too deep to be written.
             byte[] inner = BuildEmf(100, 100, Enumerable.Range(0, 20_000).Select(index => EmfRecord(43, index % 50, 10, 90, 90)).ToList());
             var plus = new List<byte>(BlueRectangle(0, 0, 100, 100));
-            for (int index = 0; index < 62; index++) {
+            for (int index = 0; index < 63; index++) {
                 // SetClipPath with a different triangle each time, combined with the clip before.
                 plus.AddRange(PlusRecord(0x4008, 0x0301, Ints(unchecked((int)0xDBC01002), 3, 0x4000, 0, 100, index | 100 << 16, 0x00810100)));
                 plus.AddRange(PlusRecord(0x4033, 0x0101));

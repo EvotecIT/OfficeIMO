@@ -270,7 +270,7 @@ internal static partial class OfficeMetafileSvgConverter {
         // Valid chunks or markers can still carry pixel data that ends early, which later image preparation rejects.
         try {
             OfficeRasterImage? pixels;
-            bool decodable = compression == 4 ? OfficeJpegCodec.TryDecode(image, out pixels) : OfficePngReader.TryDecode(image, out pixels);
+            bool decodable = compression == 4 ? OfficeJpegCodec.TryDecode(image, canvas.CancellationToken, out pixels) : OfficePngReader.TryDecode(image, canvas.CancellationToken, out pixels);
             return decodable ? pixels : null;
         } catch (Exception exception) when (exception is NotSupportedException or InvalidOperationException or InvalidDataException) {
             return null;

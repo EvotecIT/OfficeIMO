@@ -86,7 +86,7 @@ internal static partial class OfficeMetafileSvgConverter {
         dashes ??= DashPattern(pen.Style & 0xF);
         int cap = pen.Style & 0xF00;
         int join = pen.Style & 0xF000;
-        return StrokeMarkup(mixed.Color, mixed.Opacity, width,
+        return StrokeMarkup(canvas, mixed.Color, mixed.Opacity, width,
             cap == 0x100 ? "square" : cap == 0x200 ? "butt" : "round",
             join == 0x1000 ? "bevel" : join == 0x2000 ? "miter" : "round", dashes, unit, 0);
     }
@@ -100,12 +100,13 @@ internal static partial class OfficeMetafileSvgConverter {
         _ => null
     };
 
-    private static string StrokeMarkup(int color, double opacity, double width, string cap, string join, double[]? dashes, double unit, double offset) {
+    private static string StrokeMarkup(SvgCanvas canvas, int color, double opacity, double width, string cap, string join, double[]? dashes, double unit, double offset) {
         var attributes = new StringBuilder();
         attributes.Append(" stroke=\"").Append(Color(color)).Append('"').Append(OpacityAttribute("stroke-opacity", opacity));
         attributes.Append(" stroke-width=\"").Append(Number(width)).Append("\" stroke-linecap=\"").Append(cap)
             .Append("\" stroke-linejoin=\"").Append(join).Append('"');
-        if (dashes != null && dashes.Any(dash => dash * unit >= 0.001D)) {
+        // Every line writes the dashes of its pen again; past the limit it is solid.
+        if (dashes != null && canvas.TryChargePoints(dashes.Length) && dashes.Any(dash => dash * unit >= 0.001D)) {
             attributes.Append(" stroke-dasharray=\"").Append(string.Join(" ", dashes.Select(dash => Number(dash * unit)))).Append('"');
             if (offset != 0) attributes.Append(" stroke-dashoffset=\"").Append(Number(offset * unit)).Append('"');
         }

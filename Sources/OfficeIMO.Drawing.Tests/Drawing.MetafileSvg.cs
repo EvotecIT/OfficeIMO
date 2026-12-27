@@ -340,15 +340,17 @@ public partial class DrawingTests {
         Assert.Equal(0, unsupported);
     }
 
-    [Fact]
-    public void MetafileSvgConverterStaggersCharactersByTheirVerticalAdvances() {
-        // EXTTEXTOUTW "AB" with ETO_PDY advances (10, 5) and (10, 0).
+    [Theory]
+    [InlineData(10, 5)]
+    [InlineData(-100, 150)]                                     // Starts above the picture and comes down into it.
+    public void MetafileSvgConverterStaggersCharactersByTheirVerticalAdvances(int top, int rise) {
+        // EXTTEXTOUTW "AB" with ETO_PDY advances (10, rise) and (10, 0).
         var record = new byte[96];
         WriteInt32LittleEndian(record, 0, 84);
         WriteInt32LittleEndian(record, 4, record.Length);
         WriteInt32LittleEndian(record, 24, 1);
         WriteInt32LittleEndian(record, 36, 10);
-        WriteInt32LittleEndian(record, 40, 10);
+        WriteInt32LittleEndian(record, 40, top);
         WriteInt32LittleEndian(record, 44, 2);
         WriteInt32LittleEndian(record, 48, 76);
         WriteInt32LittleEndian(record, 52, 0x2000);
@@ -356,14 +358,14 @@ public partial class DrawingTests {
         WriteUInt16LittleEndian(record, 76, 'A');
         WriteUInt16LittleEndian(record, 78, 'B');
         WriteInt32LittleEndian(record, 80, 10);
-        WriteInt32LittleEndian(record, 84, 5);
+        WriteInt32LittleEndian(record, 84, rise);
         WriteInt32LittleEndian(record, 88, 10);
 
         Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, new List<byte[]> { record }), out byte[] svg));
         XElement text = Assert.Single(XDocument.Parse(Encoding.UTF8.GetString(svg)).Descendants(SvgNamespace + "text"));
         double[] rows = ((string)text.Attribute("y")!).Split(' ').Select(value => double.Parse(value, CultureInfo.InvariantCulture)).ToArray();
         Assert.Equal(2, rows.Length);
-        Assert.Equal(5, rows[1] - rows[0], 6);
+        Assert.Equal(rise, rows[1] - rows[0], 6);
     }
 
     [Fact]
