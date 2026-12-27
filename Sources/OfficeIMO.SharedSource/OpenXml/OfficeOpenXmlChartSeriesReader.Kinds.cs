@@ -4,8 +4,9 @@ using static OfficeIMO.OpenXml.Internal.OfficeChartXml;
 
 namespace OfficeIMO.OpenXml.Internal {
     internal static partial class OfficeOpenXmlChartSeriesReader {
-        /// <summary>Describes what a flat projection of a native chart group leaves out, or null when nothing is.</summary>
-        internal static string? DescribeProjection(OfficeXmlNode group) {
+        /// <summary>Describes what a flat projection of a native chart group leaves out, or null when nothing is. Only the simple
+        /// readers and combinations of several groups still draw a 3-D group flat.</summary>
+        internal static string? DescribeFlatProjection(OfficeXmlNode group) {
             string? omitted = group.LocalName switch {
                 "bar3DChart" or "line3DChart" or "area3DChart" or "pie3DChart" =>
                     "3-D depth, perspective and lighting",
@@ -44,6 +45,9 @@ namespace OfficeIMO.OpenXml.Internal {
                     return true;
                 // A stock chart's high-low-close series project onto a line chart with high-low lines.
                 case "stockChart": kind = OfficeChartType.Line; return true;
+                // The series of a surface are read like lines, and its bands with the view.
+                case "surfaceChart":
+                case "surface3DChart": kind = OfficeChartType.Line; return true;
                 case "radarChart": kind = OfficeChartType.Radar; return true;
                 case "scatterChart": kind = OfficeChartType.Scatter; return true;
                 case "pieChart":

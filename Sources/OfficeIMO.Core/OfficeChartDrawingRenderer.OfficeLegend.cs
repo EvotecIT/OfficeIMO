@@ -24,6 +24,10 @@ public static partial class OfficeChartDrawingRenderer {
     private static int GetHorizontalBarSeriesSlot(int slot, int count, OfficeChartLayout layout) =>
         layout.ReverseCategoryAxis && IsOfficeChart(layout) ? slot : count - 1 - slot;
 
+    // Office also reverses the columns of each category.
+    private static int GetColumnSeriesSlot(int slot, int count, OfficeChartLayout layout) =>
+        layout.ReverseCategoryAxis && IsOfficeChart(layout) ? count - 1 - slot : slot;
+
     // The entries of a chart read from an Office file. Each chart group lists its series on its own: clustered bars from the
     // last to the first, as they are drawn from top to bottom, and stacks from the top down where the legend stands beside them.
     private static IReadOnlyList<OfficeSeries> GetOfficeLegendEntries(OfficeChartSnapshot snapshot, OfficeChartStyle style,
@@ -35,8 +39,8 @@ public static partial class OfficeChartDrawingRenderer {
             .SelectMany(group => ListsLastSeriesFirst(group.Key.Kind) ? group.Reverse() : group)
             .Select(entry => entry.Item with {
                 Color = GetSeriesColor(style, series, entry.Index),
-                // A filled radar has the square key of an area.
-                ChartType = IsRadarChart(entry.Kind) && layout.FillRadarSeries ? OfficeChartType.Area : entry.Kind
+                // A filled radar and the ribbons of a 3-D line chart have the square key of an area.
+                ChartType = IsRadarChart(entry.Kind) && layout.FillRadarSeries || IsLineChart(entry.Kind) && layout.PlotDetails?.ThreeD != null ? OfficeChartType.Area : entry.Kind
             }).ToList();
 
         bool ListsLastSeriesFirst(OfficeChartType kind) => kind switch {

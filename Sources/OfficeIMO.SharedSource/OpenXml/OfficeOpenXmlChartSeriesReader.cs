@@ -277,7 +277,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 "a series fill, line or effect");
             Reject(showMarkers && (markerProperties.Child(NsA, "gradFill").Exists || !IsSupportedSeriesShape(markerProperties, scheme, true)),
                 "a marker fill or effect");
-            OfficeSeriesLineDetails? lineDetails = forDataUpdate ? null : OfficeOpenXmlChartPlotDetails.ReadLineDetails(element, SourceVisibility.Formats(visibility));
+            OfficeSeriesLineDetails? lineDetails = forDataUpdate ? null : OfficeOpenXmlChartPlotDetails.ReadLineDetails(element, SourceVisibility.Formats(visibility), scheme);
             bool ribbonHasFill = ribbon && properties.Child(NsA, "noFill").IsNone;
             OfficeColor? seriesColor = ribbon ? ribbonHasFill ? fill : stroke :
                 filled ? fill : !connectLine && showMarkers ? markerFill ?? stroke ?? fill : stroke ?? fill;

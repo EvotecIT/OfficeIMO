@@ -381,6 +381,31 @@ public sealed class PowerPointChartPlotDetailsTests {
         string large = "Label " + Array.IndexOf(shares, shares.Max());
         OfficeDrawingText[] small = drawing.Elements.OfType<OfficeDrawingText>().Where(text => text.Text.StartsWith("Label", StringComparison.Ordinal) && text.Text != large).ToArray();
         Assert.Equal(shares.Length - 1, small.Length);
+        AssertLabelsKeepApart(small, snapshot);
+    }
+
+    // The combined slice of a pie with a second plot stands before the first slice, though it is the last point,
+    // and the labels of the second pie make room only for each other.
+    [Fact]
+    public void CrowdedLabelsKeepApartOnBothPiesOfAPieOfPie() {
+        double[] shares = { .1, 99.6, .1, .1, .1, .0002, .0002, .1 };
+        using PowerPointDocument document = PowerPointDocument.Create();
+        PowerPointChart chart = document.AddSlide().AddChart(OfficeChartType.PieOfPie,
+            new OfficeChartData(shares.Select((_, index) => "Label " + index).ToArray(), new[] { new OfficeSeries("Share", shares) }));
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            foreach (C.ShowCategoryName flag in space.Descendants<C.ShowCategoryName>()) flag.Val = true;
+        });
+
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot! with { Layout = snapshot.Layout with { ShowLegend = false } });
+        OfficeDrawingText[] labels = drawing.Elements.OfType<OfficeDrawingText>().Where(text => text.Text.StartsWith("Label", StringComparison.Ordinal) || text.Text == "Other").ToArray();
+        Assert.Equal(shares.Length + 1, labels.Length);
+        AssertLabelsKeepApart(labels, snapshot);
+        // The slices run clockwise from the right, so the combined slice is the upper one.
+        Assert.True(labels.Single(text => text.Text == "Other").Y < labels.Single(text => text.Text == "Label 0").Y);
+    }
+
+    private static void AssertLabelsKeepApart(OfficeDrawingText[] small, OfficeChartSnapshot snapshot) {
         double width = snapshot.Layout.DataLabelFontSize.ToPoints() * 3.2D, height = snapshot.Layout.DataLabelFontSize.ToPoints() * .9D;
         for (int one = 0; one < small.Length; one++)
             for (int other = 0; other < one; other++) {
