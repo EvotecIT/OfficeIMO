@@ -460,6 +460,22 @@ public partial class Word {
         Assert.All(rules, rule => Assert.InRange(rule.Left, 123D, 125D));
     }
 
+    // Without default run formatting in the document, Word takes that of its blank document, which kerns text.
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("<w:docDefaults><w:pPrDefault/></w:docDefaults>", true)]
+    [InlineData("<w:docDefaults><w:rPrDefault><w:rPr/></w:rPrDefault></w:docDefaults>", false)]
+    public void SaveAsPdf_TextIsKernedWhereTheDocumentHasNoRunDefaults(string defaults, bool kerned) {
+        double Distance(string properties) {
+            using PdfPigDocument pdf = RenderTextFlow("<w:p><w:r><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/>" + properties + "<w:sz w:val=\"40\"/></w:rPr><w:t>To</w:t></w:r></w:p>", defaults);
+            var letters = pdf.GetPage(1).Letters;
+            return letters[1].StartBaseLine.X - letters[0].StartBaseLine.X;
+        }
+        double plain = Distance("<w:kern w:val=\"0\"/>");
+        Assert.True(plain - Distance("<w:kern w:val=\"2\"/>") > 0.5D, "The font has no kerning pair to test with.");
+        Assert.Equal(kerned, plain - Distance(string.Empty) > 0.5D);
+    }
+
     // A list definition can hold no levels of its own and only name a numbering style. Its levels are those of the definition
     // that belongs to the style.
     [Fact]
