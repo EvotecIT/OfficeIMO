@@ -1938,17 +1938,21 @@ internal static partial class PdfWriter {
             // Measuring all the remaining text for every line takes too long in a long token. A start of it that is much
             // wider than the line tells that it doesn't fit.
             bool IsFarTooWide(int length, double availableWidth) {
-                // Negative spacing can make this part or a longer one narrower again, by at most the spacing for each
-                // character that follows in the token.
-                double narrowing = Math.Min(0D, currentRunCharacterSpacing);
+                // Negative spacing or tracking can make longer text narrower again, so that text is measured whole.
+                // Kerning, ligatures and contextual forms change the width of glyphs already counted by less than the
+                // margin below: another line and the font size.
+                if (currentRunCharacterSpacing < 0D || FontHasTracking()) return false;
                 for (int probe = 256; probe < length; probe *= 2) {
                     int end = position + probe;
                     if (char.IsHighSurrogate(token[end - 1])) end--;
-                    if (MeasurePlannedChunk(token.Substring(position, end - position)) + narrowing * (token.Length - end + 1)
-                        > availableWidth * 2D + runFontSize) return true;
+                    if (MeasurePlannedChunk(token.Substring(position, end - position)) > availableWidth * 2D + runFontSize) return true;
                 }
                 return false;
             }
+
+            bool FontHasTracking() => options != null &&
+                (options.TryGetEmbeddedStandardFontProgram(font, out PdfTrueTypeFontProgram? standard) && standard?.HasTracking == true ||
+                currentRunNamedFont.HasValue && options.TryGetNamedFontProgram(currentRunNamedFont.Value, out PdfTrueTypeFontProgram? named) && named?.HasTracking == true);
 
             bool TryPlanDelimiterBoundedWordGroup(double maxWidthForChunk, out string selectedText, out double selectedWidth) {
                 selectedText = string.Empty;
