@@ -196,25 +196,17 @@ internal static partial class PdfFormFiller {
     private static bool TryCreateTextSegmentEncoder(ToUnicodeCMap cmap, string displayValue, out string? encodedTextHex, out Func<string, string?>? encodeTextSegmentHex) {
         encodedTextHex = null;
         encodeTextSegmentHex = segment => cmap.TryEncodeText(segment, out string segmentHex) ? segmentHex : null;
-        if (cmap.TryEncodeText(displayValue, out string mappedHex)) {
-            encodedTextHex = mappedHex;
-            return true;
-        }
-
         string normalized = displayValue.Replace("\r\n", "\n").Replace('\r', '\n');
         string[] lines = normalized.Split('\n');
-        if (lines.Length == 1) {
-            encodeTextSegmentHex = null;
-            return false;
-        }
-
+        // Lines are drawn one by one, and a code for a whole text says nothing about its parts.
         for (int i = 0; i < lines.Length; i++) {
-            if (lines[i].Length > 0 && !cmap.TryEncodeText(lines[i], out _)) {
+            if ((lines[i].Length > 0 || lines.Length == 1) && !cmap.TryEncodeText(lines[i], out _)) {
                 encodeTextSegmentHex = null;
                 return false;
             }
         }
 
+        if (cmap.TryEncodeText(displayValue, out string mappedHex)) encodedTextHex = mappedHex;
         return true;
     }
 

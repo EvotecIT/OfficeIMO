@@ -195,7 +195,8 @@ internal static partial class PdfFormFiller {
         if (fontPlan is null) {
             string shown = displayValue;
             TryCreateFormFontPlan(objects, defaultAppearance, choiceAppearance != null ? new[] { shown } : GetDisplayValueCandidates(value, effectiveStyle),
-                out displayValue, out fontPlan, addsObjects, ref nextObjectNumber, maximumDecodedBytes, compositeOnly: configuresFont, cancellationToken,
+                out displayValue, out fontPlan, addsObjects, ref nextObjectNumber, maximumDecodedBytes, compositeOnly: configuresFont,
+                drawsCells: choiceAppearance == null && PdfAcroFormDictionaryBuilder.DrawsCells(effectiveStyle), cancellationToken,
                 inheritedDefaultResources, widgetAppearanceResources, widgetPageResources);
             if (displayValue != shown) value = displayValue;
         }

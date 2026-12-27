@@ -1,8 +1,6 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfFormFiller {
-    private const int MaximumFieldInheritanceDepth = 32;
-
     /// <summary>
     /// Builds a transient normal appearance for a text, choice or button widget from its inherited field value,
     /// default appearance and /MK colours, as viewers do for widgets without an appearance or when the AcroForm
@@ -30,7 +28,7 @@ internal static partial class PdfFormFiller {
         PdfDictionary? field = widget;
         // The selected rows and the scroll position of a list belong to the field itself, not to its parents.
         bool isOwnField = true;
-        for (int depth = 0; field != null && depth < MaximumFieldInheritanceDepth && visited.Add(field); depth++) {
+        while (field != null && visited.Add(field)) {
             fieldType ??= TryReadName(objects, field, "FT");
             choiceOptions ??= TryReadChoiceOptions(objects, field);
             if (isOwnField) choiceIndices ??= ResolveObject(objects, field.Items.TryGetValue("I", out PdfObject? indicesObject) ? indicesObject : null) as PdfArray;
@@ -120,7 +118,7 @@ internal static partial class PdfFormFiller {
         if (!IsWidget(widget)) return false;
         var visited = new HashSet<PdfDictionary>();
         PdfDictionary? field = widget;
-        for (int depth = 0; field != null && depth < MaximumFieldInheritanceDepth && visited.Add(field); depth++) {
+        while (field != null && visited.Add(field)) {
             string? fieldType = TryReadName(objects, field, "FT");
             if (fieldType != null) return fieldType is "Tx" or "Ch";
             field = ResolveDictionary(objects, field.Items.TryGetValue("Parent", out PdfObject? parentObject) ? parentObject : null);

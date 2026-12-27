@@ -71,15 +71,37 @@ public class PdfFormFieldAppearanceLayoutTests {
     [InlineData("0 0", "/Ligature", "/Spaced", "000100020001")]                                // a composite font that cannot write the text leaves it to the others
     [InlineData("A", "/Ligature", "/Helv", "41")]
     [InlineData("f", "/Ligature", "/Helv", "66", "/FT /Ch /Opt [(f) (i)]")]          // rows are not joined to the "fi" the font has
+    [InlineData("f", "/Joined", "/Helv", "66", "/FT /Ch /Opt [(f) (i)]")]            // nor does a code for both rows write one of them
+    [InlineData("fi", "/Ligature", "/Helv", "66", "/Ff 16777216 /MaxLen 4")]         // a comb field draws each character in its own cell
+    [InlineData("fi", "/Ligature", "/Ligature", "0001")]
     public void DisplayAndFillingChooseTheSameTextAndFont(string value, string font, string expectedFont, string codes, string entries = "") {
         string Composite(string name, int map) => name + " << /Type /Font /Subtype /Type0 /BaseFont /Composite /Encoding /Identity-H /ToUnicode " + map +
             " 0 R /DescendantFonts [<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Composite /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /DW 500 >>] >>";
-        entries += " /DR << /Font << " + Composite("/Ligature", 11) + Composite(" /Spaced", 12) + " >> >> /DA (" + font + " 10 Tf 0 g)";
+        entries += " /DR << /Font << " + Composite("/Ligature", 11) + Composite(" /Spaced", 12) + Composite(" /Joined", 13) + " >> >> /DA (" + font + " 10 Tf 0 g)";
         string shown = Draw("display", value, entries, 100D, 40D);
         Assert.Contains(expectedFont + " 10 Tf", shown, StringComparison.Ordinal);
         Assert.Contains("<" + codes + "> Tj", shown, StringComparison.Ordinal);
         Assert.Equal(shown, Draw("fill", value, entries, 100D, 40D));
         Assert.Equal(shown, Draw("append", value, entries, 100D, 40D));
+    }
+
+    [Fact]
+    public void AFieldInheritsFromFarParentsAndStopsAtACycle() {
+        Dictionary<int, PdfIndirectObject> objects = Read(Build("0", "/DA (/Form 10 Tf 0 g)", 100D, 20D));
+        PdfDictionary widget = Widget(objects), parent = widget;
+        for (int level = 0; level < 40; level++) {
+            var next = new PdfDictionary();
+            parent.Items["Parent"] = next;
+            parent = next;
+        }
+        parent.Items["Parent"] = widget;
+        Assert.True(PdfFormFiller.IsVariableTextWidget(objects, widget));
+        widget.Items.Remove("FT");
+        Assert.False(PdfFormFiller.IsVariableTextWidget(objects, widget));
+        parent.Items["FT"] = new PdfName("Tx");
+        Assert.True(PdfFormFiller.IsVariableTextWidget(objects, widget));
+        Assert.True(PdfFormFiller.TryCreateTransientWidgetAppearance(objects, widget, (PdfDictionary)objects[5].Value, out PdfStream shown));
+        Assert.Contains("<30> Tj", PdfEncoding.Latin1GetString(shown.Data), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -205,7 +227,8 @@ public class PdfFormFieldAppearanceLayoutTests {
             MapStream("<30> <0030>", "<31> <" + string.Concat(Enumerable.Repeat("0041", 40)) + ">"),
             "<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Length 0 >>\nstream\n\nendstream",
             MapStream("<0001> <00660069>"),
-            MapStream("<0001> <0030>", "<0002> <0020>")
+            MapStream("<0001> <0030>", "<0002> <0020>"),
+            MapStream("<0001> <0066000A0069>")
         };
         var pdf = new StringBuilder("%PDF-1.7\n");
         var offsets = new int[objects.Length];

@@ -19,24 +19,27 @@ internal static partial class PdfFormFiller {
     /// <summary>
     /// Chooses a font the form brings, in the same order for display, filling and appended updates: the one the field names,
     /// then any composite font that can write the text. <paramref name="displayValue"/> is the text the plan was made for.
+    /// With <paramref name="drawsCells"/> the font has to write each character on its own.
     /// </summary>
     private static bool TryCreateFormFontPlan(Dictionary<int, PdfIndirectObject> objects, string? defaultAppearance, string[] candidates,
         out string displayValue, out TextAppearanceFontPlan? fontPlan, bool addsObjects, ref int nextObjectNumber, int maximumDecodedBytes,
-        bool compositeOnly, CancellationToken cancellationToken, params PdfDictionary?[] resources) {
+        bool compositeOnly, bool drawsCells, CancellationToken cancellationToken, params PdfDictionary?[] resources) {
         foreach (string candidate in candidates) {
             displayValue = candidate;
-            if (TryCreateSelectedFontPlan(objects, defaultAppearance, candidate, out fontPlan, addsObjects, ref nextObjectNumber,
+            if (TryCreateSelectedFontPlan(objects, defaultAppearance, Drawn(candidate), out fontPlan, addsObjects, ref nextObjectNumber,
                     maximumDecodedBytes, compositeOnly, cancellationToken, resources)) return true;
         }
         foreach (string candidate in candidates) {
             displayValue = candidate;
             foreach (PdfDictionary source in EnumerateCandidateTextAppearanceResources(resources)) {
-                if (TryCreateInheritedTextAppearanceFontPlan(objects, source, candidate, out fontPlan, maximumDecodedBytes, cancellationToken)) return true;
+                if (TryCreateInheritedTextAppearanceFontPlan(objects, source, Drawn(candidate), out fontPlan, maximumDecodedBytes, cancellationToken)) return true;
             }
         }
         displayValue = candidates[0];
         fontPlan = null;
         return false;
+
+        string Drawn(string text) => drawsCells ? PdfAcroFormDictionaryBuilder.SeparateCharacters(text) : text;
     }
 
     /// <summary>Uses the font a default appearance names, with its own codes and widths, when it can write the text.</summary>

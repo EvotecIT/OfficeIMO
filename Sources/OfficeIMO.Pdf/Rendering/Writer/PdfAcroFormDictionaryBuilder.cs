@@ -154,7 +154,7 @@ internal static partial class PdfAcroFormDictionaryBuilder {
 
         if (effectiveStyle.IsMultiline) {
             content += BuildMultilineTextFieldAppearanceContent(height, displayValue, fontSize, effectiveStyle, effectiveAlignment, availableTextWidth, effectiveFontResourceName, encodeTextSegmentHex, measureTextSegmentWidth, encodeTextSegments, maximumMeasurementCharacters, cancellationToken);
-        } else if (effectiveStyle.IsComb && effectiveStyle.MaxLength.HasValue) {
+        } else if (DrawsCells(effectiveStyle)) {
             content += BuildCombTextFieldAppearanceContent(width, height, displayValue, fontSize, effectiveStyle, effectiveAlignment, effectiveFontResourceName, encodeTextSegmentHex, measureTextSegmentWidth, encodeTextSegments);
         } else {
             double baseline = singleLineBaseline ?? GetSingleLineTextBaseline(height, fontSize);
@@ -501,6 +501,18 @@ internal static partial class PdfAcroFormDictionaryBuilder {
         measureTextSegmentWidth == null
             ? PdfWriter.EstimateSimpleTextWidth(value, PdfStandardFont.Helvetica, fontSize)
             : measureTextSegmentWidth(value, fontSize);
+
+    internal static bool DrawsCells(PdfFormFieldStyle style) => style.IsComb && style.MaxLength.HasValue && !style.IsMultiline;
+
+    /// <summary>The text with a line break between its characters, as a comb field draws each in a cell of its own.</summary>
+    internal static string SeparateCharacters(string text) {
+        var separated = new StringBuilder(text.Length * 2);
+        for (int index = 0; index < text.Length; index += GetScalarLength(text, index)) {
+            if (index > 0) separated.Append('\n');
+            separated.Append(text, index, GetScalarLength(text, index));
+        }
+        return separated.ToString();
+    }
 
     private static int GetScalarLength(string value, int index) =>
         char.IsHighSurrogate(value[index]) &&
