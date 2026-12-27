@@ -66,7 +66,7 @@ Commands refuse to replace an existing file or folder, so rerunning a script can
 
 | Command | To replace existing output |
 |---|---|
-| `convert`, `read`, `reader read`, `reader folder`, `agent convert`, `tabular convert`, `html`, `pdf`, `hidden-data remove`, `provenance remove`, `workflow export-pages`, `assemble`, `compare`, `optimize-images` | `--force` |
+| `convert`, `read`, `reader read`, `reader folder`, `agent convert`, `tabular convert`, `html`, `pdf`, `hidden-data remove`, `provenance remove`, `provenance sign`, `workflow export-pages`, `assemble`, `compare`, `optimize-images` | `--force` |
 | `workflow batch` | `--conflict replace`, or `--conflict rename` to keep both |
 | `invoice` | Not possible; choose a new path |
 | `workflow job run --report`, `--save-job` | Not possible; choose a new path |

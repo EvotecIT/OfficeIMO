@@ -15,12 +15,11 @@ public sealed class EmailStorePstExportReport : OfficeConversionReport {
         ConvertedItems = convertedItems;
         SkippedItems = skippedItems;
         Verification = verification;
-        NativeDiagnostics = diagnostics;
         SourceIdentity = sourceIdentity;
         WasResumed = wasResumed;
         InspectedItems = inspectedItems ?? checked(convertedItems + skippedItems);
         WasTruncated = wasTruncated;
-        var additional = new List<OfficeDiagnostic>();
+        var additional = new List<EmailDiagnostic>();
         if (skippedItems > 0) {
             additional.Add(EmailStoreFidelityProjection.Create(
                 "EMAIL_STORE_ITEMS_SKIPPED",
@@ -35,11 +34,9 @@ public sealed class EmailStorePstExportReport : OfficeConversionReport {
                 OfficeConversionLossKind.Failure,
                 "verification"));
         }
-        IReadOnlyList<OfficeDiagnostic> projected =
-            EmailStoreFidelityProjection.AppendMissing(
-                EmailStoreFidelityProjection.Project(diagnostics),
-                writeReport.Diagnostics);
-        _fidelityDiagnostics = EmailStoreFidelityProjection.Append(projected, additional.ToArray());
+        NativeDiagnostics = EmailStoreFidelityProjection.Append(
+            EmailStoreFidelityProjection.AppendMissing(diagnostics, writeReport.NativeDiagnostics), additional.ToArray());
+        _fidelityDiagnostics = EmailStoreFidelityProjection.Project(NativeDiagnostics);
     }
 
     /// <summary>Detected source format.</summary>
@@ -60,8 +57,8 @@ public sealed class EmailStorePstExportReport : OfficeConversionReport {
     public int SkippedItems { get; }
     /// <summary>Post-write semantic verification, or null when verification was disabled.</summary>
     public EmailStorePstVerificationReport? Verification { get; }
-    /// <summary>Combined conversion and PST writer diagnostics.</summary>
-    public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
+    /// <summary>Every finding of the conversion, the PST writer and the verification, and the summary of what was left out.</summary>
+    public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; private set; }
     /// <summary>Privacy-safe exact source identity checked before and after migration.</summary>
     public EmailStoreSourceIdentity SourceIdentity { get; }
     /// <summary>True when this run continued an integrity-checked migration checkpoint.</summary>
@@ -74,9 +71,10 @@ public sealed class EmailStorePstExportReport : OfficeConversionReport {
         diagnostic.LossKind != OfficeConversionLossKind.None);
 
     /// <summary>The same outcome with one more finding.</summary>
-    internal EmailStorePstExportReport With(OfficeDiagnostic diagnostic) {
+    internal EmailStorePstExportReport With(EmailDiagnostic diagnostic) {
         var copy = (EmailStorePstExportReport)MemberwiseClone();
-        copy._fidelityDiagnostics = EmailStoreFidelityProjection.Append(_fidelityDiagnostics, diagnostic);
+        copy.NativeDiagnostics = EmailStoreFidelityProjection.Append(NativeDiagnostics, diagnostic);
+        copy._fidelityDiagnostics = EmailStoreFidelityProjection.Project(copy.NativeDiagnostics);
         return copy;
     }
 }

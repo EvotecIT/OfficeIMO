@@ -1,11 +1,18 @@
+using System.Globalization;
 
 namespace OfficeIMO.Email.Store;
 
 internal sealed partial class MailboxDirectoryStoreSessionBackend {
     private readonly HashSet<string> _catalogFolderPaths = new HashSet<string>(StringComparer.Ordinal);
 
+    // Mail in formats that a directory store does not read. They need another reader, so they are reported and never left out silently.
+    private static readonly HashSet<string> OtherMailExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+        ".msg", ".oft", ".tnef", ".pst", ".ost", ".olm", ".mbox", ".mbx", ".dbx", ".nsf"
+    };
+
     private void Index(CancellationToken cancellationToken) {
-        List<MailboxCandidate> candidates = ScanCatalog(cancellationToken, true, out HashSet<string> folders);
+        var unread = new UnreadFiles();
+        List<MailboxCandidate> candidates = ScanCatalog(cancellationToken, true, out HashSet<string> folders, unread);
         _catalogFolderPaths.UnionWith(folders);
         ReadFolderManifest(folders, candidates, cancellationToken);
         Dictionary<string, MaildirManifestState> manifest = ReadMaildirManifest(candidates, cancellationToken);
@@ -55,6 +62,22 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
             folderCounts[candidate.FolderPath] = previous + _items.Count - previousItemCount;
         }
         foreach (string path in folderCounts.Keys.OrderBy(item => item, StringComparer.Ordinal)) EnsureFolder(path, folderCounts);
+        ReportUnreadFiles(unread, isMailbox: candidates.Count > 0 || folders.Count > 0);
+    }
+
+    private void ReportUnreadFiles(UnreadFiles unread, bool isMailbox) {
+        const string readable = "A directory store reads EML, MIME, EMLX and Maildir messages.";
+        if (unread.MailFiles.Count > 0) {
+            string formats = string.Join(", ", unread.MailFiles
+                .Select(entry => string.Concat(entry.Value.ToString(CultureInfo.InvariantCulture), " ", entry.Key)));
+            AddDiagnostic(EmailDiagnostic.CatalogOmission("EMAIL_STORE_DIRECTORY_MAIL_FILES_NOT_READ",
+                string.Concat("The directory has mail files that were left out: ", formats, ". ", readable,
+                    " Open each of the other files on its own."), unread.FirstMailFile));
+        } else if (unread.OtherFiles > 0 && !isMailbox) {
+            AddDiagnostic(EmailDiagnostic.CatalogOmission("EMAIL_STORE_DIRECTORY_NO_MESSAGES",
+                string.Concat("No file in the directory could be read as a message, so the store is empty. Files: ",
+                    unread.OtherFiles.ToString(CultureInfo.InvariantCulture), ". ", readable)));
+        }
     }
 
     private void AddItem(EmailStoreItemReference item, CancellationToken cancellationToken) {
@@ -67,7 +90,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
     }
 
     private List<MailboxCandidate> ScanCatalog(CancellationToken cancellationToken, bool recordDiagnostics,
-        out HashSet<string> folders) {
+        out HashSet<string> folders, UnreadFiles? unread = null) {
         var candidates = new List<MailboxCandidate>();
         long aggregateLength = 0;
         long entryCount = 0;
@@ -92,6 +115,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                             "EMAIL_STORE_DIRECTORY_REPARSE_POINT_SKIPPED",
                             "A symbolic link or reparse point was skipped to keep traversal inside the mailbox root.",
                             OfficeDiagnosticSeverity.Information, ToRelativePath(entry.FullName)));
+                        if (entry is FileInfo) unread?.AddLink();
                         continue;
                     }
                     if (entry.Name.StartsWith("._", StringComparison.Ordinal)) {
@@ -122,7 +146,11 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                         pending.Push(new DirectoryCandidate(directory.FullName, current.Depth + 1, attachmentStorage));
                         continue;
                     }
-                    if (!(entry is FileInfo file) || !current.IsAttachmentStorage && !IsMailboxFile(file)) continue;
+                    if (!(entry is FileInfo file)) continue;
+                    if (!current.IsAttachmentStorage && !IsMailboxFile(file)) {
+                        unread?.Add(file, ToRelativePath(file.FullName));
+                        continue;
+                    }
                     if (!IsRegularMailboxFile(file.FullName)) {
                         if (recordDiagnostics) AddDiagnostic(EmailDiagnostic.ForStore(
                             "EMAIL_STORE_DIRECTORY_SPECIAL_FILE_SKIPPED",
@@ -216,4 +244,27 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
     private static bool IsAggregateMailbox(FileInfo file) =>
         string.Equals(file.Name, "mbox", StringComparison.OrdinalIgnoreCase) &&
         file.Directory?.Name.EndsWith(".mbox", StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>Counts the files of the directory that are not read as messages.</summary>
+    private sealed class UnreadFiles {
+        internal SortedDictionary<string, int> MailFiles { get; } = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        internal string? FirstMailFile { get; private set; }
+        internal int OtherFiles { get; private set; }
+
+        internal void AddLink() => OtherFiles++;
+
+        internal void Add(FileInfo file, string relativePath) {
+            // Outlook sends TNEF under this name. Any other .dat file can be anything.
+            bool isWinmail = file.Name.Equals("winmail.dat", StringComparison.OrdinalIgnoreCase);
+            if (isWinmail || OtherMailExtensions.Contains(file.Extension)) {
+                string kind = (isWinmail ? file.Name : file.Extension).ToLowerInvariant();
+                MailFiles.TryGetValue(kind, out int count);
+                MailFiles[kind] = count + 1;
+                // The file system decides the order of the files, so the first name keeps the report the same everywhere.
+                if (FirstMailFile == null || string.CompareOrdinal(relativePath, FirstMailFile) < 0) FirstMailFile = relativePath;
+            } else if (file.Name[0] != '.' && relativePath != ExportManifestName && relativePath != FolderManifestName) {
+                OtherFiles++;
+            }
+        }
+    }
 }

@@ -1,4 +1,5 @@
 using OfficeIMO;
+using OfficeIMO.Provenance;
 using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Tool.Commands.Provenance;
@@ -10,6 +11,7 @@ internal enum ProvenanceCommandKind {
     Inspect,
     Assess,
     Remove,
+    Sign,
     Batch,
     Audit,
     Check
@@ -27,6 +29,12 @@ internal sealed class ProvenanceArguments {
     internal string? TrustAnchorsPath { get; private set; }
     internal string? AllowedListPath { get; private set; }
     internal int VerificationTimeoutSeconds { get; private set; } = 30;
+    internal string? CertificatePath { get; private set; }
+    internal string? CertificatePasswordEnvironmentVariable { get; private set; }
+    internal string? ParentPath { get; private set; }
+    internal string? TimestampServer { get; private set; }
+    internal List<OfficeProvenanceActionKind> Actions { get; } = new();
+    internal OfficeProvenanceDigitalSourceKind SourceType { get; private set; }
     internal ProvenanceCommandKind Command { get; private set; }
     internal OfficeProvenanceWorkflowOperation BatchOperation { get; private set; }
     internal IReadOnlyList<string> Inputs { get; private set; } = Array.Empty<string>();
@@ -58,6 +66,7 @@ internal sealed class ProvenanceArguments {
                 "inspect" => ProvenanceCommandKind.Inspect,
                 "assess" => ProvenanceCommandKind.Assess,
                 "remove" => ProvenanceCommandKind.Remove,
+                "sign" => ProvenanceCommandKind.Sign,
                 "audit" => ProvenanceCommandKind.Audit,
                 "check" => ProvenanceCommandKind.Check,
                 "batch" => ProvenanceCommandKind.Batch,
@@ -112,15 +121,33 @@ internal sealed class ProvenanceArguments {
                     parsed.Format = ParseOutputFormat(ReadValue(args, ref index, token));
                     break;
                 case "--output":
-                    EnsureCommand(parsed.Command, token, ProvenanceCommandKind.Remove);
+                    EnsureCommand(parsed.Command, token, ProvenanceCommandKind.Remove, ProvenanceCommandKind.Sign);
                     parsed.OutputPath = ReadValue(args, ref index, token);
                     break;
                 case "--output-directory":
                     EnsureCommand(parsed.Command, token, ProvenanceCommandKind.Batch);
                     parsed.OutputDirectory = ReadValue(args, ref index, token);
                     break;
+                case "--certificate":
+                    EnsureCommand(parsed.Command, token, ProvenanceCommandKind.Sign);
+                    parsed.CertificatePath = ReadValue(args, ref index, token); break;
+                case "--certificate-password-env":
+                    EnsureCommand(parsed.Command, token, ProvenanceCommandKind.Sign);
+                    parsed.CertificatePasswordEnvironmentVariable = ReadValue(args, ref index, token); break;
+                case "--parent":
+                    EnsureCommand(parsed.Command, token, ProvenanceCommandKind.Sign);
+                    parsed.ParentPath = ReadValue(args, ref index, token); break;
+                case "--timestamp-server":
+                    EnsureCommand(parsed.Command, token, ProvenanceCommandKind.Sign);
+                    parsed.TimestampServer = ReadValue(args, ref index, token); break;
+                case "--action":
+                    EnsureCommand(parsed.Command, token, ProvenanceCommandKind.Sign);
+                    parsed.Actions.Add(ParseName(ReadValue(args, ref index, token), token, SigningActions)); break;
+                case "--source-type":
+                    EnsureCommand(parsed.Command, token, ProvenanceCommandKind.Sign);
+                    parsed.SourceType = ParseName(ReadValue(args, ref index, token), token, SourceTypes); break;
                 case "--force":
-                    EnsureMutation(parsed, token);
+                    if (parsed.Command != ProvenanceCommandKind.Sign) EnsureMutation(parsed, token);
                     parsed.Force = true;
                     break;
                 case "--keep-c2pa":
@@ -140,8 +167,8 @@ internal sealed class ProvenanceArguments {
                     parsed.RemoveInvalidatedSignatures = true;
                     break;
                 case "--no-embedded":
-                    if (parsed.Command is ProvenanceCommandKind.Capabilities or ProvenanceCommandKind.Doctor) {
-                        throw new ProvenanceUsageException(token + " is not valid with capabilities.");
+                    if (parsed.Command is ProvenanceCommandKind.Capabilities or ProvenanceCommandKind.Doctor or ProvenanceCommandKind.Sign) {
+                        throw new ProvenanceUsageException(token + " is not valid with " + parsed.Command.ToString().ToLowerInvariant() + ".");
                     }
                     parsed.ProcessEmbeddedAssets = false;
                     break;
@@ -150,8 +177,8 @@ internal sealed class ProvenanceArguments {
                     parsed.InspectTextIntegrity = false;
                     break;
                 case "--max-input-bytes":
-                    if (parsed.Command is ProvenanceCommandKind.Capabilities or ProvenanceCommandKind.Doctor) {
-                        throw new ProvenanceUsageException(token + " is not valid with capabilities.");
+                    if (parsed.Command is ProvenanceCommandKind.Capabilities or ProvenanceCommandKind.Doctor or ProvenanceCommandKind.Sign) {
+                        throw new ProvenanceUsageException(token + " is not valid with " + parsed.Command.ToString().ToLowerInvariant() + ".");
                     }
                     parsed.MaxInputBytes = ParseLong(ReadValue(args, ref index, token), token, 1, long.MaxValue);
                     break;
@@ -208,6 +235,12 @@ internal sealed class ProvenanceArguments {
         } else if (Inputs.Count != 1) {
             throw new ProvenanceUsageException(Command.ToString().ToLowerInvariant() + " requires exactly one input path.");
         }
+        if (Command == ProvenanceCommandKind.Sign) {
+            if (OutputPath == null || CertificatePath == null) throw new ProvenanceUsageException("sign requires --output <path> and --certificate <file.pfx>.");
+            if ((ParentPath == null) == (SourceType == OfficeProvenanceDigitalSourceKind.Unknown)) {
+                throw new ProvenanceUsageException("sign requires either --parent <original>, for a file made from another one, or --source-type <type>, for a new one.");
+            }
+        }
         if (IsRemoval && !RemoveC2paManifests && !RemoveExternalC2paReferences && !RemoveAiSourceMetadata) {
             throw new ProvenanceUsageException("Removal requires at least one selected carrier class.");
         }
@@ -215,6 +248,30 @@ internal sealed class ProvenanceArguments {
 
     internal bool IsRemoval => Command == ProvenanceCommandKind.Remove ||
                                Command == ProvenanceCommandKind.Batch && BatchOperation == OfficeProvenanceWorkflowOperation.Remove;
+
+    private static readonly Dictionary<string, OfficeProvenanceActionKind> SigningActions = new(StringComparer.OrdinalIgnoreCase) {
+        ["edited"] = OfficeProvenanceActionKind.Edited,
+        ["edited-metadata"] = OfficeProvenanceActionKind.EditedMetadata,
+        ["converted"] = OfficeProvenanceActionKind.Converted,
+        ["repackaged"] = OfficeProvenanceActionKind.Repackaged,
+        ["transcoded"] = OfficeProvenanceActionKind.Transcoded,
+        ["added-text"] = OfficeProvenanceActionKind.AddedText,
+        ["cropped"] = OfficeProvenanceActionKind.Cropped,
+        ["resized"] = OfficeProvenanceActionKind.Resized,
+        ["published"] = OfficeProvenanceActionKind.Published,
+        ["unknown"] = OfficeProvenanceActionKind.Unknown
+    };
+
+    private static readonly Dictionary<string, OfficeProvenanceDigitalSourceKind> SourceTypes = new(StringComparer.OrdinalIgnoreCase) {
+        ["digital-capture"] = OfficeProvenanceDigitalSourceKind.DigitalCapture,
+        ["algorithmic-media"] = OfficeProvenanceDigitalSourceKind.AlgorithmicMedia,
+        ["trained-algorithmic-media"] = OfficeProvenanceDigitalSourceKind.TrainedAlgorithmicMedia,
+        ["composite-with-trained-algorithmic-media"] = OfficeProvenanceDigitalSourceKind.CompositeWithTrainedAlgorithmicMedia,
+        ["composite-capture"] = OfficeProvenanceDigitalSourceKind.CompositeCapture
+    };
+
+    private static T ParseName<T>(string value, string option, Dictionary<string, T> names) => names.TryGetValue(value, out T? result)
+        ? result : throw new ProvenanceUsageException(option + " must be " + string.Join(", ", names.Keys) + ".");
 
     private static OfficeProvenanceWorkflowOperation ParseOperation(string value) => value.ToLowerInvariant() switch {
         "inspect" => OfficeProvenanceWorkflowOperation.Inspect,

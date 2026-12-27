@@ -1,0 +1,7 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "On .NET Framework, EML files with large attachments open and load about six times faster. On every framework, long meeting series load with about 35% less memory and in less time, and searching an offline address book uses about 40% less memory."
+}

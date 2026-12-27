@@ -70,7 +70,7 @@ public sealed partial class EmailStorePstMutationTransaction {
                     }
                 }
                 writeReport = writer.Complete(cancellationToken);
-                _diagnostics.AddRange(writeReport.NativeDiagnostics);
+                _diagnostics.AddRange(writeReport.WriterDiagnostics);
             }
 
             FailOnFidelityDiagnostics();
@@ -107,9 +107,7 @@ public sealed partial class EmailStorePstMutationTransaction {
                 stagingPath, _sourcePath);
             stagingPath = string.Empty;
             _committed = true;
-            writeReport = new EmailStorePstWriteReport(_sourcePath, writeReport.FolderCount,
-                writeReport.ItemCount, new FileInfo(_sourcePath).Length,
-                writeReport.NativeDiagnostics, writeReport.DiagnosticsTruncated);
+            writeReport = writeReport.WithDestination(_sourcePath, new FileInfo(_sourcePath).Length);
 
             ReportProgress(OfficeProgressStage.Completed, itemMap.Count, itemMap.Count, writeReport.BytesWritten);
             return CreateCommittedReport(committedBackupPath, plan, writeReport, verification,

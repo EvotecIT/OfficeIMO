@@ -100,6 +100,8 @@ nothing uses the network. The certificate must be allowed for digital signatures
 and needs a key purpose that C2PA accepts, such as document signing or email protection. Programs that check the file trust
 it only if their trust list covers the authority that issued it.
 
+The same signer is available as `officeimo provenance sign` in OfficeIMO.Tool and `Add-OfficeDocumentProvenance` in PSWriteOffice.
+
 ## CMS signing and verification
 
 The provider is also usable directly when no format adapter is involved:

@@ -25,6 +25,9 @@ Appends a section heading to an AsciiDoc document.
 ### [Add-OfficeAsciiDocParagraph](Add-OfficeAsciiDocParagraph.md)
 Appends a paragraph to an AsciiDoc document. Text that would start another block, such as a heading marker, stays paragraph text.
 
+### [Add-OfficeDocumentProvenance](Add-OfficeDocumentProvenance.md)
+Writes a copy of a file with a Content Credential (C2PA) signed with your certificate.
+
 ### [Add-OfficeEpubChapter](Add-OfficeEpubChapter.md)
 Adds chapter content, reading order and a navigation entry.
 

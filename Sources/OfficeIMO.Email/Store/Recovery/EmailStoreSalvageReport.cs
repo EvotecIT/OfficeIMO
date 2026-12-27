@@ -13,11 +13,10 @@ public sealed class EmailStoreSalvageReport : OfficeConversionReport {
         StoppedAtLimit = stoppedAtLimit;
         DiscoveryCompleted = discoveryCompleted;
         Entries = entries;
-        NativeDiagnostics = diagnostics;
-        var fidelity = new List<OfficeDiagnostic>(EmailStoreFidelityProjection.Project(diagnostics));
+        var fidelity = new List<EmailDiagnostic>(diagnostics);
         foreach (EmailStoreSalvageEntry entry in entries) {
             // Item diagnostics carry conversion omissions that a recovered item can still have.
-            fidelity.AddRange(EmailStoreFidelityProjection.Project(entry.Diagnostics));
+            fidelity.AddRange(entry.Diagnostics);
             if (entry.Status == EmailStoreSalvageStatus.Recovered) continue;
             fidelity.Add(EmailStoreFidelityProjection.Create(
                 entry.Status == EmailStoreSalvageStatus.Partial
@@ -36,7 +35,10 @@ public sealed class EmailStoreSalvageReport : OfficeConversionReport {
                 "The configured item bound stopped recovery before every candidate item was examined.",
                 OfficeConversionLossKind.Omission, destinationDirectory));
         }
-        _fidelityDiagnostics = fidelity.AsReadOnly();
+        NativeDiagnostics = fidelity.AsReadOnly();
+        _fidelityDiagnostics = EmailStoreFidelityProjection.Project(NativeDiagnostics);
+        // An error in one part of an item that was still recovered makes the item partial, not the recovery failed.
+        HasErrors = NotRecoveredCount > 0 || diagnostics.Any(static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     /// <summary>Format of the damaged source.</summary>
@@ -54,7 +56,7 @@ public sealed class EmailStoreSalvageReport : OfficeConversionReport {
     public bool DiscoveryCompleted { get; }
     /// <summary>Per-item outcomes in source order.</summary>
     public IReadOnlyList<EmailStoreSalvageEntry> Entries { get; }
-    /// <summary>Source-level damage, limit, and publication diagnostics.</summary>
+    /// <summary>Every finding: of the source, the limits, publication and each item, and what was not recovered.</summary>
     public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
     /// <summary>Items recovered completely.</summary>
     public int RecoveredCount => Entries.Count(static entry => entry.Status == EmailStoreSalvageStatus.Recovered);
@@ -65,8 +67,7 @@ public sealed class EmailStoreSalvageReport : OfficeConversionReport {
     /// <summary>Whether every candidate was examined and recovered completely.</summary>
     public bool IsComplete => DiscoveryCompleted && !StoppedAtLimit && Entries.All(static entry => entry.Status == EmailStoreSalvageStatus.Recovered);
     /// <summary>Whether any item failed or an error diagnostic was reported.</summary>
-    public bool HasErrors => NotRecoveredCount > 0 || NativeDiagnostics.Any(static diagnostic =>
-        diagnostic.Severity == OfficeDiagnosticSeverity.Error);
+    public bool HasErrors { get; }
 
     /// <summary>Source damage, partial items, failed items, and truncation as fidelity diagnostics.</summary>
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => _fidelityDiagnostics;

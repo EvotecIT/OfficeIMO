@@ -475,26 +475,7 @@ internal static partial class IcsCalendarCodec {
         if (!string.IsNullOrWhiteSpace(value)) AppendLine(output, string.Concat(name, ":", EscapeText(value!)));
     }
 
-    private static void AppendLine(EmailContentLineOutput output, string line) {
-        const int maximumOctets = 75;
-        var current = new StringBuilder();
-        int octets = 0;
-        for (int index = 0; index < line.Length;) {
-            int length = char.IsHighSurrogate(line[index]) && index + 1 < line.Length &&
-                char.IsLowSurrogate(line[index + 1]) ? 2 : 1;
-            string character = line.Substring(index, length);
-            int bytes = Encoding.UTF8.GetByteCount(character);
-            if (current.Length > 0 && octets + bytes > maximumOctets) {
-                output.Append(current).Append("\r\n ");
-                current.Clear();
-                octets = 1;
-            }
-            current.Append(character);
-            octets += bytes;
-            index += length;
-        }
-        output.Append(current).Append("\r\n");
-    }
+    private static void AppendLine(EmailContentLineOutput output, string line) => output.AppendLine(line);
 
     internal static string EscapeText(string value) => value.Replace("\\", "\\\\").Replace(";", "\\;")
         .Replace(",", "\\,").Replace("\r\n", "\\n").Replace("\r", "\\n").Replace("\n", "\\n");

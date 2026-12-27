@@ -11,15 +11,36 @@ internal sealed class EmailContentLineOutput {
         _maximum = maximum; _cancellationToken = cancellationToken;
     }
 
-    internal EmailContentLineOutput Append(StringBuilder value) => Append(value.ToString());
+    /// <summary>Writes a content line and folds it after 75 octets without splitting a character.</summary>
+    internal void AppendLine(string line) {
+        int available = 75, start = 0, octets = 0;
+        for (int index = 0; index < line.Length;) {
+            char character = line[index];
+            bool isPair = char.IsHighSurrogate(character) && index + 1 < line.Length && char.IsLowSurrogate(line[index + 1]);
+            int bytes = character < 0x80 ? 1 : character < 0x800 ? 2 : isPair ? 4 : 3;
+            if (index > start && octets + bytes > available) {
+                Append(line, start, index - start, octets);
+                Append("\r\n ", 0, 3, 3);
+                available = 74; // The space that begins a continued line counts as well.
+                start = index;
+                octets = 0;
+            }
+            octets += bytes;
+            index += isPair ? 2 : 1;
+        }
+        Append(line, start, line.Length - start, octets);
+        Append("\r\n", 0, 2, 2);
+    }
 
-    internal EmailContentLineOutput Append(string value) {
+    /// <summary>Writes text that is folded already.</summary>
+    internal void Append(string value) => Append(value, 0, value.Length, Encoding.UTF8.GetByteCount(value));
+
+    private void Append(string value, int start, int length, int octets) {
         _cancellationToken.ThrowIfCancellationRequested();
-        int count = Encoding.UTF8.GetByteCount(value);
-        if (count > _maximum - _bytes)
-            throw EmailLimit.Exceeded("MaxOutputBytes", _bytes + count, _maximum);
-        _output.Append(value); _bytes += count;
-        return this;
+        if (octets > _maximum - _bytes)
+            throw EmailLimit.Exceeded("MaxOutputBytes", _bytes + octets, _maximum);
+        _output.Append(value, start, length);
+        _bytes += octets;
     }
 
     public override string ToString() => _output.ToString();

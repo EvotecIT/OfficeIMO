@@ -80,7 +80,7 @@ public sealed partial class DbxStoreReaderTests {
         EmailStoreSearchReport report = session.Search(new EmailStoreQuery());
         Assert.Equal("Archived receipt", Assert.Single(report.Results).Summary.Subject);
         Assert.Equal(1, report.ItemsSkipped);
-        Assert.Equal("EMAIL_STORE_CONTENT_SEARCH_ITEM_SKIPPED", Assert.Single(report.Diagnostics).Code);
+        Assert.Equal("EMAIL_STORE_SEARCH_ITEM_SKIPPED", Assert.Single(report.Diagnostics).Code);
 
         Assert.Single(session.EnumerateMatches(new EmailStoreQuery { MaxResults = 1 }));
         Assert.Single(session.EnumerateMatches(new EmailStoreQuery { MaxItemsScanned = 1 }));
@@ -251,7 +251,7 @@ public sealed partial class DbxStoreReaderTests {
             });
             var query = new EmailStoreQuery {
                 Terms = { "aaa", "Body" }, TextFields = EmailStoreTextFields.TextBody, MatchMode = EmailSearchMatchMode.AnyTerm,
-                MaxItemsScanned = 10, MaxResults = 10, Filter = observed.EqualTo(true)
+                MaxItemsScanned = 10, MaxResults = 10, Filter = observed.EqualTo(true), Resumable = true
             };
             EmailStoreQuery retryQuery = query.Clone();
             if (exhaustedResume) query.ContinueFrom = EmailStoreSearchCheckpoint.AfterItem(

@@ -579,6 +579,86 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
         }
     }
 
+    [Theory]
+    [InlineData("EMAIL_STORE_DIRECTORY_MAIL_FILES_NOT_READ", "a.msg", "sub/b.OFT", "notes.txt")]
+    [InlineData("EMAIL_STORE_DIRECTORY_MAIL_FILES_NOT_READ", "a.msg", "read.eml")]
+    [InlineData("EMAIL_STORE_DIRECTORY_MAIL_FILES_NOT_READ", "WinMail.dat", "read.eml")]
+    [InlineData("EMAIL_STORE_DIRECTORY_MAIL_FILES_NOT_READ", "Archive.pst", "Inbox.mbox")]
+    [InlineData("EMAIL_STORE_DIRECTORY_NO_MESSAGES", "notes.txt", "Inbox")]
+    public void FilesLeftOutOfADirectoryAreALossInEveryOutput(string code, params string[] files) {
+        string parent = Path.Combine(Path.GetTempPath(), "officeimo-directory-left-out-" + Guid.NewGuid().ToString("N"));
+        string root = Path.Combine(parent, "source");
+        try {
+            foreach (string file in files) {
+                string path = Path.Combine(root, file);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, "Subject: Message\r\n\r\nBody");
+            }
+            int readable = files.Count(file => file.EndsWith(".eml", StringComparison.Ordinal));
+            using EmailStore store = EmailStore.Open(root);
+
+            EmailDiagnostic finding = Assert.Single(store.Diagnostics);
+            Assert.Equal(code, finding.Code);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, finding.Severity);
+            Assert.Equal(readable, store.EnumerateItems().Count());
+
+            EmailStorePstExportReport pst = store.SaveAsPst(Path.Combine(parent, "out.pst"),
+                new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report });
+            Assert.True(pst.HasLoss);
+            Assert.Contains(pst.NativeDiagnostics, diagnostic => diagnostic.Code == code);
+            EmailStoreExportReport messages = store.SaveAsMessages(Path.Combine(parent, "messages"),
+                new EmailStoreExportOptions { LossPolicy = OfficeLossPolicy.Report });
+            Assert.True(messages.HasLoss);
+            EmailStoreExportReport mbox = store.SaveAsMbox(Path.Combine(parent, "out.mbox"),
+                new EmailStoreMboxExportOptions { LossPolicy = OfficeLossPolicy.Report });
+            Assert.True(mbox.HasLoss);
+            Assert.True(store.SaveAsMaildirTree(Path.Combine(parent, "maildir"),
+                new EmailStoreFolderExportOptions { LossPolicy = OfficeLossPolicy.Report }).HasLoss);
+            EmailStorePstMergeReport merge = EmailStore.MergeToPst(new[] { new EmailStoreMergeSource(root) },
+                Path.Combine(parent, "merged.pst"), new EmailStorePstMergeOptions { LossPolicy = OfficeLossPolicy.Report });
+            Assert.True(merge.HasLoss);
+            Assert.Contains(merge.NativeDiagnostics, diagnostic => diagnostic.Code == code);
+            Assert.False(Assert.Single(merge.Sources).Completed);
+
+            string refused = Path.Combine(parent, "refused.pst");
+            Assert.ThrowsAny<InvalidOperationException>(() => store.SaveAsPst(refused,
+                new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            Assert.ThrowsAny<InvalidOperationException>(() => store.SplitToPst(Path.Combine(parent, "refused"),
+                new EmailStorePstSplitOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            Assert.Empty(Directory.GetFiles(parent, "refused*"));
+            if (readable > 0) {
+                EmailStorePstSplitReport split = store.SplitToPst(Path.Combine(parent, "split"),
+                    new EmailStorePstSplitOptions { LossPolicy = OfficeLossPolicy.Report });
+                Assert.Equal(readable, split.WrittenItems);
+                Assert.True(split.HasLoss);
+            }
+        } finally {
+            if (Directory.Exists(parent)) Directory.Delete(parent, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData]
+    [InlineData("Inbox/cur/", "Inbox/new/", "Inbox/dovecot-uidlist", "subscriptions")]
+    [InlineData("officeimo-email-store-export.tsv")]
+    [InlineData("message.eml", "notes.txt", "index.dat")]
+    public void ADirectoryWithoutLeftOutMailHasNoFinding(params string[] entries) {
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-directory-complete-" + Guid.NewGuid().ToString("N"));
+        try {
+            Directory.CreateDirectory(root);
+            foreach (string entry in entries) {
+                string path = Path.Combine(root, entry);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                if (!entry.EndsWith("/", StringComparison.Ordinal)) File.WriteAllText(path, "Subject: Message\r\n\r\nBody");
+            }
+            using EmailStore store = EmailStore.Open(root);
+
+            Assert.DoesNotContain(store.Diagnostics, diagnostic => diagnostic.Code is "EMAIL_STORE_DIRECTORY_MAIL_FILES_NOT_READ" or "EMAIL_STORE_DIRECTORY_NO_MESSAGES");
+        } finally {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
     private static string CreateMailboxDirectory() {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-mailbox-directory-" + Guid.NewGuid().ToString("N"));
         string apple = Path.Combine(root, "Inbox.mbox", "Messages");

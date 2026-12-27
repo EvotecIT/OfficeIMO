@@ -13,6 +13,7 @@ internal static class OfficeBase64 {
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"u8);
     private static readonly SearchValues<byte> MimeWhiteSpace = SearchValues.Create(" \t\r\n\f\v"u8);
 #endif
+    private static readonly int[] DecodeTable = CreateDecodeTable();
 
     /// <summary>Decodes base64 text from a document with the same result on every runtime.</summary>
     /// <remarks>
@@ -92,6 +93,14 @@ internal static class OfficeBase64 {
                     if (run < 0) run = end - offset;
                     _characters += run;
                     offset += run;
+                    if (offset == end) break;
+                }
+#else
+                if (_padding == 0) {
+                    int start = offset;
+                    int[] table = DecodeTable;
+                    while (offset < end && table[input[offset]] >= 0) offset++;
+                    _characters += offset - start;
                     if (offset == end) break;
                 }
 #endif
@@ -288,7 +297,21 @@ internal static class OfficeBase64 {
         int group = 0, first = 0, second = 0, third = 0;
         bool sawPadding = false;
         int end = checked(offset + count);
+        int[] table = DecodeTable;
         for (int index = offset; index < end; index++) {
+            if (group == 0 && !sawPadding) {
+                // Almost all of a payload is unbroken groups. White space, padding and invalid bytes have negative values.
+                while (end - index >= 4 && output.Length - written >= 3) {
+                    int bits = table[input[index]] << 18 | table[input[index + 1]] << 12 | table[input[index + 2]] << 6 | table[input[index + 3]];
+                    if (bits < 0) break;
+                    output[written] = (byte)(bits >> 16);
+                    output[written + 1] = (byte)(bits >> 8);
+                    output[written + 2] = (byte)bits;
+                    written += 3;
+                    index += 4;
+                }
+                if (index == end) break;
+            }
             byte current = input[index];
             if (mime && IsMimeWhiteSpace(current)) continue;
             int value;
@@ -328,13 +351,13 @@ internal static class OfficeBase64 {
         return true;
     }
 
-    private static int DecodeValue(byte value) {
-        if (value >= 'A' && value <= 'Z') return value - 'A';
-        if (value >= 'a' && value <= 'z') return value - 'a' + 26;
-        if (value >= '0' && value <= '9') return value - '0' + 52;
-        if (value == '+') return 62;
-        if (value == '/') return 63;
-        return -1;
+    private static int DecodeValue(byte value) => DecodeTable[value];
+
+    private static int[] CreateDecodeTable() {
+        var table = new int[256];
+        for (int index = 0; index < table.Length; index++) table[index] = -1;
+        for (int index = 0; index < Alphabet.Length; index++) table[Alphabet[index]] = index;
+        return table;
     }
 
     private static bool IsMimeWhiteSpace(byte value) =>

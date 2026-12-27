@@ -51,7 +51,7 @@ internal static class MimeHeaderParser {
             int allowed = (int)Math.Min(buffer.Length, captureLimit - captured.Length);
             if (allowed == 0) {
                 length = checked((int)captured.Length);
-                if (hasBody && StartsBodyWithoutBlankLine(captured.GetBuffer(), length, maxHeaderBytes, read)) break;
+                if (hasBody && StartsBodyWithoutBlankLine(captured.GetBuffer(), length, maxHeaderBytes, read, cancellationToken)) break;
                 throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxHeaderBytes), maxHeaderBytes + 1L, maxHeaderBytes);
             }
             int count = read(buffer, 0, allowed);
@@ -461,9 +461,9 @@ internal static class MimeHeaderParser {
     private static int FindBodyWithoutBlankLine(byte[] data, int offset, int end, int maxHeaderBytes) {
         bool hasField = false;
         int firstText = end;
-        // Both ways of reading a message look at the same lines.
-        long limit = Math.Min(end, (long)offset + maxHeaderBytes);
-        for (int start = offset; start < limit;) {
+        // Both ways of reading a message look at the same lines. Headers may fill the limit, so the body can start right at it.
+        long limit = (long)offset + maxHeaderBytes;
+        for (int start = offset; start < end && start <= limit;) {
             int lineEnd = start;
             while (lineEnd < end && data[lineEnd] != '\r' && data[lineEnd] != '\n') lineEnd++;
             int text = start;
@@ -479,7 +479,8 @@ internal static class MimeHeaderParser {
     }
 
     /// <summary>Whether headers without a blank line end inside the part of the entity that was captured.</summary>
-    private static bool StartsBodyWithoutBlankLine(byte[] data, int length, int maxHeaderBytes, Func<byte[], int, int, int> read) {
+    private static bool StartsBodyWithoutBlankLine(byte[] data, int length, int maxHeaderBytes, Func<byte[], int, int, int> read,
+        CancellationToken cancellationToken) {
         int start = FindBodyWithoutBlankLine(data, SkipUtf8Bom(data, 0, length), length, maxHeaderBytes);
         if (start == length) return false;
         for (int index = start; index < length; index++) {
@@ -492,14 +493,16 @@ internal static class MimeHeaderParser {
         while (position < length && (data[position] == ' ' || data[position] == '\t')) position++;
         if (position < length) return true;
         var buffer = new byte[1024];
-        for (int count; (count = read(buffer, 0, buffer.Length)) > 0;) {
+        while (true) {
+            cancellationToken.ThrowIfCancellationRequested();
+            int count = read(buffer, 0, buffer.Length);
+            if (count == 0) return true;
             for (int index = 0; index < count; index++) {
                 if (inName && IsNameByte(buffer[index])) continue;
                 inName = false;
                 if (buffer[index] != ' ' && buffer[index] != '\t') return buffer[index] != ':';
             }
         }
-        return true;
     }
 
     private static bool IsNameByte(byte value) => value is > (byte)' ' and < 0x7F and not (byte)':';
@@ -524,13 +527,10 @@ internal static class MimeHeaderParser {
         separatorLength = GetLineEndingLength(data, offset, end);
         if (separatorLength != 0) return offset;
         for (int i = Math.Max(offset, scanStart); i < end; i++) {
-#if NET8_0_OR_GREATER
             int newline = data.AsSpan(i, end - i).IndexOfAny((byte)'\r', (byte)'\n');
             if (newline < 0) break;
             i += newline;
-#endif
             int first = GetLineEndingLength(data, i, end);
-            if (first == 0) continue;
             int next = i + first;
             int second = GetLineEndingLength(data, next, end);
             if (second != 0 && (data[next + second - 1] == '\n' || data[next - 1] == '\r')) {

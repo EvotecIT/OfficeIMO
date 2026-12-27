@@ -188,6 +188,10 @@ add('Four columns in style 36', bars([[5, 6], [4, 5], [3, 4], [2, 3]], names(['O
 add('Lines without markers, style 2', lines([A, B], NAMES, '<c:marker><c:symbol val="none"/></c:marker>'), legend=True)
 add('Lines without markers, style 10', lines([A, B], NAMES, '<c:marker><c:symbol val="none"/></c:marker>'), style=10, legend=True)
 
+# Stacks of small and negative values on a logarithmic axis, 173-174
+add('Logarithmic stack that crosses 1', bars([[0.4, 0.4, 0.4, 0.5], [-0.5, 0.3, -3, 0.5], [0.8, 0.2, 0.5, 0.7]], NAMES, grouping='stacked'), LOG)
+add('Logarithmic stack that crosses 1, negative first', bars([[-0.4, 0.6, -0.1], [0.3, 0.6, 2], [0.2, -0.5, 0.5]], THREE, grouping='stacked'), LOG)
+
 if __name__ == '__main__':
     g.build_presentation(HERE / 'axis-defaults.pptx')
     print(len(g.SLIDES))

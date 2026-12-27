@@ -11,6 +11,32 @@ internal static class EmailTransportIntegrity {
     internal static bool IsSignatureChain(string name) => IsBodySignature(name) ||
         name.Equals("ARC-Authentication-Results", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Finds the signature headers that no longer match a message when the header fields with these names change.</summary>
+    /// <remarks>
+    /// A signature breaks when it covers one of the names, also when it only states that there is no such field. ARC headers
+    /// belong together, so one broken ARC signature makes all of them invalid. When the policy removes the broken ones, that
+    /// is a change too, and it can break a signature that covers them.
+    /// </remarks>
+    internal static List<EmailHeader> FindInvalidated(IReadOnlyList<EmailHeader> headers, IEnumerable<string> changedNames,
+        OfficeSignatureMutationPolicy policy) {
+        var changed = new HashSet<string>(changedNames, StringComparer.OrdinalIgnoreCase);
+        while (true) {
+            bool breaksArc = headers.Any(header => IsNamed(header, "ARC-Message-Signature") && Covers(header));
+            List<EmailHeader> invalidated = headers.Where(header =>
+                (IsNamed(header, "DKIM-Signature") || IsNamed(header, "DomainKey-Signature")) && Covers(header) ||
+                breaksArc && header.Name.Trim().StartsWith("ARC-", StringComparison.OrdinalIgnoreCase) && IsSignatureChain(header.Name.Trim())).ToList();
+            int known = changed.Count;
+            if (policy == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures) changed.UnionWith(invalidated.Select(static header => header.Name.Trim()));
+            if (changed.Count == known) return invalidated;
+        }
+
+        // DomainKeys can leave the list out to cover every field. A list that cannot be read may cover any field.
+        bool Covers(EmailHeader signature) => EmailDkimTagList.Parse(signature.Value)?["h"] is not { } fields ||
+            fields.Split(':').Any(name => changed.Contains(name.Trim()));
+
+        static bool IsNamed(EmailHeader header, string name) => header.Name.Trim().Equals(name, StringComparison.OrdinalIgnoreCase);
+    }
+
     internal static bool IsPayloadDependent(string name) =>
         name.Equals("Content-Length", StringComparison.OrdinalIgnoreCase) ||
         name.Equals("Content-MD5", StringComparison.OrdinalIgnoreCase) ||
@@ -25,6 +51,26 @@ internal static class EmailTransportIntegrity {
     internal static void EnsureMutationAllowed(EmailDocument document, OfficeSignatureMutationPolicy policy) {
         if (policy == OfficeSignatureMutationPolicy.BlockSave && document.Headers.Any(header => IsBodySignature(header.Name)))
             throw new InvalidOperationException("Regeneration invalidates transport signatures. Preserve the unchanged source, or set SignatureMutationPolicy to RemoveInvalidatedSignatures or PreserveSignatureMarkup.");
+    }
+
+    internal static EmailDiagnostic CreateSignatureDiagnostic(OfficeSignatureMutationPolicy policy, string location, bool writesMime) {
+        const string Code = "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED";
+        if (policy == OfficeSignatureMutationPolicy.BlockSave && !writesMime) {
+            // An Outlook file keeps the received headers as a record, and no transport signature covers its own bytes.
+            return new EmailDiagnostic(Code,
+                "The transport signature headers are kept as received, but they can be verified only against the original message.",
+                OfficeDiagnosticSeverity.Information, location);
+        }
+        if (policy == OfficeSignatureMutationPolicy.BlockSave) {
+            return new EmailDiagnostic(Code, "Writing the message would change fields that its transport signatures cover, so they would no longer be valid.",
+                OfficeDiagnosticSeverity.Error, location, OfficeConversionLossKind.Omission, "artifact-conversion",
+                suggestedAction: "To save it anyway, set EmailSaveOptions.SignatureMutationPolicy to RemoveInvalidatedSignatures or PreserveSignatureMarkup. " +
+                "To keep an unchanged message valid, set PreserveRawSource when loading and saving it.");
+        }
+        return new EmailDiagnostic(Code, policy == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
+                ? "Transport signature headers that no longer match the message are removed."
+                : "Transport signature headers are kept by explicit policy, but they no longer match the message.",
+            OfficeDiagnosticSeverity.Warning, location, lossKind: OfficeConversionLossKind.Omission);
     }
 
     internal static void Analyze(EmailDocument root, EmailSaveOptions options, IList<EmailDiagnostic> diagnostics,
@@ -55,26 +101,6 @@ internal static class EmailTransportIntegrity {
                 EmailDocument? child = attachment.EmbeddedDocument;
                 if (child != null) pending.Push((child, item.Path + "/attachment/" + index, item.Depth + 1));
             }
-        }
-
-        static EmailDiagnostic CreateSignatureDiagnostic(OfficeSignatureMutationPolicy policy, string location, bool writesMime) {
-            const string Code = "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED";
-            if (policy == OfficeSignatureMutationPolicy.BlockSave && !writesMime) {
-                // An Outlook file keeps the received headers as a record, and no transport signature covers its own bytes.
-                return new EmailDiagnostic(Code,
-                    "The transport signature headers are kept as received, but they can be verified only against the original message.",
-                    OfficeDiagnosticSeverity.Information, location);
-            }
-            if (policy == OfficeSignatureMutationPolicy.BlockSave) {
-                return new EmailDiagnostic(Code, "Writing the message again would invalidate its transport signatures.",
-                    OfficeDiagnosticSeverity.Error, location, OfficeConversionLossKind.Omission, "artifact-conversion",
-                    suggestedAction: "To save it anyway, set EmailSaveOptions.SignatureMutationPolicy to RemoveInvalidatedSignatures or PreserveSignatureMarkup. " +
-                    "To keep an unchanged message valid, set PreserveRawSource when loading and saving it.");
-            }
-            return new EmailDiagnostic(Code, policy == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
-                    ? "Transport signature headers are removed from regenerated output."
-                    : "Transport signature markup is retained by explicit policy; its validity is not preserved by regeneration.",
-                OfficeDiagnosticSeverity.Warning, location, lossKind: OfficeConversionLossKind.Omission);
         }
 
         void ReportAddresses(EmailDocument document, string location) {

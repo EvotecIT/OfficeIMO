@@ -45,7 +45,7 @@ internal sealed class DbxSalvage {
         EmailStoreSalvageWriter output, CancellationToken cancellationToken) {
         _source = source;
         _options = options;
-        _limits = options.LoadOptions;
+        _limits = options.ReaderOptions;
         _output = output;
         _cancellationToken = cancellationToken;
         _length = Math.Min(source.Length, uint.MaxValue);

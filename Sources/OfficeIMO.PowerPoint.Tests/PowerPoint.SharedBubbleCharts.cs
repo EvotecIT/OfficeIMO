@@ -269,7 +269,8 @@ namespace OfficeIMO.Tests {
             OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot);
             OfficeDrawingShape bubble = Assert.Single(drawing.Shapes, shape =>
                 shape.Shape.Kind == OfficeShapeKind.Ellipse &&
-                shape.Shape.FillColor == OfficeColor.Parse("#112233"));
+                shape.Shape.FillColor == OfficeColor.Parse("#112233") &&
+                shape.Shape.Width > 10D);
             Assert.Null(bubble.Shape.StrokeColor);
             Assert.Equal(0D, bubble.Shape.StrokeWidth);
 
@@ -1733,7 +1734,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void BubbleChart_RejectsCustomLabelsAndShapeEffects() {
+        public void BubbleChart_RejectsFieldLabelsAndShapeEffects() {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create(new MemoryStream());
             PowerPointChart chart = presentation.AddSlide().AddChart(
@@ -1762,6 +1763,11 @@ namespace OfficeIMO.Tests {
                                 new A.RunProperties { Language = "en-US" },
                                 new A.Text { Text = "Custom" })))));
             labels.PrependChild(customLabel);
+            PowerPointPackageFixture.WriteChartSpace(chart, markup);
+            Assert.True(chart.TryGetOfficeSnapshot(out _));
+
+            A.Run run = customLabel.Descendants<A.Run>().Single();
+            run.InsertAfterSelf(new A.Field(new A.Text { Text = "[Y]" }) { Id = "{F0E1D2C3-B4A5-4697-8899-AABBCCDDEEFF}", Type = "YVALUE" });
             PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
 

@@ -36,6 +36,46 @@ internal sealed record OfficeChartSourceFormats(string? Shared, IReadOnlyDiction
         .Where(format => format != null).Select(format => format!).Distinct(StringComparer.Ordinal);
 }
 
+/// <summary>The label settings of single bubbles, or of all other bubbles of their series.</summary>
+internal sealed record OfficeChartLabelSettings {
+    internal bool Values { get; init; }
+    internal bool Categories { get; init; }
+    internal bool SeriesNames { get; init; }
+    internal bool Sizes { get; init; }
+    internal bool LegendKeys { get; init; }
+    internal string? Separator { get; init; }
+    internal string? NumberFormat { get; init; }
+    internal OfficeChartDataLabelPosition Position { get; init; }
+    internal OfficeLength FontSize { get; init; }
+    internal string? FontFamily { get; init; }
+    internal OfficeFontStyle? FontStyle { get; init; }
+    internal OfficeColor? TextColor { get; init; }
+    internal OfficeColor? FillColor { get; init; }
+    internal OfficeColor? BorderColor { get; init; }
+    internal OfficeLength? BorderWidth { get; init; }
+    internal OfficeStrokeDashStyle? BorderDash { get; init; }
+
+    /// <summary>The text typed into the label, which replaces its other parts.</summary>
+    internal string? Text { get; init; }
+
+    /// <summary>How far the label is moved from its automatic place, as parts of the chart's width and height.</summary>
+    internal double MovedRight { get; init; }
+
+    internal double MovedDown { get; init; }
+
+    internal OfficeChartLayout ApplyTo(OfficeChartLayout layout) => layout with {
+        ShowDataLabels = true, ShowDataLabelValues = Values, ShowDataLabelCategoryNames = Categories, ShowDataLabelSeriesNames = SeriesNames,
+        ShowDataLabelPercentages = false, ShowDataLabelBubbleSizes = Sizes, ShowDataLabelLegendKeys = LegendKeys, DataLabelSeparator = Separator!,
+        DataLabelNumberFormat = NumberFormat, DataLabelPosition = Position, DataLabelFontSize = FontSize, DataLabelFontFamily = FontFamily,
+        DataLabelFontStyle = FontStyle
+    };
+
+    internal OfficeChartStyle ApplyTo(OfficeChartStyle style) => style with {
+        DataLabelTextColor = TextColor, DataLabelFillColor = FillColor, DataLabelBorderColor = BorderColor, DataLabelBorderWidth = BorderWidth,
+        DataLabelBorderDashStyle = BorderDash
+    };
+}
+
 /// <summary>The step of a date axis.</summary>
 internal enum OfficeChartDateUnit { Days, Months, Years }
 

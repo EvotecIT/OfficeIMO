@@ -93,7 +93,7 @@ internal sealed class C2paCarrier {
 
     /// <summary>The binding does not cover the carrier itself, so damage there has to be reported on its own.</summary>
     private static void CheckStructure(OfficeProvenanceEvidence evidence, C2paFindings findings) {
-        if (evidence.IsStructurallyValid || evidence.Store?.IsInLastTiffDirectory == true) return;
+        if (evidence.IsStructurallyValid) return;
         findings.Unverified("manifest.structure", "The file or the place that holds the Content Credentials is damaged.");
     }
 

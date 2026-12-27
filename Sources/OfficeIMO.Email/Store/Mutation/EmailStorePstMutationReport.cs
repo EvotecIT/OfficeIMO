@@ -31,20 +31,15 @@ public sealed class EmailStorePstMutationReport : OfficeConversionReport {
         FolderIdMap = folderIdMap;
         ItemIdMap = itemIdMap;
         OperationResults = operationResults;
-        NativeDiagnostics = diagnostics;
-        IReadOnlyList<OfficeDiagnostic> projected =
-            EmailStoreFidelityProjection.AppendMissing(
-                EmailStoreFidelityProjection.Project(diagnostics),
-                writeReport.Diagnostics);
-        _fidelityDiagnostics = verification?.IsSuccessful == false
-            ? EmailStoreFidelityProjection.Append(
-                projected,
-                EmailStoreFidelityProjection.Create(
-                    "EMAIL_STORE_PST_MUTATION_VERIFICATION_FAILED",
-                    "Post-write PST mutation verification did not preserve the planned semantics.",
-                    OfficeConversionLossKind.Failure,
-                    "verification"))
-            : projected;
+        NativeDiagnostics = EmailStoreFidelityProjection.AppendMissing(diagnostics, writeReport.NativeDiagnostics);
+        if (verification?.IsSuccessful == false) {
+            NativeDiagnostics = EmailStoreFidelityProjection.Append(NativeDiagnostics, EmailStoreFidelityProjection.Create(
+                "EMAIL_STORE_PST_MUTATION_VERIFICATION_FAILED",
+                "Post-write PST mutation verification did not preserve the planned semantics.",
+                OfficeConversionLossKind.Failure,
+                "verification"));
+        }
+        _fidelityDiagnostics = EmailStoreFidelityProjection.Project(NativeDiagnostics);
     }
 
     /// <summary>Full path of the atomically replaced PST.</summary>

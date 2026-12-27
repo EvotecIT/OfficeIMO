@@ -39,9 +39,8 @@ system's region (`1 250,00`). It shows that:
 - Labels are divided by the display unit of their axis.
 - `General` labels of 100000000000 and more use scientific notation with up to five decimals.
 - A missing point that is drawn as zero is labelled `0`, whatever the format of the other points.
+- Fractions follow the rules in the [fraction fixtures](../Fractions/PROVENANCE.md) (chart 95).
 - Only the formats in the chart count, not those of an embedded workbook.
-
-Not drawn that way yet: `# ?/?` finds a nearer fraction than PowerPoint in one label (chart 95).
 
 Excel exports are not covered.
 

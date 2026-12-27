@@ -15,10 +15,12 @@ internal sealed record EmailMimeBenchmarkScale(
 
 internal static class EmailMimeComparisonCorpus {
     internal static IReadOnlyList<string> ScaleNames { get; } = ["Small", "Normal"];
+    internal static IReadOnlyList<string> WorkflowScaleNames { get; } = ["Small", "Normal", "Large"];
 
     internal static EmailMimeBenchmarkScale Get(string name) => name switch {
         "Small" => new EmailMimeBenchmarkScale("Small", 512, 768, 1, 4 * 1024),
         "Normal" => new EmailMimeBenchmarkScale("Normal", 16 * 1024, 24 * 1024, 4, 32 * 1024),
+        "Large" => new EmailMimeBenchmarkScale("Large", 16 * 1024, 24 * 1024, 1, 6 * 1024 * 1024),
         _ => throw new ArgumentException("Unknown email benchmark scale: " + name, nameof(name))
     };
 
@@ -121,7 +123,6 @@ internal static class EmailMimeComparisonCorpus {
     /// <summary>Builds the MIME tree from the prepared message and serializes it, as the OneMail lane does.</summary>
     internal static byte[] WriteMeziantou(MeziantouEmail.EmailMessage message) => message.ToMime().ToByteArray();
 
-#endif
     /// <summary>
     /// Builds the content every reader must recover for <paramref name="scale"/>, straight from the corpus data rather
     /// than from either library's output.
@@ -142,6 +143,7 @@ internal static class EmailMimeComparisonCorpus {
                     Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(content)));
             }).ToArray());
 
+#endif
     internal static byte[] WriteMimeKit(MimeMessage message) {
         using var output = new MemoryStream();
         message.WriteTo(output);

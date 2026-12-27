@@ -217,6 +217,21 @@ public sealed class ContentLineCodecTests {
     }
 
     [Fact]
+    public void MessageCalendarFoldsUnicodeAtUtf8OctetBoundary() {
+        // Characters of one to four octets in turn, so that a fold falls next to each kind.
+        string subject = string.Concat(Enumerable.Repeat("aé€😀", 40));
+        EmailDocument document = EmailDocument.Create().Subject(subject);
+        var start = new DateTimeOffset(2026, 10, 1, 9, 0, 0, TimeSpan.Zero);
+        document.Appointment = new OutlookAppointment { Start = start, End = start.AddHours(1) };
+
+        string calendar = new UTF8Encoding(false, true).GetString(IcsCalendarCodec.Create(document));
+
+        Assert.All(calendar.Split(new[] { "\r\n" }, StringSplitOptions.None),
+            line => Assert.InRange(Encoding.UTF8.GetByteCount(line), 0, 75));
+        Assert.Contains("SUMMARY:" + subject + "\r\n", calendar.Replace("\r\n ", string.Empty), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Reader_RejectsConfiguredInputAndLineLimits() {
         const string source = "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Long display name\r\nEND:VCARD\r\n";
 
