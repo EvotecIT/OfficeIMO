@@ -65,7 +65,7 @@ internal sealed class EmlxStoreSessionBackend : IEmailStoreBulkReadBackend, IEma
         EmailStoreReadResources? documentResources = _options.EmlxDocumentResources;
         EmailStoreReadResult result = new EmlxStoreReader(_options, includeContent, options.MaxDecodedPropertyBytes,
             options.Includes(EmailStoreItemReadParts.EmbeddedItems), documentResources ?? _resources,
-            documentResources != null || options.PreferStreamingAttachmentContent)
+            documentResources != null || options.PreferStreamingAttachmentContent, keepsOriginal: options.KeepsOriginal)
             .Read(_stream, _sourceName, cancellationToken);
         EmailStoreItem item = result.Store.Folders.Single().Items.Single();
         if (_options.EmlxMessageOptions is { ContentStorage: EmailReadContentStorage.Memory } message &&

@@ -64,6 +64,9 @@ public sealed class EmailSaveOptions : OfficeOutputOptions {
     // A container that would change the received bytes needs the message written again.
     internal bool IgnoresSource { get; set; }
 
+    // An mboxo or mboxcl reader takes the ">" of a ">From " line for an escape, so an attached message with one has to be encoded.
+    internal bool EncodesQuotedFromLines { get; set; }
+
     /// <summary>Creates an independent copy.</summary>
     public EmailSaveOptions Clone() => (EmailSaveOptions)CloneCore();
 
@@ -80,7 +83,8 @@ public sealed class EmailSaveOptions : OfficeOutputOptions {
             MaxEmlxMetadataDepth = MaxEmlxMetadataDepth,
             MaxEmlxMetadataProperties = MaxEmlxMetadataProperties,
             RequirePortableMailboxAddresses = RequirePortableMailboxAddresses,
-            IgnoresSource = IgnoresSource
+            IgnoresSource = IgnoresSource,
+            EncodesQuotedFromLines = EncodesQuotedFromLines
         };
         CopyOutputOptionsTo(copy);
         return copy;
