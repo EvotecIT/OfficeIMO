@@ -16422,7 +16422,7 @@
       "sourceRoot": "documents",
       "source": "Workflows/pdf-invoice/example.pdf",
       "destination": "workflows/pdf-invoice/example.pdf",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-invoice",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-invoice",
       "evidence": "The PDF written by the published C# program."
     },
     {
@@ -16431,9 +16431,7 @@
       "source": "Workflows/pdf-invoice/preview.webp",
       "destination": "workflows/pdf-invoice/preview.webp",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
-      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
-      "previewSource": "Workflows/pdf-invoice/example.pdf",
-      "previewPage": 1
+      "evidence": "Independent page 1 rasterization of the downloadable PDF."
     },
     {
       "id": "pdf-invoice-source",
@@ -16448,7 +16446,7 @@
       "sourceRoot": "documents",
       "source": "Workflows/pdf-branded-invoice/example.pdf",
       "destination": "workflows/pdf-branded-invoice/example.pdf",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-branded-invoice",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-branded-invoice",
       "evidence": "The PDF written by the published C# program."
     },
     {
@@ -16456,7 +16454,7 @@
       "sourceRoot": "documents",
       "source": "Workflows/pdf-branded-invoice/example.xml",
       "destination": "workflows/pdf-branded-invoice/example.xml",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-branded-invoice",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-branded-invoice",
       "evidence": "The invoice XML embedded in the generated PDF."
     },
     {
@@ -16465,9 +16463,7 @@
       "source": "Workflows/pdf-branded-invoice/preview.webp",
       "destination": "workflows/pdf-branded-invoice/preview.webp",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
-      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
-      "previewSource": "Workflows/pdf-branded-invoice/example.pdf",
-      "previewPage": 1
+      "evidence": "Independent page 1 rasterization of the downloadable PDF."
     },
     {
       "id": "pdf-branded-invoice-source",
@@ -16482,7 +16478,7 @@
       "sourceRoot": "documents",
       "source": "Workflows/pdf-sales-report/example.pdf",
       "destination": "workflows/pdf-sales-report/example.pdf",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-sales-report",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-sales-report",
       "evidence": "The PDF written by the published C# program."
     },
     {
@@ -16491,9 +16487,7 @@
       "source": "Workflows/pdf-sales-report/preview.webp",
       "destination": "workflows/pdf-sales-report/preview.webp",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
-      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
-      "previewSource": "Workflows/pdf-sales-report/example.pdf",
-      "previewPage": 1
+      "evidence": "Independent page 1 rasterization of the downloadable PDF."
     },
     {
       "id": "pdf-sales-report-page-2.webp",
@@ -16501,9 +16495,7 @@
       "source": "Workflows/pdf-sales-report/page-2.webp",
       "destination": "workflows/pdf-sales-report/page-2.webp",
       "generator": "Poppler pdftocairo page 2 render of the generated PDF",
-      "evidence": "Independent page 2 rasterization of the downloadable PDF.",
-      "previewSource": "Workflows/pdf-sales-report/example.pdf",
-      "previewPage": 2
+      "evidence": "Independent page 2 rasterization of the downloadable PDF."
     },
     {
       "id": "pdf-sales-report-source",
@@ -16518,7 +16510,7 @@
       "sourceRoot": "documents",
       "source": "Workflows/pdf-contract/example.pdf",
       "destination": "workflows/pdf-contract/example.pdf",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-contract",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-contract",
       "evidence": "The PDF written by the published C# program."
     },
     {
@@ -16527,9 +16519,7 @@
       "source": "Workflows/pdf-contract/preview.webp",
       "destination": "workflows/pdf-contract/preview.webp",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
-      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
-      "previewSource": "Workflows/pdf-contract/example.pdf",
-      "previewPage": 1
+      "evidence": "Independent page 1 rasterization of the downloadable PDF."
     },
     {
       "id": "pdf-contract-page-2.webp",
@@ -16537,9 +16527,7 @@
       "source": "Workflows/pdf-contract/page-2.webp",
       "destination": "workflows/pdf-contract/page-2.webp",
       "generator": "Poppler pdftocairo page 2 render of the generated PDF",
-      "evidence": "Independent page 2 rasterization of the downloadable PDF.",
-      "previewSource": "Workflows/pdf-contract/example.pdf",
-      "previewPage": 2
+      "evidence": "Independent page 2 rasterization of the downloadable PDF."
     },
     {
       "id": "pdf-contract-source",
@@ -16554,7 +16542,7 @@
       "sourceRoot": "documents",
       "source": "Workflows/pdf-application-form/example.pdf",
       "destination": "workflows/pdf-application-form/example.pdf",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-application-form",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-application-form",
       "evidence": "The PDF written by the published C# program."
     },
     {
@@ -16563,9 +16551,7 @@
       "source": "Workflows/pdf-application-form/preview.webp",
       "destination": "workflows/pdf-application-form/preview.webp",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
-      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
-      "previewSource": "Workflows/pdf-application-form/example.pdf",
-      "previewPage": 1
+      "evidence": "Independent page 1 rasterization of the downloadable PDF."
     },
     {
       "id": "pdf-application-form-source",
@@ -16580,7 +16566,7 @@
       "sourceRoot": "documents",
       "source": "Workflows/pdf-price-list/example.pdf",
       "destination": "workflows/pdf-price-list/example.pdf",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-price-list",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-price-list",
       "evidence": "The PDF written by the published C# program."
     },
     {
@@ -16589,9 +16575,7 @@
       "source": "Workflows/pdf-price-list/preview.webp",
       "destination": "workflows/pdf-price-list/preview.webp",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
-      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
-      "previewSource": "Workflows/pdf-price-list/example.pdf",
-      "previewPage": 1
+      "evidence": "Independent page 1 rasterization of the downloadable PDF."
     },
     {
       "id": "pdf-price-list-source",
@@ -16606,7 +16590,7 @@
       "sourceRoot": "documents",
       "source": "Workflows/pdf-certificate/example.pdf",
       "destination": "workflows/pdf-certificate/example.pdf",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-certificate",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-certificate",
       "evidence": "The PDF written by the published C# program."
     },
     {
@@ -16615,9 +16599,7 @@
       "source": "Workflows/pdf-certificate/preview.webp",
       "destination": "workflows/pdf-certificate/preview.webp",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
-      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
-      "previewSource": "Workflows/pdf-certificate/example.pdf",
-      "previewPage": 1
+      "evidence": "Independent page 1 rasterization of the downloadable PDF."
     },
     {
       "id": "pdf-certificate-source",
@@ -16632,7 +16614,7 @@
       "sourceRoot": "documents",
       "source": "Workflows/pdf-shipping-label/example.pdf",
       "destination": "workflows/pdf-shipping-label/example.pdf",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-shipping-label",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-shipping-label",
       "evidence": "The PDF written by the published C# program."
     },
     {
@@ -16641,9 +16623,7 @@
       "source": "Workflows/pdf-shipping-label/preview.webp",
       "destination": "workflows/pdf-shipping-label/preview.webp",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
-      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
-      "previewSource": "Workflows/pdf-shipping-label/example.pdf",
-      "previewPage": 1
+      "evidence": "Independent page 1 rasterization of the downloadable PDF."
     },
     {
       "id": "pdf-shipping-label-source",
@@ -16658,7 +16638,7 @@
       "sourceRoot": "documents",
       "source": "Workflows/pdf-arabic-quotation/example.pdf",
       "destination": "workflows/pdf-arabic-quotation/example.pdf",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-arabic-quotation",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-arabic-quotation",
       "evidence": "The PDF written by the published C# program."
     },
     {
@@ -16667,9 +16647,7 @@
       "source": "Workflows/pdf-arabic-quotation/preview.webp",
       "destination": "workflows/pdf-arabic-quotation/preview.webp",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
-      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
-      "previewSource": "Workflows/pdf-arabic-quotation/example.pdf",
-      "previewPage": 1
+      "evidence": "Independent page 1 rasterization of the downloadable PDF."
     },
     {
       "id": "pdf-arabic-quotation-source",
@@ -16684,7 +16662,7 @@
       "sourceRoot": "documents",
       "source": "Workflows/pdf-business-letter/example.pdf",
       "destination": "workflows/pdf-business-letter/example.pdf",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-business-letter",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-business-letter",
       "evidence": "The PDF written by the published C# program."
     },
     {
@@ -16693,9 +16671,7 @@
       "source": "Workflows/pdf-business-letter/preview.webp",
       "destination": "workflows/pdf-business-letter/preview.webp",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
-      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
-      "previewSource": "Workflows/pdf-business-letter/example.pdf",
-      "previewPage": 1
+      "evidence": "Independent page 1 rasterization of the downloadable PDF."
     },
     {
       "id": "pdf-business-letter-source",
@@ -16710,7 +16686,7 @@
       "sourceRoot": "documents",
       "source": "Workflows/pdf-expense-ledger/example.pdf",
       "destination": "workflows/pdf-expense-ledger/example.pdf",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-expense-ledger",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-expense-ledger",
       "evidence": "The PDF written by the published C# program."
     },
     {
@@ -16719,9 +16695,7 @@
       "source": "Workflows/pdf-expense-ledger/preview.webp",
       "destination": "workflows/pdf-expense-ledger/preview.webp",
       "generator": "Poppler pdftocairo page 1 render of the generated PDF",
-      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
-      "previewSource": "Workflows/pdf-expense-ledger/example.pdf",
-      "previewPage": 1
+      "evidence": "Independent page 1 rasterization of the downloadable PDF."
     },
     {
       "id": "pdf-expense-ledger-page-2.webp",
@@ -16729,9 +16703,7 @@
       "source": "Workflows/pdf-expense-ledger/page-2.webp",
       "destination": "workflows/pdf-expense-ledger/page-2.webp",
       "generator": "Poppler pdftocairo page 2 render of the generated PDF",
-      "evidence": "Independent page 2 rasterization of the downloadable PDF.",
-      "previewSource": "Workflows/pdf-expense-ledger/example.pdf",
-      "previewPage": 2
+      "evidence": "Independent page 2 rasterization of the downloadable PDF."
     },
     {
       "id": "pdf-expense-ledger-page-4.webp",
@@ -16739,9 +16711,7 @@
       "source": "Workflows/pdf-expense-ledger/page-4.webp",
       "destination": "workflows/pdf-expense-ledger/page-4.webp",
       "generator": "Poppler pdftocairo page 4 render of the generated PDF",
-      "evidence": "Independent page 4 rasterization of the downloadable PDF.",
-      "previewSource": "Workflows/pdf-expense-ledger/example.pdf",
-      "previewPage": 4
+      "evidence": "Independent page 4 rasterization of the downloadable PDF."
     },
     {
       "id": "pdf-expense-ledger-source",

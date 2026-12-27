@@ -12,7 +12,7 @@
     picture of the file it writes. Build/Update-DocsPictures.ps1 renders those pictures.
 
     The PDF gallery programs in Build/DocumentationExamples/PdfGallery run as they are and write
-    a PDF named after the file. Website/scripts/Build-ShowcaseEvidence.ps1 publishes those PDFs.
+    a PDF named after the file. Website/scripts/Build-PdfSamples.ps1 publishes those PDFs.
 
     Blocks compile as standalone programs with the SDK's implicit usings. Put
     <!-- docs-check: skip --> on the line before a fence that is deliberately partial.

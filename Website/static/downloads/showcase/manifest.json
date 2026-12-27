@@ -4983,7 +4983,7 @@
       "path": "/downloads/showcase/workflows/pdf-invoice/example.pdf",
       "bytes": 24392,
       "sha256": "afd1660c618e28c233399e929f000640d4d118ba8bec7d9e4543245e3c73ee53",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-invoice",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-invoice",
       "evidence": "The PDF written by the published C# program."
     },
     {
@@ -5006,8 +5006,8 @@
       "id": "pdf-branded-invoice-example.pdf",
       "path": "/downloads/showcase/workflows/pdf-branded-invoice/example.pdf",
       "bytes": 58963,
-      "sha256": "63bf12fb228d37db89e9bd06029715d90bad4a3c62a75e52c429a0d8c941abe9",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-branded-invoice",
+      "sha256": "74623f8441fc8f91033dea68b3b7b2097161d43658ed2a6ea1a761345fad9b02",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-branded-invoice",
       "evidence": "The PDF written by the published C# program."
     },
     {
@@ -5015,7 +5015,7 @@
       "path": "/downloads/showcase/workflows/pdf-branded-invoice/example.xml",
       "bytes": 8236,
       "sha256": "0078ab65c60461fe06db8942632e9bb2786451e45aa83892e996f62005f391d9",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-branded-invoice",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-branded-invoice",
       "evidence": "The invoice XML embedded in the generated PDF."
     },
     {
@@ -5039,7 +5039,7 @@
       "path": "/downloads/showcase/workflows/pdf-sales-report/example.pdf",
       "bytes": 25404,
       "sha256": "90ca2447655caf14ccaa4d886050463dffe1f27ad3e1fbbd836b51bad6c19d82",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-sales-report",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-sales-report",
       "evidence": "The PDF written by the published C# program."
     },
     {
@@ -5071,7 +5071,7 @@
       "path": "/downloads/showcase/workflows/pdf-contract/example.pdf",
       "bytes": 69347,
       "sha256": "7a63d26447bcb023df4f74a1e9d68de8550edf0d9579ac64d6c8232dc6c74d31",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-contract",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-contract",
       "evidence": "The PDF written by the published C# program."
     },
     {
@@ -5103,7 +5103,7 @@
       "path": "/downloads/showcase/workflows/pdf-application-form/example.pdf",
       "bytes": 28151,
       "sha256": "62960be49d53cde08b0b1e9f13fc47e38adc8abf1c589d302510a495d9a88ec8",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-application-form",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-application-form",
       "evidence": "The PDF written by the published C# program."
     },
     {
@@ -5127,7 +5127,7 @@
       "path": "/downloads/showcase/workflows/pdf-price-list/example.pdf",
       "bytes": 25351,
       "sha256": "5af932f43d1bd0fa15b7b59b429b9c7632a5e31007aeafe55344ad3e014aa849",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-price-list",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-price-list",
       "evidence": "The PDF written by the published C# program."
     },
     {
@@ -5151,7 +5151,7 @@
       "path": "/downloads/showcase/workflows/pdf-certificate/example.pdf",
       "bytes": 64601,
       "sha256": "7b81774446c226cee51b0b0287e7d6ad825238fdd67be92a21c1d8bf746345ea",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-certificate",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-certificate",
       "evidence": "The PDF written by the published C# program."
     },
     {
@@ -5175,7 +5175,7 @@
       "path": "/downloads/showcase/workflows/pdf-shipping-label/example.pdf",
       "bytes": 42674,
       "sha256": "5f94920c7c3b1423fced1db813aa3ada728a7c98f3bc1d736465a29f9075943f",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-shipping-label",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-shipping-label",
       "evidence": "The PDF written by the published C# program."
     },
     {
@@ -5199,7 +5199,7 @@
       "path": "/downloads/showcase/workflows/pdf-arabic-quotation/example.pdf",
       "bytes": 40542,
       "sha256": "5c0e03947384473396ee3613f25096707068e4df62d1056cce43772b26eef983",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-arabic-quotation",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-arabic-quotation",
       "evidence": "The PDF written by the published C# program."
     },
     {
@@ -5223,7 +5223,7 @@
       "path": "/downloads/showcase/workflows/pdf-business-letter/example.pdf",
       "bytes": 43419,
       "sha256": "e8d745e2a86c0399ceea859a8727a83dfce013af82c1de7ce974d2ed9d92be75",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-business-letter",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-business-letter",
       "evidence": "The PDF written by the published C# program."
     },
     {
@@ -5247,7 +5247,7 @@
       "path": "/downloads/showcase/workflows/pdf-expense-ledger/example.pdf",
       "bytes": 34497,
       "sha256": "61629d5e5f76bbda302075d4dff33a3e54012fdd5173c34f7f933434cb37d9a1",
-      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-expense-ledger",
+      "generator": "pwsh ./Website/scripts/Build-PdfSamples.ps1 -ExampleId pdf-expense-ledger",
       "evidence": "The PDF written by the published C# program."
     },
     {

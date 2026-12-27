@@ -4,11 +4,6 @@ function Invoke-ShowcaseDotNet {
     if ($LASTEXITCODE -ne 0) { throw "dotnet failed with exit code $LASTEXITCODE." }
 }
 
-# The complete C# programs behind the PDF samples. The documentation example runner compiles and runs them.
-function Test-ShowcasePdfSample([object] $Card) {
-    $Card.source_path -and $Card.source_path.StartsWith('Build/DocumentationExamples/PdfGallery/', [StringComparison]::Ordinal)
-}
-
 function Resolve-ShowcasePath {
     param([string] $Root, [string] $RelativePath)
     $absoluteRoot = [System.IO.Path]::GetFullPath($Root)
@@ -26,15 +21,7 @@ function New-ShowcasePdfPreview {
     if ($Page -lt 1) { throw 'PDF preview pages are one-based.' }
     New-Item -ItemType Directory -Path (Split-Path -Parent $OutputPath) -Force | Out-Null
     $outputBase = Join-Path (Split-Path -Parent $OutputPath) ([IO.Path]::GetFileNameWithoutExtension($OutputPath))
-    # A lossless WebP page is smaller than the PNG, so it can be large enough to read.
-    $webp = [IO.Path]::GetExtension($OutputPath) -eq '.webp'
-    $longEdge = $webp ? '1600' : '1123'
-    $diagnostics = @(& $renderer.Source '-f' $Page '-l' $Page '-singlefile' '-png' '-scale-to' $longEdge $InputPath $outputBase 2>&1 | ForEach-Object { $_.ToString() })
-    if ($LASTEXITCODE -eq 0 -and $webp) {
-        $encoder = Get-Command 'cwebp' -ErrorAction Stop
-        & $encoder.Source '-quiet' '-lossless' '-m' '6' "$outputBase.png" '-o' $OutputPath
-        Remove-Item -LiteralPath "$outputBase.png"
-    }
+    $diagnostics = @(& $renderer.Source '-f' $Page '-l' $Page '-singlefile' '-png' '-scale-to' '1123' $InputPath $outputBase 2>&1 | ForEach-Object { $_.ToString() })
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $OutputPath -PathType Leaf)) {
         throw "Could not render showcase PDF: $InputPath"
     }
