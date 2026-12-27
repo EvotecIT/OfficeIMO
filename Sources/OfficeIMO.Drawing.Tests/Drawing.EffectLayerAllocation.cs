@@ -22,6 +22,66 @@ namespace OfficeIMO.Tests {
             Assert.All(image.GetPixels(), value => Assert.Equal((byte)0, value));
         }
 
+        // A page can hold hundreds of small transparent objects on canvases of its own size.
+        [Theory]
+        [InlineData("shape")]
+        [InlineData("clip")]
+        [InlineData("rotated clip")]
+        [InlineData("image")]
+        [InlineData("nested")]
+        [InlineData("tiles")]
+        [InlineData("mask")]
+        [InlineData("backdrop")]
+        [InlineData("off the page")]
+        public void ALayerCostsOnlyTheAreaItsContentPaints(string kind) {
+            const double size = 100D;
+            OfficeDrawing Page(bool wholeCanvas) {
+                var page = Solid(size, size);
+                ((OfficeDrawingShape)page.Elements[0]).Shape.FillColor = OfficeColor.FromRgb(230, 240, 200);
+                for (int index = 0; index < 40; index++) {
+                    double x = 3.3D + index % 8 * 11.4D, y = 5.7D + index / 8 * 17.2D;
+                    var layer = new OfficeDrawing(size, size) { CompositesOverBackdrop = kind == "backdrop" };
+                    OfficeShape shape = OfficeShape.Ellipse(8D, 12D);
+                    shape.FillColor = OfficeColor.FromRgba(200, (byte)(index * 6), 40, 180);
+                    shape.StrokeColor = OfficeColor.Blue;
+                    var content = new OfficeDrawing(20D, 20D);
+                    content.AddShape(shape, 1D, 1D);
+                    if (kind == "clip") layer.AddClippedDrawing(content, x, y, OfficeClipPath.Rectangle(6D, 9D));
+                    else if (kind == "rotated clip") layer.AddClippedDrawing(content, x, y, OfficeClipPath.Rectangle(6D, 9D),
+                        new OfficeImageFrameTransform(35D, x + 3D, y + 4D));
+                    else if (kind == "image") layer.AddImage(OfficeDrawingRasterRenderer.ToPng(content), "image/png", new OfficeImageProjection(new OfficeImagePlacement(x, y, 8D, 9D)));
+                    else if (kind == "nested") layer.AddEffectDrawing(content, OfficeTransform.Scale(.4D, .6D).Then(OfficeTransform.Translate(x, y)), .7D);
+                    else if (kind == "tiles") layer.AddTilingPattern(content, new OfficeImagePlacement(x, y, 7D, 8D), 5D, 6D);
+                    else layer.AddShape(shape, x, y);
+                    if (wholeCanvas) layer.AddShape(Transparent(size), 0D, 0D);
+                    OfficeDrawing mask = new OfficeDrawing(size, size);
+                    mask.AddShape(OfficeShape.Rectangle(size, size), 0D, 0D);
+                    ((OfficeDrawingShape)mask.Elements[0]).Shape.FillGradient = new OfficeLinearGradient(0D, 0D, 1D, 0D,
+                        new OfficeGradientStop(0D, OfficeColor.Black), new OfficeGradientStop(1D, OfficeColor.White));
+                    page.AddEffectDrawing(layer, kind == "off the page" ? OfficeTransform.Translate(index % 2 * 150D, .4D) : OfficeTransform.Identity,
+                        index % 2 == 0 ? OfficeBlendMode.Normal : OfficeBlendMode.Multiply,
+                        kind == "mask" ? new OfficeDrawingSoftMask(mask, OfficeSoftMaskMode.Luminosity) : null, .8D);
+                }
+                return page;
+            }
+
+            OfficeRasterImage expected = OfficeDrawingRasterRenderer.Render(Page(wholeCanvas: true),
+                new OfficeDrawingRasterRenderOptions { Scale = 2D, MaxRasterPixels = 100_000_000L });
+            OfficeRasterImage actual = OfficeDrawingRasterRenderer.Render(Page(wholeCanvas: false),
+                new OfficeDrawingRasterRenderOptions { Scale = 2D, MaxRasterPixels = 400_000L });
+
+            // Moving content to the origin of a smaller layer may round a blended channel the other way.
+            Assert.All(expected.GetPixels().Zip(actual.GetPixels(), static (left, right) => Math.Abs(left - right)), static difference => Assert.InRange(difference, 0, 1));
+        }
+
+        private static OfficeShape Transparent(double size) {
+            OfficeShape shape = OfficeShape.Rectangle(size, size);
+            shape.FillColor = OfficeColor.Transparent;
+            shape.StrokeColor = null;
+            shape.StrokeWidth = 0D;
+            return shape;
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

@@ -364,7 +364,7 @@ public sealed partial class OfficeDrawing {
 
         ValidateFiniteNonNegative(clipX, nameof(clipX));
         ValidateFiniteNonNegative(clipY, nameof(clipY));
-        if (clipX + clipPath.Width > Width || clipY + clipPath.Height > Height) {
+        if (EndsBeyond(clipX, clipPath.Width, Width) || EndsBeyond(clipY, clipPath.Height, Height)) {
             throw new ArgumentOutOfRangeException(nameof(clipPath), "Image clip must fit inside the drawing bounds.");
         }
 
@@ -380,7 +380,7 @@ public sealed partial class OfficeDrawing {
 
         ValidateFiniteNonNegative(clipX, nameof(clipX));
         ValidateFiniteNonNegative(clipY, nameof(clipY));
-        if (clipX + clipPath.Width > Width || clipY + clipPath.Height > Height) {
+        if (EndsBeyond(clipX, clipPath.Width, Width) || EndsBeyond(clipY, clipPath.Height, Height)) {
             throw new ArgumentOutOfRangeException(nameof(clipPath), "Text clip must fit inside the drawing bounds.");
         }
 
@@ -453,7 +453,7 @@ public sealed partial class OfficeDrawing {
 
         ValidateFiniteNonNegative(clipX, nameof(clipX));
         ValidateFiniteNonNegative(clipY, nameof(clipY));
-        if (clipX + clipPath.Width > Width || clipY + clipPath.Height > Height) {
+        if (EndsBeyond(clipX, clipPath.Width, Width) || EndsBeyond(clipY, clipPath.Height, Height)) {
             throw new ArgumentOutOfRangeException(nameof(clipPath), "Text clip must fit inside the drawing bounds.");
         }
 
@@ -596,7 +596,7 @@ public sealed partial class OfficeDrawing {
 
         ValidateFiniteNonNegative(x, nameof(x));
         ValidateFiniteNonNegative(y, nameof(y));
-        if (x + clipPath.Width > Width || y + clipPath.Height > Height) {
+        if (EndsBeyond(x, clipPath.Width, Width) || EndsBeyond(y, clipPath.Height, Height)) {
             throw new ArgumentOutOfRangeException(nameof(clipPath), "Nested drawing clip must fit inside the drawing bounds.");
         }
 
@@ -1071,6 +1071,10 @@ public sealed partial class OfficeDrawing {
             throw new ArgumentOutOfRangeException(paramName, "Drawing dimensions must be finite positive numbers.");
         }
     }
+
+    // A clip cut to the drawing can end a rounding error outside it once its path is measured again.
+    private static bool EndsBeyond(double start, double length, double limit) =>
+        start + length - limit > Math.Max(1D, limit) * 1E-9D;
 
     private static void ValidateFiniteNonNegative(double value, string paramName) {
         if (double.IsNaN(value) || double.IsInfinity(value) || value < 0) {
