@@ -27,9 +27,6 @@ internal static partial class OfficeShapePresets {
                 if (!HasArea(width, height)) return false;
                 shape = OfficeShape.Rectangle(width, height);
                 return true;
-            case "round2samerect":
-                shape = RoundedPairs(width, height, horizontalFlip, verticalFlip, 0.16667D, 0D, width, height);
-                return shape != null;
             case "roundrect":
             case "roundrectangle":
             case "flowchartalternateprocess":
@@ -213,20 +210,13 @@ internal static partial class OfficeShapePresets {
                     (0.38D, 0.62D), (0D, 0.62D), (0D, 0.38D), (0.38D, 0.38D));
                 return shape != null;
             case "chevron":
-                shape = Polygon(width, height, horizontalFlip, verticalFlip, (0D, 0D), (0.72D, 0D), (1D, 0.5D), (0.72D, 1D), (0D, 1D), (0.28D, 0.5D));
-                return shape != null;
             case "rightarrow":
-                shape = Polygon(width, height, horizontalFlip, verticalFlip, (0D, 0.25D), (0.62D, 0.25D), (0.62D, 0D), (1D, 0.5D), (0.62D, 1D), (0.62D, 0.75D), (0D, 0.75D));
-                return shape != null;
             case "leftarrow":
-                shape = Polygon(width, height, horizontalFlip, verticalFlip, (1D, 0.25D), (0.38D, 0.25D), (0.38D, 0D), (0D, 0.5D), (0.38D, 1D), (0.38D, 0.75D), (1D, 0.75D));
-                return shape != null;
             case "uparrow":
-                shape = Polygon(width, height, horizontalFlip, verticalFlip, (0.25D, 1D), (0.25D, 0.38D), (0D, 0.38D), (0.5D, 0D), (1D, 0.38D), (0.75D, 0.38D), (0.75D, 1D));
-                return shape != null;
             case "downarrow":
-                shape = Polygon(width, height, horizontalFlip, verticalFlip, (0.25D, 0D), (0.25D, 0.62D), (0D, 0.62D), (0.5D, 1D), (1D, 0.62D), (0.75D, 0.62D), (0.75D, 0D));
-                return shape != null;
+            case "round2samerect":
+                // Their outline follows adjustments, which have defaults of their own.
+                return HasArea(width, height) && TryCreate(normalized, width, height, null, out shape, horizontalFlip: horizontalFlip, verticalFlip: verticalFlip);
             case "leftrightarrow":
                 shape = Polygon(width, height, horizontalFlip, verticalFlip, (0D, 0.5D), (0.25D, 0D), (0.25D, 0.25D), (0.75D, 0.25D), (0.75D, 0D), (1D, 0.5D), (0.75D, 1D), (0.75D, 0.75D), (0.25D, 0.75D), (0.25D, 1D));
                 return shape != null;
@@ -430,17 +420,21 @@ internal static partial class OfficeShapePresets {
     public static bool TryCreate(string? presetName, double width, double height, out OfficeShape? shape) =>
         TryCreate(presetName, width, height, horizontalFlip: false, verticalFlip: false, out shape);
 
+    private static readonly IReadOnlyDictionary<string, long> NoAdjustments = new Dictionary<string, long>();
+
     /// <summary>
     /// Creates a preset shape using the adjustments a document stores for it, in 100,000ths, where this projection
     /// supports them: the tip of a chevron, the shaft width and head length of an arrow, the corners of a
-    /// rectangle rounded in pairs, and the middle of a three-part connector. The adjustments are
+    /// rectangle rounded in pairs, and the middle of a three-part connector. An adjustment
+    /// that is not stored has the default of the format. They are
     /// resolved in the shape's own size, before <paramref name="scaleX"/> and <paramref name="scaleY"/> stretch it into
     /// <paramref name="width"/> by <paramref name="height"/>, as a group does.
     /// </summary>
     internal static bool TryCreate(string? presetName, double width, double height, IReadOnlyDictionary<string, long>? adjustments, out OfficeShape? shape,
         double scaleX = 1D, double scaleY = 1D, bool horizontalFlip = false, bool verticalFlip = false) {
         string normalized = NormalizePresetName(presetName);
-        if (adjustments != null && adjustments.TryGetValue("adj1", out long middleValue) && normalized is ("bentconnector3" or "curvedconnector3")) {
+        adjustments ??= NoAdjustments;
+        if (adjustments.TryGetValue("adj1", out long middleValue) && normalized is ("bentconnector3" or "curvedconnector3")) {
             double m = middleValue / 100000D;
             shape = null;
             if (!HasArea(width, height)) return false;
@@ -455,7 +449,7 @@ internal static partial class OfficeShapePresets {
             shape.PathLeavesFrame = m < 0D || m > 1D;
             return true;
         }
-        if (adjustments != null && HasArea(width, height) && IsFiniteNonNegative(width) && IsFiniteNonNegative(height)
+        if (HasArea(width, height) && IsFiniteNonNegative(width) && IsFiniteNonNegative(height)
             && scaleX > 0D && scaleY > 0D && !double.IsInfinity(scaleX) && !double.IsInfinity(scaleY)) {
             double w = width / scaleX, h = height / scaleY, shortSide = Math.Min(w, h);
             OfficePoint P(double x, double y) => new OfficePoint((horizontalFlip ? w - x : x) * scaleX, (verticalFlip ? h - y : y) * scaleY);

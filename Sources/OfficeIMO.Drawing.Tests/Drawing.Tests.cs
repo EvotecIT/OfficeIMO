@@ -2522,6 +2522,28 @@ public partial class DrawingTests {
         Assert.Equal(OfficeStrokeLineJoin.Bevel, clone.StrokeLineJoin);
     }
 
+    // A document that stores no adjustments and one that stores an empty list of them mean the same shape.
+    [Theory]
+    [InlineData("chevron", 200D, 40D)]
+    [InlineData("rightArrow", 200D, 40D)]
+    [InlineData("leftArrow", 200D, 40D)]
+    [InlineData("downArrow", 40D, 100D)]
+    [InlineData("upArrow", 40D, 100D)]
+    [InlineData("round2SameRect", 200D, 40D)]
+    [InlineData("bentConnector3", 200D, 40D)]
+    [InlineData("curvedConnector3", 200D, 40D)]
+    public void OfficeShapePresetWithoutAdjustmentsHasTheDefaultOutline(string preset, double width, double height) {
+        foreach (bool flip in new[] { false, true }) {
+            Assert.True(OfficeShapePresets.TryCreate(preset, width, height, new Dictionary<string, long>(), out OfficeShape? expected, horizontalFlip: flip, verticalFlip: flip));
+            Assert.True(OfficeShapePresets.TryCreate(preset, width, height, null, out OfficeShape? missing, horizontalFlip: flip, verticalFlip: flip));
+            Assert.True(OfficeShapePresets.TryCreate(preset, width, height, flip, flip, out OfficeShape? plain));
+            foreach (OfficeShape? shape in new[] { missing, plain }) {
+                Assert.Equal(expected!.Points, shape!.Points);
+                Assert.Equal(expected.PathCommands.Select(command => command.Point), shape.PathCommands.Select(command => command.Point));
+            }
+        }
+    }
+
     [Fact]
     public void OfficeShapePresetsUseStoredChevronAndDownArrowAdjustments() {
         Assert.True(OfficeShapePresets.TryCreate("downArrow", 100, 50, new Dictionary<string, long> { ["adj1"] = 70000 }, out OfficeShape? arrow));
