@@ -13,7 +13,7 @@ internal sealed class ReaderToolExtraction {
     public int OcrCandidateCount { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool NeedsOcr { get; init; }
-    /// <summary>Pages of the document itself whose pictures may hold text that was not read, as a page selection such as 2,4-6.</summary>
+    /// <summary>Pages of a PDF itself whose pictures may hold text that was not read, as a page selection such as 2,4-6.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? OcrPages { get; init; }
     /// <summary>True when more pages follow the ones in <see cref="OcrPages"/>.</summary>
@@ -34,7 +34,8 @@ internal sealed class ReaderToolExtraction {
             partial |= current.Tables.Any(static table => table.Truncated) || current.Diagnostics.Any(IndicatesOmission);
             foreach (OfficeDocumentNestedResult nested in current.NestedDocuments) pending.Push(nested.Document);
         }
-        (string? pages, bool truncated) = needsRecognition ? DescribeOcrPages(document, maxOcrPagesCharacters) : (null, false);
+        // Page text recognition takes PDF files only, so other formats keep the status and counts without a page list.
+        (string? pages, bool truncated) = needsRecognition && document.Kind == ReaderInputKind.Pdf ? DescribeOcrPages(document, maxOcrPagesCharacters) : (null, false);
         return new ReaderToolExtraction {
             Status = partial ? "partial" : needsRecognition ? "needs-ocr" : "read",
             DiagnosticCount = diagnostics,

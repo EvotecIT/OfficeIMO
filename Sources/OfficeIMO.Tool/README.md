@@ -802,7 +802,8 @@ flags and absent concealment are omitted from JSON. These fields report bounded 
 evidence only. Other document formats and metadata-only mailbox searches report `NotInspected`.
 
 When pages of a PDF hold pictures whose text was not read, such as scans, `extraction.status` is `needs-ocr` and `extraction.ocrPages`
-names them, for example `2,4-6`. An agent can look at them with `officeimo_view_page` or pass the list as `pages` to `officeimo_ocr_pdf`.
+names them, for example `2,4-6`. An agent can look at them with `officeimo_view_page` or pass the list as `pages` to `officeimo_ocr_pdf`,
+with a larger `maxPages` when it covers more than 100 pages.
 A long list is cut after a whole entry and `extraction.ocrPagesTruncated` is `true`. For the rest, call `officeimo_inspect` with a larger
 `maxOutputCharacters` (up to 64,000); a quarter of it is available to the list.
 

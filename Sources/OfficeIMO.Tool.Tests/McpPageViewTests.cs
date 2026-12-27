@@ -5,7 +5,9 @@ using OfficeIMO.Excel;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.Reader;
 using OfficeIMO.Tool.Agent;
+using OfficeIMO.Tool.Commands.Reader;
 using OfficeIMO.Word;
 using Xunit;
 
@@ -145,6 +147,18 @@ public sealed class McpPageViewTests {
                 })));
             }
         }).Save(file);
+    }
+
+    [Theory]
+    [InlineData(ReaderInputKind.Pdf, "3")]
+    [InlineData(ReaderInputKind.DjVu, null)]
+    public void OnlyPdfFilesListPagesForTextRecognition(ReaderInputKind kind, string? pages) {
+        var extraction = ReaderToolExtraction.FromDocument(new OfficeDocumentReadResult {
+            Kind = kind, OcrCandidates = [new OfficeDocumentOcrCandidate { TextBlockCount = 0, Location = new ReaderLocation { PageNumber = 3 } }]
+        });
+        Assert.Equal("needs-ocr", extraction.Status);
+        Assert.Equal(1, extraction.OcrCandidateCount);
+        Assert.Equal(pages, extraction.OcrPages);
     }
 
     private static string Text(CallToolResult result) => string.Join(" ", result.Content.OfType<TextContentBlock>().Select(item => item.Text));
