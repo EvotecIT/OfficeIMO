@@ -30,6 +30,24 @@ namespace OfficeIMO.Tests {
         private static string ShadowFixturePath => Path.Combine(AppContext.BaseDirectory,
             "Documents", "LegacyPptCorpus", "ShadowPowerPoint.ppt");
 
+        [Fact]
+        public void LegacyPpt_SlidesThatRepeatOneStoredSlideAreReadOnce() {
+            using var presentation = PowerPointDocument.Create();
+            presentation.AddSlide().AddTextBox("First");
+            presentation.AddSlide().AddTextBox("Second");
+            byte[] file = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
+            // Slide persist atoms start with this header; the persist reference is their first field.
+            byte[] header = { 0x00, 0x00, 0xF3, 0x03, 0x14, 0x00, 0x00, 0x00 };
+            List<int> atoms = Enumerable.Range(0, file.Length - header.Length)
+                .Where(offset => file.AsSpan(offset, header.Length).SequenceEqual(header)).ToList();
+            Buffer.BlockCopy(file, atoms[atoms.Count - 2] + 8, file, atoms[atoms.Count - 1] + 8, 4);
+
+            LegacyPptDocument loaded = LegacyPptDocument.Load(file);
+
+            Assert.Single(loaded.Slides);
+            Assert.Contains(loaded.Diagnostics, item => item.Code == "ppt-slide-persist-repeated");
+        }
+
         public static IEnumerable<object[]> RepresentativeOfficeArtPresets => new[] {
             new object[] { (ushort)4, OfficePresetShapeType.Diamond },
             new object[] { (ushort)9, OfficePresetShapeType.Hexagon },

@@ -80,12 +80,14 @@ internal static partial class OneNotePackageStoreReader {
         }
 
         int roleAssociationOrder = 0;
+        // Cells have revisions of their own, so all chains together are about as long as the list of revisions.
+        long remainingRevisions = Math.Max(options.MaxObjects, revisionElements.Count);
         foreach (PackageCellMapping cellMapping in index.CellMappings) {
             if (!byElementId.TryGetValue(new PackageGuidKey(cellMapping.CellManifestElementId), out PackageDataElement? cellElement) || cellElement.Type != CellManifestType) continue;
             OneNoteExtendedGuid currentRevisionMappingId = ReadCellManifest(stream, cellElement, options);
             if (!index.RevisionMappings.TryGetValue(new PackageGuidKey(currentRevisionMappingId), out OneNoteExtendedGuid? revisionElementId)) continue;
             if (!revisionByElementId.TryGetValue(new PackageGuidKey(revisionElementId), out PackageRevisionElement? current)) continue;
-            AssignRevisionChain(current, cellMapping.CellId, revisionById, roleAssociationOrder++);
+            AssignRevisionChain(current, cellMapping.CellId, revisionById, roleAssociationOrder++, ref remainingRevisions, options);
         }
 
         var graph = new PackageGraph();
@@ -119,11 +121,17 @@ internal static partial class OneNotePackageStoreReader {
         PackageRevisionElement current,
         FssHttpCellId cellId,
         IReadOnlyDictionary<PackageGuidKey, PackageRevisionElement> revisionsById,
-        int roleAssociationOrder) {
+        int roleAssociationOrder,
+        ref long remainingRevisions,
+        OneNoteLoadOptions options) {
         var visited = new HashSet<PackageGuidKey>();
         PackageRevisionElement? revision = current;
         bool isCurrent = true;
         while (revision != null && visited.Add(new PackageGuidKey(revision.Manifest.Id))) {
+            if (--remainingRevisions < 0) {
+                throw OneNoteInput.Limit("ONENOTE_PACKAGE_REVISION_LIMIT", nameof(OneNoteLoadOptions.MaxObjects), options.MaxObjects,
+                    "The cells of the package repeat more revisions than the configured object limit allows.");
+            }
             revision.CellId = cellId;
             revision.Manifest.ObjectSpaceId = cellId.Second;
             revision.Manifest.ContextId = IsDefaultContext(cellId.First) ? null : cellId.First;

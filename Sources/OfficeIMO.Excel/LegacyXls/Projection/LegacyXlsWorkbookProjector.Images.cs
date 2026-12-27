@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             internal ExcelHeaderFooterPosition Position { get; }
         }
 
-        private static void ProjectWorksheetImages(LegacyXlsWorkbook workbook, LegacyXlsWorksheet legacySheet, ExcelSheet sheet) {
+        private static void ProjectWorksheetImages(LegacyXlsWorkbook workbook, LegacyXlsWorksheet legacySheet, ExcelSheet sheet, CancellationToken cancellationToken) {
             IReadOnlyList<LegacyXlsDrawingBlipStoreEntry> imageStore = workbook.DrawingRecords
                 .Where(record => record.BlipStoreEntries.Count > 0)
                 .SelectMany(record => record.BlipStoreEntries)
@@ -27,7 +27,11 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
             LegacyXlsDrawingRecord[] drawings = workbook.DrawingRecords
                 .Where(record => string.Equals(record.SheetName, legacySheet.Name, StringComparison.Ordinal)).ToArray();
+            ExcelWorksheetGeometryIndex? geometry = null;
+            var imageBytes = new Dictionary<LegacyXlsDrawingBlipStoreEntry, byte[]>();
+            var imageParts = new Dictionary<byte[], OpenXml.ExcelPartRef>();
             for (int index = 0; index < drawings.Length; index++) {
+                cancellationToken.ThrowIfCancellationRequested();
                 LegacyXlsDrawingRecord drawing = drawings[index];
                 if (drawing.Kind != LegacyXlsDrawingRecordKind.Drawing || !IsPictureDrawing(drawing)) continue;
                 LegacyXlsDrawingAnchor? anchor = drawing.AnchorEntries.FirstOrDefault();
@@ -36,13 +40,17 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 }
 
                 LegacyXlsDrawingBlipStoreEntry? image = TryResolveImage(drawing, imageStore);
-                if (image?.EmbeddedBlipContentType == null || image.EmbeddedBlipPayloadBytes.Length == 0) {
+                if (image == null || !image.HasImportableImagePayload) {
                     continue;
                 }
 
+                // Many pictures can show one stored image, which is copied out of the store once.
+                if (!imageBytes.TryGetValue(image, out byte[]? bytes)) imageBytes.Add(image, bytes = image.EmbeddedBlipPayloadBytes);
+                geometry ??= OpenXml.ExcelPartRef.Worksheet(sheet).CreateWorksheetGeometry();
+
                 // The object record that follows a shape holds its lock and print settings.
                 ushort? objectFlags = index + 1 < drawings.Length && drawings[index + 1].Kind == LegacyXlsDrawingRecordKind.Object ? drawings[index + 1].ObjectFlags : null;
-                ProjectWorksheetImage(sheet, drawing, anchor, image, objectFlags);
+                ProjectWorksheetImage(sheet, geometry, drawing, anchor, image, bytes, imageParts, objectFlags);
             }
         }
 
@@ -151,9 +159,12 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
         private static void ProjectWorksheetImage(
             ExcelSheet sheet,
+            ExcelWorksheetGeometryIndex geometry,
             LegacyXlsDrawingRecord drawing,
             LegacyXlsDrawingAnchor anchor,
             LegacyXlsDrawingBlipStoreEntry image,
+            byte[] imageBytes,
+            Dictionary<byte[], OpenXml.ExcelPartRef> imageParts,
             ushort? objectFlags) {
             int startRow = anchor.StartRow + 1;
             int startColumn = anchor.StartColumn + 1;
@@ -163,11 +174,11 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             int endRow = Math.Min(Math.Max(startRow, anchor.EndRow + 1), ExcelA1.MaxRows - 1);
             int endColumn = Math.Min(Math.Max(startColumn, anchor.EndColumn + 1), ExcelA1.MaxColumns - 1);
             string name = PictureText(drawing, 0x0380) is { Length: > 0 } storedName ? storedName : $"Legacy XLS Picture {drawing.RecordOffset}";
-            ExcelWorksheetGeometryIndex geometry = OpenXml.ExcelPartRef.Worksheet(sheet).CreateWorksheetGeometry();
             OfficeLength Column(int column, ushort offset) => Fraction(geometry.GetColumnLength(column), offset, 1024);
             OfficeLength Row(int row, ushort offset) => Fraction(geometry.GetRowLength(row), offset, 256);
 
-            ExcelImage picture = sheet.AddImage(BuildA1Range(startRow, startColumn, endRow, endColumn), image.EmbeddedBlipPayloadBytes, new ExcelImageOptions {
+            ExcelImage picture = sheet.AddImage(BuildA1Range(startRow, startColumn, endRow, endColumn), imageBytes, new ExcelImageOptions {
+                StoredImageParts = imageParts,
                 ContentType = image.EmbeddedBlipContentType!,
                 Name = name,
                 AltText = PictureText(drawing, 0x0381),

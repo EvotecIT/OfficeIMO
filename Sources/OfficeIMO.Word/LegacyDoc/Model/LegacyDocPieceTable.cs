@@ -60,7 +60,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
             int pcdByteCount = LegacyDocFib.ReadInt32(tableStream, clxOffset + 1);
             int pcdOffset = clxOffset + 5;
-            if (pcdByteCount < 4 || pcdOffset + pcdByteCount > clxEnd || (pcdByteCount - 4) % 12 != 0) {
+            if (pcdByteCount < 4 || pcdByteCount > clxEnd - pcdOffset || (pcdByteCount - 4) % 12 != 0) {
                 error = "The PLCFPCD block has an invalid length.";
                 return false;
             }

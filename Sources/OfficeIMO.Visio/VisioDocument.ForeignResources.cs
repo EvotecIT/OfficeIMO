@@ -20,24 +20,42 @@ public partial class VisioDocument {
             OfficeOpcRelationship relationship = owner.GetRelationship(id);
             if (relationship.IsExternal) throw new NotSupportedException("External Visio foreign content is not loaded.");
             string type = relationship.Type;
-            if (!type.EndsWith("/image", StringComparison.Ordinal) && !type.EndsWith("/oleObject", StringComparison.Ordinal))
+            bool image = type.EndsWith("/image", StringComparison.Ordinal);
+            // An embedded Office document is a package of its own; other embedded objects are OLE storages.
+            if (!image && !type.EndsWith("/oleObject", StringComparison.Ordinal) && !type.EndsWith("/package", StringComparison.Ordinal))
                 throw new NotSupportedException("Unsupported Visio foreign content relationship: " + type);
             VisioPackagePart part = owner.Package.GetTargetPart(relationship);
-            if (part.GetRelationships().Any()) throw new NotSupportedException("Foreign content with dependent package parts is outside the preservation profile.");
-            if (++_loadedForeignCount > 1024) throw new InvalidDataException("Visio foreign content exceeds 1024 resources.");
-            if (_loadedForeignBytes >= 128L * 1024 * 1024) throw new InvalidDataException("Visio foreign content exceeds 128 MiB.");
-            using Stream stream = part.OpenRead();
-            byte[] data = OfficeStreamReader.ReadAllBytes(stream, Math.Min(64L * 1024 * 1024, 128L * 1024 * 1024 - _loadedForeignBytes));
-            _loadedForeignBytes += data.LongLength;
+            VisioForeignResource resource = ReadForeignResource(part, type);
+            OfficeOpcRelationship[] dependents = part.GetRelationships().ToArray();
+            if (dependents.Length != 0) {
+                VisioPackagePart? preview = !image && dependents.Length == 1 && !dependents[0].IsExternal && dependents[0].Type.EndsWith("/image", StringComparison.Ordinal)
+                    ? owner.Package.GetTargetPart(dependents[0]) : null;
+                if (preview == null || preview.GetRelationships().Any()) throw new NotSupportedException("Foreign content with dependent package parts is outside the preservation profile.");
+                resource.Preview = ReadForeignResource(preview, dependents[0].Type);
+                resource.Preview.RelationshipId = dependents[0].Id;
+            }
             // Content-addressed IDs remain collision-free when callers move shapes between
             // independently loaded documents, without changing IDs on every save.
             using var hash = SHA256.Create();
-            string remapped = "rIdForeign" + BitConverter.ToString(hash.ComputeHash(data)).Replace("-", "")
-                + BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(type + "\n" + part.ContentType))).Replace("-", "");
-            resources.Add(new VisioForeignResource { RelationshipId = remapped, RelationshipType = type, ContentType = part.ContentType, Bytes = data });
-            _loadedForeignParts.Add(part.Name);
+            string Hash(byte[] value) => BitConverter.ToString(hash.ComputeHash(value)).Replace("-", "");
+            string identity = type + "\n" + part.ContentType;
+            if (!image) identity += "\n" + resource.Extension;
+            if (resource.Preview != null) identity += "\n" + resource.Preview.RelationshipId + "\n" + resource.Preview.ContentType + "\n" + Hash(resource.Preview.Bytes);
+            string remapped = resource.RelationshipId = "rIdForeign" + Hash(resource.Bytes) + Hash(Encoding.UTF8.GetBytes(identity));
+            resources.Add(resource);
             aliases.Add(id, remapped); rel!.SetAttributeValue(relNs + "id", remapped);
         }
+    }
+
+    private VisioForeignResource ReadForeignResource(VisioPackagePart part, string type) {
+        if (++_loadedForeignCount > 1024) throw new InvalidDataException("Visio foreign content exceeds 1024 resources.");
+        if (_loadedForeignBytes >= 128L * 1024 * 1024) throw new InvalidDataException("Visio foreign content exceeds 128 MiB.");
+        using Stream stream = part.OpenRead();
+        byte[] data = OfficeStreamReader.ReadAllBytes(stream, Math.Min(64L * 1024 * 1024, 128L * 1024 * 1024 - _loadedForeignBytes));
+        _loadedForeignBytes += data.LongLength;
+        _loadedForeignParts.Add(part.Name);
+        string extension = type.EndsWith("/image", StringComparison.Ordinal) ? string.Empty : Path.GetExtension(part.Name);
+        return new VisioForeignResource { RelationshipType = type, ContentType = part.ContentType, Extension = extension.Length > 1 ? extension : ".bin", Bytes = data };
     }
 
     private static void BindForeignResources(VisioShape shape, IReadOnlyCollection<VisioForeignResource> resources) {
@@ -69,14 +87,21 @@ public partial class VisioDocument {
         foreach (string id in referenced) {
             if (!available.TryGetValue(id, out VisioForeignResource? resource))
                 throw new InvalidDataException("Foreign content resource is unavailable: " + id);
-            bool image = resource.RelationshipType.EndsWith("/image", StringComparison.Ordinal);
-            string directory = image ? "media" : "embeddings";
+            VisioPackagePart part = WritePart(resource);
+            owner.CreateRelationship(resource.RelationshipType, OfficeOpcPartNames.GetRelativeTarget(owner.Name, part.Name), resource.RelationshipId);
+            if (resource.Preview is not VisioForeignResource preview) continue;
+            part.CreateRelationship(preview.RelationshipType, OfficeOpcPartNames.GetRelativeTarget(part.Name, WritePart(preview).Name), preview.RelationshipId);
+        }
+
+        VisioPackagePart WritePart(VisioForeignResource resource) {
+            string directory = resource.RelationshipType.EndsWith("/image", StringComparison.Ordinal) ? "media" : "embeddings";
             string target;
-            do { target = "/visio/" + directory + "/foreign" + index++.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".bin"; }
+            do { target = "/visio/" + directory + "/foreign" + index++.ToString(System.Globalization.CultureInfo.InvariantCulture) + resource.Extension; }
             while (owner.Package.PartExists(target));
             VisioPackagePart part = owner.Package.CreatePart(target, resource.ContentType);
-            using (Stream stream = part.OpenWrite()) stream.Write(resource.Bytes, 0, resource.Bytes.Length);
-            owner.CreateRelationship(resource.RelationshipType, OfficeOpcPartNames.GetRelativeTarget(owner.Name, target), resource.RelationshipId);
+            using Stream stream = part.OpenWrite();
+            stream.Write(resource.Bytes, 0, resource.Bytes.Length);
+            return part;
         }
     }
 }

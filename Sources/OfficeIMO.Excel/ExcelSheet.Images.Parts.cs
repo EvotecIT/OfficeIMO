@@ -27,11 +27,16 @@ namespace OfficeIMO.Excel {
 
         // An SVG picture stores its PNG fallback in the ordinary blip and the SVG in the Office 2016 blip extension,
         // which is what Excel writes and what older readers expect. The blip is made for <paramref name="blipFill"/>.
-        private static OfficeXmlNode CreatePictureBlip(ExcelPartRef drawingPart, OfficeXmlNode blipFill, byte[] bytes, string contentType, bool deduplicate) {
+        private static OfficeXmlNode CreatePictureBlip(ExcelPartRef drawingPart, OfficeXmlNode blipFill, byte[] bytes, string contentType, bool deduplicate,
+            Dictionary<byte[], ExcelPartRef>? storedParts = null) {
             bool svg = string.Equals(ToImagePartContentType(contentType).ContentType, "image/svg+xml", StringComparison.OrdinalIgnoreCase);
             OfficeXmlNode blip = blipFill.New(A, "blip");
             if (!svg || !OfficeIMO.Core.Internal.OfficeSvgPictureFallback.TryCreate(bytes, out byte[] png, out _, out _)) {
-                blip.SetAttribute(R, "embed", drawingPart.GetIdOfPart(GetImagePart(drawingPart, bytes, contentType, deduplicate)));
+                if (storedParts == null || !storedParts.TryGetValue(bytes, out ExcelPartRef part)) {
+                    part = GetImagePart(drawingPart, bytes, contentType, deduplicate);
+                    storedParts?.Add(bytes, part);
+                }
+                blip.SetAttribute(R, "embed", drawingPart.GetIdOfPart(part));
                 return blip;
             }
 

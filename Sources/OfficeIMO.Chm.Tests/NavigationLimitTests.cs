@@ -75,4 +75,16 @@ public sealed class NavigationLimitTests {
         stream.Position = 76; output.Write((ushort)(blockLength - 12 - records.Length)); output.Write((ushort)recordCount);
         stream.Position = 88; output.Write(records.ToArray()); return result;
     }
+
+    [Fact]
+    public void LongTopicTitleIsShortenedBetweenCharactersAndReported() {
+        string title = new string('a', 39) + "\U0001F600 and more";
+        ChmDocument book = ChmDocument.Load(ChmFixture.Archive(new Dictionary<string, byte[]> {
+            ["/contents.hhc"] = ChmFixture.Html("<ul><li><object type='text/sitemap'><param name='Name' value='" + title.Replace("\U0001F600", "&#128512;") + "'><param name='Local' value='topic.html'></object></ul>"),
+            ["/topic.html"] = ChmFixture.Html("<p>Text</p>")
+        }), new ChmLoadOptions { MaxPathLength = 40 });
+
+        Assert.Equal(new string('a', 39), Assert.Single(book.Topics).Title);
+        Assert.Equal("/topic.html", Assert.Single(book.Diagnostics, diagnostic => diagnostic.Code == "TOPIC_TITLE_SHORTENED").Path);
+    }
 }

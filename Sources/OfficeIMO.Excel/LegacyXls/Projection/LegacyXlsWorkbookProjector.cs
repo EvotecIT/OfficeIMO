@@ -457,7 +457,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
                 foreach (LegacyXlsMergedRange mergedRange in legacySheet.MergedRanges) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    currentSheet.MergeRange(ToA1Range(mergedRange));
+                    if (mergedRange.EndColumn <= ExcelA1.MaxColumns) currentSheet.MergeRange(ToA1Range(mergedRange));
                 }
 
                 if (legacySheet.FreezePane != null) {
@@ -567,10 +567,12 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                         currentSheet.CellValue(hyperlink.StartRow, hyperlink.StartColumn, hyperlink.DisplayText!);
                     }
 
+                    // A link over whole rows or columns stays a link; its style is written only for a sensible number of cells.
+                    bool styleCells = workbook.TryCreateCells(hyperlink.StartRow, hyperlink.StartColumn, hyperlink.EndRow, hyperlink.EndColumn);
                     if (hyperlink.IsExternal) {
-                        currentSheet.AddExternalHyperlinkReference(reference, hyperlink.Target, tooltip: hyperlink.Tooltip);
+                        currentSheet.AddExternalHyperlinkReference(reference, hyperlink.Target, styleCells, hyperlink.Tooltip);
                     } else {
-                        currentSheet.AddInternalHyperlinkReference(reference, hyperlink.Target, normalizeLocation: false, tooltip: hyperlink.Tooltip);
+                        currentSheet.AddInternalHyperlinkReference(reference, hyperlink.Target, styleCells, normalizeLocation: false, tooltip: hyperlink.Tooltip);
                     }
                 }
 
@@ -586,7 +588,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             });
 
             cancellationToken.ThrowIfCancellationRequested();
-            ProjectTableDefinitions(workbook, legacySheet, sheet);
+            ProjectTableDefinitions(workbook, legacySheet, sheet, cancellationToken);
 
             foreach (LegacyXlsComment comment in legacySheet.Comments) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -632,7 +634,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             ProjectScenarios(legacySheet, sheet);
             ProjectPageBreaks(legacySheet, sheet);
             cancellationToken.ThrowIfCancellationRequested();
-            ProjectWorksheetImages(workbook, legacySheet, sheet);
+            ProjectWorksheetImages(workbook, legacySheet, sheet, cancellationToken);
             ProjectHeaderFooterImages(workbook, legacySheet, sheet);
 
             if (legacySheet.Visibility != 0) {
@@ -649,22 +651,36 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 static source => new ExternalWorkbookReferenceMatcher(source.ExternalReferences))
             .ReferencesExternalWorkbook(formulaText);
 
-        private static void ProjectTableDefinitions(LegacyXlsWorkbook workbook, LegacyXlsWorksheet legacySheet, ExcelSheet sheet) {
+        private static void ProjectTableDefinitions(LegacyXlsWorkbook workbook, LegacyXlsWorksheet legacySheet, ExcelSheet sheet, CancellationToken cancellationToken) {
             if (legacySheet.TableDefinitions.Count == 0) {
                 return;
             }
 
             OfficeIMO.Excel.ExcelTableStyle style = ResolveDefaultTableStyle(workbook);
+            var tables = new List<(int FirstRow, int FirstColumn, int LastRow, int LastColumn)>();
             foreach (LegacyXlsTableDefinition tableDefinition in legacySheet.TableDefinitions) {
-                sheet.AddTable(
+                cancellationToken.ThrowIfCancellationRequested();
+                // Two tables cannot share cells, and a damaged one must not keep the rest of the workbook from opening.
+                if (!ExcelA1.TryParseStrictRange(tableDefinition.Range, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)
+                    || firstRow > lastRow || firstColumn > lastColumn
+                    || tables.Any(table => firstRow <= table.LastRow && lastRow >= table.FirstRow && firstColumn <= table.LastColumn && lastColumn >= table.FirstColumn)) {
+                    workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(OfficeDiagnosticSeverity.Warning, "xls-biff-table-range-invalid",
+                        $"The range {tableDefinition.Range} of a table is invalid or overlaps another table; its cells were kept without the table.", sheetName: legacySheet.Name));
+                    continue;
+                }
+
+                tables.Add((firstRow, firstColumn, lastRow, lastColumn));
+                bool createCells = workbook.TryCreateCells(firstRow, firstColumn, lastRow, lastColumn);
+                sheet.AddTableAndGetName(
                     tableDefinition.Range,
                     tableDefinition.HasHeaderRow,
                     tableDefinition.Name,
                     style,
-                    tableDefinition.HasAutoFilter);
+                    tableDefinition.HasAutoFilter,
+                    ensureRangeCellsExist: createCells);
                 ApplyTableDefinitionTotals(sheet, tableDefinition);
                 ApplyTableDefinitionMetadata(sheet, tableDefinition);
-                ApplyTableBlockLevelFormatting(workbook, sheet, tableDefinition);
+                if (createCells) ApplyTableBlockLevelFormatting(workbook, sheet, tableDefinition);
             }
         }
 
@@ -1544,7 +1560,11 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             string text,
             IReadOnlyList<LegacyXlsTextFormattingRun> formattingRuns,
             out IReadOnlyList<ExcelRichTextRun> richTextRuns) {
-            return TryCreateRichTextRuns(workbook, text, formattingRuns, out richTextRuns);
+            richTextRuns = Array.Empty<ExcelRichTextRun>();
+            // Every cell of a shared string gets its own copy of the text and runs.
+            return formattingRuns.Count != 0
+                && workbook.TryExpandText(text.Length + 64L * formattingRuns.Count)
+                && TryCreateRichTextRuns(workbook, text, formattingRuns, out richTextRuns);
         }
 
         private static bool TryCreateRichTextRuns(

@@ -8,6 +8,7 @@ namespace OfficeIMO.Fuzzing;
 /// <param name="GenerateSeeds">Optional generator for formats that have no checked-in fixtures.</param>
 /// <param name="MaxSeedBytes">Largest fixture copied into the seed corpus.</param>
 /// <param name="ConvertSeed">Turns a fixture into what <paramref name="Run"/> reads, for formats that are stored differently on their own.</param>
+/// <param name="RepairChecksums">Corrects the checksums of a mutated input, for formats whose reader stops at a wrong one. Some inputs keep the wrong checksum.</param>
 internal sealed record FuzzTarget(
     string Name,
     string Description,
@@ -15,4 +16,5 @@ internal sealed record FuzzTarget(
     Action<byte[]> Run,
     Func<IEnumerable<(string Name, byte[] Data)>>? GenerateSeeds = null,
     int MaxSeedBytes = 256 * 1024,
-    Func<byte[], byte[]>? ConvertSeed = null);
+    Func<byte[], byte[]>? ConvertSeed = null,
+    Func<byte[], byte[]>? RepairChecksums = null);

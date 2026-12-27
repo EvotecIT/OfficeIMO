@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "pr": 4954,
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Records of `.doc`, `.xls` and `.ppt` files that several places point at are read once or refused, so the time and memory follow the size of the file. A repeated `.ppt` slide, master or notes page is skipped with a diagnostic, and an `.xls` workbook whose sheets would read the same records many times over is refused with `InvalidDataException`."
+}

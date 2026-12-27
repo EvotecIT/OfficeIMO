@@ -216,7 +216,11 @@ namespace OfficeIMO.Excel {
                 document._deferredHasCellMetadata = false;
                 document._unchangedPackageBytes = null;
             } else {
-                document = workbook.ToExcelDocument(cancellationToken);
+                try {
+                    document = workbook.ToExcelDocument(cancellationToken);
+                } catch (Exception exception) when (exception is OverflowException or ArgumentException) {
+                    throw new InvalidDataException("The XLS workbook holds a value outside the range its records allow.", exception);
+                }
             }
 
             try {
