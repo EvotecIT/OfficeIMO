@@ -291,6 +291,19 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.All(letters, letter => Assert.True(letter.StartBaseLine.X < 50D + width - 19D, $"{letter.Value} starts at {letter.StartBaseLine.X}."));
     }
 
+    // Two ideographs, the space beside Latin text and two letters are 85 points wide, 105 with the hyphen, but 89 with the narrow letter
+    // after it instead. The line takes that letter although it has no room for the hyphen before it.
+    [Fact]
+    public void LineEndsAfterAnOptionalHyphenItHasNoRoomToShow() {
+        const string Text = "\u6F22\u6F22AA\u00ADi\u6F22";
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithScalarAdvances(new Dictionary<int, ushort> {
+            [' '] = 1000, ['-'] = 1000, ['A'] = 1000, ['i'] = 200, [0x00AD] = 1000, [0x6F22] = 1000
+        }, blankScalars: new[] { (int)' ' });
+        var letters = Letters(Text, true, null, justified: (97, false, false), modern: true, left: true, font: font);
+        Assert.Equal("\u6F22\u6F22AAi|\u6F22", string.Join("|", letters.GroupBy(letter => Math.Round(letter.StartBaseLine.Y)).OrderByDescending(line => line.Key)
+            .Select(line => string.Concat(line.OrderBy(letter => letter.StartBaseLine.X).Select(letter => letter.Value)))));
+    }
+
     // Balanced documents space Latin words apart with wide spaces where two stand together, and a justified line shares its room among them.
     [Theory]
     [InlineData("A  A  A  AAAAAAA", true)]
@@ -311,7 +324,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
     private static IReadOnlyList<UglyToad.PdfPig.Content.Letter> Letters(string text, bool eastAsian, bool? digitSpacing,
         bool condensed = false, bool balanced = false, string? afterEmptyRun = null,
         (int Width, bool Compress, bool Overflow)? justified = null, bool wordPerfect = false, string? larger = null,
-        bool modern = false, bool distributed = false, bool left = false, string? mode = null, string language = "zh-CN", bool? kinsoku = null, (string Name, string Charset)? defaultFont = null, bool tracked = false) {
+        bool modern = false, bool distributed = false, bool left = false, string? mode = null, string language = "zh-CN", bool? kinsoku = null, (string Name, string Charset)? defaultFont = null, bool tracked = false, byte[]? font = null) {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditSettings(document, settings => {
             settings.RemoveAllChildren<W.ThemeFontLanguages>();
@@ -374,7 +387,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         });
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Family,
-            ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, blankSpace: true, ' ', '-', '1', 'A', 0x00AD, 0x0301, 0x2002, 0x2019, 0x3000, 0x3001, 0x3002, 0x300C, 0x6F22, 0xF900, 0x20000)));
+            font ?? ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, blankSpace: true, ' ', '-', '1', 'A', 0x00AD, 0x0301, 0x2002, 0x2019, 0x3000, 0x3001, 0x3002, 0x300C, 0x6F22, 0xF900, 0x20000)));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return pdf.GetPage(1).Letters.Where(letter => letter.Value != " ").ToArray();
