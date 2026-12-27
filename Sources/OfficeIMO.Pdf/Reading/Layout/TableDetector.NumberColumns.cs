@@ -128,16 +128,21 @@ internal static partial class TableDetector {
             var headerNotes = new List<string>();
             for (int index = headerStart; index < start; index++) {
                 claimed.Clear();
-                foreach (NumberPiece phrase in rows[index].GetPhrases()) {
-                    if (phrase.To <= labelFrom - 0.5D || phrase.From >= right) continue;
-                    int column = FindHeaderColumn(phrase, values, labelFrom);
+                NumberPiece[] phrases = rows[index].GetPhrases().ToArray();
+                foreach (NumberPiece phrase in phrases) {
+                    if (phrase.To > labelFrom - 0.5D && phrase.From < right) AddRuns(rows[index], phrase.From, phrase.To);
+                }
+                // The phrases run from left to right, so what is kept from the left of the labels comes before them.
+                foreach (NumberPiece phrase in phrases) {
+                    int column = -1;
+                    if (phrase.To <= labelFrom - 0.5D) {
+                        if (!TryClaim(rows[index], phrase)) continue;
+                    } else if (phrase.From >= right) {
+                        if (TryClaim(rows[index], phrase)) headerNotes.Add(phrase.Text);
+                        continue;
+                    } else column = FindHeaderColumn(phrase, values, labelFrom);
                     int cell = column < 0 ? 0 : column + offset;
                     header[cell] = header[cell].Length == 0 ? phrase.Text : header[cell] + " " + phrase.Text;
-                    AddRuns(rows[index], phrase.From, phrase.To);
-                }
-                foreach (NumberPiece phrase in rows[index].GetPhrases()) {
-                    if (phrase.To <= labelFrom - 0.5D && TryClaim(rows[index], phrase)) header[0] = header[0].Length == 0 ? phrase.Text : header[0] + " " + phrase.Text;
-                    else if (phrase.From >= right && TryClaim(rows[index], phrase)) headerNotes.Add(phrase.Text);
                 }
                 sourceLines.Add(rows[index].Line);
             }
@@ -506,12 +511,19 @@ internal static partial class TableDetector {
             var touched = new HashSet<NumberColumn>();
             for (int index = row.FirstValue; index < row.FirstValue + row.ValueCount; index++) {
                 NumberPiece value = row.Pieces[index];
+                // Most values lie in one column, so its lines are only copied when a second one joins it.
                 HashSet<int>? joined = null;
+                bool copied = false;
                 foreach (NumberColumn column in _columns) {
                     if (value.From >= column.To || value.To <= column.From) continue;
                     if (!touched.Add(column) || joined?.Overlaps(column.Lines) == true) return false;
-                    if (joined == null) joined = new HashSet<int>(column.Lines);
-                    else joined.UnionWith(column.Lines);
+                    if (joined == null) {
+                        joined = column.Lines;
+                        continue;
+                    }
+                    if (!copied) joined = new HashSet<int>(joined);
+                    copied = true;
+                    joined.UnionWith(column.Lines);
                 }
             }
             for (int index = row.FirstValue; index < row.FirstValue + row.ValueCount; index++)

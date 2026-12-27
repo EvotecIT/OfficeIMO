@@ -13,6 +13,7 @@ public partial class PdfExternalDocumentCompatibilityTests {
     [InlineData("م|لا|س", "سلام")]
     [InlineData(" |ם|ו|ל|ש", "שלום")]
     [InlineData("\u05B8|ה|ב", "בה\u05B8")]            // shaping engines paint a mark before its letter
+    [InlineData("ם|ו|ל|ש|\t|ם|ל|ו|ע", "עולם שלום")]  // a tab is read as a space
     [InlineData("ם|ו|ל|ש|\u05C1", "ש\u05C1לום")]      // others paint it after
     public void RightToLeftRunsPaintedFromTheLeftReadInLogicalOrder(string painted, string expected) {
         string[] glyphs = painted.Split('|');
@@ -24,12 +25,12 @@ public partial class PdfExternalDocumentCompatibilityTests {
     }
 
     [Theory]
-    [InlineData("ab cd|א|ב", "ab cd בא")]              // one glyph stands for two words
+    [InlineData("ab cd|א|ב", "ab cdבא")]               // one glyph stands for two words
     [InlineData("ם|ו||ל|ש", "של\uFFFDום")]            // the third glyph has no mapping
     public void ReadKeepsAllTextOfRightToLeftRunsPaintedFromTheLeft(string painted, string expected) {
         string?[] glyphs = painted.Split('|').Select(static glyph => glyph.Length == 0 ? null : glyph).ToArray();
         using var loaded = PdfDocument.Load(BuildMappedPdf(glyphs, Show(72, 720, 1, glyphs.Length)));
-        Assert.Equal(expected.Replace(" ", ""), loaded.Read().Text.Trim().Replace(" ", ""));
+        Assert.Equal(expected, loaded.Read().Text.Trim());
     }
 
     [Fact]
@@ -113,6 +114,7 @@ public partial class PdfExternalDocumentCompatibilityTests {
 
     [Theory]
     [InlineData("p|r|i||e", "1,2,3,4,5", "pri\uFFFDe")]
+    [InlineData("A", "1,64257", "A\uFFFD")]              // the raw code would read as the two letters "fi"
     [InlineData("A||B| ", "1,4,4,3,2", "A B\uFFFD")]     // repeated spaces are joined in the text
     public void RunsWithOneUnmappedCharacterKeepTheRest(string mapped, string painted, string expected) {
         string?[] glyphs = mapped.Split('|').Select(static glyph => glyph.Length == 0 ? null : glyph).ToArray();
@@ -148,6 +150,16 @@ public partial class PdfExternalDocumentCompatibilityTests {
         using var loaded = PdfDocument.Load(BuildMappedPdf(glyphs, content));
         PdfLogicalTable table = Assert.Single(loaded.Read().Pages[0].Tables);
         Assert.Equal(new[] { firstRow, secondRow }, table.Rows.Take(2).Select(static row => string.Join("|", row)));
+    }
+
+    [Fact]
+    public void AHeaderThatStartsLeftOfTheLabelsKeepsItsWordOrder() {
+        string[] glyphs = "N|o|r|t|h|S|u|E|a|s|e|n|f|m| |1|2|3|4|5".Split('|');
+        string Row(double y, string label, string values) => ShowText(glyphs, 106, y, label) + ShowText(glyphs, 160, y, values);
+        using var loaded = PdfDocument.Load(BuildMappedPdf(glyphs,
+            ShowText(glyphs, 82, 714, "foo Name") + ShowText(glyphs, 160, 714, "one") + ShowText(glyphs, 184, 714, "ten") + ShowText(glyphs, 208, 714, "sum") +
+            Row(700, "North", "123 224 315") + Row(686, "South", "143 254 325") + Row(672, "East", "133 234 335")));
+        Assert.Equal("foo Name|one|ten|sum", string.Join("|", Assert.Single(loaded.Read().Pages[0].Tables).Rows[0]));
     }
 
     [Fact]

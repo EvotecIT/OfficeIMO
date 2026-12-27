@@ -1728,7 +1728,7 @@ internal static partial class TextContentParser {
                 int offset = 0, undecoded = 0;
                 for (int index = 0; index <= decodedGlyphBytes.Count; index++) {
                     for (; undecodedGlyphs != null && undecoded < undecodedGlyphs.Count && undecodedGlyphs[undecoded].Position == index; undecoded++) {
-                        AddUnmapped(undecodedGlyphs[undecoded].Code, 1);
+                        AddUnmapped(undecodedGlyphs[undecoded].Code);
                     }
                     if (index == decodedGlyphBytes.Count) break;
                     byte[] code = decodedGlyphBytes[index];
@@ -1739,7 +1739,7 @@ internal static partial class TextContentParser {
                         hasMappedText |= !string.IsNullOrWhiteSpace(mapped);
                         glyphs.Add(mapped);
                     } else if (length > 0) {
-                        AddUnmapped(code, length);
+                        AddUnmapped(code);
                     }
                     offset += length;
                 }
@@ -1748,10 +1748,10 @@ internal static partial class TextContentParser {
                 string text = NormalizeShatteredSpan(string.Concat(glyphs));
                 return new PdfPartlyMappedText(text, PaintsRightToLeftGlyphsFromTheLeft() ? GetVisualGlyphLengths(glyphs, text) : null);
 
-                void AddUnmapped(byte[] code, int count) {
+                void AddUnmapped(byte[] code) {
                     if (decodingEvidenceForResource(font, code).FailureCode is null) return;
                     bool blank = code.Length == 1 && code[0] == 0x20 || isEmptyPaintedGlyphForResource?.Invoke(font, code) == true;
-                    glyphs.Add(new string(blank ? ' ' : '\uFFFD', count));
+                    glyphs.Add(blank ? " " : "\uFFFD");
                 }
             }
 
@@ -2449,10 +2449,15 @@ internal static partial class TextContentParser {
             var lengths = new List<int>(glyphs.Count);
             int offset = 0;
             foreach (string glyph in glyphs) {
-                if (offset < text.Length && string.CompareOrdinal(text, offset, glyph, 0, glyph.Length) == 0) {
-                    lengths.Add(glyph.Length);
-                    offset += glyph.Length;
-                } else if (!string.IsNullOrWhiteSpace(glyph)) return null;
+                int start = offset;
+                foreach (char character in glyph) {
+                    if (char.IsWhiteSpace(character)) {
+                        // Any white space stands for the space kept in its place.
+                        if (offset < text.Length && char.IsWhiteSpace(text[offset])) offset++;
+                    } else if (offset < text.Length && text[offset] == character) offset++;
+                    else return null;
+                }
+                if (offset > start) lengths.Add(offset - start);
             }
             return offset == text.Length && lengths.Count > 1 ? lengths : null;
         }
