@@ -97,11 +97,11 @@ public static partial class WordPdfConverterExtensions {
                 TryGetNativePlacedTextBoxFrame(box, section, options, GetNativePageSize(section, options), out _));
     }
 
-    /// <summary>True for a floating drawing in a cell without tables, in a body table that no other table holds.</summary>
+    /// <summary>True for a floating drawing in a cell of a body table, also of one inside another table.</summary>
     private static bool FloatsInNativeCell(WordDocument document, OfficeXmlNode drawing) {
         OfficeXmlNode cell = GetNativeDrawingOwner(drawing, "tc");
         OfficeXmlNode table = cell.IsNone ? cell : cell.Ancestor(WordXml.W, "tbl");
-        return table.Exists && !WordRunFormatting.HoldsTable(cell) && table.Ancestor(WordXml.W, "tbl").IsNone &&
+        return table.Exists &&
             table.Ancestor(WordXml.W, "body").Exists && cell.WChild("tcPr").WChild("textDirection").IsNone && IsNativeCellFloatingDrawing(document, drawing, out _);
     }
 

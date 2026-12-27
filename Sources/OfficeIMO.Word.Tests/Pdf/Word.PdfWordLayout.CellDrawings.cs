@@ -113,6 +113,20 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(End(27.2D), End(150D), 0.1D);
     }
 
+    // Text also wraps around a drawing in a cell of a nested table, and in a cell that holds a table.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SaveAsPdf_TextWrapsAroundADrawingBesideANestedTable(bool inNestedCell) {
+        string text = Paragraph("BESIDE", 240, CellShape("column", 0D, "paragraph", 0D, "wrapSquare"));
+        string nested = Table(150D, Row(Cell(150D, inNestedCell ? text : Paragraph("NESTED", 240))));
+        using PdfPigDocument pdf = RenderIn(WordCompatibilityMode.Word2013, ShapeInCell(nested + (inNestedCell ? Paragraph("LAST", 240) : text)));
+        PdfRectangle box = RedPath(pdf).GetBoundingRectangle()!.Value;
+        PdfRectangle word = pdf.GetPage(1).GetWords().Single(item => item.Text == "BESIDE").BoundingBox;
+        Assert.InRange(word.Left, box.Right, box.Right + 2D);
+        Assert.InRange(word.Top, box.Bottom, box.Top);
+    }
+
     // From Word 2013 layout on, the row also holds the distance that text keeps below a wrapped drawing.
     [Theory]
     [InlineData(WordCompatibilityMode.Word2010, 0D)]
