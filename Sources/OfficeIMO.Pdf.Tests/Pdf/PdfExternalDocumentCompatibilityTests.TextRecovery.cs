@@ -23,8 +23,8 @@ public partial class PdfExternalDocumentCompatibilityTests {
 
     [Fact]
     public void TaggedRightToLeftListItemsKeepAllTheirWords() {
-        string[] glyphs = "ם|ל|ו|ע|ם|ו|ל|ש".Split('|');
-        // The second word is painted first, and to the left of the first word.
+        string[] glyphs = "2|0|0|4|ם|ו|ל|ש".Split('|');
+        // The number after the word is painted first, and to the left of it.
         string content = "/LBody << /MCID 0 >> BDC\n" + Show(300, 720, 1, 4) + Show(360, 720, 5, 4) + "EMC\n";
         byte[] bytes = BuildMappedPdf(glyphs, content,
             "/MarkInfo << /Marked true >> /StructTreeRoot 8 0 R", "/StructParents 0",
@@ -36,7 +36,7 @@ public partial class PdfExternalDocumentCompatibilityTests {
         using var loaded = PdfDocument.Load(bytes);
         PdfLogicalListItem item = Assert.Single(loaded.Read().Pages[0].ListItems);
 
-        Assert.Equal("שלום עולם", item.Text);
+        Assert.Equal("שלום 2004", item.Text);
     }
 
     [Fact]
