@@ -826,7 +826,6 @@ public static partial class ExcelOdsConverterExtensions {
                                     ref unsupportedCapitalization, ref unsupportedCellLayout, textCaseCulture);
                                 if (unsupportedDataStyleFormat) unsupportedDataStyleFormats++;
                                 styles++;
-                                if (!isCopy && ReadCellTextRuns(source, styledCellRun) is { } textRuns) sheet.SetRichText(excelRow, excelColumn, textRuns);
                                 if (styledCellRun.EffectiveStyleName != null && !hasSheetConditions)
                                     CollectOdsConditionalTarget(source, styledCellRun.EffectiveStyleName, excelRow, excelColumn,
                                         conditionalPlans, conditionalTargets, conditionalTargetLimits);
@@ -840,6 +839,8 @@ public static partial class ExcelOdsConverterExtensions {
                             } else if (hasCellStyle) {
                                 skippedStyles++;
                             }
+                            if (effective.IncludeBasicStyles && !isCopy && ReadCellTextRuns(source, styledCellRun) is { } textRuns)
+                                sheet.SetRichText(excelRow, excelColumn, textRuns);
                             if (cellRun.ValidationName != null) {
                                 validations++;
                                 AddValidationTarget(cellRun.ValidationName, SpreadsheetAddressConverter.ToA1(excelRow, excelColumn));

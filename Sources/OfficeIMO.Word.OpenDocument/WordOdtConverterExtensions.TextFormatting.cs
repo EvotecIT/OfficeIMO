@@ -140,10 +140,10 @@ public static partial class WordOdtConverterExtensions {
         if (!fontSize.Value.TryToPoints(out double points)) return 1;
         double halfPoints = points * 2D;
         double roundedHalfPoints = Math.Round(halfPoints, MidpointRounding.AwayFromZero);
-        // Word counts sizes in half points, so others take the nearest one.
+        // Word counts sizes in half points, so others take the nearest one and are reported.
         if (roundedHalfPoints is < 1D or > 3276D) return 1;
         target.FontSize = global::OfficeIMO.OfficeLength.Points(roundedHalfPoints / 2D);
-        return 0;
+        return Math.Abs(halfPoints - roundedHalfPoints) > 0.000000001D ? 1 : 0;
     }
 
     private static string? SelectOdfFontFamily(string? value,

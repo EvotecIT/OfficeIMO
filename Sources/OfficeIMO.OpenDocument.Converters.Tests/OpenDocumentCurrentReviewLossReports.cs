@@ -477,7 +477,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     }
 
     [Fact]
-    public void OdtFontSizesFinerThanHalfAPointAreOmittedAndReported() {
+    public void OdtFontSizesFinerThanHalfAPointAreRoundedAndReported() {
         OdtDocument source = OdtDocument.Create();
         OdtSpan span = source.AddParagraph().AddRun("Quarter point");
         span.FontSize = OfficeLength.Points(10.25D);
@@ -486,7 +486,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         using WordDocument target = conversion.Value;
         WordParagraph run = Assert.Single(target.Paragraphs.Single().GetRuns());
 
-        Assert.Null(run.FontSize?.ToPoints());
+        Assert.Equal(10.5D, run.FontSize?.ToPoints());
         Assert.Contains(conversion.Report.Mappings, mapping =>
             mapping.Feature == "relative-measurements"
             && mapping.Status == OdfConversionMappingStatus.Unsupported
@@ -606,8 +606,10 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         Assert.Equal(OfficeTextDecorationStyle.Single, run.UnderlineStyle);
         Assert.True(run.Strikethrough);
         Assert.Equal(WordHighlightColor.Yellow, run.Highlight);
+        // The font size counts from the default of the document, while a share of the page width has no fixed length.
+        Assert.NotNull(run.FontSize);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "relative-measurements"
-            && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
+            && mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => conversion.Report.RequireNoSkippedOrUnsupported());
     }
 

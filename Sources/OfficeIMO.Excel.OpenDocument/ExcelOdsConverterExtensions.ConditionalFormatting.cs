@@ -77,7 +77,11 @@ public static partial class ExcelOdsConverterExtensions {
         if (!TryParseNumericCellCondition(map.Condition,
                 out ExcelConditionalFormattingOperator comparison, out string formula1,
                 out string? formula2)) return null;
-        return ReadConditionalStyle(source, map.ApplyStyleName, comparison, formula1, formula2);
+        OdsConditionalStylePlan? plan = ReadConditionalStyle(source, map.ApplyStyleName, comparison, formula1, formula2);
+        // Nothing of a style that states only what Excel conditions cannot change would arrive, so the map is reported instead.
+        return plan is { FillColor: null, FontColor: null, Bold: null, Italic: null, Underline: null, Strike: null, FontName: null, FontSizePoints: null } &&
+            source.Styles.FindNamed(OdfStyleFamily.TableCell, map.ApplyStyleName) is { } style &&
+            style.Element.Elements().Any(static properties => properties.HasAttributes) ? null : plan;
     }
 
     /// <summary>Reads what the style of a condition changes: its fill and font, also those it takes from its parents.</summary>

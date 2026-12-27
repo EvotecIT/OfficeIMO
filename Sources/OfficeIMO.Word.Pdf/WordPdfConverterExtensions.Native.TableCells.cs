@@ -611,6 +611,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private static List<PdfCore.PdfTextRun> CreateNativeCellParagraphRuns(WordParagraph paragraph, NativeNoteNumbering? footnoteNumbersById, NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap = null, IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages = null, bool hideEmptyCellMark = false,
             Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = null) {
+            using NativePaintedPanelScope painted = EnterNativePaintedPanel(paragraph, ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)));
             var result = new List<PdfCore.PdfTextRun>();
             var offGrid = new NativeOffGridRuns();
             var emittedNoteTokens = new HashSet<int>();

@@ -1813,7 +1813,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 2).Value(4);
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
             sheet.ColumnWidth(2, ExcelColumnWidth.Characters(12));
-            sheet.Range("A1:A2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.Equal, "\"Hot\"", fillColor: global::OfficeIMO.OfficeColor.Parse("FEE2E2"));
+            sheet.Range("A1:A2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.Equal, "LEFT(\"Hot\",3)", fillColor: global::OfficeIMO.OfficeColor.Parse("FEE2E2"));
             sheet.Range("B1:B2").ConditionalFormat().Formula("MOD(B1,2)=0", fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
             sheet.Range("B1:B2").ConditionalFormat().TimePeriod(ExcelConditionalTimePeriod.Today, fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
             using ExcelDocument edited = ImageExportEditWorksheet(document, sheet.Name, worksheet => RemoveTimePeriodFromRule(worksheet, "B1:B2"));

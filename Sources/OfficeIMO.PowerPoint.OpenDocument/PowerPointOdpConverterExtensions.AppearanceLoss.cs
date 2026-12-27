@@ -249,12 +249,19 @@ public static partial class PowerPointOdpConverterExtensions {
             slide.Element.Attribute(OdfNamespaces.Presentation + "duration") != null;
     }
 
-    private static bool HasUnmappedOdpTableAppearance(OdpTable table) =>
-        table.Element.Descendants(OdfNamespaces.Table + "table-row-group").Any() ||
+    private static bool HasUnmappedOdpTableAppearance(OdpTable table) {
+        return table.Element.Descendants(OdfNamespaces.Table + "table-row-group").Any() ||
         table.Element.DescendantsAndSelf().Any(element => element.Attributes().Any(attribute =>
             attribute.Name == OdfNamespaces.Table + "style-name" && element.Name != OdfNamespaces.Table + "table-cell" && !IsMappedOdpTableStyle(table, element, attribute.Value))) ||
+        table.Element.Descendants().Any(element => IsMissing((string?)element.Attribute(OdfNamespaces.Table + "default-cell-style-name")) ||
+            element.Name == OdfNamespaces.Table + "table-cell" && IsMissing((string?)element.Attribute(OdfNamespaces.Table + "style-name")) ||
+            element.Name == OdfNamespaces.Table + "table" && (string?)element.Attribute(OdfNamespaces.Table + "template-name") is { } template &&
+                table.Presentation.Styles.FindTableTemplate(template) == null) ||
         table.Element.Descendants(OdfNamespaces.Table + "table-cell").Any(cell =>
             OdfPresentationTableStyles.Resolve(table.Presentation.Styles, cell).Any(static style => !OdpTableCell.IsReadableStyle(style.Element)));
+
+        bool IsMissing(string? name) => name != null && table.Presentation.Styles.FindInPart(OdfStyleFamily.TableCell, name, "content.xml") == null;
+    }
 
     /// <summary>Whether a column or row style holds nothing but a size.</summary>
     private static bool IsMappedOdpTableStyle(OdpTable table, XElement element, string styleName) {

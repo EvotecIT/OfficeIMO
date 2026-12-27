@@ -77,17 +77,16 @@ public partial class Word {
     [InlineData(WordFileFormat.Docx, "cell", "auto", true)]
     [InlineData(WordFileFormat.Docx, "cell", "000000", false)]
     [InlineData(WordFileFormat.Doc, "cell", "auto", true)]
-    [InlineData(WordFileFormat.Docx, "paragraph", "auto", false)]
+    [InlineData(WordFileFormat.Docx, "paragraph", "auto", true)]
     public void SaveAsPdf_AutomaticRunColorUsesPaintedCellBackground(WordFileFormat format, string shaded, string textColor, bool white) {
         using WordDocument source = WordDocument.Create();
         WordTableCell cell = source.AddTable(1, 1).Rows[0].Cells[0];
         WordParagraph paragraph = cell.Paragraphs[0];
         paragraph.Text = "CellColorMarker";
         paragraph.RunColorValue = textColor;
-        // Table-cell paragraphs render without their own fill, so only the cell fill is a backdrop.
         if (shaded == "cell") cell.FillColor = OfficeColor.Parse("000080");
         else paragraph.ParagraphFillColor = OfficeColor.Parse("010203");
-        AssertAutomaticRunColorPdf(source, format, "CellColorMarker", white, shaded == "cell" ? "000080" : null);
+        AssertAutomaticRunColorPdf(source, format, "CellColorMarker", white, shaded == "cell" ? "000080" : "010203");
     }
 
     [Theory]
