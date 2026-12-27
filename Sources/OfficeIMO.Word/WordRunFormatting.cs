@@ -46,12 +46,12 @@ internal static partial class WordRunFormatting {
     internal static string? ResolveThemeColorHex(string? themeColor, string? tint, string? shade, WordDocument? document) =>
         ResolveThemeColor(themeColor, tint, shade, GetLiveColorScheme(document));
 
-    private static OfficeXmlNode GetLiveColorScheme(WordDocument? document) {
+    private static WordThemeColors GetLiveColorScheme(WordDocument? document) {
         if (document == null) return default;
         RunPaintConversion? conversion = RunPaintConversions.Value;
         if (conversion == null) return ReadDrawnColorScheme(document);
         lock (conversion.ColorSchemes) {
-            if (!conversion.ColorSchemes.TryGetValue(document, out OfficeXmlNode scheme)) {
+            if (!conversion.ColorSchemes.TryGetValue(document, out WordThemeColors scheme)) {
                 scheme = ReadDrawnColorScheme(document);
                 conversion.ColorSchemes.Add(document, scheme);
             }
@@ -60,35 +60,21 @@ internal static partial class WordRunFormatting {
     }
 
     // Word draws a document without a theme part in the colours of its own current theme.
-    private static readonly Lazy<OfficeXmlTree> DefaultColorScheme = new(static () => CreateColorScheme(
-        "dk1:000000 lt1:FFFFFF dk2:0E2841 lt2:E8E8E8 accent1:156082 accent2:E97132 accent3:196B24 accent4:0F9ED5 " +
-            "accent5:A02B93 accent6:4EA72E hlink:467886 folHlink:96607D"));
-
-    private static OfficeXmlTree CreateColorScheme(string slots) {
+    private static readonly Lazy<OfficeXmlTree> DefaultColorScheme = new(() => {
+        const string slots = "dk1:000000 lt1:FFFFFF dk2:0E2841 lt2:E8E8E8 accent1:156082 accent2:E97132 accent3:196B24 accent4:0F9ED5 " +
+            "accent5:A02B93 accent6:4EA72E hlink:467886 folHlink:96607D";
         byte[] markup = System.Text.Encoding.UTF8.GetBytes("<a:clrScheme xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" name=\"Office\">" +
             string.Concat(slots.Split(' ').Select(slot => slot.Split(':')).Select(slot => $"<a:{slot[0]}><a:srgbClr val=\"{slot[1]}\"/></a:{slot[0]}>")) + "</a:clrScheme>");
         return OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
-    }
+    });
 
-    private static OfficeXmlNode ReadDrawnColorScheme(WordDocument document) {
-        OfficeXmlNode scheme = WordPackageView.For(document).Main is { } main && main.FirstPart(WordPackageView.ThemeRelationshipType) == null
-            ? new OfficeXmlNode(DefaultColorScheme.Value, DefaultColorScheme.Value.Root) : ReadColorScheme(document);
-        // The settings can give the text and background colors other places of the theme, for example light text on dark pages.
-        OfficeXmlNode mapping = document.GetSettingsRoot().WChild("clrSchemeMapping");
-        if (scheme.IsNone || mapping.IsNone) return scheme;
-        string light1 = Slot("bg1", "lt1"), dark1 = Slot("t1", "dk1"), light2 = Slot("bg2", "lt2"), dark2 = Slot("t2", "dk2");
-        if (light1 == "lt1" && dark1 == "dk1" && light2 == "lt2" && dark2 == "dk2") return scheme;
-        string slots = string.Join(" ", new[] { ("lt1", light1), ("dk1", dark1), ("lt2", light2), ("dk2", dark2) }
-            .Concat(new[] { "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink" }.Select(static slot => (slot, slot)))
-            .Select(entry => (Slot: entry.Item1, Color: OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(scheme, entry.Item2)))
-            .Where(static entry => entry.Color.HasValue).Select(static entry => entry.Slot + ":" + entry.Color!.Value.ToRgbHex()));
-        OfficeXmlTree mapped = CreateColorScheme(slots);
-        return new OfficeXmlNode(mapped, mapped.Root);
+    /// <summary>The theme colors of a document, and the settings that say which of them its text and background colors are.</summary>
+    private readonly record struct WordThemeColors(OfficeXmlNode Scheme, OfficeXmlNode Mapping);
 
-        string Slot(string name, string usual) => mapping.WAttr(name) switch {
-            "light1" => "lt1", "dark1" => "dk1", "light2" => "lt2", "dark2" => "dk2", { Length: > 0 } other => other, _ => usual
-        };
-    }
+    private static WordThemeColors ReadDrawnColorScheme(WordDocument document) => new(
+        WordPackageView.For(document).Main is { } main && main.FirstPart(WordPackageView.ThemeRelationshipType) == null
+            ? new OfficeXmlNode(DefaultColorScheme.Value, DefaultColorScheme.Value.Root) : ReadColorScheme(document),
+        document.GetSettingsRoot().WChild("clrSchemeMapping"));
 
     internal static OfficeXmlNode ReadColorScheme(WordDocument document) {
         OfficeXmlNode theme = WordPackageView.For(document).Main?.FirstPart(WordPackageView.ThemeRelationshipType)?.Root ?? default;
@@ -189,7 +175,7 @@ internal static partial class WordRunFormatting {
 
     private static bool TryResolveShadingFillColor(
         OfficeXmlNode shading,
-        OfficeXmlNode colorScheme,
+        WordThemeColors colorScheme,
         out OfficeColor fillColor) {
         fillColor = OfficeColor.White;
         if (shading.IsNone || shading.WVal() == "nil") {
@@ -216,7 +202,7 @@ internal static partial class WordRunFormatting {
             ? foreground
             : BlendShadingPattern(foreground, background, ResolveShadingPatternForegroundRatio(pattern));
 
-    private static bool TryResolveShadingForeground(OfficeXmlNode shading, OfficeXmlNode colorScheme, out OfficeColor foreground) {
+    private static bool TryResolveShadingForeground(OfficeXmlNode shading, WordThemeColors colorScheme, out OfficeColor foreground) {
         string? resolvedThemeForeground = ResolveThemeColor(
             Attribute(shading, "themeColor"),
             Attribute(shading, "themeTint"),
@@ -226,7 +212,7 @@ internal static partial class WordRunFormatting {
             || OfficeColor.TryParse(Attribute(shading, "color"), OfficeColorSyntax.Hex, out foreground);
     }
 
-    private static bool TryResolveShadingBackground(OfficeXmlNode shading, OfficeXmlNode colorScheme, out OfficeColor background) {
+    private static bool TryResolveShadingBackground(OfficeXmlNode shading, WordThemeColors colorScheme, out OfficeColor background) {
         string? resolvedThemeBackground = ResolveThemeColor(
             Attribute(shading, "themeFill"),
             Attribute(shading, "themeFillTint"),
@@ -264,8 +250,9 @@ internal static partial class WordRunFormatting {
             (byte)Math.Round(foreground.B * foregroundRatio + background.B * backgroundRatio));
     }
 
-    private static string? ResolveThemeColor(string? themeColor, string? tint, string? shade, OfficeXmlNode colorScheme) {
-        OfficeColor? resolvedColor = OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(colorScheme, themeColor);
+    private static string? ResolveThemeColor(string? themeColor, string? tint, string? shade, WordThemeColors colorScheme) {
+        OfficeColor? resolvedColor = OfficeOpenXmlThemeColorResolver.ResolveSchemeColor(colorScheme.Scheme,
+            themeColor == null ? null : OfficeOpenXmlThemeColorResolver.MapSchemeColor(themeColor, colorScheme.Mapping));
         if (!resolvedColor.HasValue) {
             return null;
         }

@@ -221,11 +221,11 @@ public sealed class OpenDocumentImportedLookTests {
     public void FormattedErrorsStayErrorsAndLinesBeforeFormattedTextStay() {
         OdsDocument source = OdsDocument.Create();
         source.AddSheet("Data");
-        Fill(source, "content.xml", "automatic-styles", """<style:style style:name="Loud" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style>""");
+        Fill(source, "content.xml", "automatic-styles", """<style:style style:name="Loud" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style><style:style style:name="Flat" style:family="table-cell"><style:table-cell-properties fo:wrap-option="no-wrap"/></style:style>""");
         Fill(source, "content.xml", "spreadsheet", """
             <table:table table:name="Data"><table:table-column/><table:table-row>
             <table:table-cell office:value-type="string" calcext:value-type="error"><text:p><text:span text:style-name="Loud">#DIV/0!</text:span></text:p></table:table-cell>
-            <table:table-cell office:value-type="string"><text:p/><text:p><text:span text:style-name="Loud">X</text:span></text:p></table:table-cell>
+            <table:table-cell table:style-name="Flat" office:value-type="string"><text:p/><text:p><text:span text:style-name="Loud">X</text:span></text:p></table:table-cell>
             </table:table-row></table:table>
             """);
 
@@ -234,20 +234,23 @@ public sealed class OpenDocumentImportedLookTests {
 
         XElement[] cells = XElement.Parse(PartText(saved, "xl/worksheets/sheet1.xml")).Descendants().Where(element => element.Name.LocalName == "c").ToArray();
         Assert.Equal("e", (string?)cells[0].Attribute("t"));
+        XElement format = XElement.Parse(PartText(saved, "xl/styles.xml")).Elements().Single(element => element.Name.LocalName == "cellXfs").Elements().ElementAt((int?)cells[1].Attribute("s") ?? 0);
+        Assert.DoesNotContain(format.Descendants(), element => (string?)element.Attribute("wrapText") is "1" or "true");
         XElement[] texts = new[] { "xl/sharedStrings.xml", "xl/worksheets/sheet1.xml" }.SelectMany(part => XElement.Parse(PartText(saved, part)).Descendants()).ToArray();
         Assert.Contains(texts, element => element.Name.LocalName == "r" && element.Value.EndsWith("X", StringComparison.Ordinal) && element.Descendants().Any(child => child.Name.LocalName == "b"));
     }
 
     [Fact]
-    public void TextBoxWithoutUsableWidthTakesItsLeastWidthAndKeepsADashedLine() {
+    public void TextBoxKeepsItsLeastWidthGrowthAndDashedLine() {
         OdtDocument source = Text("""
-            <style:style style:name="Box" style:family="graphic"><style:graphic-properties fo:border="1pt dashed #000000" style:wrap="none" style:vertical-pos="from-top" style:horizontal-pos="from-left" style:vertical-rel="paragraph" style:horizontal-rel="paragraph"/></style:style>
+            <style:style style:name="Box" style:family="graphic"><style:graphic-properties draw:auto-grow-height="true" fo:border="1pt dashed #000000" style:wrap="none" style:vertical-pos="from-top" style:horizontal-pos="from-left" style:vertical-rel="paragraph" style:horizontal-rel="paragraph"/></style:style>
             """, """<text:p><draw:frame draw:style-name="Box" text:anchor-type="paragraph" svg:width="0pt" svg:height="72pt"><draw:text-box fo:min-width="144pt"><text:p>Box</text:p></draw:text-box></draw:frame>Beside</text:p>""");
 
         using WordDocument word = source.ConvertToWordWithEvidence().Value;
         XElement body = XElement.Parse(PartText(word.ToBytes(), "word/document.xml"));
 
         Assert.Equal((144 * 12700).ToString(System.Globalization.CultureInfo.InvariantCulture), (string?)body.Descendants().First(element => element.Name.LocalName == "extent").Attribute("cx"));
+        Assert.Contains(body.Descendants(), element => element.Name.LocalName == "spAutoFit");
         Assert.Equal("dash", (string?)Assert.Single(body.Descendants(), element => element.Name.LocalName == "prstDash").Attribute("val"));
     }
 

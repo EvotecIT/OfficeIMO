@@ -96,7 +96,7 @@ public static partial class WordOdtConverterExtensions {
         foreach ((string name, double value) in new[] { ("lIns", left), ("tIns", top), ("rIns", right), ("bIns", bottom) }) body.SetAttribute(name, Emus(value));
         string? position = Read(draw + "textarea-vertical-align");
         if (position is "middle" or "bottom") body.SetAttribute("anchor", position == "middle" ? "ctr" : "b");
-        if (height != null) result.AutoFit = WordTextBoxAutoFitType.NoAutoFit;
+        if (height != null && Read(draw + "auto-grow-height") != "true") result.AutoFit = WordTextBoxAutoFitType.NoAutoFit;
 
         if (OdtDocument.IsBlockDrawing(OdtDocument.SourceOf(frame)) && result.WrapText != WordTextWrapping.InLineWithText) {
             // The paragraph is only there to hold the box. A box in the line itself needs the height of that line.

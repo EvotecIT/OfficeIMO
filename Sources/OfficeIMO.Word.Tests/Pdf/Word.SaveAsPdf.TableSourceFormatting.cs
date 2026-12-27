@@ -35,15 +35,16 @@ public sealed class WordPdfTableSourceFormattingTests {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void SaveAsPdf_ParagraphShadingFollowsTheThemeColorMappingOfTheDocument(bool darkPages) {
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void SaveAsPdf_ParagraphShadingFollowsTheThemeColorMappingOfTheDocument(bool darkPages, bool namesTheThemeColor) {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("SOURCE");
         WordPartXml.EditBody(document, body => {
             W.Paragraph paragraph = body.Elements<W.Paragraph>().First();
             paragraph.ParagraphProperties ??= new W.ParagraphProperties();
-            paragraph.ParagraphProperties.Shading = new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "FF0000", ThemeFill = W.ThemeColorValues.Background1 };
+            paragraph.ParagraphProperties.Shading = new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "FF0000", ThemeFill = namesTheThemeColor ? W.ThemeColorValues.Light1 : W.ThemeColorValues.Background1 };
         });
         WordPartXml.EditSettings(document, settings => {
             settings.RemoveAllChildren<W.ColorSchemeMapping>();
@@ -54,8 +55,8 @@ public sealed class WordPdfTableSourceFormattingTests {
         });
 
         using PdfPigDocument pdf = PdfPigDocument.Open(ConvertSourceTable(document));
-        // The dark color of the theme that new documents have, or its white one.
-        (byte red, byte green, byte blue) = darkPages ? ((byte)0x1B, (byte)0x24, (byte)0x33) : ((byte)255, (byte)255, (byte)255);
+        // The dark color of the theme that new documents have, or its white one. Only the background color is mapped, not the light one itself.
+        (byte red, byte green, byte blue) = darkPages && !namesTheThemeColor ? ((byte)0x1B, (byte)0x24, (byte)0x33) : ((byte)255, (byte)255, (byte)255);
         AssertRgb(Assert.Single(Assert.Single(pdf.GetPages()).Paths, path => path.IsFilled).FillColor!.ToRGBValues(), red, green, blue);
     }
 

@@ -877,6 +877,8 @@ public static partial class ExcelOdsConverterExtensions {
                                 if (!cellTexts.TryGetValue(textKey, out List<ExcelRichTextRun>? textRuns)) cellTexts.Add(textKey, textRuns = ReadCellTextRuns(source, styledCellRun));
                                 if (textRuns != null) {
                                     sheet.SetRichText(excelRow, excelColumn, textRuns);
+                                    // A line break in the text turned wrapping on.
+                                    if (styledCellRun.WrapOption == "no-wrap") sheet.CellWrapText(excelRow, excelColumn, false);
                                     if (styledCellRun.TextCase is { } textCase and not global::OfficeIMO.Drawing.OfficeTextCase.None) converted.TransformTextCase(textCase, textCaseCulture);
                                 }
                             }
