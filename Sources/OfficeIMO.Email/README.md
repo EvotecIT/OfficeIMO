@@ -1766,7 +1766,7 @@ truncated or fails its checksum, its complete records are still recovered and ma
 be verified. XML is read under the same limits as a normal read, and a record that exceeds a per-item limit is
 reported on its own while the other records are exported; every skipped record gets a manifest row. Repairing a
 damaged entry drops namespace declarations that repeat the one of a parent element, so a record that is over
-`MaxPropertiesPerItem` only because of them is recovered, although a normal read refuses it. A later
+`MaxPropertiesPerItem` only because of them can be recovered, although a normal read refuses it. A later
 copy of an entry that was already recovered is skipped before it is decoded. Searching for the data descriptors of
 entries without recorded sizes has a bound proportional to the archive's length, so an archive with many such
 entries reports `EMAIL_STORE_OLM_SALVAGE_SEARCH_LIMIT` instead of rescanning the file for each one. Recovery decodes at
