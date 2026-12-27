@@ -2,6 +2,7 @@ using System.Linq;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
+using W = DocumentFormat.OpenXml.Wordprocessing;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -16,6 +17,35 @@ public partial class Word {
         double tallLine = DistanceBelowBreaks(72, 72, 72) - DistanceBelowBreaks(72, null, 72);
         Assert.InRange(tallLine, 36D, 60D);
         Assert.Equal(DistanceBelowBreaks(72, 72, 72) - tallLine * 52D / 72D, DistanceBelowBreaks(72, secondBreak, mark), 1);
+    }
+
+    // A picture after the final break stands on the line of the paragraph mark, and a hidden one leaves nothing on it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_PictureAfterTheFinalBreakLeavesItsLineTheHeightOfTheParagraphMark(bool hidden) {
+        Assert.Equal(Distance(picture: false), Distance(picture: true), 1);
+
+        double Distance(bool picture) {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph();
+            if (picture) {
+                using var image = new System.IO.MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(4, 4));
+                paragraph.AddImage(image, OfficeLength.Points(20D), OfficeLength.Points(6D), new WordImageOptions { FileName = "picture.png" });
+            }
+            paragraph.Edit(p => {
+                W.ParagraphProperties properties = p.ParagraphProperties ??= new W.ParagraphProperties();
+                properties.SpacingBetweenLines = new W.SpacingBetweenLines { Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto };
+                properties.ParagraphMarkRunProperties = new W.ParagraphMarkRunProperties(new W.FontSize { Val = "22" });
+                if (hidden) foreach (W.Run run in p.Elements<W.Run>()) run.RunProperties = new W.RunProperties(new W.Vanish());
+                p.InsertAfter(new W.Run(new W.RunProperties(new W.FontSize { Val = "96" }), new W.Text("A"), new W.Break()), properties);
+            });
+            document.AddParagraph("B");
+            using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false });
+            using var pdf = UglyToad.PdfPig.PdfDocument.Open(export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+            double Baseline(string text) => pdf.GetPage(1).Letters.Single(letter => letter.Value == text).StartBaseLine.Y;
+            return Baseline("A") - Baseline("B");
+        }
     }
 
     private static double DistanceBelowBreaks(int firstBreak, int? secondBreak, int mark) {
