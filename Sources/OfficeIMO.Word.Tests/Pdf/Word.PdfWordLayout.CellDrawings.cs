@@ -113,15 +113,15 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(End(27.2D), End(150D), 0.1D);
     }
 
-    // Text also wraps around a drawing in a cell of a nested table, and in a cell that holds a table.
+    // Text also wraps around a picture in a cell of a nested table, and in a cell that holds a table.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void SaveAsPdf_TextWrapsAroundADrawingBesideANestedTable(bool inNestedCell) {
-        string text = Paragraph("BESIDE", 240, CellShape("column", 0D, "paragraph", 0D, "wrapSquare"));
+    public void SaveAsPdf_TextWrapsAroundAPictureBesideANestedTable(bool inNestedCell) {
+        string text = Paragraph("BESIDE", 240, AnchoredPicture(60D, 30D, 0D, 0D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0, "column"));
         string nested = Table(150D, Row(Cell(150D, inNestedCell ? text : Paragraph("NESTED", 240))));
         using PdfPigDocument pdf = RenderIn(WordCompatibilityMode.Word2013, ShapeInCell(nested + (inNestedCell ? Paragraph("LAST", 240) : text)));
-        PdfRectangle box = RedPath(pdf).GetBoundingRectangle()!.Value;
+        PdfRectangle box = Assert.Single(pdf.GetPage(1).GetImages()).BoundingBox;
         PdfRectangle word = pdf.GetPage(1).GetWords().Single(item => item.Text == "BESIDE").BoundingBox;
         Assert.InRange(word.Left, box.Right, box.Right + 2D);
         Assert.InRange(word.Top, box.Bottom, box.Top);
