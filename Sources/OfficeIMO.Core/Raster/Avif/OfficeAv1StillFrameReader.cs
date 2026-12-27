@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>Reads Main 8/10-bit shown-key-frame syntax and a complete combined-OBU tile group.</summary>
+/// <summary>Reads shown-key-frame syntax and a complete combined-OBU tile group.</summary>
 internal static partial class OfficeAv1StillFrameReader {
     internal static bool TryRead(byte[] bytes, OfficeAvifImageItem item, OfficeAv1StillSequence sequence,
         OfficeRasterDecodeOptions options, out OfficeAv1StillFrame? frame) {
@@ -10,7 +10,7 @@ internal static partial class OfficeAv1StillFrameReader {
         frame = null;
         if (bytes == null || item == null || sequence == null || bytes.Length > options.MaxEncodedBytes) return false;
         try {
-            Require(sequence.BitDepth is 8 or 10 && sequence.BitDepth == item.BitDepth);
+            Require(sequence.BitDepth is 8 or 10 or 12 && sequence.BitDepth == item.BitDepth);
             Require(item.Offset >= 0 && item.Length > 0 && item.Offset <= bytes.Length - item.Length);
             Require(sequence.FrameOffset >= item.Offset && sequence.FrameLength > 0 &&
                 sequence.FrameOffset <= item.Offset + item.Length - sequence.FrameLength);
@@ -20,6 +20,8 @@ internal static partial class OfficeAv1StillFrameReader {
             }
             var result = new OfficeAv1StillFrame {
                 BitDepth = sequence.BitDepth,
+                SubsamplingX = sequence.SubsamplingX,
+                SubsamplingY = sequence.SubsamplingY,
                 DisableCdfUpdate = bits.Flag(),
                 AllowScreenContentTools = sequence.ForceScreenContentTools == 2 ? bits.Flag() : sequence.ForceScreenContentTools != 0,
                 UpscaledWidth = sequence.MaximumWidth,

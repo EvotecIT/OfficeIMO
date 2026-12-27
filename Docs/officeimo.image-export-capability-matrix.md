@@ -116,9 +116,9 @@ Lossless output, 4:4:4 color, ten-bit samples, HDR, grids and image sequences ar
 
 ## Bounded AVIF source decoding
 
-The shared managed source set includes whole, untransformed AVIF still images: 8/10-bit YUV420 or monochrome, reduced or supported full still headers, and optional same-depth full-range monochrome alpha. Decoding produces eight-bit straight-alpha RGBA and applies supported CICP range/matrix conversion. Centered/unspecified chroma placement is qualified; vertical or colocated chroma and unsupported color matrices require an explicit caller codec after container and selected-item validation.
+The shared managed source set includes whole, untransformed AVIF still images with 8, 10 or 12 bits per sample: YUV 4:2:0, 4:2:2 or 4:4:4, RGB (identity matrix) or monochrome, reduced or supported full still headers, and optional same-depth full-range monochrome alpha. Decoding produces eight-bit straight-alpha RGBA and applies supported CICP range/matrix conversion; PDF 1.5 and later output keeps ten- and twelve-bit samples. For 4:2:0, centered/unspecified chroma placement is qualified; vertical or colocated chroma and unsupported color matrices require an explicit caller codec after container and selected-item validation.
 
-Grids, image sequences, twelve-bit coding, crop/rotation properties, applied film grain, ICC conversion, transfer-function and gamut transforms are outside this contract. Encoded input, reconstruction planes and output share retained-memory and work limits. Malformed or over-budget AVIF cannot bypass rejection through SVG or raster caller-codec fallback. Independent libavif/libaom fixtures and public byte, stream and Drawing export tests cover the accepted subset.
+Grids, image sequences, crop/rotation properties, applied film grain, ICC conversion, transfer-function and gamut transforms are outside this contract. Encoded input, reconstruction planes and output share retained-memory and work limits. Malformed or over-budget AVIF cannot bypass rejection through SVG or raster caller-codec fallback. Independent libavif/libaom fixtures and public byte, stream and Drawing export tests cover the accepted subset.
 
 ## Advanced Source Codec Boundaries
 

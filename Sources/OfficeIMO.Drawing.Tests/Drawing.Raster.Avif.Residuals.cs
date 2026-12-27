@@ -59,7 +59,7 @@ public sealed class DrawingAv1ResidualTests {
     [InlineData(10)]
     public void ResidualMemoryPixelCoefficientAndCancellationBoundsRemainObservable(int bitDepth) {
         using var fixture=Open(bitDepth);var small=fixture.RootElement.GetProperty("cases")[0];var (frame,prelude,coefficients)=Input(small,bitDepth);
-        frame.BitDepth=12;Assert.Throws<FormatException>(()=>new OfficeAv1ResidualTransform(frame,new OfficeRasterDecodeOptions()));frame.BitDepth=bitDepth;
+        frame.BitDepth=14;Assert.Throws<FormatException>(()=>new OfficeAv1ResidualTransform(frame,new OfficeRasterDecodeOptions()));frame.BitDepth=bitDepth;
         Assert.Throws<FormatException>(()=>new OfficeAv1ResidualTransform(frame,new OfficeRasterDecodeOptions {RetainedManagedBytes=long.MaxValue}));
         Assert.Throws<FormatException>(()=>new OfficeAv1ResidualTransform(frame,new OfficeRasterDecodeOptions {MaxDecodedPixels=100}));
         var options=new OfficeRasterDecodeOptions {RetainedManagedBytes=OfficeRasterGuards.MaxDecodedBytes-110000};

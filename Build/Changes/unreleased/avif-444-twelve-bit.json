@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "AVIF images with 4:4:4, 4:2:2 or RGB color and with twelve bits per sample now open. PDF 1.5 and later output keeps the twelve-bit samples."
+}
