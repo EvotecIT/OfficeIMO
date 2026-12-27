@@ -190,6 +190,11 @@ internal sealed record OfficeChartSecondPlot(bool Bars, OfficeChartSecondPlotSpl
 /// <summary>Bars between the first and last line series of each category.</summary>
 internal sealed record OfficeChartUpDownBars(int GapWidthPercent, OfficeChartPointStyle Up, OfficeChartPointStyle Down);
 
+/// <summary>The columns of a waterfall chart: which points are totals, for each series, and the look of increases, decreases and totals.</summary>
+internal sealed record OfficeChartWaterfall(IReadOnlyList<IReadOnlyCollection<int>>? Totals = null, IReadOnlyList<OfficeChartPointStyle>? Styles = null) {
+    internal bool IsTotal(int series, int point) => Totals != null && series < Totals.Count && Totals[series].Contains(point);
+}
+
 /// <summary>Chart-wide native plot details that only the readers set and only the static renderer draws.</summary>
 internal sealed record OfficeChartPlotDetails {
     /// <summary>The lines and bars of the chart groups on the secondary axes; the ones below belong to the primary axes.</summary>
@@ -214,6 +219,9 @@ internal sealed record OfficeChartPlotDetails {
     internal OfficeChartPointStyle? SeriesLines { get; init; }
 
     internal OfficeChartUpDownBars? UpDownBars { get; init; }
+
+    /// <summary>The totals and colours of a waterfall chart; its connector lines are the series lines.</summary>
+    internal OfficeChartWaterfall? Waterfall { get; init; }
 
     internal OfficeChartSecondPlot? SecondPlot { get; init; }
 

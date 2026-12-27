@@ -308,6 +308,9 @@ namespace OfficeIMO.Excel {
             else currentChild.ReplaceWith(clone);
         }
 
+        /// <summary>The chart part, or none.</summary>
+        internal ExcelPartRef ReadPart() => GetChartRelationshipId(_frame) is string id ? TryGetChartPart(id) : default;
+
         private ExcelPartRef GetChartPart() => GetChartPart(GetChartRelationshipId());
 
         private ExcelPartRef GetChartPart(string relationshipId) {

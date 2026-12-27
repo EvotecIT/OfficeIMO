@@ -1,5 +1,7 @@
 
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -88,11 +90,17 @@ internal static class WordAlternateContentResolver {
                 ConventionalPrefixNamespace))
             : default;
 
-    /// <summary>Returns the first supported <c>mc:Choice</c>, or the <c>mc:Fallback</c> when no choice can be interpreted.</summary>
-    internal static OfficeXmlNode SelectBranch(OfficeXmlNode alternateContent) =>
-        alternateContent.Tree is { } tree
-            ? new OfficeXmlNode(tree, OfficeMarkupCompatibility.SelectBranch(tree, alternateContent.Node, Understands, ConventionalPrefixNamespace))
-            : default;
+    /// <summary>
+    /// Returns the first supported <c>mc:Choice</c>, or the <c>mc:Fallback</c> when no choice can be interpreted. A choice with
+    /// an Office 2016 chart counts as supported when the chart can be drawn.
+    /// </summary>
+    internal static OfficeXmlNode SelectBranch(OfficeXmlNode alternateContent) {
+        if (alternateContent.Tree is not { } tree) return default;
+        OfficeXmlNode chart = OfficeOpenXmlChartExReader.FindDrawnChoice(alternateContent, id =>
+            WordPackageView.OwnedPartContaining(alternateContent)?.GetPartById(id)?.Root ?? default);
+        return chart.Exists ? chart
+            : new OfficeXmlNode(tree, OfficeMarkupCompatibility.SelectBranch(tree, alternateContent.Node, Understands, ConventionalPrefixNamespace));
+    }
 
     /// <summary>
     /// Enumerates immediate content in document order, each <c>mc:AlternateContent</c> replaced by the children of the

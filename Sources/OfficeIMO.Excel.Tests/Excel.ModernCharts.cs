@@ -126,6 +126,42 @@ namespace OfficeIMO.Tests {
             Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors.Select(error => $"{error.Description} at {error.Path ?? error.PartUri}")));
         }
 
+        /// <summary>Excel writes hidden names of the cells into the chart and no copy of their values.</summary>
+        [Fact]
+        public void Test_ModernCharts_WaterfallFromExcelIsDrawnFromItsCells() {
+            byte[] bytes;
+            using (ExcelDocument document = ExcelDocument.Create()) {
+                ExcelSheet sheet = document.AddSheet("Steps");
+                sheet.AddChart(OfficeChartType.Waterfall, new OfficeChartData(new[] { "Start", "Costs" }, new[] { new OfficeSeries("Amount", new[] { 90D, -40D }) }));
+                bytes = document.ToBytes();
+            }
+            var formulas = new System.Collections.Generic.List<string>();
+            string part = Assert.Single(PackageEntries.Names(bytes), name => name.Contains("/extendedCharts/chart") && !name.Contains("_rels"));
+            bytes = PackageEntries.RewriteXml(bytes, part, root => {
+                foreach (var dimension in root.Descendants().Where(element => element.Name.LocalName is "strDim" or "numDim").ToList()) {
+                    var formula = dimension.Elements().Single(element => element.Name.LocalName == "f");
+                    foreach (var level in dimension.Elements().Where(element => element.Name.LocalName == "lvl").ToList()) level.Remove();
+                    formulas.Add(formula.Value);
+                    formula.Value = "_xlchart.v1." + (formulas.Count - 1);
+                }
+            });
+            bytes = PackageEntries.RewriteXml(bytes, "xl/workbook.xml", root => {
+                var ns = root.Name.Namespace;
+                if (root.Element(ns + "definedNames") == null) root.Element(ns + "sheets")!.AddAfterSelf(new System.Xml.Linq.XElement(ns + "definedNames"));
+                root.Element(ns + "definedNames")!.Add(formulas.Select((formula, index) => new System.Xml.Linq.XElement(ns + "definedName",
+                    new System.Xml.Linq.XAttribute("name", "_xlchart.v1." + index), new System.Xml.Linq.XAttribute("hidden", 1), formula)));
+            });
+
+            using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(bytes));
+            ExcelChart chart = Assert.Single(reopened.Sheets.Single(sheet => sheet.Name == "Steps").Charts);
+
+            Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+            Assert.Equal(OfficeChartType.Waterfall, snapshot.ChartType);
+            Assert.Equal(new[] { "Start", "Costs" }, snapshot.Data.Categories);
+            Assert.Equal(new[] { 90D, -40D }, snapshot.Data.Series.Single().Values);
+            Assert.Empty(chart.ToImage(new OfficeChartImageExportOptions()).Diagnostics);
+        }
+
         // Excel refuses the whole workbook when any of these is wrong, though the parts satisfy the schema.
         private static void AssertExcelAccepts(ExtendedChartPart part, OfficeChartType chartType) {
             Assert.Single(part.ChartStyleParts);

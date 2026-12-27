@@ -12,7 +12,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointPartRef owner = groupShape.OwnerPartRef;
             if (owner.IsNone) owner = PartRef;
             var children = new List<PowerPointShape>();
-            foreach (OfficeXmlNode element in shown ? ShownElements(groupShape.XmlElement) : groupShape.XmlElement.Children().ToList()) {
+            foreach (OfficeXmlNode element in shown ? ShownElements(groupShape.XmlElement, owner) : groupShape.XmlElement.Children().ToList()) {
                 if (WrapSlideShape(element, owner) is not { } shape) continue;
                 if (children.Count >= maximumChildren) {
                     throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxShapeCount", maximumChildren, message: "The shape count exceeds the configured inspection limit.");

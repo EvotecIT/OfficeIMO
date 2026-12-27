@@ -26,7 +26,7 @@ namespace OfficeIMO.PowerPoint {
         internal IReadOnlyList<PowerPointShape> ShownTopLevelShapes =>
             CountAlternateContentShapes().Shapes == 0
                 ? Shapes.OrderBy(shape => shape.DrawingOrder).ToArray()
-                : ShownElements(ShapeTreeNode).Select(element => WrapSlideShape(element, PartRef)).OfType<PowerPointShape>().ToArray();
+                : ShownElements(ShapeTreeNode, PartRef).Select(element => WrapSlideShape(element, PartRef)).OfType<PowerPointShape>().ToArray();
 
         /// <summary>The top-level shapes a PDF or image draws; group members come from <c>GetGroupChildren</c> with <c>shown</c>.</summary>
         internal IReadOnlyList<PowerPointShape> ShapesForExport =>
@@ -56,7 +56,7 @@ namespace OfficeIMO.PowerPoint {
             foreach (OfficeXmlNode child in container.Children()) {
                 bool alternate = child.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent");
                 OfficeXmlNode[] shown = alternate
-                    ? ShownElements(PowerPointMarkupCompatibility.SelectBranch(child, OfficeOpenXmlFileFormatVersion.Microsoft365)).ToArray()
+                    ? ShownElements(ShownBranch(child, owner), owner).ToArray()
                     : new[] { child };
                 if (shown.Length == 0) omitted++;
                 foreach (OfficeXmlNode element in shown) {
@@ -81,7 +81,7 @@ namespace OfficeIMO.PowerPoint {
             if (depth > PowerPointSlideReader.MaxGroupDepth) {
                 throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxGroupDepth", PowerPointSlideReader.MaxGroupDepth, message: "The grouped-shape nesting depth exceeds the configured limit.");
             }
-            foreach (OfficeXmlNode element in ShownElements(container)) {
+            foreach (OfficeXmlNode element in ShownElements(container, owner)) {
                 if (WrapSlideShape(element, owner) is not { } shape || (!includeHidden && shape.Hidden)) continue;
                 if (++count[0] > PowerPointSlideReader.MaxShapeCount) {
                     throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxShapeCount", PowerPointSlideReader.MaxShapeCount, message: "The shape count exceeds the configured inspection limit.");
@@ -93,15 +93,21 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>The children of a shape tree or group, with the branch PowerPoint picks in place of alternate content.</summary>
-        internal static IEnumerable<OfficeXmlNode> ShownElements(OfficeXmlNode container) {
+        internal static IEnumerable<OfficeXmlNode> ShownElements(OfficeXmlNode container, PowerPointPartRef owner = default) {
             foreach (OfficeXmlNode child in container.Children()) {
                 if (!child.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
                     yield return child;
                     continue;
                 }
-                OfficeXmlNode branch = PowerPointMarkupCompatibility.SelectBranch(child, OfficeOpenXmlFileFormatVersion.Microsoft365);
-                foreach (OfficeXmlNode selected in ShownElements(branch)) yield return selected;
+                foreach (OfficeXmlNode selected in ShownElements(ShownBranch(child, owner), owner)) yield return selected;
             }
+        }
+
+        // An Office 2016 chart keeps the picture of its fallback unless the chart itself can be drawn.
+        private static OfficeXmlNode ShownBranch(OfficeXmlNode alternate, PowerPointPartRef owner) {
+            OfficeXmlNode chart = OfficeOpenXmlChartExReader.FindDrawnChoice(alternate, id =>
+                owner.TryGetRelationship(id, out PowerPointRelationship relationship) && !relationship.TargetPart.IsNone ? relationship.TargetPart.Root : default);
+            return chart.Exists ? chart : PowerPointMarkupCompatibility.SelectBranch(alternate, OfficeOpenXmlFileFormatVersion.Microsoft365);
         }
     }
 

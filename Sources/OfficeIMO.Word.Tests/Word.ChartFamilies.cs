@@ -291,6 +291,25 @@ public sealed class WordChartFamilyTests {
         });
     }
 
+    // Word stores a picture of the chart for older versions, which stays for the kinds that are not drawn.
+    [Theory]
+    [InlineData(OfficeChartType.Waterfall, true)]
+    [InlineData(OfficeChartType.Funnel, false)]
+    public void ChartExChart_IsDrawnInsteadOfItsFallbackWhenItIsAWaterfall(OfficeChartType kind, bool drawn) {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(kind, Data(new[] { "Sales" }, 0));
+        byte[] saved = PackageEntries.RewriteXml(document.ToBytes(), "word/document.xml", root =>
+            root.Descendants().Single(element => element.Name.LocalName == "Fallback").Add(
+                new System.Xml.Linq.XElement(root.Name.Namespace + "t", "Fallback")));
+        using WordDocument reopened = WordDocument.Load(new MemoryStream(saved));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(reopened.ToPdf().ToBytes());
+        string text = pdf.GetPage(1).Text;
+
+        Assert.Equal(drawn, text.Contains("Tue"));
+        Assert.Equal(!drawn, text.Contains("Fallback"));
+        Assert.Equal(drawn, reopened.Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot) && snapshot.ChartType == kind);
+    }
+
     [Fact]
     public void ChartExChart_KeepsSeriesColorsAndRejectsAnUnwritableTitleBeforeChanging() {
         using WordDocument document = WordDocument.Create();

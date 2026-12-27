@@ -79,6 +79,7 @@ public static partial class OfficeChartDrawingRenderer {
     private static OfficeDrawing RenderCore(OfficeChartSnapshot snapshot, bool useMinimumCanvas,
         ICollection<OfficeDiagnostic>? diagnostics, Action<OfficeChartPointPlacement>? pointRendered, IReadOnlyList<OfficeSeries>? surfaceBands = null, int pass = 0) {
         ArgumentNullException.ThrowIfNull(snapshot);
+        snapshot = ApplyWaterfall(snapshot);
         OfficeChartSnapshot source = snapshot;
         int reported = diagnostics?.Count ?? 0;
         HashSet<(int Series, int Point)>? missingAreaPoints = GetMissingAreaPoints(snapshot);
@@ -169,6 +170,7 @@ public static partial class OfficeChartDrawingRenderer {
 
         OfficeChartSurface? surface = layout.PlotDetails?.ThreeD?.Surface;
         IReadOnlyList<OfficeSeries> legendSeries = surface != null ? surfaceBands ?? Array.Empty<OfficeSeries>()
+            : GetWaterfallLegend(snapshot) is IReadOnlyList<OfficeSeries> kinds ? kinds
             : GetPointColoredLegendSeries(snapshot) is IReadOnlyList<OfficeSeries> pointEntries
             ? WithTrendlineLegendEntries(snapshot, style, pointEntries, snapshot.Data.Series)
             : GetRenderableLegendSeries(snapshot, style);
@@ -1423,7 +1425,9 @@ public static partial class OfficeChartDrawingRenderer {
 
                 // A zero is judged by the source value: a 1 on a logarithmic axis plots at 0 but is not empty.
                 double sourceValue = GetSourceSeriesValue(currentSeries, category, value);
-                if (sourceValue == 0D && !ShouldShowDataLabel(layout, sourceSeriesIndex, category)) {
+                // A waterfall marks a change of zero with a thin line.
+                bool marksZero = layout.PlotDetails?.Waterfall != null;
+                if (sourceValue == 0D && !marksZero && !ShouldShowDataLabel(layout, sourceSeriesIndex, category)) {
                     continue;
                 }
 
@@ -1514,7 +1518,7 @@ public static partial class OfficeChartDrawingRenderer {
                     double y2 = ToPlotY(visibleValue, min, max, plotTop, plotHeight);
                     double y = Math.Min(y1, y2);
                     double h = Math.Max(1D, Math.Abs(y2 - y1));
-                    if (sourceValue != 0D && (value != 0D || y1 != y2)) {
+                    if (marksZero || sourceValue != 0D && (value != 0D || y1 != y2)) {
                         AddStyledPointShape(barGeometry, OfficeShape.Rectangle(barWidth, h), x, y, color, GetPointStyle(currentSeries, category), null, 0.75D);
                         pointRendered?.Invoke(new OfficeChartPointPlacement(x, y, barWidth, h, currentSeries.Name,
                             categories[category], null, sourceValue));
@@ -1555,7 +1559,7 @@ public static partial class OfficeChartDrawingRenderer {
             foreach (KeyValuePair<OfficeChartType, List<OfficeSeries>> stack in stackedSeriesByKind) {
                 PercentStackedTotals? totals = percentStackedTotalsByKind.TryGetValue(stack.Key, out PercentStackedTotals stackTotals) ? stackTotals : null;
                 int stackSlot = horizontal ? GetHorizontalBarSeriesSlot(stackedSlots[stack.Key], barSeriesCount, layout) : GetColumnSeriesSlot(stackedSlots[stack.Key], barSeriesCount, layout);
-                AddSeriesLines(barGeometry, stack.Value, totals, categories.Count, seriesLine, style, category => {
+                AddSeriesLines(barGeometry, stack.Value, totals, categories.Count, seriesLine, style, layout.PlotDetails.Waterfall, category => {
                     int slotIndex = horizontal ? GetHorizontalBarCategorySlotIndex(category, categories.Count, layout)
                         : GetCategorySlotIndex(category, categories.Count, layout);
                     double start = (horizontal ? plotTop : plotLeft) + categorySize * slotIndex +
@@ -1599,7 +1603,7 @@ public static partial class OfficeChartDrawingRenderer {
         foreach (KeyValuePair<OfficeChartType, List<OfficeSeries>> group in stackedGroups) {
             ranges.Add(IsPercentStackedBarOrColumnChart(group.Key)
                 ? GetPercentStackedSeriesRange(group.Value, categoryCount)
-                : GetStackedSeriesRange(group.Value, categoryCount, IsOfficeChart(snapshot.Layout)));
+                : GetStackedSeriesRange(group.Value, categoryCount, MayLeaveOutZero(snapshot.Layout)));
         }
 
         if (ranges.Count == 0) {

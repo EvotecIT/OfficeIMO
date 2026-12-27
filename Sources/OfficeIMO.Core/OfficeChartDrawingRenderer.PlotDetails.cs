@@ -104,33 +104,39 @@ public static partial class OfficeChartDrawingRenderer {
     /// <param name="categoryCount">The number of categories.</param>
     /// <param name="line">The line's paint.</param>
     /// <param name="style">The chart style that supplies an automatic colour.</param>
+    /// <param name="waterfall">The totals of a waterfall chart, whose lines lead to the start of the next change or the end of a total.</param>
     /// <param name="getBar">Returns both edges of the stack's bar in a category, along the category axis.</param>
     /// <param name="toPlot">Maps a stacked value to its position along the value axis.</param>
     /// <param name="horizontal">Whether bars run from left to right.</param>
     /// <param name="bounds">The plot, which cuts the lines at its edges.</param>
     private static void AddSeriesLines(OfficeDrawing drawing, IReadOnlyList<OfficeSeries> stack, PercentStackedTotals? totals, int categoryCount,
-        OfficeChartPointStyle line, OfficeChartStyle style, Func<int, (double Start, double End)> getBar, Func<double, double> toPlot, bool horizontal, ChartPlotBounds bounds) {
+        OfficeChartPointStyle line, OfficeChartStyle style, OfficeChartWaterfall? waterfall, Func<int, (double Start, double End)> getBar, Func<double, double> toPlot, bool horizontal, ChartPlotBounds bounds) {
         var positive = new double[categoryCount];
         var negative = new double[categoryCount];
-        foreach (OfficeSeries series in stack) {
+        for (int index = 0; index < stack.Count; index++) {
+            OfficeSeries series = stack[index];
             double? previous = null;
+            int previousCategory = 0;
             for (int category = 0; category < categoryCount; category++) {
                 if (!TryGetSeriesValue(series, category, out double value)) {
-                    previous = null;
+                    // The line of a waterfall goes on across a missing value.
+                    if (waterfall == null) previous = null;
                     continue;
                 }
                 if (totals.HasValue) value = NormalizePercentStackedValue(totals.Value, category, value);
                 double end = series.StackBases != null ? series.StackBases[category] + value : value >= 0D ? positive[category] += value : negative[category] += value;
                 double position = toPlot(end);
                 if (previous.HasValue) {
-                    (double fromStart, double fromEnd) = getBar(category - 1);
+                    double target = waterfall?.IsTotal(index, category) == false ? toPlot(series.StackBases![category]) : position;
+                    (double fromStart, double fromEnd) = getBar(previousCategory);
                     (double toStart, double toEnd) = getBar(category);
                     double from = fromStart < toStart ? fromEnd : fromStart, to = fromStart < toStart ? toStart : toEnd;
                     if (TryClipToPlot(horizontal ? new OfficePoint(previous.Value, from) : new OfficePoint(from, previous.Value),
-                            horizontal ? new OfficePoint(position, to) : new OfficePoint(to, position), bounds, out OfficePoint start, out OfficePoint finish))
+                            horizontal ? new OfficePoint(target, to) : new OfficePoint(to, target), bounds, out OfficePoint start, out OfficePoint finish))
                         AddDecorationLine(drawing, line, style, start, finish);
                 }
                 previous = position;
+                previousCategory = category;
             }
         }
     }

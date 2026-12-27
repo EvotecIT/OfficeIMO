@@ -86,18 +86,20 @@ namespace OfficeIMO.Word {
         internal bool IsChartEx => ChartExPart != null;
 
         /// <summary>The ChartEx part this chart's drawing shows, or null for a classic chart.</summary>
-        private WordPartView? ChartExPart {
-            get {
-                OfficeXmlNode drawing = DrawingNode;
-                if (drawing.Tree == null) return null;
-                OfficeXmlNode graphicData = SelectedChild(SelectedChild(DrawingFrame(drawing), NsA, "graphic"), NsA, "graphicData");
-                if (graphicData.Attribute("uri") != OfficeOpenXmlChartExWriter.Namespace) return null;
-                string? id = graphicData.Child(OfficeOpenXmlChartExWriter.Namespace, "chart").Attribute(NsR, "id");
-                WordPartView? owner = WordPackageView.OwnedPartContaining(drawing);
-                if (id == null || owner == null ||
-                    owner.PartRelationshipType(id) != OfficeOpenXmlChartExWriter.RelationshipType) return null;
-                return owner.GetPartById(id);
-            }
+        private WordPartView? ChartExPart => FindChartExPart(DrawingNode);
+
+        /// <summary>Whether a <c>w:drawing</c> shows an Office 2016 chart that image, PDF and HTML export draw.</summary>
+        internal static bool IsDrawnChartEx(OfficeXmlNode drawing) => FindChartExPart(drawing) is { } part && OfficeOpenXmlChartExReader.IsWaterfall(part.Root);
+
+        private static WordPartView? FindChartExPart(OfficeXmlNode drawing) {
+            if (drawing.Tree == null) return null;
+            OfficeXmlNode graphicData = SelectedChild(SelectedChild(DrawingFrame(drawing), NsA, "graphic"), NsA, "graphicData");
+            if (graphicData.Attribute("uri") != OfficeOpenXmlChartExWriter.Namespace) return null;
+            string? id = graphicData.Child(OfficeOpenXmlChartExWriter.Namespace, "chart").Attribute(NsR, "id");
+            WordPartView? owner = WordPackageView.OwnedPartContaining(drawing);
+            if (id == null || owner == null ||
+                owner.PartRelationshipType(id) != OfficeOpenXmlChartExWriter.RelationshipType) return null;
+            return owner.GetPartById(id);
         }
 
         /// <summary>Rewrites a ChartEx chart and its embedded workbook from new data.</summary>

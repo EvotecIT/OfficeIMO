@@ -66,8 +66,11 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Tries to expose the current chart through the shared dependency-free chart contract.</summary>
-        public bool TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot) =>
-            IsExtended ? TryReadExtended(out snapshot) : TryGetOfficeSnapshot(null, null, out snapshot, out _, out _);
+        public bool TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot) {
+            bool drawn = !IsExtended || IsWaterfall;
+            snapshot = null!;
+            return drawn && TryGetOfficeSnapshot(null, null, out snapshot, out _, out _) || IsExtended && TryReadExtended(out snapshot);
+        }
 
         /// <summary>Projects the chart at an optional logical extent (point units by default) and reports why an unsupported chart cannot be projected.</summary>
         internal bool TryGetOfficeSnapshot(double? width, double? height, out OfficeChartSnapshot snapshot,
@@ -86,7 +89,8 @@ namespace OfficeIMO.PowerPoint {
             snapshot = PowerPointChartSnapshotMapper.ToOfficeSnapshot(powerPointSnapshot,
                 width ?? powerPointSnapshot.Width.ToPoints(), height ?? powerPointSnapshot.Height.ToPoints());
 
-            if (HasUnprojectedNativeAxisUnits(snapshot.Layout) ||
+            if (IsExtended) snapshot = snapshot.WithData(OfficeChartType.Waterfall, snapshot.Data);
+            if (!IsExtended && HasUnprojectedNativeAxisUnits(snapshot.Layout) ||
                 OfficeChartDrawingRenderer.HasUnsupportedAxisUnitBudget(snapshot)) {
                 snapshot = null!;
                 failureReason = "The chart axis units cannot be projected.";

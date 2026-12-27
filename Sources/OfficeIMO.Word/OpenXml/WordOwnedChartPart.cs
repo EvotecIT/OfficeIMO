@@ -14,6 +14,9 @@ internal sealed class WordOwnedChartPart : IOfficeChartPart {
         _document = document;
     }
 
+    /// <summary>The part of an Office 2016 chart, which has another content than a classic chart part.</summary>
+    internal static WordOwnedChartPart ForReading(WordDocument document, WordPartView part) => new(part, document);
+
     /// <summary>The chart part the chart reference <paramref name="relationshipId"/> names from the part that holds <paramref name="drawing"/>, or null.</summary>
     internal static WordOwnedChartPart? Resolve(WordDocument document, OfficeXmlNode drawing, string? relationshipId) {
         if (string.IsNullOrWhiteSpace(relationshipId)) return null;
