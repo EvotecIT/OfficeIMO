@@ -915,9 +915,12 @@ namespace OfficeIMO.Excel {
             return value != null && value != "solid" && !TryMapPresetLineDash(value, out _);
         }
 
-        // Office writes these on every line and surface: how the corners of a line meet, line ends without arrows and an empty list of effects.
+        // These change nothing that is drawn: how the corners of a line meet, line ends without arrows, solid dashes, a rectangular shape,
+        // an empty list of effects, and data labels without fill or outline.
         private static bool IsNeutralImageExportShapeNode(OfficeXmlNode node) =>
             node.Is(A, "round") || node.Is(A, "bevel") || node.Is(A, "miter") ||
+            node.Is(A, "prstDash") && node.Val() == "solid" || node.Is(A, "prstGeom") && node.Attribute("prst") == "rect" ||
+            node.Is(A, "noFill") && (node.Parent.Is(A, "ln") ? node.Parent.Parent.Parent : node.Parent.Parent).LocalName is ("dLbls" or "dLbl") ||
             (node.Is(A, "headEnd") || node.Is(A, "tailEnd")) && node.Attribute("type") is (null or "none") ||
             (node.Is(A, "effectLst") || node.Is(A, "sp3d")) && node.FirstChild.IsNone && !node.HasAttributes;
 

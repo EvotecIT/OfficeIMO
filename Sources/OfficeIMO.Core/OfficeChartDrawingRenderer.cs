@@ -2073,7 +2073,7 @@ public static partial class OfficeChartDrawingRenderer {
                 if (currentSeries.BubbleSizes != null) {
                     AddBubbleMarker(geometry, currentSeries, points[i].SourceIndex, point,
                         maximumBubbleSize, maximumBubbleDiameter,
-                        snapshot.BubbleSizeMode, pointColor, showNegativeBubbles);
+                        snapshot.BubbleSizeMode, pointColor, showNegativeBubbles, layout.PlotDetails?.SphericalBubbles == true);
                 } else if (layout.ShowMarkers && currentSeries.ShowMarkers) {
                         AddMarker(geometry, currentSeries, point, 5D, pointColor, 1.25D, GetPointStyle(currentSeries.PointStyles, points[i].SourceIndex));
                 }

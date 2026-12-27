@@ -1,6 +1,8 @@
 using DocumentFormat.OpenXml;
+using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using Xunit;
+using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.Tests;
@@ -110,6 +112,52 @@ public sealed class ExcelChartDataSourceIntegrityTests {
         using SdkPackageSnapshot recalculated = SdkPackageSnapshot.Open(loaded);
         Assert.Equal("72000", ChartPart(recalculated.WorkbookPart).ChartSpace.Descendants<C.Values>().Single()
             .Descendants<C.NumericPoint>().First().NumericValue!.Text);
+    }
+
+    // The cells of a pivot table end with a total, which its chart leaves out of its stored points.
+    [Fact]
+    public void PivotChartPlotsItsStoredPoints() {
+        using ExcelDocument original = ExcelDocument.Create();
+        original.AddSheet("Summary").AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "North", "South", "Grand Total" },
+            new[] { new OfficeSeries("Sum", new[] { 1d, 2d, 3d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6 });
+        using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(original, package => {
+            var part = ChartPart(package.WorkbookPart!);
+            part.ChartSpace.InsertBefore(new C.PivotSource(new C.PivotTableName { Text = "[Book.xlsx]Summary!PivotTable1" }, new C.FormatId { Val = 0U }), part.ChartSpace.GetFirstChild<C.Chart>());
+            foreach (OpenXmlElement cache in part.ChartSpace.Descendants().Where(item => item.LocalName is "strCache" or "numCache").ToArray()) {
+                if (cache.Ancestors<C.SeriesText>().Any()) continue;
+                cache.Elements<C.PointCount>().Single().Val = 2U;
+                cache.LastChild!.Remove();
+            }
+            part.ChartSpace.Save();
+        });
+
+        Assert.True(document.Sheets[0].Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        Assert.Equal(new[] { "North", "South" }, snapshot!.Data.Categories);
+        Assert.Equal(new[] { 1d, 2d }, snapshot.Data.Series.Single().Values);
+    }
+
+    // Excel stores these on every chart it creates, and none of them changes what is drawn.
+    [Fact]
+    public void OrdinaryFormattingOfExcelIsNotReportedAsAnApproximation() {
+        using ExcelDocument original = ExcelDocument.Create();
+        original.AddSheet("Summary").AddChart(OfficeChartType.ColumnClustered, Data(OfficeChartType.ColumnClustered), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6 });
+        using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(original, package => {
+            var part = ChartPart(package.WorkbookPart!);
+            static C.ChartShapeProperties Lined() => new(new A.NoFill(), new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "D9D9D9" }),
+                new A.Round()) { Width = 9525 }, new A.EffectList());
+            C.ValueAxis axis = part.ChartSpace.Descendants<C.ValueAxis>().Single();
+            axis.RemoveAllChildren<C.ChartShapeProperties>();
+            axis.RemoveAllChildren<C.MajorGridlines>();
+            axis.RemoveAllChildren<C.TextProperties>();
+            axis.AddChild(new C.MajorGridlines(Lined()), true);
+            axis.AddChild(Lined(), true);
+            axis.AddChild(new C.TextProperties(new A.BodyProperties(), new A.ListStyle(), new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties(
+                new A.LatinFont { Typeface = "+mn-lt" }, new A.EastAsianFont { Typeface = "+mn-ea" }, new A.ComplexScriptFont { Typeface = "+mn-cs" }) { FontSize = 900 }))), true);
+            part.ChartSpace.Save();
+        });
+
+        OfficeImageExportResult image = document.Sheets[0].Charts.Single().ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg });
+        Assert.DoesNotContain(image.Diagnostics, item => item.Message.Contains("only partially represented", StringComparison.Ordinal));
     }
 
     private static DocumentFormat.OpenXml.Packaging.ChartPart ChartPart(DocumentFormat.OpenXml.Packaging.WorkbookPart workbook) =>
