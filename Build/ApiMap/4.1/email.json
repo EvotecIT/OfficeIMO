@@ -355,6 +355,10 @@
           "new": "EmailStoreFolderExportReport.IsCommitted"
         },
         {
+          "old": "EmailStoreMergeSourceReport.Completed",
+          "new": "EmailStoreMergeSourceReport.IsComplete"
+        },
+        {
           "old": "EmailStoreReminderQueue.ScannedItems, EmailStoreAssociatedDataCatalog.ScannedItems",
           "new": "ItemsScanned"
         },
@@ -662,6 +666,20 @@
         "EmailDocument.Save"
       ],
       "replacement": "An ordinary Outlook message now converts to EML under the default `LossPolicy.Fail`, which refused almost all of them before. Code that expects an `OfficeConversionException` for every MSG or PST message gets a file instead. The conversion still stops for what EML has no place for: follow-up flags, votes, the reply or forward icon and Bcc recipients that `IncludeBccHeader` does not ask for. The report names them."
+    },
+    {
+      "id": "transport-signatures",
+      "title": "Received mail with DKIM signatures saves by default",
+      "action": "behavior",
+      "group": "Messages",
+      "old": [
+        "EmailSaveOptions.SignatureMutationPolicy"
+      ],
+      "new": [
+        "EmailSaveOptions.SignatureMutationPolicy",
+        "EmailSaveOptions.LossPolicy"
+      ],
+      "replacement": "A DKIM, DomainKeys or ARC signature that no longer matches is removed with a warning, unless you chose `LossPolicy.Fail` or a `SignatureMutationPolicy` yourself. Before, saving such a message was refused. `SignatureMutationPolicy` is now nullable, and null means that it was not chosen. To refuse these messages as before, set `LossPolicy = OfficeLossPolicy.Fail` or `SignatureMutationPolicy = OfficeSignatureMutationPolicy.BlockSave`. The same rule applies to mbox files and all exports of a mail store. S/MIME and PGP messages are protected as before."
     },
     {
       "id": "failed-save-report",

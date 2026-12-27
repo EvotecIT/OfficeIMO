@@ -26,7 +26,8 @@ internal sealed partial class ThunderbirdMailboxMigration {
             ThunderbirdMigrationJournal.Version,
             ThunderbirdMigrationPaths.DestinationFingerprint(_destination),
             // Bundles and checkpoints written before 4.0 hold 0 for blocking and 1 for reporting a loss.
-            options.LossPolicy == OfficeLossPolicy.Fail ? "0" : "1",
+            // A run that may have removed transport signatures cannot go on under a Fail that the caller set.
+            options.LossPolicy != OfficeLossPolicy.Fail ? "1" : options.HasLossPolicy ? "2" : "0",
             ThunderbirdMigrationJournal.Number(options.MaxItems)
         }));
     }

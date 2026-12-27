@@ -13,17 +13,13 @@ internal sealed partial class ThunderbirdMailboxMigration {
     private void WriteMailboxes(EmailStore session, IReadOnlyList<ThunderbirdMailboxFolder> folders,
         ThunderbirdMigrationCheckpoint state, CancellationToken cancellationToken) {
         var messageOptions = new EmailSaveOptions {
-            SignatureMutationPolicy = _options.LossPolicy == OfficeLossPolicy.Fail
-                ? OfficeSignatureMutationPolicy.BlockSave
-                : OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures,
             IncludeBccHeader = true,
             MaxOutputBytes = EmailLoadOptions.Defaults.MaxInputBytes,
             RequirePortableMailboxAddresses = true
         };
-        var writer = new EmailMailboxWriter(new EmailMailboxSaveOptions {
-            LossPolicy = _options.LossPolicy,
-            MessageOptions = messageOptions
-        });
+        var mailboxOptions = new EmailMailboxSaveOptions { MessageOptions = messageOptions };
+        _options.CopyLossPolicyTo(mailboxOptions);
+        var writer = new EmailMailboxWriter(mailboxOptions);
         string manifest = Path.Combine(StagedBundle, ThunderbirdMigrationJournal.FileName);
         using var journal = new ThunderbirdMigrationJournal(manifest, true, state.JournalHash);
         // A resumed migration counts what the earlier run wrote.
@@ -140,7 +136,9 @@ internal sealed partial class ThunderbirdMailboxMigration {
                 exception.Message);
         }
         string[] lossCodes = write.NativeDiagnostics
-            .Where(IsWriteLoss)
+            // Under Fail, a removed transport signature is a warning that does not stop the migration.
+            .Where(diagnostic => IsWriteLoss(diagnostic) &&
+                (_options.LossPolicy != OfficeLossPolicy.Fail || !EmailTransportIntegrity.IsAcceptedLoss(diagnostic)))
             .Select(static diagnostic => diagnostic.Code).Concat(sourceLoss).Distinct(StringComparer.Ordinal).ToArray();
         foreach (EmailDiagnostic diagnostic in write.NativeDiagnostics) {
             OfficeDiagnosticSeverity severity = IsWriteLoss(diagnostic) ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Warning;

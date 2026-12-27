@@ -10,7 +10,7 @@ internal static class EmailConversionAnalyzer {
         // Both source-byte paths keep the MIME content, including any embedded messages.
         if (document.StoredSource != null && targetFormat == EmailFileFormat.Eml) {
             if (document.StoredSourceBreaksTransportSignatures) {
-                diagnostics.Add(EmailTransportIntegrity.CreateSignatureDiagnostic(options.SignatureMutationPolicy, "headers", writesMime: true));
+                diagnostics.Add(EmailTransportIntegrity.CreateSignatureDiagnostic(options.GetSignaturePolicy(writesMime: true), "headers", writesMime: true));
             }
             // The state a store keeps outside the message, and the Bcc recipients, are still missing from the EML.
             diagnostics.AddRange(AnalyzeArchiveMetadata(document, preservesAppleMailMetadata, options.LossPolicy));
@@ -470,8 +470,14 @@ internal static class EmailConversionAnalyzer {
     }
 
     /// <summary>Returns the original bytes that can be written as they are, or null when the message has to be written again.</summary>
+    /// <remarks>
+    /// Writing a signed message again breaks its signature, so an unchanged one uses the original whenever the document has it.
+    /// For a DKIM, DomainKeys or ARC signature that gives way when the original would show Bcc recipients that were not asked for.
+    /// </remarks>
     internal static byte[]? FindReusableSource(EmailDocument document, EmailFileFormat targetFormat, EmailSaveOptions options) =>
-        (options.PreserveRawSource || document.Protection.IsProtected) && document.Format == targetFormat &&
+        (options.PreserveRawSource || document.Protection.IsProtected ||
+         document.Headers.Any(static header => EmailTransportIntegrity.IsBodySignature(header.Name)) &&
+         (options.IncludeBccHeader || !MimeSubjectEditSource.RequiresIncludingBcc(document))) && document.Format == targetFormat &&
         document.RawSource != null && document.RawSourceModelFingerprint != null &&
         EmailDocumentStateFingerprint.Matches(document, document.RawSourceModelFingerprint) ? document.RawSource : null;
 

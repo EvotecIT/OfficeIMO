@@ -30,12 +30,12 @@ public sealed class EmailTransportIntegrityTests {
         EmailDocument document = Message(header);
         using var output = new MemoryStream();
         output.WriteByte(42);
-        EmailSaveReport result = new EmailDocumentWriter().Write(document, output);
+        EmailSaveReport result = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Fail }).Write(document, output);
         Assert.True(result.HasErrors);
         Assert.Equal(new byte[] { 42 }, output.ToArray());
         Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);
         Assert.Contains(result.NativeDiagnostics, item => item.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED");
-        Assert.Throws<OfficeConversionException>(() => document.ToBytes());
+        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -64,7 +64,7 @@ public sealed class EmailTransportIntegrityTests {
     public void UnchangedRawSourceKeepsTransportEvidenceExactlyAndMutationBlocksReuse() {
         byte[] source = Encoding.ASCII.GetBytes("Subject: Original\r\nDKIM-Signature: v=1; bh=AAAA; b=BBBB\r\nContent-Length: 4\r\nContent-Type: text/plain\r\n\r\nbody");
         using EmailReadResult read = new EmailDocumentReader(new EmailLoadOptions { PreserveRawSource = true }).ReadDocument(source);
-        var writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
+        var writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true, LossPolicy = OfficeLossPolicy.Fail });
         Assert.True(writer.AnalyzeConversion(read.Document).CanWrite);
         Assert.Equal(source, writer.ToBytes(read.Document, EmailFileFormat.Eml, out EmailSaveReport result));
         Assert.Equal(EmailArtifactSourceSelection.PreservedSource, result.SourceSelection);
@@ -80,7 +80,7 @@ public sealed class EmailTransportIntegrityTests {
         var document = EmailDocument.Create();
         document.AddAttachment(new EmailAttachment { FileName = "nested.eml", EmbeddedDocument = Message("DKIM-Signature") });
         using var output = new MemoryStream();
-        Assert.True((await new EmailDocumentWriter().WriteAsync(document, output)).HasErrors);
+        Assert.True((await new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Fail }).WriteAsync(document, output)).HasErrors);
         Assert.Empty(output.ToArray());
         var writer = new EmailDocumentWriter(new EmailSaveOptions {
             SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
@@ -90,6 +90,84 @@ public sealed class EmailTransportIntegrityTests {
         Assert.Contains(result.NativeDiagnostics, item => item.Location == "headers/attachment/0");
         Assert.DoesNotContain("DKIM-Signature:", Encoding.ASCII.GetString(output.ToArray()), StringComparison.OrdinalIgnoreCase);
         Assert.Single(document.Attachments[0].EmbeddedDocument!.Headers);
+    }
+
+    private const string Received = "DKIM-Signature: v=1; a=rsa-sha256; d=example.test; s=a; h=from; bh=AAAA; b=BBBB\r\n" +
+        "From: Ada <ada@example.test>\r\nTo: b@example.test\r\nSubject: Received\r\nDate: Mon, 02 Mar 2026 10:00:00 +0000\r\n" +
+        "Message-ID: <1@example.test>\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=us-ascii\r\n\r\nBody\r\n";
+
+    [Theory]
+    [InlineData(EmailFileFormat.Eml, EmailFileFormat.Eml)]
+    [InlineData(EmailFileFormat.Eml, EmailFileFormat.Emlx)]
+    [InlineData(EmailFileFormat.Eml, EmailFileFormat.OutlookMsg)]
+    [InlineData(EmailFileFormat.Eml, EmailFileFormat.Tnef)]
+    [InlineData(EmailFileFormat.OutlookMsg, EmailFileFormat.Eml)]
+    [InlineData(EmailFileFormat.Emlx, EmailFileFormat.Eml)]
+    public void AReceivedMessageSavesUnderTheDefaults(EmailFileFormat from, EmailFileFormat to) {
+        EmailDocument document = EmailDocument.Load(Encoding.ASCII.GetBytes(Received));
+        if (from != EmailFileFormat.Eml) document = EmailDocument.Load(document.ToBytes(new EmailSaveOptions {
+            Format = from, SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup
+        }));
+        bool isMime = to is EmailFileFormat.Eml or EmailFileFormat.Emlx;
+        OfficeConversionReport? delivered = null;
+
+        byte[] bytes = document.ToBytes(new EmailSaveOptions { Format = to, OnReport = report => delivered = report });
+
+        EmailDocument saved = EmailDocument.Load(bytes);
+        Assert.Equal("Received", saved.Subject);
+        // An Outlook file keeps the received header as a record.
+        Assert.Equal(!isMime, saved.Headers.Any(header => header.Name == "DKIM-Signature"));
+        Assert.Contains(delivered!.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED" &&
+            diagnostic.Severity == (isMime ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information));
+        if (isMime) Assert.Throws<OfficeConversionException>(() => document.ToBytes(
+            new EmailSaveOptions { Format = to, LossPolicy = OfficeLossPolicy.Fail }.Clone()));
+    }
+
+    [Fact]
+    public void AMailboxOfReceivedMessagesIsWrittenUnderTheDefaults() {
+        var entry = new EmailMailboxEntry(EmailDocument.Load(Encoding.ASCII.GetBytes(Received)));
+        using var output = new MemoryStream();
+
+        EmailSaveReport report = EmailMailbox.WriteMessages(new[] { entry }, output);
+
+        Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED");
+        Assert.DoesNotContain("DKIM-Signature", Encoding.ASCII.GetString(output.ToArray()), StringComparison.Ordinal);
+        Assert.Throws<OfficeConversionException>(() => EmailMailbox.WriteMessages(new[] { entry }, new MemoryStream(),
+            new EmailMailboxSaveOptions { LossPolicy = OfficeLossPolicy.Fail }.Clone()));
+        // The policy for the mailbox counts, not the one for its messages.
+        Assert.Throws<OfficeConversionException>(() => EmailMailbox.WriteMessages(new[] { entry }, new MemoryStream(),
+            new EmailMailboxSaveOptions { MessageOptions = { SignatureMutationPolicy = OfficeSignatureMutationPolicy.BlockSave } }));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AnUnchangedMessageUsesItsRetainedSourceUnlessThatShowsBcc(bool hasBcc) {
+        byte[] source = Encoding.ASCII.GetBytes((hasBcc ? "Bcc: hidden@example.test\r\n" : "") + Received);
+        EmailDocument document = EmailDocument.Load(source, new EmailLoadOptions { PreserveRawSource = true });
+
+        Assert.Equal(!hasBcc, source.SequenceEqual(document.ToBytes()));
+        Assert.Equal(source, document.ToBytes(new EmailSaveOptions { IncludeBccHeader = true }));
+        Assert.DoesNotContain("hidden@", hasBcc ? Encoding.ASCII.GetString(document.ToBytes()) : "", StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RepliesAndForwardsOfAReceivedMessageSaveUnderTheDefaults() {
+        EmailDocument document = EmailDocument.Load(Encoding.ASCII.GetBytes(Received));
+        var me = new EmailAddress("me@example.test");
+
+        foreach (EmailDocument answer in new[] { document.Reply(me, "Thanks").Document, document.Forward(me, "See below").Document }) {
+            Assert.DoesNotContain("DKIM-Signature", Encoding.ASCII.GetString(answer.ToBytes()), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public void AChangedMessageNeverLosesItsContentSignatureUnderTheDefaults() {
+        EmailDocument document = EmailDocument.Load(EmailPgpTests.MessageBytes("signed_rsa_sha256"));
+        document.ToBytes();
+        document.Subject = "Changed";
+
+        Assert.Contains(EmailDiagnosticCodes.ProtectedContentRewrite, Assert.Throws<OfficeConversionException>(() => document.ToBytes()).Message, StringComparison.Ordinal);
     }
 
     private static EmailDocument Message(string header) {

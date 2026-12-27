@@ -24,34 +24,30 @@ internal sealed record MailboxArguments(MailboxOperation Operation, string? Sour
             throw new ArgumentException("Specify a source PST and a destination directory.");
         }
 
-        OfficeLossPolicy lossPolicy = OfficeLossPolicy.Fail;
-        int maxItems = 1_000_000;
-        int checkpointInterval = 128;
-        bool resume = false;
+        var options = new EmailStoreThunderbirdMigrationOptions();
         var seen = new HashSet<string>(StringComparer.Ordinal);
         for (int index = 3; index < args.Length; index++) {
             string option = args[index];
             if (!seen.Add(option)) throw new ArgumentException("Duplicate mailbox option: " + option);
             switch (option) {
                 case "--allow-loss":
-                    lossPolicy = OfficeLossPolicy.Report;
+                    options.LossPolicy = OfficeLossPolicy.Report;
                     break;
                 case "--max-items":
-                    maxItems = ReadPositiveCount(ReadValue(args, ref index), option);
+                    options.MaxItems = ReadPositiveCount(ReadValue(args, ref index), option);
                     break;
                 case "--checkpoint-interval":
-                    checkpointInterval = ReadPositiveCount(ReadValue(args, ref index), option);
+                    options.CheckpointInterval = ReadPositiveCount(ReadValue(args, ref index), option);
                     break;
                 case "--resume":
-                    resume = true;
+                    options.Resume = true;
                     break;
                 default:
                     throw new ArgumentException("Unknown mailbox option: " + option);
             }
         }
 
-        return new MailboxArguments(operation, Path.GetFullPath(args[1]), Path.GetFullPath(args[2]),
-            new EmailStoreThunderbirdMigrationOptions { LossPolicy = lossPolicy, MaxItems = maxItems, Resume = resume, CheckpointInterval = checkpointInterval });
+        return new MailboxArguments(operation, Path.GetFullPath(args[1]), Path.GetFullPath(args[2]), options);
     }
 
     private static string ReadValue(string[] args, ref int index) {

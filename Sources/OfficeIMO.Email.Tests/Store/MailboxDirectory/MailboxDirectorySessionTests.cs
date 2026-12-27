@@ -618,7 +618,7 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
                 Path.Combine(parent, "merged.pst"), new EmailStorePstMergeOptions { LossPolicy = OfficeLossPolicy.Report });
             Assert.True(merge.HasLoss);
             Assert.Contains(merge.NativeDiagnostics, diagnostic => diagnostic.Code == code);
-            Assert.False(Assert.Single(merge.Sources).Completed);
+            Assert.False(Assert.Single(merge.Sources).IsComplete);
 
             string refused = Path.Combine(parent, "refused.pst");
             Assert.ThrowsAny<InvalidOperationException>(() => store.SaveAsPst(refused,

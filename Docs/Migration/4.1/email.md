@@ -95,6 +95,10 @@ int findings = opened.EmailReport?.NativeDiagnostics.Count ?? 0;
 
 An ordinary Outlook message now converts to EML under the default `LossPolicy.Fail`, which refused almost all of them before. Code that expects an `OfficeConversionException` for every MSG or PST message gets a file instead. The conversion still stops for what EML has no place for: follow-up flags, votes, the reply or forward icon and Bcc recipients that `IncludeBccHeader` does not ask for. The report names them.
 
+### Received mail with DKIM signatures saves by default
+
+A DKIM, DomainKeys or ARC signature that no longer matches is removed with a warning, unless you chose `LossPolicy.Fail` or a `SignatureMutationPolicy` yourself. Before, saving such a message was refused. `SignatureMutationPolicy` is now nullable, and null means that it was not chosen. To refuse these messages as before, set `LossPolicy = OfficeLossPolicy.Fail` or `SignatureMutationPolicy = OfficeSignatureMutationPolicy.BlockSave`. The same rule applies to mbox files and all exports of a mail store. S/MIME and PGP messages are protected as before.
+
 ### Failed saves carry their report
 
 Saving a message or a mailbox that cannot be written, such as one with an attachment whose content was not loaded, throws `OfficeConversionException` instead of `InvalidDataException`. Its `Report` lists every finding, as it already did when the loss policy refused a save. Catch `OfficeConversionException` for both.
@@ -243,6 +247,7 @@ Reports that repeated each other are one type. `HasLoss` tells what `Disposition
 | `EmailStoreRecoveryExportReport.RecoveredCount` | `EmailStoreRecoveryExportReport.ItemsWritten` |  |
 | `EmailStorePstSplitPlan.QueryPlan` | `EmailStorePstSplitPlan.Options.Query` |  |
 | `EmailStoreMailboxConversionReport.Committed` | `EmailStoreFolderExportReport.IsCommitted` |  |
+| `EmailStoreMergeSourceReport.Completed` | `EmailStoreMergeSourceReport.IsComplete` |  |
 | `EmailStoreReminderQueue.ScannedItems, EmailStoreAssociatedDataCatalog.ScannedItems` | `ItemsScanned` |  |
 | `InspectedItems, EmailStoreValidationReport.ItemsExamined` | `ItemsScanned` |  |
 | `SkippedItems` | `ItemsSkipped` | Lists keep their names, such as `ArchiveExtractionResult.SkippedFiles`. |

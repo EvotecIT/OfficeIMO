@@ -4,8 +4,8 @@ public sealed partial class EmailStore {
     private static readonly string[] MailboxHeaders = { MboxStatusFlags.HeaderName, MboxReceivedTime.HeaderName };
 
     /// <summary>
-    /// Makes the writer use the stored bytes of a signed or encrypted message, because a rebuilt one fails verification. Call
-    /// it right before the item just read from this store is written.
+    /// Makes the writer use the stored bytes of a message. They are the most faithful copy, and the only one whose signatures
+    /// stay valid. Call it right before the item just read from this store is written.
     /// </summary>
     /// <remarks>
     /// The header says what the rebuilt message would have said: without the Bcc recipients unless they were asked for, and
@@ -14,10 +14,9 @@ public sealed partial class EmailStore {
     /// message is rebuilt and the report has the loss. The headers in <paramref name="heldByTarget"/> stay as they are,
     /// because the target keeps that state outside the message and reads it from there.
     /// </remarks>
-    private void KeepSignedOriginal(EmailStoreItemReference reference, EmailDocument document, EmailSaveOptions options,
+    private void KeepOriginal(EmailStoreItemReference reference, EmailDocument document, EmailSaveOptions options,
         CancellationToken cancellationToken, params string[] heldByTarget) {
-        if (!document.Protection.IsProtected ||
-            !options.IncludeBccHeader && MimeSubjectEditSource.EmbeddedMessagesMayHoldBcc(document) ||
+        if (!options.IncludeBccHeader && MimeSubjectEditSource.EmbeddedMessagesMayHoldBcc(document) ||
             !TryReadOriginalMessage(reference, out byte[]? original, cancellationToken)) return;
 
         List<EmailHeader> stored = MimeHeaderEdit.Read(original);
@@ -34,8 +33,9 @@ public sealed partial class EmailStore {
             return;
         }
         var removed = new HashSet<EmailHeader>(stored.Where(field => names.Contains(field.Name.Trim())));
-        List<EmailHeader> invalidated = EmailTransportIntegrity.FindInvalidated(stored, names, options.SignatureMutationPolicy);
-        if (options.SignatureMutationPolicy == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures) removed.UnionWith(invalidated);
+        OfficeSignatureMutationPolicy policy = options.GetSignaturePolicy(writesMime: true);
+        List<EmailHeader> invalidated = EmailTransportIntegrity.FindInvalidated(stored, names, policy);
+        if (policy == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures) removed.UnionWith(invalidated);
         document.StoredSource = MimeHeaderEdit.Apply(original, stored, removed, added);
         document.StoredSourceBreaksTransportSignatures = invalidated.Any(static field => EmailTransportIntegrity.IsBodySignature(field.Name.Trim()));
 
