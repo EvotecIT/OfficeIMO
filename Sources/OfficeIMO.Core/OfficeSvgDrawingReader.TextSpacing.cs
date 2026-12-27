@@ -148,7 +148,7 @@ public static partial class OfficeSvgDrawingReader {
         for (int start = 0; start < text.Length;) {
             int space = text.IndexOf(' ', start);
             int end = space < 0 ? text.Length : space + 1;
-            if (runs.Count >= MaximumTextRuns) {
+            if (cursor.IsFull(runs)) {
                 ReportTextRunLimit(ref cursor, ref unsupported);
                 return;
             }
@@ -188,10 +188,20 @@ public static partial class OfficeSvgDrawingReader {
         // One letter has no gap to spread.
         if (count < 2) return true;
         double difference = authoredLength - natural;
-        // Nothing below gives up, because the runs change from here on.
         if (natural <= 0D || Math.Abs(difference) <= natural * 0.03D) return false;
+        // A font can join several letters into one shape, which leaves fewer gaps than the letters have.
+        var pieces = new IReadOnlyList<SvgShapedLetter>?[runs.Count - firstRun];
+        int gapCount = -1;
+        for (int index = firstRun; index < runs.Count; index++) {
+            SvgTextRun run = runs[index];
+            if (run.LengthOwner == null && OfficeTextElements.Split(run.Text).Count > 1)
+                pieces[index - firstRun] = SplitShapedSvgLetters(run.Text, run.Shaping, run.FontSize, run.Style, fonts, int.MaxValue, references.CancellationToken);
+            if (run.LengthOwner == null || index == firstRun || run.LengthOwner != runs[index - 1].LengthOwner) gapCount += pieces[index - firstRun]?.Count ?? 1;
+        }
+        if (gapCount < 1) return true;
+        // Nothing below gives up, because the runs change from here on.
         var firstLetters = new int[runs.Count - firstRun + 1];
-        // Letters measured on their own have no kerning, so the text after them moves.
+        // Letters measured on their own can add up to another length, so the text after them moves.
         double moved = 0D, end = origin;
         var gaps = new List<int>();
         int gap = -1;
@@ -199,8 +209,7 @@ public static partial class OfficeSvgDrawingReader {
         for (int index = firstRun; index < runs.Count; index++) {
             SvgTextRun run = runs[index];
             firstLetters[index - firstRun] = firstRun + letters.Count;
-            IReadOnlyList<string> elements = OfficeTextElements.Split(run.Text);
-            if (run.LengthOwner != null || elements.Count <= 1) {
+            if (pieces[index - firstRun] is not { } split) {
                 if (run.LengthOwner == null || run.LengthOwner != lastOwner) gap++;
                 lastOwner = run.LengthOwner;
                 gaps.Add(gap);
@@ -212,33 +221,50 @@ public static partial class OfficeSvgDrawingReader {
             }
             lastOwner = null;
             double x = run.X + moved;
-            foreach (string element in elements) {
-                double width = MeasureSvgText(element, run.FontSize, run.Style, fonts, out IOfficeFontProgram? program, references.CancellationToken);
-                letters.Add(Letter(run, element, x, width, program));
+            SvgTextRun? previous = null;
+            foreach (SvgShapedLetter element in split) {
+                // The width of a letter from shaped text already holds its kerning.
+                if (previous is { Shaping: null }) {
+                    double kerning = SvgLetterKerning(previous, element.Text, element.Program, element.Width);
+                    previous.InlineAdvance += kerning;
+                    x += kerning;
+                }
+                previous = Letter(run, element, x);
+                letters.Add(previous);
                 gaps.Add(++gap);
-                x += width;
+                x += element.Width;
             }
             moved = x - run.X - run.InlineAdvance;
             end = Math.Max(end, x);
         }
         firstLetters[runs.Count - firstRun] = firstRun + letters.Count;
-        double shift = (origin + authoredLength - end) / gap;
+        // The gaps lie between the letters as they are seen, so only the last one on the right has none after it.
+        string text = string.Concat(letters.Select(letter => letter.Text));
+        int[] order = ResolveSvgVisualOrder(letters, text, ResolveSvgLineDirection(letters[0].Style, text), out _) ?? Enumerable.Range(0, letters.Count).ToArray();
+        // Other text can lie between the parts of a fitted child, which adds a gap.
+        gapCount = Enumerable.Range(1, order.Length - 1).Count(index => gaps[order[index - 1]] != gaps[order[index]]);
+        double shift = (origin + authoredLength - end) / gapCount;
         for (int index = 0; index < textPaths.Count; index++) {
             SvgTextPathLayout path = textPaths[index];
             if (path.FirstRun >= firstRun) textPaths[index] = new SvgTextPathLayout(path.Element, firstLetters[path.FirstRun - firstRun], firstLetters[path.EndRun - firstRun]);
         }
         while (runs.Count > firstRun) runs.RemoveAt(runs.Count - 1);
         for (int index = 0; index < letters.Count; index++) {
-            letters[index].X += shift * gaps[index];
-            letters[index].RotationCenterX += shift * gaps[index];
+            letters[index].MoveHorizontally(shift * gaps[index]);
             runs.Add(letters[index]);
+        }
+        for (int index = 1; index < order.Length; index++) {
+            if (gaps[order[index - 1]] != gaps[order[index]]) letters[order[index - 1]].InlineAdvance += shift;
         }
         cursor.X = origin + authoredLength;
         return true;
 
-        SvgTextRun Letter(SvgTextRun run, string text, double x, double width, IOfficeFontProgram? program) {
-            var letter = new SvgTextRun(text, x, run.Baseline, width, run.FontSize, run.Chunk, run.Anchor, run.Style, run.Transform, program,
-                run.RotationDegrees, x + (run.RotationCenterX - run.X), run.RotationCenterY) { PathShift = run.PathShift };
+        SvgTextRun Letter(SvgTextRun run, in SvgShapedLetter element, double x) {
+            var letter = new SvgTextRun(element.Text, x, run.Baseline, element.Width, run.FontSize, run.Chunk, run.Anchor, run.Style, run.Transform, element.Program,
+                run.RotationDegrees, x + (run.RotationCenterX - run.X), run.RotationCenterY) {
+                PathShift = run.PathShift, InlineShift = run.InlineShift, Shaping = element.Shaping,
+                ResolvedDirection = run.ResolvedDirection, TextDirection = run.TextDirection
+            };
             observer?.Transfer(run, letter);
             return letter;
         }

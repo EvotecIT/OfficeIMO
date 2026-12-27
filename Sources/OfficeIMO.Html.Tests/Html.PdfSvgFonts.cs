@@ -30,6 +30,23 @@ public sealed class HtmlPdfSvgFontTests {
         Assert.Contains(PolishText, PdfCore.PdfReadDocument.Open(bytes).ExtractText(), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void ArabicSvgTextLeavesTheReadingOrderToTheReader() {
+        const string text = "\u0645\u0644\u0643";
+        var options = new HtmlPdfExportOptions { PdfOptions = { CompressContentStreams = false } };
+        string font = Convert.ToBase64String(ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(0x0643, 0x0644, 0x0645, 0xFEE3, 0xFEE0, 0xFEDA));
+
+        byte[] bytes = HtmlConversionDocument.Parse("<svg xmlns='http://www.w3.org/2000/svg' width='200' height='40'>"
+            + "<style>@font-face{font-family:Arabic;src:url(data:font/ttf;base64," + font + ")}</style>"
+            + "<text x='8' y='26' font-size='20' font-family='Arabic'>" + text + "</text></svg>")
+            .ToPdf(options).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+
+        // Common readers turn right-to-left replacement text around once more, so none may hold several letters.
+        string content = System.Text.Encoding.ASCII.GetString(bytes);
+        Assert.DoesNotMatch("/ActualText <FEFF06[0-9A-F]{2}06", content);
+        Assert.Contains(text, PdfCore.PdfReadDocument.Open(bytes).ExtractText(), StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("<svg xmlns='http://www.w3.org/2000/svg' width='200' height='40'>", "</svg>")]
     [InlineData("<img src=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='40'>", "</svg>\">")]

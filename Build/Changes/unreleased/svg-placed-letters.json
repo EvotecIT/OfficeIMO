@@ -1,0 +1,13 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Html",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Xps"
+  ],
+  "description": "SVG text keeps its kerning, joined Arabic letters, Indic shaping and reading order when letters are spaced, rotated, stretched with `textLength` or placed one by one, also where a line mixes directions. Arabic text from these pictures can be searched and copied in reading order from a saved PDF, also in readers that order right-to-left text themselves."
+}
