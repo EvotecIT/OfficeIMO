@@ -4,5 +4,5 @@
   "packages": [
     "OfficeIMO.Visio"
   ],
-  "description": "Visio drawings that embed an Office document, such as an Excel workbook, open and keep it when saved."
+  "description": "Visio drawings that embed an Office document, such as an Excel workbook or a Word document, open and keep the document and its preview picture when saved."
 }
