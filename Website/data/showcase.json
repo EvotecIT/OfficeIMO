@@ -1412,101 +1412,995 @@
       ]
     },
     {
+      "id": "pdf-invoice",
+      "format": "PDF",
+      "format_id": "pdf",
+      "collection": "pdf-samples",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "operations": [
+        "create"
+      ],
+      "operation_tags": "create",
+      "tags": "dotnet csharp pdf invoice billing vat table totals",
+      "badge_tags": [
+        "Create"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/pdf-invoice/preview.webp",
+      "image_width": 1132,
+      "image_height": 1601,
+      "image_alt": "A one-page invoice with a green header row, five line items, payment details and the total due.",
+      "title": "PDF invoice with line items",
+      "description": "Create a one-page PDF invoice in C# with a header, line items, VAT, totals, payment details and an email link. Copy the code and open the PDF it writes.",
+      "input": "Seller, buyer, dates, VAT rate and a list of invoice lines",
+      "output": "One A4 page",
+      "proof": "The PDF is the file this program writes, and the preview is rendered from it.",
+      "limit": "The parties, IBAN and amounts are fictional. This is a plain PDF: use the Factur-X version when the receiver needs structured invoice data.",
+      "artifact_url": "/downloads/showcase/workflows/pdf-invoice/example.pdf",
+      "artifact_label": "Open the PDF",
+      "evidence_url": "/downloads/showcase/workflows/pdf-invoice/preview.webp",
+      "evidence_label": "Open the preview: PDF invoice with line items",
+      "source_url": "/downloads/showcase/workflows/pdf-invoice/pdf-invoice.cs.txt",
+      "source_path": "Build/DocumentationExamples/PdfGallery/pdf-invoice.cs",
+      "guide_url": "/docs/pdf/authoring/",
+      "api_url": "/api/pdf/",
+      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-invoice",
+      "downloads": [
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/pdf-invoice/example.pdf",
+          "file_name": "pdf-invoice.pdf"
+        },
+        {
+          "label": "C# code",
+          "url": "/downloads/showcase/workflows/pdf-invoice/pdf-invoice.cs.txt",
+          "file_name": "pdf-invoice.cs"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/pdf-invoice/preview.webp",
+          "label": "Page 1",
+          "width": 1132,
+          "height": 1601
+        }
+      ],
+      "walkthrough_url": "/showcase/pdf-invoice/",
+      "walkthrough": {
+        "use_case": "Send customers an invoice that looks like your other documents. The amounts come from your data, so the total always matches the lines.",
+        "steps": [
+          {
+            "title": "Describe the invoice",
+            "body": "Keep the buyer, dates and lines in ordinary C# objects. The net total, VAT and amount due are calculated from them."
+          },
+          {
+            "title": "Lay out the page",
+            "body": "Rows place the seller beside the invoice number, then the buyer beside the dates. A table lists the lines with the numbers aligned to the right."
+          },
+          {
+            "title": "Finish with the payment details",
+            "body": "A tinted panel holds the bank details next to the totals. The footer adds the address and the page number."
+          }
+        ],
+        "adapt": "Load the lines from your order system and change the accent color. A longer invoice continues on the next page and repeats the table header.",
+        "related": [
+          "pdf-branded-invoice",
+          "pdf-business-letter",
+          "pdf-expense-ledger"
+        ]
+      },
+      "search_text": "PDF invoice with line items Create a one-page PDF invoice in C# with a header, line items, VAT, totals, payment details and an email link. Copy the code and open the PDF it writes. invoice billing vat table totals PDF walkthrough code sample Seller, buyer, dates, VAT rate and a list of invoice lines .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ],
+      "source_sha256": "19da4f7b57f38a7fb5ac7251ed5dfc219d9497ecefc02544066ac6381fd0a502"
+    },
+    {
       "id": "pdf-branded-invoice",
       "format": "PDF",
       "format_id": "pdf",
+      "collection": "pdf-samples",
+      "packages": [
+        "OfficeIMO.Invoicing.Pdf"
+      ],
       "operations": [
         "create",
         "validate"
       ],
       "operation_tags": "create validate",
-      "tags": "dotnet csharp pdf invoice factur-x zugferd create validate",
+      "tags": "dotnet csharp pdf invoice factur-x zugferd en16931 e-invoice xml pdf/a",
       "badge_tags": [
         "Create",
         "Validate"
       ],
       "preview_kind": "image",
-      "image": "/downloads/showcase/workflows/pdf-branded-invoice/preview.png",
-      "image_width": 868,
-      "image_height": 1123,
-      "image_alt": "Page 1 of a generated Evotec-branded PDF invoice",
-      "title": "A branded invoice with embedded CII",
-      "description": "Build a polished invoice from a typed C# model with a logo, rounded tables, payment details, approvals, downloadable PDF, embedded CII XML, and source.",
-      "input": "Typed invoice parties, line items, tax, payment, branding, and approval details",
-      "output": "Two-page PDF with embedded CII XML",
-      "proof": "The example generates the PDF and XML from one captured invoice. The runner reopens the PDF, checks its visible text, and renders both page previews with Poppler.",
-      "limit": "Seller identifiers, bank details, and the buyer are non-operational sample data. Approval blocks are visible content, not cryptographic signatures. The showcase does not claim Factur-X or PDF/A conformance without external validation of the exact artifact.",
+      "image": "/downloads/showcase/workflows/pdf-branded-invoice/preview.webp",
+      "image_width": 1132,
+      "image_height": 1601,
+      "image_alt": "An electronic invoice with seller and buyer panels, three lines, a VAT summary and the amount due.",
+      "title": "Factur-X invoice with embedded XML",
+      "description": "Create a Factur-X and ZUGFeRD invoice in C#: a readable PDF with the EN 16931 XML inside it, both written from one invoice object. Copy the code.",
+      "input": "A typed invoice: parties, lines, VAT, payment terms and bank details",
+      "output": "One A4 page with factur-x.xml attached, and the XML as a file",
+      "proof": "Both files come from one run of this program. The published PDF passes the veraPDF check for PDF/A-3b.",
+      "limit": "The parties, VAT number and bank account are sample data. Check a real invoice with the validator your receiver uses before you send it.",
       "artifact_url": "/downloads/showcase/workflows/pdf-branded-invoice/example.pdf",
-      "artifact_label": "Download PDF",
-      "evidence_url": "/downloads/showcase/workflows/pdf-branded-invoice/preview.png",
-      "evidence_label": "Open invoice preview",
-      "source_url": "/downloads/showcase/workflows/pdf-branded-invoice/BrandedInvoice.cs.txt",
-      "source_path": "Sources/OfficeIMO.Examples/Showcase/Workflows/BrandedInvoice.cs",
+      "artifact_label": "Open the PDF",
+      "evidence_url": "/downloads/showcase/workflows/pdf-branded-invoice/preview.webp",
+      "evidence_label": "Open the preview: Factur-X invoice with embedded XML",
+      "source_url": "/downloads/showcase/workflows/pdf-branded-invoice/pdf-branded-invoice.cs.txt",
+      "source_path": "Build/DocumentationExamples/PdfGallery/pdf-branded-invoice.cs",
       "guide_url": "/docs/pdf/authoring/",
       "api_url": "/api/pdf/",
-      "generator_switch": "--showcase-workflows",
-      "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-branded-invoice",
+      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-branded-invoice",
       "downloads": [
         {
           "label": "PDF",
-          "url": "/downloads/showcase/workflows/pdf-branded-invoice/example.pdf"
+          "url": "/downloads/showcase/workflows/pdf-branded-invoice/example.pdf",
+          "file_name": "pdf-branded-invoice.pdf"
         },
         {
-          "label": "CII XML",
-          "url": "/downloads/showcase/workflows/pdf-branded-invoice/example.xml"
+          "label": "Invoice XML",
+          "url": "/downloads/showcase/workflows/pdf-branded-invoice/example.xml",
+          "file_name": "pdf-branded-invoice.xml"
         },
         {
-          "label": "PNG page 1",
-          "url": "/downloads/showcase/workflows/pdf-branded-invoice/preview.png"
-        },
-        {
-          "label": "PNG page 2",
-          "url": "/downloads/showcase/workflows/pdf-branded-invoice/page-2.png"
+          "label": "C# code",
+          "url": "/downloads/showcase/workflows/pdf-branded-invoice/pdf-branded-invoice.cs.txt",
+          "file_name": "pdf-branded-invoice.cs"
         }
       ],
       "previews": [
         {
-          "url": "/downloads/showcase/workflows/pdf-branded-invoice/preview.png",
+          "url": "/downloads/showcase/workflows/pdf-branded-invoice/preview.webp",
           "label": "Page 1",
-          "width": 868,
-          "height": 1123
-        },
-        {
-          "url": "/downloads/showcase/workflows/pdf-branded-invoice/page-2.png",
-          "label": "Page 2",
-          "width": 868,
-          "height": 1123
+          "width": 1132,
+          "height": 1601
         }
       ],
       "walkthrough_url": "/showcase/pdf-branded-invoice/",
       "walkthrough": {
-        "use_case": "Generate a customer-facing invoice and its machine-readable CII representation from one typed model, while keeping branding and presentation settings separate from the business data.",
+        "use_case": "Send one file that a person can read and an accounting system can import. The page and the XML come from the same invoice object, so they always agree.",
         "steps": [
           {
-            "title": "Build the invoice model",
-            "body": "Populate typed seller, buyer, line, tax, payment, reference, and note records, then calculate the declared totals from those values."
+            "title": "Fill in the invoice",
+            "body": "Set the parties, lines, tax and payment details on the invoice model. The declared totals are calculated for you."
           },
           {
-            "title": "Apply the presentation",
-            "body": "Choose one or more built-in label cultures, select the modern theme, add the governed logo, and add visible prepared-by and approved-by details to the captured layout."
+            "title": "Choose the format",
+            "body": "Pick the Factur-X release and the EN 16931 profile. The layout options set the language and the accent color of the page."
           },
           {
-            "title": "Write both representations",
-            "body": "Create one snapshot, write its exact CII XML, and render the PDF with that XML embedded as the alternative invoice representation."
+            "title": "Save both files",
+            "body": "The PDF is saved as PDF/A-3 with the XML attached. The same XML can be saved on its own for systems that only accept XML."
           }
         ],
-        "adapt": "Replace the sample seller, bank, colors, logo, and approval records with your own data. Select from the ten built-in label languages or supply a custom language pack. Keep approval blocks as presentation unless your workflow also applies a real PDF digital signature.",
+        "adapt": "Replace the sample parties and lines with your own data. Change the culture for labels in another language, and add your logo in the layout options.",
         "related": [
-          "pdf-dispatch-note",
-          "pdf-statement",
-          "pdf-weekly-brief"
+          "pdf-invoice",
+          "pdf-expense-ledger",
+          "pdf-business-letter"
         ]
       },
-      "search_text": "A branded invoice with embedded CII Build a polished invoice from a typed C# model with a logo, rounded tables, payment details, approvals, downloadable PDF, embedded CII XML, and source. PDF walkthrough code sample Typed invoice parties, line items, tax, payment, branding, and approval details .NET C#",
+      "search_text": "Factur-X invoice with embedded XML Create a Factur-X and ZUGFeRD invoice in C#: a readable PDF with the EN 16931 XML inside it, both written from one invoice object. Copy the code. invoice factur-x zugferd en16931 e-invoice xml pdf/a PDF walkthrough code sample A typed invoice: parties, lines, VAT, payment terms and bank details .NET C#",
       "source_language": "csharp",
       "languages": [
         "csharp"
-      ]
+      ],
+      "source_sha256": "17220f8604b912720cde8c525822d950803a9a90939b201f776a6c407531197c"
+    },
+    {
+      "id": "pdf-sales-report",
+      "format": "PDF",
+      "format_id": "pdf",
+      "collection": "pdf-samples",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "operations": [
+        "create"
+      ],
+      "operation_tags": "create",
+      "tags": "dotnet csharp pdf report charts kpi dashboard sales data bars",
+      "badge_tags": [
+        "Create"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/pdf-sales-report/preview.webp",
+      "image_width": 1132,
+      "image_height": 1601,
+      "image_alt": "A sales report with three key figures, a line chart by month and a column chart by region.",
+      "title": "PDF sales report with charts",
+      "description": "Create a two-page PDF sales report in C# with key figures, line and column charts, and a table with data bars. Copy the code and open the PDF it writes.",
+      "input": "Monthly sales for two years, and sales and targets by region",
+      "output": "Two A4 pages with vector charts",
+      "proof": "The charts, table and figures on both pages are drawn from the same lists. The previews are rendered from the PDF.",
+      "limit": "The sales figures are fictional. Charts in a PDF are drawings, so readers cannot open the data behind them.",
+      "artifact_url": "/downloads/showcase/workflows/pdf-sales-report/example.pdf",
+      "artifact_label": "Open the PDF",
+      "evidence_url": "/downloads/showcase/workflows/pdf-sales-report/preview.webp",
+      "evidence_label": "Open the preview: PDF sales report with charts",
+      "source_url": "/downloads/showcase/workflows/pdf-sales-report/pdf-sales-report.cs.txt",
+      "source_path": "Build/DocumentationExamples/PdfGallery/pdf-sales-report.cs",
+      "guide_url": "/docs/pdf/authoring/",
+      "api_url": "/api/pdf/",
+      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-sales-report",
+      "downloads": [
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/pdf-sales-report/example.pdf",
+          "file_name": "pdf-sales-report.pdf"
+        },
+        {
+          "label": "C# code",
+          "url": "/downloads/showcase/workflows/pdf-sales-report/pdf-sales-report.cs.txt",
+          "file_name": "pdf-sales-report.cs"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/pdf-sales-report/preview.webp",
+          "label": "Page 1",
+          "width": 1132,
+          "height": 1601
+        },
+        {
+          "url": "/downloads/showcase/workflows/pdf-sales-report/page-2.webp",
+          "label": "Page 2",
+          "width": 1132,
+          "height": 1601
+        }
+      ],
+      "walkthrough_url": "/showcase/pdf-sales-report/",
+      "walkthrough": {
+        "use_case": "Send a report people can read in a minute: the key figures first, then the trend, then the detail behind it.",
+        "steps": [
+          {
+            "title": "Calculate the figures",
+            "body": "Totals, change on last year and share of target come from the two lists at the top of the program."
+          },
+          {
+            "title": "Draw the charts",
+            "body": "A line chart compares the months and a column chart compares sales with targets. Both are vector drawings, so they stay sharp in print."
+          },
+          {
+            "title": "Add the detail",
+            "body": "The second page has a table with a bar for every region, and three short notes on what to do next."
+          }
+        ],
+        "adapt": "Replace the two lists with a query result. Other chart types use the same data, and the colors are set once at the top.",
+        "related": [
+          "pdf-expense-ledger",
+          "pdf-price-list",
+          "executive-pdf-dashboard"
+        ]
+      },
+      "search_text": "PDF sales report with charts Create a two-page PDF sales report in C# with key figures, line and column charts, and a table with data bars. Copy the code and open the PDF it writes. report charts kpi dashboard sales data bars PDF walkthrough code sample Monthly sales for two years, and sales and targets by region .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ],
+      "source_sha256": "8de61869343db735ea4906a0f855b0dbb13bf769d0f94c2162fbe482a6e10c9c"
+    },
+    {
+      "id": "pdf-contract",
+      "format": "PDF",
+      "format_id": "pdf",
+      "collection": "pdf-samples",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "operations": [
+        "create",
+        "edit"
+      ],
+      "operation_tags": "create edit",
+      "tags": "dotnet csharp pdf contract agreement signature fields sign legal",
+      "badge_tags": [
+        "Create",
+        "Edit"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/pdf-contract/preview.webp",
+      "image_width": 1132,
+      "image_height": 1601,
+      "image_alt": "The first page of a service agreement with six numbered sections in a serif typeface.",
+      "title": "PDF contract with signature fields",
+      "description": "Create a PDF contract in C# with numbered clauses, page headers and two signature fields that both parties can sign. Copy the code and open the PDF.",
+      "input": "Parties and a list of clauses",
+      "output": "Two A4 pages with two empty signature fields",
+      "proof": "The published PDF has two unsigned signature fields, Client.Signature and Supplier.Signature.",
+      "limit": "The parties and clauses are fictional and not legal advice. The fields are empty: signing needs a certificate and a PDF reader that can sign.",
+      "artifact_url": "/downloads/showcase/workflows/pdf-contract/example.pdf",
+      "artifact_label": "Open the PDF",
+      "evidence_url": "/downloads/showcase/workflows/pdf-contract/preview.webp",
+      "evidence_label": "Open the preview: PDF contract with signature fields",
+      "source_url": "/downloads/showcase/workflows/pdf-contract/pdf-contract.cs.txt",
+      "source_path": "Build/DocumentationExamples/PdfGallery/pdf-contract.cs",
+      "guide_url": "/docs/pdf/authoring/",
+      "api_url": "/api/pdf/",
+      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-contract",
+      "downloads": [
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/pdf-contract/example.pdf",
+          "file_name": "pdf-contract.pdf"
+        },
+        {
+          "label": "C# code",
+          "url": "/downloads/showcase/workflows/pdf-contract/pdf-contract.cs.txt",
+          "file_name": "pdf-contract.cs"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/pdf-contract/preview.webp",
+          "label": "Page 1",
+          "width": 1132,
+          "height": 1601
+        },
+        {
+          "url": "/downloads/showcase/workflows/pdf-contract/page-2.webp",
+          "label": "Page 2",
+          "width": 1132,
+          "height": 1601
+        }
+      ],
+      "walkthrough_url": "/showcase/pdf-contract/",
+      "walkthrough": {
+        "use_case": "Produce contracts from approved clauses and let both parties sign the same PDF digitally.",
+        "steps": [
+          {
+            "title": "Write the clauses as data",
+            "body": "Each section has a title and a list of points. The program numbers them, so adding a clause never leaves a wrong number."
+          },
+          {
+            "title": "Keep the signatures together",
+            "body": "The signature block moves to the next page as one piece and never splits. Each box remembers where the layout put it."
+          },
+          {
+            "title": "Add the signature fields",
+            "body": "The program opens the finished document and places a signature field over each box. Readers with a certificate can click and sign."
+          }
+        ],
+        "adapt": "Load the clauses from your templates. Sign for your own side with a certificate from code before you send the file.",
+        "related": [
+          "pdf-business-letter",
+          "pdf-application-form",
+          "pdf-certificate"
+        ]
+      },
+      "search_text": "PDF contract with signature fields Create a PDF contract in C# with numbered clauses, page headers and two signature fields that both parties can sign. Copy the code and open the PDF. contract agreement signature fields sign legal PDF walkthrough code sample Parties and a list of clauses .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ],
+      "source_sha256": "3e4b26ffdc75aceaa70dc3848dba40df040fc5b9b12676b7c35db9fa23d307c3"
+    },
+    {
+      "id": "pdf-certificate",
+      "format": "PDF",
+      "format_id": "pdf",
+      "collection": "pdf-samples",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "operations": [
+        "create"
+      ],
+      "operation_tags": "create",
+      "tags": "dotnet csharp pdf certificate diploma award landscape training canvas",
+      "badge_tags": [
+        "Create"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/pdf-certificate/preview.webp",
+      "image_width": 1601,
+      "image_height": 1132,
+      "image_alt": "A landscape certificate with a navy and gold border, a large italic name and a round gold seal.",
+      "title": "PDF certificate of completion",
+      "description": "Create a landscape PDF certificate in C# with a double border, centered type, a seal and signature lines. Copy the code and open the PDF it writes.",
+      "input": "Name, course, date and certificate number",
+      "output": "One landscape A4 page",
+      "proof": "The PDF is the file this program writes, and the preview is rendered from it.",
+      "limit": "The person, course and certificate number are fictional. Very long names need a smaller font size.",
+      "artifact_url": "/downloads/showcase/workflows/pdf-certificate/example.pdf",
+      "artifact_label": "Open the PDF",
+      "evidence_url": "/downloads/showcase/workflows/pdf-certificate/preview.webp",
+      "evidence_label": "Open the preview: PDF certificate of completion",
+      "source_url": "/downloads/showcase/workflows/pdf-certificate/pdf-certificate.cs.txt",
+      "source_path": "Build/DocumentationExamples/PdfGallery/pdf-certificate.cs",
+      "guide_url": "/docs/pdf/authoring/",
+      "api_url": "/api/pdf/",
+      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-certificate",
+      "downloads": [
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/pdf-certificate/example.pdf",
+          "file_name": "pdf-certificate.pdf"
+        },
+        {
+          "label": "C# code",
+          "url": "/downloads/showcase/workflows/pdf-certificate/pdf-certificate.cs.txt",
+          "file_name": "pdf-certificate.cs"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/pdf-certificate/preview.webp",
+          "label": "Page 1",
+          "width": 1601,
+          "height": 1132
+        }
+      ],
+      "walkthrough_url": "/showcase/pdf-certificate/",
+      "walkthrough": {
+        "use_case": "Print or email certificates after a course. Every element has an exact position, so the page looks the same for a short and a long name.",
+        "steps": [
+          {
+            "title": "Set a landscape page",
+            "body": "The page is A4 landscape without margins, because everything is placed by coordinates."
+          },
+          {
+            "title": "Draw the frame and the seal",
+            "body": "Two rectangles make the border and two circles make the seal. No image files are needed."
+          },
+          {
+            "title": "Place the text",
+            "body": "Each line is centered in its own box. The signature and the date sit above two thin lines."
+          }
+        ],
+        "adapt": "Loop over your participants and save one file for each. Change the two colors to match your brand.",
+        "related": [
+          "pdf-shipping-label",
+          "pdf-contract",
+          "pdf-event-badges"
+        ]
+      },
+      "search_text": "PDF certificate of completion Create a landscape PDF certificate in C# with a double border, centered type, a seal and signature lines. Copy the code and open the PDF it writes. certificate diploma award landscape training canvas PDF walkthrough code sample Name, course, date and certificate number .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ],
+      "source_sha256": "7f607d35ab645096fa44b6230648235071e82e983ae7bc4f2d00d62e273a82f4"
+    },
+    {
+      "id": "pdf-application-form",
+      "format": "PDF",
+      "format_id": "pdf",
+      "collection": "pdf-samples",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "operations": [
+        "create"
+      ],
+      "operation_tags": "create",
+      "tags": "dotnet csharp pdf form fillable acroform fields checkbox radio dropdown",
+      "badge_tags": [
+        "Create"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/pdf-application-form/preview.webp",
+      "image_width": 1132,
+      "image_height": 1601,
+      "image_alt": "A membership application form with text fields, a drop-down list, checkboxes and radio buttons.",
+      "title": "Fillable PDF application form",
+      "description": "Create a fillable PDF form in C# with text fields, a drop-down list, checkboxes, radio buttons and required fields. Copy the code and open the PDF.",
+      "input": "Field names, labels and the choices for each question",
+      "output": "One A4 page with form fields",
+      "proof": "The published PDF opens as a form: every box, list and button on the page can be filled in.",
+      "limit": "How required fields are enforced depends on the PDF reader. Check the answers again when you receive the form.",
+      "artifact_url": "/downloads/showcase/workflows/pdf-application-form/example.pdf",
+      "artifact_label": "Open the PDF",
+      "evidence_url": "/downloads/showcase/workflows/pdf-application-form/preview.webp",
+      "evidence_label": "Open the preview: Fillable PDF application form",
+      "source_url": "/downloads/showcase/workflows/pdf-application-form/pdf-application-form.cs.txt",
+      "source_path": "Build/DocumentationExamples/PdfGallery/pdf-application-form.cs",
+      "guide_url": "/docs/pdf/forms/",
+      "api_url": "/api/pdf/",
+      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-application-form",
+      "downloads": [
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/pdf-application-form/example.pdf",
+          "file_name": "pdf-application-form.pdf"
+        },
+        {
+          "label": "C# code",
+          "url": "/downloads/showcase/workflows/pdf-application-form/pdf-application-form.cs.txt",
+          "file_name": "pdf-application-form.cs"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/pdf-application-form/preview.webp",
+          "label": "Page 1",
+          "width": 1132,
+          "height": 1601
+        }
+      ],
+      "walkthrough_url": "/showcase/pdf-application-form/",
+      "walkthrough": {
+        "use_case": "Give people a form they can fill in on screen and send back, then read the answers from the returned file in code.",
+        "steps": [
+          {
+            "title": "Set one field style",
+            "body": "A small function returns the border, corners and colors for every field, and the name a screen reader says."
+          },
+          {
+            "title": "Place the fields",
+            "body": "Rows hold two text fields side by side. Checkboxes and radio buttons share the same colors."
+          },
+          {
+            "title": "Mark what is required",
+            "body": "Required fields carry an asterisk in the label and the required setting in the PDF."
+          }
+        ],
+        "adapt": "Rename the fields to match your database columns. The forms guide shows how to fill the form and read the answers.",
+        "related": [
+          "pdf-contract",
+          "pdf-equipment-inspection",
+          "pdf-certificate"
+        ]
+      },
+      "search_text": "Fillable PDF application form Create a fillable PDF form in C# with text fields, a drop-down list, checkboxes, radio buttons and required fields. Copy the code and open the PDF. form fillable acroform fields checkbox radio dropdown PDF walkthrough code sample Field names, labels and the choices for each question .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ],
+      "source_sha256": "52cefa45925ea01bae5692bf8174c0a8c91377e51ead39edc2c732ced4fb80b3"
+    },
+    {
+      "id": "pdf-price-list",
+      "format": "PDF",
+      "format_id": "pdf",
+      "collection": "pdf-samples",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "operations": [
+        "create"
+      ],
+      "operation_tags": "create",
+      "tags": "dotnet csharp pdf price list catalogue catalog products cards grid",
+      "badge_tags": [
+        "Create"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/pdf-price-list/preview.webp",
+      "image_width": 1132,
+      "image_height": 1601,
+      "image_alt": "A coffee price list with six product cards in two rows and a table of volume discounts.",
+      "title": "PDF price list with product cards",
+      "description": "Create a PDF price list in C# with product cards in a grid, drawn product pictures, prices and a volume discount table. Copy the code and open the PDF.",
+      "input": "Products with a name, origin, tasting notes, price and color",
+      "output": "One A4 page",
+      "proof": "All six cards come from the same function. The preview is rendered from the PDF.",
+      "limit": "The products and prices are fictional, and the bags are simple drawings.",
+      "artifact_url": "/downloads/showcase/workflows/pdf-price-list/example.pdf",
+      "artifact_label": "Open the PDF",
+      "evidence_url": "/downloads/showcase/workflows/pdf-price-list/preview.webp",
+      "evidence_label": "Open the preview: PDF price list with product cards",
+      "source_url": "/downloads/showcase/workflows/pdf-price-list/pdf-price-list.cs.txt",
+      "source_path": "Build/DocumentationExamples/PdfGallery/pdf-price-list.cs",
+      "guide_url": "/docs/pdf/authoring/",
+      "api_url": "/api/pdf/",
+      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-price-list",
+      "downloads": [
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/pdf-price-list/example.pdf",
+          "file_name": "pdf-price-list.pdf"
+        },
+        {
+          "label": "C# code",
+          "url": "/downloads/showcase/workflows/pdf-price-list/pdf-price-list.cs.txt",
+          "file_name": "pdf-price-list.cs"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/pdf-price-list/preview.webp",
+          "label": "Page 1",
+          "width": 1132,
+          "height": 1601
+        }
+      ],
+      "walkthrough_url": "/showcase/pdf-price-list/",
+      "walkthrough": {
+        "use_case": "Publish a price list or a small catalogue from your product data, and send a new one whenever a price changes.",
+        "steps": [
+          {
+            "title": "List the products",
+            "body": "Each product is one line with its name, description, price and color."
+          },
+          {
+            "title": "Build the card once",
+            "body": "A function draws the product picture, name, notes and price in a rounded panel."
+          },
+          {
+            "title": "Fill the grid",
+            "body": "The products are placed three in a row. A longer list adds more rows and pages."
+          }
+        ],
+        "adapt": "Use product photos instead of the drawings, and change three cards in a row to two for longer descriptions.",
+        "related": [
+          "pdf-service-catalog",
+          "pdf-sales-report",
+          "pdf-shipping-label"
+        ]
+      },
+      "search_text": "PDF price list with product cards Create a PDF price list in C# with product cards in a grid, drawn product pictures, prices and a volume discount table. Copy the code and open the PDF. price list catalogue catalog products cards grid PDF walkthrough code sample Products with a name, origin, tasting notes, price and color .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ],
+      "source_sha256": "2c63ee96c7147a320ed7fc436fa99c3d1733a9b140b719f62eae6a9cd873aabb"
+    },
+    {
+      "id": "pdf-shipping-label",
+      "format": "PDF",
+      "format_id": "pdf",
+      "collection": "pdf-samples",
+      "packages": [
+        "OfficeIMO.Pdf.CodeGlyphX"
+      ],
+      "operations": [
+        "create"
+      ],
+      "operation_tags": "create",
+      "tags": "dotnet csharp pdf label shipping barcode gs1-128 sscc qr code parcel logistics",
+      "badge_tags": [
+        "Create"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/pdf-shipping-label/preview.webp",
+      "image_width": 1067,
+      "image_height": 1600,
+      "image_alt": "A black and white shipping label with a route code, two addresses, a QR code and a wide barcode.",
+      "title": "PDF shipping label with a barcode",
+      "description": "Create a 100 × 150 mm PDF shipping label in C# with a GS1-128 barcode, a QR code, addresses and a route code. Copy the code and open the PDF it writes.",
+      "input": "Addresses, route, service, weight and an SSCC parcel number",
+      "output": "One 100 × 150 mm label",
+      "proof": "The barcode and the number under it come from the same value.",
+      "limit": "The addresses, route and parcel number are fictional. Carriers have their own label rules, so test a printed label with your carrier.",
+      "artifact_url": "/downloads/showcase/workflows/pdf-shipping-label/example.pdf",
+      "artifact_label": "Open the PDF",
+      "evidence_url": "/downloads/showcase/workflows/pdf-shipping-label/preview.webp",
+      "evidence_label": "Open the preview: PDF shipping label with a barcode",
+      "source_url": "/downloads/showcase/workflows/pdf-shipping-label/pdf-shipping-label.cs.txt",
+      "source_path": "Build/DocumentationExamples/PdfGallery/pdf-shipping-label.cs",
+      "guide_url": "/docs/pdf/authoring/",
+      "api_url": "/api/pdf/",
+      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-shipping-label",
+      "downloads": [
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/pdf-shipping-label/example.pdf",
+          "file_name": "pdf-shipping-label.pdf"
+        },
+        {
+          "label": "C# code",
+          "url": "/downloads/showcase/workflows/pdf-shipping-label/pdf-shipping-label.cs.txt",
+          "file_name": "pdf-shipping-label.cs"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/pdf-shipping-label/preview.webp",
+          "label": "Page 1",
+          "width": 1067,
+          "height": 1600
+        }
+      ],
+      "walkthrough_url": "/showcase/pdf-shipping-label/",
+      "walkthrough": {
+        "use_case": "Print parcel labels from your warehouse system on a label printer, without label design software.",
+        "steps": [
+          {
+            "title": "Set the label size",
+            "body": "The page is exactly 100 × 150 mm with no margins, the size most parcel label printers use."
+          },
+          {
+            "title": "Place the text",
+            "body": "Two small functions put text and lines at positions in millimeters, which makes the label easy to adjust."
+          },
+          {
+            "title": "Add the codes",
+            "body": "The parcel number becomes a GS1-128 barcode and the tracking link a QR code. Both are vector drawings, so they print sharply."
+          }
+        ],
+        "adapt": "Change the positions to match your carrier's label. Other barcode types use the same method.",
+        "related": [
+          "pdf-dispatch-note",
+          "pdf-event-badges",
+          "pdf-certificate"
+        ]
+      },
+      "search_text": "PDF shipping label with a barcode Create a 100 × 150 mm PDF shipping label in C# with a GS1-128 barcode, a QR code, addresses and a route code. Copy the code and open the PDF it writes. label shipping barcode gs1-128 sscc qr code parcel logistics PDF walkthrough code sample Addresses, route, service, weight and an SSCC parcel number .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ],
+      "source_sha256": "224fa9452e00198ef75df6469fcd687bcc49d8b3e320bbe734c7ee963c758905"
+    },
+    {
+      "id": "pdf-arabic-quotation",
+      "format": "PDF",
+      "format_id": "pdf",
+      "collection": "pdf-samples",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "requires": "OfficeIMO.Pdf 4.1 or later",
+      "operations": [
+        "create"
+      ],
+      "operation_tags": "create",
+      "tags": "dotnet csharp pdf arabic rtl right-to-left hebrew quotation quote multilingual",
+      "badge_tags": [
+        "Create"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/pdf-arabic-quotation/preview.webp",
+      "image_width": 1132,
+      "image_height": 1601,
+      "image_alt": "An Arabic quotation with the first table column on the right and the totals on the left.",
+      "title": "Right-to-left PDF quotation in Arabic",
+      "description": "Create an Arabic PDF quotation in C#. One setting turns the page, its columns and its tables from right to left. Copy the code and open the PDF it writes.",
+      "input": "Arabic company details, items, prices and terms",
+      "output": "One A4 page in Arabic",
+      "proof": "The preview is rendered from the PDF. Text, table columns and totals all run from right to left.",
+      "limit": "The companies and prices are fictional. ContentDirection needs OfficeIMO.Pdf 4.1 or later.",
+      "artifact_url": "/downloads/showcase/workflows/pdf-arabic-quotation/example.pdf",
+      "artifact_label": "Open the PDF",
+      "evidence_url": "/downloads/showcase/workflows/pdf-arabic-quotation/preview.webp",
+      "evidence_label": "Open the preview: Right-to-left PDF quotation in Arabic",
+      "source_url": "/downloads/showcase/workflows/pdf-arabic-quotation/pdf-arabic-quotation.cs.txt",
+      "source_path": "Build/DocumentationExamples/PdfGallery/pdf-arabic-quotation.cs",
+      "guide_url": "/docs/pdf/authoring/",
+      "api_url": "/api/pdf/",
+      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-arabic-quotation",
+      "downloads": [
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/pdf-arabic-quotation/example.pdf",
+          "file_name": "pdf-arabic-quotation.pdf"
+        },
+        {
+          "label": "C# code",
+          "url": "/downloads/showcase/workflows/pdf-arabic-quotation/pdf-arabic-quotation.cs.txt",
+          "file_name": "pdf-arabic-quotation.cs"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/pdf-arabic-quotation/preview.webp",
+          "label": "Page 1",
+          "width": 1132,
+          "height": 1601
+        }
+      ],
+      "walkthrough_url": "/showcase/pdf-arabic-quotation/",
+      "walkthrough": {
+        "use_case": "Produce quotations for customers who read Arabic. The layout is mirrored, not just the text, so the page reads naturally.",
+        "steps": [
+          {
+            "title": "Set the direction once",
+            "body": "ContentDirection turns the page, rows and table columns from right to left. The start of a line is then on the right."
+          },
+          {
+            "title": "Choose a font with Arabic letters",
+            "body": "The document uses Arial, which has them on Windows and macOS. The letters are joined and shaped for you."
+          },
+          {
+            "title": "Write the numbers",
+            "body": "A small function writes amounts with Arabic digits and the Arabic thousands separator."
+          }
+        ],
+        "adapt": "Use the same setting for Hebrew, Persian or Urdu. On a server, load your own font files so the result does not depend on installed fonts.",
+        "related": [
+          "pdf-invoice",
+          "pdf-price-list",
+          "pdf-business-letter"
+        ]
+      },
+      "search_text": "Right-to-left PDF quotation in Arabic Create an Arabic PDF quotation in C#. One setting turns the page, its columns and its tables from right to left. Copy the code and open the PDF it writes. arabic rtl right-to-left hebrew quotation quote multilingual PDF walkthrough code sample Arabic company details, items, prices and terms .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ],
+      "source_sha256": "2f3fe93bd0f3453a1624618f3ce8500128bd38ac857a9b177884a99095039f05"
+    },
+    {
+      "id": "pdf-business-letter",
+      "format": "PDF",
+      "format_id": "pdf",
+      "collection": "pdf-samples",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "operations": [
+        "create"
+      ],
+      "operation_tags": "create",
+      "tags": "dotnet csharp pdf letter letterhead correspondence mail merge signature",
+      "badge_tags": [
+        "Create"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/pdf-business-letter/preview.webp",
+      "image_width": 1132,
+      "image_height": 1601,
+      "image_alt": "A business letter with an orange logo, an address block, a bulleted list and a blue signature.",
+      "title": "PDF business letter with letterhead",
+      "description": "Create a PDF business letter in C# with a letterhead, address block, list, signature and a three-column footer. Copy the code and open the PDF it writes.",
+      "input": "Recipient, date, subject and the text of the letter",
+      "output": "One A4 page",
+      "proof": "The PDF is the file this program writes, and the preview is rendered from it.",
+      "limit": "The companies and people are fictional. The drawn signature is a picture, not a digital signature.",
+      "artifact_url": "/downloads/showcase/workflows/pdf-business-letter/example.pdf",
+      "artifact_label": "Open the PDF",
+      "evidence_url": "/downloads/showcase/workflows/pdf-business-letter/preview.webp",
+      "evidence_label": "Open the preview: PDF business letter with letterhead",
+      "source_url": "/downloads/showcase/workflows/pdf-business-letter/pdf-business-letter.cs.txt",
+      "source_path": "Build/DocumentationExamples/PdfGallery/pdf-business-letter.cs",
+      "guide_url": "/docs/pdf/authoring/",
+      "api_url": "/api/pdf/",
+      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-business-letter",
+      "downloads": [
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/pdf-business-letter/example.pdf",
+          "file_name": "pdf-business-letter.pdf"
+        },
+        {
+          "label": "C# code",
+          "url": "/downloads/showcase/workflows/pdf-business-letter/pdf-business-letter.cs.txt",
+          "file_name": "pdf-business-letter.cs"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/pdf-business-letter/preview.webp",
+          "label": "Page 1",
+          "width": 1132,
+          "height": 1601
+        }
+      ],
+      "walkthrough_url": "/showcase/pdf-business-letter/",
+      "walkthrough": {
+        "use_case": "Write letters from your own system with the same letterhead every time.",
+        "steps": [
+          {
+            "title": "Draw the letterhead",
+            "body": "The logo is a small vector drawing beside the company name. The footer has three columns of company details."
+          },
+          {
+            "title": "Place the address",
+            "body": "A small return address sits above the recipient, followed by the place, date and subject."
+          },
+          {
+            "title": "Write the text",
+            "body": "Paragraphs share one style for spacing. The signature is a drawn line, so no scanned image is needed."
+          }
+        ],
+        "adapt": "Replace the drawn logo with your own image, and take the recipient and text from your data for a mail merge.",
+        "related": [
+          "pdf-contract",
+          "pdf-invoice",
+          "opendocument-client-letter"
+        ]
+      },
+      "search_text": "PDF business letter with letterhead Create a PDF business letter in C# with a letterhead, address block, list, signature and a three-column footer. Copy the code and open the PDF it writes. letter letterhead correspondence mail merge signature PDF walkthrough code sample Recipient, date, subject and the text of the letter .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ],
+      "source_sha256": "40533a191ac23aa8469c6ac5f952d23aeb3354a2536d178289e5c7468012b707"
+    },
+    {
+      "id": "pdf-expense-ledger",
+      "format": "PDF",
+      "format_id": "pdf",
+      "collection": "pdf-samples",
+      "packages": [
+        "OfficeIMO.Pdf"
+      ],
+      "operations": [
+        "create"
+      ],
+      "operation_tags": "create",
+      "tags": "dotnet csharp pdf table long multi-page subtotals carried forward ledger expenses statement",
+      "badge_tags": [
+        "Create"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/pdf-expense-ledger/preview.webp",
+      "image_width": 1132,
+      "image_height": 1601,
+      "image_alt": "The first page of an expense ledger with account totals and a table that ends with the amount carried forward.",
+      "title": "Long PDF table with page subtotals",
+      "description": "Create a long PDF table in C# that repeats its header and shows the amount carried forward and brought forward on every page. Copy the code and open the PDF.",
+      "input": "96 bookings with a date, supplier, account and amount",
+      "output": "Four A4 pages",
+      "proof": "The amount carried forward on each page is the amount brought forward on the next, and the last page ends with the total.",
+      "limit": "The suppliers and amounts are fictional, generated by a short loop at the top of the program.",
+      "artifact_url": "/downloads/showcase/workflows/pdf-expense-ledger/example.pdf",
+      "artifact_label": "Open the PDF",
+      "evidence_url": "/downloads/showcase/workflows/pdf-expense-ledger/preview.webp",
+      "evidence_label": "Open the preview: Long PDF table with page subtotals",
+      "source_url": "/downloads/showcase/workflows/pdf-expense-ledger/pdf-expense-ledger.cs.txt",
+      "source_path": "Build/DocumentationExamples/PdfGallery/pdf-expense-ledger.cs",
+      "guide_url": "/docs/pdf/authoring/",
+      "api_url": "/api/pdf/",
+      "run_command": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-expense-ledger",
+      "downloads": [
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/pdf-expense-ledger/example.pdf",
+          "file_name": "pdf-expense-ledger.pdf"
+        },
+        {
+          "label": "C# code",
+          "url": "/downloads/showcase/workflows/pdf-expense-ledger/pdf-expense-ledger.cs.txt",
+          "file_name": "pdf-expense-ledger.cs"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/pdf-expense-ledger/preview.webp",
+          "label": "Page 1",
+          "width": 1132,
+          "height": 1601
+        },
+        {
+          "url": "/downloads/showcase/workflows/pdf-expense-ledger/page-2.webp",
+          "label": "Page 2",
+          "width": 1132,
+          "height": 1601
+        },
+        {
+          "url": "/downloads/showcase/workflows/pdf-expense-ledger/page-4.webp",
+          "label": "Page 4",
+          "width": 1132,
+          "height": 1601
+        }
+      ],
+      "walkthrough_url": "/showcase/pdf-expense-ledger/",
+      "walkthrough": {
+        "use_case": "Print ledgers and statements that can be checked page by page, with a running total at every page break.",
+        "steps": [
+          {
+            "title": "Add up each account",
+            "body": "The five figures at the top are grouped from the same bookings as the table."
+          },
+          {
+            "title": "Describe the page rows",
+            "body": "One row is written at the end of each page and one at the start of the next. Each one uses the running total of the amount column."
+          },
+          {
+            "title": "Let the table flow",
+            "body": "The header repeats on every page. The totals follow the rows that really fit, so nothing changes when the text gets longer."
+          }
+        ],
+        "adapt": "Load the bookings from a database. Use the page total instead of the running total for a subtotal of each page.",
+        "related": [
+          "pdf-sales-report",
+          "pdf-invoice",
+          "pdf-statement"
+        ]
+      },
+      "search_text": "Long PDF table with page subtotals Create a long PDF table in C# that repeats its header and shows the amount carried forward and brought forward on every page. Copy the code and open the PDF. table long multi-page subtotals carried forward ledger expenses statement PDF walkthrough code sample 96 bookings with a date, supplier, account and amount .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ],
+      "source_sha256": "1dfe96bc767f27aca0a73627cdd2223206896e00db7f3603d66f72d97f761333"
     },
     {
       "id": "pdf-dispatch-note",
@@ -11992,50 +12886,6 @@
       "evidence": "Complete C# source for the walkthrough example."
     },
     {
-      "id": "pdf-branded-invoice-example.pdf",
-      "sourceRoot": "documents",
-      "source": "Workflows/pdf-branded-invoice/example.pdf",
-      "destination": "workflows/pdf-branded-invoice/example.pdf",
-      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-branded-invoice",
-      "evidence": "The example generates the PDF and XML from one captured invoice. The runner reopens the PDF, checks its visible text, and renders both page previews with Poppler."
-    },
-    {
-      "id": "pdf-branded-invoice-example.xml",
-      "sourceRoot": "documents",
-      "source": "Workflows/pdf-branded-invoice/example.xml",
-      "destination": "workflows/pdf-branded-invoice/example.xml",
-      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example pdf-branded-invoice",
-      "evidence": "Exact CII invoice bytes embedded in the generated PDF."
-    },
-    {
-      "id": "pdf-branded-invoice-preview.png",
-      "sourceRoot": "documents",
-      "source": "Workflows/pdf-branded-invoice/preview.png",
-      "destination": "workflows/pdf-branded-invoice/preview.png",
-      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
-      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
-      "previewSource": "Workflows/pdf-branded-invoice/example.pdf",
-      "previewPage": 1
-    },
-    {
-      "id": "pdf-branded-invoice-page-2.png",
-      "sourceRoot": "documents",
-      "source": "Workflows/pdf-branded-invoice/page-2.png",
-      "destination": "workflows/pdf-branded-invoice/page-2.png",
-      "generator": "Poppler pdftocairo page 2 render of the generated PDF",
-      "evidence": "Independent page 2 rasterization of the downloadable PDF.",
-      "previewSource": "Workflows/pdf-branded-invoice/example.pdf",
-      "previewPage": 2
-    },
-    {
-      "id": "pdf-branded-invoice-source",
-      "sourceRoot": "repository",
-      "source": "Sources/OfficeIMO.Examples/Showcase/Workflows/BrandedInvoice.cs",
-      "destination": "workflows/pdf-branded-invoice/BrandedInvoice.cs.txt",
-      "generator": "Copy the generating C# source from the repository",
-      "evidence": "Complete C# source for the walkthrough example."
-    },
-    {
       "id": "pdf-dispatch-note-example.pdf",
       "sourceRoot": "documents",
       "source": "Workflows/pdf-dispatch-note/example.pdf",
@@ -15564,6 +16414,340 @@
       "sourceRoot": "repository",
       "source": "Sources/OfficeIMO.Examples/Showcase/Templates/SlideDeckTemplate.cs",
       "destination": "workflows/template-slide-deck/SlideDeckTemplate.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "Complete C# source for the walkthrough example."
+    },
+    {
+      "id": "pdf-invoice-example.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-invoice/example.pdf",
+      "destination": "workflows/pdf-invoice/example.pdf",
+      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-invoice",
+      "evidence": "The PDF written by the published C# program."
+    },
+    {
+      "id": "pdf-invoice-preview.webp",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-invoice/preview.webp",
+      "destination": "workflows/pdf-invoice/preview.webp",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
+      "previewSource": "Workflows/pdf-invoice/example.pdf",
+      "previewPage": 1
+    },
+    {
+      "id": "pdf-invoice-source",
+      "sourceRoot": "repository",
+      "source": "Build/DocumentationExamples/PdfGallery/pdf-invoice.cs",
+      "destination": "workflows/pdf-invoice/pdf-invoice.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "Complete C# source for the walkthrough example."
+    },
+    {
+      "id": "pdf-branded-invoice-example.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-branded-invoice/example.pdf",
+      "destination": "workflows/pdf-branded-invoice/example.pdf",
+      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-branded-invoice",
+      "evidence": "The PDF written by the published C# program."
+    },
+    {
+      "id": "pdf-branded-invoice-example.xml",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-branded-invoice/example.xml",
+      "destination": "workflows/pdf-branded-invoice/example.xml",
+      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-branded-invoice",
+      "evidence": "The invoice XML embedded in the generated PDF."
+    },
+    {
+      "id": "pdf-branded-invoice-preview.webp",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-branded-invoice/preview.webp",
+      "destination": "workflows/pdf-branded-invoice/preview.webp",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
+      "previewSource": "Workflows/pdf-branded-invoice/example.pdf",
+      "previewPage": 1
+    },
+    {
+      "id": "pdf-branded-invoice-source",
+      "sourceRoot": "repository",
+      "source": "Build/DocumentationExamples/PdfGallery/pdf-branded-invoice.cs",
+      "destination": "workflows/pdf-branded-invoice/pdf-branded-invoice.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "Complete C# source for the walkthrough example."
+    },
+    {
+      "id": "pdf-sales-report-example.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-sales-report/example.pdf",
+      "destination": "workflows/pdf-sales-report/example.pdf",
+      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-sales-report",
+      "evidence": "The PDF written by the published C# program."
+    },
+    {
+      "id": "pdf-sales-report-preview.webp",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-sales-report/preview.webp",
+      "destination": "workflows/pdf-sales-report/preview.webp",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
+      "previewSource": "Workflows/pdf-sales-report/example.pdf",
+      "previewPage": 1
+    },
+    {
+      "id": "pdf-sales-report-page-2.webp",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-sales-report/page-2.webp",
+      "destination": "workflows/pdf-sales-report/page-2.webp",
+      "generator": "Poppler pdftocairo page 2 render of the generated PDF",
+      "evidence": "Independent page 2 rasterization of the downloadable PDF.",
+      "previewSource": "Workflows/pdf-sales-report/example.pdf",
+      "previewPage": 2
+    },
+    {
+      "id": "pdf-sales-report-source",
+      "sourceRoot": "repository",
+      "source": "Build/DocumentationExamples/PdfGallery/pdf-sales-report.cs",
+      "destination": "workflows/pdf-sales-report/pdf-sales-report.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "Complete C# source for the walkthrough example."
+    },
+    {
+      "id": "pdf-contract-example.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-contract/example.pdf",
+      "destination": "workflows/pdf-contract/example.pdf",
+      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-contract",
+      "evidence": "The PDF written by the published C# program."
+    },
+    {
+      "id": "pdf-contract-preview.webp",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-contract/preview.webp",
+      "destination": "workflows/pdf-contract/preview.webp",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
+      "previewSource": "Workflows/pdf-contract/example.pdf",
+      "previewPage": 1
+    },
+    {
+      "id": "pdf-contract-page-2.webp",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-contract/page-2.webp",
+      "destination": "workflows/pdf-contract/page-2.webp",
+      "generator": "Poppler pdftocairo page 2 render of the generated PDF",
+      "evidence": "Independent page 2 rasterization of the downloadable PDF.",
+      "previewSource": "Workflows/pdf-contract/example.pdf",
+      "previewPage": 2
+    },
+    {
+      "id": "pdf-contract-source",
+      "sourceRoot": "repository",
+      "source": "Build/DocumentationExamples/PdfGallery/pdf-contract.cs",
+      "destination": "workflows/pdf-contract/pdf-contract.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "Complete C# source for the walkthrough example."
+    },
+    {
+      "id": "pdf-certificate-example.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-certificate/example.pdf",
+      "destination": "workflows/pdf-certificate/example.pdf",
+      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-certificate",
+      "evidence": "The PDF written by the published C# program."
+    },
+    {
+      "id": "pdf-certificate-preview.webp",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-certificate/preview.webp",
+      "destination": "workflows/pdf-certificate/preview.webp",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
+      "previewSource": "Workflows/pdf-certificate/example.pdf",
+      "previewPage": 1
+    },
+    {
+      "id": "pdf-certificate-source",
+      "sourceRoot": "repository",
+      "source": "Build/DocumentationExamples/PdfGallery/pdf-certificate.cs",
+      "destination": "workflows/pdf-certificate/pdf-certificate.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "Complete C# source for the walkthrough example."
+    },
+    {
+      "id": "pdf-application-form-example.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-application-form/example.pdf",
+      "destination": "workflows/pdf-application-form/example.pdf",
+      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-application-form",
+      "evidence": "The PDF written by the published C# program."
+    },
+    {
+      "id": "pdf-application-form-preview.webp",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-application-form/preview.webp",
+      "destination": "workflows/pdf-application-form/preview.webp",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
+      "previewSource": "Workflows/pdf-application-form/example.pdf",
+      "previewPage": 1
+    },
+    {
+      "id": "pdf-application-form-source",
+      "sourceRoot": "repository",
+      "source": "Build/DocumentationExamples/PdfGallery/pdf-application-form.cs",
+      "destination": "workflows/pdf-application-form/pdf-application-form.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "Complete C# source for the walkthrough example."
+    },
+    {
+      "id": "pdf-price-list-example.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-price-list/example.pdf",
+      "destination": "workflows/pdf-price-list/example.pdf",
+      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-price-list",
+      "evidence": "The PDF written by the published C# program."
+    },
+    {
+      "id": "pdf-price-list-preview.webp",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-price-list/preview.webp",
+      "destination": "workflows/pdf-price-list/preview.webp",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
+      "previewSource": "Workflows/pdf-price-list/example.pdf",
+      "previewPage": 1
+    },
+    {
+      "id": "pdf-price-list-source",
+      "sourceRoot": "repository",
+      "source": "Build/DocumentationExamples/PdfGallery/pdf-price-list.cs",
+      "destination": "workflows/pdf-price-list/pdf-price-list.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "Complete C# source for the walkthrough example."
+    },
+    {
+      "id": "pdf-shipping-label-example.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-shipping-label/example.pdf",
+      "destination": "workflows/pdf-shipping-label/example.pdf",
+      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-shipping-label",
+      "evidence": "The PDF written by the published C# program."
+    },
+    {
+      "id": "pdf-shipping-label-preview.webp",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-shipping-label/preview.webp",
+      "destination": "workflows/pdf-shipping-label/preview.webp",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
+      "previewSource": "Workflows/pdf-shipping-label/example.pdf",
+      "previewPage": 1
+    },
+    {
+      "id": "pdf-shipping-label-source",
+      "sourceRoot": "repository",
+      "source": "Build/DocumentationExamples/PdfGallery/pdf-shipping-label.cs",
+      "destination": "workflows/pdf-shipping-label/pdf-shipping-label.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "Complete C# source for the walkthrough example."
+    },
+    {
+      "id": "pdf-arabic-quotation-example.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-arabic-quotation/example.pdf",
+      "destination": "workflows/pdf-arabic-quotation/example.pdf",
+      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-arabic-quotation",
+      "evidence": "The PDF written by the published C# program."
+    },
+    {
+      "id": "pdf-arabic-quotation-preview.webp",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-arabic-quotation/preview.webp",
+      "destination": "workflows/pdf-arabic-quotation/preview.webp",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
+      "previewSource": "Workflows/pdf-arabic-quotation/example.pdf",
+      "previewPage": 1
+    },
+    {
+      "id": "pdf-arabic-quotation-source",
+      "sourceRoot": "repository",
+      "source": "Build/DocumentationExamples/PdfGallery/pdf-arabic-quotation.cs",
+      "destination": "workflows/pdf-arabic-quotation/pdf-arabic-quotation.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "Complete C# source for the walkthrough example."
+    },
+    {
+      "id": "pdf-business-letter-example.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-business-letter/example.pdf",
+      "destination": "workflows/pdf-business-letter/example.pdf",
+      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-business-letter",
+      "evidence": "The PDF written by the published C# program."
+    },
+    {
+      "id": "pdf-business-letter-preview.webp",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-business-letter/preview.webp",
+      "destination": "workflows/pdf-business-letter/preview.webp",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
+      "previewSource": "Workflows/pdf-business-letter/example.pdf",
+      "previewPage": 1
+    },
+    {
+      "id": "pdf-business-letter-source",
+      "sourceRoot": "repository",
+      "source": "Build/DocumentationExamples/PdfGallery/pdf-business-letter.cs",
+      "destination": "workflows/pdf-business-letter/pdf-business-letter.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "Complete C# source for the walkthrough example."
+    },
+    {
+      "id": "pdf-expense-ledger-example.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-expense-ledger/example.pdf",
+      "destination": "workflows/pdf-expense-ledger/example.pdf",
+      "generator": "pwsh ./Website/scripts/Build-ShowcaseEvidence.ps1 -ExampleId pdf-expense-ledger",
+      "evidence": "The PDF written by the published C# program."
+    },
+    {
+      "id": "pdf-expense-ledger-preview.webp",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-expense-ledger/preview.webp",
+      "destination": "workflows/pdf-expense-ledger/preview.webp",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "Independent page 1 rasterization of the downloadable PDF.",
+      "previewSource": "Workflows/pdf-expense-ledger/example.pdf",
+      "previewPage": 1
+    },
+    {
+      "id": "pdf-expense-ledger-page-2.webp",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-expense-ledger/page-2.webp",
+      "destination": "workflows/pdf-expense-ledger/page-2.webp",
+      "generator": "Poppler pdftocairo page 2 render of the generated PDF",
+      "evidence": "Independent page 2 rasterization of the downloadable PDF.",
+      "previewSource": "Workflows/pdf-expense-ledger/example.pdf",
+      "previewPage": 2
+    },
+    {
+      "id": "pdf-expense-ledger-page-4.webp",
+      "sourceRoot": "documents",
+      "source": "Workflows/pdf-expense-ledger/page-4.webp",
+      "destination": "workflows/pdf-expense-ledger/page-4.webp",
+      "generator": "Poppler pdftocairo page 4 render of the generated PDF",
+      "evidence": "Independent page 4 rasterization of the downloadable PDF.",
+      "previewSource": "Workflows/pdf-expense-ledger/example.pdf",
+      "previewPage": 4
+    },
+    {
+      "id": "pdf-expense-ledger-source",
+      "sourceRoot": "repository",
+      "source": "Build/DocumentationExamples/PdfGallery/pdf-expense-ledger.cs",
+      "destination": "workflows/pdf-expense-ledger/pdf-expense-ledger.cs.txt",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     }

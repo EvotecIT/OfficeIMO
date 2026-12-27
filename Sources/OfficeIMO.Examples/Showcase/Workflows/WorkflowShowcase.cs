@@ -38,7 +38,6 @@ internal static class WorkflowShowcase {
         ["excel-expense-register"] = new("excel", ExpenseRegister.Create),
         ["excel-object-export"] = new("excel", ObjectExport.Create),
         ["pdf-dispatch-note"] = new("pdf", DispatchNote.Create),
-        ["pdf-branded-invoice"] = new("pdf", BrandedInvoice.Create),
         ["pdf-workshop-pack"] = new("pdf", WorkshopPack.Create),
         ["pdf-service-catalog"] = new("pdf", ServiceCatalog.Create),
         ["pdf-weekly-brief"] = new("pdf", WeeklyBrief.Create),

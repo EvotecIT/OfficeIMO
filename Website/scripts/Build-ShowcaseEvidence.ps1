@@ -35,9 +35,11 @@ if ([string]::IsNullOrWhiteSpace($DocumentsRoot)) {
     $DocumentsRoot = Join-Path $repoRoot "Sources/OfficeIMO.Examples/bin/$Configuration/$Framework/Documents"
 }
 $downloadRoot = Join-Path $repoRoot 'Website/static/downloads/showcase'
-$catalog = Get-Content -LiteralPath (Join-Path $repoRoot 'Website/data/showcase.json') -Raw | ConvertFrom-Json -Depth 40
+$catalogPath = Join-Path $repoRoot 'Website/data/showcase.json'
+$catalog = Get-Content -LiteralPath $catalogPath -Raw | ConvertFrom-Json -Depth 40
 $moduleVersion = [string](Import-PowerShellDataFile -LiteralPath (Join-Path $repoRoot 'Website/data/apidocs/powershell/PSWriteOffice.psd1')).ModuleVersion
 . (Join-Path $PSScriptRoot 'ShowcaseEvidence.Helpers.ps1')
+. (Join-Path $PSScriptRoot 'ShowcasePowerShell.Helpers.ps1')
 . (Join-Path $PSScriptRoot 'ShowcaseEvidence.Provenance.ps1')
 $manifestPath = Join-Path $downloadRoot 'manifest.json'
 $previousGenerations = if (Test-Path -LiteralPath $manifestPath) { @((Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -Depth 40).generations) } else { @() }
@@ -84,6 +86,21 @@ if (-not $SkipGeneration -and -not $ManifestOnly -and -not $SourcesOnly) {
         & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'Invoke-ShowcasePowerShellExample.ps1') -RepositoryRoot $repoRoot -DocumentsRoot $DocumentsRoot -ExampleId $card.id -ModuleVersion $moduleVersion -ReceiptPath $receiptPath
         if ($LASTEXITCODE -ne 0) { throw "PowerShell showcase example failed: $($card.id)" }
         $generated[$card.id] = Get-Content -LiteralPath $receiptPath -Raw | ConvertFrom-Json -Depth 40
+    }
+    $pdfSamples = @($selectedCards | Where-Object { Test-ShowcasePdfSample $_ })
+    if ($pdfSamples.Count -gt 0) {
+        $sampleRoot = Join-Path ([IO.Path]::GetTempPath()) 'officeimo-docs-examples'
+        & (Join-Path $repoRoot 'Build/Test-DocsCodeExamples.ps1') -WorkRoot $sampleRoot -Path @($pdfSamples | ForEach-Object { Join-Path $repoRoot $_.source_path })
+        foreach ($card in $pdfSamples) {
+            $target = (New-Item -ItemType Directory -Path (Join-Path $DocumentsRoot "Workflows/$($card.id)") -Force).FullName
+            foreach ($extension in '.pdf', '.xml') {
+                $written = Join-Path $sampleRoot "pictures/$($card.id)/$($card.id)$extension"
+                if (Test-Path -LiteralPath $written -PathType Leaf) { Copy-Item -LiteralPath $written -Destination (Join-Path $target "example$extension") -Force }
+            }
+            # Sync-ShowcaseWalkthroughs.ps1 compares this with the code, so a page never shows code that didn't write its PDF.
+            $card | Add-Member -NotePropertyName source_sha256 -NotePropertyValue (Get-ShowcaseScriptHash (Join-Path $repoRoot $card.source_path)) -Force
+        }
+        [IO.File]::WriteAllText($catalogPath, ($catalog | ConvertTo-Json -Depth 40).Replace("`r`n", "`n") + "`n", [Text.UTF8Encoding]::new($false))
     }
     foreach ($exampleSwitch in ($selectedCards.generator_switch | Where-Object { $_ } | Select-Object -Unique)) {
         $generatorCards = @($selectedCards | Where-Object generator_switch -CEQ $exampleSwitch)
