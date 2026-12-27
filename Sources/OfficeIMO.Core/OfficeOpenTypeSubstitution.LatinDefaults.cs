@@ -57,7 +57,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         }
         bool trailingBoundary = glyphs.Count > 0 && sourceText != null && sourceText.Length >
             glyphs[glyphs.Count - 1].TextIndex + glyphs[glyphs.Count - 1].UnicodeText.Length;
-        bool[] eligible = GetLatinDefaultEligibility(scalars, breakBefore, trailingBoundary);
+        bool[] eligible = GetLatinDefaultEligibility(scalars, breakBefore, trailingBoundary, SelectsOptionalFeature(settings));
         // Empty input is also used to preflight the font's selected lookups.
         if (glyphs.Count > 0 && !Array.Exists(eligible, value => value)) return true;
         LatinDefaultLookupCache selected = ResolveLatinDefaultLookups(settings, cancellationToken);
@@ -89,7 +89,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             if ((uint)(glyph.Scalar - 32) > 94U || glyph.TextIndex != index || glyph.UnicodeText.Length != 1) return null;
             hasLatin |= glyph.Scalar >= 'A' && glyph.Scalar <= 'Z' || glyph.Scalar >= 'a' && glyph.Scalar <= 'z';
         }
-        if (!hasLatin) return true;
+        if (!hasLatin && !SelectsOptionalFeature(settings)) return true;
         LatinDefaultLookupCache selected = ResolveLatinDefaultLookups(settings, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         if (selected.Lookups == null) return false;
@@ -183,6 +183,20 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         foreach (var lookup in lookups) result[destination++] = lookup;
         return new LatinDefaultLookupCache(settings, result, markFilters.Used);
     }
+
+    /// <summary>
+    /// Whether the caller turns on a feature beyond the usual ligatures and kerning, such as a number style, which also
+    /// applies to text without letters.
+    /// </summary>
+    internal static bool SelectsOptionalFeature(OfficeTextFeatureSettings settings) {
+        if (settings.IsDefault) return false;
+        foreach (KeyValuePair<string, int> feature in settings.Features)
+            if (feature.Value > 0 && !IsUsualFeature(feature.Key)) return true;
+        return false;
+    }
+
+    /// <summary>Ligatures and kerning apply without being asked for, and a font without them simply has none.</summary>
+    internal static bool IsUsualFeature(string tag) => tag is "kern" or "liga" or "clig" or "rlig";
 
     private static int LatinDefaultFeatureSetting(int featureIndex, int requiredFeature, string tag, OfficeTextFeatureSettings settings) =>
         featureIndex == requiredFeature ? 1 : settings.TryGetValue(tag, out int explicitValue) ? explicitValue

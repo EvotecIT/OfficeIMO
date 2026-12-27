@@ -64,6 +64,22 @@ public sealed partial class PdfCreateOptions {
     /// </summary>
     internal bool SubstituteUncoveredText { get; set; }
 
+    /// <summary>
+    /// Reports font features that a run turns on and its font lacks. Imported documents leave this off, as their source
+    /// application ignores such features without a word.
+    /// </summary>
+    internal bool ReportsMissingFontFeatures { get; set; } = true;
+
+    internal void ReportMissingFontFeature(string tag, string fontName) {
+        if (DiagnosticsReport == null ||
+            !PdfOutputDiagnosticScope.Admit("missing-font-feature|" + tag + "|" + fontName, ref _reportedTextShapingDiagnostics)) return;
+        // Every character is still drawn, so this is not reported as loss.
+        DiagnosticsReport.Add(new PdfConversionWarning(_diagnosticsConverter, "missing-font-feature", "text",
+            "Text asks for the OpenType feature '" + tag + "', which the font '" + fontName + "' does not have. The text is drawn without it.",
+            OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.None,
+            details: new System.Collections.Generic.Dictionary<string, string> { ["feature"] = tag, ["font"] = fontName }));
+    }
+
     /// <summary>Gives spaces that no font of a new document covers their usual width, without another visible font.</summary>
     internal bool KeepUncoveredSpaces => EmbedDefaultFonts && TextFallbacks != PdfTextFallbackFeatures.None && !HasCallerFallbackFont &&
         GetEffectiveRenderingProfileDeclaredFallbacks(bold: false, italic: false) == null;
@@ -82,7 +98,7 @@ public sealed partial class PdfCreateOptions {
     public bool TextKerning {
         get => !DefaultTextFeatureSettings.TryGetValue("kern", out int kerning) || kerning != 0;
         set {
-            var features = new Dictionary<string, int>(StringComparer.Ordinal);
+            var features = new System.Collections.Generic.Dictionary<string, int>(StringComparer.Ordinal);
             foreach (KeyValuePair<string, int> feature in DefaultTextFeatureSettings.Features) {
                 if (!string.Equals(feature.Key, "kern", StringComparison.Ordinal)) features[feature.Key] = feature.Value;
             }

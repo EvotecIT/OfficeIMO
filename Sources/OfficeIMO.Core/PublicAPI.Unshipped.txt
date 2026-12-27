@@ -4358,6 +4358,8 @@ override OfficeIMO.Drawing.OfficeAvifEncodeOptions.Format.get -> OfficeIMO.Offic
 OfficeIMO.Provenance.OfficeProvenanceAssetFormat.Avif = 12 -> OfficeIMO.Provenance.OfficeProvenanceAssetFormat
 OfficeIMO.Provenance.OfficeProvenanceAssetFormat.Heic = 13 -> OfficeIMO.Provenance.OfficeProvenanceAssetFormat
 OfficeIMO.Provenance.OfficeProvenanceAssetFormat.Mp4 = 14 -> OfficeIMO.Provenance.OfficeProvenanceAssetFormat
+OfficeIMO.Drawing.OfficeShadow.SpreadRadius.init -> void
+OfficeIMO.Drawing.OfficeShadow.SpreadRadius.get -> double
 OfficeIMO.OfficeFileInUseException
 OfficeIMO.OfficeFileInUseException.Path.get -> string!
 OfficeIMO.OfficeFileWriteOptions

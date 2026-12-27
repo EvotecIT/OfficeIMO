@@ -486,6 +486,28 @@ When columns start partway down a page, kept paragraphs, lists, panels and stati
 
 Percentages are literal in every row. Use relative weights for proportional fill. `Panel` and `Element` preserve child blocks through the same container layout; `PanelParagraph` adds one ordinary paragraph inside that container. Keep-together content must fit a complete frame, including padding. Otherwise allow splitting.
 
+### Shadows on panels, pictures, tables and shapes
+
+`PdfPanelStyle`, `PdfImageStyle` and `PdfTableStyle` have a `Shadow`, and shapes keep theirs on `OfficeShape.Shadow`. All of them take the same `OfficeShadow`: a colour, an opacity, an offset, a blur and a spread, in points. A positive spread makes the shadow larger than the block, a negative one smaller, as in CSS. Only rectangles, rounded rectangles and ellipses without a clip can have a smaller shadow, and outlines without a fill a narrower one; other shapes, and pictures clipped to a path, ignore a negative spread.
+
+```csharp
+var shadow = new OfficeShadow(OfficeColor.FromRgb(15, 23, 42), opacity: 0.35, offsetX: 3, offsetY: 5, blurRadius: 10) {
+    SpreadRadius = 1
+};
+using var document = PdfDocument.Create();
+document.Content.Panel(panel => panel.Paragraph(p => p.AddText("Quarterly summary")), new PdfPanelStyle {
+    Background = OfficeColor.White,
+    CornerRadius = OfficeLength.Points(8),
+    Shadow = shadow
+});
+document.Content.Table(new[] { new[] { "Region", "Total" }, new[] { "North", "1,204" } },
+    new PdfTableOptions { Style = new PdfTableStyle { Shadow = shadow } });
+```
+
+The shadow follows rounded corners, picture clips and rotation. A table that continues on another page or column keeps its shadow on its real edges only; the edges at the break cast none. A panel closes its box on every page, so each part has a complete shadow. With `RepeatFragmentDecoration = false` a panel is cut like a table. A block without a background shows no shadow through its inside. Shadows take no space in the layout and move no page break, so leave room for them with `SpacingAfter`. Pictures inside a line of text, in headers and footers, and anchored in a table cell are drawn without one.
+
+Tagged output marks shadows as decoration. Blocks of the same size share one stored shadow image; each other size adds its own, usually a few kilobytes. PDF/A-1, and PDF/X-1a and PDF/X-3 with `FlattenRasterTransparencyForPdfX`, mix the shadow with `PdfXTransparencyBackground`, which is white unless you set it, not with what the page paints below it. Set it to the page colour on coloured pages. On the page such a shadow lies below all text and fills, so a filled block next to or around it covers it. Pictures and tables on a canvas keep their drawing order instead, so their shadow can cover what the canvas drew before. PDF/X-1a and PDF/X-3 without flattening refuse the save.
+
 ### Drawings, gradients and transparency
 
 Drawing text preserves numeric font descriptors when the matching faces are registered in `PdfCreateOptions.RenderingProfile(...)`. Measurement and embedded PDF text use the same selected font program. Foreground text and inherited underline/strikethrough paint use `OfficeColor.A`; an explicit decoration color uses its own alpha. Foreground transparency preserves logical text, placement and run backgrounds. Fully transparent glyphs remain searchable in the PDF.
@@ -706,6 +728,17 @@ The static multilingual profile also shapes the nine main Indic scripts, Sinhala
 The profile declines variable anchors, feature variations, other scripts that need syllable shaping such as Tai Tham and Javanese, and true vertical glyph layout. Hinting adjustments on anchors are ignored, since PDF glyphs are placed in font units. Keep a full OpenType provider such as the optional `OfficeIMO.Drawing.HarfBuzz` adapter when those operations are needed. These limits are separate from the font loader's broader TrueType, CFF/CFF2 and variation support. Inspect conversion diagnostics and use a strict no-loss policy when approximated fallback is unacceptable.
 
 See the [PDF font support contract](../Docs/officeimo.pdf.current-state.md#resources-fonts-and-trust) for supported substitutions and limits, and the [shared managed shaping contract](officeimo.core-guide.md#managed-multilingual-shaping) for source-cluster and provider behavior.
+
+Feature settings also turn on what a font offers beyond the defaults, for one piece of text at a time. The built-in shaping and the HarfBuzz adapter both apply them, and copied or searched text keeps the original characters:
+
+```csharp
+paragraph.AddText("Small Caps").FeatureSettings(OfficeTextFeatureSettings.Default.With("smcp", 1));      // small capitals
+paragraph.AddText("1,204.50").FeatureSettings(OfficeTextFeatureSettings.Default.With("tnum", 1));        // figures of equal width
+paragraph.AddText("1987").FeatureSettings(OfficeTextFeatureSettings.Default.With("onum", 1));            // old-style figures
+paragraph.AddText("office AVATAR").FeatureSettings(OfficeTextFeatureSettings.Default.With("liga", 0).With("kern", 0));
+```
+
+A font without a requested feature draws the text without it, and the conversion report names the feature and the font in a `missing-font-feature` warning, without loss. The standard PDF fonts have no features.
 
 `PdfParagraph.RunDefaults.FeatureSettings` applies the same per-run policy to subsequent plain, styled, linked and fallback text. Assign `OfficeTextFeatureSettings.Default` to restore the default policy. Runs supplied through `AddRuns(...)` retain their own feature settings.
 

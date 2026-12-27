@@ -50,6 +50,10 @@ internal static partial class PdfWriter {
             bool roundBottom = cornerRadius > 0D && logicalBottomBoundary && rowIndex == tb.Rows.Count - 1 &&
                 (slice.CellFragments != null ? slice.CompletesCellRow : startLine + lineCount >= rowLineCounts[rowIndex]);
             bool roundedRow = roundTop || roundBottom;
+            AddTableShadowRow(style.Shadow, xOrigin, tableWidth, y, rowHeight, rowGapPx, roundedRow ? cornerRadius : 0D,
+                startsTable: logicalTopBoundary && rowIndex == 0 && startLine == 0 && !slice.IsRepeatedHeader,
+                endsTable: logicalBottomBoundary && rowIndex == tb.Rows.Count - 1 &&
+                    (slice.CellFragments != null ? slice.CompletesCellRow : startLine + lineCount >= rowLineCounts[rowIndex]));
             if (roundedRow) { BeginRoundedClip(sb, xOrigin, rowBottom, tableWidth, rowHeight, cornerRadius, roundTop, roundTop, roundBottom, roundBottom); }
             if (style?.HeaderFill is not null && renderAsHeader) { pageDirty = true; DrawTableRowFill(sb, style.HeaderFill.Value, xOrigin, colPixel, colGapPx, rowBottom, rowHeight, rowFillSkips, emitGeneratedStructure); } else if (style?.FooterFill is not null && renderAsFooter) { pageDirty = true; DrawTableRowFill(sb, style.FooterFill.Value, xOrigin, colPixel, colGapPx, rowBottom, rowHeight, rowFillSkips, emitGeneratedStructure); } else if (!renderAsHeader && !renderAsFooter && style?.BandedRowFill is not null && stripeBodyRow) { pageDirty = true; DrawTableRowFill(sb, style.BandedRowFill.Value, xOrigin, colPixel, colGapPx, rowBottom, rowHeight, rowFillSkips, emitGeneratedStructure); }
             if (!renderAsHeader && !renderAsFooter && style?.BodyColumnFills != null) {

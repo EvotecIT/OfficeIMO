@@ -105,6 +105,7 @@ internal static partial class PdfWriter {
                 _canvasEffectToPage = previousEffectToPage;
             }
 
+            CompleteTableShadows(contentStart);
             string groupContent = sb.ToString(contentStart, sb.Length - contentStart);
             sb.Length = contentStart;
             // The enclosing ActualText span owns this paint, including translucent Forms.

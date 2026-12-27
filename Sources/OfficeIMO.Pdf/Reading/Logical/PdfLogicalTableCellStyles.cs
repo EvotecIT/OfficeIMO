@@ -131,6 +131,46 @@ internal static class PdfLogicalTableCellStyleAnalysis {
         }
     }
 
+    /// <summary>
+    /// Positions along and across the lines of a table whose text can be turned. Along grows in the direction of the
+    /// text and across grows towards the top of its letters, so for upright text they are X and Y of user space.
+    /// </summary>
+    private readonly struct TextAxes {
+        private readonly int _quarter;
+
+        internal TextAxes(double rotationDegrees) {
+            double turns = Math.Round(rotationDegrees / 90D);
+            _quarter = double.IsNaN(turns) || double.IsInfinity(turns) ? 0 : (int)((turns % 4D + 4D) % 4D);
+        }
+
+        internal (double Along, double Across) From(double x, double y) => _quarter switch {
+            1 => (y, -x),
+            2 => (-x, -y),
+            3 => (-y, x),
+            _ => (x, y)
+        };
+
+        /// <summary>The middle of the word on its baseline.</summary>
+        internal (double Along, double Across) From(PdfUnderstandingWord word) {
+            double x = (word.XStart + word.XEnd) / 2D;
+            if (_quarter is 0 or 2) return From(x, word.BaselineY);
+            double half = (word.Advance ?? 0D) / 2D;
+            return From(x, word.BaselineY + (_quarter == 1 ? half : -half));
+        }
+
+        internal (double From, double To) GetAlong(PdfVisualBounds user) {
+            double first = From(user.Left, user.Top).Along, second = From(user.Right, user.Bottom).Along;
+            return (Math.Min(first, second), Math.Max(first, second));
+        }
+
+        internal (double Left, double Bottom, double Right, double Top) ToUser(double from, double bottom, double to, double top) => _quarter switch {
+            1 => (-top, from, -bottom, to),
+            2 => (-to, -top, -from, -bottom),
+            3 => (bottom, -to, top, -from),
+            _ => (from, bottom, to, top)
+        };
+    }
+
     internal static void Assign(PdfReadPage page, IReadOnlyList<PdfLogicalTable> tables, bool headerStylesOnly, CancellationToken cancellationToken) {
         // Styling decides a header only where neither tags nor emphasis did already.
         bool NeedsStyles(PdfLogicalTable table) => table.SourceLines.Count > 0 && table.Columns.Count > 0 && table.Rows.Count > 0 &&
@@ -190,26 +230,44 @@ internal static class PdfLogicalTableCellStyleAnalysis {
         var cells = new CellAccumulator?[rowCount, columnCount];
         var lines = new PdfUnderstandingLine[table.SourceLines.Count];
         for (int index = 0; index < lines.Length; index++) lines[index] = table.SourceLines[index];
-        PdfStableSort.Sort(lines, static (left, right) => {
-            int order = right.BaselineY.CompareTo(left.BaselineY);
-            return order != 0 ? order : left.XStart.CompareTo(right.XStart);
-        });
         // The page mapping is read once, on the first cell that needs it.
         (PdfPageBox Box, int RotationDegrees, double UserUnit)? mapping = null;
+        // Words keep their user-space positions, also in a table with visual bounds. The table is read along its text.
+        bool visualTable = table.CoordinateSpace == PdfTableCoordinateSpace.VisualTopLeft;
+        var axes = new TextAxes(visualTable ? lines[0].RotationDegrees : 0D);
+        var columns = new (double From, double To)[columnCount];
+        for (int index = 0; index < columnCount; index++) {
+            PdfLogicalTableColumn column = table.Columns[index];
+            if (!visualTable) {
+                columns[index] = (Math.Min(column.From, column.To), Math.Max(column.From, column.To));
+                continue;
+            }
+            var (box, rotation, userUnit) = mapping ??= page.GetVisualMapping();
+            PdfLogicalVisualBounds? bounds = column.VisualBounds;
+            columns[index] = axes.GetAlong(PdfVisualCoordinateMapper.TransformVisualBoundsToUser(box, rotation,
+                bounds?.Left ?? column.From, bounds?.Top ?? table.YTop, bounds?.Right ?? column.To, bounds?.Bottom ?? table.YBottom, userUnit));
+        }
+        PdfStableSort.Sort(lines, (left, right) => {
+            (double leftAlong, double leftAcross) = visualTable ? axes.From(left.Words[0]) : (left.XStart, left.BaselineY);
+            (double rightAlong, double rightAcross) = visualTable ? axes.From(right.Words[0]) : (right.XStart, right.BaselineY);
+            int order = rightAcross.CompareTo(leftAcross);
+            return order != 0 ? order : leftAlong.CompareTo(rightAlong);
+        });
         int rowCursor = 0;
         foreach (PdfUnderstandingLine line in lines) {
             cancellationToken.ThrowIfCancellationRequested();
             foreach (PdfUnderstandingWord word in line.Words) {
                 string text = word.Text.Trim();
                 if (text.Length == 0) continue;
-                int column = FindColumn(table, (word.XStart + word.XEnd) / 2D);
+                (double along, double across) = axes.From(word);
+                int column = FindColumn(columns, along);
                 int row = FindRow(table, column, text, rowCursor);
                 if (row < 0) continue;
                 rowCursor = row;
                 CellAccumulator cell = cells[row, column] ??= new CellAccumulator();
                 double fontSize = Math.Max(1D, word.FontSize);
-                cell.Bottom = Math.Min(cell.Bottom, word.BaselineY - fontSize * 0.25D);
-                cell.Top = Math.Max(cell.Top, word.BaselineY + fontSize * 0.8D);
+                cell.Bottom = Math.Min(cell.Bottom, across - fontSize * 0.25D);
+                cell.Top = Math.Max(cell.Top, across + fontSize * 0.8D);
                 IReadOnlyList<PdfTextSpan> runs = word.SourceRuns;
                 double weight = Math.Max(1, text.Length);
                 PdfTextSpan? run = runs.Count > 0 ? runs[0] : null;
@@ -235,14 +293,14 @@ internal static class PdfLogicalTableCellStyleAnalysis {
             var styles = new PdfLogicalTableCellStyle?[columnCount];
             for (int column = 0; column < columnCount; column++) {
                 CellAccumulator? cell = cells[row, column];
-                PdfLogicalTableColumn source = table.Columns[column];
-                double left = Math.Min(source.From, source.To), right = Math.Max(source.From, source.To);
+                (double from, double to) = columns[column];
                 double bottom = cell?.HasText == true ? cell.Bottom : rowBottom;
                 double top = cell?.HasText == true ? cell.Top : rowTop;
                 OfficeColor? fill = null;
-                if (top > bottom && right > left) {
+                if (top > bottom && to > from) {
                     var (box, rotation, userUnit) = mapping ??= page.GetVisualMapping();
-                    PdfVisualBounds visual = PdfVisualCoordinateMapper.TransformBounds(box, rotation, left, bottom, right, top, userUnit);
+                    (double left, double low, double right, double high) = axes.ToUser(from, bottom, to, top);
+                    PdfVisualBounds visual = PdfVisualCoordinateMapper.TransformBounds(box, rotation, left, low, right, high, userUnit);
                     fill = FindFill(fills, (visual.Left + visual.Right) / 2D, (visual.Top + visual.Bottom) / 2D);
                 }
                 if (cell?.HasText != true) {
@@ -275,13 +333,12 @@ internal static class PdfLogicalTableCellStyleAnalysis {
         return color.R >= 250 && color.G >= 250 && color.B >= 250 ? null : color;
     }
 
-    private static int FindColumn(PdfLogicalTable table, double x) {
+    private static int FindColumn((double From, double To)[] columns, double along) {
         int best = 0;
         double bestDistance = double.MaxValue;
-        for (int index = 0; index < table.Columns.Count; index++) {
-            PdfLogicalTableColumn column = table.Columns[index];
-            double left = Math.Min(column.From, column.To), right = Math.Max(column.From, column.To);
-            double distance = x < left ? left - x : x > right ? x - right : 0D;
+        for (int index = 0; index < columns.Length; index++) {
+            (double from, double to) = columns[index];
+            double distance = along < from ? from - along : along > to ? along - to : 0D;
             if (distance < bestDistance) {
                 best = index;
                 bestDistance = distance;

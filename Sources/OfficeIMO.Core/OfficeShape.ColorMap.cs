@@ -9,7 +9,7 @@ public sealed partial class OfficeShape {
         StrokeGradient = MapLinear(StrokeGradient);
         FillRadialGradient = MapRadial(FillRadialGradient);
         StrokeRadialGradient = MapRadial(StrokeRadialGradient);
-        if (Shadow is { } shadow) Shadow = new OfficeShadow(map(shadow.Color), shadow.Opacity, shadow.OffsetX, shadow.OffsetY, shadow.BlurRadius);
+        if (Shadow is { } shadow) Shadow = shadow.WithColor(map(shadow.Color));
         if (Glow is { } glow) Glow = new OfficeGlow(map(glow.Color), glow.Opacity, glow.Radius);
 
         OfficeLinearGradient? MapLinear(OfficeLinearGradient? gradient) => gradient?.WithStops(MapStops(gradient.Stops, map,

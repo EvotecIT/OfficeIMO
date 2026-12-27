@@ -1,6 +1,7 @@
 """Checks for the version, waiting and retry rules of agent plugin publication."""
 
 import json
+import re
 from pathlib import Path
 import tempfile
 import unittest
@@ -24,6 +25,19 @@ class AgentPluginReleaseTests(unittest.TestCase):
             {"Path": "plugin.json", "Project": "OfficeIMO.Tool", "Pattern": '(?m)(?<=^  "version": ")\\d+\\.\\d+\\.\\d+'},
             {"Path": "missing.json", "Project": "OfficeIMO.Word", "Pattern": "x"}]}))
         return root
+
+    def test_each_readme_tool_version_has_one_unambiguous_release_binding(self):
+        root = Path(__file__).resolve().parents[1]
+        path = ".agents/plugins/officeimo-document-tools/README.md"
+        config = json.loads((root / "Build/project.build.json").read_text(encoding="utf-8-sig"))
+        text = (root / path).read_text(encoding="utf-8")
+        for binding in config["VersionBindings"]:
+            if binding["Path"] == path and binding["Project"] == "OfficeIMO.Tool":
+                text, count = re.subn(binding["Pattern"], "9.8.7", text)
+                self.assertEqual(1, count, binding["Pattern"])
+        versions = re.findall(r"OfficeIMO\.Tool@([\w.-]+)", text)
+        self.assertTrue(versions)
+        self.assertEqual({"9.8.7"}, set(versions))
 
     def test_stamp_changes_only_the_bound_version_of_the_tool(self):
         with tempfile.TemporaryDirectory() as directory:
