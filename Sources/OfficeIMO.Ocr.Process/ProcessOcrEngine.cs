@@ -1,4 +1,5 @@
 using OfficeIMO.Ocr;
+using OfficeIMO.Processes.Internal;
 
 namespace OfficeIMO.Ocr.Process;
 
@@ -55,7 +56,7 @@ public sealed class ProcessOcrEngine : IOcrEngine {
                 requestPath,
                 new UTF8Encoding(false).GetBytes(ProcessOcrProtocol.SerializeRequest(processRequest, indented: true)));
             IReadOnlyList<string> arguments = _options.Arguments.Select(argument => ExpandArgument(argument, processRequest, requestPath)).ToArray();
-            OcrProcessResult processResult = await OcrProcessRunner.RunAsync(new OcrProcessCommand {
+            OfficeProcessResult processResult = await OfficeProcessRunner.RunAsync(new OfficeProcessCommand {
                 FileName = _options.FileName,
                 Arguments = arguments,
                 WorkingDirectory = _options.WorkingDirectory,

@@ -1,10 +1,10 @@
 using System.Diagnostics;
-using OfficeIMO.Processes.Internal;
+using System.Text;
 
-namespace OfficeIMO.Ocr.Process;
+namespace OfficeIMO.Processes.Internal;
 
-/// <summary>One direct executable invocation used by optional OCR providers.</summary>
-internal sealed class OcrProcessCommand {
+/// <summary>One direct executable invocation run without a shell.</summary>
+internal sealed class OfficeProcessCommand {
     /// <summary>Executable path or name resolved by the operating system.</summary>
     public string FileName { get; set; } = string.Empty;
 
@@ -28,7 +28,7 @@ internal sealed class OcrProcessCommand {
 }
 
 /// <summary>Bounded output from one direct executable invocation.</summary>
-internal sealed class OcrProcessResult {
+internal sealed class OfficeProcessResult {
     /// <summary>Child process exit code.</summary>
     public int ExitCode { get; set; }
 
@@ -46,9 +46,9 @@ internal sealed class OcrProcessResult {
 }
 
 /// <summary>Runs a configured executable directly with bounded output, timeout, and cancellation handling.</summary>
-internal static class OcrProcessRunner {
+internal static class OfficeProcessRunner {
     /// <summary>Runs one process command without invoking a command shell.</summary>
-    public static async Task<OcrProcessResult> RunAsync(OcrProcessCommand command, CancellationToken cancellationToken = default) {
+    public static async Task<OfficeProcessResult> RunAsync(OfficeProcessCommand command, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(command);
         if (string.IsNullOrWhiteSpace(command.FileName)) throw new ArgumentException("Process filename cannot be empty.", nameof(command));
         if (command.Timeout <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(command.Timeout));
@@ -72,15 +72,15 @@ internal static class OcrProcessRunner {
             startInfo.EnvironmentVariables[variable.Key] = variable.Value;
         }
 
-        using OcrProcessLifetime processLifetime = OcrProcessLifetime.Configure(startInfo);
-        using OcrStartedProcess startedProcess = processLifetime.Start(startInfo);
+        using OfficeProcessLifetime processLifetime = OfficeProcessLifetime.Configure(startInfo);
+        using OfficeStartedProcess startedProcess = processLifetime.Start(startInfo);
         System.Diagnostics.Process process = startedProcess.Process;
         Task<BoundedText> outputTask = ReadBoundedAsync(startedProcess.StandardOutput, command.MaxStandardOutputCharacters);
         Task<BoundedText> errorTask = ReadBoundedAsync(startedProcess.StandardError, command.MaxStandardErrorCharacters);
         try {
             await WaitForExitAsync(process, linked.Token).ConfigureAwait(false);
             BoundedText[] streams = await WaitWithCancellationAsync(Task.WhenAll(outputTask, errorTask), linked.Token).ConfigureAwait(false);
-            return new OcrProcessResult {
+            return new OfficeProcessResult {
                 ExitCode = process.ExitCode,
                 StandardOutput = streams[0].Text,
                 StandardError = streams[1].Text,
@@ -92,7 +92,7 @@ internal static class OcrProcessRunner {
             startedProcess.CloseRedirectedStreams();
             ObserveReadFailure(outputTask);
             ObserveReadFailure(errorTask);
-            throw new TimeoutException("OCR process exceeded timeout " + command.Timeout + ".");
+            throw new TimeoutException("The process exceeded its timeout of " + command.Timeout + ".");
         } catch {
             processLifetime.Terminate(process);
             startedProcess.CloseRedirectedStreams();

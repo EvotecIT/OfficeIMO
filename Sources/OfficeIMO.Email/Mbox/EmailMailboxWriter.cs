@@ -5,6 +5,9 @@ namespace OfficeIMO.Email;
 internal sealed class EmailMailboxWriter {
     private static readonly EmailMailboxReader _thunderbirdFrameReader = new EmailMailboxReader(
         new EmailMailboxLoadOptions { MboxVariant = MboxVariant.Mboxrd, MaxItems = 1 });
+    private const string ContentChanged = "EMAIL_MBOX_CONTENT_CHANGED";
+    private const string ThunderbirdStatus = "X-Mozilla-Status";
+    private const string ThunderbirdStatus2 = "X-Mozilla-Status2";
     private readonly EmailMailboxSaveOptions _options;
 
     /// <summary>Creates a writer with the default mboxrd policy.</summary>
@@ -104,8 +107,8 @@ internal sealed class EmailMailboxWriter {
         CancellationToken cancellationToken, out string frameFingerprint) {
         var diagnostics = new List<EmailDiagnostic>();
         bool hasAcceptedLoss = false;
-        byte[] headers = Encoding.ASCII.GetBytes(string.Concat("X-Mozilla-Status: ",
-            (flags & 0xFFFF).ToString("X4", CultureInfo.InvariantCulture), "\nX-Mozilla-Status2: ",
+        byte[] headers = Encoding.ASCII.GetBytes(string.Concat(ThunderbirdStatus, ": ",
+            (flags & 0xFFFF).ToString("X4", CultureInfo.InvariantCulture), "\n", ThunderbirdStatus2, ": ",
             (flags & ~0xFFFF).ToString("X8", CultureInfo.InvariantCulture), "\n"));
         byte[] bytes = SerializeEntry(entry, 0, diagnostics, cancellationToken, ref hasAcceptedLoss,
             leadingHeaders: headers);
@@ -201,12 +204,19 @@ internal sealed class EmailMailboxWriter {
     private byte[] SerializeEntry(EmailMailboxEntry entry, int index, IList<EmailDiagnostic> diagnostics,
         CancellationToken cancellationToken, ref bool hasAcceptedLoss,
         EmailDocumentWriter? existingWriter = null, byte[]? leadingHeaders = null) {
-        var messageWriter = existingWriter ?? new EmailDocumentWriter(_options.MessageOptions);
-        byte[] eml;
-        EmailSaveReport messageResult;
-        using (var messageOutput = new MemoryStream()) {
-            messageResult = messageWriter.Write(entry.Document, messageOutput, EmailFileFormat.Eml);
-            eml = messageOutput.ToArray();
+        bool isProtected = entry.Document.Protection.IsProtected;
+        byte[] eml = WriteMessage(existingWriter ?? new EmailDocumentWriter(_options.MessageOptions), out EmailSaveReport messageResult);
+        bool changesLines = false;
+        MboxContentChange change = MboxContentChange.None;
+        bool copiesSource = CheckContent();
+        // In MIME a line of text ends with CRLF wherever it is stored, so a signature still matches with the LF of the mailbox.
+        bool hasSignature = isProtected || entry.Document.Headers.Any(static header => EmailTransportIntegrity.IsBodySignature(header.Name.Trim()));
+        if (copiesSource && !isProtected && (changesLines || change == MboxContentChange.Content || change == MboxContentChange.LineEnds && !hasSignature)) {
+            // The mailbox would change this copy, and base64 keeps every byte.
+            EmailSaveOptions options = _options.MessageOptions.Clone();
+            options.IgnoresSource = true;
+            eml = WriteMessage(new EmailDocumentWriter(options), out messageResult);
+            copiesSource = CheckContent();
         }
         foreach (EmailDiagnostic diagnostic in messageResult.NativeDiagnostics) {
             diagnostics.Add(diagnostic.At(string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]",
@@ -217,27 +227,31 @@ internal sealed class EmailMailboxWriter {
         }
         if (messageResult.HasErrors && eml.Length == 0) return Array.Empty<byte>();
 
-        if (messageResult.UsedPreservedSource && entry.Document.Protection.IsProtected && ChangesProtectedContent(eml, _options.MboxVariant)) {
-            EmailDiagnostic changed = EmailConversionAnalyzer.CreateLossDiagnostic(_options.MessageOptions.LossPolicy,
-                EmailDiagnosticCodes.ProtectedContentRewrite,
+        string location = string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]");
+        EmailSaveOptions settings = _options.MessageOptions;
+        if (changesLines && isProtected) {
+            if (!AcceptLoss(EmailConversionAnalyzer.CreateLossDiagnostic(settings.LossPolicy, EmailDiagnosticCodes.ProtectedContentRewrite,
                 "This mbox variant cannot give back every line of the signed or encrypted message as it was, so the signature fails " +
                 "verification afterwards. A message with ordinary line endings keeps it in Mboxrd and Mboxcl2.",
-                string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]/protection"));
-            diagnostics.Add(changed);
-            if (changed.Severity == OfficeDiagnosticSeverity.Error) return Array.Empty<byte>();
-            hasAcceptedLoss = true;
+                location + "/protection"), ref hasAcceptedLoss)) return Array.Empty<byte>();
+        } else if (change == MboxContentChange.LineEnds) {
+            diagnostics.Add(new EmailDiagnostic(ContentChanged,
+                "Signed or encrypted content, and an attached message that was not parsed, is stored as it is. An attached text in it reads " +
+                "back with the LF line ends of the mailbox.", OfficeDiagnosticSeverity.Information, location + "/attachments"));
+        } else if (change != MboxContentChange.None) {
+            if (!AcceptLoss(EmailConversionAnalyzer.CreateLossDiagnostic(settings.LossPolicy, ContentChanged,
+                "An mbox file ends every line with LF. That changes an attachment without base64 that cannot be encoded again, or the message " +
+                "is nested too deeply to check its attachments. " +
+                "EML, Maildir and EMLX keep it.", location + "/attachments"), ref hasAcceptedLoss)) return Array.Empty<byte>();
         }
 
         byte[] fromBytes = CreateEnvelopeLine(entry, index, diagnostics);
-        byte[] escaped = Escape(NormalizeLineEndings(eml), _options.MboxVariant);
-        bool declaresLength = MboxFraming.RequiresLength(_options.MboxVariant);
-        if (declaresLength) {
-            byte[] declared = DeclareLength(escaped);
-            // A rebuilt message went through the signature policy as a whole.
-            if (messageResult.UsedPreservedSource && !ApplySignaturePolicy(escaped, ref declared,
-                string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]/headers"), diagnostics, ref hasAcceptedLoss)) return Array.Empty<byte>();
-            escaped = declared;
-        }
+        byte[] escaped = Escape(MboxContentCheck.NormalizeLineEndings(eml), _options.MboxVariant);
+        byte[] declared = MboxFraming.RequiresLength(_options.MboxVariant) ? DeclareLength(escaped) : escaped;
+        // A rebuilt message went through the signature policy as a whole.
+        if (copiesSource && !ApplySignaturePolicy(escaped, ref declared, changesLines, leadingHeaders,
+            location + "/headers", diagnostics, ref hasAcceptedLoss)) return Array.Empty<byte>();
+        escaped = declared;
         bool needsLineEnding = escaped.Length == 0 || escaped[escaped.Length - 1] != '\n';
         if (leadingHeaders != null) {
             long decodedFrameBytes = escaped.LongLength + leadingHeaders.Length + (needsLineEnding ? 2 : 1);
@@ -255,17 +269,58 @@ internal sealed class EmailMailboxWriter {
             cancellationToken.ThrowIfCancellationRequested();
             return output.ToArray();
         }
+
+        byte[] WriteMessage(EmailDocumentWriter writer, out EmailSaveReport result) {
+            using var output = new MemoryStream();
+            result = writer.Write(entry.Document, output, EmailFileFormat.Eml);
+            return output.ToArray();
+        }
+
+        // Returns whether the message is the received one, and finds out what the mailbox does to it.
+        bool CheckContent() {
+            bool isOriginal = messageResult.SourceSelection is EmailArtifactSourceSelection.PreservedSource or EmailArtifactSourceSelection.PreservedSourceWithSubjectEdit;
+            changesLines = isOriginal && ChangesLines(eml, _options.MboxVariant);
+            change = changesLines ? MboxContentChange.None : MboxContentCheck.Find(entry.Document, eml, isOriginal, () => Restore(eml));
+            return isOriginal;
+        }
+
+        bool AcceptLoss(EmailDiagnostic loss, ref bool accepted) {
+            diagnostics.Add(loss);
+            if (loss.Severity == OfficeDiagnosticSeverity.Error) return false;
+            return accepted = true;
+        }
     }
 
-    // Applies the policy when the declared length changes a field that a transport signature covers. Returns whether to write the message.
-    private bool ApplySignaturePolicy(byte[] message, ref byte[] declared, string location, IList<EmailDiagnostic> diagnostics,
-        ref bool hasAcceptedLoss) {
+    // The message as a reader gets it back. Without a declared length a missing last line end stays added.
+    private byte[] Restore(byte[] message) {
+        byte[] stored = Escape(MboxContentCheck.NormalizeLineEndings(message), _options.MboxVariant);
+        if (!MboxFraming.RequiresLength(_options.MboxVariant) && stored.Length != 0 && stored[stored.Length - 1] != '\n') {
+            Array.Resize(ref stored, stored.Length + 1);
+            stored[stored.Length - 1] = (byte)'\n';
+        }
+        return EmailMailboxReader.UnescapeOwnedMessage(stored, _options.MboxVariant, CancellationToken.None);
+    }
+
+    // Applies the policy when the mailbox changes a line, or adds or changes a field, that a transport signature covers.
+    // Returns whether to write the message.
+    private bool ApplySignaturePolicy(byte[] message, ref byte[] declared, bool changesLines, byte[]? addedHeaders, string location,
+        IList<EmailDiagnostic> diagnostics, ref bool hasAcceptedLoss) {
         const string ContentLength = "Content-Length";
+        if (!changesLines && addedHeaders == null && ReferenceEquals(message, declared)) return true;
         List<EmailHeader> headers = MimeHeaderEdit.Read(declared);
-        if (Lengths(MimeHeaderEdit.Read(message)).SequenceEqual(Lengths(headers))) return true;
-        OfficeSignatureMutationPolicy policy = _options.MessageOptions.SignatureMutationPolicy;
-        List<EmailHeader> invalidated = EmailTransportIntegrity.FindInvalidated(headers, new[] { ContentLength }, policy);
-        if (invalidated.Count == 0) return true;
+        var changed = new List<string>();
+        if (addedHeaders != null) changed.AddRange(new[] { ThunderbirdStatus, ThunderbirdStatus2 });
+        if (!ReferenceEquals(message, declared) && !Lengths(MimeHeaderEdit.Read(message)).SequenceEqual(Lengths(headers))) changed.Add(ContentLength);
+        if (!changesLines && changed.Count == 0) return true;
+        OfficeSignatureMutationPolicy policy = _options.MessageOptions.GetSignaturePolicy(writesMime: true);
+        List<EmailHeader> invalidated;
+        if (changesLines) {
+            bool hasArcSignature = EmailTransportIntegrity.HasArcSignature(headers);
+            invalidated = headers.Where(field => EmailTransportIntegrity.LeavesWithSignatures(field.Name.Trim(), hasArcSignature)).ToList();
+        } else {
+            invalidated = EmailTransportIntegrity.FindInvalidated(headers, changed, policy);
+        }
+        if (!invalidated.Any(static field => EmailTransportIntegrity.IsBodySignature(field.Name.Trim()))) return true;
         if (policy == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures) {
             byte[]? edited = MimeHeaderEdit.Apply(declared, headers, new HashSet<EmailHeader>(invalidated), Array.Empty<EmailHeader>());
             // Signatures that cannot be removed are not left in the output without a word.
@@ -306,12 +361,19 @@ internal sealed class EmailMailboxWriter {
         return output.ToArray();
     }
 
-    // mbox stores a lone carriage return as a line feed. Mboxo and Mboxcl escape "From " but not ">From ", so a reader cannot
-    // tell which of the two a stored ">From " was.
-    private static bool ChangesProtectedContent(byte[] message, MboxVariant variant) {
+    // mbox stores every line end as a line feed, so a lone carriage return or line feed among CRLF lines is lost. Mboxo and
+    // Mboxcl escape "From " but not ">From ", so a reader cannot tell which of the two a stored ">From " was.
+    private static bool ChangesLines(byte[] message, MboxVariant variant) {
         bool ambiguous = variant is MboxVariant.Mboxo or MboxVariant.Mboxcl;
+        bool hasPair = false, hasLineFeed = false;
         for (int index = 0; index < message.Length; index++) {
-            if (message[index] == '\r' && (index + 1 == message.Length || message[index + 1] != '\n')) return true;
+            if (message[index] == '\r') {
+                if (index + 1 == message.Length || message[index + 1] != '\n') return true;
+                hasPair = true;
+            } else if (message[index] == '\n' && (index == 0 || message[index - 1] != '\r')) {
+                hasLineFeed = true;
+            }
+            if (hasPair && hasLineFeed) return true;
             if (ambiguous && message[index] == '>' && (index == 0 || message[index - 1] == '\n') &&
                 MboxFraming.StartsWith(message, index + 1, "From ")) return true;
         }
@@ -331,20 +393,6 @@ internal sealed class EmailMailboxWriter {
                 output.Write(message, lineStart, lineEnd - lineStart);
                 if (lineEnd < message.Length) output.WriteByte((byte)'\n');
                 lineStart = lineEnd + 1;
-            }
-            return output.ToArray();
-        }
-    }
-
-    private static byte[] NormalizeLineEndings(byte[] input) {
-        using (MemoryStream output = new MemoryStream(input.Length)) {
-            for (int index = 0; index < input.Length; index++) {
-                if (input[index] == '\r') {
-                    if (index + 1 < input.Length && input[index + 1] == '\n') index++;
-                    output.WriteByte((byte)'\n');
-                } else {
-                    output.WriteByte(input[index]);
-                }
             }
             return output.ToArray();
         }

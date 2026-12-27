@@ -7,9 +7,10 @@ public static partial class OfficeSvgDrawingReader {
     private const int MaximumRenderedSvgMarkers = 4096;
 
     private static bool TryAddSvgMarkers(
+        XElement element,
         OfficeDrawingShape shape,
         OfficeDrawing drawing,
-        SvgPaintContext style,
+        in SvgPaintContext style,
         SvgPaintServerRegistry paintServers,
         SvgElementReferenceRegistry references,
         OfficeTransform elementTransform,
@@ -26,7 +27,10 @@ public static partial class OfficeSvgDrawingReader {
         out OfficeDrawing? markerLayer) {
         markerLayer = null;
         if (style.MarkerStart == null && style.MarkerMid == null && style.MarkerEnd == null) return false;
-        IReadOnlyList<SvgMarkerPlacement> placements = ResolveSvgMarkerPlacements(shape);
+        // Only these shapes have markers; a rectangle or circle that inherits the property has none.
+        string shapeName = element.Name.LocalName;
+        if (shapeName is not ("path" or "line" or "polyline" or "polygon")) return false;
+        IReadOnlyList<SvgMarkerPlacement> placements = ResolveSvgMarkerPlacements(element, shapeName, shape, viewX, viewY);
         if (placements.Count == 0) {
             unsupported++;
             return false;
@@ -74,7 +78,7 @@ public static partial class OfficeSvgDrawingReader {
         SvgMarkerPlacement placement,
         OfficeTransform elementTransform,
         OfficeDrawing layer,
-        SvgPaintContext inheritedStyle,
+        in SvgPaintContext inheritedStyle,
         SvgPaintServerRegistry paintServers,
         SvgElementReferenceRegistry references,
         int maximumElements,
@@ -87,7 +91,7 @@ public static partial class OfficeSvgDrawingReader {
         ref int unsupported) {
         SvgElementReferenceEntryResult entry = references.TryEnterLocalDetailed(reference, "marker", out string id, out XElement? marker);
         if (entry != SvgElementReferenceEntryResult.Entered) {
-            unsupported++;
+            if (!references.IsMissingLocal(reference, "marker")) unsupported++;
             return false;
         }
         try {
@@ -105,12 +109,9 @@ public static partial class OfficeSvgDrawingReader {
             double markerUserWidth = markerWidth;
             double markerUserHeight = markerHeight;
             string markerUnits = marker.Attribute("markerUnits")?.Value.Trim() ?? "strokeWidth";
-            if (markerUnits.Equals("strokeWidth", StringComparison.OrdinalIgnoreCase)) {
+            if (!markerUnits.Equals("userSpaceOnUse", StringComparison.OrdinalIgnoreCase)) {
                 markerWidth *= Math.Max(0.01D, inheritedStyle.StrokeWidth);
                 markerHeight *= Math.Max(0.01D, inheritedStyle.StrokeWidth);
-            } else if (!markerUnits.Equals("userSpaceOnUse", StringComparison.OrdinalIgnoreCase)) {
-                unsupported++;
-                return false;
             }
             if (!IsSupportedSvgViewport(markerWidth, markerHeight, maximumViewportDimension, maximumViewportPixels)) {
                 unsupported++;
@@ -141,7 +142,12 @@ public static partial class OfficeSvgDrawingReader {
 
             var scene = new OfficeDrawing(viewBox[2], viewBox[3]);
             scene.Fonts.AddRange(layer.Fonts);
-            SvgPaintContext markerStyle = ResolvePaintContext(marker, inheritedStyle, paintServers, ref unsupported);
+            // Marker content inherits from the marker's own ancestors, not from the shape that shows it.
+            SvgPaintContext markerStyle = ResolveDefinitionPaintContext(marker, paintServers, ref unsupported);
+            markerStyle.ContextFill = inheritedStyle.Fill;
+            markerStyle.ContextStroke = inheritedStyle.Stroke;
+            markerStyle.Displayed = true;
+            markerStyle.Opacity = inheritedStyle.Opacity;
             markerStyle.MarkerStart = null;
             markerStyle.MarkerMid = null;
             markerStyle.MarkerEnd = null;
@@ -162,6 +168,30 @@ public static partial class OfficeSvgDrawingReader {
                 .Then(OfficeTransform.RotateDegrees(angle))
                 .Then(OfficeTransform.Translate(placement.Point.X, placement.Point.Y))
                 .Then(elementTransform);
+            if (viewportTransform.TryInvert(out OfficeTransform inverseViewport)) {
+                // The marker viewport clips its content. It can be larger than the viewBox, or smaller with "slice".
+                var clip = inverseViewport.TransformRectangleBounds(0D, 0D, markerWidth, markerHeight);
+                if (IsSvgOverflowVisible(marker)) {
+                    clip = (Math.Min(clip.Left, -viewBox[2] * 4D), Math.Min(clip.Top, -viewBox[3] * 4D),
+                        Math.Max(clip.Right, viewBox[2] * 5D), Math.Max(clip.Bottom, viewBox[3] * 5D));
+                } else if (clip.Left > 0.000001D || clip.Top > 0.000001D || clip.Right < viewBox[2] - 0.000001D || clip.Bottom < viewBox[3] - 0.000001D) {
+                    double left = Math.Max(0D, clip.Left), top = Math.Max(0D, clip.Top);
+                    var clipped = new OfficeDrawing(viewBox[2], viewBox[3]);
+                    clipped.AddClippedDrawing(scene, left, top, OfficeClipPath.Rectangle(Math.Min(viewBox[2], clip.Right) - left, Math.Min(viewBox[3], clip.Bottom) - top), -left, -top);
+                    scene = clipped;
+                }
+                if (HasOverflowingLocalGeometry(scene)) {
+                    double before = scene.MeasureRetainedViewportSurfacePixels();
+                    if (scene.TryExpandViewportCanvas(clip.Left, clip.Top, clip.Right, clip.Bottom, maximumViewportDimension, maximumViewportPixels,
+                            out OfficeDrawing expanded, out double offsetX, out double offsetY)
+                        && references.TryChargeIntermediateSurfaceExpansion(expanded.MeasureRetainedViewportSurfacePixels() - before)) {
+                        scene = expanded;
+                        placementTransform = OfficeTransform.Translate(offsetX, offsetY).Then(placementTransform);
+                    } else {
+                        unsupported++;
+                    }
+                }
+            }
             layer.AddEffectDrawing(scene, placementTransform);
             return true;
         } finally {
@@ -186,54 +216,78 @@ public static partial class OfficeSvgDrawingReader {
             if (placement.Kind == SvgMarkerPlacementKind.Start) angle += 180D;
             return true;
         }
-        if (normalized.EndsWith("deg", StringComparison.OrdinalIgnoreCase)) normalized = normalized.Substring(0, normalized.Length - 3).Trim();
+        if (char.IsLetter(normalized[normalized.Length - 1])) return TryFilterAngle(normalized, out angle);
         return OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(normalized, NumberStyles.Float, CultureInfo.InvariantCulture, out angle)
             && !double.IsNaN(angle)
             && !double.IsInfinity(angle);
     }
 
-    private static IReadOnlyList<SvgMarkerPlacement> ResolveSvgMarkerPlacements(OfficeDrawingShape shape) {
-        var contours = new List<OfficeFlattenedPathContour>();
-        if (shape.Shape.Kind == OfficeShapeKind.Line && shape.Shape.Points.Count >= 2) {
-            contours.Add(new OfficeFlattenedPathContour(shape.Shape.Points, closed: false));
-        } else if (shape.Shape.Kind == OfficeShapeKind.Polygon && shape.Shape.Points.Count >= 2) {
-            contours.Add(new OfficeFlattenedPathContour(shape.Shape.Points, closed: true));
+    /// <summary>Places the start and end markers at the ends of the whole path and the others at every vertex between them.</summary>
+    private static IReadOnlyList<SvgMarkerPlacement> ResolveSvgMarkerPlacements(XElement element, string name, OfficeDrawingShape shape, double viewX, double viewY) {
+        IReadOnlyList<OfficePathCommand> commands;
+        double offsetX = shape.X, offsetY = shape.Y;
+        var arcJoints = new HashSet<int>();
+        if (name == "path") {
+            // The shape was already read with the document's command limit.
+            _ = OfficeSvgPathDataParser.TryParse(element.Attribute("d")?.Value, int.MaxValue, out commands, out _, arcJoints: arcJoints);
+            offsetX = -viewX;
+            offsetY = -viewY;
         } else if (shape.Shape.Kind == OfficeShapeKind.Path) {
-            contours.AddRange(OfficePathFlattener.Flatten(shape.Shape.PathCommands, 0D, 0D, 1D));
+            commands = shape.Shape.PathCommands;
+        } else {
+            var lines = new List<OfficePathCommand>();
+            foreach (OfficePoint point in shape.Shape.Points) lines.Add(lines.Count == 0 ? OfficePathCommand.MoveTo(point) : OfficePathCommand.LineTo(point));
+            if (name == "polygon") lines.Add(OfficePathCommand.Close());
+            commands = lines;
         }
 
-        var result = new List<SvgMarkerPlacement>();
-        foreach (OfficeFlattenedPathContour contour in contours) {
-            if (contour.Points.Count < 2) continue;
-            var points = contour.Points
-                .Select(point => new OfficePoint(shape.X + point.X, shape.Y + point.Y))
-                .ToArray();
-            result.Add(new SvgMarkerPlacement(points[0], ResolveSegmentAngle(points[0], points[1]), SvgMarkerPlacementKind.Start));
-            if (contour.Closed) {
-                for (int index = 1; index < points.Length; index++) {
-                    OfficePoint next = index == points.Length - 1 ? points[0] : points[index + 1];
-                    result.Add(new SvgMarkerPlacement(points[index], ResolveBisectedAngle(points[index - 1], points[index], next), SvgMarkerPlacementKind.Mid));
-                }
-                result.Add(new SvgMarkerPlacement(points[0], ResolveSegmentAngle(points[points.Length - 1], points[0]), SvgMarkerPlacementKind.End));
-            } else {
-                for (int index = 1; index < points.Length - 1; index++) {
-                    result.Add(new SvgMarkerPlacement(points[index], ResolveBisectedAngle(points[index - 1], points[index], points[index + 1]), SvgMarkerPlacementKind.Mid));
-                }
-                result.Add(new SvgMarkerPlacement(points[points.Length - 1], ResolveSegmentAngle(points[points.Length - 2], points[points.Length - 1]), SvgMarkerPlacementKind.End));
+        var vertices = new List<(OfficePoint Point, double? Incoming, double? Outgoing)>();
+        int subpath = 0;
+        OfficePoint current = default;
+        for (int index = 0; index < commands.Count; index++) {
+            OfficePathCommand command = commands[index];
+            if (command.Kind == OfficePathCommandKind.MoveTo) {
+                current = command.Point;
+                subpath = vertices.Count;
+                vertices.Add((current, null, null));
+                continue;
             }
+            if (vertices.Count == 0) continue;
+            OfficePoint end = command.Kind == OfficePathCommandKind.Close ? vertices[subpath].Point : command.Point;
+            OfficePoint first = command.Kind is OfficePathCommandKind.CubicBezierTo or OfficePathCommandKind.QuadraticBezierTo ? command.ControlPoint1 : end;
+            OfficePoint second = command.Kind == OfficePathCommandKind.CubicBezierTo ? command.ControlPoint2 : first;
+            double? leaving = SegmentAngle(current, first) ?? SegmentAngle(current, second) ?? SegmentAngle(current, end);
+            double? arriving = command.Kind is OfficePathCommandKind.CubicBezierTo or OfficePathCommandKind.QuadraticBezierTo
+                ? SegmentAngle(second, end) ?? SegmentAngle(first, end) ?? SegmentAngle(current, end) : leaving;
+            var previous = vertices[vertices.Count - 1];
+            if (!arcJoints.Contains(index - 1)) vertices[vertices.Count - 1] = (previous.Point, previous.Incoming, leaving ?? previous.Incoming);
+            current = end;
+            if (arcJoints.Contains(index)) continue;
+            if (command.Kind == OfficePathCommandKind.Close) {
+                // The closing line meets the first segment of the subpath at both of its vertices.
+                var opening = vertices[subpath];
+                double? closing = arriving ?? vertices[vertices.Count - 1].Incoming;
+                vertices[subpath] = (opening.Point, closing, opening.Outgoing);
+                vertices.Add((end, closing, opening.Outgoing));
+            } else {
+                vertices.Add((end, arriving ?? previous.Outgoing ?? previous.Incoming, null));
+            }
+        }
+
+        var result = new List<SvgMarkerPlacement>(vertices.Count + 1);
+        for (int index = 0; index < vertices.Count && vertices.Count > 1; index++) {
+            var (point, incoming, outgoing) = vertices[index];
+            double angle = incoming ?? outgoing ?? 0D;
+            if (incoming.HasValue && outgoing.HasValue) angle += Math.IEEERemainder(outgoing.Value - incoming.Value, 360D) / 2D;
+            var placed = new OfficePoint(point.X + offsetX, point.Y + offsetY);
+            result.Add(new SvgMarkerPlacement(placed, angle, index == 0 ? SvgMarkerPlacementKind.Start
+                : index == vertices.Count - 1 ? SvgMarkerPlacementKind.End : SvgMarkerPlacementKind.Mid));
         }
         return result;
     }
 
-    private static double ResolveSegmentAngle(OfficePoint start, OfficePoint end) =>
-        Math.Atan2(end.Y - start.Y, end.X - start.X) * 180D / Math.PI;
-
-    private static double ResolveBisectedAngle(OfficePoint previous, OfficePoint point, OfficePoint next) {
-        double incoming = ResolveSegmentAngle(previous, point);
-        double outgoing = ResolveSegmentAngle(point, next);
-        double difference = Math.IEEERemainder(outgoing - incoming, 360D);
-        return incoming + (difference / 2D);
-    }
+    private static double? SegmentAngle(OfficePoint start, OfficePoint end) =>
+        start.X == end.X && start.Y == end.Y ? null : Math.Atan2(end.Y - start.Y, end.X - start.X) * 180D / Math.PI;
 
     private enum SvgMarkerPlacementKind {
         Start,

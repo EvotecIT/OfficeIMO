@@ -33,10 +33,8 @@ public abstract class OfficeSaveCmdlet : OfficeCmdlet {
         var bound = MyInvocation.BoundParameters;
         if (OfficeSwitch.Get(bound, nameof(NoClobber)) is bool refuse)
             options.FileConflict = refuse ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace;
-        if (OfficeSwitch.Get(bound, "AllowLoss") is bool allow)
-            options.LossPolicy = allow ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
-        else if (supplied == null)
-            options.LossPolicy = OfficeLossPolicy.Fail;
+        if (supplied == null && options.LossPolicy != OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
+        OfficeSwitch.ApplyLossPolicy(bound, options);
     }
 
     /// <summary>Resolve an explicit path or use the file the document was created for or opened from.</summary>

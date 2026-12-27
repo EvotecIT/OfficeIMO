@@ -63,7 +63,8 @@ public abstract class OfficeEmailMigrationSourceCmdlet : OfficeCmdlet, IDisposab
         }
 
         string destination = ResolveOutputDirectory(OutputDirectory);
-        var options = new EmailStoreThunderbirdMigrationOptions { LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail, MaxItems = MaxItems, Resume = Resume.IsPresent, CheckpointInterval = CheckpointInterval };
+        var options = new EmailStoreThunderbirdMigrationOptions { MaxItems = MaxItems, Resume = Resume.IsPresent, CheckpointInterval = CheckpointInterval };
+        OfficeSwitch.ApplyLossPolicy(MyInvocation.BoundParameters, options);
         ProcessSource(sources[0], destination, options, _stop.Token);
     }
 

@@ -24,8 +24,9 @@ public abstract class OfficeLifecycleCmdlet<TDocument> : OfficeCmdlet, IDisposab
     /// <param name="save">Saves natively to the private path, honoring AllowLoss and returning any save diagnostics.</param>
     /// <param name="sourcePath">Optional separate input for an Open block that saves an output copy.</param>
     /// <param name="saveOptions">The save settings the caller supplied: FileConflict Fail or Rename applies to the published file, and LossPolicy Report accepts losses.</param>
+    /// <param name="saveRefusesLoss">Whether the save itself throws for a loss it must not accept, so that a loss in its report is an accepted one.</param>
     protected void RunDocument(string? path, bool isNew, bool force, Func<string?, TDocument> factory,
-        Func<TDocument, string, bool, OfficeConversionReport?> save, string? sourcePath = null, OfficeOutputOptions? saveOptions = null) {
+        Func<TDocument, string, bool, OfficeConversionReport?> save, string? sourcePath = null, OfficeOutputOptions? saveOptions = null, bool saveRefusesLoss = false) {
         OfficeFileConflictPolicy conflict = saveOptions is { FileConflict: OfficeFileConflictPolicy.Fail or OfficeFileConflictPolicy.Rename }
             ? saveOptions.FileConflict : isNew && !force ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace;
         bool allowLoss = OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(AllowLoss)) ?? (saveOptions?.LossPolicy == OfficeLossPolicy.Report);
@@ -50,7 +51,7 @@ public abstract class OfficeLifecycleCmdlet<TDocument> : OfficeCmdlet, IDisposab
         try {
             OfficeContentSave saved = OfficeContentLifecycle.Run(resolved!, isNew, conflict, allowLoss,
                 p => factory(p), document => InvokeContent(document),
-                (document, stage, loss) => OfficeContentLifecycle.SaveStage(saveOptions, () => save(document, stage, loss)), _stop.Token, error => ThrowTerminatingError(OfficeError.NativeSave(error, resolved)), sourcePath);
+                (document, stage, loss) => OfficeContentLifecycle.SaveStage(saveOptions, () => save(document, stage, loss)), _stop.Token, error => ThrowTerminatingError(OfficeError.NativeSave(error, resolved)), sourcePath, saveRefusesLoss);
             if (saved.Report is { HasLoss: true } report) WriteWarning(OfficeSaveCmdlet.LossWarning(saved.File.FullName, report));
             if (Show) OfficeShow.Open(saved.File.FullName);
             if (PassThru) WriteObject(saved.File);

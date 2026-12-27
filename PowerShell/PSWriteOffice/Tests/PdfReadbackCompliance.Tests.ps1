@@ -184,6 +184,18 @@ Describe 'PDF readback and compliance cmdlets' {
         $withEvidence.ExternalValidations[0].ArtifactSha256 | Should -Be $withEvidence.ArtifactSha256
     }
 
+    It 'reports a missing veraPDF as an error, never as proof' {
+        $path = Join-Path $TestDrive 'compliance-verapdf.pdf'
+        New-OfficePdf -Path $path { PdfParagraph 'Checked with veraPDF' } | Out-Null
+
+        $result = Test-OfficeDocument -Path $path -Check Compliance -Options @{ Profile = 'PdfA3B'; VeraPdfPath = (Join-Path $TestDrive 'missing-verapdf') }
+
+        $result.IsValid | Should -BeFalse
+        $validation = $result.NativeReports[0].ExternalValidations[0]
+        $validation.Status | Should -Be 'Error'
+        $validation.Diagnostic | Should -BeLike 'veraPDF was not found at *missing-verapdf.'
+    }
+
     It 'gets font diagnostics as pipeline-friendly objects' {
         (Get-Command Get-OfficePdfFont).Parameters.Keys | Should -Contain 'NeedsReview'
         $pdfPath = Join-Path $TestDrive 'font-diagnostics.pdf'

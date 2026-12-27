@@ -1,11 +1,12 @@
 using OfficeIMO.Ocr.Process;
+using OfficeIMO.Processes.Internal;
 
 namespace OfficeIMO.Ocr.Tesseract;
 
 public sealed partial class TesseractOcrEngine {
     /// <summary>Returns the first line from <c>tesseract --version</c>.</summary>
     public async Task<string> GetVersionAsync(CancellationToken cancellationToken = default) {
-        OcrProcessResult result = await RunDiscoveryAsync(new[] { "--version" }, cancellationToken).ConfigureAwait(false);
+        OfficeProcessResult result = await RunDiscoveryAsync(new[] { "--version" }, cancellationToken).ConfigureAwait(false);
         if (result.ExitCode != 0) throw new InvalidOperationException("Tesseract version discovery failed: " + result.StandardError);
         return result.StandardOutput.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim() ?? string.Empty;
     }
@@ -17,7 +18,7 @@ public sealed partial class TesseractOcrEngine {
             arguments.Add("--tessdata-dir");
             arguments.Add(_options.TessdataDirectory!);
         }
-        OcrProcessResult result = await RunDiscoveryAsync(arguments, cancellationToken).ConfigureAwait(false);
+        OfficeProcessResult result = await RunDiscoveryAsync(arguments, cancellationToken).ConfigureAwait(false);
         if (result.ExitCode != 0) throw new InvalidOperationException("Tesseract language discovery failed: " + result.StandardError);
         return result.StandardOutput
             .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
@@ -28,8 +29,8 @@ public sealed partial class TesseractOcrEngine {
             .ToArray();
     }
 
-    private Task<OcrProcessResult> RunDiscoveryAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken) {
-        return OcrProcessRunner.RunAsync(new OcrProcessCommand {
+    private Task<OfficeProcessResult> RunDiscoveryAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken) {
+        return OfficeProcessRunner.RunAsync(new OfficeProcessCommand {
             FileName = _options.ExecutablePath,
             Arguments = arguments,
             Timeout = _options.Timeout,

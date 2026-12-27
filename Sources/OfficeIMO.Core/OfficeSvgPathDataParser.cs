@@ -5,7 +5,7 @@ namespace OfficeIMO.Drawing;
 internal static class OfficeSvgPathDataParser {
     internal static bool TryParse(string? data, int maximumCommands,
         out IReadOnlyList<OfficePathCommand> commands,
-        out bool commandLimitExceeded, bool allowEmptyGeometry = false) {
+        out bool commandLimitExceeded, bool allowEmptyGeometry = false, ISet<int>? arcJoints = null) {
         var result = new List<OfficePathCommand>();
         commands = result;
         commandLimitExceeded = false;
@@ -130,7 +130,10 @@ internal static class OfficeSvgPathDataParser {
                             || !reader.TryReadFlag(out bool sweep)
                             || !reader.TryReadPoint(out OfficePoint arcEnd)) return false;
                         arcEnd = Resolve(arcEnd, current, relative);
+                        int arcStart = result.Count;
                         if (!AppendArc(result, current, arcEnd, radiusX, radiusY, rotationDegrees, largeArc, sweep)) return false;
+                        // One arc becomes several curves. Their joints are not vertices of the path.
+                        for (int joint = arcStart; arcJoints != null && joint < result.Count - 1; joint++) arcJoints.Add(joint);
                         if (result.Count > maximumCommands) {
                             commandLimitExceeded = true;
                             return false;
@@ -277,9 +280,11 @@ internal static class OfficeSvgPathDataParser {
         }
 
         internal bool TryReadFlag(out bool flag) {
+            // A flag is one character, so minified data runs it into the next number: "a2 2 0 01-1 1".
             flag = false;
-            if (!TryReadNumber(out double value) || (value != 0D && value != 1D)) return false;
-            flag = value == 1D;
+            SkipSeparators();
+            if (_index >= _value.Length || _value[_index] is not ('0' or '1')) return false;
+            flag = _value[_index++] == '1';
             return true;
         }
 

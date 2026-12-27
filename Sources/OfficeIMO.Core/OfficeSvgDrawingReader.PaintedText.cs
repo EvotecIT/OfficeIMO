@@ -35,6 +35,7 @@ public static partial class OfficeSvgDrawingReader {
         } catch (ArgumentException) {
             return false;
         }
+        AddSvgTextDecorationContours(run, contours);
         if (contours.Count == 0) return true;
 
         double minimumX = double.PositiveInfinity;
@@ -58,7 +59,6 @@ public static partial class OfficeSvgDrawingReader {
             transformedContours.Add(transformed);
         }
         if (transformedContours.Count == 0) return true;
-        if (minimumX < 0D || minimumY < 0D || maximumX > drawing.Width || maximumY > drawing.Height) return false;
 
         var commands = new List<OfficePathCommand>();
         foreach (List<OfficePoint> contour in transformedContours) {
@@ -140,9 +140,7 @@ public static partial class OfficeSvgDrawingReader {
         if (!hasStrokePattern) references.RestoreSurfaceBudget(featureBudget);
         var paint = new OfficeDrawing(drawing.Width, drawing.Height);
         paint.Fonts.AddRange(drawing.Fonts);
-        if (hasPattern && patternLayer != null) paint.AddEffectDrawing(patternLayer, OfficeTransform.Identity);
-        paint.AddShapeForClippedRendering(positioned.Shape, positioned.X, positioned.Y);
-        if (hasStrokePattern && strokePatternLayer != null) paint.AddEffectDrawing(strokePatternLayer, OfficeTransform.Identity);
+        AddOrderedSvgPaint(paint, positioned, hasPattern ? patternLayer : null, hasStrokePattern ? strokePatternLayer : null, null, run.Style.PaintOrder);
         OfficePoint anchor = textTransform.TransformPoint(new OfficePoint(run.X, run.Baseline));
         drawing.AddActualTextDrawing(run.Text, paint, anchor.X, anchor.Y);
         return true;

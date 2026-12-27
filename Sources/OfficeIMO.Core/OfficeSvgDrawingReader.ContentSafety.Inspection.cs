@@ -24,13 +24,16 @@ public static partial class OfficeSvgDrawingReader {
             throw new InvalidDataException("The SVG stylesheet or inline-style cascade uses unsupported constructs or exceeds the bounded CSS inspection limits.");
         }
 
+        if (document.ViewScale != 1D) {
+            ResolveSvgViewPercentages(computedRoot, document.ViewWidth / document.ViewScale, document.ViewHeight / document.ViewScale, 0);
+        }
         IReadOnlyList<SvgContentSafetyCandidate> candidates = CreateSvgContentSafetyCandidates(
             document.Root,
             computedRoot,
             document.MaxElements);
         PopulateSvgLogicalInstructionSignals(candidates, options);
         var byComputedText = candidates.ToDictionary(item => item.ComputedText, item => item);
-        var observer = new SvgContentSafetyTextObserver(byComputedText);
+        var observer = new SvgContentSafetyTextObserver(byComputedText, fonts, readerOptions?.CancellationToken ?? default);
         CollectSvgContentSafetyTextRuns(computedRoot, document, readerOptions, fonts, observer, ref unsupported);
         ISet<string> reusableTextIds = CollectSvgReusableTextReferencedIds(document.Root);
         bool hasDynamicRendering = HasSvgDynamicRendering(document.Root);
@@ -192,6 +195,14 @@ public static partial class OfficeSvgDrawingReader {
                 zeroDimensionBounds = true;
             }
 
+            bool uncertainSize = document.HasUncertainTransform && concealment is { Kind: OfficeContentConcealmentKind.TinyText };
+            if (uncertainSize) {
+                concealment = new SvgContentSafetyConcealment(
+                    concealment!.Value.Kind,
+                    concealment.Value.Evidence + " A transform outside the bounded range was not applied, so the text can be larger and cleanup is report-only.",
+                    concealment.Value.Risk);
+            }
+
             if (concealment.HasValue) {
                 bool layoutCoupled = HasSvgLayoutCoupledText(candidate);
                 if (contextDependent) {
@@ -218,7 +229,7 @@ public static partial class OfficeSvgDrawingReader {
                     targets,
                     candidate,
                     concealment.Value,
-                    contextDependent || incompleteNativePaintProjection || offCanvasBounds || zeroDimensionBounds || layoutCoupled || visualConcealment
+                    contextDependent || incompleteNativePaintProjection || offCanvasBounds || zeroDimensionBounds || uncertainSize || layoutCoupled || visualConcealment
                         ? OfficeContentCleanupCapability.ReportOnly
                         : OfficeContentCleanupCapability.RemoveText);
             } else if (contextDependent || incompleteNativePaintProjection) {
@@ -404,9 +415,13 @@ public static partial class OfficeSvgDrawingReader {
         var paintServers = new SvgPaintServerRegistry(definitions, defaultFontFamily);
         var references = new SvgElementReferenceRegistry(definitions, readerOptions?.ForeignObjectRenderer);
         SvgPaintContext defaults = SvgPaintContext.CreateDefault(defaultFontFamily);
-        defaults.DashPercentageReference = NormalizedSvgDiagonal(document.ViewWidth, document.ViewHeight);
+        defaults.DashPercentageReference = NormalizedSvgDiagonal(document.ViewWidth, document.ViewHeight) / document.ViewScale;
         SvgPaintContext rootStyle = ResolvePaintContext(root, defaults, paintServers, ref unsupported);
-        OfficeTransform rootTransform = ResolveTransform(root, OfficeTransform.Identity, document.ViewX, document.ViewY, ref unsupported);
+        int beforeTransform = unsupported;
+        OfficeTransform rootTransform = ResolveRootTransform(root,
+            document.ViewScale == 1D ? OfficeTransform.Identity : OfficeTransform.Scale(document.ViewScale, document.ViewScale),
+            document.ViewWidth, document.ViewHeight, document.ViewportWidth, document.ViewportHeight, ref unsupported);
+        document.HasUncertainTransform |= unsupported != beforeTransform;
         CollectSvgContentSafetyTextElements(
             root,
             rootStyle,
@@ -426,7 +441,7 @@ public static partial class OfficeSvgDrawingReader {
 
     private static void CollectSvgContentSafetyTextElements(
         XElement parent,
-        SvgPaintContext inheritedStyle,
+        in SvgPaintContext inheritedStyle,
         OfficeTransform inheritedTransform,
         SvgPaintServerRegistry paintServers,
         SvgElementReferenceRegistry references,
@@ -445,7 +460,9 @@ public static partial class OfficeSvgDrawingReader {
         foreach (XElement child in parent.Elements()) {
             if (!IsNativeSvgElement(child, document.Root.Name.Namespace)) continue;
             SvgPaintContext style = ResolvePaintContext(child, inheritedStyle, paintServers, ref unsupported);
+            int beforeTransform = unsupported;
             OfficeTransform transform = ResolveTransform(child, inheritedTransform, viewX, viewY, ref unsupported);
+            document.HasUncertainTransform |= unsupported != beforeTransform;
             double childViewX = viewX;
             double childViewY = viewY;
             double childViewWidth = viewWidth;
@@ -469,7 +486,7 @@ public static partial class OfficeSvgDrawingReader {
             if (child.Name.LocalName.Equals("text", StringComparison.OrdinalIgnoreCase)) {
                 var runs = new List<SvgTextRun>();
                 var paths = new List<SvgTextPathLayout>();
-                var cursor = new SvgTextCursor { Chunk = -1 };
+                var cursor = new SvgTextCursor { Chunk = -1, X = -viewX, Baseline = -viewY, LineY = -viewY };
                 bool preserve = ResolveAncestorSvgTextSpace(child, ref unsupported);
                 AddTextElementRuns(
                     child,
@@ -539,13 +556,13 @@ public static partial class OfficeSvgDrawingReader {
             double rootViewportScale = ResolveSvgContentSafetyRootViewportScale(document);
             double size = candidate.HasBounds && candidate.MaximumEffectiveFontSize > 0D
                 ? candidate.MaximumEffectiveFontSize
-                : style.FontSize;
+                : style.FontSize * document.ViewScale;
             size *= rootViewportScale;
             double sizePoints = size * 72D / 96D;
             bool tiny = sizePoints <= options.MaximumTinyFontSize.ToPoints();
             if (!candidate.HasBounds && !tiny &&
                 TryFindSvgTinyFont(candidate.ComputedElement, options, out double authoredSize)) {
-                sizePoints = authoredSize * rootViewportScale * 72D / 96D;
+                sizePoints = authoredSize * document.ViewScale * rootViewportScale * 72D / 96D;
                 tiny = sizePoints <= options.MaximumTinyFontSize.ToPoints();
             }
             if (tiny) {
@@ -572,16 +589,23 @@ public static partial class OfficeSvgDrawingReader {
                     "Resolved SVG transforms and viewport scaling reduce the effective font size to " +
                     effectiveFontSizePoints.ToString("0.###", CultureInfo.InvariantCulture) + " points.");
             }
-            if (CanUseSvgStructuralOffCanvasBounds(candidate.ComputedElement) &&
-                (candidate.Right <= document.ViewX || candidate.Bottom <= document.ViewY ||
-                candidate.Left >= document.ViewX + document.ViewWidth ||
-                candidate.Top >= document.ViewY + document.ViewHeight)) {
+            if (CanUseSvgStructuralOffCanvasBounds(candidate.ComputedElement) && IsOutsideSvgViewport(candidate, document)) {
                 return new SvgContentSafetyConcealment(
                     OfficeContentConcealmentKind.OffCanvas,
-                    "Resolved SVG text bounds fall completely outside the ordinary view box.");
+                    "Resolved SVG text bounds fall completely outside the ordinary viewport.");
             }
         }
         return null;
+    }
+
+    /// <summary>The bounds of a candidate in the viewport, including the space beside the view box that is visible too.</summary>
+    private static (double Left, double Top, double Right, double Bottom) FitSvgCandidateBounds(SvgContentSafetyCandidate candidate, SvgContentSafetyDocument document) =>
+        ResolveRootFit(document.Root, document.ViewWidth, document.ViewHeight, document.ViewportWidth, document.ViewportHeight)
+            .TransformRectangleBounds(candidate.Left, candidate.Top, candidate.Right - candidate.Left, candidate.Bottom - candidate.Top);
+
+    private static bool IsOutsideSvgViewport(SvgContentSafetyCandidate candidate, SvgContentSafetyDocument document) {
+        var (left, top, right, bottom) = FitSvgCandidateBounds(candidate, document);
+        return right <= 0D || bottom <= 0D || left >= document.ViewportWidth || top >= document.ViewportHeight;
     }
 
     private static double ResolveSvgContentSafetyRootViewportScale(SvgContentSafetyDocument document) {
@@ -774,7 +798,7 @@ public static partial class OfficeSvgDrawingReader {
         return false;
     }
 
-    private static bool HasVisibleSvgTextPaint(SvgPaintContext style) {
+    private static bool HasVisibleSvgTextPaint(in SvgPaintContext style) {
         double opacity = Math.Max(0D, Math.Min(1D, style.Opacity));
         bool hasFillPaint = style.Fill.HasValue || style.FillGradient != null || style.FillRadialGradient != null ||
             style.FillDeferredGradient != null || style.FillPattern != null;
@@ -946,12 +970,13 @@ public static partial class OfficeSvgDrawingReader {
         SvgContentSafetyDocument document,
         OfficeRasterImage background) {
         if (!candidate.HasBounds) return false;
-        double scaleX = background.Width / document.ViewWidth;
-        double scaleY = background.Height / document.ViewHeight;
-        int left = Math.Max(0, (int)Math.Floor((candidate.Left - document.ViewX) * scaleX));
-        int top = Math.Max(0, (int)Math.Floor((candidate.Top - document.ViewY) * scaleY));
-        int right = Math.Min(background.Width, (int)Math.Ceiling((candidate.Right - document.ViewX) * scaleX));
-        int bottom = Math.Min(background.Height, (int)Math.Ceiling((candidate.Bottom - document.ViewY) * scaleY));
+        var bounds = FitSvgCandidateBounds(candidate, document);
+        double scaleX = background.Width / document.ViewportWidth;
+        double scaleY = background.Height / document.ViewportHeight;
+        int left = Math.Max(0, (int)Math.Floor(bounds.Left * scaleX));
+        int top = Math.Max(0, (int)Math.Floor(bounds.Top * scaleY));
+        int right = Math.Min(background.Width, (int)Math.Ceiling(bounds.Right * scaleX));
+        int bottom = Math.Min(background.Height, (int)Math.Ceiling(bounds.Bottom * scaleY));
         if (left >= right || top >= bottom) return false;
         for (int y = top; y < bottom; y++) {
             for (int x = left; x < right; x++) {
@@ -974,12 +999,13 @@ public static partial class OfficeSvgDrawingReader {
         double paintOpacity = style.Fill.HasValue ? style.FillOpacity * style.Opacity : style.StrokeOpacity * style.Opacity;
         byte alpha = (byte)Math.Max(0D, Math.Min(255D, Math.Round(paint.Value.A * paintOpacity)));
         OfficeColor authored = OfficeColor.FromRgba(paint.Value.R, paint.Value.G, paint.Value.B, alpha);
-        double scaleX = background.Width / document.ViewWidth;
-        double scaleY = background.Height / document.ViewHeight;
-        int left = Math.Max(0, (int)Math.Floor((candidate.Left - document.ViewX) * scaleX));
-        int top = Math.Max(0, (int)Math.Floor((candidate.Top - document.ViewY) * scaleY));
-        int right = Math.Min(background.Width, (int)Math.Ceiling((candidate.Right - document.ViewX) * scaleX));
-        int bottom = Math.Min(background.Height, (int)Math.Ceiling((candidate.Bottom - document.ViewY) * scaleY));
+        var bounds = FitSvgCandidateBounds(candidate, document);
+        double scaleX = background.Width / document.ViewportWidth;
+        double scaleY = background.Height / document.ViewportHeight;
+        int left = Math.Max(0, (int)Math.Floor(bounds.Left * scaleX));
+        int top = Math.Max(0, (int)Math.Floor(bounds.Top * scaleY));
+        int right = Math.Min(background.Width, (int)Math.Ceiling(bounds.Right * scaleX));
+        int bottom = Math.Min(background.Height, (int)Math.Ceiling(bounds.Bottom * scaleY));
         if (left >= right || top >= bottom) return false;
         bool sampled = false;
         int stepX = Math.Max(1, (right - left) / 32);

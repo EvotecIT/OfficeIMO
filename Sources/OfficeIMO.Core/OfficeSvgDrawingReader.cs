@@ -42,7 +42,8 @@ public static partial class OfficeSvgDrawingReader {
         OfficeSvgDrawingReaderOptions? options,
         bool allowUnresolvedViewport,
         out OfficeDrawing? drawing,
-        out int unsupportedFeatureCount) {
+        out int unsupportedFeatureCount,
+        SvgContainedWork? container = null) {
         drawing = null;
         unsupportedFeatureCount = 0;
         options?.CancellationToken.ThrowIfCancellationRequested();
@@ -68,29 +69,47 @@ public static partial class OfficeSvgDrawingReader {
         // still belongs to the document-wide hard budget even when it is not painted directly.
         if (ExceedsSvgElementNestingLimit(root) || ExceedsValidSvgDocumentPathCommandLimit(root, maximumGeometryCommands)) return false;
 
+        SvgElementReferenceRegistry? references = null;
+        int visited = container?.Visited ?? 0;
+        int pathCommands = container?.PathCommands ?? 0;
+        double scaledViewWidth = 0D, scaledViewHeight = 0D;
         try {
+            // A viewBox larger than the limits is drawn at the size of its viewport instead.
+            double viewScale = 1D;
+            double authoredDiagonal = NormalizedSvgDiagonal(viewWidth, viewHeight);
+            if (!IsSupportedSvgViewport(viewWidth, viewHeight, maximumViewportDimension, maximumViewportPixels)) {
+                (scaledViewWidth, scaledViewHeight) = (viewWidth, viewHeight);
+                viewScale = Math.Min(viewportWidth / viewWidth, viewportHeight / viewHeight);
+                viewWidth *= viewScale;
+                viewHeight *= viewScale;
+                if (!IsSupportedSvgViewport(viewWidth, viewHeight, maximumViewportDimension, maximumViewportPixels)) return false;
+            }
             var scene = new OfficeDrawing(viewWidth, viewHeight);
             scene.Fonts.AddRange(options?.Fonts);
-            ApplySvgStylesheets(root, scene.Fonts, ref unsupportedFeatureCount, options?.CancellationToken ?? default);
-            int visited = 0;
-            int pathCommands = 0;
+            ApplySvgStylesheets(root, scene.Fonts, ref unsupportedFeatureCount, options?.CancellationToken ?? default, mediaWidth: viewportWidth, mediaHeight: viewportHeight);
+            if (viewScale != 1D) ResolveSvgViewPercentages(root, scaledViewWidth, scaledViewHeight, 0);
             bool pathCommandLimitExceeded = false;
-            SvgDefinitionRegistry definitions = SvgDefinitionRegistry.Create(root);
+            SvgDefinitionRegistry definitions = SvgDefinitionRegistry.Create(root, useFirstDuplicate: true);
             var paintServers = new SvgPaintServerRegistry(definitions, defaultFontFamily, options?.UseFirstRadialIntersection == true);
-            var references = new SvgElementReferenceRegistry(definitions, options?.ForeignObjectRenderer, options?.FontTextUsageObserver,
+            references = new SvgElementReferenceRegistry(definitions, options?.ForeignObjectRenderer, options?.FontTextUsageObserver,
                 options?.CancellationToken ?? default) {
                 MaxGeometryCommands = maximumGeometryCommands,
-                RetainSourceElementIds = options?.RetainSourceElementIds == true
+                RetainSourceElementIds = options?.RetainSourceElementIds == true,
+                DefaultFontFamily = defaultFontFamily,
+                CallerFonts = options?.Fonts,
+                PixelScale = Math.Max(0.01D, Math.Min(viewportWidth / viewWidth, viewportHeight / viewHeight))
             };
+            if (container != null) references.ContinueBudgets(container.References);
             bool fitsRootViewport = Math.Abs(viewportWidth - viewWidth) < 0.000001D &&
                 Math.Abs(viewportHeight - viewHeight) < 0.000001D;
             // Fitting a viewBox retains its full scene as an effect surface alongside
             // every child surface, even when the displayed viewport is tiny.
             if (!fitsRootViewport && !references.TryChargeIntermediateSurface(viewWidth, viewHeight)) return false;
             SvgPaintContext rootDefaults = SvgPaintContext.CreateDefault(defaultFontFamily);
-            rootDefaults.DashPercentageReference = NormalizedSvgDiagonal(viewWidth, viewHeight);
+            rootDefaults.DashPercentageReference = authoredDiagonal;
             var context = ResolvePaintContext(root, rootDefaults, paintServers, ref unsupportedFeatureCount);
-            OfficeTransform rootTransform = ResolveTransform(root, OfficeTransform.Identity, viewX, viewY, ref unsupportedFeatureCount);
+            OfficeTransform rootTransform = ResolveRootTransform(root, viewScale == 1D ? OfficeTransform.Identity : OfficeTransform.Scale(viewScale, viewScale),
+                viewWidth, viewHeight, viewportWidth, viewportHeight, ref unsupportedFeatureCount);
             double rootOpacity = context.Opacity;
             context.Opacity = 1D;
             bool rootHasEffects = TryResolveSvgEffects(
@@ -124,17 +143,26 @@ public static partial class OfficeSvgDrawingReader {
             long chargedTiles = references.NestedPatternTiles;
             OfficeDrawing rootContent = rootHasEffects ? new OfficeDrawing(viewWidth, viewHeight) : scene;
             rootContent.Fonts.AddRange(scene.Fonts);
+            if (rootFilterEffect != null) references.EnclosingFilters++;
             AddChildren(root, rootContent, context, paintServers, references, rootTransform, viewX, viewY,
                 maximumElements, maximumViewportDimension, maximumViewportPixels, 0,
                 ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupportedFeatureCount);
+            if (rootFilterEffect != null) references.EnclosingFilters--;
             if (rootHasEffects) {
                 TryApplySvgFilter(rootContent, rootFilterEffect, references, references.NestedPatternTiles - chargedTiles, rootTransform, maximumElements, ref visited, ref unsupportedFeatureCount, out rootContent);
                 scene.AddEffectDrawing(rootContent, OfficeTransform.Identity, rootBlendMode, rootSoftMask, rootOpacity);
             }
+            if (!rootHasEffects && references.UsesBlending && references.TryChargeEffectSurfaces(viewWidth, viewHeight, hasSoftMask: false)) {
+                // Blending stays inside the picture, without the page behind it.
+                var isolated = new OfficeDrawing(viewWidth, viewHeight);
+                isolated.Fonts.AddRange(scene.Fonts);
+                isolated.AddEffectDrawing(scene, OfficeTransform.Identity);
+                scene = isolated;
+            }
             string? rootClip = ReadPresentationProperty(root, "clip-path");
             if (!string.IsNullOrWhiteSpace(rootClip) && !rootClip!.Trim().Equals("none", StringComparison.OrdinalIgnoreCase)) {
                 if (TryApplySvgClip(scene, rootClip!, references, paintServers, rootTransform, viewX, viewY,
-                        maximumElements, ref visited, ref pathCommands, ref pathCommandLimitExceeded,
+                        maximumElements, maximumViewportDimension, maximumViewportPixels, 0, ref visited, ref pathCommands, ref pathCommandLimitExceeded,
                         ref unsupportedFeatureCount, out OfficeDrawing? clippedRoot)) scene = clippedRoot!;
                 else unsupportedFeatureCount++;
             }
@@ -166,6 +194,16 @@ public static partial class OfficeSvgDrawingReader {
             if (references.RetainSourceElementIds && root.Attribute("id")?.Value is string rootId && rootId.Length != 0) {
                 foreach (var element in drawing.Elements) element.RetainSourceElementId(rootId);
             }
+            if (TryReadRootBackground(root, context.Color, out OfficeColor background)) {
+                var page = new OfficeDrawing(viewportWidth, viewportHeight);
+                page.Fonts.AddRange(drawing.Fonts);
+                OfficeShape backdrop = OfficeShape.Rectangle(viewportWidth, viewportHeight);
+                backdrop.FillColor = background;
+                backdrop.StrokeColor = null;
+                page.AddShape(backdrop, 0D, 0D);
+                page.AddDrawing(drawing, 0D, 0D);
+                drawing = page;
+            }
             drawing.UnsupportedSvgFeatureCount = unsupportedFeatureCount;
             return IsSupportedSvgViewport(viewportWidth, viewportHeight, maximumViewportDimension, maximumViewportPixels);
         } catch (XmlException) {
@@ -174,7 +212,25 @@ public static partial class OfficeSvgDrawingReader {
             return false;
         } catch (ArgumentException) {
             return false;
+        } finally {
+            // The document that shows this one also pays for work that ended early.
+            if (container != null) {
+                container.Visited = visited;
+                container.PathCommands = pathCommands;
+                if (references != null) container.References.CopyBudgets(references);
+            }
         }
+    }
+
+    /// <summary>The CSS background colour of the root element, which a browser paints over the whole picture.</summary>
+    private static bool TryReadRootBackground(XElement root, OfficeColor currentColor, out OfficeColor color) {
+        color = default;
+        foreach (SvgCssDeclaration declaration in ParseSvgCssDeclarations(root.Attribute("style")?.Value)) {
+            if (declaration.Name != "background-color") continue;
+            if (declaration.Value.Equals("currentcolor", StringComparison.OrdinalIgnoreCase)) color = currentColor;
+            else if (!OfficeColor.TryParse(declaration.Value, OfficeColorSyntax.Css, out color)) color = default;
+        }
+        return color.A > 0;
     }
 
     private static bool TryResolveDefaultFontFamily(OfficeSvgDrawingReaderOptions? options, out string fontFamily) {
@@ -309,8 +365,10 @@ public static partial class OfficeSvgDrawingReader {
         string? heightText = ReadRasterViewportAttribute(root, "height");
         bool hasDeclaredWidth = OfficeImageReader.TryParseSvgLength(widthText, out double declaredWidth);
         bool hasDeclaredHeight = OfficeImageReader.TryParseSvgLength(heightText, out double declaredHeight);
-        if ((!string.IsNullOrWhiteSpace(widthText) && !hasDeclaredWidth)
-            || (!string.IsNullOrWhiteSpace(heightText) && !hasDeclaredHeight)) return false;
+        // A percentage or an unknown value leaves the size to the viewBox, as in a browser.
+        if (allowUnresolvedViewport && ((!string.IsNullOrWhiteSpace(widthText) && !hasDeclaredWidth)
+            || (!string.IsNullOrWhiteSpace(heightText) && !hasDeclaredHeight))) return false;
+        if (IsNotPositiveSvgLength(widthText) || IsNotPositiveSvgLength(heightText)) return false;
         if ((hasDeclaredWidth && (declaredWidth <= 0D || declaredWidth > maximumViewportDimension))
             || (hasDeclaredHeight && (declaredHeight <= 0D || declaredHeight > maximumViewportDimension))) return false;
         if (TryParseNumberList(ReadRasterProjectedAttribute(root, "viewBox"), out IReadOnlyList<double> viewBox)
@@ -332,7 +390,8 @@ public static partial class OfficeSvgDrawingReader {
                 viewportWidth = hostViewportWidth!.Value;
                 viewportHeight = hostViewportHeight!.Value;
             }
-            return IsSupportedSvgViewport(viewWidth, viewHeight, maximumViewportDimension, maximumViewportPixels)
+            return (!allowUnresolvedViewport && hasDeclaredWidth | hasDeclaredHeight | hasHostViewport && viewWidth < 1E9D && viewHeight < 1E9D
+                    || IsSupportedSvgViewport(viewWidth, viewHeight, maximumViewportDimension, maximumViewportPixels))
                 && IsSupportedSvgViewport(viewportWidth, viewportHeight, maximumViewportDimension, maximumViewportPixels);
         }
 
@@ -353,7 +412,6 @@ public static partial class OfficeSvgDrawingReader {
         }
 
         if (!OfficeImageReader.TryIdentify(bytes, ".svg", out OfficeImageInfo info) || info.Width <= 0 || info.Height <= 0) {
-            if (!allowUnresolvedViewport) return false;
             viewWidth = viewportWidth = hasIntrinsicWidth ? intrinsicWidth : 300D;
             viewHeight = viewportHeight = hasIntrinsicHeight ? intrinsicHeight : 150D;
             return IsSupportedSvgViewport(viewWidth, viewHeight, maximumViewportDimension, maximumViewportPixels);
@@ -362,6 +420,8 @@ public static partial class OfficeSvgDrawingReader {
         viewHeight = viewportHeight = info.Height * 96D / Math.Max(1D, info.DpiY);
         return IsSupportedSvgViewport(viewWidth, viewHeight, maximumViewportDimension, maximumViewportPixels);
     }
+
+    private static bool IsNotPositiveSvgLength(string? value) => TrySvgLength(value, out double length) && length <= 0D;
 
     private static string? ReadRasterViewportAttribute(XElement root, string name) =>
         root.Attributes()
@@ -677,6 +737,7 @@ public static partial class OfficeSvgDrawingReader {
         }
 
         if (name == "use") {
+            if (HasSeveralSvgReferences(element)) return false;
             SvgElementReferenceEntryResult useResult = references.TryEnterDetailed(
                 element,
                 out string referenceId,
@@ -922,22 +983,61 @@ public static partial class OfficeSvgDrawingReader {
         return true;
     }
 
+    private static bool TryReadSvgTransform(XElement element, ref int unsupported, out OfficeTransform parsed) {
+        parsed = OfficeTransform.Identity;
+        string? value = ReadPresentationProperty(element, "transform");
+        if (string.IsNullOrWhiteSpace(value) || IsSvgIdentityTransformValue(value!)) return false;
+        if (value!.Any(character => char.IsWhiteSpace(character) && !IsSvgCssWhitespace(character))) {
+            unsupported++;
+            return false;
+        }
+        bool css = ReadPresentationProperty(element, "transform", styleOnly: true) != null;
+        if (OfficeSvgTransformParser.TryParse(value, css, out parsed, out bool invalidUnit)) return true;
+        // Browsers ignore a transform with a missing or wrong unit.
+        if (!invalidUnit) unsupported++;
+        return false;
+    }
+
+    /// <summary>
+    /// The transform of the outermost element. It moves the finished picture, so its lengths are pixels of the viewport
+    /// rather than view box units, and it turns around the middle unless the style names another origin.
+    /// </summary>
+    private static OfficeTransform ResolveRootTransform(XElement root, OfficeTransform inherited, double viewWidth, double viewHeight,
+        double viewportWidth, double viewportHeight, ref int unsupported) {
+        if (!TryReadSvgTransform(root, ref unsupported, out OfficeTransform parsed)) return inherited;
+        if (!TryReadSvgTransformOrigin(root, 0D, 0D, viewportWidth, viewportHeight, out double x, out double y)) {
+            (x, y) = (viewportWidth / 2D, viewportHeight / 2D);
+        }
+        parsed = OfficeTransform.Translate(-x, -y).Then(parsed).Then(OfficeTransform.Translate(x, y));
+        // The limits apply to pixels of the viewport, because units of the view box can be far smaller.
+        OfficeTransform fit = ResolveRootFit(root, viewWidth, viewHeight, viewportWidth, viewportHeight);
+        // The fit only scales and moves, and its scale can be too small for the general inverse.
+        double unscaleX = 1D / fit.M11, unscaleY = 1D / fit.M22;
+        if (IsSupportedSvgTransform(parsed) && !double.IsInfinity(unscaleX) && !double.IsInfinity(unscaleY)) {
+            return inherited.Then(fit).Then(parsed).Then(OfficeTransform.Translate(-fit.OffsetX, -fit.OffsetY)).Then(OfficeTransform.Scale(unscaleX, unscaleY));
+        }
+        unsupported++;
+        return inherited;
+    }
+
+    /// <summary>Fits the view box of the outermost element into its viewport, with the space beside it that its alignment leaves.</summary>
+    private static OfficeTransform ResolveRootFit(XElement root, double viewWidth, double viewHeight, double viewportWidth, double viewportHeight) {
+        if (viewWidth == viewportWidth && viewHeight == viewportHeight) return OfficeTransform.Identity;
+        if (!TryParsePreserveAspectRatio(root.Attribute("preserveAspectRatio")?.Value, out SvgAspectAlignment alignment, out bool slice)) {
+            (alignment, slice) = (SvgAspectAlignment.XMidYMid, false);
+        }
+        return ResolveViewportTransform(viewWidth, viewHeight, viewportWidth, viewportHeight, alignment, slice);
+    }
+
     private static OfficeTransform ResolveTransform(
         XElement element,
         OfficeTransform inherited,
         double viewX,
         double viewY,
         ref int unsupported) {
-        string? value = ReadPresentationProperty(element, "transform");
-        if (string.IsNullOrWhiteSpace(value)) return inherited;
-        if (IsSvgIdentityTransformValue(value!)) return inherited;
-        if (value!.Any(character => char.IsWhiteSpace(character) && !IsSvgCssWhitespace(character))) {
-            unsupported++;
-            return inherited;
-        }
-        if (!OfficeSvgTransformParser.TryParse(value, out OfficeTransform parsed)) {
-            unsupported++;
-            return inherited;
+        if (!TryReadSvgTransform(element, ref unsupported, out OfficeTransform parsed)) return inherited;
+        if (TryResolveSvgTransformOrigin(element, out double originX, out double originY)) {
+            parsed = OfficeTransform.Translate(-originX, -originY).Then(parsed).Then(OfficeTransform.Translate(originX, originY));
         }
         OfficeTransform normalized = OfficeTransform.Translate(viewX, viewY)
             .Then(parsed)
@@ -948,6 +1048,43 @@ public static partial class OfficeSvgDrawingReader {
             return inherited;
         }
         return combined;
+    }
+
+    /// <summary>Reads transform-origin. Percentages and keywords refer to the nearest viewport, the default box of SVG content.</summary>
+    private static bool TryResolveSvgTransformOrigin(XElement element, out double x, out double y) {
+        double width = 0D, height = 0D, left = 0D, top = 0D;
+        foreach (XElement ancestor in element.Ancestors()) {
+            if (ancestor.Name.LocalName != "svg") continue;
+            if (TryParseNumberList(ancestor.Attribute("viewBox")?.Value, out IReadOnlyList<double> viewBox) && viewBox.Count == 4) {
+                (left, top, width, height) = (viewBox[0], viewBox[1], viewBox[2], viewBox[3]);
+                break;
+            }
+            if (TrySvgLength(ancestor.Attribute("width")?.Value, out width) && TrySvgLength(ancestor.Attribute("height")?.Value, out height)) break;
+        }
+        return TryReadSvgTransformOrigin(element, left, top, width, height, out x, out y);
+    }
+
+    private static bool TryReadSvgTransformOrigin(XElement element, double left, double top, double width, double height, out double x, out double y) {
+        x = y = 0D;
+        string? value = ReadPresentationProperty(element, "transform-origin");
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        string[] parts = value!.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length is 0 or > 3) return false;
+        string horizontal = parts[0].ToLowerInvariant(), vertical = parts.Length > 1 ? parts[1].ToLowerInvariant() : "center";
+        if (horizontal is "top" or "bottom" || vertical is "left" or "right") (horizontal, vertical) = (vertical, horizontal);
+        return TryOrigin(horizontal, left, width, out x) && TryOrigin(vertical, top, height, out y);
+
+        static bool TryOrigin(string text, double start, double extent, out double result) {
+            result = start;
+            if (text is "left" or "top") return true;
+            if (text == "center") result += extent / 2D;
+            else if (text is "right" or "bottom") result += extent;
+            else {
+                if (!TryViewportLength(text, extent, out result, out bool percentage)) return false;
+                if (percentage) result += start;
+            }
+            return true;
+        }
     }
 
     private static bool IsSvgIdentityTransformValue(string value) =>
@@ -972,7 +1109,7 @@ public static partial class OfficeSvgDrawingReader {
 
     private static OfficeDrawingShape? CreateRectangle(
         XElement element,
-        SvgPaintContext style,
+        in SvgPaintContext style,
         double viewX,
         double viewY,
         double viewportWidth,
@@ -984,14 +1121,18 @@ public static partial class OfficeSvgDrawingReader {
             || height <= 0D) return null;
         double x = ReadViewportCoordinate(element, "x", viewX, viewportWidth);
         double y = ReadViewportCoordinate(element, "y", viewY, viewportHeight);
-        double rx = ReadViewportLength(element, "rx", viewportWidth);
-        double ry = ReadViewportLength(element, "ry", viewportHeight);
-        if (rx <= 0D && ry > 0D) rx = ry;
-        if (ry <= 0D && rx > 0D) ry = rx;
+        bool hasRx = TryViewportLength(element, "rx", viewportWidth, out double rx) && rx >= 0D;
+        bool hasRy = TryViewportLength(element, "ry", viewportHeight, out double ry) && ry >= 0D;
+        // A radius that is not given follows the other one; a given zero keeps the corners square.
+        if (!hasRx) rx = hasRy ? ry : 0D;
+        if (!hasRy) ry = rx;
+        rx = Math.Min(rx, width / 2D);
+        ry = Math.Min(ry, height / 2D);
         OfficeShape shape;
-        if (rx > 0D || ry > 0D) {
-            if (Math.Abs(rx - ry) > 0.0001D) unsupported++;
-            shape = OfficeShape.RoundedRectangle(width, height, Math.Min(Math.Min(rx, ry), Math.Min(width, height) / 2D));
+        if (rx > 0D && ry > 0D) {
+            shape = Math.Abs(rx - ry) <= 0.0001D
+                ? OfficeShape.RoundedRectangle(width, height, rx)
+                : CreateEllipticalCornerRectangle(width, height, rx, ry);
         } else {
             shape = OfficeShape.Rectangle(width, height);
         }
@@ -999,9 +1140,27 @@ public static partial class OfficeSvgDrawingReader {
         return new OfficeDrawingShape(shape, x, y);
     }
 
+    private static OfficeShape CreateEllipticalCornerRectangle(double width, double height, double rx, double ry) {
+        const double Kappa = 0.5522847498307936D;
+        double kx = rx * (1D - Kappa), ky = ry * (1D - Kappa);
+        static OfficePoint P(double x, double y) => new OfficePoint(x, y);
+        return OfficeShape.Path(new List<OfficePathCommand> {
+            OfficePathCommand.MoveTo(P(rx, 0D)),
+            OfficePathCommand.LineTo(P(width - rx, 0D)),
+            OfficePathCommand.CubicBezierTo(P(width - kx, 0D), P(width, ky), P(width, ry)),
+            OfficePathCommand.LineTo(P(width, height - ry)),
+            OfficePathCommand.CubicBezierTo(P(width, height - ky), P(width - kx, height), P(width - rx, height)),
+            OfficePathCommand.LineTo(P(rx, height)),
+            OfficePathCommand.CubicBezierTo(P(kx, height), P(0D, height - ky), P(0D, height - ry)),
+            OfficePathCommand.LineTo(P(0D, ry)),
+            OfficePathCommand.CubicBezierTo(P(0D, ky), P(kx, 0D), P(rx, 0D)),
+            OfficePathCommand.Close()
+        });
+    }
+
     private static OfficeDrawingShape? CreateCircle(
         XElement element,
-        SvgPaintContext style,
+        in SvgPaintContext style,
         double viewX,
         double viewY,
         double viewportWidth,
@@ -1017,14 +1176,17 @@ public static partial class OfficeSvgDrawingReader {
 
     private static OfficeDrawingShape? CreateEllipse(
         XElement element,
-        SvgPaintContext style,
+        in SvgPaintContext style,
         double viewX,
         double viewY,
         double viewportWidth,
         double viewportHeight) {
-        if (!TryViewportLength(element, "rx", viewportWidth, out double radiusX)
-            || !TryViewportLength(element, "ry", viewportHeight, out double radiusY)
-            || radiusX <= 0D
+        // A radius that is missing or not valid follows the other one.
+        bool hasX = TryViewportLength(element, "rx", viewportWidth, out double radiusX) && radiusX >= 0D;
+        bool hasY = TryViewportLength(element, "ry", viewportHeight, out double radiusY) && radiusY >= 0D;
+        if (!hasX) radiusX = hasY ? radiusY : 0D;
+        if (!hasY) radiusY = radiusX;
+        if (radiusX <= 0D
             || radiusY <= 0D) return null;
         double x = ReadViewportCoordinate(element, "cx", viewX, viewportWidth) - radiusX;
         double y = ReadViewportCoordinate(element, "cy", viewY, viewportHeight) - radiusY;
@@ -1035,7 +1197,7 @@ public static partial class OfficeSvgDrawingReader {
 
     private static OfficeDrawingShape? CreateLine(
         XElement element,
-        SvgPaintContext style,
+        in SvgPaintContext style,
         double viewX,
         double viewY,
         double viewportWidth,
@@ -1044,10 +1206,10 @@ public static partial class OfficeSvgDrawingReader {
         double y1 = ReadViewportCoordinate(element, "y1", viewY, viewportHeight);
         double x2 = ReadViewportCoordinate(element, "x2", viewX, viewportWidth);
         double y2 = ReadViewportCoordinate(element, "y2", viewY, viewportHeight);
-        if (Math.Abs(x1 - x2) <= 0.0001D && Math.Abs(y1 - y2) <= 0.0001D) return null;
+        if (x1 == x2 && y1 == y2) return null;
         OfficeShape shape = OfficeShape.Line(x1, y1, x2, y2);
         shape.FillColor = null;
-        shape.StrokeColor = style.Stroke ?? style.Fill ?? OfficeColor.Black;
+        shape.StrokeColor = style.Stroke;
         shape.StrokeGradient = style.StrokeGradient;
         shape.StrokeRadialGradient = style.StrokeRadialGradient;
         shape.StrokeWidth = style.StrokeWidth;
@@ -1062,7 +1224,7 @@ public static partial class OfficeSvgDrawingReader {
         return new OfficeDrawingShape(shape, x, y);
     }
 
-    private static OfficeDrawingShape? CreatePolygon(XElement element, SvgPaintContext style, double viewX,
+    private static OfficeDrawingShape? CreatePolygon(XElement element, in SvgPaintContext style, double viewX,
         double viewY, bool close, ref int pathCommands, ref bool pathCommandLimitExceeded, int maximumGeometryCommands = MaximumSvgPathCommands) {
         int remainingCommands = maximumGeometryCommands - pathCommands;
         if (remainingCommands <= 0) {
@@ -1074,7 +1236,8 @@ public static partial class OfficeSvgDrawingReader {
         }
         bool parsed = TryParseNumberList(element.Attribute("points")?.Value, remainingCommands * 2,
             out IReadOnlyList<double> values, out bool limitExceeded);
-        if (!parsed || values.Count < 4 || values.Count % 2 != 0) {
+        // Browsers draw no shape with malformed points, but they leave out an odd last coordinate.
+        if (!parsed || values.Count < 4) {
             if (limitExceeded) {
                 pathCommands = maximumGeometryCommands;
                 pathCommandLimitExceeded = true;
@@ -1086,20 +1249,17 @@ public static partial class OfficeSvgDrawingReader {
         }
         int commandCount = values.Count / 2;
         if (close) commandCount++;
-        if (close && values.Count < 6) {
-            return null;
-        }
         if (commandCount > remainingCommands) {
             pathCommands = maximumGeometryCommands;
             pathCommandLimitExceeded = true;
             return null;
         }
         var points = new List<OfficePoint>(values.Count / 2);
-        for (int index = 0; index < values.Count; index += 2) points.Add(new OfficePoint(values[index] - viewX, values[index + 1] - viewY));
+        for (int index = 0; index + 1 < values.Count; index += 2) points.Add(new OfficePoint(values[index] - viewX, values[index + 1] - viewY));
         double minX = points.Min(point => point.X);
         double minY = points.Min(point => point.Y);
         OfficeShape shape;
-        if (close) {
+        if (close && points.Count > 2) {
             shape = OfficeShape.Polygon(points);
         } else {
             var commands = new List<OfficePathCommand> { OfficePathCommand.MoveTo(points[0]) };
@@ -1116,7 +1276,7 @@ public static partial class OfficeSvgDrawingReader {
         return new OfficeDrawingShape(shape, minX, minY);
     }
 
-    private static OfficeDrawingShape? CreatePath(XElement element, SvgPaintContext style, double viewX,
+    private static OfficeDrawingShape? CreatePath(XElement element, in SvgPaintContext style, double viewX,
         double viewY, ref int pathCommands, ref bool pathCommandLimitExceeded, int maximumGeometryCommands = MaximumSvgPathCommands) {
         int remaining = maximumGeometryCommands - pathCommands;
         if (remaining <= 0) {
@@ -1127,12 +1287,16 @@ public static partial class OfficeSvgDrawingReader {
         }
         if (!OfficeSvgPathDataParser.TryParse(element.Attribute("d")?.Value, remaining,
                 out IReadOnlyList<OfficePathCommand> parsed, out bool commandLimitExceeded)) {
-            pathCommands += Math.Min(remaining, parsed.Count);
             if (commandLimitExceeded) {
                 pathCommands = maximumGeometryCommands;
                 pathCommandLimitExceeded = true;
+                return null;
             }
-            return null;
+            // Malformed data draws up to the error.
+            if (!parsed.Any(command => command.Kind is not (OfficePathCommandKind.MoveTo or OfficePathCommandKind.Close))) {
+                pathCommands += Math.Min(remaining, parsed.Count);
+                return null;
+            }
         }
         pathCommands += parsed.Count;
         var commands = new List<OfficePathCommand>(parsed.Count + 1);
@@ -1146,8 +1310,9 @@ public static partial class OfficeSvgDrawingReader {
             IncludeCommandBounds(command, ref minX, ref minY, ref maxX, ref maxY);
         }
         if (double.IsInfinity(minX) || double.IsInfinity(minY)) return null;
-        if (maxX - minX <= 0.0001D) commands.Add(OfficePathCommand.MoveTo(maxX + 0.0001D, maxY));
-        if (maxY - minY <= 0.0001D) commands.Add(OfficePathCommand.MoveTo(maxX, maxY + 0.0001D));
+        // A flat path gets an extent, because a drawing keeps no shape without one.
+        if (IsFlatSvgExtent(minX, maxX)) commands.Add(OfficePathCommand.MoveTo(maxX + 0.0001D, maxY));
+        if (IsFlatSvgExtent(minY, maxY)) commands.Add(OfficePathCommand.MoveTo(maxX, maxY + 0.0001D));
         OfficeShape shape;
         try {
             shape = OfficeShape.Path(commands);
@@ -1193,7 +1358,21 @@ public static partial class OfficeSvgDrawingReader {
         maxY = Math.Max(maxY, point.Y);
     }
 
-    private static SvgPaintContext ResolvePaintContext(XElement element, SvgPaintContext inherited, SvgPaintServerRegistry paintServers, ref int unsupported) {
+    private static SvgPaintContext ResolvePaintContext(XElement element, in SvgPaintContext inherited, SvgPaintServerRegistry paintServers, ref int unsupported) {
+        SvgPaintContext result = ResolveAuthoredPaintContext(element, inherited, paintServers, ref unsupported);
+        if (!result.ClipContent) return result;
+        result.SetFill(new SvgResolvedPaint(OfficeColor.White));
+        result.SetStroke(default);
+        result.Opacity = result.FillOpacity = 1D;
+        result.TextDecoration = SvgTextDecorationLine.None;
+        result.MarkerStart = result.MarkerMid = result.MarkerEnd = null;
+        result.FillRule = ResolveSvgClipRule(element, inherited.FillRule);
+        return result;
+    }
+
+    private static bool IsSvgFontPropertyName(string name) => name.TrimStart().StartsWith("font", StringComparison.OrdinalIgnoreCase);
+
+    private static SvgPaintContext ResolveAuthoredPaintContext(XElement element, in SvgPaintContext inherited, SvgPaintServerRegistry paintServers, ref int unsupported) {
         SvgPaintContext result = inherited;
         // unicode-bidi is not inherited. Keep it separate from the inherited direction property so
         // plaintext can choose its base direction after all attributes and declarations are applied.
@@ -1204,6 +1383,8 @@ public static partial class OfficeSvgDrawingReader {
         result.PlaintextBidi = false;
         result.InheritedAlignmentBaseline = inherited.AlignmentBaseline;
         result.AlignmentBaseline = null;
+        result.InheritedFontSize = inherited.FontSize;
+        result.InheritedTextDecoration = inherited.TextDecoration;
         ApplyProperty("color", element.Attribute("color")?.Value, paintServers, ref result, ref unsupported);
         string? styleText = element.Attribute("style")?.Value;
         string[] declarations = string.IsNullOrWhiteSpace(styleText) ? Array.Empty<string>() : styleText!.Split(';');
@@ -1214,12 +1395,11 @@ public static partial class OfficeSvgDrawingReader {
         }
         ApplyProperty("fill", element.Attribute("fill")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("stroke", element.Attribute("stroke")?.Value, paintServers, ref result, ref unsupported);
-        ApplyProperty("stroke-width", element.Attribute("stroke-width")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("opacity", element.Attribute("opacity")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("fill-opacity", element.Attribute("fill-opacity")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("stroke-opacity", element.Attribute("stroke-opacity")?.Value, paintServers, ref result, ref unsupported);
-        ApplyProperty("stroke-dasharray", element.Attribute("stroke-dasharray")?.Value, paintServers, ref result, ref unsupported);
-        ApplyProperty("stroke-dashoffset", element.Attribute("stroke-dashoffset")?.Value, paintServers, ref result, ref unsupported);
+        ApplyProperty("font-size", element.Attribute("font-size")?.Value, paintServers, ref result, ref unsupported);
+        ApplyProperty("paint-order", element.Attribute("paint-order")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("stroke-linecap", element.Attribute("stroke-linecap")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("stroke-linejoin", element.Attribute("stroke-linejoin")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("stroke-miterlimit", element.Attribute("stroke-miterlimit")?.Value, paintServers, ref result, ref unsupported);
@@ -1227,7 +1407,9 @@ public static partial class OfficeSvgDrawingReader {
         ApplyProperty("image-rendering", element.Attribute("image-rendering")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("shape-rendering", element.Attribute("shape-rendering")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("font-family", element.Attribute("font-family")?.Value, paintServers, ref result, ref unsupported);
-        ApplyProperty("font-size", element.Attribute("font-size")?.Value, paintServers, ref result, ref unsupported);
+        ApplyProperty("letter-spacing", element.Attribute("letter-spacing")?.Value, paintServers, ref result, ref unsupported);
+        ApplyProperty("word-spacing", element.Attribute("word-spacing")?.Value, paintServers, ref result, ref unsupported);
+        ApplyProperty("text-decoration", element.Attribute("text-decoration")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("font-style", element.Attribute("font-style")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("font-stretch", element.Attribute("font-stretch")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("font-weight", element.Attribute("font-weight")?.Value, paintServers, ref result, ref unsupported);
@@ -1251,9 +1433,18 @@ public static partial class OfficeSvgDrawingReader {
         ApplyProperty("marker-mid", element.Attribute("marker-mid")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("marker-end", element.Attribute("marker-end")?.Value, paintServers, ref result, ref unsupported);
         string? authoredLineHeight = element.Attribute("line-height")?.Value;
+        // Lengths in em follow the font size of the element, wherever its style sets it.
         foreach (string declaration in declarations) {
             int colon = declaration.IndexOf(':');
-            if (colon <= 0) continue;
+            if (colon <= 0 || !IsSvgFontPropertyName(declaration.Substring(0, colon))) continue;
+            ApplyProperty(declaration.Substring(0, colon).Trim(), declaration.Substring(colon + 1).Trim(), paintServers, ref result, ref unsupported);
+        }
+        ApplyProperty("stroke-width", element.Attribute("stroke-width")?.Value, paintServers, ref result, ref unsupported);
+        ApplyProperty("stroke-dasharray", element.Attribute("stroke-dasharray")?.Value, paintServers, ref result, ref unsupported);
+        ApplyProperty("stroke-dashoffset", element.Attribute("stroke-dashoffset")?.Value, paintServers, ref result, ref unsupported);
+        foreach (string declaration in declarations) {
+            int colon = declaration.IndexOf(':');
+            if (colon <= 0 || IsSvgFontPropertyName(declaration.Substring(0, colon))) continue;
             string name = declaration.Substring(0, colon).Trim();
             if (name.Equals("color", StringComparison.OrdinalIgnoreCase)
                 || name.Equals("line-height", StringComparison.OrdinalIgnoreCase)
@@ -1274,6 +1465,8 @@ public static partial class OfficeSvgDrawingReader {
         }
         unsupported += invalidLineHeights;
         ApplyProperty("line-height", authoredLineHeight, paintServers, ref result, ref unsupported);
+        result.LetterSpacing = result.LetterSpacing.Resolve(result.FontSize);
+        result.WordSpacing = result.WordSpacing.Resolve(result.FontSize);
         return result;
     }
 
@@ -1314,7 +1507,7 @@ public static partial class OfficeSvgDrawingReader {
 
     private static void ApplyProperty(string name, string? value, SvgPaintServerRegistry paintServers, ref SvgPaintContext style, ref int unsupported) {
         if (string.IsNullOrWhiteSpace(value)) return;
-        string normalized = value!.Trim();
+        string normalized = ResolveSvgLightDark(value!).Trim();
         switch (name.Trim().ToLowerInvariant()) {
             case "image-rendering":
                 switch (normalized.ToLowerInvariant()) {
@@ -1349,37 +1542,41 @@ public static partial class OfficeSvgDrawingReader {
             case "color":
                 if (normalized.Equals("currentcolor", StringComparison.OrdinalIgnoreCase)) break;
                 if (!OfficeColor.TryParse(normalized, OfficeColorSyntax.Css, out OfficeColor currentColor)) unsupported++;
-                else style.Color = currentColor;
+                else {
+                    // Inherited paint keeps the keyword, not the color it had there.
+                    style.Color = currentColor;
+                    if (style.FillFollowsColor) style.SetFill(new SvgResolvedPaint(currentColor));
+                    if (style.StrokeFollowsColor) style.SetStroke(new SvgResolvedPaint(currentColor));
+                }
                 break;
             case "fill":
-                if (normalized.Equals("context-stroke", StringComparison.OrdinalIgnoreCase)) {
-                    style.SetFill(new SvgResolvedPaint(style.Stroke ?? style.Color));
-                    break;
-                }
-                if (normalized.Equals("context-fill", StringComparison.OrdinalIgnoreCase)) {
-                    style.SetFill(style.Fill.HasValue ? new SvgResolvedPaint(style.Fill.Value) : default);
+                if (normalized.StartsWith("context-", StringComparison.OrdinalIgnoreCase)) {
+                    style.SetFill(style.ResolveContextPaint(normalized));
                     break;
                 }
                 if (!TryPaint(normalized, paintServers, style.Color, out SvgResolvedPaint fill)) {
-                    unsupported++;
+                    if (!paintServers.IsMissing(normalized)) unsupported++;
                     if (normalized.StartsWith("url(", StringComparison.OrdinalIgnoreCase)) style.SetFill(default);
                 }
                 else style.SetFill(fill);
+                style.FillFollowsColor = normalized.Equals("currentcolor", StringComparison.OrdinalIgnoreCase);
+                style.FillFallback = ReadPaintFallback(normalized, style.Color);
                 break;
             case "stroke":
-                if (normalized.Equals("context-fill", StringComparison.OrdinalIgnoreCase)) {
-                    style.SetStroke(style.Fill.HasValue ? new SvgResolvedPaint(style.Fill.Value) : default);
+                if (normalized.StartsWith("context-", StringComparison.OrdinalIgnoreCase)) {
+                    style.SetStroke(style.ResolveContextPaint(normalized));
                     break;
                 }
-                if (normalized.Equals("context-stroke", StringComparison.OrdinalIgnoreCase)) break;
                 if (!TryPaint(normalized, paintServers, style.Color, out SvgResolvedPaint stroke)) {
-                    unsupported++;
+                    if (!paintServers.IsMissing(normalized)) unsupported++;
                     if (normalized.StartsWith("url(", StringComparison.OrdinalIgnoreCase)) style.SetStroke(default);
                 }
                 else style.SetStroke(stroke);
+                style.StrokeFollowsColor = normalized.Equals("currentcolor", StringComparison.OrdinalIgnoreCase);
+                style.StrokeFallback = ReadPaintFallback(normalized, style.Color);
                 break;
             case "stroke-width":
-                if (!TrySvgLength(normalized, out double strokeWidth) || strokeWidth < 0D) unsupported++;
+                if (!TrySvgStrokeLength(normalized, style.DashPercentageReference, out double strokeWidth, style.FontSize) || strokeWidth < 0D) unsupported++;
                 else style.StrokeWidth = strokeWidth;
                 break;
             case "opacity":
@@ -1400,32 +1597,41 @@ public static partial class OfficeSvgDrawingReader {
                     style.DashArray = Array.Empty<double>();
                     style.DashOffset = 0D;
                 }
-                else if (TryParseSvgDashArray(normalized, style.DashPercentageReference, out IReadOnlyList<double> dash)) {
+                else if (TryParseSvgDashArray(normalized, style.DashPercentageReference, out IReadOnlyList<double> dash, style.FontSize)) {
                     style.DashStyle = OfficeStrokeDashStyle.Dash;
                     style.DashArray = dash;
+                }
+                else if (IsZeroSvgDashArray(normalized, style.DashPercentageReference, style.FontSize)) {
+                    // Dashes that are all zero draw a solid line.
+                    style.DashStyle = OfficeStrokeDashStyle.Solid;
+                    style.DashArray = Array.Empty<double>();
                 }
                 else unsupported++;
                 break;
             case "stroke-dashoffset":
-                if (!TrySvgStrokeLength(normalized, style.DashPercentageReference, out double dashOffset)) unsupported++;
+                if (!TrySvgStrokeLength(normalized, style.DashPercentageReference, out double dashOffset, style.FontSize)) unsupported++;
                 else style.DashOffset = dashOffset;
+                break;
+            case "marker":
+                foreach (string side in new[] { "marker-start", "marker-mid", "marker-end" }) ApplyProperty(side, normalized, paintServers, ref style, ref unsupported);
+                break;
+            case "paint-order":
+                if (TryParsePaintOrder(normalized, out string? paintOrder)) style.PaintOrder = paintOrder;
                 break;
             case "stroke-linecap":
                 if (normalized.Equals("butt", StringComparison.OrdinalIgnoreCase)) style.LineCap = OfficeStrokeLineCap.Butt;
                 else if (normalized.Equals("round", StringComparison.OrdinalIgnoreCase)) style.LineCap = OfficeStrokeLineCap.Round;
                 else if (normalized.Equals("square", StringComparison.OrdinalIgnoreCase)) style.LineCap = OfficeStrokeLineCap.Square;
-                else unsupported++;
                 break;
             case "stroke-linejoin":
                 if (normalized.Equals("miter", StringComparison.OrdinalIgnoreCase)) style.LineJoin = OfficeStrokeLineJoin.Miter;
                 else if (normalized.Equals("round", StringComparison.OrdinalIgnoreCase)) style.LineJoin = OfficeStrokeLineJoin.Round;
                 else if (normalized.Equals("bevel", StringComparison.OrdinalIgnoreCase)) style.LineJoin = OfficeStrokeLineJoin.Bevel;
-                else unsupported++;
                 break;
             case "stroke-miterlimit":
                 if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(normalized, NumberStyles.Float, CultureInfo.InvariantCulture, out double miterLimit)
-                    || double.IsNaN(miterLimit) || double.IsInfinity(miterLimit) || miterLimit < 1D) unsupported++;
-                else style.MiterLimit = miterLimit;
+                    || double.IsNaN(miterLimit) || double.IsInfinity(miterLimit)) unsupported++;
+                else if (miterLimit >= 1D) style.MiterLimit = miterLimit;
                 break;
             case "fill-rule":
                 if (normalized.Equals("nonzero", StringComparison.OrdinalIgnoreCase)) style.FillRule = OfficeFillRule.NonZero;
@@ -1434,11 +1640,24 @@ public static partial class OfficeSvgDrawingReader {
                 break;
             case "font-family":
                 if (OfficeFontFamilyParser.Parse(normalized).Count == 0) unsupported++;
-                else style.FontFamily = normalized;
+                else {
+                    style.AuthoredFontFamily = normalized;
+                    style.FontFamily = ResolveSvgGenericFontFamilies(normalized);
+                }
                 break;
             case "font-size":
-                if (!TrySvgFontSize(normalized, out double fontSize)) unsupported++;
+                if (!TryRelativeSvgFontSize(normalized, style.InheritedFontSize, out double fontSize) && !TrySvgFontSize(normalized, out fontSize)) unsupported++;
                 else style.FontSize = fontSize;
+                break;
+            case "letter-spacing":
+                if (!SvgTextSpacing.TryParse(normalized, ref style.LetterSpacing)) unsupported++;
+                break;
+            case "word-spacing":
+                if (!SvgTextSpacing.TryParse(normalized, ref style.WordSpacing)) unsupported++;
+                break;
+            case "text-decoration":
+            case "text-decoration-line":
+                if (!TryApplySvgTextDecoration(normalized, ref style)) unsupported++;
                 break;
             case "line-height":
                 if (normalized.Equals("inherit", StringComparison.OrdinalIgnoreCase)) break;
@@ -1461,7 +1680,7 @@ public static partial class OfficeSvgDrawingReader {
                 break;
             case "writing-mode":
                 string writingMode = normalized.ToLowerInvariant();
-                if (writingMode == "horizontal-tb") style.WritingMode = SvgWritingMode.HorizontalTb;
+                if (writingMode is "horizontal-tb" or "lr" or "lr-tb" or "rl" or "rl-tb") style.WritingMode = SvgWritingMode.HorizontalTb;
                 else if (writingMode is "vertical-rl" or "tb" or "tb-rl") style.WritingMode = SvgWritingMode.VerticalRl;
                 else if (writingMode is "vertical-lr" or "tb-lr") style.WritingMode = SvgWritingMode.VerticalLr;
                 else if (writingMode == "sideways-rl") style.WritingMode = SvgWritingMode.SidewaysRl;
@@ -1566,7 +1785,7 @@ public static partial class OfficeSvgDrawingReader {
         }
     }
 
-    private static void ApplyPaint(OfficeShape shape, SvgPaintContext style) {
+    private static void ApplyPaint(OfficeShape shape, in SvgPaintContext style) {
         shape.FillColor = style.Fill;
         shape.FillGradient = style.FillGradient;
         shape.FillRadialGradient = style.FillRadialGradient;
@@ -1587,7 +1806,7 @@ public static partial class OfficeSvgDrawingReader {
 
     private static void ApplyDeferredPaint(
         OfficeShape shape,
-        SvgPaintContext style,
+        in SvgPaintContext style,
         double shapeX,
         double shapeY,
         double viewportWidth,
@@ -1637,12 +1856,11 @@ public static partial class OfficeSvgDrawingReader {
         if (percentage) {
             if (HasSeparatedSvgNumericSuffix(normalized, 1)) return false;
             normalized = normalized.Substring(0, normalized.Length - 1);
-        } else if (normalized.EndsWith("px", StringComparison.OrdinalIgnoreCase)) {
-            if (HasSeparatedSvgNumericSuffix(normalized, 2)) return false;
-            normalized = normalized.Substring(0, normalized.Length - 2);
+        } else {
+            return TrySvgLength(normalized, out value);
         }
         if (!OfficeCssNumber.TryParse(normalized, out double parsed)) return false;
-        value = percentage ? parsed * extent / 100D : parsed;
+        value = parsed * extent / 100D;
         return !double.IsNaN(value) && !double.IsInfinity(value);
     }
 
@@ -1661,11 +1879,27 @@ public static partial class OfficeSvgDrawingReader {
         result = 0D;
         if (string.IsNullOrWhiteSpace(value)) return false;
         string text = value!.Trim();
-        if (text.EndsWith("px", StringComparison.OrdinalIgnoreCase)) {
-            if (HasSeparatedSvgNumericSuffix(text, 2)) return false;
-            text = text.Substring(0, text.Length - 2);
+        int unitStart = text.Length;
+        while (unitStart > 0 && char.IsLetter(text[unitStart - 1])) unitStart--;
+        double scale = 1D;
+        if (unitStart < text.Length) {
+            if (HasSeparatedSvgNumericSuffix(text, text.Length - unitStart)) return false;
+            scale = text.Substring(unitStart).ToLowerInvariant() switch {
+                "px" => 1D,
+                "pt" => 96D / 72D,
+                "pc" => 16D,
+                "in" => 96D,
+                "cm" => 96D / 2.54D,
+                "mm" => 96D / 25.4D,
+                "q" => 96D / 101.6D,
+                _ => double.NaN
+            };
+            if (double.IsNaN(scale)) return false;
+            text = text.Substring(0, unitStart);
         }
-        return OfficeCssNumber.TryParse(text, out result);
+        if (!OfficeCssNumber.TryParse(text, out result)) return false;
+        result *= scale;
+        return !double.IsNaN(result) && !double.IsInfinity(result);
     }
 
     private static bool TryUnit(string value, out double result) {
@@ -1690,14 +1924,14 @@ public static partial class OfficeSvgDrawingReader {
     private static bool TryParseNumberList(string? value, out IReadOnlyList<double> values) =>
         TryParseNumberList(value, int.MaxValue, out values);
 
-    private static bool TryParseSvgDashArray(string value, double percentageReference, out IReadOnlyList<double> values) {
+    private static bool TryParseSvgDashArray(string value, double percentageReference, out IReadOnlyList<double> values, double fontSize = 0D) {
         values = Array.Empty<double>();
         string[] tokens = value.Split(new[] { ' ', '\t', '\r', '\n', ',' }, StringSplitOptions.RemoveEmptyEntries);
         if (tokens.Length == 0 || tokens.Length > 256) return false;
         var result = new List<double>(tokens.Length);
         bool hasPositive = false;
         foreach (string token in tokens) {
-            if (!TrySvgStrokeLength(token, percentageReference, out double length) || length < 0D) return false;
+            if (!TrySvgStrokeLength(token, percentageReference, out double length, fontSize) || length < 0D) return false;
             result.Add(length);
             hasPositive |= length > 0D;
         }
@@ -1706,7 +1940,13 @@ public static partial class OfficeSvgDrawingReader {
         return true;
     }
 
-    private static bool TrySvgStrokeLength(string value, double percentageReference, out double result) {
+    private static bool IsZeroSvgDashArray(string value, double percentageReference, double fontSize) {
+        string[] tokens = value.Split(new[] { ' ', '\t', '\r', '\n', ',' }, StringSplitOptions.RemoveEmptyEntries);
+        return tokens.Length > 0 && tokens.Length <= 256 &&
+            tokens.All(token => TrySvgStrokeLength(token, percentageReference, out double length, fontSize) && length == 0D);
+    }
+
+    private static bool TrySvgStrokeLength(string value, double percentageReference, out double result, double fontSize = 0D) {
         result = 0D;
         string normalized = value.Trim();
         if (normalized.EndsWith("%", StringComparison.Ordinal)) {
@@ -1717,7 +1957,7 @@ public static partial class OfficeSvgDrawingReader {
             result = percentage * percentageReference / 100D;
             return !double.IsNaN(result) && !double.IsInfinity(result);
         }
-        return TrySvgLength(normalized, out result);
+        return TrySvgLength(normalized, out result) || fontSize > 0D && TryTextPositionLength(normalized, percentageReference, fontSize, out result, out _);
     }
 
     private static double NormalizedSvgDiagonal(double width, double height) =>
@@ -1816,7 +2056,7 @@ public static partial class OfficeSvgDrawingReader {
                     }
                 }
                 if (index >= value.Length || value[index] == ',') return false;
-            } else if (!hasWhitespaceSeparator && value[index] != '-') {
+            } else if (!hasWhitespaceSeparator && value[index] is not ('-' or '+' or '.')) {
                 return false;
             }
             if (index - separatorStart > 128) {
@@ -1857,7 +2097,14 @@ public static partial class OfficeSvgDrawingReader {
         internal bool CrispEdges;
         internal bool NearestNeighborImages;
         internal string FontFamily;
+        /// <summary>The families of the picture, without the fallbacks added for drawing.</summary>
+        internal string? AuthoredFontFamily;
         internal double FontSize;
+        internal double InheritedFontSize;
+        internal SvgTextSpacing LetterSpacing;
+        internal SvgTextSpacing WordSpacing;
+        internal SvgTextDecorationLine TextDecoration;
+        internal SvgTextDecorationLine InheritedTextDecoration;
         internal SvgLineHeight LineHeight;
         internal OfficeFontStyle FontStyle;
         internal OfficeFontFaceDescriptor FontFace;
@@ -1873,12 +2120,26 @@ public static partial class OfficeSvgDrawingReader {
         internal SvgBaselineShift BaselineShift;
         internal SvgWritingMode WritingMode;
         internal SvgTextOrientation TextOrientation;
+        /// <summary>The paint of the shape or use element that shows this content, for context-fill and context-stroke.</summary>
+        internal OfficeColor? ContextFill, ContextStroke;
+        /// <summary>The colors after a paint server reference.</summary>
+        internal OfficeColor? FillFallback, StrokeFallback;
+        /// <summary>The order of fill (f), stroke (s) and markers (m) where it is not the usual one.</summary>
+        internal string? PaintOrder;
+        internal bool FillFollowsColor, StrokeFollowsColor;
+        /// <summary>True inside a clip path, where only the geometry counts.</summary>
+        internal bool ClipContent;
         internal string? MarkerStart;
         internal string? MarkerMid;
         internal string? MarkerEnd;
         internal bool Displayed;
         internal bool VisibilityVisible;
-        internal bool Visible => Displayed && VisibilityVisible;
+        internal readonly bool Visible => Displayed && VisibilityVisible;
+
+        internal readonly SvgResolvedPaint ResolveContextPaint(string keyword) {
+            OfficeColor? color = keyword.Equals("context-fill", StringComparison.OrdinalIgnoreCase) ? ContextFill : ContextStroke;
+            return color.HasValue ? new SvgResolvedPaint(color.Value) : default;
+        }
 
         internal void SetFill(SvgResolvedPaint paint) {
             Fill = paint.Color;
@@ -1913,6 +2174,7 @@ public static partial class OfficeSvgDrawingReader {
             MiterLimit = 4D,
             FillRule = OfficeFillRule.NonZero,
             FontFamily = fontFamily,
+            InheritedFontSize = 16D,
             FontSize = 16D,
             LineHeight = SvgLineHeight.Normal,
             FontStyle = OfficeFontStyle.Regular,
@@ -1943,6 +2205,7 @@ public static partial class OfficeSvgDrawingReader {
     }
 
     private enum SvgDominantBaseline {
+        Mathematical,
         Alphabetic,
         Hanging,
         TextBeforeEdge,

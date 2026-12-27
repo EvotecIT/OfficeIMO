@@ -12,6 +12,8 @@ internal sealed class ThunderbirdMigrationCheckpoint {
     internal int ItemsScanned { get; set; }
     internal int ItemsWritten { get; set; }
     internal bool HasLoss { get; set; }
+    /// <summary>Whether any loss is more than a removed transport signature. It is not stored, because the manifest says it.</summary>
+    internal bool HasBlockingLoss { get; set; }
     internal long JournalLength { get; set; }
     internal string JournalHash { get; set; } = string.Empty;
     internal int ItemsSkipped => ItemsScanned - ItemsWritten;

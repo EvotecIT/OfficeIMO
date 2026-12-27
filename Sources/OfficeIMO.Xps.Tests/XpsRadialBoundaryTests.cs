@@ -40,7 +40,7 @@ public sealed class XpsRadialBoundaryTests {
         var fields = svgXml.Descendants().Where(e => e.Name.LocalName == "radialGradient").ToArray();
         Assert.Equal(2, fields.Length);
         Assert.All(fields, field => {
-            Assert.Equal("0", (string?)field.Attribute("r"));
+            Assert.InRange((double)field.Attribute("r")!, double.Epsilon, 0.001D);
             Assert.Equal("60", (string?)field.Attribute("fr"));
             Assert.Equal("100", (string?)field.Attribute("fx"));
             Assert.Equal(focus.ToString(CultureInfo.InvariantCulture), (string?)field.Attribute("cx"));
@@ -85,7 +85,7 @@ public sealed class XpsRadialBoundaryTests {
         Assert.Equal(2, fields.Length);
         Assert.All(fields, field => {
             Assert.Equal(spread.ToLowerInvariant(), (string?)field.Attribute("spreadMethod"));
-            Assert.Equal("0", (string?)field.Attribute("r"));
+            Assert.InRange((double)field.Attribute("r")!, double.Epsilon, 0.001D);
         });
     }
 
@@ -143,7 +143,7 @@ public sealed class XpsRadialBoundaryTests {
         Assert.Equal(2, fields.Length);
         Assert.All(fields, field => {
             Assert.Equal(spread.ToLowerInvariant(), (string?)field.Attribute("spreadMethod"));
-            Assert.Equal("0", (string?)field.Attribute("r"));
+            Assert.InRange((double)field.Attribute("r")!, double.Epsilon, 0.001D);
         });
     }
 

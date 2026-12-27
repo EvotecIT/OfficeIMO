@@ -329,9 +329,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool canRasterizeSvg = _options.ImageCodec != null
             && (!requireAuthoredRasterSafety || OfficeSvgDrawingReader.IsWithinSafetyLimits(bytes, readerOptions));
         readerOptions.Fonts.AddRange(_fonts);
-        if (_options.SvgForeignObjectDepth < _options.MaxSvgForeignObjectDepth) {
-            readerOptions.ForeignObjectRenderer = RenderSvgForeignObject;
-        }
+        // The renderer declines content nested deeper than the limit, which is then reported.
+        readerOptions.ForeignObjectRenderer = RenderSvgForeignObject;
         if (OfficeSvgDrawingReader.TryRead(bytes, readerOptions, out drawing, out int unsupportedFeatures) && drawing != null) {
             if (unsupportedFeatures > 0) {
                 if (canRasterizeSvg &&

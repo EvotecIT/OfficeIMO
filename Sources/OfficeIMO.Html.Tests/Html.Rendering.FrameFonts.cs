@@ -85,7 +85,7 @@ public sealed class HtmlFrameFontTests {
         string Html(string? family) => Page("OpenSans-Bold.ttf", "Shared", Frame(FontFace("OpenSans-Bold.ttf", "'Cambria Math'")
             + "<img src='data:image/svg+xml;base64," + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(
                 "<svg xmlns='http://www.w3.org/2000/svg' width='200' height='30'>" + FontFace("SourceSerif4-Regular.otf", family ?? "'Cambria Math'")
-                + "<text y='22' font-size='20' font-family='" + (family ?? "math") + "'>" + Text + "</text></svg>")) + "'>"));
+                + "<text y='22' font-size='20' font-family='" + (family == null ? "math" : family + ", sans-serif") + "'>" + Text + "</text></svg>")) + "'>"));
         AssertSameOutput(Html(null), Html("Picture"));
     }
 
