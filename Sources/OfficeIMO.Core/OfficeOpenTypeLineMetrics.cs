@@ -105,8 +105,7 @@ internal readonly struct OfficeOpenTypeLineMetrics {
         int descent = Math.Abs((int)reader.Descender);
         bool eastAsian = false, windowsLine = false;
         if (reader.TryGetTable("OS/2", out int offset, out int length)) {
-            // Code page bits 17 to 21: Japanese, Chinese simplified and traditional, and the two Korean sets.
-            eastAsian = length >= 82 && reader.ReadUInt16(offset) >= 1 && (reader.ReadUInt16(offset + 78) & 0x3E) != 0;
+            eastAsian = reader.ReadEastAsianCodePages() == true;
             if (length >= 78) {
                 windowsLine = reader.Ascender > 0 && reader.Descender < 0;
                 descent = reader.ReadUInt16(offset + 76);
