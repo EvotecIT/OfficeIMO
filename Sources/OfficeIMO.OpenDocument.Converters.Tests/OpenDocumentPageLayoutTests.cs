@@ -53,6 +53,8 @@ public sealed class OpenDocumentPageLayoutTests {
 
         Assert.Equal(new[] { "Caption", "Cell" }, pdf.Pages.Select(page => Flat(page.ExtractText())));
         Assert.Single(pdf.Images.Extract());
+        using WordDocument withoutImages = source.ConvertToWordWithEvidence(new OdtWordExportOptions { IncludeImages = false }).Value;
+        Assert.DoesNotContain("<w:br", PartText(withoutImages.ToBytes(), "word/document.xml"));
     }
 
     [Fact]
@@ -184,12 +186,14 @@ public sealed class OpenDocumentPageLayoutTests {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
         sheet.Cell(0, 0).Number(1);
+        sheet.Cell(0, 1).Number(2);
         sheet.Cell(1, 0).Text("x");
         Fill(source, "content.xml", "automatic-styles", """<style:style style:name="High" style:family="table-row"><style:table-row-properties style:row-height="500pt"/></style:style>""");
         XElement table = source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table").Single();
         XElement[] cells = table.Descendants(OdfNamespaces.Table + "table-cell").ToArray();
         cells[0].SetAttributeValue(OdfNamespaces.Office + "value", "1e400");
-        cells[1].ReplaceWith(new XElement(OdfNamespaces.Table + "table-cell", new XAttribute(OdfNamespaces.Office + "value-type", "string"),
+        cells[1].SetAttributeValue(OdfNamespaces.Office + "value", "10000000000000000000000000001");
+        cells[2].ReplaceWith(new XElement(OdfNamespaces.Table + "table-cell", new XAttribute(OdfNamespaces.Office + "value-type", "string"),
             new XAttribute(OdfNamespaces.Office + "string-value", string.Empty), new XElement(OdfNamespaces.Text + "p", "Err:522")));
         table.Add(new XElement(OdfNamespaces.Table + "table-row", new XAttribute(OdfNamespaces.Table + "number-rows-repeated", "1048574"),
             new XElement(OdfNamespaces.Table + "table-cell", new XAttribute(OdfNamespaces.Table + "number-columns-repeated", "16384"))));
@@ -200,7 +204,7 @@ public sealed class OpenDocumentPageLayoutTests {
         using ExcelDocument workbook = result.Value;
 
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "invalid-values" && mapping.Count == 1);
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "approximated-values" && mapping.Count == 1);
+        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "approximated-values" && mapping.Count == 2);
     }
 
     [Fact]

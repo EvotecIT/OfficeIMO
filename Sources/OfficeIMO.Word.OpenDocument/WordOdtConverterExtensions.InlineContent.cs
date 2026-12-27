@@ -57,18 +57,17 @@ public static partial class WordOdtConverterExtensions {
         }
     }
 
-    /// <summary>Adds the formula of an embedded math object as a Word equation.</summary>
     /// <summary>The text of a text box joins the line it is anchored to. Its pictures go in front of that text, which usually is their caption.</summary>
     private static bool CopyImagesOfTextBox(XElement frame, WordParagraph target, OdtImportContext context) {
         if (frame.Element(OdfNamespaces.Draw + "text-box") is not { } box) return false;
-        bool any = false;
+        int before = context.Images;
         foreach (XElement picture in box.Descendants(OdfNamespaces.Draw + "frame").Where(item => item.Element(OdfNamespaces.Draw + "image") != null)) {
             CopyOdtImage(new OdtImage(context.Document, picture, context.Document.GetPartPath(picture), null), target, context, inLine: true);
-            any = true;
         }
-        return any;
+        return context.Images > before;
     }
 
+    /// <summary>Adds the formula of an embedded math object as a Word equation.</summary>
     private static bool CopyOdtEquation(XElement frame, WordParagraph target, OdtImportContext context) {
         if (frame.Name != OdfNamespaces.Draw + "frame" || frame.Element(OdfNamespaces.Draw + "object") is not XElement holder) return false;
         XElement? math = holder.Elements().FirstOrDefault();

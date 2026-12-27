@@ -61,7 +61,7 @@ public sealed partial class OdsDataStyle {
             if (child.Name == OdfNamespaces.Style + "text-properties") {
                 string? color = (string?)child.Attribute(OdfNamespaces.Fo + "color");
                 if (color == null) continue;
-                if (!ExcelColors.TryGetValue(color, out string? excelColor)) return false;
+                if (!ExcelColors.TryGetValue(color, out string? excelColor) || excelColor.Length > MaxExcelNumberFormatCodeLength - builder.Length) return false;
                 builder.Insert(0, excelColor);
             } else if (child.Name == OdfNamespaces.Number + "currency-symbol"
                 || child.Name == OdfNamespaces.Number + "text" || child.Name == OdfNamespaces.LoExt + "text") {

@@ -48,8 +48,8 @@ public static partial class ExcelOdsConverterExtensions {
                     if (double.IsNaN(number) || double.IsInfinity(number)) throw new OverflowException();
                     target.Value(number);
                     // Excel calculates with doubles, as the applications that write ODS do. Longer whole numbers lose digits.
-                    return Math.Abs(number) >= 9007199254740992D && Math.Abs(number) < 1E28D && value.AsDecimal() is var exact &&
-                        (decimal.TryParse(number.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out decimal kept) && kept != exact)
+                    return Math.Abs(number) >= 9007199254740992D && Digits(value.LexicalValue) is var digits &&
+                        digits != Digits(number.ToString("R", CultureInfo.InvariantCulture)) && digits != Digits(number.ToString("G17", CultureInfo.InvariantCulture))
                         ? ExcelValueProjectionStatus.Approximated : ExcelValueProjectionStatus.Exact;
                 case OdsCellValueKind.Boolean: target.Value(value.AsBoolean()); return ExcelValueProjectionStatus.Exact;
                 case OdsCellValueKind.Date:
@@ -70,6 +70,10 @@ public static partial class ExcelOdsConverterExtensions {
             return ExcelValueProjectionStatus.Invalid;
         }
     }
+
+    /// <summary>The digits of a number without its sign, decimal point, exponent and outer zeros.</summary>
+    private static string Digits(string number) =>
+        new string(number.TakeWhile(static character => character is not ('e' or 'E')).Where(static character => character is >= '0' and <= '9').ToArray()).Trim('0');
 
     /// <summary>Reads the error a formula ended with, which ODS only keeps as the text the cell shows.</summary>
     private static bool TryGetExcelError(OdsCellValue value, out string error) {
