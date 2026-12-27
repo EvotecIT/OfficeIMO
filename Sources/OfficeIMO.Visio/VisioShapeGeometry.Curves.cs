@@ -141,6 +141,7 @@ namespace OfficeIMO.Visio {
         private static void AppendSpline(
             List<(double X, double Y)> path,
             List<(double X, double Y)> splinePoints,
+            List<double>? suppliedKnots,
             int degree) {
             if (splinePoints.Count <= 1) {
                 return;
@@ -156,29 +157,11 @@ namespace OfficeIMO.Visio {
                 return;
             }
 
-            for (int i = 0; i < splinePoints.Count - 1; i++) {
-                (double X, double Y) p0 = splinePoints[Math.Max(0, i - 1)];
-                (double X, double Y) p1 = splinePoints[i];
-                (double X, double Y) p2 = splinePoints[i + 1];
-                (double X, double Y) p3 = splinePoints[Math.Min(splinePoints.Count - 1, i + 2)];
-                for (int segment = 1; segment <= ArcSegmentCount; segment++) {
-                    double t = segment / (double)ArcSegmentCount;
-                    double tSquared = t * t;
-                    double tCubed = tSquared * t;
-                    double x = 0.5D * ((2D * p1.X) +
-                                       ((-p0.X + p2.X) * t) +
-                                       (((2D * p0.X) - (5D * p1.X) + (4D * p2.X) - p3.X) * tSquared) +
-                                       ((-p0.X + (3D * p1.X) - (3D * p2.X) + p3.X) * tCubed));
-                    double y = 0.5D * ((2D * p1.Y) +
-                                       ((-p0.Y + p2.Y) * t) +
-                                       (((2D * p0.Y) - (5D * p1.Y) + (4D * p2.Y) - p3.Y) * tSquared) +
-                                       ((-p0.Y + (3D * p1.Y) - (3D * p2.Y) + p3.Y) * tCubed));
-                    (double X, double Y) point = (x, y);
-                    if (!NearlyEqual(path[path.Count - 1], point)) {
-                        path.Add(point);
-                    }
-                }
-            }
+            // The points steer a B-spline, which doesn't pass through the inner ones.
+            degree = Math.Min(degree, splinePoints.Count - 1);
+            List<double> knots = suppliedKnots != null && TryUseSuppliedKnotVector(suppliedKnots, splinePoints.Count, degree, out List<double>? supplied)
+                ? supplied! : BuildClampedKnotVector(splinePoints.Count, degree, 0D, 1D);
+            AppendNurbs(path, new NurbsCurve(splinePoints, splinePoints.ConvertAll(_ => 1D), knots, degree));
         }
 
         private static void AppendNurbs(List<(double X, double Y)> path, NurbsCurve curve) {

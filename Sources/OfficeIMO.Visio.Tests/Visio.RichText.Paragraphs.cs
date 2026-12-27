@@ -23,7 +23,7 @@ public sealed class VisioRichTextParagraphTests {
         double left = (shape.PinX.ToInches() - (shape.TextStyle?.TextWidth!.Value.ToInches() ?? shape.Width.ToInches()) / 2D + (shape.TextStyle?.LeftMargin!.Value.ToInches() ?? 0D)) * 96D;
         Assert.InRange(Number(text[0], "x") - left, -.002D, .002D);
         Assert.True(Number(text[1], "x") > Number(text[0], "x") + 20D);
-        Assert.InRange(Number(text[1], "y") - Number(text[0], "y"), 39.99D, 40.01D);
+        Assert.InRange(Number(text[1], "y") - Number(text[0], "y"), 38.39D, 38.41D);
         Assert.Equal("Event Queue\n\n(wait)", shape.Text);
         Assert.All(text, node => Assert.Equal("700", (string?)node.Attribute("font-weight")));
     }

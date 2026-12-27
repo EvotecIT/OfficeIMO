@@ -7,9 +7,17 @@ namespace OfficeIMO.Visio {
         private XElement ReadSheet(List<VisioBinaryChunks.Chunk> chunks, string kind, uint id) {
             var sheet = new XElement(Ns + kind, Id(id));
             XElement? geometry = null;
+            int pictureKind = 0;
             var names = new Dictionary<uint, string>();
             var fields = new SortedDictionary<uint, string>();
-            foreach (var chunk in chunks.Where(chunk => chunk.Type == 0x2d)) names[chunk.Id] = Text(chunk.Text(0));
+            var points = new Dictionary<uint, VisioBinaryChunks.Chunk>();
+            var characterRuns = new List<uint>();
+            var paragraphs = new List<uint>();
+            string? source = null;
+            foreach (var chunk in chunks) {
+                if (chunk.Type == 0x2d) names[chunk.Id] = Text(chunk.Text(0));
+                else if (chunk.Type == 0xd1) points[chunk.Id] = chunk;
+            }
             foreach (var chunk in chunks) {
                 _token.ThrowIfCancellationRequested();
                 switch (chunk.Type) {
@@ -24,6 +32,7 @@ namespace OfficeIMO.Visio {
                     case 0x9d:
                         sheet.Add(new XElement(Ns + "XForm1D", Cell("BeginX", chunk.Number(1)), Cell("BeginY", chunk.Number(10)),
                             Cell("EndX", chunk.Number(19)), Cell("EndY", chunk.Number(28)))); break;
+                    case 0x92 when kind != "PageSheet": break; // Style sheets hold an empty copy.
                     case 0x92:
                         double width = chunk.Number(1), height = chunk.Number(10), pageScale = chunk.Number(37), drawingScale = chunk.Number(46);
                         if (width <= 0 || height <= 0 || pageScale <= 0 || drawingScale <= 0)
@@ -34,7 +43,9 @@ namespace OfficeIMO.Visio {
                     case 0x85:
                         sheet.Add(new XElement(Ns + "Line", Cell("LineWeight", chunk.Number(1)), Cell("LineColor", Color(chunk, 10)),
                             Cell("LineColorTrans", chunk.Byte(13) / 255D),
-                            Cell("LinePattern", chunk.Byte(14)), Cell("BeginArrow", chunk.Byte(25)), Cell("EndArrow", chunk.Byte(26)), Cell("LineCap", chunk.Byte(27)))); break;
+                            Cell("LinePattern", chunk.Byte(14)),
+                            Cell("Rounding", chunk.Number(16)), Cell("EndArrowSize", chunk.Byte(24)), Cell("BeginArrow", chunk.Byte(25)), Cell("EndArrow", chunk.Byte(26)),
+                            Cell("LineCap", chunk.Byte(27)), Cell("BeginArrowSize", chunk.Byte(28)))); break;
                     case 0x86:
                         bool indexed = Enumerable.Range(1, 4).Concat(Enumerable.Range(6, 4)).All(offset => chunk.Byte(offset) == 0);
                         sheet.Add(new XElement(Ns + "Fill",
@@ -44,22 +55,42 @@ namespace OfficeIMO.Visio {
                             Cell("FillPattern", chunk.Byte(10)))); break;
                     case 0x87:
                         sheet.Add(new XElement(Ns + "TextBlock", Cell("LeftMargin", chunk.Number(1)), Cell("RightMargin", chunk.Number(10)),
-                            Cell("TopMargin", chunk.Number(19)), Cell("BottomMargin", chunk.Number(28)), Cell("VerticalAlign", chunk.Byte(36)))); break;
+                            Cell("TopMargin", chunk.Number(19)), Cell("BottomMargin", chunk.Number(28)), Cell("VerticalAlign", chunk.Byte(36)),
+                            Cell("TextBkgnd", chunk.Byte(37) == 0 ? "0" : Color(chunk, 38)), Cell("TextBkgndTrans", chunk.Byte(41) / 255D), Cell("DefaultTabStop", chunk.Number(43)))); break;
                     case 0x94:
-                        sheet.Add(new XElement(Ns + "Char", new XAttribute("IX", chunk.Id), Cell("Font", (ushort)(chunk.Byte(4) | chunk.Byte(5) << 8)),
-                            Cell("Color", Color(chunk, 7)), Cell("Style", chunk.Byte(11) & 7), Cell("Size", chunk.Number(18)))); break;
+                        sheet.Add(new XElement(Ns + "Char", new XAttribute("IX", characterRuns.Count), Cell("Font", (ushort)(chunk.Byte(4) | chunk.Byte(5) << 8)),
+                            Cell("Color", Color(chunk, 7)), Cell("ColorTrans", chunk.Byte(10) / 255D), Cell("Style", chunk.Byte(11) & 7), Cell("Case", chunk.Byte(12)), Cell("Pos", chunk.Byte(13)),
+                            Cell("Size", chunk.Number(18))));
+                        characterRuns.Add(chunk.U32(0)); break;
+                    case 0x95:
+                        sheet.Add(new XElement(Ns + "Para", new XAttribute("IX", paragraphs.Count), Cell("IndFirst", chunk.Number(5)), Cell("IndLeft", chunk.Number(14)),
+                            Cell("IndRight", chunk.Number(23)), Cell("SpLine", chunk.Number(32)), Cell("SpBefore", chunk.Number(41)), Cell("SpAfter", chunk.Number(50)),
+                            Cell("HorzAlign", chunk.Byte(58)), Cell("Bullet", chunk.Byte(59)), Cell("BulletFontSize", chunk.Number(68)), Cell("TextPosAfterBullet", chunk.Number(77))));
+                        paragraphs.Add(chunk.U32(0)); break;
+                    case 0xa4:
+                        sheet.Add(new XElement(Ns + "Misc", Cell("HideText", (chunk.Byte(0) >> 5) & 1))); Unmapped(chunk.Type); break;
+                    case 0xbe:
+                        sheet.Add(new XElement(Ns + "Group", Cell("SelectMode", chunk.Byte(0)), Cell("DisplayMode", chunk.Byte(1)))); break;
+                    case 0x98:
+                        sheet.Add(new XElement(Ns + "Foreign", Cell("ImgOffsetX", chunk.Number(1)), Cell("ImgOffsetY", chunk.Number(10)),
+                            Cell("ImgWidth", chunk.Number(19)), Cell("ImgHeight", chunk.Number(28))));
+                        pictureKind = chunk.Byte(36); break;
+                    case 0xc: AddPicture(sheet, chunk, pictureKind); break;
                     case 0x6c:
                         geometry = new XElement(Ns + "Geom", new XAttribute("IX", sheet.Elements(Ns + "Geom").Count())); sheet.Add(geometry); break;
                     case 0x89:
                         geometry ??= NewGeometry(sheet);
                         geometry.Add(Cell("NoFill", chunk.Byte(0) & 1), Cell("NoLine", (chunk.Byte(0) >> 1) & 1), Cell("NoShow", (chunk.Byte(0) >> 2) & 1)); break;
-                    case 0x8a: case 0x8b: case 0x8c: case 0x8f:
+                    case 0x8a: case 0x8b: case 0x8c: case 0x8d: case 0x8f: case 0x90: case 0xa5: case 0xa6: case 0xc1: case 0xc3:
                         geometry ??= NewGeometry(sheet);
-                        string rowName = chunk.Type switch { 0x8a => "MoveTo", 0x8b => "LineTo", 0x8c => "ArcTo", _ => "Ellipse" };
-                        var row = new XElement(Ns + rowName, new XAttribute("IX", chunk.Id), Cell("X", chunk.Number(1)), Cell("Y", chunk.Number(10)));
-                        if (chunk.Type is 0x8c or 0x8f) row.Add(Cell("A", chunk.Number(19)));
-                        if (chunk.Type == 0x8f) row.Add(Cell("B", chunk.Number(28)), Cell("C", chunk.Number(37)), Cell("D", chunk.Number(46)));
-                        geometry.Add(row); break;
+                        if (OutlineRow(chunk, points) is XElement row) {
+                            row.SetAttributeValue("IX", OutlineRows(geometry) + 1);
+                            geometry.Add(row);
+                        } else {
+                            Unmapped(chunk.Type);
+                            geometry.SetElementValue(Ns + "NoShow", "1");
+                        }
+                        break;
                     case 0xa1:
                         string field;
                         uint name = chunk.U32(8);
@@ -68,25 +99,17 @@ namespace OfficeIMO.Visio {
                         if (fields.ContainsKey(chunk.Id)) throw new InvalidDataException("Binary Visio text field identity is duplicated.");
                         fields.Add(chunk.Id, field); break;
                     case 0xe:
-                        if (sheet.Element(Ns + "Text") != null) throw new InvalidDataException("Binary Visio text record is duplicated.");
-                        sheet.Add(new XElement(Ns + "Text", Text(chunk.Text(8)))); break;
+                        if (source != null) throw new InvalidDataException("Binary Visio text record is duplicated.");
+                        source = Text(chunk.Text(8)); break;
                     case 0x46: case 0x47: case 0x48: case 0x4a: case 0x4d: case 0x4e:
-                    case 0x2d: case 0xc9: case 0x68: case 0x65: case 0x66: case 0x69: case 0x6a: case 0x2c:
+                    case 0x2d: case 0xc9: case 0x68: case 0x65: case 0x66: case 0x69: case 0x6a: case 0x2c: case 0xd: case 0xd1: case 0x83:
                         break; // Header, identity, name and row-list records have no independent visual content.
                     default:
-                        Unmapped(chunk.Type);
-                        if (chunk.Type is 0x8d or 0x90 or 0xa5 or 0xa6 or 0xc1 or 0xc3) {
-                            geometry ??= NewGeometry(sheet);
-                            geometry.SetElementValue(Ns + "NoShow", "1");
-                        }
-                        break;
+                        Unmapped(chunk.Type); break;
                 }
             }
-            if (sheet.Element(Ns + "Text") is XElement text && text.Value.IndexOf('\ufffc') >= 0) {
-                string expanded = ExpandCachedTextFields(text.Value, fields,
-                    _options.Limits.MaxTextCharacters - _characters, _token);
-                Text(expanded); // Charge expanded cached fields as well as source text.
-                text.Value = expanded;
+            if (source != null) sheet.Add(ReadText(source, fields, characterRuns, paragraphs));
+            if (source?.IndexOf('\ufffc') >= 0) {
                 _findings.Add(new OfficeCompatibilityFinding("VSD_CACHED_TEXT_FIELDS", "Text",
                     "Cached string fields are substituted in text; unresolved or numeric fields are omitted and native field recalculation is not retained.",
                     OfficeCompatibilityState.Approximated, OfficeDiagnosticSeverity.Warning,
@@ -97,9 +120,8 @@ namespace OfficeIMO.Visio {
         }
 
         internal static string ExpandCachedTextFields(string source, IReadOnlyDictionary<uint, string> fields,
-            int remainingCharacters, CancellationToken token) {
+            int remainingCharacters, CancellationToken token, uint index = 0) {
             var output = new StringBuilder();
-            uint index = 0;
             for (int position = 0; position < source.Length; position++) {
                 if ((position & 0x3ff) == 0) token.ThrowIfCancellationRequested();
                 char character = source[position];

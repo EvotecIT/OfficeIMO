@@ -118,7 +118,7 @@ namespace OfficeIMO.Visio {
             (double drawingWidth, double drawingHeight) = GetLabelDimensions(connector, _projection);
             double ratio = _projection.DrawingToPhysical;
             double width = drawingWidth * ratio, height = drawingHeight * ratio;
-            (double centerOffsetX, double centerOffsetY) = VisioConnectorGeometry.GetLabelCenter(connector, 0D, 0D, drawingWidth, drawingHeight);
+            (double centerOffsetX, double centerOffsetY) = VisioConnectorGeometry.GetLabelCenter(connector, 0D, 0D, drawingWidth, drawingHeight, ratio);
             centerOffsetX *= ratio; centerOffsetY *= ratio;
             double locPinX = width / 2D - centerOffsetX;
             double locPinY = height / 2D - centerOffsetY;

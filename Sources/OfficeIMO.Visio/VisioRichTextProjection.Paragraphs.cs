@@ -6,32 +6,35 @@ namespace OfficeIMO.Visio;
 
 internal sealed partial class VisioRichTextProjection {
     private static VisioRichTextProjection? CreateParagraphProjection(VisioDocument? document,
-        XElement text, IReadOnlyDictionary<string, XElement> characters, XElement section,
+        XElement text, IReadOnlyDictionary<string, XElement> characters, XElement? section,
         VisioTextStyle? style, double scale, double defaultSize, OfficeAlignment alignment,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken, XElement? tabs) {
+        // Without paragraph rows every paragraph has the defaults and the text's alignment.
         XNamespace ns = text.Name.Namespace;
         var rows = new Dictionary<string, XElement>(StringComparer.Ordinal);
         int position = 0;
-        foreach (XElement row in section.Elements(ns + "Row")) {
+        foreach (XElement row in section?.Elements(ns + "Row") ?? Enumerable.Empty<XElement>()) {
             cancellationToken.ThrowIfCancellationRequested();
             if (rows.Count >= OfficeTextLayoutEngine.MaximumLayoutTextRuns) return null;
             rows[VisioNativeTextStyleResolver.RowIndex((string?)row.Attribute("IX"), position)] = row;
             position++;
         }
-        if (rows.Count == 0) return null;
+        if (rows.Count == 0 && section != null) return null;
         var paragraphs = new List<OfficeRichTextParagraph>();
         var paragraphRuns = new List<OfficeRichTextRun>();
         var runs = new List<OfficeRichTextRun>();
         int projectedCharacters = 0;
         string characterIndex = "0", paragraphIndex = "0";
+        IReadOnlyList<OfficeTextTabStop> tabStops = TabStops(tabs, "0", scale);
         XElement fallbackCharacter = new(ns + "Row");
         foreach (XNode node in text.DescendantNodes()) {
             cancellationToken.ThrowIfCancellationRequested();
             if (node is XElement marker) {
                 if (marker.Name == ns + "cp") characterIndex = VisioNativeTextStyleResolver.RowIndex((string?)marker.Attribute("IX"));
+                if (marker.Name == ns + "tp") tabStops = TabStops(tabs, VisioNativeTextStyleResolver.RowIndex((string?)marker.Attribute("IX")), scale);
                 if (marker.Name == ns + "pp") {
                     // Native paragraph property runs start at a paragraph boundary.
-                    if (paragraphRuns.Count > 0) return null;
+                    if (paragraphRuns.Count > 0 && section != null) return null;
                     paragraphIndex = VisioNativeTextStyleResolver.RowIndex((string?)marker.Attribute("IX"));
                 }
             } else if (node is XText value && value.Value.Length > 0) {
@@ -43,13 +46,13 @@ internal sealed partial class VisioRichTextProjection {
                     int length = (end < 0 ? normalized.Length : end) - start;
                     foreach (string part in SplitAfterHyphens(normalized.Substring(start, length))) if (!AddRun(part)) return null;
                     if (end < 0) break;
-                    if (!FinishParagraph()) return null;
+                    if (!FinishParagraph(endMark: true)) return null;
                     start = end + 1;
                 }
             }
         }
         // A producer's terminal newline closes the last paragraph; it does not add one.
-        if ((paragraphRuns.Count > 0 || paragraphs.Count == 0) && !FinishParagraph()) return null;
+        if ((paragraphRuns.Count > 0 || paragraphs.Count == 0) && !FinishParagraph(endMark: false)) return null;
         return new VisioRichTextProjection(runs, alignment, paragraphs);
 
         bool AddRun(string value) {
@@ -63,13 +66,16 @@ internal sealed partial class VisioRichTextProjection {
             return true;
         }
 
-        bool FinishParagraph() {
-            if (paragraphs.Count >= OfficeTextLayoutEngine.MaximumLayoutTextRuns || !rows.TryGetValue(paragraphIndex, out XElement? row)) return false;
+        bool FinishParagraph(bool endMark) {
+            if (paragraphs.Count >= OfficeTextLayoutEngine.MaximumLayoutTextRuns) return false;
+            XElement? row = fallbackCharacter;
+            if (section != null && !rows.TryGetValue(paragraphIndex, out row)) return false;
             // Empty paragraphs retain their current character size without emitting a glyph.
             if (paragraphRuns.Count == 0 && !AddRun(string.Empty)) return false;
-            OfficeRichTextParagraph? paragraph = CreateParagraph(paragraphRuns, row, document, scale, alignment,
-                OfficeTextLayoutEngine.MaximumLayoutTextCharacters - projectedCharacters);
+            OfficeRichTextParagraph? paragraph = CreateParagraph(paragraphRuns, row!, document, scale, alignment,
+                OfficeTextLayoutEngine.MaximumLayoutTextCharacters - projectedCharacters, isFirst: paragraphs.Count == 0, tabStops);
             if (paragraph == null) return false;
+            if (endMark && characters.TryGetValue(characterIndex, out XElement? mark)) paragraph.EndMarkFontSize = FontSize(mark, style, defaultSize) * scale / 72D;
             if (paragraph.Label != null) {
                 if (runs.Count >= OfficeTextLayoutEngine.MaximumLayoutTextRuns) return false;
                 runs.Add(paragraph.Label.Run);
@@ -92,14 +98,16 @@ internal sealed partial class VisioRichTextProjection {
     }
 
     private static OfficeRichTextParagraph? CreateParagraph(IReadOnlyList<OfficeRichTextRun> runs,
-        XElement row, VisioDocument? document, double scale, OfficeAlignment fallback, int remainingCharacters) {
+        XElement row, VisioDocument? document, double scale, OfficeAlignment fallback, int remainingCharacters, bool isFirst,
+        IReadOnlyList<OfficeTextTabStop> tabStops) {
         OfficeAlignment alignment = fallback;
         if (TryInt(Cell(row, "HorzAlign"), out int align) && align >= 0 && align <= 3)
             alignment = VisioDrawingTextAlignment.ToOfficeAlignment((OfficeAlignment)align);
         double first = ParagraphLength(row, "IndFirst", scale);
         double left = ParagraphLength(row, "IndLeft", scale);
         double right = ParagraphLength(row, "IndRight", scale);
-        double before = ParagraphLength(row, "SpBefore", scale);
+        // Visio leaves out the space before the first paragraph.
+        double before = isFirst ? 0D : ParagraphLength(row, "SpBefore", scale);
         double after = ParagraphLength(row, "SpAfter", scale);
         // Signed first-line indents become a shared left inset and nonnegative offsets.
         // Hanging text outside the native frame and overlapping paragraph margins
@@ -118,18 +126,38 @@ internal sealed partial class VisioRichTextProjection {
         if (!TryParagraphLabel(row, runs[0], document, scale, left + first, remainingCharacters, out OfficeTextParagraphLabel? label)) return null;
         OfficeLineSpacing? lineSpacing = height is double exact ? OfficeLineSpacing.Exact(OfficeLength.Points(exact))
             : factor is double multiple ? OfficeLineSpacing.Multiple(multiple) : null;
-        if (label == null) return KeepSpaces(new OfficeRichTextParagraph(runs, alignment, lineSpacing, margins, indent) { KeepsStyledWords = true }, scale);
+        if (label == null) return KeepSpaces(VisioRichTextLayout.WithLineRules(new OfficeRichTextParagraph(runs, alignment, lineSpacing, margins, indent)), scale, tabStops);
         if (runs.Count >= OfficeTextLayoutEngine.MaximumLayoutTextRuns) return null;
-        return KeepSpaces(new OfficeRichTextParagraph(runs, label, alignment, lineSpacing, margins, indent) { KeepsStyledWords = true }, scale);
+        return KeepSpaces(VisioRichTextLayout.WithLineRules(new OfficeRichTextParagraph(runs, label, alignment, lineSpacing, margins, indent)), scale, tabStops);
     }
 
     /// <summary>
-    /// Spaces at the start of a line indent it in Visio, and tabs advance to stops half an inch apart. The shared layout
+    /// Spaces at the start of a line indent it in Visio, and tabs without a stop of their own advance by half an inch. The shared layout
     /// drops the former and expands the latter unless a paragraph has tab stops.
     /// </summary>
-    private static OfficeRichTextParagraph KeepSpaces(OfficeRichTextParagraph paragraph, double scale) =>
+    private static OfficeRichTextParagraph KeepSpaces(OfficeRichTextParagraph paragraph, double scale, IReadOnlyList<OfficeTextTabStop> tabStops) =>
         paragraph.Runs.Any(run => run.Text.Length > 0 && (run.Text[0] == ' ' || run.Text.IndexOf('\t') >= 0 || run.Text.IndexOf("\n ", StringComparison.Ordinal) >= 0))
-            ? paragraph.WithTabStops(new OfficeTextTabStops(Array.Empty<OfficeTextTabStop>(), .5D * scale).WithParagraphAlignment()) : paragraph;
+            ? paragraph.WithTabStops(new OfficeTextTabStops(tabStops, .5D * scale).WithParagraphAlignment()) : paragraph;
+
+    private const int MaximumTabStops = 64;
+
+    private static IReadOnlyList<OfficeTextTabStop> TabStops(XElement? section, string index, double scale) {
+        int position = 0;
+        XElement? row = section?.Elements(section.Name.Namespace + "Row").Take(OfficeTextLayoutEngine.MaximumLayoutTextRuns)
+            .FirstOrDefault(candidate => VisioNativeTextStyleResolver.RowIndex((string?)candidate.Attribute("IX"), position++) == index);
+        if (row == null) return Array.Empty<OfficeTextTabStop>();
+        var stops = new List<OfficeTextTabStop>();
+        for (int stop = 0; stop < MaximumTabStops; stop++) {
+            string number = stop.ToString(CultureInfo.InvariantCulture);
+            if (!TryParagraphNumber(row, "Position" + number, out double inches)) break;
+            double at = inches * scale;
+            if (!(at > 0D) || !Finite(at) || stops.Exists(other => other.Position == at)) continue;
+            stops.Add(new OfficeTextTabStop(at, TryInt(Cell(row, "Alignment" + number), out int kind) ? kind switch {
+                1 => OfficeTextTabAlignment.Center, 2 => OfficeTextTabAlignment.Right, 3 => OfficeTextTabAlignment.Character, _ => OfficeTextTabAlignment.Left
+            } : OfficeTextTabAlignment.Left));
+        }
+        return stops;
+    }
 
     private static double ParagraphLength(XElement row, string name, double scale) =>
         TryParagraphNumber(row, name, out double value) ? value * scale : 0D;

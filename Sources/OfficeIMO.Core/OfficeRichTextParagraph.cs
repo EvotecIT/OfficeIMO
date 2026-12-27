@@ -14,6 +14,10 @@ public sealed class OfficeRichTextParagraph {
     internal bool UsesPublisherKerningContext { get; set; }
     // A style change inside a word is not a place to wrap, unless the run before it ends with a hyphen.
     internal bool KeepsStyledWords { get; set; }
+    // The baseline's share of the line height below the top of each line; null centers the glyph box in the line.
+    internal double? BaselineRatio { get; set; }
+    // Size of the paragraph mark, which raises the last line when it is the largest on it.
+    internal double EndMarkFontSize { get; set; }
     // A native region has already selected these exclusive source endpoints.
     // Reflowing its shortened last word could change that selection.
     internal OfficeRichTextFlowPlan? NativeFlowPlan { get; set; }
@@ -121,6 +125,8 @@ public sealed class OfficeRichTextParagraph {
         copy.KeepsFractionalAdvances = KeepsFractionalAdvances;
         copy.UsesPublisherKerningContext = UsesPublisherKerningContext;
         copy.KeepsStyledWords = KeepsStyledWords;
+        copy.BaselineRatio = BaselineRatio;
+        copy.EndMarkFontSize = EndMarkFontSize;
         copy.NativeFlowPlan = ReferenceEquals(tabStops, TabStops) ? NativeFlowPlan : null;
         return copy;
     }

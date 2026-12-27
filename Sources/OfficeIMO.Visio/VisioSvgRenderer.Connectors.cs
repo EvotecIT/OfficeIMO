@@ -18,6 +18,15 @@ namespace OfficeIMO.Visio {
             bool visibleLine = VisioConnectorGeometry.HasVisibleLine(connector);
             double strokeWidth = Math.Max(connector.LineWeight * projection.PhysicalDensity, VisioLineRendering.HairlineWidth);
             List<VisioShapeGeometryPath> outlines = VisioLineRendering.GetOutlines(connector, projection.DrawingToPhysical, out List<VisioArrowOutline> arrows, out _);
+            List<VisioShapeGeometryPath> filled = VisioConnectorGeometry.GetFilledOutlines(connector, outlines);
+            if (filled.Count > 0) {
+                writer.WriteStartElement("path", SvgNamespace);
+                writer.WriteAttributeString("d", string.Join(" ", filled.Select(path => FormatPath(path, Map))));
+                OfficeSvgFormatting.WriteColorAttribute(writer, "fill", connector.LoadedFillColor);
+                writer.WriteAttributeString("fill-rule", "evenodd");
+                writer.WriteAttributeString("stroke", "none");
+                writer.WriteEndElement();
+            }
             foreach (VisioShapeGeometryPath path in outlines) {
                 // Hidden outlines beside the route are of no use to a reader of the SVG.
                 if (path.NoLine && outlines.Count > 1) continue;
@@ -39,7 +48,7 @@ namespace OfficeIMO.Visio {
 
             if (options.RenderConnectorLabels && !string.IsNullOrEmpty(connector.Label)) {
                 VisioRenderConnectorLabelPlacement label = labelLayout?.Resolve(connector, points) ?? VisioRenderLabelLayout.ResolveUnadjusted(connector, points, projection);
-                (double labelCenterX, double labelCenterY) = VisioConnectorGeometry.GetLabelCenter(connector, label.X, label.Y, label.Width, label.Height);
+                (double labelCenterX, double labelCenterY) = VisioConnectorGeometry.GetLabelCenter(connector, label.X, label.Y, label.Width, label.Height, projection.DrawingToPhysical);
                 (double x, double y) = ToSvg(page, labelCenterX, labelCenterY, projection);
                 double maxWidth = label.Width * projection.GeometryDensity;
                 double maxHeight = label.Height * projection.GeometryDensity;

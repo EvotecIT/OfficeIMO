@@ -48,7 +48,7 @@ internal sealed class VisioThemeResolver {
     private static bool IsLineCell(string name) => name is "LineColor" or "LineColorTrans" or "LineWeight" or "LinePattern" or "BeginArrow" or "EndArrow"
         or "BeginArrowSize" or "EndArrowSize" or "Rounding" or "QuickStyleLineColor" or "QuickStyleLineMatrix";
 
-    private static bool IsFillCell(string name) => name is "FillForegnd" or "FillForegndTrans" or "FillPattern" or "QuickStyleFillColor" or "QuickStyleFillMatrix"
+    private static bool IsFillCell(string name) => name is "FillForegnd" or "FillForegndTrans" or "FillBkgnd" or "FillPattern" or "QuickStyleFillColor" or "QuickStyleFillMatrix"
         or "QuickStyleType" or "QuickStyleVariation" or "ColorSchemeIndex" or "EffectSchemeIndex" or "ConnectorSchemeIndex"
         or "FontSchemeIndex" or "VariationColorIndex" or "VariationStyleIndex";
 
@@ -58,9 +58,29 @@ internal sealed class VisioThemeResolver {
     internal void Apply(IEnumerable<VisioShape> shapes, CancellationToken cancellationToken) {
         foreach (VisioShape shape in shapes) {
             cancellationToken.ThrowIfCancellationRequested();
+            if (shape.Parent?.ThemeCells is { } group && shape.ThemeCells is { } member) shape.ThemeCells = WithGroupTheme(shape, member, group);
             if (shape.ThemeCells is { } cells && Resolve(cells, connector: false) is { } look) shape.ApplyTheme(cells, look);
             Apply(shape.Children, cancellationToken);
         }
+    }
+
+    private static readonly string[] SchemeCells = { "ColorSchemeIndex", "EffectSchemeIndex", "ConnectorSchemeIndex", "FontSchemeIndex" };
+    private readonly Dictionary<(IReadOnlyDictionary<string, string> Member, IReadOnlyDictionary<string, string> Group, int Own), IReadOnlyDictionary<string, string>> _members = new();
+
+    // A member that doesn't select a theme itself, or through its master, has the one of its group.
+    private IReadOnlyDictionary<string, string> WithGroupTheme(VisioShape shape, IReadOnlyDictionary<string, string> member, IReadOnlyDictionary<string, string> group) {
+        int own = 0;
+        for (int i = 0; i < SchemeCells.Length; i++) if (VisioFillGradient.Cell(shape, SchemeCells[i]) != null) own |= 1 << i;
+        if (own == (1 << SchemeCells.Length) - 1) return member;
+        if (_members.TryGetValue((member, group, own), out IReadOnlyDictionary<string, string>? cached)) return cached;
+        Dictionary<string, string>? merged = null;
+        for (int i = 0; i < SchemeCells.Length; i++) {
+            string name = SchemeCells[i];
+            if ((own & 1 << i) != 0 || !group.TryGetValue(name, out string? index) || member.TryGetValue(name, out string? current) && current == index) continue;
+            merged ??= member.ToDictionary(cell => cell.Key, cell => cell.Value, StringComparer.Ordinal);
+            merged[name] = index;
+        }
+        return _members[(member, group, own)] = merged ?? member;
     }
 
     internal void Apply(VisioConnector connector) {
@@ -319,12 +339,20 @@ public partial class VisioConnector {
     internal int? InheritedEndArrowCode { get; set; }
     internal int? InheritedBeginArrowSize { get; set; }
     internal int? InheritedEndArrowSize { get; set; }
+    // The fill of outlines such as block arrows. It is only drawn; the API has no connector fill.
+    internal OfficeColor LoadedFillColor { get; set; } = OfficeColor.Transparent;
+    internal int LoadedFillPattern { get; set; } = 1;
+    /// <summary>The connector's own fill cells, written back as they were loaded.</summary>
+    internal IReadOnlyList<XElement> NativeFillCells { get; set; } = Array.Empty<XElement>();
+    internal XElement? NativeFillCell(string name) => NativeFillCells.FirstOrDefault(cell => (string?)cell.Attribute("N") == name);
 
     internal void ApplyTheme(IReadOnlyDictionary<string, string> cells, VisioThemeLook look) {
         ThemeLook = look;
         if (Themed("LineColor")) _lineColor = VisioThemeResolver.WithTransparency(cells, "LineColorTrans", look.LineColor, _lineColor);
         if (Themed("LineWeight")) _lineWeight = look.LineWeight;
         if (Themed("LinePattern")) _linePattern = look.LinePattern;
+        if (Themed("FillForegnd")) LoadedFillColor = VisioThemeResolver.WithTransparency(cells, "FillForegndTrans", look.FillColor, LoadedFillColor);
+        if (Themed("FillPattern")) LoadedFillPattern = look.FillPattern;
         if (Themed("BeginArrow")) InheritedBeginArrowCode = look.BeginArrow;
         if (Themed("EndArrow")) InheritedEndArrowCode = look.EndArrow;
         if (Themed("BeginArrowSize")) InheritedBeginArrowSize = look.BeginArrowSize;

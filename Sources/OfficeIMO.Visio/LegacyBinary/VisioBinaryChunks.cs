@@ -23,7 +23,7 @@ namespace OfficeIMO.Visio {
                 int start = offset + 19;
                 VisioBinaryData.Require(data, start, length);
                 VisioBinaryData.Require(data, start + length, trailer);
-                yield return new Chunk(type, id, level, data, start, length);
+                yield return new Chunk(type, id, level, data, start, length, trailer);
                 offset = start + length + trailer;
             }
         }
@@ -39,8 +39,9 @@ namespace OfficeIMO.Visio {
         }
 
         internal readonly struct Chunk {
-            internal Chunk(uint type, uint id, int level, byte[] data, int offset, int length) {
-                Type = type; Id = id; Level = level; Data = data; Offset = offset; Length = length;
+            private readonly int _trailer;
+            internal Chunk(uint type, uint id, int level, byte[] data, int offset, int length, int trailer = 0) {
+                Type = type; Id = id; Level = level; Data = data; Offset = offset; Length = length; _trailer = trailer;
             }
             internal uint Type { get; }
             internal uint Id { get; }
@@ -50,6 +51,16 @@ namespace OfficeIMO.Visio {
             internal int Length { get; }
             internal byte Byte(int offset) { Check(offset, 1); return Data[Offset + offset]; }
             internal uint U32(int offset) { Check(offset, 4); return VisioBinaryData.U32(Data, Offset + offset); }
+            /// <summary>The identities of the rows a list holds, in drawing order. The last entries lie in the bytes after the record.</summary>
+            internal List<uint> Order() {
+                var order = new List<uint>();
+                if (Length < 24) return order;
+                int end = Offset + Length + _trailer;
+                uint count = U32(20);
+                for (int position = Offset + 32; order.Count < count && position <= end - 4; position += 4)
+                    order.Add(VisioBinaryData.U32(Data, position));
+                return order;
+            }
             internal double Number(int offset) { Check(offset, 8); return VisioBinaryData.Number(Data, Offset + offset); }
             internal string Text(int offset) {
                 Check(offset, 0);

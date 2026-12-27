@@ -19,6 +19,22 @@ namespace OfficeIMO.Visio {
         /// <summary>Exact line and cubic segments, starting with the move point, when the outline contains curves; otherwise null.</summary>
         internal IReadOnlyList<VisioGeometrySegment>? Segments { get; }
 
+        /// <summary>The outline as lines, with its curves divided finely enough for the given pixels per drawing unit.</summary>
+        internal List<(double X, double Y)> Flatten(double density) {
+            if (Segments is not { Count: > 1 } segments || !(density > 0D)) return Points;
+            var points = new List<(double X, double Y)> { segments[0].End };
+            for (int i = 1; i < segments.Count; i++) {
+                (double X, double Y) start = points[points.Count - 1];
+                VisioGeometrySegment segment = segments[i];
+                if (!segment.IsCubic) { points.Add(segment.End); continue; }
+                double length = OfficeGeometry.Distance(start, segment.Control1) + OfficeGeometry.Distance(segment.Control1, segment.Control2) +
+                    OfficeGeometry.Distance(segment.Control2, segment.End);
+                int steps = (int)Math.Max(4D, Math.Min(64D, Math.Ceiling(Math.Sqrt(length * density))));
+                points.AddRange(OfficeGeometry.CreateCubicBezierPoints(start, segment.Control1, segment.Control2, segment.End, steps));
+            }
+            return points;
+        }
+
         /// <summary>Whether spline or NURBS rows are represented only by flattened points.</summary>
         internal bool HasFlattenedCurves { get; }
 

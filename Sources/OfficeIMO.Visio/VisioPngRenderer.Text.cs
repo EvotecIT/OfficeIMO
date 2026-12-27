@@ -43,12 +43,9 @@ namespace OfficeIMO.Visio {
                 (value, size) => canvas.MeasureText(value, size * baselineScale, fontFamily, fontStyle),
                 alignment,
                 verticalAlignment,
-                lineHeightFactor: 1.25D * baselineScale);
-            double renderedPixelHeight = pixelHeight * baselineScale;
+                baselineScale);
 
             Color? backgroundColor = ResolveTextBackground(style);
-            double padX = Math.Max(canvas.Supersampling * 3D, renderedPixelHeight * 0.22D);
-            double padY = Math.Max(canvas.Supersampling * 2D, renderedPixelHeight * 0.16D);
 
             canvas.DrawTextBox(
                 plan,
@@ -61,8 +58,8 @@ namespace OfficeIMO.Visio {
                 centerX,
                 centerY,
                 backgroundColor,
-                padX,
-                padY,
+                0D,
+                0D,
                 style?.UnderlineStyle ?? OfficeTextDecorationStyle.None,
                 style?.StrikethroughStyle ?? OfficeTextDecorationStyle.None,
                 baseline);

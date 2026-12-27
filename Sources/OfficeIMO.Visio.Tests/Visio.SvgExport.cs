@@ -1932,10 +1932,11 @@ namespace OfficeIMO.Tests {
                 .Single(element => (string?)element.Attribute("data-officeimo-preserved-geometry") == "true")
                 .Attribute("d")!.Value;
             Assert.StartsWith("M 100 150 L ", pathData, StringComparison.Ordinal);
-            Assert.Contains("125 50", pathData, StringComparison.Ordinal);
-            Assert.Contains("175 50", pathData, StringComparison.Ordinal);
+            // The inner points at (125, 50) and (175, 50) steer the curve, which peaks a quarter of the height below them.
+            Assert.DoesNotContain("125 50", pathData, StringComparison.Ordinal);
+            Assert.Contains("150 75", pathData, StringComparison.Ordinal);
             Assert.Contains(" L 200 150", pathData, StringComparison.Ordinal);
-            Assert.True(pathData.Split(new[] { " L " }, StringSplitOptions.None).Length > 30);
+            Assert.True(pathData.Split(new[] { " L " }, StringSplitOptions.None).Length > 15);
         }
 
         [Fact]

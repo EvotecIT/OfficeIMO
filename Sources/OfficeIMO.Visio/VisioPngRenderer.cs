@@ -75,8 +75,8 @@ namespace OfficeIMO.Visio {
                 List<RenderedPreservedPath> renderedPaths = new();
                 foreach (VisioShapeGeometryPath preservedPath in preservedPaths) {
                     List<(double X, double Y)> points = new();
-                    for (int i = 0; i < preservedPath.Points.Count; i++) {
-                        OfficePoint point = transform.PagePoint(preservedPath.Points[i].X, preservedPath.Points[i].Y);
+                    foreach ((double X, double Y) local in preservedPath.Flatten(canvas.Projection.GeometryDensity)) {
+                        OfficePoint point = transform.PagePoint(local.X, local.Y);
                         points.Add(ToRaster(page, point.X, point.Y, canvas.Projection));
                     }
 
@@ -140,7 +140,7 @@ namespace OfficeIMO.Visio {
                     VisioNativeShapeTransform.ReportArtwork(shape, options.ImageDiagnostics, options.ImageDiagnosticSource);
             }
 
-            if (options.RenderText && !string.IsNullOrEmpty(shape.Text)) {
+            if (options.RenderText && VisioTextFramePlacement.ShowsText(shape)) {
                 VisioTextStyle? style = VisioTextBackground.Effective(shape);
                 VisioTextFramePlacement frame = VisioTextFramePlacement.Resolve(shape, canvas.Projection.DrawingToPhysical, transform);
                 (double x, double y) = ToRaster(page, frame.PageX, frame.PageY, canvas.Projection);
@@ -262,19 +262,22 @@ namespace OfficeIMO.Visio {
 
         private static void DrawConnector(RasterCanvas canvas, VisioPage page, VisioConnector connector, VisioRasterRenderSettings options, VisioRenderLabelLayout? labelLayout, VisioNativeTextStyleResolver textStyles) {
             List<(double X, double Y)> pagePoints = GetConnectorPoints(connector);
-            if (VisioConnectorGeometry.HasVisibleLine(connector)) {
-                (double X, double Y) Map((double X, double Y) point) => ToRaster(page, point.X, point.Y, canvas.Projection);
+            bool visibleLine = VisioConnectorGeometry.HasVisibleLine(connector);
+            List<VisioShapeGeometryPath> outlines = VisioLineRendering.GetOutlines(connector, canvas.Projection.DrawingToPhysical, out List<VisioArrowOutline> arrows, out _);
+            (double X, double Y) Map((double X, double Y) point) => ToRaster(page, point.X, point.Y, canvas.Projection);
+            List<VisioShapeGeometryPath> filled = VisioConnectorGeometry.GetFilledOutlines(connector, outlines);
+            if (filled.Count > 0) canvas.FillPolygonsEvenOdd(filled.Select(path => path.Flatten(canvas.Projection.GeometryDensity).Select(Map).ToList()).ToList(), connector.LoadedFillColor);
+            if (visibleLine) {
                 double weight = Math.Max(connector.LineWeight * canvas.Projection.PhysicalDensity, 1D);
                 double[]? dashes = VisioLineRendering.GetDashes(connector.LinePattern, weight, roundCaps: true);
-                List<VisioShapeGeometryPath> outlines = VisioLineRendering.GetOutlines(connector, canvas.Projection.DrawingToPhysical, out List<VisioArrowOutline> arrows, out _);
                 foreach (VisioShapeGeometryPath path in outlines)
-                    StrokeRenderedPreservedPath(canvas, new RenderedPreservedPath(path, path.Points.Select(Map).ToList()), connector.LineColor, weight, dashes);
+                    StrokeRenderedPreservedPath(canvas, new RenderedPreservedPath(path, path.Flatten(canvas.Projection.GeometryDensity).Select(Map).ToList()), connector.LineColor, weight, dashes);
                 foreach (VisioArrowOutline arrow in arrows) DrawArrow(canvas, arrow, connector.LineColor, Map);
             }
 
             if (options.RenderConnectorLabels && !string.IsNullOrEmpty(connector.Label)) {
                 VisioRenderConnectorLabelPlacement label = labelLayout?.Resolve(connector, pagePoints) ?? VisioRenderLabelLayout.ResolveUnadjusted(connector, pagePoints, canvas.Projection);
-                (double labelCenterX, double labelCenterY) = VisioConnectorGeometry.GetLabelCenter(connector, label.X, label.Y, label.Width, label.Height);
+                (double labelCenterX, double labelCenterY) = VisioConnectorGeometry.GetLabelCenter(connector, label.X, label.Y, label.Width, label.Height, canvas.Projection.DrawingToPhysical);
                 (double x, double y) = ToRaster(page, labelCenterX, labelCenterY, canvas.Projection);
                 double maxWidth = label.Width * canvas.Projection.GeometryDensity;
                 double maxHeight = label.Height * canvas.Projection.GeometryDensity;
@@ -285,7 +288,7 @@ namespace OfficeIMO.Visio {
         }
 
         private static void DrawArrow(RasterCanvas canvas, VisioArrowOutline arrow, Color color, Func<(double X, double Y), (double X, double Y)> map) {
-            List<(double X, double Y)> points = arrow.Path.Points.Select(map).ToList();
+            List<(double X, double Y)> points = arrow.Path.Flatten(canvas.Projection.GeometryDensity).Select(map).ToList();
             if (arrow.Filled) canvas.FillPolygon(points, color);
             else StrokeRenderedPreservedPath(canvas, new RenderedPreservedPath(arrow.Path, points), color,
                 Math.Max(arrow.StrokeWidth * canvas.Projection.GeometryDensity, 1D), null);
