@@ -109,7 +109,7 @@ internal sealed class EmailScheme : EntityScheme {
             if (!IsDomainCharacter(character)) return null;
         }
         try {
-            string ascii = Idn.GetAscii(domain).ToLowerInvariant();
+            string ascii = IsPlainAscii(domain) ? domain : Idn.GetAscii(domain).ToLowerInvariant();
             if (ascii.Length > 255 || ascii[ascii.Length - 1] == '.') return null;
             foreach (string label in ascii.Split('.')) {
                 if (label.Length is < 1 or > 63 || label[0] == '-' || label[label.Length - 1] == '-') return null;
@@ -118,6 +118,17 @@ internal sealed class EmailScheme : EntityScheme {
         } catch (ArgumentException) {
             return null;
         }
+    }
+
+    /// <summary>
+    /// Tells whether a lower-case domain is the same after IDNA conversion, which is slow. Two hyphens in a row can start an
+    /// encoded label, which the conversion has to check.
+    /// </summary>
+    private static bool IsPlainAscii(string domain) {
+        for (int index = 0; index < domain.Length; index++) {
+            if (domain[index] > 127 || domain[index] == '-' && index > 0 && domain[index - 1] == '-') return false;
+        }
+        return true;
     }
 
     private static string? AddressLiteral(string domain) {

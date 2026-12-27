@@ -171,17 +171,6 @@ internal static class C2paCarrierWriter {
         return output;
     }
 
-    /// <summary>Takes out a last directory that holds nothing but a credential. Returns null when there is none.</summary>
-    internal static byte[]? RemoveTiffDirectory(byte[] data) {
-        var tiff = new TiffLayout(data);
-        int last = tiff.Directories.Count - 1;
-        (long directory, long count, _) = tiff.Directories[last];
-        if (last == 0 || count != 1 || tiff.Read((int)directory + tiff.CountSize, 2) != OfficeProvenanceTiff.C2paTag) return null;
-        var output = (byte[])data.Clone();
-        tiff.Write(output, tiff.Directories[last - 1].Link, 0, tiff.LinkSize);
-        return output;
-    }
-
     /// <summary>The chain of directories in a TIFF or BigTIFF file.</summary>
     private sealed class TiffLayout {
         private const int MaximumDirectories = 65_536;

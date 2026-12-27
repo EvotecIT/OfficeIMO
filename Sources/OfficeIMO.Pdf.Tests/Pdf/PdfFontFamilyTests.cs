@@ -262,6 +262,22 @@ public partial class PdfFontFamilyTests {
     }
 
     [Fact]
+    public void SystemFontFamily_StaysLoadedAfterManyMissingFamilies() {
+        // Fallback presets ask for more missing families than the cache holds loaded ones.
+        for (int index = 0; index <= PdfEmbeddedFontFamily.MaxSystemFontFamilyCacheEntries; index++) {
+            Assert.False(PdfEmbeddedFontFamily.TryFromSystem("OfficeIMO Missing Family " + index, out _));
+        }
+        const string exposedName = "Stays Loaded";
+        string? installed = new[] { "Arial", "Liberation Sans", "DejaVu Sans" }
+            .FirstOrDefault(name => PdfEmbeddedFontFamily.TryFromSystem(name, out _, exposedName));
+        if (installed == null) return;
+
+        PdfEmbeddedFontFamily first = PdfEmbeddedFontFamily.FromSystem(installed, exposedName);
+
+        Assert.Same(first, PdfEmbeddedFontFamily.FromSystem(installed, exposedName));
+    }
+
+    [Fact]
     public void PdfEmbeddedFontFamily_RejectsPunctuationOnlySystemNamesBeforeFontEnumeration() {
         foreach (string familyName in Enumerable.Range(1, 256).Select(index => new string('!', index) + "?")) {
             Assert.False(PdfEmbeddedFontFamily.TryFromSystem(familyName, out PdfEmbeddedFontFamily? family));

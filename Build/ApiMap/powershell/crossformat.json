@@ -9154,6 +9154,137 @@
       ]
     },
     {
+      "name": "Add-OfficeDocumentProvenance",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Writes a copy of a file with a Content Credential signed with your certificate.",
+      "outputType": "OfficeProvenanceSigningResult",
+      "shouldProcess": true,
+      "parameterSets": [
+        {
+          "name": "Path",
+          "default": true,
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "string",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "none",
+              "wildcards": true
+            },
+            {
+              "name": "OutputPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 1,
+              "pipeline": "none"
+            },
+            {
+              "name": "Certificate",
+              "type": "X509Certificate2[]",
+              "mandatory": true,
+              "pipeline": "none",
+              "note": "Signing certificate with its key, followed by the certificates between it and its root."
+            },
+            {
+              "name": "ParentPath",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "File this one was made from; its credential is kept. Either this or DigitalSourceKind."
+            },
+            {
+              "name": "DigitalSourceKind",
+              "type": "OfficeProvenanceDigitalSourceKind",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "How new content came about. Required without ParentPath."
+            },
+            {
+              "name": "Action",
+              "type": "OfficeProvenanceActionKind[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Actions after Created or Opened. Nothing is guessed."
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        },
+        {
+          "name": "LiteralPath",
+          "default": false,
+          "parameters": [
+            {
+              "name": "LiteralPath",
+              "type": "string",
+              "mandatory": true,
+              "pipeline": "none",
+              "wildcards": false,
+              "aliases": [
+                "PSPath",
+                "FullName"
+              ]
+            },
+            {
+              "name": "OutputPath",
+              "type": "string",
+              "mandatory": true,
+              "position": 1,
+              "pipeline": "none"
+            },
+            {
+              "name": "Certificate",
+              "type": "X509Certificate2[]",
+              "mandatory": true,
+              "pipeline": "none",
+              "note": "Signing certificate with its key, followed by the certificates between it and its root."
+            },
+            {
+              "name": "ParentPath",
+              "type": "string",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "File this one was made from; its credential is kept. Either this or DigitalSourceKind."
+            },
+            {
+              "name": "DigitalSourceKind",
+              "type": "OfficeProvenanceDigitalSourceKind",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "How new content came about. Required without ParentPath."
+            },
+            {
+              "name": "Action",
+              "type": "OfficeProvenanceActionKind[]",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Actions after Created or Opened. Nothing is guessed."
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        }
+      ],
+      "notes": "Uses OfficeC2paSigner in process. Adds no timestamp.",
+      "examples": [
+        {
+          "title": "Sign a resized picture",
+          "description": "Keeps the credential of the original as the source of the new one.",
+          "code": "$certificate = Get-PfxCertificate -FilePath .\\signer.pfx\nAdd-OfficeDocumentProvenance -Path .\\cover-small.jpg -OutputPath .\\Published\\cover.jpg -ParentPath .\\cover.jpg -Action Resized -Certificate $certificate"
+        }
+      ]
+    },
+    {
       "name": "New-OfficeDocumentProvenanceOptions",
       "alias": null,
       "status": "new",

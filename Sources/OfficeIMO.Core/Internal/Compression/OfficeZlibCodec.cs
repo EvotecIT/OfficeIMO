@@ -60,7 +60,6 @@ namespace OfficeIMO.Core.Internal {
                 throw new NotSupportedException("Preset-dictionary zlib streams are not supported.");
             }
             cancellationToken.ThrowIfCancellationRequested();
-#if NET8_0_OR_GREATER
             // An exact-size payload inflates once into its final buffer. The managed
             // decoder enforces the same structure, distance, output and trailing-byte
             // rules as validation followed by DeflateStream; any rejection takes the
@@ -75,7 +74,6 @@ namespace OfficeIMO.Core.Internal {
                     return inflated;
                 }
             }
-#endif
             int validationOutputLimit = expectedOutputBytes ?? maximumOutputBytes;
             if (!OfficeDeflateStreamValidator.TryValidateExact(
                     bytes, 2, bytes.Length - 6, validationOutputLimit,

@@ -521,6 +521,9 @@ officeimo provenance assess page.html
 # Remove selected, structurally valid carriers through the owning format package
 officeimo provenance remove report.docx --output report.cleaned.docx
 
+# Sign a resized picture and keep the Content Credential of the original
+officeimo provenance sign small.jpg --output signed.jpg --certificate signer.pfx --certificate-password-env SIGNER_PASSWORD --parent original.jpg --action resized
+
 # Plan and apply source-bound PDF redactions through reusable JSON contracts
 officeimo pdf redact providers --ocr-provider-assembly ./providers/MyOcr.Provider.dll
 officeimo pdf redact plan contract.pdf --recipe redaction.recipe.json --evidence contract.plan.json
@@ -575,7 +578,7 @@ writes the error on stderr only.
 - `officeimo query` selects values from YAML, JSON, or TOML files with wildcards, recursive descent, and filters, and prints each match's path and line and column as text or JSON.
 - `officeimo workflow` exports PDF pages, assembles mixed document sources, and creates deterministic print-sheet plans.
 - `officeimo pdf redact` plans, applies, verifies, and batch-runs source-bound PDF redaction recipes with privacy-safe JSON evidence. `batch --request` accepts the strict `officeimo.pdf.redaction.batch-request.v1` file-set contract, preserves deterministic relative-path ordering, and supports atomic-all or continue-per-item publication. Framework-dependent tool builds load optional provider assemblies only from explicit `--ocr-provider-assembly` paths and select one with `--ocr-provider`; NativeAOT hosts must register a statically linked provider through `OcrEngineCatalog`. The default tool still includes no OCR runtime or model. Use `--ocr-language`, `--ocr-min-confidence`, and repeated `--ocr-option key=value` values for non-secret configuration. Passwords are accepted only through named environment variables, and provider credentials should remain behind environment or secret-store references. Output, evidence, and manifests can never replace the PDF, recipe, decisions, or batch-request input, even with `--force`; zero-area verification of re-encrypted output accepts `--expected-output-sha256` from prior apply evidence. Signing a derivative remains an API-host responsibility because the CLI does not construct external signers.
-- `officeimo provenance` discovers format owners and runs bounded inspect, assess, selective-remove, and batch workflows with versioned JSON or readable text output.
+- `officeimo provenance` discovers format owners and runs bounded inspect, assess, sign, selective-remove, and batch workflows with versioned JSON or readable text output.
 - `officeimo hidden-data` inspects and removes metadata, comments, hidden content and provenance from Word, Excel and PowerPoint files before sharing.
 - `officeimo accessibility` checks Word, Excel and PowerPoint files for accessibility issues and writes JSON, SARIF 2.1.0 or text.
 - `officeimo html` converts HTML or MHTML to PDF and reports renderer capabilities.
@@ -646,12 +649,18 @@ officeimo provenance inspect .\image.png --format text
 # Existing output is refused unless --force is explicit
 officeimo provenance remove .\report.docx --output .\report.cleaned.docx
 
+# Sign with your certificate; the password comes from an environment variable
+officeimo provenance sign .\small.jpg --output .\signed.jpg --certificate .\signer.pfx --certificate-password-env SIGNER_PASSWORD --parent .\original.jpg --action resized
+officeimo provenance sign .\photo.jpg --output .\signed-photo.jpg --certificate .\signer.pfx --certificate-password-env SIGNER_PASSWORD --source-type digital-capture
+
 # Batch work is sequential and bounded; removal requires an explicit destination directory
 officeimo provenance batch inspect .\one.docx .\two.pdf --max-items 20
 officeimo provenance batch remove .\one.docx .\two.pdf --output-directory .\cleaned
 ```
 
-The JSON envelopes use `officeimo.provenance.capabilities.v2`, `officeimo.provenance.result.v2`, or `officeimo.provenance.batch.v2` schema identifiers. The capabilities response reports the exact extensions, structural formats, owning package, and memory/browser qualification. Successful inspection can still report provenance evidence; findings are data and do not change the process exit code. Execution failures use the shared exit-code table below.
+`sign` writes a copy with a new C2PA Content Credential. `--parent` names the file it was made from, and keeps that file's credential; name the input itself to add to its own. A new file needs `--source-type` instead. `--action` states what was done and can be repeated; nothing is guessed. The certificate needs a key purpose that C2PA accepts, such as document signing or email protection. `--timestamp-server` adds a timestamp, which keeps the credential valid after the certificate expires. Without it no server is contacted, and the credential stops being valid when the certificate expires. The output can't be the input or the parent, and a failed signing leaves an existing file as it was. Pictures, MP4 and MOV files and packages such as DOCX, XLSX and EPUB can be signed, PDF files can't.
+
+The JSON envelopes use `officeimo.provenance.capabilities.v2`, `officeimo.provenance.result.v2`, `officeimo.provenance.signing.v1`, or `officeimo.provenance.batch.v2` schema identifiers. The capabilities response reports the exact extensions, structural formats, owning package, and memory/browser qualification. Successful inspection can still report provenance evidence; findings are data and do not change the process exit code. Execution failures use the shared exit-code table below.
 
 `audit` and `check` assess files or directories without changing them:
 

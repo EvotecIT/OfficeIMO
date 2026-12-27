@@ -1,5 +1,3 @@
-using System.Runtime.InteropServices;
-
 namespace OfficeIMO.Provenance;
 
 /// <summary>What every signer checks before it signs, and the names it writes for actions.</summary>
@@ -11,10 +9,10 @@ internal static class OfficeProvenanceSigningRules {
         string? parentPath = string.IsNullOrWhiteSpace(request.ParentPath) ? null : Path.GetFullPath(request.ParentPath!);
         if (!File.Exists(inputPath)) throw new FileNotFoundException("The asset to sign was not found.", inputPath);
         if (parentPath != null && !File.Exists(parentPath)) throw new FileNotFoundException("The parent asset was not found.", parentPath);
-        if (PathsEqual(inputPath, outputPath)) {
+        if (OfficeFile.IsSamePath(inputPath, outputPath)) {
             throw new ArgumentException("Signing requires a separate output path so the input cannot be partially replaced.", nameof(request));
         }
-        if (parentPath != null && PathsEqual(parentPath, outputPath)) {
+        if (parentPath != null && OfficeFile.IsSamePath(parentPath, outputPath)) {
             throw new ArgumentException("The signed output cannot replace its parent asset.", nameof(request));
         }
         if (!string.Equals(Path.GetExtension(inputPath), Path.GetExtension(outputPath), StringComparison.OrdinalIgnoreCase)) {
@@ -67,7 +65,4 @@ internal static class OfficeProvenanceSigningRules {
         }
         options.ValidateFileConflict();
     }
-
-    private static bool PathsEqual(string first, string second) => string.Equals(first, second,
-        RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 }

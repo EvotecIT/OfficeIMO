@@ -421,7 +421,7 @@ internal static class OfficeImoToolCommands {
         new() {
             Id = "provenance",
             Title = "Provenance",
-            Summary = "Inspect, assess and remove Content Credentials (C2PA) and AI-source labels, and audit files for suspicious Unicode in CI.",
+            Summary = "Inspect, assess, sign and remove Content Credentials (C2PA), remove AI-source labels, and audit files for suspicious Unicode in CI.",
             Synopsis = "<command> [options]",
             Run = static (args, _, output, error, token) => OfficeImoToolApp.WithWriterAsync(output, writer => ProvenanceCommand.RunAsync(args, writer, error, token)),
             Help = [ProvenanceCommand.Usage],
@@ -431,6 +431,7 @@ internal static class OfficeImoToolCommands {
                 ["inspect"] = "Report the provenance carriers in one file.",
                 ["assess"] = "Inspect provenance and verify Content Credentials, with your trust anchors if you supply them.",
                 ["remove"] = "Write a copy without selected provenance carriers.",
+                ["sign"] = "Write a copy signed with your certificate, keeping the credential of its source. Without a timestamp server, the credential ends with the certificate.",
                 ["audit"] = "Report provenance and dangerous Unicode across files and folders without changing them.",
                 ["check"] = "Audit and return exit code 1 when the selected findings are present.",
                 ["batch inspect|assess"] = "Inspect or assess many files with one result per item.",
@@ -443,7 +444,13 @@ internal static class OfficeImoToolCommands {
                 new("--exclude", "Wildcard of files to skip in an audit."),
                 new("--trust-anchors", "PEM file with the certificate authorities you trust for signers and timestamps."),
                 new("--c2patool", "Trusted c2patool executable to verify with instead of the built-in verifier."),
-                new("--output", "Destination file for remove."),
+                new("--certificate", "Certificate file to sign with (.pfx or .p12)."),
+                new("--certificate-password-env", "Name of the environment variable that holds the certificate password."),
+                new("--parent", "File the signed one was made from. Its credential is kept."),
+                new("--source-type", "How a new file came about, such as digital-capture or trained-algorithmic-media."),
+                new("--action", "What was done to the parent, such as edited, converted or resized. Repeat it for more.", "<action>"),
+                new("--timestamp-server", "RFC 3161 server that timestamps the signature. No server is contacted without it.", "<url>"),
+                new("--output", "Destination file for remove and sign."),
                 new("--force", "Replace an existing output.")
             ],
             ResultFormats = ["json", "text", "ndjson", "sarif"]

@@ -48,6 +48,15 @@ officeimo provenance remove poster.png --output poster.shared.png --keep-c2pa
 
 `inspect` reports carriers. `assess` also checks text integrity (turn it off with `--no-text-integrity`) and verifies Content Credentials offline. Name the certificate authorities you trust with `--trust-anchors anchors.pem`; without it or `--allowed-list`, a credential that passes all other checks is reported as `Untrusted`. One that fails a check, for example because its certificate had expired and no timestamp covers that, is `Invalid`. `--c2patool` verifies with that program instead. MP4, MOV and M4A files can be inspected and assessed, not cleaned. `remove` keeps the input format and malformed carriers, and routes package changes through the owning OfficeIMO library. Keep carrier classes with `--keep-c2pa`, `--keep-external-c2pa` and `--keep-ai-source`, and skip embedded assets with `--no-embedded`. Findings are data: a successful inspection that finds credentials still returns exit code `0`.
 
+`sign` writes a copy with a new Content Credential, signed with your certificate. `--parent` names the file it was made from and keeps that file's credential; for a new file, `--source-type` says how the content came about:
+
+```shell
+officeimo provenance sign small.jpg --output signed.jpg --certificate signer.pfx --certificate-password-env SIGNER_PASSWORD --parent original.jpg --action resized
+officeimo provenance sign photo.jpg --output signed-photo.jpg --certificate signer.pfx --certificate-password-env SIGNER_PASSWORD --source-type digital-capture
+```
+
+The credential starts with `opened` when you name a parent, or `created` when you give a source type. After that it states only the actions you name with `--action`, in that order. Add `--timestamp-server` with the address of an RFC 3161 server to keep the credential valid after the certificate expires. Without it no server is contacted, and the credential stops being valid when the certificate expires. PDF files can't be signed this way.
+
 Batch commands are sequential and bounded:
 
 ```shell
@@ -55,7 +64,7 @@ officeimo provenance batch inspect one.docx two.pdf --max-items 20
 officeimo provenance batch remove one.docx two.pdf --output-directory cleaned
 ```
 
-JSON results use `officeimo.provenance.capabilities.v2`, `officeimo.provenance.result.v2` and `officeimo.provenance.batch.v2`. Each report includes the SHA-256 of the exact bytes read and explicit check states such as `Completed`, `NotConfigured` or `Unsupported`, so a check that did not run is never reported as clean.
+JSON results use `officeimo.provenance.capabilities.v2`, `officeimo.provenance.result.v2`, `officeimo.provenance.signing.v1` and `officeimo.provenance.batch.v2`. Each inspection, assessment and removal report includes the SHA-256 of the exact bytes read and explicit check states such as `Completed`, `NotConfigured` or `Unsupported`, so a check that did not run is never reported as clean.
 
 ## Accessibility
 

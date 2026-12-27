@@ -99,7 +99,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 .Select(entry => entry.Child(NsC, "idx").UIntVal())
                 .Where(value => value.HasValue).Select(value => value!.Value));
             bool categoryLegend = kind == OfficeChartType.Pie || kind == OfficeChartType.Doughnut ||
-                !OfficeOpenXmlChartPlotSemantics.GetPointColoredSeries(plot).IsNone;
+                OfficeOpenXmlChartPlotSemantics.ListsPointsInLegend(plot);
             series = series.Select((item, index) => new Series(item.SourceIndex,
                 item.Data with { ShowInLegend = !legend.IsNone && (categoryLegend ||
                     !hidden.Contains((uint)index)) }, item.UnsupportedAppearance, item.SourceOrder,

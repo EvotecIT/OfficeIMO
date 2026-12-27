@@ -17,7 +17,7 @@ public sealed partial class OfficeFontFaceCollection {
         cancellationToken.ThrowIfCancellationRequested();
         if (font == null) {
             foreach (string family in OfficeSystemFontFamilyAliases.Expand(familyName)) {
-                if (TryAddInstalledCffFamily(family, requested, OfficeTrueTypeFont.CandidateFamilyPaths(family, cancellationToken),
+                if (TryAddInstalledCffFamily(family, requested, OfficeTrueTypeFont.RecentCandidateFamilyPaths(family, cancellationToken),
                         maximumDecodedBytes, maximumSourceBytes, cancellationToken, out decodedBytes, out error)) {
                     if (!string.Equals(family, familyName, StringComparison.OrdinalIgnoreCase)) AddAlias(familyName, family);
                     return true;

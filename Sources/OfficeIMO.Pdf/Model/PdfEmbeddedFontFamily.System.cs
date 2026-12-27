@@ -6,9 +6,16 @@ public sealed partial class PdfEmbeddedFontFamily {
     internal const int MaxSystemFontDirectoryDepth = 16;
     internal const long MaxSystemFontFileBytes = PdfFontInput.MaximumFontFaceBytes;
     internal const int MaxSystemFontFamilyCacheEntries = 32;
-    private static readonly System.Collections.Generic.Dictionary<string, System.Lazy<SystemFontFamilyCacheEntry>> SystemFontFamilyCache =
+    private static readonly System.Collections.Generic.Dictionary<string, SystemFontFamilyCacheEntry> SystemFontFamilyCache =
         new(System.StringComparer.Ordinal);
     private static readonly object SystemFontFamilyCacheLock = new();
+    // Presets ask for dozens of families that a system does not have. They keep no font data, so they take no place among
+    // the loaded families. They are looked up again after a minute, as a font file can be unreadable for a while.
+    private const int MaxMissingSystemFontFamilies = 1024;
+    private static readonly long MissingSystemFontFamilyLifetime = 60 * System.Diagnostics.Stopwatch.Frequency;
+    private static readonly System.Collections.Generic.Dictionary<string, long> MissingSystemFontFamilies =
+        new(System.StringComparer.Ordinal);
+    private static long _systemFontFamilyUse;
     private static readonly System.Lazy<SystemFontMetadataIndex> SystemFontIndex = new(
         BuildSystemFontMetadataIndex,
         System.Threading.LazyThreadSafetyMode.ExecutionAndPublication);
@@ -47,24 +54,42 @@ public sealed partial class PdfEmbeddedFontFamily {
         }
         string exposedFamily = string.IsNullOrWhiteSpace(pdfFamilyName) ? requestedFamily : pdfFamilyName!.Trim();
         string cacheKey = normalizedFamily + "\0" + exposedFamily;
-        System.Lazy<SystemFontFamilyCacheEntry> lazyEntry;
+        fontFamily = null;
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        bool added = false;
+        SystemFontFamilyCacheEntry entry;
         lock (SystemFontFamilyCacheLock) {
-            if (!SystemFontFamilyCache.TryGetValue(cacheKey, out lazyEntry!)) {
-                lazyEntry = new System.Lazy<SystemFontFamilyCacheEntry>(
-                    () => ResolveSystemFontFamily(requestedFamily, exposedFamily),
-                    System.Threading.LazyThreadSafetyMode.ExecutionAndPublication);
-                if (SystemFontFamilyCache.Count < MaxSystemFontFamilyCacheEntries) {
-                    SystemFontFamilyCache[cacheKey] = lazyEntry;
-                }
+            if (!SystemFontFamilyCache.TryGetValue(cacheKey, out entry!)) {
+                // The name as given: a generic name such as system-ui has substitutes that systemui does not.
+                if (MissingSystemFontFamilies.TryGetValue(requestedFamily, out long missingSince)
+                    && now - missingSince <= MissingSystemFontFamilyLifetime) return false;
+                added = true;
+                entry = new SystemFontFamilyCacheEntry(() => ResolveSystemFontFamily(requestedFamily, exposedFamily));
+                SystemFontFamilyCache.Add(cacheKey, entry);
             }
+            entry.LastUse = ++_systemFontFamilyUse;
         }
 
-        SystemFontFamilyCacheEntry entry = lazyEntry.Value;
         fontFamily = entry.FontFamily;
-        return fontFamily != null;
+        if (fontFamily != null && !added) return true;
+        lock (SystemFontFamilyCacheLock) {
+            if (fontFamily != null) {
+                // Only a family that was loaded takes the place of another one.
+                while (SystemFontFamilyCache.Count > MaxSystemFontFamilyCacheEntries) {
+                    SystemFontFamilyCache.Remove(SystemFontFamilyCache.OrderBy(cached => cached.Value.LastUse).First().Key);
+                }
+                return true;
+            }
+            if (MissingSystemFontFamilies.Count >= MaxMissingSystemFontFamilies) MissingSystemFontFamilies.Clear();
+            MissingSystemFontFamilies[requestedFamily] = now;
+            if (SystemFontFamilyCache.TryGetValue(cacheKey, out SystemFontFamilyCacheEntry? current) && ReferenceEquals(current, entry)) {
+                SystemFontFamilyCache.Remove(cacheKey);
+            }
+        }
+        return false;
     }
 
-    private static SystemFontFamilyCacheEntry ResolveSystemFontFamily(string requestedFamily, string exposedFamily) {
+    private static PdfEmbeddedFontFamily? ResolveSystemFontFamily(string requestedFamily, string exposedFamily) {
         string installedFamily = OfficeIMO.Drawing.OfficeFontFaceCollection.GetInstalledFamilyName(requestedFamily);
         bool generatedName = installedFamily.Length != requestedFamily.Length && exposedFamily == requestedFamily;
         foreach (string candidate in OfficeIMO.Drawing.OfficeSystemFontFamilyAliases.Expand(installedFamily)) {
@@ -74,9 +99,9 @@ public sealed partial class PdfEmbeddedFontFamily {
             if (normalizedCandidate.Length == 0) continue;
             System.Collections.Generic.IReadOnlyList<string> files = SystemFontIndex.Value.Find(normalizedCandidate);
             if (TryFromSystemFontFiles(family, files, out PdfEmbeddedFontFamily? embedded, exposedFamily))
-                return new SystemFontFamilyCacheEntry(generatedName ? embedded!.WithProgramFontNames() : embedded);
+                return generatedName ? embedded!.WithProgramFontNames() : embedded;
         }
-        return new SystemFontFamilyCacheEntry(null);
+        return null;
     }
 
     private static SystemFontMetadataIndex BuildSystemFontMetadataIndex() {
@@ -786,11 +811,14 @@ public sealed partial class PdfEmbeddedFontFamily {
     }
 
     private sealed class SystemFontFamilyCacheEntry {
-        public SystemFontFamilyCacheEntry(PdfEmbeddedFontFamily? fontFamily) {
-            FontFamily = fontFamily;
+        private readonly System.Lazy<PdfEmbeddedFontFamily?> _fontFamily;
+
+        internal SystemFontFamilyCacheEntry(System.Func<PdfEmbeddedFontFamily?> resolve) {
+            _fontFamily = new System.Lazy<PdfEmbeddedFontFamily?>(resolve, System.Threading.LazyThreadSafetyMode.ExecutionAndPublication);
         }
 
-        public PdfEmbeddedFontFamily? FontFamily { get; }
+        internal PdfEmbeddedFontFamily? FontFamily => _fontFamily.Value;
+        internal long LastUse { get; set; }
     }
 
     private sealed class SystemFontMetadataIndex {
