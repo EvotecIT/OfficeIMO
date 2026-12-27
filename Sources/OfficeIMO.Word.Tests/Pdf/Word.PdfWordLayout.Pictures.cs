@@ -23,6 +23,27 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(Top(plain), Top(pdf), 0.1D);
     }
 
+    // The space before a paragraph is dropped where a page begins inside a section, and kept by the first paragraph of a section
+    // and, before Word 2013, by one that starts its page. A drawing counts from the top of the page in every case.
+    [Theory]
+    [InlineData(WordCompatibilityMode.Word2010, false)]
+    [InlineData(WordCompatibilityMode.Word2013, false)]
+    [InlineData(WordCompatibilityMode.Word2010, true)]
+    [InlineData(WordCompatibilityMode.Word2013, true)]
+    public void SaveAsPdf_DrawingCountsFromTheTopOfThePageItsParagraphStarts(WordCompatibilityMode mode, bool wraps) {
+        const string Break = "<w:pageBreakBefore/>", Border = "<w:pBdr><w:top w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"0000FF\"/></w:pBdr>";
+        const string Section = "<w:p><w:pPr><w:sectPr><w:type w:val=\"nextPage\"/></w:sectPr></w:pPr></w:p>";
+        string picture = AnchoredPicture(40D, 8D, 200D, 0D, wraps ? "<wp:wrapSquare wrapText=\"bothSides\"/>" : "<wp:wrapNone/>", 0);
+        foreach (string properties in new[] { "", Border, Break, Break + Border }) {
+            string target = Paragraph("TEXT", 240, picture).Replace("<w:pPr>", "<w:pPr>" + properties).Replace("w:before=\"0\"", "w:before=\"480\"");
+            string before = properties.StartsWith(Break, StringComparison.Ordinal) ? Exact("FIRST", 20D) : Exact("FIRST", 20D) + Section;
+            using PdfPigDocument pdf = RenderIn(mode, before + target);
+            var page = pdf.GetPage(2);
+            Assert.Contains(page.GetWords(), word => word.Text == "TEXT");
+            Assert.Equal(page.Height - 36D, Assert.Single(page.GetImages()).BoundingBox.Top, 0.1D);
+        }
+    }
+
     private static string Emus(double points) => ((long)(points * 12700D)).ToString(CultureInfo.InvariantCulture);
 
     private static string Inline(double extent, string graphic, double width = 100D, double height = BoxHeight) =>

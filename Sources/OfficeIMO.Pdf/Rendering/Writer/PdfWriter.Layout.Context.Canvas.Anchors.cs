@@ -8,9 +8,15 @@ internal static partial class PdfWriter {
 
         private void RenderParagraphCanvas(PdfCanvasBlock canvas, double top, double spaceBefore) {
             (double? previous, double previousSpace) = (paragraphCanvasTop, paragraphCanvasSpaceAbove);
-            (paragraphCanvasTop, paragraphCanvasSpaceAbove) = (top, spaceBefore + canvas.SpaceAbove);
+            (paragraphCanvasTop, paragraphCanvasSpaceAbove) = (top, GetParagraphCanvasSpaceAbove(canvas, top, spaceBefore));
             try { RenderCanvasItems(canvas.Items); }
             finally { (paragraphCanvasTop, paragraphCanvasSpaceAbove) = (previous, previousSpace); }
+        }
+
+        /// <summary>The space between the top a paragraph's drawings are measured from and its text. A frame drops the space at its own top.</summary>
+        private double GetParagraphCanvasSpaceAbove(PdfCanvasBlock canvas, double top, double spaceBefore) {
+            double space = spaceBefore + canvas.SpaceAbove, frameTop = GetCurrentFramePageStartY();
+            return canvas.SpaceAbove > 0D && top <= frameTop ? Math.Min(space, frameTop - top) : space;
         }
 
         private (IReadOnlyList<List<RichSeg>> Lines, IReadOnlyList<double> Heights)? paragraphCanvasLines;

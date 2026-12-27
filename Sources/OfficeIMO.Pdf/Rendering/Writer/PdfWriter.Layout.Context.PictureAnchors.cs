@@ -115,7 +115,7 @@ internal static partial class PdfWriter {
         private void RegisterParagraphPictures(PdfCanvasBlock? canvas, double lineTop, double spaceBefore) {
             if (canvas == null) return;
             foreach (PdfCanvasAnchoredImageItem item in canvas.Items.OfType<PdfCanvasAnchoredImageItem>()) {
-                PictureAnchorPlacement placement = ResolvePictureAnchor(item, lineTop, spaceBefore + canvas.SpaceAbove);
+                PictureAnchorPlacement placement = ResolvePictureAnchor(item, lineTop, GetParagraphCanvasSpaceAbove(canvas, lineTop, spaceBefore));
                 if (placement.Exclusion != null) pictureAnchors.Working[placement.Key] = placement;
             }
         }

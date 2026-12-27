@@ -219,6 +219,16 @@ namespace OfficeIMO.Word.Pdf {
                 return collapsedStyle;
             }
 
+            /// <summary>
+            /// Emits the spacing before that a section start or legacy page break preserves and returns it, or null when none is preserved.
+            /// </summary>
+            internal double? EmitPreservedSpacingBefore(double height) {
+                if (!_preserveInitialSpacingBefore) return null;
+                double emitted = Math.Max(0D, height - (_addsSpacing ? 0D : _preservedSpacingAfter));
+                CollapseSpacingBefore(height);
+                return emitted;
+            }
+
             private double CollapseSpacingBefore(double spacingBefore) {
                 // Running Word stories preserve authored initial spacing. An
                 // explicit spacer avoids generic page-start suppression while
