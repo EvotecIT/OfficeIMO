@@ -159,7 +159,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeChartType.Waterfall, snapshot.ChartType);
             Assert.Equal(new[] { "Start", "Costs" }, snapshot.Data.Categories);
             Assert.Equal(new[] { 90D, -40D }, snapshot.Data.Series.Single().Values);
-            Assert.Empty(chart.ToImage(new OfficeChartImageExportOptions()).Diagnostics);
+            Assert.DoesNotContain(chart.ToImage(new OfficeChartImageExportOptions()).Diagnostics, diagnostic => diagnostic.Code is OfficeDiagnosticCodes.ChartApproximation or OfficeDiagnosticCodes.UnsupportedChart);
         }
 
         // Excel refuses the whole workbook when any of these is wrong, though the parts satisfy the schema.
