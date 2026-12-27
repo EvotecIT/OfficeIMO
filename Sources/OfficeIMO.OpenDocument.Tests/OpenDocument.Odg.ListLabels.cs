@@ -54,7 +54,7 @@ public sealed class OpenDocumentOdgListLabelTests {
         var shape = document.AddPage().Shapes.AddTextBox(OdfTestGeometry.Cm(1, 1, 14, 15), "", "Lists");
         shape.TextRoot.RemoveNodes(); return shape;
     }
-    private static OfficeDrawingRichText Project(OdgDocument document) => Assert.Single(document.Pages[0].ProjectDrawing().Value.Elements.OfType<OfficeDrawingRichText>());
+    private static OfficeDrawingRichText Project(OdgDocument document) => Assert.Single(document.Pages[0].ProjectDrawing().Value.Drawn<OfficeDrawingRichText>());
     private static XElement Style(OdgDocument document, OdfTextList list) => document.GetXml("content.xml").Root!.Element(OdfNamespaces.Office + "automatic-styles")!
         .Elements(OdfNamespaces.Text + "list-style").Single(e => (string?)e.Attribute(OdfNamespaces.Style + "name") == list.StyleName);
     private static string?[] Labels(OdgDocument document) => Project(document).Paragraphs.Select(p => p.Label?.Run.Text).ToArray();
@@ -159,7 +159,7 @@ public sealed class OpenDocumentOdgListLabelTests {
             case "image": level.Name = OdfNamespaces.Text + "list-level-style-image"; break;
             case "named-format": level.SetAttributeValue(OdfNamespaces.Style + "num-list-format-name", "Named"); break;
         }
-        var result = document.Pages[0].ProjectDrawing(); var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
+        var result = document.Pages[0].ProjectDrawing(); var text = Assert.Single(result.Value.Drawn<OfficeDrawingRichText>());
         Assert.Equal("Retained body", text.PlainText); Assert.Null(text.Paragraphs[0].Label); Assert.True(result.Report.HasSkippedOrUnsupported);
         Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ProjectDrawing().RequireSupported());
         Assert.Equal("Retained body", shape.Paragraphs[0].Text);
@@ -193,12 +193,12 @@ public sealed class OpenDocumentOdgListLabelTests {
         string nativeList = xml.Descendants(OdfNamespaces.Text + "list").Single().ToString();
         using var stream = new MemoryStream(); xml.Save(stream); stream.Position = 0;
         var document = OdgDocument.Load(stream); var result = document.Pages[0].ProjectDrawing();
-        var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>(), candidate => candidate.Paragraphs.Any(paragraph => paragraph.Label != null));
+        var text = Assert.Single(result.Value.Drawn<OfficeDrawingRichText>(), candidate => candidate.Paragraphs.Any(paragraph => paragraph.Label != null));
         Assert.Equal(4, text.Paragraphs.Count); Assert.All(text.Paragraphs, p => Assert.Equal("●", p.Label!.Run.Text));
         Assert.Equal(8.503937007874015, text.Paragraphs[0].Label!.Position, 8);
         Assert.Equal(25.51181102362205, text.Paragraphs[0].Label!.MinimumWidth!.Value, 8);
         Assert.Equal("OpenSymbol", text.Paragraphs[0].Label!.Run.FontFamily);
-        Assert.Equal(10.8, text.Paragraphs[0].Label!.Run.FontSize.ToPoints(), 8); // 45% of the fixture's 24pt graphic default; presentation-style defaults remain outside this adapter.
+        Assert.Equal(14.4, text.Paragraphs[0].Label!.Run.FontSize.ToPoints(), 8); // 45% of the 32pt that the presentation style sets.
         Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":writing-mode", StringComparison.Ordinal));
         Assert.True(XNode.DeepEquals(XElement.Parse(nativeList), XElement.Parse(document.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list").Single().ToString())));
     }

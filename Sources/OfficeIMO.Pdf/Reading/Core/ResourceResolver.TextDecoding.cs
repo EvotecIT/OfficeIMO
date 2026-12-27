@@ -22,7 +22,7 @@ internal static partial class ResourceResolver {
                 return values;
             })).Value;
 
-    private static System.Func<byte[], string> BuildDecoderForFont(PdfFontResource font, int maxDecodedTextCharacters) {
+    internal static System.Func<byte[], string> BuildDecoderForFont(PdfFontResource font, int maxDecodedTextCharacters) {
         if (!font.HasPendingCidTextFallback) return SelectDecoderForFont(font, maxDecodedTextCharacters);
         var selected = new System.Lazy<System.Func<byte[], string>>(() => SelectDecoderForFont(font, maxDecodedTextCharacters));
         return bytes => selected.Value(bytes);

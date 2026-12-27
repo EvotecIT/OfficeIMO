@@ -16,10 +16,9 @@ public sealed class DrawPdfStandardFontClippingTests {
     [Theory]
     [MemberData(nameof(StandardFontFaces))]
     public void CondensedCaptionsUsePaintedGlyphsForEveryBuiltInFace(string family, bool bold, bool italic) {
-        // Absolute line spacing can be smaller than the ink: full captions fit a 20pt
-        // frame, while the same caption really loses ink in a 4pt frame.
-        Verify(Create("INVISIBLE_MARKER", 20, family, bold, italic), clipped: false, "INVISIBLE_MARKER");
-        Verify(Create("INVISIBLE_MARKER", 4, family, bold, italic), clipped: true, "INVISIBLE_MARKER");
+        // Absolute line spacing can be smaller than the ink, which a line caption then really loses.
+        Verify(CreateCaption("INVISIBLE_MARKER", family, bold, italic, 12), clipped: false, "INVISIBLE_MARKER");
+        Verify(CreateCaption("INVISIBLE_MARKER", family, bold, italic, 4), clipped: true, "INVISIBLE_MARKER");
     }
 
     [Fact]
@@ -48,6 +47,14 @@ public sealed class DrawPdfStandardFontClippingTests {
         paragraph.FontSize = OfficeLength.Points(12); paragraph.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(4));
         shape.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Top; shape.WrapText = false;
         shape.TextPadding = new OfficeInsets(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0));
+        return source;
+    }
+
+    private static OdgDocument CreateCaption(string text, string family, bool bold, bool italic, double spacing) {
+        var source = OdgDocument.Create();
+        var paragraph = source.AddPage().Shapes.AddLine(OfficeLength.Points(20), OfficeLength.Points(60), OfficeLength.Points(200), OfficeLength.Points(60)).AddParagraph(text);
+        paragraph.FontFamily = family; paragraph.Bold = bold; paragraph.Italic = italic;
+        paragraph.FontSize = OfficeLength.Points(12); paragraph.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(spacing));
         return source;
     }
 

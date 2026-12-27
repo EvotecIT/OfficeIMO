@@ -55,20 +55,20 @@ public class OpenDocumentOdgMarkerTests {
         marker.Geometry = new OdfMarkerGeometry(new OdfViewBox(-100, -100, 300, 300), "M0 0Q10 40 20 0Z");
         var line = page.Shapes.AddLine(P(50), P(50), P(150), P(50)); line.StrokeEndMarkerName = "Curve"; line.StrokeEndMarkerWidth = P(20);
         var group = Assert.Single(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingEffectGroup>());
-        Assert.Equal(20, group.Drawing.Height, 8); // True quadratic maximum is 20, not the control point at 40 or view-box padding.
+        Assert.Equal(new OfficePoint(10, 40), Assert.Single(group.Drawing.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands[1].ControlPoint1); // The scale follows the curve, 20 wide, without the view-box padding.
         Assert.Contains(Assert.Single(group.Drawing.Elements.OfType<OfficeDrawingShape>()).Shape.PathCommands, command => command.Kind == OfficePathCommandKind.QuadraticBezierTo);
         Assert.Equal("Curve label", raw.Attribute(OdfNamespaces.Draw + "display-name")!.Value);
     }
 
     [Theory]
-    [InlineData("M0 0C0 40 20 40 20 0Z", 30)]
-    [InlineData("M0 0Q10 40 20 0Z", 20)]
-    public void DecimalProducerViewBoxAndCurveExtremaRemainEditable(string path, double height) {
+    [InlineData("M0 0C0 40 20 40 20 0Z")]
+    [InlineData("M0 0Q10 40 20 0Z")]
+    public void DecimalProducerViewBoxAndCurveExtremaRemainEditable(string path) {
         var document = OdgDocument.Create(); var page = document.AddPage();
         document.Styles.CreateMarker("Decimal", new OdfMarkerGeometry("100 100 20 20.25", path));
         var line = page.Shapes.AddLine(P(30), P(30), P(130), P(30)); line.StrokeEndMarkerName = "Decimal"; line.StrokeEndMarkerWidth = P(20);
         var read = OdgDocument.Load(new MemoryStream(document.ToBytes())); Assert.Equal("100 100 20 21", read.Styles.FindMarker("Decimal")!.Geometry.ViewBox);
-        Assert.Equal(height, Assert.Single(read.Pages[0].ProjectDrawing().Value.Elements.OfType<OfficeDrawingEffectGroup>()).Drawing.Height, 8);
+        Assert.Equal(20, Assert.Single(read.Pages[0].ProjectDrawing().Value.Elements.OfType<OfficeDrawingEffectGroup>()).Drawing.Width, 8);
     }
 
     [Fact]

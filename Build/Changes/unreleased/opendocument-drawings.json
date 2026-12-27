@@ -1,0 +1,13 @@
+{
+  "kind": "fixed",
+  "pr": 4970,
+  "packages": [
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.OpenDocument.Odg.Pdf",
+    "OfficeIMO.OpenDocument.Odp.Pdf",
+    "OfficeIMO.PowerPoint.OpenDocument",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.Pdf"
+  ],
+  "description": "ODG drawings and ODP slides look closer to LibreOffice in PDF, SVG and images. Custom shapes are drawn from their formulas, several paint sets and text areas, and all gradient kinds and fixed color bands are painted. Text that does not fit runs over the edge of its shape, and a connector or dash definition that can no longer be used no longer removes its line. Slides also keep the pictures and shapes of their master page, gradient and picture backgrounds, dashes, arrowheads, transparency, turned shapes, list labels and indents, also in PowerPoint files. Text no longer gets an underline or strikethrough from a style that only names its width, lines added to a slide from right to left or from bottom to top keep their direction, numbered lists that repeat their start value on every item, as PowerPoint writes them, count on in PDF, images and Markdown, and conditional number formats in ODS files find the shared formats they refer to."
+}

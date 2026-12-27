@@ -120,7 +120,7 @@ internal static partial class PdfFormFiller {
         int fieldFlags = ReadFieldFlags(objects, field, inheritedFlags);
         int? fieldQuadding = ReadFieldQuadding(objects, field, inheritedQuadding);
         int? fieldMaxLength = ReadFieldMaxLength(objects, field, inheritedMaxLength);
-        PdfDictionary? defaultResources = TryReadDefaultResources(objects, field) ?? inheritedDefaultResources;
+        PdfDictionary? defaultResources = ReadDefaultResources(objects, field, inheritedDefaultResources);
         string? defaultAppearance = TryReadText(objects, field, "DA") ?? inheritedDefaultAppearance;
         if (IsWidget(field) && TryReadRect(field, out double width, out double height)) {
             int turn = ReadWidgetRotation(objects, field, ref width, ref height);
@@ -132,7 +132,7 @@ internal static partial class PdfFormFiller {
             }
 
             int appearanceObjectNumber = nextObjectNumber++;
-            objects[appearanceObjectNumber] = new PdfIndirectObject(appearanceObjectNumber, 0, ApplyWidgetRotation(CreateTextAppearanceStream(objects, defaultResources, widgetAppearanceResources, widgetPageResources, value, width, height, widgetStyle, defaultAppearance, ReadWidgetAppearanceFontSize(defaultAppearance, height), options, fieldName, ref nextObjectNumber, choiceAppearance: choiceAppearance, maximumMeasurementCharacters: maximumMeasurementCharacters, cancellationToken: cancellationToken), turn, width, height));
+            objects[appearanceObjectNumber] = new PdfIndirectObject(appearanceObjectNumber, 0, ApplyWidgetRotation(CreateTextAppearanceStream(objects, defaultResources, widgetAppearanceResources, widgetPageResources, value, width, height, widgetStyle, defaultAppearance, ReadWidgetAppearanceFontSize(defaultAppearance), options, fieldName, ref nextObjectNumber, choiceAppearance: choiceAppearance, maximumMeasurementCharacters: maximumMeasurementCharacters, cancellationToken: cancellationToken), turn, width, height));
             cancellationToken.ThrowIfCancellationRequested();
 
             var appearance = new PdfDictionary();
@@ -179,43 +179,37 @@ internal static partial class PdfFormFiller {
         return appearance;
     }
 
-    private static PdfStream CreateTextAppearanceStream(Dictionary<int, PdfIndirectObject> objects, PdfDictionary? inheritedDefaultResources, PdfDictionary? widgetAppearanceResources, PdfDictionary? widgetPageResources, string value, double width, double height, PdfFormFieldStyle? style, string? defaultAppearance, double fontSize, PdfFormFillerOptions? options, string? fieldName, ref int nextObjectNumber, IReadOnlyList<PdfFreeTextRichTextRun>? richAppearanceRuns = null, TextAppearanceFontPlan? preparedFontPlan = null, ChoiceAppearanceData? choiceAppearance = null, bool addsObjects = true, int maximumDecodedBytes = PdfReadLimits.DefaultMaxDecodedStreamBytes, int maximumMeasurementCharacters = PdfReadLimits.DefaultMaxDecodedTextCharacters, CancellationToken cancellationToken = default) {
+    private static PdfStream CreateTextAppearanceStream(Dictionary<int, PdfIndirectObject> objects, PdfDictionary? inheritedDefaultResources, PdfDictionary? widgetAppearanceResources, PdfDictionary? widgetPageResources, string value, double width, double height, PdfFormFieldStyle? style, string? defaultAppearance, double fontSize, PdfFormFillerOptions? options, string? fieldName, ref int nextObjectNumber, IReadOnlyList<PdfFreeTextRichTextRun>? richAppearanceRuns = null, TextAppearanceFontPlan? preparedFontPlan = null, ChoiceAppearanceData? choiceAppearance = null, bool usesInstalledFonts = true, int maximumDecodedBytes = PdfReadLimits.DefaultMaxDecodedStreamBytes, int maximumMeasurementCharacters = PdfReadLimits.DefaultMaxDecodedTextCharacters, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         PdfFormFieldStyle effectiveStyle = style ?? new PdfFormFieldStyle();
         if (richAppearanceRuns != null && !effectiveStyle.IsPassword && !effectiveStyle.IsComb) {
-            return CreateRichTextAppearanceStream(objects, richAppearanceRuns, width, height, effectiveStyle, fontSize, options, fieldName, ref nextObjectNumber, addsObjects);
+            return CreateRichTextAppearanceStream(objects, richAppearanceRuns, width, height, effectiveStyle, ResolveRowFontSize(fontSize, height), options, fieldName, ref nextObjectNumber);
         }
 
+        if (choiceAppearance != null) fontSize = ResolveRowFontSize(fontSize, height);
         string displayValue = choiceAppearance?.VisibleText(height, fontSize, cancellationToken) ??
             PdfAcroFormDictionaryBuilder.GetTextFieldAppearanceDisplayValue(value, effectiveStyle);
         string diagnosticSource = CreateTextAppearanceDiagnosticSource(fieldName);
         TextAppearanceFontPlan? fontPlan = preparedFontPlan;
-        bool hasEmbeddedAppearanceFont = preparedFontPlan is not null ||
-            TryCreateInheritedTextAppearanceFontPlan(objects, inheritedDefaultResources, widgetAppearanceResources, widgetPageResources, displayValue, out fontPlan, maximumDecodedBytes, cancellationToken);
-        bool hasDefaultAppearanceSimpleFont = false;
-        string? defaultAppearanceFontResourceName = null;
-        PdfDictionary? defaultAppearanceFontResources = null;
-        if (!hasEmbeddedAppearanceFont) {
-            hasEmbeddedAppearanceFont = TryCreateEmbeddedTextAppearanceFontPlan(options, displayValue, diagnosticSource, ref nextObjectNumber, out fontPlan, out string? configuredFontFailure) ||
-                addsObjects && TryCreateInstalledInheritedTextAppearanceFontPlan(objects, options, displayValue, diagnosticSource, ref nextObjectNumber, out fontPlan,
-                    inheritedDefaultResources, widgetAppearanceResources, widgetPageResources);
-            if (!hasEmbeddedAppearanceFont) {
-                hasEmbeddedAppearanceFont = TryCreateFallbackTextAppearanceFontPlan(options, displayValue, diagnosticSource, ref nextObjectNumber, out fontPlan, out string? fallbackFontFailure);
-                if (!hasEmbeddedAppearanceFont &&
-                    (options?.HasAppearanceFontFamily == true || options?.HasAppearanceFontFallbacks == true) &&
-                    !string.IsNullOrEmpty(displayValue)) {
-                    throw new InvalidOperationException(fallbackFontFailure ?? configuredFontFailure ?? "The configured appearance font could not be used for the form field appearance.");
-                }
+        bool configuresFont = options?.HasAppearanceFontFamily == true || options?.HasAppearanceFontFallbacks == true;
+        if (fontPlan is null) {
+            string shown = displayValue;
+            TryCreateFormFontPlan(objects, defaultAppearance, choiceAppearance != null ? new[] { shown } : GetDisplayValueCandidates(value, effectiveStyle),
+                out displayValue, out fontPlan, addsObjects: true, ref nextObjectNumber, maximumDecodedBytes, compositeOnly: configuresFont,
+                choiceAppearance != null ? null : CreateSplitTextCheck(width, height, fontSize, effectiveStyle, maximumMeasurementCharacters, cancellationToken), cancellationToken,
+                inheritedDefaultResources, widgetAppearanceResources, widgetPageResources);
+            if (displayValue != shown) value = displayValue;
+        }
+        if (fontPlan is null &&
+            !TryCreateEmbeddedTextAppearanceFontPlan(options, displayValue, diagnosticSource, ref nextObjectNumber, out fontPlan, out string? configuredFontFailure) &&
+            !(usesInstalledFonts && TryCreateInstalledInheritedTextAppearanceFontPlan(objects, options, displayValue, diagnosticSource, ref nextObjectNumber, out fontPlan,
+                inheritedDefaultResources, widgetAppearanceResources, widgetPageResources)) &&
+            !TryCreateFallbackTextAppearanceFontPlan(options, displayValue, diagnosticSource, ref nextObjectNumber, out fontPlan, out string? fallbackFontFailure) &&
+            configuresFont) {
+            if (!string.IsNullOrEmpty(displayValue)) {
+                throw new InvalidOperationException(fallbackFontFailure ?? configuredFontFailure ?? "The configured appearance font could not be used for the form field appearance.");
             }
-
-            if (!hasEmbeddedAppearanceFont) {
-                hasDefaultAppearanceSimpleFont = TryCreateDefaultAppearanceSimpleFontResources(objects, defaultAppearance, inheritedDefaultResources, widgetAppearanceResources, widgetPageResources, out defaultAppearanceFontResourceName, out defaultAppearanceFontResources);
-                if (hasDefaultAppearanceSimpleFont && !WritesWinAnsiText(objects, defaultAppearanceFontResources!, defaultAppearanceFontResourceName!, displayValue)) {
-                    hasDefaultAppearanceSimpleFont = false;
-                    defaultAppearanceFontResourceName = null;
-                    defaultAppearanceFontResources = null;
-                }
-            }
+            TryCreateSelectedFontPlan(objects, defaultAppearance, displayValue, out fontPlan, addsObjects: true, ref nextObjectNumber, maximumDecodedBytes, compositeOnly: false, canDraw: null, cancellationToken, inheritedDefaultResources, widgetAppearanceResources, widgetPageResources);
         }
 
         string? encodedTextHex = preparedFontPlan is null
@@ -224,10 +218,10 @@ internal static partial class PdfFormFiller {
         string content;
         if (choiceAppearance != null) {
             content = PdfAcroFormDictionaryBuilder.BuildChoiceListAppearanceContent(width, height,
-                choiceAppearance.Labels.Count, choiceAppearance.TopIndex, choiceAppearance.Selected, fontSize, effectiveStyle,
+                choiceAppearance.Labels.Count, choiceAppearance.GetTopIndex(height, fontSize), choiceAppearance.Selected, fontSize, effectiveStyle,
                 (builder, index, baseline, rowStyle) => builder.Append(PdfAcroFormDictionaryBuilder.BuildTextFieldAppearanceContent(
                     width, height, choiceAppearance.Labels[index], fontSize, rowStyle,
-                    fontResourceName: fontPlan?.FontResourceName ?? defaultAppearanceFontResourceName,
+                    fontResourceName: fontPlan?.FontResourceName,
                     encodeTextSegmentHex: fontPlan?.EncodeTextSegmentHex, measureTextSegmentWidth: fontPlan?.MeasureTextSegmentWidth,
                     encodeTextSegments: fontPlan?.EncodeTextSegments, singleLineBaseline: baseline,
                     maximumMeasurementCharacters: maximumMeasurementCharacters, cancellationToken: cancellationToken)));
@@ -239,7 +233,7 @@ internal static partial class PdfFormFiller {
                 fontSize,
                 effectiveStyle,
                 encodedTextHex,
-                fontResourceName: fontPlan?.FontResourceName ?? defaultAppearanceFontResourceName,
+                fontResourceName: fontPlan?.FontResourceName,
                 encodeTextSegmentHex: fontPlan?.EncodeTextSegmentHex,
                 measureTextSegmentWidth: fontPlan?.MeasureTextSegmentWidth,
                 encodeTextSegments: fontPlan?.EncodeTextSegments,
@@ -251,11 +245,7 @@ internal static partial class PdfFormFiller {
         dictionary.Items["Type"] = new PdfName("XObject");
         dictionary.Items["Subtype"] = new PdfName("Form");
         dictionary.Items["BBox"] = CreateNumberArray(0D, 0D, width, height);
-        dictionary.Items["Resources"] = hasEmbeddedAppearanceFont
-            ? fontPlan!.Resources
-            : hasDefaultAppearanceSimpleFont
-                ? defaultAppearanceFontResources!
-                : addsObjects ? CreateAppearanceResources(objects, ref nextObjectNumber) : CreateAppearanceResources();
+        dictionary.Items["Resources"] = fontPlan?.Resources ?? CreateAppearanceResources(objects, ref nextObjectNumber);
         return new PdfStream(dictionary, PdfEncoding.Latin1GetBytes(content));
     }
 
@@ -289,7 +279,7 @@ internal static partial class PdfFormFiller {
         string fieldName,
         ref int nextObjectNumber,
         bool materialize = true) {
-        string displayValue = string.Concat(values);
+        string displayValue = string.Join("\n", values.Where(static item => item.Length > 0).Select(static item => PdfAcroFormDictionaryBuilder.ReplaceLineBreaks(item, " ")));
         if (displayValue.Length == 0) return null;
 
         PdfDictionary? defaultResources = ResolveDictionary(objects, acroForm.Items.TryGetValue("DR", out PdfObject? resourcesObject) ? resourcesObject : null);
@@ -313,7 +303,7 @@ internal static partial class PdfFormFiller {
         return fontPlan;
     }
 
-    private static PdfStream CreateRichTextAppearanceStream(Dictionary<int, PdfIndirectObject> objects, IReadOnlyList<PdfFreeTextRichTextRun> richRuns, double width, double height, PdfFormFieldStyle style, double fontSize, PdfFormFillerOptions? options, string? fieldName, ref int nextObjectNumber, bool addsObjects) {
+    private static PdfStream CreateRichTextAppearanceStream(Dictionary<int, PdfIndirectObject> objects, IReadOnlyList<PdfFreeTextRichTextRun> richRuns, double width, double height, PdfFormFieldStyle style, double fontSize, PdfFormFillerOptions? options, string? fieldName, ref int nextObjectNumber) {
         var configuredFonts = new List<PdfEmbeddedFontFallbackCandidate>();
         if (options?.AppearanceFontFamilySnapshot is PdfEmbeddedFontFamily family) configuredFonts.Add(new PdfEmbeddedFontFallbackCandidate(family));
         if (options?.AppearanceFontFallbacksSnapshot is PdfEmbeddedFontFallbackSet fallbacks) configuredFonts.AddRange(fallbacks.Candidates);
@@ -342,10 +332,10 @@ internal static partial class PdfFormFiller {
         dictionary.Items["Resources"] = resources;
         if (fallbackFonts != null) {
             int objectNumber = nextObjectNumber;
-            fallbackFonts.AddTo((PdfDictionary)resources.Items["Font"], addsObjects ? value => {
+            fallbackFonts.AddTo((PdfDictionary)resources.Items["Font"], value => {
                 objects[objectNumber] = new PdfIndirectObject(objectNumber, 0, value);
                 return new PdfReference(objectNumber++, 0);
-            } : null);
+            });
             nextObjectNumber = objectNumber;
             options?.AddTextDiagnostics(fallbackFonts.CreateDiagnostics());
         }
@@ -435,6 +425,9 @@ internal static partial class PdfFormFiller {
         style.IsMultiline = (fieldFlags & MultilineFlag) != 0;
         style.IsPassword = (fieldFlags & PasswordFlag) != 0;
         style.IsComb = (fieldFlags & CombFlag) != 0;
+        // The colours for new fields do not apply: a widget without /MK colours has no background or border.
+        style.BackgroundColor = null;
+        style.BorderColor = null;
         if (TryReadMaxLength(objects, widget, out int maxLength)) {
             style.MaxLength = maxLength;
         } else if (inheritedMaxLength.HasValue) {
@@ -542,18 +535,16 @@ internal static partial class PdfFormFiller {
     private static bool TryReadColor(Dictionary<int, PdfIndirectObject> objects, PdfDictionary dictionary, string key, out global::OfficeIMO.OfficeColor color) {
         color = default;
         if (!dictionary.Items.TryGetValue(key, out var colorObject) ||
-            ResolveObject(objects, colorObject) is not PdfArray colorArray ||
-            colorArray.Items.Count < 3 ||
-            ResolveObject(objects, colorArray.Items[0]) is not PdfNumber red ||
-            ResolveObject(objects, colorArray.Items[1]) is not PdfNumber green ||
-            ResolveObject(objects, colorArray.Items[2]) is not PdfNumber blue ||
-            red.Value < 0 || red.Value > 1 ||
-            green.Value < 0 || green.Value > 1 ||
-            blue.Value < 0 || blue.Value > 1) {
+            ResolveObject(objects, colorObject) is not PdfArray { Items.Count: 1 or 3 or 4 } components) {
             return false;
         }
 
-        color = global::OfficeIMO.OfficeColor.FromNormalizedRgb(red.Value, green.Value, blue.Value);
+        var values = new double[components.Items.Count];
+        for (int i = 0; i < values.Length; i++) {
+            if (ResolveObject(objects, components.Items[i]) is not PdfNumber { Value: >= 0D and <= 1D } component) return false;
+            values[i] = component.Value;
+        }
+        color = PdfDefaultAppearanceParser.FromComponents(values);
         return true;
     }
 
@@ -663,76 +654,34 @@ internal static partial class PdfFormFiller {
         return PdfDefaultAppearanceParser.TryReadTextColor(TryReadText(objects, widget, "DA") ?? inheritedDefaultAppearance, out color);
     }
 
-    internal static double ReadWidgetAppearanceFontSize(string? defaultAppearance, double height) {
-        return PdfDefaultAppearanceParser.TryReadFontSize(defaultAppearance, out double fontSize)
-            ? fontSize
-            : Math.Max(6D, Math.Min(12D, height - 4D));
-    }
+    /// <summary>The size a default appearance sets, or zero when it leaves the size to the viewer.</summary>
+    internal static double ReadWidgetAppearanceFontSize(string? defaultAppearance) =>
+        PdfDefaultAppearanceParser.TryReadFontSize(defaultAppearance, out double fontSize) ? fontSize : 0D;
 
-    private static bool TryCreateDefaultAppearanceSimpleFontResources(Dictionary<int, PdfIndirectObject> objects, string? defaultAppearance, PdfDictionary? inheritedDefaultResources, PdfDictionary? widgetAppearanceResources, PdfDictionary? widgetPageResources, out string? fontResourceName, out PdfDictionary? resources) {
-        fontResourceName = null;
-        resources = null;
-        if (!PdfDefaultAppearanceParser.TryReadFontResourceName(defaultAppearance, out string defaultAppearanceFontName)) {
-            return false;
-        }
-
-        foreach (PdfDictionary candidateResources in EnumerateCandidateTextAppearanceResources(inheritedDefaultResources, widgetAppearanceResources, widgetPageResources)) {
-            // Composite fonts need the encoder above. A subset missing a new value cannot be
-            // reused by the single-byte appearance fallback, even when its resource name matches.
-            if (ResolveDictionary(objects, candidateResources.Items.TryGetValue("Font", out PdfObject? fontsObject) ? fontsObject : null) is not PdfDictionary fonts ||
-                !fonts.Items.TryGetValue(defaultAppearanceFontName, out PdfObject? fontObject) ||
-                ResolveDictionary(objects, fontObject) is not PdfDictionary font ||
-                font.Get<PdfName>("Subtype")?.Name is not ("Type1" or "TrueType")) {
-                continue;
-            }
-
-            var appearanceFonts = new PdfDictionary();
-            appearanceFonts.Items[defaultAppearanceFontName] = fontObject;
-            resources = new PdfDictionary();
-            resources.Items["Font"] = appearanceFonts;
-            fontResourceName = defaultAppearanceFontName;
-            return true;
-        }
-
-        return false;
-    }
-
-    // Appearance text is written in WinAnsi. A form font can give those bytes other characters through /Differences;
-    // fonts Acrobat saves do so for dashes, quotes and the bullet.
-    private static bool WritesWinAnsiText(Dictionary<int, PdfIndirectObject> objects, PdfDictionary resources, string fontName, string text) {
-        if (ResolveDictionary(objects, ((PdfDictionary)resources.Items["Font"]).Items[fontName]) is not PdfDictionary font ||
-            !font.Items.TryGetValue("Encoding", out PdfObject? encodingObject) || ResolveObject(objects, encodingObject) is not PdfDictionary encoding ||
-            !encoding.Items.TryGetValue("Differences", out PdfObject? differencesObject) || ResolveObject(objects, differencesObject) is not PdfArray differences) {
-            return true;
-        }
-
-        var characters = new HashSet<char>(text);
-        int code = 0;
-        foreach (PdfObject item in differences.Items) {
-            PdfObject? entry = ResolveObject(objects, item);
-            if (entry is PdfNumber start) {
-                code = (int)start.Value;
-            } else if (entry is PdfName glyph) {
-                if (code is >= 0 and <= 255) {
-                    char expected = PdfWinAnsiEncoding.Decode((byte)code);
-                    if (characters.Contains(expected) &&
-                        (!ResourceResolver.TryDecodeStandardGlyphName(glyph.Name, out string? actual) || actual != expected.ToString())) return false;
-                }
-                code++;
-            }
-        }
-        return true;
-    }
+    // List rows and rich text keep one size however much of the widget they fill.
+    private static double ResolveRowFontSize(double fontSize, double height) =>
+        fontSize > 0D ? fontSize : Math.Max(6D, Math.Min(12D, height - 4D));
 
     // Saved appearances reference the font as an indirect object: viewers and validators expect font
     // dictionaries in resources to be indirect, and some report broken cross-references otherwise.
     private static PdfDictionary CreateAppearanceResources(Dictionary<int, PdfIndirectObject> objects, ref int nextObjectNumber) {
         PdfDictionary resources = CreateAppearanceResources();
         var fonts = (PdfDictionary)resources.Items["Font"];
-        int fontObjectNumber = nextObjectNumber++;
-        objects[fontObjectNumber] = new PdfIndirectObject(fontObjectNumber, 0, fonts.Items[DefaultAppearanceFontName]);
-        fonts.Items[DefaultAppearanceFontName] = new PdfReference(fontObjectNumber, 0);
+        fonts.Items[DefaultAppearanceFontName] = StoreStandardFont(objects, DefaultAppearanceFontName, fonts.Items[DefaultAppearanceFontName], ref nextObjectNumber);
         return resources;
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Dictionary<int, PdfIndirectObject>, Dictionary<string, PdfIndirectObject>> StoredStandardFonts = new();
+
+    // The fields of one operation share the standard fonts added for them.
+    private static PdfReference StoreStandardFont(Dictionary<int, PdfIndirectObject> objects, string name, PdfObject font, ref int nextObjectNumber) {
+        Dictionary<string, PdfIndirectObject> stored = StoredStandardFonts.GetOrCreateValue(objects);
+        if (!stored.TryGetValue(name, out PdfIndirectObject? item) || !objects.TryGetValue(item.ObjectNumber, out PdfIndirectObject? current) || !ReferenceEquals(item, current)) {
+            item = new PdfIndirectObject(nextObjectNumber++, 0, font);
+            objects[item.ObjectNumber] = item;
+            stored[name] = item;
+        }
+        return new PdfReference(item.ObjectNumber, 0);
     }
 
     private static PdfDictionary CreateAppearanceResources() {

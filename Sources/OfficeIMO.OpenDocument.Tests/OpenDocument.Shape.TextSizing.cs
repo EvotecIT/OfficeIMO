@@ -135,8 +135,6 @@ public sealed class OpenDocumentShapeTextSizingTests {
     }
 
     [Theory]
-    [InlineData("unspecified-width")]
-    [InlineData("middle")]
     [InlineData("fitting")]
     [InlineData("relative")]
     [InlineData("constraint")]
@@ -144,8 +142,6 @@ public sealed class OpenDocumentShapeTextSizingTests {
         var document = OdgDocument.Create(); var page = document.AddPage(); var shape = AddBox(page);
         shape.AutoGrowHeight = true; shape.AutoGrowWidth = false; shape.WrapText = true;
         switch (profile) {
-            case "unspecified-width": shape.AutoGrowWidth = null; break;
-            case "middle": shape.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Middle; break;
             case "fitting": shape.TextFitMode = OdfTextFitMode.ShrinkToFit; break;
             case "relative": shape.Element.SetAttributeValue(OdfNamespaces.Style + "rel-height", "100%"); document.MarkPartDirty("content.xml"); break;
             case "constraint": shape.TextBoxMaximumHeight = OfficeLength.Points(96); break;

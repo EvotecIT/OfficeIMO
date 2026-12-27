@@ -9,7 +9,7 @@ public sealed class OdfStrokeDash {
     /// <summary>Name used by <see cref="OdfShape.StrokeDashName"/>.</summary>
     public string Name => (string?)_element.Attribute(OdfNamespaces.Draw + "name") ?? string.Empty;
     /// <summary>Reads or atomically replaces the supported pattern while retaining other definition metadata.</summary>
-    /// <remarks>Imported definitions with omitted metrics or unsupported counts remain preserved but cannot be projected through this profile.</remarks>
+    /// <remarks>Omitted lengths are 100% of the stroke width. Imported definitions with unsupported counts remain preserved but cannot be projected through this profile.</remarks>
     public OdfStrokeDashPattern Pattern {
         get {
             try {
@@ -41,7 +41,8 @@ public sealed class OdfStrokeDash {
     }
     private OdfDashLength ReadLength(string name) {
         string? value = (string?)_element.Attribute(OdfNamespaces.Draw + name);
-        if (string.IsNullOrWhiteSpace(value)) throw new NotSupportedException("Stroke-dash '" + Name + "' omits " + name + ".");
+        // ODF 1.3 draws dashes and gaps without a length as long as the line is wide.
+        if (string.IsNullOrWhiteSpace(value)) value = "100%";
         try { return OdfDashLength.Parse(value!); }
         catch (FormatException exception) { throw new ArgumentException("Dash metrics require an absolute ODF length or a percentage.", name, exception); }
     }

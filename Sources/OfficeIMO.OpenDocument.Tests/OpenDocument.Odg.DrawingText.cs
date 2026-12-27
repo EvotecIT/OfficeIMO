@@ -16,7 +16,7 @@ public sealed class OpenDocumentOdgDrawingTextTests {
         var link = first.AddHyperlink(" Help", "https://example.invalid/help"); link.Underline = true;
         var last = shape.AddParagraph("Last"); last.Alignment = OfficeAlignment.End; last.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(22)); last.SpacingBefore = OfficeLength.Points(3);
         string xml = document.GetXml("content.xml").ToString();
-        var result = page.ProjectDrawing(); var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
+        var result = page.ProjectDrawing(); var text = Assert.Single(result.Value.Drawn<OfficeDrawingRichText>());
         Assert.Equal(xml, document.GetXml("content.xml").ToString());
         Assert.Equal("Regular Bold Small Help\nLast", text.PlainText); Assert.Equal(2, text.Paragraphs.Count);
         Assert.Equal(OfficeAlignment.Center, text.Paragraphs[0].Alignment); Assert.Equal(1.5, text.Paragraphs[0].LineHeightFactor);
@@ -46,7 +46,7 @@ public sealed class OpenDocumentOdgDrawingTextTests {
         // A distinct child graphic shorthand must supersede the parent's side-specific inset.
         var child = document.Styles.CreateAutomatic(OdfStyleFamily.Graphic); child.ParentStyleName = graphicBase.Name; shape.Element.SetAttributeValue(OdfNamespaces.Draw + "style-name", child.Name);
         child.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "padding", "4pt");
-        var result = document.Pages[0].ProjectDrawing(); var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
+        var result = document.Pages[0].ProjectDrawing(); var text = Assert.Single(result.Value.Drawn<OfficeDrawingRichText>());
         Assert.Equal(3, text.Paragraphs[0].Margins.Left); Assert.Null(text.Paragraphs[0].LineHeight); Assert.Equal(4, text.Padding.Left);
         Assert.DoesNotContain(result.Report.Mappings, m => m.Feature.EndsWith(":text-shadow", StringComparison.Ordinal));
     }
@@ -74,6 +74,7 @@ public sealed class OpenDocumentOdgDrawingTextTests {
         var style = document.Styles.CreateNamed("Partial", OdfStyleFamily.Text);
         foreach (string kind in new[] { "underline", "line-through" })
             style.SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.Style + $"text-{kind}-{suffix}", token);
+        Assert.Null(style.Underline); Assert.Null(style.Strikethrough); // A width or mode alone draws no line.
         style.Underline = style.Strikethrough = true;
         Assert.Equal(expected, style.UnderlineStyle);
         Assert.Equal(expected, style.StrikethroughStyle);
@@ -101,7 +102,7 @@ public sealed class OpenDocumentOdgDrawingTextTests {
         var result = page.ProjectDrawing();
         Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Formatting:text:" + feature && m.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
-        Assert.Equal("One two", Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
+        Assert.Equal("One two", Assert.Single(result.Value.Drawn<OfficeDrawingRichText>()).PlainText);
     }
 
     [Theory]
@@ -115,7 +116,7 @@ public sealed class OpenDocumentOdgDrawingTextTests {
         shape.AddParagraph().AddField(OdfTextFieldKind.PageNumber, string.Empty);
         var result = page.ProjectDrawing().RequireSupported();
         Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>());
-        Assert.Equal("1", Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
+        Assert.Equal("1", Assert.Single(result.Value.Drawn<OfficeDrawingRichText>()).PlainText);
         Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:EmptyField:text:field-page-number" && m.Status == OdfConversionMappingStatus.Approximated);
     }
 
@@ -134,7 +135,7 @@ public sealed class OpenDocumentOdgDrawingTextTests {
         child.SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.Style + "text-underline-mode", "continuous");
         child.SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.Style + "text-underline-color", "font-color");
         var result = page.ProjectDrawing().RequireSupported();
-        var run = Assert.Single(Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).Paragraphs[0].Runs);
+        var run = Assert.Single(Assert.Single(result.Value.Drawn<OfficeDrawingRichText>()).Paragraphs[0].Runs);
         Assert.Equal(9, run.FontSize.ToPoints()); Assert.True(run.Underline); Assert.False(run.Strikethrough);
         Assert.False(result.Report.HasSkippedOrUnsupported);
     }
@@ -147,7 +148,7 @@ public sealed class OpenDocumentOdgDrawingTextTests {
         if (overLimit) shape.AddParagraph().Element.Add(new XElement(OdfNamespaces.Text + "s", new XAttribute(OdfNamespaces.Text + "c", "100001")));
         else { shape.AddParagraph("Bad font"); shape.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.Fo + "font-size", "unsupported"); }
         var result = page.ProjectDrawing(); Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>());
-        Assert.Empty(result.Value.Elements.OfType<OfficeDrawingRichText>());
+        Assert.Empty(result.Value.Drawn<OfficeDrawingRichText>());
         Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Retained:text" && m.Status == OdfConversionMappingStatus.Skipped);
     }
 
@@ -155,10 +156,9 @@ public sealed class OpenDocumentOdgDrawingTextTests {
     public void IndependentProducerTextOpacityProjectsAlongsideLiteralGeometry() {
         var document = OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-transparent-text.fodg"));
         var result = document.Pages[0].ProjectDrawing();
-        var run = Assert.Single(Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).Paragraphs[0].Runs);
+        var run = Assert.Single(Assert.Single(result.Value.Drawn<OfficeDrawingRichText>()).Paragraphs[0].Runs);
         Assert.Equal("asdf", run.Text); Assert.Equal(66, run.FontSize.ToPoints()); Assert.Equal(OfficeColor.FromRgba(255, 0, 0, 64), run.Color);
         Assert.DoesNotContain(result.Report.Mappings, m => m.Feature.EndsWith(":text-opacity", StringComparison.Ordinal));
-        Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>());
         Assert.Contains("asdf", OfficeDrawingSvgExporter.ToSvg(result.Value));
     }
 

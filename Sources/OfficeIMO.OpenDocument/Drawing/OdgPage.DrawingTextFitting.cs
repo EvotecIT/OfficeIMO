@@ -8,13 +8,31 @@ public sealed partial class OdgPage {
         try { mode = shape.TextFitMode; }
         catch (NotSupportedException) { losses.Add("text-fitting"); return false; }
         if (mode is null or OdfTextFitMode.None) return false;
-        if (mode == OdfTextFitMode.ShrinkToFit && IsFixedTextFrame(shape) && !lineCaption && !autoGrow) return true;
-        losses.Add("text-fitting");
+        if (mode == OdfTextFitMode.ShrinkToFit && !lineCaption && !autoGrow) return true;
+        if (mode != OdfTextFitMode.Stretch || lineCaption) losses.Add("text-fitting");
         return false;
     }
 
-    private static bool IsFixedTextFrame(OdgShape shape) => shape.ElementName == "rect" ||
-        shape.ElementName == "frame" && shape.TextRoot.Name == OdfNamespaces.Draw + "text-box";
+    private static bool StretchesText(OdgShape shape) {
+        try { return shape.TextFitMode == OdfTextFitMode.Stretch; }
+        catch (NotSupportedException) { return false; }
+    }
+
+    /// <summary>Lays text out without wrapping and scales it to the size of its area.</summary>
+    private static void AddStretchedText(OfficeDrawing target, IReadOnlyList<OfficeRichTextParagraph> paragraphs, double width, double height,
+        OfficeTextPadding padding, CancellationToken cancellationToken, OfficeDrawingTextMetrics? layoutMetrics) {
+        double areaWidth = width - padding.Horizontal, areaHeight = height - padding.Vertical;
+        if (areaWidth <= 0D || areaHeight <= 0D) return;
+        OfficeDrawingTextMetrics metrics = ResolveTextMetrics(target, layoutMetrics, cancellationToken);
+        double naturalWidth = OfficeDrawingTextLayout.RequiredParagraphFrameWidth(paragraphs, metrics, cancellationToken);
+        OfficeRichTextBlockLayout layout = OfficeDrawingTextLayout.CreateParagraphsWithMetrics(paragraphs, Math.Max(naturalWidth, 0.001D), double.MaxValue, metrics, false, cancellationToken: cancellationToken);
+        double naturalHeight = OfficeDrawingTextLayout.RequiredFrameHeight(layout, metrics.MeasurePaintBounds, metrics.MeasureSegmentPaintBounds);
+        if (naturalWidth <= 0D || naturalHeight <= 0D) return;
+        var natural = new OfficeDrawing(naturalWidth, naturalHeight);
+        CopyDrawingResources(target, natural);
+        natural.AddRichTextParagraphsCore(paragraphs, 0, 0, naturalWidth, naturalHeight, OfficeTextVerticalAlignment.Top, false, OfficeTextPadding.Empty, false, OfficeTextAreaAlignment.FullWidth);
+        target.AddEffectDrawing(natural, OfficeTransform.Scale(areaWidth / naturalWidth, areaHeight / naturalHeight).Then(OfficeTransform.Translate(padding.Left, padding.Top)));
+    }
 
     private static void AddFixedFrameText(OfficeDrawing target, IReadOnlyList<OfficeRichTextParagraph> paragraphs,
         double width, double height, OfficeTextAreaAlignment areaAlignment, OfficeTextVerticalAlignment vertical,

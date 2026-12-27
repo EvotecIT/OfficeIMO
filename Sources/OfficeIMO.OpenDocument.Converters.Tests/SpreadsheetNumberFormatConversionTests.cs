@@ -508,6 +508,24 @@ public sealed class SpreadsheetNumberFormatConversionTests {
     }
 
     [Fact]
+    public void ConditionsOfAnAutomaticNumberFormatFindTheirFormatsAmongTheCommonStyles() {
+        OdsDocument source = OdsDocument.Create();
+        OdsDataStyle style = source.AddNumberStyle("Balance", 2);
+        source.AddSheet("Data").Cell(0, 0).NumberFormatName = style.Name;
+        XDocument flat = source.ToFlatXml();
+        XNamespace number = OdfNamespaces.Number, styles = OdfNamespaces.Style;
+        XElement balance = flat.Descendants(number + "number-style").Single();
+        balance.Add(new XElement(styles + "map", new XAttribute(styles + "condition", "value()<0"), new XAttribute(styles + "apply-style-name", "Loss")));
+        flat.Root!.Element(OdfNamespaces.Office + "styles")!.Add(new XElement(number + "number-style", new XAttribute(styles + "name", "Loss"),
+            new XElement(number + "text", "minus "), new XElement(number + "number", new XAttribute(number + "decimal-places", 1), new XAttribute(number + "min-integer-digits", 1))));
+        balance.Remove(); flat.Root!.Element(OdfNamespaces.Office + "automatic-styles")!.Add(balance);
+        using var stream = new MemoryStream(); flat.Save(stream); stream.Position = 0;
+
+        OdsDataStyle loaded = OdsDocument.Load(stream).DataStyles.Single(item => item.Name == style.Name);
+        Assert.Contains("minus", loaded.ToExcelNumberFormatCode());
+    }
+
+    [Fact]
     public void NonGregorianOdfDateComponentsAreRejectedAndReportedAsUnsupported() {
         OdsDocument source = OdsDocument.Create();
         OdsDataStyle style = source.AddDateStyle("BuddhistDate");
