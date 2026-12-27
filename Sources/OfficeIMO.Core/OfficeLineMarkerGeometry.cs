@@ -35,6 +35,9 @@ internal static class OfficeLineMarkerGeometry {
         var commands = shape.PathCommands.ToList();
         // A path of several contours carries its markers on the first and the last one, which this does not shorten.
         if (commands.Count < 2 || commands.Skip(1).Any(command => command.Kind is OfficePathCommandKind.MoveTo or OfficePathCommandKind.Close)) return shape;
+        // Pieces without a length at the ends have no direction to move back along.
+        while (commands.Count > 2 && HasNoLength(commands[0].Point, commands[1])) commands.RemoveAt(1);
+        while (commands.Count > 2 && HasNoLength(commands[commands.Count - 2].Point, commands[commands.Count - 1])) commands.RemoveAt(commands.Count - 1);
         int lastIndex = commands.Count - 1;
         commands[lastIndex] = ToCubic(commands[lastIndex - 1].Point, commands[lastIndex]);
         commands[1] = ToCubic(commands[0].Point, commands[1]);
@@ -43,6 +46,9 @@ internal static class OfficeLineMarkerGeometry {
         commands[lastIndex] = MoveCommand(commands[lastIndex], default, end);
         return shape.WithPathCommands(commands);
 
+        static bool HasNoLength(OfficePoint from, OfficePathCommand command) => command.Point.Equals(from) &&
+            (command.Kind == OfficePathCommandKind.LineTo || command.ControlPoint1.Equals(from) &&
+                (command.Kind == OfficePathCommandKind.QuadraticBezierTo || command.ControlPoint2.Equals(from)));
         static OfficePoint Inward(OfficePoint outward, double distance) {
             double length = Math.Sqrt(outward.X * outward.X + outward.Y * outward.Y);
             return length > 0D && distance > 0D ? new OfficePoint(-outward.X / length * distance, -outward.Y / length * distance) : default;
