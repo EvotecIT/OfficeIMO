@@ -102,7 +102,13 @@ internal static class EmailAttachmentExtractor {
                                     visitedAttachments++;
                                 });
                             }
-                            bool regenerates = attachment.EmbeddedDocument != null && !attachment.HoldsOriginalMessage;
+                            bool regenerates = attachment.EmbeddedDocument != null && !attachment.HoldsOriginalMessage(new EmailLoadOptions {
+                                MaxInputBytes = Math.Min(maximum, EmailLoadOptions.Defaults.MaxInputBytes),
+                                MaxAttachmentBytes = Math.Min(maximum, EmailLoadOptions.Defaults.MaxAttachmentBytes),
+                                MaxTotalAttachmentBytes = Math.Min(maximum, EmailLoadOptions.Defaults.MaxTotalAttachmentBytes),
+                                MaxAttachments = Math.Max(1, Math.Min(stagingLimit, EmailLoadOptions.Defaults.MaxAttachments)),
+                                MaxNestedMessageDepth = Math.Max(0, Math.Min(effective.MaxNestedMessageDepth - depth - 1, EmailLoadOptions.Defaults.MaxNestedMessageDepth))
+                            }, cancellationToken);
                             await OfficeFileCommit.WriteAsync(path, async (output, token) => {
                                 using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                                 if (regenerates) {

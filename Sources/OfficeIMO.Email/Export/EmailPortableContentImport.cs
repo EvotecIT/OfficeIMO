@@ -61,9 +61,10 @@ internal static class EmailPortableContentImport {
         var diagnostics = new List<EmailDiagnostic>();
         const long maximumCalendarBytes = 64L * 1024 * 1024;
         long generatedBytes = 0;
-        foreach (KeyValuePair<OutlookItemKind, Func<string>> item in IcsCalendarItems.Split(calendar)) {
+        foreach (KeyValuePair<OutlookItemKind, Func<string>> item in IcsCalendarItems.Split(calendar, () => (int)(maximumCalendarBytes - generatedBytes))) {
             cancellationToken.ThrowIfCancellationRequested();
             if (documents.Count == maxItems) throw EmailLimit.Exceeded(nameof(EmailItemImportOptions.MaxItems), documents.Count + 1, maxItems);
+            if (generatedBytes >= maximumCalendarBytes) throw EmailLimit.Exceeded("CalendarBytes", generatedBytes + 1, maximumCalendarBytes);
             string text = item.Value();
             generatedBytes += Encoding.UTF8.GetByteCount(text);
             if (generatedBytes > maximumCalendarBytes) throw EmailLimit.Exceeded("CalendarBytes", generatedBytes, maximumCalendarBytes);

@@ -170,15 +170,16 @@ public sealed partial class EmailAttachment {
     /// True when the content is the EML source of the attached message as it is now, so that using it keeps signatures valid.
     /// An edited message, or one with a Bcc field that regeneration would leave out, does not count.
     /// </summary>
-    internal bool HoldsOriginalMessage => GetOriginalMessageState(out _) != null;
+    internal bool HoldsOriginalMessage(EmailLoadOptions limits, CancellationToken cancellationToken) =>
+        GetOriginalMessageState(out _, limits, cancellationToken) != null;
 
-    private byte[]? GetOriginalMessageState(out bool isSigned) {
+    private byte[]? GetOriginalMessageState(out bool isSigned, EmailLoadOptions? limits = null, CancellationToken cancellationToken = default) {
         isSigned = false;
         if (EmbeddedDocument == null || Content == null || !CanComeFromEml(EmbeddedDocument, out bool hasBcc, out isSigned) || hasBcc) return null;
         byte[]? state = EmailDocumentStateFingerprint.TryCompute(EmbeddedDocument);
         if (state == null) return null;
         try {
-            using EmailDocument original = EmailDocument.Load(Content);
+            using EmailDocument original = EmailDocument.Load(Content, limits, cancellationToken);
             return original.Format == EmailFileFormat.Eml && EmailDocumentStateFingerprint.Matches(original, state) ? state : null;
         } catch (Exception exception) when (exception is IOException or InvalidDataException) {
             return null;
