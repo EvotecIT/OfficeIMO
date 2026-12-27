@@ -105,8 +105,7 @@ public sealed partial class ZipVolumePrefixTests {
 
         var refused = Assert.Throws<OfficeInvalidFileException>(() =>
             ArchiveReader.Open(path, new ArchiveReaderOptions { MaxPrefixBytes = PrefixBytes - 1 }));
-        // The other end record of this file has a mistake of its own, which is reported instead.
-        if (!fixture.Contains("invalid-nested")) Assert.Contains("MaxPrefixBytes", refused.Message);
+        Assert.Contains("MaxPrefixBytes", refused.Message);
     }
 
     [Theory]
