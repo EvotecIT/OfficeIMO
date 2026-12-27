@@ -21,7 +21,7 @@ internal sealed class OfficeAv1SymbolWriter : OfficeAv1SymbolReader {
     private int _pendingBits;
 
     /// <summary>Creates a writer that calls <paramref name="refill"/> whenever the reader needs the next superblock.</summary>
-    internal OfficeAv1SymbolWriter(Action refill, CancellationToken cancellation, long maximumBytes = long.MaxValue) : base(cancellation) {
+    internal OfficeAv1SymbolWriter(Action refill, long maximumBytes, CancellationToken cancellation) : base(cancellation) {
         _maximumBytes = maximumBytes;
         _refill = refill;
         _cancellation = cancellation;

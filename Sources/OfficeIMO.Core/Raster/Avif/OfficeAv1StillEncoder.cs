@@ -49,7 +49,7 @@ internal static class OfficeAv1StillEncoder {
                     col = tile.MiColStart;
                     row += SuperblockUnits;
                 }
-            }, options.CancellationToken, maximumBytes);
+            }, maximumBytes, options.CancellationToken);
             reconstruction.EncodeTile(tile, reader, symbols);
             payloads.Add(symbols.ToArray());
             maximumBytes -= payloads[payloads.Count - 1].LongLength;

@@ -149,7 +149,7 @@ internal static partial class OfficeRasterImageEncoder {
                 OfficeGifWriter.EncodeTo(image, destination, effective.Gif, cancellationToken);
                 break;
             case OfficeImageExportFormat.Avif:
-                byte[] avif = OfficeAvifWriter.Encode(image, effective.Avif, cancellationToken, budget.RemainingBytes);
+                byte[] avif = OfficeAvifWriter.Encode(image, effective.Avif, budget.RemainingBytes, cancellationToken);
                 destination.Write(avif, 0, avif.Length);
                 break;
             case OfficeImageExportFormat.Icon:

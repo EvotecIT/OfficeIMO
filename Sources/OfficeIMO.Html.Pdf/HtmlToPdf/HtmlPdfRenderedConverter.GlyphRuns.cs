@@ -86,7 +86,7 @@ internal static partial class HtmlPdfRenderedConverter {
             cancellationToken.ThrowIfCancellationRequested();
             // SVG and paint graphs need the outlined path's drawing budget. Simple palette layers stay embedded.
             if (glyph.GlyphId == 0 || run.Program is OfficeTrueTypeFont color && color.NeedsArtworkBudget(glyph.GlyphId)
-                || run.Program is OfficeTrueTypeFont trueType && !trueType.CanEmbedGlyph(glyph.GlyphId, cancellationToken, work)
+                || run.Program is OfficeTrueTypeFont trueType && !trueType.CanEmbedGlyph(glyph.GlyphId, work, cancellationToken)
                 || run.Program is OfficeOpenTypeCffFont cff && !cff.CanEmbedGlyph(glyph.GlyphId, budget, cancellationToken)) return false;
         }
         return true;
@@ -171,7 +171,7 @@ internal static partial class HtmlPdfRenderedConverter {
         }
 
         private PdfCore.PdfNamedFontFace? EmbedProgram(IOfficeFontProgram program, CancellationToken cancellationToken) {
-            if (program is not IOfficeGlyphRunFontProgram source || !source.TryGetStaticFontData(out byte[] data, cancellationToken, VariationWork)
+            if (program is not IOfficeGlyphRunFontProgram source || !source.TryGetStaticFontData(out byte[] data, VariationWork, cancellationToken)
                 || !PdfCore.PdfCreateOptions.CanEmbedPlacedFont(data, isPartial: program is OfficeTrueTypeFont { IsVariableFont: true } or OfficeOpenTypeCffFont { IsVariable: true })) return null;
             if (Options.TryFindEmbeddedFontData(data, out PdfCore.PdfNamedFontFace? registered, out byte[]? shared) && registered.HasValue)
                 return registered;

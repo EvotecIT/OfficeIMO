@@ -223,7 +223,7 @@ public sealed class OfficeC2paSigner : IOfficeProvenanceSigner {
         const string label = "c2pa.hash.bmff.v3";
         int length = writer.Create(label, C2paMediaWriter.CreateBinding(new byte[32]), sign: false).Length;
         using FileStream output = CreateStaging(staging);
-        long start = new C2paMediaWriter(source, budget.CancellationToken, maximumTableBytes).Write(output, length);
+        long start = new C2paMediaWriter(source, maximumTableBytes, budget.CancellationToken).Write(output, length);
         output.Flush();
         byte[] hash = new C2paMediaBinding(output, budget).Hash(C2paMediaWriter.CreateBinding(new byte[32]), C2paManifestWriter.HashAlgorithm);
         byte[] store = writer.Create(label, C2paMediaWriter.CreateBinding(hash), sign: true);

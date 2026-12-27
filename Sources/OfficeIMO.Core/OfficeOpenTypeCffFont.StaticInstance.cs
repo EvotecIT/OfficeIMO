@@ -26,7 +26,7 @@ internal sealed partial class OfficeOpenTypeCffFont {
     private byte[]? _staticData;
     private bool _staticDataUnavailable;
 
-    bool IOfficeGlyphRunFontProgram.TryGetStaticFontData(out byte[] data, CancellationToken cancellationToken, OfficeTrueTypeVariations.WorkBudget? work) {
+    bool IOfficeGlyphRunFontProgram.TryGetStaticFontData(out byte[] data, OfficeTrueTypeVariations.WorkBudget? work, CancellationToken cancellationToken) {
         if (!IsVariable) {
             data = _data;
             return true;

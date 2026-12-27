@@ -13,15 +13,15 @@ internal static class OfficeAvifWriter {
     // Source, planes, reconstruction and block state take about ten bytes per pixel of the 256 MiB working memory.
     internal const long MaximumPixels = 24_000_000L;
 
-    internal static byte[] Encode(OfficeRasterImage image, OfficeAvifEncodeOptions options, CancellationToken cancellation, long maximumBytes = long.MaxValue) {
+    internal static byte[] Encode(OfficeRasterImage image, OfficeAvifEncodeOptions options, long maximumBytes, CancellationToken cancellation) {
         if (options.Quality < 1 || options.Quality > 100) throw new ArgumentOutOfRangeException(nameof(options), "AVIF quality must be from 1 through 100.");
-        return Encode(image, Quantizer(options.Quality), OfficeAv1EncoderSettings.For(options.Effort), cancellation, maximumBytes);
+        return Encode(image, Quantizer(options.Quality), OfficeAv1EncoderSettings.For(options.Effort), maximumBytes, cancellation);
     }
 
     /// <summary>Follows the quality steps of JPEG: photos of equal quality have about the same structural similarity.</summary>
     internal static int Quantizer(int quality) => Math.Max(4, (int)Math.Round(255D * Math.Pow(1D - quality / 100D, 0.65D)));
 
-    internal static byte[] Encode(OfficeRasterImage image, int quantizer, OfficeAv1EncoderSettings settings, CancellationToken cancellation, long maximumBytes = long.MaxValue) {
+    internal static byte[] Encode(OfficeRasterImage image, int quantizer, OfficeAv1EncoderSettings settings, long maximumBytes, CancellationToken cancellation) {
         if (maximumBytes < 32) throw OfficeImageBatchLimit.Exceeded(nameof(OfficeImageExportOptions.MaxOutputBytes), 32, maximumBytes);
         int width = image.Width, height = image.Height;
         if (width > MaximumDimension || height > MaximumDimension || (long)width * height > MaximumPixels) {

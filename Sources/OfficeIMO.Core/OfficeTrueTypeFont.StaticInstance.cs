@@ -22,7 +22,7 @@ public sealed partial class OfficeTrueTypeFont {
     private byte[]? _staticData;
     private bool _staticDataUnavailable;
 
-    bool IOfficeGlyphRunFontProgram.TryGetStaticFontData(out byte[] data, CancellationToken cancellationToken, OfficeTrueTypeVariations.WorkBudget? work) {
+    bool IOfficeGlyphRunFontProgram.TryGetStaticFontData(out byte[] data, OfficeTrueTypeVariations.WorkBudget? work, CancellationToken cancellationToken) {
         if (!_variationModel.IsVariable && _collectionIndex == null) {
             data = _data;
             return true;
@@ -30,7 +30,7 @@ public sealed partial class OfficeTrueTypeFont {
         lock (_staticDataSync) {
             if (_staticData == null && !_staticDataUnavailable) {
                 try {
-                    _staticData = _variationModel.IsVariable ? BuildInstance(null, cancellationToken, work) : CopyCollectionFace();
+                    _staticData = _variationModel.IsVariable ? BuildInstance(null, work, cancellationToken) : CopyCollectionFace();
                     if (_variationModel.IsVariable) StaticFontSources.Add(_staticData, this);
                 } catch (Exception exception) when (IsUnsupportedOutline(exception)) {
                     // A caller's remaining work allowance is local to this conversion.
@@ -50,12 +50,12 @@ public sealed partial class OfficeTrueTypeFont {
     /// Tells whether <see cref="BuildInstanceWithGlyphs"/> can write this glyph. Expanded composites of a valid font can
     /// exceed the coordinates of a simple glyph.
     /// </summary>
-    internal bool CanEmbedGlyph(int glyph, CancellationToken cancellationToken = default, OfficeTrueTypeVariations.WorkBudget? work = null) =>
-        !_variationModel.IsVariable || GetInstanceGlyph(0, cancellationToken, work) != null && GetInstanceGlyph(glyph, cancellationToken, work) != null;
+    internal bool CanEmbedGlyph(int glyph, OfficeTrueTypeVariations.WorkBudget? work = null, CancellationToken cancellationToken = default) =>
+        !_variationModel.IsVariable || GetInstanceGlyph(0, work, cancellationToken) != null && GetInstanceGlyph(glyph, work, cancellationToken) != null;
 
-    private InstanceGlyph? GetInstanceGlyph(int glyph, CancellationToken cancellationToken = default, OfficeTrueTypeVariations.WorkBudget? work = null) => _instanceGlyphs.GetOrAdd(glyph, id => {
+    private InstanceGlyph? GetInstanceGlyph(int glyph, OfficeTrueTypeVariations.WorkBudget? work = null, CancellationToken cancellationToken = default) => _instanceGlyphs.GetOrAdd(glyph, id => {
         try {
-            return EncodeInstanceGlyph((ushort)id, cancellationToken, work);
+            return EncodeInstanceGlyph((ushort)id, work, cancellationToken);
         } catch (Exception exception) when (IsUnsupportedOutline(exception)) {
             return null;
         }
@@ -73,7 +73,7 @@ public sealed partial class OfficeTrueTypeFont {
         return WriteFontFile(tables);
     }
 
-    private byte[] BuildInstance(SortedSet<int>? glyphIds, CancellationToken cancellationToken = default, OfficeTrueTypeVariations.WorkBudget? work = null) {
+    private byte[] BuildInstance(SortedSet<int>? glyphIds, OfficeTrueTypeVariations.WorkBudget? work = null, CancellationToken cancellationToken = default) {
         work ??= _variations?.CreateWorkBudget();
         var tables = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
         foreach (string tag in new[] { "OS/2", "cmap", "head", "hhea", "maxp", "name", "post" }) {
@@ -152,7 +152,7 @@ public sealed partial class OfficeTrueTypeFont {
         internal int ContourCount { get; }
     }
 
-    private InstanceGlyph EncodeInstanceGlyph(ushort glyph, CancellationToken cancellationToken, OfficeTrueTypeVariations.WorkBudget? work) {
+    private InstanceGlyph EncodeInstanceGlyph(ushort glyph, OfficeTrueTypeVariations.WorkBudget? work, CancellationToken cancellationToken) {
         var contours = new List<List<OfficePoint>>();
         int expanded = 0, visits = 0;
         ReadGlyphContoursCore(contours, glyph, new FontTransform(1D, 0D, 0D, 1D, 0D, 0D), 0, work ?? _variations?.CreateWorkBudget(),

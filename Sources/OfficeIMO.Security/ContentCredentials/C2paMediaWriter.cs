@@ -20,7 +20,7 @@ internal sealed class C2paMediaWriter {
     private long _added, _tableBytes;
     private int _boxes;
 
-    internal C2paMediaWriter(Stream input, CancellationToken cancellationToken, long maximumTableBytes) {
+    internal C2paMediaWriter(Stream input, long maximumTableBytes, CancellationToken cancellationToken) {
         _maximumTableBytes = Math.Min(64L * 1024 * 1024, maximumTableBytes);
         _input = input;
         _cancellationToken = cancellationToken;

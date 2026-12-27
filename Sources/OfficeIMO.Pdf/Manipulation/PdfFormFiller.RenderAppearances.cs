@@ -12,8 +12,8 @@ internal static partial class PdfFormFiller {
         PdfDictionary widget,
         PdfDictionary? acroForm,
         out PdfStream stream, int maximumDecodedBytes = 256 * 1024 * 1024,
-        int maximumVisibleTextCharacters = PdfReadLimits.DefaultMaxDecodedTextCharacters, CancellationToken cancellationToken = default,
-        int maximumFieldDepth = 256) {
+        int maximumVisibleTextCharacters = PdfReadLimits.DefaultMaxDecodedTextCharacters, int maximumFieldDepth = 256,
+        CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         stream = null!;
         if (!IsWidget(widget) || !TryReadRect(widget, out double width, out double height) || !(width > 0D) || !(height > 0D)) return false;
