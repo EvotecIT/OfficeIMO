@@ -38,7 +38,7 @@ namespace OfficeIMO.OpenXml.Internal {
         internal static Result? ReadCategories(IEnumerable<OfficeXmlNode> source,
             OfficeChartType kind, OfficeXmlNode scheme, OfficeChartAxisGroup axisGroup, int maximumPoints,
             bool validatePlot = true, ProjectionBudget? projectionBudget = null, int maximumPointOverrides = 1_000_000,
-            bool forDataUpdate = false, bool keepMissingValues = false, SourceVisibility? visibility = null) {
+            bool forDataUpdate = false, bool keepMissingValues = false, SourceVisibility? visibility = null, int plotLength = 0) {
             List<OfficeXmlNode> elements = OrderSeries(OfficeOpenXmlChartCacheReader.GetBoundedCachedPoints(source, maximumPoints));
             if (validatePlot) ValidateSeriesPlotBudget(elements.FirstOrDefault(), maximumPoints);
             projectionBudget ??= new ProjectionBudget();
@@ -71,6 +71,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 maximumLength = Math.Max(maximumLength, forDataUpdate ? Math.Max(values.Count, labels.Count) : values.Count);
             }
             if (maximumLength == 0) return null;
+            maximumLength = Math.Max(maximumLength, plotLength);
             if (categories.Count > maximumLength) categories = categories.Take(maximumLength).ToArray();
             // A series shortened by hidden cells has no point past its end. Without missing values that position
             // would read as zero, so such a chart is left to a caller that keeps missing values.

@@ -32,6 +32,10 @@ namespace OfficeIMO.OpenXml.Internal {
             var stackedLayers = new HashSet<(OfficeChartType Kind, OfficeChartAxisGroup AxisGroup)>();
             IReadOnlyList<string>? categories = null;
             bool generatedCategories = false;
+            // All groups share the axis, which is as long as the longest list of values in any of them.
+            int plotLength = layers.Count < 2 ? 0 : layers.SelectMany(layer => layer.Children(NsC, "ser").ToList()).Select(item => item.Child(NsC, "val"))
+                .Select(values => SourceVisibility.Select(visibility, values, OfficeOpenXmlChartCacheReader.ReadCachedNumbers(values, maximumPoints)).Count)
+                .DefaultIfEmpty(0).Max();
             for (int index = 0; index < layers.Count; index++) {
                 var layer = layers[index];
                 if (layer.NamespaceId != NsC || layer.LocalName is not ("barChart" or "lineChart" or "areaChart" or "radarChart" or
@@ -69,7 +73,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     if (layers.Count > 1 && (layer.IsChart("pieChart") || layer.IsChart("ofPieChart") || layer.IsChart("doughnutChart") || layer.IsChart("radarChart"))) return null;
                     data = ReadCategories(layer.Children().ToList().Where(item => item.LocalName == "ser"),
                         layerKind, scheme, axisGroups.Read(layer), maximumPoints,
-                        validatePlot: false, projectionBudget: projectionBudget, keepMissingValues: true, visibility: visibility);
+                        validatePlot: false, projectionBudget: projectionBudget, keepMissingValues: true, visibility: visibility, plotLength: plotLength);
                 }
                 if (data == null) return null;
                 if (data.Series.Any(item => item.HasUnsupportedAppearance)) {

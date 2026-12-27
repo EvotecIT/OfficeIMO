@@ -114,6 +114,29 @@ public sealed class ExcelChartDataSourceIntegrityTests {
             .Descendants<C.NumericPoint>().First().NumericValue!.Text);
     }
 
+    // Hidden cells are left out before the axis takes as many names as it has values, and a range far larger than any chart is not listed.
+    [Theory]
+    [InlineData("$A$20:$A$23", "B,C,D")]
+    [InlineData("$A$20:$XFD$65555", null)]
+    public void HiddenNamesAreLeftOutBeforeTheAxisTakesItsPart(string names, string? expected) {
+        using ExcelDocument original = ExcelDocument.Create();
+        ExcelSheet sheet = original.AddSheet("Data");
+        for (int index = 0; index < 4; index++) sheet.CellValue(20 + index, 1, ((char)('A' + index)).ToString());
+        for (int index = 0; index < 3; index++) sheet.CellValue(30 + index, 3, index + 1);
+        original.AddSheet("Summary").AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "x", "y", "z" },
+            new[] { new OfficeSeries("Sum", new[] { 1d, 2d, 3d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6 });
+        sheet.SetRowHidden(20, true);
+        using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(original, package => {
+            var part = ChartPart(package.WorkbookPart!);
+            part.ChartSpace.Descendants<C.CategoryAxisData>().Single().Descendants<C.Formula>().Single().Text = "Data!" + names;
+            part.ChartSpace.Descendants<C.Values>().Single().Descendants<C.Formula>().Single().Text = "Data!$C$30:$C$32";
+            part.ChartSpace.Save();
+        });
+
+        Assert.True(document.Sheets[1].Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        Assert.Equal(expected ?? "x,y,z", string.Join(",", snapshot!.Data.Categories));
+    }
+
     // The cells of a pivot table end with a total, which its chart leaves out of its stored points.
     [Fact]
     public void PivotChartPlotsItsStoredPoints() {

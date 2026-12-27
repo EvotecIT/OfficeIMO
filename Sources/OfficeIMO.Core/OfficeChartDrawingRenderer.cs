@@ -630,7 +630,8 @@ public static partial class OfficeChartDrawingRenderer {
                     horizontalAxisLineWidth,
                     positiveOutside: !horizontalAxisCrossesAtMaximum,
                     intervals: barChart || IsScatterChart(snapshot.ChartType) ? 4 : GetCategoryTickIntervals(snapshot, layout),
-                    fractions: barChart || IsScatterChart(snapshot.ChartType) ? null : GetDateTickFractions(snapshot, layout, numericPlotWidth, horizontalBars: false, minor: true));
+                    fractions: barChart || IsScatterChart(snapshot.ChartType) || layout.HorizontalAxisMinorTickMark == OfficeChartAxisTickMark.None ? null
+                        : GetDateTickFractions(snapshot, layout, numericPlotWidth, horizontalBars: false, minor: true));
             }
         }
 
@@ -681,7 +682,7 @@ public static partial class OfficeChartDrawingRenderer {
                     verticalAxisColor,
                     verticalAxisLineWidth,
                     barChart ? GetCategoryTickIntervals(snapshot, layout) : 4,
-                    barChart ? GetDateTickFractions(snapshot, layout, plotHeight, horizontalBars: true, minor: true) : null);
+                    barChart && layout.VerticalAxisMinorTickMark != OfficeChartAxisTickMark.None ? GetDateTickFractions(snapshot, layout, plotHeight, horizontalBars: true, minor: true) : null);
             }
         }
 
@@ -1021,10 +1022,10 @@ public static partial class OfficeChartDrawingRenderer {
         bool positiveOutside = true,
         int intervals = 4, IReadOnlyList<double>? fractions = null) {
         // The steps of a date axis may be far apart although its days are not.
-        fractions ??= Enumerable.Range(0, intervals).Select(index => (index + 0.5D) / intervals).ToArray();
-        if (tickMark == OfficeChartAxisTickMark.None || MinimumTickMarkDistance * fractions.Count > plotWidth) {
+        if (tickMark == OfficeChartAxisTickMark.None || MinimumTickMarkDistance * (fractions?.Count ?? intervals) > plotWidth) {
             return;
         }
+        fractions ??= Enumerable.Range(0, intervals).Select(index => (index + 0.5D) / intervals).ToArray();
 
         (double start, double end) = GetAxisTickMarkOffsets(tickMark, positiveOutside);
         foreach (double fraction in fractions) {
@@ -1146,10 +1147,10 @@ public static partial class OfficeChartDrawingRenderer {
         double lineWidth,
         int intervals = 4, IReadOnlyList<double>? fractions = null) {
         // The steps of a date axis may be far apart although its days are not.
-        fractions ??= Enumerable.Range(0, intervals).Select(index => (index + 0.5D) / intervals).ToArray();
-        if (tickMark == OfficeChartAxisTickMark.None || MinimumTickMarkDistance * fractions.Count > plotHeight) {
+        if (tickMark == OfficeChartAxisTickMark.None || MinimumTickMarkDistance * (fractions?.Count ?? intervals) > plotHeight) {
             return;
         }
+        fractions ??= Enumerable.Range(0, intervals).Select(index => (index + 0.5D) / intervals).ToArray();
 
         (double start, double end) = GetAxisTickMarkOffsets(tickMark, positiveOutside: false);
         foreach (double fraction in fractions) {

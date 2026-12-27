@@ -280,15 +280,15 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
                 if (OfficeOpenXmlThemeColorResolver.HasUnsupportedTransforms(child))
                     throw new NotSupportedException("The chart text colour transforms cannot be projected.");
                 color = OfficeOpenXmlThemeColorResolver.ResolveColor(child, scheme, colorMap: colorMap) ?? throw new NotSupportedException("The chart text colour cannot be resolved.");
-            } else if (drawing && child.LocalName is "uFill" or "uFillTx" or "uLn" or "uLnTx" && ((style ?? OfficeFontStyle.Regular) & OfficeFontStyle.Underline) == 0) {
-                // The paint of an underline the text does not have.
+            } else if (drawing && child.LocalName is "uFill" or "uFillTx" or "uLn" or "uLnTx" && !ReadTextUse(properties).Underline) {
+                // The paint of an underline that no text has.
             } else if (drawing && child.LocalName is "ea" or "cs") {
                 string? scriptTypeface = child.Attribute("typeface");
                 // Office pairs +mn-lt with +mn-ea and +mn-cs (and +mj-lt with +mj-ea and +mj-cs). The
                 // script slots only apply to East Asian and complex-script runs of the same theme group.
                 if (IsSameTypeface(latinTypeface, scriptTypeface)) continue;
                 // They have no effect on a chart without such text.
-                if (latinTypeface != null && !HasScriptText(properties)) continue;
+                if (latinTypeface != null && !ReadTextUse(properties).Scripts) continue;
                 if (string.IsNullOrWhiteSpace(latinTypeface) ||
                     !string.Equals(family, ResolveNativeTypeface(scriptTypeface, scheme), StringComparison.OrdinalIgnoreCase))
                     throw new NotSupportedException("Different chart text script typefaces cannot be projected by one font family.");
@@ -298,32 +298,38 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
         return new NativeText(size, style, color, family);
     }
 
-    /// <summary>Whether a run property has no effect: the paint of an underline the run does not have, or the typeface of a
+    /// <summary>Whether a run property has no effect: the paint of an underline that no text of the chart has, or the typeface of a
     /// script that no text of the chart uses.</summary>
     internal static bool IsUnusedTextPaint(OfficeXmlNode properties, OfficeXmlNode child) => child.NamespaceId == NsA && child.LocalName switch {
-        "uFill" or "uFillTx" or "uLn" or "uLnTx" => properties.Attribute("u") is null or "none",
-        "ea" or "cs" => IsSameTypeface(properties.Child(NsA, "latin").Attribute("typeface"), child.Attribute("typeface")) || !HasScriptText(properties),
+        "uFill" or "uFillTx" or "uLn" or "uLnTx" => !ReadTextUse(properties).Underline,
+        "ea" or "cs" => IsSameTypeface(properties.Child(NsA, "latin").Attribute("typeface"), child.Attribute("typeface")) || !ReadTextUse(properties).Scripts,
         _ => false
     };
 
-    // Whether the chart shows characters from the scripts that have typefaces of their own. Every run may ask, so the chart is
-    // searched once until it is edited.
-    private static bool HasScriptText(OfficeXmlNode properties) {
+    // Whether any text of the chart is underlined, and whether it shows characters from the scripts that have typefaces of their own.
+    // Runs inherit from each other, so both hold for the whole chart. Every run may ask, so the chart is searched once until it is edited.
+    private static (bool Underline, bool Scripts) ReadTextUse(OfficeXmlNode properties) {
         OfficeXmlNode chart = properties.Ancestor(NsC, "chartSpace");
-        if (chart.Tree is not { } tree) return true;
-        ScriptTextSearch search = ScriptTexts.GetOrCreateValue(tree);
-        if (search.Result is { } known && known.Item1 == tree.Version) return known.Item2;
-        bool found = chart.DescendantsWhere(node => (node.Is(NsA, "t") || node.Is(NsC, "v")) && node.InnerText.Any(character => character >= '\u0590' &&
-            character is not (>= '\u1E00' and <= '\u218F')), limit: 1).Count > 0;
-        search.Result = Tuple.Create(tree.Version, found);
-        return found;
+        if (chart.Tree is not { } tree) return (true, true);
+        TextUseSearch search = TextUses.GetOrCreateValue(tree);
+        if (search.Result is { } known && known.Item1 == tree.Version) return (known.Item2, known.Item3);
+        bool underline = chart.DescendantsWhere(node => node.NamespaceId == NsA && node.Attribute("u") is not (null or "none"), limit: 1).Count > 0;
+        // Number formats add text of their own to the labels.
+        bool scripts = chart.DescendantsWhere(node =>
+            (node.Is(NsA, "t") || node.Is(NsC, "v") || node.Is(NsC, "formatCode") || node.Is(NsC, "separator")) && HasScriptCharacter(node.InnerText) ||
+            node.Is(NsC, "numFmt") && HasScriptCharacter(node.Attribute("formatCode") ?? string.Empty), limit: 1).Count > 0;
+        search.Result = Tuple.Create(tree.Version, underline, scripts);
+        return (underline, scripts);
     }
 
-    private static readonly ConditionalWeakTable<OfficeXmlTree, ScriptTextSearch> ScriptTexts = new();
+    private static bool HasScriptCharacter(string text) =>
+        text.Any(character => character >= '\u0590' && character is not (>= '\u1E00' and <= '\u218F'));
 
-    private sealed class ScriptTextSearch {
-        // The version of the tree and the answer, replaced together because charts may be read on several threads.
-        internal volatile Tuple<int, bool>? Result;
+    private static readonly ConditionalWeakTable<OfficeXmlTree, TextUseSearch> TextUses = new();
+
+    private sealed class TextUseSearch {
+        // The version of the tree and the answers, replaced together because charts may be read on several threads.
+        internal volatile Tuple<int, bool, bool>? Result;
     }
 
     private static bool IsSameTypeface(string? latinTypeface, string? scriptTypeface) =>

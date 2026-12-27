@@ -86,13 +86,17 @@ namespace OfficeIMO.Excel {
                 if (cached == null) return null;
                 sourceCategories = cached;
             }
-            // The names are as many as the values, whatever the number of their cells is.
-            int[]? categoryOffsets = VisibleOffsets(categorySource, CountCells(categorySource) ?? sourceCategories.Count);
+            // The data holds as many names as values. Hidden cells are left out of all the names before the axis takes its part.
+            else if (!IsXySeries(seriesList[labelSeries]) && CountCells(categorySource) is int named && named != sourceCategories.Count &&
+                    TryReadCategoryValues(seriesList[labelSeries], contextSheet, new ChartDataPointBudget(), out IReadOnlyList<string>? names, cacheOnly: false) && names != null) {
+                sourceCategories = names;
+            }
+            int[]? categoryOffsets = VisibleOffsets(categorySource, sourceCategories.Count);
             // Hidden category cells change the labels even when every value cell is visible.
             if (!changed && categoryOffsets == null) return data;
             IReadOnlyList<string> categories = Select(sourceCategories, categoryOffsets);
-            int length = Math.Max(categories.Count, Enumerable.Range(0, series.Length)
-                .Where(index => xValues[index] == null && !hidden[index]).Select(index => series[index].Count).DefaultIfEmpty(0).Max());
+            int length = Enumerable.Range(0, series.Length)
+                .Where(index => xValues[index] == null && !hidden[index]).Select(index => series[index].Count).DefaultIfEmpty(categories.Count).Max();
             // Points without categories are counted after hidden cells are left out.
             if (categorySource.IsNone && !IsXySeries(seriesList[labelSeries]) && changed) {
                 length = Enumerable.Range(0, series.Length).Where(index => !hidden[index]).Select(index => series[index].Count).DefaultIfEmpty(0).Max();
@@ -112,7 +116,7 @@ namespace OfficeIMO.Excel {
             // Office draws no point past the end of a shortened series, which the padding only matches when
             // missing values are not drawn as zero.
             if (padsValues && OfficeOpenXmlChartPlotSemantics.ReadBlankDisplay(chart) == OfficeIMO.OfficeChartBlankDisplay.Zero) return null;
-            if (categories.Count < length) categories = categories.Concat(Enumerable.Repeat(string.Empty, length - categories.Count)).ToArray();
+            if (categories.Count != length) categories = Enumerable.Range(0, length).Select(index => index < categories.Count ? categories[index] : string.Empty).ToArray();
             hiddenSeries = hidden.Any(item => item) ? hidden : null;
             return new ExcelChartData(categories, visibleSeries);
         }

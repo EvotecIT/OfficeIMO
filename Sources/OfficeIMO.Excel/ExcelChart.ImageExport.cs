@@ -918,11 +918,13 @@ namespace OfficeIMO.Excel {
         // These change nothing that is drawn: how the corners of a line meet, line ends without arrows, solid dashes, a rectangular shape,
         // an empty list of effects, and data labels without fill or outline.
         private static bool IsNeutralImageExportShapeNode(OfficeXmlNode node) =>
-            node.Is(A, "round") || node.Is(A, "bevel") || node.Is(A, "miter") ||
+            IsLineJoin(node) ||
             node.Is(A, "prstDash") && node.Val() == "solid" || node.Is(A, "prstGeom") && node.Attribute("prst") == "rect" ||
             node.Is(A, "noFill") && (node.Parent.Is(A, "ln") ? node.Parent.Parent.Parent : node.Parent.Parent).LocalName is ("dLbls" or "dLbl") ||
             (node.Is(A, "headEnd") || node.Is(A, "tailEnd")) && node.Attribute("type") is (null or "none") ||
             (node.Is(A, "effectLst") || node.Is(A, "sp3d")) && node.FirstChild.IsNone && !node.HasAttributes;
+
+        private static bool IsLineJoin(OfficeXmlNode node) => node.Is(A, "round") || node.Is(A, "bevel") || node.Is(A, "miter");
 
         private static bool HasUnsupportedImageExportGridlineStyle(OfficeXmlNode chartSpace, ExcelPartRef workbookPart) {
             foreach (OfficeXmlNode gridlines in chartSpace.Descendants(C, "majorGridlines")) {
@@ -1369,7 +1371,8 @@ namespace OfficeIMO.Excel {
 
                 if (child.Is(A, "ln")) {
                     foreach (OfficeXmlNode outlineChild in child.Children()) {
-                        if (IsNeutralImageExportShapeNode(outlineChild)) continue;
+                        // The style of a marker does not carry how its corners meet.
+                        if (IsNeutralImageExportShapeNode(outlineChild) && !IsLineJoin(outlineChild)) continue;
                         if (outlineChild.Is(A, "noFill")) continue;
                         if (outlineChild.Is(A, "solidFill")) {
                             if (!TryGetSolidLine(properties, workbookPart, out _)) {
