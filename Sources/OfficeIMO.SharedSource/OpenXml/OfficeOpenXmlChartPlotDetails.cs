@@ -185,10 +185,10 @@ internal static class OfficeOpenXmlChartPlotDetails {
             // The cells are read once for all labels.
             IEnumerable<OfficeChartLabelSettings> linkedLabels = layout.DataLabelOverrides?.Values.Where(labels => labels.NumberFormat == null) ?? Enumerable.Empty<OfficeChartLabelSettings>();
             OfficeOpenXmlChartSourceFormats.QualifyLabels(plot,
-                values: layout.ShowDataLabelValues && (linked || layout.ShowDataLabelPercentages) || linkedLabels.Any(labels => labels.Values),
-                categories: layout.ShowDataLabelCategoryNames,
-                xValues: layout.ShowDataLabelCategoryNames && linked || linkedLabels.Any(labels => labels.Categories),
-                sizes: layout.ShowDataLabelBubbleSizes && linked || linkedLabels.Any(labels => labels.Sizes), cells);
+                values: layout.ShowDataLabelValues && (linked || layout.ShowDataLabelPercentages) || linkedLabels.Any(labels => labels.Shows(OfficeChartLabelField.Value)),
+                categories: layout.ShowDataLabelCategoryNames || layout.DataLabelOverrides?.Values.Any(labels => labels.Shows(OfficeChartLabelField.Category)) == true,
+                xValues: layout.ShowDataLabelCategoryNames && linked || linkedLabels.Any(labels => labels.Shows(OfficeChartLabelField.XValue)),
+                sizes: layout.ShowDataLabelBubbleSizes && linked || linkedLabels.Any(labels => labels.Shows(OfficeChartLabelField.BubbleSize)), cells);
         }
         var primary = new OfficeChartPlotDetails { OfficeAxisSteps = true };
         OfficeChartPlotDetails? secondary = null;

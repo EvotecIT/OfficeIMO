@@ -325,6 +325,35 @@ public class ExcelSourceLinkedChartFormatTests {
         Assert.DoesNotContain("50%", svg);
     }
 
+    [Fact]
+    public void ChartPoints_KeepTheirColourAndLabelBesideHiddenRows() {
+        using var document = ExcelDocument.Create(new MemoryStream());
+        var sheet = document.AddSheet("Points");
+        for (int row = 1; row <= 4; row++) {
+            sheet.Cell(row, 1).Value("Name " + row);
+            sheet.Cell(row, 2).Value(row * 10);
+        }
+        sheet.AddChart(OfficeChartType.ColumnClustered, ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("Values", "A1:A4", "B1:B4") }),
+            new ExcelChartOptions { Row = 6, Column = 1 });
+        sheet.RowHidden(2, true);
+        using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+            var series = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single().ChartSpace!
+                .Descendants<DocumentFormat.OpenXml.Drawing.Charts.BarChartSeries>().Single();
+            series.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Charts.DataLabels>();
+            const string Names = "xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"";
+            string Shown(string value) => "<c:showLegendKey val=\"0\"/><c:showVal val=\"" + value + "\"/><c:showCatName val=\"0\"/><c:showSerName val=\"0\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/>";
+            series.AddChild(new DocumentFormat.OpenXml.Drawing.Charts.DataPoint("<c:dPt " + Names + "><c:idx val=\"2\"/><c:invertIfNegative val=\"0\"/><c:spPr><a:solidFill><a:srgbClr val=\"C00001\"/></a:solidFill></c:spPr></c:dPt>"), true);
+            series.AddChild(new DocumentFormat.OpenXml.Drawing.Charts.DataLabels("<c:dLbls " + Names + "><c:dLbl><c:idx val=\"2\"/><c:tx><c:rich><a:bodyPr/><a:p><a:r><a:t>Third is </a:t></a:r>" +
+                "<a:fld id=\"{11111111-1111-1111-1111-111111111111}\" type=\"VALUE\"><a:t>[VALUE]</a:t></a:fld></a:p></c:rich></c:tx>" + Shown("1") + "</c:dLbl>" + Shown("0") + "</c:dLbls>"), true);
+        });
+
+        Assert.True(edited["Points"].Charts.Single().TryGetSnapshot(out ExcelChartInfo snapshot));
+        Assert.Equal(new double[] { 10, 30, 40 }, snapshot.Data.Series[0].Values);
+        Assert.Equal(new OfficeColor?[] { null, OfficeColor.Parse("#C00001"), null }, snapshot.Data.Series[0].PointColors!);
+        string svg = System.Text.Encoding.UTF8.GetString(edited["Points"].Range("A6:J24").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
+        Assert.Contains(">Third is 30<", svg);
+    }
+
     private static ExcelDocument EditStylesheet(ExcelDocument document, Action<DocumentFormat.OpenXml.Spreadsheet.Stylesheet> edit) =>
         SdkPackageSnapshot.EditAndLoad(document, package => edit(package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!));
 }

@@ -232,7 +232,7 @@ namespace OfficeIMO.Excel {
                 chartData = ExcelChartUtils.PairBubbles(chartData);
                 chartData = ApplyImageExportSeriesStyles(chartPart, chartData, ExcelPartRef.Workbook(_document),
                     selectVisibleAmountsFrom == null ? null : ExcelChartUtils.CreateVisibleNodeAmountSelector(selectVisibleAmountsFrom),
-                    cells?.Cells);
+                    cells?.Cells, cells == null ? null : cells.FindVisible);
                 if (cells != null && hiddenSeries?.Length == chartData.Series.Count) cells.HiddenSeries = hiddenSeries;
                 chartData = ExcelChartUtils.RemoveSeries(chartData, hiddenSeries);
                 // With every series hidden Excel plots nothing, which no snapshot can stand for.
@@ -294,9 +294,9 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode plot = ChartSpaceNode().Child(C, "chart").Child(C, "plotArea");
                 OfficeOpenXmlChartSecondaryAxis.QualifyLinearProjection(plot);
                 var bubble = ReadBubbleImageSettings(plot);
-                BubbleLabels? bubbleLabels = ReadBubbleLabels(plot, cells);
-                OfficeChartStyle? style = CreateImageExportStyle(data.Categories.Count, bubbleLabels);
-                OfficeChartLayout? layout = CreateImageExportLayout(cells, bubbleLabels);
+                ChartLabels? labels = ReadChartLabels(plot, cells);
+                OfficeChartStyle? style = CreateImageExportStyle(data.Categories.Count, labels);
+                OfficeChartLayout? layout = CreateImageExportLayout(cells, labels);
                 IReadOnlyList<OfficeDiagnostic> diagnostics = CreateImageExportDiagnostics(cells).Concat(bubble.Diagnostics)
                     .Concat(scope.Approximations.Select(approximation => OfficeImageExportDiagnostics.Create(
                         OfficeDiagnosticSeverity.Warning, OfficeDiagnosticCodes.ChartApproximation, approximation,

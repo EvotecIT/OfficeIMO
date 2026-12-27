@@ -95,9 +95,6 @@ internal static class OfficeOpenXmlChartSecondaryAxis {
         OfficeXmlNode axis = Resolve(plot);
         if (axis.IsNone) return;
         QualifyTitle(axis.Child(NsC, "title"));
-        OfficeXmlNode secondaryDeletion = axis.Child(NsC, "delete");
-        if (!secondaryDeletion.IsNone && secondaryDeletion.BoolVal() != false)
-            throw new NotSupportedException("A deleted secondary value axis cannot be projected.");
         var groups = OfficeOpenXmlChartAxisGroups.Create(plot);
         OfficeXmlNode primaryLayer = default;
         foreach (OfficeXmlNode layer in plot.Children()) {
@@ -119,14 +116,19 @@ internal static class OfficeOpenXmlChartSecondaryAxis {
         if (primaryValueAxes.Count > 1)
             throw new NotSupportedException("Multiple independent primary value axes cannot be projected.");
         OfficeXmlNode primaryValueAxis = primaryValueAxes.Count == 1 ? primaryValueAxes[0] : default;
-        OfficeXmlNode deletion = primaryValueAxis.Child(NsC, "delete");
-        if ((!deletion.IsNone && deletion.BoolVal() != false) ||
-            primaryValueAxis.ChildVal(NsC, "tickLblPos") == "none")
-            throw new NotSupportedException("The primary and secondary value-axis visibility cannot be projected independently.");
+        // Office draws all series against the axis that is left when the other one is deleted.
+        bool primaryDeleted = IsDeleted(primaryValueAxis), secondaryDeleted = IsDeleted(axis);
+        if (primaryDeleted && secondaryDeleted)
+            throw new NotSupportedException("Two deleted value axes cannot be projected.");
+        if ((primaryDeleted || secondaryDeleted) && new[] { primaryValueAxis, axis }.Any(item => item.Child(NsC, "scaling") is var scaling &&
+                (!scaling.Child(NsC, "logBase").IsNone || scaling.ChildVal(NsC, "orientation") == "maxMin")))
+            throw new NotSupportedException("A logarithmic or reversed value axis beside a deleted one cannot be projected.");
         // An axis format the renderer cannot reproduce is drawn as General by Read.
         if (!axis.Child(NsC, "dispUnits").IsNone || !axis.Child(NsC, "crossesAt").IsNone)
             throw new NotSupportedException("The secondary numeric axis requires an unsupported projection.");
     }
+
+    internal static bool IsDeleted(OfficeXmlNode axis) => axis.Child(NsC, "delete") is { IsNone: false } delete && delete.BoolVal() != false;
 
     /// <summary>
     /// Returns the number format the shared renderer draws for a value axis or label set: its own code, or that of the

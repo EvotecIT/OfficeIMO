@@ -20,7 +20,7 @@ namespace OfficeIMO.OpenXml.Internal {
             var labels = ReadLabels(chart, scheme, source?.Visibility);
             var defaultText = ReadTextOrApproximate(() => ReadNativeText(chart, chart, scheme), "chart");
             var legendText = ReadTextOrApproximate(() => ReadNativeText(chart, chart.Child(NsC, "legend"), scheme), "legend");
-            var axisText = ReadTextOrApproximate(() => ReadUniformNativeText(chart, TextAxes(chart), scheme), "axis label");
+            var axisText = ReadTextOrApproximate(() => ReadUniformNativeText(chart, LabelAxes(chart), scheme), "axis label");
             var axisTitleText = ReadTextOrApproximate(() => ReadUniformNativeText(chart,
                 TextAxes(chart).Select(axis => axis.Child(NsC, "title")).Where(title => !title.IsNone), scheme), "axis title");
             var legend = chart.Child(NsC, "legend");
@@ -136,6 +136,7 @@ namespace OfficeIMO.OpenXml.Internal {
             return labels.ApplyTo(layout, source?.Series.Select(series => series.SourceIndex).ToArray() ??
                     Enumerable.Range(0, data.Series.Count).Select(index => (uint)index).ToArray())
                 .WithCategoryGeometry(plot, scheme, source?.VisibleFormats)
+                .WithSecondaryAxisLook(plot, scheme)
                 .WithPlotSemantics(chart);
         }
 
@@ -145,37 +146,20 @@ namespace OfficeIMO.OpenXml.Internal {
             var secondaryLayers = plot.Children().ToList().Where(element =>
                 element.LocalName.EndsWith("Chart", StringComparison.Ordinal) && groups.Read(element) == OfficeChartAxisGroup.Secondary).ToArray();
             if (secondaryLayers.Length == 0) return;
-            // Numeric scales and formats are independent; appearance still uses shared roles.
             foreach (var axis in secondaryLayers.SelectMany(layer => layer.Children(NsC, "axId").ToList())
                 .Select(reference => groups.Resolve(reference.UIntVal())).Distinct()) {
                 if (axis.IsNone) throw new NotSupportedException("The secondary chart axes cannot be resolved.");
                 if ((axis.IsChart("catAx") || axis.IsChart("dateAx")) && !IsDeletedAxis(axis))
                     throw new NotSupportedException("Visible secondary category axes cannot be projected.");
-                // A deleted axis draws nothing, whatever its stored line.
-                if (!IsDeletedAxis(axis) && !HasUnpaintedSecondaryAxisShape(axis.Child(NsC, "spPr")) ||
-                    !axis.Child(NsC, "majorGridlines").IsNone || !axis.Child(NsC, "minorGridlines").IsNone)
-                    OfficeOpenXmlChartFidelityScope.Approximate("The secondary axis appearance cannot be projected independently.",
-                        "The secondary axis line and gridlines are drawn like the primary axis.");
                 OfficeOpenXmlChartSecondaryAxis.QualifyTitle(axis.Child(NsC, "title"));
                 OfficeXmlNode axisTitle = axis.Child(NsC, "title");
                 if (!axisTitle.IsNone && axisTitle.AllDescendants().Any(child =>
                         child.IsDrawing("ea") || child.IsDrawing("cs")))
                     throw new NotSupportedException("Script-specific secondary axis title fonts cannot be projected.");
-                if (axis.IsChart("valAx") && (IsDeletedAxis(axis) || axis.ChildVal(NsC, "tickLblPos") is string tickPosition && tickPosition != "nextTo"))
-                    throw new NotSupportedException("Secondary value-axis visibility cannot be projected independently.");
                 if (axis.IsChart("valAx") &&
                     (!axis.Child(NsC, "crossesAt").IsNone || !axis.Child(NsC, "dispUnits").IsNone))
                     throw new NotSupportedException("The secondary numeric axis presentation cannot be projected.");
             }
-        }
-
-        private static bool HasUnpaintedSecondaryAxisShape(OfficeXmlNode properties) {
-            if (properties.IsNone) return true;
-            // Office writes a hidden secondary axis line as no fill, no line and an empty effect list.
-            OfficeXmlNode outline = properties.Child(NsA, "ln");
-            return !properties.HasAttributes && !outline.IsNone &&
-                properties.Children().ToList().All(child => child.IsDrawing("ln") || child.IsDrawing("noFill") || child.IsDrawing("effectLst") && !child.HasChildElements()) &&
-                outline.Children().Count == 1 && !outline.Child(NsA, "noFill").IsNone;
         }
 
         private static string? ReadLayoutTitle(OfficeXmlNode axis) {
@@ -194,6 +178,11 @@ namespace OfficeIMO.OpenXml.Internal {
         private static OfficeChartAxisTickMark ReadLayoutTick(string? value) =>
             value == "in" ? OfficeChartAxisTickMark.Inside : value == "out" ? OfficeChartAxisTickMark.Outside :
                 value == "cross" ? OfficeChartAxisTickMark.Cross : OfficeChartAxisTickMark.None;
+        // The axes whose labels share one look. The secondary value axis has its own.
+        private static IEnumerable<OfficeXmlNode> LabelAxes(OfficeXmlNode chart) {
+            OfficeXmlNode secondary = OfficeOpenXmlChartSecondaryAxis.Resolve(chart.Child(NsC, "plotArea"));
+            return TextAxes(chart).Where(axis => axis != secondary && !OfficeOpenXmlChartSecondaryAxis.IsDeleted(axis));
+        }
         private static IEnumerable<OfficeXmlNode> TextAxes(OfficeXmlNode chart) =>
             chart.Child(NsC, "plotArea").Children().ToList().Where(axis => axis.IsChart("catAx") || axis.IsChart("valAx") || axis.IsChart("dateAx"));
     }

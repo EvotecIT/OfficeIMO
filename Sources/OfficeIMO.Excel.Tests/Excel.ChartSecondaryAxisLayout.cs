@@ -37,7 +37,6 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
     [InlineData("invertedBounds")]
     [InlineData("malformedNumber")]
     [InlineData("displayUnits")]
-    [InlineData("deleted")]
     public void SecondaryValueAxis_InvalidImportedSettingsRejectSnapshot(string setting) {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Results");
@@ -49,12 +48,10 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
                 AxisGroup = OfficeChartAxisGroup.Secondary
             }
         }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        if (setting == "deleted") chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         using ExcelDocument edited = EditChart(document, native => {
             var secondary = native.Descendants<C.ValueAxis>()
                 .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
-            if (setting == "deleted") secondary.AddChild(new C.Delete { Val = true }, true);
-            else if (setting == "zeroUnit") secondary.AddChild(new C.MajorUnit { Val = 0 }, true);
+            if (setting == "zeroUnit") secondary.AddChild(new C.MajorUnit { Val = 0 }, true);
             else if (setting == "invertedBounds") {
                 secondary.Scaling!.AddChild(new C.MinAxisValue { Val = 2 }, true);
                 secondary.Scaling.AddChild(new C.MaxAxisValue { Val = 1 }, true);

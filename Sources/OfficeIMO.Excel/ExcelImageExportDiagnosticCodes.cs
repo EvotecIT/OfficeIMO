@@ -144,10 +144,10 @@ internal static class ExcelImageExportDiagnosticCodes {
     /// <summary>Chart trendline rendering is not supported yet.</summary>
     public const string ChartTrendlineUnsupported = "excel-chart-trendline-unsupported";
 
-    /// <summary>Point-level data-label overrides are approximated.</summary>
+    /// <summary>Point-level data-label overrides are approximated. No longer reported, since each point keeps its own label settings.</summary>
     public const string ChartDataLabelPointOverridesApproximated = "excel-chart-data-label-point-overrides-approximated";
 
-    /// <summary>Data-label leader lines are not rendered yet.</summary>
+    /// <summary>Data-label leader lines are not rendered. No longer reported, since they are drawn.</summary>
     public const string ChartDataLabelLeaderLinesUnsupported = "excel-chart-data-label-leader-lines-unsupported";
 
     /// <summary>Chart or plot area styling is approximate.</summary>

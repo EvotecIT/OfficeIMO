@@ -1734,7 +1734,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void BubbleChart_RejectsFieldLabelsAndShapeEffects() {
+        public void BubbleChart_DrawsFieldLabelsAndRejectsShapeEffects() {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create(new MemoryStream());
             PowerPointChart chart = presentation.AddSlide().AddChart(
@@ -1769,7 +1769,8 @@ namespace OfficeIMO.Tests {
             A.Run run = customLabel.Descendants<A.Run>().Single();
             run.InsertAfterSelf(new A.Field(new A.Text { Text = "[Y]" }) { Id = "{F0E1D2C3-B4A5-4697-8899-AABBCCDDEEFF}", Type = "YVALUE" });
             PowerPointPackageFixture.WriteChartSpace(chart, markup);
-            Assert.False(chart.TryGetOfficeSnapshot(out _));
+            Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? withField));
+            Assert.Contains(OfficeChartDrawingRenderer.Render(withField!).Elements.OfType<OfficeDrawingText>(), text => text.Text == "Custom2");
 
             customLabel.InsertAfter(new C.Delete(),
                 customLabel.GetFirstChild<C.Index>());
