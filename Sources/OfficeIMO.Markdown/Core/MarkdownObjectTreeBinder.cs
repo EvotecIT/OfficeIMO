@@ -368,8 +368,10 @@ internal static class MarkdownObjectTreeBinder {
         }
 
         if (parent is IChildMarkdownBlockContainer container) {
-            for (int i = 0; i < container.ChildBlocks.Count; i++) {
-                if (container.ChildBlocks[i] is MarkdownObject childBlock) {
+            // Tables and definition lists build this list on every read.
+            IReadOnlyList<IMarkdownBlock> children = container.ChildBlocks;
+            for (int i = 0; i < children.Count; i++) {
+                if (children[i] is MarkdownObject childBlock) {
                     yield return childBlock;
                 }
             }

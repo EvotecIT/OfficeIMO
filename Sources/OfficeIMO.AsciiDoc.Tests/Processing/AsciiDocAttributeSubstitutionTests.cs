@@ -91,6 +91,34 @@ public sealed class AsciiDocAttributeSubstitutionTests {
     }
 
     [Fact]
+    public void ValuesThatRepeatEachOther_AreExpandedOnce() {
+        // Each value names the next one twice, so expanding every reference by itself would double the work per level.
+        const int levels = 30;
+        Dictionary<string, string> values = Enumerable.Range(0, levels)
+            .ToDictionary(level => "v" + level, level => "{v" + (level + 1) + "}{v" + (level + 1) + "}");
+        values["v" + levels] = string.Empty;
+
+        AsciiDocAttributeSubstitutionResult result = AsciiDocAttributeSubstitutor.Substitute("a{v0}b",
+            AsciiDocDocumentAttributes.Create(values));
+
+        Assert.Equal("ab", result.Value);
+        Assert.Empty(result.Diagnostics);
+    }
+
+    [Fact]
+    public void ValueCutOffAtMaxDepth_IsNotReusedInsideAnotherValue() {
+        AsciiDocDocumentAttributes attributes = AsciiDocDocumentAttributes.Create(new Dictionary<string, string> {
+            ["r"] = "{b}{a}", ["b"] = "{x}", ["a"] = "{x}", ["x"] = "{a}"
+        });
+
+        AsciiDocAttributeSubstitutionResult result = AsciiDocAttributeSubstitutor.Substitute("{r}", attributes,
+            new AsciiDocAttributeSubstitutionOptions { MaxDepth = 3 });
+
+        Assert.Equal("{x}{a}", result.Value);
+        Assert.Equal(new[] { "ADOCEVAL003", "ADOCEVAL002" }, result.Diagnostics.Select(diagnostic => diagnostic.Code));
+    }
+
+    [Fact]
     public void EscapedReference_RemainsLiteralWithoutDiagnostic() {
         AsciiDocDocumentAttributes attributes = AsciiDocDocument.Parse(":name: value\n").GetAttributes();
 
