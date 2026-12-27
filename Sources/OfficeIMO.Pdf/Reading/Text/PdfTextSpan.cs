@@ -130,6 +130,7 @@ public sealed partial class PdfTextSpan {
     /// <summary>Optional visual clipping path in page top-left coordinates.</summary>
     internal PdfPageClipPath? ClipPath { get; private set; }
     internal string? DrawingFontFamily => _style.DrawingFontFamily;
+    internal bool HasCompositeDrawingFont => string.Equals(_style.DrawingFontSource?.FontSubtype, "Type0", StringComparison.Ordinal);
     internal double PaintOrder { get; private set; }
     internal PdfContentOrderKey? ContentOrderKey { get; private set; }
     /// <summary>Identifies this span among all spans, for run sets and maps that index spans by number.</summary>

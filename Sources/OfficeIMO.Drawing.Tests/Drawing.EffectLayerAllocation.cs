@@ -74,6 +74,23 @@ namespace OfficeIMO.Tests {
             Assert.All(expected.GetPixels().Zip(actual.GetPixels(), static (left, right) => Math.Abs(left - right)), static difference => Assert.InRange(difference, 0, 1));
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ALayerKeepsPointsThatLieBeyondTheDeclaredSizeOfTheirShape(bool line) {
+            OfficeShape shape = line ? OfficeShape.Line(0D, 0D, 80D, 80D)
+                : OfficeShape.Polygon(new OfficePoint(0D, 0D), new OfficePoint(80D, 0D), new OfficePoint(80D, 80D), new OfficePoint(0D, 80D));
+            shape.FillColor = shape.StrokeColor = OfficeColor.Black;
+            shape.StrokeWidth = 4D;
+            shape.Width = shape.Height = 10D;
+            var layer = new OfficeDrawing(100D, 100D);
+            layer.AddShape(shape, 0D, 0D);
+
+            OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(new OfficeDrawing(100D, 100D).AddEffectDrawing(layer, OfficeTransform.Identity, .5D));
+
+            Assert.InRange(image.GetPixel(60, 60).A, 126, 129);
+        }
+
         private static OfficeShape Transparent(double size) {
             OfficeShape shape = OfficeShape.Rectangle(size, size);
             shape.FillColor = OfficeColor.Transparent;

@@ -362,7 +362,7 @@ public sealed partial class PdfReadPage {
             if (elements[index].Kind != PdfPageDrawingElementKind.Text || elements[index].TextSpan is not PdfTextSpan span ||
                 span.Text.IndexOf(PdfPaintedGlyphRuns.UndecodedGlyph) < 0) continue;
             // The control codes of a simple font paint nothing in any viewer; a CID names a glyph that is now missing.
-            if (span.DrawingFontFamily == null && DrawsGlyphOutlines(span) && span.GlyphBytes?.Any(static code => code.Length > 1) == true)
+            if (span.DrawingFontFamily == null && DrawsGlyphOutlines(span) && span.HasCompositeDrawingFont)
                 pageContentBudget.RecordRenderDegradation(PdfRenderCapabilities.UnresolvedGlyphId, span.FontResource);
             if (span is { TextRenderingMode: >= 4, TextObjectOrderKey: { } textObject }) (incompleteClips ??= new()).Add(textObject);
             string text = span.Text.Replace(PdfPaintedGlyphRuns.UndecodedGlyphText, string.Empty);

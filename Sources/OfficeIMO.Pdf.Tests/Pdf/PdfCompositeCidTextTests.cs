@@ -79,13 +79,15 @@ public sealed class PdfCompositeCidTextTests {
         Assert.NotEqual(RenderPng(Build("Identity-H", false, "0000")), RenderPng(Build(encoding, embeddedEncoding, code)));
     }
 
-    [Fact]
-    public void AGlyphThatNothingDescribesIsLeftOutAndReportedInsteadOfStoppingThePage() {
-        byte[] pdf = BuildCompositePdf("UniKS-UCS2-H", "Unlisted", "AC00", followingText: "After");
+    [Theory]
+    [InlineData("UniKS-UCS2-H", "AC00")]
+    [InlineData("90ms-RKSJ-H", "41")]
+    public void AGlyphThatNothingDescribesIsLeftOutAndReportedInsteadOfStoppingThePage(string encoding, string code) {
+        byte[] pdf = BuildCompositePdf(encoding, "Unlisted", code, followingText: "After");
 
         PdfPageRenderResult result = Render(pdf);
         Assert.Contains(result.CapabilityDiagnostics, static diagnostic => diagnostic.Code == "render.text.glyph-unresolved");
-        Assert.NotEqual(RenderPng(BuildCompositePdf("UniKS-UCS2-H", "Unlisted", "AC00")), result.Bytes);
+        Assert.NotEqual(RenderPng(BuildCompositePdf(encoding, "Unlisted", code)), result.Bytes);
         Assert.Throws<PdfUnsupportedTextMappingException>(() => PdfDocument.Load(pdf).Read());
     }
 

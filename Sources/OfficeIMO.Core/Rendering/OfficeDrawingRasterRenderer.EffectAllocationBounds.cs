@@ -143,7 +143,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             case OfficeDrawingShape { Shape: { } shape } positioned:
                 if (shape.Shadow != null || shape.Glow != null || HasNonIdentityTransform(shape.Transform) ||
                     shape.StrokeStartMarker != null || shape.StrokeEndMarker != null ||
-                    !StaysInsideItsCanvas(shape.PathCommands, shape.Width, shape.Height)) return null;
+                    !StaysInsideItsCanvas(shape.PathCommands, shape.Width, shape.Height, shape.Points)) return null;
                 // Miter joins reach furthest beyond the outline.
                 double padding = shape.StrokeWidth * Math.Max(1D, shape.StrokeMiterLimit);
                 return (positioned.X - padding, positioned.Y - padding,
@@ -179,11 +179,17 @@ internal static partial class OfficeDrawingRasterRenderer {
         }
     }
 
-    // A path may declare a canvas smaller than its commands.
-    private static bool StaysInsideItsCanvas(IReadOnlyList<OfficePathCommand> commands, double width, double height) {
+    // A path, line or polygon may declare a canvas smaller than its geometry.
+    private static bool StaysInsideItsCanvas(IReadOnlyList<OfficePathCommand> commands, double width, double height,
+        IReadOnlyList<OfficePoint>? points = null) {
         const double Tolerance = 0.001D;
         bool Inside(OfficePoint point) => point.X >= -Tolerance && point.Y >= -Tolerance &&
             point.X <= width + Tolerance && point.Y <= height + Tolerance;
+        if (points != null) {
+            foreach (OfficePoint point in points) {
+                if (!Inside(point)) return false;
+            }
+        }
         foreach (OfficePathCommand command in commands) {
             if (command.Kind == OfficePathCommandKind.Close) continue;
             if (!Inside(command.Point) || command.Kind is OfficePathCommandKind.QuadraticBezierTo or OfficePathCommandKind.CubicBezierTo && !Inside(command.ControlPoint1) ||
