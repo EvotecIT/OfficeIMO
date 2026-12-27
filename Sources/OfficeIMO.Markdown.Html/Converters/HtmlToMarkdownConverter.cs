@@ -12,9 +12,11 @@ internal sealed partial class HtmlToMarkdownConverter {
     private readonly List<HtmlDiagnostic> _diagnostics = new();
     private readonly System.Threading.CancellationToken _cancellationToken;
     private readonly HtmlUrlPolicy? _newlyParsedResourcePolicy;
+    private readonly HtmlConversionLimits _limits;
 
     internal HtmlToMarkdownConverter(System.Threading.CancellationToken cancellationToken = default,
-        HtmlUrlPolicy? newlyParsedResourcePolicy = null) {
+        HtmlUrlPolicy? newlyParsedResourcePolicy = null, HtmlConversionLimits? limits = null) {
+        _limits = limits ?? HtmlConversionLimits.UntrustedDefaults;
         _cancellationToken = cancellationToken;
         _newlyParsedResourcePolicy = newlyParsedResourcePolicy;
     }
@@ -23,7 +25,8 @@ internal sealed partial class HtmlToMarkdownConverter {
 
     internal sealed class ConversionContext {
         public ConversionContext(HtmlMarkdownExportOptions options, System.Threading.CancellationToken cancellationToken = default,
-            HtmlUrlPolicy? newlyParsedResourcePolicy = null) {
+            HtmlUrlPolicy? newlyParsedResourcePolicy = null, HtmlConversionLimits? limits = null) {
+            Limits = limits ?? HtmlConversionLimits.UntrustedDefaults;
             Options = options ?? throw new ArgumentNullException(nameof(options));
             CancellationToken = cancellationToken;
             NewlyParsedResourcePolicy = newlyParsedResourcePolicy;
@@ -32,6 +35,8 @@ internal sealed partial class HtmlToMarkdownConverter {
         public HtmlMarkdownExportOptions Options { get; }
         public System.Threading.CancellationToken CancellationToken { get; }
         public HtmlUrlPolicy? NewlyParsedResourcePolicy { get; }
+        /// <summary>Limits for markup that is parsed during the conversion, such as noscript fallbacks.</summary>
+        public HtmlConversionLimits Limits { get; }
         public bool ProcessingNewlyParsedMedia { get; set; }
         public HtmlUrlPolicy EffectiveResourcePolicy => ProcessingNewlyParsedMedia && NewlyParsedResourcePolicy != null
             ? NewlyParsedResourcePolicy : Options.ResourceUrlPolicy ?? Options.UrlPolicy;
@@ -50,6 +55,11 @@ internal sealed partial class HtmlToMarkdownConverter {
         private Dictionary<IElement, bool>? _blockDescendantCache;
         internal Stack<(IElement Element, bool Expanded)> PendingBlockDescendants => _pendingBlockDescendants ??= new Stack<(IElement Element, bool Expanded)>();
         private Stack<(IElement Element, bool Expanded)>? _pendingBlockDescendants;
+        // The first fallback media among the noscript children of a parent, or null when there is none.
+        internal Dictionary<IElement, IElement?> NoscriptMediaByParent => _noscriptMediaByParent ??= new Dictionary<IElement, IElement?>();
+        private Dictionary<IElement, IElement?>? _noscriptMediaByParent;
+        internal Dictionary<IElement, ImageBlock?> NoscriptPictureImages => _noscriptPictureImages ??= new Dictionary<IElement, ImageBlock?>();
+        private Dictionary<IElement, ImageBlock?>? _noscriptPictureImages;
         internal HtmlFootnoteConversionState Footnotes { get; set; } = HtmlFootnoteConversionState.Empty;
     }
 
@@ -142,7 +152,7 @@ internal sealed partial class HtmlToMarkdownConverter {
             effectiveOptions.BaseUri = HtmlDocumentParser.ResolveEffectiveBaseUri(document, effectiveOptions.BaseUri);
         }
 
-        var context = new ConversionContext(effectiveOptions, _cancellationToken, _newlyParsedResourcePolicy);
+        var context = new ConversionContext(effectiveOptions, _cancellationToken, _newlyParsedResourcePolicy, _limits);
 
         INode root = HtmlDocumentParser.GetConversionRoot(document, effectiveOptions.BodyContentsOnly);
         if (facts.HasFootnoteDefinitionCandidate) {

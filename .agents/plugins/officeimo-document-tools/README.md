@@ -9,7 +9,7 @@ Install .NET SDK 10.0.100 or later, which supplies `dotnet dnx`, and make `dotne
 The download is about 120 MB, which can take longer than a client waits for a server to start. Run the tool once in a terminal before you open the client:
 
 ```text
-dotnet dnx OfficeIMO.Tool@4.0.1 help --yes
+dotnet dnx OfficeIMO.Tool@4.1.0 help --yes
 ```
 
 Set `OFFICEIMO_MCP_ALLOWED_ROOTS` in the environment that starts the client. Choose only folders containing documents you intend to make available, including a destination folder for converted output. For example, launch a terminal client from that folder:
@@ -36,7 +36,7 @@ Codex doesn't pass `OFFICEIMO_MCP_ALLOWED_ROOTS` from your environment to a plug
 ```toml
 [mcp_servers.officeimo]
 command = "dotnet"
-args = ["dnx", "OfficeIMO.Tool@4.0.1", "mcp", "serve", "--stdio", "--yes"]
+args = ["dnx", "OfficeIMO.Tool@4.1.0", "mcp", "serve", "--stdio", "--yes"]
 env = { OFFICEIMO_MCP_ALLOWED_ROOTS = "/absolute/path/to/documents" }
 startup_timeout_sec = 120
 ```
@@ -65,7 +65,7 @@ For MCP-only setup, add this server under `mcpServers` in the client's `mcp.json
   "officeimo": {
     "type": "stdio",
     "command": "dotnet",
-    "args": ["dnx", "OfficeIMO.Tool@4.0.1", "mcp", "serve", "--stdio", "--yes"],
+    "args": ["dnx", "OfficeIMO.Tool@4.1.0", "mcp", "serve", "--stdio", "--yes"],
     "env": { "OFFICEIMO_MCP_ALLOWED_ROOTS": "/absolute/path/to/documents" }
   }
 }
@@ -78,7 +78,7 @@ Manual MCP configuration exposes tools; install the plugin bundle to load its sk
 The canonical `plugin.json`, `mcp.json`, and `skills/` follow Agent Plugins 1.0.0. Clients may support only a subset of components. A client with manual MCP configuration can launch the same server:
 
 ```text
-dotnet dnx OfficeIMO.Tool@4.0.1 mcp serve --stdio --yes
+dotnet dnx OfficeIMO.Tool@4.1.0 mcp serve --stdio --yes
 ```
 
 Use that client's native STDIO configuration syntax and pass the allowed-roots environment above. Local tools require a client that can execute on the machine containing the documents. They cannot read a desktop folder from a cloud-only conversation.

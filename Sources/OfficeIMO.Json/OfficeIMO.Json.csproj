@@ -1,12 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <PackageVersion>4.0.1</PackageVersion>
+    <PackageVersion>4.1.0</PackageVersion>
     <OfficeIMOFluent>true</OfficeIMOFluent>
     <DefineConstants>$(DefineConstants);OFFICEIMO_JSON</DefineConstants>
     <Description>JSON for .NET with source positions and exact numbers: JSON Schema validation with clear findings, JSON Patch, JSON Merge Patch, JSON Pointer and JSONPath queries, with limits for untrusted input.</Description>
 
-    <VersionPrefix>4.0.1</VersionPrefix>
+    <VersionPrefix>4.1.0</VersionPrefix>
     <TargetFrameworks>netstandard2.0;net10.0;net472</TargetFrameworks>
     <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
     <Company>Evotec</Company>
