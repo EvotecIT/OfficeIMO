@@ -425,6 +425,8 @@ namespace OfficeIMO.Word.Pdf {
             if (info == null) return null;
             if (ResolveNativeListMarkerFontStrut(info.Value, marker, markerRun.FontFamily, markerRun.StandardFont, nativeFontMap)
                 is not { } font) return null;
+            // The numbering font alone sizes the marker's line, so the glyph painted in its place adds no height of its own.
+            markerRun.ScriptLineBox = new PdfCore.PdfScriptLineBox(double.Epsilon, 0D);
             return new PdfCore.PdfTextRun(string.Empty, bold: markerRun.Bold, italic: markerRun.Italic,
                 fontSize: markerRun.FontSize, standardFont: font.Slot, fontFamily: font.Family) {
                 IsLineBoxStrut = true, ContributesLineBoxDescent = false

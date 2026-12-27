@@ -321,8 +321,10 @@ public partial class Word {
     [InlineData(true, false, false, 16.5D, 18.7D)]
     [InlineData(false, true, false, 18.7D, 18.7D)]
     [InlineData(false, false, true, 18.7D, 18.7D)]
+    // The painted bullet's own font, taller at the size of the marker, adds nothing.
+    [InlineData(false, false, false, 18.7D, 18.7D, 600, "44")]
     public void SaveAsPdf_NormalizedBulletLineUsesTheNumberingLevelFontAscent(bool wrapped, bool markerInFontSlot, bool header,
-        double lineGap, double itemGap) {
+        double lineGap, double itemGap, short markerAscent = 1200, string? markerSize = null) {
         using WordDocument source = WordDocument.Create();
         WordList list;
         if (header) {
@@ -333,8 +335,10 @@ public partial class Word {
         // The header list keeps its own first level and takes the marker text and font; the body list adds the level.
         WordListLevel target = header ? list.Numbering.Levels[0] : list.Numbering.AddLevel(level);
         if (header) target.LevelText = level.LevelText;
-        WordNodeXml.Edit<Level>(source, target.Node, markup => markup.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
-            new RunFonts { Ascii = "Marker Face", HighAnsi = "Marker Face" }));
+        WordNodeXml.Edit<Level>(source, target.Node, markup => {
+            markup.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(new RunFonts { Ascii = "Marker Face", HighAnsi = "Marker Face" });
+            if (markerSize != null) markup.NumberingSymbolRunProperties.Append(new FontSize { Val = markerSize });
+        });
         foreach (string text in wrapped ? new[] { "A\nB", "C" } : new[] { "A", "B", "C" }) {
             WordParagraph paragraph = list.AddItem(text);
             paragraph.FontFamily = "Body Face"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(11);
@@ -349,7 +353,7 @@ public partial class Word {
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Body Face",
             ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(1000, -500, 0, 500, scalars)));
         var marker = new PdfEmbeddedFontFamily("Marker Face",
-            ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(1200, -300, 0, 300, scalars));
+            ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(markerAscent, -300, 0, 300, scalars));
         if (markerInFontSlot) options.RegisterFontFamily(PdfStandardFont.TimesRoman, marker);
         else options.RegisterNamedFontFamily(marker);
 
