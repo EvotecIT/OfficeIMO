@@ -291,6 +291,12 @@ internal static class TnefMapiCodec {
                     OfficeDiagnosticSeverity.Warning, location));
                 encoded.SetLength(0);
                 WriteEncodedProperty(encoded, property, codePage, useReplacementEncoding: true);
+            } catch (Exception ex) when (ex is ArgumentException || ex is InvalidCastException ||
+                ex is FormatException || ex is NotSupportedException || ex is OverflowException) {
+                diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_PROPERTY_WRITE_INVALID",
+                    string.Concat("Property 0x", property.PropertyId.ToString("X4", CultureInfo.InvariantCulture),
+                        " could not be serialized: ", ex.Message), OfficeDiagnosticSeverity.Error, location));
+                return;
             }
             encoded.WriteTo(output);
         }
