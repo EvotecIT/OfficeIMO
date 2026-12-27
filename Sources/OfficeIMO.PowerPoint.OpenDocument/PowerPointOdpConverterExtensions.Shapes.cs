@@ -279,6 +279,13 @@ public static partial class PowerPointOdpConverterExtensions {
         }
     }
 
+    private static void ApplyOdpStroke(OfficeShape stroked, OfficeColor stroke, PowerPointShape target) {
+        target.StrokeColor = stroke;
+        target.StrokeWidth = OfficeLength.Points(Math.Min(1584D, stroked.StrokeWidth));
+        target.SetStrokePattern(stroked, stroked.StrokeWidth > 0D ? stroked.StrokeDashArray.Select(length => length / stroked.StrokeWidth).ToArray() : null);
+        if (stroked.StrokeOpacity is < 1D and var strokeOpacity) target.StrokeOpacity = strokeOpacity;
+    }
+
     private static void ApplyOdpPaint(OdpShape source, OdfDrawnShape drawn, IReadOnlyList<OfficeShape> parts, PowerPointShape target) {
         OfficeShape? filled = parts.FirstOrDefault(HasOdpFill), stroked = parts.FirstOrDefault(static part => part.StrokeColor.HasValue);
         double opacity = (filled ?? parts[0]).FillOpacity ?? 1D;
@@ -288,10 +295,7 @@ public static partial class PowerPointOdpConverterExtensions {
             if (opacity < 1D) target.FillOpacity = opacity;
         } else if (filled != null && drawn.Gradient is { } gradient) target.Fill = ToOdpGradientFill(gradient, opacity);
         if (stroked is not { StrokeColor: { } stroke }) return;
-        target.StrokeColor = stroke;
-        target.StrokeWidth = OfficeLength.Points(Math.Min(1584D, stroked.StrokeWidth));
-        target.SetStrokePattern(stroked, stroked.StrokeWidth > 0D ? stroked.StrokeDashArray.Select(length => length / stroked.StrokeWidth).ToArray() : null);
-        if (stroked.StrokeOpacity is < 1D and var strokeOpacity) target.StrokeOpacity = strokeOpacity;
+        ApplyOdpStroke(stroked, stroke, target);
         if (filled != null || stroked.Kind != OfficeShapeKind.Path || OfficePathContour.Split(stroked.PathCommands).All(static contour => contour.IsClosed)) return;
         if (ReadOdpArrow(source, source.StrokeStartMarkerName, source.StrokeStartMarkerWidth, stroked.StrokeWidth) is { } start) {
             target.StartArrow = start.Kind; target.StartArrowWidth = start.Size; target.StartArrowLength = start.Length;

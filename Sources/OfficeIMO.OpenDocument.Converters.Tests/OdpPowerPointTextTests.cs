@@ -166,13 +166,22 @@ public sealed class OdpPowerPointTextTests {
     }
 
     [Theory]
-    [InlineData("draw:stroke=\"solid\"", true)]
-    [InlineData("draw:stroke=\"none\"", false)]
-    [InlineData("", false)]
-    public void APictureKeepsTheOutlineItDeclares(string stroke, bool framed) {
+    [InlineData("draw:stroke=\"solid\"", true, false, null)]
+    [InlineData("draw:stroke=\"dash\" draw:stroke-dash=\"Dots\" svg:stroke-opacity=\"25%\"", true, true, 0.25D)]
+    [InlineData("draw:stroke=\"solid\" svg:stroke-opacity=\"0%\"", true, false, 0D)]
+    [InlineData("draw:stroke=\"none\"", false, false, null)]
+    [InlineData("", false, false, null)]
+    public void APictureKeepsTheOutlineItDeclares(string stroke, bool framed, bool dashed, double? opacity) {
         using PowerPointDocument target = Convert("<style:style style:name=\"framed\" style:family=\"graphic\"><style:graphic-properties " + stroke + " svg:stroke-color=\"#ff0000\" svg:stroke-width=\"0.1cm\"/></style:style>", string.Empty,
-            "<draw:frame draw:style-name=\"framed\" " + Box + "><draw:image><office:binary-data>iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==</office:binary-data></draw:image></draw:frame>", out _);
-        Assert.Equal(framed ? "FF0000" : null, Assert.Single(target.Slides[0].Shapes).StrokeColor?.ToRgbHex());
+            "<draw:frame draw:style-name=\"framed\" " + Box + "><draw:image><office:binary-data>iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==</office:binary-data></draw:image></draw:frame>", out _,
+            styleDefinitions: "<draw:stroke-dash draw:name=\"Dots\" draw:style=\"rect\" draw:dots1=\"1\" draw:dots1-length=\"0.8cm\" draw:distance=\"0.3cm\"/>");
+        PowerPointShape picture = Assert.Single(target.Slides[0].Shapes);
+        Assert.Equal(framed ? "FF0000" : null, picture.StrokeColor?.ToRgbHex());
+        using var saved = new MemoryStream(); target.Save(saved);
+        using var package = new ZipArchive(new MemoryStream(saved.ToArray()));
+        using Stream part = package.GetEntry("ppt/slides/slide1.xml")!.Open();
+        Assert.Equal(dashed, XDocument.Load(part).Descendants().Any(element => element.Name.LocalName is "prstDash" or "custDash"));
+        Assert.Equal(opacity, picture.StrokeOpacity);
     }
 
     [Fact]

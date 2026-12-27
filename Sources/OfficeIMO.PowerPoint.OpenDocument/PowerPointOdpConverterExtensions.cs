@@ -943,6 +943,10 @@ public static partial class PowerPointOdpConverterExtensions {
         // A picture covers its fill, and only a declared line frames it.
         if (target is PowerPointImage) {
             if (source.ReadGraphicProperty(OdfNamespaces.Draw + "stroke") is not ("solid" or "dash")) return 0;
+            if (OdgPage.ReadDrawnShape(source.Document, source.Element)?.Parts.FirstOrDefault(static part => part.StrokeColor.HasValue) is { StrokeColor: { } line } framed) {
+                ApplyOdpStroke(framed, line, target);
+                return 0;
+            }
         } else if (source.FillColor.HasValue) target.FillColor = source.FillColor.Value;
         if (source.StrokeColor.HasValue) target.StrokeColor = source.StrokeColor.Value;
         if (source.StrokeWidthValue.HasValue) {
