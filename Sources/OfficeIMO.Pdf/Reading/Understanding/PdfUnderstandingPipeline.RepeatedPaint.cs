@@ -7,7 +7,7 @@ internal sealed partial class PdfUnderstandingPipeline {
     /// Like undecodable runs, copies stay in the raw evidence for inspection and redaction.
     /// </summary>
     private static IReadOnlyList<PdfTextSpan> FilterRepeatedPaint(PdfUnderstandingPageContext context, IReadOnlyList<PdfTextSpan> runs) {
-        const double CellSize = 6D;
+        const double CellSize = MaximumCopyOffset;
         var cells = new Dictionary<(string Text, long X, long Y), List<int>>();
         HashSet<int>? copies = null;
         for (int index = 0; index < runs.Count; index++) {
@@ -32,18 +32,12 @@ internal sealed partial class PdfUnderstandingPipeline {
         return runs.Where((_, index) => !copies.Contains(index)).ToList().AsReadOnly();
 
         (List<int> Cell, int Position)? FindOriginal(PdfTextSpan run, string text, long cellX, long cellY) {
-            double advance = Math.Abs(run.Advance), reach = Math.Min(CellSize, run.FontSize * 0.2D);
             for (long x = cellX - 1; x <= cellX + 1; x++) {
                 for (long y = cellY - 1; y <= cellY + 1; y++) {
                     if (!cells.TryGetValue((text, x, y), out List<int>? cell)) continue;
                     context.ConsumeWork(cell.Count);
                     for (int position = 0; position < cell.Count; position++) {
-                        PdfTextSpan other = runs[cell[position]];
-                        double otherAdvance = Math.Abs(other.Advance), near = Math.Min(reach, Math.Min(advance, otherAdvance) * 0.5D);
-                        if (Math.Abs(other.X - run.X) <= near && Math.Abs(other.Y - run.Y) <= near &&
-                            Math.Abs(otherAdvance - advance) <= Math.Max(otherAdvance, advance) * 0.1D &&
-                            Math.Abs(other.FontSize - run.FontSize) <= run.FontSize * 0.05D &&
-                            Math.Abs(other.RotationDegrees - run.RotationDegrees) <= 1D) return (cell, position);
+                        if (LiesOver(runs[cell[position]], run)) return (cell, position);
                     }
                 }
             }
@@ -52,5 +46,20 @@ internal sealed partial class PdfUnderstandingPipeline {
 
         static int Rank(PdfTextSpan run) => (run.IsArtifactContent ? 0 : run.MarkedContentId.HasValue ? 4 : 2) + (run.IsVisible ? 1 : 0);
         static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
+    }
+
+    private const double MaximumCopyOffset = 6D;
+
+    /// <summary>Whether one text is the other painted again over itself.</summary>
+    internal static bool IsRepeatedPaint(PdfTextSpan first, PdfTextSpan second) =>
+        LiesOver(first, second) && string.Equals(first.Text.Trim(), second.Text.Trim(), StringComparison.Ordinal);
+
+    private static bool LiesOver(PdfTextSpan first, PdfTextSpan second) {
+        double firstAdvance = Math.Abs(first.Advance), secondAdvance = Math.Abs(second.Advance);
+        double reach = Math.Min(MaximumCopyOffset, Math.Min(second.FontSize * 0.2D, Math.Min(firstAdvance, secondAdvance) * 0.5D));
+        return Math.Abs(first.X - second.X) <= reach && Math.Abs(first.Y - second.Y) <= reach &&
+            Math.Abs(firstAdvance - secondAdvance) <= Math.Max(firstAdvance, secondAdvance) * 0.1D &&
+            Math.Abs(first.FontSize - second.FontSize) <= second.FontSize * 0.05D &&
+            Math.Abs(first.RotationDegrees - second.RotationDegrees) <= 1D;
     }
 }

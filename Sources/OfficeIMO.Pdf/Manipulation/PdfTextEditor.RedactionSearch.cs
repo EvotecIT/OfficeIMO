@@ -97,6 +97,7 @@ internal static partial class PdfTextEditor {
             var visibleKeys = new HashSet<PdfContentOrderKey>(readPage.GetGlyphTextSpans(cancellationToken: search.CancellationToken)
                 .Select(static span => span.ContentOrderKey).OfType<PdfContentOrderKey>());
             foreach (PdfRedactionBlockCandidate candidate in page) {
+                IncludeRepeatedPaint(candidate, spans, visibleKeys, budget);
                 // Coincident matches share a rectangle, but each layer owns its own baselines.
                 IReadOnlyList<PdfTextSpan> Owners(PdfTextSpan span) =>
                     span.ContentOrderKey is PdfContentOrderKey key && visibleKeys.Contains(key)
@@ -160,6 +161,35 @@ internal static partial class PdfTextEditor {
         areas.AddRange(rectangleAreas);
         findings = diagnostics.AsReadOnly();
         return areas.AsReadOnly();
+    }
+
+    // Reading keeps one copy of text painted again over itself, so the other copies join the block here.
+    private static void IncludeRepeatedPaint(PdfRedactionBlockCandidate candidate, IReadOnlyList<PdfTextSpan> spans,
+        HashSet<PdfContentOrderKey> visibleKeys, PdfRedactionSearchWorkBudget budget) {
+        foreach (bool visible in new[] { true, false }) {
+            IReadOnlyList<PdfTextSpan> owners = visible ? candidate.VisibleOwners : candidate.HiddenOwners;
+            if (owners.Count == 0) continue;
+            var painted = new List<PdfTextSpan>();
+            var others = new List<PdfTextSpan>();
+            foreach (PdfTextSpan span in spans) {
+                if ((span.ContentOrderKey is PdfContentOrderKey key && visibleKeys.Contains(key)) != visible || string.IsNullOrWhiteSpace(span.Text)) continue;
+                PdfTextSpanBounds bounds = PdfTextSpanGeometry.GetRedactionBounds(span);
+                if (bounds.Right <= candidate.Bounds.Left || bounds.Left >= candidate.Bounds.Right ||
+                    bounds.Top <= candidate.Bounds.Bottom || bounds.Bottom >= candidate.Bounds.Top) continue;
+                budget.Charge(owners.Count);
+                bool owned = owners.Any(owner => IsOnOwnerBaseline(owner, span.X, span.Y) || IsOnOwnerBaseline(span, owner.X, owner.Y));
+                (owned ? painted : others).Add(span);
+            }
+            for (int index = 0; index < painted.Count && others.Count > 0; index++) {
+                budget.Charge(others.Count);
+                PdfTextSpan source = painted[index];
+                foreach (PdfTextSpan copy in others.Where(other => PdfUnderstandingPipeline.IsRepeatedPaint(source, other)).ToArray()) {
+                    others.Remove(copy);
+                    painted.Add(copy);
+                    candidate.IncludeCopy(copy, copy.X - source.X, copy.Y - source.Y, visible);
+                }
+            }
+        }
     }
 
     private static bool IsOnOwnerBaseline(PdfTextSpan owner, double x, double y) {
@@ -451,7 +481,7 @@ internal sealed class PdfRedactionBlockCandidate {
     }
 
     internal int PageNumber { get; }
-    internal PdfTextSpanBounds Bounds { get; }
+    internal PdfTextSpanBounds Bounds { get; private set; }
     internal string Label { get; private set; }
     private List<string>? _labels;
 
@@ -463,6 +493,13 @@ internal sealed class PdfRedactionBlockCandidate {
     internal IReadOnlyList<PdfTextSpan> VisibleOwners { get; private set; } = Array.Empty<PdfTextSpan>();
     internal IReadOnlyList<PdfTextSpan> HiddenOwners { get; private set; } = Array.Empty<PdfTextSpan>();
     internal bool IsHiddenOnly => VisibleOwners.Count == 0;
+
+    internal void IncludeCopy(PdfTextSpan copy, double offsetX, double offsetY, bool visible) {
+        if (visible) VisibleOwners = VisibleOwners.Append(copy).ToArray();
+        else HiddenOwners = HiddenOwners.Append(copy).ToArray();
+        Bounds = new PdfTextSpanBounds(Bounds.Left + Math.Min(0D, offsetX), Bounds.Bottom + Math.Min(0D, offsetY),
+            Bounds.Right + Math.Max(0D, offsetX), Bounds.Top + Math.Max(0D, offsetY));
+    }
 
     internal void IncludeLayer(PdfRedactionBlockCandidate other) {
         if (VisibleOwners.Count == 0) VisibleOwners = other.VisibleOwners;

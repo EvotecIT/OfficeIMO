@@ -358,6 +358,21 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.DoesNotContain("secret", result.ToDocument().Read().Text, StringComparison.Ordinal);
         }
 
+        [Fact]
+        public void WholeBlockSearchTakesTheShadowOfItsText() {
+            // The shadow is painted twice, each copy a little further from the text.
+            byte[] bytes = BuildTextContentRedactionSource("BT /F1 12 Tf 74.8 717.2 Td (the secret word) Tj ET BT /F1 12 Tf 73.4 718.6 Td (the secret word) Tj ET " +
+                "BT /F1 12 Tf 72 720 Td (the secret word) Tj ET BT /F1 12 Tf 72 700 Td (Kept text) Tj ET");
+            PdfDocument source = PdfDocument.Load(bytes);
+            PdfRedactionPlan plan = source.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("secret word"));
+            Assert.True(plan.IsReviewable, DescribeFindings(plan));
+
+            PdfRedactionApplyResult result = source.Redactions.Apply(plan);
+
+            Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
+            Assert.Equal("Kept text", result.ToDocument().ExtractText().Trim());
+        }
+
         [Theory]
         [InlineData("(hidden secret words)")]
         [InlineData("<FEFF00730065006300720065007400>")]
