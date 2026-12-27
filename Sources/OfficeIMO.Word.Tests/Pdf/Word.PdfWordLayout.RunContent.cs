@@ -21,4 +21,12 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(header[0].StartBaseLine.X, header[5].StartBaseLine.X, 1);
         Assert.True(header[5].StartBaseLine.Y < header[0].StartBaseLine.Y - 10D);
     }
+
+    // A quotation mark typed in a right-to-left run takes the complex-script font, which its style can set.
+    [Fact]
+    public void SaveAsPdf_RightToLeftRunTakesTheComplexScriptFontOfItsStyle() {
+        using PdfPigDocument pdf = Render("<w:p><w:pPr><w:pStyle w:val=\"Quoted\"/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t>\u201C</w:t></w:r></w:p>",
+            styles: "<w:style w:type=\"paragraph\" w:styleId=\"Quoted\"><w:name w:val=\"Quoted\"/><w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\" w:cs=\"Arial\"/></w:rPr></w:style>");
+        Assert.Contains("Arial", Assert.Single(pdf.GetPage(1).Letters).FontName, StringComparison.Ordinal);
+    }
 }
