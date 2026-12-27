@@ -142,7 +142,9 @@ public abstract partial class OdfShape {
         Document.MarkPartDirty(part);
     }
     internal void Dirty() => Document.MarkPartDirty(PartPath);
-    internal OdfStyle EnsureGraphicStyle() => Document.Styles.EnsureAutomaticStyle(Element, OdfNamespaces.Draw + "style-name", OdfStyleFamily.Graphic, "ofGr", PartPath);
+    internal OdfStyle EnsureGraphicStyle() => Element.Attribute(OdfNamespaces.Draw + "style-name") == null && Element.Attribute(OdfNamespaces.Presentation + "style-name") != null
+        ? Document.Styles.EnsureAutomaticStyle(Element, OdfNamespaces.Presentation + "style-name", OdfStyleFamily.Presentation, "ofPr", PartPath)
+        : Document.Styles.EnsureAutomaticStyle(Element, OdfNamespaces.Draw + "style-name", OdfStyleFamily.Graphic, "ofGr", PartPath);
     internal string EnsureXmlId() {
         if (!string.IsNullOrWhiteSpace(XmlId)) return XmlId!;
         var ids = new HashSet<string>(ShapeIdentifierElements().SelectMany(ShapeIdentifierAttributes)
@@ -173,8 +175,10 @@ public abstract partial class OdfShape {
             string.Equals(attribute.Value, id, StringComparison.Ordinal));
     }
     private OdfStyle? GetGraphicStyle() {
-        string? name = (string?)Element.Attribute(OdfNamespaces.Draw + "style-name");
-        return name == null ? null : Document.Styles.FindInPart(OdfStyleFamily.Graphic, name, PartPath);
+        if ((string?)Element.Attribute(OdfNamespaces.Draw + "style-name") is { } name) return Document.Styles.FindInPart(OdfStyleFamily.Graphic, name, PartPath);
+        // Titles, outlines and other placeholders of a slide take their look from presentation styles.
+        return (string?)Element.Attribute(OdfNamespaces.Presentation + "style-name") is { } presentation
+            ? Document.Styles.FindInPart(OdfStyleFamily.Presentation, presentation, PartPath) : null;
     }
     internal string? ReadGraphicProperty(XName name, XName? shorthand = null) {
         OdfStyle? style = GetGraphicStyle();

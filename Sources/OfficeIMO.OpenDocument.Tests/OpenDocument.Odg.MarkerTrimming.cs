@@ -94,7 +94,7 @@ public class OpenDocumentOdgMarkerTrimmingTests {
         var path = page.Shapes.AddPath(new OfficeRect(P(20), P(20), P(100), P(50)), new OdfViewBox(0, 0, 100, 100), data.ToString(), "Bounded");
         path.StrokeEndMarkerName = "Arrow"; path.StrokeEndMarkerWidth = P(20);
         string before = document.GetXml("content.xml").ToString(); var result = page.ProjectDrawing();
-        Assert.Contains(result.Value.Elements.OfType<OfficeDrawingShape>(), shape => shape.Shape.PathCommands.Count == 201);
+        Assert.Contains(result.Value.Drawn<OfficeDrawingShape>(), shape => shape.Shape.PathCommands.Count == 201);
         Assert.Equal(OdfConversionMappingStatus.Unsupported, Assert.Single(result.Report.ForFeature("shape:Bounded:markers")).Status);
         Assert.Empty(result.Report.ForFeature("shape:Bounded:marker-end"));
         Assert.Equal(before, document.GetXml("content.xml").ToString());

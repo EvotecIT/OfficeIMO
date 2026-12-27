@@ -4,13 +4,54 @@ namespace OfficeIMO.OpenDocument;
 
 public sealed partial class OdgPage {
     private static bool PrepareTextBoxLayout(OdgShape shape) => IsOrdinaryTextBox(shape) &&
-        (HasInstanceTextBoxSize(shape) || shape.ReadGraphicProperty(OdfNamespaces.Draw + "auto-grow-height") == "true" ||
+        (HasInstanceTextBoxSize(shape) || shape.ReadGraphicProperty(OdfNamespaces.Draw + "auto-grow-height") != "false" ||
             shape.ReadGraphicProperty(OdfNamespaces.Draw + "auto-grow-width") == "true");
 
     private static bool ReadProjectionGrowth(OdgShape shape, string name, HashSet<string> losses) {
         string? value = shape.ReadGraphicProperty(OdfNamespaces.Draw + name);
         if (value is not (null or "false" or "true")) losses.Add("text-auto-size");
-        return value == "true";
+        // A text box grows downwards unless it says otherwise.
+        return value == null ? name == "auto-grow-height" && IsOrdinaryTextBox(shape) && !IsFitted(shape) : value == "true";
+    }
+
+    private static bool IsFitted(OdgShape shape) {
+        try { return shape.TextFitMode is not (null or OdfTextFitMode.None); }
+        catch (NotSupportedException) { return true; }
+    }
+
+    private static double VerticalShare(OfficeTextVerticalAlignment vertical) => vertical switch {
+        OfficeTextVerticalAlignment.Center => 0.5D, OfficeTextVerticalAlignment.Bottom => 1D, _ => 0D
+    };
+
+    /// <summary>How far text or a frame that grew by <paramref name="room"/> below zero moves back, for the share of the growth on the near side.</summary>
+    private static double AlignTextOverflow(double room, double share) => room < 0D ? room * share : 0D;
+
+    private static double AlignmentShare(OfficeAlignment? alignment) => alignment switch {
+        OfficeAlignment.Center => 0.5D, OfficeAlignment.Right or OfficeAlignment.End => 1D, _ => 0D
+    };
+
+    /// <summary>The alignment that a shape gives its text, whatever its paragraphs say.</summary>
+    private static OfficeAlignment? ReadTextStyleAlignment(OdgShape shape) =>
+        OdfTextStyleResolver.ResolveShape(shape.Document.Styles, shape.Element, shape.Element, shape.PartPath)
+            .Concat(shape.Document.Styles.FindDefault(OdfStyleFamily.Graphic) is { } inherited ? new[] { inherited } : Array.Empty<OdfStyle>())
+            .Select(static style => OdfAlignment.ParseAlignment((string?)style.ParagraphProperties?.Attribute(OdfNamespaces.Fo + "text-align")))
+            .FirstOrDefault(static alignment => alignment != null);
+
+    /// <summary>The size text needs when its frame does not grow with it, and how much of the added width is text and not room for its ink. Viewers let such text run over the edges of the shape.</summary>
+    private static (double Width, double Height, OfficeTextPadding Padding, double TextOverflow) MeasureTextOverflow(OfficeDrawing target, IReadOnlyList<OfficeRichTextParagraph> paragraphs,
+        double width, double height, OfficeTextPadding padding, bool wrapText, CancellationToken cancellationToken, OfficeDrawingTextMetrics? layoutMetrics) {
+        if (width <= 0D || height < 0D) return (width, height, padding, 0D);
+        // Padding never takes the whole width of a small shape.
+        if (width - padding.Horizontal <= 0D) padding = new OfficeTextPadding(0D, padding.Top, 0D, padding.Bottom);
+        OfficeDrawingTextMetrics metrics = ResolveTextMetrics(target, layoutMetrics, cancellationToken);
+        double contentWidth = width - padding.Horizontal, textOverflow = 0D;
+        if (!wrapText) {
+            textOverflow = Math.Max(0D, OfficeDrawingTextLayout.NaturalParagraphWidth(paragraphs, metrics, cancellationToken) - contentWidth);
+            contentWidth = Math.Max(contentWidth, OfficeDrawingTextLayout.RequiredParagraphFrameWidth(paragraphs, metrics, cancellationToken));
+        }
+        OfficeRichTextBlockLayout layout = OfficeDrawingTextLayout.CreateParagraphsWithMetrics(paragraphs, contentWidth, double.MaxValue, metrics, wrapText, cancellationToken: cancellationToken);
+        double needed = OfficeDrawingTextLayout.RequiredFrameHeight(layout, metrics.MeasurePaintBounds, metrics.MeasureSegmentPaintBounds) + padding.Vertical;
+        return (Math.Max(width, contentWidth + padding.Horizontal), needed > height + 0.01D ? needed : height, padding, textOverflow);
     }
 
     private static bool HasInstanceTextBoxSize(OdgShape shape) => shape.TextRoot.Name == OdfNamespaces.Draw + "text-box" &&
@@ -29,9 +70,6 @@ public sealed partial class OdgPage {
         try { fitting = shape.TextFitMode is not (null or OdfTextFitMode.None); }
         catch (NotSupportedException) { fitting = true; }
         if (!IsOrdinaryTextBox(shape) ||
-            shape.ReadGraphicProperty(OdfNamespaces.Draw + "auto-grow-width") is not ("false" or "true") ||
-            shape.ReadGraphicProperty(OdfNamespaces.Draw + "auto-grow-height") is not ("false" or "true") ||
-            vertical != OfficeTextVerticalAlignment.Top ||
             fitting || losses.Contains("writing-mode") || losses.Contains("wrap-option") || losses.Contains("text-area-alignment") ||
             losses.Contains("text-auto-size") || losses.Contains("text-size-constraints") ||
             losses.Contains("text-chain-flow") ||
@@ -71,7 +109,7 @@ public sealed partial class OdgPage {
         target = ResizeTextCanvas(target, width, height);
         normalizeHorizontalPaint = growWidth;
         report.Add(feature + ":text-auto-size", OdfConversionMappingStatus.Approximated,
-            message: "A horizontal top-aligned text box grows using shared paragraph, font and paint measurement. Width grows before height; wrapping is measured at the resolved width. " +
+            message: "A horizontal text box grows using shared paragraph, font and paint measurement. Width grows before height; wrapping is measured at the resolved width. " +
                 "Instance minima replace saved dimensions; matching maxima cap the corresponding enabled growth. Without an instance minimum the saved dimension remains the floor. " +
                 "Native metrics and later font-provider changes can alter growth. ODF geometry is unchanged.");
         return target;

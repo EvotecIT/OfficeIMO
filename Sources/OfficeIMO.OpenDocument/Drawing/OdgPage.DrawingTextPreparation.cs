@@ -31,7 +31,7 @@ public sealed partial class OdgPage {
                 TextFrameProjection prepared = ProjectText(shape, local, report, width, height, fields,
                     cancellationToken: cancellationToken, layoutMetrics: layoutMetrics);
                 fields.PreparedTextFrames.Add(shape.Element, prepared);
-                fields.ProjectedFrameBounds.Add(shape.Element, new OdfPointBounds(bounds.Left, bounds.Top,
+                fields.ProjectedFrameBounds.Add(shape.Element, new OdfPointBounds(bounds.Left + prepared.FrameLeft, bounds.Top + prepared.FrameTop,
                     prepared.Width, prepared.Height));
             } catch (Exception exception) when (exception is FormatException or ArgumentException or NotSupportedException or InvalidDataException or OverflowException or OfficeLimitExceededException) {
                 // The paint pass owns the geometry failure mapping. Cancellation

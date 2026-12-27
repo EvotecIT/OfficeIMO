@@ -103,12 +103,8 @@ public class OpenDocumentOdgGradientTests {
     [InlineData("Percent")]
     [InlineData("Angle")]
     [InlineData("ExtendedStops")]
-    [InlineData("FixedSteps")]
     [InlineData("AxialBorder")]
     [InlineData("OffAreaRadial")]
-    [InlineData("Ellipsoid")]
-    [InlineData("Square")]
-    [InlineData("Rectangular")]
     public void UnsupportedActiveFillRetainsStrokeAndSourceAndEnforcesLossPolicy(string kind) {
         var (document, page, shape) = Scene(new OdfGradientPattern(OdfGradientStyle.Linear, Red, Blue)); XElement raw = Definition(document);
         switch (kind) {
@@ -117,7 +113,6 @@ public class OpenDocumentOdgGradientTests {
             case "Percent": raw.SetAttributeValue(OdfNamespaces.Draw + "border", "1e1%"); break;
             case "Angle": raw.SetAttributeValue(OdfNamespaces.Draw + "angle", "INFdeg"); break;
             case "ExtendedStops": raw.Add(Stop(0, Red), Stop(.5, Blue), Stop(1, Red)); break;
-            case "FixedSteps": shape.GradientStepCount = 12; break;
             case "AxialBorder": document.Styles.FindGradient("Paint")!.Pattern = new OdfGradientPattern(OdfGradientStyle.Axial, Red, Blue, border: 1); break;
             case "OffAreaRadial": document.Styles.FindGradient("Paint")!.Pattern = new OdfGradientPattern(OdfGradientStyle.Radial, Red, Blue, centerX: -.1); break;
             default: raw.SetAttributeValue(OdfNamespaces.Draw + "style", kind.ToLowerInvariant()); break;

@@ -5,13 +5,21 @@ using PptCore = OfficeIMO.PowerPoint;
 namespace OfficeIMO.PowerPoint.Pdf;
 
 public static partial class PowerPointPdfConverterExtensions {
-    private static void RenderTextBox(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointTextBox textBox, double x, double y, double width, double height, int slideNumber, PowerPointPdfExportOptions options) {
+    private static void RenderTextBox(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointTextBox textBox, double x, double y, double width, double height, int slideNumber, double pageWidth, double pageHeight, PowerPointPdfExportOptions options, bool grouped) {
         var diagnostics = new List<OfficeDiagnostic>();
         OfficeDrawing drawing = PptCore.PowerPointSlideImageRenderer.CreateTextBoxDrawing(
             textBox, width, height, diagnostics, options.NativeTextMeasure!, options.NativeTextDefaultFontFamily, options.CancellationToken);
-        bool renderedGeometry = options.Includes(PowerPointPdfContent.AutoShapes) && RenderTextBoxGeometry(
-            canvas, textBox, x, y, drawing.Width, drawing.Height, slideNumber, options);
-        if (!renderedGeometry) RenderTextBoxFrame(canvas, textBox, x, y, drawing.Width, drawing.Height, slideNumber, options);
+        // A box that grew with its text can reach past the slide. A group is already cut off there, and its members have other coordinates.
+        bool grewPastSlide = !grouped && (drawing.Width > width && x + drawing.Width > pageWidth || drawing.Height > height && y + drawing.Height > pageHeight);
+        void Paint(Action<PdfCore.PdfPageCanvas> content) {
+            if (grewPastSlide) canvas.Clip(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(pageWidth), OfficeLength.Points(pageHeight), content);
+            else content(canvas);
+        }
+        Paint(target => {
+            bool renderedGeometry = options.Includes(PowerPointPdfContent.AutoShapes) && RenderTextBoxGeometry(
+                target, textBox, x, y, drawing.Width, drawing.Height, slideNumber, options);
+            if (!renderedGeometry) RenderTextBoxFrame(target, textBox, x, y, drawing.Width, drawing.Height, slideNumber, options);
+        });
         foreach (OfficeDiagnostic diagnostic in diagnostics) {
             string code = diagnostic.Code switch {
                 "powerpoint-text-overflow" => "text-box-overflow",
@@ -36,7 +44,7 @@ public static partial class PowerPointPdfConverterExtensions {
         RemoveUnavailableDrawingSlideLinks(drawing, options);
         // The authored frame is not a clipping boundary for PowerPoint text.
         // Retain finite overflow coordinates without enlarging or rescaling that frame.
-        if (drawing.Elements.Count > 0) canvas.DrawingForClippedRendering(drawing, x, y, drawing.Width, drawing.Height);
+        if (drawing.Elements.Count > 0) Paint(target => target.DrawingForClippedRendering(drawing, x, y, drawing.Width, drawing.Height));
     }
 
     private static void RenderTextBoxFrame(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointTextBox textBox, double x, double y, double width, double height,

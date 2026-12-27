@@ -93,7 +93,7 @@ public class OpenDocumentOdgConnectorRouteTests {
         connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(30, 20), OfficePathCommand.LineTo(60, 20), OfficePathCommand.LineTo(60, 60), OfficePathCommand.LineTo(100, 60) });
         start.Bounds = Rect(10, 30, 20, 20);
         Assert.Throws<NotSupportedException>(() => connector.ConnectorRouteCommands);
-        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
+        Assert.Single(page.ProjectDrawing().Report.Mappings, mapping => mapping.Feature.EndsWith(":route", StringComparison.Ordinal));
         connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(30, 40), OfficePathCommand.LineTo(60, 40), OfficePathCommand.LineTo(60, 60), OfficePathCommand.LineTo(100, 60) });
         Assert.False(page.ProjectDrawing().Report.HasSkippedOrUnsupported);
     }

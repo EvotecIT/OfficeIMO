@@ -43,6 +43,10 @@ public sealed partial class OdgPage {
         return matches.FirstOrDefault();
     }
 
+    private bool HasLayout => (string?)Master?.Attribute(OdfNamespaces.Style + "page-layout-name") is { } name &&
+        _document.GetXml("styles.xml").Root?.Element(OdfNamespaces.Office + "automatic-styles")?.Elements(OdfNamespaces.Style + "page-layout")
+            .Any(layout => (string?)layout.Attribute(OdfNamespaces.Style + "name") == name) == true;
+
     private XElement ResolveLayoutProperties(XElement? master) {
         string? name = (string?)master?.Attribute(OdfNamespaces.Style + "page-layout-name");
         XElement[] matches = _document.GetXml("styles.xml").Root?.Element(OdfNamespaces.Office + "automatic-styles")?

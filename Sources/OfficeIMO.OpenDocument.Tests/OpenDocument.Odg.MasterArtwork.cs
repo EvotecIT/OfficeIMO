@@ -6,7 +6,7 @@ namespace OfficeIMO.OpenDocument.Tests;
 
 public sealed class OpenDocumentOdgMasterArtworkTests {
     [Fact]
-    public void IndependentMasterTextProjectsWhileFormulaArtworkAndSquareGradientBackgroundRemainReported() {
+    public void IndependentMasterTextProjectsWithItsArtworkAndSquareGradientBackground() {
         var document = OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-master-artwork.odg"));
         string expected = new OdgShapes(document, document.Pages[0].Master!).Last().Text;
         Assert.StartsWith("Sequi aliquid", expected);
@@ -16,8 +16,8 @@ public sealed class OpenDocumentOdgMasterArtworkTests {
             Assert.Equal((11.75 * 72D / 2.54D), masterText.X, 6);
             Assert.Equal((6.25 * 72D / 2.54D), masterText.Y, 6);
             Assert.Empty(result.Value.Elements.OfType<OfficeDrawingImage>());
-            Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "page-background" && mapping.Status == OdfConversionMappingStatus.Skipped);
-            Assert.Contains(result.Report.Mappings, mapping => mapping.Status == OdfConversionMappingStatus.Skipped && mapping.Message!.Contains("custom-shape"));
+            Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "page-background" && mapping.Status == OdfConversionMappingStatus.Approximated);
+            Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Message?.Contains("custom-shape") == true);
             Assert.Equal(before, Parts(read));
             Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ProjectDrawing().RequireSupported());
         }

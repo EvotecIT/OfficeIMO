@@ -39,16 +39,18 @@ public sealed class OpenDocumentOdgTextClippingTests {
         var shape = page.Shapes.AddTextBox(Bounds(40, 30), "A long complete unwrapped caption", "Overhang");
         Configure(shape, OdfTextAreaVerticalAlignment.Top); shape.Paragraphs[0].Alignment = (OfficeAlignment)Enum.Parse(typeof(OfficeAlignment), alignment, true);
         var result = page.ProjectDrawing().RequireSupported();
-        Assert.False(IsClipped(result.Report)); Assert.Contains(shape.Text, SvgText(result.Value));
+        Assert.False(IsClipped(result.Report));
+        // Each wrapped line is an element of its own, and which spaces end a line depends on the font.
+        Assert.Equal(shape.Text.Replace(" ", string.Empty), SvgText(result.Value).Replace(" ", string.Empty));
     }
 
     [Theory]
-    [InlineData("frame", 4, OdfTextAreaVerticalAlignment.Top, true)]
+    [InlineData("frame", 4, OdfTextAreaVerticalAlignment.Top, false)]
     [InlineData("frame", 20, OdfTextAreaVerticalAlignment.Top, false)]
     [InlineData("frame", 14, OdfTextAreaVerticalAlignment.Bottom, true)]
     [InlineData("frame", 40, OdfTextAreaVerticalAlignment.Middle, false)]
-    [InlineData("rect", 4, OdfTextAreaVerticalAlignment.Top, true)]
-    [InlineData("ellipse", 4, OdfTextAreaVerticalAlignment.Top, true)]
+    [InlineData("rect", 4, OdfTextAreaVerticalAlignment.Top, false)]
+    [InlineData("ellipse", 4, OdfTextAreaVerticalAlignment.Top, false)]
     [InlineData("line", 4, OdfTextAreaVerticalAlignment.Top, true)]
     [InlineData("connector", 4, OdfTextAreaVerticalAlignment.Top, true)]
     public void CondensedLineBoxesReportActualPlacedGlyphClipping(string kind, double height,

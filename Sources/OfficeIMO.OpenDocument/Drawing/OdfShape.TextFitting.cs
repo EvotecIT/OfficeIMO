@@ -5,10 +5,10 @@ public abstract partial class OdfShape {
     /// <remarks>
     /// The nearest graphic style declaring either <c>draw:fit-to-size</c> or <c>style:shrink-to-fit</c> owns the complete mode.
     /// Setting writes both canonical boolean declarations, so an inherited opposite mode cannot remain active.
-    /// Shared drawing projection approximates shrink-to-fit only for fixed ordinary text boxes and rectangle labels.
+    /// Shared drawing projection approximates shrink-to-fit for shapes and text boxes of a fixed size.
     /// Its uniform font scale stops when the largest declared font reaches six points (or its original size if smaller);
     /// absolute paragraph metrics remain fixed. Clipping is reported, and later font-provider changes can change fitting.
-    /// Stretching, fitting combined with active auto-growth, line captions and other shape kinds remain outside that projection profile.
+    /// Stretching scales the unwrapped text to the text area. Fitting combined with active auto-growth and line captions remain outside that projection profile.
     /// </remarks>
     /// <exception cref="NotSupportedException">The effective native pair contains unknown, legacy or conflicting active values.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The assigned mode is not defined.</exception>
@@ -19,6 +19,9 @@ public abstract partial class OdfShape {
                 string? stretch = (string?)properties?.Attribute(OdfNamespaces.Draw + "fit-to-size");
                 string? shrink = (string?)properties?.Attribute(OdfNamespaces.Style + "shrink-to-fit");
                 if (stretch == null && shrink == null) continue;
+                // Office suites write these two values where the standard has a second attribute.
+                if (stretch == "shrink-to-fit") return OdfTextFitMode.ShrinkToFit;
+                if (stretch == "all") stretch = "true";
                 if (stretch is not (null or "false" or "true") || shrink is not (null or "false" or "true") ||
                     stretch == "true" && shrink == "true")
                     throw new NotSupportedException("Unsupported ODF text-fitting declarations.");
