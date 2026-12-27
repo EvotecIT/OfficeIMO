@@ -64,12 +64,11 @@ internal static partial class OneNotePageRenderer {
             double pendingSpace = 0D;
             foreach (OneNoteElement element in elements) {
                 bool participatesInFlow = element.Layout?.YHalfInches.HasValue != true;
-                double elementX = element.Layout?.XHalfInches.HasValue == true ? element.Layout.XHalfInches.Value * PointsPerHalfInch : 0D;
+                double elementX = ElementX(element);
                 double elementY = element.Layout?.YHalfInches.HasValue == true
                     ? element.Layout.YHalfInches.Value * PointsPerHalfInch
                     : cursor + Math.Max(pendingSpace, ParagraphSpaceBefore(element));
-                double remainingWidth = Math.Max(1D, width - Math.Max(0D, elementX));
-                double elementWidth = ResolveEstimatedWidth(element, remainingWidth, _options);
+                double elementWidth = ResolveElementWidth(element, elementX, width);
                 double elementHeight = MeasureElementHeight(element, elementWidth);
                 double extentWidth = MeasureElementWidthExtent(element, elementWidth);
                 right = Math.Max(right, elementX + extentWidth);
@@ -83,12 +82,26 @@ internal static partial class OneNotePageRenderer {
         }
 
         internal double MeasureElementWidthExtent(OneNoteElement element, double width) {
-            if (element is OneNoteOutline outline) return Math.Max(width,
-                MeasureWithoutChangingListNumbering(() => MeasureElementsBounds(outline.Children, width).Right));
-            if (element is OneNoteParagraph paragraph) return Math.Max(width,
-                MeasureWithoutChangingListNumbering(() => MeasureElementsBounds(paragraph.Children, width).Right));
+            if (element is OneNoteOutline outline) return Math.Max(width, MeasureElementsRight(outline.Children, width));
+            if (element is OneNoteParagraph paragraph) return Math.Max(width, MeasureElementsRight(paragraph.Children, width));
             return width;
         }
+
+        // The right edge needs no heights, so nested content is not laid out again for it at every level.
+        private double MeasureElementsRight(IEnumerable<OneNoteElement> elements, double width) {
+            double right = 1D;
+            foreach (OneNoteElement element in elements) {
+                double elementX = ElementX(element);
+                right = Math.Max(right, elementX + MeasureElementWidthExtent(element, ResolveElementWidth(element, elementX, width)));
+            }
+            return right;
+        }
+
+        private static double ElementX(OneNoteElement element) =>
+            element.Layout?.XHalfInches.HasValue == true ? element.Layout.XHalfInches.Value * PointsPerHalfInch : 0D;
+
+        private double ResolveElementWidth(OneNoteElement element, double elementX, double width) =>
+            ResolveEstimatedWidth(element, Math.Max(1D, width - Math.Max(0D, elementX)), _options);
 
         private double MeasureParagraphHeight(OneNoteParagraph paragraph, double width) {
             string prefix = CreateParagraphPrefix(paragraph, advanceListState: true);
@@ -156,15 +169,6 @@ internal static partial class OneNotePageRenderer {
             } finally {
                 _listMeasurementDepth--;
                 if (ownsSnapshot) RestoreListNumbering(snapshot!);
-            }
-        }
-
-        private T MeasureWithoutChangingListNumbering<T>(Func<T> measure) {
-            Dictionary<string, int> snapshot = SnapshotListNumbering();
-            try {
-                return measure();
-            } finally {
-                RestoreListNumbering(snapshot);
             }
         }
     }

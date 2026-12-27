@@ -239,7 +239,7 @@ namespace OfficeIMO.Visio {
             if (normalized.Length == 0) {
                 return null;
             }
-            while (normalized.StartsWith("GUARD(", StringComparison.OrdinalIgnoreCase) && normalized.EndsWith(")", StringComparison.Ordinal)) {
+            for (int depth = 0; depth < 64 && normalized.StartsWith("GUARD(", StringComparison.OrdinalIgnoreCase) && normalized.EndsWith(")", StringComparison.Ordinal); depth++) {
                 normalized = normalized.Substring(6, normalized.Length - 7).Trim();
             }
 

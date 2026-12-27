@@ -236,9 +236,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                     } else if (!isSectionMark || currentRuns.Count > 0 || runText.Length > 0 ||
                         !paragraphFormat.Equals(LegacyDocParagraphFormat.Default) &&
                         !paragraphFormat.Equals(new LegacyDocParagraphFormat(null, styleIndex: 0)) ||
-                        Bookmarks.Any(bookmark =>
-                            bookmark.StartCharacter >= currentParagraphStartCharacter && bookmark.StartCharacter <= textCharacter.CharacterPosition + 1 ||
-                            bookmark.EndCharacter >= currentParagraphStartCharacter && bookmark.EndCharacter <= textCharacter.CharacterPosition + 1)) {
+                        bookmarkProjection.HasBoundaryWithin(currentParagraphStartCharacter, textCharacter.CharacterPosition + 1)) {
                         AddCurrentTextAsParagraph(paragraphFormat, isSectionMark);
                     }
 

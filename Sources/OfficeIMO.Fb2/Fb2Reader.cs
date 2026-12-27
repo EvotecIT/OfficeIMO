@@ -10,6 +10,7 @@ namespace OfficeIMO.Fb2;
 
 internal static partial class Fb2Reader {
     internal const long MaxInputBytes = Fb2Document.MaxInputBytes;
+    private const int MaxNodes = 250_000;
     private static readonly XNamespace Fb = "http://www.gribuser.ru/xml/fictionbook/2.0";
     private static readonly XNamespace Link = "http://www.w3.org/1999/xlink";
     private const string Component = "OfficeIMO.Fb2";
@@ -71,8 +72,10 @@ internal static partial class Fb2Reader {
             while (scan.Read()) {
                 token.ThrowIfCancellationRequested();
                 nodes += 1 + scan.AttributeCount;
-                if (scan.Depth > 64 || nodes > 250_000)
-                    throw new InvalidDataException("The FictionBook XML exceeds its depth or node limit.");
+                if (scan.Depth > 64)
+                    throw new InvalidDataException("The FictionBook XML is nested deeper than 64 levels.");
+                if (nodes > MaxNodes)
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Fb2, "MaxXmlNodes", MaxNodes, message: "The FictionBook XML exceeds its node limit.");
             }
         }
         input.Position = 0;

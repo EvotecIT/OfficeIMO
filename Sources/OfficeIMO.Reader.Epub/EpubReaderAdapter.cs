@@ -97,7 +97,7 @@ internal static partial class EpubReaderAdapter {
                 var chunkId = BuildId(fileName, chapter.Order, chunkPart);
                 var wasSplit = chapter.Text.Length > maxChars;
 
-                string? chapterTitle = chapter.Title;
+                string? chapterTitle = ChapterTitle(chapter);
                 string? displayHeading = string.IsNullOrWhiteSpace(chapterTitle) ? null : chapterTitle!.Trim();
                 var location = new ReaderLocation {
                     Path = BuildVirtualPath(sourcePath, chapter.Path),
@@ -113,7 +113,7 @@ internal static partial class EpubReaderAdapter {
                     Kind = kind,
                     Location = location,
                     Text = piece,
-                    Markdown = BuildMarkdown(chapter.Title, piece),
+                    Markdown = BuildMarkdown(ChapterTitle(chapter), piece),
                     Warnings = wasSplit ? new[] { "Chapter content was split due to MaxChars." } : null
                 }, source, options.ComputeHashes);
                 ApplyVirtualSourceMetadata(chunk, chunk.Location.Path, options.ComputeHashes);

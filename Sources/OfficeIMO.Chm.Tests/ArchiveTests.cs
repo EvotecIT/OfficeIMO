@@ -117,6 +117,15 @@ public sealed class ArchiveTests {
         Assert.Equal((OfficeLimitOwners.Chm, option, (long?)value), (error.Owner, error.LimitName, error.Limit));
     }
 
+    [Fact]
+    public void TheEntryLimitAppliesToTopicsAndNotToTheCompressedSectionThatHoldsThem() {
+        ChmDocument book = ChmDocument.Load(ChmFixture.NativePath);
+        int limit = (int)book.Entries.Where(entry => !entry.Path.StartsWith("::", StringComparison.Ordinal)).Max(entry => entry.Length);
+        Assert.InRange(limit, 1, new FileInfo(ChmFixture.NativePath).Length / 2);
+
+        Assert.Equal(book.Entries.Count, ChmDocument.Load(ChmFixture.NativePath, new ChmLoadOptions { MaxEntryBytes = limit }).Entries.Count);
+    }
+
     [Theory]
     [InlineData("/../escape.html")] [InlineData("/dir/./topic.html")] [InlineData("/dir//topic.html")] [InlineData("/bad:name.html")]
     public void UnsafeDirectoryIdentityIsRejected(string path) => Assert.Throws<OfficeInvalidFileException>(() =>

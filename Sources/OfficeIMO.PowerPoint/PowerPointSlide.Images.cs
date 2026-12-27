@@ -115,6 +115,16 @@ namespace OfficeIMO.PowerPoint {
                 ?? throw new InvalidOperationException("The slide image could not be added.");
         }
 
+        /// <summary>Adds an image whose content key is already known; the bytes are not copied.</summary>
+        internal PowerPointImage AddImageFromBytes(byte[] image, OfficeIMO.OfficeImageFormat imageType, string contentKey,
+            long left, long top, long width, long height) {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
+            return TryAddPackageImage(image, imageType, PowerPointImageContentTypes.For(imageType),
+                PowerPointImageContentTypes.GetExtension(imageType), left, top, width, height, contentKey)
+                ?? throw new InvalidOperationException("The slide image could not be added.");
+        }
+
         private static OfficeIMO.OfficeImageFormat GetImagePartType(string imagePath) {
             return PowerPointImageFormatExtensions.FromImagePath(imagePath);
         }

@@ -62,6 +62,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     offset: null);
                 return;
             }
+            if (!_readNotesOffsets.Add(notesOffset)) {
+                AddDiagnostic("ppt-notes-persist-repeated", OfficeDiagnosticSeverity.Warning,
+                    $"Slide {slide.SlideId} repeats the notes page of another slide, which was skipped.",
+                    offset: null);
+                return;
+            }
 
             try {
                 LegacyPptRecord notes = LegacyPptRecordReader.ReadSingle(documentStream,

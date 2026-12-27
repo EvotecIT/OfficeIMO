@@ -5,6 +5,7 @@ using static OfficeIMO.Word.LegacyDoc.Docx.LegacyDocXml;
 
 namespace OfficeIMO.Word.LegacyDoc.Docx {
     internal sealed partial class LegacyDocDocxWriter {
+        // Rows can have different numbers of cells. The limit keeps a few wide rows from widening very many short ones.
         private const int MaxProjectedTableCells = 100_000;
 
         /// <summary>
@@ -15,7 +16,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             int rowCount = tableBlock.Rows.Count;
             int columnCount = rowCount == 0 ? 0 : tableBlock.Rows.Max(row => row.Cells.Count);
             if (rowCount == 0 || columnCount == 0) return OfficeXmlTree.NoNode;
-            if ((long)rowCount * columnCount > MaxProjectedTableCells) {
+            if ((long)rowCount * columnCount > Math.Max(MaxProjectedTableCells, 4 * tableBlock.Rows.Sum(row => (long)row.Cells.Count))) {
                 throw new InvalidDataException("The legacy DOC table exceeds the supported projected-cell limit.");
             }
 

@@ -99,7 +99,7 @@ namespace OfficeIMO.Excel {
                     throw new ArgumentException("A range determines image size; do not combine it with dimensions or scaling.", nameof(options));
                 ExcelImage image = AddRangeImageCore(cellOrRange, source.Bytes, source.ContentType, options.OffsetX, options.OffsetY,
                     options.EndOffsetX, options.EndOffsetY, options.Name, options.AltText, options.AltTextTitle,
-                    options.LockAspectRatio, options.Placement, options.Rotation, options.Deduplicate);
+                    options.LockAspectRatio, options.Placement, options.Rotation, options.Deduplicate, options.StoredImageParts);
                 if (options.Decorative) image.Decorative = true;
                 return image;
             }

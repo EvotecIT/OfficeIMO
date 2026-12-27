@@ -58,9 +58,8 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                     continue;
                 }
 
-                LegacyDocTextCharacter[] storyCharacters = textContent.AllCharacters.Where(character =>
-                    character.CharacterPosition >= headerBaseCharacterPosition + startCharacter &&
-                    character.CharacterPosition < headerBaseCharacterPosition + endCharacter).ToArray();
+                LegacyDocTextCharacter[] storyCharacters = LegacyDocTextCharacter.Slice(textContent.AllCharacters,
+                    headerBaseCharacterPosition + startCharacter, headerBaseCharacterPosition + endCharacter);
                 if (HasTableFormatting(storyCharacters, paragraphFormattingRanges)) {
                     // MS-DOC 2.3.3 places a guard paragraph mark outside the story content.
                     // Remove that one mark while retaining authored empty paragraphs.
@@ -149,9 +148,8 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             int pendingBookmarkStartCharacter = int.MaxValue;
             int pendingBookmarkEndCharacter = int.MinValue;
 
-            LegacyDocTextCharacter[] storyCharacters = characters
-                .Where(character => character.CharacterPosition >= startCharacter && character.CharacterPosition < endCharacter)
-                .ToArray();
+            LegacyDocTextCharacter[] storyCharacters = LegacyDocTextCharacter.Slice(characters, startCharacter, endCharacter);
+            int lastContentIndex = FindLastHeaderFooterParagraphContent(storyCharacters);
             bool preserveEmptyParagraph = false;
 
             for (int index = 0; index < storyCharacters.Length; index++) {
@@ -326,7 +324,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                         paragraphFormat = paragraphFormat.WithParagraphMarkFormat(paragraphMarkFormat);
                     }
 
-                    preserveEmptyParagraph = HasLaterHeaderFooterParagraphContent(storyCharacters, index + 1);
+                    preserveEmptyParagraph = lastContentIndex > index;
                     AddCurrentParagraph(paragraphFormat, character.CharacterPosition, isFinalParagraph: false);
                     currentParagraphStartCharacter = character.CharacterPosition + 1;
                     preserveEmptyParagraph = false;
@@ -519,25 +517,14 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
         private static bool HasTableFormatting(IReadOnlyList<LegacyDocTextCharacter> characters,
             IReadOnlyList<LegacyDocParagraphFormatRange> ranges) {
-            // Resolve offsets in range order so overlapping PAPX ranges retain the
-            // first-match behavior of GetParagraphFormatForFileOffset.
-            var unresolved = new SortedSet<int>(characters.Select(character => character.FileOffset));
-            foreach (LegacyDocParagraphFormatRange range in ranges) {
-                if (unresolved.Count == 0) break;
-                if (range.FileOffsetEnd <= range.FileOffsetStart) continue;
-                var matching = unresolved.GetViewBetween(range.FileOffsetStart, range.FileOffsetEnd - 1);
-                while (true) {
-                    using var iterator = matching.GetEnumerator();
-                    if (!iterator.MoveNext()) break;
-                    if (range.Format.IsInTable == true) return true;
-                    unresolved.Remove(iterator.Current);
-                }
+            foreach (LegacyDocTextCharacter character in characters) {
+                if (LegacyDocDocument.GetParagraphFormatForFileOffset(ranges, character.FileOffset).IsInTable == true) return true;
             }
             return false;
         }
 
-        private static bool HasLaterHeaderFooterParagraphContent(IReadOnlyList<LegacyDocTextCharacter> characters, int startIndex) {
-            for (int index = startIndex; index < characters.Count; index++) {
+        private static int FindLastHeaderFooterParagraphContent(LegacyDocTextCharacter[] characters) {
+            for (int index = characters.Length - 1; index >= 0; index--) {
                 char normalized = characters[index].Character == '\a' ? '\r' : characters[index].Character;
                 if (normalized == '\r') {
                     continue;
@@ -548,10 +535,10 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                     continue;
                 }
 
-                return true;
+                return index;
             }
 
-            return false;
+            return -1;
         }
     }
 }

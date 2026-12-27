@@ -146,7 +146,7 @@ Temporary files are created with private permissions and removed when enumeratio
 | `ReaderArchiveOptions.MaxNestedDepth` | 2 | Deeper archives are skipped with a warning chunk |
 | `ReaderArchiveOptions.MaxNestedArchiveBytes` | 64 MiB | That nested archive is skipped with a warning chunk |
 | `ReaderOptions.MaxInputBytes` | not set | Members larger than it are skipped with a warning chunk |
-| `ReaderArchiveOptions.OperationBudget` | a new budget per read: 1 GiB of archive input, 1 GiB of selected members, 2 GiB decoded, 4 GiB of decompression work, nesting depth 8 | The read ends with `OfficeLimitExceededException` |
+| `ReaderArchiveOptions.OperationBudget` | a new budget per read: 1 GiB of archive input, 1 GiB of selected members, 2 GiB decoded, 4 GiB of decompression work, nesting depth 8. Archives inside an email or document of the archive draw on it too. | The read ends with `OfficeLimitExceededException` |
 
 7z, CAB and MSI decode whole folders, so they also check `MaxEntryBytes` when the archive is listed: a member over the limit ends the read with `OfficeLimitExceededException` instead of being skipped. Decompression work is charged per format; a ZIP member costs its compressed bytes plus twice its decoded bytes. A member larger than 2 GiB is always skipped with a warning, because members are decoded into memory. Set `MaxEntryBytes`, `MaxExpandedBytes` or `MaxCompressionRatio` to `null` to remove that limit, and raise limits only for archives you trust.
 

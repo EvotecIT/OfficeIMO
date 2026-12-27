@@ -304,8 +304,11 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             }
         }
 
+        private const int MaxTabStops = 256;
+
         private static void ReadTabChanges(byte[] bytes, int offset, int end, List<LegacyDocTabStop> tabStops) {
-            if (offset >= end) {
+            // One change holds at most 64 tab stops to delete and 64 to add, and the changes of a list and of the paragraph add up.
+            if (offset >= end || tabStops.Count >= MaxTabStops) {
                 return;
             }
 
