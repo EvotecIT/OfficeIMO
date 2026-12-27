@@ -1,0 +1,24 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "wordreplacestyled",
+  "title": "DOCX text replacement in a fully styled package",
+  "page": {
+    "title": "Find and replace in a Word document with full styles",
+    "task": "edit",
+    "work": "Opens a document with a complete set of styles, replaces a placeholder in every paragraph and saves it.",
+    "values": {
+      "ItemCount": { "*": "{0} paragraphs" }
+    },
+    "note": "The Open XML SDK uses a hand-written loop; OfficeIMO calls its find-and-replace method."
+  },
+  "libraries": ["OfficeIMO", "Open XML SDK"],
+  "project": "Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj",
+  "filter": "*WordReplaceOpenXmlEvidenceBenchmarks*",
+  "suite": "OfficeIMO.Word.ReplaceStyled",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "OpenXmlSdk"],
+      "parameters": { "ItemCount": ["100", "1000"] }
+    }
+  ]
+}

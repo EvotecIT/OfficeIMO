@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelusedrangediscovery",
+  "title": "XLSX used-range discovery",
+  "page": {
+    "title": "Find the used range of a sheet",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only used-range profile; not a library comparison.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelUsedRangeDiscoveryBenchmarks.*",
+  "suite": "OfficeIMO.Excel.UsedRangeDiscovery",
+  "expectedCases": [
+    {
+      "methods": ["DiscoverRange"],
+      "parameters": { "RowCount": ["2500", "25000"], "Sparse": ["False", "True"], "OmitRowCoordinates": ["False", "True"] }
+    }
+  ]
+}

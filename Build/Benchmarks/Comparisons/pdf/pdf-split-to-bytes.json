@@ -1,0 +1,38 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "pdfsplit",
+  "title": "PDF splitting to bytes",
+  "page": {
+    "title": "Split a PDF into several files",
+    "task": "combine",
+    "work": "Splits one PDF into smaller documents in memory.",
+    "values": {
+      "Scale": { "Easy": "5 pages", "Medium": "20 pages", "High": "100 pages", "VeryHigh": "500 pages" },
+      "Workflow": { "EveryPage": "one file per page", "Bundles": "several pages per file" },
+      "Producer": {
+        "IText": "made by iText",
+        "OfficeIMO": "made by OfficeIMO",
+        "MigraDoc": "made by MigraDoc",
+        "PeachPDF": "made by PeachPDF",
+        "QuestPDF": "made by QuestPDF"
+      },
+      "Density": { "Standard": "light pages", "Dense": "full pages" }
+    }
+  },
+  "libraries": ["OfficeIMO", "iText", "PDFsharp", "OnePDF", "Meziantou.Framework.Pdf"],
+  "project": "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj",
+  "filter": "OfficeIMO.Pdf.Benchmarks.Comparisons.PdfSplitBenchmarks.*",
+  "suite": "OfficeIMO.Pdf.SplitToBytes",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "IText", "PdfSharp", "OnePdf", "Meziantou"],
+      "parameters": {
+        "Density": ["Standard", "Dense"],
+        "Producer": ["OfficeIMO", "IText"],
+        "Scale": ["Easy", "Medium", "High", "VeryHigh"],
+        "Workflow": ["EveryPage", "Bundles"]
+      }
+    }
+  ],
+  "remarks": "The split, merge and selection lanes time the operation through serialized output bytes. They used to reopen each output with the producing library inside the timed operation, which timed readers of different depth; the -to-bytes ids keep those earlier runs from being read as the same measurement."
+}

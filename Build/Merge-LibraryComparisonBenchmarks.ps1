@@ -4,8 +4,9 @@
 Merges portable benchmark evidence bundles into the website's evidence catalog.
 .DESCRIPTION
 PowerForge verifies every normalized result against its recorded hash, re-evaluates every lane against
-Build/benchmark-declarations.json and the standard publish policy, and keeps earlier runs of a lane in the
-superseded history. The destination is also an input, so merging one platform's bundle keeps the other lanes.
+the comparisons in Build/Benchmarks and the standard publish policy, and keeps earlier runs of a lane in the
+superseded history. Merging into the website's catalog also updates the committed file of each lane in
+Build/Benchmarks/Runs. The destination is also an input, so merging one platform's bundle keeps the other lanes.
 With no sources and no destination it writes a catalog of declarations only, so every comparison is listed as
 not measured yet. Catalogs from earlier schemas are rejected; record fresh runs instead.
 .PARAMETER SourcePath
@@ -39,7 +40,9 @@ $ErrorActionPreference = 'Stop'
 $resultPathPrefix = '/data/benchmarks/evidence'
 $declarationPath = Join-Path $PSScriptRoot 'benchmark-declarations.json'
 $Path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
-& (Join-Path $PSScriptRoot 'Export-BenchmarkDeclarations.ps1') -Check
+$websiteCatalogPath = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../Website/static/data/benchmarks/evidence/index.json'))
+$updatesWebsite = [System.IO.Path]::GetFullPath($Path) -eq $websiteCatalogPath
+$null = & (Join-Path $PSScriptRoot 'Build-BenchmarkData.ps1') -Check:$DryRun -AllowUndeclaredRuns:$WithdrawIneligibleLanes
 $sources = @(
     foreach ($source in $SourcePath) {
         $resolved = (Resolve-Path -LiteralPath $source -ErrorAction Stop).ProviderPath
@@ -48,7 +51,7 @@ $sources = @(
         }
         $resolved
     }
-    if (Test-Path -LiteralPath $Path -PathType Leaf) {
+    if ($updatesWebsite -or (Test-Path -LiteralPath $Path -PathType Leaf)) {
         $Path
     }
 )
@@ -70,6 +73,7 @@ if ($DryRun) {
 
 & (Join-Path $PSScriptRoot 'Initialize-BenchmarkPowerForge.ps1') -PowerForgeRoot $PowerForgeRoot | Out-Null
 . (Join-Path $PSScriptRoot 'BenchmarkEvidence.ps1')
+. (Join-Path $PSScriptRoot 'BenchmarkData.ps1')
 $temporaryDirectory = Join-Path ([System.IO.Path]::GetTempPath()) ('officeimo-benchmark-merge-' + [guid]::NewGuid().ToString('N'))
 try {
     if (@($sources).Count -eq 0) {
@@ -97,6 +101,10 @@ try {
     Get-ChildItem -LiteralPath $catalogDirectory -File -Filter '*.json' |
         Where-Object { $_.Name -match '\.[0-9a-f]{64}\.json$' -and $_.Name -notin $current } |
         Remove-Item -ErrorAction Stop
+    if ($updatesWebsite) {
+        Save-BenchmarkRuns -CatalogPath $Path
+        $null = & (Join-Path $PSScriptRoot 'Build-BenchmarkData.ps1')
+    }
     $merged
 } finally {
     if (Test-Path -LiteralPath $temporaryDirectory) {

@@ -1,0 +1,22 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "pdfreverse",
+  "title": "PDF reverse conversion",
+  "page": {
+    "title": "Convert PDFs to other document formats",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "project": "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj",
+  "filter": "*PdfReverseConversionBenchmarks*",
+  "suite": "OfficeIMO.Pdf.ReverseConversion",
+  "expectedCases": [
+    {
+      "methods": ["PdfToDocx", "PdfToHtml", "PdfToXlsx", "PdfToPptx", "PdfToOdt", "PdfToOds", "PdfToOdp", "PdfToPng"],
+      "parameters": {
+        "Producer": ["OfficeIMO", "QuestPDF", "PeachPDF", "MigraDoc", "IText"],
+        "Scale": ["Easy", "Medium", "High"]
+      }
+    }
+  ]
+}

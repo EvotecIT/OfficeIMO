@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "RtfPipe",
+  "packages": [{ "id": "RtfPipe", "version": "2.0.7677.4303" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://github.com/erdomke/RtfPipe"
+  },
+  "licenseSource": "repository",
+  "restriction": "open",
+  "reason": "MIT according to the source repository; the package itself carries no licence metadata.",
+  "about": "Converts RTF to HTML",
+  "link": "https://github.com/erdomke/RtfPipe"
+}

@@ -1,0 +1,19 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelarrow",
+  "title": "XLSX 65K conversion to Apache Arrow",
+  "page": {
+    "title": "Convert a 65,000-row Excel sheet to Apache Arrow",
+    "task": "convert",
+    "work": "Converts a sheet with 65,535 rows and 14 columns to Arrow columns and reads every value back.",
+    "values": {
+      "Case": { "ExplicitSchema": "" }
+    },
+    "other": { "BoundedStreaming": "delivered in batches of 8,192 rows" }
+  },
+  "libraries": ["OfficeIMO", "ExcelReader.NET"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelArrowConversionBenchmarks.*",
+  "suite": "OfficeIMO.Excel.ArrowConversion",
+  "expectedCases": [{ "methods": ["OfficeIMO_ExplicitSchema", "ExcelReaderNet_ExplicitSchema", "OfficeIMO_BoundedStreaming"] }]
+}

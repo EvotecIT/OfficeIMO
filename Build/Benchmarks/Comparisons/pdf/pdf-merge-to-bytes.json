@@ -1,0 +1,40 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "pdfmerge",
+  "title": "PDF merging to bytes",
+  "page": {
+    "title": "Merge several PDFs into one",
+    "task": "combine",
+    "work": "Joins PDF files in order into one document in memory.",
+    "values": {
+      "Scale": {
+        "Easy": "3 files, 6 pages",
+        "Medium": "10 files, 40 pages",
+        "High": "25 files, 100 pages",
+        "VeryHigh": "50 files, 500 pages"
+      },
+      "Producer": {
+        "IText": "made by iText",
+        "OfficeIMO": "made by OfficeIMO",
+        "MigraDoc": "made by MigraDoc",
+        "PeachPDF": "made by PeachPDF",
+        "QuestPDF": "made by QuestPDF"
+      },
+      "Density": { "Standard": "light pages", "Dense": "full pages" }
+    }
+  },
+  "libraries": ["OfficeIMO", "iText", "PDFsharp", "OnePDF", "Meziantou.Framework.Pdf"],
+  "project": "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj",
+  "filter": "OfficeIMO.Pdf.Benchmarks.Comparisons.PdfMergeBenchmarks.*",
+  "suite": "OfficeIMO.Pdf.MergeToBytes",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "IText", "PdfSharp", "OnePdf", "Meziantou"],
+      "parameters": {
+        "Density": ["Standard", "Dense"],
+        "Producer": ["OfficeIMO", "IText"],
+        "Scale": ["Easy", "Medium", "High", "VeryHigh"]
+      }
+    }
+  ]
+}

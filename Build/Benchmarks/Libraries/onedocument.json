@@ -1,0 +1,40 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "OneDocument",
+  "aliases": ["OneDocument.Documents", "OneDocument.Spreadsheets", "OneDocument.Presentations"],
+  "packages": [
+    { "id": "RecursiveAI.OneDocument.Documents", "version": "1.0.1" },
+    { "id": "RecursiveAI.OneDocument.Spreadsheets", "version": "1.0.1" },
+    { "id": "RecursiveAI.OneDocument.Presentations", "version": "1.0.1" }
+  ],
+  "declare": [
+    {
+      "id": "OneDocument.Documents",
+      "package": "RecursiveAI.OneDocument.Documents",
+      "version": "1.0.1",
+      "about": "Word, RTF and ODT documents",
+      "link": "https://recursiveai.org/onedocument/"
+    },
+    {
+      "id": "OneDocument.Spreadsheets",
+      "package": "RecursiveAI.OneDocument.Spreadsheets",
+      "version": "1.0.1",
+      "about": "Excel and OpenDocument spreadsheets",
+      "link": "https://recursiveai.org/onedocument/"
+    },
+    {
+      "id": "OneDocument.Presentations",
+      "package": "RecursiveAI.OneDocument.Presentations",
+      "version": "1.0.1",
+      "about": "PowerPoint presentations",
+      "link": "https://recursiveai.org/onedocument/"
+    }
+  ],
+  "license": {
+    "expression": "MIT OR Apache-2.0",
+    "url": "https://licenses.nuget.org/MIT%20OR%20Apache-2.0"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT or Apache-2.0; no restriction on benchmarking or publishing results."
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "pdfread",
+  "title": "PDF text extraction",
+  "page": {
+    "title": "Extract the text of a PDF",
+    "task": "read",
+    "work": "Opens a PDF with a heading, paragraphs and a table on every page and extracts all text.",
+    "values": {
+      "Scale": { "Easy": "1 page", "Medium": "20 pages", "High": "100 pages" },
+      "Producer": {
+        "IText": "made by iText",
+        "OfficeIMO": "made by OfficeIMO",
+        "MigraDoc": "made by MigraDoc",
+        "PeachPDF": "made by PeachPDF",
+        "QuestPDF": "made by QuestPDF"
+      },
+      "Case": { "Default": "" }
+    },
+    "modes": { "Parallel": "4 pages at once" },
+    "note": "OnePDF normally uses several threads. For the counted times it was held to one thread, like the others."
+  },
+  "libraries": ["OfficeIMO", "PdfPig", "iText", "miPDFlib", "OnePDF", "Meziantou.Framework.Pdf"],
+  "project": "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj",
+  "filter": "OfficeIMO.Pdf.Benchmarks.Comparisons.PdfReadBenchmarks.*",
+  "suite": "OfficeIMO.Pdf.TextExtraction",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "PdfPig", "IText", "MiPdf", "OnePdf", "OnePdfParallel", "Meziantou"],
+      "parameters": { "Producer": ["OfficeIMO", "QuestPDF", "PeachPDF", "MigraDoc", "IText"], "Scale": ["Easy"] }
+    },
+    {
+      "methods": ["OfficeIMO", "PdfPig", "IText", "MiPdf", "OnePdf", "OnePdfParallel", "Meziantou"],
+      "parameters": { "Producer": ["OfficeIMO", "QuestPDF", "PeachPDF", "MigraDoc", "IText"], "Scale": ["Medium"] }
+    },
+    {
+      "methods": ["OfficeIMO", "PdfPig", "IText", "MiPdf", "OnePdf", "OnePdfParallel", "Meziantou"],
+      "parameters": { "Producer": ["OfficeIMO", "QuestPDF", "PeachPDF", "MigraDoc", "IText"], "Scale": ["High"] }
+    }
+  ]
+}

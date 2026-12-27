@@ -1,10 +1,10 @@
 <Project>
   <!-- Projects that compile Sources/Benchmarks/BenchmarkLibraryFilter.cs import this file: the filter reads which libraries
-       are restricted from the library policy embedded here, so the policy has one copy. -->
+       are restricted from the library policy embedded here, one file per library. -->
   <ItemGroup>
-    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\Build\benchmark-libraries.json"
-                      LogicalName="OfficeIMO.Benchmarks.benchmark-libraries.json"
-                      Link="Shared\benchmark-libraries.json" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\Build\Benchmarks\Libraries\*.json"
+                      LogicalName="OfficeIMO.Benchmarks.Libraries.%(Filename).json"
+                      Link="Shared\Libraries\%(Filename).json" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework'">
     <Reference Include="System.Runtime.Serialization" />

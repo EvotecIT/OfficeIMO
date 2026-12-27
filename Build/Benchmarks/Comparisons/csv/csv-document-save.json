@@ -1,0 +1,35 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvdocumentsave",
+  "title": "CSV document save and compression",
+  "page": {
+    "title": "Save and compress a CSV document",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only save and compression paths; not a library comparison.",
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvDocumentSaveBenchmarks*",
+  "suite": "OfficeIMO.CSV.DocumentSave",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "expectedCases": [
+    {
+      "methods": [
+        "RowWriterFile",
+        "Save",
+        "SaveAsync",
+        "SaveFile",
+        "SaveFileAsync",
+        "ToBytes",
+        "ToText",
+        "WriteDataReader",
+        "WriteDataReaderParallel"
+      ],
+      "parameters": {
+        "RowCount": ["1000", "25000"],
+        "Shape": ["Plain", "Quoted", "MixedJson"],
+        "Compression": ["None", "GZip", "Deflate", "Brotli", "ZLib"]
+      }
+    }
+  ]
+}

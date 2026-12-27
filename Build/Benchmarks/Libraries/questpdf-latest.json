@@ -1,0 +1,16 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "QuestPDF (newer release)",
+  "packages": [{ "id": "QuestPDF", "version": "2026.6.0 or later" }],
+  "license": {
+    "name": "QuestPDF licence of the selected release",
+    "url": "https://www.questpdf.com/license/"
+  },
+  "licenseSource": "package-file",
+  "restriction": "publish-restricted",
+  "reason": "QuestPDF 2026.6.0 and later restrict use by competing PDF products. A release other than the pinned one runs only through -QuestPdfPackageVersion with the caller's own licence type, and its results stay local.",
+  "acceptance": {
+    "environmentVariables": ["OFFICEIMO_QUESTPDF_LICENSE_TYPE"],
+    "msbuildProperties": { "QuestPdfInternalAuthorization": "true" }
+  }
+}

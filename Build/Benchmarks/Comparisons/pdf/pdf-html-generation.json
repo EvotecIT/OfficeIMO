@@ -1,0 +1,21 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "pdfhtml",
+  "title": "HTML to PDF",
+  "page": {
+    "title": "Convert HTML pages to PDF",
+    "why": "waiting"
+  },
+  "libraries": ["OfficeIMO", "PeachPDF", "PdfPecker", "iText pdfHTML", "Chromium", "Meziantou.Framework.WebPlatform.PdfRendering"],
+  "notPublishable": "Allocation is not comparable: Chromium renders in a separate browser process, so BenchmarkDotNet saw only the client side of that lane. The suite no longer records allocation; runs are collected unpublished until every platform has one without it.",
+  "recordUnpublished": true,
+  "project": "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj",
+  "filter": "*PdfHtmlBenchmarks*",
+  "suite": "OfficeIMO.Pdf.HtmlGeneration",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "PeachPDF", "PdfPecker", "ITextPdfHtml", "Chromium", "Meziantou"],
+      "parameters": { "Scale": ["Easy", "Medium", "High"] }
+    }
+  ]
+}

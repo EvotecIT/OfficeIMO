@@ -1,0 +1,35 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelzipprefetch",
+  "title": "Generated workbook reading with ZIP decompression prefetch",
+  "page": {
+    "title": "Read 50,000 Excel rows with background decompression",
+    "task": "read",
+    "work": "Reads every value of a workbook with 50,000 rows and 4 columns. ExcelReader.NET was also timed while decompressing on a second thread.",
+    "values": {
+      "Format": { "Xlsx": "XLSX", "Xlsb": "XLSB", "Xls": "XLS" },
+      "EscapedNames": { "False": "plain names", "True": "names with special characters" },
+      "Case": { "Default": "" }
+    },
+    "modes": { "Prefetch": "background decompression" }
+  },
+  "libraries": ["OfficeIMO", "ExcelReader.NET"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelReaderGeneratedZipPrefetchBenchmarks.*",
+  "suite": "OfficeIMO.Excel.GeneratedZipPrefetchRead",
+  "frameworks": ["net10.0"],
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO"],
+      "parameters": { "Format": ["Xlsx", "Xlsb"], "RowCount": ["50000"], "EscapedNames": ["False", "True"] }
+    },
+    {
+      "methods": ["ExcelReaderNet"],
+      "parameters": { "Format": ["Xlsx", "Xlsb"], "RowCount": ["50000"], "EscapedNames": ["False", "True"] }
+    },
+    {
+      "methods": ["ExcelReaderNet_Prefetch"],
+      "parameters": { "Format": ["Xlsx", "Xlsb"], "RowCount": ["50000"], "EscapedNames": ["False", "True"] }
+    }
+  ]
+}

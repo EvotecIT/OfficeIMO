@@ -1,0 +1,46 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelwriteroptions",
+  "title": "Generated workbook writing with serial, prefetch and parallel options",
+  "page": {
+    "title": "Write 50,000 rows with and without extra threads",
+    "task": "write",
+    "work": "Writes 50,000 rows and 4 columns to a workbook in memory. ExcelReader.NET was also timed with its faster writing options.",
+    "values": {
+      "Format": { "Xlsx": "XLSX", "Xlsb": "XLSB", "Xls": "XLS" },
+      "Case": { "Serial": "" }
+    },
+    "modes": {
+      "Prefetch": "background compression",
+      "Parallel1": "in batches, 1 thread",
+      "Parallel8": "in batches, 8 threads"
+    }
+  },
+  "libraries": ["OfficeIMO", "ExcelReader.NET"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelWriterOptionsComparisonBenchmarks.*",
+  "suite": "OfficeIMO.Excel.GeneratedWriteOptions",
+  "frameworks": ["net10.0"],
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO_Serial"],
+      "parameters": { "Format": ["Xlsx", "Xlsb"], "RowCount": ["50000"] }
+    },
+    {
+      "methods": ["ExcelReaderNet_Serial"],
+      "parameters": { "Format": ["Xlsx", "Xlsb"], "RowCount": ["50000"] }
+    },
+    {
+      "methods": ["ExcelReaderNet_Prefetch"],
+      "parameters": { "Format": ["Xlsx", "Xlsb"], "RowCount": ["50000"] }
+    },
+    {
+      "methods": ["ExcelReaderNet_Parallel1"],
+      "parameters": { "Format": ["Xlsx", "Xlsb"], "RowCount": ["50000"] }
+    },
+    {
+      "methods": ["ExcelReaderNet_Parallel8"],
+      "parameters": { "Format": ["Xlsx", "Xlsb"], "RowCount": ["50000"] }
+    }
+  ]
+}

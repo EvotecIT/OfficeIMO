@@ -1,0 +1,19 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "emailmsgread",
+  "title": "Outlook MSG reading",
+  "page": {
+    "title": "Read an Outlook MSG file",
+    "why": "waiting"
+  },
+  "libraries": ["OfficeIMO", "OneMail", "Meziantou.Framework.Email"],
+  "project": "Sources/OfficeIMO.Email.Benchmarks.Comparisons/OfficeIMO.Email.Benchmarks.Comparisons.csproj",
+  "filter": "*EmailMsgReadBenchmarks*",
+  "suite": "OfficeIMO.Email.MsgRead",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "OneMail", "Meziantou"],
+      "parameters": { "Scale": ["Small", "Normal"] }
+    }
+  ]
+}

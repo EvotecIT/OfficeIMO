@@ -1,0 +1,16 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "imagepngencode",
+  "title": "PNG encoding",
+  "page": {
+    "title": "Write a PNG image",
+    "why": "waiting"
+  },
+  "libraries": ["OfficeIMO", "SkiaSharp", "Magick.NET", "OneImage", "Meziantou.Framework.Imaging"],
+  "notPublishable": "Allocation is not comparable: SkiaSharp and Magick.NET encode in native memory that BenchmarkDotNet does not see, so earlier runs compared managed allocation against near-zero managed figures. The suite no longer records allocation; runs are collected unpublished until every platform has one without it.",
+  "recordUnpublished": true,
+  "project": "Sources/OfficeIMO.Drawing.Benchmarks.Comparisons/OfficeIMO.Drawing.Benchmarks.Comparisons.csproj",
+  "filter": "*ImagePngEncodeBenchmarks*",
+  "suite": "OfficeIMO.Drawing.PngEncode",
+  "expectedCases": [{ "methods": ["OfficeIMO", "SkiaSharp", "MagickNET", "OneImage", "Meziantou"] }]
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "wordreplace",
+  "title": "DOCX text replacement and save",
+  "page": {
+    "title": "Find and replace in a Word document",
+    "task": "edit",
+    "work": "Opens a document, replaces a placeholder in every paragraph and saves it.",
+    "values": {
+      "ItemCount": { "*": "{0} paragraphs" }
+    },
+    "note": "NPOI and the Open XML SDK use a hand-written loop; OfficeIMO and OneDocument call their find-and-replace method."
+  },
+  "libraries": ["OfficeIMO", "DocX", "NPOI", "Open XML SDK", "OneDocument.Documents"],
+  "project": "Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj",
+  "filter": "*WordReplaceComparisonBenchmarks*",
+  "suite": "OfficeIMO.Word.ReplaceAndSave",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "DocX", "NPOI", "OpenXmlSdk", "OneDocument"],
+      "parameters": { "ItemCount": ["100", "1000"] }
+    }
+  ]
+}

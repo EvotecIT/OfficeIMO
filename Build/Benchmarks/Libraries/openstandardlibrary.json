@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "OpenStandardLibrary",
+  "packages": [{ "id": "OpenStandardLibrary", "version": "1.0.2" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://licenses.nuget.org/MIT"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT.",
+  "about": "Reads and creates ODS and XLSX files",
+  "link": "https://github.com/kupokev/open-standard-library"
+}

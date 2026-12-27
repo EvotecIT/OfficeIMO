@@ -21,7 +21,7 @@ internal static class Program {
 
         string library = args[0];
         string lane = args[1];
-        // EPPlus is a restricted library in Build/benchmark-libraries.json; it runs only when enabled, so a disabled
+        // EPPlus is a restricted library in Build/Benchmarks/Libraries; it runs only when enabled, so a disabled
         // lane is skipped before its workbook is read.
         if (library == "epplus" && !OfficeIMO.Benchmarks.BenchmarkLibrarySelection.IsEnabled(library)) {
             Console.WriteLine($"{library} {lane}: {OfficeIMO.Benchmarks.BenchmarkLibrarySelection.SkippedMessage(library)}");

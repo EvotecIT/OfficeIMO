@@ -1,0 +1,21 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelrawreadstage",
+  "title": "XLSX reader preparation and row consumption stages",
+  "page": {
+    "title": "Time spent in each step of reading XLSX",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only reader stage profile; not a library comparison.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelRawReadStageBenchmarks.*",
+  "suite": "OfficeIMO.Excel.RawReadStage",
+  "frameworks": ["net10.0"],
+  "expectedCases": [
+    {
+      "methods": ["PrepareAndDispose", "ConsumePreparedRows"],
+      "parameters": { "EscapedNames": ["False", "True"] }
+    }
+  ]
+}

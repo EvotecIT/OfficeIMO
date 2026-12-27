@@ -1,4 +1,4 @@
-# Reads Build/benchmark-libraries.json and resolves which libraries a benchmark run may use. Loading this file performs no work.
+# Reads the libraries in Build/Benchmarks/Libraries and resolves which libraries a benchmark run may use. Loading this file performs no work.
 
 # Benchmark code reads this variable: a comma-separated list of the restricted library ids the caller enabled.
 $script:BenchmarkEnabledLibrariesVariable = 'OFFICEIMO_BENCHMARK_ENABLED_LIBRARIES'
@@ -7,16 +7,26 @@ function Get-BenchmarkLibraryPolicy {
     <#
     .SYNOPSIS
     Loads the benchmark library policy.
-    .PARAMETER Path
-    Policy file; defaults to Build/benchmark-libraries.json.
+    .DESCRIPTION
+    Each library is one file in Build/Benchmarks/Libraries; its file name is the library's id. The restriction says
+    where the library may run and appear: "open" runs by default and may be published, "publish-restricted" runs
+    locally with -IncludeLibrary, "acceptance-required" runs locally with -AcceptLibraryLicense and whatever the library
+    itself needs, and "excluded" never runs.
     .OUTPUTS
     The policy object with a Libraries array.
     #>
     [CmdletBinding()]
-    param([string] $Path = (Join-Path $PSScriptRoot 'benchmark-libraries.json'))
+    param([string] $Path = (Join-Path $PSScriptRoot 'Benchmarks/Libraries'))
 
-    $policy = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json -Depth 20
-    $classes = @($policy.restrictionClasses.PSObject.Properties.Name)
+    $classes = @('open', 'publish-restricted', 'acceptance-required', 'excluded')
+    $policy = [pscustomobject]@{
+        libraries = @(
+            foreach ($file in Get-ChildItem -LiteralPath $Path -File -Filter '*.json' | Sort-Object BaseName -Culture '') {
+                Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json -Depth 20 |
+                    Add-Member -NotePropertyName id -NotePropertyValue $file.BaseName -PassThru
+            }
+        )
+    }
     $seen = @{}
     foreach ($library in @($policy.libraries)) {
         if ([string] $library.restriction -notin $classes) {
@@ -48,7 +58,7 @@ function Resolve-BenchmarkLibrary {
             $_.id -eq $Name -or $_.name -eq $Name -or ($_.aliases -and $Name -in @($_.aliases))
         }) | Select-Object -First 1
     if ($null -eq $match) {
-        throw "Benchmark library '$Name' is not declared in Build/benchmark-libraries.json."
+        throw "Benchmark library '$Name' has no file in Build/Benchmarks/Libraries."
     }
     $match
 }

@@ -1,0 +1,47 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "yamlloadsave",
+  "title": "YAML unchanged load and save",
+  "page": {
+    "title": "Open and save a YAML file unchanged",
+    "task": "edit",
+    "work": "Loads a YAML file and saves it without a change.",
+    "values": {
+      "Workload": {
+        "SmallConfig": "10 KB workflow file",
+        "KubernetesStream": "10 MB of Kubernetes documents",
+        "DeepNesting": "57 levels of nesting",
+        "BlockScalars": "multi-line text blocks",
+        "FlowHeavy": "2 MB of JSON-style YAML",
+        "AnchorHeavy": "file with anchors and aliases",
+        "ManySmallFiles": "1,000 small files"
+      }
+    },
+    "note": "OfficeIMO and OneYaml keep the original comments and layout. YamlDotNet and SharpYaml rewrite the file and keep only its values."
+  },
+  "libraries": ["OfficeIMO", "YamlDotNet", "SharpYaml", "OneYaml", "Meziantou.Framework.Yaml"],
+  "project": "Sources/OfficeIMO.Yaml.Benchmarks/OfficeIMO.Yaml.Benchmarks.csproj",
+  "filter": "*YamlLoadAndSaveBenchmarks*",
+  "suite": "OfficeIMO.Yaml.LoadAndSave",
+  "expectedCases": [
+    {
+      "methods": ["YamlDotNet", "OneYaml", "OfficeIMOYaml", "Meziantou"],
+      "parameters": {
+        "Workload": [
+          "SmallConfig",
+          "KubernetesStream",
+          "DeepNesting",
+          "BlockScalars",
+          "FlowHeavy",
+          "AnchorHeavy",
+          "ManySmallFiles"
+        ]
+      }
+    },
+    {
+      "methods": ["SharpYaml"],
+      "parameters": { "Workload": ["SmallConfig", "BlockScalars", "FlowHeavy", "AnchorHeavy"] }
+    }
+  ],
+  "remarks": "SharpYaml writes %TAG directives before each later document without the \"...\" end marker YAML requires there, so its multi-document output does not parse in another reader."
+}

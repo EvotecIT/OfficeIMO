@@ -1,0 +1,23 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "odsread",
+  "title": "ODS reading",
+  "page": {
+    "title": "Read an ODS spreadsheet",
+    "task": "read",
+    "work": "Opens a spreadsheet with 8 columns of short text and visits every cell. The file was written by OfficeIMO.",
+    "values": {
+      "Scale": { "Small": "100 rows", "Normal": "1,000 rows" }
+    }
+  },
+  "libraries": ["OfficeIMO", "OpenStandardLibrary"],
+  "project": "Sources/OfficeIMO.OpenDocument.Benchmarks.Comparisons/OfficeIMO.OpenDocument.Benchmarks.Comparisons.csproj",
+  "filter": "*OdsReadComparisonBenchmarks*",
+  "suite": "OfficeIMO.OpenDocument.OdsRead",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "OpenStandardLibrary"],
+      "parameters": { "Scale": ["Small", "Normal"] }
+    }
+  ]
+}

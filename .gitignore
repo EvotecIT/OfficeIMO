@@ -416,5 +416,9 @@ Website/static/data/*
 Website/static/data/benchmarks/*
 !Website/static/data/benchmarks/evidence/
 !Website/static/data/benchmarks/evidence/*.json
+# Built from Build/Benchmarks by Build/Build-BenchmarkData.ps1.
+Website/static/data/benchmarks/evidence/index.json
 Website/static/data/benchmarks/evidence/.index.json.*.lock
+Website/data/benchmark_wording.json
+Build/benchmark-declarations.json
 Website/data/ecosystem/stats.json

@@ -1,0 +1,52 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelmultisheetwrite",
+  "title": "Multi-sheet XLSX writing",
+  "page": {
+    "title": "Write a workbook with 10 or 50 sheets",
+    "task": "write",
+    "work": "Writes sheets with 5,000 rows and 4 columns each to an XLSX file in memory.",
+    "values": {
+      "SheetCount": { "*": "{0} sheets" },
+      "Case": { "Default": "" }
+    },
+    "modes": { "TypedNoTable": "row by row" },
+    "other": { "Typed": "with a filterable table on every sheet", "Editable": "editable workbook, then save" },
+    "note": "The libraries were timed with different settings here, so the times are shown but not counted as faster or slower."
+  },
+  "libraries": ["OfficeIMO", "SpreadCheetah", "ExcelReader.NET", "MiniExcel", "LargeXlsx"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelMultiSheetWriteBenchmarks.*",
+  "suite": "OfficeIMO.Excel.MultiSheetWrite",
+  "frameworks": ["net10.0"],
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO_Typed"],
+      "parameters": { "SheetCount": ["10", "50"], "RowsPerSheet": ["5000"] }
+    },
+    {
+      "methods": ["OfficeIMO_TypedNoTable"],
+      "parameters": { "SheetCount": ["10", "50"], "RowsPerSheet": ["5000"] }
+    },
+    {
+      "methods": ["OfficeIMO_Editable"],
+      "parameters": { "SheetCount": ["10", "50"], "RowsPerSheet": ["5000"] }
+    },
+    {
+      "methods": ["SpreadCheetah"],
+      "parameters": { "SheetCount": ["10", "50"], "RowsPerSheet": ["5000"] }
+    },
+    {
+      "methods": ["ExcelReaderNet"],
+      "parameters": { "SheetCount": ["10", "50"], "RowsPerSheet": ["5000"] }
+    },
+    {
+      "methods": ["MiniExcel"],
+      "parameters": { "SheetCount": ["10", "50"], "RowsPerSheet": ["5000"] }
+    },
+    {
+      "methods": ["LargeXlsx"],
+      "parameters": { "SheetCount": ["10", "50"], "RowsPerSheet": ["5000"] }
+    }
+  ]
+}

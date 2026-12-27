@@ -76,6 +76,11 @@ Edit the source, then regenerate. Never hand-edit the output.
 - The website build writes the package, capability, conversion route, command-line and
   statistics data in `Website/data`; Git ignores those files (`Docs/officeimo.website.md`,
   "Editing guidance").
+- Benchmark comparisons and compared libraries are one JSON file each in
+  `Build/Benchmarks/Comparisons` and `Build/Benchmarks/Libraries`. Edit those and run
+  `./Build/Build-BenchmarkData.ps1`, which checks them and builds the ignored declarations,
+  evidence catalog and page words. The runner and the merge write `Build/Benchmarks/Runs`
+  (`Build/LibraryComparisonBenchmarks.md`).
 - `Website/data/format_map.json` and format map clips: `./Build/Record-FormatMap.ps1`
   (see `Docs/officeimo.format-map-media.md`). Don't commit clips or frames.
 - Agent plugin compatibility manifests: from `plugin.json` and `mcp.json` with

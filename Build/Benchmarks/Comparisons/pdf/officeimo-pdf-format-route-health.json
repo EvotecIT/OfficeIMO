@@ -1,0 +1,37 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "pdfformats",
+  "title": "PDF format route health",
+  "page": {
+    "title": "Convert PDFs to other formats",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only format route health; excluded from public library comparisons.",
+  "project": "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj",
+  "filter": "*Pdf*FormatConversionBenchmarks*",
+  "suite": "OfficeIMO.Pdf.FormatConversion",
+  "expectedCases": [
+    {
+      "methods": ["ConvertToPdfBytes"],
+      "parameters": {
+        "Format": [
+          "Docx",
+          "Xlsx",
+          "Pptx",
+          "Html",
+          "Markdown",
+          "Rtf",
+          "AsciiDoc",
+          "Latex",
+          "Mhtml",
+          "OneNote",
+          "Odt",
+          "Ods",
+          "Odp",
+          "Visio"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelsmallworkbookloop",
+  "title": "Opening and reading 200 small XLSX workbooks",
+  "page": {
+    "title": "Open and read 200 small Excel files",
+    "task": "read",
+    "work": "Opens 200 different workbooks with 25 rows and 6 columns one after another and reads every cell."
+  },
+  "libraries": ["OfficeIMO", "ClosedXML", "Open XML SDK"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelSmallWorkbookLoopBenchmarks.*",
+  "suite": "OfficeIMO.Excel.SmallWorkbookLoop",
+  "expectedCases": [{ "methods": ["OfficeIMO_Open_Read", "ClosedXML_Open_Read", "OpenXml_Open_Read"] }]
+}

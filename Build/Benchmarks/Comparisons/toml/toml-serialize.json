@@ -1,0 +1,32 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "tomlserialize",
+  "title": "TOML model serialization",
+  "page": {
+    "title": "Write .NET objects as TOML",
+    "task": "write",
+    "work": "Writes typed .NET objects as TOML text.",
+    "values": {
+      "Workload": {
+        "SmallConfig": "7 KB project file",
+        "CargoWorkspace": "25 KB workspace file",
+        "LockFile": "352 KB lock file",
+        "Corpus": "14 real files, 466 KB"
+      },
+      "Case": { "Default": "types inspected at run time", "Generated": "code generated at build time" }
+    }
+  },
+  "libraries": ["OfficeIMO", "Tomlyn", "Meziantou.Framework.Toml"],
+  "project": "Sources/OfficeIMO.Toml.Benchmarks/OfficeIMO.Toml.Benchmarks.csproj",
+  "filter": "*TomlSerializeBenchmarks*",
+  "suite": "OfficeIMO.Toml.Serialize",
+  "methods": {
+    "MeziantouGenerated": { "library": "Meziantou.Framework.Toml", "case": "Generated" }
+  },
+  "expectedCases": [
+    {
+      "methods": ["Tomlyn", "TomlynGenerated", "OfficeIMOToml", "OfficeIMOTomlGenerated", "Meziantou", "MeziantouGenerated"],
+      "parameters": { "Workload": ["SmallConfig", "CargoWorkspace", "LockFile"] }
+    }
+  ]
+}
