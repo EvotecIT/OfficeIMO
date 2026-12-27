@@ -122,7 +122,7 @@ public sealed partial class EmailStore {
         string? maildirFlags = null;
         DateTimeOffset? receivedAt = null;
         try {
-            EmailStoreItem item = ReadItem(reference, EmailStoreItemReadOptions.Defaults, cancellationToken);
+            EmailStoreItem item = ReadItem(reference, EmailStoreItemReadOptions.WithOriginal, cancellationToken);
             AddContentAvailabilityDiagnostic(item, "export-maildir", diagnostics);
             receivedAt = item.Document.ReceivedDate;
             string folder = paths.GetItemDirectory(reference);
@@ -147,7 +147,7 @@ public sealed partial class EmailStore {
 
             temporaryPath = OfficeFileCommit.CreateTemporaryPath(
                 Path.Combine(temporaryDirectory, "message"));
-            KeepOriginal(reference, item.Document, writer.Options, cancellationToken,
+            KeepOriginal(reference, item, writer.Options, cancellationToken,
                 supportsInfoSuffix || writesManifest ? new[] { "Status", "X-Unsent" } : Array.Empty<string>());
             EmailSaveReport result;
             using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
@@ -272,7 +272,7 @@ public sealed partial class EmailStore {
         string? temporaryPath = null;
         DateTimeOffset? receivedAt = null;
         try {
-            EmailStoreItem item = ReadItem(reference, EmailStoreItemReadOptions.Defaults, cancellationToken);
+            EmailStoreItem item = ReadItem(reference, EmailStoreItemReadOptions.WithOriginal, cancellationToken);
             AddContentAvailabilityDiagnostic(item, "export-emlx", diagnostics);
             receivedAt = item.Document.ReceivedDate;
             AddReceivedDateExportDiagnostic(item.Document, EmailFileFormat.Emlx, writesManifest,
@@ -284,7 +284,7 @@ public sealed partial class EmailStore {
                 throw new IOException("The EMLX destination item already exists.");
             temporaryPath = OfficeFileCommit.CreateStagingPath(path);
             // A reader adds the draft flag of the property list to the header, so the header has to say when it is not a draft.
-            KeepOriginal(reference, item.Document, writer.Options.MessageOptions, cancellationToken,
+            KeepOriginal(reference, item, writer.Options.MessageOptions, cancellationToken,
                 !includeMetadata ? Array.Empty<string>() : item.Document.MessageMetadata.IsDraft ? new[] { "Status", "X-Unsent" } : new[] { "Status" });
             EmailSaveReport result;
             using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
