@@ -420,7 +420,7 @@ public sealed class EmailTnefTests {
         EmailDocument source = EmailDocument.Create().Subject("Old");
         source.Date = new DateTimeOffset(20, 7, 25, 21, 0, 0, TimeSpan.Zero);
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => source.ToBytes(new EmailSaveOptions { Format = format }));
+        OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => source.ToBytes(new EmailSaveOptions { Format = format }));
 
         Assert.Contains("could not be serialized", exception.Message, StringComparison.Ordinal);
     }

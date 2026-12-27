@@ -390,13 +390,15 @@ internal static class MimeHeaderParser {
         return false;
     }
 
-    private static bool IsValidFieldName(string value) {
+    internal static bool IsValidFieldName(string value) {
         if (value.Length == 0) return false;
         foreach (char character in value) {
-            if (character < '!' || character > '~' || character == ':') return false;
+            if (!IsValidFieldNameCharacter(character)) return false;
         }
         return true;
     }
+
+    internal static bool IsValidFieldNameCharacter(char character) => character >= '!' && character <= '~' && character != ':';
 
     internal static string? GetValue(IReadOnlyList<EmailHeader> headers, string name) {
         for (int index = 0; index < headers.Count; index++) {

@@ -149,6 +149,18 @@ public sealed class SqliteDatabaseTests {
     }
 
     [Fact]
+    public void ALogShorterThanItsHeaderHoldsNothing() {
+        using var folder = new TemporaryFolder();
+        string path = folder.At("test.db");
+        using (var writer = new SqliteEngine(path)) writer.Run("PRAGMA journal_mode=WAL").Run("CREATE TABLE t(a)").Run("INSERT INTO t VALUES('kept')");
+        File.WriteAllBytes(path + "-wal", new byte[24]);
+
+        using (SqliteDatabase database = SqliteSnapshot.Open(path, long.MaxValue, default)) Assert.Equal(new[] { "tkept" }, SqliteEngine.Read(database, "t"));
+        using var engine = new SqliteEngine(path);
+        Assert.Equal(new[] { "tkept" }, engine.Read("SELECT * FROM t"));
+    }
+
+    [Fact]
     public void AnUnfinishedChangeIsRefused() {
         using var folder = new TemporaryFolder();
         using var engine = new SqliteEngine(folder.At("test.db"));

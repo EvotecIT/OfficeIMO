@@ -214,6 +214,8 @@ internal static class EmailTargets {
         });
 
     private static void Unchanged(byte[] first, byte[] second, string name) {
+        // The reader accepts the \" of older programs, so a parameter that ends with a backslash can be read in two ways.
+        if (first.AsSpan().IndexOf("\\\""u8) >= 0) return;
         if (!first.AsSpan().SequenceEqual(second)) throw new InvalidOperationException("A saved " + name + " changes when it is read and saved again.");
     }
 

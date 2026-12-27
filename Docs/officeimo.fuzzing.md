@@ -102,7 +102,8 @@ Two engines are available:
   `bd39d4e88d715ab460a929943645be2a186cde52`.
 
 Seeds come from the repository's own fixtures (matched by extension, smallest first) plus small generated inputs
-for formats without fixtures (MSG, TNEF, PST, mbox, EPUB, EMF and WMF, HEIC grids, the old word processors). Only files already in the repository are used, so no outside
+for formats without fixtures (MSG, TNEF, PST, mbox, EPUB, EMF and WMF, HEIC grids, the old word processors, address books,
+mail folders, S/MIME, installer and Linux packages, volume sets, browser profiles). Only files already in the repository are used, so no outside
 corpus or licence is involved.
 
 To look at a finding:
@@ -125,11 +126,11 @@ corpus per target.
 
 ## Results
 
-All 30 targets ran for 4 minutes each, then the formats with the most code behind them ran longer:
+The first 30 targets ran for 4 minutes each, then the formats with the most code behind them ran longer:
 
 | Targets | Budget per target |
 | --- | --- |
-| all 30 | 4 minutes |
+| the first 30 | 4 minutes |
 | `pdf-load`, `pdf-text`, `pdf-render`, `doc`, `xls`, `ppt`, `eml`, `msg`, `pst`, `mbox`, every archive and decoder target | 30 minutes |
 | `docx`, `xlsx`, `pptx`, `rtf`, `html`, `markdown`, `epub`, `odf`, `onenote`, `visio` | 15 minutes |
 
@@ -208,10 +209,36 @@ without end. The defects were raw framework exceptions, grouped by cause:
   conversion read them. The first is now rejected while loading and the second reads as U+FFFD.
 - **Structure.** An HTML list item outside a list and a LaTeX item with an unclosed argument failed the conversion.
 
+The address book, Apple Mail, signature, encryption, report, salvage, package, volume, recovery, writer and browser targets
+ran for 10 minutes each, and the older mail and archive targets again for 90 seconds each. Hand-made files with deep nesting,
+references to themselves, decompression bombs and huge declared sizes went through the new targets as well. No input hung,
+used up memory or ended the process. The defects:
+
+- **PST contents tables.** A table that names an item the store does not hold stopped the reminder list, the conversation
+  graph and the exports with `KeyNotFoundException`, and an item listed twice stopped the conversation graph. The first is now
+  reported like any other unreadable item, and an item appears once in the graph.
+- **Outlook field definitions.** A field name with half of a surrogate pair raised `DecoderFallbackException`. The definitions
+  now count as corrupt.
+- **OpenPGP packets.** A packet with an unknown version raised an exception of the cryptography library. The message is now
+  reported as malformed.
+- **Dates before 1601.** Saving such a message as TNEF raised `ArgumentOutOfRangeException`. It now fails with the reason, as
+  it did for MSG.
+- **Damaged header names.** A header field such as `Sub ject` lost its invalid characters when the message was saved, and the
+  copy then had a subject, or a sender, that the original did not show. Such a name now gets the prefix `X-`. Names with valid
+  characters such as `_` and `.` are kept as they are.
+- **SQLite logs.** A write-ahead log shorter than its header made a browser history fail as "kept changing". SQLite ignores
+  such a log, and so does the reader now.
+
 ## Not covered yet
 
 - The libFuzzer engine, the workflow and the OSS-Fuzz build have not been run end to end; the runs above used the
   local engine on macOS.
 - Editing and saving a damaged document in its own format is reached only through conversions.
+- The offline address book target reads the uncompressed version 4 details file. Compressed (LZX) downloads are refused, not read.
+- Checksums inside SQLite logs and CAB data blocks are not corrected after a change, so most changes there end at the checksum.
+- Calendars and contact cards accept the `\"` that older programs write inside a quoted parameter. A parameter that ends with a
+  backslash can therefore be read in two ways when a quote and a colon follow in the value, so the target does not compare
+  such files.
+- Signature checks run without a certificate chain, revocation lists or key servers.
 - iWork, Access, Project, Jupyter, and the CSV and data readers have no targets yet. HEIC images are read up to their
   layout; their HEVC data is decoded by the operating system, which the harness doesn't exercise.
