@@ -71,7 +71,7 @@ namespace OfficeIMO.Excel {
             WriteLock(() => {
                 OfficeXmlNode backing = RequireAttachedConditionalFormattingRule(rule);
                 bool extended = backing.Is(Spreadsheet2010Namespace, "cfRule");
-                int assignedPriority = priority ?? GetNextConditionalFormattingPriority();
+                int assignedPriority = TakeConditionalFormattingPriority(priority);
                 ArgumentOutOfRangeException.ThrowIfNegativeOrZero(assignedPriority, nameof(priority));
                 OfficeXmlNode container = CloneConditionalOwner(rule.OwnerContainer, backing, range, extended);
                 OfficeXmlNode clone = ReadConditionalRuleChildren(container, extended).First();

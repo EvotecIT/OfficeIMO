@@ -19,7 +19,11 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode worksheet = WorksheetMetadataRoot;
                 ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this);
                 CleanupHyperlinkArtifacts();
-                if (!HasPreflightCandidates(worksheet, part)) return;
+                if (!HasPreflightCandidates(worksheet, part)) {
+                    // Office 2010 rules are in the extension list, which is no candidate.
+                    if (RepairConditionalFormattingPriorities() && saveWorksheet) part.SaveRoot();
+                    return;
+                }
 
                 CleanPreflightContainer(worksheet.Child(PreflightNamespace, "hyperlinks"), "hyperlink");
                 CleanPreflightContainer(worksheet.Child(PreflightNamespace, "mergeCells"), "mergeCell");

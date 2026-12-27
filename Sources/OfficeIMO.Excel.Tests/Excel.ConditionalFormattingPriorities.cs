@@ -54,6 +54,67 @@ public class ExcelConditionalFormattingPriorities {
             reopened["Data"].GetConditionalFormattingRules().OrderBy(rule => rule.Priority).Select(rule => (rule.Formulas[0], rule.Priority)));
     }
 
+    [Fact]
+    public void RuleWithoutPriorityFollowsAnExplicitOneAndExhaustedNumbersStartAgain() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        ExcelRangeConditionalFormattingBuilder rules = sheet.Range("A1").ConditionalFormat();
+        rules.Formula("A1>1");
+        rules.Formula("A1>2", priority: 10);
+        Assert.Equal(11, rules.Formula("A1>3").Priority);
+        rules.Formula("A1>4", priority: int.MaxValue);
+        Assert.Equal(5, rules.Formula("A1>5").Priority);
+        Assert.Equal(new[] { 1, 2, 3, 4, 5 }, sheet.GetConditionalFormattingRules().Select(rule => rule.Priority).OrderBy(priority => priority));
+    }
+
+    [Fact]
+    public void SavingRepairsASheetThatOnlyHasOffice2010Rules() {
+        using var package = new MemoryStream();
+        using (ExcelDocument source = ExcelDocument.Create()) {
+            source.AddSheet("Data").Cell("A1").Value(5);
+            source.Save(package);
+        }
+        EditWorksheet(package, worksheet => worksheet.Add(
+            new XElement(Main + "extLst", new XElement(Main + "ext", new XAttribute("uri", "{78C0D931-6437-407d-A8EE-F0AAD7539E65}"),
+                new XElement(X14 + "conditionalFormattings",
+                    ExtensionRule("A1>1", "2147483646"), ExtensionRule("A1>2", "2147483646"), ExtensionRule("A1>3", "0"))))));
+
+        package.Position = 0;
+        using ExcelDocument document = ExcelDocument.Load(package);
+        document.PreflightWorkbook();
+
+        Assert.Equal(new[] { ("A1>1", 1), ("A1>2", 2), ("A1>3", 3) },
+            document["Data"].GetConditionalFormattingRules().OrderBy(rule => rule.Priority).Select(rule => (rule.Formulas[0], rule.Priority)));
+    }
+
+    [Fact]
+    public void XlsFilesStoreRulesOfSeveralRangesInTheOrderTheyApply() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Range("A1:A3").ConditionalFormat().Formula("A1>1", priority: 1);
+        sheet.Range("A1:A2").ConditionalFormat().Formula("A1>2", priority: 2);
+        sheet.Range("A1:A4").ConditionalFormat().Formula("A1>3", priority: 3);
+        using var package = new MemoryStream();
+        document.Save(package);
+        // One range has the first and the last rule.
+        EditWorksheet(package, worksheet => {
+            XElement[] ranges = worksheet.Elements(Main + "conditionalFormatting").ToArray();
+            XElement Range(string reference) => ranges.Single(range => (string?)range.Attribute("sqref") == reference);
+            Range("A1:A3").Add(Range("A1:A4").Elements());
+            Range("A1:A4").Remove();
+        });
+
+        package.Position = 0;
+        using ExcelDocument opened = ExcelDocument.Load(package);
+        using var saved = new MemoryStream();
+        opened.Save(saved, new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
+        saved.Position = 0;
+        using ExcelDocument reopened = ExcelDocument.Load(saved);
+
+        // Each rule is stored before those read from the file so far, so the list shows the file from its end.
+        Assert.Equal(new[] { "A1>3", "A1>2", "A1>1" }, reopened["Data"].GetConditionalFormattingRules().Select(rule => rule.Formulas[0].TrimStart('=')));
+    }
+
     private static string[] SavedOrder(ExcelDocument document, ExcelFileFormat format) {
         using var stream = new MemoryStream();
         document.Save(stream, new ExcelSaveOptions { Format = format });

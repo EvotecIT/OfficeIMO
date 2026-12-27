@@ -86,7 +86,8 @@ namespace OfficeIMO.Excel.Pdf {
                     (double startRatio, double ratio) = ExcelConditionalFormatThresholds.GetDataBarGeometry(candidate.Value, min, max);
                     var key = (candidate.Row, candidate.Column);
                     dataBars[key] = new ConditionalDataBarCell(barColor, startRatio, ratio);
-                    if (!rule.DataBarShowValue) hiddenValues.Add(key);
+                    if (rule.DataBarShowValue) hiddenValues.Remove(key);
+                    else hiddenValues.Add(key);
                 }
             }
 
