@@ -157,14 +157,25 @@ public static partial class OfficeChartDrawingRenderer {
 
     /// <summary>Makes room between the best-fit labels beside a pie, and draws all labels of the pie.</summary>
     private static void DrawOfficeSliceLabels(OfficeDrawing drawing, List<OfficeSliceLabel> labels) {
-        List<OfficeSliceLabel> beside = labels.Where(item => item.Displaceable).ToList();
+        // The labels of a second pie have neighbours of their own.
+        foreach (IGrouping<double, OfficeSliceLabel> pie in labels.Where(item => item.Displaceable).GroupBy(item => item.CenterX))
+            SeparateOfficeSliceLabels(drawing, pie.ToList());
+        foreach (OfficeSliceLabel item in labels) {
+            double left = item.Left, top = item.Top;
+            MoveOfficeLabel(drawing, item.Label, ref left, ref top);
+            if ((item.Label.Moved || item.Displaceable && item.Displaced) && item.Label.Layout.ShowDataLabelLeaderLines)
+                AddSliceLeaderLine(drawing, item, left, top);
+            DrawOfficeLabel(drawing, item.Label, left, top);
+        }
+    }
+
+    private static void SeparateOfficeSliceLabels(OfficeDrawing drawing, List<OfficeSliceLabel> beside) {
         const double turn = Math.PI / 180D;
         bool crowded = beside.Count > 1;
         for (int pass = 0; crowded && pass < 180; pass++) {
             crowded = false;
             for (int index = 0; index < beside.Count; index++) {
                 OfficeSliceLabel first = beside[index], second = beside[(index + 1) % beside.Count];
-                if (first == second || first.CenterX != second.CenterX) continue;
                 // The last label is no neighbour of the first one across a large slice. Pushing that pair too would undo the turns of the others.
                 // The labels are in the order of the slices, so also those of slices without a size have a first and a last one.
                 double between = second.Middle - first.Middle + (index == beside.Count - 1 ? Math.PI * 2D : 0D);
@@ -175,13 +186,6 @@ public static partial class OfficeChartDrawingRenderer {
                 PlaceOfficeLabelBesideSlice(drawing, first, first.Displaced ? OfficeLeaderRoom : 0D);
                 PlaceOfficeLabelBesideSlice(drawing, second, second.Displaced ? OfficeLeaderRoom : 0D);
             }
-        }
-        foreach (OfficeSliceLabel item in labels) {
-            double left = item.Left, top = item.Top;
-            MoveOfficeLabel(drawing, item.Label, ref left, ref top);
-            if ((item.Label.Moved || item.Displaceable && item.Displaced) && item.Label.Layout.ShowDataLabelLeaderLines)
-                AddSliceLeaderLine(drawing, item, left, top);
-            DrawOfficeLabel(drawing, item.Label, left, top);
         }
 
         // Only the texts keep apart, not the room around them.

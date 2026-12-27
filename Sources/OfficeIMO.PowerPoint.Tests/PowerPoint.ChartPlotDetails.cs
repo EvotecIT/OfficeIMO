@@ -381,6 +381,30 @@ public sealed class PowerPointChartPlotDetailsTests {
         string large = "Label " + Array.IndexOf(shares, shares.Max());
         OfficeDrawingText[] small = drawing.Elements.OfType<OfficeDrawingText>().Where(text => text.Text.StartsWith("Label", StringComparison.Ordinal) && text.Text != large).ToArray();
         Assert.Equal(shares.Length - 1, small.Length);
+        AssertLabelsKeepApart(small, snapshot);
+    }
+
+    // The combined slice of a pie with a second plot stands before the first slice, though it is the last point.
+    [Fact]
+    public void LabelOfASmallCombinedSliceKeepsApartFromTheFirstSlice() {
+        double[] shares = { .1, 99.7, .1, .1 };
+        using PowerPointDocument document = PowerPointDocument.Create();
+        PowerPointChart chart = document.AddSlide().AddChart(OfficeChartType.PieOfPie,
+            new OfficeChartData(shares.Select((_, index) => "Label " + index).ToArray(), new[] { new OfficeSeries("Share", shares) }));
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            foreach (C.ShowCategoryName flag in space.Descendants<C.ShowCategoryName>()) flag.Val = true;
+        });
+
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot! with { Layout = snapshot.Layout with { ShowLegend = false } });
+        OfficeDrawingText[] neighbours = drawing.Elements.OfType<OfficeDrawingText>().Where(text => text.Text is "Label 0" or "Other").ToArray();
+        Assert.Equal(2, neighbours.Length);
+        AssertLabelsKeepApart(neighbours, snapshot);
+        // The slices run clockwise from the right, so the combined slice is the upper one.
+        Assert.True(neighbours.Single(text => text.Text == "Other").Y < neighbours.Single(text => text.Text == "Label 0").Y);
+    }
+
+    private static void AssertLabelsKeepApart(OfficeDrawingText[] small, OfficeChartSnapshot snapshot) {
         double width = snapshot.Layout.DataLabelFontSize.ToPoints() * 3.2D, height = snapshot.Layout.DataLabelFontSize.ToPoints() * .9D;
         for (int one = 0; one < small.Length; one++)
             for (int other = 0; other < one; other++) {
