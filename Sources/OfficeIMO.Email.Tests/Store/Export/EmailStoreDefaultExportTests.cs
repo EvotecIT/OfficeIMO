@@ -93,21 +93,23 @@ public sealed class EmailStoreDefaultExportTests {
     [InlineData("pst")]
     public void NoAttachmentChangesWithoutAReport(string source) {
         foreach (string signature in source == "pst" ? new[] { "none", "dkim" } : new[] { "none", "dkim", "smime" }) {
-            foreach (bool onlyLines in new[] { false, true }) {
+            foreach (string content in new[] { "bytes", "binary", "linefeed", "text" }) {
                 foreach (OfficeLossPolicy? policy in new OfficeLossPolicy?[] { null, OfficeLossPolicy.Fail }) {
                     WithFolder(root => {
-                        using EmailStore store = CreateStore(root, source, CreateMessageWithRawAttachments(signature, onlyLines));
+                        using EmailStore store = CreateStore(root, source, CreateMessageWithRawAttachments(signature, content));
                         string[] expected = AttachmentHashes(store.ReadItem(store.EnumerateItems().Last()).Document);
                         Assert.True(expected.Length >= 5);
                         foreach (string output in Outputs) {
-                            string name = string.Join(" ", signature, onlyLines ? "lines" : "binary", "to", output, policy);
+                            string name = string.Join(" ", signature, content, "to", output, policy);
+                            // A signature stays valid when only the line ends of text change, so those messages are copied.
+                            bool keepsSignature = signature != "none" && content == "text" && source != "pst";
                             bool isMbox = output.StartsWith("mbox", StringComparison.Ordinal);
                             byte[] exported;
                             OfficeConversionReport report;
                             try {
                                 (exported, report) = Export(store, output, Path.Combine(root, output), policy);
                             } catch (OfficeConversionException refused) {
-                                Assert.True(policy != null && signature != "none" && (isMbox || source == "pst") || output == "msg" ||
+                                Assert.True(policy != null && signature != "none" && !keepsSignature && (isMbox || source == "pst") || output == "msg" ||
                                     source == "dbx" && output == "zimbra", name + ": " + refused.Message);
                                 continue;
                             }
@@ -115,7 +117,11 @@ public sealed class EmailStoreDefaultExportTests {
                                 Assert.True(Text(exported).Contains("DKIM-Signature:") != report.Diagnostics.Any(static diagnostic => diagnostic.Code == SignatureCode), name);
                             }
                             bool isSame = expected.SequenceEqual(AttachmentHashes(EmailDocument.Load(exported)));
-                            if (signature == "smime" && isMbox && !(source == "mbox" && onlyLines)) {
+                            if (keepsSignature && output != "msg") {
+                                Assert.Contains(signature == "dkim" ? "DKIM-Signature:" : "multipart/signed", Text(exported));
+                                Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MBOX_CONTENT_CHANGED" && diagnostic.Severity != OfficeDiagnosticSeverity.Information);
+                                Assert.True(isSame || isMbox, name);
+                            } else if (signature == "smime" && isMbox && !(source == "mbox" && content != "bytes")) {
                                 Assert.Null(policy);
                                 Assert.False(isSame, name);
                                 Assert.True(report.Diagnostics.Any(static diagnostic => diagnostic.Code is
@@ -127,6 +133,50 @@ public sealed class EmailStoreDefaultExportTests {
                     });
                 }
             }
+        }
+    }
+
+    [Theory]
+    [InlineData("dkim-simple")]
+    [InlineData("dkim-relaxed")]
+    [InlineData("smime")]
+    [InlineData("pgp")]
+    public async Task ASignatureOverAnAttachedTextStaysValidInEveryMbox(string kind) {
+        // One attachment has the line ends of its lines, the other one's are encoded.
+        const string entity = "Content-Type: multipart/mixed; boundary=parts\r\n\r\n--parts\r\nContent-Type: text/plain\r\n\r\nText\r\n" +
+            "--parts\r\nContent-Type: text/plain; name=a.txt\r\nContent-Disposition: attachment; filename=a.txt\r\n\r\none\r\nFrom two\r\n\r\n" +
+            "--parts\r\nContent-Type: text/csv; name=b.csv\r\nContent-Disposition: attachment; filename=b.csv\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\na=3Bb\r\n1=3B2\r\n" +
+            "--parts--\r\n";
+        const string headers = "From: ada@example.com\r\nTo: bob@example.net\r\nSubject: Files\r\nDate: Mon, 02 Mar 2026 10:00:00 +0000\r\nMIME-Version: 1.0\r\n";
+        TestDkimSigner signer = TestDkimSigner.Rsa(2048);
+        EmailDkimStaticKeyResolver keys = new EmailDkimStaticKeyResolver().Add("s", "example.com", signer.KeyRecord);
+        using var certificate = EmailSmimeTests.CreateCertificate("OfficeIMO Export Signer");
+        EmailDkimCanonicalization mode = kind == "dkim-simple" ? EmailDkimCanonicalization.Simple : EmailDkimCanonicalization.Relaxed;
+        byte[] message = kind switch {
+            "smime" => EmailSmimeTests.CreateClearSignedMessage(Bytes(entity), OfficeSecurityProvider.Default.SignCmsDetached(Bytes(entity), certificate)),
+            "pgp" => EmailPgpTests.CreateClearSignedMessage(headers, entity),
+            _ => signer.Sign(Bytes(headers + entity), "v=1; a=rsa-sha256; d=example.com; s=s; h=from:to:subject:date", mode, mode)
+        };
+        var exports = new List<(string Name, byte[] Message, OfficeConversionReport Report)>();
+        WithFolder(root => {
+            using EmailStore store = CreateStore(root, "maildir", message);
+            foreach (string output in Outputs.Where(static output => output.StartsWith("mbox", StringComparison.Ordinal))) {
+                foreach (OfficeLossPolicy? policy in new OfficeLossPolicy?[] { null, OfficeLossPolicy.Fail }) {
+                    (byte[] exported, OfficeConversionReport report) = Export(store, output, Path.Combine(root, output + policy), policy);
+                    exports.Add((output + policy, exported, report));
+                }
+            }
+        });
+
+        foreach ((string name, byte[] exported, OfficeConversionReport report) in exports) {
+            Assert.False(report.HasLoss, name);
+            Assert.Contains(report.Diagnostics, static diagnostic => diagnostic.Code == "EMAIL_MBOX_CONTENT_CHANGED");
+            bool isValid = kind switch {
+                "smime" => EmailDocument.Load(exported).Security.Verify(OfficeSecurityProvider.Default, EmailSmimeTests.TrustSelfSigned()).IsValid,
+                "pgp" => EmailDocument.Load(exported).Security.Verify(OfficeSecurityProvider.Default, EmailPgpTests.PublicKeys("bobPublic")).IsValid,
+                _ => Assert.Single((await EmailDkim.VerifyAsync(exported, keys, EmailAuthenticationTestSupport.Verifier)).Signatures).Result == EmailDkimResult.Pass
+            };
+            Assert.True(isValid, name);
         }
     }
 
@@ -233,13 +283,14 @@ public sealed class EmailStoreDefaultExportTests {
     }
 
     /// <summary>Creates a message with attachments in every encoding that leaves bytes for the target to change.</summary>
-    private static byte[] CreateMessageWithRawAttachments(string signature, bool onlyLines) {
+    private static byte[] CreateMessageWithRawAttachments(string signature, string kind) {
         string lines = "first\r\nFrom here\r\n" + new string('x', 2000) + "\r\n\u00e9 last";
-        string binary = onlyLines ? lines : "\0a\rb\nc\r\n\u0085\u00ff\r\n>From there\r\n" + new string('y', 3000) + "\r";
+        if (kind == "linefeed") lines = "zero\n" + lines;
+        string binary = kind != "bytes" ? lines : "\0a\rb\nc\r\n\u0085\u00ff\r\n>From there\r\n" + new string('y', 3000) + "\r";
         static string Part(string name, string encoding, string content) => "--parts\r\nContent-Type: application/octet-stream\r\n" +
             "Content-Disposition: attachment; filename=" + name + "\r\nContent-Transfer-Encoding: " + encoding + "\r\n\r\n" + content + "\r\n";
         string mixed = "Content-Type: multipart/mixed; boundary=parts\r\n\r\n--parts\r\nContent-Type: text/plain\r\n\r\nText\r\n" +
-            Part("a.bin", "binary", binary) + Part("b.txt", "8bit", lines) + Part("c.txt", "7bit", "one\r\ntwo") +
+            Part("a.bin", kind is "text" or "linefeed" ? "8bit" : "binary", binary) + Part("b.txt", "8bit", lines) + Part("c.txt", "7bit", "one\r\ntwo") +
             Part("d.txt", "quoted-printable", "one=0D=0Atwo\r\nthree") +
             "--parts\r\nContent-Type: message/rfc822\r\n\r\nSubject: Inner\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=inner\r\n\r\n" +
             Part("e.txt", "7bit", "inner\r\nlines").Replace("--parts", "--inner") + "--inner--\r\n\r\n--parts--\r\n";

@@ -209,7 +209,9 @@ internal sealed class EmailMailboxWriter {
         bool changesLines = false;
         MboxContentChange change = MboxContentChange.None;
         bool copiesSource = CheckContent();
-        if (copiesSource && !isProtected && (changesLines || change != MboxContentChange.None)) {
+        // In MIME a line of text ends with CRLF wherever it is stored, so a signature still matches with the LF of the mailbox.
+        bool hasSignature = isProtected || entry.Document.Headers.Any(static header => EmailTransportIntegrity.IsBodySignature(header.Name.Trim()));
+        if (copiesSource && !isProtected && (changesLines || change == MboxContentChange.Content || change == MboxContentChange.LineEnds && !hasSignature)) {
             // The mailbox would change this copy, and base64 keeps every byte.
             EmailSaveOptions options = _options.MessageOptions.Clone();
             options.IgnoresSource = true;
@@ -232,10 +234,10 @@ internal sealed class EmailMailboxWriter {
                 "This mbox variant cannot give back every line of the signed or encrypted message as it was, so the signature fails " +
                 "verification afterwards. A message with ordinary line endings keeps it in Mboxrd and Mboxcl2.",
                 location + "/protection"), ref hasAcceptedLoss)) return Array.Empty<byte>();
-        } else if (change == MboxContentChange.LineEnds && !(settings.HasLossPolicy && settings.LossPolicy == OfficeLossPolicy.Fail)) {
+        } else if (change == MboxContentChange.LineEnds) {
             diagnostics.Add(new EmailDiagnostic(ContentChanged,
-                "Signed or encrypted content is stored as it is. An attached text in it is not base64 and has CRLF line ends, " +
-                "so it reads back with the LF line ends of the mailbox.", OfficeDiagnosticSeverity.Warning, location + "/attachments"));
+                "Signed or encrypted content is stored as it is, so that its signature stays valid. An attached text in it reads back with " +
+                "the LF line ends of the mailbox.", OfficeDiagnosticSeverity.Information, location + "/attachments"));
         } else if (change != MboxContentChange.None) {
             if (!AcceptLoss(EmailConversionAnalyzer.CreateLossDiagnostic(settings.LossPolicy, ContentChanged,
                 "An mbox file ends every line with LF, which changes an attachment that signed or encrypted content holds without base64. " +
@@ -358,12 +360,19 @@ internal sealed class EmailMailboxWriter {
         return output.ToArray();
     }
 
-    // mbox stores a lone carriage return as a line feed. Mboxo and Mboxcl escape "From " but not ">From ", so a reader cannot
-    // tell which of the two a stored ">From " was.
+    // mbox stores every line end as a line feed, so a lone carriage return or line feed among CRLF lines is lost. Mboxo and
+    // Mboxcl escape "From " but not ">From ", so a reader cannot tell which of the two a stored ">From " was.
     private static bool ChangesLines(byte[] message, MboxVariant variant) {
         bool ambiguous = variant is MboxVariant.Mboxo or MboxVariant.Mboxcl;
+        bool hasPair = false, hasLineFeed = false;
         for (int index = 0; index < message.Length; index++) {
-            if (message[index] == '\r' && (index + 1 == message.Length || message[index + 1] != '\n')) return true;
+            if (message[index] == '\r') {
+                if (index + 1 == message.Length || message[index + 1] != '\n') return true;
+                hasPair = true;
+            } else if (message[index] == '\n' && (index == 0 || message[index - 1] != '\r')) {
+                hasLineFeed = true;
+            }
+            if (hasPair && hasLineFeed) return true;
             if (ambiguous && message[index] == '>' && (index == 0 || message[index - 1] == '\n') &&
                 MboxFraming.StartsWith(message, index + 1, "From ")) return true;
         }

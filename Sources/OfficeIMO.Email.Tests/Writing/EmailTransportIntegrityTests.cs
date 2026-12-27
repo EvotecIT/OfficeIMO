@@ -195,6 +195,24 @@ public sealed class EmailTransportIntegrityTests {
             new EmailMailboxSaveOptions { MessageOptions = { LossPolicy = OfficeLossPolicy.Fail } }));
     }
 
+    [Fact]
+    public void AMailboxTakesAMessageThatWasReadWithAHigherDepthLimit() {
+        const int depth = 70;
+        string start = string.Concat(Enumerable.Range(0, depth).Select(static level => $"Content-Type: multipart/mixed; boundary=\"b{level}.\"\r\n\r\n--b{level}.\r\n"));
+        string end = string.Concat(Enumerable.Range(0, depth).Reverse().Select(static level => $"\r\n--b{level}.--\r\n"));
+        byte[] source = Encoding.ASCII.GetBytes("From: ada@example.test\r\nSubject: Deep\r\nMIME-Version: 1.0\r\n" + start +
+            "Content-Type: text/csv\r\nContent-Disposition: attachment; filename=a.csv\r\n\r\none\r\ntwo" + end);
+        var limits = new EmailLoadOptions { PreserveRawSource = true, MaxMimeDepth = 100 };
+        EmailDocument document = EmailDocument.Load(source, limits);
+        using var output = new MemoryStream();
+
+        EmailMailbox.WriteMessages(new[] { new EmailMailboxEntry(document) }, output, new EmailMailboxSaveOptions { MessageOptions = { PreserveRawSource = true } });
+
+        output.Position = 0;
+        EmailMailboxEntry stored = Assert.Single(EmailMailbox.Load(output, new EmailMailboxLoadOptions { LoadOptions = limits }).Messages);
+        Assert.Equal("one\r\ntwo", Encoding.ASCII.GetString(Assert.Single(stored.Document.Attachments).Content!));
+    }
+
     [Theory]
     [InlineData("from:x-mozilla-status", null, false)]
     [InlineData("from:x-mozilla-status", OfficeLossPolicy.Fail, false)]

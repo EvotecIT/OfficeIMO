@@ -81,11 +81,11 @@ internal static class MboxContentCheck {
         }
     }
 
-    // The message is already in memory, so no limit may stop the comparison.
+    // The message was read before, maybe with higher limits than the defaults, so no limit may stop the comparison.
     private static EmailDocument Load(byte[] message) => new EmailDocumentReader(new EmailLoadOptions {
         MaxInputBytes = long.MaxValue, MaxHeaderBytes = int.MaxValue, MaxHeaders = int.MaxValue, MaxParts = int.MaxValue,
         MaxAttachmentBytes = long.MaxValue, MaxTotalAttachmentBytes = long.MaxValue, MaxDecodedPropertyBytes = long.MaxValue,
-        MaxAttachments = int.MaxValue
+        MaxAttachments = int.MaxValue, MaxMimeDepth = int.MaxValue, MaxNestedMessageDepth = int.MaxValue
     }).ReadDocument(new MemoryStream(message, writable: false), EmailReadContentStorage.Memory, "message.eml", CancellationToken.None).Document;
 
     /// <summary>Ends every line with LF, as an mbox file does.</summary>
