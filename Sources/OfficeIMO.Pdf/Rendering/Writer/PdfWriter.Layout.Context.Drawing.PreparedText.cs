@@ -23,6 +23,13 @@ internal static partial class PdfWriter {
             var segments = CreatePositionedTextLine(new[] { run }, size, size * 1.2D, currentOpts).Lines[0];
             if (segments.Count != 1 || ResolvePreparedDrawingFont(segments[0], currentOpts) is not { } font
                 || !PdfExternalTextShaper.MatchesPreparedFont(prepared, font)) return false;
+            // The outlines of a run whose pen moves backwards start at another origin.
+            double signedAdvance = 0D;
+            for (int index = 0; index < prepared.Result.Glyphs.Count; index++) {
+                OfficeShapedGlyph glyph = prepared.Result.Glyphs[index];
+                signedAdvance += (glyph.AdvanceWidth ?? font.GetGlyphWidth1000(glyph.GlyphId) * font.UnitsPerEm / 1000D) + prepared.Result.GetAdvanceAdjustment(index);
+            }
+            if (signedAdvance < 0D) return false;
             double frameX = originX + text.X, frameTopY = originTopY - text.Y;
             void Paint() => WriteDrawingPositionedRun(run, OfficeTextPlacement.ResolveLineLeft(frameX, text.Width, advance, text.Alignment),
                 frameTopY - text.Font.Size - text.BaselineOffset, advance, frameX, frameTopY - text.Height, text.Width, text.Height,

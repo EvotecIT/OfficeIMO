@@ -142,6 +142,7 @@ public static partial class OfficeSvgDrawingReader {
             _foreignObjectSerializedCharacters = other._foreignObjectSerializedCharacters;
             _foreignObjectPixels = other._foreignObjectPixels;
             _markerScenePixels = other._markerScenePixels;
+            _textPieces = other._textPieces;
         }
 
         internal SvgElementReferenceRegistry(

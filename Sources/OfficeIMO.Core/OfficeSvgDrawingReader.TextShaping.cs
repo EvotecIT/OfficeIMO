@@ -53,10 +53,7 @@ public static partial class OfficeSvgDrawingReader {
             if (runs.Count + parts.Count > MaximumTextRuns) return false;
         }
         // Repeated text with many directions would multiply its pieces, so the rest of the document keeps it whole.
-        if (!separate && !references.TryChargeTextPieces(parts.Count - 1)) {
-            unsupported++;
-            return false;
-        }
+        if (!separate && !references.TryChargeTextPieces(parts.Count - 1)) return false;
 
         for (int index = 0; index < parts.Count; index++) {
             SvgTextFontRun part = parts[index];
