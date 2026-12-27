@@ -92,7 +92,7 @@ public sealed partial record OfficeSeries {
     }
 
     /// <summary>Series display name.</summary>
-    public string Name { get; }
+    public string Name { get; internal init; }
 
     /// <summary>Series values aligned with chart categories.</summary>
     public IReadOnlyList<double> Values { get; }

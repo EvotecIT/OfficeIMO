@@ -472,4 +472,57 @@ public sealed class DrawingChartPlotDetailsTests {
         OfficeDrawingText[] texts = drawing.Elements.OfType<OfficeDrawingText>().ToArray();
         Assert.Equal(above, texts.Single(text => text.Text == "C1").Y < texts.Single(text => text.Text == "0").Y);
     }
+
+    // A waterfall keeps its own columns whatever a layout asks for blanks and point colours, and explicit colours stay.
+    [Fact]
+    public void WaterfallKeepsItsColumnsAndExplicitColours() {
+        OfficeColor plum = OfficeColor.Parse("#8E4585"), green = OfficeColor.Parse("#2E8B57");
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Waterfall,
+            new OfficeChartData(new[] { "A", "B", "C" }, new[] { new OfficeSeries("S", new[] { 10D, double.NaN, 5D }) { Color = green, PointColors = new OfficeColor?[] { plum, null, null } } })) {
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout { ShowLegend = false, BlankDisplay = OfficeChartBlankDisplay.Zero, VaryColorsByPoint = true }
+        });
+
+        OfficeDrawingShape[] columns = drawing.Elements.OfType<OfficeDrawingShape>().Where(shape => shape.Shape.Kind == OfficeShapeKind.Rectangle).ToArray();
+        OfficeDrawingShape first = Assert.Single(columns, column => column.Shape.FillColor == plum);
+        Assert.Contains(columns, column => column.Shape.FillColor == green && Math.Abs(column.Y + column.Shape.Height - first.Y) < 0.01D && Math.Abs(column.Shape.Height - first.Shape.Height / 2D) < 0.01D);
+    }
+
+    // The totals of a chart read from a file come without the shadow of its series.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void WaterfallColumnsKeepTheShadowOfTheirSeries(bool stored) {
+        var effects = new OfficeChartEffects(new OfficeShadow(OfficeColor.Black, 0.5D, 2D, 2D, 4D), null);
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Waterfall,
+            new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("S", new[] { 10D, 5D }) { SeriesStyle = new OfficeChartPointStyle().WithEffects(effects) } })) {
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout { ShowLegend = false, PlotDetails = stored ? new OfficeChartPlotDetails { Waterfall = new OfficeChartWaterfall() } : null }
+        });
+
+        Assert.Equal(2, CountShadows(drawing));
+
+        static int CountShadows(OfficeDrawing part) => part.Elements.Sum(element => element is OfficeDrawingGroup group ? CountShadows(group.InnerDrawing)
+            : element is OfficeDrawingShape { Shape.Shadow: not null } ? 1 : 0);
+    }
+
+    [Fact]
+    public void WaterfallTotalsStayWhenTheLayoutIsReplaced() {
+        OfficeColor plum = OfficeColor.Parse("#8E4585");
+        var snapshot = new OfficeChartSnapshot(OfficeChartType.Waterfall,
+            new OfficeChartData(new[] { "A", "B", "C" }, new[] { new OfficeSeries("S", new[] { 90D, -40D, 50D }) { PointStyles = new[] { new OfficeChartPointStyle(plum), null, new OfficeChartPointStyle(plum) } } })) {
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout { PlotDetails = new OfficeChartPlotDetails { Waterfall = new OfficeChartWaterfall(new[] { new[] { 2 } }) } }
+        };
+
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { Layout = new OfficeChartLayout { ShowLegend = false } });
+
+        // The total stands on the axis like the first column.
+        double[] ends = drawing.Elements.OfType<OfficeDrawingShape>().Where(shape => shape.Shape.FillColor == plum).Select(shape => shape.Y + shape.Shape.Height).ToArray();
+        Assert.Equal(2, ends.Length);
+        Assert.Equal(ends[0], ends[1], 3);
+    }
 }

@@ -58,6 +58,19 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void HtmlToWord_PixelLimitCountsWhatACroppedAvifStores() {
+            byte[] bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Documents", "Html", "Qualification", "AvifDerivedItems", "avif-grid-crop-turned.avif"));
+            string html = "<img src='data:image/avif;base64," + Convert.ToBase64String(bytes) + "'>";
+            const int stored = 4 * 64 * 64; // Four tiles hold a picture of 100x90 pixels, of which 60x71 are shown.
+            foreach (int limit in new[] { stored - 1, stored }) {
+                var options = HtmlWordExportOptions.CreateTrustedDocumentProfile();
+                options.MaxDecodedImagePixels = limit;
+                using var doc = HtmlConversionDocument.Parse(html).ConvertToWordWithEvidence(options).Value;
+                Assert.Equal(limit < stored ? 0 : 1, doc.Images.Count);
+            }
+        }
+
+        [Fact]
         public void HtmlToWord_UntrustedProfileBoundsHighlyCompressedWebp() {
             // libwebp lossless 2001 x 2000 solid red: small encoded input, more than four million decoded pixels.
             const string source = "UklGRsoAAABXRUJQVlA4TL4AAAAv0MfzAQcQ/Y/+BwQkSf//kxH9z/jPf/7zn//85z//+c9//vOf//znP//5z3/+85///Oc///nPf/7zn//85z//+c9//vOf//znP//5z3/+85///Oc///nPf/7zn//85z//+c9//vOf//znP//5z3/+85///Oc///nPf/7zn//85z//+c9//vOf//znP//5z3/+85///Oc///nPf/7zn//85z//+c9//vOf//znP//5z3/+85///Oc///nP/9EC";

@@ -14,7 +14,7 @@ internal static partial class OfficeRasterImageDecoder {
     /// <summary>
     /// Human-readable summary of raster formats currently decoded by the managed renderer.
     /// </summary>
-    public const string SupportedFormatDescription = "PNG and APNG frames, JPEG, bounded classic TIFF pages, unsigned eight/sixteen-bit and finite fixed/floating-point gray/RGB JPEG XR, BMP with palette, 16, 24 or 32 bits and run-length compression, composed GIF frames, still and animated VP8L and VP8 WebP with optional alpha, bounded 8/10-bit YUV420 or monochrome AVIF still items with optional straight alpha, bounded PNG/DIB icon entries, portable bitmap/graymap/pixmap, the managed TGA subset, and Windows metafiles (EMF, EMF+ and WMF) drawn at 192 dpi";
+    public const string SupportedFormatDescription = "PNG and APNG frames, JPEG, bounded classic TIFF pages, unsigned eight/sixteen-bit and finite fixed/floating-point gray/RGB JPEG XR, BMP with palette, 16, 24 or 32 bits and run-length compression, composed GIF frames, still and animated VP8L and VP8 WebP with optional alpha, bounded 8, 10 and 12-bit AVIF still pictures, also as grids, with optional straight alpha, bounded PNG/DIB icon entries, portable bitmap/graymap/pixmap, the managed TGA subset, and Windows metafiles (EMF, EMF+ and WMF) drawn at 192 dpi";
 
     /// <summary>
     /// Attempts to decode image bytes into an RGBA raster buffer supported by dependency-free export.

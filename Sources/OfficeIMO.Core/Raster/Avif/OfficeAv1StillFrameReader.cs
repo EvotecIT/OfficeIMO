@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>Reads shown-key-frame syntax and a complete combined-OBU tile group.</summary>
+/// <summary>Reads shown-key-frame syntax and the complete set of tiles, stored with the header or in tile groups of their own.</summary>
 internal static partial class OfficeAv1StillFrameReader {
     internal static bool TryRead(byte[] bytes, OfficeAvifImageItem item, OfficeAv1StillSequence sequence,
         OfficeRasterDecodeOptions options, out OfficeAv1StillFrame? frame) {
@@ -57,9 +57,24 @@ internal static partial class OfficeAv1StillFrameReader {
             result.ReducedTransformSet = bits.Flag();
             // Applied grain needs synthesis as well as syntax; never silently produce an ungrained image.
             Require(!sequence.FilmGrain || !bits.Flag());
-            bits.AlignZero();
-            result.HeaderBytes = bits.ByteOffset - sequence.FrameOffset;
-            ReadTileGroup(bytes, bits, sequence, result, options);
+            result.Tiles = new OfficeAv1Tile[(result.MiColStarts.Length - 1) * (result.MiRowStarts.Length - 1)];
+            int tiles = 0;
+            if (sequence.TileGroups == null) {
+                bits.AlignZero();
+                result.HeaderBytes = bits.ByteOffset - sequence.FrameOffset;
+                ReadTileGroup(bytes, bits, sequence.FrameOffset + sequence.FrameLength, separate: false, result, ref tiles, options);
+                result.TileGroupHeaderBytes = result.Tiles[0].Offset - sequence.FrameOffset - result.HeaderBytes -
+                    (result.Tiles.Length > 1 ? result.TileSizeBytes : 0);
+            } else {
+                bits.TrailingBits();
+                result.HeaderBytes = sequence.FrameLength;
+                foreach (var group in sequence.TileGroups) {
+                    Require(group.Offset >= item.Offset && group.Offset <= item.Offset + item.Length - group.Length);
+                    ReadTileGroup(bytes, new OfficeAv1Bits(bytes, group.Offset, group.Length, options.CancellationToken),
+                        group.Offset + group.Length, separate: true, result, ref tiles, options);
+                }
+            }
+            Require(tiles == result.Tiles.Length);
             frame = result;
             return true;
         } catch (FormatException) {

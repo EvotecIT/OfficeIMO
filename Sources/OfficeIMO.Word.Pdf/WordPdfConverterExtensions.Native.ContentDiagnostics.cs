@@ -51,7 +51,7 @@ namespace OfficeIMO.Word.Pdf {
                     } else if (element.Is(WordXml.A, "graphicData")) {
                         string uri = element.Attr("uri") ?? string.Empty;
                         if (IsNativeRenderedGraphicData(uri) || !IsNativeContentVisibleInView(document, element)) continue;
-                        if (uri.IndexOf("/chartex", StringComparison.Ordinal) >= 0) extendedCharts++;
+                        if (uri.IndexOf("/chartex", StringComparison.Ordinal) >= 0) extendedCharts += WordConverterNodes.DrawingOwnsChart(element.Ancestor(WordXml.W, "drawing")) ? 0 : 1;
                         else unknownGraphics++;
                     } else if (element.IsW("ruby")) {
                         if (IsNativeContentVisibleInView(document, element)) ruby++;

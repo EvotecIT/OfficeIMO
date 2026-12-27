@@ -157,9 +157,12 @@ public class PowerPointExtendedCharts {
         chart.UpdateData(data);
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         Assert.Empty(snapshot.Data.Series.Single().Name);
-        Assert.Equal(PowerPointImportedChartSupport.EditableWithoutRendering, chart.InspectImportedContent().Support);
+        Assert.Equal(PowerPointImportedChartSupport.EditableAndRenderable, chart.InspectImportedContent().Support);
+        chart.UpdateData(snapshot.Data);
 
-        Assert.False(global::OfficeIMO.PowerPoint.LegacyPpt.Write.LegacyPptWriter.TryRenderChartPicture(chart, out _, out var reason));
+        var funnel = deck.AddSlide().AddChart(OfficeChartType.Funnel, data);
+        Assert.Equal(PowerPointImportedChartSupport.EditableWithoutRendering, funnel.InspectImportedContent().Support);
+        Assert.False(global::OfficeIMO.PowerPoint.LegacyPpt.Write.LegacyPptWriter.TryRenderChartPicture(funnel, out _, out var reason));
         Assert.Contains("ChartEx", reason);
         var workbook = Assert.Single(chart.SharedChartPart.EmbeddedPackages(2));
         using var buffer = new MemoryStream();
@@ -176,7 +179,7 @@ public class PowerPointExtendedCharts {
         using (var stream = workbook.OpenRead()) stream.CopyTo(unchanged);
         Assert.Equal(extra, unchanged.ToArray());
         workbook.Replace(buffer.ToArray());
-        Assert.Equal(PowerPointImportedChartSupport.EditableWithoutRendering, chart.InspectImportedContent().Support);
+        Assert.Equal(PowerPointImportedChartSupport.EditableAndRenderable, chart.InspectImportedContent().Support);
 
         const string cx = PowerPointChart.Cx;
         var source = chart.ChartSpaceNode.Child(cx, "chartData").Child(cx, "data");
