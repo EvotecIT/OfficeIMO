@@ -368,4 +368,17 @@ public sealed partial class WordPdfWordLayoutTests {
         double line = Baseline(plain, "FIRST") - Baseline(plain, "INCOMPREHENSIBLE");
         Assert.Equal(used ? 50D : 50D + line, Baseline(plain, "FIRST") - Baseline(pdf, "INCOMPREHENSIBLE"), 0.1D);
     }
+
+    // Some producers write measurements with decimals. Word uses their whole part.
+    [Fact]
+    public void SaveAsPdf_ReadsIndentsAndSpacingWithDecimals() {
+        static string Indented(string left, string before) => Paragraph("TEXT", 240)
+            .Replace("w:before=\"0\"", $"w:before=\"{before}\"").Replace("</w:pPr>", $"<w:ind w:left=\"{left}\" w:firstLine=\"{left}\"/></w:pPr>");
+        using PdfPigDocument whole = Render(Paragraph("FIRST", 240) + Indented("400", "200"));
+        using PdfPigDocument decimals = Render(Paragraph("FIRST", 240) + Indented("400.99998474121094", "200.5"));
+        Assert.Equal(Baseline(whole, "TEXT"), Baseline(decimals, "TEXT"), 0.01D);
+        double Left(PdfPigDocument pdf) => pdf.GetPage(1).GetWords().Single(word => word.Text == "TEXT").Letters[0].StartBaseLine.X;
+        Assert.Equal(76D, Left(whole), 0.1D);
+        Assert.Equal(Left(whole), Left(decimals), 0.01D);
+    }
 }
