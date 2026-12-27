@@ -37,6 +37,91 @@ internal static class OfficeOpenXmlChartPointStyles {
         return (stops, (linear.IntAttr("ang") ?? 0) / 60000D);
     }
 
+    /// <summary>Whether the shared renderer draws an effect list, a scene or a bevel: outer shadows, and round bevels of solid
+    /// fills seen from the front under the three-point light.</summary>
+    internal static bool IsSupportedEffect(OfficeXmlNode effect, OfficeXmlNode scheme, bool flattenThreeDimensional = false) {
+        if (!effect.HasChildElements() && !effect.HasAttributes) return true;
+        if (flattenThreeDimensional) return effect.LocalName == "sp3d";
+        OfficeXmlNode properties = effect.Parent;
+        OfficeXmlNode owner = properties.Parent;
+        // Drop lines, up and down bars and the like are drawn without effects.
+        if (!owner.IsChart("ser") && !owner.IsChart("dPt") && !owner.IsChart("marker")) return false;
+        bool line = IsLineOwner(owner);
+        // A single point of a line or an area is drawn without effects of its own.
+        if (owner.IsChart("dPt") && (line || owner.Parent.Parent.IsChart("areaChart"))) return false;
+        OfficeXmlNode paint = FindFill(properties);
+        if (effect.LocalName == "effectLst")
+            return effect.Children().ToList().TrueForAll(child => child.IsDrawing("outerShdw") && ReadShadow(child, scheme) != null) &&
+                (line || paint.Child(NsA, "noFill").IsNone);
+        if (line || owner.ChildVal(NsC, "symbol") is "dash" or "plus" or "x" || effect.LocalName == "sp3d" && properties.Child(NsA, "scene3d").IsNone) return false;
+        return ReadBevel(properties) != null && paint.Child(NsA, "noFill").IsNone && paint.Child(NsA, "gradFill").IsNone &&
+            paint.Child(NsA, "pattFill").IsNone && OfficeOpenXmlThemeColorResolver.ResolveColor(paint.Child(NsA, "solidFill"), scheme) is null or { A: 255 };
+    }
+
+    // The properties that hold the fill of a shape: its own, or those of the series for a point without a fill.
+    private static OfficeXmlNode FindFill(OfficeXmlNode properties) {
+        OfficeXmlNode owner = properties.Parent, point = owner.IsChart("marker") ? owner.Parent : owner;
+        if (!point.IsChart("dPt") || properties.Children().ToList().Any(child => child.IsDrawing("noFill") || child.IsDrawing("solidFill") ||
+                child.IsDrawing("gradFill") || child.IsDrawing("pattFill") || child.IsDrawing("blipFill"))) return properties;
+        return (owner.IsChart("marker") ? point.Parent.Child(NsC, "marker") : point.Parent).Child(NsC, "spPr");
+    }
+
+    // The series and points whose properties describe a line instead of a filled shape.
+    private static bool IsLineOwner(OfficeXmlNode owner) {
+        OfficeXmlNode group = owner.IsChart("dPt") ? owner.Parent.Parent : owner.IsChart("ser") ? owner.Parent : OfficeXmlNode.None;
+        return group.IsChart("lineChart") || group.IsChart("stockChart") || group.IsChart("scatterChart") ||
+            group.IsChart("radarChart") && group.ChildVal(NsC, "radarStyle") != "filled";
+    }
+
+    /// <summary>The shadow and the bevel of a series, a point or the markers of a series with their shape properties. What the properties leave out
+    /// comes from the theme, as the chart style says; null when nothing is drawn.</summary>
+    internal static OfficeChartEffects? ReadEffects(OfficeXmlNode owner, OfficeXmlNode properties, OfficeXmlNode scheme, bool marker = false) {
+        OfficeXmlNode list = properties.Child(NsA, "effectLst"), scene = properties.Child(NsA, "scene3d"), solid = properties.Child(NsA, "sp3d");
+        // The effects of the theme are for shapes: lines have none, their markers do.
+        OfficeXmlNode theme = IsLineOwner(owner) && !marker ? OfficeXmlNode.None : FindThemeEffects(owner, scheme);
+        OfficeShadow? shadow = list.IsNone ? ReadShadow(theme.Child(NsA, "effectLst").Child(NsA, "outerShdw"), scheme, properties.Child(NsA, "solidFill"))
+            : IsSupportedEffect(list, scheme) ? ReadShadow(list.Child(NsA, "outerShdw"), scheme) : null;
+        OfficeChartBevel? bevel = scene.IsNone && solid.IsNone ? ReadBevel(theme)
+            : scene.Exists && IsSupportedEffect(scene, scheme) ? ReadBevel(properties) : null;
+        return shadow == null && bevel == null ? null : new OfficeChartEffects(shadow, bevel);
+    }
+
+    // Eight chart styles in a row share one of the three effects of the theme; the first eight and those with outlines have none.
+    private static OfficeXmlNode FindThemeEffects(OfficeXmlNode owner, OfficeXmlNode scheme) {
+        int position = ((OfficeOpenXmlChartAutomaticColors.ReadStyle(owner.Ancestor(NsC, "chartSpace")) - 1) / 8) switch { 1 => 0, 2 => 1, 3 or 5 => 2, _ => -1 };
+        if (position < 0 || scheme.IsNone) return OfficeXmlNode.None;
+        List<OfficeXmlNode> effects = scheme.Parent.Child(NsA, "fmtScheme").Child(NsA, "effectStyleLst").Children(NsA, "effectStyle").ToList();
+        return position < effects.Count ? effects[position] : OfficeXmlNode.None;
+    }
+
+    private static OfficeShadow? ReadShadow(OfficeXmlNode shadow, OfficeXmlNode scheme, OfficeXmlNode placeholder = default) {
+        if (shadow.IsNone || shadow.IntAttr("sx") is not (null or 100000) || shadow.IntAttr("sy") is not (null or 100000) ||
+            shadow.IntAttr("kx") is not (null or 0) || shadow.IntAttr("ky") is not (null or 0) ||
+            OfficeOpenXmlThemeColorResolver.HasUnsupportedTransforms(shadow) ||
+            OfficeOpenXmlThemeColorResolver.ResolveColor(shadow, scheme, placeholder) is not OfficeColor color) return null;
+        double distance = Math.Max(0, shadow.IntAttr("dist") ?? 0) / 12700D, blur = Math.Max(0, shadow.IntAttr("blurRad") ?? 0) / 12700D;
+        double direction = (shadow.IntAttr("dir") ?? 0) / 60000D * Math.PI / 180D;
+        return new OfficeShadow(OfficeColor.FromRgb(color.R, color.G, color.B), color.A / 255D,
+            // Office fades the shadows in charts over two thirds of the distance it uses for shapes.
+            Math.Cos(direction) * distance, Math.Sin(direction) * distance, blur * 2D / 3D);
+    }
+
+    private static OfficeChartBevel? ReadBevel(OfficeXmlNode properties) {
+        OfficeXmlNode scene = properties.Child(NsA, "scene3d"), solid = properties.Child(NsA, "sp3d");
+        OfficeXmlNode camera = scene.Child(NsA, "camera"), light = scene.Child(NsA, "lightRig");
+        OfficeXmlNode turn = light.Child(NsA, "rot"), view = camera.Child(NsA, "rot"), bevel = solid.Child(NsA, "bevelT");
+        if (camera.Attribute("prst") != "orthographicFront" || IsTurned(view, "lat") || IsTurned(view, "lon") || IsTurned(view, "rev") ||
+            light.Attribute("rig") != "threePt" || light.Attribute("dir") != "t" || IsTurned(turn, "lat") || IsTurned(turn, "lon") ||
+            solid.Attribute("prstMaterial") is not (null or "warmMatte") || solid.IntAttr("z") is not (null or 0) ||
+            solid.IntAttr("extrusionH") is not (null or 0) || solid.IntAttr("contourW") is not (null or 0) ||
+            bevel.Attribute("prst") is not (null or "circle")) return null;
+        // The back of the shape does not show, and a contour without a width draws nothing.
+        return new OfficeChartBevel(Size("w"), Size("h"), (turn.IntAttr("rev") ?? 0) / 60000D);
+
+        double Size(string name) => bevel.IsNone ? 0D : Math.Max(0, bevel.IntAttr(name) ?? 76200) / 12700D;
+        static bool IsTurned(OfficeXmlNode rotation, string axis) => rotation.IntAttr(axis) is not (null or 0);
+    }
+
     // Preserve each format's point-override budget independently of its cache limit.
     // Count duplicate and invalid records before interpreting appearances.
     internal static IReadOnlyList<OfficeXmlNode> GetBoundedPoints(OfficeXmlNode series, int maximum = 1_000_000) {
@@ -53,9 +138,10 @@ internal static class OfficeOpenXmlChartPointStyles {
         if (properties.HasAttributes) return false;
         foreach (OfficeXmlNode child in properties.Children()) {
             string name = child.NamespaceId == NsA ? child.LocalName : string.Empty;
-            if (name == "effectLst" && !child.HasChildElements() && !child.HasAttributes) continue;
-            if (name == "sp3d" && !child.HasChildElements() && !child.HasAttributes) continue;
-            if (flattenThreeDimensional && name == "sp3d") continue;
+            if (name is "effectLst" or "scene3d" or "sp3d") {
+                if (!IsSupportedEffect(child, scheme, flattenThreeDimensional)) return false;
+                continue;
+            }
             if (name == "noFill") continue;
             if (name == "solidFill") {
                 if (OfficeOpenXmlThemeColorResolver.HasUnsupportedTransforms(child) ||
@@ -150,6 +236,10 @@ internal static class OfficeOpenXmlChartPointStyles {
             if (!IsSupported(properties, scheme, flattenThreeDimensional))
                 throw new System.IO.InvalidDataException("The native point appearance cannot be projected by the shared chart model.");
             var style = ReadStyle(properties, scheme);
+            // Office does not draw the effects of the series on a point with its own properties.
+            // On a line, such a point is its marker, which still has those of the theme.
+            if (!flattenThreeDimensional)
+                style = (style ?? new OfficeChartPointStyle()).WithEffects(ReadEffects(point, properties, scheme, marker: true) ?? OfficeChartEffects.None);
             if (style == null) continue;
             styles ??= new OfficeChartPointStyle?[count];
             styles[(int)index.Value] = style;
@@ -159,13 +249,16 @@ internal static class OfficeOpenXmlChartPointStyles {
 
     internal static OfficeChartPointStyle? ReadSeriesStyle(OfficeXmlNode series, OfficeXmlNode scheme) {
         var style = ReadStyle(series.Child(NsC, "spPr"), scheme);
+        if (!series.Parent.LocalName.EndsWith("3DChart", StringComparison.Ordinal) &&
+            ReadEffects(series, series.Child(NsC, "spPr"), scheme) is { } effects)
+            style = (style ?? new OfficeChartPointStyle()).WithEffects(effects);
         if (style == null || !OfficeOpenXmlChartAutomaticColors.HasAutomaticSeriesColor(series) || style.Hatch.HasValue || style.FillGradient != null) return style;
         // The writer stores a concrete default colour for native Office. Keep that
         // colour on the series, so a caller palette can still replace it; do not
         // turn the stored default into a second explicit paint override.
         OfficeColor? automatic = style.FillColor ?? style.OutlineColor;
         return new OfficeChartPointStyle(null, style.NoFill, outlineColor: style.OutlineColor == automatic ? null : style.OutlineColor,
-            outlineWidth: style.OutlineWidth, showOutline: style.ShowOutline, outlineJoin: style.OutlineJoin).WithOutlineCap(style.OutlineCap);
+            outlineWidth: style.OutlineWidth, showOutline: style.ShowOutline, outlineJoin: style.OutlineJoin).WithOutlineCap(style.OutlineCap).WithEffects(style.Effects);
     }
 
     /// <summary>Projects qualified ribbon paint into the shared flat stroke without confusing its fill and border.</summary>

@@ -954,6 +954,25 @@ public sealed partial class OfficeDrawing {
         return index;
     }
 
+    /// <summary>Puts a clipped nested group between the elements that are already there.</summary>
+    internal void InsertClippedDrawing(int index, OfficeDrawing drawing, double x, double y, OfficeClipPath clipPath, double contentOffsetX, double contentOffsetY) {
+        AddClippedDrawingForRendering(drawing, x, y, clipPath, contentOffsetX, contentOffsetY);
+        OfficeDrawingElement group = _elements[_elements.Count - 1];
+        _elements.RemoveAt(_elements.Count - 1);
+        _elements.Insert(index, group);
+    }
+
+    /// <summary>Inserts shapes that may reach beyond this drawing at a place in the paint order.</summary>
+    internal void InsertShapes(int index, IReadOnlyList<OfficeDrawingShape> shapes) {
+        _shapes.InsertRange(GetTypedElementInsertIndex<OfficeDrawingShape>(index), shapes);
+        _elements.InsertRange(index, shapes);
+    }
+
+    internal void RemoveShapes(Predicate<OfficeShape> match) {
+        _shapes.RemoveAll(item => match(item.Shape));
+        _elements.RemoveAll(item => item is OfficeDrawingShape shape && match(shape.Shape));
+    }
+
     /// <summary>
     /// Defers behind-content ordering so importers can add many background elements in linear time.
     /// Paint order is restored when the returned scope is disposed.

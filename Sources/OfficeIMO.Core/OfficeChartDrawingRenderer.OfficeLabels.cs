@@ -357,7 +357,7 @@ public static partial class OfficeChartDrawingRenderer {
         double fontSize = label.KeyWidth / (HasLineKey(label.Kind) ? LineKeyWidth : SeriesKeySize);
         if (HasLineKey(label.Kind)) AddSeriesKey(drawing, label.Kind, label.Series, label.PointColor, x, centerY, fontSize, lineKeys: true);
         else if (label.Kind == OfficeChartType.Bubble) AddBubbleKey(drawing, x, centerY, label.KeyWidth, label.PointColor, label.PointStyle);
-        else AddStyledPointShape(drawing, OfficeShape.Rectangle(label.KeyWidth, label.KeyWidth), x, centerY - label.KeyWidth / 2D, label.PointColor, label.PointStyle, null, 0D);
+        else AddStyledPointShape(drawing, OfficeShape.Rectangle(label.KeyWidth, label.KeyWidth), x, centerY - label.KeyWidth / 2D, label.PointColor, label.PointStyle?.WithoutShadow(), null, 0D);
     }
 
     /// <summary>Draws the label of a bar: at its end unless another place is stored, and in the middle of a stacked bar.</summary>
