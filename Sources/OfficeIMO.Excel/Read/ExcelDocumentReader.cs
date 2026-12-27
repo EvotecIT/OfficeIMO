@@ -180,7 +180,7 @@ namespace OfficeIMO.Excel {
         }
 
         internal ExcelSheetReader GetSheet(string name, ExcelPartRef part) {
-            return CreateSheetReader(name, part.Name, part);
+            return CreateSheetReader(name, part.Name, _liveWorkbook.HasValue ? part : null);
         }
 
         private ExcelSheetReader CreateSheetReader(string sheetName, string partName, ExcelPartRef? livePart) {

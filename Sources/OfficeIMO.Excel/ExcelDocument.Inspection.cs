@@ -109,12 +109,14 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
 
+                    ExcelSheet sourceSheet = this[sheetName];
+                    // The cells load first: the part's root is then the markup around them, not a second tree of the whole sheet.
+                    ExcelWorksheetGrid sheetData = sourceSheet.GetOrCreateSheetData();
                     OfficeXmlNode worksheet = worksheetPart.Root;
                     if (worksheet.IsNone) throw OfficeInvalidFile.Package("A worksheet part is empty.");
-                    ExcelSheet sourceSheet = this[sheetName];
                     IReadOnlyDictionary<string, string> resolvedFormulaTexts = sourceSheet.BuildResolvedFormulaTextMap();
                     var readerSheet = reader.GetSheet(sheetName, worksheetPart);
-                    string usedRangeA1 = readerSheet.GetUsedRangeA1(cancellationToken);
+                    string usedRangeA1 = readerSheet.GetUsedRangeA1(cancellationToken, sheetData);
                     var hyperlinkMap = ExcelWorksheetHyperlinkResolver.BuildMap(worksheetPart, usedRangeA1);
                     var commentMap = ExcelWorksheetCommentResolver.BuildLegacyCommentMap(worksheetPart);
                     var threadedCommentMap = ExcelSheet.ReadThreadedComments(worksheetPart, threadedCommentPeople, sheetName)
@@ -167,9 +169,10 @@ namespace OfficeIMO.Excel {
                         ExcelSheet.AddAutoFilter(tableRoot, tableRoot.Attribute("displayName") ?? tableRoot.Attribute("name"), autoFilters);
                     }
 
-                    ExcelWorksheetGrid sheetData = sourceSheet.GetOrCreateSheetData();
                     if (sheetData != null) {
                         var tablesOnRow = new TableRowSweep(tableSnapshots);
+                        HashSet<int>? annotatedRows = annotatedCellsOnly
+                            ? ReadAnnotatedRows(hyperlinkMap.Keys, commentMap.Keys, threadedCommentMap.Keys) : null;
                         int rowIndex = 0;
                         foreach (var row in sheetData.Rows) {
                             cancellationToken.ThrowIfCancellationRequested();
@@ -193,6 +196,12 @@ namespace OfficeIMO.Excel {
                                     OutlineLevel = outlineLevel,
                                     Collapsed = collapsed,
                                 });
+                            }
+
+                            // A row of plain values stays compact; listing its cells would first turn each into markup.
+                            if (annotatedRows != null && row.RowIndex != null && !row.HasMarkupCellsOrFormulas
+                                && !tablesOnRow.Any && !annotatedRows.Contains(rowIndex)) {
+                                continue;
                             }
 
                             int columnIndex = 0;
@@ -312,6 +321,14 @@ namespace OfficeIMO.Excel {
             }
 
             return snapshot;
+        }
+
+        private static HashSet<int> ReadAnnotatedRows(params IEnumerable<string>[] cellReferences) {
+            var rows = new HashSet<int>();
+            foreach (IEnumerable<string> references in cellReferences) {
+                foreach (string reference in references) rows.Add(ExcelA1.ParseCellRef(reference).Row);
+            }
+            return rows;
         }
 
         private static List<OfficeXmlNode> ReadSharedStringItems(ExcelPartRef sharedStrings) =>
@@ -573,6 +590,9 @@ namespace OfficeIMO.Excel {
                     }
                 }
             }
+
+            /// <summary>Whether a table covers a cell of the current row.</summary>
+            internal bool Any => _active.Count != 0;
 
             internal bool Contains(int column) {
                 for (int index = 0; index < _active.Count; index++) {
