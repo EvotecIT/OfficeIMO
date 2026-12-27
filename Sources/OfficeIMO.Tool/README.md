@@ -803,7 +803,7 @@ evidence only. Other document formats and metadata-only mailbox searches report 
 
 When pages of a PDF hold pictures whose text was not read, such as scans, `extraction.status` is `needs-ocr` and `extraction.ocrPages`
 names them, for example `2,4-6`. An agent can look at them with `officeimo_view_page` or pass the list as `pages` to `officeimo_ocr_pdf`,
-with a larger `maxPages` when it covers more than 100 pages.
+with `maxPages` set to at least the number of pages it selects (the default is 100).
 A long list is cut after a whole entry and `extraction.ocrPagesTruncated` is `true`. For the rest, call `officeimo_inspect` with a larger
 `maxOutputCharacters` (up to 64,000); a quarter of it is available to the list.
 
