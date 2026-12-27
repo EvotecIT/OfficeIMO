@@ -36,6 +36,8 @@ internal sealed class OfficeAvifImageItem {
     /// <summary>Equally sized pictures that make up a grid, row by row, or null for one coded picture.</summary>
     internal OfficeAvifImageItem[]? Tiles { get; }
     internal int TileColumns { get; }
+    /// <summary>Pixels to decode. The tiles of a grid cover the whole picture and can reach far beyond it.</summary>
+    internal long StoredPixels => Tiles == null ? (long)Width * Height : (long)Tiles[0].Width * Tiles[0].Height * Tiles.Length;
 }
 
 /// <summary>CICP values from nclx; absence leaves interpretation to the AV1 sequence header.</summary>
@@ -61,4 +63,6 @@ internal sealed class OfficeAvifContainer {
 
     internal OfficeAvifImageItem Color { get; }
     internal OfficeAvifImageItem? Alpha { get; }
+    /// <summary>Pixels of the larger of the two pictures, which can be split into different tiles.</summary>
+    internal long StoredPixels => Math.Max(Color.StoredPixels, Alpha?.StoredPixels ?? 0);
 }

@@ -39,12 +39,8 @@ public static partial class OfficeImageReader {
         // The container reader rejects other formats by throwing, and every image of another format passes here.
         if (!HasAvifSignature(bytes, cancellationToken) || !OfficeAvifContainerReader.TryRead(bytes, new OfficeRasterDecodeOptions { CancellationToken = cancellationToken }, out var container))
             return false;
-        OfficeAvifImageItem color = container!.Color;
-        info = new OfficeImageInfo(OfficeImageFormat.Avif, color.Presentation.Width, color.Presentation.Height) {
-            // The tiles of a grid cover the whole picture and can reach far beyond it.
-            DecodedPixels = color.Tiles == null ? (long)color.Width * color.Height
-                : (long)color.Tiles[0].Width * color.Tiles[0].Height * color.Tiles.Length
-        };
+        OfficeAvifPresentation shown = container!.Color.Presentation;
+        info = new OfficeImageInfo(OfficeImageFormat.Avif, shown.Width, shown.Height) { DecodedPixels = container.StoredPixels };
         return true;
     }
 }

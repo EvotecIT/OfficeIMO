@@ -96,5 +96,43 @@ public sealed class DrawingAvifDerivedItemTests {
         Assert.False(OfficeRasterImageDecoder.TryDecode(bytes, out _));
     }
 
+    [Fact]
+    public void TilesOfAGridWithoutItsOwnColorMustAgreeAboutTheirColor() {
+        Assert.True(OfficeRasterImageDecoder.TryDecode(WithColorOfSecondTile(gridHasColor: false, primaries: 1, transfer: 13), out var expected));
+        Assert.False(OfficeRasterImageDecoder.TryDecode(WithColorOfSecondTile(gridHasColor: false, primaries: 1, transfer: 16), out _));
+        Assert.False(OfficeRasterImageDecoder.TryDecode(WithColorOfSecondTile(gridHasColor: false, primaries: 12, transfer: 13), out _));
+        // The color of the grid applies to the whole picture, whatever a tile says.
+        Assert.True(OfficeRasterImageDecoder.TryDecode(WithColorOfSecondTile(gridHasColor: true, primaries: 12, transfer: 16), out var actual));
+        Assert.Equal(expected!.GetPixels(), actual!.GetPixels());
+
+        static byte[] WithColorOfSecondTile(bool gridHasColor, byte primaries, byte transfer) {
+            byte[] bytes = Read("grid-crop-turned.avif");
+            bytes[Find(bytes, "auxl")] = (byte)'x'; // Leaves the transparency out, so its type can make room for a second color.
+            int type = Find(bytes, "auxC"), length = bytes[type - 1];
+            byte[] color = { 0, 0, 0, 19, (byte)'c', (byte)'o', (byte)'l', (byte)'r', (byte)'n', (byte)'c', (byte)'l', (byte)'x', 0, primaries, 0, transfer, 0, 0, 128 };
+            byte[] free = { 0, 0, 0, (byte)(length - color.Length), (byte)'f', (byte)'r', (byte)'e', (byte)'e' };
+            color.CopyTo(bytes, type - 4);
+            free.CopyTo(bytes, type - 4 + color.Length);
+            int links = Find(bytes, "ipma") + 4;
+            Assert.Equal((7, 7), (bytes[links + 13], bytes[links + 30])); // The shared color of the grid and of its second tile.
+            if (!gridHasColor) bytes[links + 13] = 0;
+            bytes[links + 30] = 11;
+            return bytes;
+        }
+
+        static int Find(byte[] bytes, string box) => bytes.AsSpan().IndexOf(System.Text.Encoding.ASCII.GetBytes(box));
+    }
+
+    [Fact]
+    public void StoredPixelsCountTheLargerOfColorAndTransparency() {
+        OfficeAvifImageItem color = Item(64, 64, null), tile = Item(2048, 1024, null);
+        Assert.Equal(64 * 64, new OfficeAvifContainer(color, null).StoredPixels);
+        Assert.Equal(2048 * 1024, new OfficeAvifContainer(color, Item(64, 64, new[] { tile })).StoredPixels);
+        Assert.Equal(2 * 2048 * 1024, new OfficeAvifContainer(Item(3000, 64, new[] { tile, tile }), color).StoredPixels);
+
+        static OfficeAvifImageItem Item(int width, int height, OfficeAvifImageItem[]? tiles) =>
+            new OfficeAvifImageItem(1, width, height, 0, 0, new byte[4], false, null, tiles: tiles, tileColumns: tiles?.Length ?? 1);
+    }
+
     private static byte[] Read(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "Avif", "avif-" + name));
 }

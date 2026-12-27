@@ -137,7 +137,6 @@ internal sealed partial class OfficeAvifContainerReader {
         if (type == "grid") {
             tiles = ResolveGrid(id, location.Offset, location.Length, width, height, alpha, transforms, out columns);
             configuration = tiles[0].Configuration;
-            color ??= tiles[0].ColorDescription;
         }
         Require(configuration != null);
         // pixi may precede av1C in the association list; validate their agreement after reading both.
