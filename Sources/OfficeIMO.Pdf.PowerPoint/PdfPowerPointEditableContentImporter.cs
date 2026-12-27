@@ -866,12 +866,7 @@ public static partial class PdfPowerPointConverterExtensions {
                     centerY >= tableBounds.Top && centerY <= tableBounds.Bottom) return true;
                 continue;
             }
-            if (table.Columns.Count == 0 ||
-                block.BaselineY < table.YBottom ||
-                block.BaselineY > table.YTop) continue;
-            double left = table.Columns.Min(static column => column.From);
-            double right = table.Columns.Max(static column => column.To);
-            if (block.XEnd >= left && block.XStart <= right) return true;
+            if (IsTextInsideTableBounds(block, page, table)) return true;
         }
         return false;
     }
@@ -894,14 +889,14 @@ public static partial class PdfPowerPointConverterExtensions {
         PdfCore.PdfLogicalTextBlock block,
         PdfCore.PdfLogicalPage page,
         PdfCore.PdfLogicalTable table) {
-        if (!IsTextInsideTableBounds(block, table)) return false;
+        if (!IsTextInsideTableBounds(block, page, table)) return false;
         var wanted = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (string word in SplitWords(block.Text)) wanted[word] = 0;
         if (wanted.Count == 0) return false;
         foreach (string word in table.Rows.SelectMany(static row => row).SelectMany(SplitWords)) {
             if (wanted.TryGetValue(word, out int count)) wanted[word] = count + 1;
         }
-        foreach (string word in page.TextBlocks.Where(line => IsTextInsideTableBounds(line, table)).SelectMany(static line => SplitWords(line.Text))) {
+        foreach (string word in page.TextBlocks.Where(line => IsTextInsideTableBounds(line, page, table)).SelectMany(static line => SplitWords(line.Text))) {
             if (wanted.TryGetValue(word, out int count)) wanted[word] = count - 1;
         }
         return wanted.Values.All(static count => count >= 0);

@@ -83,6 +83,7 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' != 'net472'">
+    <Compile Include="..\TestSupport\Pdf\PdfTurnedPageFixture.cs" Link="Shared\PdfTurnedPageFixture.cs" />
     <Compile Include="..\OfficeIMO.Reader.Benchmarks\Comparison\*.cs"
              Link="ReaderComparison\%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\OfficeIMO.Pdf.Tests\Pdf\Fixtures\Interoperability\BrowserColumns\three-columns-ragged-gutter.pdf"
