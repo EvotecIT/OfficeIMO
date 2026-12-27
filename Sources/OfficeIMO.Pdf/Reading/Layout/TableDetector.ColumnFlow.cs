@@ -68,8 +68,9 @@ internal static partial class TableDetector {
     }
 
     /// <summary>
-    /// True when a candidate is a slice of a page of index columns: in every column, on the candidate and on the lines
-    /// around it that keep to the same columns, words end in page numbers. The cells of a table differ by column.
+    /// True when a candidate is a slice of a page of index columns: it holds words that end in page numbers, and so do
+    /// the lines above and below it in each of its columns. Its own rows prove nothing, because the cells of a table
+    /// can be such labels too.
     /// </summary>
     private static bool IsPageOfIndexColumns(PdfStructuredTable table, List<TextLayoutEngine.TextLine> pageLines, Action<long>? consumeWork) {
         const int MinimumEntries = 5;
@@ -78,9 +79,11 @@ internal static partial class TableDetector {
         // Few tables hold such entries at all, so only those need a look at the whole page.
         if (!table.Rows.Any(static row => row.Any(IsIndexEntry))) return false;
         consumeWork?.Invoke(pageLines.Count);
+        double top = Math.Max(table.YTop, table.YBottom) + 1D, bottom = Math.Min(table.YTop, table.YBottom) - 1D;
         var lines = new int[columnCount];
         var entries = new int[columnCount];
         foreach (TextLayoutEngine.TextLine line in pageLines) {
+            if (line.Y <= top && line.Y >= bottom) continue;
             var spans = line.Spans.Where(static span => !string.IsNullOrWhiteSpace(span.Text)).ToList();
             for (int column = 0; column < columnCount; column++) {
                 if (!TryGetColumnExtent(spans, table.MutableColumns, column, out _, out _, out string text)) continue;

@@ -249,6 +249,15 @@ public partial class PdfExternalDocumentCompatibilityTests {
         AssertReadByColumn(columns: 3, lines: 14, columnWidth: 180, Line);
     }
 
+    [Fact]
+    public void ATableOfNumberedPlacesIsNotAnIndexPage() {
+        string[] rows = Enumerable.Range(1, 7).Select(static row => $"Building {row}|Station {row + 3}").ToArray();
+        string[] glyphs = string.Concat(rows).Where(static character => character != '|').Distinct().Select(static character => character.ToString()).ToArray();
+        using var loaded = PdfDocument.Load(BuildMappedPdf(glyphs, string.Concat(rows.SelectMany((row, index) =>
+            row.Split('|').Select((cell, column) => ShowText(glyphs, 72 + column * 160, 700 - index * 14, cell))))));
+        Assert.Equal(rows, Assert.Single(loaded.Read().Pages[0].Tables).Rows.Select(static row => string.Join("|", row)));
+    }
+
     private static void AssertReadByColumn(int columns, int lines, double columnWidth, Func<int, int, string> line, Func<int, int, double>? lowered = null) {
         var cells = Enumerable.Range(0, lines).SelectMany(row => Enumerable.Range(0, columns).Select(column => (row, column, Text: line(column, row)))).ToArray();
         string[] glyphs = cells.SelectMany(static cell => cell.Text).Distinct().Select(static character => character.ToString()).ToArray();
@@ -261,6 +270,16 @@ public partial class PdfExternalDocumentCompatibilityTests {
         int[] positions = Enumerable.Range(0, columns).SelectMany(column => Enumerable.Range(0, lines).Select(row => text.IndexOf(line(column, row).Substring(0, 3), StringComparison.Ordinal))).ToArray();
         Assert.DoesNotContain(-1, positions);
         Assert.Equal(positions.OrderBy(static position => position), positions);
+    }
+
+    [Fact]
+    public void ATaggedCopyOfRepeatedTextKeepsItsListItem() {
+        string[] glyphs = "a|b".Split('|');
+        // The shadow comes first and has no tag.
+        string content = ShowText(glyphs, 72.5, 699.5, "abba") + "/LBody << /MCID 0 >> BDC\n" + ShowText(glyphs, 72, 700, "abba") + "EMC\n";
+        using var loaded = PdfDocument.Load(BuildMappedPdf(glyphs, content,
+            "/MarkInfo << /Marked true >> /StructTreeRoot 8 0 R", "/StructParents 0", ListTags));
+        Assert.Equal("abba", Assert.Single(loaded.Read().Pages[0].ListItems).Text);
     }
 
     [Fact]

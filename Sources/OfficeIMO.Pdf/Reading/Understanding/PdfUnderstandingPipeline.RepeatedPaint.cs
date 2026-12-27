@@ -18,7 +18,7 @@ internal sealed partial class PdfUnderstandingPipeline {
             long cellX = (long)Math.Floor(run.X / CellSize), cellY = (long)Math.Floor(run.Y / CellSize);
             if (FindOriginal(run, text, cellX, cellY) is { } original) {
                 copies ??= new HashSet<int>();
-                // The copy a reader sees, and the one that belongs to the document's content, is the text to keep.
+                // The tags of a document refer to one of the copies. Without tags, the visible one is the text to keep.
                 bool keepsNew = Rank(run) > Rank(runs[original.Cell[original.Position]]);
                 copies.Add(keepsNew ? original.Cell[original.Position] : index);
                 if (keepsNew) original.Cell[original.Position] = index;
@@ -48,7 +48,7 @@ internal sealed partial class PdfUnderstandingPipeline {
             return null;
         }
 
-        static int Rank(PdfTextSpan run) => (run.IsVisible ? 2 : 0) + (run.IsArtifactContent ? 0 : 1);
+        static int Rank(PdfTextSpan run) => (run.IsArtifactContent ? 0 : run.MarkedContentId.HasValue ? 4 : 2) + (run.IsVisible ? 1 : 0);
         static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
     }
 }
