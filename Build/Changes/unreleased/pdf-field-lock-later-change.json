@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Allowed later changes, such as adding long-term validation data, no longer count as damage to a signature with a field lock. OfficeIMO followed the lock's link to the document and compared everything below it."
+}

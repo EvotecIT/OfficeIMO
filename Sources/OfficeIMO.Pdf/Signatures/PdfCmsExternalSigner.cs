@@ -53,10 +53,6 @@ public sealed class PdfCmsExternalSigner : IPdfExternalSigner, IDisposable {
         if (subFilter != "adbe.pkcs7.detached" && subFilter != "ETSI.CAdES.detached") {
             throw new NotSupportedException("The CMS signer requires a detached CMS or CAdES subfilter; use an RFC 3161 timestamp signer for document timestamps.");
         }
-        if (request.Preparation.RequiredDigests is { } digests && !digests.Contains(SigningOptions.DigestAlgorithm.Name, StringComparer.Ordinal)) {
-            throw new NotSupportedException("The signature field " + request.Preparation.FieldName + " requires the digest " + string.Join(" or ", digests) +
-                ". Change SigningOptions.DigestAlgorithm to match.");
-        }
         var options = new CmsSigningOptions {
             DigestAlgorithm = SigningOptions.DigestAlgorithm,
             ContentTypeOid = SigningOptions.ContentTypeOid,

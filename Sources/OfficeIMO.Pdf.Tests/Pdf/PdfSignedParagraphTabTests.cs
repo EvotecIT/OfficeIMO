@@ -64,4 +64,19 @@ public sealed class PdfSignedParagraphTabTests {
         Assert.Equal(lineStarts[0] + 20D, first, 2);
         Assert.All(lineStarts.Skip(1), start => Assert.Equal(first, start, 2));
     }
+
+    [Fact]
+    public void ATabKeepsItsAlignmentAndLeaderAtTheHangingIndent() {
+        var points = global::OfficeIMO.OfficeLength.Points(72D);
+        PdfDocument document = PdfDocument.Create().Paragraph(paragraph => {
+            paragraph.AddText("A");
+            paragraph.AddTab(PdfTabLeaderStyle.Dots, PdfTabAlignment.Right);
+            paragraph.AddText("12");
+        }, style: new PdfParagraphStyle { IndentStart = points, FirstLineIndent = global::OfficeIMO.OfficeLength.Points(-72D) });
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes());
+        var letters = pdf.GetPage(1).Letters;
+        double start = letters.Single(letter => letter.Value == "A").StartBaseLine.X;
+        Assert.Equal(start + 72D, letters.Single(letter => letter.Value == "2").EndBaseLine.X, 1);
+        Assert.Contains(letters, letter => letter.Value == ".");
+    }
 }

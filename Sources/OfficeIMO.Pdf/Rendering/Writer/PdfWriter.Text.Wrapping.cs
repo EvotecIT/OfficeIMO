@@ -864,6 +864,7 @@ internal static partial class PdfWriter {
             }
             pendingRelativeTabRun = currentTextRun?.RelativeTabStop.HasValue == true ? currentTextRun : null;
             PdfTabStop? explicitTabStop = ResolveRelativeTabStop(pendingRelativeTabRun) ?? ResolveNextExplicitTabStop();
+            if (explicitTabStop is { IsHangingIndent: true }) explicitTabStop = new PdfTabStop(explicitTabStop.Position, tabAlignment, tabLeader);
             pendingSpaceFragments.Clear();
             pendingLeadingSpaceCount = 0;
             pendingLeadingTabAlignment = explicitTabStop?.Alignment ?? tabAlignment;

@@ -182,4 +182,24 @@ public class PdfDefaultFontEmbeddingTests {
         document.Paragraph(p => p.AddText("\u3000\U000F1234"));
         Assert.Throws<PdfTextEncodingPreflightException>(() => document.ToBytes());
     }
+
+    [Fact]
+    public void AFormValueReportsASpaceThatItsFontLacks() {
+        if (!HasInstalledDefaultSansFont()) return;
+        PdfDocument document = PdfDocument.Create(new PdfCreateOptions { EmbedDefaultFonts = true }).TextField("Name", value: "A\u3000B");
+        document.Paragraph(p => p.AddText("A\u3000B"));
+        Assert.Equal("Name", Assert.Single(document.AnalyzeTextEncoding()).FieldName);
+    }
+
+    [Fact]
+    public void APageWithItsOwnFallbackFontsDoesNotChangeSpacesOnAnotherPage() {
+        PdfEmbeddedFontFallbackSet? fallbacks = new PdfCreateOptions().UseTextFallbacks(PdfTextFallbackFeatures.Default,
+            Array.Empty<PdfStandardFont>(), allowSystemFontEmbedding: true, requiredText: "\u5C71").EmbeddedFontFallbacksSnapshot;
+        if (!HasInstalledDefaultSansFont() || fallbacks is null) return;
+        PdfDocument document = PdfDocument.Create(pdf => pdf
+            .Page(page => page.Content(content => content.Paragraph("A\u3000B")))
+            .Page(page => page.RegisterEmbeddedFontFallbacks(fallbacks).Content(content => content.Paragraph("Other page"))), new PdfCreateOptions { EmbedDefaultFonts = true });
+        using var pdf = PdfPigDocument.Open(document.ToBytes());
+        Assert.Equal("A\u3000B", string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)));
+    }
 }

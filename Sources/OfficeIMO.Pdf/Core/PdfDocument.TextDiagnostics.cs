@@ -48,11 +48,6 @@ public sealed partial class PdfDocument {
                 PdfWriter.ApplyDefaultFontEmbedding(_blocks, _options);
                 found = AnalyzeWithScriptFallbacks(cancellationToken);
                 if (found.Count > 0 && AddDefaultFontFallbacks(found)) found = AnalyzeWithScriptFallbacks(cancellationToken);
-                // A space has nothing to draw, so it needs only its width and no other font.
-                if (found.Any(IsBlankSpaceDiagnostic) && LayoutOptions().All(options => options.CanKeepUncoveredSpaces)) {
-                    foreach (PdfCreateOptions options in LayoutOptions()) options.KeepUncoveredSpaces = true;
-                    found = found.Where(diagnostic => !IsBlankSpaceDiagnostic(diagnostic)).ToArray();
-                }
             }
             return found;
         }
@@ -177,6 +172,13 @@ public sealed partial class PdfDocument {
         exception = new PdfTextEncodingPreflightException(diagnostics);
         return true;
     }
+
+    /// <summary>
+    /// Whether the text is a space that output gives its width without a font for it. Form field values are drawn from
+    /// their own font only and keep their findings.
+    /// </summary>
+    private static bool IsKeptSpace(PdfTextEncodingDiagnostic diagnostic, PdfCreateOptions options) =>
+        options.KeepUncoveredSpaces && IsBlankSpaceDiagnostic(diagnostic);
 
     private static bool IsBlankSpaceDiagnostic(PdfTextEncodingDiagnostic diagnostic) =>
         PdfBlankSpaceFont.IsBlankSpace(diagnostic.Text) && IsSubstitutableTextDiagnostic(diagnostic);
@@ -650,6 +652,7 @@ public sealed partial class PdfDocument {
 
         IReadOnlyList<PdfTextEncodingDiagnostic> textDiagnostics = PdfTextDiagnostics.AnalyzeGeneratedText(text!, options, font, source, location);
         foreach (PdfTextEncodingDiagnostic diagnostic in textDiagnostics) {
+            if (IsKeptSpace(diagnostic, options)) continue;
             diagnostics.Add(AnnotateDiagnostic(diagnostic, pageNumber, tableRowIndex, tableColumnIndex, fieldName));
         }
     }
@@ -717,7 +720,7 @@ public sealed partial class PdfDocument {
 
             IReadOnlyList<PdfTextEncodingDiagnostic> runDiagnostics = PdfTextDiagnostics.AnalyzeGeneratedTextRuns(runs, options, fallbackFont, source, location);
             foreach (PdfTextEncodingDiagnostic diagnostic in runDiagnostics) {
-                diagnostics.Add(diagnostic.WithPageLocation(location, pageNumber));
+                if (!IsKeptSpace(diagnostic, options)) diagnostics.Add(diagnostic.WithPageLocation(location, pageNumber));
             }
         }
     }
@@ -731,7 +734,7 @@ public sealed partial class PdfDocument {
         // Analyse once without the path; only text that reports a finding is analysed again with it.
         if (PdfTextDiagnostics.AnalyzeGeneratedTextRuns(runs, options, defaultFont, source, string.Empty).Count == 0) return;
         foreach (PdfTextEncodingDiagnostic diagnostic in PdfTextDiagnostics.AnalyzeGeneratedTextRuns(runs, options, defaultFont, source, location.ToString())) {
-            diagnostics.Add(AnnotateDiagnostic(diagnostic, null, null, null));
+            if (!IsKeptSpace(diagnostic, options)) diagnostics.Add(AnnotateDiagnostic(diagnostic, null, null, null));
         }
     }
 
@@ -761,7 +764,7 @@ public sealed partial class PdfDocument {
 
         IReadOnlyList<PdfTextEncodingDiagnostic> runDiagnostics = PdfTextDiagnostics.AnalyzeGeneratedTextRuns(runs, options, defaultFont, source, location);
         foreach (PdfTextEncodingDiagnostic diagnostic in runDiagnostics) {
-            diagnostics.Add(AnnotateDiagnostic(diagnostic, pageNumber, tableRowIndex, tableColumnIndex));
+            if (!IsKeptSpace(diagnostic, options)) diagnostics.Add(AnnotateDiagnostic(diagnostic, pageNumber, tableRowIndex, tableColumnIndex));
         }
     }
 

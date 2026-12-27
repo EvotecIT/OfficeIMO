@@ -21,6 +21,9 @@ public sealed class PdfTabStop {
     // indented paragraph keeps them where the unindented ones have them.
     internal bool IsDefaultStopOrigin { get; set; }
 
+    // The stop a hanging indent adds has only a position, so a tab that reaches it keeps its own alignment and leader.
+    internal bool IsHangingIndent { get; set; }
+
     /// <summary>
     /// Creates a paragraph tab stop at the specified position.
     /// </summary>
@@ -85,7 +88,7 @@ public sealed class PdfTabStop {
     /// <summary>Creates a copy of this tab stop.</summary>
     public PdfTabStop Clone() => new PdfTabStop(Position, Alignment, Leader) {
         DecimalSeparator = DecimalSeparator, IsFrameRightRelative = IsFrameRightRelative, LineEndAllowance = LineEndAllowance, KeepsTabsOnFullLine = KeepsTabsOnFullLine,
-        IsDefaultStopOrigin = IsDefaultStopOrigin,
+        IsDefaultStopOrigin = IsDefaultStopOrigin, IsHangingIndent = IsHangingIndent,
         BarWidth = BarWidth, BarColor = BarColor
     };
 

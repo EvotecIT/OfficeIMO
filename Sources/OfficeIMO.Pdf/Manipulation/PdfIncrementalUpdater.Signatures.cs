@@ -64,7 +64,7 @@ internal static partial class PdfIncrementalUpdater {
         }
 
         ExistingSignatureField? existingField = FindSignatureFieldToFill(objects, catalog,
-            new PdfReference(security.RootObjectNumber.Value, rootObject.Generation), effectiveOptions, signatureProfile);
+            new PdfReference(security.RootObjectNumber.Value, rootObject.Generation), effectiveOptions, signatureProfile, effectiveReadOptions.Limits);
 
         int nextObjectNumber = objects.Keys.Count == 0 ? 1 : objects.Keys.Max() + 1;
         int signatureObjectNumber = nextObjectNumber++;
@@ -182,6 +182,7 @@ internal static partial class PdfIncrementalUpdater {
             preparation.PreparedPdf,
             PdfMutationOperation.FinalizeExternalSignature,
             preparation.GetCompletionReadOptions(preparation.PreparedPdf.LongLength));
+        EnsureRequiredDigest(signatureContents, preparation.RequiredDigests);
         return ApplyExternalSignature(
             preparation.PreparedPdf,
             signatureContents,
@@ -210,7 +211,7 @@ internal static partial class PdfIncrementalUpdater {
                     (bytes, start, end) => IsBoundedOversizedSignatureReservation(
                         bytes, start, end, inputOptions.Limits.MaxObjectCharacters))
                 : PdfSyntax.ParseObjects(preparedPdf, preliminaryOptions).Map;
-        int placeholderCount = FindZeroFilledSignatureContentsWithObjectLength(preparedPdf, preliminaryObjects, out int contentsHexOffset, out int contentsHexLength, out _, out int signatureObjectLength, out _);
+        int placeholderCount = FindZeroFilledSignatureContentsWithObjectLength(preparedPdf, preliminaryObjects, out int contentsHexOffset, out int contentsHexLength, out int signatureObjectNumber, out int signatureObjectLength, out _);
         if (placeholderCount == 0) {
             throw new ArgumentException("PDF does not contain a zero-filled external signature /Contents placeholder.", nameof(preparedPdf));
         }
@@ -231,6 +232,7 @@ internal static partial class PdfIncrementalUpdater {
             preparedPdf,
             PdfMutationOperation.FinalizeExternalSignature,
             effectiveReadOptions);
+        EnsureRequiredDigest(signatureContents, ReadRequiredDigests(preliminaryObjects, signatureObjectNumber));
         return ApplyExternalSignature(preparedPdf, signatureContents, contentsHexOffset, contentsHexLength);
     }
 

@@ -88,9 +88,9 @@ internal static partial class PdfWriter {
         if (style == null) return null;
         bool addsHangingStop = style.FirstLineIndent.ToPoints() < 0D &&
             !style.TabStops.Any(tabStop => tabStop.Alignment != PdfTabAlignment.Bar && !tabStop.IsFrameRightRelative && tabStop.Position.ToPoints() == 0D);
-        if (style.TabStops.Count == 0) return addsHangingStop ? new[] { new PdfTabStop(global::OfficeIMO.OfficeLength.Zero) } : null;
+        if (style.TabStops.Count == 0) return addsHangingStop ? new[] { new PdfTabStop(global::OfficeIMO.OfficeLength.Zero) { IsHangingIndent = true } } : null;
         IEnumerable<PdfTabStop> stops = addsHangingStop
-            ? style.TabStops.Concat(new[] { new PdfTabStop(global::OfficeIMO.OfficeLength.Zero) }) : style.TabStops;
+            ? style.TabStops.Concat(new[] { new PdfTabStop(global::OfficeIMO.OfficeLength.Zero) { IsHangingIndent = true } }) : style.TabStops;
         double narrowed = style.FitIndentsToFrame ? style.IndentStart.ToPoints() - GetLeftToRightTextFrame(style, 0D, frameWidth).X : 0D;
         if (narrowed <= 0.001D) return stops.ToArray();
         return stops.Select(tabStop => {

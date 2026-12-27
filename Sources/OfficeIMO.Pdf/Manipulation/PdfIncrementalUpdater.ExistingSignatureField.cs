@@ -34,13 +34,13 @@ internal static partial class PdfIncrementalUpdater {
     /// is of another type, is already signed, or asks for something this signature does not do.
     /// </summary>
     private static ExistingSignatureField? FindSignatureFieldToFill(Dictionary<int, PdfIndirectObject> objects, PdfDictionary catalog,
-        PdfReference catalogReference, PdfExternalSignatureOptions options, PdfSignatureProfile profile) {
+        PdfReference catalogReference, PdfExternalSignatureOptions options, PdfSignatureProfile profile, PdfReadLimits limits) {
         if (ResolveDictionary(objects, catalog.Items.TryGetValue("AcroForm", out PdfObject? form) ? form : null) is not PdfDictionary acroForm ||
             !acroForm.Items.TryGetValue("Fields", out PdfObject? fieldsObject) ||
             ResolveObject(objects, fieldsObject) is not PdfArray fields) return null;
 
         var matches = new List<(PdfDictionary Field, PdfReference? Reference, string? Type, bool HasValue)>();
-        CollectFieldsNamed(objects, fields, options.FieldName, null, null, hasValue: false, matches, new HashSet<int>(), options.CancellationToken);
+        CollectFieldsNamed(objects, fields, options.FieldName, null, null, hasValue: false, matches, new HashSet<int>(), limits, depth: 1, options.CancellationToken);
         if (matches.Count == 0) return null;
 
         string name = options.FieldName;
@@ -61,7 +61,8 @@ internal static partial class PdfIncrementalUpdater {
     }
 
     private static void CollectFieldsNamed(Dictionary<int, PdfIndirectObject> objects, PdfArray fields, string name, string? parentName,
-        string? parentType, bool hasValue, List<(PdfDictionary, PdfReference?, string?, bool)> matches, HashSet<int> visited, CancellationToken cancellationToken) {
+        string? parentType, bool hasValue, List<(PdfDictionary, PdfReference?, string?, bool)> matches, HashSet<int> visited, PdfReadLimits limits, int depth, CancellationToken cancellationToken) {
+        if (depth > limits.MaxFormFieldDepth) throw PdfReadLimit.Exceeded(nameof(limits.MaxFormFieldDepth), limits.MaxFormFieldDepth, depth);
         foreach (PdfObject item in fields.Items) {
             cancellationToken.ThrowIfCancellationRequested();
             var reference = item as PdfReference;
@@ -74,13 +75,13 @@ internal static partial class PdfIncrementalUpdater {
             bool fieldHasValue = hasValue || HasEntry(objects, field, "V");
             if (string.Equals(fullName, name, StringComparison.Ordinal)) matches.Add((field, reference, type, fieldHasValue));
             if (field.Items.TryGetValue("Kids", out PdfObject? kidsObject) && ResolveObject(objects, kidsObject) is PdfArray kids) {
-                CollectFieldsNamed(objects, kids, name, fullName, type, fieldHasValue, matches, visited, cancellationToken);
+                CollectFieldsNamed(objects, kids, name, fullName, type, fieldHasValue, matches, visited, limits, depth + 1, cancellationToken);
             }
         }
     }
 
     private static void ReadSignatureWidget(Dictionary<int, PdfIndirectObject> objects, ExistingSignatureField existing, string name) {
-        if (IsWidget(existing.Field)) {
+        if (IsSignatureWidget(existing.Field)) {
             existing.Widget = existing.Field;
             existing.WidgetReference = existing.Reference;
             return;
@@ -88,12 +89,16 @@ internal static partial class PdfIncrementalUpdater {
         if (!existing.Field.Items.TryGetValue("Kids", out PdfObject? kidsObject) ||
             ResolveObject(objects, kidsObject) is not PdfArray { Items.Count: > 0 } kids) return;
         if (kids.Items.Count > 1 || kids.Items[0] is not PdfReference reference ||
-            ResolveDictionary(objects, reference) is not PdfDictionary widget || !IsWidget(widget)) {
+            ResolveDictionary(objects, reference) is not PdfDictionary widget || !IsSignatureWidget(widget)) {
             throw new NotSupportedException("The signature field " + name + " appears in more than one place, which a signature cannot fill.");
         }
         existing.Widget = widget;
         existing.WidgetReference = reference;
     }
+
+    // A field without either entry is not on a page itself, but its child can be.
+    private static bool IsSignatureWidget(PdfDictionary dictionary) =>
+        dictionary.Get<PdfName>("Subtype")?.Name == "Widget" || dictionary.Items.ContainsKey("Rect");
 
     private static bool HasEntry(Dictionary<int, PdfIndirectObject> objects, PdfDictionary dictionary, string key) =>
         dictionary.Items.TryGetValue(key, out PdfObject? value) && ResolveObject(objects, value) is not (null or PdfNull);
@@ -161,11 +166,10 @@ internal static partial class PdfIncrementalUpdater {
             }
         }
 
-        if (!Required(7)) return null;
-        IReadOnlyList<string> digests = ReadTextEntries(objects, seed, "DigestMethod") ?? throw Unsupported("digest methods that cannot be read");
-        if (digests.Count == 0) return null;
         // External signers are handed a SHA-256 digest of the signed bytes.
-        return digests.Contains("SHA256", StringComparer.Ordinal) ? digests : throw Unsupported("the digest " + string.Join(" or ", digests));
+        IReadOnlyList<string>? digests = ReadRequiredDigests(objects, seed);
+        return digests is null || digests.Contains("SHA256", StringComparer.Ordinal)
+            ? digests : throw Unsupported("the digest " + string.Join(" or ", digests));
 
         bool HasRequiredFlags(string key) => HasEntry(objects, seed, key) &&
             (ResolveDictionary(objects, seed.Items[key]) is not PdfDictionary entry ||

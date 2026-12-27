@@ -76,6 +76,87 @@ public sealed class PdfExistingSignatureFieldTests {
         Assert.ThrowsAny<Exception>(() => PdfDocument.Load(signed).Forms.AppendRevision(new Dictionary<string, string> { ["Price"] = "0" }));
     }
 
+    [Theory]
+    [InlineData(PdfCertificationPermissionLevel.FormFillingAndSignatures, "Note", true)]
+    [InlineData(PdfCertificationPermissionLevel.FormFillingAndSignatures, "Price", false)]
+    [InlineData(PdfCertificationPermissionLevel.NoChanges, "Note", false)]
+    public void TheCheckerJudgesALaterChangeByTheLockAndTheCertification(PdfCertificationPermissionLevel level, string changed, bool allowed) {
+        PdfDictionary fieldLock = Dictionary(("Type", new PdfName("SigFieldLock")), ("Action", new PdfName("Include")), ("Fields", Array(new PdfStringObj("Price"))));
+        byte[] source = WithEntry(PdfDocument.Create().TextField("Price").TextField("Note").SignatureField("Sign").ToBytes(), "Lock", fieldLock);
+        using X509Certificate2 certificate = CreateCertificate();
+        using var signer = new PdfCmsExternalSigner(OfficeSecurityProvider.Default, certificate);
+        byte[] signed = PdfDocument.Load(source).Security.SignExternal(signer, new PdfExternalSignatureOptions {
+            FieldName = "Sign", Profile = PdfSignatureProfile.Certification, CertificationPermission = level,
+            VisibleAppearance = new PdfVisibleSignatureAppearanceOptions { Text = "Certified", Font = PdfSignatureTestFonts.LoadAppearanceFont() }
+        }).Pdf;
+        Assert.True(PdfSignatureValidator.Validate(signed, Provider()).MathematicalSignaturesVerified);
+
+        // The forbidden change is written as another program would, since our own editing refuses it.
+        byte[] later = WithFieldEntry(signed, changed, "V", new PdfStringObj("7"));
+        if (allowed) {
+            PdfDocument filled = PdfDocument.Load(signed);
+            filled.Forms.AppendRevision(new Dictionary<string, string> { [changed] = "7" });
+            later = filled.ToBytes();
+        }
+        PdfSignatureMutationReport report = PdfSignatureMutationAnalyzer.Analyze(signed, later, PdfMutationOperation.FillFormFields, new[] { changed });
+        PdfSignatureMutationResult result = Assert.Single(report.Signatures);
+        Assert.Equal(allowed ? PdfSignatureMutationPermissionStatus.Permitted : PdfSignatureMutationPermissionStatus.Forbidden, result.PermissionStatus);
+        Assert.Equal(allowed, report.IsPreservedAppendOnlyMutation);
+        Assert.True(result.IsStructurallyPreserved);
+        Assert.True(PdfSignatureValidator.Validate(later, Provider()).MathematicalSignaturesVerified);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AVeryLongChainOfNestedFieldsIsRefusedByTheReadLimit(bool visible) {
+        const int depth = 20_000;
+        var pdf = new System.Text.StringBuilder("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R] >> >>\nendobj\n")
+            .Append("2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>\nendobj\n");
+        for (int index = 4; index < depth + 4; index++) {
+            pdf.Append(index).Append(" 0 obj\n<< /T (a)");
+            if (index < depth + 3) pdf.Append(" /Kids [").Append(index + 1).Append(" 0 R]");
+            pdf.Append(" >>\nendobj\n");
+        }
+        pdf.Append("trailer\n<< /Root 1 0 R /Size ").Append(depth + 4).Append(" >>\n%%EOF\n");
+        byte[] source = PdfEncoding.Latin1GetBytes(pdf.ToString());
+        var options = new PdfExternalSignatureOptions { FieldName = "Sign", VisibleAppearance = visible ? new PdfVisibleSignatureAppearanceOptions { Text = "Signed", Font = PdfSignatureTestFonts.LoadAppearanceFont() } : null };
+        var refused = Assert.ThrowsAny<Exception>(() => PdfIncrementalUpdater.PrepareExternalSignature(source, options));
+        Assert.Equal(nameof(PdfReadLimits.MaxFormFieldDepth), Assert.IsType<OfficeLimitExceededException>(refused).LimitName);
+    }
+
+    [Fact]
+    public void AVisibleSignatureUsesTheChildPlaceOfAField() {
+        byte[] source = PdfDocument.Create().SignatureField("Sign").ToBytes();
+        PdfFormWidget place = Widget(source, "Sign", null);
+        var (objects, trailer) = PdfSyntax.ParseObjects(source);
+        KeyValuePair<int, PdfIndirectObject> widget = Assert.Single(objects, item => item.Value.Value is PdfDictionary { } dictionary && dictionary.Get<PdfName>("FT")?.Name == "Sig");
+        var child = (PdfDictionary)widget.Value.Value;
+        int parentNumber = objects.Keys.Max() + 1;
+        objects[parentNumber] = new PdfIndirectObject(parentNumber, 0, Dictionary(("FT", new PdfName("Sig")), ("T", new PdfStringObj("Sign")), ("Kids", Array(new PdfReference(widget.Key, 0)))));
+        child.Items.Remove("FT");
+        child.Items.Remove("T");
+        child.Items["Parent"] = new PdfReference(parentNumber, 0);
+        var changed = new List<int> { parentNumber, widget.Key };
+        foreach (KeyValuePair<int, PdfIndirectObject> item in objects) {
+            PdfDictionary? form = item.Value.Value is PdfDictionary dictionary ? dictionary.Get<PdfDictionary>("AcroForm") ?? dictionary : null;
+            if (form?.Get<PdfArray>("Fields") is not { } fields) continue;
+            fields.Items[0] = new PdfReference(parentNumber, 0);
+            changed.Add(item.Key);
+        }
+        source = PdfIncrementalObjectWriter.Append(source, objects, PdfSyntax.ReadDocumentSecurityInfo(source), trailer, changed);
+
+        using X509Certificate2 certificate = CreateCertificate();
+        using var signer = new PdfCmsExternalSigner(OfficeSecurityProvider.Default, certificate);
+        byte[] signed = PdfDocument.Load(source).Security.SignExternal(signer, new PdfExternalSignatureOptions {
+            FieldName = "Sign", VisibleAppearance = new PdfVisibleSignatureAppearanceOptions { Text = "Signed", Font = PdfSignatureTestFonts.LoadAppearanceFont() }
+        }).Pdf;
+        Assert.True(PdfSignatureValidator.Validate(signed, Provider()).MathematicalSignaturesVerified);
+        PdfFormWidget signedPlace = Widget(signed, "Sign", null);
+        Assert.Equal((place.X1, place.Y1, place.X2, place.Y2), (signedPlace.X1, signedPlace.Y1, signedPlace.X2, signedPlace.Y2));
+        Assert.NotNull(((PdfDictionary)PdfSyntax.ParseObjects(signed).Map[widget.Key].Value).Get<PdfDictionary>("AP"));
+    }
+
     [Fact]
     public void ALockThatCannotBeReadIsRefused() {
         byte[] source = WithEntry(PdfDocument.Create().SignatureField("Sign").ToBytes(), "Lock", Dictionary(("Action", new PdfName("Include"))));
@@ -97,14 +178,21 @@ public sealed class PdfExistingSignatureFieldTests {
     }
 
     [Fact]
-    public void TheCmsSignerKeepsToARequiredDigest() {
+    public void AFinishedSignatureMustUseARequiredDigest() {
         byte[] source = Seeded(64, "DigestMethod", Array(new PdfStringObj("SHA256")));
         using X509Certificate2 certificate = CreateCertificate();
         using var sha512 = new PdfCmsExternalSigner(OfficeSecurityProvider.Default, certificate, signingOptions: new CmsSigningOptions { DigestAlgorithm = HashAlgorithmName.SHA512 });
         using var sha256 = new PdfCmsExternalSigner(OfficeSecurityProvider.Default, certificate);
         var options = new PdfExternalSignatureOptions { FieldName = "Sign" };
-        Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Security.SignExternal(sha512, options));
+        var refused = Assert.Throws<NotSupportedException>(() => PdfDocument.Load(source).Security.SignExternal(sha512, options));
+        Assert.Contains("SHA512", refused.Message, StringComparison.Ordinal);
         Assert.True(PdfSignatureValidator.Validate(PdfDocument.Load(source).Security.SignExternal(sha256, options).Pdf, Provider()).DigestVerified);
+
+        // A prepared file that is stored and finished later is held to the same digest.
+        PdfExternalSignaturePreparation preparation = PdfIncrementalUpdater.PrepareExternalSignature(source, options);
+        byte[] Sign(PdfCmsExternalSigner signer) => signer.Sign(new PdfExternalSignatureRequest(preparation));
+        Assert.Throws<NotSupportedException>(() => PdfIncrementalUpdater.ApplyExternalSignature(preparation.PreparedPdf, Sign(sha512)));
+        Assert.True(PdfSignatureValidator.Validate(PdfIncrementalUpdater.ApplyExternalSignature(preparation.PreparedPdf, Sign(sha256)), Provider()).DigestVerified);
     }
 
     private static void AssertSeed(int? flag, string key, PdfObject value, string message, Action<PdfExternalSignatureOptions>? meet) {
@@ -133,6 +221,14 @@ public sealed class PdfExistingSignatureFieldTests {
             dictionary.Items.TryGetValue("FT", out PdfObject? type) && type is PdfName { Name: "Sig" });
         ((PdfDictionary)field.Value.Value).Items[key] = value;
         return PdfIncrementalObjectWriter.Append(pdf, objects, PdfSyntax.ReadDocumentSecurityInfo(pdf), trailer, new[] { field.Key });
+    }
+
+    private static byte[] WithFieldEntry(byte[] pdf, string field, string key, PdfObject value) {
+        var (objects, trailer) = PdfSyntax.ParseObjects(pdf);
+        KeyValuePair<int, PdfIndirectObject> target = Assert.Single(objects, item => item.Value.Value is PdfDictionary dictionary &&
+            dictionary.Items.TryGetValue("T", out PdfObject? name) && name is PdfStringObj text && text.Value == field);
+        ((PdfDictionary)target.Value.Value).Items[key] = value;
+        return PdfIncrementalObjectWriter.Append(pdf, objects, PdfSyntax.ReadDocumentSecurityInfo(pdf), trailer, new[] { target.Key });
     }
 
     private static PdfDictionary Dictionary(params (string Key, PdfObject Value)[] entries) {
