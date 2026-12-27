@@ -32,7 +32,7 @@ internal static partial class PdfFormFiller {
         appearanceResources.Items["Font"] = appearanceFonts;
         SimpleFontCodes codes = SimpleFonts.GetValue(font, _ => SimpleFontCodes.Read(objects, appearanceResources, name, maximumDecodedBytes, cancellationToken));
         foreach (char character in displayValue) {
-            if (character is not ('\r' or '\n') && !codes.Contains(character)) return false;
+            if (!codes.Contains(character)) return false;
         }
         if (storesFont) {
             int fontObjectNumber = nextObjectNumber++;
@@ -47,21 +47,24 @@ internal static partial class PdfFormFiller {
     private sealed class SimpleFontCodes {
         private readonly Dictionary<char, (byte Code, double Width)> _codes = new();
 
-        internal bool Contains(char character) => _codes.ContainsKey(character);
+        // Wrapped text is split at its line breaks; a field with one line shows a space for them.
+        private static char Shown(char character) => character is '\r' or '\n' ? ' ' : character;
+
+        internal bool Contains(char character) => character is '\r' or '\n' || _codes.ContainsKey(character);
 
         internal string? Encode(string text) {
-            var bytes = new byte[text.Length];
-            for (int index = 0; index < text.Length; index++) {
-                if (!_codes.TryGetValue(text[index], out var entry)) return null;
-                bytes[index] = entry.Code;
+            var bytes = new List<byte>(text.Length);
+            foreach (char character in text) {
+                if (_codes.TryGetValue(Shown(character), out var entry)) bytes.Add(entry.Code);
+                else if (character is not ('\r' or '\n')) return null;
             }
-            return PdfSyntaxEscaper.HexString(bytes).Trim('<', '>');
+            return PdfSyntaxEscaper.HexString(bytes.ToArray()).Trim('<', '>');
         }
 
         internal double Measure(string text, double fontSize) {
             double width = 0D;
             foreach (char character in text) {
-                if (_codes.TryGetValue(character, out var entry)) width += entry.Width;
+                if (_codes.TryGetValue(Shown(character), out var entry)) width += entry.Width;
             }
             return width * fontSize / 1000D;
         }
@@ -76,7 +79,7 @@ internal static partial class PdfFormFiller {
             // A code can stand for a long text, which only means that it writes no single character.
             Func<byte[], string> decode = ResourceResolver.BuildDecoderForFont(font, int.MaxValue);
             var result = new SimpleFontCodes();
-            for (int code = 32; code < 256; code++) {
+            for (int code = 0; code < 256; code++) {
                 byte[] bytes = { (byte)code };
                 string text = decode(bytes);
                 // A subset gives the codes it has no glyph for no width.

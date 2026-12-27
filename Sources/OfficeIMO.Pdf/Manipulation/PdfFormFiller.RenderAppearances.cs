@@ -28,14 +28,17 @@ internal static partial class PdfFormFiller {
         int? flags = null, quadding = null, maxLength = null;
         var visited = new HashSet<PdfDictionary>();
         PdfDictionary? field = widget;
+        // The selected rows and the scroll position of a list belong to the field itself, not to its parents.
+        bool isOwnField = true;
         for (int depth = 0; field != null && depth < MaximumFieldInheritanceDepth && visited.Add(field); depth++) {
             fieldType ??= TryReadName(objects, field, "FT");
             choiceOptions ??= TryReadChoiceOptions(objects, field);
-            choiceIndices ??= ResolveObject(objects, field.Items.TryGetValue("I", out PdfObject? indicesObject) ? indicesObject : null) as PdfArray;
-            if (choiceTopIndex == null && TryReadNonNegativeFiniteNumber(objects,
+            if (isOwnField) choiceIndices ??= ResolveObject(objects, field.Items.TryGetValue("I", out PdfObject? indicesObject) ? indicesObject : null) as PdfArray;
+            if (isOwnField && choiceTopIndex == null && TryReadNonNegativeFiniteNumber(objects,
                     field.Items.TryGetValue("TI", out PdfObject? topObject) ? topObject : new PdfNumber(-1), out double top) &&
                     top <= int.MaxValue && top == Math.Truncate(top)) choiceTopIndex = (int)top;
             defaultAppearance ??= TryReadText(objects, field, "DA");
+            isOwnField &= !field.Items.ContainsKey("T");
             if (field.Items.ContainsKey("DR")) resourceOwners.Push(field);
             if (value == null && field.Items.TryGetValue("V", out PdfObject? valueObject)) value = ResolveObject(objects, valueObject);
             if (flags == null && ResolveObject(objects, field.Items.TryGetValue("Ff", out PdfObject? flagsObject) ? flagsObject : null) is PdfNumber flagNumber) {

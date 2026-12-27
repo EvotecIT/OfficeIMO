@@ -53,6 +53,11 @@ public class PdfFormFieldAppearanceLayoutTests {
         }
     }
 
+    [Theory]
+    [MemberData(nameof(Paths))]
+    public void ALineBreakInAFieldWithOneLineDoesNotStopIt(string path) =>
+        Assert.Contains("<3030> Tj", Draw(path, "0\n0", "/DA (/Form 10 Tf 0 g)"), StringComparison.Ordinal);
+
     [Fact]
     public void WrappedTextKeepsTheLineThatPartlyFits() {
         // Baselines at 22.5, 10.5, -1.5 and -13.5 points: the box still shows most of the third line and none of the fourth.
@@ -87,6 +92,8 @@ public class PdfFormFieldAppearanceLayoutTests {
         const string entries = "/FT /Ch /Opt [(0) (1) (2)] /DA (/Form 0 Tf 0 g)";
         // Without a scroll position a selection further down is brought into view.
         Assert.Contains("<32> Tj", Draw("display", "2", entries), StringComparison.Ordinal);
+        // Nor is a selection cut off at the bottom of the box left there: 12 point rows fill 16 points once.
+        Assert.DoesNotContain("<30> Tj", Draw("display", "1", "/FT /Ch /Opt [(0) (1) (2)] /DA (/Form 12 Tf 0 g)"), StringComparison.Ordinal);
         const string scrolled = entries + " /TI 1";
         string expected = Draw("display", "1", scrolled, 100D, 40D);
         // Filling scrolls to the selection. An automatic size is 12 points for a row, and the scroll position leaves the first option out.

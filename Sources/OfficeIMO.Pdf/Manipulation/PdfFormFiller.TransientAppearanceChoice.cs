@@ -39,7 +39,7 @@ internal static partial class PdfFormFiller {
         internal int GetTopIndex(double height, double fontSize) {
             if (_topIndex.HasValue || Selected.Count == 0) return _topIndex ?? 0;
             int selected = Selected.Min();
-            return selected < PdfAcroFormDictionaryBuilder.GetChoiceListVisibleRange(height, fontSize, Labels.Count, 0).Count ? 0 : selected;
+            return selected < PdfAcroFormDictionaryBuilder.GetChoiceListCompleteRowCount(height, fontSize) ? 0 : selected;
         }
         internal string VisibleText(double height, double fontSize, CancellationToken cancellationToken) {
             (int first, int visible) = PdfAcroFormDictionaryBuilder.GetChoiceListVisibleRange(height, fontSize, Labels.Count, GetTopIndex(height, fontSize));
@@ -59,18 +59,20 @@ internal static partial class PdfFormFiller {
         }
     }
 
-    /// <summary>The rows, selection and scroll position of a list box, or null for other fields. A widget inherits them from its field.</summary>
+    /// <summary>The rows, selection and scroll position of a list box, or null for other fields. The value is inherited; the selected rows and the scroll position belong to the field itself.</summary>
     internal static ChoiceAppearanceData? ReadChoiceAppearanceData(Dictionary<int, PdfIndirectObject> objects, PdfDictionary field,
         PdfArray? options, int flags, int maximumVisibleTextCharacters, CancellationToken cancellationToken) {
         if ((flags & ComboChoiceFlag) != 0 || options == null) return null;
-        PdfObject? value = Read("V");
-        int? top = Read("TI") is PdfNumber number && number.Value >= 0 && number.Value <= int.MaxValue ? (int)number.Value : null;
-        return ReadChoiceAppearanceData(objects, options, value, Read("I") as PdfArray, top, flags, maximumVisibleTextCharacters, cancellationToken);
+        PdfObject? value = Read("V", inherited: true);
+        int? top = Read("TI", inherited: false) is PdfNumber number && number.Value >= 0 && number.Value <= int.MaxValue ? (int)number.Value : null;
+        return ReadChoiceAppearanceData(objects, options, value, Read("I", inherited: false) as PdfArray, top, flags, maximumVisibleTextCharacters, cancellationToken);
 
-        PdfObject? Read(string key) {
+        PdfObject? Read(string key, bool inherited) {
             PdfDictionary? current = field;
-            for (int depth = 0; current != null && depth < MaximumFieldInheritanceDepth; depth++) {
+            var visited = new HashSet<PdfDictionary>();
+            while (current != null && visited.Add(current)) {
                 if (current.Items.TryGetValue(key, out PdfObject? item)) return ResolveObject(objects, item);
+                if (!inherited && current.Items.ContainsKey("T")) return null;
                 current = ResolveDictionary(objects, current.Items.TryGetValue("Parent", out PdfObject? parent) ? parent : null);
             }
             return null;

@@ -41,6 +41,10 @@ internal static partial class PdfFormFiller {
             resources = plan!.Resources;
             fontName = plan.FontResourceName;
         }
+        if (plan == null && TryCreateInheritedTextAppearanceFontPlan(objects, defaultResources, displayedText, out plan, maximumDecodedBytes, cancellationToken)) {
+            resources = plan!.Resources;
+            fontName = plan.FontResourceName;
+        }
         if (plan == null && !PdfWinAnsiEncoding.CanEncode(displayedText, out _, cancellationToken)) return false;
         resources ??= CreateAppearanceResources();
         return true;

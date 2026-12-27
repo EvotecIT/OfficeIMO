@@ -509,7 +509,8 @@ internal static partial class PdfIncrementalUpdater {
         PdfDictionary? stored = ResolveDictionary(objects, widget.Items.TryGetValue("AP", out PdfObject? appearanceObject) ? appearanceObject : null);
         var normalAppearances = new PdfDictionary();
         if (TryGetIncrementalNormalAppearanceObject(objects, widget, out PdfObject? storedStates) && storedStates is PdfDictionary states) {
-            foreach (KeyValuePair<string, PdfObject> state in states.Items) normalAppearances.Items[state.Key] = state.Value;
+            foreach (KeyValuePair<string, PdfObject> state in states.Items)
+                if (ResolveObject(objects, state.Value) is PdfStream) normalAppearances.Items[state.Key] = state.Value;
         }
 
         // Switching a button shows another of its drawings. Only a state the file doesn't draw needs a new one.
