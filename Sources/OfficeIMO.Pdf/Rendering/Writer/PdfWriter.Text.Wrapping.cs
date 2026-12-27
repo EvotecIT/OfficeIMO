@@ -472,6 +472,7 @@ internal static partial class PdfWriter {
             first.LineBreakRules = currentRunBreakRules;
             var parts = new List<RichSeg> { first };
             if (following != null) parts.AddRange(following);
+            ChargeLineChecks(line.Count);
             if (!parts.Concat(line).Any(part => part.Text.Any(IsEastAsianText))) return null;
             bool hasText = line.Any(IsLineTextSegment);
             string unfinished = startsWord ? string.Empty : GetUnfinishedWord(line);
@@ -943,9 +944,11 @@ internal static partial class PdfWriter {
         // list number still sets that line's height, as in Word. Raised or lowered text is
         // measured at its script size, smaller than the full-size line box Word gives it, so a
         // break after script-only text keeps sizing the line.
-        static bool IsLineTextSegment(RichSeg segment) =>
-            segment.Text.Length > 0 && segment.InlineElement == null && segment.ContributesLineBoxDescent &&
-            segment.Baseline == OfficeTextBaseline.Normal && segment.BaselineShift == 0D;
+        bool IsLineTextSegment(RichSeg segment) {
+            ChargeLineChecks(1);
+            return segment.Text.Length > 0 && segment.InlineElement == null && segment.ContributesLineBoxDescent &&
+                segment.Baseline == OfficeTextBaseline.Normal && segment.BaselineShift == 0D;
+        }
 
         for (int runIndex = 0; runIndex < effectiveRuns.Count; runIndex++) {
             PdfTextRun run = effectiveRuns[runIndex];
@@ -1340,7 +1343,6 @@ internal static partial class PdfWriter {
                         double advance = sourceAdvance;
                         AppendRetainedSpaceFragments(ref advance, clipped: true);
                         // The word after these spaces sizes the line only when it joins the line itself.
-                        ChargeLineChecks(lines[lines.Count - 1].Count);
                         if (!lines[lines.Count - 1].Any(IsLineTextSegment)) RegisterLineHeight(runLineBoxSize);
                         pendingLeadingAdvance -= sourceAdvance;
                         // Spaces that run past the end of the line leave no room for the next word, however far the kept ones could give way.
@@ -1730,7 +1732,6 @@ internal static partial class PdfWriter {
                 if (hadNewline) {
                     oversizedWordContinuation = false;
                     // The break's own font sizes and frames only a line it leaves empty.
-                    ChargeLineChecks(lines[lines.Count - 1].Count);
                     if (!lines[lines.Count - 1].Any(IsLineTextSegment)) {
                         PrepareLineFrame(RunLineHeight(runLineBoxSize));
                         RegisterLineHeight(runLineBoxSize);
