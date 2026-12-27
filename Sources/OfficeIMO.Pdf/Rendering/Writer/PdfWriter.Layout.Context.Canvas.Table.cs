@@ -24,6 +24,7 @@ internal static partial class PdfWriter {
             ValidateCanvasTableStyle(style, rows, columns);
             style = PreparePairedTableBorders(table, style);
             StringBuilder? pairedBorders = null;
+            using TableLineScope lines = CollectTableLines();
 
             double cellSpacing = GetTableCellSpacing(style);
             double columnGap = cellSpacing;
@@ -201,6 +202,7 @@ internal static partial class PdfWriter {
             }
 
             if (pairedBorders != null) sb.Append(pairedBorders);
+            FlushTableLines();
             if (rotated) {
                 new ContentStreamBuilder(sb)
                     .RestoreState();
@@ -520,7 +522,7 @@ internal static partial class PdfWriter {
 
                     double lineTop = topY - GetTableRowsHeight(rowHeights, 0, row, rowGap);
                     double lineBottom = lineTop - rowHeights[row];
-                    DrawVLine(sb, color, width, lineX, lineTop, lineBottom, true);
+                    DrawTableVerticalLine(sb, color, width, lineX, lineTop, lineBottom, true);
                 }
 
                 lineX += columnGap;
