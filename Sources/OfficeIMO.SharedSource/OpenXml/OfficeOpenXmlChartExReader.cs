@@ -44,6 +44,7 @@ internal static class OfficeOpenXmlChartExReader {
                 uri => uri?.EndsWith("/chartex", StringComparison.Ordinal) == true || OfficeMarkupCompatibility.IsEcma376(uri),
                 prefix => prefix.StartsWith("cx", StringComparison.Ordinal) ? OfficeOpenXmlChartExWriter.Namespace : null)) return default;
         var choice = new OfficeXmlNode(tree, first);
+        bool drawn = false;
         foreach (OfficeXmlNode data in choice.Descendants(OfficeXmlNamespaces.DrawingML, "graphicData")) {
             if (!data.Child(OfficeOpenXmlChartExWriter.Namespace, "chart").Exists) continue;
             OfficeXmlNode space = chartSpace(data);
@@ -58,16 +59,19 @@ internal static class OfficeOpenXmlChartExReader {
                 Drawable.Remove(part);
                 Drawable.GetValue(part, _ => known);
             }
-            return known.Item2 ? choice : default;
+            // The fallback stands for the whole choice, so every chart in it has to be drawn.
+            if (!known.Item2) return default;
+            drawn = true;
         }
-        return default;
+        return drawn ? choice : default;
     }
 
     /// <summary>The snapshot of a restated chart as the waterfall it is, for callers that read or store its data.</summary>
     /// <param name="snapshot">The snapshot of the restated chart.</param>
     /// <param name="chartSpace">The content of the chart part, whose empty series names the classic readers number.</param>
-    internal static OfficeChartSnapshot AsWaterfall(OfficeChartSnapshot snapshot, OfficeXmlNode chartSpace = default) {
-        List<XElement> stored = chartSpace.Exists ? ShownSeries(Parse(chartSpace), stored: true) : new List<XElement>();
+    /// <param name="cells">Whether the host took the values from cells instead of those stored with the chart.</param>
+    internal static OfficeChartSnapshot AsWaterfall(OfficeChartSnapshot snapshot, OfficeXmlNode chartSpace, bool cells = false) {
+        List<XElement> stored = ShownSeries(Parse(chartSpace), stored: !cells);
         return snapshot.WithData(OfficeChartType.Waterfall, new OfficeChartData(snapshot.Data.Categories, snapshot.Data.Series.Select((series, index) =>
             (index < stored.Count && stored[index].Element(Cx + "tx")?.Element(Cx + "txData")?.Element(Cx + "v") is { Value: "" }
                 ? series with { Name = string.Empty } : series) with { ChartType = null }).ToArray()));

@@ -99,6 +99,35 @@ namespace OfficeIMO.Excel {
             });
         }
 
+        /// <summary>The points of each drawn waterfall series that are totals. Setting them replaces the stored ones.</summary>
+        internal IReadOnlyList<IReadOnlyList<int>> WaterfallTotals {
+            get => Locking.ExecuteRead(_sheet.Document.EnsureLock(), () => WaterfallSeries(GetChartPart())
+                .Select(series => (IReadOnlyList<int>)series.Child(ChartExUri, "layoutPr").Child(ChartExUri, "subtotals").Children().ToList()
+                    .Where(item => item.Is(ChartExUri, "idx")).Select(item => item.IntAttr("val") ?? -1).Where(point => point >= 0).ToArray()).ToArray());
+            set => Locking.ExecuteWrite(_sheet.Document.EnsureLock(), () => {
+                ExcelPartRef part = GetChartPart();
+                List<OfficeXmlNode> series = WaterfallSeries(part);
+                for (int index = 0; index < series.Count && index < value.Count; index++) {
+                    if (value[index].Count == 0) continue;
+                    OfficeXmlNode layout = series[index].Child(ChartExUri, "layoutPr");
+                    if (layout.IsNone) {
+                        OfficeXmlNode next = series[index].Child(ChartExUri, "dataId").NextSibling;
+                        layout = series[index].CreateElement(ChartExUri, "layoutPr", "cx");
+                        layout = next.Exists ? series[index].InsertBefore(layout, next) : series[index].Append(layout);
+                    }
+                    RemoveChildren(layout, "subtotals");
+                    OfficeXmlNode totals = layout.Append(layout.CreateElement(ChartExUri, "subtotals", "cx"));
+                    foreach (int point in value[index])
+                        totals.Append(totals.CreateElement(ChartExUri, "idx", "cx")).SetAttribute("val", point.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                }
+                part.SaveRoot();
+                _sheet.MarkRequiresSavePreparation();
+            });
+        }
+
+        private static List<OfficeXmlNode> WaterfallSeries(ExcelPartRef part) => Descendants(part.Root, "series")
+            .Where(series => series.Attribute("layoutId") == "waterfall" && series.BooleanAttribute("hidden") != true).ToList();
+
         /// <summary>Changes the native series layout while preserving data, formatting, and unknown siblings.</summary>
         internal ExcelChartExPart SetChartType(OfficeChartType chartType) {
             string layout = ExcelSheet.GetChartExLayout(chartType);

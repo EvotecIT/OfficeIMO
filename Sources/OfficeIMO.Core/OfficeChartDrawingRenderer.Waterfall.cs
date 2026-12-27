@@ -11,7 +11,9 @@ public static partial class OfficeChartDrawingRenderer {
     private static OfficeChartSnapshot ApplyWaterfall(OfficeChartSnapshot snapshot) {
         OfficeChartWaterfall? stored = snapshot.Layout.PlotDetails?.Waterfall;
         if (snapshot.ChartType != OfficeChartType.Waterfall && stored == null) return snapshot;
-        OfficeChartWaterfall waterfall = stored ?? new OfficeChartWaterfall();
+        OfficeChartWaterfall waterfall = stored ?? new OfficeChartWaterfall(Styles: snapshot.Data.Series.SelectMany(series => Enumerable.Range(0, 3).Select(kind =>
+            // The colour or style of a series applies to all its columns.
+            OfficeChartPointStyle.Inherit(series.SeriesStyle, new OfficeChartPointStyle(series.Color ?? GetSeriesColor(snapshot.Style, kind)))!)).ToArray());
         // A missing value changes nothing, and the kind of a column decides its colour.
         OfficeChartLayout layout = snapshot.Layout with { BlankDisplay = OfficeChartBlankDisplay.Gap, VaryColorsByPoint = false };
         if (HasScale(layout, horizontal: false)) {
@@ -37,8 +39,10 @@ public static partial class OfficeChartDrawingRenderer {
                 starts[point] = total ? 0D : level;
                 // An empty cell changes nothing. Sums that no axis can show stay finite.
                 if (!double.IsNaN(value) && !double.IsInfinity(value)) level = Math.Max(-1E300D, Math.Min(1E300D, starts[point] + value));
-                styles[point] = OfficeChartPointStyle.Inherit(stored == null ? GetPointStyle(current, point) : GetPointStyle(current.PointStyles, point),
-                    GetWaterfallStyle(waterfall, snapshot.Style, index, total ? 2 : value < 0D ? 1 : 0));
+                OfficeChartPointStyle look = GetWaterfallStyle(waterfall, snapshot.Style, index, total ? 2 : value < 0D ? 1 : 0);
+                // The notes of a restated chart hold no shadows and bevels.
+                if (current.SeriesStyle?.Effects is { } effects) look = OfficeChartPointStyle.Inherit(new OfficeChartPointStyle().WithEffects(effects), look)!;
+                styles[point] = OfficeChartPointStyle.Inherit(stored == null ? GetPointStyle(current, point) : GetPointStyle(current.PointStyles, point), look);
             }
             series.Add(current.WithStackedSteps(current.Values, starts, current.Values, OfficeChartType.ColumnStacked) with { SeriesStyle = null, PointStyles = styles });
         }

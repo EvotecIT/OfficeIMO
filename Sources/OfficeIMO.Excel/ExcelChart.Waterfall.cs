@@ -13,6 +13,14 @@ public sealed partial class ExcelChart {
     /// <summary>Whether the shared chart renderer draws this kind of chart: a classic chart or an Excel 2016 waterfall.</summary>
     internal bool IsDrawn => _chartEx == null || OfficeOpenXmlChartExReader.IsWaterfall(_chartEx.ReadPart().Root);
 
+    /// <summary>The points of each series that are totals, for a waterfall chart.</summary>
+    internal IReadOnlyList<IReadOnlyList<int>> WaterfallTotals {
+        get => _chartEx?.WaterfallTotals ?? Array.Empty<IReadOnlyList<int>>();
+        set {
+            if (_chartEx != null) _chartEx.WaterfallTotals = value;
+        }
+    }
+
     // Excel keeps only the names of the cells in the chart, so the classic readers take the values from the worksheet.
     private ExcelPartRef RestateWaterfall() {
         if (_waterfallPart.IsNone) {

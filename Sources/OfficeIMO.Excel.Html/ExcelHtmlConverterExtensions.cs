@@ -598,7 +598,7 @@ public static partial class ExcelHtmlConverterExtensions {
             if (hasSnapshot) {
                 // A rendered chart keeps its data available without competing with the picture.
                 if (renderedChart) body.Append("<details class=\"officeimo-chart-details\"><summary>Chart data</summary>");
-                AppendChartDataTable(body, snapshot, chart.ChartType == OfficeChartType.Waterfall, options.Culture);
+                AppendChartDataTable(body, snapshot, chart.ChartType == OfficeChartType.Waterfall ? chart.WaterfallTotals : null, options.Culture);
                 if (renderedChart) body.Append("</details>");
             } else {
                 diagnostics.Add(new HtmlDiagnostic(
@@ -660,7 +660,7 @@ public static partial class ExcelHtmlConverterExtensions {
         return end < 0 ? trimmed : trimmed.Substring(end + 2).TrimStart();
     }
 
-    private static void AppendChartDataTable(StringBuilder body, ExcelChartInfo snapshot, bool waterfall, CultureInfo? culture) {
+    private static void AppendChartDataTable(StringBuilder body, ExcelChartInfo snapshot, IReadOnlyList<IReadOnlyList<int>>? waterfallTotals, CultureInfo? culture) {
         ExcelChartData data = snapshot.SourceData;
         OfficeChartType defaultChartType = snapshot.ChartType;
         body.Append("<table class=\"officeimo-chart-data\"");
@@ -674,13 +674,17 @@ public static partial class ExcelHtmlConverterExtensions {
         }
 
         body.Append("</tr></thead><tbody>");
+        int position = 0;
         foreach (ExcelChartSeries series in data.Series) {
             // A waterfall is drawn as stacked columns, but stays a waterfall in the data.
-            OfficeChartType chartType = waterfall ? OfficeChartType.Waterfall : series.ChartType ?? defaultChartType;
+            OfficeChartType chartType = waterfallTotals != null ? OfficeChartType.Waterfall : series.ChartType ?? defaultChartType;
             body.Append("<tr");
             body.Append(" data-officeimo-chart-type=\"")
                 .Append(OfficeHtmlText.EscapeAttribute(OfficeIMO.Internal.OfficeChartTypeName.Format(chartType)))
                 .Append('"');
+            if (waterfallTotals != null && position < waterfallTotals.Count && waterfallTotals[position].Count > 0)
+                body.Append(" data-officeimo-chart-totals=\"").Append(string.Join(" ", waterfallTotals[position])).Append('"');
+            position++;
 
             body.Append("><th>")
                 .Append(OfficeHtmlText.Escape(series.Name))

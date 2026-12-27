@@ -35,6 +35,33 @@ public sealed class PowerPointWaterfallChartTests {
             $"{actual.ToRgbHex()} instead of {expected}");
     }
 
+    // The picture stands for everything in the choice, so it stays when one of the charts is not drawn.
+    [Theory]
+    [InlineData("waterfall", 2)]
+    [InlineData("funnel", 0)]
+    public void AllChartsOfAChoiceAreDrawnOrNone(string secondLayout, int charts) {
+        byte[] deck = PackageEntries.RewriteXml(File.ReadAllBytes(Fixture), "ppt/charts/chart2.xml", root =>
+            root.Descendants().Single(element => element.Name.LocalName == "series").SetAttributeValue("layoutId", secondLayout));
+        deck = PackageEntries.RewriteXml(deck, "ppt/slides/_rels/slide1.xml.rels", root => {
+            var second = new System.Xml.Linq.XElement(root.Elements().Last());
+            second.SetAttributeValue("Id", "rId3");
+            second.SetAttributeValue("Target", "../charts/chart2.xml");
+            root.Add(second);
+        });
+        deck = PackageEntries.RewriteXml(deck, "ppt/slides/slide1.xml", root => {
+            System.Xml.Linq.XElement first = root.Descendants().Single(element => element.Name.LocalName == "graphicFrame");
+            var second = new System.Xml.Linq.XElement(first);
+            second.Descendants().Single(element => element.Name.LocalName == "cNvPr").SetAttributeValue("id", "4");
+            second.Descendants().Single(element => element.Name.LocalName == "chart").Attributes().Single(item => item.Name.LocalName == "id").Value = "rId3";
+            first.AddAfterSelf(second);
+            var picture = new System.Xml.Linq.XElement(root.Descendants(root.Name.Namespace + "sp").First());
+            root.Descendants().Single(element => element.Name.LocalName == "Fallback").Add(picture);
+        });
+        using PowerPointDocument document = PowerPointDocument.Load(new MemoryStream(deck));
+
+        Assert.Equal(charts, document.Slides[0].ShownTopLevelShapes.OfType<PowerPointChart>().Count());
+    }
+
     private static OfficeImageExportResult Render(int number) {
         using PowerPointDocument document = PowerPointDocument.Load(Fixture);
         return document.Slides[number - 1].ToImage();
