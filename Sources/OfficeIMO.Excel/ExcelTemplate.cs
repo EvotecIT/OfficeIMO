@@ -38,8 +38,8 @@ namespace OfficeIMO.Excel {
         public ExcelTemplateMissingValueBehavior MissingValueBehavior { get; set; }
 
         /// <summary>
-        /// Rows that repeat together for each item of <c>ApplyTemplateRows</c>, starting at its template row. The default is 1.
-        /// Rows of the block with markers of a list, such as {{Lines.Product}}, repeat for each entry of that list.
+        /// Rows that repeat together for each item, starting at the template row. The default is 1. Only <c>ApplyTemplateRows</c> uses it.
+        /// A row of the block with markers of a list, such as {{Lines.Product}}, repeats for each entry of that list.
         /// </summary>
         public int RowsPerItem { get; set; } = 1;
 

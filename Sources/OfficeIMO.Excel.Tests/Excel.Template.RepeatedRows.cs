@@ -222,6 +222,37 @@ namespace OfficeIMO.Tests {
             });
         }
 
+        [Fact]
+        public void Test_ExcelTemplate_RepeatsListsOfDictionariesAndReportsMissingLists() {
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = AddAmountTemplate(document);
+            sheet.Cell(2, 2).Value("{{Lines.Count}}");
+            sheet.Cell(3, 1).Value("{{Lines.Product}}");
+            sheet.SetExactRowHeight(3, OfficeIMO.OfficeLength.Points(31));
+            var options = new ExcelTemplateOptions { RowsPerItem = 2 };
+            Dictionary<string, object?> Line(string product) => new() { ["Product"] = product };
+
+            int replacements = sheet.ApplyTemplateRows(2, new IDictionary<string, object?>[] {
+                new Dictionary<string, object?> { ["Name"] = "A", ["Lines"] = new[] { Line("Pen"), Line("Ink") } },
+                new Dictionary<string, object?> { ["Name"] = "B", ["Lines"] = Array.Empty<object>() },
+                new Dictionary<string, object?> { ["Name"] = "C" }
+            }, options);
+
+            Assert.Equal(new string?[] { "A", "Pen", "Ink", "B", null, "C", "{{Lines.Product}}" },
+                Enumerable.Range(2, 7).Select(row => sheet.Cell(row, 1).GetValue<string>()));
+            Assert.Equal(new[] { 2d, 0d }, new[] { 2, 5 }.Select(row => sheet.Cell(row, 2).GetValue<double>()));
+            Assert.Equal(7, replacements);
+            InspectTemplateOutput(document, (workbook, _) => Assert.Equal(new uint[] { 3, 4, 6, 8 },
+                workbook.WorksheetParts.Single().Worksheet!.Descendants<Row>().Where(row => row.Height?.Value == 31).Select(row => row.RowIndex!.Value)));
+
+            sheet.Cell(10, 1).Value("{{Lines.Product}} {{Notes.Text}}");
+            InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => sheet.ApplyTemplateRows(10, new[] {
+                new Dictionary<string, object?> { ["Lines"] = new[] { Line("Pen") }, ["Notes"] = new[] { Line("x") } }
+            }));
+            Assert.Contains("'Lines'", error.Message);
+            Assert.Contains("'Notes'", error.Message);
+        }
+
         [Theory]
         [InlineData("SUM(B2)", 300)]
         [InlineData("SUMPRODUCT(B2,C2)", 2)]

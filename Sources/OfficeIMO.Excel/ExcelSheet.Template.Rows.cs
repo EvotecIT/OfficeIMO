@@ -46,7 +46,7 @@ namespace OfficeIMO.Excel {
 
         private int ApplyTemplateRowsCore(
             int templateRow,
-            IReadOnlyList<IReadOnlyDictionary<string, object?>> rowBindings,
+            IReadOnlyList<Dictionary<string, object?>> rowBindings,
             ExcelTemplateOptions options,
             Func<object?, IReadOnlyDictionary<string, object?>> bindLine) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(templateRow);
@@ -55,6 +55,8 @@ namespace OfficeIMO.Excel {
             if ((long)templateRow + rowCount - 1L > ExcelA1.MaxRows) {
                 throw new ArgumentOutOfRangeException(nameof(options), "The repeated rows must fit inside Excel's worksheet row limit.");
             }
+
+            foreach (Dictionary<string, object?> binding in rowBindings) AddTemplateListCounts(binding);
 
             int replacements = 0;
             WriteLockConditional(() => {
@@ -149,7 +151,7 @@ namespace OfficeIMO.Excel {
                             isList = rowBindings.Any(binding => binding.TryGetValue(name, out object? value) && IsTemplateList(value));
                             lists.Add(name, isList);
                         }
-                        // {{Lines.Count}} of an object model is a value of the item itself.
+                        // {{Lines.Count}} is a value of the item itself.
                         if (!isList || rowBindings.Any(binding => binding.ContainsKey(marker.Name))) continue;
                         if (list != null && !string.Equals(list, name, StringComparison.OrdinalIgnoreCase)) {
                             throw new InvalidOperationException($"Template row {row} uses the lists '{list}' and '{name}'. A row can repeat for one list only.");
@@ -179,11 +181,27 @@ namespace OfficeIMO.Excel {
         private static bool IsTemplateList(object? value) =>
             value is System.Collections.IEnumerable and not (string or byte[] or System.Collections.IDictionary or IDictionary<string, object?>);
 
-        /// <summary>The values of each entry of a list, added to those of the item; a single null stands for an empty list.</summary>
+        /// <summary>Gives arrays and lists in dictionaries the Count marker that list properties of objects have.</summary>
+        private static void AddTemplateListCounts(Dictionary<string, object?> binding) {
+            foreach (KeyValuePair<string, object?> value in binding.ToList()) {
+                if (IsTemplateList(value.Value) && value.Value is System.Collections.ICollection list && !binding.ContainsKey(value.Key + ".Count")) {
+                    binding.Add(value.Key + ".Count", list.Count);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The values of each entry of a list, added to those of the item; a single null stands for an empty list.
+        /// An item without the list keeps its own values, so the markers are reported or handled as missing.
+        /// </summary>
         private static List<IReadOnlyDictionary<string, object?>?> BindTemplateLines(
             IReadOnlyDictionary<string, object?> item, string listName, Func<object?, IReadOnlyDictionary<string, object?>> bindLine) {
             var lines = new List<IReadOnlyDictionary<string, object?>?>();
-            if (item.TryGetValue(listName, out object? list) && IsTemplateList(list)) {
+            if (!item.TryGetValue(listName, out object? list)) {
+                lines.Add(item);
+                return lines;
+            }
+            if (IsTemplateList(list)) {
                 foreach (object? entry in (System.Collections.IEnumerable)list!) {
                     var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
                     foreach (KeyValuePair<string, object?> value in item) values[value.Key] = value.Value;

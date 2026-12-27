@@ -2529,6 +2529,12 @@ document["Orders"].ApplyTemplateRows(2, new[] {
 - Formulas in the repeated rows use the cells of their own copy.
 - Without items, one copy of the rows stays with its marker cells empty, so
   totals give 0. A list without entries does the same inside its block.
+  An item that has no such property at all follows `MissingValueBehavior`.
+- `{{Lines.Count}}` gives the number of entries. One row can repeat for one
+  list, and lists inside list entries do not repeat.
+- Row heights, styles, merged cells, conditional formats and validations are
+  repeated. Pictures, shapes, sparklines, comments and hyperlinks stay with the
+  first copy; use an `ExcelTemplateImage` value for a picture in every row.
 
 ### Comments and conditional formatting
 

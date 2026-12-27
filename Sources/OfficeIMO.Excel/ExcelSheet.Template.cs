@@ -46,7 +46,7 @@ namespace OfficeIMO.Excel {
         /// <param name="options">Optional template binding options.</param>
         public int ApplyTemplateRows(int templateRow, IEnumerable<IDictionary<string, object?>> rows, ExcelTemplateOptions? options = null) {
             ArgumentNullException.ThrowIfNull(rows);
-            var bindings = rows.Select(ExcelTemplateBindingHelper.Create).Cast<IReadOnlyDictionary<string, object?>>().ToList();
+            var bindings = rows.Select(ExcelTemplateBindingHelper.Create).ToList();
             return ApplyTemplateRowsCore(templateRow, bindings, options ?? new ExcelTemplateOptions(), BindTemplateDictionary);
         }
 
@@ -72,7 +72,6 @@ namespace OfficeIMO.Excel {
                 .Select(row => row == null
                     ? new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase)
                     : ExcelTemplateBindingHelper.Create(row))
-                .Cast<IReadOnlyDictionary<string, object?>>()
                 .ToList();
             return ApplyTemplateRowsCore(templateRow, bindings, options ?? new ExcelTemplateOptions(), BindTemplateModel);
 
