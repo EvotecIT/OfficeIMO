@@ -150,10 +150,12 @@ public static partial class ArchiveRecovery {
                 return "The ZIP64 extra field is missing or malformed.";
         }
         bool directory = ZipArchiveContent.IsDirectory(path);
+        if (directory && ArchivePaths.IsRoot(path)) return "The member names the archive's root, which holds nothing of its own.";
         string normalized = sink.Normalize(directory ? path.Substring(0, path.Length - 1) : path);
         sink.AdmitZipRecord();
         member = new Member {
-            Path = normalized, IsDirectory = directory, Time = DosTime(ArchiveLittleEndian.Read16(header, 12), ArchiveLittleEndian.Read16(header, 10)),
+            Path = normalized, IsDirectory = directory,
+            Time = ArchiveTimestamp.ReadZip(ArchiveLittleEndian.Read16(header, 12), ArchiveLittleEndian.Read16(header, 10), extra).Value?.ToLocalTime(),
             Payload = payload, Packed = packed, Plain = plain, Method = method, Descriptor = descriptor, Encrypted = (flags & 1) != 0, Crc = crc
         };
         return null;
@@ -325,13 +327,6 @@ public static partial class ArchiveRecovery {
             index += 4 + size;
         }
         return false;
-    }
-
-    private static DateTimeOffset? DosTime(ushort date, ushort time) {
-        int year = 1980 + (date >> 9), month = (date >> 5) & 15, day = date & 31;
-        int hour = time >> 11, minute = (time >> 5) & 63, second = (time & 31) * 2;
-        if (month is < 1 or > 12 || day < 1 || day > DateTime.DaysInMonth(year, month) || hour > 23 || minute > 59 || second > 59) return null;
-        return new DateTimeOffset(year, month, day, hour, minute, second, TimeSpan.Zero);
     }
 
     private static string DescribeZip(Stream data, long offset) {

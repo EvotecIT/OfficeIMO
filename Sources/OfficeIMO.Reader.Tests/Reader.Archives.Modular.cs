@@ -181,7 +181,7 @@ public sealed class ReaderArchivesModularTests {
     }
 
     [Fact]
-    public void ZipTraversal_PreservesSafeSegmentsAndRejectsDotSegments() {
+    public void ZipTraversal_LeavesOutCurrentFolderSegmentsAndRejectsParentSegments() {
         var zipPath = Path.Combine(Path.GetTempPath(), "officeimo-zip-" + Guid.NewGuid().ToString("N") + ".zip");
         try {
             using (var fs = new FileStream(zipPath, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
@@ -189,7 +189,7 @@ public sealed class ReaderArchivesModularTests {
                 WriteTextEntry(archive, "./safe.txt", "safe");
                 WriteTextEntry(archive, "safe//double.txt", "safe");
                 WriteTextEntry(archive, "safe/.../literal.txt", "safe");
-                WriteTextEntry(archive, "safe/./dot.txt", "bad");
+                WriteTextEntry(archive, "safe/./dot.txt", "safe");
                 WriteTextEntry(archive, "safe/../parent.txt", "bad");
             }
 
@@ -197,11 +197,9 @@ public sealed class ReaderArchivesModularTests {
             ArchiveTraversalResult result = inspection.Traverse();
 
             Assert.Equal(
-                new[] { "safe.txt", "safe/.../literal.txt", "safe//double.txt" },
+                new[] { "safe.txt", "safe/.../literal.txt", "safe//double.txt", "safe/dot.txt" },
                 result.Entries.Select(entry => entry.Path));
-            Assert.Equal(2, result.Diagnostics.Count);
-            Assert.All(result.Diagnostics, warning =>
-                Assert.Contains("path traversal", warning.Message, StringComparison.OrdinalIgnoreCase));
+            Assert.Contains("path traversal", Assert.Single(result.Diagnostics).Message, StringComparison.OrdinalIgnoreCase);
         } finally {
             if (File.Exists(zipPath)) File.Delete(zipPath);
         }

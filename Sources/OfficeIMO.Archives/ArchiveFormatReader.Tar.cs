@@ -136,8 +136,8 @@ internal sealed class TarSource : IDisposable {
     /// <summary>Digests that a Debian package declares for its files, by path below the root.</summary>
     internal Dictionary<string, LinuxPackages.PackageHash>? Digests { get; set; }
 
-    internal List<TarArchiveEntry> ReadDirectory(ArchiveLimits limits, CancellationToken token, bool checkEntrySize = true) {
-        List<TarArchiveEntry> entries = TarArchiveContent.ReadDirectory(Stream, limits, token, checkEntrySize);
+    internal List<TarArchiveEntry> ReadDirectory(ArchiveLimits limits, CancellationToken token) {
+        List<TarArchiveEntry> entries = TarArchiveContent.ReadDirectory(Stream, limits, token);
         if (Digests is { Count: > 0 } digests) {
             foreach (TarArchiveEntry entry in entries) {
                 if (entry.Kind == ArchiveEntryKind.File && digests.TryGetValue(LinuxPackages.LinuxPackageText.FileKey(entry.Name), out var digest))
@@ -400,6 +400,7 @@ internal sealed class TarSource : IDisposable {
                     + "; selected members must be regular files. Exclude it with IncludeFile.");
                 continue;
             }
+            limits.CheckEntry(entry.Length);
             ArchiveLimits.Add(ref declared, entry.Length, limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
             selected.Add((entry, path));
         }

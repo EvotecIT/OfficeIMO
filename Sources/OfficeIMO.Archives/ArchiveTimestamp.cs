@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives;
 
@@ -16,22 +17,95 @@ public static class ArchiveTimestamp {
     /// <exception cref="FormatException">The variable is set but is not a non-negative decimal count of seconds.</exception>
     public static DateTimeOffset? FromSourceDateEpoch() => ParseSourceDateEpoch(Environment.GetEnvironmentVariable(SourceDateEpochVariable));
 
-    internal static DateTimeOffset? ReadZipDos(ushort date, ushort time) {
-        try {
-            return new DateTimeOffset(1980 + (date >> 9), (date >> 5) & 15, date & 31, time >> 11,
-                (time >> 5) & 63, (time & 31) * 2, TimeSpan.Zero);
-        } catch (ArgumentOutOfRangeException) {
-            return null;
+    private const ushort ExtendedTimestampId = OfficeZipUnicodeExtraFields.ExtendedTimestampId;
+    private const ushort NtfsId = OfficeZipUnicodeExtraFields.NtfsId;
+
+    /// <summary>The size of the extended timestamp field <see cref="WriteExtended"/> writes.</summary>
+    internal const int ExtendedSize = 9;
+
+    /// <summary>Reads a ZIP member's modification time: the UTC time of its NTFS or extended timestamp field when it has a
+    /// valid one, otherwise the DOS fields.</summary>
+    internal static ArchiveMemberTime ReadZip(ushort date, ushort time, byte[] extra, TimeZoneInfo? zone = null) {
+        DateTimeOffset? extended = null;
+        for (int field = 0; field <= extra.Length - 4;) {
+            ushort id = ArchiveLittleEndian.Read16(extra, field);
+            int start = field + 4, length = ArchiveLittleEndian.Read16(extra, field + 2);
+            if (length > extra.Length - start) break;
+            // The NTFS field has the finer precision, so it wins wherever it stands.
+            if (id == NtfsId && ReadNtfs(extra, start, length) is { } precise) return precise;
+            // Bit 0 says that the modification time comes first. The central field omits the others.
+            if (id == ExtendedTimestampId && extended == null && length >= 5 && (extra[start] & 1) != 0) {
+                uint seconds = ArchiveLittleEndian.Read32(extra, start + 1);
+                // The field is signed. After 2038 writers continue unsigned, which the DOS year tells apart from before 1970.
+                bool unsigned = seconds <= int.MaxValue || 1980 + (date >> 9) >= 2038;
+                extended = DateTimeOffset.FromUnixTimeSeconds(unsigned ? seconds : unchecked((int)seconds));
+            }
+            field = start + length;
         }
+        return extended ?? ReadDos(date, time, zone);
     }
 
+    private static DateTimeOffset? ReadNtfs(byte[] extra, int start, int length) {
+        for (int tag = start + 4, end = start + length; tag <= end - 4;) {
+            int size = ArchiveLittleEndian.Read16(extra, tag + 2);
+            if (size > end - tag - 4) return null;
+            if (ArchiveLittleEndian.Read16(extra, tag) == 1 && size >= 8) {
+                ulong ticks = ArchiveLittleEndian.Read64(extra, tag + 4);
+                return ticks == 0 || ticks > MaximumFileTime ? null : new DateTimeOffset(DateTime.FromFileTimeUtc((long)ticks));
+            }
+            tag += 4 + size;
+        }
+        return null;
+    }
+
+    private static readonly ulong MaximumFileTime = (ulong)DateTime.MaxValue.Ticks - (ulong)new DateTime(1601, 1, 1).Ticks;
+
+    /// <summary>Reads a DOS date and time, which ZIP, CAB and legacy RAR store as the local time of the computer that wrote
+    /// them without saying which zone that was. The zone of this computer is the best available answer.</summary>
+    internal static ArchiveMemberTime ReadDos(ushort date, ushort time, TimeZoneInfo? zone = null) {
+        DateTime local;
+        try {
+            local = new DateTime(1980 + (date >> 9), (date >> 5) & 15, date & 31, time >> 11, (time >> 5) & 63, (time & 31) * 2);
+        } catch (ArgumentOutOfRangeException) {
+            return default;
+        }
+        zone ??= TimeZoneInfo.Local;
+        // An hour that occurs twice when daylight saving ends reads as its standard time, but may have been the earlier one.
+        TimeSpan offset = zone.GetUtcOffset(local);
+        TimeSpan earliest = zone.IsAmbiguousTime(local) ? zone.GetAmbiguousTimeOffsets(local).Max() : offset;
+        // Some writers round an odd second up to the next even one.
+        return new ArchiveMemberTime(new DateTimeOffset(local, offset),
+            DateTime.SpecifyKind(local - earliest, DateTimeKind.Utc) - TimeSpan.FromSeconds(2));
+    }
+
+    /// <summary>Reads a cabinet's packed DOS time, which keeps the date in the low word.</summary>
+    internal static ArchiveMemberTime ReadCabinet(uint packed, TimeZoneInfo? zone = null) {
+        zone ??= TimeZoneInfo.Local;
+        ArchiveMemberTime time = ReadDos((ushort)packed, (ushort)(packed >> 16), zone);
+        if (time.Value is not { } value) return time;
+        // makecab converts with the offset of the day it runs, so a winter file packed in summer is an hour ahead.
+        TimeSpan largest = new[] { 1, 7 }.Max(month => zone.GetUtcOffset(new DateTime(value.Year, month, 1)));
+        return largest <= value.Offset ? time : new ArchiveMemberTime(value, time.EarliestUtc - (largest - value.Offset));
+    }
+
+    /// <summary>Writes a time's own clock reading, so programs that know only the DOS fields show it unchanged.</summary>
     internal static (ushort Time, ushort Date) WriteDos(DateTimeOffset? time) {
-        DateTime value = time?.UtcDateTime ?? DosEpoch;
+        DateTime value = time?.DateTime ?? DosEpoch;
         if (value < DosEpoch) value = DosEpoch;
         if (value > DosLatest) value = DosLatest;
         return ((ushort)(value.Hour << 11 | value.Minute << 5 | value.Second / 2),
             (ushort)((value.Year - 1980) << 9 | value.Month << 5 | value.Day));
     }
+
+    /// <summary>The extended timestamp to store beside the DOS fields, or null when there is no time or it does not fit.</summary>
+    internal static uint? ExtendedSeconds(DateTimeOffset? time) =>
+        time?.ToUnixTimeSeconds() is >= 0 and <= uint.MaxValue and var seconds ? (uint)seconds : null;
+
+    /// <summary>Writes the extended timestamp field with the modification time in UTC.</summary>
+    internal static void WriteExtended(LittleEndianWriter writer, uint seconds) =>
+        writer.UInt16(ExtendedTimestampId).UInt16(ExtendedSize - 4).Bytes(ModificationTimeOnly).UInt32(seconds);
+
+    private static readonly byte[] ModificationTimeOnly = { 1 };
 
     internal static DateTimeOffset? ParseSourceDateEpoch(string? value) {
         if (string.IsNullOrEmpty(value)) return null;
@@ -41,4 +115,15 @@ public static class ArchiveTimestamp {
             throw new FormatException(SourceDateEpochVariable + " must be a non-negative decimal number of seconds since 1970-01-01T00:00:00Z.");
         return DateTimeOffset.FromUnixTimeSeconds(seconds);
     }
+}
+
+/// <summary>A member's stored modification time and the earliest instant it can stand for. The two are the same unless
+/// the format stores a local time.</summary>
+internal readonly struct ArchiveMemberTime(DateTimeOffset? value, DateTime? earliestUtc) {
+    internal DateTimeOffset? Value { get; } = value;
+
+    /// <summary>What <see cref="ArchiveExtractionConflict.OverwriteIfNewer"/> compares, so that doubt never replaces a newer file.</summary>
+    internal DateTime? EarliestUtc { get; } = earliestUtc;
+
+    public static implicit operator ArchiveMemberTime(DateTimeOffset? exact) => new(exact, exact?.UtcDateTime);
 }

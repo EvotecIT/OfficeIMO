@@ -20,7 +20,7 @@ public sealed class ArchiveDecompressionResult {
     public int BlockCount { get; }
     /// <summary>The integrity check an xz stream declared, or null for the other methods.</summary>
     public XzCheck? Check { get; }
-    /// <summary>The first gzip member's FNAME field, or null.</summary>
+    /// <summary>The first gzip member's FNAME field, read as UTF-8 when it is valid UTF-8 and as Latin-1 otherwise, or null.</summary>
     public string? FileName { get; }
     /// <summary>The first gzip member's MTIME field, or null when it is zero.</summary>
     public DateTimeOffset? ModificationTime { get; }

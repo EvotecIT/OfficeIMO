@@ -40,15 +40,16 @@ internal sealed partial class ArchivePaths {
         internal Holder? Next { get; set; }
     }
 
-    /// <summary>The path one member is extracted to, or null when it is not selected or is left out. Unless the policy is
+    /// <summary>The path one member is extracted to, or null when it is not selected, is left out or names the archive's root. Unless the policy is
     /// <see cref="ArchiveUnsupportedMember.Fail"/>, a member that is not selected does not reserve its name.</summary>
     internal string? Select(string authored, ArchiveEntryKind kind = ArchiveEntryKind.File) {
+        if (kind == ArchiveEntryKind.Directory && IsRoot(authored)) return null;
         if (_limits.UnsupportedMembers == ArchiveUnsupportedMember.Fail) {
             string portable = kind == ArchiveEntryKind.Directory ? AddDirectory(authored) : Add(authored);
             return _limits.Select(portable, kind) ? portable : null;
         }
         _limits.LinkPlan.Names = this;
-        string path = authored.Replace('\\', '/');
+        string path = WithoutDotSegments(authored);
         // Only the drive prefix of a relative name such as "a:b" is a naming question; everything else here is unsafe.
         bool drive = path.Length > 1 && path[1] == ':' && (path.Length == 2 || path[2] != '/');
         if (OfficeArchiveSafety.IsUnsafePath(drive ? "_" + path : path))

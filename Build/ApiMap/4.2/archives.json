@@ -1,0 +1,72 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.2",
+  "id": "archives",
+  "title": "OfficeIMO.Archives",
+  "packages": [
+    "OfficeIMO.Archives"
+  ],
+  "entries": [
+    {
+      "id": "archive-listing-limits",
+      "title": "Large members no longer block listing",
+      "action": "remove",
+      "old": [
+        "ArchiveReaderOptions.DeferSizeLimitsUntilRead"
+      ],
+      "new": [
+        "ArchiveReaderOptions.MaxEntryBytes"
+      ],
+      "replacement": "Delete the setting. An archive with a member over `MaxEntryBytes` can always be listed, and the limit applies when that member is read or extracted. Code that relied on `ArchiveReader.Open` refusing such an archive should compare `ArchiveEntry.Length` with its own limit.",
+      "example": {
+        "language": "csharp",
+        "before": "var options = new ArchiveReaderOptions { DeferSizeLimitsUntilRead = true };",
+        "after": "var options = new ArchiveReaderOptions();"
+      }
+    },
+    {
+      "id": "archive-codec-output-limit",
+      "title": "One output limit for a compressed stream",
+      "action": "merge",
+      "old": [
+        "ArchiveDecompressionOptions.MaxEntryBytes"
+      ],
+      "new": [
+        "ArchiveDecompressionOptions.MaxExpandedBytes"
+      ],
+      "replacement": "A single stream had two output limits, and the smaller one stopped `ArchiveCodec.Decompress` at 16 MiB. Set `MaxExpandedBytes`. The defaults are now 512 MiB of input and 1 GiB of output, so set lower limits for input you don't trust when memory or disk space is short.",
+      "example": {
+        "language": "csharp",
+        "before": "var options = new ArchiveDecompressionOptions { MaxEntryBytes = 8L * 1024 * 1024 };",
+        "after": "var options = new ArchiveDecompressionOptions { MaxExpandedBytes = 8L * 1024 * 1024 };"
+      }
+    },
+    {
+      "id": "archive-local-times",
+      "title": "ZIP, CAB and old RAR times are local times",
+      "action": "behavior",
+      "old": [
+        "ArchiveEntry.LastWriteTime"
+      ],
+      "replacement": "These formats store the local time of the computer that wrote them. It was read and written as if it were UTC, so files came out hours off. It is now read in this computer's time zone, and a UTC time stored in a ZIP is used first. `ArchiveEntry.LastWriteTime` has the matching offset; remove any correction your code made. Written ZIP and CAB files store a time as its own clock shows it, and ZIP adds the UTC time, so archives with file times have different bytes than before. Archives without times are unchanged."
+    },
+    {
+      "id": "archive-overwrite-if-newer",
+      "title": "`OverwriteIfNewer` keeps a file in doubt",
+      "action": "behavior",
+      "old": [
+        "ArchiveExtractionConflict.OverwriteIfNewer"
+      ],
+      "replacement": "A member without a stored time used to replace the existing file. It now leaves it and is listed in `ArchiveExtractionResult.SkippedFiles`. Use `Overwrite` to replace files regardless of their times."
+    },
+    {
+      "id": "archive-undeclared-names",
+      "title": "ZIP names without a declared encoding",
+      "action": "behavior",
+      "old": [
+        "ArchiveReaderOptions.ZipLegacyCodePage"
+      ],
+      "replacement": "Opening a ZIP with an unmarked non-ASCII name used to throw `NotSupportedException`. The name is now read as UTF-8 when it is valid UTF-8. Otherwise the archive is listed with a `ZIP_NAME_ENCODING` diagnostic on that member, and reading or extracting it throws until you set `ZipLegacyCodePage`."
+    }
+  ]
+}

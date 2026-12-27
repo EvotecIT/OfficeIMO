@@ -172,7 +172,8 @@ public sealed class ZipArchiveWriterTests {
         string preserved = Path.Combine(fixture.Root, "preserved.zip");
         TestArchives.Write(ArchiveFormat.Zip, preserved, ArchiveWriteEntry.FromDirectory(source, preserveFileTimes: true));
         using var withTimes = new ZipArchive(File.OpenRead(preserved), ZipArchiveMode.Read);
-        Assert.Equal(new DateTime(2020, 5, 6, 7, 8, 10), withTimes.GetEntry("a/one.txt")!.LastWriteTime.DateTime);
+        // .NET reads the DOS time as local time, as most ZIP tools do.
+        Assert.Equal(new DateTime(2020, 5, 6, 7, 8, 10), withTimes.GetEntry("a/one.txt")!.LastWriteTime.UtcDateTime);
     }
 
     internal static byte[] Write(IEnumerable<ArchiveWriteEntry> entries, ZipArchiveWriterOptions? options = null) {

@@ -18,7 +18,6 @@ internal static class PageCompression {
         using var destination = new MemoryStream(expected);
         var options = new ArchiveDecompressionOptions {
             MaxInputBytes = encoded.Length,
-            MaxEntryBytes = Math.Max(1, expected),
             MaxExpandedBytes = Math.Max(1, expected),
             MaxWindowBytes = Math.Max(ArchiveDecompressionOptions.DefaultMaxWindowBytes, expected)
         };

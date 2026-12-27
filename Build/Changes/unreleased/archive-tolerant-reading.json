@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Archives"
+  ],
+  "description": "ZIP files with `./` in their names, `zipalign` padding or empty members from bsdtar are read, gzip file names in UTF-8 keep their letters, and `ArchiveReader.Open` finds the other parts of a `.001` file. Editing a ZIP keeps members in methods that can only be read."
+}

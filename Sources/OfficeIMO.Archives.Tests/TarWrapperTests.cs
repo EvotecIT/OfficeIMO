@@ -49,7 +49,7 @@ public sealed class TarWrapperTests {
     }
 
     [Fact]
-    public void TarInspectionDeferralPreservesDefaultAndAggregateSizeChecks() {
+    public void TarInspectionListsOversizedMembersAndKeepsTheAggregateCheck() {
         using var source = new MemoryStream();
         TestArchives.Write(ArchiveFormat.Tar, source, [
             ArchiveWriteEntry.File("selected.txt", new byte[] { 1, 2 }),
@@ -57,10 +57,6 @@ public sealed class TarWrapperTests {
         ]);
         var options = new ArchiveReaderOptions { MaxEntryBytes = 2, MaxExpandedBytes = 7 };
 
-        var strict = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(source, options));
-        Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes), strict.LimitName);
-
-        options.DeferSizeLimitsUntilRead = true;
         using var inspection = ArchiveReader.Open(source, options);
         var selectedEntry = Assert.Single(inspection.Entries, entry => entry.RawName == "selected.txt");
         var otherEntry = Assert.Single(inspection.Entries, entry => entry.RawName == "other.bin");
@@ -82,7 +78,7 @@ public sealed class TarWrapperTests {
     }
 
     [Fact]
-    public void TarInspectionDeferralStillChargesActualCompressedWrapperExpansion() {
+    public void TarInspectionChargesActualCompressedWrapperExpansion() {
         using var source = new MemoryStream();
         TestArchives.Write(new ArchiveFormat(ArchiveContainer.Tar, ArchiveCompression.BZip2), source, [
             ArchiveWriteEntry.File("selected.txt", new byte[] { 1, 2 }),
@@ -90,7 +86,7 @@ public sealed class TarWrapperTests {
         ]);
         var operation = new ArchiveOperationBudget(new ArchiveOperationLimits { MaxExpandedBytes = 7 });
         var options = new ArchiveReaderOptions {
-            DeferSizeLimitsUntilRead = true, MaxEntryBytes = 2, MaxExpandedBytes = 7,
+            MaxEntryBytes = 2, MaxExpandedBytes = 7,
             OperationBudget = operation
         };
 

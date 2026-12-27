@@ -220,10 +220,9 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
     internal void AddDirectory(string path, DateTimeOffset? lastWriteTime = null, int mode = ArchiveWriteEntry.DefaultDirectoryMode) {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(path);
-        string normalized = path.Replace('\\', '/').TrimEnd('/');
-        _paths.AddDirectory(normalized);
+        string normalized = _paths.AddDirectory(path.TrimEnd('/', '\\'));
         byte[] name = Encoding.UTF8.GetBytes(normalized + "/");
-        var record = new CentralRecord(name, Flags(name, false), 0, Dos(lastWriteTime), true, _sink.Written) {
+        var record = new CentralRecord(name, Flags(name, false), 0, _options.Resolve(lastWriteTime), true, _sink.Written) {
             ExternalAttributes = DirectoryAttributes(mode)
         };
         record.Complete(0, 0, 0);
@@ -332,7 +331,7 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
         byte[] name = Encoding.UTF8.GetBytes(normalized);
         if (name.Length > 0xFFFF) throw new ArgumentException("The member name exceeds 65,535 UTF-8 bytes.", nameof(path));
         if (knownLength == 0) method = ZipCompressionMethod.Stored;
-        var record = new CentralRecord(name, Flags(name, _options.DataDescriptors), (ushort)method, Dos(lastWriteTime), false, _sink.Written) {
+        var record = new CentralRecord(name, Flags(name, _options.DataDescriptors), (ushort)method, _options.Resolve(lastWriteTime), false, _sink.Written) {
             ExternalAttributes = attributes ?? FileAttributes(ArchiveWriteEntry.DefaultFileMode)
         };
         if (_cipher != ZipCipher.None) {
@@ -421,9 +420,9 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
             .UInt16(record.HeaderMethod).UInt16(record.Time).UInt16(record.Date);
         if (descriptor) writer.UInt32(0).UInt32(record.Zip64 ? Max32 : 0).UInt32(record.Zip64 ? Max32 : 0);
         else writer.UInt32(record.Crc32).UInt32(record.Zip64 ? Max32 : (uint)record.Compressed).UInt32(record.Zip64 ? Max32 : (uint)record.Uncompressed);
-        writer.UInt16((ushort)record.Name.Length).UInt16((ushort)((record.Zip64 ? 20 : 0) + record.AesExtraSize)).Bytes(record.Name);
+        writer.UInt16((ushort)record.Name.Length).UInt16((ushort)((record.Zip64 ? 20 : 0) + record.TimeAndAesSize)).Bytes(record.Name);
         if (record.Zip64) writer.UInt16(1).UInt16(16).UInt64(descriptor ? 0 : (ulong)record.Uncompressed).UInt64(descriptor ? 0 : (ulong)record.Compressed);
-        if (record.Aes) ZipEncryption.WriteAesExtra(writer, record.Method);
+        WriteTimeAndAes(writer, record);
         Fit(writer.Length);
         record.Offset = _sink.Written;
         writer.WriteTo(_sink);
@@ -443,7 +442,7 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
         LittleEndianWriter writer = _header.Clear().UInt32(0x02014b50).UInt16(MadeBy).UInt16(VersionNeeded(record)).UInt16(record.Flags)
             .UInt16(record.HeaderMethod).UInt16(record.Time).UInt16(record.Date).UInt32(record.Crc32)
             .UInt32(record.Zip64 ? Max32 : (uint)record.Compressed).UInt32(record.Zip64 ? Max32 : (uint)record.Uncompressed)
-            .UInt16((ushort)record.Name.Length).UInt16((ushort)((extra == 0 ? 0 : extra + 4) + record.AesExtraSize)).UInt16(0).UInt16((ushort)disk).UInt16(0)
+            .UInt16((ushort)record.Name.Length).UInt16((ushort)((extra == 0 ? 0 : extra + 4) + record.TimeAndAesSize)).UInt16(0).UInt16((ushort)disk).UInt16(0)
             .UInt32(record.ExternalAttributes).UInt32(offset64 ? Max32 : (uint)offset)
             .Bytes(record.Name);
         if (extra != 0) {
@@ -451,11 +450,16 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
             if (record.Zip64) writer.UInt64((ulong)record.Uncompressed).UInt64((ulong)record.Compressed);
             if (offset64) writer.UInt64((ulong)offset);
         }
-        if (record.Aes) ZipEncryption.WriteAesExtra(writer, record.Method);
+        WriteTimeAndAes(writer, record);
         Fit(writer.Length);
         long start = _sink.Written;
         writer.WriteTo(_sink);
         return start;
+    }
+
+    private static void WriteTimeAndAes(LittleEndianWriter writer, CentralRecord record) {
+        if (record.UtcSeconds is { } seconds) ArchiveTimestamp.WriteExtended(writer, seconds);
+        if (record.Aes) ZipEncryption.WriteAesExtra(writer, record.Method);
     }
 
     private static ushort VersionNeeded(CentralRecord record) =>
@@ -486,9 +490,6 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
         return flags;
     }
 
-    private (ushort Time, ushort Date) Dos(DateTimeOffset? lastWriteTime) =>
-        ArchiveTimestamp.WriteDos(_options.Resolve(lastWriteTime));
-
     private void ThrowIfUnavailable() {
         if (_disposed) throw new ObjectDisposedException(nameof(ZipArchiveWriter));
         if (_faulted) throw new InvalidOperationException("A previous member failed; the ZIP archive is incomplete.");
@@ -497,19 +498,23 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
     }
 
     private sealed class CentralRecord {
-        internal CentralRecord(byte[] name, ushort flags, ushort method, (ushort Time, ushort Date) dos, bool directory, long offset) {
-            Name = name; Flags = flags; Method = method; Time = dos.Time; Date = dos.Date; IsDirectory = directory; Offset = offset;
+        internal CentralRecord(byte[] name, ushort flags, ushort method, DateTimeOffset? lastWriteTime, bool directory, long offset) {
+            (Time, Date) = ArchiveTimestamp.WriteDos(lastWriteTime);
+            UtcSeconds = ArchiveTimestamp.ExtendedSeconds(lastWriteTime);
+            Name = name; Flags = flags; Method = method; IsDirectory = directory; Offset = offset;
         }
         internal byte[]? RawHeader { get; set; }
         internal byte[] Name { get; }
         internal ushort Flags { get; set; }
         internal ZipCipher Cipher { get; set; }
         internal bool Aes => Cipher == ZipCipher.WinZipAes;
-        internal int AesExtraSize => Aes ? 11 : 0;
+        internal int TimeAndAesSize => (UtcSeconds.HasValue ? ArchiveTimestamp.ExtendedSize : 0) + (Aes ? 11 : 0);
         internal ushort HeaderMethod => Aes ? ZipEncryption.AesMethod : Method;
         internal ushort Method { get; set; }
         internal ushort Time { get; }
         internal ushort Date { get; }
+        /// <summary>The modification time in UTC, stored beside the local DOS fields when the member has one.</summary>
+        internal uint? UtcSeconds { get; }
         internal bool IsDirectory { get; }
         internal uint ExternalAttributes { get; set; }
         internal long Offset { get; set; }

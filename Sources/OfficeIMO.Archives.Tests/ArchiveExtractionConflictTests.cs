@@ -53,9 +53,11 @@ public sealed class ArchiveExtractionConflictTests {
     [Theory]
     [InlineData("IndependentRar5", "stored.rar", "notes/café.txt")]
     [InlineData("IndependentRarLegacy", "executable-624.rar", "MODE.BIN")]
-    public void RarMembersMergeByTheirArchivedTimeNotTheExtractionTime(string folder, string name, string member) {
+    [InlineData(null, "written.cab", "docs/a.txt")]
+    public void MembersMergeByTheirArchivedTimeNotTheExtractionTime(string? folder, string name, string member) {
         using var fixture = new ArchiveFixtures();
-        string archive = Path.Combine(AppContext.BaseDirectory, "Fixtures", folder, name);
+        string archive = Path.Combine(folder == null ? fixture.Root : Path.Combine(AppContext.BaseDirectory, "Fixtures", folder), name);
+        if (folder == null) TestArchives.Write(ArchiveFormat.Cab, archive, new[] { ArchiveWriteEntry.File(member, new byte[] { 1 }, ArchiveTime.ToLocalTime()) });
         string reference = Path.Combine(fixture.Root, "reference");
         ArchiveReader.Extract(archive, reference, new ArchiveExtractionOptions { IncludeFile = path => path == member });
         DateTime archived = File.GetLastWriteTimeUtc(Path.Combine(reference, member));
@@ -71,6 +73,33 @@ public sealed class ArchiveExtractionConflictTests {
         });
 
         Assert.Contains(member, result.SkippedFiles);
+        Assert.Equal("existing", File.ReadAllText(target));
+        if (folder == null) Assert.Equal(ArchiveTime.UtcDateTime, archived);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AMemberWithoutACertainlyNewerTimeKeepsTheExistingFile(bool storesATime) {
+        using var fixture = new ArchiveFixtures();
+        // The cabinet has no date, and the DOS time of the ZIP member may be the same moment as the file's.
+        DateTime existing = storesATime ? new DateTime(2024, 3, 4, 5, 6, 7) : new DateTime(1990, 1, 1);
+        byte[] bytes = storesATime ? ArchiveZipInspectionTests.Zip(("a.txt", "archived")) : ArchiveFixtures.StoredCab("a.txt", new byte[] { 1 });
+        if (storesATime) {
+            foreach (int time in new[] { 10, ArchiveZipInspectionTests.Central(bytes) + 12 }) {
+                ArchiveZipInspectionTests.Set16(bytes, time, 5 << 11 | 6 << 5 | 8 / 2);
+                ArchiveZipInspectionTests.Set16(bytes, time + 2, 44 << 9 | 3 << 5 | 4);
+            }
+        }
+        string archive = fixture.Package(bytes), target = Path.Combine(fixture.Destination, "a.txt");
+        Directory.CreateDirectory(fixture.Destination);
+        File.WriteAllText(target, "existing");
+        File.SetLastWriteTime(target, existing);
+
+        ArchiveExtractionResult result = ArchiveReader.Extract(archive, fixture.Destination,
+            new ArchiveExtractionOptions { FileConflict = ArchiveExtractionConflict.OverwriteIfNewer });
+
+        Assert.Equal("a.txt", Assert.Single(result.SkippedFiles));
         Assert.Equal("existing", File.ReadAllText(target));
     }
 }

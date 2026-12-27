@@ -51,7 +51,7 @@ internal static partial class ArchiveExtractor {
         }
         archive.ExtractTo(entry => {
             ArchiveLimits.Add(ref stagedBytes, entry.Length, limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
-            Record(files, new ExtractedArchiveFile(targets[entry.Ordinal]!, entry.Length), limits);
+            Record(files, new ExtractedArchiveFile(targets[entry.Ordinal]!, entry.Length, entry.LastWriteTime), limits);
             string path = targets[entry.Ordinal]!;
             // The decoder closes each file once it is written.
             return OpenStagedArchiveFile(staging, path, limits,

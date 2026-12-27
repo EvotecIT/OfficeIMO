@@ -5,7 +5,6 @@ namespace OfficeIMO.Archives.Tests;
 public sealed class ArchiveTypedBudgetContracts {
     [Theory]
     [InlineData("MaxEntryCount", 1, "CAB_ENTRY_COUNT_LIMIT")]
-    [InlineData("MaxEntryBytes", 1, "CAB_ENTRY_LIMIT")]
     [InlineData("MaxExpandedBytes", 3, "CAB_EXPANDED_LIMIT")]
     [InlineData("MaxDirectoryRecords", 3, "CAB_DIRECTORY_LIMIT")]
     public void PassiveCabBoundsExposeTheirEffectivePublicLimit(string name, long maximum, string? code) {
@@ -118,6 +117,15 @@ public sealed class ArchiveTypedBudgetContracts {
         using var unsupported = new MemoryStream(bytes);
         using ArchiveReader inspection = ArchiveReader.Open(unsupported);
         Assert.Throws<NotSupportedException>(() => inspection.OpenRead(0));
+    }
+
+    [Fact]
+    public void AnOversizedCabMemberIsListedAndRefusedWhenItIsRead() {
+        using var source = new MemoryStream(ArchiveFixtures.StoredCab(("first", new byte[] { 1, 2 }), ("second", new byte[] { 3 })));
+        using ArchiveReader inspection = ArchiveReader.Open(source, new ArchiveReaderOptions { MaxEntryBytes = 1 });
+        AssertBudget(() => inspection.OpenRead(0), "MaxEntryBytes", 1);
+        using Stream second = inspection.OpenRead(1);
+        Assert.Equal(3, second.ReadByte());
     }
 
     private static void AssertBudget(Action action, string name, long maximum, string? code = null) {

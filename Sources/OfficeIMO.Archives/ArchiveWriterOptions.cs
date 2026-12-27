@@ -110,7 +110,8 @@ public class ArchiveWriterOptions : OfficeOutputOptions {
 
     internal DateTimeOffset? Resolve(DateTimeOffset? entryTime) {
         if (!Timestamp.HasValue) return entryTime;
-        if (ClampToTimestamp && entryTime.HasValue && entryTime.Value <= Timestamp.Value) return entryTime;
+        // A kept time takes the timestamp's offset, so ZIP and CAB store the same local time on every computer.
+        if (ClampToTimestamp && entryTime.HasValue && entryTime.Value <= Timestamp.Value) return entryTime.Value.ToOffset(Timestamp.Value.Offset);
         return Timestamp;
     }
 

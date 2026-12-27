@@ -1,0 +1,10 @@
+{
+  "$schema": "../upgrade.schema.json",
+  "version": "4.2",
+  "baseline": "4.1.0",
+  "title": "OfficeIMO 4.2",
+  "intro": "OfficeIMO 4.2 changes how the archive package treats file times, size limits and names it cannot decode. There are no compatibility wrappers.\n\nUpdate every OfficeIMO package reference to 4.2 together and rebuild. Behaviour changes that still compile are listed with the package they affect.",
+  "files": [
+    "archives"
+  ]
+}

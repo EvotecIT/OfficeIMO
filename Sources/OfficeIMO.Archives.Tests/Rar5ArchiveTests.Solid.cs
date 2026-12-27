@@ -63,17 +63,12 @@ public sealed partial class Rar5ArchiveTests {
     }
 
     [Fact]
-    public void DeferredEntryLimitStillDecodesAndChargesAnOversizedSolidPredecessor() {
+    public void EntryLimitStillDecodesAndChargesAnOversizedSolidPredecessor() {
         using var source = new MemoryStream(Fixture("solid-tables-and-state.rar"), writable: false);
-        var strict = Assert.Throws<OfficeLimitExceededException>(() =>
-            ArchiveReader.Open(source, new ArchiveReaderOptions { MaxEntryBytes = 3 }));
-        Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes), strict.LimitName);
-
         var budget = new ArchiveOperationBudget();
         using var inspection = ArchiveReader.Open(source, new ArchiveReaderOptions {
             MaxEntryBytes = 3,
             MaxExpandedBytes = 11,
-            DeferSizeLimitsUntilRead = true,
             OperationBudget = budget
         });
         Assert.Equal(8, inspection.Entries[0].Length);

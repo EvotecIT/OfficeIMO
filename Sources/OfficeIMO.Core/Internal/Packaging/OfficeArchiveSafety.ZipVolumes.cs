@@ -1,16 +1,29 @@
 namespace OfficeIMO.Core.Internal;
 
 internal static partial class OfficeArchiveSafety {
+    /// <summary>The scan error for one part of a split ZIP that was opened without the others.</summary>
+    internal const string SplitZipError = "This file is one part of a ZIP archive that is split into several files. All of its parts are needed.";
+
     /// <summary>Looks for a terminal-length classic ZIP end record as a format hint. The directory
     /// scan still validates the complete interpretation. The seekable source position is restored.</summary>
-    internal static bool HasTerminalZipEndRecord(Stream source, CancellationToken token) {
+    internal static bool HasTerminalZipEndRecord(Stream source, CancellationToken token) =>
+        HasTerminalZipEndRecord(source, token, out _);
+
+    /// <summary>Also says whether the record belongs to the last part of a split archive.</summary>
+    internal static bool HasTerminalZipEndRecord(Stream source, CancellationToken token, out bool split) {
+        split = false;
         token.ThrowIfCancellationRequested();
         long length = source.Length;
         if (length < 22) return false;
         long originalPosition = source.Position;
         try {
             byte[] tail = ReadZipTerminalTail(source, length);
-            return FindTerminalZipEndRecord(tail, 0, token) >= 0;
+            int record = FindTerminalZipEndRecord(tail, 0, token);
+            if (record < 0) return false;
+            split = ReadZipUInt16(tail, record + 4) is not (0 or ushort.MaxValue)
+                || record >= 20 && ReadZipUInt32(tail, record - 20) == Zip64EndOfCentralDirectoryLocatorSignature
+                    && ReadZipUInt32(tail, record - 4) > 1;
+            return true;
         } finally {
             source.Position = originalPosition;
         }

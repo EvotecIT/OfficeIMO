@@ -298,7 +298,7 @@ internal static partial class OfficeArchiveSafety {
                     && zip64EntriesOnDisk == zip64TotalEntries;
                 if (!supportedZip64 && (zip64Required || hasZip64Locator)) {
                     return ZipCentralDirectoryScanResult.Invalid(zip64Error
-                        ?? "The ZIP64 central directory is malformed.");
+                        ?? (zip64DiskNumber != 0 ? SplitZipError : "The ZIP64 central directory is malformed."));
                 }
                 // Readers that consult ZIP64 data only for masked classic fields must reach the same directory.
                 if ((totalEntries16 != ushort.MaxValue && totalEntries16 != zip64TotalEntries
@@ -320,8 +320,7 @@ internal static partial class OfficeArchiveSafety {
             if (!zip64) {
                 if (diskNumber != 0 || centralDirectoryDisk != 0
                     || entriesOnDisk16 != totalEntries16) {
-                    return ZipCentralDirectoryScanResult.Invalid(
-                        "Multi-disk ZIP packages are not supported.");
+                    return ZipCentralDirectoryScanResult.Invalid(SplitZipError);
                 }
                 declaredEntries = totalEntries16;
                 centralDirectorySize = centralDirectorySize32;
@@ -582,7 +581,8 @@ internal static partial class OfficeArchiveSafety {
             return false;
         }
         if (ReadZipUInt32(locator, 4) != 0 || ReadZipUInt32(locator, 16) != 1) {
-            error = "Multi-disk ZIP64 packages are not supported.";
+            error = ReadZipUInt32(locator, 4) == 0 && ReadZipUInt32(locator, 16) == 0
+                ? "The ZIP64 end-of-central-directory locator declares no disk." : SplitZipError;
             return false;
         }
 
@@ -693,8 +693,8 @@ internal static partial class OfficeArchiveSafety {
         internal bool UsesZip64 { get; }
         internal bool UsesZip64Sizes { get; }
         internal bool UsesZip64Offset { get; }
-        /// <summary>The raw extra field of the central-directory file header for WinZip AES members (method 99) and for
-        /// unflagged names with non-ASCII bytes; empty for every other member.</summary>
+        /// <summary>The raw extra field of the central-directory file header for WinZip AES members (method 99), for
+        /// members with a UTC time and for unflagged names with non-ASCII bytes or a Unicode Path; empty for every other member.</summary>
         internal byte[] CentralExtra { get; }
     }
 

@@ -54,6 +54,7 @@ public sealed partial class ArchiveReader {
                     if (!seen.Add(ordinal)) throw new ArgumentException("A source ordinal is repeated.", nameof(ordinals));
                     ArchiveEntry entry = Entries[ordinal];
                     if (entry.Diagnostic != null) throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
+                    _limits.CheckEntry(entry.Length);
                     ArchiveLimits.Add(ref selectedBytes, entry.Length, maxSelectedBytes, "maxSelectedBytes");
                     entries[index] = entry;
                     string cabinetKey = entry.CabinetName == null ? string.Empty : entry.CabinetName.Substring(1);

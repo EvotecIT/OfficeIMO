@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Archives;
 
 internal static partial class ArchiveExtractor {
@@ -37,9 +39,12 @@ internal static partial class ArchiveExtractor {
                 return;
             }
             WriteStream(staging, path, payload, record.UncompressedSize, limits, files, ref written, token,
-                ArchiveTimestamp.ReadZipDos(record.DosDate, record.DosTime), ZipArchiveContent.UnixMode(record));
-        }, token, (path, record) => directories.Add((path, ArchiveTimestamp.ReadZipDos(record.DosDate, record.DosTime))), volumeStarts);
+                ReadTime(record), ZipArchiveContent.UnixMode(record));
+        }, token, (path, record) => directories.Add((path, ReadTime(record).Value)), volumeStarts);
         PublishDirectories(staging, directories, token);
         total = written;
+
+        static ArchiveMemberTime ReadTime(OfficeArchiveSafety.ZipCentralDirectoryRecord record) =>
+            ArchiveTimestamp.ReadZip(record.DosDate, record.DosTime, record.CentralExtra);
     }
 }

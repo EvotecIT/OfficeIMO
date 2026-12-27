@@ -8,6 +8,8 @@ internal static class LzmaMemberDecoder {
     private const int AloneHeaderSize = PropertySize + 8;
     private const long MaximumWindow = 512L * 1024 * 1024;
     internal const ushort ZipEndMarker = 2;
+    /// <summary>The ZIP header of version, property size and properties, then the five bytes that start a range coder.</summary>
+    internal const int SmallestZipMember = 4 + PropertySize + 5;
 
     internal static long DecodeZip(Stream source, Stream destination, long decodedSize, ushort flags,
         string lengthLimitName, ArchiveLimits limits, ArchiveBlockBudget budget, CancellationToken token) {
@@ -32,9 +34,9 @@ internal static class LzmaMemberDecoder {
         var header = new byte[AloneHeaderSize];
         ReadHeader(source, header, token);
         ulong declared = ArchiveLittleEndian.Read64(header, PropertySize);
-        bool entryLimit = containerMaximum == null && limits.Entry <= limits.Expanded;
+        bool entryLimit = containerMaximum == null && limits.Entry < limits.Expanded;
         long maximum = containerMaximum ?? (entryLimit ? limits.Entry : limits.Expanded);
-        string name = containerLimitName ?? (entryLimit ? nameof(ArchiveDecompressionOptions.MaxEntryBytes) : nameof(ArchiveDecompressionOptions.MaxExpandedBytes));
+        string name = containerLimitName ?? (entryLimit ? nameof(ArchiveReaderOptions.MaxEntryBytes) : nameof(ArchiveDecompressionOptions.MaxExpandedBytes));
         long? known = null;
         if (declared != ulong.MaxValue) {
             if (declared > (ulong)maximum) throw ArchiveLimits.Exceeded(name, maximum);

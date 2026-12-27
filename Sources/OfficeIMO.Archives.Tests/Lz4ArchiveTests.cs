@@ -70,7 +70,7 @@ public sealed class Lz4ArchiveTests {
 
         encoded.Position = 0;
         using var output = new MemoryStream();
-        Lz4Archive.Decompress(encoded, output, new ArchiveDecompressionOptions { MaxEntryBytes = expected.Length });
+        Lz4Archive.Decompress(encoded, output, new ArchiveDecompressionOptions { MaxExpandedBytes = expected.Length });
         Assert.Equal(expected, Encoding.ASCII.GetString(output.ToArray()));
     }
 
@@ -197,13 +197,13 @@ public sealed class Lz4ArchiveTests {
     }
 
     [Theory]
-    [InlineData(nameof(ArchiveDecompressionOptions.MaxEntryBytes))]
+    [InlineData(nameof(ArchiveDecompressionOptions.MaxExpandedBytes))]
     [InlineData(nameof(ArchiveDecompressionOptions.MaxWindowBytes))]
     [InlineData(nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes))]
     public void LimitsRejectOutputBeforeItIsPublished(string limit) {
         var options = new ArchiveDecompressionOptions();
         switch (limit) {
-            case nameof(ArchiveDecompressionOptions.MaxEntryBytes): options.MaxEntryBytes = 100; break;
+            case nameof(ArchiveDecompressionOptions.MaxExpandedBytes): options.MaxExpandedBytes = 100; break;
             case nameof(ArchiveDecompressionOptions.MaxWindowBytes): options.MaxWindowBytes = 65535; break;
             default: options.MaxDecompressionWorkBytes = 64; break;
         }

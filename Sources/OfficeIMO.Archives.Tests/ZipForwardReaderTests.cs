@@ -229,7 +229,10 @@ public sealed class ZipForwardReaderTests {
             case nameof(options.MaxDecompressionWorkBytes): options.MaxDecompressionWorkBytes = 100_000; break;
             default: options.MaxInputBytes = 100_000; break;
         }
-        Assert.Equal(limit, Assert.Throws<OfficeLimitExceededException>(() => Drain(Descriptors(), options)).LimitName);
+        Assert.Equal(limit, Assert.Throws<OfficeLimitExceededException>(() => {
+            foreach (ArchiveStreamEntry item in ArchiveReader.Enumerate(new ZipArchiveWriterTests.NonSeekableStream(Descriptors()), options))
+                if (item.Entry.Kind == ArchiveEntryKind.File) item.OpenRead().Dispose();
+        }).LimitName);
     }
 
     [Fact]
@@ -370,8 +373,6 @@ public sealed class ZipForwardReaderTests {
     [Theory]
     [InlineData("own work limit", 5_980, 6_000)]
     [InlineData("shared work limit", 49_980, 50_000)]
-    [InlineData("entry limit", 12_000, 12_020)]
-    [InlineData("output limit", 12_000, 12_020)]
     [InlineData("damaged", 12_001, 12_001)]
     [InlineData("truncated", 12_000, 12_000)]
     [InlineData("cancelled", 4_000, 12_002)]
@@ -381,7 +382,6 @@ public sealed class ZipForwardReaderTests {
         byte[] Empty(int blocks) => Enumerable.Range(0, blocks).SelectMany(_ => new byte[] { 0, 0, 0, 0xff, 0xff }).ToArray();
         byte[] payload = Empty(cause == "shared work limit" ? 20_000 : 2_400).Concat(cause switch {
             "damaged" => new byte[] { 7 },
-            "entry limit" or "output limit" => new byte[] { 0, 4, 0, 0xfb, 0xff, 1, 2, 3, 4 },
             _ => new byte[] { 3, 0 }
         }).ToArray();
         byte[] archive = Generated(new Random(8), payload);
@@ -394,8 +394,6 @@ public sealed class ZipForwardReaderTests {
             ArchiveReaderOptions options = Forward();
             options.OperationBudget = budget;
             if (cause == "own work limit") options.MaxDecompressionWorkBytes = 6_000;
-            if (cause == "entry limit") options.MaxEntryBytes = 3;
-            if (cause == "output limit") options.MaxExpandedBytes = 3;
             using var source = new InterruptedStream(archive, header + 4_096, cause switch {
                 "cancelled" => cancellation.Cancel,
                 "failing source" => () => throw new IOException("The source failed."),
@@ -498,7 +496,8 @@ public sealed class ZipForwardReaderTests {
         var random = new Random(limit.Length);
         for (int round = 0; round < 40; round++) {
             byte[] archive = Generated(random);
-            int skip = random.Next(3), chunk = random.Next(2) == 0 ? random.Next(100, 3000) : int.MaxValue;
+            // The entry and output limits count only members that are read.
+            int skip = limit is "entry" or "output" ? 0 : random.Next(3), chunk = random.Next(2) == 0 ? random.Next(100, 3000) : int.MaxValue;
             var used = new ArchiveOperationBudget[] { new(), new() };
             var lengths = new List<long>();
             string complete = "";
@@ -582,7 +581,7 @@ public sealed class ZipForwardReaderTests {
             string shortened = Outcome(cut, Forward(), skip, chunk, countsMembers: false);
             Assert.True(shortened == "invalid", $"Seed {seed}, round {round}, cut to {cut.Length} of {archive.Length}: {shortened}");
         }
-        Assert.True(complete > 30 && limited > 30, $"{complete} archives were read and {limited} exceeded a limit.");
+        Assert.True(complete > 20 && limited > 20, $"{complete} archives were read and {limited} exceeded a limit.");
     }
 
     private static string Outcome(byte[] archive, ArchiveReaderOptions options, int skip, int chunk, bool countsMembers) {

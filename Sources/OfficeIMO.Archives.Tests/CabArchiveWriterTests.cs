@@ -47,7 +47,7 @@ public sealed class CabArchiveWriterTests {
         Assert.True(destination.CanWrite);
         Assert.Equal(cabinet, Write(members));
         using var sha256 = SHA256.Create();
-        Assert.Equal("6dd384cfad535307ddc61d184355a467595e0f646f6e9bb7a2926b3695eef434",
+        Assert.Equal("df5d6e84339692681d70f6591e04f689f9bdbe2da275b5751c3ad5d73703e772",
             BitConverter.ToString(sha256.ComputeHash(cabinet)).Replace("-", "").ToLowerInvariant());
 
         int folderOffset = (int)Read32(cabinet, 36);
@@ -59,7 +59,7 @@ public sealed class CabArchiveWriterTests {
         Assert.Equal(32_775, Read16(cabinet, nextFrame + 4));
         Assert.Equal(1, cabinet[nextFrame + 10] & 7);
         Assert.Equal(0x58A6, Read16(cabinet, 54));
-        Assert.Equal(0x2904, Read16(cabinet, 56));
+        Assert.Equal(0x3904, Read16(cabinet, 56));
         Assert.Equal(0xA0, Read16(cabinet, 58));
 
         using var inspection = ArchiveReader.Open(new MemoryStream(cabinet));

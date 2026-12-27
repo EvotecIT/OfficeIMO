@@ -33,6 +33,15 @@ public sealed class LzmaContainerTests {
         Assert.Equal(Expected(empty), member.Data);
     }
 
+    /// <summary>bsdtar 3.8.9 stores an empty file as an LZMA end marker without the properties that belong in front of it.</summary>
+    [Fact]
+    public void ReadsTheEmptyLzmaMembersOfBsdtar() {
+        byte[] zip = Convert.FromBase64String("UEsDBD8ACgAOANAAnF0AAAAAAAAAAAAAAAAJACAAZW1wdHkudHh0dXgLAAEEAAAAAAQAAAAAVVQNAAf4mTFr+Jkxa/iZMWsAg//7///AAAAAUEsHCAAAAAAKAAAAAAAAAFBLAwQ/AAoADgDQAJxdAAAAAAAAAAAAAAAABQAgAGEudHh0dXgLAAEEAAAAAAQAAAAAVVQNAAf4mTFr+Jkxa/iZMWsFCAUAXQAAgAAAMZvKGdrpytI7mbYD//7VoABQSwcI79gjnRsAAAAIAAAAUEsBAj8DPwAKAA4A0ACcXQAAAAAKAAAAAAAAAAkAGAAAAAAAAAAAALaBAAAAAGVtcHR5LnR4dHV4CwABBAAAAAAEAAAAAFVUBQAB+Jkxa1BLAQI/Az8ACgAOANAAnF3v2COdGwAAAAgAAAAFABgAAAAAAAAAAAC2gWEAAABhLnR4dHV4CwABBAAAAAAEAAAAAFVUBQAB+Jkxa1BLBQYAAAAAAgACAJoAAADPAAAAAAA=");
+        using var inspection = ArchiveReader.Open(new MemoryStream(zip));
+        Assert.All(inspection.Verify().Members, member => Assert.Equal(ArchiveVerificationStatus.Verified, member.Status));
+        Assert.Equal(new[] { "", "content\n" }, inspection.ReadFiles().Select(file => Encoding.ASCII.GetString(file.Bytes.ToArray())));
+    }
+
     [Theory]
     [InlineData("7zip-eos.zip", "sample.bin")]
     [InlineData("Descriptors/lzma-no-eos-full-unsigned.zip", "data.bin")]
@@ -265,9 +274,9 @@ public sealed class LzmaContainerTests {
         unsignedLength[12] = 0x80;
         var size = Assert.Throws<OfficeLimitExceededException>(() =>
             LzmaAloneArchive.Decompress(new MemoryStream(unsignedLength), output, new() {
-                MaxEntryBytes = long.MaxValue, MaxExpandedBytes = long.MaxValue
+                MaxExpandedBytes = long.MaxValue
             }));
-        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxEntryBytes), size.LimitName);
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxExpandedBytes), size.LimitName);
         AssertUnchanged(output);
     }
 

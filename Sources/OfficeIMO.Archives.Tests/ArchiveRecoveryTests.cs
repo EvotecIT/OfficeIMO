@@ -325,7 +325,7 @@ public sealed class ArchiveRecoveryTests {
     public void CorruptAndTruncatedMembersAreSkippedWithTheirRanges() {
         byte[] zip = Archive(descriptors: false);
         int second = LocalHeader(zip, "docs/second.txt"), third = LocalHeader(zip, "third.txt");
-        zip[second + 30 + "docs/second.txt".Length + 5] ^= 0x55;
+        zip[second + 30 + "docs/second.txt".Length + zip[second + 28] + 5] ^= 0x55;
         byte[] damaged = zip.AsSpan(0, third + 40).ToArray();
 
         var (report, files, inspection) = Recover(damaged);
@@ -771,11 +771,11 @@ public sealed class ArchiveRecoveryTests {
     }
 
     [Fact]
-    public void AnOversizedListedMemberIsSkippedWhenTheSizeLimitIsDeferred() {
+    public void AnOversizedListedMemberIsSkipped() {
         byte[] archive = Write(ArchiveFormat.SevenZip, ("large.txt", new byte[] { 1, 2 }, 0x1a4), ("small.txt", new byte[] { 3 }, 0x1a4));
 
         ArchiveRecoveryResult report = ArchiveRecovery.Recover(new MemoryStream(archive), new MemoryStream(),
-            options: new ArchiveExtractionOptions { MaxEntryBytes = 1, DeferSizeLimitsUntilRead = true });
+            options: new ArchiveExtractionOptions { MaxEntryBytes = 1 });
         Assert.Contains(report.Members, member => member.Path == "small.txt");
         Assert.Equal(new[] { "large.txt" }, report.SkippedMembers.Select(member => member.Path));
     }
