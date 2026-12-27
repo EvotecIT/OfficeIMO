@@ -1232,8 +1232,10 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeColor lineMarkerStroke = pointStyle?.OutlineColor ?? pointStyle?.HatchColor ??
             pointStyle?.FillColor ?? series.MarkerOutlineColor ?? color;
         double markerStrokeWidth = pointStyle?.ShowOutline == false ? 0 : pointStyle?.OutlineWidth?.ToPoints() ?? series.MarkerOutlineWidth?.ToPoints() ?? strokeWidth;
+        int start = drawing.Elements.Count;
         if (series.MarkerShape == OfficeChartMarkerShape.Dash) {
             AddShape(drawing, OfficeShape.Line(0D, 0D, diameter, 0D), left, point.Y, null, lineMarkerStroke, markerStrokeWidth);
+            AddSeriesShadow(drawing, start, pointStyle);
             return;
         }
 
@@ -1248,12 +1250,14 @@ public static partial class OfficeChartDrawingRenderer {
         if (series.MarkerShape == OfficeChartMarkerShape.Plus) {
             AddShape(drawing, OfficeShape.Line(0D, 0D, diameter, 0D), left, point.Y, null, lineMarkerStroke, markerStrokeWidth);
             AddShape(drawing, OfficeShape.Line(0D, 0D, 0D, diameter), point.X, top, null, lineMarkerStroke, markerStrokeWidth);
+            AddSeriesShadow(drawing, start, pointStyle);
             return;
         }
 
         if (series.MarkerShape == OfficeChartMarkerShape.X) {
             AddShape(drawing, OfficeShape.Line(0D, 0D, diameter, diameter), left, top, null, lineMarkerStroke, markerStrokeWidth);
             AddShape(drawing, OfficeShape.Line(0D, diameter, diameter, 0D), left, top, null, lineMarkerStroke, markerStrokeWidth);
+            AddSeriesShadow(drawing, start, pointStyle);
             return;
         }
 
@@ -2248,7 +2252,8 @@ public static partial class OfficeChartDrawingRenderer {
                     AddPointLine(drawing, new[] { points[i], points[next] }, series[s].SeriesStyle?.OutlineColor ?? color, strokeWidth, dashStyle);
                 }
             }
-            AddSeriesShadow(drawing, outlineStart, series[s].SeriesStyle);
+            if (!layout.FillRadarSeries) AddSeriesShadow(drawing, outlineStart, series[s].SeriesStyle);
+            else if (series[s].SeriesStyle?.Hatch == null && drawing.Elements.Count > outlineStart) AddShapeEffects(drawing, series[s].SeriesStyle);
 
             if (layout.ShowMarkers && series[s].ShowMarkers) {
                 for (int i = 0; i < points.Length; i++) {

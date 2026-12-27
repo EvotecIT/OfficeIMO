@@ -1,6 +1,7 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using Xunit;
+using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.Tests;
 
@@ -23,7 +24,7 @@ public sealed class PowerPointChartEffectsTests {
     public void ShadowsAndBevelsHaveTheColoursOfOffice(string file, int number, int x, int y, string expected) {
         OfficeImageExportResult image = Render(file, number, OfficeChartFidelity.Strict);
 
-        Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+        Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code is OfficeDiagnosticCodes.ChartApproximation or OfficeDiagnosticCodes.UnsupportedChart);
         Assert.True(OfficePngReader.TryDecode(image.Bytes, out OfficeRasterImage? raster));
         OfficeColor actual = raster!.GetPixel(x, y), wanted = OfficeColor.Parse("#" + expected);
         Assert.True(Math.Abs(actual.R - wanted.R) <= 12 && Math.Abs(actual.G - wanted.G) <= 12 && Math.Abs(actual.B - wanted.B) <= 12,
@@ -62,6 +63,36 @@ public sealed class PowerPointChartEffectsTests {
     }
 
     private static int CountShapes(OfficeDrawing drawing) => drawing.Elements.Count + drawing.Elements.OfType<OfficeDrawingGroup>().Sum(group => CountShapes(group.Drawing));
+
+    [Theory]
+    [InlineData("<c:dPt><c:idx val=\"0\"/><c:spPr>" + Bevel + "</c:spPr></c:dPt>", "")] // on the gradient of the series
+    [InlineData("", "<c:serLines><c:spPr><a:ln w=\"9525\"/>" + Shadow + "</c:spPr></c:serLines>")] // on a line between stacked columns
+    public void EffectsOfPartsDrawnWithoutThemAreReported(string point, string lines) {
+        using PowerPointDocument document = PowerPointDocument.Create();
+        PowerPointChart chart = document.AddSlide().AddChart(OfficeChartType.ColumnStacked,
+            new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("S", new[] { 1D, 2D }) }));
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            var bars = space.Descendants<C.BarChart>().Single();
+            var series = bars.GetFirstChild<C.BarChartSeries>()!;
+            series.RemoveAllChildren<C.ChartShapeProperties>();
+            series.InsertAfter(new C.ChartShapeProperties(Named("<c:spPr>" + Gradient + "</c:spPr>")),
+                series.GetFirstChild<C.SeriesText>());
+            if (point.Length > 0) series.InsertBefore(new C.DataPoint(Named(point)),
+                series.GetFirstChild<C.CategoryAxisData>());
+            if (lines.Length > 0) bars.InsertBefore(new C.SeriesLines(Named(lines)),
+                bars.GetFirstChild<C.AxisId>());
+        });
+
+        OfficeImageExportResult image = document.Slides[0].ToImage(new PowerPointImageExportOptions { ChartRendering = { Fidelity = OfficeChartFidelity.BestEffort } });
+
+        Assert.Contains(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation && diagnostic.LossKind != OfficeConversionLossKind.None);
+
+        static string Named(string xml) => xml.Insert(xml.IndexOf('>'), " xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"");
+    }
+
+    private const string Shadow = "<a:effectLst><a:outerShdw dist=\"38100\"><a:srgbClr val=\"000000\"/></a:outerShdw></a:effectLst>";
+    private const string Bevel = "<a:scene3d><a:camera prst=\"orthographicFront\"/><a:lightRig rig=\"threePt\" dir=\"t\"/></a:scene3d><a:sp3d><a:bevelT/></a:sp3d>";
+    private const string Gradient = "<a:gradFill><a:gsLst><a:gs pos=\"0\"><a:srgbClr val=\"FF0000\"/></a:gs><a:gs pos=\"100000\"><a:srgbClr val=\"0000FF\"/></a:gs></a:gsLst><a:lin ang=\"0\"/></a:gradFill>";
 
     private static OfficeImageExportResult Render(string file, int number, OfficeChartFidelity fidelity) {
         using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, file + ".pptx"));

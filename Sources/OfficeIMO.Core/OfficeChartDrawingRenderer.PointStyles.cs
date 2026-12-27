@@ -76,14 +76,16 @@ public static partial class OfficeChartDrawingRenderer {
         double outlineWidth = pointStyle?.OutlineWidth?.ToPoints() ?? defaultWidth;
         if (pointStyle?.ShowOutline != false && (pointStyle?.ShowOutline == true || pointStyle?.OutlineWidth?.ToPoints() != null) && !outline.HasValue) outline = OfficeColor.Black;
         if (outline.HasValue && outlineWidth <= 0 && (pointStyle?.ShowOutline == true || pointStyle?.OutlineColor != null)) outlineWidth = 0.75;
+        // A polygon without an area adds no shape.
+        int start = drawing.Elements.Count;
         if (pointStyle?.Hatch == null) {
             AddPolygonShape(drawing, points, fill, outline, outline.HasValue ? outlineWidth : 0,
                 strokeLineJoin: pointStyle?.OutlineJoin, fillStyle: pointStyle);
-            AddShapeEffects(drawing, pointStyle);
+            if (drawing.Elements.Count > start) AddShapeEffects(drawing, pointStyle);
             return;
         }
         AddPolygonShape(drawing, points, fill, null, 0);
-        AddShapeEffects(drawing, pointStyle);
+        if (drawing.Elements.Count > start) AddShapeEffects(drawing, pointStyle);
         if (pointStyle?.Hatch is OfficeChartHatchPattern hatch) {
             AddPointHatch(drawing, points, hatch, pointStyle.HatchColor!.Value);
         }

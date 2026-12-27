@@ -43,15 +43,27 @@ internal static class OfficeOpenXmlChartPointStyles {
         if (!effect.HasChildElements() && !effect.HasAttributes) return true;
         if (flattenThreeDimensional) return effect.LocalName == "sp3d";
         OfficeXmlNode properties = effect.Parent;
-        bool line = IsLineOwner(properties.Parent);
+        OfficeXmlNode owner = properties.Parent;
+        // Drop lines, up and down bars and the like are drawn without effects.
+        if (!owner.IsChart("ser") && !owner.IsChart("dPt") && !owner.IsChart("marker")) return false;
+        bool line = IsLineOwner(owner);
         // A single point of a line has no shadow of its own.
-        if (line && properties.Parent.IsChart("dPt")) return false;
+        if (line && owner.IsChart("dPt")) return false;
+        OfficeXmlNode paint = FindFill(properties);
         if (effect.LocalName == "effectLst")
             return effect.Children().ToList().TrueForAll(child => child.IsDrawing("outerShdw") && ReadShadow(child, scheme) != null) &&
-                (line || properties.Child(NsA, "noFill").IsNone);
-        if (line || effect.LocalName == "sp3d" && properties.Child(NsA, "scene3d").IsNone) return false;
-        return ReadBevel(properties) != null && properties.Child(NsA, "noFill").IsNone && properties.Child(NsA, "gradFill").IsNone &&
-            properties.Child(NsA, "pattFill").IsNone && OfficeOpenXmlThemeColorResolver.ResolveColor(properties.Child(NsA, "solidFill"), scheme) is null or { A: 255 };
+                (line || paint.Child(NsA, "noFill").IsNone);
+        if (line || owner.ChildVal(NsC, "symbol") is "dash" or "plus" or "x" || effect.LocalName == "sp3d" && properties.Child(NsA, "scene3d").IsNone) return false;
+        return ReadBevel(properties) != null && paint.Child(NsA, "noFill").IsNone && paint.Child(NsA, "gradFill").IsNone &&
+            paint.Child(NsA, "pattFill").IsNone && OfficeOpenXmlThemeColorResolver.ResolveColor(paint.Child(NsA, "solidFill"), scheme) is null or { A: 255 };
+    }
+
+    // The properties that hold the fill of a shape: its own, or those of the series for a point without a fill.
+    private static OfficeXmlNode FindFill(OfficeXmlNode properties) {
+        OfficeXmlNode owner = properties.Parent, point = owner.IsChart("marker") ? owner.Parent : owner;
+        if (!point.IsChart("dPt") || properties.Children().ToList().Any(child => child.IsDrawing("noFill") || child.IsDrawing("solidFill") ||
+                child.IsDrawing("gradFill") || child.IsDrawing("pattFill") || child.IsDrawing("blipFill"))) return properties;
+        return (owner.IsChart("marker") ? point.Parent.Child(NsC, "marker") : point.Parent).Child(NsC, "spPr");
     }
 
     // The series and points whose properties describe a line instead of a filled shape.
