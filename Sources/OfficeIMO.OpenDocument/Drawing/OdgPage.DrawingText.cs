@@ -201,11 +201,11 @@ public sealed partial class OdgPage {
                         target = ResizeTextCanvas(target, textWidth, textHeight);
                         canvasLeft += AlignTextOverflow(width - textWidth, areaAlignment switch {
                             OfficeTextAreaAlignment.Center => 0.5D, OfficeTextAreaAlignment.Right => 1D, _ => 0D });
-                        // Native producers center wide text in an area without a side of its own, unless its shape is told not to grow in height.
+                        // Native producers center wide text in an area without a side of its own. A shape told not to grow in height places it by its own text style.
                         // Room that only the ink may need lies on both sides of the line, where its paragraph puts it.
                         if (areaAlignment == OfficeTextAreaAlignment.FullWidth && textWidth > width) {
-                            double side = paragraphs[0].Alignment switch { OfficeAlignment.Center => 0.5D, OfficeAlignment.Right => 1D, _ => 0D };
-                            canvasLeft -= textOverflow * (shape.ReadGraphicProperty(OdfNamespaces.Draw + "auto-grow-height") == "false" ? 0D : 0.5D) + (textWidth - width - textOverflow) * side;
+                            double share = shape.ReadGraphicProperty(OdfNamespaces.Draw + "auto-grow-height") != "false" ? 0.5D : AlignmentShare(ReadTextStyleAlignment(shape));
+                            canvasLeft -= textOverflow * share + (textWidth - width - textOverflow) * AlignmentShare(paragraphs[0].Alignment);
                         }
                         canvasTop += AlignTextOverflow(height - textHeight, VerticalShare(vertical));
                     }

@@ -26,6 +26,17 @@ public sealed partial class OdgPage {
     /// <summary>How far text or a frame that grew by <paramref name="room"/> below zero moves back, for the share of the growth on the near side.</summary>
     private static double AlignTextOverflow(double room, double share) => room < 0D ? room * share : 0D;
 
+    private static double AlignmentShare(OfficeAlignment? alignment) => alignment switch {
+        OfficeAlignment.Center => 0.5D, OfficeAlignment.Right or OfficeAlignment.End => 1D, _ => 0D
+    };
+
+    /// <summary>The alignment that a shape gives its text, whatever its paragraphs say.</summary>
+    private static OfficeAlignment? ReadTextStyleAlignment(OdgShape shape) =>
+        OdfTextStyleResolver.ResolveShape(shape.Document.Styles, shape.Element, shape.Element, shape.PartPath)
+            .Concat(shape.Document.Styles.FindDefault(OdfStyleFamily.Graphic) is { } inherited ? new[] { inherited } : Array.Empty<OdfStyle>())
+            .Select(static style => OdfAlignment.ParseAlignment((string?)style.ParagraphProperties?.Attribute(OdfNamespaces.Fo + "text-align")))
+            .FirstOrDefault(static alignment => alignment != null);
+
     /// <summary>The size text needs when its frame does not grow with it, and how much of the added width is text and not room for its ink. Viewers let such text run over the edges of the shape.</summary>
     private static (double Width, double Height, OfficeTextPadding Padding, double TextOverflow) MeasureTextOverflow(OfficeDrawing target, IReadOnlyList<OfficeRichTextParagraph> paragraphs,
         double width, double height, OfficeTextPadding padding, bool wrapText, CancellationToken cancellationToken, OfficeDrawingTextMetrics? layoutMetrics) {
