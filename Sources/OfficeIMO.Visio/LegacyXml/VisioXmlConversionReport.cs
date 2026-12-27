@@ -12,6 +12,8 @@ public sealed class VisioXmlConversionReport : OfficeConversionReport {
     public bool HasOmissions => _diagnostics.Any(item => item.LossKind == OfficeConversionLossKind.Omission);
     /// <inheritdoc />
     protected override OfficeConversionException CreateLossException() => new OfficeConversionException("Legacy Visio XML conversion reported fidelity loss.", this);
+    /// <summary>Whether foreign content was kept as an opaque object because it is not a picture.</summary>
+    internal bool KeepsEmbeddedObjects { get; set; }
     internal void Add(string code, string message, OfficeConversionLossKind kind = OfficeConversionLossKind.Omission, string? location = null) {
         if (!_diagnostics.Any(item => item.Code == code && item.Location == location && item.Message == message))
             _diagnostics.Add(new global::OfficeIMO.OfficeDiagnostic(code, kind == global::OfficeIMO.OfficeConversionLossKind.None ? global::OfficeIMO.OfficeDiagnosticSeverity.Information : global::OfficeIMO.OfficeDiagnosticSeverity.Warning, message, location, "OfficeIMO.Visio.LegacyXml", kind));

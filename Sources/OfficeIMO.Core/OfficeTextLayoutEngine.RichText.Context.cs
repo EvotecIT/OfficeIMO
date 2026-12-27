@@ -2,24 +2,49 @@ namespace OfficeIMO.Drawing;
 
 internal static partial class OfficeTextLayoutEngine {
     // Paint/style boundaries do not turn part of a native word into a legal wrap point.
-    private static IEnumerable<RichTextToken> CombineContextWords(IEnumerable<RichTextToken> tokens, bool breakAfterHyphen, CancellationToken token) {
+    private static IEnumerable<RichTextToken> CombineContextWords(IEnumerable<RichTextToken> tokens, bool breaksInsideWords, CancellationToken token) {
         var word = new List<RichTextToken>();
         foreach (var item in tokens) {
             token.ThrowIfCancellationRequested();
             if (!item.HardBreak && !item.IsWhitespace && !item.IsTab && !item.GeneratedHyphen) {
                 word.Add(item);
-                if (!breakAfterHyphen || item.Text.Length + word.Count < 3 || item.Text[item.Text.Length - 1] != '-') continue;
-                yield return word.Count == 1 ? word[0] : RichTextToken.CreateWord(word.ToArray());
-                word.Clear();
                 continue;
             }
             if (word.Count != 0) {
-                yield return word.Count == 1 ? word[0] : RichTextToken.CreateWord(word.ToArray());
+                foreach (var part in SplitWord(word, breaksInsideWords, token)) yield return part;
                 word.Clear();
             }
             yield return item;
         }
-        if (word.Count != 0) yield return word.Count == 1 ? word[0] : RichTextToken.CreateWord(word.ToArray());
+        if (word.Count != 0) foreach (var part in SplitWord(word, breaksInsideWords, token)) yield return part;
+    }
+
+    /// <summary>A word of one or more styles as one token, or one token for each part a line can end after.</summary>
+    private static IEnumerable<RichTextToken> SplitWord(List<RichTextToken> word, bool breaksInside, CancellationToken token) {
+        string text = !breaksInside ? string.Empty : word.Count == 1 ? word[0].Text : string.Concat(word.Select(part => part.Text));
+        var breaks = new List<int>();
+        // A hyphen in front of a word ends a line as well.
+        if (text.Length > 1 && text[0] == '-' && char.IsLetter(text[1])) breaks.Add(1);
+        if (breaksInside) breaks.AddRange(OfficeTextLineBreaks.GetBreakPositions(text, true, token).Where(position => position < text.Length && (breaks.Count == 0 || position > 1)));
+        if (breaks.Count == 0) {
+            yield return word.Count == 1 ? word[0] : RichTextToken.CreateWord(word.ToArray());
+            yield break;
+        }
+        breaks.Add(text.Length);
+        var parts = new List<RichTextToken>();
+        int index = 0, partStart = 0, from = 0;
+        foreach (int to in breaks) {
+            token.ThrowIfCancellationRequested();
+            while (from < to) {
+                RichTextToken item = word[index];
+                int partEnd = partStart + item.Text.Length, end = Math.Min(to, partEnd), sourceStart = item.SourceEnd - partEnd;
+                parts.Add(RichTextToken.CreateText(item.Run, text.Substring(from, end - from), false, sourceStart + from, sourceStart + end));
+                from = end;
+                if (end == partEnd) { index++; partStart = partEnd; }
+            }
+            yield return parts.Count == 1 ? parts[0] : RichTextToken.CreateWord(parts.ToArray());
+            parts.Clear();
+        }
     }
 
     private static double MeasureRichToken(RichTextToken token, OfficeRichTextMeasurement measure) {

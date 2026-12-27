@@ -12,7 +12,7 @@ internal readonly struct VisioArrowOutline {
     /// <summary>Visio's number of the arrowhead.</summary>
     internal int Kind { get; }
     /// <summary>Whether it has the shape Visio gives it; the others are drawn as a filled triangle.</summary>
-    internal bool IsNative => Kind is 1 or 2 or 4 or 5 or 13 or 20 or 22 or 39 or 41 or 42;
+    internal bool IsNative => Kind is >= 1 and <= 5 or 13 or 20 or 22 or 39 or 41 or 42;
     internal bool Filled { get; }
     internal bool AtStart { get; }
     /// <summary>Width of an outlined arrowhead's stroke, in the same coordinates as the path.</summary>
@@ -40,8 +40,12 @@ internal static class VisioLineRendering {
     internal const double HairlineWidth = 0.25D;
 
     /// <summary>Whether a group draws its own outline and text at all, and whether it does so over its members, as is Visio's default.</summary>
-    internal static (bool Visible, bool OverMembers) GetGroupDisplay(VisioShape shape) => shape.Children.Count == 0 ? (true, false)
+    internal static (bool Visible, bool OverMembers) GetGroupDisplay(VisioShape shape) => !IsGroup(shape) ? (true, false)
         : VisioFillGradient.Cell(shape, "DisplayMode") switch { "0" => (false, false), "1" => (true, false), _ => (true, true) };
+
+    // A group whose members are all gone is still a group.
+    private static bool IsGroup(VisioShape shape) => shape.Children.Count > 0 || shape.DeletedChildElements.Count > 0 ||
+        string.Equals(shape.Type ?? shape.MasterShape?.Type, "Group", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Outlines of a shape as Visio draws them, with rounded corners and arrowheads; false when it has no native outline.</summary>
     internal static bool TryGetOutlines(VisioShape shape, double drawingToPhysical, VisioInheritedGeometryBudget budget, out List<VisioShapeGeometryPath> paths, out List<VisioArrowOutline> arrows) {
@@ -185,10 +189,11 @@ internal static class VisioLineRendering {
     private static (IReadOnlyList<VisioShapeGeometryPath> Outlines, bool Filled, double Setback) Outline(int kind) => kind switch {
         1 => (new[] { Polygon(false, (1D, -1D), (0D, 0D), (1D, 1D)) }, false, 0D),
         2 => (new[] { Polygon(true, (0D, 0D), (1D, -1D), (1D, 1D)) }, true, 1D),
+        3 => (new[] { Polygon(false, (2D, -1D), (0D, 0D), (2D, 1D)) }, false, 0D),
         5 => (new[] { Polygon(true, (0D, 0D), (2D, -1D), (1.75D, -0.5D), (1.67D, 0D), (1.75D, 0.5D), (2D, 1D)) }, true, 1.67D),
         13 => (new[] { Polygon(true, (0D, 0D), (3D, -1D), (3D, 1D)) }, true, 3D),
         20 => (new[] { Circle(0D) }, false, 0.75D),
-        22 => (new[] { Polygon(true, (-1D, 0D), (0D, -1D), (1D, 0D), (0D, 1D)) }, true, 0D),
+        22 => (new[] { Polygon(true, (0D, 0D), (2.25D, -1.125D), (4.5D, 0D), (2.25D, 1.125D)) }, false, 4.37D),
         39 => (new[] { Polygon(true, (0D, 0D), (2D, -1D), (2D, 1D)), Polygon(true, (2D, 0D), (4D, -1D), (4D, 1D)) }, true, 4D),
         41 => (new[] { Circle(0.75D) }, false, 1.5D),
         42 => (new[] { Circle(0D) }, true, 0D),
@@ -218,6 +223,7 @@ internal static class VisioLineRendering {
         List<VisioGeometrySegment>? segments = path.Segments?.ToList();
         int end = atStart ? 0 : points.Count - 1;
         if (segments != null && segments.Count < 2) return path;
+        if (!covered && distance >= length) return ShortenPastSegments(path, points, segments, atStart, tip, distance);
         if (segments != null && (atStart ? segments[1] : segments[segments.Count - 1]).IsCubic)
             return covered ? path : ShortenCurve(path, points, segments, atStart, tip, distance);
         if (distance >= length) return path;
@@ -227,6 +233,49 @@ internal static class VisioLineRendering {
         return new VisioShapeGeometryPath(points, path.NoFill, path.NoLine, path.IsClosed, segments, path.HasFlattenedCurves);
     }
 
+    /// <summary>Leaves out the segments that lie inside a hollow arrowhead and cuts the one that enters it.</summary>
+    private static VisioShapeGeometryPath ShortenPastSegments(VisioShapeGeometryPath path, List<(double X, double Y)> points,
+        List<VisioGeometrySegment>? segments, bool atStart, (double X, double Y) tip, double distance) {
+        segments ??= points.ConvertAll(VisioGeometrySegment.Line);
+        // The last inner end from the tip, whichever end it is at.
+        int near = atStart ? 0 : segments.Count - 1, step = atStart ? 1 : -1, far = atStart ? segments.Count - 1 : 0;
+        while (near != far && Length(segments[near + step].End, tip) <= distance && !Leaves(near)) near += step;
+        if (near == far) return path;
+        if (atStart) {
+            segments.RemoveRange(0, near);
+            segments[0] = VisioGeometrySegment.Line(segments[0].End);
+        } else segments.RemoveRange(near + 1, segments.Count - near - 1);
+        int index = atStart ? 1 : segments.Count - 1;
+        if (segments[index].IsCubic) return ShortenCurve(path, points, segments, atStart, tip, distance);
+        (double X, double Y) inner = segments[atStart ? 0 : index].End, outer = segments[atStart ? 1 : index - 1].End;
+        double inside = 0D, outside = 1D;
+        for (int i = 0; i < 40; i++) {
+            double middle = (inside + outside) / 2D;
+            if (Length(Between(middle), tip) < distance) inside = middle; else outside = middle;
+        }
+        (double X, double Y) cut = Between(outside);
+        segments[atStart ? 0 : index] = VisioGeometrySegment.Line(cut);
+        ReplaceHiddenPoints(points, atStart, tip, distance, cut);
+        return new VisioShapeGeometryPath(points, path.NoFill, path.NoLine, path.IsClosed, segments, path.HasFlattenedCurves);
+
+        (double X, double Y) Between(double t) => (inner.X + (outer.X - inner.X) * t, inner.Y + (outer.Y - inner.Y) * t);
+        // A curve can leave the arrowhead and come back into it.
+        bool Leaves(int from) {
+            VisioGeometrySegment next = segments![atStart ? from + 1 : from];
+            (double X, double Y) a = segments[from].End, d = segments[from + step].End;
+            return next.IsCubic && FirstOutside(a, atStart ? next.Control1 : next.Control2, atStart ? next.Control2 : next.Control1, d, tip, distance) != null;
+        }
+    }
+
+    private static void ReplaceHiddenPoints(List<(double X, double Y)> points, bool atStart, (double X, double Y) tip, double distance, (double X, double Y) cut) {
+        if (!atStart) points.Reverse();
+        int hidden = 0;
+        while (hidden < points.Count - 1 && Length(points[hidden], tip) < distance) hidden++;
+        points.RemoveRange(0, hidden);
+        points.Insert(0, cut);
+        if (!atStart) points.Reverse();
+    }
+
     /// <summary>Cuts a curve where it enters a hollow arrowhead.</summary>
     private static VisioShapeGeometryPath ShortenCurve(VisioShapeGeometryPath path, List<(double X, double Y)> points, List<VisioGeometrySegment> segments,
         bool atStart, (double X, double Y) tip, double distance) {
@@ -234,8 +283,8 @@ internal static class VisioLineRendering {
         (double X, double Y) from = segments[index - 1].End, control1 = segments[index].Control1, control2 = segments[index].Control2, to = segments[index].End;
         // Work from the tip, whichever end it is at.
         if (!atStart) (from, control1, control2, to) = (to, control2, control1, from);
-        if (Length(to, tip) <= distance) return path;
-        double inside = 0D, outside = 1D;
+        if (FirstOutside(from, control1, control2, to, tip, distance) is not double outside) return path;
+        double inside = Math.Max(0D, outside - CurveStep);
         for (int step = 0; step < 40; step++) {
             double middle = (inside + outside) / 2D;
             if (Length(Bezier(from, control1, control2, to, middle), tip) < distance) inside = middle; else outside = middle;
@@ -247,13 +296,18 @@ internal static class VisioLineRendering {
             segments[0] = VisioGeometrySegment.Line(cut);
             segments[1] = VisioGeometrySegment.Cubic(end1, end2, to);
         } else segments[index] = VisioGeometrySegment.Cubic(end2, end1, cut);
-        if (!atStart) points.Reverse();
-        int hidden = 0;
-        while (hidden < points.Count - 1 && Length(points[hidden], tip) < distance) hidden++;
-        points.RemoveRange(0, hidden);
-        points.Insert(0, cut);
-        if (!atStart) points.Reverse();
+        ReplaceHiddenPoints(points, atStart, tip, distance, cut);
         return new VisioShapeGeometryPath(points, path.NoFill, path.NoLine, path.IsClosed, segments, path.HasFlattenedCurves);
+    }
+
+    private const double CurveStep = 1D / 32D;
+
+    /// <summary>The first sampled place along a curve that is farther from the tip than the arrowhead reaches.</summary>
+    private static double? FirstOutside((double X, double Y) from, (double X, double Y) control1, (double X, double Y) control2, (double X, double Y) to,
+        (double X, double Y) tip, double distance) {
+        for (double t = CurveStep; t <= 1D; t += CurveStep)
+            if (Length(Bezier(from, control1, control2, to, t), tip) > distance) return t;
+        return null;
     }
 
     private static (double X, double Y) Along((double X, double Y) point, (double X, double Y) direction, double distance) =>

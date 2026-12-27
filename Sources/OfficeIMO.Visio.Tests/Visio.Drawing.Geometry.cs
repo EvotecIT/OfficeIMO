@@ -25,13 +25,14 @@ public sealed class VisioDrawingGeometryTests {
     }
 
     [Fact]
-    public void MultipleNativeConnectorOutlinesAreKeptAndUnprojectedFillAndOpaqueContentAreReported() {
+    public void MultipleNativeConnectorOutlinesAndTheirFillAreKeptAndOpaqueContentIsReported() {
         VisioDocument source = Load(ConnectorXml());
         foreach (VisioDocument document in Reopened(source)) {
             byte[] before = document.ToVdx().Value;
             var result = document.ToDrawingsResult();
             Assert.Equal(2, result.Value[0].Shapes.Count(item => item.Shape.StrokeColor?.B == 255));
-            Assert.Contains(result.Report.Diagnostics, item => item.Code == "VISIO_DRAWING_CONNECTOR_FILL" && item.LossKind == OfficeConversionLossKind.Omission);
+            Assert.Single(result.Value[0].Shapes, item => item.Shape.FillColor?.R == 255);
+            Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "VISIO_DRAWING_CONNECTOR_FILL");
             Assert.Contains(result.Report.Diagnostics, item => item.Code == "VISIO_DRAWING_CONNECTOR_CONTENT" && item.LossKind == OfficeConversionLossKind.Omission);
             Assert.Contains(result.Report.Diagnostics, item => item.Code == "VISIO_DRAWING_CONNECTOR_ROUTE" && item.LossKind == OfficeConversionLossKind.Approximation);
             Assert.Throws<OfficeConversionException>(() => result.Report.ThrowIfLoss());
@@ -59,7 +60,7 @@ public sealed class VisioDrawingGeometryTests {
     private static string ConnectorXml() => $"""
         <VisioDocument xmlns="{Legacy}"><Pages><Page ID="0" Name="Connector"><PageSheet><PageProps><PageWidth>4</PageWidth><PageHeight>3</PageHeight></PageProps></PageSheet><Shapes>
         <Shape ID="1" NameU="Connector" Type="Shape"><XForm><PinX>2</PinX><PinY>1.5</PinY><Width>3</Width><Height>1</Height><LocPinX>1.5</LocPinX><LocPinY>0.5</LocPinY><Angle>0</Angle></XForm>
-        <XForm1D><BeginX>0.5</BeginX><BeginY>1</BeginY><EndX>3.5</EndX><EndY>1</EndY></XForm1D><Line><LineWeight>0.1</LineWeight><LineColor>#0000FF</LineColor><LinePattern>1</LinePattern></Line>
+        <XForm1D><BeginX>0.5</BeginX><BeginY>1</BeginY><EndX>3.5</EndX><EndY>1</EndY></XForm1D><Line><LineWeight>0.1</LineWeight><LineColor>#0000FF</LineColor><LinePattern>1</LinePattern></Line><Fill><FillForegnd>#FF0000</FillForegnd><FillPattern>1</FillPattern></Fill>
         <Geom IX="0"><NoFill>1</NoFill><MoveTo IX="0"><X>0</X><Y>0</Y></MoveTo><LineTo IX="1"><X>3</X><Y>0</Y></LineTo></Geom>
         <Geom IX="1"><NoFill>0</NoFill><MoveTo IX="0"><X>0</X><Y>1</Y></MoveTo><LineTo IX="1"><X>3</X><Y>1</Y></LineTo><LineTo IX="2"><X>2</X><Y>0.5</Y></LineTo></Geom>
         <Custom xmlns="urn:officeimo:test">opaque</Custom></Shape></Shapes></Page></Pages></VisioDocument>
