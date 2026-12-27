@@ -41,7 +41,7 @@ internal sealed class PstWriterItemJournal : IDisposable {
         long payloadLength = _payload.Length - payloadOffset;
         if (payloadLength > int.MaxValue) throw new NotSupportedException("One PST table row payload is too large.");
         uint flags = associated ? 1U : 0U;
-        if (IsUnread(properties)) flags |= 2U;
+        if (PstStoreWriterCore.IsUnread(properties)) flags |= 2U;
         EmailBinary.WriteUInt32(_record, 0, folderNid);
         EmailBinary.WriteUInt32(_record, 4, nid);
         EmailBinary.WriteUInt32(_record, 8, flags);
@@ -161,11 +161,6 @@ internal sealed class PstWriterItemJournal : IDisposable {
             throw new InvalidDataException("A spooled PST table row does not match its recorded length.");
         }
         return new PstWriterTableRow(record.Nid, properties);
-    }
-
-    private static bool IsUnread(IEnumerable<MapiProperty> properties) {
-        int? flags = properties.GetNullableMapiValue(MapiKnownProperties.PidTag.MessageFlags);
-        return !flags.HasValue || (flags.Value & 1) == 0;
     }
 
     public void Dispose() {

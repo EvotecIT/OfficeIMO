@@ -350,7 +350,7 @@ internal sealed class NsfCalendarProjection {
         AddStamp("CREATED", created);
         AddStamp("DTSTAMP", note.Note.ReadModified(out _) ?? created ?? DateTimeOffset.FromUnixTimeSeconds(0));
         string[] categories = fields.Texts("Categories").Where(category => !string.IsNullOrWhiteSpace(category)).ToArray();
-        if (categories.Length > 0) component.AddProperty("CATEGORIES", OneLine(string.Join(",", categories.Select(IcsCalendarCodec.EscapeText))));
+        if (categories.Length > 0) component.AddProperty("CATEGORIES", OneLine(string.Join(",", categories.Select(ContentLineText.Escape))));
         string? priority = fields.Text("Importance") switch { "1" => "1", "2" => "5", "3" => "9", _ => null };
         if (priority != null) component.AddProperty("PRIORITY", priority);
         if (fields.Text("OrgConfidential") == "1") component.AddProperty("CLASS", "PRIVATE");

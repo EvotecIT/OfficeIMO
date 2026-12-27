@@ -108,7 +108,7 @@ public sealed partial class EmailStore {
             ? matchedTerms.Any(value => value)
             : matchedTerms.All(value => value);
         snippet = match && snippetSource != null
-            ? EmailStoreSearchText.CreateSnippet(
+            ? EmailSearchText.CreateSnippet(
                 snippetSource, plan.Terms, plan.SnippetCharacters)
             : null;
         return match;
@@ -125,7 +125,7 @@ public sealed partial class EmailStore {
     private static void AddField(List<SearchFieldText> fields,
         EmailStoreTextFields field, string? value, ref int remaining) {
         if (remaining <= 0 || string.IsNullOrEmpty(value)) return;
-        string normalized = EmailStoreSearchText.Normalize(value, remaining);
+        string normalized = EmailSearchText.Normalize(value, remaining);
         AddNormalizedField(fields, field, normalized, ref remaining);
     }
 

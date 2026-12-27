@@ -313,7 +313,7 @@ internal sealed class EmailMailboxWriter {
         for (int index = 0; index < message.Length; index++) {
             if (message[index] == '\r' && (index + 1 == message.Length || message[index + 1] != '\n')) return true;
             if (ambiguous && message[index] == '>' && (index == 0 || message[index - 1] == '\n') &&
-                StartsWith(message, index + 1, "From ")) return true;
+                MboxFraming.StartsWith(message, index + 1, "From ")) return true;
         }
         return false;
     }
@@ -327,7 +327,7 @@ internal sealed class EmailMailboxWriter {
                 while (lineEnd < message.Length && message[lineEnd] != '\n') lineEnd++;
                 int position = lineStart;
                 if (variant == MboxVariant.Mboxrd) while (position < lineEnd && message[position] == '>') position++;
-                if (StartsWith(message, position, "From ")) output.WriteByte((byte)'>');
+                if (MboxFraming.StartsWith(message, position, "From ")) output.WriteByte((byte)'>');
                 output.Write(message, lineStart, lineEnd - lineStart);
                 if (lineEnd < message.Length) output.WriteByte((byte)'\n');
                 lineStart = lineEnd + 1;
@@ -348,12 +348,6 @@ internal sealed class EmailMailboxWriter {
             }
             return output.ToArray();
         }
-    }
-
-    private static bool StartsWith(byte[] data, int offset, string value) {
-        if (offset < 0 || offset + value.Length > data.Length) return false;
-        for (int index = 0; index < value.Length; index++) if (data[offset + index] != value[index]) return false;
-        return true;
     }
 
     private byte[] CreateEnvelopeLine(EmailMailboxEntry entry, int index,

@@ -3,7 +3,6 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 internal static class TnefReader {
-    private static readonly Guid IidMessage = new Guid("00020307-0000-0000-C000-000000000046");
     private static readonly Guid IidStorage = new Guid("0000000B-0000-0000-C000-000000000046");
 
     internal static EmailDocument Read(byte[] data, EmailLoadOptions options, IList<EmailDiagnostic> diagnostics,
@@ -250,7 +249,7 @@ internal static class TnefReader {
         attachment.MapiAttachMethod = method;
         MapiProperty? dataProperty = mapi.Find(MapiKnownProperties.PidTag.AttachData);
         byte[]? objectBytes = dataProperty?.Value as byte[];
-        if (method == 5 && objectBytes != null && objectBytes.Length >= 20 && new Guid(EmailBinary.Slice(objectBytes, 0, 16)) == IidMessage) {
+        if (method == 5 && objectBytes != null && objectBytes.Length >= 20 && new Guid(EmailBinary.Slice(objectBytes, 0, 16)) == TnefWriter.IidMessage) {
             int nestedLength = objectBytes.Length - 16;
             attachment.Length = nestedLength;
             state.CountAttachment(nestedLength);

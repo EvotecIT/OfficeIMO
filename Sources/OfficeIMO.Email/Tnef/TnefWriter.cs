@@ -3,7 +3,7 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 internal static class TnefWriter {
-    private static readonly Guid IidMessage = new Guid("00020307-0000-0000-C000-000000000046");
+    internal static readonly Guid IidMessage = new Guid("00020307-0000-0000-C000-000000000046");
     private static readonly Guid IidStorage = new Guid("0000000B-0000-0000-C000-000000000046");
     private static readonly HashSet<uint> ManagedMessageAttributes = new HashSet<uint> {
         TnefConstants.TnefVersion, TnefConstants.OemCodePage, TnefConstants.MessageClass,

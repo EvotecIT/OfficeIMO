@@ -141,7 +141,7 @@ internal sealed class EmailMailboxReader {
         var result = new List<Envelope>();
         Envelope? current = null;
         bool inHeaders = false;
-        int lineStart = HasUtf8Bom(data) ? 3 : 0;
+        int lineStart = MboxFraming.HasUtf8Bom(data) ? 3 : 0;
         bool firstLine = true;
         while (lineStart < data.Length) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -216,7 +216,7 @@ internal sealed class EmailMailboxReader {
             int position = lineStart;
             int angles = 0;
             while (position < lineEnd && message[position] == '>') { angles++; position++; }
-            if (angles > 1 && StartsWith(message, position, "From ")) return MboxVariant.Mboxrd;
+            if (angles > 1 && MboxFraming.StartsWith(message, position, "From ")) return MboxVariant.Mboxrd;
             lineStart = SkipLineEnding(message, lineEnd);
         }
         return MboxVariant.Mboxo;
@@ -235,7 +235,7 @@ internal sealed class EmailMailboxReader {
             if (message[lineStart] == '>') {
                 int position = lineStart + 1;
                 if (variant == MboxVariant.Mboxrd) while (position < lineEnd && message[position] == '>') position++;
-                if (StartsWith(message, position, "From ")) contentStart++;
+                if (MboxFraming.StartsWith(message, position, "From ")) contentStart++;
             }
 
             int nextLine = SkipLineEnding(message, lineEnd);
@@ -246,12 +246,6 @@ internal sealed class EmailMailboxReader {
         }
         if (written != message.Length) Array.Resize(ref message, written);
         return message;
-    }
-
-    private static bool StartsWith(byte[] data, int offset, string value) {
-        if (offset < 0 || offset + value.Length > data.Length) return false;
-        for (int index = 0; index < value.Length; index++) if (data[offset + index] != value[index]) return false;
-        return true;
     }
 
     internal static EmailReadResult ReadEntryMessage(EmailDocumentReader reader, Stream messageStream,
@@ -279,7 +273,7 @@ internal sealed class EmailMailboxReader {
             throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxInputBytes), messageBytes.LongLength, options.MaxInputBytes);
         }
         int headerStart = 0;
-        while (StartsWith(messageBytes, headerStart, "From ")) {
+        while (MboxFraming.StartsWith(messageBytes, headerStart, "From ")) {
             while (headerStart < messageBytes.Length && messageBytes[headerStart] != '\r' && messageBytes[headerStart] != '\n') headerStart++;
             headerStart = SkipLineEnding(messageBytes, headerStart);
         }
@@ -323,7 +317,7 @@ internal sealed class EmailMailboxReader {
     /// </summary>
     internal static int FindMessageStart(byte[] message, int length) {
         int start = 0;
-        while (start + 5 <= length && StartsWith(message, start, "From ")) {
+        while (start + 5 <= length && MboxFraming.StartsWith(message, start, "From ")) {
             int lineEnd = start;
             while (lineEnd < length && message[lineEnd] != '\r' && message[lineEnd] != '\n') lineEnd++;
             if (!IsDatedEnvelope(Encoding.ASCII.GetString(message, start, lineEnd - start))) return 0;
@@ -335,9 +329,6 @@ internal sealed class EmailMailboxReader {
         return start == 0 || MboxFraming.IsHeaderField(message, start, length) &&
             EmailDocumentReader.DetectFormat(EmailBinary.Slice(message, start, length - start)) == EmailFileFormat.Eml ? start : 0;
     }
-
-    private static bool HasUtf8Bom(byte[] data) => data.Length >= 3 &&
-        data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF;
 
     private static int SkipLineEnding(byte[] data, int position) {
         if (position < data.Length && data[position] == '\r') position++;

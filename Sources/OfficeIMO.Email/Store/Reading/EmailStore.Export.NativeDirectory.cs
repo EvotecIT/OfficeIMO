@@ -277,7 +277,7 @@ public sealed partial class EmailStore {
             receivedAt = item.Document.ReceivedDate;
             AddReceivedDateExportDiagnostic(item.Document, EmailFileFormat.Emlx, writesManifest,
                 reference.Id.Value, diagnostics, includeEmlxMetadata: includeMetadata);
-            string extension = PropertyFlag(item.Document, "Emlx:IsPartial") ? ".partial.emlx" : ".emlx";
+            string extension = MboxStatusFlags.IsSet(item.Document, "Emlx:IsPartial") ? ".partial.emlx" : ".emlx";
             string path = paths.GetItemPath(reference, item.Document.Subject, extension);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             if (File.Exists(path) && conflict == OfficeFileCommit.ConflictPolicy.FailIfExists)
@@ -332,10 +332,7 @@ public sealed partial class EmailStore {
         if (MboxStatusFlags.IsForwarded(document)) flags.Append('P');
         if (MboxStatusFlags.IsAnswered(document)) flags.Append('R');
         if (document.MessageMetadata.IsRead == true) flags.Append('S');
-        if (PropertyFlag(document, "Emlx:Flag:Deleted")) flags.Append('T');
+        if (MboxStatusFlags.IsSet(document, "Emlx:Flag:Deleted")) flags.Append('T');
         return flags.ToString();
     }
-
-    private static bool PropertyFlag(EmailDocument document, string name) =>
-        document.Properties.TryGetValue(name, out object? value) && value is bool enabled && enabled;
 }

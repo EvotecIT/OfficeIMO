@@ -60,7 +60,7 @@ internal sealed partial class PstStoreWriterCore {
         state.ValidateOwnership(fullPath);
         CleanupWorkingFiles(state.TemporaryPath, state.DestinationPath, state.ProviderUid);
         CleanupCheckpointCommitFiles(fullPath);
-        TryDelete(fullPath);
+        PstWriterWorkingFile.TryDelete(fullPath);
     }
 
     internal static bool TryReadCheckpointApplicationState(string checkpointPath,
@@ -124,7 +124,7 @@ internal sealed partial class PstStoreWriterCore {
             if (File.Exists(fullPath)) File.Replace(temporary, fullPath, null);
             else File.Move(temporary, fullPath);
         } finally {
-            TryDelete(temporary);
+            PstWriterWorkingFile.TryDelete(temporary);
         }
         _lastCheckpointItemCount = _itemCount;
         ReportProgress(OfficeProgressStage.Rendering);
@@ -364,7 +364,7 @@ internal sealed partial class PstStoreWriterCore {
     }
 
     private void DeleteCheckpointFile() {
-        if (_options.CheckpointPath != null) TryDelete(_options.CheckpointPath);
+        if (_options.CheckpointPath != null) PstWriterWorkingFile.TryDelete(_options.CheckpointPath);
     }
 
     private static string CreateWorkingTemporaryPath(string destinationPath, Guid providerUid) {
@@ -404,7 +404,7 @@ internal sealed partial class PstStoreWriterCore {
         foreach (string candidate in Directory.EnumerateFiles(directory)) {
             string candidateFull = Path.GetFullPath(candidate);
             if (!IsWriterOwnedWorkingFile(fullPath, candidateFull)) continue;
-            TryDelete(candidateFull);
+            PstWriterWorkingFile.TryDelete(candidateFull);
         }
     }
 
@@ -468,7 +468,7 @@ internal sealed partial class PstStoreWriterCore {
                 !name.EndsWith(".tmp", StringComparison.Ordinal) ||
                 name.Length <= prefix.Length + 4) continue;
             string token = name.Substring(prefix.Length, name.Length - prefix.Length - 4);
-            if (Guid.TryParseExact(token, "N", out _)) TryDelete(candidate);
+            if (Guid.TryParseExact(token, "N", out _)) PstWriterWorkingFile.TryDelete(candidate);
         }
     }
 

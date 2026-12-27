@@ -348,7 +348,7 @@ internal sealed partial class PstStoreWriterCore {
         return selected;
     }
 
-    private static bool IsUnread(IEnumerable<MapiProperty> properties) {
+    internal static bool IsUnread(IEnumerable<MapiProperty> properties) {
         int? flags = properties.GetNullableMapiValue(MapiKnownProperties.PidTag.MessageFlags);
         return !flags.HasValue || (flags.Value & 1) == 0;
     }
