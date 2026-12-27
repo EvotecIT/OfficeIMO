@@ -9,6 +9,6 @@
     "OfficeIMO.Pdf",
     "OfficeIMO.Xps"
   ],
-  "description": "SVG pictures with `feTurbulence` noise, filters on text, and gradients or patterns for `context-fill` and `context-stroke` are drawn as in browsers instead of being reported as unsupported. Filtered text stays searchable and its links stay active. Pattern fills and strokes no longer lose the part of a shape that starts outside the picture before its transform, and marker content ends at the marker's box.",
+  "description": "SVG pictures with `feTurbulence` noise, filters on text, and gradients or patterns for `context-fill` and `context-stroke` are drawn as in browsers instead of being reported as unsupported. Filtered text stays searchable and its links stay active. Pattern fills and strokes no longer lose the part of a shape that starts outside the picture before its transform, and marker content ends at the marker's box. Labels clip boxes with hidden overflow, `rem` lengths follow the root font size, and SVG images inside a picture share its font limits.",
   "pr": 4986
 }
