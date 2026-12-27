@@ -940,8 +940,10 @@ public static partial class PowerPointOdpConverterExtensions {
         if (target is PowerPointTextBox textBox) CopyTextPlacement(source, textBox);
         // An empty placeholder shows its frame and prompt only while editing.
         if ((string?)source.Element.Attribute(OdfNamespaces.Presentation + "placeholder") == "true") return 0;
-        if (target is PowerPointImage) return 0;
-        if (source.FillColor.HasValue) target.FillColor = source.FillColor.Value;
+        // A picture covers its fill, and only a declared line frames it.
+        if (target is PowerPointImage) {
+            if (source.ReadGraphicProperty(OdfNamespaces.Draw + "stroke") is not ("solid" or "dash")) return 0;
+        } else if (source.FillColor.HasValue) target.FillColor = source.FillColor.Value;
         if (source.StrokeColor.HasValue) target.StrokeColor = source.StrokeColor.Value;
         if (source.StrokeWidthValue.HasValue) {
             // DrawingML allows outlines from 0 through 1584 points.

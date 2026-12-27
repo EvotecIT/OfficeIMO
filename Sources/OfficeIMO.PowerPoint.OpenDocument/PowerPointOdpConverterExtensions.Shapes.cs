@@ -201,11 +201,12 @@ public static partial class PowerPointOdpConverterExtensions {
         guide.SetAttribute("fmla", "val " + ((int)Math.Round(Math.Min(0.5D, share) * 100000D)).ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
-    /// <summary>Whether outlines cross, so that ODF leaves an overlap empty that PowerPoint fills. Shapes too large to check count as crossing.</summary>
+    /// <summary>Whether outlines cross, so that ODF leaves an overlap empty that PowerPoint fills. Shapes too large to check count as crossing, and so do those with too many outlines to turn their holes.</summary>
     private static bool HasCrossingOdpOutlines(OdfDrawnShape drawn) {
         int budget = 4_000_000;
         foreach (OfficeShape part in drawn.Parts) {
             if (part.Kind != OfficeShapeKind.Path || part.FillRule != OfficeFillRule.EvenOdd || !HasOdpFill(part) && !drawn.ImageParts.Contains(part)) continue;
+            if (PowerPointSlide.ContourCount(part.PathCommands) > MaximumOrientedContours) return true;
             var segments = new List<(OfficePoint From, OfficePoint To)>();
             foreach (var contour in OfficePathContour.Split(part.PathCommands)) {
                 List<OfficePoint> outline = PowerPointSlide.FlattenContour(contour.Commands);

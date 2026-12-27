@@ -202,6 +202,7 @@ public static partial class PowerPointOdpConverterExtensions {
             attribute.Name != OdfNamespaces.Draw + "style-name" &&
             attribute.Name != OdfNamespaces.Draw + "transform" &&
             attribute.Name != OdfNamespaces.Presentation + "visibility" &&
+            (attribute.Name != OdfNamespaces.Presentation + "style-name" || shape.Element.Attribute(OdfNamespaces.Draw + "style-name") != null) &&
             attribute.Name != OdfNamespaces.Presentation + "class" &&
             attribute.Name != XNamespace.Xml + "id" &&
             attribute.Name != OdfNamespaces.Svg + "x" &&

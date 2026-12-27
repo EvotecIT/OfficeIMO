@@ -55,8 +55,10 @@ internal static class OdfTextStyleResolver {
         if (owner.Attribute(OdfNamespaces.Draw + "style-name") != null) return result.Concat(Referenced(styles, owner, OdfNamespaces.Draw + "style-name", OdfStyleFamily.Graphic, part));
         int level = (string?)owner.Attribute(OdfNamespaces.Presentation + "class") == "outline"
             ? text.Ancestors(OdfNamespaces.Text + "list").Count(list => list.Ancestors().Contains(owner)) : 0;
+        // A level that inherits the first one names its styles twice. A relative size counts once.
+        var seen = new HashSet<XElement>();
         return result.Concat(Referenced(styles, owner, OdfNamespaces.Presentation + "style-name", OdfStyleFamily.Presentation, part)
-            .SelectMany(style => OutlineLevel(styles, style, level)));
+            .SelectMany(style => OutlineLevel(styles, style, level)).Where(style => seen.Add(style.Element)));
     }
 
     /// <summary>The levels of an outline have presentation styles of their own, named after the one for its first level.</summary>

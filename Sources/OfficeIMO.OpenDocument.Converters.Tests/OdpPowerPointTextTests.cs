@@ -165,6 +165,16 @@ public sealed class OdpPowerPointTextTests {
         Assert.Equal(reported, report.HasSkippedOrUnsupported);
     }
 
+    [Theory]
+    [InlineData("draw:stroke=\"solid\"", true)]
+    [InlineData("draw:stroke=\"none\"", false)]
+    [InlineData("", false)]
+    public void APictureKeepsTheOutlineItDeclares(string stroke, bool framed) {
+        using PowerPointDocument target = Convert("<style:style style:name=\"framed\" style:family=\"graphic\"><style:graphic-properties " + stroke + " svg:stroke-color=\"#ff0000\" svg:stroke-width=\"0.1cm\"/></style:style>", string.Empty,
+            "<draw:frame draw:style-name=\"framed\" " + Box + "><draw:image><office:binary-data>iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==</office:binary-data></draw:image></draw:frame>", out _);
+        Assert.Equal(framed ? "FF0000" : null, Assert.Single(target.Slides[0].Shapes).StrokeColor?.ToRgbHex());
+    }
+
     [Fact]
     public void NumberedItemsCountOnThroughParagraphsWithoutALabel() {
         const string list = "<text:list-style style:name=\"steps\"><text:list-level-style-number text:level=\"1\" style:num-format=\"1\" style:num-suffix=\".\" text:start-value=\"3\"/></text:list-style>";
@@ -174,7 +184,7 @@ public sealed class OdpPowerPointTextTests {
         Assert.Equal(new int?[] { 3, 3, null, 5 }, target.Slides[0].TextBoxes.Single().Paragraphs.Select(paragraph => paragraph.NumberingStartAt));
         string svg = Encoding.UTF8.GetString(target.ToImages(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg })[0].Bytes);
         string text = string.Join(" ", XDocument.Parse(svg).Descendants(XNamespace.Get("http://www.w3.org/2000/svg") + "text").Select(element => element.Value));
-        Assert.Equal(new[] { "3.", "4.", "5." }, text.Split(' ').Where(word => word.EndsWith('.')));
+        Assert.Equal(new[] { "3.", "4.", "5." }, text.Split(' ').Where(word => word.EndsWith(".", StringComparison.Ordinal)));
     }
 
     [Theory]

@@ -23,6 +23,7 @@ public class PowerPointBackgroundSnapshotTests {
             .Child(OfficeXmlNamespaces.PresentationML, "bgPr").Child(OfficeXmlNamespaces.DrawingML, "blipFill");
         fill.SetInt32Attribute("dpi", (int)Math.Round(info.DpiX / 2D));
         Assert.Equal(400D, slide.GetBackground().Tiles!.Width, 0);
+        Assert.Empty(slide.GetBackground().Tiles!.Place(0.005D, 540D)!);
     }
 
     [Fact]

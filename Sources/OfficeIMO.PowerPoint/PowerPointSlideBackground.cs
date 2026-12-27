@@ -128,6 +128,8 @@ namespace OfficeIMO.PowerPoint {
             left = First(left + OffsetX, Width);
             top = First(top + OffsetY, Height);
             var corners = new List<OfficePoint>();
+            // Every row needs a tile, or a slide without width would be walked row by row without an end.
+            if (left >= slideWidth - 0.01D) return corners;
             for (int row = 0; top + row * Height < slideHeight - 0.01D; row++)
                 for (int column = 0; left + column * Width < slideWidth - 0.01D; column++) {
                     if (corners.Count == MaximumTiles) return null;

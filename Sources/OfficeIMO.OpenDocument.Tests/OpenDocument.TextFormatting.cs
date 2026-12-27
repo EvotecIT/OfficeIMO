@@ -48,6 +48,7 @@ public class OpenDocumentTextFormattingTests {
             new XElement(OdfNamespaces.Text + "list", new XElement(OdfNamespaces.Text + "list-item", new XElement(OdfNamespaces.Text + "list", new XElement(OdfNamespaces.Text + "list-item", paragraph)))));
 
         Assert.Equal(OfficeLength.Points(32), OdfTextStyleResolver.ResolveShape(document.Styles, paragraph, frame, "content.xml").Select(style => style.FontSize).First(size => size != null));
+        Assert.Equal(new[] { "Deck-outline2", "Deck-outline1", "Base" }, OdfTextStyleResolver.ResolveShape(document.Styles, paragraph, frame, "content.xml").Select(style => style.Name));
     }
 
     [Fact]
