@@ -1,5 +1,42 @@
 # Archive support
 
+## Known gaps
+
+What to know before you rely on the package. The tables below have the details.
+
+**Doesn't work**
+
+- **Writing RAR, WIM, MSI, RPM, Debian packages and XAR.** They are read-only.
+- **WIM files with LZMS compression and solid `.esd` files.**
+- **CAB files with Quantum compression**, and writing a CAB set over several files.
+- **ZIP files with PKWARE strong encryption.** ZipCrypto and WinZip AES are read and written.
+- **Writing ZIP members with LZMA, PPMd or Deflate64.** They are read.
+- **Some 7z files:** encrypted BCJ2 folders, anti-items and unusual filter chains.
+- **Some RAR files:** members made with versions before RAR 2.9, RAR 5 members with the newer algorithm version or an unknown size, and some encrypted RAR 5 files with service records.
+- **TAR split into volumes, and thin `ar` archives.**
+- **MSI files with cabinets outside the file.** The files are listed but not opened. Patches and transforms are not applied.
+- **Checking who signed a package.** Signatures of RPM, Debian, XAR and macOS packages are never verified.
+
+**Loses or changes data**
+
+- **File dates are not stored unless you ask.** Pass `preserveFileTimes: true` to `ArchiveWriteEntry.FromDirectory` or `FromFile`. `CreateFromDirectory` gives every file the same date.
+- **Editing a TAR drops file owners and global pax records.** Renaming or removing a file that a kept hard link points to fails and leaves the archive unchanged. Encrypted 7z archives, 7z archives with links and archives with device files can't be edited.
+- **Old file names.** ZIP and TAR names that are not UTF-8 need `ZipLegacyCodePage` or `TarLegacyCodePage`.
+
+**Not tested, or only partly**
+
+- ZIP files with Polish names made by Windows Explorer.
+- CAB and MSI files from tools other than makecab and the 7-Zip installer have had little checking.
+- .NET Framework 4.7.2 itself. The `net472` build was run on 4.8.
+
+**Limits and speed**
+
+- **Thousands of very small ZIP members** take longer to read one by one than with `System.IO.Compression` or SharpZipLib, because each is checked before you get it.
+- **Only plain TAR, and ZIP with `ReadZipForward`, are read as they arrive.** Other formats from a stream are stored first.
+- **Self-extracting files and other data before a ZIP** need `MaxPrefixBytes`.
+
+## Operations
+
 | Operation | Containers | Verification and ownership |
 | --- | --- | --- |
 | `ArchiveReader.Open` / `OpenAsync` / `PlanRead` / `OpenRead` / `ReadMembers` | ZIP, 7z, RAR5, legacy RAR, CAB, MSI, RPM, XAR, Debian and macOS installer packages (as archives, or as the files they install with `OpenPackagesAsInstalledFiles`), ar, cpio, ISO 9660, WIM, plain or compressed TAR and single compressed files | Source ordinals, verified member reads and atomic grouped selection. CAB/MSI and 7z share containing-folder reads. RAR5 and supported legacy RAR groups share required predecessor work. `OpenRead` stages a member above 8 MiB in a private temporary file when `MaxTemporaryBytes` leaves room, otherwise in memory. `OpenAsync` reads a nonseekable stream asynchronously into private staging. |

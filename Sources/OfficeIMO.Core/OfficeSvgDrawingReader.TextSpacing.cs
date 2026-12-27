@@ -213,7 +213,7 @@ public static partial class OfficeSvgDrawingReader {
             lastOwner = null;
             double x = run.X + moved;
             SvgTextRun? previous = null;
-            foreach (SvgShapedLetter element in SplitShapedSvgLetters(run.Text, run.Shaping, run.FontSize, run.Style, fonts, references.CancellationToken)) {
+            foreach (SvgShapedLetter element in SplitShapedSvgLetters(run.Text, run.Shaping, run.FontSize, run.Style, fonts, int.MaxValue, references.CancellationToken)) {
                 if (previous != null) {
                     double kerning = SvgLetterKerning(previous, element.Text, element.Program, element.Width);
                     previous.InlineAdvance += kerning;
