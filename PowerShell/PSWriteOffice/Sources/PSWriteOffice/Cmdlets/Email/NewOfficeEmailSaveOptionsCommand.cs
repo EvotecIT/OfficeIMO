@@ -1,6 +1,7 @@
 using System.Management.Automation;
 using OfficeIMO;
 using OfficeIMO.Email;
+using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Email;
 
@@ -41,14 +42,15 @@ public sealed class NewOfficeEmailSaveOptionsCommand : PSCmdlet {
             throw new PSArgumentOutOfRangeException(nameof(Base64LineLength), Base64LineLength, "Base64 line length must be a multiple of four.");
         }
 
-        WriteObject(new EmailSaveOptions {
-            LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail,
+        var options = new EmailSaveOptions {
             FileConflict = FileConflict,
             PreserveRawSource = PreserveRawSource.IsPresent,
             IncludeBccHeader = IncludeBccHeader.IsPresent,
             Base64LineLength = Base64LineLength,
             MaxNestedMessageDepth = MaxNestedMessageDepth,
             MaxOutputBytes = MaxOutputBytes
-        });
+        };
+        OfficeSwitch.ApplyLossPolicy(MyInvocation.BoundParameters, options);
+        WriteObject(options);
     }
 }

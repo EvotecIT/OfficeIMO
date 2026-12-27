@@ -57,7 +57,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
                 continue;
             }
             if (state.ItemsScanned == _options.MaxItems) {
-                state.HasLoss = true;
+                state.HasLoss = state.HasBlockingLoss = true;
                 journal.Append("note", ThunderbirdMigrationJournal.Number(folderIndex), "EMAIL_STORE_MAILBOX_MIGRATION_ITEM_LIMIT", "1");
                 Add("EMAIL_STORE_MAILBOX_MIGRATION_ITEM_LIMIT",
                     "The selected source contains additional items beyond the migration budget.",
@@ -78,7 +78,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         }
         if (ordinal < committed) throw new InvalidDataException("A resumed folder contains fewer items than its checkpoint.");
         if (folder.DeclaredItemCount is int declaredItemCount && declaredItemCount != ordinal) {
-            state.HasLoss = true;
+            state.HasLoss = state.HasBlockingLoss = true;
             journal.Append("note", ThunderbirdMigrationJournal.Number(folderIndex), "EMAIL_STORE_MAILBOX_MIGRATION_FOLDER_COUNT", "1");
             Add("EMAIL_STORE_MAILBOX_MIGRATION_FOLDER_COUNT",
                 "The source folder's declared count does not match the discovered normal items.",
@@ -138,8 +138,9 @@ internal sealed partial class ThunderbirdMailboxMigration {
         string[] lossCodes = write.NativeDiagnostics.Where(IsWriteLoss)
             .Select(static diagnostic => diagnostic.Code).Concat(sourceLoss).Distinct(StringComparer.Ordinal).ToArray();
         foreach (EmailDiagnostic diagnostic in write.NativeDiagnostics) {
-            // A full report still says once that signatures were removed.
-            if (EmailTransportIntegrity.IsAcceptedLoss(diagnostic) && !_reportedSignatureRemoval) {
+            // The report says once, even when it is full, that signatures were removed. The manifest lists the messages.
+            if (EmailTransportIntegrity.IsAcceptedLoss(diagnostic)) {
+                if (_reportedSignatureRemoval) continue;
                 _reportedSignatureRemoval = true;
                 _diagnostics.Add(EmailDiagnostic.ForStore(diagnostic.Code, diagnostic.Message, diagnostic.Severity, "item/" + reference.Id.Value));
                 continue;
@@ -161,8 +162,9 @@ internal sealed partial class ThunderbirdMailboxMigration {
         }
         _writtenBytes += output.Position - start;
         ThrowIfOverOutputLimit();
-        // The manifest lists a removed transport signature. Under Fail it does not stop the migration.
-        state.HasLoss |= lossCodes.Any(code => _options.LossPolicy != OfficeLossPolicy.Fail || code != EmailTransportIntegrity.Code);
+        // A removed transport signature is a loss, but the signature policy already accepted it, so it does not stop the migration.
+        state.HasLoss |= lossCodes.Length > 0;
+        state.HasBlockingLoss |= lossCodes.Any(static code => code != EmailTransportIntegrity.Code);
         journal.Append("item", ThunderbirdMigrationJournal.Number(folderIndex),
             ThunderbirdMigrationJournal.Encode(reference.Id.Value), ThunderbirdMigrationJournal.Number(write.BytesWritten),
             rawFingerprint, ThunderbirdMigrationJournal.Number(flags),
@@ -182,7 +184,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
 
     private bool SkipItem(EmailStoreItemReference reference, int folderIndex, ThunderbirdMigrationCheckpoint state,
         ThunderbirdMigrationJournal journal, string code, string message, string[]? details = null) {
-        state.HasLoss = true;
+        state.HasLoss = state.HasBlockingLoss = true;
         Add(code, message, OfficeDiagnosticSeverity.Warning, "item/" + reference.Id.Value);
         string codes = details == null || details.Length == 0 ? code : code + "," + string.Join(",", details);
         journal.Append("skip", ThunderbirdMigrationJournal.Number(folderIndex),
@@ -212,7 +214,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
     }
 
     private void RecordCatalogLoss(ThunderbirdMigrationJournal journal, ThunderbirdMigrationCheckpoint state) {
-        state.HasLoss = true;
+        state.HasLoss = state.HasBlockingLoss = true;
         journal.Append("note", "-", "EMAIL_STORE_MAILBOX_MIGRATION_SOURCE_CATALOG", "1");
         _sourceCatalogLossRecorded = true;
     }

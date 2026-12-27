@@ -80,6 +80,56 @@ public sealed class EmailStoreDefaultExportTests {
         Assert.Equal(1, store.SaveAsMbox(Path.Combine(root, "removed.mbox"), new EmailStoreMboxExportOptions { LossPolicy = OfficeLossPolicy.Fail, MessageOptions = removes }).ItemsWritten);
     });
 
+    /// <summary>
+    /// An mbox file ends its lines with LF, so it cannot copy a message whose attachments are not base64. No attachment may
+    /// change without a word: it stays the same, or the export refuses or reports it.
+    /// </summary>
+    [Theory]
+    [InlineData("mbox")]
+    [InlineData("maildir")]
+    [InlineData("emlx")]
+    [InlineData("dbx")]
+    [InlineData("zimbra")]
+    [InlineData("pst")]
+    public void NoAttachmentChangesWithoutAReport(string source) {
+        foreach (string signature in source == "pst" ? new[] { "none", "dkim" } : new[] { "none", "dkim", "smime" }) {
+            foreach (bool onlyLines in new[] { false, true }) {
+                foreach (OfficeLossPolicy? policy in new OfficeLossPolicy?[] { null, OfficeLossPolicy.Fail }) {
+                    WithFolder(root => {
+                        using EmailStore store = CreateStore(root, source, CreateMessageWithRawAttachments(signature, onlyLines));
+                        string[] expected = AttachmentHashes(store.ReadItem(store.EnumerateItems().Last()).Document);
+                        Assert.True(expected.Length >= 5);
+                        foreach (string output in Outputs) {
+                            string name = string.Join(" ", signature, onlyLines ? "lines" : "binary", "to", output, policy);
+                            bool isMbox = output.StartsWith("mbox", StringComparison.Ordinal);
+                            byte[] exported;
+                            OfficeConversionReport report;
+                            try {
+                                (exported, report) = Export(store, output, Path.Combine(root, output), policy);
+                            } catch (OfficeConversionException refused) {
+                                Assert.True(policy != null && signature != "none" && (isMbox || source == "pst") || output == "msg" ||
+                                    source == "dbx" && output == "zimbra", name + ": " + refused.Message);
+                                continue;
+                            }
+                            if (signature == "dkim" && output != "msg") {
+                                Assert.True(Text(exported).Contains("DKIM-Signature:") != report.Diagnostics.Any(static diagnostic => diagnostic.Code == SignatureCode), name);
+                            }
+                            bool isSame = expected.SequenceEqual(AttachmentHashes(EmailDocument.Load(exported)));
+                            if (signature == "smime" && isMbox && !(source == "mbox" && onlyLines)) {
+                                Assert.Null(policy);
+                                Assert.False(isSame, name);
+                                Assert.True(report.Diagnostics.Any(static diagnostic => diagnostic.Code is
+                                    "EMAIL_MBOX_CONTENT_CHANGED" or EmailDiagnosticCodes.ProtectedContentRewrite), name);
+                            } else {
+                                Assert.True(isSame, name);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+    }
+
     [Theory]
     [InlineData("mboxo", true)]
     [InlineData("mboxrd", false)]
@@ -107,6 +157,7 @@ public sealed class EmailStoreDefaultExportTests {
         EmailStoreThunderbirdMigrationReport report = EmailStore.MigrateToThunderbird(Path.Combine(root, "mail.pst"), Path.Combine(root, "profile"), options);
 
         Assert.Equal(policy == null, report.IsCommitted);
+        Assert.True(report.HasLoss);
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == SignatureCode);
     });
 
@@ -115,7 +166,7 @@ public sealed class EmailStoreDefaultExportTests {
         string source = Path.Combine(root, "mail.pst"), profile = Path.Combine(root, "profile");
         using (EmailStorePstWriter writer = EmailStorePstWriter.Create(source)) {
             EmailStoreFolderId folder = writer.AddFolder("Mail");
-            foreach (string kind in new[] { "dkim", "plain" })
+            foreach (string kind in new[] { "dkim", "plain", "dkim" })
                 writer.AddItem(folder, EmailDocument.Load(CreateMessage(kind, kind == "dkim" ? TestDkimSigner.Rsa(1024) : null)));
             writer.Complete();
         }
@@ -135,8 +186,8 @@ public sealed class EmailStoreDefaultExportTests {
         for (int run = 0; run < 2; run++) {
             EmailStoreThunderbirdMigrationReport report = EmailStore.MigrateToThunderbird(source, profile, Options(resume: true));
             Assert.True(report.IsCommitted);
-            Assert.False(report.HasLoss);
-            Assert.Equal(2, report.ItemsWritten);
+            Assert.True(report.HasLoss);
+            Assert.Equal(3, report.ItemsWritten);
             Assert.Single(report.Diagnostics, diagnostic => diagnostic.Code == SignatureCode);
         }
     });
@@ -181,13 +232,41 @@ public sealed class EmailStoreDefaultExportTests {
         }
     }
 
+    /// <summary>Creates a message with attachments in every encoding that leaves bytes for the target to change.</summary>
+    private static byte[] CreateMessageWithRawAttachments(string signature, bool onlyLines) {
+        string lines = "first\r\nFrom here\r\n" + new string('x', 2000) + "\r\n\u00e9 last";
+        string binary = onlyLines ? lines : "\0a\rb\nc\r\n\u0085\u00ff\r\n>From there\r\n" + new string('y', 3000) + "\r";
+        static string Part(string name, string encoding, string content) => "--parts\r\nContent-Type: application/octet-stream\r\n" +
+            "Content-Disposition: attachment; filename=" + name + "\r\nContent-Transfer-Encoding: " + encoding + "\r\n\r\n" + content + "\r\n";
+        string mixed = "Content-Type: multipart/mixed; boundary=parts\r\n\r\n--parts\r\nContent-Type: text/plain\r\n\r\nText\r\n" +
+            Part("a.bin", "binary", binary) + Part("b.txt", "8bit", lines) + Part("c.txt", "7bit", "one\r\ntwo") +
+            Part("d.txt", "quoted-printable", "one=0D=0Atwo\r\nthree") +
+            "--parts\r\nContent-Type: message/rfc822\r\n\r\nSubject: Inner\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=inner\r\n\r\n" +
+            Part("e.txt", "7bit", "inner\r\nlines").Replace("--parts", "--inner") + "--inner--\r\n\r\n--parts--\r\n";
+        const string headers = "From: ada@example.com\r\nTo: bob@example.net\r\nSubject: Files\r\nDate: Mon, 02 Mar 2026 10:00:00 +0000\r\n" +
+            "Message-ID: <2@example.com>\r\nMIME-Version: 1.0\r\n";
+        return Bytes(signature switch {
+            "dkim" => "DKIM-Signature: v=1; a=rsa-sha256; d=example.com; s=s; h=from:subject; bh=AAAA; b=AAAA\r\n" + headers + mixed,
+            "smime" => headers + "Content-Type: multipart/signed; protocol=\"application/pkcs7-signature\"; micalg=sha-256; boundary=signed\r\n\r\n--signed\r\n" +
+                mixed + "\r\n--signed\r\nContent-Type: application/pkcs7-signature; name=smime.p7s\r\nContent-Transfer-Encoding: base64\r\n\r\nAAAA\r\n--signed--\r\n",
+            _ => headers + mixed
+        });
+    }
+
+    private static string[] AttachmentHashes(EmailDocument message) => message.Attachments.SelectMany(static attachment => attachment.EmbeddedDocument != null
+        ? AttachmentHashes(attachment.EmbeddedDocument)
+        : new[] { attachment.FileName + " " + Convert.ToBase64String(System.Security.Cryptography.SHA256.Create().ComputeHash(attachment.Content!)) }).ToArray();
+
+    private static byte[] Bytes(string text) => Encoding.GetEncoding("iso-8859-1").GetBytes(text);
+    private static string Text(byte[] bytes) => Encoding.GetEncoding("iso-8859-1").GetString(bytes);
+
     /// <summary>Creates a store whose last item is the message.</summary>
     private static EmailStore CreateStore(string root, string format, byte[] message) {
         string path = Path.Combine(root, "mail." + format);
         switch (format) {
             case "mbox":
-                File.WriteAllText(path, "From a@example.com Mon Mar  2 10:00:00 2026\n" +
-                    Encoding.ASCII.GetString(message).Replace("\r\n", "\n").Replace("\nFrom ", "\n>From ") + "\n");
+                File.WriteAllBytes(path, Bytes("From a@example.com Mon Mar  2 10:00:00 2026\n" +
+                    Text(message).Replace("\r\n", "\n").Replace("\nFrom ", "\n>From ") + "\n"));
                 break;
             case "maildir":
                 foreach (string name in new[] { "cur", "new", "tmp" }) Directory.CreateDirectory(Path.Combine(path, name));

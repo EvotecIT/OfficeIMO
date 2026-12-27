@@ -61,6 +61,9 @@ public sealed class EmailSaveOptions : OfficeOutputOptions {
     // Archive migration can keep readable content when an envelope field has no SMTP representation.
     internal bool RequirePortableMailboxAddresses { get; set; }
 
+    // A container that would change the received bytes needs the message written again.
+    internal bool IgnoresSource { get; set; }
+
     /// <summary>Creates an independent copy.</summary>
     public EmailSaveOptions Clone() => (EmailSaveOptions)CloneCore();
 
@@ -76,7 +79,8 @@ public sealed class EmailSaveOptions : OfficeOutputOptions {
             IncludeEmlxMetadata = IncludeEmlxMetadata,
             MaxEmlxMetadataDepth = MaxEmlxMetadataDepth,
             MaxEmlxMetadataProperties = MaxEmlxMetadataProperties,
-            RequirePortableMailboxAddresses = RequirePortableMailboxAddresses
+            RequirePortableMailboxAddresses = RequirePortableMailboxAddresses,
+            IgnoresSource = IgnoresSource
         };
         CopyOutputOptionsTo(copy);
         return copy;
@@ -103,9 +107,13 @@ public sealed class EmailSaveOptions : OfficeOutputOptions {
         return copy;
     }
 
-    /// <summary>Takes the loss policy of the container the message goes into, which also owns the file and the progress.</summary>
+    /// <summary>
+    /// Takes the loss policy of the container the message goes into, which also owns the file and the progress. When that is only the
+    /// default <see cref="OfficeLossPolicy.Fail"/>, the same policy that the caller chose for the messages still counts as chosen.
+    /// </summary>
     internal void UseContainer(OfficeOutputOptions container) {
-        container.CopyLossPolicyTo(this);
+        bool keepsChoice = HasLossPolicy && !container.HasLossPolicy && LossPolicy == OfficeLossPolicy.Fail && container.LossPolicy == OfficeLossPolicy.Fail;
+        if (!keepsChoice) container.CopyLossPolicyTo(this);
         FileConflict = OfficeFileConflictPolicy.Replace;
         Progress = null;
     }

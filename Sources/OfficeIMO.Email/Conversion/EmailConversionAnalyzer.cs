@@ -8,7 +8,7 @@ internal static class EmailConversionAnalyzer {
 
         var diagnostics = new List<EmailDiagnostic>();
         // Both source-byte paths keep the MIME content, including any embedded messages.
-        if (document.StoredSource != null && targetFormat == EmailFileFormat.Eml) {
+        if (document.StoredSource != null && targetFormat == EmailFileFormat.Eml && !options.IgnoresSource) {
             if (document.StoredSourceBreaksTransportSignatures) {
                 diagnostics.Add(EmailTransportIntegrity.CreateSignatureDiagnostic(options.GetSignaturePolicy(writesMime: true), "headers", writesMime: true));
             }
@@ -475,7 +475,7 @@ internal static class EmailConversionAnalyzer {
     /// For a DKIM, DomainKeys or ARC signature that gives way when the original would show Bcc recipients that were not asked for.
     /// </remarks>
     internal static byte[]? FindReusableSource(EmailDocument document, EmailFileFormat targetFormat, EmailSaveOptions options) =>
-        document.Format == targetFormat && document.RawSource != null && document.RawSourceModelFingerprint != null &&
+        !options.IgnoresSource && document.Format == targetFormat && document.RawSource != null && document.RawSourceModelFingerprint != null &&
         (options.PreserveRawSource || document.Protection.IsProtected ||
          document.Headers.Any(static header => EmailTransportIntegrity.IsBodySignature(header.Name)) &&
          (options.IncludeBccHeader || !MimeSubjectEditSource.RequiresIncludingBcc(document, options.MaxNestedMessageDepth))) &&

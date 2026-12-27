@@ -352,7 +352,9 @@ EMLX, Maildir, mbox and Zimbra archives, so signatures stay valid. Only the head
 keep the read state outside the message. When a DKIM or ARC signature covers a changed field, it is removed with a
 warning, unless you chose `LossPolicy = OfficeLossPolicy.Fail` or a `SignatureMutationPolicy` yourself. A message without a changed field is the same byte for byte. The mbox variants `Mboxrd` and `Mboxcl2` give back every line;
 `Mboxo` and `Mboxcl` cannot tell `From ` from `>From ` at the start of a line, so a signed message with such a line is a loss
-there. A PST, OST, NSF or OLM file has no original to copy, so the same rule applies to every signed message there, and `SaveAsPst` reports the signature of an internet message as lost.
+there. An mbox file also ends every line with LF. A message with an attachment that would change, because it is not base64, is therefore
+written again with base64, and its DKIM and ARC signatures follow the rule above. An S/MIME or PGP message cannot be written again:
+a changed binary attachment is a loss, and text that only gets other line ends is a warning (`EMAIL_MBOX_CONTENT_CHANGED`), which a chosen `Fail` also refuses. A PST, OST, NSF or OLM file has no original to copy, so the same rule applies to every signed message there, and `SaveAsPst` reports the signature of an internet message as lost.
 
 Output conversion uses `OfficeIMO.Email` and its explicit semantic-loss policy. By default a message that would lose
 content is written and each loss is in the report. With `LossPolicy` set to `Fail` the export throws

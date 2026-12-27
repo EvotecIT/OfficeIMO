@@ -190,6 +190,28 @@ public sealed class EmailTransportIntegrityTests {
         // The policy for the mailbox counts, not the one for its messages.
         Assert.Throws<OfficeConversionException>(() => EmailMailbox.WriteMessages(new[] { entry }, new MemoryStream(),
             new EmailMailboxSaveOptions { MessageOptions = { SignatureMutationPolicy = OfficeSignatureMutationPolicy.BlockSave } }));
+        // A chosen Fail stays chosen when the mailbox has the same policy by default.
+        Assert.Throws<OfficeConversionException>(() => EmailMailbox.WriteMessages(new[] { entry }, new MemoryStream(),
+            new EmailMailboxSaveOptions { MessageOptions = { LossPolicy = OfficeLossPolicy.Fail } }));
+    }
+
+    [Theory]
+    [InlineData("from:x-mozilla-status", null, false)]
+    [InlineData("from:x-mozilla-status", OfficeLossPolicy.Fail, false)]
+    [InlineData("from:to", OfficeLossPolicy.Fail, true)]
+    public void TheStatusHeadersOfAThunderbirdMailboxCountForTheSignature(string signed, OfficeLossPolicy? policy, bool staysValid) {
+        byte[] source = Encoding.ASCII.GetBytes("DKIM-Signature: v=1; a=rsa-sha256; d=example.test; s=s; h=" + signed + "; bh=AAAA; b=AAAA\r\n" +
+            "From: ada@example.test\r\nTo: bob@example.test\r\nSubject: Status\r\n\r\nText\r\n");
+        var entry = new EmailMailboxEntry(EmailDocument.Load(source, new EmailLoadOptions { PreserveRawSource = true }));
+        var options = new EmailMailboxSaveOptions();
+        if (policy != null) options.LossPolicy = policy.Value;
+        using var output = new MemoryStream();
+
+        EmailSaveReport report = new EmailMailboxWriter(options).WriteThunderbirdEntry(entry, output, 1, CancellationToken.None, out _);
+
+        Assert.Equal(!staysValid, report.NativeDiagnostics.Any(diagnostic => diagnostic.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED"));
+        Assert.Equal(!staysValid && policy != null, output.Length == 0);
+        Assert.Equal(staysValid, Encoding.ASCII.GetString(output.ToArray()).Contains("DKIM-Signature", StringComparison.Ordinal));
     }
 
     [Theory]

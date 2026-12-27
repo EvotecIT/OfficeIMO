@@ -147,7 +147,6 @@ internal sealed class ThunderbirdMigrationBundle {
                 ItemCount = checked(ItemCount + 1);
                 AttachmentCount = checked(AttachmentCount + attachments);
                 foreach (string code in row[8].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)) {
-                    // Whether this one counts as a loss depends on the policy, and the footer has the answer.
                     if (code == EmailTransportIntegrity.Code) HasRemovedSignatures = true;
                     else HasItemLoss = true;
                 }
@@ -190,7 +189,7 @@ internal sealed class ThunderbirdMigrationBundle {
             ThunderbirdMigrationJournal.ParseCount(row[1]) != ItemsScanned ||
             ThunderbirdMigrationJournal.ParseCount(row[2]) != ItemCount ||
             ThunderbirdMigrationJournal.ParseCount(row[3]) != ItemsScanned - ItemCount ||
-            (row[4] != "0" && row[4] != "1") || HasItemLoss && row[4] != "1")
+            (row[4] != "0" && row[4] != "1") || (HasItemLoss || HasRemovedSignatures) && row[4] != "1")
             throw Invalid("The mailbox manifest totals do not reconcile.");
         HasLoss = row[4] == "1";
         _hasFooter = true;
@@ -201,7 +200,7 @@ internal sealed class ThunderbirdMigrationBundle {
         if (_hasFooter || _journalHash != checkpoint.JournalHash ||
             ItemsScanned != checkpoint.ItemsScanned || ItemCount != checkpoint.ItemsWritten ||
             checkpoint.FolderIndex != expectedFolder || checkpoint.FolderItems != _activeFolderItems ||
-            HasItemLoss && !checkpoint.HasLoss)
+            (HasItemLoss || HasRemovedSignatures) && !checkpoint.HasLoss)
             throw Invalid("The mailbox manifest no longer matches its checkpoint.");
     }
 

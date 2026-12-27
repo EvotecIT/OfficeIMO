@@ -1,7 +1,8 @@
 {
   "kind": "changed",
   "packages": [
-    "OfficeIMO.Email"
+    "OfficeIMO.Email",
+    "PSWriteOffice"
   ],
   "description": "Received mail with a DKIM, DomainKeys or ARC signature saves, converts and exports under the default settings. A signature that no longer matches is removed with a warning, unless you chose `LossPolicy.Fail` or a `SignatureMutationPolicy` yourself.",
   "breaking": [

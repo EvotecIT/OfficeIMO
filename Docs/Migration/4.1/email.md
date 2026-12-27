@@ -97,7 +97,7 @@ An ordinary Outlook message now converts to EML under the default `LossPolicy.Fa
 
 ### Received mail with DKIM signatures saves by default
 
-A DKIM, DomainKeys or ARC signature that no longer matches is removed with a warning, unless you chose `LossPolicy.Fail` or a `SignatureMutationPolicy` yourself. Before, saving such a message was refused. `SignatureMutationPolicy` is now nullable, and null means that it was not chosen. To refuse these messages as before, set `LossPolicy = OfficeLossPolicy.Fail` or `SignatureMutationPolicy = OfficeSignatureMutationPolicy.BlockSave`. The same rule applies to mbox files and all exports of a mail store. `Security.Sign`, `Encrypt` and `SignAndEncrypt` follow the rule too and report it in `Diagnostics`. S/MIME and PGP messages are protected as before.
+A DKIM, DomainKeys or ARC signature that no longer matches is removed with a warning, unless you chose `LossPolicy.Fail` or a `SignatureMutationPolicy` yourself. Before, saving such a message was refused. `SignatureMutationPolicy` is now nullable, and null means that it was not chosen. To refuse these messages as before, set `LossPolicy = OfficeLossPolicy.Fail` or `SignatureMutationPolicy = OfficeSignatureMutationPolicy.BlockSave`. The same rule applies to mbox files and all exports of a mail store, and to the mail commands of PSWriteOffice, where `-AllowLoss:$false` chooses `Fail`. `Security.Sign`, `Encrypt` and `SignAndEncrypt` follow the rule too and report it in `Diagnostics`. S/MIME and PGP messages are protected as before.
 
 ### Failed saves carry their report
 

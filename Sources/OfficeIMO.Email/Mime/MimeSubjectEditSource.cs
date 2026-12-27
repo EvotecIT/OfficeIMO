@@ -35,7 +35,7 @@ internal sealed class MimeSubjectEditSource {
     internal static MimeSubjectEditSource? FindEligible(EmailDocument document, EmailFileFormat format, EmailSaveOptions options) {
         MimeSubjectEditSource? baseline = document.MimeSubjectEditSource;
         byte[]? source = document.RawSource;
-        if (format != EmailFileFormat.Eml || document.Format != EmailFileFormat.Eml || !options.PreserveRawSource ||
+        if (format != EmailFileFormat.Eml || document.Format != EmailFileFormat.Eml || !options.PreserveRawSource || options.IgnoresSource ||
             baseline == null || source == null || baseline._requiresIncludingBcc && !options.IncludeBccHeader ||
             string.Equals(document.Subject, baseline._originalSubject, StringComparison.Ordinal) ||
             !EmailDocumentStateFingerprint.Matches(document, baseline._modelFingerprint, ignoreRootSubject: true) ||

@@ -47,13 +47,15 @@ internal static class EmailTransportIntegrity {
     /// <summary>
     /// Whether the header is left out of a message that is written again. <see cref="Analyze"/> reports each one. ARC
     /// authentication results are part of an ARC chain, and stay when the message has no ARC signature.
+    /// Determine <paramref name="hasArcSignature"/> once for all headers of the message.
     /// </summary>
-    internal static bool ShouldOmit(EmailDocument document, string name, EmailSaveOptions options, bool writesMime) => IsPayloadDependent(name) ||
+    internal static bool ShouldOmit(string name, bool hasArcSignature, EmailSaveOptions options, bool writesMime) => IsPayloadDependent(name) ||
         (options.GetSignaturePolicy(writesMime) == OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures &&
-         LeavesWithSignatures(name, document.Headers));
+         LeavesWithSignatures(name, hasArcSignature));
 
-    internal static bool LeavesWithSignatures(string name, IEnumerable<EmailHeader> headers) => IsBodySignature(name) ||
-        IsSignatureChain(name) && headers.Any(static header =>
+    internal static bool LeavesWithSignatures(string name, bool hasArcSignature) => IsBodySignature(name) || hasArcSignature && IsSignatureChain(name);
+
+    internal static bool HasArcSignature(IEnumerable<EmailHeader> headers) => headers.Any(static header =>
             IsBodySignature(header.Name.Trim()) && header.Name.TrimStart().StartsWith("ARC-", StringComparison.OrdinalIgnoreCase));
 
     internal static void EnsureMutationAllowed(EmailDocument document, OfficeSignatureMutationPolicy policy) {
@@ -144,7 +146,8 @@ internal static class EmailTransportIntegrity {
         }
 
         void ReportOverlongHeaders(EmailDocument document, string location) {
-            foreach (EmailHeader header in document.Headers.Where(header => !ShouldOmit(document, header.Name, options, writesMime: true) && MimeWriter.HasOverlongLine(header))) {
+            bool hasArcSignature = HasArcSignature(document.Headers);
+            foreach (EmailHeader header in document.Headers.Where(header => !ShouldOmit(header.Name, hasArcSignature, options, writesMime: true) && MimeWriter.HasOverlongLine(header))) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_HEADER_LINE_TOO_LONG",
                     string.Concat("Header '", header.Name, "' has a value that cannot be folded into lines of 998 characters. Mail servers can refuse or cut it."),
                     OfficeDiagnosticSeverity.Warning, location));

@@ -51,6 +51,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         var state = new ThunderbirdMigrationCheckpoint {
             HasLoss = CheckFolderNames(folders) || initialCatalogLoss
         };
+        state.HasBlockingLoss = state.HasLoss;
         CheckDestination();
         if (HasErrors()) return Result(state, committed: false, resumed: false, verification: null);
 
@@ -75,7 +76,8 @@ internal sealed partial class ThunderbirdMailboxMigration {
             if (state.ItemsScanned > _options.MaxItems)
                 throw new OfficeLimitExceededException(OfficeLimitOwners.EmailStore, "MaxItems", _options.MaxItems, message: "A migration checkpoint exceeds the requested source item budget.");
             retained.TrimUncommittedTail(state);
-            if (state.HasLoss) Add("EMAIL_STORE_MAILBOX_MIGRATION_PRIOR_LOSS",
+            state.HasBlockingLoss = retained.HasItemLoss || state.HasLoss && !retained.HasRemovedSignatures;
+            if (state.HasBlockingLoss) Add("EMAIL_STORE_MAILBOX_MIGRATION_PRIOR_LOSS",
                 "The resumed checkpoint includes reported loss. Earlier item diagnostic codes are in its manifest.",
                 OfficeDiagnosticSeverity.Warning);
             ReportEarlierSignatureRemoval(retained);
@@ -86,7 +88,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         session.SetPstMailboxMigrationFolders(folders.Skip(state.FolderIndex).Select(folder => folder.Info.Id), cancellationToken);
         WriteMailboxes(session, folders, state, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        if (state.HasLoss && _options.LossPolicy == OfficeLossPolicy.Fail ||
+        if (state.HasBlockingLoss && _options.LossPolicy == OfficeLossPolicy.Fail ||
             state.ItemsWritten == 0 && state.ItemsSkipped > 0) {
             Add("EMAIL_STORE_MAILBOX_MIGRATION_LOSS_BLOCKED",
                 "The migration did not publish because the loss policy rejected the result or every selected item was skipped.",
