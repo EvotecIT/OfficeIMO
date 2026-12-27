@@ -4,15 +4,11 @@ using System.Globalization;
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfIncrementalUpdater {
-    private const string IncrementalDefaultAppearanceFontName = "Helv";
     private const int IncrementalRadioButtonFlag = 1 << 15;
     private const int IncrementalPushButtonFlag = 1 << 16;
-    private const int IncrementalMultilineFlag = 1 << 12;
-    private const int IncrementalPasswordFlag = 1 << 13;
     private const int IncrementalComboChoiceFlag = 1 << 17;
     private const int IncrementalEditableChoiceFlag = 1 << 18;
     private const int IncrementalMultiSelectChoiceFlag = 1 << 21;
-    private const int IncrementalCombFlag = 1 << 24;
 
     /// <summary>
     /// Appends a simple AcroForm field-value revision to a PDF byte array without rewriting the existing bytes.
@@ -100,7 +96,6 @@ internal static partial class PdfIncrementalUpdater {
         PdfFormFillerOptions? appearanceOptions = effectiveOptions.CreateAppearanceOptions();
         int inheritedFlags = 0;
         int nextObjectNumber = objects.Keys.Count == 0 ? 1 : objects.Keys.Max() + 1;
-        int helveticaFontObjectNumber = 0;
         int? fieldsContainerObjectNumber = fieldsObject is PdfReference fieldsReference ? fieldsReference.ObjectNumber : null;
         PdfDictionary? acroFormDefaultResources = TryReadDefaultResources(objects, acroForm);
         string? acroFormDefaultAppearance = TryReadText(objects, acroForm, "DA");
@@ -124,7 +119,6 @@ internal static partial class PdfIncrementalUpdater {
                 appearanceOptions,
                 new HashSet<int>(),
                 ref nextObjectNumber,
-                ref helveticaFontObjectNumber,
                 readOptions?.Limits.MaxDecodedStreamBytes ?? PdfReadLimits.DefaultMaxDecodedStreamBytes,
                 readOptions?.Limits.MaxDecodedTextCharacters ?? PdfReadLimits.DefaultMaxDecodedTextCharacters,
                 cancellationToken);
@@ -306,7 +300,6 @@ internal static partial class PdfIncrementalUpdater {
         PdfFormFillerOptions? appearanceOptions,
         HashSet<int> visited,
         ref int nextObjectNumber,
-        ref int helveticaFontObjectNumber,
         int maximumDecodedBytes,
         int maximumVisibleTextCharacters,
         CancellationToken cancellationToken) {
@@ -329,7 +322,7 @@ internal static partial class PdfIncrementalUpdater {
         int fieldFlags = ReadFieldFlags(objects, field, inheritedFlags);
         int? fieldQuadding = ReadFieldQuadding(objects, field, inheritedQuadding);
         int? fieldMaxLength = ReadFieldMaxLength(objects, field, inheritedMaxLength);
-        PdfDictionary? defaultResources = TryReadDefaultResources(objects, field) ?? inheritedDefaultResources;
+        PdfDictionary? defaultResources = PdfFormFiller.ReadDefaultResources(objects, field, inheritedDefaultResources);
         string? defaultAppearance = TryReadText(objects, field, "DA") ?? inheritedDefaultAppearance;
         PdfArray? fieldOptions = field.Items.TryGetValue("Opt", out PdfObject? optionsObject) && ResolveObject(objects, optionsObject) is PdfArray optionsArray
             ? optionsArray
@@ -350,17 +343,12 @@ internal static partial class PdfIncrementalUpdater {
                 SetIncrementalWidgetAppearanceStates(objects, field, name, isRadioButtonGroup, generateAppearanceStreams,
                     changedObjectNumbers, new HashSet<int>(), ref nextObjectNumber, cancellationToken);
             } else if (generateAppearanceStreams) {
-                PdfFormFiller.ChoiceAppearanceData? choiceAppearance = null;
-                if (fieldType == "Ch" && (fieldFlags & IncrementalComboChoiceFlag) == 0 && fieldOptions != null) {
-                    field.Items.TryGetValue("V", out PdfObject? selectedValue);
-                    PdfArray? indices = field.Items.TryGetValue("I", out PdfObject? i) ? ResolveObject(objects, i) as PdfArray : null;
-                    int top = field.Get<PdfNumber>("TI") is PdfNumber number && number.Value >= 0 && number.Value <= int.MaxValue ? (int)number.Value : 0;
-                    choiceAppearance = PdfFormFiller.ReadChoiceAppearanceData(objects, fieldOptions, ResolveObject(objects, selectedValue), indices, top, fieldFlags,
-                        maximumVisibleTextCharacters, cancellationToken);
-                }
+                PdfFormFiller.ChoiceAppearanceData? choiceAppearance = fieldType == "Ch"
+                    ? PdfFormFiller.ReadChoiceAppearanceData(objects, field, fieldOptions, fieldFlags, maximumVisibleTextCharacters, cancellationToken)
+                    : null;
                 SetIncrementalTextWidgetAppearances(objects, field, preparedValue.AppearanceValue, fieldFlags, fieldQuadding, fieldMaxLength,
                     defaultResources, defaultAppearance, preparedValue.ForceMultilineAppearance, appearanceOptions, changedObjectNumbers, new HashSet<int>(),
-                    ref nextObjectNumber, ref helveticaFontObjectNumber, choiceAppearance, maximumDecodedBytes, maximumVisibleTextCharacters, cancellationToken);
+                    ref nextObjectNumber, choiceAppearance, maximumDecodedBytes, maximumVisibleTextCharacters, cancellationToken);
             }
 
             remaining.Remove(fullName);
@@ -378,7 +366,7 @@ internal static partial class PdfIncrementalUpdater {
 
             UpdateFormField(objects, kids.Items[i], kidsContainerObjectNumber, fullName, fieldType, fieldFlags, fieldQuadding, fieldMaxLength,
                 defaultResources, defaultAppearance, fieldOptions, fieldValues, remaining, changedObjectNumbers, generateAppearanceStreams, appearanceOptions, visited,
-                ref nextObjectNumber, ref helveticaFontObjectNumber, maximumDecodedBytes, maximumVisibleTextCharacters, cancellationToken);
+                ref nextObjectNumber, maximumDecodedBytes, maximumVisibleTextCharacters, cancellationToken);
         }
     }
 
@@ -397,7 +385,6 @@ internal static partial class PdfIncrementalUpdater {
         HashSet<int> changedObjectNumbers,
         HashSet<int> visited,
         ref int nextObjectNumber,
-        ref int helveticaFontObjectNumber,
         PdfFormFiller.ChoiceAppearanceData? choiceAppearance,
         int maximumDecodedBytes,
         int maximumMeasurementCharacters,
@@ -406,23 +393,23 @@ internal static partial class PdfIncrementalUpdater {
         int fieldFlags = ReadFieldFlags(objects, field, inheritedFlags);
         int? fieldQuadding = ReadFieldQuadding(objects, field, inheritedQuadding);
         int? fieldMaxLength = ReadFieldMaxLength(objects, field, inheritedMaxLength);
-        PdfDictionary? defaultResources = TryReadDefaultResources(objects, field) ?? inheritedDefaultResources;
+        PdfDictionary? defaultResources = PdfFormFiller.ReadDefaultResources(objects, field, inheritedDefaultResources);
         string? defaultAppearance = TryReadText(objects, field, "DA") ?? inheritedDefaultAppearance;
         if (IsWidget(field) && TryReadRect(field, out double width, out double height)) {
             int turn = PdfFormFiller.ReadWidgetRotation(objects, field, ref width, ref height);
             PdfDictionary? widgetAppearanceResources = TryReadIncrementalNormalAppearanceResources(objects, field);
             PdfDictionary? widgetPageResources = TryReadIncrementalWidgetPageResources(objects, field);
             int appearanceObjectNumber = nextObjectNumber++;
-            PdfFormFieldStyle style = ReadIncrementalWidgetAppearanceStyle(objects, field, fieldFlags, fieldQuadding, fieldMaxLength, defaultAppearance);
+            PdfFormFieldStyle style = PdfFormFiller.ReadWidgetAppearanceStyle(objects, field, fieldFlags, fieldQuadding, fieldMaxLength, defaultAppearance);
             if (forceMultilineAppearance) {
                 style.IsMultiline = true;
             }
 
-            double fontSize = ReadIncrementalWidgetAppearanceFontSize(defaultAppearance, height);
+            double fontSize = PdfFormFiller.ReadWidgetAppearanceFontSize(defaultAppearance);
             objects[appearanceObjectNumber] = new PdfIndirectObject(
                 appearanceObjectNumber,
                 0,
-                PdfFormFiller.ApplyWidgetRotation(CreateIncrementalTextAppearanceStream(objects, defaultResources, widgetAppearanceResources, widgetPageResources, defaultAppearance, value, width, height, style, fontSize, appearanceOptions, ref nextObjectNumber, ref helveticaFontObjectNumber, choiceAppearance, maximumDecodedBytes, maximumMeasurementCharacters, cancellationToken), turn, width, height));
+                PdfFormFiller.ApplyWidgetRotation(PdfFormFiller.CreateUpdatedTextWidgetAppearance(objects, defaultResources, widgetAppearanceResources, widgetPageResources, defaultAppearance, value, width, height, style, fontSize, choiceAppearance, appearanceOptions, ref nextObjectNumber, maximumDecodedBytes, maximumMeasurementCharacters, cancellationToken), turn, width, height));
 
             var appearance = new PdfDictionary();
             appearance.Items["N"] = new PdfReference(appearanceObjectNumber, 0);
@@ -430,9 +417,6 @@ internal static partial class PdfIncrementalUpdater {
             // The appearance and any font embedded for it are new objects, numbered from here on.
             for (int added = appearanceObjectNumber; added < nextObjectNumber; added++) {
                 if (objects.ContainsKey(added)) changedObjectNumbers.Add(added);
-            }
-            if (helveticaFontObjectNumber > 0) {
-                changedObjectNumbers.Add(helveticaFontObjectNumber);
             }
         }
 
@@ -451,7 +435,7 @@ internal static partial class PdfIncrementalUpdater {
             if (ResolveObject(objects, kidObject) is PdfDictionary kid) {
                 SetIncrementalTextWidgetAppearances(objects, kid, value, fieldFlags, fieldQuadding, fieldMaxLength, defaultResources,
                     defaultAppearance, forceMultilineAppearance, appearanceOptions, changedObjectNumbers, visited, ref nextObjectNumber,
-                    ref helveticaFontObjectNumber, choiceAppearance, maximumDecodedBytes, maximumMeasurementCharacters, cancellationToken);
+                    choiceAppearance, maximumDecodedBytes, maximumMeasurementCharacters, cancellationToken);
                 if (kidObjectNumber.HasValue) {
                     changedObjectNumbers.Add(kidObjectNumber.Value);
                 }
@@ -514,50 +498,35 @@ internal static partial class PdfIncrementalUpdater {
             return;
         }
 
+        PdfDictionary? stored = ResolveDictionary(objects, widget.Items.TryGetValue("AP", out PdfObject? appearanceObject) ? appearanceObject : null);
         var normalAppearances = new PdfDictionary();
-        int offAppearanceObjectNumber = nextObjectNumber++;
-        objects[offAppearanceObjectNumber] = new PdfIndirectObject(offAppearanceObjectNumber, 0, CreateIncrementalButtonAppearanceStream(width, height, selected: false, isRadioButton, ReadIncrementalWidgetAppearanceStyle(objects, widget)));
-        normalAppearances.Items["Off"] = new PdfReference(offAppearanceObjectNumber, 0);
-        changedObjectNumbers.Add(offAppearanceObjectNumber);
-
-        string? onState = string.Equals(selectedName, "Off", StringComparison.Ordinal) ? preservedOnState : selectedName;
-        if (!string.IsNullOrEmpty(onState)) {
-            int onAppearanceObjectNumber = nextObjectNumber++;
-            objects[onAppearanceObjectNumber] = new PdfIndirectObject(onAppearanceObjectNumber, 0, CreateIncrementalButtonAppearanceStream(width, height, selected: true, isRadioButton, ReadIncrementalWidgetAppearanceStyle(objects, widget)));
-            normalAppearances.Items[onState!] = new PdfReference(onAppearanceObjectNumber, 0);
-            changedObjectNumbers.Add(onAppearanceObjectNumber);
+        if (TryGetIncrementalNormalAppearanceObject(objects, widget, out PdfObject? storedStates) && storedStates is PdfDictionary states) {
+            foreach (KeyValuePair<string, PdfObject> state in states.Items)
+                if (ResolveObject(objects, state.Value) is PdfStream) normalAppearances.Items[state.Key] = state.Value;
         }
+
+        // Switching a button shows another of its drawings. Only a state the file doesn't draw needs a new one.
+        string? onState = string.Equals(selectedName, "Off", StringComparison.Ordinal) ? preservedOnState : selectedName;
+        if (normalAppearances.Items.ContainsKey("Off") && !string.IsNullOrEmpty(onState) && normalAppearances.Items.ContainsKey(onState!)) return;
+
+        PdfFormFieldStyle style = PdfFormFiller.ReadWidgetAppearanceStyle(objects, widget);
+        AddMissing("Off", selected: false, ref nextObjectNumber);
+        if (!string.IsNullOrEmpty(onState)) AddMissing(onState!, selected: true, ref nextObjectNumber);
 
         var appearance = new PdfDictionary();
+        if (stored != null) {
+            foreach (KeyValuePair<string, PdfObject> item in stored.Items) appearance.Items[item.Key] = item.Value;
+        }
         appearance.Items["N"] = normalAppearances;
         widget.Items["AP"] = appearance;
-    }
 
-    private static PdfStream CreateIncrementalTextAppearanceStream(
-        Dictionary<int, PdfIndirectObject> objects,
-        PdfDictionary? inheritedDefaultResources,
-        PdfDictionary? widgetAppearanceResources,
-        PdfDictionary? widgetPageResources,
-        string? defaultAppearance,
-        string value,
-        double width,
-        double height,
-        PdfFormFieldStyle style,
-        double fontSize,
-        PdfFormFillerOptions? appearanceOptions,
-        ref int nextObjectNumber,
-        ref int helveticaFontObjectNumber, PdfFormFiller.ChoiceAppearanceData? choiceAppearance, int maximumDecodedBytes,
-        int maximumMeasurementCharacters, CancellationToken cancellationToken) {
-        string fontResourceName = IncrementalDefaultAppearanceFontName;
-        PdfDictionary resources;
-        if (!TryCreateIncrementalDefaultAppearanceFontResources(objects, defaultAppearance, out fontResourceName, out resources, inheritedDefaultResources, widgetAppearanceResources, widgetPageResources)) {
-            PdfReference fontReference = EnsureIncrementalHelveticaFont(objects, ref nextObjectNumber, ref helveticaFontObjectNumber, inheritedDefaultResources, widgetAppearanceResources, widgetPageResources);
-            resources = CreateIncrementalAppearanceResources(IncrementalDefaultAppearanceFontName, fontReference);
+        void AddMissing(string state, bool selected, ref int objectNumber) {
+            if (normalAppearances.Items.ContainsKey(state)) return;
+            int added = objectNumber++;
+            objects[added] = new PdfIndirectObject(added, 0, CreateIncrementalButtonAppearanceStream(width, height, selected, isRadioButton, style));
+            normalAppearances.Items[state] = new PdfReference(added, 0);
+            changedObjectNumbers.Add(added);
         }
-
-        string effectiveAppearance = "/" + fontResourceName + " " + fontSize.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " Tf";
-        return PdfFormFiller.CreateUpdatedTextWidgetAppearance(objects, resources, widgetAppearanceResources, widgetPageResources, effectiveAppearance, value,
-            width, height, style, fontSize, choiceAppearance, appearanceOptions, ref nextObjectNumber, maximumDecodedBytes, maximumMeasurementCharacters, cancellationToken);
     }
 
     private static PdfStream CreateIncrementalButtonAppearanceStream(double width, double height, bool selected, bool isRadioButton, PdfFormFieldStyle? style = null) {
@@ -571,31 +540,6 @@ internal static partial class PdfIncrementalUpdater {
         return new PdfStream(dictionary, PdfEncoding.Latin1GetBytes(content));
     }
 
-    private static PdfReference EnsureIncrementalHelveticaFont(
-        Dictionary<int, PdfIndirectObject> objects,
-        ref int nextObjectNumber,
-        ref int helveticaFontObjectNumber,
-        params PdfDictionary?[] candidateResources) {
-        if (TryFindFontResource(objects, IncrementalDefaultAppearanceFontName, out PdfReference existingFontReference, candidateResources)) {
-            return existingFontReference;
-        }
-
-        if (helveticaFontObjectNumber == 0) {
-            helveticaFontObjectNumber = nextObjectNumber++;
-            objects[helveticaFontObjectNumber] = new PdfIndirectObject(helveticaFontObjectNumber, 0, PdfStandardFontDictionaryBuilder.BuildStandardType1FontDictionary(PdfStandardFont.Helvetica));
-        }
-
-        return new PdfReference(helveticaFontObjectNumber, 0);
-    }
-
-    private static PdfDictionary CreateIncrementalAppearanceResources(string fontResourceName, PdfObject fontResource) {
-        var fonts = new PdfDictionary();
-        fonts.Items[fontResourceName] = fontResource;
-        var resources = new PdfDictionary();
-        resources.Items["Font"] = fonts;
-        return resources;
-    }
-
     private static PdfArray CreateIncrementalStringArray(IEnumerable<string> values) {
         var array = new PdfArray();
         foreach (string value in values) {
@@ -603,48 +547,6 @@ internal static partial class PdfIncrementalUpdater {
         }
 
         return array;
-    }
-
-    private static bool TryCreateIncrementalDefaultAppearanceFontResources(Dictionary<int, PdfIndirectObject> objects, string? defaultAppearance, out string fontResourceName, out PdfDictionary resources, params PdfDictionary?[] candidateResources) {
-        fontResourceName = IncrementalDefaultAppearanceFontName;
-        resources = null!;
-        if (!PdfDefaultAppearanceParser.TryReadFontResourceName(defaultAppearance, out string defaultAppearanceFontName) ||
-            !TryFindFontResourceObject(objects, defaultAppearanceFontName, out PdfObject? fontObject, candidateResources)) {
-            return false;
-        }
-
-        fontResourceName = defaultAppearanceFontName;
-        resources = CreateIncrementalAppearanceResources(defaultAppearanceFontName, fontObject!);
-        return true;
-    }
-
-    private static bool TryFindFontResource(Dictionary<int, PdfIndirectObject> objects, string name, out PdfReference reference, params PdfDictionary?[] candidateResources) {
-        reference = null!;
-        if (!TryFindFontResourceObject(objects, name, out PdfObject? fontObject, candidateResources) ||
-            fontObject is not PdfReference fontReference) {
-            return false;
-        }
-
-        reference = fontReference;
-        return true;
-    }
-
-    private static bool TryFindFontResourceObject(Dictionary<int, PdfIndirectObject> objects, string name, out PdfObject? fontObject, params PdfDictionary?[] candidateResources) {
-        fontObject = null;
-        var seen = new List<PdfDictionary>();
-        foreach (PdfDictionary? candidateResourcesEntry in candidateResources) {
-            if (candidateResourcesEntry is null || seen.Any(item => ReferenceEquals(item, candidateResourcesEntry))) {
-                continue;
-            }
-
-            seen.Add(candidateResourcesEntry);
-            if (ResolveDictionary(objects, candidateResourcesEntry.Items.TryGetValue("Font", out PdfObject? fontsObject) ? fontsObject : null) is PdfDictionary fonts &&
-                fonts.Items.TryGetValue(name, out fontObject)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static PdfDictionary? TryReadIncrementalNormalAppearanceResources(Dictionary<int, PdfIndirectObject> objects, PdfDictionary widget) {
@@ -681,52 +583,6 @@ internal static partial class PdfIncrementalUpdater {
         }
 
         return null;
-    }
-
-    private static PdfFormFieldStyle ReadIncrementalWidgetAppearanceStyle(Dictionary<int, PdfIndirectObject> objects, PdfDictionary widget, int fieldFlags = 0, int? inheritedQuadding = null, int? inheritedMaxLength = null, string? inheritedDefaultAppearance = null) {
-        var style = new PdfFormFieldStyle {
-            IsMultiline = (fieldFlags & IncrementalMultilineFlag) != 0,
-            IsPassword = (fieldFlags & IncrementalPasswordFlag) != 0,
-            IsComb = (fieldFlags & IncrementalCombFlag) != 0
-        };
-
-        if (TryReadMaxLength(objects, widget, out int maxLength)) {
-            style.MaxLength = maxLength;
-        } else if (inheritedMaxLength.HasValue) {
-            style.MaxLength = inheritedMaxLength.Value;
-        }
-
-        if (ResolveDictionary(objects, widget.Items.TryGetValue("MK", out PdfObject? mkObject) ? mkObject : null) is PdfDictionary mk) {
-            if (TryReadColor(objects, mk, "BG", out global::OfficeIMO.OfficeColor backgroundColor)) {
-                style.BackgroundColor = backgroundColor;
-            }
-
-            if (TryReadColor(objects, mk, "BC", out global::OfficeIMO.OfficeColor borderColor)) {
-                style.BorderColor = borderColor;
-            }
-        }
-
-        if (TryReadWidgetBorderWidth(objects, widget, out double borderWidth)) {
-            style.BorderWidth = global::OfficeIMO.OfficeLength.Points(borderWidth);
-        }
-
-        if (TryReadWidgetBorderStyle(objects, widget, out PdfBorderStyle borderStyle)) {
-            style.BorderStyle = borderStyle;
-        }
-
-        if (TryReadWidgetBorderDashPattern(objects, widget, out IReadOnlyList<double>? borderDashPattern)) {
-            style.BorderDashPattern = borderDashPattern?.Select(global::OfficeIMO.OfficeLength.Points).ToArray();
-        }
-
-        if (TryReadDefaultAppearanceTextColor(objects, widget, inheritedDefaultAppearance, out global::OfficeIMO.OfficeColor textColor)) {
-            style.TextColor = textColor;
-        }
-
-        if (TryReadWidgetTextAlignment(objects, widget, inheritedQuadding, out PdfFormFieldTextAlignment textAlignment)) {
-            style.TextAlignment = textAlignment;
-        }
-
-        return style;
     }
 
     private static HashSet<string> CollectIncrementalButtonNormalAppearanceStates(Dictionary<int, PdfIndirectObject> objects, PdfDictionary field, HashSet<int> visited) {
@@ -857,167 +713,6 @@ internal static partial class PdfIncrementalUpdater {
 
         quadding = (int)quaddingNumber.Value;
         return quadding >= 0 && quadding <= 2;
-    }
-
-    private static bool TryReadWidgetTextAlignment(Dictionary<int, PdfIndirectObject> objects, PdfDictionary widget, int? inheritedQuadding, out PdfFormFieldTextAlignment textAlignment) {
-        textAlignment = PdfFormFieldTextAlignment.Unknown;
-        int effectiveQuadding;
-        if (TryReadQuadding(objects, widget, out int quadding)) {
-            effectiveQuadding = quadding;
-        } else if (inheritedQuadding.HasValue) {
-            effectiveQuadding = inheritedQuadding.Value;
-        } else {
-            return false;
-        }
-
-        switch (effectiveQuadding) {
-            case 0:
-                textAlignment = PdfFormFieldTextAlignment.Left;
-                return true;
-            case 1:
-                textAlignment = PdfFormFieldTextAlignment.Center;
-                return true;
-            case 2:
-                textAlignment = PdfFormFieldTextAlignment.Right;
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    private static bool TryReadColor(Dictionary<int, PdfIndirectObject> objects, PdfDictionary dictionary, string key, out global::OfficeIMO.OfficeColor color) {
-        color = global::OfficeIMO.OfficeColor.Black;
-        if (!dictionary.Items.TryGetValue(key, out PdfObject? colorObject) ||
-            ResolveObject(objects, colorObject) is not PdfArray colorArray ||
-            colorArray.Items.Count < 3 ||
-            ResolveObject(objects, colorArray.Items[0]) is not PdfNumber red ||
-            ResolveObject(objects, colorArray.Items[1]) is not PdfNumber green ||
-            ResolveObject(objects, colorArray.Items[2]) is not PdfNumber blue) {
-            return false;
-        }
-
-        color = global::OfficeIMO.OfficeColor.FromNormalizedRgb(ClampColor(red.Value), ClampColor(green.Value), ClampColor(blue.Value));
-        return true;
-    }
-
-    private static bool TryReadWidgetBorderWidth(Dictionary<int, PdfIndirectObject> objects, PdfDictionary widget, out double borderWidth) {
-        borderWidth = 0D;
-        if (ResolveDictionary(objects, widget.Items.TryGetValue("BS", out PdfObject? borderStyleObject) ? borderStyleObject : null) is PdfDictionary borderStyle &&
-            borderStyle.Items.TryGetValue("W", out PdfObject? borderStyleWidthObject) &&
-            TryReadNonNegativeFiniteNumber(objects, borderStyleWidthObject, out borderWidth)) {
-            return true;
-        }
-
-        if (widget.Items.TryGetValue("Border", out PdfObject? borderObject) &&
-            ResolveObject(objects, borderObject) is PdfArray border &&
-            border.Items.Count >= 3 &&
-            TryReadNonNegativeFiniteNumber(objects, border.Items[2], out borderWidth)) {
-            return true;
-        }
-
-        return false;
-    }
-
-    private static bool TryReadWidgetBorderStyle(Dictionary<int, PdfIndirectObject> objects, PdfDictionary widget, out PdfBorderStyle borderStyle) {
-        borderStyle = PdfBorderStyle.Solid;
-        if (ResolveDictionary(objects, widget.Items.TryGetValue("BS", out PdfObject? borderStyleObject) ? borderStyleObject : null) is not PdfDictionary borderStyleDictionary ||
-            borderStyleDictionary.Get<PdfName>("S") is not PdfName styleName) {
-            return false;
-        }
-
-        switch (styleName.Name) {
-            case "D":
-                borderStyle = PdfBorderStyle.Dashed;
-                return true;
-            case "U":
-                borderStyle = PdfBorderStyle.Underline;
-                return true;
-            case "B":
-                borderStyle = PdfBorderStyle.Beveled;
-                return true;
-            case "I":
-                borderStyle = PdfBorderStyle.Inset;
-                return true;
-            case "S":
-                borderStyle = PdfBorderStyle.Solid;
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    private static bool TryReadWidgetBorderDashPattern(Dictionary<int, PdfIndirectObject> objects, PdfDictionary widget, out IReadOnlyList<double>? borderDashPattern) {
-        borderDashPattern = null;
-        if (ResolveDictionary(objects, widget.Items.TryGetValue("BS", out PdfObject? borderStyleObject) ? borderStyleObject : null) is not PdfDictionary borderStyle ||
-            borderStyle.Get<PdfName>("S")?.Name != "D") {
-            return false;
-        }
-
-        if (!borderStyle.Items.TryGetValue("D", out PdfObject? dashObject)) {
-            borderDashPattern = new[] { 3D };
-            return true;
-        }
-
-        return TryReadDashPattern(objects, dashObject, out borderDashPattern);
-    }
-
-    private static bool TryReadDashPattern(Dictionary<int, PdfIndirectObject> objects, PdfObject dashObject, out IReadOnlyList<double>? dashPattern) {
-        dashPattern = null;
-        if (ResolveObject(objects, dashObject) is not PdfArray dashArray || dashArray.Items.Count == 0) {
-            return false;
-        }
-
-        var values = new double[dashArray.Items.Count];
-        bool hasPositiveSegment = false;
-        for (int i = 0; i < dashArray.Items.Count; i++) {
-            if (!TryReadNonNegativeFiniteNumber(objects, dashArray.Items[i], out double segment)) {
-                return false;
-            }
-
-            if (segment > 0D) {
-                hasPositiveSegment = true;
-            }
-
-            values[i] = segment;
-        }
-
-        if (!hasPositiveSegment) {
-            return false;
-        }
-
-        dashPattern = values;
-        return true;
-    }
-
-    private static bool TryReadNonNegativeFiniteNumber(Dictionary<int, PdfIndirectObject> objects, PdfObject numberObject, out double value) {
-        value = 0D;
-        if (ResolveObject(objects, numberObject) is not PdfNumber number ||
-            number.Value < 0D ||
-            double.IsNaN(number.Value) ||
-            double.IsInfinity(number.Value)) {
-            return false;
-        }
-
-        value = number.Value;
-        return true;
-    }
-
-    private static bool TryReadDefaultAppearanceTextColor(Dictionary<int, PdfIndirectObject> objects, PdfDictionary widget, string? inheritedDefaultAppearance, out global::OfficeIMO.OfficeColor color) {
-        return PdfDefaultAppearanceParser.TryReadTextColor(TryReadText(objects, widget, "DA") ?? inheritedDefaultAppearance, out color);
-    }
-
-    private static double ReadIncrementalWidgetAppearanceFontSize(string? defaultAppearance, double height) {
-        return PdfDefaultAppearanceParser.TryReadFontSize(defaultAppearance, out double fontSize)
-            ? fontSize
-            : Math.Max(6D, Math.Min(12D, height - 4D));
-    }
-
-    private static double ClampColor(double value) {
-        if (value < 0D) {
-            return 0D;
-        }
-
-        return value > 1D ? 1D : value;
     }
 
     private static byte[] AppendIncrementalObjects(

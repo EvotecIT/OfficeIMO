@@ -358,7 +358,7 @@ internal static partial class PdfAcroFormEditor {
             width,
             height,
             style,
-            PdfFormFiller.ReadWidgetAppearanceFontSize(defaultAppearance, height),
+            PdfFormFiller.ReadWidgetAppearanceFontSize(defaultAppearance),
             field.FullName,
             appearanceOptions,
             ref nextObjectNumber,

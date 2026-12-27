@@ -495,7 +495,7 @@ public class PdfFormAndIncrementalUpdateCoverageTests {
     }
 
     [Fact]
-    public void IncrementalUpdater_PreservesRadioWidgetOnStatesWhenRegeneratingAppearances() {
+    public void IncrementalUpdater_SwitchesRadioWidgetsBetweenTheirStoredAppearances() {
         byte[] pdf = PdfDocument.Create()
             .RadioButtonGroup("Payment.Method", new[] { "Card", "Cash", "Wire" }, value: "Card")
             .ToBytes();
@@ -517,9 +517,8 @@ public class PdfFormAndIncrementalUpdateCoverageTests {
         string appended = PdfEncoding.Latin1GetString(updatedAgain).Substring(PdfEncoding.Latin1GetString(updated).Length);
         PdfFormField field = Assert.Single(PdfInspector.Inspect(updatedAgain).FormFields);
         Assert.Equal("Card", field.Value);
-        Assert.Contains(" c S", appended, StringComparison.Ordinal);
-        Assert.Contains(" c f", appended, StringComparison.Ordinal);
-        Assert.DoesNotContain("1.25 w", appended, StringComparison.Ordinal);
+        Assert.Equal(new[] { "Card", "Off", "Off" }, field.Widgets.Select(static widget => widget.AppearanceState));
+        Assert.DoesNotContain("/Subtype /Form", appended, StringComparison.Ordinal);
     }
 
     private static void AssertCheckboxExportValue(byte[] pdf) {

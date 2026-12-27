@@ -173,6 +173,13 @@ internal static class PdfDefaultAppearanceParser {
         !double.IsNaN(value) &&
         !double.IsInfinity(value);
 
+    /// <summary>A device colour by its number of components: gray, RGB or CMYK.</summary>
+    internal static global::OfficeIMO.OfficeColor FromComponents(double[] values) => values.Length switch {
+        1 => FromGray(values[0]),
+        3 => global::OfficeIMO.OfficeColor.FromNormalizedRgb(values[0], values[1], values[2]),
+        _ => FromCmyk(values[0], values[1], values[2], values[3])
+    };
+
     private static global::OfficeIMO.OfficeColor FromGray(double gray) {
         double component = ClampColor(gray);
         return global::OfficeIMO.OfficeColor.FromNormalizedRgb(component, component, component);
