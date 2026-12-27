@@ -44,6 +44,21 @@ public partial class Word {
         Assert.Equal(paneWidth, pane.Width, 0.1D);
     }
 
+    // Word for Windows keeps the thinnest line it has at every page scale; Word for Mac shrinks the line with the page.
+    [Theory]
+    [InlineData(WordPdfWordEdition.WordForWindows, .14D, .14D)]
+    [InlineData(WordPdfWordEdition.WordForMac, .179D, .538D)]
+    public void SaveAsPdf_DashesTheLineToABalloonLikeWord(WordPdfWordEdition edition, double width, double dash) {
+        using PdfPigDocument pdf = RenderBalloons(BalloonParagraph(CommentStart, BalloonRun("Reviewed"), CommentEnd, CommentMark), BalloonComment(1, "Check"), edition);
+
+        var dashed = pdf.GetPage(1).Paths.Where(path => path.LineDashPattern is { } pattern && pattern.Array.Count > 0).ToList();
+        Assert.NotEmpty(dashed);
+        Assert.All(dashed, path => {
+            Assert.Equal(width, (double)path.LineWidth, .002D);
+            Assert.All(path.LineDashPattern!.Value.Array, length => Assert.Equal(dash, (double)length, .004D));
+        });
+    }
+
     [Theory]
     [InlineData("paragraphs")]
     [InlineData("table")]
