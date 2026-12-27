@@ -1,5 +1,6 @@
 using OfficeIMO.Ocr;
 using OfficeIMO.Ocr.Process;
+using OfficeIMO.Processes.Internal;
 
 namespace OfficeIMO.Ocr.Tesseract;
 
@@ -18,7 +19,7 @@ public sealed partial class TesseractOcrEngine {
             if (_options.Dpi.HasValue) {
                 arguments.Add("--dpi"); arguments.Add(_options.Dpi.Value.ToString(CultureInfo.InvariantCulture));
             }
-            OcrProcessResult process = await OcrProcessRunner.RunAsync(new OcrProcessCommand {
+            OfficeProcessResult process = await OfficeProcessRunner.RunAsync(new OfficeProcessCommand {
                 FileName = _options.ExecutablePath, Arguments = arguments, Timeout = _options.Timeout,
                 WorkingDirectory = workingDirectory,
                 MaxStandardOutputCharacters = _options.MaxProcessOutputCharacters,

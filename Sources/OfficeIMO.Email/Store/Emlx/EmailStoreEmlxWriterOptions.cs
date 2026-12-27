@@ -10,7 +10,7 @@ namespace OfficeIMO.Email.Store;
 /// </remarks>
 internal sealed class EmailStoreEmlxWriterOptions : OfficeOutputOptions {
     /// <summary>Creates EMLX writer options with the defaults.</summary>
-    public EmailStoreEmlxWriterOptions() => LossPolicy = OfficeLossPolicy.Fail;
+    public EmailStoreEmlxWriterOptions() => UseDefaultLossPolicy(OfficeLossPolicy.Fail);
 
     /// <summary>EML settings for the message inside the file.</summary>
     public EmailSaveOptions MessageOptions { get; set; } = new EmailSaveOptions();
@@ -60,8 +60,7 @@ internal sealed class EmailStoreEmlxWriterOptions : OfficeOutputOptions {
         message.Format = null;
         message.OnReport = null;
         message.Progress = null;
-        return new EmailStoreEmlxWriterOptions {
-            LossPolicy = save.LossPolicy,
+        var options = new EmailStoreEmlxWriterOptions {
             FileConflict = save.FileConflict,
             MaxOutputBytes = save.MaxOutputBytes,
             MessageOptions = message,
@@ -69,6 +68,8 @@ internal sealed class EmailStoreEmlxWriterOptions : OfficeOutputOptions {
             MaxMetadataDepth = save.MaxEmlxMetadataDepth,
             MaxMetadataProperties = save.MaxEmlxMetadataProperties
         };
+        save.CopyLossPolicyTo(options);
+        return options;
     }
 
     /// <summary>The validated copy one writer works with.</summary>

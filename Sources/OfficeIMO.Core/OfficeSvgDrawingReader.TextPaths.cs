@@ -45,9 +45,13 @@ public static partial class OfficeSvgDrawingReader {
                 double runAdvance = 0D;
                 for (int glyphIndex = 0; glyphIndex < glyphs.Count; glyphIndex++) {
                     double glyphAdvance = glyphAdvances[glyphIndex];
-                    double distance = startOffset + ((source.X + runAdvance + (glyphAdvance / 2D)) * path!.AuthorUnitScale);
+                    double distance = startOffset + source.X + viewX + runAdvance + (glyphAdvance / 2D);
                     runAdvance += glyphAdvance;
                     if (!path!.TryResolve(distance, out OfficePoint point, out double angleDegrees)) continue;
+                    if (source.PathShift != 0D) {
+                        double angle = angleDegrees * Math.PI / 180D;
+                        point = new OfficePoint(point.X - Math.Sin(angle) * source.PathShift, point.Y + Math.Cos(angle) * source.PathShift);
+                    }
                     double glyphWidth = Math.Max(0.1D, glyphAdvance / source.GlyphScale);
                     var replacement = new SvgTextRun(
                         glyphs[glyphIndex],
@@ -163,12 +167,10 @@ public static partial class OfficeSvgDrawingReader {
                 unsupported++;
                 return false;
             }
-            double authorUnitScale = 1D;
             if (TrySvgLength(targetElement.Attribute("pathLength")?.Value, out double authoredPathLength) && authoredPathLength > 0D) {
-                authorUnitScale = totalLength / authoredPathLength;
-                if (!percentageOffset) startOffset *= authorUnitScale;
+                if (!percentageOffset) startOffset *= totalLength / authoredPathLength;
             }
-            path = new SvgFlattenedTextPath(segments, totalLength, authorUnitScale);
+            path = new SvgFlattenedTextPath(segments, totalLength);
             return true;
         } finally {
             references.Exit(referenceId);
@@ -289,14 +291,12 @@ public static partial class OfficeSvgDrawingReader {
     private sealed class SvgFlattenedTextPath {
         private readonly IReadOnlyList<SvgTextPathSegment> _segments;
 
-        internal SvgFlattenedTextPath(IReadOnlyList<SvgTextPathSegment> segments, double length, double authorUnitScale) {
+        internal SvgFlattenedTextPath(IReadOnlyList<SvgTextPathSegment> segments, double length) {
             _segments = segments;
             Length = length;
-            AuthorUnitScale = authorUnitScale;
         }
 
         internal double Length { get; }
-        internal double AuthorUnitScale { get; }
 
         internal bool TryResolve(double distance, out OfficePoint point, out double angleDegrees) {
             point = default;

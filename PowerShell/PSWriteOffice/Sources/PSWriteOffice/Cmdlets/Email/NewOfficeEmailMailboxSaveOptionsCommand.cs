@@ -28,11 +28,13 @@ public sealed class NewOfficeEmailMailboxSaveOptionsCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         EmailSaveOptions message = MessageOptions ?? new EmailSaveOptions();
-        WriteObject(new EmailMailboxSaveOptions {
-            LossPolicy = message.LossPolicy,
+        var options = new EmailMailboxSaveOptions {
             FileConflict = message.FileConflict,
             MessageOptions = message,
             MboxVariant = Variant
-        });
+        };
+        // A Fail that was chosen for the messages stays with them.
+        if (message.LossPolicy != options.LossPolicy) options.LossPolicy = message.LossPolicy;
+        WriteObject(options);
     }
 }

@@ -162,14 +162,14 @@ public partial class DrawingTests {
     [Theory]
     [InlineData("<feOffset in='later' dx='1' result='a'/><feOffset in='a' result='later'/>")]
     [InlineData("<feColorMatrix values='1 0'/>")]
-    [InlineData("<feBlend in='SourceGraphic' in2='SourceAlpha' mode='hue'/>")]
+    [InlineData("<feBlend in='SourceGraphic' in2='SourceGraphic' mode='hue'/>")]
     [InlineData("<feOffset in='SourceGraphic'/><feColorMatrix color-interpolation-filters='sRGB'/>")]
     [InlineData("<feBlend in='SourceGraphic' in2='SourceAlpha' no-composite='no-composite'/>")]
-    public void SvgFilterGraphReportsUnsupportedGraphAndPreservesSource(string primitives) {
+    public void SvgFilterGraphDrawsWhatBrowsersMakeOfUnusualSteps(string primitives) {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><defs><filter id='f'>"
             + primitives + "</filter></defs><rect x='2' y='2' width='5' height='5' fill='lime' filter='url(#f)'/></svg>";
         Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
-        Assert.Equal(1, unsupported);
+        Assert.Equal(0, unsupported);
         Assert.True(OfficeDrawingRasterRenderer.Render(drawing!).GetPixel(4, 4).G > 240);
     }
 
@@ -192,16 +192,17 @@ public partial class DrawingTests {
             + "<filter id='f' filterUnits='userSpaceOnUse' width='100000' height='100000'><feColorMatrix/></filter></defs>"
             + "<rect width='10' height='10' fill='red' filter='url(#f)'/></svg>";
         Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(huge), null, out OfficeDrawing? bounded, out int unsupported));
-        Assert.Equal(1, unsupported);
-        Assert.Empty(FilterGraphElements(bounded!).OfType<OfficeDrawingImage>());
-        const string shared = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'><defs>"
+        Assert.Equal(0, unsupported);
+        Assert.True(OfficeRasterImageDecoder.TryDecode(Assert.Single(FilterGraphElements(bounded!).OfType<OfficeDrawingImage>()).Bytes, out OfficeRasterImage? picture));
+        Assert.InRange((double)picture!.Width * picture.Height, 1D, 16_000_000D);
+        string shared = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'><defs>"
             + "<filter id='f'><feGaussianBlur in='SourceAlpha' stdDeviation='32'/></filter></defs>"
-            + "<rect x='40' y='40' width='300' height='300' filter='url(#f)'/>"
-            + "<rect x='40' y='40' width='300' height='300' filter='url(#f)'/></svg>";
+            + string.Concat(Enumerable.Repeat("<rect x='40' y='40' width='300' height='300' filter='url(#f)'/>", 100)) + "</svg>";
         Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(shared), null, out OfficeDrawing? drawing, out unsupported));
-        Assert.Equal(1, unsupported);
-        Assert.Single(FilterGraphElements(drawing!).OfType<OfficeDrawingImage>());
-        Assert.Single(FilterGraphElements(drawing!).OfType<OfficeDrawingShape>());
+        // The shapes that no longer fit the shared work are drawn without the filter.
+        Assert.InRange(unsupported, 1, 99);
+        Assert.Equal(unsupported, FilterGraphElements(drawing!).OfType<OfficeDrawingShape>().Count());
+        Assert.Equal(100 - unsupported, FilterGraphElements(drawing!).OfType<OfficeDrawingImage>().Count());
     }
 
     [Fact]

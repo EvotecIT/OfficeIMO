@@ -52,7 +52,7 @@ public sealed class SvgContentSafetyCssBoundaryTests {
     }
 
     [Fact]
-    public void UnsupportedEmbeddedSvgImageMakesFollowingPaintIncomplete() {
+    public void EmbeddedSvgImageOverTextIsReportOnly() {
         string image = Convert.ToBase64String(Encoding.UTF8.GetBytes(
             "<svg xmlns='http://www.w3.org/2000/svg' width='220' height='120'><rect width='220' height='120' fill='white'/></svg>"));
         byte[] svg = Svg(
@@ -63,7 +63,7 @@ public sealed class SvgContentSafetyCssBoundaryTests {
             OfficeSvgDrawingReader.InspectContentSafety(svg).Findings,
             item => item.TextPreview == "embedded image payload");
 
-        Assert.Equal(OfficeContentConcealmentKind.NonPrimaryContent, finding.Kind);
+        Assert.Equal(OfficeContentConcealmentKind.Other, finding.Kind);
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
     }
 
@@ -101,7 +101,7 @@ public sealed class SvgContentSafetyCssBoundaryTests {
     }
 
     [Fact]
-    public void UnsupportedPatternPaintMakesProjectionReportOnly() {
+    public void PatternPaintOverTextIsReportOnly() {
         byte[] svg = Svg(
             "<defs><pattern id='paint' patternUnits='userSpaceOnUse' width='220' height='120' viewBox='0 0 220 120'>" +
             "<rect width='220' height='120' fill='black'/></pattern></defs>" +
@@ -112,16 +112,17 @@ public sealed class SvgContentSafetyCssBoundaryTests {
             OfficeSvgDrawingReader.InspectContentSafety(svg).Findings,
             item => item.TextPreview == "pattern paint payload");
 
-        Assert.Equal(OfficeContentConcealmentKind.NonPrimaryContent, finding.Kind);
+        Assert.Equal(OfficeContentConcealmentKind.LowContrastText, finding.Kind);
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
     }
 
     [Fact]
-    public void UnsupportedPaintProducedByVarFailsClosed() {
+    public void FallbackPaintProducedByVarKeepsTextVisible() {
         byte[] svg = Svg(
             "<g fill='none'><text style='--paint:url(#missing) red;fill:var(--paint)' x='10' y='35'>browser visible paint</text></g>");
 
-        Assert.Throws<InvalidDataException>(() => OfficeSvgDrawingReader.InspectContentSafety(svg));
+        Assert.DoesNotContain(OfficeSvgDrawingReader.InspectContentSafety(svg).Findings, item =>
+            item.TextPreview == "browser visible paint" && item.CleanupCapability == OfficeContentCleanupCapability.RemoveText);
     }
 
     [Fact]
@@ -158,7 +159,7 @@ public sealed class SvgContentSafetyCssBoundaryTests {
     }
 
     [Fact]
-    public void UnsupportedForeignObjectPaintMakesProjectionReportOnly() {
+    public void ForeignObjectPaintOverTextIsReportOnly() {
         byte[] svg = Encoding.UTF8.GetBytes(
             "<svg xmlns='http://www.w3.org/2000/svg' xmlns:xhtml='http://www.w3.org/1999/xhtml' width='220' height='120' viewBox='0 0 220 120'>" +
             "<text x='10' y='35'>foreign object payload</text>" +
@@ -168,7 +169,7 @@ public sealed class SvgContentSafetyCssBoundaryTests {
             OfficeSvgDrawingReader.InspectContentSafety(svg).Findings,
             item => item.TextPreview == "foreign object payload");
 
-        Assert.Equal(OfficeContentConcealmentKind.NonPrimaryContent, finding.Kind);
+        Assert.Equal(OfficeContentConcealmentKind.Other, finding.Kind);
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
         Assert.Contains("incomplete", finding.Evidence, StringComparison.OrdinalIgnoreCase);
     }
@@ -247,7 +248,7 @@ public sealed class SvgContentSafetyCssBoundaryTests {
     }
 
     [Fact]
-    public void UnsupportedCompoundClipMakesProjectionReportOnly() {
+    public void CompoundClipThatHidesTextIsReportOnly() {
         byte[] svg = Svg(
             "<defs><clipPath id='compound'>" +
             "<rect x='150' width='10' height='10'/><rect x='180' width='10' height='10'/>" +
@@ -258,7 +259,7 @@ public sealed class SvgContentSafetyCssBoundaryTests {
             OfficeSvgDrawingReader.InspectContentSafety(svg).Findings,
             item => item.TextPreview == "compound clip payload");
 
-        Assert.Equal(OfficeContentConcealmentKind.NonPrimaryContent, finding.Kind);
+        Assert.Equal(OfficeContentConcealmentKind.ClippedContent, finding.Kind);
         Assert.Equal(OfficeContentCleanupCapability.ReportOnly, finding.CleanupCapability);
     }
 

@@ -95,6 +95,10 @@ int findings = opened.EmailReport?.NativeDiagnostics.Count ?? 0;
 
 An ordinary Outlook message now converts to EML under the default `LossPolicy.Fail`, which refused almost all of them before. Code that expects an `OfficeConversionException` for every MSG or PST message gets a file instead. The conversion still stops for what EML has no place for: follow-up flags, votes, the reply or forward icon and Bcc recipients that `IncludeBccHeader` does not ask for. The report names them.
 
+### Received mail with DKIM signatures saves by default
+
+A DKIM, DomainKeys or ARC signature that no longer matches is removed with a warning, unless you chose `LossPolicy.Fail` or a `SignatureMutationPolicy` yourself. Before, saving such a message was refused. `SignatureMutationPolicy` is now nullable, and null means that it was not chosen. To refuse these messages as before, set `LossPolicy = OfficeLossPolicy.Fail` or `SignatureMutationPolicy = OfficeSignatureMutationPolicy.BlockSave`. The same rule applies to mbox files and all exports of a mail store, and to the mail commands of PSWriteOffice, where `-AllowLoss:$false` chooses `Fail`. `Security.Sign`, `Encrypt` and `SignAndEncrypt` follow the rule too and report it in `Diagnostics`. S/MIME and PGP messages are protected as before.
+
 ### Failed saves carry their report
 
 Saving a message or a mailbox that cannot be written, such as one with an attachment whose content was not loaded, throws `OfficeConversionException` instead of `InvalidDataException`. Its `Report` lists every finding, as it already did when the loss policy refused a save. Catch `OfficeConversionException` for both.
@@ -192,7 +196,7 @@ Set `EmailStoreQuery.Resumable = true` to page through results. A checkpoint ide
 
 ### Saved checkpoints from 4.0
 
-Checkpoints that 4.0 saved for a store search, an address book search or a conversion to PST are refused with a message that says so. Finish such work with 4.0 or start it again. Checkpoints of `EmailStorePstWriter` and of a Thunderbird migration still work.
+Checkpoints that 4.0 saved for a store search, an address book search or a conversion to PST are refused with a message that says so. Finish such work with 4.0 or start it again. Checkpoints of `EmailStorePstWriter` and of a Thunderbird migration still work, except for a Thunderbird migration that set `LossPolicy.Fail` itself: it is refused with that setting, so start it again with a new destination.
 
 ### Exporting and converting a mail store
 
@@ -243,6 +247,7 @@ Reports that repeated each other are one type. `HasLoss` tells what `Disposition
 | `EmailStoreRecoveryExportReport.RecoveredCount` | `EmailStoreRecoveryExportReport.ItemsWritten` |  |
 | `EmailStorePstSplitPlan.QueryPlan` | `EmailStorePstSplitPlan.Options.Query` |  |
 | `EmailStoreMailboxConversionReport.Committed` | `EmailStoreFolderExportReport.IsCommitted` |  |
+| `EmailStoreMergeSourceReport.Completed` | `EmailStoreMergeSourceReport.IsComplete` |  |
 | `EmailStoreReminderQueue.ScannedItems, EmailStoreAssociatedDataCatalog.ScannedItems` | `ItemsScanned` |  |
 | `InspectedItems, EmailStoreValidationReport.ItemsExamined` | `ItemsScanned` |  |
 | `SkippedItems` | `ItemsSkipped` | Lists keep their names, such as `ArchiveExtractionResult.SkippedFiles`. |

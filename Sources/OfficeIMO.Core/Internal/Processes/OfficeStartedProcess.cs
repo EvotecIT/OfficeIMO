@@ -1,10 +1,10 @@
-namespace OfficeIMO.Ocr.Process;
+namespace OfficeIMO.Processes.Internal;
 
-/// <summary>Owns a started OCR process and its redirected readers.</summary>
-internal sealed class OcrStartedProcess : IDisposable {
+/// <summary>Owns a started process and its redirected readers.</summary>
+internal sealed class OfficeStartedProcess : IDisposable {
     private bool _disposed;
 
-    internal OcrStartedProcess(System.Diagnostics.Process process, TextReader standardOutput, TextReader standardError) {
+    internal OfficeStartedProcess(System.Diagnostics.Process process, TextReader standardOutput, TextReader standardError) {
         Process = process;
         StandardOutput = standardOutput;
         StandardError = standardError;

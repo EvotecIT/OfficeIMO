@@ -6,6 +6,7 @@ internal static partial class MimeParser {
     internal const string RelatedRootNotHtmlDiagnosticCode = "EMAIL_MIME_RELATED_ROOT_NOT_HTML";
     internal const string RelatedRootTypeMismatchDiagnosticCode = "EMAIL_MIME_RELATED_ROOT_TYPE_MISMATCH";
     internal const string EmptyBoundaryDiagnosticCode = "EMAIL_MIME_BOUNDARY_EMPTY";
+    internal const string NestedMessageLimitDiagnosticCode = "EMAIL_MIME_NESTED_MESSAGE_LIMIT";
     internal const string BoundaryNotClosedDiagnosticCode = "EMAIL_MIME_BOUNDARY_NOT_CLOSED";
     // MaxMimeDepth starts again inside every embedded message, so both limits together would allow more than a thousand
     // levels of recursion, which overflows a 1 MB stack.
@@ -55,9 +56,7 @@ internal static partial class MimeParser {
         bool isRelatedSibling = false, bool isDefaultRelatedRoot = false,
         EmailProtectionKind inheritedBodyProtection = EmailProtectionKind.None, bool isUnsplitContent = false,
         bool nameIsBody = false) {
-        if (mimeDepth > state.Options.MaxMimeDepth) {
-            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMimeDepth), mimeDepth, state.Options.MaxMimeDepth);
-        }
+        state.EnsureDepth(mimeDepth);
         // Content recovered from a multipart entity is that entity's own, so it counts as neither a part nor a level.
         if (!isUnsplitContent) state.CountPart();
         MimeHeaderParser.ReportDuplicateSingletonHeaders(headers, state.Diagnostics, location);
@@ -394,7 +393,7 @@ internal static partial class MimeParser {
                 // The caller requested only the parent representation.
             } else if (nestedMessageDepth >= state.Options.MaxNestedMessageDepth ||
                 state.EnclosingLevels + mimeDepth >= MaxLevelsAroundMessage) {
-                state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_NESTED_MESSAGE_LIMIT",
+                state.Diagnostics.Add(new EmailDiagnostic(NestedMessageLimitDiagnosticCode,
                     "The embedded message was retained but not parsed because the nested-message limit was reached.",
                     OfficeDiagnosticSeverity.Warning, location));
             } else {
@@ -664,12 +663,7 @@ internal static partial class MimeParser {
         string location,
         string defaultContentType,
         bool nameIsBody) {
-        if (mimeDepth > state.Options.MaxMimeDepth) {
-            throw EmailLimit.Exceeded(
-                nameof(EmailLoadOptions.MaxMimeDepth),
-                mimeDepth,
-                state.Options.MaxMimeDepth);
-        }
+        state.EnsureDepth(mimeDepth);
         if (state.TryGetLookahead(data, offset, count, out PreferredBodyKind known)) return known;
         PreferredBodyKind kind = FindPreferredBodyKind(headers, data, offset, count, state, mimeDepth, location, defaultContentType,
             nameIsBody);

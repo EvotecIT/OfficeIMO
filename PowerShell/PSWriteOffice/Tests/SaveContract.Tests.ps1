@@ -175,6 +175,34 @@ Describe 'Save-Office commands' {
         Test-Path -LiteralPath $path | Should -BeTrue
     }
 
+    It 'save received mail without its DKIM signature and name that, unless the caller chose to refuse loss' {
+        $source = Join-Path $TestDrive 'received.eml'
+        $lines = 'DKIM-Signature: v=1; a=rsa-sha256; d=example.com; s=s; h=from:subject; bh=AAAA; b=AAAA', 'From: ada@example.com',
+            'To: bob@example.net', 'Subject: Received', 'Date: Mon, 02 Mar 2026 10:00:00 +0000', 'Message-ID: <1@example.com>', '', 'Text', ''
+        [IO.File]::WriteAllText($source, $lines -join "`r`n")
+        $message = Open-OfficeEmail -Path $source
+        $mailbox = New-OfficeEmailMailbox
+        $mailbox.AddMessage([Activator]::CreateInstance((Get-TestPSWriteOfficeType -AssemblyName 'OfficeIMO.Email' -TypeName 'OfficeIMO.Email.EmailMailboxEntry' -CommandName 'Save-OfficeEmailMailbox'), $message))
+        $save = @{
+            'message.eml' = { param($Path, $More) $message | Save-OfficeEmail -Path $Path @More }
+            'options.eml' = { param($Path, $More) $message | Save-OfficeEmail -Path $Path -SaveOptions (New-OfficeEmailSaveOptions @More) }
+            'mail.mbox' = { param($Path, $More) $mailbox | Save-OfficeEmailMailbox -Path $Path @More }
+            'options.mbox' = { param($Path, $More) $mailbox | Save-OfficeEmailMailbox -Path $Path -SaveOptions (New-OfficeEmailSaveOptions @More | New-OfficeEmailMailboxSaveOptions) }
+            'edited.eml' = { param($Path, $More) Copy-Item -LiteralPath $source -Destination $Path; Open-OfficeEmail -Path $Path -Content { $_.Subject = 'Edited' } @More }
+        }
+
+        foreach ($name in $save.Keys) {
+            $path = Join-Path $TestDrive $name
+            $warnings = & $save[$name] $path @{} 3>&1
+            "$warnings" | Should -BeLike '*signature headers*removed*' -Because $name
+            Get-Content -LiteralPath $path -Raw | Should -Not -BeLike '*DKIM-Signature*' -Because $name
+
+            $refusedPath = Join-Path $TestDrive "refused-$name"
+            { & $save[$name] $refusedPath @{ AllowLoss = $false; ErrorAction = 'Stop' } } | Should -Throw -Because $name
+            if ($name -ne 'edited.eml') { Test-Path -LiteralPath $refusedPath | Should -BeFalse -Because $name }
+        }
+    }
+
     It 'save an ordinary Word RTF file without a warning, and name real loss once with its count' {
         $source = Join-Path $TestDrive 'word.rtf'
         $path = Join-Path $TestDrive 'edited.rtf'

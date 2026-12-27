@@ -8,7 +8,7 @@ namespace OfficeIMO.Email.Store;
 public sealed class EmailStoreThunderbirdMigrationOptions : OfficeOutputOptions {
     /// <summary>Creates options with the defaults.</summary>
     public EmailStoreThunderbirdMigrationOptions() {
-        LossPolicy = OfficeLossPolicy.Fail;
+        UseDefaultLossPolicy(OfficeLossPolicy.Fail);
         FileConflict = OfficeFileConflictPolicy.Fail;
         MaxOutputBytes = long.MaxValue;
     }

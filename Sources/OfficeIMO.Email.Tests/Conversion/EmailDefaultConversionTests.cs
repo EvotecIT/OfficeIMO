@@ -144,7 +144,8 @@ public sealed class EmailDefaultConversionTests {
         EmailDocument document = EmailDocument.Load(Encoding.ASCII.GetBytes(Dkim));
         document.Subject = "Changed";
 
-        OfficeConversionException blocked = Assert.Throws<OfficeConversionException>(() => document.ToBytes());
+        OfficeConversionException blocked = Assert.Throws<OfficeConversionException>(() =>
+            document.ToBytes(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Fail }));
 
         Assert.Contains(nameof(EmailSaveOptions.SignatureMutationPolicy), blocked.Message);
     }

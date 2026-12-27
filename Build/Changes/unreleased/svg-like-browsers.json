@@ -1,0 +1,14 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Html",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Xps"
+  ],
+  "description": "SVG pictures in documents, HTML pages, PDF and image output look much more like they do in browsers. Filters and CSS filter functions, patterns, masks, combined clip paths, symbols without a `viewBox`, embedded SVG pictures, HTML labels from diagram programs, text spacing and `textLength` are drawn now, and a file with a mistake is drawn as far as a browser draws it instead of being rejected. Word, Excel, PowerPoint and PDF no longer leave out an SVG picture because of editor metadata, unknown elements or labels in HTML. Items larger than a CSS flex container overflow it on both sides when they are centered.",
+  "pr": 4977
+}

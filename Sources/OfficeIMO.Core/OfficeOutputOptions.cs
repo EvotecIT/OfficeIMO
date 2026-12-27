@@ -36,8 +36,28 @@ public abstract class OfficeOutputOptions {
     /// listing all of it, before anything is written; under <see cref="OfficeLossPolicy.Report"/> they leave that content out,
     /// write the file and report what they left out. Only content no valid file of that format can hold, such as more rows
     /// than the format allows, refuses the save under either policy.
+    ///
+    /// Many writers start with <see cref="OfficeLossPolicy.Fail"/>. For mail there is one difference between that default and
+    /// setting <see cref="OfficeLossPolicy.Fail"/> yourself: by default a DKIM, DomainKeys or ARC signature that no longer
+    /// matches the message is removed with a warning, because nearly every received message has one and writing the message
+    /// again always breaks it. When you set <see cref="OfficeLossPolicy.Fail"/>, such a message is refused.
     /// </remarks>
-    public OfficeLossPolicy LossPolicy { get; set; }
+    public OfficeLossPolicy LossPolicy { get => _lossPolicy ?? _defaultLossPolicy; set => _lossPolicy = value; }
+
+    private OfficeLossPolicy? _lossPolicy;
+    private OfficeLossPolicy _defaultLossPolicy;
+
+    /// <summary>Whether the caller set <see cref="LossPolicy"/>, instead of leaving the default.</summary>
+    internal bool HasLossPolicy => _lossPolicy.HasValue;
+
+    /// <summary>Sets the policy that counts until the caller sets one.</summary>
+    internal void UseDefaultLossPolicy(OfficeLossPolicy policy) => _defaultLossPolicy = policy;
+
+    /// <summary>Hands the policy to the options of another writer, with the knowledge whether the caller set it.</summary>
+    internal void CopyLossPolicyTo(OfficeOutputOptions target) {
+        target._lossPolicy = _lossPolicy;
+        target._defaultLossPolicy = _defaultLossPolicy;
+    }
 
     /// <summary>What a path save does when the destination file already exists. Defaults to <see cref="OfficeFileConflictPolicy.Replace"/>.</summary>
     public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Replace;
@@ -93,7 +113,7 @@ public abstract class OfficeOutputOptions {
     /// </remarks>
     protected void CopyOutputOptionsTo(OfficeOutputOptions target) {
         if (target == null) throw new ArgumentNullException(nameof(target));
-        target.LossPolicy = LossPolicy;
+        CopyLossPolicyTo(target);
         target.FileConflict = FileConflict;
         target.Culture = Culture is { IsReadOnly: false } ? (System.Globalization.CultureInfo)Culture.Clone() : Culture;
         target.Progress = Progress;

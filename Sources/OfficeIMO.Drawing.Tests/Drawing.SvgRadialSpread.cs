@@ -6,8 +6,8 @@ namespace OfficeIMO.Tests;
 
 public sealed class DrawingSvgRadialSpreadTests {
     [Theory]
-    [InlineData("repeat", false, 0)]
-    [InlineData("reflect", true, 0)]
+    [InlineData("repeat", false, .01)]
+    [InlineData("reflect", true, .01)]
     [InlineData("repeat", true, .1)]
     [InlineData("reflect", false, .1)]
     public void ShrinkingSpreadPreservesNegativeCyclesAndTransparentExterior(string spread, bool path, double endRadius) {

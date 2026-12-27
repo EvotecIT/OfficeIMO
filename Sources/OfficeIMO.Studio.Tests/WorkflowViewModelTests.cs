@@ -352,7 +352,7 @@ public sealed class WorkflowViewModelTests {
     }
 
     [Fact]
-    public async Task DocumentHealthInspectionPopulatesReadableBeforeReport() {
+    public Task DocumentHealthInspectionPopulatesReadableBeforeReport() => RunOnInterfaceThread(async () => {
         using var scope = new TestDirectory();
         string input = Path.Combine(scope.Path, "source.pdf");
         PdfDocument.Create(compose => compose.Page(page => page.Content(content => content.Item(item =>
@@ -368,10 +368,10 @@ public sealed class WorkflowViewModelTests {
         Assert.Contains("1 page", viewModel.BeforeSummary, StringComparison.Ordinal);
         Assert.Equal("No artifact was written.", viewModel.AfterSummary);
         Assert.False(viewModel.HasOutput);
-    }
+    });
 
     [Fact]
-    public async Task RepairPlanRemainsReportOnly() {
+    public Task RepairPlanRemainsReportOnly() => RunOnInterfaceThread(async () => {
         using var scope = new TestDirectory();
         string input = Path.Combine(scope.Path, "source.pdf");
         PdfDocument.Create(compose => compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(600), global::OfficeIMO.OfficeLength.Points(800)))).Save(input);
@@ -386,7 +386,7 @@ public sealed class WorkflowViewModelTests {
         Assert.Equal("Completed", viewModel.Status);
         Assert.False(viewModel.HasOutput);
         Assert.Contains("not needed", viewModel.Summary, StringComparison.OrdinalIgnoreCase);
-    }
+    });
 
     [Fact]
     public async Task FailedRunClearsPreviousHealthEvidenceAndUsesFailureState() {
@@ -440,7 +440,7 @@ public sealed class WorkflowViewModelTests {
     }
 
     [Fact]
-    public async Task DocumentHealthDisposeCancelsWithoutRacingFinally() {
+    public Task DocumentHealthDisposeCancelsWithoutRacingFinally() => RunOnInterfaceThread(async () => {
         using var scope = new TestDirectory();
         string input = Path.Combine(scope.Path, "source.pdf");
         PdfDocument.Create(compose => compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(600), global::OfficeIMO.OfficeLength.Points(800)))).Save(input);
@@ -463,6 +463,12 @@ public sealed class WorkflowViewModelTests {
         await run.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.False(viewModel.IsBusy);
         Assert.Equal("Cancelled", viewModel.Status);
+    });
+
+    /// <summary>Progress arrives in order there, as in the app. Without its context, a late update can replace the final status.</summary>
+    private static async Task RunOnInterfaceThread(Func<Task> test) {
+        using var session = TestAppBuilder.StartSession();
+        await session.Dispatch(async () => { await test(); return true; }, CancellationToken.None);
     }
 
     private sealed class BlockingWorkflowRunner : IOfficeWorkflowRunner {

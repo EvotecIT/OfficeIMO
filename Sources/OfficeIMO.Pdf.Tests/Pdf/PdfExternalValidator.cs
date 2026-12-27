@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Pdf;
+using Xunit;
 
 namespace OfficeIMO.Tests.Pdf;
 
@@ -29,15 +31,13 @@ internal sealed class PdfExternalValidator {
         Name + " was not configured, so external validation was not run." + Environment.NewLine +
         "Set OFFICEIMO_VERAPDF, OFFICEIMO_VERAPDF_PATH, OFFICEIMO_PDFUA_VALIDATOR, OFFICEIMO_PDFUA_VALIDATOR_PATH, OFFICEIMO_MUSTANG, OFFICEIMO_MUSTANG_PATH, OFFICEIMO_PDFX_VALIDATOR, or OFFICEIMO_PDFX_VALIDATOR_PATH as appropriate, or add the tool to PATH." + Environment.NewLine;
 
-    internal static PdfExternalValidator VeraPdf(string flavor = "3b") {
-        ArgumentException.ThrowIfNullOrWhiteSpace(flavor);
-
+    /// <summary>Finds the installed veraPDF. <see cref="PdfVeraPdf"/> checks PDFs with it through the product API.</summary>
+    internal static PdfExternalValidator VeraPdf() {
         string? explicitPath = FirstNonEmpty(
             Environment.GetEnvironmentVariable("OFFICEIMO_VERAPDF"),
             Environment.GetEnvironmentVariable("OFFICEIMO_VERAPDF_PATH"));
         string? path = explicitPath ?? FindOnPath("verapdf", "verapdf.bat", "verapdf.exe");
-        string[] args = GetConfiguredArgs("OFFICEIMO_VERAPDF_ARGS", "-f", flavor, "{pdf}");
-        return new PdfExternalValidator("veraPDF", path, args, explicitPath == null && path != null, flavor);
+        return new PdfExternalValidator("veraPDF", path, Array.Empty<string>(), explicitPath == null && path != null);
     }
 
     internal static PdfExternalValidator QpdfCheck() {
@@ -288,6 +288,30 @@ internal sealed class PdfExternalValidator {
         } catch (IOException) {
         } catch (UnauthorizedAccessException) {
         }
+    }
+}
+
+internal static class PdfVeraPdf {
+    /// <summary>Checks a PDF with the installed veraPDF; null when it isn't installed and not required.</summary>
+    internal static PdfExternalValidationResult? Validate(byte[] pdf, PdfComplianceProfile profile, Action<string>? writeProof = null) {
+        PdfExternalValidator validator = PdfExternalValidator.VeraPdf();
+        if (!validator.IsAvailable) {
+            writeProof?.Invoke(validator.GetNotConfiguredText());
+            PdfExternalValidator.SkipUnlessRequired(validator);
+            return null;
+        }
+        PdfExternalValidationResult result = PdfDocument.Load(new MemoryStream(pdf)).CreateComplianceArtifact(profile)
+            .ValidateWithVeraPdfAsync(validator.ExecutablePath!).GetAwaiter().GetResult();
+        // Build/Export-PdfComplianceProof.ps1 reads the status, exit code and version.
+        writeProof?.Invoke("veraPDF validation status: " + result.Status + Environment.NewLine
+            + "veraPDF exited with code " + result.ExitCode + " using " + result.ExecutablePath + " " + result.Arguments + Environment.NewLine
+            + result.Diagnostic + Environment.NewLine);
+        return result;
+    }
+
+    internal static void AssertPasses(byte[] pdf, PdfComplianceProfile profile, Action<string>? writeProof = null) {
+        PdfExternalValidationResult? result = Validate(pdf, profile, writeProof);
+        if (result != null) Assert.True(result.Status == PdfExternalValidationStatus.Passed, result.Diagnostic);
     }
 }
 

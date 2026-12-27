@@ -9,7 +9,7 @@ public static partial class OfficeSvgDrawingReader {
     private static void AddText(
         XElement element,
         OfficeDrawing drawing,
-        SvgPaintContext style,
+        in SvgPaintContext style,
         SvgPaintServerRegistry paintServers,
         SvgElementReferenceRegistry references,
         OfficeTransform transform,
@@ -25,7 +25,7 @@ public static partial class OfficeSvgDrawingReader {
         ref int unsupported) {
         var runs = new List<SvgTextRun>();
         var textPaths = new List<SvgTextPathLayout>();
-        var cursor = new SvgTextCursor { Chunk = -1 };
+        var cursor = new SvgTextCursor { Chunk = -1, X = -viewX, Baseline = -viewY, LineY = -viewY };
         bool preserve = ResolveAncestorSvgTextSpace(element, ref unsupported);
         AddTextElementRuns(element, style, paintServers, references, drawing.Fonts, transform, preserve, false, viewX, viewY,
             drawing.Width, drawing.Height, runs, textPaths, observer: null, 0D, 0D, null, 0, ref cursor, ref unsupported);
@@ -59,7 +59,7 @@ public static partial class OfficeSvgDrawingReader {
 
     private static void AddTextElementRuns(
         XElement element,
-        SvgPaintContext inheritedStyle,
+        in SvgPaintContext inheritedStyle,
         SvgPaintServerRegistry paintServers,
         SvgElementReferenceRegistry references,
         OfficeFontFaceCollection fonts,
@@ -71,7 +71,7 @@ public static partial class OfficeSvgDrawingReader {
         double viewportWidth,
         double viewportHeight,
         IList<SvgTextRun> runs,
-        ICollection<SvgTextPathLayout> textPaths,
+        IList<SvgTextPathLayout> textPaths,
         SvgContentSafetyTextObserver? observer,
         double inheritedBaselineShift,
         double inheritedOwnBaselineShift,
@@ -79,7 +79,7 @@ public static partial class OfficeSvgDrawingReader {
         int depth,
         ref SvgTextCursor cursor,
         ref int unsupported) {
-        if (depth > MaximumSvgNestingDepth) {
+        if (depth > MaximumSvgNestingDepth || !HasStackForSvgLevel()) {
             unsupported++;
             return;
         }
@@ -115,7 +115,7 @@ public static partial class OfficeSvgDrawingReader {
             element, inheritedPositioning, viewX, viewY, viewportWidth, viewportHeight, style.FontSize, ref unsupported);
         if (cursor.Chunk < 0) cursor.Chunk = 0;
         int firstRun = runs.Count;
-        bool adjustGlyphs = TryReadTextLengthAdjustment(element, out double authoredLength, ref unsupported);
+        bool adjustLength = TryReadTextLengthAdjustment(element, out double authoredLength, out bool adjustGlyphs, ref unsupported);
 
         foreach (XNode node in element.Nodes()) {
             if (runs.Count >= MaximumTextRuns) {
@@ -134,43 +134,84 @@ public static partial class OfficeSvgDrawingReader {
                     return;
                 }
                 int firstTextRun = runs.Count;
-                double fontSize = Math.Max(0.1D, style.FontSize);
-                if (style.WritingMode != SvgWritingMode.HorizontalTb) {
-                    AddVerticalTextRuns(text, style, fonts, references, transform, baselineShift, positioning, viewX, viewY, runs, ref cursor, ref unsupported);
-                    observer?.Associate(textNode, style, runs, firstTextRun);
-                    continue;
+                foreach (SvgCoveredText covered in SplitSvgTextByFontCoverage(text, style, fonts, references)) {
+                    if (runs.Count >= MaximumTextRuns) {
+                        ReportTextRunLimit(ref cursor, ref unsupported);
+                        return;
+                    }
+                    SvgPaintContext coveredStyle = style;
+                    coveredStyle.FontFamily = covered.FontFamily;
+                    if (style.WritingMode != SvgWritingMode.HorizontalTb) {
+                        AddVerticalTextRuns(covered.Text, coveredStyle, fonts, references, transform, baselineShift, positioning, viewX, viewY, runs, ref cursor, ref unsupported);
+                    } else {
+                        AddHorizontalTextRuns(covered.Text, coveredStyle, fonts, references, transform, baselineShift, positioning, viewX, viewY, runs, ref cursor, ref unsupported);
+                    }
                 }
-                AddHorizontalTextRuns(text, style, fonts, references, transform, baselineShift, positioning, viewX, viewY, runs, ref cursor, ref unsupported);
                 observer?.Associate(textNode, style, runs, firstTextRun);
                 continue;
             }
             if (node is XElement child && child.Name.Namespace == element.Name.Namespace &&
                 (child.Name.LocalName.Equals("tspan", StringComparison.OrdinalIgnoreCase) ||
                  child.Name.LocalName.Equals("a", StringComparison.OrdinalIgnoreCase))) {
+                if (child.Attribute("x") != null || child.Attribute("y") != null) {
+                    EndSvgTextLine(style, fonts, references, transform, baselineShift, positioning, viewX, viewY, runs, ref cursor, ref unsupported);
+                }
                 AddTextElementRuns(child, style, paintServers, references, fonts, transform, preserve, true, viewX, viewY,
                     viewportWidth, viewportHeight, runs, textPaths, observer, baselineShift, ownBaselineShift, positioning, depth + 1, ref cursor, ref unsupported);
             } else if (node is XElement textPath && textPath.Name.Namespace == element.Name.Namespace &&
                 textPath.Name.LocalName.Equals("textPath", StringComparison.OrdinalIgnoreCase)) {
+                EndSvgTextLine(style, fonts, references, transform, baselineShift, positioning, viewX, viewY, runs, ref cursor, ref unsupported);
+                if (cursor.HasText) {
+                    // Every path starts its own line of text.
+                    cursor.Chunk++;
+                    cursor.X = -viewX;
+                    cursor.Baseline = cursor.LineY = -viewY;
+                }
                 int pathStart = runs.Count;
                 AddTextElementRuns(textPath, style, paintServers, references, fonts, transform, preserve, true, viewX, viewY,
                     viewportWidth, viewportHeight, runs, textPaths, observer, baselineShift, ownBaselineShift, positioning, depth + 1, ref cursor, ref unsupported);
-                if (runs.Count > pathStart) textPaths.Add(new SvgTextPathLayout(textPath, pathStart, runs.Count));
+                if (runs.Count > pathStart) {
+                    foreach (SvgTextRun run in runs.Skip(pathStart)) run.PathShift = run.Baseline - cursor.LineY;
+                    textPaths.Add(new SvgTextPathLayout(textPath, pathStart, runs.Count));
+                    int discarded = 0;
+                    if (textPath.NextNode != null && TryResolveTextPath(textPath, references, viewX, viewY, ref discarded, out SvgFlattenedTextPath? path, out _)
+                        && path!.TryResolve(path.Length, out OfficePoint end, out _)) {
+                        // Text after the path continues at its end.
+                        cursor.Chunk++;
+                        cursor.X = end.X;
+                        cursor.Baseline = cursor.LineY = end.Y;
+                    }
+                }
             } else if (node is XElement tref && tref.Name.Namespace == element.Name.Namespace &&
                 tref.Name.LocalName.Equals("tref", StringComparison.OrdinalIgnoreCase)) {
                 AddReferencedTextRuns(
                     tref, style, paintServers, references, fonts, transform, preserve, viewX, viewY,
                     viewportWidth, viewportHeight, runs, textPaths, baselineShift, ownBaselineShift,
                     positioning, observer, depth + 1, ref cursor, ref unsupported);
-            } else if (node is XElement) {
+            } else if (node is XElement other && other.Name.Namespace == element.Name.Namespace) {
                 unsupported++;
             }
         }
-        if (adjustGlyphs && firstRun < runs.Count) ApplyTextLengthAdjustment(runs, firstRun, runs[firstRun].X, authoredLength, ref cursor, ref unsupported);
+        if (!adjustLength || firstRun >= runs.Count) return;
+        if (adjustGlyphs || !TryApplyTextLengthSpacing(runs, firstRun, authoredLength, fonts, references, textPaths, observer, ref cursor)) {
+            ApplyTextLengthAdjustment(runs, firstRun, runs[firstRun].X, authoredLength, ref cursor, ref unsupported);
+        }
+    }
+
+    /// <summary>Puts a waiting space at the end of its own line, before text that starts somewhere else.</summary>
+    private static void EndSvgTextLine(
+        in SvgPaintContext style, OfficeFontFaceCollection fonts, SvgElementReferenceRegistry references, OfficeTransform transform,
+        double baselineShift, SvgTextPositioning? positioning, double viewX, double viewY, IList<SvgTextRun> runs, ref SvgTextCursor cursor, ref int unsupported) {
+        if (!cursor.PendingSpace || !cursor.HasText || runs.Count >= MaximumTextRuns) return;
+        cursor.PendingSpace = false;
+        if (style.WritingMode != SvgWritingMode.HorizontalTb) AddVerticalTextRuns(" ", style, fonts, references, transform, baselineShift, positioning, viewX, viewY, runs, ref cursor, ref unsupported);
+        else AddHorizontalTextRuns(" ", style, fonts, references, transform, baselineShift, positioning, viewX, viewY, runs, ref cursor, ref unsupported);
+        cursor.EndsWithSpace = true;
     }
 
     private static void AddReferencedTextRuns(
         XElement tref,
-        SvgPaintContext style,
+        in SvgPaintContext style,
         SvgPaintServerRegistry paintServers,
         SvgElementReferenceRegistry references,
         OfficeFontFaceCollection fonts,
@@ -181,7 +222,7 @@ public static partial class OfficeSvgDrawingReader {
         double viewportWidth,
         double viewportHeight,
         IList<SvgTextRun> runs,
-        ICollection<SvgTextPathLayout> textPaths,
+        IList<SvgTextPathLayout> textPaths,
         double baselineShift,
         double ownBaselineShift,
         SvgTextPositioning? positioning,
@@ -218,7 +259,7 @@ public static partial class OfficeSvgDrawingReader {
 
     private static void AddHorizontalTextRuns(
         string text,
-        SvgPaintContext style,
+        in SvgPaintContext style,
         OfficeFontFaceCollection fonts,
         SvgElementReferenceRegistry references,
         OfficeTransform transform,
@@ -228,14 +269,21 @@ public static partial class OfficeSvgDrawingReader {
         double viewY,
         ICollection<SvgTextRun> runs,
         ref SvgTextCursor cursor,
-        ref int unsupported) {
+        ref int unsupported,
+        double trailingSpace = 0D) {
         double fontSize = Math.Max(0.1D, style.FontSize);
-        if (positioning == null || !positioning.RequiresPerCharacterRuns) {
+        double letterSpacing = style.LetterSpacing.Value, wordSpacing = style.WordSpacing.Value;
+        if (positioning?.RequiresPerCharacterRuns != true && letterSpacing == 0D && wordSpacing != 0D && text.IndexOf(' ') >= 0) {
+            AddWordSpacedTextRuns(text, style, fonts, references, transform, baselineShift, positioning, viewX, viewY, runs, ref cursor, ref unsupported);
+            return;
+        }
+        if (positioning?.RequiresPerCharacterRuns != true && letterSpacing == 0D) {
             double rotation = positioning?.Apply(ref cursor, viewX, viewY) ?? 0D;
             double width = MeasureSvgText(text, fontSize, style, fonts, out IOfficeFontProgram? fontProgram, references.CancellationToken);
             double baseline = ResolveTextBaseline(cursor.Baseline, fontSize, style.AlignmentBaseline ?? style.DominantBaseline) - baselineShift;
-            runs.Add(new SvgTextRun(text, cursor.X, baseline, width, fontSize, cursor.Chunk, style.TextAnchor, style, transform, fontProgram, rotation));
-            cursor.X += width;
+            runs.Add(new SvgTextRun(text, cursor.X, baseline, width, fontSize, cursor.Chunk, style.TextAnchor, style, transform, fontProgram, rotation,
+                inlineAdvance: width + trailingSpace));
+            cursor.X += width + trailingSpace;
             cursor.HasText = true;
             positioning?.Advance(OfficeTextElements.Split(text).Count);
             return;
@@ -245,21 +293,22 @@ public static partial class OfficeSvgDrawingReader {
                 ReportTextRunLimit(ref cursor, ref unsupported);
                 return;
             }
-            double rotation = positioning.Apply(ref cursor, viewX, viewY);
+            double rotation = positioning?.Apply(ref cursor, viewX, viewY) ?? 0D;
             double width = MeasureSvgText(glyph, fontSize, style, fonts, out IOfficeFontProgram? fontProgram, references.CancellationToken);
             double baseline = ResolveTextBaseline(cursor.Baseline, fontSize, style.AlignmentBaseline ?? style.DominantBaseline) - baselineShift;
             runs.Add(new SvgTextRun(
                 glyph, cursor.X, baseline, width, fontSize, cursor.Chunk, style.TextAnchor,
-                style, transform, fontProgram, rotation));
-            cursor.X += width;
+                style, transform, fontProgram, rotation, cursor.X, baseline,
+                inlineAdvance: width + letterSpacing + (glyph == " " ? wordSpacing : 0D)));
+            cursor.X += width + letterSpacing + (glyph == " " ? wordSpacing : 0D);
             cursor.HasText = true;
-            positioning.Advance(1);
+            positioning?.Advance(1);
         }
     }
 
     private static void AddVerticalTextRuns(
         string text,
-        SvgPaintContext style,
+        in SvgPaintContext style,
         OfficeFontFaceCollection fonts,
         SvgElementReferenceRegistry references,
         OfficeTransform transform,
@@ -274,23 +323,23 @@ public static partial class OfficeSvgDrawingReader {
         bool alwaysSideways = style.WritingMode is SvgWritingMode.SidewaysRl or SvgWritingMode.SidewaysLr
             || style.TextOrientation == SvgTextOrientation.Sideways;
         double fontSize = Math.Max(0.1D, style.FontSize);
-        foreach (string glyph in OfficeTextElements.Split(text)) {
+        foreach (string glyph in SplitVerticalSvgText(text, whole: positioning?.RequiresPerCharacterRuns != true && style.LetterSpacing.Value == 0D,
+                     alwaysSideways, style.TextOrientation == SvgTextOrientation.Upright)) {
             if (runs.Count >= MaximumTextRuns) {
                 ReportTextRunLimit(ref cursor, ref unsupported);
                 return;
             }
             double authoredRotation = positioning?.Apply(ref cursor, viewX, viewY) ?? 0D;
             double glyphWidth = MeasureSvgText(glyph, fontSize, style, fonts, out IOfficeFontProgram? fontProgram, references.CancellationToken);
-            double advance = fontSize;
-            double centerX = cursor.X;
-            double centerY = cursor.Baseline + advance / 2D - baselineShift;
-            bool upright = !alwaysSideways
-                && (style.TextOrientation == SvgTextOrientation.Upright
-                    || OfficeTextElements.IsVerticalMixedOrientationUpright(glyph));
+            bool upright = IsUprightInVerticalSvgText(glyph, alwaysSideways, style.TextOrientation == SvgTextOrientation.Upright);
+            // Sideways letters keep their own advance; upright ones take an em.
+            double advance = upright ? fontSize : glyphWidth;
+            double centerX = cursor.X + baselineShift;
+            double centerY = cursor.Baseline + advance / 2D;
             runs.Add(new SvgTextRun(
                 glyph,
                 centerX - glyphWidth / 2D,
-                centerY + fontSize / 2D,
+                centerY + fontSize * 0.35D,
                 glyphWidth,
                 fontSize,
                 cursor.Chunk,
@@ -303,9 +352,9 @@ public static partial class OfficeSvgDrawingReader {
                 centerY,
                 isVertical: true,
                 inlineAdvance: advance));
-            cursor.Baseline += advance;
+            cursor.Baseline += advance + style.LetterSpacing.Value;
             cursor.HasText = true;
-            positioning?.Advance(1);
+            positioning?.Advance(OfficeTextElements.Split(glyph).Count);
         }
     }
 
@@ -322,7 +371,7 @@ public static partial class OfficeSvgDrawingReader {
     private static double MeasureSvgText(
         string text,
         double fontSize,
-        SvgPaintContext style,
+        in SvgPaintContext style,
         OfficeFontFaceCollection fonts,
         out IOfficeFontProgram? program,
         System.Threading.CancellationToken cancellationToken) {
@@ -357,8 +406,9 @@ public static partial class OfficeSvgDrawingReader {
         || value.Equals("unset", StringComparison.OrdinalIgnoreCase)
         || TryParseBaselineShift(value, out _);
 
-    private static bool TryReadTextLengthAdjustment(XElement element, out double textLength, ref int unsupported) {
+    private static bool TryReadTextLengthAdjustment(XElement element, out double textLength, out bool adjustGlyphs, ref int unsupported) {
         textLength = 0D;
+        adjustGlyphs = false;
         string? value = element.Attribute("textLength")?.Value;
         string? mode = element.Attribute("lengthAdjust")?.Value;
         if (string.IsNullOrWhiteSpace(value)) {
@@ -369,10 +419,7 @@ public static partial class OfficeSvgDrawingReader {
             unsupported++;
             return false;
         }
-        if (string.IsNullOrWhiteSpace(mode) || !mode!.Trim().Equals("spacingAndGlyphs", StringComparison.OrdinalIgnoreCase)) {
-            unsupported++;
-            return false;
-        }
+        adjustGlyphs = mode != null && mode.Trim().Equals("spacingAndGlyphs", StringComparison.OrdinalIgnoreCase);
         return true;
     }
 
@@ -399,6 +446,7 @@ public static partial class OfficeSvgDrawingReader {
         foreach (SvgTextRun run in adjusted) {
             run.X = origin + ((run.X - origin) * scale);
             run.Width *= scale;
+            run.InlineAdvance *= scale;
             run.GlyphScale *= scale;
             run.HasExplicitAdvance = true;
         }
@@ -410,10 +458,11 @@ public static partial class OfficeSvgDrawingReader {
         switch (value.ToLowerInvariant()) {
             case "auto" or "alphabetic": return true;
             case "hanging": baseline = SvgDominantBaseline.Hanging; return true;
-            case "text-before-edge": baseline = SvgDominantBaseline.TextBeforeEdge; return true;
+            case "text-before-edge" or "before-edge": baseline = SvgDominantBaseline.TextBeforeEdge; return true;
             case "middle": baseline = SvgDominantBaseline.Middle; return true;
             case "central": baseline = SvgDominantBaseline.Central; return true;
-            case "text-after-edge" or "ideographic": baseline = SvgDominantBaseline.TextAfterEdge; return true;
+            case "text-after-edge" or "after-edge" or "ideographic": baseline = SvgDominantBaseline.TextAfterEdge; return true;
+            case "mathematical": baseline = SvgDominantBaseline.Mathematical; return true;
             default: return false;
         }
     }
@@ -426,6 +475,7 @@ public static partial class OfficeSvgDrawingReader {
             SvgDominantBaseline.Hanging => 0.72D,
             SvgDominantBaseline.TextBeforeEdge => 0.905D,
             SvgDominantBaseline.Middle => 0.26D,
+            SvgDominantBaseline.Mathematical => 0.4525D,
             SvgDominantBaseline.Central => 0.35D,
             SvgDominantBaseline.TextAfterEdge => -0.212D,
             _ => 0D
@@ -441,12 +491,13 @@ public static partial class OfficeSvgDrawingReader {
         var builder = new StringBuilder(raw.Length);
         foreach (char character in raw) {
             if (IsSvgCssWhitespace(character)) {
-                if (cursor.HasText || builder.Length > 0) cursor.PendingSpace = true;
+                if ((cursor.HasText && !cursor.EndsWithSpace) || builder.Length > 0) cursor.PendingSpace = true;
                 continue;
             }
             if (cursor.PendingSpace && (cursor.HasText || builder.Length > 0)) builder.Append(' ');
             builder.Append(character);
             cursor.PendingSpace = false;
+            cursor.EndsWithSpace = false;
         }
         return builder.ToString();
     }
@@ -491,7 +542,7 @@ public static partial class OfficeSvgDrawingReader {
                 ? OfficeTextElements.ResolveBaseDirection(logicalText)
                 : first.Style.TextDirection;
             double left = horizontalRuns.Min(run => run.X);
-            double right = horizontalRuns.Max(run => run.X + run.Width);
+            double right = horizontalRuns.Max(run => run.X + run.InlineAdvance);
             if (direction == OfficeTextDirection.RightToLeft) {
                 // SVG text children stay in logical source order while the inline axis runs from
                 // right to left. Mirror the already measured run slots so separate tspans and
@@ -546,13 +597,12 @@ public static partial class OfficeSvgDrawingReader {
             return;
         }
         if (!run.Style.Fill.HasValue) return;
+        if (run.Style.TextDecoration != SvgTextDecorationLine.None) AddSvgTextDecorationLines(drawing, run, SvgTextRunTransform(run));
         double x = run.X;
         double y = run.Baseline - run.FontSize;
         double width = run.Width;
         double height = run.FontSize * 1.25D;
-        OfficeTransform textTransform = Math.Abs(run.RotationDegrees) <= 0.0000001D
-            ? run.Transform
-            : OfficeTransform.RotateDegrees(run.RotationDegrees, run.RotationCenterX, run.RotationCenterY).Then(run.Transform);
+        OfficeTransform textTransform = SvgTextRunTransform(run);
         if (textTransform != OfficeTransform.Identity || Math.Abs(run.GlyphScale - 1D) > 0.0000001D) {
             AddTransformedTextRun(drawing, run, textTransform, references,
                 maximumViewportDimension, maximumViewportPixels, ref unsupported);
@@ -602,7 +652,7 @@ public static partial class OfficeSvgDrawingReader {
         }
     }
 
-    private static bool RequiresPaintedTextOutline(SvgPaintContext style) =>
+    private static bool RequiresPaintedTextOutline(in SvgPaintContext style) =>
         style.FillGradient != null
         || style.FillRadialGradient != null
         || style.FillDeferredGradient != null
@@ -630,10 +680,12 @@ public static partial class OfficeSvgDrawingReader {
         internal double RotationCenterX { get; set; }
         internal double RotationCenterY { get; set; }
         internal bool IsVertical { get; }
-        internal double InlineAdvance { get; }
+        internal double InlineAdvance { get; set; }
+        /// <summary>The distance of text on a path from the path, downwards.</summary>
+        internal double PathShift { get; set; }
         internal OfficeTextDirection TextDirection { get; }
 
-        internal SvgTextRun(string text, double x, double baseline, double width, double fontSize, int chunk, string anchor, SvgPaintContext style, OfficeTransform transform, IOfficeFontProgram? fontProgram,
+        internal SvgTextRun(string text, double x, double baseline, double width, double fontSize, int chunk, string anchor, in SvgPaintContext style, OfficeTransform transform, IOfficeFontProgram? fontProgram,
             double rotationDegrees = 0D, double? rotationCenterX = null, double? rotationCenterY = null, bool isVertical = false, double inlineAdvance = 0D) {
             Text = text;
             X = x;
@@ -649,7 +701,7 @@ public static partial class OfficeSvgDrawingReader {
             RotationCenterX = rotationCenterX ?? x + width / 2D;
             RotationCenterY = rotationCenterY ?? baseline - fontSize / 2D;
             IsVertical = isVertical;
-            InlineAdvance = inlineAdvance > 0D ? inlineAdvance : width;
+            InlineAdvance = inlineAdvance != 0D ? inlineAdvance : width;
             TextDirection = style.PlaintextBidi || style.AncestorPlaintextBidi
                 ? OfficeTextDirection.Auto : style.TextDirection;
         }
@@ -670,9 +722,13 @@ public static partial class OfficeSvgDrawingReader {
     private struct SvgTextCursor {
         internal double X;
         internal double Baseline;
+        /// <summary>The last authored y, without dy.</summary>
+        internal double LineY;
         internal int Chunk;
         internal bool HasText;
         internal bool PendingSpace;
+        /// <summary>True after a space that already ends the text, so another one collapses into it.</summary>
+        internal bool EndsWithSpace;
         internal bool LimitReported;
     }
 }
