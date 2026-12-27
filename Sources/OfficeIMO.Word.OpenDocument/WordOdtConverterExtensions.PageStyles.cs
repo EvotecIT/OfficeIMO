@@ -32,7 +32,7 @@ public static partial class WordOdtConverterExtensions {
                 XElement element = block.Paragraph?.Element ?? block.Table!.Element;
                 Start? start = ReadStart(element, block.Paragraph != null ? OdfStyleFamily.Paragraph : OdfStyleFamily.Table);
                 if (first) Initial = start ?? Initial;
-                else if (start != null) _starts[element] = start.Value;
+                else if (start != null) _starts[OdtDocument.SourceOf(element)] = start.Value;
                 first = false;
             }
             Layouts = _starts.Values.Prepend(Initial).SelectMany(item => new[] { item.First, item.Main }).Distinct().ToList();
@@ -46,7 +46,7 @@ public static partial class WordOdtConverterExtensions {
         internal bool HasLeftPages { get; }
 
         /// <summary>The page style that starts at a block after the first one.</summary>
-        internal Start? StartsAt(XElement block) => _starts.TryGetValue(block, out Start start) ? start : null;
+        internal Start? StartsAt(XElement block) => _starts.TryGetValue(OdtDocument.SourceOf(block), out Start start) ? start : null;
 
         /// <summary>The headers and footers as often as Word needs them. Sections with the same page style share theirs.</summary>
         internal IEnumerable<OdtHeaderFooter> StoriesToWrite() => _starts.Values.Prepend(Initial).GroupBy(start => start.First).Select(group => group.First())
@@ -129,6 +129,14 @@ public static partial class WordOdtConverterExtensions {
     private static double TextWidthOf(OdtPageLayout layout) =>
         Math.Max(72D, (layout.Width - layout.MarginLeft - layout.MarginRight).ToPoints());
 
+    private static bool HaveSamePaper(OdtPageLayout first, OdtPageLayout second) {
+        double[] one = Measure(first), other = Measure(second);
+        return !one.Where((points, index) => Math.Abs(points - other[index]) > 0.5D).Any();
+
+        static double[] Measure(OdtPageLayout layout) => new[] { layout.Width, layout.Height, layout.MarginTop, layout.MarginRight, layout.MarginBottom, layout.MarginLeft }
+            .Select(static length => length.ToPoints()).ToArray();
+    }
+
     /// <summary>Writes the page measurements, headers and footers of every section. Returns the number of images that were left out of repeated stories.</summary>
     private static int ApplyPageStyles(OdtImportContext context, bool writesStories, out int unsupportedMeasurements) {
         unsupportedMeasurements = context.PageStyles.Layouts.Sum(layout => layout.CountUnreadableLengths());
@@ -137,6 +145,7 @@ public static partial class WordOdtConverterExtensions {
         var sections = new List<(WordSection Section, OdtPageStyles.Start Start)>();
         foreach ((WordSection section, OdtPageStyles.Start start) in context.PageSections) {
             unsupportedMeasurements += ApplyOdtPageLayout(start, section);
+            if (!HaveSamePaper(start.First, start.Main)) unsupportedMeasurements++;
             if (start.PageNumber is int number) section.PageNumberSettings.StartNumber = number;
             if (!writesStories) continue;
             WordSection? same = sections.FirstOrDefault(item => item.Start.First == start.First).Section;

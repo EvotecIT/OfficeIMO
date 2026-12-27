@@ -430,7 +430,7 @@ public static partial class WordOdtConverterExtensions {
             if (classes.Contains("footnote")) notes.UnsupportedOdtNoteConfigurations += document.Descendants(style + "footnote-sep").Count(separator =>
                 !Is(separator, style + "line-style", "solid") || !Is(separator, style + "adjustment", "left") ||
                 !Is(separator, style + "rel-width", "25%", "33%") || !Is(separator, style + "color", "#000000") ||
-                !Is(separator, style + "width", "0.018cm", "0.007in"));
+                !IsAtMost(separator, style + "width", 0.55D) || !IsAtMost(separator, style + "distance-before-sep", 3D) || !IsAtMost(separator, style + "distance-after-sep", 3D));
         }
     }
 
@@ -440,8 +440,15 @@ public static partial class WordOdtConverterExtensions {
         bool endnotes = (string?)settings.Attribute(text + "note-class") == "endnote";
         return Is(settings, style + "num-format", endnotes ? "i" : "1") && Is(settings, text + "start-value", "0") &&
             Is(settings, text + "start-numbering-at", "document") && Is(settings, text + "footnotes-position", endnotes ? "document" : "page") &&
-            Is(settings, style + "num-prefix", string.Empty) && Is(settings, style + "num-suffix", string.Empty) && !settings.HasElements;
+            Is(settings, style + "num-prefix", string.Empty) && Is(settings, style + "num-suffix", string.Empty) && !settings.HasElements &&
+            // The style of a note's text is not checked here, since every paragraph of a note names its own.
+            Is(settings, text + "citation-style-name", "Footnote_20_Symbol", "Endnote_20_Symbol", "FootnoteReference", "EndnoteReference") &&
+            Is(settings, text + "citation-body-style-name", "Footnote_20_anchor", "Endnote_20_anchor", "FootnoteReference", "EndnoteReference") &&
+            Is(settings, text + "master-page-name", "Footnote", "Endnote");
     }
+
+    private static bool IsAtMost(System.Xml.Linq.XElement element, System.Xml.Linq.XName attribute, double points) =>
+        (string?)element.Attribute(attribute) is not { } value || OfficeLength.TryParse(value, out OfficeLength length) && length.ToPoints() <= points;
 
     private static bool Is(System.Xml.Linq.XElement element, System.Xml.Linq.XName attribute, params string[] usual) =>
         (string?)element.Attribute(attribute) is not { } value || usual.Contains(value);

@@ -209,7 +209,7 @@ public static partial class WordOdtConverterExtensions {
         report.Add("page-layout", unsupportedPageMeasurements == 0
             ? OdfConversionMappingStatus.Converted
             : OdfConversionMappingStatus.Approximated, pageStyles.Layouts.Count,
-            unsupportedPageMeasurements == 0 ? null : "Relative or unreadable page measurements were replaced by defaults while absolute layout values were retained.");
+            unsupportedPageMeasurements == 0 ? null : "Relative or unreadable page measurements were replaced by defaults, and a first page with paper or margins of its own takes those of the pages after it.");
 
         int displayedHeaderFooterBlocks = sourceHeaderFooters.Where(part => part.IsDisplayed).Sum(part => source.EnumerateStoryBlocks(part.Element).Count());
         int hiddenHeaderFooterBlocks = sourceHeaderFooters.Where(part => !part.IsDisplayed)

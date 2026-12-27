@@ -18,7 +18,8 @@ public static partial class ExcelOdsConverterExtensions {
             .FirstOrDefault(element => (string?)element.Attribute(OdfNamespaces.Style + "name") == layoutName);
         XElement? properties = layout?.Element(OdfNamespaces.Style + "page-layout-properties");
         ExcelSheetPageSetup setup = sheet.PageSetup;
-        setup.PaperSize = GetUsualPaperSize(source);
+        // A file without any page style, as one converted from a workbook without a page setup, leaves the paper to the program that prints it.
+        if (master != null) setup.PaperSize = GetUsualPaperSize(source);
         if (properties == null) return 0;
 
         int unsupported = 0;

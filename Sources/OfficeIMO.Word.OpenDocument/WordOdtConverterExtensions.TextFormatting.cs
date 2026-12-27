@@ -45,6 +45,10 @@ public static partial class WordOdtConverterExtensions {
         int approximated = 0, unsupported = 0;
         string? font = SelectOdfFontFamily(source.FontFamily, ref approximated, ref unsupported);
         double size = source.FontSizeValue is { } value && value.TryToPoints(out double points) && points is >= 0.5D and <= 1638D ? points : 0D;
+        // The defaults of the file are the defaults of the Word document already.
+        OdfStyle? defaults = source.Document.Styles.FindDefault(OdfStyleFamily.Paragraph);
+        if (font != null && font == SelectOdfFontFamily(defaults?.FontFamily, ref approximated, ref unsupported)) font = null;
+        if (size > 0D && defaults?.FontSize is { } usual && Math.Abs(usual.ToPoints() - size) < 0.01D) size = 0D;
         if (font == null && size == 0D) return;
         OfficeXmlNode mark = paragraph.GetOrPrependChild(WordXml.W, "pPr").GetOrAddChild(WordXml.W, "rPr", WPPrView.Order);
         if (font != null) {

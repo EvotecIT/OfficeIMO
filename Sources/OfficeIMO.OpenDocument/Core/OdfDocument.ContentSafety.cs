@@ -214,6 +214,10 @@ public abstract partial class OdfDocument {
             }
             ApplyOdfElementState(document, element, state);
             foreach (OdfStyle style in ResolveOdfElementStyles(document, element)) {
+                if (document.Styles.HidesTable(style)) {
+                    state.HiddenEvidence = "An owning OpenDocument sheet or table has a style with table:display='false'.";
+                    state.HiddenContainer = true;
+                }
                 foreach (OdfStyle candidate in document.Styles.Resolve(style).Reverse()) ApplyOdfStyleState(candidate, state);
             }
         }
@@ -318,10 +322,6 @@ public abstract partial class OdfDocument {
     }
 
     private static void ApplyOdfStyleState(OdfStyle style, OdfContentSafetyState state) {
-        if (style.HidesTable) {
-            state.HiddenEvidence = "An owning OpenDocument sheet or table has a style with table:display='false'.";
-            state.HiddenContainer = true;
-        }
         XElement? text = style.Element.Element(OdfNamespaces.Style + "text-properties");
         string? explicitTextBackground = (string?)text?.Attribute(OdfNamespaces.Fo + "background-color");
         if (text != null) {

@@ -14,5 +14,15 @@ namespace OfficeIMO.Excel {
 
         /// <summary>The sheets that are left out when the whole workbook is printed.</summary>
         internal HashSet<string> UnprintedSheets { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Follows a sheet to its new name, or forgets it when it was removed.</summary>
+        internal void Rename(string name, string? newName) {
+            bool ends = PrintedEnds.TryGetValue(name, out (int Row, int Column) end);
+            PrintedEnds.Remove(name);
+            bool unprinted = UnprintedSheets.Remove(name);
+            if (newName == null) return;
+            if (ends) PrintedEnds[newName] = end;
+            if (unprinted) UnprintedSheets.Add(newName);
+        }
     }
 }

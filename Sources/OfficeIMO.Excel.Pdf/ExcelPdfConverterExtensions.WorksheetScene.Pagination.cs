@@ -36,7 +36,7 @@ namespace OfficeIMO.Excel.Pdf {
             TableChunk[] ordered = plan.PageSetup?.PageOrder == ExcelPageOrder.OverThenDown
                 ? chunks.OrderBy(BodyRow).ThenBy(chunk => chunk.StartColumn).ToArray()
                 : chunks.OrderBy(chunk => chunk.StartColumn).ThenBy(BodyRow).ToArray();
-            return plan.LeavesOutBlankPages ? LeaveOutBlankPages(plan, ordered, options.CancellationToken) : ordered;
+            return plan.LeavesOutBlankPages && string.IsNullOrEmpty(options.EmptyCellText) ? LeaveOutBlankPages(plan, ordered, options.CancellationToken) : ordered;
         }
 
         private static double ResolveWorksheetPlanScale(WorksheetPdfExportPlan plan, ExcelPdfExportOptions options, int columns, double availableWidth, double availableHeight) {

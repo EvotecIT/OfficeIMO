@@ -161,7 +161,7 @@ internal sealed partial class OdfPackage {
             ?? throw new InvalidDataException("OpenDocument package is missing 'META-INF/manifest.xml'.");
         XDocument manifest = manifestEntry.GetXml(effective.MaxXmlCharacters, effective.MaxXmlDepth);
         XElement manifestRoot = manifest.Root ?? throw new InvalidDataException("OpenDocument manifest has no root element.");
-        bool earlierNames = UseCurrentManifestNames(manifestRoot);
+        bool earlierNames = OdfEarlierNamespaces.Replace(manifestRoot);
         if (manifestRoot.Name != OdfNamespaces.Manifest + "manifest") {
             throw new InvalidDataException("OpenDocument manifest root must be 'manifest:manifest'.");
         }
@@ -178,7 +178,7 @@ internal sealed partial class OdfPackage {
             DecryptLoadedEntries(loaded, manifestRoot, manifestEntry, effective);
         }
         effective.Password = null;
-        if (earlierNames) UseCurrentPartNames(loaded);
+        if (earlierNames) foreach (OdfPackageEntry entry in loaded) entry.UsesEarlierNamespaces = true;
 
         string? versionToken = (string?)manifestRoot.Attribute(OdfNamespaces.Manifest + "version")
             ?? (string?)packageRootEntry?.Attribute(OdfNamespaces.Manifest + "version");
@@ -206,32 +206,6 @@ internal sealed partial class OdfPackage {
                 $"OpenDocument version '{versionToken ?? "<missing>"}' is not recognized; ODF 1.4 compatibility rules are used.", "META-INF/manifest.xml"));
         }
         return package;
-    }
-
-    /// <summary>The first programs that wrote OpenDocument still named the manifest the way OpenOffice.org 1 did.</summary>
-    private static bool UseCurrentManifestNames(XElement root) {
-        XNamespace earlier = "http://openoffice.org/2001/manifest";
-        if (root.Name != earlier + "manifest") return false;
-        foreach (XElement element in root.DescendantsAndSelf()) {
-            if (element.Name.Namespace == earlier) element.Name = OdfNamespaces.Manifest + element.Name.LocalName;
-            element.ReplaceAttributes(element.Attributes().Select(attribute =>
-                attribute.IsNamespaceDeclaration && attribute.Value == earlier.NamespaceName ? new XAttribute(attribute.Name, OdfNamespaces.Manifest.NamespaceName)
-                : attribute.Name.Namespace == earlier ? new XAttribute(OdfNamespaces.Manifest + attribute.Name.LocalName, attribute.Value) : attribute).ToArray());
-        }
-        return true;
-    }
-
-    /// <summary>Those programs also took lengths, fonts and margins from the original SVG and XSL namespaces instead of the OpenDocument ones.</summary>
-    private static void UseCurrentPartNames(List<OdfPackageEntry> entries) {
-        for (int index = 0; index < entries.Count; index++) {
-            OdfPackageEntry entry = entries[index];
-            if (entry.Name is not ("content.xml" or "styles.xml") && !entry.Name.EndsWith("/content.xml", StringComparison.Ordinal) &&
-                !entry.Name.EndsWith("/styles.xml", StringComparison.Ordinal)) continue;
-            string text = Encoding.UTF8.GetString(entry.GetOriginalBytes());
-            string current = text.Replace("xmlns:svg=\"http://www.w3.org/2000/svg\"", "xmlns:svg=\"" + OdfNamespaces.Svg.NamespaceName + "\"")
-                .Replace("xmlns:fo=\"http://www.w3.org/1999/XSL/Format\"", "xmlns:fo=\"" + OdfNamespaces.Fo.NamespaceName + "\"");
-            if (current != text) entries[index] = new OdfPackageEntry(entry.Name, Encoding.UTF8.GetBytes(current), null, entry.LastWriteTime, isNew: false);
-        }
     }
 
     internal static bool IsBinaryPayloadPath(string path) => path != "mimetype" &&
@@ -331,6 +305,13 @@ internal sealed partial class OdfPackage {
             _entryGraphChanged = true;
         }
 
+        if (hasChanges) {
+            // The parts of a package have to agree on their names.
+            foreach (OdfPackageEntry entry in _entries.Where(static entry => entry.UsesEarlierNamespaces && !entry.IsRemoved && OdfEarlierNamespaces.AppliesTo(entry.Name))) {
+                _ = entry.GetXml(_loadOptions.MaxXmlCharacters, _loadOptions.MaxXmlDepth);
+                entry.MarkDirty();
+            }
+        }
         if (outputVersion != Version) {
             UpdateXmlVersions(outputVersion);
             _entryGraphChanged = true;

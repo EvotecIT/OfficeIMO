@@ -120,6 +120,10 @@ public sealed partial class OdfStyleRepository {
         return result;
     }
 
+    /// <summary>Whether a table style, or the nearest parent that says so, hides its table.</summary>
+    internal bool HidesTable(OdfStyle? style) =>
+        style != null && Resolve(style).Select(static candidate => candidate.HidesTable).FirstOrDefault(static hides => hides != null) == true;
+
     internal IEnumerable<OdfStyle> ResolveWithDefault(OdfStyle? style, OdfStyleFamily family) {
         if (style != null) foreach (OdfStyle candidate in Resolve(style)) yield return candidate;
         OdfStyle? fallback = FindDefault(family);

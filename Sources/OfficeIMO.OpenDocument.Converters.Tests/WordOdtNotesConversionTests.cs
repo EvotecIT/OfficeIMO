@@ -666,15 +666,17 @@ public sealed class WordOdtNotesConversionTests {
             mapping.Status == OdfConversionMappingStatus.Approximated);
     }
 
-    [Fact]
-    public void OdtFootnoteSeparatorConfigurationIsExplicitLoss() {
+    [Theory]
+    [InlineData("width", "0.02in")]
+    [InlineData("distance-before-sep", "3cm")]
+    public void OdtFootnoteSeparatorConfigurationIsExplicitLoss(string setting, string value) {
         OdtDocument source = OdtDocument.Create();
         source.AddParagraph("Body anchor").AddFootnote("Body note");
         _ = source.PageLayout;
         XElement properties = source.Package.GetXml("styles.xml")
             .Descendants(OdfNamespaces.Style + "page-layout-properties").First();
         properties.Add(new XElement(OdfNamespaces.Style + "footnote-sep",
-            new XAttribute(OdfNamespaces.Style + "width", "0.02in")));
+            new XAttribute(OdfNamespaces.Style + setting, value)));
         source.Package.MarkXmlDirty("styles.xml");
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();

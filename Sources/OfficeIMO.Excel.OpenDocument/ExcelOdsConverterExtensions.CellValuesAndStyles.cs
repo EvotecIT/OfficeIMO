@@ -10,6 +10,7 @@ namespace OfficeIMO.Excel.OpenDocument;
 public static partial class ExcelOdsConverterExtensions {
     private enum ExcelValueProjectionStatus {
         Exact,
+        Rounded,
         Invalid,
         TimeZoneNormalized
     }
@@ -27,9 +28,13 @@ public static partial class ExcelOdsConverterExtensions {
         return true;
     }
 
-    private static ExcelValueProjectionStatus SetExcelValue(ExcelCell target, OdsCellValue value, bool hasFormula) {
+    private static ExcelValueProjectionStatus SetExcelValue(ExcelCell target, OdsCellRun source) {
+        OdsCellValue value = source.Value;
         try {
-            if ((hasFormula || value is { Kind: OdsCellValueKind.String, LexicalValue.Length: 0 }) && TryGetExcelError(value, out string error)) {
+            // A formula can also end with text that reads like an error. LibreOffice marks the real ones.
+            bool canBeError = value is { Kind: OdsCellValueKind.String } ? value.LexicalValue.Length == 0 || source.IsMarkedAsError
+                : !string.IsNullOrWhiteSpace(source.Formula);
+            if (canBeError && TryGetExcelError(value, out string error)) {
                 target.SetError(error);
                 return ExcelValueProjectionStatus.Exact;
             }
@@ -38,7 +43,13 @@ public static partial class ExcelOdsConverterExtensions {
                 case OdsCellValueKind.String: target.Value(value.LexicalValue); return ExcelValueProjectionStatus.Exact;
                 case OdsCellValueKind.Number:
                 case OdsCellValueKind.Percentage:
-                case OdsCellValueKind.Currency: target.Value(value.AsDouble()); return ExcelValueProjectionStatus.Exact;
+                case OdsCellValueKind.Currency:
+                    double number = value.AsDouble();
+                    target.Value(number);
+                    // Excel calculates with doubles, as the applications that write ODS do. Longer whole numbers lose digits.
+                    return Math.Abs(number) >= 9007199254740992D && Math.Abs(number) < 1E28D && value.AsDecimal() is var exact &&
+                        (decimal.TryParse(number.ToString("R", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture, out decimal kept) && kept != exact)
+                        ? ExcelValueProjectionStatus.Rounded : ExcelValueProjectionStatus.Exact;
                 case OdsCellValueKind.Boolean: target.Value(value.AsBoolean()); return ExcelValueProjectionStatus.Exact;
                 case OdsCellValueKind.Date:
                     DateTimeOffset dateTime = value.AsDateTimeOffset();

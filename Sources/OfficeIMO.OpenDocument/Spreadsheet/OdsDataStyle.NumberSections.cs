@@ -148,7 +148,14 @@ public sealed partial class OdsDataStyle {
                 || component.Attribute(OdfNamespaces.Number + "min-numerator-digits") == null
                 || !TryReadNonNegativeInteger(component, "min-numerator-digits", 1, out int numerator) || numerator > MaxExcelNumberFormatCodeLength
                 || !TryReadNonNegativeInteger(component, "min-denominator-digits", 1, out int denominator) || denominator > MaxExcelNumberFormatCodeLength
-                || !TryReadNonNegativeInteger(component, "denominator-value", 0, out int fixedDenominator)) return false;
+                || !TryReadNonNegativeInteger(component, "denominator-value", 0, out int fixedDenominator)
+                || !TryReadNonNegativeInteger(component, "max-denominator-value", 0, out int maximum)) return false;
+            // Excel only limits the number of digits of a denominator.
+            if (fixedDenominator == 0 && maximum > 0) {
+                string digits = maximum.ToString(CultureInfo.InvariantCulture);
+                if (digits.Trim('9').Length > 0 || denominator > digits.Length) return false;
+                denominator = digits.Length;
+            }
             number = (component.Attribute(OdfNamespaces.Number + "min-integer-digits") == null ? string.Empty : integerPart + " ")
                 + new string('?', Math.Max(1, numerator)) + "/"
                 + (fixedDenominator > 0 ? fixedDenominator.ToString(CultureInfo.InvariantCulture) : new string('?', Math.Max(1, denominator)));

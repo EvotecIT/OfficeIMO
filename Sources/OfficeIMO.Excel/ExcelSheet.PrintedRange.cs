@@ -8,11 +8,9 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal string TrimBlankEnd(string usedRange, CancellationToken cancellationToken) {
             if (!ExcelA1.TryParseRange(usedRange, out int firstRow, out int firstColumn, out int usedLastRow, out int usedLastColumn)) return usedRange;
-            if (_excelDocument.SourceLayout?.PrintedEnds.TryGetValue(Name, out (int Row, int Column) end) == true) {
-                usedLastRow = Math.Max(firstRow, Math.Min(usedLastRow, end.Row));
-                usedLastColumn = Math.Max(firstColumn, Math.Min(usedLastColumn, end.Column));
-                usedRange = ExcelA1.CellReference(firstRow, firstColumn) + ":" + ExcelA1.CellReference(usedLastRow, usedLastColumn);
-            }
+            // Fills and borders end with the pages of the source file. Values print wherever they are.
+            (int Row, int Column) paintedEnd = (usedLastRow, usedLastColumn);
+            if (_excelDocument.SourceLayout?.PrintedEnds.TryGetValue(Name, out (int Row, int Column) end) == true) paintedEnd = end;
             int lastRow = firstRow, lastColumn = firstColumn;
             using (Locking.ReadScope read = EnterCellReadLock()) {
                 var visibleStyles = new Dictionary<uint, bool>();
@@ -20,6 +18,7 @@ namespace OfficeIMO.Excel {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (cell.RowIndex <= lastRow && cell.Column <= lastColumn || cell.RowIndex > usedLastRow || cell.Column > usedLastColumn) continue;
                     if (string.IsNullOrEmpty(cell.ValueText) && cell.FormulaText == null && cell.InlineString.IsNone) {
+                        if (cell.RowIndex > paintedEnd.Row || cell.Column > paintedEnd.Column) continue;
                         uint index = cell.StyleIndex ?? 0U;
                         if (!visibleStyles.TryGetValue(index, out bool visible)) {
                             ExcelCellStyleInfo style = GetCellStyleByIndex(index);

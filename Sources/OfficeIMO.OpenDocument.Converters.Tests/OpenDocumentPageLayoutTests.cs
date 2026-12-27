@@ -2,6 +2,7 @@ using System.Xml.Linq;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.OpenDocument;
+using OfficeIMO.Excel.Pdf;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.OpenDocument.Ods.Pdf;
 using OfficeIMO.OpenDocument.Odt.Pdf;
@@ -27,7 +28,7 @@ public sealed class OpenDocumentPageLayoutTests {
     [Fact]
     public void AParagraphThatNamesAnotherPageStyleStartsPagesOfThatStyle() {
         OdtDocument source = Text("""<style:style style:name="Start" style:family="paragraph" style:master-page-name="Appendix"/>""",
-            """<text:p>First</text:p><text:p text:style-name="Start">Second</text:p>""");
+            """<text:p>First</text:p><text:numbered-paragraph><text:p text:style-name="Start">Second</text:p></text:numbered-paragraph>""");
         Fill(source, "styles.xml", "automatic-styles", TwoPageStyles);
         Fill(source, "styles.xml", "master-styles", TwoMasterPages);
 
@@ -35,7 +36,7 @@ public sealed class OpenDocumentPageLayoutTests {
 
         using WordDocument word = source.ConvertToWordWithEvidence().Value;
         Assert.Equal(new[] { "Letter header", "Appendix header" }, word.Sections.Select(section => section.PageSetup.Header.Paragraphs.First().Text));
-        Assert.Equal(new[] { "First", "Second" }, pdf.Pages.Select(page => Flat(page.ExtractText())));
+        Assert.Equal(new[] { "First", "• Second" }, pdf.Pages.Select(page => Flat(page.ExtractText())));
         Assert.Equal(new[] { false, true }, pdf.Pages.Select(page => page.GetPageSize().Width > page.GetPageSize().Height));
     }
 
@@ -91,6 +92,26 @@ public sealed class OpenDocumentPageLayoutTests {
         Assert.Equal(new[] { "Appendix header Landscape", "Appendix header After the break", "Letter header Portrait" },
             pdf.Pages.Select(page => Flat(page.ExtractText())));
         Assert.Equal(new[] { true, true, false }, pdf.Pages.Select(page => page.GetPageSize().Width > page.GetPageSize().Height));
+    }
+
+    [Fact]
+    public void EditingAConvertedWorkbookKeepsNewValuesAndRenamedSheetsRight() {
+        OdsDocument source = OdsDocument.Create();
+        OdfStyle painted = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
+        painted.Element.Add(new XElement(OdfNamespaces.Style + "table-cell-properties", new XAttribute(OdfNamespaces.Fo + "background-color", "#FFFF00")));
+        OdsSheet sheet = source.AddSheet("Data");
+        sheet.Cell(0, 0).Text("Value");
+        for (int row = 1; row < 100; row++) sheet.Cell(row, 0).StyleName = painted.Name;
+        source.AddSheet("Notes").Cell(0, 0).Text("Not printed");
+        source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table").Last().SetAttributeValue(OdfNamespaces.Table + "print", "false");
+        source.Package.MarkXmlDirty("content.xml");
+        using ExcelDocument workbook = source.ConvertToExcelWithEvidence().Value;
+
+        Assert.Equal("Value", Flat(Export(workbook.ToPdf()).ExtractText()));
+        workbook["Data"].CellValue(100, 1, "Added");
+        workbook["Notes"].Name = "Private";
+
+        Assert.Equal("Value Added", Flat(Export(workbook.ToPdf()).ExtractText()));
     }
 
     [Theory]

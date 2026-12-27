@@ -40,7 +40,7 @@ public sealed partial class OdsSheet {
             // Earlier versions wrote the row and column attribute on the sheet itself, which other applications ignore.
             if ((string?)Element.Attribute(OdfNamespaces.Table + "visibility") == "collapse") return true;
             string? styleName = (string?)Element.Attribute(OdfNamespaces.Table + "style-name");
-            return styleName != null && _document.Styles.FindInPart(OdfStyleFamily.Table, styleName, "content.xml")?.HidesTable == true;
+            return styleName != null && _document.Styles.HidesTable(_document.Styles.FindInPart(OdfStyleFamily.Table, styleName, "content.xml"));
         }
         set {
             Element.SetAttributeValue(OdfNamespaces.Table + "visibility", null);

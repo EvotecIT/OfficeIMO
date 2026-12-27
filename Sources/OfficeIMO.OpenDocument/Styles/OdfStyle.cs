@@ -342,8 +342,9 @@ public sealed class OdfStyle {
     internal string PartPath { get; }
     internal XElement Element => _element;
     /// <summary>Whether a table style hides the tables, or in a spreadsheet the sheets, that use it.</summary>
-    internal bool HidesTable => Family == OdfStyleFamily.Table &&
-        !OdfBoolean.ReadCompatible((string?)Element.Element(OdfNamespaces.Style + "table-properties")?.Attribute(OdfNamespaces.Table + "display"), true);
+    internal bool? HidesTable => Family == OdfStyleFamily.Table &&
+        (string?)Element.Element(OdfNamespaces.Style + "table-properties")?.Attribute(OdfNamespaces.Table + "display") is { } display
+            ? !OdfBoolean.ReadCompatible(display, true) : null;
     /// <summary>Whether the text is hidden, or null when the style does not say.</summary>
     internal bool? HidesText => (string?)TextProperties?.Attribute(OdfNamespaces.Text + "display") switch {
         null => null, "none" => true, _ => false
