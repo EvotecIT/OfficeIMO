@@ -25,10 +25,6 @@ public static partial class WordPdfConverterExtensions {
             !style.ContainsKey("rotation") && !style.ContainsKey("flip");
     }
 
-    /// <summary>True for the image of a legacy picture that stands in the text or floats in a way that is drawn.</summary>
-    private static bool IsNativeDrawnVmlPicture(OfficeXmlNode image) => image.Is(WordXml.V, "imagedata") && !IsNativeVmlHidden(image.Parent) &&
-        (!ParseNativeVmlStyle(image.Parent.Attr("style")).TryGetValue("position", out string? position) || position != "absolute" || IsNativeFloatingVmlPicture(image.Parent));
-
     /// <summary>Reads where a floating picture is placed, from its anchor or from its legacy style.</summary>
     private static bool TryReadNativeFloatingPictureLayout(OfficeXmlNode source, out WordDrawingLayoutInfo layout, WordDocument? document = null) {
         if (!source.Is(WordXml.V, "shape"))
