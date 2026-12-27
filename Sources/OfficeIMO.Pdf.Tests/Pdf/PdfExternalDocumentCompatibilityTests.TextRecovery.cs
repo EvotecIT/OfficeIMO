@@ -163,6 +163,20 @@ public partial class PdfExternalDocumentCompatibilityTests {
     }
 
     [Fact]
+    public void RowsOfOnlyEmptyMarksJoinATableButDoNotMakeOne() {
+        string[] glyphs = "N|o|r|t|h|S|u|/|A|-| |1|2|3|4|5".Split('|');
+        string Row(int row, string label, params string[] values) => ShowText(glyphs, 72, 700 - row * 14, label) +
+            string.Concat(values.Select((value, column) => ShowText(glyphs, 160 + column * 24, 700 - row * 14, value)));
+        string first = Row(0, "North", "123", "224", "315"), marks = Row(1, "South", "N/A", " - ", "N/A"), third = Row(2, "North", "143", "254", "325");
+        using var loaded = PdfDocument.Load(BuildMappedPdf(glyphs, first + marks + third + Row(3, "North", "133", "234", "335")));
+        Assert.Equal("South|N/A|-|N/A", string.Join("|", Assert.Single(loaded.Read().Pages[0].Tables).Rows[1]));
+
+        // Two rows of numbers are too few for a table, and marks do not make up for the third.
+        using var few = PdfDocument.Load(BuildMappedPdf(glyphs, first + marks + third));
+        Assert.DoesNotContain(few.Read().Pages[0].Tables, static table => table.DetectionKind == "number-columns");
+    }
+
+    [Fact]
     public void AWideNumberDoesNotJoinTwoNumbersOfAnotherRow() {
         string[] glyphs = "1|2|3|4|5".Split('|');
         string Row(double y, params (double X, string Text)[] values) =>

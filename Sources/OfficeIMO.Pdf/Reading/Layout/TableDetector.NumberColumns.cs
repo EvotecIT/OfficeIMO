@@ -31,13 +31,13 @@ internal static partial class TableDetector {
             rows[index] = new NumberLine(lines[index]);
             cells += rows[index].Pieces.Count;
             if (cells > MaximumPositionedRecoveryCells) return;
-            hasValueLine |= rows[index].ValueCount >= MinimumNumberColumns;
+            hasValueLine |= rows[index].StartsTable;
         }
         if (!hasValueLine) return;
 
         for (int index = 0; index < rows.Length;) {
             cancellationCheck?.Invoke();
-            if (rows[index].ValueCount < MinimumNumberColumns) {
+            if (!rows[index].StartsTable) {
                 index++;
                 continue;
             }
@@ -85,10 +85,15 @@ internal static partial class TableDetector {
             double pitch = pitches.Count == 0 ? row.FontSize * 1.6D : Median(new List<double>(pitches));
             if (gap > Math.Max(row.FontSize * 2.8D, pitch * 2.4D)) break;
             previousY = row.Line.Y;
+            if (row.HasOnlyMarks && columns.TryAddMarks(row, index)) {
+                crossing = 0;
+                end = index + 1;
+                continue;
+            }
             // Years and footnote marks at the end of a label stand left of the first column.
             if (columns.LineCount >= MinimumNumberRows && row.ValueCount > columns.GetColumns().Count)
                 row.SkipValuesBefore(columns.GetColumns()[0].From);
-            bool isRow = row.ValueCount >= MinimumNumberColumns || columns.Contains(row);
+            bool isRow = !row.HasOnlyMarks && (row.ValueCount >= MinimumNumberColumns || columns.Contains(row));
             if (row.ValueCount == 0 || !isRow) {
                 // Section labels and wrapped labels sit between rows of values; a caption or paragraph does not.
                 if (columns.IsCrossedBy(row)) crossing++;
@@ -393,7 +398,7 @@ internal static partial class TableDetector {
             // Signs and dashes alone say nothing about numbers, and a number set close to the label belongs to it.
             bool hasDigits = false;
             for (int index = FirstValue; index < FirstValue + ValueCount; index++) hasDigits |= PdfUnicodeScalarAnalysis.ContainsDecimalDigit(Pieces[index].Text);
-            if (!hasDigits) ValueCount = 0;
+            if (!hasDigits) HasOnlyMarks = ValueCount > 0;
             else if (ValueCount > 0 && FirstValue > 0 && !IsDotLeader(Pieces[FirstValue - 1].Text) &&
                 Pieces[FirstValue].From - Pieces[FirstValue - 1].To < FontSize * 0.5D) {
                 FirstValue++;
@@ -410,6 +415,10 @@ internal static partial class TableDetector {
         internal List<NumberPiece> Pieces { get; }
         internal int FirstValue { get; private set; }
         internal int ValueCount { get; private set; }
+
+        /// <summary>Whether the values are all dashes, "N/A" and the like, which only mean something in columns of numbers.</summary>
+        internal bool HasOnlyMarks { get; }
+        internal bool StartsTable => ValueCount >= MinimumNumberColumns && !HasOnlyMarks;
 
         internal void SkipValuesBefore(double x) {
             while (ValueCount > 0 && Pieces[FirstValue].To <= x) {
@@ -500,10 +509,11 @@ internal static partial class TableDetector {
     private sealed class NumberColumnSet {
         private readonly List<NumberColumn> _columns = new();
         private readonly HashSet<int> _lines = new();
+        private readonly HashSet<int> _markLines = new();
         private double _fontSize;
 
         internal int LineCount => _lines.Count;
-        internal bool HasLine(int line) => _lines.Contains(line);
+        internal bool HasLine(int line) => _lines.Contains(line) || _markLines.Contains(line);
         internal List<NumberColumn> GetColumns() => _columns;
 
         /// <summary>Adds a line unless two of its values would share a column.</summary>
@@ -530,6 +540,20 @@ internal static partial class TableDetector {
                 AddInterval(row.Pieces[index].From, row.Pieces[index].To, line);
             _lines.Add(line);
             _fontSize = Math.Max(_fontSize, row.FontSize);
+            return true;
+        }
+
+        /// <summary>
+        /// Adds a line of marks for missing numbers when they end the line and each lies in a column of its own. It does
+        /// not count as a line of numbers, nor for the alignment, because marks are often centered.
+        /// </summary>
+        internal bool TryAddMarks(NumberLine row, int line) {
+            if (row.ValueCount < 2 || row.FirstValue + row.ValueCount < row.Pieces.Count || !Contains(row)) return false;
+            for (int index = row.FirstValue; index < row.Pieces.Count; index++) {
+                NumberPiece mark = row.Pieces[index];
+                _columns.Find(column => mark.From < column.To && mark.To > column.From)!.Lines.Add(line);
+            }
+            _markLines.Add(line);
             return true;
         }
 
