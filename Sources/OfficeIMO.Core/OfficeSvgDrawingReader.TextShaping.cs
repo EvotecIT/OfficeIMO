@@ -43,9 +43,8 @@ public static partial class OfficeSvgDrawingReader {
         double fontSize = Math.Max(0.1D, style.FontSize);
         double letterSpacing = style.LetterSpacing.Value, wordSpacing = style.WordSpacing.Value;
         bool separate = positioning?.RequiresPerCharacterRuns == true || letterSpacing != 0D;
-        // Hebrew without marks needs no shaping. Its direction is resolved when the whole text is painted.
-        if (!separate && !OfficeTextElements.ContainsJoiningScript(text) && !OfficeTextElements.ContainsCombiningMark(text)
-            && !OfficeTextElements.ContainsShapingRequiredScript(text)) return false;
+        // The direction of text that needs no shaping is resolved when the whole text is painted.
+        if (!separate && !NeedsSvgShaping(text)) return false;
         OfficeTextDirection baseDirection = style.PlaintextBidi || style.AncestorPlaintextBidi ? OfficeTextDirection.Auto : style.TextDirection;
         var parts = new List<SvgTextFontRun>();
         foreach (OfficeBidiTextRun bidi in OfficeBidiTextResolver.ResolveRuns(text, baseDirection, references.CancellationToken)) {
@@ -95,8 +94,13 @@ public static partial class OfficeSvgDrawingReader {
         return count;
     }
 
+    private static bool NeedsSvgShaping(string text) =>
+        OfficeTextElements.ContainsJoiningScript(text) || OfficeTextElements.ContainsCombiningMark(text) || OfficeTextElements.ContainsShapingRequiredScript(text);
+
     /// <summary>Shapes text of one font and direction with the shared shaper, or returns null where the font or script needs more.</summary>
     private static OfficePreparedTextShaping? ShapeSvgText(SvgTextFontRun part, in SvgPaintContext style, SvgElementReferenceRegistry references, ref int unsupported) {
+        // Hebrew without marks stays plain text, which every PDF reader can search.
+        if (part.Direction == OfficeTextDirection.RightToLeft && !NeedsSvgShaping(part.Text)) return null;
         if (part.Program is not IOfficeBoundedFontProgram program || program.ProvidesComplexTextLayout
             || !string.Equals(OfficeArabicTextShaper.ToLogicalText(part.Text), part.Text, StringComparison.Ordinal)) return null;
         var request = new OfficeTextShapingRequest(
