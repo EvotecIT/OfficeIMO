@@ -1,0 +1,183 @@
+namespace OfficeIMO.Drawing;
+
+public static partial class OfficeChartDrawingRenderer {
+    // Shapes with more edges than this are only lit, not bevelled.
+    private const int MaximumBevelEdges = 600;
+    // Neighbouring facets overlap by this much, so that no line shows between them.
+    private const double FacetOverlap = 0.35D;
+
+    /// <summary>Gives the shapes added since <paramref name="from"/> the shadow of a series.</summary>
+    private static void AddSeriesShadow(OfficeDrawing drawing, int from, OfficeChartPointStyle? style) {
+        if (style?.Effects?.Shadow is not OfficeShadow shadow) return;
+        for (int index = from; index < drawing.Elements.Count; index++)
+            if (drawing.Elements[index] is OfficeDrawingShape shape) shape.Shape.Shadow = shadow;
+    }
+
+    /// <summary>Adds the shadow and the bevel of a filled shape, the last one of the drawing.</summary>
+    private static void AddShapeEffects(OfficeDrawing drawing, OfficeChartPointStyle? style) {
+        if (style?.Effects is not OfficeChartEffects effects || drawing.Elements.Count == 0 ||
+            drawing.Elements[drawing.Elements.Count - 1] is not OfficeDrawingShape element || !element.Shape.FillColor.HasValue) return;
+        OfficeShape shape = element.Shape;
+        shape.Shadow = effects.Shadow;
+        // The shadow of a half transparent fill is only half as strong.
+        if (shape.Shadow is OfficeShadow shadow && shape.FillColor.Value.A < 255 && shape.FillGradient == null && shape.FillRadialGradient == null)
+            shape.Shadow = new OfficeShadow(shadow.Color, shadow.Opacity * shape.FillColor.Value.A / 255D, shadow.OffsetX, shadow.OffsetY, shadow.BlurRadius);
+        if (effects.Bevel is not OfficeChartBevel bevel || style.Hatch != null || shape.FillGradient != null || shape.FillRadialGradient != null) return;
+        OfficeColor color = shape.FillColor.Value;
+        shape.FillColor = bevel.Shade(color);
+        if (!(bevel.Width > 0D) || !(bevel.Height > 0D)) return;
+        IReadOnlyList<OfficeFlattenedPathContour> contours = OfficeStrokeGeometry.FlattenShape(shape, 2D);
+        for (int index = 0; index < contours.Count; index++)
+            AddBevelFacets(drawing, contours[index].Points, hole: index > 0, element.X, element.Y, color, bevel);
+        if (!shape.StrokeColor.HasValue || !(shape.StrokeWidth > 0D)) return;
+        OfficeShape outline = shape.Clone();
+        outline.FillColor = null;
+        outline.Shadow = null;
+        drawing.AddShapeForClippedRendering(outline, element.X, element.Y);
+        shape.StrokeColor = null;
+        shape.StrokeWidth = 0D;
+    }
+
+    // Every edge has a facet that reaches inwards to the width of the bevel, or to where another edge becomes the nearest one.
+    private static void AddBevelFacets(OfficeDrawing drawing, IReadOnlyList<OfficePoint> contour, bool hole, double left, double top,
+        OfficeColor color, OfficeChartBevel bevel) {
+        var corners = new List<OfficePoint>(contour.Count);
+        foreach (OfficePoint point in contour)
+            if (corners.Count == 0 || Distance(corners[corners.Count - 1], point) > 1E-4D) corners.Add(point);
+        while (corners.Count > 1 && Distance(corners[0], corners[corners.Count - 1]) <= 1E-4D) corners.RemoveAt(corners.Count - 1);
+        int count = corners.Count;
+        if (count < 3 || count > MaximumBevelEdges) return;
+        double area = 0D;
+        for (int index = 0; index < count; index++) {
+            OfficePoint point = corners[index], next = corners[(index + 1) % count];
+            area += point.X * next.Y - next.X * point.Y;
+        }
+        // The inside is to the right of every edge as it runs, seen with Y pointing down.
+        if (area < 0D != hole) corners.Reverse();
+        var edges = new BevelEdge[count];
+        for (int index = 0; index < count; index++) edges[index] = new BevelEdge(corners[index], corners[(index + 1) % count]);
+        for (int index = 0; index < count; index++) {
+            BevelEdge edge = edges[index];
+            int before = (index + count - 1) % count, after = (index + 1) % count;
+            var facet = new List<OfficePoint> {
+                new OfficePoint(IsInwardCorner(edges[before], edge) ? -bevel.Width : 0D, 0D),
+                new OfficePoint(edge.Length + (IsInwardCorner(edge, edges[after]) ? bevel.Width : 0D), 0D)
+            };
+            facet.Add(new OfficePoint(facet[1].X, bevel.Width));
+            facet.Add(new OfficePoint(facet[0].X, bevel.Width));
+            for (int other = 0; other < count && facet.Count >= 3; other++) {
+                if (other == index) continue;
+                BevelEdge limit = edges[other];
+                // How deep a point of the facet lies behind the other edge: a linear function of its place along this edge and of its depth.
+                double along = edge.X * limit.InwardX + edge.Y * limit.InwardY, inwards = edge.InwardX * limit.InwardX + edge.InwardY * limit.InwardY;
+                double start = limit.Depth(edge.Start), overlap = other > index ? FacetOverlap : 0D;
+                bool neighbour = other == before || other == after;
+                if (neighbour && (other == before ? IsInwardCorner(limit, edge) : IsInwardCorner(edge, limit))) {
+                    facet = Cut(facet, -along, 1D - inwards, overlap - start);
+                } else if (neighbour || start >= -1E-4D && limit.Depth(edge.End) >= -1E-4D && edge.IsNear(limit, 2D * bevel.Width)) {
+                    // Two edges in line with each other share a facet's side only up to rounding.
+                    facet = Cut(facet, along, inwards - 1D, start + Math.Max(overlap, 1E-6D));
+                    if (neighbour) facet = Cut(facet, along, inwards, start + 1E-6D);
+                }
+            }
+            if (facet.Count >= 3) AddFacet(facet, edge);
+        }
+
+        void AddFacet(List<OfficePoint> facet, BevelEdge edge) {
+            double from = facet.Min(point => point.X), depth = facet.Max(point => point.Y), highest = facet.Min(point => point.Y);
+            if (!(facet.Max(point => point.X) - from > 1E-3D) || !(depth - highest > 1E-3D)) return;
+            OfficeShape shape = OfficeShape.Polygon(facet.Select(point => new OfficePoint(point.X - from, point.Y - highest)).ToArray());
+            var stops = new List<OfficeGradientStop>();
+            foreach (double part in BevelStops) {
+                double distance = part * bevel.Width;
+                if (distance <= highest) stops.Clear();
+                if (distance >= depth) break;
+                stops.Add(Stop(Math.Max(distance, highest)));
+            }
+            stops.Add(Stop(depth));
+            shape.FillGradient = OfficeLinearGradient.CreateImported(0D, 0D, 0D, 1D, stops);
+            shape.FillColor = stops[0].Color;
+            shape.StrokeColor = null;
+            shape.StrokeWidth = 0D;
+            // The facet lies along its edge, which keeps its shading square to the edge.
+            shape.Transform = new OfficeTransform(edge.X, edge.Y, edge.InwardX, edge.InwardY,
+                left + edge.Start.X + edge.X * from + edge.InwardX * highest, top + edge.Start.Y + edge.Y * from + edge.InwardY * highest);
+            drawing.AddShapeForClippedRendering(shape, 0D, 0D);
+
+            OfficeGradientStop Stop(double distance) =>
+                new((distance - highest) / (depth - highest), bevel.Shade(color, -edge.InwardX, -edge.InwardY, distance));
+        }
+
+        static double Distance(OfficePoint first, OfficePoint second) =>
+            Math.Max(Math.Abs(first.X - second.X), Math.Abs(first.Y - second.Y));
+
+        // A corner that points into the shape.
+        static bool IsInwardCorner(BevelEdge first, BevelEdge second) => first.X * second.Y - first.Y * second.X < -1E-9D;
+
+        // Keeps the part of a polygon where a * x + b * y + c is not negative.
+        static List<OfficePoint> Cut(List<OfficePoint> polygon, double a, double b, double c) {
+            var kept = new List<OfficePoint>(polygon.Count + 1);
+            for (int index = 0; index < polygon.Count; index++) {
+                OfficePoint point = polygon[index], next = polygon[(index + 1) % polygon.Count];
+                double here = a * point.X + b * point.Y + c, there = a * next.X + b * next.Y + c;
+                if (here >= 0D) kept.Add(point);
+                if (here >= 0D != there >= 0D) {
+                    double part = here / (here - there);
+                    kept.Add(new OfficePoint(point.X + (next.X - point.X) * part, point.Y + (next.Y - point.Y) * part));
+                }
+            }
+            return kept;
+        }
+    }
+
+    // The shading changes fastest at the edge.
+    private static readonly double[] BevelStops = { 0D, 0.03D, 0.08D, 0.15D, 0.25D, 0.4D, 0.55D, 0.75D, 0.9D, 1D };
+
+    /// <summary>An edge of a contour whose inside lies to the right of it.</summary>
+    private readonly struct BevelEdge {
+        internal BevelEdge(OfficePoint start, OfficePoint end) {
+            Start = start;
+            End = end;
+            Length = Math.Sqrt((end.X - start.X) * (end.X - start.X) + (end.Y - start.Y) * (end.Y - start.Y));
+            X = (end.X - start.X) / Length;
+            Y = (end.Y - start.Y) / Length;
+        }
+
+        internal OfficePoint Start { get; }
+        internal OfficePoint End { get; }
+        internal double Length { get; }
+        internal double X { get; }
+        internal double Y { get; }
+        internal double InwardX => -Y;
+        internal double InwardY => X;
+
+        internal double Depth(OfficePoint point) => (point.X - Start.X) * InwardX + (point.Y - Start.Y) * InwardY;
+
+        internal bool IsNear(BevelEdge other, double distance) =>
+            Math.Min(Math.Min(Reach(other.Start), Reach(other.End)), Math.Min(other.Reach(Start), other.Reach(End))) <= distance;
+
+        private double Reach(OfficePoint point) {
+            double along = Math.Max(0D, Math.Min(Length, (point.X - Start.X) * X + (point.Y - Start.Y) * Y));
+            double x = point.X - Start.X - X * along, y = point.Y - Start.Y - Y * along;
+            return Math.Sqrt(x * x + y * y);
+        }
+    }
+
+    /// <summary>Draws the shadows of the shapes added since <paramref name="from"/> below all of them, as Office does for
+    /// a group of series, and only inside <paramref name="bounds"/> when given.</summary>
+    private static void MoveShadowsBelow(OfficeDrawing drawing, int from, ChartPlotBounds? bounds = null) {
+        OfficeDrawing? shadows = null;
+        for (int index = from; index < drawing.Elements.Count; index++) {
+            if (drawing.Elements[index] is not OfficeDrawingShape { Shape.Shadow: not null } element) continue;
+            OfficeShape shadow = element.Shape.Clone();
+            // The shape itself is painted later, so only its shadow shows here.
+            shadow.FillOpacity = 0D;
+            shadow.StrokeOpacity = 0D;
+            element.Shape.Shadow = null;
+            (shadows ??= new OfficeDrawing(drawing.Width, drawing.Height)).AddShapeForClippedRendering(shadow, element.X, element.Y);
+        }
+        if (shadows == null) return;
+        ChartPlotBounds clip = bounds ?? new ChartPlotBounds(0D, 0D, drawing.Width, drawing.Height);
+        drawing.InsertClippedDrawing(from, shadows, clip.Left, clip.Top, OfficeClipPath.Rectangle(clip.Width, clip.Height), -clip.Left, -clip.Top);
+    }
+}

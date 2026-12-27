@@ -21,6 +21,12 @@ internal sealed record OfficeSeriesLineDetails(bool Smooth, bool UnfilledMarkers
 
     /// <summary>The stored fill and line of the ribbon of a 3-D line series.</summary>
     internal OfficeChartPointStyle? Ribbon { get; init; }
+
+    /// <summary>The shadow and bevel of the markers.</summary>
+    internal OfficeChartEffects? MarkerEffects { get; init; }
+
+    internal OfficeSeriesLineDetails WithoutMarkerShadow() =>
+        MarkerEffects?.Shadow == null ? this : this with { MarkerEffects = MarkerEffects with { Shadow = null } };
 }
 
 /// <summary>The number formats of plotted cells: one that most share and those of single points. Null stands for General.</summary>

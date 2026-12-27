@@ -1341,6 +1341,8 @@ namespace OfficeIMO.Excel {
 
             foreach (OfficeXmlNode child in properties.Children()) {
                 if (child.Is(A, "noFill")) continue;
+                if ((child.Is(A, "effectLst") || child.Is(A, "scene3d") || child.Is(A, "sp3d")) &&
+                    OfficeOpenXmlChartPointStyles.IsSupportedEffect(child, ImageExportColorScheme(workbookPart))) continue;
                 if (child.Is(A, "solidFill")) {
                     if (!TryGetSolidFill(properties, workbookPart, out _)) {
                         return false;

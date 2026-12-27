@@ -108,6 +108,9 @@ public static partial class OfficeChartDrawingRenderer {
                     lineJoin = OfficeStrokeLineJoin.Round;
                 }
                 ClipToDateLimits(ref outlinePoints, ref outlinePlotted, plotLeft, plotWidth, layout, currentSeries.LineDetails?.Smooth == true);
+                // One shadow follows the whole line.
+                if (currentSeries.SeriesStyle?.Effects?.Shadow != null) lineJoin ??= OfficeStrokeLineJoin.Round;
+                int lineStart = geometry.Elements.Count;
                 if (lineJoin is OfficeStrokeLineJoin join) {
                     AddJoinedSeriesOutline(geometry, outlinePoints, currentSeries.SeriesStyle?.OutlineColor ?? color,
                         strokeWidth, dashStyle, join, outlinePlotted, plotBounds: clipPlot ? plotBounds : null,
@@ -132,6 +135,7 @@ public static partial class OfficeChartDrawingRenderer {
                         AddShape(geometry, segment, minX, minY, null, currentSeries.SeriesStyle?.OutlineColor ?? color, currentSeries.SeriesStyle?.OutlineWidth?.ToPoints() ?? strokeWidth, dashStyle);
                     }
                 }
+                AddSeriesShadow(geometry, lineStart, currentSeries.SeriesStyle);
             }
 
             for (int i = 0; i < categories.Count; i++) {

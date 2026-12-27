@@ -86,6 +86,19 @@ public sealed class OfficeChartPointStyle {
         return copy;
     }
 
+    /// <summary>The shadow and bevel read from a file; null inherits those of the series.</summary>
+    internal OfficeChartEffects? Effects { get; private set; }
+
+    internal OfficeChartPointStyle WithEffects(OfficeChartEffects? effects) {
+        if (Equals(effects, Effects)) return this;
+        var copy = (OfficeChartPointStyle)MemberwiseClone();
+        copy.Effects = effects;
+        return copy;
+    }
+
+    /// <summary>The style of a legend key, which Office draws without a shadow.</summary>
+    internal OfficeChartPointStyle WithoutShadow() => Effects?.Shadow == null ? this : WithEffects(Effects with { Shadow = null });
+
     /// <summary>Linear gradient read from a native fill, whose first colour is <see cref="FillColor"/>.</summary>
     internal OfficeLinearGradient? FillGradient { get; private set; }
 
@@ -122,7 +135,7 @@ public sealed class OfficeChartPointStyle {
     /// <summary>Returns the fill of this style without its outline.</summary>
     internal OfficeChartPointStyle FillOnly() =>
         new(FillColor, NoFill, Hatch, HatchColor, showOutline: false) {
-            FillGradient = FillGradient, FillGradientAngle = FillGradientAngle, FillGradientScaled = FillGradientScaled
+            FillGradient = FillGradient, FillGradientAngle = FillGradientAngle, FillGradientScaled = FillGradientScaled, Effects = Effects
         };
 
     /// <summary>Combines point overrides with series paint without turning an inherited fill into no-fill.</summary>
@@ -138,7 +151,8 @@ public sealed class OfficeChartPointStyle {
             point.ShowOutline ?? series.ShowOutline, point.OutlineJoin ?? series.OutlineJoin) {
             FillGradient = fill.FillGradient,
             FillGradientAngle = fill.FillGradientAngle,
-            FillGradientScaled = fill.FillGradientScaled
+            FillGradientScaled = fill.FillGradientScaled,
+            Effects = point.Effects ?? series.Effects
         }.WithOutlineCap(point.OutlineCap ?? series.OutlineCap);
     }
 

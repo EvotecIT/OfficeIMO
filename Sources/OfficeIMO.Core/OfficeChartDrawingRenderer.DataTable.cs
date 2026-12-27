@@ -128,14 +128,14 @@ public static partial class OfficeChartDrawingRenderer {
         }
         if (!HasLineKey(kind)) {
             AddStyledPointPolygon(drawing, new[] { new OfficePoint(x, centerY - height / 2D), new OfficePoint(x + width, centerY - height / 2D),
-                new OfficePoint(x + width, centerY + height / 2D), new OfficePoint(x, centerY + height / 2D) }, color, series.SeriesStyle, null, 0D);
+                new OfficePoint(x + width, centerY + height / 2D), new OfficePoint(x, centerY + height / 2D) }, color, series.SeriesStyle?.WithoutShadow(), null, 0D);
             return;
         }
         if (series.ConnectLine && series.SeriesStyle?.ShowOutline != false)
             AddShape(drawing, OfficeShape.Line(0D, 0D, width, 0D), x, centerY, null, series.SeriesStyle?.OutlineColor ?? color,
                 GetSeriesStrokeWidth(series, 1.8D), GetSeriesStrokeDashStyle(series));
         if (series.ShowMarkers && series.MarkerShape != OfficeChartMarkerShape.None)
-            AddMarker(drawing, series with { MarkerSize = OfficeLength.Points(0.6D * fontSize) }, new OfficePoint(x + width / 2D, centerY), 4D,
+            AddMarker(drawing, (series with { MarkerSize = OfficeLength.Points(0.6D * fontSize) }).WithLineDetails(series.LineDetails?.WithoutMarkerShadow()), new OfficePoint(x + width / 2D, centerY), 4D,
                 GetUniformPointColor(series) ?? color, 1D);
     }
 

@@ -11,6 +11,8 @@ Drawing charts from Word, Excel and PowerPoint files in images and PDF. The [ima
 ## Fills and point styles
 
 - **Chart fills**: Draw path gradients, gradient markers, picture fills, inverted patterns and gradients, and more pattern fills as Office does. They are approximated or skipped with a reported reason today.
+- **Other chart effects**: Draw glows, soft edges, inner and resized shadows, shadows of the plot and chart area, bevels of gradient fills, and other bevel shapes and lights, as in the [exported shadows and bevels](../../Sources/OfficeIMO.TestAssets/Documents/Charts/Effects/PROVENANCE.md). They are left out and reported today.
+- **Marker sizes of chart styles**: Enlarge the automatic markers of line and scatter charts with chart styles 17 to 48, as in the [exported shadows and bevels](../../Sources/OfficeIMO.TestAssets/Documents/Charts/Effects/PROVENANCE.md). They are smaller than in Office today.
 - **Area point styles**: Confirm in native Office files what fill and outline of single area chart points mean, then draw them. They are reported today; the [LibreOffice reference](../../Sources/OfficeIMO.TestAssets/Documents/Charts/LibreOffice/PROVENANCE.md#area-point-paint) stores point fills but paints one series area.
 
 ## Axes, labels and automatic look

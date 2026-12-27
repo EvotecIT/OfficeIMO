@@ -693,6 +693,7 @@ public static partial class OfficeChartDrawingRenderer {
             }
         }
 
+        int seriesStart = drawing.Elements.Count;
         if (HasMixedCartesianSeriesKinds(snapshot) || hasSecondaryAxis) {
             AddMixedCartesianSeries(drawing, snapshot, axisRange, secondaryAxisRange, hasSecondaryAxis,
                 plotLeft, plotTop, plotWidth, plotHeight,
@@ -713,6 +714,7 @@ public static partial class OfficeChartDrawingRenderer {
                 pointRendered: pointRendered);
         }
 
+        MoveShadowsBelow(drawing, seriesStart, new ChartPlotBounds(plotLeft, plotTop, plotWidth, plotHeight));
         AddTrendlines(drawing, snapshot, axisRange, secondaryAxisRange, hasSecondaryAxis,
             numericPlotLeft, numericPlotTop, numericPlotWidth, numericPlotHeight, style, layout);
 
@@ -1215,6 +1217,8 @@ public static partial class OfficeChartDrawingRenderer {
         if (series.LineDetails is { } details && (details.UnfilledMarkers || details.HideMarkerOutlines))
             pointStyle = OfficeChartPointStyle.Inherit(pointStyle,
                 new OfficeChartPointStyle(noFill: details.UnfilledMarkers, showOutline: details.HideMarkerOutlines ? false : null));
+        if (series.LineDetails?.MarkerEffects is { } effects && pointStyle?.Effects == null)
+            pointStyle = (pointStyle ?? new OfficeChartPointStyle()).WithEffects(effects);
         // A cross, plus or dash consists of its outline alone.
         if (series.LineDetails?.HideMarkerOutlines == true && pointStyle?.ShowOutline == false &&
             series.MarkerShape is OfficeChartMarkerShape.Dash or OfficeChartMarkerShape.Plus or OfficeChartMarkerShape.X) return;
@@ -2017,9 +2021,12 @@ public static partial class OfficeChartDrawingRenderer {
                     curve.RemoveAt(curve.Count - 1);
                     line = curve;
                 }
+                bool shadowed = currentSeries.SeriesStyle?.Effects?.Shadow != null;
+                int lineStart = lineGeometry.Elements.Count;
                 AddScatterPlotLine(lineGeometry, line, currentSeries.SeriesStyle?.OutlineColor ?? color, strokeWidth, dashStyle,
-                    clipPlot, xRange, yRange, centerBounds, smooth ? OfficeStrokeLineJoin.Round : currentSeries.SeriesStyle?.OutlineJoin,
+                    clipPlot, xRange, yRange, centerBounds, smooth ? OfficeStrokeLineJoin.Round : currentSeries.SeriesStyle?.OutlineJoin ?? (shadowed ? OfficeStrokeLineJoin.Round : null),
                     currentSeries.SeriesStyle?.OutlineCap);
+                AddSeriesShadow(lineGeometry, lineStart, currentSeries.SeriesStyle);
             }
             for (int i = 0; i < pointCount; i++) {
                 if (!TryGetSeriesValue(currentSeries, i, out double yValue)) {
@@ -2181,6 +2188,7 @@ public static partial class OfficeChartDrawingRenderer {
             }
         }
 
+        int radarStart = drawing.Elements.Count;
         for (int s = 0; s < series.Count; s++) {
             OfficeColor color = GetSeriesColor(style, series, s);
             double strokeWidth = GetSeriesStrokeWidth(series[s], 1D);
@@ -2207,6 +2215,7 @@ public static partial class OfficeChartDrawingRenderer {
                 spanned = !allPointsPlotted;
             }
 
+            int outlineStart = drawing.Elements.Count;
             if (spanned) {
                 // Two remaining points span the gap with one unfilled line; one point has no outline.
                 if (outlinePoints.Length == 2 && series[s].ConnectLine && series[s].SeriesStyle?.ShowOutline != false)
@@ -2238,6 +2247,7 @@ public static partial class OfficeChartDrawingRenderer {
                     AddPointLine(drawing, new[] { points[i], points[next] }, series[s].SeriesStyle?.OutlineColor ?? color, strokeWidth, dashStyle);
                 }
             }
+            AddSeriesShadow(drawing, outlineStart, series[s].SeriesStyle);
 
             if (layout.ShowMarkers && series[s].ShowMarkers) {
                 for (int i = 0; i < points.Length; i++) {
@@ -2276,6 +2286,7 @@ public static partial class OfficeChartDrawingRenderer {
             }
         }
 
+        MoveShadowsBelow(drawing, radarStart);
         if (IsOfficeChart(layout)) AddValueLabels();
         if (layout.ShowCategoryAxisLabels) AddRadarCategoryLabels(drawing, categories, centerX, centerY, radius, style, layout);
         if (layout.LegendLayout is OfficeChartManualLayout legendLayout) {

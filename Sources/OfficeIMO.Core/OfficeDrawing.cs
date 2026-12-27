@@ -954,6 +954,14 @@ public sealed partial class OfficeDrawing {
         return index;
     }
 
+    /// <summary>Puts a clipped nested group between the elements that are already there.</summary>
+    internal void InsertClippedDrawing(int index, OfficeDrawing drawing, double x, double y, OfficeClipPath clipPath, double contentOffsetX, double contentOffsetY) {
+        AddClippedDrawingForRendering(drawing, x, y, clipPath, contentOffsetX, contentOffsetY);
+        OfficeDrawingElement group = _elements[_elements.Count - 1];
+        _elements.RemoveAt(_elements.Count - 1);
+        _elements.Insert(index, group);
+    }
+
     /// <summary>
     /// Defers behind-content ordering so importers can add many background elements in linear time.
     /// Paint order is restored when the returned scope is disposed.

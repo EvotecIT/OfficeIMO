@@ -1791,7 +1791,9 @@ namespace OfficeIMO.Tests {
             properties.RemoveAllChildren<A.EffectList>();
             var scene3D = new OpenXmlUnknownElement(
                 "a", "scene3d",
-                "http://schemas.openxmlformats.org/drawingml/2006/main");
+                "http://schemas.openxmlformats.org/drawingml/2006/main") {
+                InnerXml = "<a:camera xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" prst=\"isometricLeftDown\"/>"
+            };
             properties.Append(scene3D);
             PowerPointPackageFixture.WriteChartSpace(chart, markup);
             Assert.False(chart.TryGetOfficeSnapshot(out _));
@@ -1800,6 +1802,7 @@ namespace OfficeIMO.Tests {
             var shape3D = new OpenXmlUnknownElement(
                 "a", "sp3d",
                 "http://schemas.openxmlformats.org/drawingml/2006/main");
+            shape3D.SetAttribute(new OpenXmlAttribute("extrusionH", string.Empty, "12700"));
             series.PrependChild(new C.DataPoint(
                 new C.Index { Val = 0U },
                 new C.ChartShapeProperties(shape3D)));
