@@ -81,6 +81,12 @@ internal static partial class OfficeDrawingRasterRenderer {
         if (layer.Interpolate) {
             var step = OfficeRasterCanvas.AffineImageSamplingStep((int)fullWidth, (int)fullHeight, physical);
             if (step.X != 1D || step.Y != 1D) return true;
+        } else if (pixelTransform.M11 != 1D || pixelTransform.M12 != 0D || pixelTransform.M21 != 0D || pixelTransform.M22 != 1D ||
+            !IsExactEffectPixelTranslation(pixelTransform.OffsetX) || !IsExactEffectPixelTranslation(pixelTransform.OffsetY) ||
+            ContainsTilingPattern(drawing, 0, new SamplingInspectionContext(cancellationToken))) {
+            // Nearest sampling decides between two texels by a rounding error at the edge of a tile or of a pixel that lies
+            // between two others, and moving the content could decide the other way.
+            return true;
         }
         if (!physical.TryInvert(out OfficeTransform inverse)) return true;
         var visible = inverse.TransformRectangleBounds(0D, 0D, canvas.Width, canvas.Height);
@@ -99,6 +105,16 @@ internal static partial class OfficeDrawingRasterRenderer {
         maskOffset = (left / layer.ScaleX, top / layer.ScaleY);
         CropLayer(ref layer, ref pixelTransform, left, top, width, height);
         return true;
+    }
+
+    private static bool ContainsTilingPattern(OfficeDrawing drawing, int depth, SamplingInspectionContext inspection) {
+        const int MaximumDepth = 32;
+        foreach (OfficeDrawingElement element in drawing.Elements) {
+            if (depth > MaximumDepth || !inspection.TryConsume() || element is OfficeDrawingTilingPattern ||
+                element is OfficeDrawingGroup group && ContainsTilingPattern(group.InnerDrawing, depth + 1, inspection) ||
+                element is OfficeDrawingEffectGroup effect && ContainsTilingPattern(effect.InnerDrawing, depth + 1, inspection)) return true;
+        }
+        return false;
     }
 
     /// <summary>Finds a rectangle that holds everything a drawing paints, or null when its content does not tell.</summary>
