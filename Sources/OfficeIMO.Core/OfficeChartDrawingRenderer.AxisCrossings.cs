@@ -54,6 +54,10 @@ public static partial class OfficeChartDrawingRenderer {
             ? GetValueCrossing(range, layout.VerticalAxisCrossingPosition, layout.VerticalAxisCrossesAt)
             : GetValueCrossing(range, layout.HorizontalAxisCrossingPosition, layout.HorizontalAxisCrossesAt);
 
+    // Office fills an area, or the lowest one of a stack, from where the category axis crosses.
+    private static double GetAreaBaseline(OfficeChartLayout layout, OfficeChartAxisGroup? axisGroup, ValueRange range) =>
+        IsOfficeChart(layout) && axisGroup != OfficeChartAxisGroup.Secondary ? GetClusteredBarBaseline(layout, horizontalBars: false, range) : 0D;
+
     private static double GetValueCrossingRatio(ValueRange range, OfficeChartAxisCrossingPosition position, double? crossesAt) =>
         GetPlotRatio(GetValueCrossing(range, position, crossesAt), range.Min, range.Max);
 

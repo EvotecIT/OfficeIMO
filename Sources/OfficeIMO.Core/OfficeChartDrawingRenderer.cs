@@ -239,6 +239,13 @@ public static partial class OfficeChartDrawingRenderer {
             verticalAxisLabelsHigh = false;
             verticalAxisLabelsAtAxis = true;
         }
+        if (layout.ReverseCategoryAxis && IsOfficeChart(layout) && !IsScatterChart(snapshot.ChartType)) {
+            // Low is the side of the first category and high that of the last one, so both change sides with the categories.
+            if (barChart && layout.HorizontalAxisTickLabelPosition != OfficeChartAxisTickLabelPosition.NextTo)
+                horizontalAxisLabelsHigh = layout.HorizontalAxisTickLabelPosition == OfficeChartAxisTickLabelPosition.Low;
+            else if (!barChart && layout.VerticalAxisTickLabelPosition != OfficeChartAxisTickLabelPosition.NextTo)
+                verticalAxisLabelsHigh = layout.VerticalAxisTickLabelPosition == OfficeChartAxisTickLabelPosition.Low;
+        }
         bool replacesCategoryLabels = ReplacesCategoryLabels(snapshot, layout);
         if (!barChart && (replacesCategoryLabels || GetCategoryLevels(snapshot, layout) is { Joined: false })) {
             // A data table stays below the plot wherever the axis crosses, and so do nested names unless their labels are placed high.
@@ -417,7 +424,7 @@ public static partial class OfficeChartDrawingRenderer {
                     AddSeriesLegendBand(drawing, legendSeries, 8D, contentTop + 2D, Math.Max(1D, width - 16D), style, layout, snapshot.ChartType);
             }
             (double Left, double Right) front = AddThreeDPlot(drawing, snapshot, style, layout, threeD, axisRange, valueAxisMajorTicks, valueAxisMinorTicks,
-                GetAxisCrossings(snapshot, layout, barChart, axisRange), valueAxisUsesPercentDefaults, barChart ? layout.HorizontalAxisTickLabelPosition == OfficeChartAxisTickLabelPosition.High : verticalAxisLabelsHigh,
+                GetAxisCrossings(snapshot, layout, barChart, axisRange), valueAxisUsesPercentDefaults, barChart ? horizontalAxisLabelsHigh : verticalAxisLabelsHigh,
                 spaceLeft, spaceTop, spaceWidth, spaceHeight, pointRendered);
             if (replacesCategoryLabels && threeD.RightAngles && front.Right > front.Left) (tableLeft, tableWidth) = (front.Left, front.Right - front.Left);
             AddAxisTitles(drawing, layout.ShowValueAxis && !barChart ? layout.ValueAxisTitle : barChart && layout.ShowCategoryAxis ? layout.CategoryAxisTitle : null,
@@ -1485,7 +1492,7 @@ public static partial class OfficeChartDrawingRenderer {
                         growsForward);
                 } else {
                     int categorySlotIndex = GetCategorySlotIndex(category, categories.Count, layout);
-                    double x = plotLeft + slot * categorySlotIndex + ((onTickMarks ? 0D : slot) - groupWidth) / 2D + barWidth * barStepRatio * layoutSlot;
+                    double x = plotLeft + slot * categorySlotIndex + ((onTickMarks ? 0D : slot) - groupWidth) / 2D + barWidth * barStepRatio * GetColumnSeriesSlot(layoutSlot, barSeriesCount, layout);
                     double visibleBaseline = ClampValueToRange(baseline, min, max);
                     double visibleValue = ClampValueToRange(seriesStacked ? baseline + plottedValue : plottedValue, min, max);
                     double y1 = ToPlotY(visibleBaseline, min, max, plotTop, plotHeight);
@@ -1532,7 +1539,7 @@ public static partial class OfficeChartDrawingRenderer {
             double barSize = horizontal ? Math.Max(2D, categorySize / (clusterBars + gapRatio)) : barWidth;
             foreach (KeyValuePair<OfficeChartType, List<OfficeSeries>> stack in stackedSeriesByKind) {
                 PercentStackedTotals? totals = percentStackedTotalsByKind.TryGetValue(stack.Key, out PercentStackedTotals stackTotals) ? stackTotals : null;
-                int stackSlot = horizontal ? GetHorizontalBarSeriesSlot(stackedSlots[stack.Key], barSeriesCount, layout) : stackedSlots[stack.Key];
+                int stackSlot = horizontal ? GetHorizontalBarSeriesSlot(stackedSlots[stack.Key], barSeriesCount, layout) : GetColumnSeriesSlot(stackedSlots[stack.Key], barSeriesCount, layout);
                 AddSeriesLines(barGeometry, stack.Value, totals, categories.Count, seriesLine, style, category => {
                     int slotIndex = horizontal ? GetHorizontalBarCategorySlotIndex(category, categories.Count, layout)
                         : GetCategorySlotIndex(category, categories.Count, layout);
@@ -1635,6 +1642,7 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeChartPointStyle? dropLines = layout.PlotDetails?.ForAxisGroup(axisGroup)?.AreaDropLines;
         CategoryValues? plottedValues = dropLines != null
             ? new CategoryValues(categories.Count) : null;
+        double crossing = GetAreaBaseline(layout, axisGroup, range);
         // Error bars sit above every area, so they are drawn once all areas are filled.
         var errorBars = new List<Action>();
         foreach ((OfficeSeries currentSeries, int sourceSeriesIndex, OfficeChartType kind) in areaSeries) {
@@ -1670,6 +1678,7 @@ public static partial class OfficeChartDrawingRenderer {
                     ? currentSeries.StackBases?[i] ?? (rawValue >= 0D ? positiveCumulative[i] : negativeCumulative[i])
                     : 0D;
                 double topValue = baseline + rawValue;
+                if (!currentStacked || currentSeries.StackBases == null && ReferenceEquals(stackedSeriesByKind[kind][0], currentSeries)) baseline = crossing;
                 bool visible = IsVisibleCategory(i, layout);
                 if (visible) plottedValues?.Add(i, topValue, firstSeries: false);
 

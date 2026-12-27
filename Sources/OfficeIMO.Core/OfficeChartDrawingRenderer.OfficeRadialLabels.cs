@@ -73,7 +73,8 @@ public static partial class OfficeChartDrawingRenderer {
         double distance = (inner + outer) / 2D;
         bool besides = false;
         if (inner <= 0D && position == OfficeChartDataLabelPosition.InsideEnd) {
-            distance = outer - OfficeSliceLabelDistance - Math.Min(label.Width / 2D / Math.Max(1E-9D, Math.Abs(x)), label.Height / 2D / Math.Abs(seen.Flatten) / Math.Max(1E-9D, Math.Abs(y)));
+            // A label that is larger than its slice stays in the middle instead of moving to the slice on the other side.
+            distance = Math.Max(0D, outer - OfficeSliceLabelDistance - Math.Min(label.Width / 2D / Math.Max(1E-9D, Math.Abs(x)), label.Height / 2D / Math.Abs(seen.Flatten) / Math.Max(1E-9D, Math.Abs(y))));
         } else if (inner <= 0D && position != OfficeChartDataLabelPosition.Center) {
             besides = true;
             if (position != OfficeChartDataLabelPosition.OutsideEnd) {
@@ -108,7 +109,7 @@ public static partial class OfficeChartDrawingRenderer {
         distance = double.MaxValue;
         if (!(sweep > 0D)) return false;
         IReadOnlyList<(double Left, double Top, double Right, double Bottom)> lines = GetOfficeLineBounds(label)
-            .Select(line => (line.Left, line.Top / flatten, line.Right, line.Bottom / flatten)).ToArray();
+            .Select(line => (line.Left, Math.Min(line.Top / flatten, line.Bottom / flatten), line.Right, Math.Max(line.Top / flatten, line.Bottom / flatten))).ToArray();
         foreach ((double left, double top, double right, double bottom) in lines)
             foreach ((double cornerX, double cornerY) in new[] { (left, top), (right, top), (left, bottom), (right, bottom) }) {
                 double along = x * cornerX + y * cornerY, room = along * along - cornerX * cornerX - cornerY * cornerY + radius * radius;

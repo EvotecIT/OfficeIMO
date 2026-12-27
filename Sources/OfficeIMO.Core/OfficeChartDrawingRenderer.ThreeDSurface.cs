@@ -11,6 +11,9 @@ public static partial class OfficeChartDrawingRenderer {
         return colors != null && colors.Count > 0 ? colors[band % colors.Count] : GetSeriesColor(band);
     }
 
+    private static bool HidesBand(OfficeChartSurface surface, int band) => surface.Bands != null && surface.Bands.TryGetValue(band, out OfficeChartPointStyle? own) &&
+        (surface.Wireframe ? own.ShowOutline == false : own.NoFill);
+
     /// <summary>Where the bands of a surface begin and end: at the steps of the value axis, and at its ends where those have no mark.</summary>
     private static IReadOnlyList<double> GetSurfaceLevels(ValueRange range, IReadOnlyList<double> ticks) {
         if (ticks.Count == 0) return ticks;
@@ -28,7 +31,7 @@ public static partial class OfficeChartDrawingRenderer {
             return new OfficeSeries(Format(ticks[band]) + "-" + Format(ticks[band + 1]), Array.Empty<double>()) {
                 Color = color,
                 ShowInLegend = surface.HiddenLegendEntries?.Contains(band) != true,
-                SeriesStyle = surface.Wireframe ? new OfficeChartPointStyle(noFill: true, outlineColor: color, outlineWidth: OfficeLength.Points(0.75D)) : null,
+                SeriesStyle = HidesBand(surface, band) ? new OfficeChartPointStyle(noFill: true, showOutline: false) : surface.Wireframe ? new OfficeChartPointStyle(noFill: true, outlineColor: color, outlineWidth: OfficeLength.Points(0.75D)) : null,
                 ChartType = OfficeChartType.ColumnClustered
             };
         }).ToArray();
@@ -92,19 +95,28 @@ public static partial class OfficeChartDrawingRenderer {
             OfficeChartSpacePoint normal = ThreeDSpace.GetNormal(triangle);
             if (normal.Y < 0D) normal = normal.Scale(-1D);
             if (!space.Camera.Faces(triangle[0], normal)) normal = normal.Scale(-1D);
+            // Points beyond the axis end on it, and the flat top they make has the colour after the last band.
+            if (!surface.Wireframe && triangle.All(point => point.Y >= levels[levels.Length - 1] * space.Height - 1E-9D)) {
+                Fill(triangle, levels.Length - 1);
+                return;
+            }
             for (int band = 0; band + 1 < levels.Length; band++) {
                 double low = levels[band] * space.Height, high = levels[band + 1] * space.Height;
                 List<OfficeChartSpacePoint> part = Clip(Clip(triangle, low, above: true), high, above: false);
                 // A level part belongs to the band above it.
                 if (part.Count < 3 || part.All(point => point.Y >= high - 1E-9D) && band + 2 < levels.Length) continue;
-                OfficeColor color = GetBandColor(surface, band, levels.Length - 1);
                 if (surface.Wireframe) {
-                    if (band + 2 >= levels.Length) continue;
+                    if (band + 2 >= levels.Length || HidesBand(surface, band)) continue;
                     OfficeChartSpacePoint[] contour = part.Where(point => Math.Abs(point.Y - high) < 1E-9D).ToArray();
-                    if (contour.Length == 2) space.Line(contour[0], contour[1], color, 0.75D);
+                    if (contour.Length == 2) space.Line(contour[0], contour[1], GetBandColor(surface, band, levels.Length - 1), 0.75D);
                     continue;
                 }
-                OfficeColor shaded = space.ShadeSurface(color, normal);
+                Fill(part, band);
+            }
+
+            void Fill(IEnumerable<OfficeChartSpacePoint> part, int band) {
+                if (HidesBand(surface, band)) return;
+                OfficeColor shaded = space.ShadeSurface(GetBandColor(surface, band, Math.Max(band + 1, levels.Length - 1)), normal);
                 AddPolygonShape(space.Drawing, part.Select(space.Project).ToArray(), shaded, shaded.A == 255 ? shaded : null, 0.3D, strokeLineJoin: OfficeStrokeLineJoin.Round);
             }
         }
@@ -114,7 +126,7 @@ public static partial class OfficeChartDrawingRenderer {
             for (int band = 0; band + 1 < levels.Length; band++) {
                 double low = levels[band] * space.Height, high = levels[band + 1] * space.Height;
                 bool last = band + 2 == levels.Length;
-                if (to.Y < low || from.Y > high || from.Y >= high && !last) continue;
+                if (to.Y < low || from.Y > high || from.Y >= high && !last || HidesBand(surface, band)) continue;
                 OfficeColor color = GetBandColor(surface, band, levels.Length - 1);
                 if (to.Y - from.Y < 1E-9D) {
                     space.Line(from, to, color, 0.75D);

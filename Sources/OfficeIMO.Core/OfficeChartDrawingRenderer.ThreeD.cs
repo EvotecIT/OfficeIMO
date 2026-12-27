@@ -63,6 +63,8 @@ public static partial class OfficeChartDrawingRenderer {
         /// <summary>The depths between which a series stands that has a row of its own.</summary>
         internal (double Near, double Far) GetRow(int row) {
             double size = Depth / Rows, half = size / (1D + View.GapDepthPercent / 100D) / 2D;
+            // Stacked series share the only row.
+            if (Rows == 1) row = 0;
             int slot = View.SeriesAxis?.Reversed == true ? Rows - 1 - row : row;
             return ((slot + 0.5D) * size - half, (slot + 0.5D) * size + half);
         }
@@ -141,8 +143,9 @@ public static partial class OfficeChartDrawingRenderer {
             : layout with { PlotDetails = layout.PlotDetails! with { MaximumVerticalIntervals = FitIntervals(length / (fontSize * ThreeDIntervalFontHeights)) } };
     }
 
-    /// <summary>The corner of the upright axis: in front of the side wall, or at the end of the back wall.</summary>
+    /// <summary>Where the upright axis stands: in front of the side wall, at the end of the back wall, or in front of the columns that it crosses.</summary>
     private static (double Side, double Depth) GetUprightAxis(ThreeDSpace space, AxisCrossings crossings) {
+        if (!space.Horizontal && crossings.Vertical > 0D && crossings.Vertical < 1D) return (crossings.Vertical, space.Front);
         double side = crossings.Vertical >= 1D ? 1D : 0D;
         return (side, GetCornerDepth(space, side));
     }
@@ -154,7 +157,8 @@ public static partial class OfficeChartDrawingRenderer {
         double left, double top, double width, double height) {
         int categoryCount = snapshot.Data.Categories.Count, seriesCount = snapshot.Data.Series.Count;
         bool horizontal = IsBarChart(snapshot.ChartType), bars = view.Surface == null && IsBarOrColumnChart(snapshot.ChartType), behind = view.SeriesAlongDepth;
-        int intervals = GetCategoryIntervals(snapshot, layout), rows = behind ? seriesCount : 1;
+        // The days of a date axis have no part in the depth, only the points.
+        int intervals = GetCategoryIntervals(snapshot, layout.PlotDetails?.DateSlots == null ? layout : layout with { PlotDetails = layout.PlotDetails with { DateSlots = null } }), rows = behind ? seriesCount : 1;
         IReadOnlyList<string> seriesNames = GetSeriesAxisLabels(snapshot, view);
         double nameWidth = seriesNames.Count == 0 ? 0D : seriesNames.Max(name => MeasureAxisLabelWidth(name, layout));
         // The names of the series stand beside the open side.
@@ -224,7 +228,7 @@ public static partial class OfficeChartDrawingRenderer {
     private static (double From, double To)?[][] GetThreeDValues(OfficeChartSnapshot snapshot, OfficeChartLayout layout, ValueRange range) {
         IReadOnlyList<OfficeSeries> series = snapshot.Data.Series;
         int count = snapshot.Data.Categories.Count;
-        bool stacked = IsStacked(snapshot.ChartType), percent = IsPercentStacked(snapshot.ChartType);
+        bool stacked = IsStacked(snapshot.ChartType), percent = IsPercentStacked(snapshot.ChartType), areas = IsAreaChart(snapshot.ChartType);
         PercentStackedTotals totals = percent ? BuildPercentStackedTotals(series, count) : default;
         double baseline = GetClusteredBarBaseline(layout, IsBarChart(snapshot.ChartType), range);
         var positive = new double[count];
@@ -241,7 +245,7 @@ public static partial class OfficeChartDrawingRenderer {
                 if (percent) value = NormalizePercentStackedValue(totals, index, value);
                 double[] sums = value < 0D ? negative : positive;
                 double from = series[s].StackBases?[index] ?? sums[index];
-                result[s][index] = (from, from + value);
+                result[s][index] = (areas && s == 0 && series[s].StackBases == null ? baseline : from, from + value);
                 sums[index] += value;
             }
         }
@@ -266,7 +270,7 @@ public static partial class OfficeChartDrawingRenderer {
         for (int s = 0; s < series.Count; s++) {
             OfficeSeries current = series[s];
             int slot = cluster > 1 ? layout.ReverseCategoryAxis ? cluster - 1 - s : s : 0;
-            (double near, double far) = space.GetRow(space.Rows > 1 ? s : 0);
+            (double near, double far) = space.GetRow(s);
             for (int category = 0; category < categories.Count; category++) {
                 if (!IsVisibleCategory(category, layout) || values[s][category] is not { } span) continue;
                 double source = GetSourceSeriesValue(current, category, current.Values[category]);
@@ -280,7 +284,8 @@ public static partial class OfficeChartDrawingRenderer {
                 OfficeChartSolid solid = current.LineDetails?.Solid ?? OfficeChartSolid.Box;
                 double thickness = Math.Max(Math.Abs(end - start), 1E-3D), low = Math.Min(start, end);
                 if (forward) end = start + thickness; else start = end + thickness;
-                if (source != 0D) {
+                // As in a flat chart, a value of 1 on a logarithmic axis has no height.
+                if (source != 0D && (current.Values[category] != 0D || Math.Abs(end - start) > 1E-3D)) {
                     double apex = solid is OfficeChartSolid.ConeToMaximum or OfficeChartSolid.PyramidToMaximum ? forward ? highest : lowest : span.To;
                     double root = span.From;
                     if (stacked) {
@@ -309,7 +314,7 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static double GetTaper(OfficeChartSolid solid, double value, double root, double apex) =>
-        solid is OfficeChartSolid.Box or OfficeChartSolid.Cylinder || apex == root ? 1D : Math.Max(0D, Math.Min(1D, (apex - value) / (apex - root)));
+        solid is OfficeChartSolid.Box or OfficeChartSolid.Cylinder || apex == root || double.IsInfinity(apex - root) ? 1D : Math.Max(0D, Math.Min(1D, (apex - value) / (apex - root)));
 
     private static void AddThreeDLines(ThreeDSpace space, OfficeChartSnapshot snapshot, OfficeChartStyle style, OfficeChartLayout layout, ValueRange range, List<Action> labels) {
         IReadOnlyList<OfficeSeries> series = snapshot.Data.Series;
@@ -320,8 +325,8 @@ public static partial class OfficeChartDrawingRenderer {
             OfficeColor color = GetSeriesColor(style, series, s);
             var points = new List<(int Index, double Category, double Value)?>();
             foreach (int category in GetCategoryOrder(categories.Count, layout))
-                points.Add(IsVisibleCategory(category, layout) && values[s][category] is { } span
-                    ? (category, GetThreeDCategory(space, snapshot, layout, category), GetSpaceRatio(span.To, range.Min, range.Max)) : null);
+                points.Add(values[s][category] is { } span
+                    ? (category, LimitRatio(GetThreeDCategory(space, snapshot, layout, category)), GetSpaceRatio(span.To, range.Min, range.Max)) : null);
             if (layout.BlankDisplay == OfficeChartBlankDisplay.Span) points.RemoveAll(item => item == null);
             double front = space.BackWall > 0D ? near : far;
             var strips = new List<(double Farness, Action Draw)>();
@@ -341,8 +346,8 @@ public static partial class OfficeChartDrawingRenderer {
             foreach ((_, Action draw) in strips.OrderByDescending(item => item.Farness)) draw();
             int seriesIndex = s;
             foreach ((int Index, double Category, double Value)? item in points) {
-                // As in a flat chart, a point outside a stored end of the axis has no label.
-                if (item is not { } point || point.Value < 0D || point.Value > 1D) continue;
+                // As in a flat chart, a point outside a stored end of an axis has no label.
+                if (item is not { } point || point.Value < 0D || point.Value > 1D || !IsVisibleCategory(point.Index, layout)) continue;
                 labels.Add(() => AddOfficePointLabel(space.Drawing, snapshot, layout, style, categories[point.Index], series[seriesIndex], color,
                     space.Project(space.At(point.Category, point.Value, front)), seriesIndex, point.Index, snapshot.ChartType, 0D));
             }
@@ -350,28 +355,29 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     // A value that rounding moves off an end of the axis stays on it; others beyond the ends are cut later.
-    private static double GetSpaceRatio(double value, double min, double max) {
-        double ratio = GetUnclampedPlotRatio(value, min, max), limited = Math.Max(0D, Math.Min(1D, ratio));
-        return Math.Abs(ratio - limited) < 1E-9D ? limited : ratio;
+    private static double GetSpaceRatio(double value, double min, double max) => LimitRatio(GetUnclampedPlotRatio(value, min, max));
+
+    // Values very far from the axis stay finite, so that they can be cut.
+    private static double LimitRatio(double ratio) {
+        double limited = Math.Max(0D, Math.Min(1D, ratio));
+        return Math.Abs(ratio - limited) < 1E-9D ? limited : Math.Max(-1E9D, Math.Min(1E9D, ratio));
     }
 
-    /// <summary>Cuts a part of a line where it leaves the value axis, between the ratios 0 and 1; false when it lies outside.</summary>
+    /// <summary>Cuts a part of a line where it leaves the axes, between the ratios 0 and 1; false when it lies outside.</summary>
     private static bool TryClipToRatios(ref (int Index, double Category, double Value) from, ref (int Index, double Category, double Value) to) {
         (int Index, double Category, double Value) first = from, last = to;
-        if (Math.Max(first.Value, last.Value) < 0D || Math.Min(first.Value, last.Value) > 1D) return false;
-        from = Cut(first);
-        to = Cut(last);
+        double across = last.Category - first.Category, up = last.Value - first.Value, entry = 0D, exit = 1D;
+        if (!Clip(-across, first.Category, ref entry, ref exit) || !Clip(across, 1D - first.Category, ref entry, ref exit) ||
+            !Clip(-up, first.Value, ref entry, ref exit) || !Clip(up, 1D - first.Value, ref entry, ref exit)) return false;
+        if (entry > 0D) from = (first.Index, first.Category + entry * across, LimitRatio(first.Value + entry * up));
+        if (exit < 1D) to = (last.Index, first.Category + exit * across, LimitRatio(first.Value + exit * up));
         return true;
-
-        (int Index, double Category, double Value) Cut((int Index, double Category, double Value) point) {
-            double value = Math.Max(0D, Math.Min(1D, point.Value));
-            return value == point.Value ? point
-                : (point.Index, first.Category + (value - first.Value) / (last.Value - first.Value) * (last.Category - first.Category), value);
-        }
     }
 
-    /// <summary>Cuts an area where it leaves the value axis, between the ratios 0 and 1.</summary>
-    private static List<(double Category, double Low, double High)> ClipToRatios(List<(double Category, double Low, double High)> run) {
+    /// <summary>Cuts an area where it leaves the axes, between the ratios 0 and 1.</summary>
+    private static List<(double Category, double Low, double High)> ClipToRatios(List<(double Category, double Low, double High)> run, OfficeChartLayout layout) {
+        run = ClipToDateLimits(run.ConvertAll(item => new OfficePoint(item.Category, item.Low)), 0D, 1D, layout)
+            .Zip(ClipToDateLimits(run.ConvertAll(item => new OfficePoint(item.Category, item.High)), 0D, 1D, layout), (low, high) => (low.X, low.Y, high.Y)).ToList();
         var result = new List<(double Category, double Low, double High)>(run.Count);
         for (int index = 0; index < run.Count; index++) {
             (double Category, double Low, double High) to = run[index];
@@ -391,7 +397,7 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static IEnumerable<int> GetRowsFromBack(ThreeDSpace space, int count) =>
-        Enumerable.Range(0, count).OrderByDescending(row => space.Camera.GetFarness(2, space.Rows > 1 ? (space.GetRow(row).Near + space.GetRow(row).Far) / 2D : 0D));
+        Enumerable.Range(0, count).OrderByDescending(row => space.Camera.GetFarness(2, (space.GetRow(row).Near + space.GetRow(row).Far) / 2D));
 
     private static void AddThreeDAreas(ThreeDSpace space, OfficeChartSnapshot snapshot, OfficeChartStyle style, OfficeChartLayout layout, ValueRange range, List<Action> labels) {
         IReadOnlyList<OfficeSeries> series = snapshot.Data.Series;
@@ -402,19 +408,19 @@ public static partial class OfficeChartDrawingRenderer {
             : above ? Enumerable.Range(0, series.Count).ToArray() : Enumerable.Range(0, series.Count).Reverse().ToArray();
         var fronts = new List<Action>();
         foreach (int s in order) {
-            (double near, double far) = space.GetRow(space.Rows > 1 ? s : 0);
+            (double near, double far) = space.GetRow(s);
             double front = space.BackWall > 0D ? near : far;
             OfficeColor color = GetSeriesColor(style, series, s);
             OfficeChartPointStyle? look = series[s].SeriesStyle;
             var runs = new List<List<(double Category, double Low, double High)>>();
             List<(double Category, double Low, double High)>? run = null;
             foreach (int category in GetCategoryOrder(categories.Count, layout)) {
-                if (!IsVisibleCategory(category, layout) || values[s][category] is not { } span) {
+                if (values[s][category] is not { } span) {
                     run = null;
                     continue;
                 }
                 if (run == null) runs.Add(run = new List<(double Category, double Low, double High)>());
-                (double Category, double Low, double High) item = (GetThreeDCategory(space, snapshot, layout, category),
+                (double Category, double Low, double High) item = (LimitRatio(GetThreeDCategory(space, snapshot, layout, category)),
                     GetSpaceRatio(span.From, range.Min, range.Max), GetSpaceRatio(span.To, range.Min, range.Max));
                 // The area changes sides where it crosses its base.
                 if (run.Count > 0 && (run[run.Count - 1].High - run[run.Count - 1].Low) * (item.High - item.Low) < 0D) {
@@ -423,12 +429,12 @@ public static partial class OfficeChartDrawingRenderer {
                     run.Add((last.Category + share * (item.Category - last.Category), cross, cross));
                 }
                 run.Add(item);
-                if (item.High < 0D || item.High > 1D) continue;
+                if (item.High < 0D || item.High > 1D || !IsVisibleCategory(category, layout)) continue;
                 int seriesIndex = s, pointIndex = category;
                 labels.Add(() => AddOfficeAreaLabel(space.Drawing, snapshot, layout, style, categories[pointIndex], series[seriesIndex], color,
                     space.Project(space.At(item.Category, item.High, front)), space.Project(space.At(item.Category, Math.Max(0D, Math.Min(1D, item.Low)), front)).Y, seriesIndex, pointIndex));
             }
-            foreach (List<(double Category, double Low, double High)> part in runs.Select(ClipToRatios)) {
+            foreach (List<(double Category, double Low, double High)> part in runs.Select(item => ClipToRatios(item, layout))) {
                 if (part.Count < 2) continue;
                 var pieces = new List<(double Farness, Action Draw)>();
                 for (int index = 1; index < part.Count; index++) {

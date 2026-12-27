@@ -75,9 +75,10 @@ public sealed class PowerPointChartThreeDTests {
 
     // A line leaves the plot where it reaches a stored end of the axis, not at its next point, and may be asked to cross an empty point.
     [Theory]
-    [InlineData(20D, OfficeChartBlankDisplay.Gap, 0.5D)]
+    [InlineData(1D, OfficeChartBlankDisplay.Gap, 0.5D)]
     [InlineData(null, OfficeChartBlankDisplay.Gap, 0D)]
     [InlineData(null, OfficeChartBlankDisplay.Span, 2D)]
+    [InlineData(1E308D, OfficeChartBlankDisplay.Gap, 0D)]
     public void RibbonsEndAtTheAxisAndCrossEmptyPointsWhenAsked(double? second, OfficeChartBlankDisplay blanks, double categories) {
         OfficeChartSnapshot stored = Read(86);
         var values = new OfficeSeries("Values", new[] { 0D, second ?? double.NaN, 0D }) { Color = OfficeColor.Red };
@@ -85,12 +86,55 @@ public sealed class PowerPointChartThreeDTests {
             Width = stored.Width,
             Height = stored.Height,
             Style = stored.Style,
-            Layout = stored.Layout with { VerticalAxisMinimum = 0D, VerticalAxisMaximum = 10D, BlankDisplay = blanks, ShowLegend = false }
+            Layout = stored.Layout with { VerticalAxisMinimum = 0D, VerticalAxisMaximum = 0.5D, BlankDisplay = blanks, ShowLegend = false }
         });
         OfficeDrawingShape[] ribbon = drawing.Shapes.Where(item => item.Shape.StrokeColor == OfficeColor.Red).ToArray();
 
         double category = drawing.Elements.OfType<OfficeDrawingText>().Single(text => text.Text == "B").X - drawing.Elements.OfType<OfficeDrawingText>().Single(text => text.Text == "A").X;
         Assert.Equal(categories, ribbon.Select(item => item.Shape.Width / category).DefaultIfEmpty(0D).Max(), 1);
+    }
+
+    // The labels of the value axis follow its crossing, and high or low counts from the first category.
+    [Theory]
+    [InlineData(91, 4)]
+    [InlineData(92, 4)]
+    [InlineData(93, 2)]
+    [InlineData(94, 0)]
+    public void ValuesOfBarsFollowTheCrossingAndTheReversedNames(int slide, int namesBelow) {
+        OfficeDrawingText[] texts = OfficeChartDrawingRenderer.Render(Read(slide)).Elements.OfType<OfficeDrawingText>().ToArray();
+        double value = texts.Single(text => text.Text == "7").Y;
+
+        Assert.Equal(namesBelow, texts.Count(text => text.Text is "One" or "Two" or "Three" or "Four" && text.Y > value));
+    }
+
+    // Areas with the values 4, 7, 3 and 6 begin at a crossing of 4, so they reach from 3 to 7.
+    [Theory]
+    [InlineData(97)]
+    [InlineData(103)]
+    public void AreasBeginWhereTheCategoryAxisCrosses(int slide) {
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(Read(slide));
+        OfficeDrawingText[] texts = drawing.Elements.OfType<OfficeDrawingText>().ToArray();
+        double unit = (texts.Single(text => text.Text == "2").Y - texts.Single(text => text.Text == "6").Y) / 4D;
+        OfficeColor first = OfficeColor.FromRgb(21, 96, 130);
+
+        Assert.Equal(4D, drawing.Shapes.Where(item => GetFill(item) == first).Max(item => item.Shape.Height) / unit, 1);
+    }
+
+    [Fact]
+    public void ASurfaceBandWithoutAFillIsLeftOpen() {
+        int open = CountFills(Read(99)), filled = CountFills(Read(99, space => space.Descendants<C.BandFormats>().Single().RemoveAllChildren()));
+
+        Assert.InRange(open, 1, filled - 1);
+
+        static int CountFills(OfficeChartSnapshot snapshot) => OfficeChartDrawingRenderer.Render(snapshot).Shapes.Count(item => IsColoured(GetFill(item)));
+    }
+
+    // The last stored day lies outside the axis, so the line runs on to its end.
+    [Fact]
+    public void ALineRunsToTheStoredEndOfADateAxis() {
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(Read(101));
+
+        Assert.True(drawing.Shapes.Where(item => IsColoured(GetFill(item))).Max(item => item.X + item.Shape.Width) > drawing.Elements.OfType<OfficeDrawingText>().Where(text => text.Text == "7").Max(text => text.X));
     }
 
     // What a 3-D chart leaves out, or a caller's layout takes away, is reported.

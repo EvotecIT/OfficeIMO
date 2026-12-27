@@ -1,5 +1,6 @@
 """Reproduce the 3-D chart cohort using the chart package writer of the AutomaticColors fixtures."""
 import importlib.util
+import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -171,6 +172,63 @@ add('Columns behind each other, view without angles', bars([A, B], 'standard', d
 add('Columns with a table', bars([A, B]), axes=g.axes() + TABLE)
 add('Columns with a table, perspective', bars([A, B]), turned(), axes=g.axes() + TABLE)
 add('Columns with a table, view without angles', bars([A, B]), FLAT, axes=g.axes() + TABLE)
+
+# 91-104: axes that cross elsewhere, stored ends of the axes, dates
+
+
+def change(xml, axis, old, new):
+    parts = xml.split('<c:valAx>')
+    index = 1 if axis == 'value' else 0
+    assert old in parts[index]
+    parts[index] = parts[index].replace(old, new, 1)
+    return '<c:valAx>'.join(parts)
+
+
+def crossing(axes, at):
+    return change(axes, 'value', '<c:crosses val="autoZero"/>', at)
+
+
+def reversed_names(axes):
+    return change(axes, 'category', 'orientation val="minMax"', 'orientation val="maxMin"')
+
+
+def labelled(axes, position):
+    return change(axes, 'value', 'tickLblPos val="nextTo"', 'tickLblPos val="%s"' % position)
+
+
+def limited(axes, axis, low, high):
+    return change(axes, axis, '<c:orientation val="minMax"/>', '<c:orientation val="minMax"/><c:max val="%s"/><c:min val="%s"/>' % (high, low))
+
+
+def date_axes():
+    category, value = g.axes().split('<c:valAx>')
+    category = (category.replace('catAx', 'dateAx').replace('<c:auto val="1"/><c:lblAlgn val="ctr"/>', '<c:auto val="0"/>')
+                .replace('<c:noMultiLvlLbl val="0"/>', '<c:baseTimeUnit val="days"/>').replace('formatCode="General" sourceLinked="1"', 'formatCode="d" sourceLinked="0"'))
+    return category + '<c:valAx>' + value
+
+
+def dated(group, days):
+    return re.sub('<c:cat>.*?</c:cat>', '<c:cat><c:numRef><c:f>Sheet1!$A$2:$A$5</c:f><c:numCache>%s</c:numCache></c:numRef></c:cat>' % g.num_cache(days), group)
+
+
+AT_FOUR = change(g.axes(), 'category', '<c:crosses val="autoZero"/>', '<c:crossesAt val="4"/>')
+NO_FILL = '<c:bandFmts><c:bandFmt><c:idx val="1"/><c:spPr><a:noFill/></c:spPr></c:bandFmt></c:bandFmts>'
+add('Bars, value axis at the maximum', bars([A, B], direction='bar'), axes=crossing(BAR, '<c:crosses val="max"/>'))
+add('Bars, reversed names', bars([A, B], direction='bar'), axes=reversed_names(BAR))
+add('Bars, value axis at the third name', bars([A, B], direction='bar'), axes=crossing(BAR, '<c:crossesAt val="3"/>'))
+add('Bars, reversed names and high labels', bars([A, B], direction='bar'), axes=labelled(reversed_names(BAR), 'high'))
+add('Columns, value axis at the third name', bars([A, B]), turned(), axes=crossing(g.axes(), '<c:crossesAt val="3"/>'))
+add('Areas from 4', areas([A, B]), turned(), axes=AT_FOUR, deep=True)
+add('Stacked areas from 4', areas([A, B], 'stacked', False), axes=AT_FOUR)
+add('Stacked lines', lines([A, B, C]).replace('grouping val="standard"', 'grouping val="stacked"'), deep=True)
+add('Surface, band without fill', surface(GRID, NAMES).replace('<c:bandFmts/>', NO_FILL), turned(), deep=True, legend=True)
+add('Surface from 2 to 6', surface(GRID, NAMES), turned(), axes=limited(g.axes(), 'value', 2, 6), deep=True, legend=True)
+add('Lines, first seven days', dated(lines([A, B]), [45292, 45293, 45296, 45301]), turned(), axes=limited(date_axes(), 'category', 45292, 45298), deep=True)
+add('Surface, unsorted dates', dated(surface([A, B, C], NAMES), [45301, 45292, 45296, 45293]), turned(), axes=date_axes(), deep=True)
+# The flat charts follow the same rules.
+for name, group, axes in (('Flat area from 4', areas([A], deep=False).replace('area3DChart', 'areaChart'), AT_FOUR),
+                          ('Flat columns, reversed names and low labels', bars([A, B]).replace('bar3DChart', 'barChart').replace('<c:shape val="box"/>', ''), labelled(reversed_names(g.axes()), 'low'))):
+    g.SLIDES.append((name, g.chart_xml(name, group.replace('<c:axId val="0"/>', ''), axes, legend=False), None, None))
 
 g.build_presentation(HERE / 'three-d.pptx')
 print(len(g.SLIDES))

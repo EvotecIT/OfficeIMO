@@ -9,5 +9,5 @@
     "OfficeIMO.Excel.Pdf",
     "OfficeIMO.PowerPoint.Pdf"
   ],
-  "description": "3-D column, bar, line, area, pie and surface charts from Word, Excel and PowerPoint files are drawn with depth in images and PDF: with their stored rotation, elevation, perspective, gaps, walls, floor and shaded sides, and surface charts with colour bands and their legend. They were drawn flat and reported as `chart-flattened` before."
+  "description": "3-D column, bar, line, area, pie and surface charts from Word, Excel and PowerPoint files are drawn with depth in images and PDF: with their stored rotation, elevation, perspective, gaps, walls, floor and shaded sides, and surface charts with colour bands and their legend. They were drawn flat and reported as `chart-flattened` before. Flat charts from these files now also begin their areas where the category axis crosses, and reverse the columns of a category and the sides of high and low value labels with the category axis."
 }
