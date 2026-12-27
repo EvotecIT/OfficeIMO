@@ -424,6 +424,17 @@ public partial class Word {
         Assert.Equal(90D, TextFlowWord(pdf, "Item").X, 0);
     }
 
+    // A numbering level that names a style doesn't number its paragraphs when the style has no numbering of its own.
+    [Theory]
+    [InlineData("", new[] { "Item" })]
+    [InlineData("<w:numPr><w:numId w:val=\"1\"/></w:numPr>", new[] { "1.", "Item" })]
+    public void SaveAsPdf_StyleIsNumberedOnlyByItsOwnNumbering(string numbering, string[] expected) {
+        using PdfPigDocument pdf = RenderTextFlow("<w:p><w:pPr><w:pStyle w:val=\"Linked\"/></w:pPr><w:r><w:t>Item</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty) + $"<w:style w:type=\"paragraph\" w:customStyle=\"1\" w:styleId=\"Linked\"><w:name w:val=\"Linked\"/><w:pPr>{numbering}</w:pPr></w:style>",
+            "<w:pStyle w:val=\"Linked\"/><w:lvlText w:val=\"%1.\"/><w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr>");
+        Assert.Equal(expected, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
     // Lowered text makes its line taller beside a number and the gap after it, as it does without them.
     [Theory]
     [InlineData("")]
