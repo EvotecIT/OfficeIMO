@@ -199,7 +199,7 @@ internal static class OfficeOpenXmlChartPointStyles {
                 continue;
             }
             if (name == "invertIfNegative") continue;
-            if (name == "bubble3D" && child.BoolVal() == false) continue;
+            if (name == "bubble3D") continue;
             if (name == "extLst" && HasOnlyUniqueIdMetadata(child)) continue;
             return true;
         }

@@ -118,7 +118,7 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreBulkReadBackend, IEmai
         bool includeEmbedded = options.Includes(EmailStoreItemReadParts.EmbeddedItems);
 
         using EmailReadResult result = EmailStoreMessageReader.Read(message, _options, cancellationToken,
-            includeAttachments, options.MaxDecodedPropertyBytes, includeEmbedded, options.PreferStreamingAttachmentContent);
+            options.KeepsOriginal, out byte[]? original, includeAttachments, options.MaxDecodedPropertyBytes, includeEmbedded, options.PreferStreamingAttachmentContent);
         if (result.Document.Format != EmailFileFormat.Eml)
             throw DbxDatabase.Invalid("The indexed payload is not an RFC message.");
         long maximumDecodedBytes = Math.Min(options.MaxDecodedPropertyBytes ?? _options.MaxDecodedPropertyBytes,
@@ -142,7 +142,7 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreBulkReadBackend, IEmai
         EmailStoreItemReadParts loaded = EmailStoreItemReadParts.All;
         if (!includeAttachments) loaded &= ~EmailStoreItemReadParts.AttachmentContent;
         if (!includeEmbedded) loaded &= ~EmailStoreItemReadParts.EmbeddedItems;
-        return new EmailStoreItem(reference.Id.Value, FolderId, document, loadedParts: loaded, format: Format);
+        return new EmailStoreItem(reference.Id.Value, FolderId, document, loadedParts: loaded, format: Format) { OriginalMessage = original };
     }
 
     public byte[]? ReadOriginalMessage(EmailStoreItemReference reference, CancellationToken cancellationToken) {

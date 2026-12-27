@@ -243,10 +243,33 @@ internal static class OfficeOpenXmlChartPlotDetails {
         }
         return layout with { PlotDetails = OfficeOpenXmlChartCategoryDetails.WithCategories(primary, plot, scheme, cells) with {
             ThreeD = OfficeOpenXmlChartThreeD.Read(plot, scheme),
+            SphericalBubbles = plot.Child(NsC, "bubbleChart") is { IsNone: false } bubbles && HasSphericalBubbles(bubbles),
             Secondary = secondary,
             LineGroups = lineGroups.Count > 0 ? lineGroups : null
         } };
     }
+
+    /// <summary>Whether all bubbles of a chart are drawn as spheres.</summary>
+    internal static bool HasSphericalBubbles(OfficeXmlNode bubble) =>
+        bubble.Children(NsC, "ser").ToList() is { Count: > 0 } series && series.TrueForAll(item => IsSpherical(bubble, item)) && !HasMixedBubbles(bubble, 1_000_000);
+
+    internal static bool HasMixedBubbles(OfficeXmlNode bubble, int maximumPointOverrides) {
+        bool? first = null;
+        foreach (OfficeXmlNode series in bubble.Children(NsC, "ser")) {
+            bool spherical = IsSpherical(bubble, series);
+            first ??= spherical;
+            if (spherical != first || OfficeOpenXmlChartPointStyles.GetBoundedPoints(series, maximumPointOverrides)
+                    .Any(point => point.Child(NsC, "bubble3D") is { IsNone: false } flag && IsEnabledFlag(flag) != first)) return true;
+        }
+        return false;
+    }
+
+    private static bool IsSpherical(OfficeXmlNode bubble, OfficeXmlNode series) =>
+        IsEnabledFlag(series.Child(NsC, "bubble3D").IsNone ? bubble.Child(NsC, "bubble3D") : series.Child(NsC, "bubble3D"));
+
+    // c:bubble3D: present with a val other than false.
+    private static bool IsEnabledFlag(OfficeXmlNode flag) =>
+        !flag.IsNone && flag.BoolVal() != false;
 
     private static OfficeChartPointStyle? ReadLines(OfficeXmlNode lines, OfficeXmlNode scheme) {
         if (lines.IsNone) return null;

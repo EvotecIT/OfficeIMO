@@ -728,6 +728,8 @@ namespace OfficeIMO.Excel.OpenXml {
             return packages;
         }
 
+        public bool IsExternalRelationship(string? id) => _part.ReferenceRelationships().Any(relationship => relationship.External && relationship.Id == id);
+
         // The chart space is the part's tree, which the package writes when it saves.
         public void MarkEdited() { }
 

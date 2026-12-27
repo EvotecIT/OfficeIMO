@@ -36,8 +36,8 @@ public static partial class OfficeSvgDrawingReader {
         }
     }
 
-    /// <summary>Reads a font size that depends on the parent size or on the medium size of 16 pixels.</summary>
-    private static bool TryRelativeSvgFontSize(string value, double inheritedSize, out double result) {
+    /// <summary>Reads a font size that depends on the parent size, the root size or the medium size of 16 pixels.</summary>
+    private static bool TryRelativeSvgFontSize(string value, double inheritedSize, double rootSize, out double result) {
         string normalized = value.ToLowerInvariant();
         result = normalized switch {
             "xx-small" => 9D,
@@ -56,7 +56,7 @@ public static partial class OfficeSvgDrawingReader {
         double unit;
         int suffix;
         if (normalized.EndsWith("%", StringComparison.Ordinal)) { unit = inheritedSize / 100D; suffix = 1; }
-        else if (normalized.EndsWith("rem", StringComparison.Ordinal)) { unit = 16D; suffix = 3; }
+        else if (normalized.EndsWith("rem", StringComparison.Ordinal)) { unit = rootSize; suffix = 3; }
         else if (normalized.EndsWith("em", StringComparison.Ordinal)) { unit = inheritedSize; suffix = 2; }
         else if (normalized.EndsWith("ex", StringComparison.Ordinal)) { unit = inheritedSize / 2D; suffix = 2; }
         else return false;
@@ -173,51 +173,64 @@ public static partial class OfficeSvgDrawingReader {
         ref SvgTextCursor cursor) {
         double origin = runs[firstRun].X;
         double natural = 0D;
-        int count = 0;
+        int count = 0, total = 0;
         var letters = new List<SvgTextRun>();
         for (int index = firstRun; index < runs.Count; index++) {
             SvgTextRun run = runs[index];
-            if (run.IsVertical || run.GlyphScale != 1D || run.Chunk != runs[firstRun].Chunk) return false;
+            if (run.IsVertical || run.GlyphScale != 1D && run.LengthOwner == null || run.Chunk != runs[firstRun].Chunk) return false;
             natural = Math.Max(natural, run.X + run.InlineAdvance - origin);
-            count += Math.Max(1, OfficeTextElements.Split(run.Text).Count);
-            if (firstRun + count > MaximumTextRuns) return false;
+            // Text that a child already fitted to its own length only moves as a whole.
+            int runLetters = run.LengthOwner == null ? Math.Max(1, OfficeTextElements.Split(run.Text).Count) : 1;
+            if (run.LengthOwner == null || index == firstRun || run.LengthOwner != runs[index - 1].LengthOwner) count += runLetters;
+            total += runLetters;
+            if (firstRun + total > MaximumTextRuns) return false;
         }
+        // One letter has no gap to spread.
+        if (count < 2) return true;
         double difference = authoredLength - natural;
         // Nothing below gives up, because the runs change from here on.
-        if (count < 2 || natural <= 0D || Math.Abs(difference) <= natural * 0.03D) return false;
+        if (natural <= 0D || Math.Abs(difference) <= natural * 0.03D) return false;
         var firstLetters = new int[runs.Count - firstRun + 1];
         // Letters measured on their own have no kerning, so the text after them moves.
         double moved = 0D, end = origin;
+        var gaps = new List<int>();
+        int gap = -1;
+        System.Xml.Linq.XElement? lastOwner = null;
         for (int index = firstRun; index < runs.Count; index++) {
             SvgTextRun run = runs[index];
             firstLetters[index - firstRun] = firstRun + letters.Count;
             IReadOnlyList<string> elements = OfficeTextElements.Split(run.Text);
-            if (elements.Count <= 1) {
+            if (run.LengthOwner != null || elements.Count <= 1) {
+                if (run.LengthOwner == null || run.LengthOwner != lastOwner) gap++;
+                lastOwner = run.LengthOwner;
+                gaps.Add(gap);
                 run.X += moved;
                 run.RotationCenterX += moved;
                 letters.Add(run);
                 end = Math.Max(end, run.X + run.InlineAdvance);
                 continue;
             }
+            lastOwner = null;
             double x = run.X + moved;
             foreach (string element in elements) {
                 double width = MeasureSvgText(element, run.FontSize, run.Style, fonts, out IOfficeFontProgram? program, references.CancellationToken);
                 letters.Add(Letter(run, element, x, width, program));
+                gaps.Add(++gap);
                 x += width;
             }
             moved = x - run.X - run.InlineAdvance;
             end = Math.Max(end, x);
         }
         firstLetters[runs.Count - firstRun] = firstRun + letters.Count;
-        double shift = (origin + authoredLength - end) / (letters.Count - 1);
+        double shift = (origin + authoredLength - end) / gap;
         for (int index = 0; index < textPaths.Count; index++) {
             SvgTextPathLayout path = textPaths[index];
             if (path.FirstRun >= firstRun) textPaths[index] = new SvgTextPathLayout(path.Element, firstLetters[path.FirstRun - firstRun], firstLetters[path.EndRun - firstRun]);
         }
         while (runs.Count > firstRun) runs.RemoveAt(runs.Count - 1);
         for (int index = 0; index < letters.Count; index++) {
-            letters[index].X += shift * index;
-            letters[index].RotationCenterX += shift * index;
+            letters[index].X += shift * gaps[index];
+            letters[index].RotationCenterX += shift * gaps[index];
             runs.Add(letters[index]);
         }
         cursor.X = origin + authoredLength;
@@ -283,7 +296,7 @@ public static partial class OfficeSvgDrawingReader {
                 lineHeight = family.Substring(0, stop);
                 family = family.Substring(stop).Trim();
             }
-            if (family.Length == 0 || !TryRelativeSvgFontSize(size, 16D, out _) && !TrySvgFontSize(size, out _)) return false;
+            if (family.Length == 0 || !TryRelativeSvgFontSize(size, 16D, 16D, out _) && !TrySvgFontSize(size, out _)) return false;
             result.Add(new KeyValuePair<string, string>("font-style", style));
             result.Add(new KeyValuePair<string, string>("font-weight", weight));
             result.Add(new KeyValuePair<string, string>("font-stretch", stretch));

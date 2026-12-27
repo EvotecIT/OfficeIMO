@@ -630,7 +630,9 @@ public static partial class OfficeChartDrawingRenderer {
                     horizontalAxisColor,
                     horizontalAxisLineWidth,
                     positiveOutside: !horizontalAxisCrossesAtMaximum,
-                    intervals: barChart || IsScatterChart(snapshot.ChartType) ? 4 : GetCategoryTickIntervals(snapshot, layout));
+                    intervals: barChart || IsScatterChart(snapshot.ChartType) ? 4 : GetCategoryTickIntervals(snapshot, layout),
+                    fractions: barChart || IsScatterChart(snapshot.ChartType) || layout.HorizontalAxisMinorTickMark == OfficeChartAxisTickMark.None ? null
+                        : GetDateTickFractions(snapshot, layout, numericPlotWidth, horizontalBars: false, minor: true));
             }
         }
 
@@ -680,7 +682,8 @@ public static partial class OfficeChartDrawingRenderer {
                     layout.VerticalAxisMinorTickMark,
                     verticalAxisColor,
                     verticalAxisLineWidth,
-                    barChart ? GetCategoryTickIntervals(snapshot, layout) : 4);
+                    barChart ? GetCategoryTickIntervals(snapshot, layout) : 4,
+                    barChart && layout.VerticalAxisMinorTickMark != OfficeChartAxisTickMark.None ? GetDateTickFractions(snapshot, layout, plotHeight, horizontalBars: true, minor: true) : null);
             }
         }
 
@@ -1020,14 +1023,16 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeColor color,
         double lineWidth,
         bool positiveOutside = true,
-        int intervals = 4) {
-        if (tickMark == OfficeChartAxisTickMark.None || MinimumTickMarkDistance * intervals > plotWidth) {
+        int intervals = 4, IReadOnlyList<double>? fractions = null) {
+        // The steps of a date axis may be far apart although its days are not.
+        if (tickMark == OfficeChartAxisTickMark.None || MinimumTickMarkDistance * (fractions?.Count - 1 ?? intervals) > plotWidth) {
             return;
         }
+        fractions ??= Enumerable.Range(0, intervals).Select(index => (index + 0.5D) / intervals).ToArray();
 
         (double start, double end) = GetAxisTickMarkOffsets(tickMark, positiveOutside);
-        for (int i = 1; i < intervals * 2; i += 2) {
-            double x = plotLeft + plotWidth * i / (intervals * 2D);
+        foreach (double fraction in fractions) {
+            double x = plotLeft + plotWidth * fraction;
             AddShape(
                 drawing,
                 OfficeShape.Line(0D, start, 0D, end),
@@ -1143,14 +1148,16 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeChartAxisTickMark tickMark,
         OfficeColor color,
         double lineWidth,
-        int intervals = 4) {
-        if (tickMark == OfficeChartAxisTickMark.None || MinimumTickMarkDistance * intervals > plotHeight) {
+        int intervals = 4, IReadOnlyList<double>? fractions = null) {
+        // The steps of a date axis may be far apart although its days are not.
+        if (tickMark == OfficeChartAxisTickMark.None || MinimumTickMarkDistance * (fractions?.Count - 1 ?? intervals) > plotHeight) {
             return;
         }
+        fractions ??= Enumerable.Range(0, intervals).Select(index => (index + 0.5D) / intervals).ToArray();
 
         (double start, double end) = GetAxisTickMarkOffsets(tickMark, positiveOutside: false);
-        for (int i = 1; i < intervals * 2; i += 2) {
-            double y = plotTop + plotHeight * i / (intervals * 2D);
+        foreach (double fraction in fractions) {
+            double y = plotTop + plotHeight * fraction;
             AddShape(
                 drawing,
                 OfficeShape.Line(start, 0D, end, 0D),
@@ -2079,7 +2086,7 @@ public static partial class OfficeChartDrawingRenderer {
                 if (currentSeries.BubbleSizes != null) {
                     AddBubbleMarker(geometry, currentSeries, points[i].SourceIndex, point,
                         maximumBubbleSize, maximumBubbleDiameter,
-                        snapshot.BubbleSizeMode, pointColor, showNegativeBubbles);
+                        snapshot.BubbleSizeMode, pointColor, showNegativeBubbles, layout.PlotDetails?.SphericalBubbles == true);
                 } else if (layout.ShowMarkers && currentSeries.ShowMarkers) {
                         AddMarker(geometry, currentSeries, point, 5D, pointColor, 1.25D, GetPointStyle(currentSeries.PointStyles, points[i].SourceIndex));
                 }

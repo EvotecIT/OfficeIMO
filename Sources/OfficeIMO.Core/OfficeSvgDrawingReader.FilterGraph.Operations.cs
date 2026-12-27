@@ -134,7 +134,7 @@ public static partial class OfficeSvgDrawingReader {
             for (int step = 0; step <= Steps; step++) {
                 double value = step / (double)Steps;
                 double mapped = curves[channel]?.Invoke(value) ?? value;
-                tables[channel][step] = FiniteFilterNumber(mapped) ? (float)FilterClamp(mapped) : value > 0D ? 1F : 0F;
+                tables[channel][step] = (float)FilterClamp(mapped);
             }
         }
         var output = new float[input.Length];

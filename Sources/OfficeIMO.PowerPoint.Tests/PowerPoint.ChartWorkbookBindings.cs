@@ -33,6 +33,32 @@ public sealed class PowerPointChartWorkbookBindingsTests {
         Assert.Equal(new[] { 4d, 6d }, series.Values);
     }
 
+    // The columns take their values from other rows than the categories and the line do.
+    [Fact]
+    public void Snapshot_KeepsAColumnAndLineChartWhenAValueOfTheColumnsIsHidden() {
+        using var document = PowerPointDocument.Create();
+        var chart = document.AddSlide().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A", "B", "C" }, new[] {
+            new OfficeSeries("Columns", new[] { 1d, 2d, 3d }), new OfficeSeries("Line", new[] { 4d, 5d, 6d }) { ChartType = OfficeChartType.Line } }));
+        PowerPointPackageFixture.EditChartSpace(chart, space => space.Descendants<C.BarChartSeries>().Single()
+            .GetFirstChild<C.Values>()!.Descendants<C.Formula>().Single().Text = "Sheet1!$B$12:$B$14");
+        var embedded = chart.ChartPartRef.RelatedPart(PowerPointChartPart.PackageRelationshipType);
+        using var stream = new MemoryStream();
+        PowerPointPackageFixture.WriteBytes(stream, embedded.ReadBytes());
+        stream.Position = 0;
+        using (var workbook = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(stream, true)) {
+            var worksheet = workbook.WorkbookPart!.WorksheetParts.Single().Worksheet!;
+            worksheet.GetFirstChild<S.SheetData>()!.Append(new S.Row { RowIndex = 14U, Hidden = true });
+            worksheet.Save();
+        }
+        embedded.ReplaceBytes(stream.ToArray());
+
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+
+        Assert.Equal(new[] { "A", "B", "C" }, snapshot.Data.Categories);
+        Assert.Equal(new[] { 1d, 2d, double.NaN }, snapshot.Data.Series.Single(series => series.Name == "Columns").Values);
+        Assert.Equal(new[] { 4d, 5d, 6d }, snapshot.Data.Series.Single(series => series.Name == "Line").Values);
+    }
+
     [Theory]
     [InlineData(OfficeChartType.ColumnClustered)]
     [InlineData(OfficeChartType.Line)]

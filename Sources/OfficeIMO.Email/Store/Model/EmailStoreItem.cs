@@ -24,6 +24,9 @@ public sealed class EmailStoreItem {
     /// <summary>What the item lost when it was read. The writers only see the result, so an export adds these for each item.</summary>
     internal IReadOnlyList<EmailDiagnostic> SourceLosses { get; set; } = Array.Empty<EmailDiagnostic>();
 
+    /// <summary>The stored bytes of the message, when the read asked for them. They live as long as this item.</summary>
+    internal byte[]? OriginalMessage { get; set; }
+
     /// <summary>Stable source identifier.</summary>
     public EmailStoreItemId Id { get; }
 

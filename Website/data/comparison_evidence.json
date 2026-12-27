@@ -129,11 +129,13 @@
       "id": "mimekit",
       "route": "/comparisons/officeimo-email-vs-mimekit/",
       "sourcePath": "content/comparisons/officeimo-email-vs-mimekit.md",
-      "subject": "MimeKit",
-      "checkedAt": "2026-07-27",
+      "subject": "MimeKit, MsgReader, and XstReader",
+      "checkedAt": "2026-12-27",
       "sources": [
         { "name": "MimeKit repository", "url": "https://github.com/jstedfast/MimeKit" },
-        { "name": "MimeKit documentation", "url": "https://mimekit.net/docs/html/Introduction.htm" }
+        { "name": "MimeKit documentation", "url": "https://mimekit.net/docs/html/Introduction.htm" },
+        { "name": "MsgReader repository", "url": "https://github.com/Sicos1977/MSGReader" },
+        { "name": "XstReader.Api guide", "url": "https://github.com/iluvadev/XstReader/blob/master/XstReader.Api.md" }
       ],
       "officeImoEvidence": ["/docs/email/messages-and-conversion/", "/docs/email/mailbox-stores/", "/docs/email/safety-and-verification/"]
     },
@@ -142,7 +144,7 @@
       "route": "/comparisons/officeimo-archives-vs-sharpcompress-sharpziplib/",
       "sourcePath": "content/comparisons/officeimo-archives-vs-sharpcompress-sharpziplib.md",
       "subject": "SharpCompress, SharpZipLib, and System.IO.Compression",
-      "checkedAt": "2026-12-26",
+      "checkedAt": "2026-12-27",
       "sources": [
         { "name": "SharpCompress formats", "url": "https://github.com/adamhathcock/sharpcompress/blob/0.50.12/docs/FORMATS.md" },
         { "name": "SharpCompress usage", "url": "https://github.com/adamhathcock/sharpcompress/blob/0.50.12/docs/USAGE.md" },

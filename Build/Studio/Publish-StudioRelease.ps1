@@ -11,7 +11,7 @@ Microsoft Store, and requests a TestFlight build of the Apple apps.
 Run it again after a failure: finished parts are skipped, and a release drafted for the same commit is not built
 twice. -Plan changes nothing.
 .EXAMPLE
-./Build/Studio/Publish-StudioRelease.ps1 -Source OfficeIMO-v4.0.2
+./Build/Studio/Publish-StudioRelease.ps1 -Source OfficeIMO-v4.1.0
 .EXAMPLE
 ./Build/Studio/Publish-StudioRelease.ps1 -Source origin/master -Plan
 #>

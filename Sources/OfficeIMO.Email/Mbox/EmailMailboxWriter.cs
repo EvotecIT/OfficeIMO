@@ -17,6 +17,7 @@ internal sealed class EmailMailboxWriter {
     public EmailMailboxWriter(EmailMailboxSaveOptions options) {
         ArgumentNullException.ThrowIfNull(options);
         _options = EmailMailboxSaveOptions.Snapshot(options);
+        _options.MessageOptions.EncodesQuotedFromLines = TakesQuotedFromForEscape(_options.MboxVariant);
     }
 
     /// <summary>A copy of the settings this writer uses.</summary>
@@ -241,7 +242,7 @@ internal sealed class EmailMailboxWriter {
         } else if (change != MboxContentChange.None) {
             if (!AcceptLoss(EmailConversionAnalyzer.CreateLossDiagnostic(settings.LossPolicy, ContentChanged,
                 "An mbox file ends every line with LF. That changes an attachment without base64 that cannot be encoded again, or the message " +
-                "is nested too deeply to check its attachments. " +
+                "is nested too deeply to check its attachments. Mboxo and Mboxcl also change a line that starts with \">From \". " +
                 "EML, Maildir and EMLX keep it.", location + "/attachments"), ref hasAcceptedLoss)) return Array.Empty<byte>();
         }
 
@@ -279,8 +280,10 @@ internal sealed class EmailMailboxWriter {
         // Returns whether the message is the received one, and finds out what the mailbox does to it.
         bool CheckContent() {
             bool isOriginal = messageResult.SourceSelection is EmailArtifactSourceSelection.PreservedSource or EmailArtifactSourceSelection.PreservedSourceWithSubjectEdit;
-            changesLines = isOriginal && ChangesLines(eml, _options.MboxVariant);
-            change = changesLines ? MboxContentChange.None : MboxContentCheck.Find(entry.Document, eml, isOriginal, () => Restore(eml));
+            bool losesLines = ChangesLines(eml, _options.MboxVariant, isOriginal);
+            changesLines = isOriginal && losesLines;
+            // What is left in a rebuilt message comes from a part that is written as it was read.
+            change = changesLines ? MboxContentChange.None : losesLines ? MboxContentChange.Content : MboxContentCheck.Find(entry.Document, eml, isOriginal, () => Restore(eml));
             return isOriginal;
         }
 
@@ -363,22 +366,29 @@ internal sealed class EmailMailboxWriter {
 
     // mbox stores every line end as a line feed, so a lone carriage return or line feed among CRLF lines is lost. Mboxo and
     // Mboxcl escape "From " but not ">From ", so a reader cannot tell which of the two a stored ">From " was.
-    private static bool ChangesLines(byte[] message, MboxVariant variant) {
-        bool ambiguous = variant is MboxVariant.Mboxo or MboxVariant.Mboxcl;
+    // A rebuilt message can mix both line ends when a part of an LF message is written as it was read. That part comes back as it was.
+    private static bool ChangesLines(byte[] message, MboxVariant variant, bool isOriginal) {
+        bool ambiguous = TakesQuotedFromForEscape(variant);
         bool hasPair = false, hasLineFeed = false;
-        for (int index = 0; index < message.Length; index++) {
-            if (message[index] == '\r') {
-                if (index + 1 == message.Length || message[index + 1] != '\n') return true;
+        for (int start = 0; start < message.Length;) {
+            ReadOnlySpan<byte> line = message.AsSpan(start);
+            int lineFeed = line.IndexOf((byte)'\n');
+            if (lineFeed >= 0) line = line.Slice(0, lineFeed);
+            int carriageReturn = line.IndexOf((byte)'\r');
+            if (carriageReturn >= 0) {
+                if (lineFeed < 0 || carriageReturn != line.Length - 1) return true;
                 hasPair = true;
-            } else if (message[index] == '\n' && (index == 0 || message[index - 1] != '\r')) {
+            } else if (lineFeed >= 0) {
                 hasLineFeed = true;
             }
-            if (hasPair && hasLineFeed) return true;
-            if (ambiguous && message[index] == '>' && (index == 0 || message[index - 1] == '\n') &&
-                MboxFraming.StartsWith(message, index + 1, "From ")) return true;
+            if (isOriginal && hasPair && hasLineFeed) return true;
+            if (ambiguous && line.Length > 0 && line[0] == '>' && MboxFraming.StartsWith(message, start + 1, "From ")) return true;
+            start += line.Length + 1;
         }
         return false;
     }
+
+    private static bool TakesQuotedFromForEscape(MboxVariant variant) => variant is MboxVariant.Mboxo or MboxVariant.Mboxcl;
 
     private static byte[] Escape(byte[] message, MboxVariant variant) {
         if (variant == MboxVariant.Mboxcl2) return message;

@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Visio",
+    "OfficeIMO.Visio.Pdf"
+  ],
+  "description": "PDF and drawing output keeps Visio text whose frame has no height. Bullets that hang out further than their text is indented are drawn, a line break at the end of a text no longer moves it, and text on mirrored connectors turns the right way."
+}

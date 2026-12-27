@@ -58,7 +58,7 @@ if (-not $publishing) {
     return
 }
 
-# The publisher resolves the release version (4.0.X against the published history), so the
+# The publisher resolves the release version (4.1.X against the published history), so the
 # changelog is filed under the version it reports, and only after it reports a published release.
 $moduleParameters = @{} + $PSBoundParameters
 $moduleParameters.PassThru = $true

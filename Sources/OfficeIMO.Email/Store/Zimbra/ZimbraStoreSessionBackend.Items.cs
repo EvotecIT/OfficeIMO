@@ -14,10 +14,11 @@ internal sealed partial class ZimbraStoreSessionBackend {
         Item item = GetItem(reference);
         ZimbraItemMetadata? metadata = _archive.ReadMetadata(item.Source);
         EmailDocument document;
+        byte[]? original = null;
         var budget = new DecodedBudget(Math.Min(options.MaxDecodedPropertyBytes ?? long.MaxValue, _options.MaxDecodedPropertyBytes));
         try {
             document = item.Kind == OutlookItemKind.Message
-                ? ReadMessage(item, options, budget, cancellationToken)
+                ? ReadMessage(item, options, budget, out original, cancellationToken)
                 : metadata == null
                     ? ReadPart(item, options, budget, cancellationToken)
                     : item.Kind == OutlookItemKind.Contact
@@ -40,7 +41,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
         EmailStoreItemReadParts loaded = EmailStoreItemReadParts.All;
         if (!options.Includes(EmailStoreItemReadParts.AttachmentContent)) loaded &= ~EmailStoreItemReadParts.AttachmentContent;
         if (!options.Includes(EmailStoreItemReadParts.EmbeddedItems)) loaded &= ~EmailStoreItemReadParts.EmbeddedItems;
-        return new EmailStoreItem(item.Id, item.Folder.Id, document, loadedParts: loaded, format: Format);
+        return new EmailStoreItem(item.Id, item.Folder.Id, document, loadedParts: loaded, format: Format) { OriginalMessage = original };
     }
 
     public byte[]? ReadOriginalMessage(EmailStoreItemReference reference, CancellationToken cancellationToken) {
@@ -49,10 +50,11 @@ internal sealed partial class ZimbraStoreSessionBackend {
         return item.Kind == OutlookItemKind.Message ? _archive.ReadContent(item.Source, _options.MaxMessageBytes, cancellationToken) : null;
     }
 
-    private EmailDocument ReadMessage(Item item, EmailStoreItemReadOptions options, DecodedBudget budget, CancellationToken cancellationToken) {
+    private EmailDocument ReadMessage(Item item, EmailStoreItemReadOptions options, DecodedBudget budget, out byte[]? original,
+        CancellationToken cancellationToken) {
         using var content = new EmailStoreSegmentStream(_archive.Content, item.Source.ContentOffset, item.Source.ContentLength);
         using EmailReadResult result = EmailStoreMessageReader.Read(content, _options, cancellationToken,
-            options.Includes(EmailStoreItemReadParts.AttachmentContent), budget.Remaining,
+            options.KeepsOriginal, out original, options.Includes(EmailStoreItemReadParts.AttachmentContent), budget.Remaining,
             options.Includes(EmailStoreItemReadParts.EmbeddedItems), options.PreferStreamingAttachmentContent);
         _resources.Adopt(result);
         AddDiagnostics(result.Diagnostics, item.Id);
@@ -69,7 +71,7 @@ internal sealed partial class ZimbraStoreSessionBackend {
         }
         if (!item.Source.HasContent) return document;
         // Photos and files of a contact are the parts of a MIME message, described in the same order by the metadata.
-        EmailDocument content = ReadMessage(item, options, budget, cancellationToken);
+        EmailDocument content = ReadMessage(item, options, budget, out _, cancellationToken);
         IReadOnlyList<ZimbraEncodedValue> described = encoded?["att"].Items ?? Array.Empty<ZimbraEncodedValue>();
         for (int index = 0; index < content.Attachments.Count; index++) {
             EmailAttachment attachment = content.Attachments[index];

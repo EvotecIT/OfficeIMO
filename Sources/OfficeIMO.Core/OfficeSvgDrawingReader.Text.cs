@@ -168,8 +168,11 @@ public static partial class OfficeSvgDrawingReader {
                     cursor.Baseline = cursor.LineY = -viewY;
                 }
                 int pathStart = runs.Count;
+                bool ignoredX = cursor.IgnoresX, ignoredY = cursor.IgnoresY;
+                (cursor.IgnoresX, cursor.IgnoresY) = (style.WritingMode != SvgWritingMode.HorizontalTb, style.WritingMode == SvgWritingMode.HorizontalTb);
                 AddTextElementRuns(textPath, style, paintServers, references, fonts, transform, preserve, true, viewX, viewY,
                     viewportWidth, viewportHeight, runs, textPaths, observer, baselineShift, ownBaselineShift, positioning, depth + 1, ref cursor, ref unsupported);
+                (cursor.IgnoresX, cursor.IgnoresY) = (ignoredX, ignoredY);
                 if (runs.Count > pathStart) {
                     foreach (SvgTextRun run in runs.Skip(pathStart)) run.PathShift = run.Baseline - cursor.LineY;
                     textPaths.Add(new SvgTextPathLayout(textPath, pathStart, runs.Count));
@@ -196,6 +199,7 @@ public static partial class OfficeSvgDrawingReader {
         if (adjustGlyphs || !TryApplyTextLengthSpacing(runs, firstRun, authoredLength, fonts, references, textPaths, observer, ref cursor)) {
             ApplyTextLengthAdjustment(runs, firstRun, runs[firstRun].X, authoredLength, ref cursor, ref unsupported);
         }
+        for (int index = firstRun; index < runs.Count; index++) runs[index].LengthOwner = element;
     }
 
     /// <summary>Puts a waiting space at the end of its own line, before text that starts somewhere else.</summary>
@@ -681,6 +685,8 @@ public static partial class OfficeSvgDrawingReader {
         internal double RotationCenterY { get; set; }
         internal bool IsVertical { get; }
         internal double InlineAdvance { get; set; }
+        /// <summary>The element whose textLength placed the text, which its ancestors must not spread again.</summary>
+        internal XElement? LengthOwner { get; set; }
         /// <summary>The distance of text on a path from the path, downwards.</summary>
         internal double PathShift { get; set; }
         internal OfficeTextDirection TextDirection { get; }
@@ -730,5 +736,7 @@ public static partial class OfficeSvgDrawingReader {
         /// <summary>True after a space that already ends the text, so another one collapses into it.</summary>
         internal bool EndsWithSpace;
         internal bool LimitReported;
+        /// <summary>Text on a path only has a position along the path, so it ignores the other coordinate.</summary>
+        internal bool IgnoresX, IgnoresY;
     }
 }

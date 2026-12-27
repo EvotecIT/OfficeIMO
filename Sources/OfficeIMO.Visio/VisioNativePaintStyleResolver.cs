@@ -38,6 +38,8 @@ namespace OfficeIMO.Visio {
             Dictionary<string, string>? theme = null;
             foreach (var cell in Cells(source, "LineStyle", "FillStyle", "TextStyle"))
                 if (VisioThemeResolver.IsThemeCell(cell.Key)) (theme ??= new(StringComparer.Ordinal))[cell.Key] = cell.Value;
+            if (theme != null && theme.ContainsKey("ShdwForegnd") && theme["ShdwForegnd"] != VisioThemeResolver.Themed)
+                theme["ShdwForegnd"] = Color(theme, "ShdwForegnd", OfficeColor.Black).ToVisioHex();
             return theme;
         }
 

@@ -5,7 +5,7 @@ Drawing charts from Word, Excel and PowerPoint files in images and PDF. The [ima
 ## Chart types
 
 - **Details of 3-D charts**: Draw thick walls and floors, the title of a series axis, error bars, trendlines, drop lines and nested category names in 3-D charts. They are left out or simplified and reported today. Confirm the views and legends with Excel exports; the [3-D exports](../../Sources/OfficeIMO.TestAssets/Documents/Charts/ThreeD/PROVENANCE.md) come from PowerPoint.
-- **Charts of older files**: Read PowerPoint charts whose axis numbers are negative, and charts whose embedded workbook uses the namespaces of Office 2007 before its release (`spreadsheetml/2006/5/main` and `2006/7/main`). They are skipped with a reported reason today.
+- **Office 2016 chart types**: Draw waterfall, funnel, treemap, sunburst, histogram, Pareto, box and map charts. They keep their data and formatting, but images and PDF leave them out with a reported reason today.
 - **Radar chart size**: Measure category labels in a radar chart with a manual outer plot area, so its web has the same size as in Excel. Fixed-size label boxes reserve the room today.
 
 ## Fills and point styles
@@ -13,6 +13,7 @@ Drawing charts from Word, Excel and PowerPoint files in images and PDF. The [ima
 - **Chart fills**: Draw path gradients, gradient markers, picture fills, inverted patterns and gradients, and more pattern fills as Office does. They are approximated or skipped with a reported reason today.
 - **Other chart effects**: Draw glows, soft edges, inner and resized shadows, shadows of the plot and chart area, bevels of gradient fills, and other bevel shapes and lights, as in the [shadows and bevels of PowerPoint](../../Sources/OfficeIMO.TestAssets/Documents/Charts/Effects/PROVENANCE.md). They are left out and reported today.
 - **Marker sizes of chart styles**: Enlarge the automatic markers of line and scatter charts with chart styles 17 to 48, as in the [shadows and bevels of PowerPoint](../../Sources/OfficeIMO.TestAssets/Documents/Charts/Effects/PROVENANCE.md). They are smaller than in Office today.
+- **Spheres of 3-D bubbles**: Draw the reflection at the lower edge of 3-D bubbles, shade their legend keys and bubbles with a pattern fill, and draw charts that mix flat and 3-D bubbles, as in the [PowerPoint export](../../Sources/OfficeIMO.TestAssets/Documents/Charts/DataShapes/PROVENANCE.md). Mixed charts are reported today.
 - **Area point styles**: Confirm in native Office files what fill and outline of single area chart points mean, then draw them. They are reported today; the [LibreOffice reference](../../Sources/OfficeIMO.TestAssets/Documents/Charts/LibreOffice/PROVENANCE.md#area-point-paint) stores point fills but paints one series area.
 
 ## Axes, labels and automatic look
