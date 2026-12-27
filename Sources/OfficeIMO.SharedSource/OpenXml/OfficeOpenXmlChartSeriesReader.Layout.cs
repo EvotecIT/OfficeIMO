@@ -60,7 +60,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 var layer = plot.Children().ToList().FirstOrDefault(element =>
                     element.LocalName.EndsWith("Chart", StringComparison.Ordinal) && groups.Read(element) == OfficeChartAxisGroup.Primary);
                 if (!layer.IsNone) {
-                    var axes = layer.Children(NsC, "axId").ToList().Select(reference => groups.Resolve(reference.UIntVal())).ToArray();
+                    var axes = OfficeOpenXmlChartThreeD.ReadPlaneAxes(layer, groups);
                     bool numeric = kind == OfficeChartType.Scatter || kind == OfficeChartType.Bubble;
                     if (axes.Length != 2 || axes.Any(axis => axis.IsNone) || axes[0] == axes[1])
                         throw new NotSupportedException("Chart axes must resolve to two distinct supported axes.");

@@ -35,7 +35,10 @@ namespace OfficeIMO.OpenXml.Internal {
             for (int index = 0; index < layers.Count; index++) {
                 var layer = layers[index];
                 if (layer.NamespaceId != NsC || layer.LocalName is not ("barChart" or "lineChart" or "areaChart" or "radarChart" or
-                    "scatterChart" or "bubbleChart" or "pieChart" or "doughnutChart" or "ofPieChart" or "stockChart")) return null;
+                    "scatterChart" or "bubbleChart" or "pieChart" or "doughnutChart" or "ofPieChart" or "stockChart" or
+                    "bar3DChart" or "line3DChart" or "area3DChart" or "pie3DChart" or "surfaceChart" or "surface3DChart")) return null;
+                // Charts with depth are drawn on their own.
+                if (layers.Count > 1 && OfficeOpenXmlChartThreeD.IsThreeD(layer)) return null;
                 if (!TryReadKind(layer, out var layerKind)) return null;
                 // Separate native stacked layers have independent stacks. The flat
                 // chart model groups them by kind and axis, so it cannot preserve both.
@@ -76,7 +79,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     foreach (var item in data.Series.Where(item => item.HasUnsupportedAppearance))
                         OfficeOpenXmlChartFidelityScope.Record(item.UnsupportedAppearance!.TrimEnd('.') + "; it is drawn in its plain series colour.");
                 }
-                if ((layer.IsChart("pieChart") || layer.IsChart("ofPieChart")) && data.Series.Count != 1) return null;
+                if ((layer.IsChart("pieChart") || layer.IsChart("pie3DChart") || layer.IsChart("ofPieChart")) && data.Series.Count != 1) return null;
                 if (categories == null || generatedCategories && !data.GeneratedCategories && categories.Count == data.Categories.Count) {
                     // A group without categories shows those of another.
                     categories = data.Categories;
@@ -123,7 +126,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 .Any(series => OfficeOpenXmlChartPlotDetails.HasUnsupportedInversion(series) &&
                     series.Child(NsC, "val").ContentDescendants(NsC, "v").Any(value =>
                         OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value.InnerText, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double number) && number < 0D))) return true;
-            bool radial = layer.IsChart("pieChart") || layer.IsChart("ofPieChart") || layer.IsChart("doughnutChart");
+            bool radial = layer.IsChart("pieChart") || layer.IsChart("pie3DChart") || layer.IsChart("ofPieChart") || layer.IsChart("doughnutChart");
             if (radial) {
                 // Radial default colouring is per category in the shared renderer.
                 if (layer.Child(NsC, "varyColors").BoolVal() != true &&
@@ -153,7 +156,8 @@ namespace OfficeIMO.OpenXml.Internal {
                 scatterX = xId;
                 scatterY = yId;
             }
-            var categoryLayers = layers.Where(layer => layer.NamespaceId == NsC && layer.LocalName is "barChart" or "lineChart" or "areaChart" or "radarChart").ToArray();
+            var categoryLayers = layers.Where(layer => layer.NamespaceId == NsC && layer.LocalName is "barChart" or "lineChart" or "areaChart" or "radarChart" or
+                "bar3DChart" or "line3DChart" or "area3DChart" or "surfaceChart" or "surface3DChart").ToArray();
             if (categoryLayers.Length == 0) return true;
             if (!OfficeOpenXmlChartFidelityScope.AllowsApproximation && OfficeOpenXmlChartCategoryDetails.HasConflictingDateAxes(categoryLayers[0].Parent)) return false;
             // The projection contract supports the conventional primary pair followed by
@@ -163,13 +167,13 @@ namespace OfficeIMO.OpenXml.Internal {
             uint? primaryCategoryId = null, primaryValueId = null;
             uint? secondaryCategoryId = null, secondaryValueId = null;
             foreach (var layer in categoryLayers) {
-                var axes = layer.Children(NsC, "axId").ToList().Select(reference => groups.Resolve(reference.UIntVal())).ToArray();
+                var axes = OfficeOpenXmlChartThreeD.ReadPlaneAxes(layer, groups);
                 if (axes.Length != 2 || axes.Any(axis => axis.IsNone)) return false;
                 var category = axes.SingleOrDefault(axis => axis.IsChart("catAx") || axis.IsChart("dateAx"));
                 var value = axes.SingleOrDefault(axis => axis.IsChart("valAx"));
                 if (category.IsNone || value.IsNone) return false;
                 bool secondary = groups.Read(layer) == OfficeChartAxisGroup.Secondary;
-                bool horizontal = layer.IsChart("barChart") && layer.ChildVal(NsC, "barDir") == "bar";
+                bool horizontal = (layer.IsChart("barChart") || layer.IsChart("bar3DChart")) && layer.ChildVal(NsC, "barDir") == "bar";
                 if (secondary && horizontal) return false;
                 string expectedCategory = secondary ? "t" : horizontal ? "l" : "b";
                 string expectedValue = secondary ? "r" : horizontal ? "b" : "l";
@@ -235,7 +239,8 @@ namespace OfficeIMO.OpenXml.Internal {
                 if (series.Child(NsC, "cat").IsNone) continue;
                 // Nested names are drawn along a straight axis only.
                 if (series.Child(NsC, "cat").Child(NsC, "multiLvlStrRef").Exists &&
-                    !(layer.IsChart("barChart") || layer.IsChart("lineChart") || layer.IsChart("areaChart") || layer.IsChart("stockChart"))) return true;
+                    !(layer.IsChart("barChart") || layer.IsChart("lineChart") || layer.IsChart("areaChart") || layer.IsChart("stockChart") ||
+                        OfficeOpenXmlChartThreeD.IsThreeD(layer) && !layer.IsChart("pie3DChart"))) return true;
                 var categories = OfficeOpenXmlChartCacheReader.ReadCachedStrings(series.Child(NsC, "cat"), maximumPoints);
                 if (categories.Count != seriesLength.Value ||
                     sharedCategories != null && !sharedCategories.SequenceEqual(categories, StringComparer.Ordinal)) return true;

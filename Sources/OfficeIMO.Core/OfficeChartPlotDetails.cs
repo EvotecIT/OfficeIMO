@@ -15,6 +15,12 @@ internal sealed record OfficeSeriesLineDetails(bool Smooth, bool UnfilledMarkers
 
     /// <summary>The line chart group that holds the series, set when the plot has several.</summary>
     internal int? LineGroup { get; init; }
+
+    /// <summary>The solid of the bars of a 3-D series.</summary>
+    internal OfficeChartSolid Solid { get; init; }
+
+    /// <summary>The stored fill and line of the ribbon of a 3-D line series.</summary>
+    internal OfficeChartPointStyle? Ribbon { get; init; }
 }
 
 /// <summary>The number formats of plotted cells: one that most share and those of single points. Null stands for General.</summary>
@@ -206,6 +212,9 @@ internal sealed record OfficeChartPlotDetails {
     internal OfficeChartSecondPlot? SecondPlot { get; init; }
 
     internal OfficeChartDateAxis? DateAxis { get; init; }
+
+    /// <summary>The view of a 3-D chart; null for a flat one.</summary>
+    internal OfficeChartThreeD? ThreeD { get; init; }
 
     /// <summary>Whether the serial dates of the chart count from 1904 instead of 1900.</summary>
     internal bool Date1904 { get; init; }

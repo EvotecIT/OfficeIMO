@@ -480,7 +480,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            if (approximation != null) {
+            if (approximation != null && !IsDrawnWithDepth(snapshot)) {
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
                     OfficeDiagnosticSeverity.Warning,
                     IsFlatChartProjection(snapshot.ChartType) ? OfficeDiagnosticCodes.ChartFlattened : OfficeDiagnosticCodes.ChartApproximation,
@@ -624,6 +624,9 @@ namespace OfficeIMO.Excel {
             kind == OfficeChartType.BarClustered ||
             kind == OfficeChartType.BarStacked ||
             kind == OfficeChartType.BarStacked100;
+
+        /// <summary>Whether the view of a 3-D chart or the bands of a surface chart were read and are drawn.</summary>
+        internal static bool IsDrawnWithDepth(ExcelChartInfo snapshot) => snapshot.Layout?.PlotDetails?.ThreeD != null;
 
         /// <summary>Whether the supported projection discards native three-dimensional geometry.</summary>
         internal static bool IsFlatChartProjection(OfficeChartType type) => type is

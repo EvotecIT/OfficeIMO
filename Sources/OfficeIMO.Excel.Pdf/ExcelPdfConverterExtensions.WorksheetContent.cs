@@ -214,6 +214,8 @@ namespace OfficeIMO.Excel.Pdf {
                         $"Worksheet chart '{GetChartDisplayName(snapshot)}' was not exported because it does not contain renderable chart categories and series.",
                         OfficeConversionLossKind.Omission);
                 } else if (IsSupportedChartSnapshot(snapshot, out string? unsupportedReason, out List<(string Code, string Message)> approximationWarnings)) {
+                    if (OfficeChartDrawingRenderer.LosesView(snapshot.Layout, options.ChartRendering.Layout))
+                        approximationWarnings.Add((OfficeDiagnosticCodes.ChartFlattened, OfficeChartDrawingRenderer.ReplacedViewNotice));
                     charts.Add(new WorksheetChartExportData(snapshot));
                     IReadOnlyList<string> undrawn = chart.GetUndrawnWords();
                     if (undrawn.Count > 0) AddWarning(options, sheetName, "worksheet-chart",
@@ -265,8 +267,8 @@ namespace OfficeIMO.Excel.Pdf {
                 unsupportedReason = $"chart type '{snapshot.ChartType}' is not supported by the first-party PDF chart renderer.";
                 return false;
             }
-            // 3-D, pie-of-pie, stock and surface families are drawn as flat projections; say what is left out.
-            if (ExcelRangeImageRenderer.TryMapChartKind(snapshot.ChartType, out _, out string? projection) &&
+            // Stock charts, and 3-D and surface charts whose view could not be read, are drawn as flat projections; say what is left out.
+            if (!ExcelRangeImageRenderer.IsDrawnWithDepth(snapshot) && ExcelRangeImageRenderer.TryMapChartKind(snapshot.ChartType, out _, out string? projection) &&
                 !string.IsNullOrWhiteSpace(projection)) {
                 approximationWarnings.Add((ExcelRangeImageRenderer.IsFlatChartProjection(snapshot.ChartType) ? OfficeDiagnosticCodes.ChartFlattened : OfficeDiagnosticCodes.ChartApproximation, projection!));
             }

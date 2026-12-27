@@ -92,7 +92,7 @@ public sealed class PowerPointChartAutomaticAppearanceTests {
     [InlineData(true, false)]
     [InlineData(false, true)]
     [InlineData(false, false)]
-    public void FlatRibbonUsesItsBodyPaintAndRetainsAnInvisibleNativeSeries(bool fill, bool outline) {
+    public void RibbonUsesItsBodyPaintAndRetainsAnInvisibleNativeSeries(bool fill, bool outline) {
         using var presentation = PowerPointDocument.Load(RoadmapPath);
         var chart = presentation.Slides.SelectMany(slide => slide.Charts)
             .First(item => PowerPointPackageFixture.ReadChartSpace(item).Descendants<C.Line3DChart>().Any());
@@ -118,13 +118,13 @@ public sealed class PowerPointChartAutomaticAppearanceTests {
             if (fill || outline) Assert.Equal(fill ? OfficeColor.Blue : OfficeColor.Red, series.Color);
         });
         var drawing = OfficeChartDrawingRenderer.Render(snapshot);
-        Assert.Equal(fill || outline, drawing.Shapes.Any(shape => shape.Shape.StrokeWidth == 3 &&
-            shape.Shape.StrokeColor == (fill ? OfficeColor.Blue : OfficeColor.Red) &&
-            shape.Shape.Kind is OfficeShapeKind.Line or OfficeShapeKind.Path));
+        // The light on a ribbon makes a shade of its fill.
+        Assert.Equal(fill, drawing.Shapes.Any(shape => shape.Shape.FillColor is { R: 0, G: 0, B: > 0 }));
+        Assert.Equal(outline, drawing.Shapes.Any(shape => shape.Shape.StrokeColor == OfficeColor.Red));
     }
 
     [Fact]
-    public void FlatRibbonAutomaticBodyAcceptsCallerPaletteIndependentlyOfItsNativeBorder() {
+    public void RibbonAutomaticBodyAcceptsCallerPaletteIndependentlyOfItsNativeBorder() {
         using var presentation = PowerPointDocument.Load(RoadmapPath);
         var chart = presentation.Slides.SelectMany(slide => slide.Charts)
             .First(item => PowerPointPackageFixture.ReadChartSpace(item).Descendants<C.Line3DChart>().Any());
@@ -143,8 +143,7 @@ public sealed class PowerPointChartAutomaticAppearanceTests {
         var snapshot = PowerPointChartSnapshotMapper.ToOfficeSnapshot(nativeSnapshot, 640, 360,
             new OfficeChartStyle() { SeriesPalette = new[] { OfficeColor.Green } });
         Assert.Contains(OfficeChartDrawingRenderer.Render(snapshot).Shapes,
-            shape => shape.Shape.StrokeWidth == 3 && shape.Shape.StrokeColor == OfficeColor.Green &&
-                shape.Shape.Kind is OfficeShapeKind.Line or OfficeShapeKind.Path);
+            shape => shape.Shape.FillColor is { R: 0, G: > 0, B: 0 });
     }
 
     [Fact]
@@ -168,15 +167,12 @@ public sealed class PowerPointChartAutomaticAppearanceTests {
     }
 
     [Fact]
-    public void MicrosoftAdvancedChartFamiliesRenderAndReportFlatProjections() {
+    public void MicrosoftAdvancedChartFamiliesRenderWithoutFlattening() {
         using PowerPointDocument presentation = PowerPointDocument.Load(RoadmapPath);
         PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence();
 
         Assert.DoesNotContain(result.Warnings, warning => warning.Code is "unsupported-chart" or "unsupported-smartart");
-        string[] projected = result.Warnings.Where(warning => warning.Code == "chart-flattened")
-            .Select(warning => warning.Message.Split(' ')[2]).OrderBy(name => name, StringComparer.Ordinal).ToArray();
-        Assert.Equal(new[] { "area3DChart", "bar3DChart", "line3DChart", "pie3DChart", "surface3DChart", "surfaceChart" },
-            projected);
+        Assert.DoesNotContain(result.Warnings, warning => warning.Code == "chart-flattened");
 
         PowerPointChart[] charts = presentation.Slides.SelectMany(slide => slide.Charts).ToArray();
         PowerPointChartSnapshot line = Snapshot(charts, "line3DChart");
@@ -184,11 +180,6 @@ public sealed class PowerPointChartAutomaticAppearanceTests {
             Assert.True(series.SharedAppearance!.ConnectLine);
             Assert.False(series.SharedAppearance.ShowMarkers);
         });
-        OfficeChartSnapshot flatRibbon = PowerPointChartSnapshotMapper.ToOfficeSnapshot(line, 640, 360);
-        OfficeDrawing ribbonDrawing = OfficeChartDrawingRenderer.Render(flatRibbon);
-        foreach (OfficeSeries projectedSeries in flatRibbon.Data.Series)
-            Assert.Contains(ribbonDrawing.Shapes, shape => shape.Shape.Kind == OfficeShapeKind.Line &&
-                shape.Shape.StrokeColor == projectedSeries.Color);
         PowerPointChartSnapshot stock = Snapshot(charts, "stockChart");
         Assert.True(stock.Layout.ShowHighLowLines);
         Assert.All(Snapshot(charts, "surfaceChart").Data.Series, series => Assert.False(series.SharedAppearance!.ShowMarkers));
