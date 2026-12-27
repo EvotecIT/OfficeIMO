@@ -94,6 +94,21 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void NamesWithTheSameBytesAreReadOnce() {
+            byte[] name = Join(Data(4, (0, 1)), Encoding.Unicode.GetBytes("Plan\0"));
+            // Both name entries point at the bytes of the first.
+            byte[] list = Join(Data(4, (0, 2)), Data(13), Data(13, (0, 1), (4, 1), (8, 1)));
+            byte[] page = Join(Record(0x15, 0, 0, Data(12, (8, uint.MaxValue))), Record(0x46, 0, 1, new byte[4]), Record(0x92, 1, 2, PageSize(8, 8)),
+                Record(0x48, 5, 1, ShapeHeader()), Record(0x9b, 1, 2, Frame(4, 4, 2, 1)));
+            var shared = new Node(0x33, 0x40, name);
+            byte[] source = Drawing(new Node(0x32, 0x50, null, shared, shared), new Node(0x27, 0x50, null, new Node(0x15, 0x81, page), new Node(0x15, 0x81, page), new Node(0xc9, 0x40, list)));
+
+            string[] names = new VisioLegacyBinaryCodec(source, new VsdImportOptions(), CancellationToken.None).Read().Descendants(Ns + "Page").Select(item => (string)item.Attribute("Name")!).ToArray();
+            Assert.Equal(new[] { "Plan", "Plan" }, names);
+            Assert.Same(names[0], names[1]);
+        }
+
+        [Fact]
         public void DrawingOrderCurvesPicturesAndLineTextOfABinaryDrawingAreRead() {
             // Rows and shapes are stored in the order they were added. Lists hold the order they are drawn in.
             byte[] curve = Join(
@@ -166,21 +181,25 @@ namespace OfficeIMO.Tests {
             Encoding.ASCII.GetBytes("Visio (TM) Drawing\r\n\0").CopyTo(native, 0);
             native[26] = 11;
             int end = 64;
+            // A node given twice is stored once, with two pointers to it.
+            var written = new Dictionary<Node, int>();
             Write(new Node(0x14, 0x50, null, nodes), 36);
             return VisioLegacyBinaryBoundsTests.CompoundStream(native);
 
             void Write(Node node, int pointer) {
                 bool table = node.Format >> 4 == 5;
-                int start = end, first = start + node.Data.Length + 12;
+                bool again = written.TryGetValue(node, out int start);
+                if (!again) written.Add(node, start = end);
+                int first = start + node.Data.Length + 12;
                 int length = node.Data.Length + (table ? 12 + node.Children.Length * 18 : 0);
-                end += length;
+                if (!again) end += length;
                 Assert.True(end <= native.Length);
                 node.Data.CopyTo(native, start);
                 VisioLegacyBinaryBoundsTests.U32(native, pointer, node.Type);
                 VisioLegacyBinaryBoundsTests.U32(native, pointer + 8, (uint)start);
                 VisioLegacyBinaryBoundsTests.U32(native, pointer + 12, (uint)length);
                 VisioLegacyBinaryBoundsTests.U16(native, pointer + 16, node.Format);
-                if (!table) return;
+                if (!table || again) return;
                 VisioLegacyBinaryBoundsTests.U32(native, start, (uint)node.Data.Length + 4);
                 VisioLegacyBinaryBoundsTests.U32(native, first - 8, (uint)node.Children.Length);
                 for (int index = 0; index < node.Children.Length; index++) Write(node.Children[index], first + index * 18);

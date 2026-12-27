@@ -92,8 +92,9 @@ internal sealed class VisioShadowOutlines {
         bool fills, bool strokes, double weight, int linePattern) {
         List<VisioShapeGeometryPath> filled = fills ? paths.FindAll(path => path.CanFill) : new List<VisioShapeGeometryPath>();
         List<VisioShapeGeometryPath> stroked = strokes ? paths.FindAll(path => !path.NoLine && path.Points.Count > 1) : new List<VisioShapeGeometryPath>();
-        return filled.Count + stroked.Count == 0 ? null
-            : new VisioShadowOutlines(shadow, filled, stroked, strokes ? arrows : new List<VisioArrowOutline>(), weight, linePattern);
+        if (!strokes) arrows = new List<VisioArrowOutline>();
+        // An arrowhead can cover the whole line.
+        return filled.Count + stroked.Count + arrows.Count == 0 ? null : new VisioShadowOutlines(shadow, filled, stroked, arrows, weight, linePattern);
     }
 
     /// <summary>One silhouette of the outlines and arrowheads, blurred, in the coordinates <paramref name="place"/> gives.</summary>

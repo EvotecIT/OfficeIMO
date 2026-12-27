@@ -5,7 +5,8 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Visio {
     internal static partial class VisioSvgRenderer {
         /// <summary>Writes the shape's cached FillGradient as a user-space SVG gradient and returns its paint reference.</summary>
-        private static string? WriteFillGradient(XmlWriter writer, VisioPage page, VisioShape shape, VisioRenderProjection projection) {
+        private static string? WriteFillGradient(XmlWriter writer, VisioPage page, VisioShape shape, VisioRenderProjection projection,
+            List<VisioShapeGeometryPath> outlines) {
             if (shape.FillPattern == 0 || shape.FillColor.A == 0 ||
                 !VisioFillGradient.TryResolve(shape, out VisioFillGradient? gradient, out _)) return null;
             VisioNativeShapeTransform transform = VisioNativeShapeTransform.Create(shape);
@@ -20,7 +21,8 @@ namespace OfficeIMO.Visio {
             if (gradient.IsLinear) {
                 WriteLinearGradient(writer, id, start, end, gradient.Stops);
             } else if (gradient.IsRectangular) {
-                WriteRectangularGradient(writer, id, gradient.Sides(frame));
+                WriteRectangularGradient(writer, id, gradient.Sides(frame, outlines.Where(path => path.CanFill)
+                    .SelectMany(path => VisioDrawingProjection.CommandPoints(VisioDrawingProjection.CreateCommands(path, Map, close: true)))));
             } else {
                 writer.WriteStartElement("radialGradient", SvgNamespace);
                 writer.WriteAttributeString("id", id);

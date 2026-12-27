@@ -71,6 +71,29 @@ public sealed partial class VisioPageAppearanceTests {
     }
 
     [Fact]
+    public void RectangularGradientKeepsItsLastColorOutsideTheFrame() {
+        // The outline goes on for 0.8 inches to the right of a frame that ends at 3 inches.
+        VisioPage page = Gradient("10", right: "1.4");
+
+        foreach (byte[] png in new[] { page.ToImage(new VisioImageExportOptions { Scale = 1D }).Bytes, OfficeDrawingRasterRenderer.ToPng(page.ToDrawing()) }) {
+            OfficeRasterImage image = VisualBaselineTestSupport.DecodePng(png, "The page could not be read.");
+            Assert.Equal(OfficeColor.Black, image.GetPixel((int)(image.Width * 3.6D / 4D), image.Height / 2));
+        }
+        XElement pattern = XElement.Parse(page.ToSvgText()).Descendants(Svg + "pattern").Single();
+        Assert.True(Number(pattern, "x") + Number(pattern, "width") >= 3.8D * 96D);
+    }
+
+    [Fact]
+    public void AnArrowheadThatCoversItsLineKeepsItsShadow() {
+        VisioPage page = Open("<Shape ID='1' NameU='Dynamic connector' Type='Shape'>" + Shadow + "<Cell N='ObjType' V='2'/><Cell N='PinX' V='2'/><Cell N='PinY' V='2'/><Cell N='Width' V='0.1'/><Cell N='Height' V='0'/><Cell N='LocPinX' V='0.05'/><Cell N='LocPinY' V='0'/>" +
+            "<Cell N='BeginX' V='1.95'/><Cell N='BeginY' V='2'/><Cell N='EndX' V='2.05'/><Cell N='EndY' V='2'/><Cell N='LineWeight' V='0.01'/><Cell N='LinePattern' V='1'/><Cell N='EndArrow' V='15'/><Cell N='EndArrowSize' V='6'/>" +
+            "<Section N='Geometry' IX='0'><Row T='MoveTo' IX='1'><Cell N='X' V='0'/><Cell N='Y' V='0'/></Row><Row T='LineTo' IX='2'><Cell N='X' V='0.1'/><Cell N='Y' V='0'/></Row></Section></Shape>").Pages[0];
+
+        XElement shadow = Assert.Single(XElement.Parse(page.ToSvgText()).Descendants(Svg + "g"), group => group.Attribute("data-officeimo-shadow") != null);
+        Assert.Single(shadow.Descendants(Svg + "path"));
+    }
+
+    [Fact]
     public void ARegionCutToABoxKeepsItsCorners() {
         List<OfficePoint> cut = VisioDrawingProjection.CutToBox(new[] { new OfficePoint(4, 1), new OfficePoint(0, 3), new OfficePoint(6, -3) }, 0D, 0D, 4D, 4D);
 
@@ -153,9 +176,9 @@ public sealed partial class VisioPageAppearanceTests {
             Assert.Equal(-0.5D, Assert.Single(candidate.Pages[0].Connectors).TextStyle!.TextAngle!.Value, 6);
     }
 
-    private static VisioPage Gradient(string direction) => Open($"<Shape ID='1' Type='Shape'>{Frame.Replace("N='Height' V='1'", "N='Height' V='2'").Replace("N='LocPinY' V='0.5'", "N='LocPinY' V='1'")}" +
+    private static VisioPage Gradient(string direction, string right = "1") => Open($"<Shape ID='1' Type='Shape'>{Frame.Replace("N='Height' V='1'", "N='Height' V='2'").Replace("N='LocPinY' V='0.5'", "N='LocPinY' V='1'")}" +
         "<Cell N='LinePattern' V='0'/><Cell N='FillPattern' V='1'/><Cell N='FillForegnd' V='#ff0000'/><Cell N='FillGradientEnabled' V='1'/>" +
         $"<Cell N='FillGradientDir' V='{direction}'/><Section N='FillGradient'><Row IX='0'><Cell N='GradientStopColor' V='#ff0000'/><Cell N='GradientStopPosition' V='0'/></Row>" +
         "<Row IX='1'><Cell N='GradientStopColor' V='#000000'/><Cell N='GradientStopPosition' V='1'/></Row></Section>" +
-        Outline.Replace("<Row T='RelLineTo' IX='4'><Cell N='X' V='0'/>", "<Row T='RelLineTo' IX='4'><Cell N='X' V='0'/><Cell N='Y' V='1'/></Row><Row T='RelLineTo' IX='5'><Cell N='X' V='0'/>") + "</Shape>").Pages[0];
+        Outline.Replace("<Row T='RelLineTo' IX='4'><Cell N='X' V='0'/>", "<Row T='RelLineTo' IX='4'><Cell N='X' V='0'/><Cell N='Y' V='1'/></Row><Row T='RelLineTo' IX='5'><Cell N='X' V='0'/>").Replace("N='X' V='1'", $"N='X' V='{right}'") + "</Shape>").Pages[0];
 }

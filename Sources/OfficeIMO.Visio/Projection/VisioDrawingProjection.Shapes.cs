@@ -78,10 +78,10 @@ internal sealed partial class VisioDrawingProjection {
         bool stroke = shape.LinePattern != 0 && shape.HasLineWeight && shape.LineColor.A > 0;
         ProjectShadow(drawing, VisioShadowOutlines.Create(shape, projection.DrawingToPhysical, _inheritedGeometry), Map,
             Map(shape.LocPinXInches, shape.LocPinYInches), projection);
-        FillPaint paint = fill ? ResolveFill(shape, Map, location) : default;
         if (fill) {
             var commands = new List<OfficePathCommand>();
             foreach (var item in rendered.Where(item => item.Path.CanFill)) AppendFillContour(commands, item.Path, item.Commands);
+            FillPaint paint = ResolveFill(shape, Map, CommandPoints(commands), location);
             if (commands.Count > 0 && paint.Sides != null) {
                 foreach (VisioFillGradient.RectangularSide side in paint.Sides)
                     AddPath(drawing, commands, new FillPaint(null, OfficeLinearGradient.CreateImported(side.Start.X, side.Start.Y, side.End.X, side.End.Y, side.Stops), null, default),
@@ -96,12 +96,12 @@ internal sealed partial class VisioDrawingProjection {
         ProjectArrows(drawing, arrows, shape.LineColor, projection, Map, location);
     }
 
-    private FillPaint ResolveFill(VisioShape shape, Func<double, double, OfficePoint> map, string location) {
+    private FillPaint ResolveFill(VisioShape shape, Func<double, double, OfficePoint> map, IEnumerable<OfficePoint> outline, string location) {
         if (VisioFillGradient.TryResolve(shape, out VisioFillGradient? gradient, out bool unreadable)) {
             if (gradient!.TryPlace(shape, map, out OfficePoint start, out OfficePoint end, out OfficeTransform frame)) {
                 if (gradient.IsLinear)
                     return new FillPaint(null, OfficeLinearGradient.CreateImported(start.X, start.Y, end.X, end.Y, gradient.Stops), null, default);
-                if (gradient.IsRectangular) return new FillPaint(gradient.Sides(frame));
+                if (gradient.IsRectangular) return new FillPaint(gradient.Sides(frame, outline));
                 if (gradient.Direction > 7)
                     _report.Add("VISIO_DRAWING_FILL_GRADIENT", "The " + VisioFillGradient.Describe(gradient.Direction) + " gradient is drawn as a centred radial gradient.", OfficeConversionLossKind.Approximation, location);
                 return new FillPaint(null, null, new OfficeRadialGradient(0.5, 0.5, 0, 0.5, 0.5, 0.5, gradient.Stops), frame);

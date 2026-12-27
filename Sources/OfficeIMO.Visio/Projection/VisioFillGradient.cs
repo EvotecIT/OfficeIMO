@@ -138,14 +138,22 @@ internal sealed class VisioFillGradient {
 
     /// <summary>
     /// A rectangular gradient as two linear ones that meet on the diagonals of <paramref name="frame"/>: one across it and one
-    /// down it, each with the two regions it paints.
+    /// down it, each with the two regions it paints. The regions grow until they hold the <paramref name="outline"/>, where the
+    /// last color continues outside the frame.
     /// </summary>
-    internal IReadOnlyList<RectangularSide> Sides(OfficeTransform frame) {
+    internal IReadOnlyList<RectangularSide> Sides(OfficeTransform frame, IEnumerable<OfficePoint> outline) {
+        OfficeTransform inverse = frame.Invert();
+        double reach = 0.5D;
+        foreach (OfficePoint point in outline) {
+            OfficePoint unit = inverse.TransformPoint(point);
+            reach = Math.Max(reach, Math.Max(Math.Abs(unit.X - 0.5D), Math.Abs(unit.Y - 0.5D)) * 1.001D);
+        }
+        double near = 0.5D - reach, far = 0.5D + reach;
         var stops = new List<OfficeGradientStop>(Stops.Count * 2);
         for (int index = Stops.Count - 1; index >= 0; index--) stops.Add(new OfficeGradientStop((1D - Stops[index].Offset) / 2D, Stops[index].Color));
         foreach (OfficeGradientStop stop in Stops) stops.Add(new OfficeGradientStop((1D + stop.Offset) / 2D, stop.Color));
         OfficePoint At(double x, double y) => frame.TransformPoint(new OfficePoint(x, y));
-        OfficePoint middle = At(0.5D, 0.5D), topLeft = At(0D, 0D), topRight = At(1D, 0D), bottomLeft = At(0D, 1D), bottomRight = At(1D, 1D);
+        OfficePoint middle = At(0.5D, 0.5D), topLeft = At(near, near), topRight = At(far, near), bottomLeft = At(near, far), bottomRight = At(far, far);
         return new[] {
             new RectangularSide(At(0D, 0.5D), At(1D, 0.5D), stops, new[] { new[] { middle, bottomLeft, topLeft }, new[] { middle, topRight, bottomRight } }),
             new RectangularSide(At(0.5D, 0D), At(0.5D, 1D), stops, new[] { new[] { middle, topLeft, topRight }, new[] { middle, bottomRight, bottomLeft } })

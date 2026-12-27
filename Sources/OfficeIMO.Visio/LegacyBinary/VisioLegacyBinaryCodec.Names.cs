@@ -11,12 +11,17 @@ namespace OfficeIMO.Visio {
         /// so its characters count where it is written.
         /// </summary>
         private void ReadNames(VisioBinaryContainer.Node table) {
+            // Entries can point at the same bytes; they share one string.
+            var read = new Dictionary<byte[], string>();
             foreach (var entry in table.Children.Where(child => child.Type == 0x33)) {
                 _token.ThrowIfCancellationRequested();
                 // The number of uses comes first. Unused entries end there, and a name can fill its record without a zero character.
-                int start = entry.Shift + 4, end = start;
-                while (end < entry.Data.Length - 1 && VisioBinaryData.U16(entry.Data, end) != 0) end += 2;
-                if (end > start) _names[entry.Id] = VisioBinaryData.Unicode(entry.Data, start, end - start);
+                if (!read.TryGetValue(entry.Data, out string? name)) {
+                    int start = entry.Shift + 4, end = start;
+                    while (end < entry.Data.Length - 1 && VisioBinaryData.U16(entry.Data, end) != 0) end += 2;
+                    read.Add(entry.Data, name = end > start ? VisioBinaryData.Unicode(entry.Data, start, end - start) : string.Empty);
+                }
+                if (name.Length > 0) _names[entry.Id] = name;
             }
         }
 
@@ -42,7 +47,8 @@ namespace OfficeIMO.Visio {
         private void ReadNameList(VisioBinaryChunks.Chunk list, Dictionary<uint, (string Local, string Universal)> result) {
             if (list.Length < 4) return;
             // Every entry has 13 bytes: the local name, the universal name, the object they belong to and flags.
-            long count = Math.Min(list.U32(0), (list.Length - 4) / 13);
+            int count = (int)Math.Min(list.U32(0), (list.Length - 4) / 13);
+            _container.CountRecords(count);
             for (int index = 0; index < count; index++) {
                 int offset = 4 + index * 13;
                 if ((index & 255) == 0) _token.ThrowIfCancellationRequested();
