@@ -49,4 +49,13 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(1.1D, shadowed[0] - plain[0], 0.15D);
         Assert.Equal(1.2D, shadowed[1] - plain[1], 0.15D);
     }
+
+    // Some programs write the properties of a run in several elements; Word applies all of them.
+    [Fact]
+    public void SaveAsPdf_RunWithSeveralPropertyElementsTakesAllOfThem() {
+        using PdfPigDocument pdf = Render($"<w:p><w:r><w:rPr>{PlainArial}<w:sz w:val=\"20\"/></w:rPr><w:rPr><w:b/><w:sz w:val=\"40\"/></w:rPr><w:t>X</w:t></w:r></w:p>");
+        var letter = Assert.Single(pdf.GetPage(1).Letters);
+        Assert.Equal(20D, letter.PointSize, 1);
+        Assert.Contains("Bold", letter.FontName, StringComparison.Ordinal);
+    }
 }

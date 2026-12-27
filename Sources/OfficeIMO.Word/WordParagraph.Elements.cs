@@ -18,7 +18,7 @@ namespace OfficeIMO.Word {
         /// <summary>The properties of the paragraph's own run, never a hyperlink's or a content control's.</summary>
         private OfficeXmlNode OwnRunPropertiesNode {
             get {
-                return OwnedModel != null ? InlineRunNode.WChild("rPr") : default;
+                return OwnedModel != null ? WordXmlNodes.ReadRunProperties(InlineRunNode) : default;
             }
         }
 
@@ -50,14 +50,14 @@ namespace OfficeIMO.Word {
 
         private OfficeXmlNode RunPropertiesNode {
             get {
-                return OwnedModel != null ? OwnedFormattingRun().WChild("rPr") : default;
+                return OwnedModel != null ? WordXmlNodes.ReadRunProperties(OwnedFormattingRun()) : default;
             }
         }
 
         /// <summary>The run properties of the hyperlink's run, or of the paragraph's own run, ignoring a content control.</summary>
         private OfficeXmlNode RunPropertiesIgnoringContentControl {
             get {
-                return OwnedModel != null ? OwnedFormattingRun(ignoreContentControl: true).WChild("rPr") : default;
+                return OwnedModel != null ? WordXmlNodes.ReadRunProperties(OwnedFormattingRun(ignoreContentControl: true)) : default;
             }
         }
 
@@ -83,13 +83,8 @@ namespace OfficeIMO.Word {
                     target = InsertBeforeTerminalExtension(simple, simple.CreateElement(W, "r"));
             }
             int run = target.IsNone ? EnsureOwnedRun(tree) : target.Node;
-            int properties = tree.FindChild(run, W, "rPr");
-            if (properties == NoNode) {
-                properties = tree.CreateElement(W, "rPr");
-                tree.InsertBefore(run, properties, tree.FirstChildOf(run));
-            }
+            OfficeXmlNode edited = WordXmlNodes.EditRunProperties(new OfficeXmlNode(tree, run));
             model.MarkChanged();
-            var edited = new OfficeXmlNode(tree, properties);
             if (!newRun && _document.RecordsRevisions) WordRevisionRecorder.RecordRunFormatting(_document, edited);
             return edited;
         }

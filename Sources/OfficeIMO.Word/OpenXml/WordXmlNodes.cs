@@ -148,6 +148,38 @@ internal static class WordXmlNodes {
 
     internal static bool HasDescendant(OfficeXmlNode element, int namespaceId, string localName) => !FirstDescendant(element, namespaceId, localName).IsNone;
 
+    /// <summary>
+    /// The properties of a run to read. Some programs write several <c>w:rPr</c> elements into one run, which Word reads as one:
+    /// each adds to those before it and replaces the settings it repeats. Such a run gives a detached copy.
+    /// </summary>
+    internal static OfficeXmlNode ReadRunProperties(OfficeXmlNode run) {
+        OfficeXmlNode first = run.WChild("rPr");
+        if (first.IsNone || first.NextSiblingNamed(WordXml.W, "rPr").IsNone) return first;
+        OfficeXmlNode merged = first.Clone();
+        for (OfficeXmlNode next = first; !(next = next.NextSiblingNamed(WordXml.W, "rPr")).IsNone;) MergeRunProperties(merged, next);
+        return merged;
+    }
+
+    /// <summary>The properties of a run to edit, created as its first child when missing, with further <c>w:rPr</c> elements folded into them.</summary>
+    internal static OfficeXmlNode EditRunProperties(OfficeXmlNode run) {
+        OfficeXmlNode properties = run.GetOrPrependChild(WordXml.W, "rPr");
+        for (OfficeXmlNode next; !(next = properties.NextSiblingNamed(WordXml.W, "rPr")).IsNone; next.Remove())
+            MergeRunProperties(properties, next);
+        return properties;
+    }
+
+    private static void MergeRunProperties(OfficeXmlNode target, OfficeXmlNode source) {
+        foreach (OfficeXmlNode property in source.Elements().ToList()) {
+            OfficeXmlNode earlier = target.Elements().FirstOrDefault(child => child.LocalName == property.LocalName && child.NamespaceUri == property.NamespaceUri);
+            if (earlier.IsNone) {
+                target.Append(property.Clone());
+            } else {
+                target.InsertBefore(property.Clone(), earlier);
+                earlier.Remove();
+            }
+        }
+    }
+
     /// <summary>The root of the element's tree: the part root for an attached element.</summary>
     internal static OfficeXmlNode Root(OfficeXmlNode element) {
         OfficeXmlNode node = element;
