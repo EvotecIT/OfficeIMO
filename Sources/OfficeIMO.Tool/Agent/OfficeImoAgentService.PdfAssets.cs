@@ -28,7 +28,7 @@ internal sealed partial class OfficeImoAgentService {
             var result = new List<string>();
             for (int index = 0; index < inputs.Length; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
-                using Stream input = _pathPolicy.OpenInput(inputs[index]);
+                using Stream input = _pathPolicy.OpenInput(inputs[index], settings.MaxInputBytes);
                 using PdfDocument document = PdfDocument.Load(input, loadOptions, cancellationToken);
                 string prefix = inputs.Length == 1 ? string.Empty : (index + 1).ToString("D3", CultureInfo.InvariantCulture) + "/";
                 IReadOnlyList<string> bundle = document.ExtractAssetsTo(name => create(prefix + name), extractionOptions, cancellationToken);

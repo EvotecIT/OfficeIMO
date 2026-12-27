@@ -62,7 +62,7 @@ internal sealed partial class OfficeImoAgentService {
             string folder = Path.Combine(staging, "images");
             Directory.CreateDirectory(folder);
             OfficeConversionReport report = await Task.Run(() => {
-                using Stream source = _pathPolicy.OpenInput(input);
+                using Stream source = _pathPolicy.OpenInput(input, maxInputBytes);
                 return extension switch {
                     ".docx" or ".docm" or ".dotx" or ".dotm" => Save(WordDocument.Load(source, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly }, cancellationToken),
                         document => document.SaveAsImages(folder, Configure(new WordImageExportOptions()), cancellationToken)),

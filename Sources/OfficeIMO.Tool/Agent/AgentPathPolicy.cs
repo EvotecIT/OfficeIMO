@@ -46,8 +46,14 @@ internal sealed class AgentPathPolicy {
     }
 
     /// <summary>Opens an input file and checks the opened file against the allowed folders, also when the path changed after <see cref="ResolveInput"/>.</summary>
-    internal FileStream OpenInput(string path) =>
-        OfficeImoToolPathSafety.OpenRegularFileForRead(ResolveInput(path), followLinks: true, _allowedRoots);
+    /// <param name="path">The file to open.</param>
+    /// <param name="maxInputBytes">Refuses a larger file. The opened file is measured, because the path can name another one by now.</param>
+    internal FileStream OpenInput(string path, long maxInputBytes = long.MaxValue) {
+        FileStream stream = OfficeImoToolPathSafety.OpenRegularFileForRead(ResolveInput(path), followLinks: true, _allowedRoots);
+        if (stream.Length <= maxInputBytes) return stream;
+        stream.Dispose();
+        throw new AgentUsageException("The input exceeds maxInputBytes.");
+    }
 
     internal string ResolveOutput(string path) {
         if (string.IsNullOrWhiteSpace(path)) throw new AgentUsageException("An output path is required.");

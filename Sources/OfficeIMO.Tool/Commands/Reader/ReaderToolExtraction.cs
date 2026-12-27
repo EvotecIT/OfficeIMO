@@ -54,12 +54,11 @@ internal sealed class ReaderToolExtraction {
         return OcrPagesTruncated = true;
     }
 
-    /// <summary>Leaves the list out of an answer that has no room for one entry; status and counts still report the pages.</summary>
+    /// <summary>Leaves the list out of an answer that has no room for one entry; the flag still says that pages were left out.</summary>
     internal bool RemoveOcrPages() {
         if (OcrPages == null) return false;
         OcrPages = null;
-        OcrPagesTruncated = false;
-        return true;
+        return OcrPagesTruncated = true;
     }
 
     private static (string? Pages, bool Truncated) DescribeOcrPages(OfficeDocumentReadResult document, int maxCharacters) {

@@ -141,7 +141,8 @@ public sealed class McpPageViewTests {
         Assert.StartsWith(shorter.Extraction.OcrPages + ",", bounded.Extraction.OcrPages);
         AgentInspectResult smallest = await service.InspectAsync(many, 512);
         Assert.Equal("needs-ocr", smallest.Extraction?.Status);
-        Assert.True(smallest.Truncated);
+        Assert.Null(smallest.Extraction!.OcrPages);
+        Assert.True(smallest.Extraction.OcrPagesTruncated);
 
         AgentInspectResult complete = await service.InspectAsync(many, 16000);
         Assert.False(complete.Extraction!.OcrPagesTruncated);
@@ -170,6 +171,8 @@ public sealed class McpPageViewTests {
         var policy = new AgentPathPolicy([allowed]);
         string replacedFile = policy.ResolveInput(Path.Combine(allowed, "a.pdf")), inReplacedFolder = policy.ResolveInput(Path.Combine(folder, "b.pdf"));
         using (var reader = new StreamReader(policy.OpenInput(inReplacedFolder))) Assert.Equal("allowed", reader.ReadToEnd());
+
+        Assert.Throws<AgentUsageException>(() => policy.OpenInput(replacedFile, maxInputBytes: 6));
 
         File.Delete(replacedFile);
         File.CreateSymbolicLink(replacedFile, Path.Combine(outside, "a.pdf"));

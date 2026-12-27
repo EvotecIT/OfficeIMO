@@ -54,7 +54,7 @@ internal sealed partial class OfficeImoAgentService {
         maxOutputCharacters = ValidateOutputBudget(maxOutputCharacters);
         string input = ResolvePdfInput(path);
         optimization.MaxOutputBytes = settings.MaxOutputBytes;
-        using FileStream source = _pathPolicy.OpenInput(input);
+        using FileStream source = _pathPolicy.OpenInput(input, settings.MaxInputBytes);
         PdfDocument document = PdfDocument.Load(source, new PdfLoadOptions {
             Password = PdfPassword(settings), MaxInputBytes = settings.MaxInputBytes
         }, cancellationToken);

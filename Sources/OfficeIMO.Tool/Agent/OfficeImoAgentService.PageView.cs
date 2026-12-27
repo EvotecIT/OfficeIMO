@@ -36,7 +36,7 @@ internal sealed partial class OfficeImoAgentService {
         if (range != null && !spreadsheet) throw new AgentUsageException("range applies to worksheets only.");
         try {
             return await Task.Run(async () => {
-                using Stream source = _pathPolicy.OpenInput(input);
+                using Stream source = _pathPolicy.OpenInput(input, maxInputBytes);
                 switch (extension) {
                     case ".pdf": {
                         using var document = PdfDocument.Load(source, new PdfLoadOptions { MaxInputBytes = maxInputBytes }, cancellationToken);

@@ -27,15 +27,15 @@ internal sealed partial class OfficeImoAgentService {
                 result.Preview = Reduce(result.Preview);
                 continue;
             }
-            if (!string.IsNullOrEmpty(result.Title)) {
+            if (result.Title != null) {
                 result.Title = Reduce(result.Title);
                 continue;
             }
-            if (!string.IsNullOrEmpty(result.Author)) {
+            if (result.Author != null) {
                 result.Author = Reduce(result.Author);
                 continue;
             }
-            if (!string.IsNullOrEmpty(result.Subject)) {
+            if (result.Subject != null) {
                 result.Subject = Reduce(result.Subject);
                 continue;
             }
