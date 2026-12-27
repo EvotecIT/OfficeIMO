@@ -2485,8 +2485,10 @@ A marker that fills a whole cell writes its value: numbers, dates, times and
 booleans stay what they are and take the number format of the template cell.
 A marker inside other text writes text. So does a whole-cell marker when a
 cell cannot show the value the same way: a format without a match in Excel, such
-as `{{Date:MMMM yyyy}}`, a number with more than 15 digits, or a
-`DateTimeOffset` while `DateTimeOffsetWriteMode` is `Text`.
+as `{{Date:MMMM yyyy}}` or `{{Amount:0.##}}`, a date in a calendar that is not
+Gregorian, a number with more than 15 digits, or a `DateTimeOffset` while
+`DateTimeOffsetWriteMode` is `Text`. Totals skip text, so give amounts a format
+such as `{{Amount:0.00}}`.
 
 `ApplyTemplateRows` repeats a row for each item. With `{{Name}}` and
 `{{Amount}}` in row 2 and the formula `SUM(B2)` in B3, the total covers every

@@ -156,38 +156,23 @@ namespace OfficeIMO.Excel {
         };
 
         /// <summary>
-        /// Finds the Excel number format that shows what a .NET format string shows. Formats without a match, such as
-        /// month names of a culture, keep the formatted text.
+        /// Finds the Excel number format that shows the same text as a .NET format string does with this provider. Only the
+        /// decimal and group separators follow the region of whoever opens the workbook. Anything else keeps the formatted text.
         /// </summary>
         private static bool TryGetTemplateNumberFormat(object value, string format, IFormatProvider? provider, out string? numberFormat) {
             numberFormat = null;
             if (value is bool) return true;
             if (IsNumericTemplateValue(value.GetType())) {
-                if (IsSharedNumberPattern(format)) {
-                    numberFormat = format;
-                    return true;
-                }
-                char kind = char.ToUpperInvariant(format[0]);
-                NumberFormatInfo culture = NumberFormatInfo.GetInstance(provider);
-                int decimals = kind switch {
-                    'P' => culture.PercentDecimalDigits,
-                    'C' => culture.CurrencyDecimalDigits,
-                    _ => culture.NumberDecimalDigits
-                };
-                if (format.Length > 2 || format.Length == 2 && !int.TryParse(format.Substring(1), NumberStyles.None, CultureInfo.InvariantCulture, out decimals)) return false;
-                numberFormat = kind switch {
-                    'N' => ExcelNumberFormats.Get(ExcelNumberPreset.Decimal, decimals),
-                    'F' => decimals == 0 ? "0" : "0." + new string('0', decimals),
-                    'P' => ExcelNumberFormats.Get(ExcelNumberPreset.Percent, decimals),
-                    'C' => ExcelNumberFormats.Get(ExcelNumberPreset.Currency, decimals, provider as CultureInfo),
-                    _ => null
-                };
+                numberFormat = IsSharedNumberPattern(format)
+                    ? TranslateNumberPattern(format, NumberFormatInfo.GetInstance(provider))
+                    : TranslateStandardNumberFormat(format, provider ?? CultureInfo.CurrentCulture);
                 return numberFormat != null;
             }
 
             if (value is TimeSpan || !IsSharedDatePattern(format)) return false;
             // .NET puts the separators of the culture in place of these two characters.
             DateTimeFormatInfo separators = DateTimeFormatInfo.GetInstance(provider);
+            if (separators.Calendar is not GregorianCalendar) return false;
             if (!IsPlainSeparator(separators.DateSeparator) || !IsPlainSeparator(separators.TimeSeparator)) return false;
             numberFormat = string.Concat(format.Select(character => character switch {
                 '/' => separators.DateSeparator,
@@ -200,7 +185,65 @@ namespace OfficeIMO.Excel {
                 separator.Length > 0 && separator.All(static character => character is '-' or '/' or ':' or '.' or ' ');
         }
 
-        /// <summary>Whether a digit pattern such as <c>#,##0.00</c> or <c>0%</c> is valid in both .NET and Excel.</summary>
+        private static string? TranslateNumberPattern(string pattern, NumberFormatInfo culture) {
+            if (pattern.IndexOf('%') >= 0 && culture.PercentSymbol != "%") return null;
+            if (culture.NegativeSign == "-") return pattern;
+            return TranslateNumberAffix(culture.NegativeSign, keepsPercent: false) is { } sign ? pattern + ";" + sign + pattern : null;
+        }
+
+        /// <summary>
+        /// Translates N, F, P and C with their optional digits. What the culture puts around the digits, such as a currency
+        /// symbol, percent sign, minus or parentheses, is read from a formatted number.
+        /// </summary>
+        private static string? TranslateStandardNumberFormat(string format, IFormatProvider provider) {
+            char kind = char.ToUpperInvariant(format[0]);
+            if (kind is not ('N' or 'F' or 'P' or 'C') || format.Length > 2 || format.Length == 2 && format[1] is not (>= '0' and <= '9')) return null;
+            NumberFormatInfo culture = NumberFormatInfo.GetInstance(provider);
+            (int decimals, int[] groups) = kind switch {
+                'P' => (culture.PercentDecimalDigits, culture.PercentGroupSizes),
+                'C' => (culture.CurrencyDecimalDigits, culture.CurrencyGroupSizes),
+                'N' => (culture.NumberDecimalDigits, culture.NumberGroupSizes),
+                _ => (culture.NumberDecimalDigits, Array.Empty<int>())
+            };
+            if (format.Length == 2) decimals = format[1] - '0';
+            string digits = (groups.Length > 0 && groups[0] > 0 ? "#,##0" : "0") + (decimals > 0 ? "." + new string('0', decimals) : string.Empty);
+
+            string? positive = Translate(1m);
+            string? negative = Translate(-1m);
+            if (positive == null || negative == null) return null;
+            return negative == "-" + positive ? positive : positive + ";" + negative;
+
+            string? Translate(decimal sample) {
+                string text = sample.ToString(format, provider);
+                int first = 0;
+                while (first < text.Length && text[first] is not (>= '0' and <= '9')) first++;
+                int last = text.Length - 1;
+                while (last > first && text[last] is not (>= '0' and <= '9')) last--;
+                if (first == text.Length || kind == 'P' && text.Count(static character => character == '%') != 1) return null;
+                string? before = TranslateNumberAffix(text.Substring(0, first), kind == 'P');
+                string? after = TranslateNumberAffix(text.Substring(last + 1), kind == 'P');
+                return before == null || after == null ? null : before + digits + after;
+            }
+        }
+
+        /// <summary>Writes the text before or after a number as part of an Excel number format.</summary>
+        private static string? TranslateNumberAffix(string text, bool keepsPercent) {
+            if (text.IndexOf('"') >= 0) return null;
+            var format = new StringBuilder();
+            bool quoted = false;
+            foreach (char character in text) {
+                bool plain = character is '-' or ' ' or '(' or ')' || keepsPercent && character == '%';
+                if (plain == quoted) {
+                    format.Append('"');
+                    quoted = !quoted;
+                }
+                format.Append(character);
+            }
+            if (quoted) format.Append('"');
+            return format.ToString();
+        }
+
+        /// <summary>Whether a digit pattern such as <c>#,##0.00</c> or <c>0%</c> means the same in .NET and Excel, which leaves the point of <c>0.#</c> after a whole number.</summary>
         private static bool IsSharedNumberPattern(string format) {
             string digits = format.Trim('%');
             if (format.Length - digits.Length > 1) return false;
@@ -209,7 +252,7 @@ namespace OfficeIMO.Excel {
             string fraction = point < 0 ? "0" : digits.Substring(point + 1);
             return (whole.Length > 0 ? whole[0] is '0' or '#' : point == 0)
                 && whole.All(static character => character is '0' or '#' or ',')
-                && fraction.Length > 0 && fraction.All(static character => character is '0' or '#');
+                && fraction.Length > 0 && fraction[0] == '0' && fraction.All(static character => character is '0' or '#');
         }
 
         /// <summary>

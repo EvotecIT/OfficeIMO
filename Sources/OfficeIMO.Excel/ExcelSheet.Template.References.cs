@@ -376,7 +376,7 @@ namespace OfficeIMO.Excel {
                 case "AND": case "OR": case "XOR": case "GCD": case "LCM": case "CONCAT": case "TEXTJOIN": case "NPV":
                     return TemplateReferenceUse.List;
                 case "SUMIF": case "SUMIFS": case "COUNTIF": case "COUNTIFS": case "AVERAGEIF": case "AVERAGEIFS": case "MINIFS": case "MAXIFS":
-                case "MATCH": case "XMATCH": case "LOOKUP": case "VLOOKUP": case "XLOOKUP":
+                case "MATCH": case "XMATCH": case "LOOKUP": case "VLOOKUP": case "HLOOKUP": case "XLOOKUP":
                     return TemplateReferenceUse.Lookup;
                 default:
                     return TemplateReferenceUse.Range;

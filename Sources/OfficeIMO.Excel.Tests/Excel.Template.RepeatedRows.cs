@@ -133,6 +133,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(5, 1).Value("{{Date:MMMM yyyy}}");
             sheet.Cell(6, 1).Value("Paid {{Amount}}");
             sheet.Cell(7, 1).Value("{{Text}}");
+            sheet.Cell(8, 1).Value("{{Date}}").NumberFormat("hh:mm:ss");
 
             sheet.ApplyTemplate(new Dictionary<string, object?> {
                 ["Amount"] = 12.5m, ["Date"] = new DateTime(2026, 5, 21), ["Paid"] = true, ["Text"] = "007"
@@ -143,6 +144,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("0.000", FormatOf("A1"));
                 Assert.Equal(new DateTime(2026, 5, 21).ToOADate(), double.Parse(cell("Values", "A2").CellValue!.Text, System.Globalization.CultureInfo.InvariantCulture));
                 Assert.Equal("dd.mm.yyyy", FormatOf("A2"));
+                Assert.Equal("hh:mm:ss", FormatOf("A8"));
                 Assert.Equal(CellValues.Boolean, cell("Values", "A3").DataType!.Value);
                 Assert.Equal("12.5", cell("Values", "A4").CellValue!.Text);
                 Assert.Equal("0.0", FormatOf("A4"));
@@ -165,6 +167,7 @@ namespace OfficeIMO.Tests {
         [InlineData("When", "HH MM", null)]
         [InlineData("Amount", "N", "#,##0.0000")]
         [InlineData("Amount", "0.0.0", null)]
+        [InlineData("Amount", "0.##", null)]
         [InlineData("Offset", "yyyy-MM-dd", null)]
         [InlineData("Offset", "date", null)]
         [InlineData("Wide", "N2", null)]
@@ -197,11 +200,52 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
+        [InlineData("C2", 3, 8, "zł", "#,##0.00 \"zł\"")]
+        [InlineData("C", 0, 0, "$", "\"$\"#,##0.00;(\"$\"#,##0.00)")]
+        [InlineData("C0", 0, 1, "€", "\"€\"#,##0")]
+        [InlineData("P0", 0, 0, "", "#,##0 %")]
+        [InlineData("P1", 1, 1, "", "#,##0.0%")]
+        [InlineData("P1", 2, 4, "", "%#,##0.0;%#,##0.0-")]
+        [InlineData("N1", 0, 3, "", "#,##0.0;#,##0.0-")]
+        [InlineData("F1", 0, 3, "", "0.0")]
+        public void Test_ExcelTemplate_StandardFormatsFollowTheProvider(string format, int positive, int negative, string symbol, string expected) {
+            var provider = new System.Globalization.NumberFormatInfo {
+                CurrencySymbol = symbol, CurrencyPositivePattern = positive, CurrencyNegativePattern = format[0] == 'C' ? negative : 0,
+                PercentPositivePattern = positive, PercentNegativePattern = format[0] == 'P' ? negative : 0,
+                NumberNegativePattern = format[0] == 'N' ? negative : 1
+            };
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = document.AddSheet("Values");
+            sheet.Cell(1, 1).Value("{{Amount:" + format + "}}");
+
+            sheet.ApplyTemplate(new Dictionary<string, object?> { ["Amount"] = -12.5m }, provider);
+
+            InspectTemplateOutput(document, (workbook, cell) => {
+                Assert.Equal("-12.5", cell("Values", "A1").CellValue!.Text);
+                Assert.Equal(expected, workbook.WorkbookStylesPart!.Stylesheet!.NumberingFormats!.Elements<NumberingFormat>().Last().FormatCode!.Value!.Replace('\u00a0', ' ').Replace("\" zł\"", " \"zł\""));
+            });
+        }
+
+        [Fact]
+        public void Test_ExcelTemplate_DatesOfOtherCalendarsStayText() {
+            var culture = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.GetCultureInfo("th-TH").Clone();
+            culture.DateTimeFormat.Calendar = new System.Globalization.ThaiBuddhistCalendar();
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = document.AddSheet("Values");
+            sheet.Cell(1, 1).Value("{{Date:yyyy-MM-dd}}");
+
+            sheet.ApplyTemplate(new Dictionary<string, object?> { ["Date"] = new DateTime(2026, 5, 21) }, culture);
+
+            Assert.Equal("2569-05-21", sheet.Cell(1, 1).GetValue<string>());
+        }
+
+        [Theory]
         [InlineData("TEXTJOIN(B2,C2,B2)", "_xlfn.TEXTJOIN(B2,C2,B2,B4)")]
         [InlineData("AGGREGATE(9.0,6,B2)", "_xlfn.AGGREGATE(9.0,6,B2,B4)")]
         [InlineData("MATCH(1,A1:A3,B2)", "MATCH(1,A1:A5,B2)")]
         [InlineData("VLOOKUP(1,A1:B3,2,B2)", "VLOOKUP(1,A1:B5,2,B2)")]
         [InlineData("XLOOKUP(1,A2,B2,C2,D2)", "_xlfn.XLOOKUP(1,A2:A4,B2:B4,C2,D2)")]
+        [InlineData("HLOOKUP(1,A1:B2,2,FALSE)", "HLOOKUP(1,A1:B4,2,FALSE)")]
         [InlineData("RANK(1,B2:B3,C2)", "RANK(1,B2:B5,C2)")]
         [InlineData("NPV(C2,B2)", "NPV(C2,B2,B4)")]
         public void Test_ExcelTemplate_ArgumentsThatControlAFunctionKeepTheFirstCopy(string formula, string expected) {

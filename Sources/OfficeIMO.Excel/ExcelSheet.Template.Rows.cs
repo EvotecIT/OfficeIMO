@@ -333,8 +333,12 @@ namespace OfficeIMO.Excel {
                     if (numberFormat == null && !writesText && IsTypedTemplateValue(replacement) && reference.Row > 0 && reference.Col > 0
                         && (string.IsNullOrWhiteSpace(format)
                             || !options.Formatters.ContainsKey(format!.Trim()) && TryGetTemplateNumberFormat(replacement!, format!.Trim(), options.FormatProvider, out numberFormat))) {
+                        // Written to a cell in code, a date replaces a time format; the cell of a template keeps it.
+                        uint? templateStyle = replacement is DateTime or DateTimeOffset && cell.StyleIndex is uint style
+                            && HasMatchingTemporalNumberFormat(style, duration: true) ? style : null;
                         CellValueCore(reference.Row, reference.Col, replacement);
                         if (numberFormat != null) FormatCellCore(GetCell(reference.Row, reference.Col), reference.Row, reference.Col, numberFormat);
+                        else if (templateStyle != null) GetCell(reference.Row, reference.Col).StyleIndex = templateStyle;
                         replacements++;
                         continue;
                     }
