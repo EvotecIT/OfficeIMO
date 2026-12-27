@@ -66,29 +66,15 @@ public partial class Word {
         Assert.Contains("FRAMED", pdf.GetPage(2).Text);
     }
 
-    [Theory]
-    [InlineData("shading")]
-    [InlineData("border")]
-    [InlineData("chart")]
-    public void SaveAsPdf_DecoratedFrameKeepsOrdinaryParagraphRendering(string content) {
-        // Shading, borders and charts are drawn by the ordinary paragraph route, so such a frame
+    [Fact]
+    public void SaveAsPdf_FrameWithAChartKeepsOrdinaryParagraphRendering() {
+        // Charts are drawn by the ordinary paragraph route, so such a frame
         // stays on it and reports the approximation instead of losing them.
         using WordDocument document = CreateFrameDocument();
-        WordParagraph framed;
-        if (content == "chart") {
-            WordChart chart = document.AddChart(OfficeIMO.OfficeChartType.BarClustered,
-                new OfficeIMO.OfficeChartData(new[] { "A", "B" }, new[] { new OfficeIMO.OfficeSeries("Values", new[] { 2D, 3D }) { Color = OfficeIMO.OfficeColor.Parse("276749") } }),
-                new WordChartOptions { Title = "Frame chart" });
-            framed = document.Paragraphs.Last(paragraph => paragraph.Chart != null);
-        } else {
-            framed = document.AddParagraph("FRAMED");
-            if (content == "shading") framed.ParagraphFillColor = OfficeIMO.OfficeColor.Parse("E6F2FF");
-            else {
-                framed.Borders.BottomStyle = WordBorderStyle.Single;
-                framed.Borders.BottomColor = OfficeIMO.OfficeColor.Parse("FF0000");
-                framed.Borders.BottomSize = OfficeIMO.OfficeLength.Points(2);
-            }
-        }
+        document.AddChart(OfficeIMO.OfficeChartType.BarClustered,
+            new OfficeIMO.OfficeChartData(new[] { "A", "B" }, new[] { new OfficeIMO.OfficeSeries("Values", new[] { 2D, 3D }) { Color = OfficeIMO.OfficeColor.Parse("276749") } }),
+            new WordChartOptions { Title = "Frame chart" });
+        WordParagraph framed = document.Paragraphs.Last(paragraph => paragraph.Chart != null);
         AddFrameParagraph(framed, "around", "text", "margin", x: 1, width: 4320);
         document.AddParagraph("Body text.");
 

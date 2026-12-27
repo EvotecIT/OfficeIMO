@@ -49,7 +49,7 @@ internal static partial class PdfWriter {
                 textTop, textBottom, first.Before, last.After, first.ParagraphLine == 0, last.ParagraphLine + 1 == last.ParagraphLines);
 
         private static IEnumerable<CellParagraphFrameBox> GetTableCellParagraphFrames(TableCellTextLayout lines, int startLine, int lineCount,
-            double left, double width, double top) {
+            double left, double width, double top, double? cellBottom) {
             if (lines.ParagraphRanges is not { } ranges) yield break;
             int endLine = startLine + Math.Max(1, lineCount);
             foreach (TableCellParagraphRange range in ranges) {
@@ -57,30 +57,34 @@ internal static partial class PdfWriter {
                 int first = Math.Max(startLine, range.StartLine), last = Math.Min(endLine, range.StartLine + range.LineCount) - 1;
                 if (last < first) continue;
                 PdfTableCellParagraph paragraph = range.Paragraph;
-                yield return CreateCellParagraphFrameBox(frame, left, width, paragraph.LeftIndent, paragraph.FirstLineIndent, paragraph.RightIndent,
+                CellParagraphFrameBox box = CreateCellParagraphFrameBox(frame, left, width, paragraph.LeftIndent, paragraph.FirstLineIndent, paragraph.RightIndent,
                     paragraph.IndentsFromRight, GetTableCellLineTop(lines, startLine, first, top),
                     GetTableCellLineTop(lines, startLine, last, top) - lines.LineBoxHeights[last],
                     paragraph.SpacingBefore.ToPoints(), paragraph.SpacingAfter.ToPoints(),
                     first == range.StartLine, last == range.StartLine + range.LineCount - 1);
+                yield return frame.IsTextFrame && box.Last && range.Equals(ranges[ranges.Count - 1]) && cellBottom is { } bottom
+                    ? box with { Below = Math.Max(box.Below, box.TextBottom - frame.BottomHeight - bottom) } : box;
             }
         }
 
         private void RenderTableCellParagraphShading(TableCellTextLayout lines, int startLine, int lineCount, double left, double width, double top,
-            TableCellContentFrame clip) {
-            foreach (CellParagraphFrameBox box in GetTableCellParagraphFrames(lines, startLine, lineCount, left, width, top)) PaintCellParagraphShading(box, clip);
+            double? cellBottom, TableCellContentFrame clip) {
+            foreach (CellParagraphFrameBox box in GetTableCellParagraphFrames(lines, startLine, lineCount, left, width, top, cellBottom)) PaintCellParagraphShading(box, clip);
         }
 
         private void RenderTableCellParagraphBorders(TableCellTextLayout lines, int startLine, int lineCount, double left, double width, double top,
-            TableCellContentFrame? clip) {
-            foreach (CellParagraphFrameBox box in GetTableCellParagraphFrames(lines, startLine, lineCount, left, width, top)) PaintCellParagraphBorders(box, clip);
+            double? cellBottom, TableCellContentFrame? clip) {
+            foreach (CellParagraphFrameBox box in GetTableCellParagraphFrames(lines, startLine, lineCount, left, width, top, cellBottom)) PaintCellParagraphBorders(box, clip);
         }
 
         private void PaintCellParagraphShading(CellParagraphFrameBox box, TableCellContentFrame? clip) {
             if (box.Frame.Background is not { } background) return;
             double left = box.Left, right = box.Right, top = box.Top, bottom = box.Bottom;
             if (clip is { } cell) {
-                left = Math.Max(left, cell.Left);
-                right = Math.Min(right, cell.Left + cell.Width);
+                if (!box.Frame.IsTextFrame) {
+                    left = Math.Max(left, cell.Left);
+                    right = Math.Min(right, cell.Left + cell.Width);
+                }
                 top = Math.Min(top, cell.Top);
                 bottom = Math.Max(bottom, cell.Top - cell.Height);
             }

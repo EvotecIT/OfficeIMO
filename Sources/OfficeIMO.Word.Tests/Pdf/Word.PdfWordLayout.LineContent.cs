@@ -9,6 +9,23 @@ namespace OfficeIMO.Tests;
 
 // What the objects, marks and moved text of a line do to its height, and paragraphs placed in frames.
 public sealed partial class WordPdfWordLayoutTests {
+    // A frame keeps its place when its paragraph has shading or a border, and the text around it is not pushed down.
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void SaveAsPdf_ShadedOrBorderedFrameStandsAtItsPlace(bool shaded, bool bordered) {
+        string look = (bordered ? Box() : string.Empty) + (shaded ? Shade("FFFF00") : string.Empty);
+        using PdfPigDocument pdf = Render(Line("<w:framePr w:w=\"2000\" w:h=\"1200\" w:hRule=\"exact\" w:wrap=\"around\" w:vAnchor=\"page\" w:hAnchor=\"page\" w:x=\"6000\" w:y=\"6000\"/>" +
+            look + Exact20, "FRAMED") + Line(Exact20, "BODY"));
+        Assert.Equal(300D, Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "FRAMED").BoundingBox.Left, 1.5D);
+        // The top border and its distance, 6 points together, lie inside the frame.
+        Assert.Equal(PageHeight - 300D - (bordered ? 6D : 0D) - 16D, Baseline(pdf, "FRAMED"), 1);
+        Assert.Equal(PageHeight - Margin - 16D, Baseline(pdf, "BODY"), 1);
+        // The shading fills the height of the frame, below its only line too.
+        if (shaded) Assert.Equal(60D, Assert.Single(Painted(pdf, 1, 1D, 1D, 0D)).Height, 0.1D);
+        else Assert.NotEmpty(Painted(pdf, 1, 0D, 0D, 1D));
+    }
+
     // A content control bound to a property shows its tracked text as typed, not the value of the property.
     [Theory]
     [InlineData("ins", "t")]

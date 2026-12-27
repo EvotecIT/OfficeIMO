@@ -26,6 +26,7 @@ public static partial class WordPdfConverterExtensions {
             Right = CreateNativeCellParagraphRule(borders.Right),
             JoinsPrevious = joinsPrevious && separator == null,
             JoinsNext = joinsNext,
+            IsTextFrame = IsNativeFrameCopy(finalParagraph),
             SideOutset = NativeParagraphBorderHorizontalGapPoints
         };
         return background.HasValue || frame.Top != null || frame.Bottom != null || frame.Left != null || frame.Right != null ? frame : null;

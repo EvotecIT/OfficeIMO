@@ -76,7 +76,7 @@ internal static partial class PdfWriter {
 
             if (cell.TextRotation == 0)
                 RenderTableCellParagraphShading(lines, sourceStartLine, visibleLineCount, contentFrame.Left + cellPadLeft, innerW, textFrame.ContentTop,
-                    GetTableCellShadingClip(style, GetTableCellInkClipFrame(style, rowIndex, c, cellX, cellTop, cellWidth, cellHeight)));
+                    cellBottom, GetTableCellShadingClip(style, GetTableCellInkClipFrame(style, rowIndex, c, cellX, cellTop, cellWidth, cellHeight)));
 
             int? cellLinkStructElementIndex = null, textStructElementIndex = null;
             if (visibleLineCount > 0) {
@@ -156,7 +156,7 @@ internal static partial class PdfWriter {
             if (cell.TextRotation == 0) {
                 // A row of a fixed height cuts its text, and with it the border below the text.
                 RenderTableCellParagraphBorders(lines, sourceStartLine, visibleLineCount, contentFrame.Left + cellPadLeft, innerW, textFrame.ContentTop,
-                    style.PreservesPartialLinesInRow(rowIndex) ? GetTableCellInkClipFrame(style, rowIndex, c, cellX, cellTop, cellWidth, cellHeight) : null);
+                    cellBottom, style.PreservesPartialLinesInRow(rowIndex) ? GetTableCellInkClipFrame(style, rowIndex, c, cellX, cellTop, cellWidth, cellHeight) : null);
                 RenderTableCellParagraphDrawings(lines, sourceStartLine, visibleLineCount, contentFrame.Left + cellPadLeft, textFrame.ContentTop, cellTop,
                     GetTableCellAnchorArea(cell, innerW));
             }
