@@ -94,7 +94,8 @@ namespace OfficeIMO.OpenXml.Internal {
                 double[] normalized = Enumerable.Repeat(missing, categories.Count).ToArray();
                 for (int index = 0; index < item.Values.Count; index++) normalized[index] = item.Values[index];
                 series.Add(ReadSeries(item.Element, normalized, null, kind, scheme, axisGroup, item.Position, maximumPoints,
-                    maximumPointOverrides, forDataUpdate, projectionBudget.AutomaticColors, visibility));
+                    maximumPointOverrides, forDataUpdate, projectionBudget.AutomaticColors, visibility,
+                    storedPoints: item.Values.Count < normalized.Length ? item.Values.Count : null));
             }
             return series.Count == 0 ? null : new Result(categories, series) { GeneratedCategories = generated };
         }
@@ -176,7 +177,7 @@ namespace OfficeIMO.OpenXml.Internal {
             IReadOnlyList<double>? xValues, OfficeChartType kind, OfficeXmlNode scheme,
             OfficeChartAxisGroup axisGroup, int fallbackIndex, int maximumPoints, int maximumPointOverrides,
             bool forDataUpdate, OfficeOpenXmlChartAutomaticColors.SeriesResolutionContext colorContext,
-            SourceVisibility? visibility = null) {
+            SourceVisibility? visibility = null, int? storedPoints = null) {
             OfficeXmlNode properties = element.Child(NsC, "spPr");
             OfficeXmlNode outline = properties.Child(NsA, "ln");
             OfficeColor? fill = OfficeOpenXmlThemeColorResolver.ResolveColor(properties.Child(NsA, "solidFill"), scheme);
@@ -322,6 +323,7 @@ namespace OfficeIMO.OpenXml.Internal {
             }
             var data = new OfficeSeries(name, values) {
                 XValues = xValues,
+                StoredPoints = storedPoints,
                 Color = seriesColor,
                 PointColors = pointColors,
                 ShowMarkers = showMarkers,
