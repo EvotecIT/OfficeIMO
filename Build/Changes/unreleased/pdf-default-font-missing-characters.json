@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "A new PDF that uses the default font can contain any character an installed font has. Letters such as ń and the minus sign come from the default font itself, and only characters it lacks, such as 山, come from another embedded font. Such text used to stop the output with an encoding error until `TextFallbacks()` was called, which also changed the font of the whole document."
+}

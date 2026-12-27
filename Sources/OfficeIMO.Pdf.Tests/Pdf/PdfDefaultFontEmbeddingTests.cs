@@ -142,4 +142,30 @@ public class PdfDefaultFontEmbeddingTests {
         using var document = PdfPigDocument.Open(bytes);
         Assert.All(document.GetPages().SelectMany(page => page.Letters), letter => Assert.Contains("Carlito", letter.FontName));
     }
+
+    [Fact]
+    public void OnlyCharactersTheDefaultFontLacksComeFromAnotherFont() {
+        bool hasFallback = new PdfCreateOptions().UseTextFallbacks(PdfTextFallbackFeatures.Default,
+            Array.Empty<PdfStandardFont>(), allowSystemFontEmbedding: true, requiredText: "山田").EmbeddedFontFallbacksSnapshot != null;
+        if (!HasInstalledDefaultSansFont() || !hasFallback) return;
+        PdfDocument document = PdfDocument.Create(new PdfCreateOptions { EmbedDefaultFonts = true });
+        document.Paragraph(p => p.AddText("Poznań \u221212 山 text"));
+        Assert.Empty(document.AnalyzeTextEncoding());
+        Assert.NotEmpty(document.ToBytes());
+
+        // Text added after an output can need another character.
+        document.Paragraph(p => p.AddText("later 田"));
+        using var pdf = PdfPigDocument.Open(document.ToBytes());
+        var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
+        string body = letters[0].FontName!;
+        Assert.Equal("Poznań\u221212山textlater田", string.Concat(letters.Select(letter => letter.Value)));
+        Assert.Equal(new[] { "山", "田" }, letters.Where(letter => letter.FontName != body).Select(letter => letter.Value));
+    }
+
+    [Fact]
+    public void CharactersTheDefaultFontLacksFailWhenFallbacksAreOff() {
+        var document = PdfDocument.Create(new PdfCreateOptions { EmbedDefaultFonts = true, TextFallbacks = PdfTextFallbackFeatures.None });
+        document.Paragraph(p => p.AddText("A\U000F1234"));
+        Assert.Throws<PdfTextEncodingPreflightException>(() => document.ToBytes());
+    }
 }

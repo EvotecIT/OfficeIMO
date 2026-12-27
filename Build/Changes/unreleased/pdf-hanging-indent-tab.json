@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "A tab in the first line of a paragraph with a hanging indent stops at the indent, as in Word, so the text after a typed number lines up with the wrapped lines."
+}

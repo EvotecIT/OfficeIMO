@@ -91,7 +91,7 @@ internal static partial class PdfWriter {
                     ShapeBlock shape => shape.Shape.Width,
                     DrawingBlock drawing => ResolveDrawingStyle(drawing, currentOpts).ConstrainToContentWidth ? 0D : drawing.Drawing.Width,
                     ImageBlock image => ResolveImageStyle(image, currentOpts).ScaleDownToFit ? 0D : image.Width,
-                    TextFieldBlock or ChoiceFieldBlock or CheckBoxBlock or RadioButtonGroupBlock => GetFormFieldWidth(block),
+                    FormFieldBlock field => GetFormFieldFixedWidth(field),
                     TextAnnotationBlock annotation => annotation.Width,
                     FreeTextAnnotationBlock annotation => annotation.Width,
                     HighlightAnnotationBlock annotation => annotation.Width,

@@ -1,25 +1,16 @@
 namespace OfficeIMO.Pdf;
 
-internal sealed class RadioButtonGroupBlock : IPdfBlock {
-    public string Name { get; }
+internal sealed class RadioButtonGroupBlock : FormFieldBlock {
     public IReadOnlyList<string> Options { get; }
     public string Value { get; }
     public double Size { get; }
     public double Gap { get; }
-    public OfficeAlignment Alignment { get; }
-    public double SpacingBefore { get; }
-    public double SpacingAfter { get; }
-    public PdfFormFieldStyle Style { get; }
-    public double Height => Options.Count * Size + Math.Max(0, Options.Count - 1) * Gap;
+    public override double Height => Options.Count * Size + Math.Max(0, Options.Count - 1) * Gap;
 
-    public RadioButtonGroupBlock(string name, IEnumerable<string> options, string? value, double size, double gap, OfficeAlignment alignment, double spacingBefore, double spacingAfter, PdfFormFieldStyle? style = null) {
-        Guard.NotNullOrWhiteSpace(name, nameof(name));
+    public RadioButtonGroupBlock(string name, IEnumerable<string> options, string? value, double size, double gap, OfficeAlignment alignment, double spacingBefore, double spacingAfter, PdfFormFieldStyle? style = null)
+        : base("Radio button group", name, size, size, alignment, spacingBefore, spacingAfter, style) {
         Guard.NotNull(options, nameof(options));
-        Guard.Positive(size, nameof(size));
         Guard.NonNegative(gap, nameof(gap));
-        alignment = Guard.LeftCenterRightAlign(alignment, nameof(alignment), "Radio button group");
-        Guard.NonNegative(spacingBefore, nameof(spacingBefore));
-        Guard.NonNegative(spacingAfter, nameof(spacingAfter));
 
         var normalizedOptions = new List<string>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -47,15 +38,10 @@ internal sealed class RadioButtonGroupBlock : IPdfBlock {
             throw new ArgumentException("PDF radio button value must match the provided options.", nameof(value));
         }
 
-        Name = name;
         Options = normalizedOptions.AsReadOnly();
         Value = selectedValue;
         Size = size;
         Gap = gap;
-        Alignment = alignment;
-        SpacingBefore = spacingBefore;
-        SpacingAfter = spacingAfter;
-        Style = style?.Clone() ?? new PdfFormFieldStyle();
     }
 
     private static void ValidateAsciiPdfNameValue(string value, string paramName) {

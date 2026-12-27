@@ -388,7 +388,7 @@ public class PdfFormCreationTests {
         };
 
         byte[] pdf = PdfDocument.Create()
-            .TextField("Styled.Underline", value: "Ada", style: style)
+            .TextField("Styled.Underline", width: global::OfficeIMO.OfficeLength.Points(180), value: "Ada", style: style)
             .ToBytes();
 
         string raw = PdfTestContentText.ReadDecoded(pdf);
@@ -409,7 +409,7 @@ public class PdfFormCreationTests {
         };
 
         byte[] pdf = PdfDocument.Create()
-            .TextField("Styled.Beveled", value: "Ada", style: style)
+            .TextField("Styled.Beveled", width: global::OfficeIMO.OfficeLength.Points(180), value: "Ada", style: style)
             .ToBytes();
 
         string raw = PdfTestContentText.ReadDecoded(pdf);
@@ -1068,5 +1068,46 @@ public class PdfFormCreationTests {
         }
 
         return sb.ToString();
+    }
+
+    [Fact]
+    public void FieldsWithoutAWidthFillTheirColumnOrPage() {
+        PdfDocument document = PdfDocument.Create(new PdfCreateOptions {
+            PageSetup = {
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420D), global::OfficeIMO.OfficeLength.Points(400D)),
+                Margins = { Left = global::OfficeIMO.OfficeLength.Points(60D), Right = global::OfficeIMO.OfficeLength.Points(60D) }
+            }
+        });
+        document.Content.Row(row => {
+            row.Gap(global::OfficeIMO.OfficeLength.Zero);
+            row.RelativeColumn(column => column.TextField("Text"));
+            row.RelativeColumn(column => column.ChoiceField("Choice", new[] { "A", "B" }));
+            row.RelativeColumn(column => column.SignatureField("Sign"));
+        }).TextField("Page").SignatureField("Fixed", width: global::OfficeIMO.OfficeLength.Points(120D));
+
+        IReadOnlyList<PdfFormField> fields = PdfInspector.Inspect(document.ToBytes()).FormFields;
+        double Width(string name) => Assert.Single(Assert.Single(fields, field => field.Name == name).Widgets).Width;
+        Assert.Equal(100D, Width("Text"), 2);
+        Assert.Equal(100D, Width("Choice"), 2);
+        Assert.Equal(100D, Width("Sign"), 2);
+        Assert.Equal(300D, Width("Page"), 2);
+        Assert.Equal(120D, Width("Fixed"), 2);
+    }
+
+    [Fact]
+    public void SignatureField_IsAnUnsignedFieldWithAnAppearance() {
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions().EnableTaggedPdfCatalogMarkers())
+            .SignatureField("Contract.Buyer", style: new PdfFormFieldStyle { AlternateName = "Buyer signature", IsRequired = true })
+            .ToBytes();
+
+        PdfFormField field = Assert.Single(PdfInspector.Inspect(pdf).FormFields);
+        string raw = PdfTestContentText.ReadDecoded(pdf);
+        Assert.Equal("Contract.Buyer", field.Name);
+        Assert.Equal(PdfFormFieldKind.Signature, field.Kind);
+        Assert.Equal("Buyer signature", field.AlternateName);
+        Assert.True(field.IsRequired);
+        Assert.Null(field.Value);
+        Assert.Matches(@"/FT /Sig[^\n]*/AP << /N \d+ 0 R >>[^\n]*/StructParent", raw);
+        Assert.DoesNotContain("/ByteRange", raw, StringComparison.Ordinal);
     }
 }

@@ -1,0 +1,7 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "PDF text and choice fields added without a width are as wide as the column or page content around them. They were 180 points wide before, which failed in a narrower column. Pass `width` to keep a fixed size."
+}
