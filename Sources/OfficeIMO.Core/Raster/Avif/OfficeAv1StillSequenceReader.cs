@@ -36,14 +36,23 @@ internal static class OfficeAv1StillSequenceReader {
                         Require(size == 0 && !hasFrame);
                         break;
                     case 6:
+                    case 3: // The header alone, with its tiles in the tile groups that follow.
                         Require(result != null && !hasFrame && size > 0);
                         result!.FrameOffset = p;
                         result.FrameLength = (int)size;
+                        if (type == 3) result.TileGroups = new List<(int, int)>();
                         hasFrame = true;
                         break;
-                    case 3: case 4: case 5: case 7: case 8:
-                        throw new FormatException("Separate tile groups, metadata and layered frames require another AV1 path.");
-                    // Padding and reserved OBUs have no picture semantics in this path.
+                    case 4:
+                        Require(result?.TileGroups != null && size > 0);
+                        result!.TileGroups!.Add((p, (int)size));
+                        break;
+                    case 7:
+                        Require(result?.TileGroups != null); // A copy of the frame header that was already read.
+                        break;
+                    case 8:
+                        throw new FormatException("Tile lists belong to large-scale tile coding, not to pictures.");
+                    // Metadata, padding and reserved OBUs do not change the pixels.
                 }
                 p = next;
             }
@@ -75,8 +84,11 @@ internal static class OfficeAv1StillSequenceReader {
         OfficeAvifImageItem item, OfficeRasterDecodeOptions options) {
         var bits = new OfficeAv1Bits(bytes, offset, length, options.CancellationToken);
         int profile = bits.Read(3);
-        Require(profile <= 2 && bits.Flag()); // Main, High or Professional; a still picture, not a video sequence.
+        Require(profile <= 2); // Main, High or Professional.
+        // Encoders made for video leave still_picture unset. The one shown key frame is a complete picture either way.
+        bool stillPicture = bits.Flag();
         var result = new OfficeAv1StillSequence { Profile = profile, ReducedStillHeader = bits.Flag() };
+        Require(stillPicture || !result.ReducedStillHeader);
         if (!result.ReducedStillHeader) {
             Require(!bits.Flag()); // Timing/decoder-model syntax requires a separately qualified path.
             bool initialDisplayDelay = bits.Flag();
