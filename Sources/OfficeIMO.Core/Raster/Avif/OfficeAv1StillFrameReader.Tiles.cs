@@ -74,6 +74,8 @@ internal static partial class OfficeAv1StillFrameReader {
             int tileBits = frame.TileColsLog2 + frame.TileRowsLog2;
             Require(bits.Read(tileBits) == next);
             last = bits.Read(tileBits);
+        } else {
+            Require(next == 0); // Without a range, the group holds every tile.
         }
         Require(next <= last && last < frame.Tiles.Length);
         bits.AlignZero();

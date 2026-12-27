@@ -37,8 +37,8 @@ public sealed class DrawingAvifDerivedItemTests {
                 for (int i = 0; i < turns; i++) // A quarter turn anticlockwise makes the last column the first row.
                     rows = Enumerable.Range(0, 3).Select(row => rows.Select(source => source[2 - row]).ToArray()).ToArray();
                 rows = rows.Skip(1).ToArray();
-                if (mirror == "top and bottom") rows = rows.Reverse().ToArray();
-                if (mirror == "left and right") rows = rows.Select(row => row.Reverse().ToArray()).ToArray();
+                if (mirror == "top and bottom") rows = Enumerable.Reverse(rows).ToArray();
+                if (mirror == "left and right") rows = rows.Select(row => Enumerable.Reverse(row).ToArray()).ToArray();
 
                 OfficeRasterImage image = OfficeAvifColorConverter.Compose(frame, new OfficeAvifColorDescription(1, 13, 1, true), null,
                     new OfficeRasterDecodeOptions(), presentation: presentation);
@@ -46,6 +46,13 @@ public sealed class DrawingAvifDerivedItemTests {
                 Assert.Equal(rows.SelectMany(row => row), image.GetPixels().Where((_, i) => i % 4 == 0).Select(value => (int)value));
             }
         }
+    }
+
+    [Fact]
+    public void ACropToTheWholePictureChangesNothing() {
+        var presentation = new OfficeAvifPresentation(4, 3);
+        presentation.Crop(0, 0, 4, 3);
+        Assert.True(presentation.IsIdentity); // Transparency may carry one next to a turned picture.
     }
 
     [Fact]

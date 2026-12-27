@@ -30,6 +30,7 @@ internal sealed class OfficeAvifPresentation {
         _xx == other._xx && _xy == other._xy && _x0 == other._x0 && _yx == other._yx && _yy == other._yy && _y0 == other._y0;
 
     internal void Crop(int left, int top, int width, int height) {
+        if (left == 0 && top == 0 && width == Width && height == Height) return;
         _x0 -= left; _y0 -= top;
         Width = width; Height = height;
         IsIdentity = false;

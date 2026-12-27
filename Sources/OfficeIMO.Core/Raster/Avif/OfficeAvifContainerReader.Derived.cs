@@ -68,7 +68,9 @@ internal sealed partial class OfficeAvifContainerReader {
             if (!resolved.TryGetValue(id, out OfficeAvifImageItem? alpha))
                 resolved.Add(id, alpha = FindAlpha(id) is uint alphaId ? ResolveItem(alphaId, ItemRole.AlphaTile) : null);
             Require(i == 0 || (alpha != null) == (tiles != null));
-            if (alpha != null) (tiles ??= new OfficeAvifImageItem[color.Tiles.Length])[i] = alpha;
+            if (alpha == null) continue;
+            Require(alpha.Width == color.Tiles[i].Width && alpha.Height == color.Tiles[i].Height);
+            (tiles ??= new OfficeAvifImageItem[color.Tiles.Length])[i] = alpha;
         }
         if (tiles == null) return null;
         RequireGrid(tiles, color.TileColumns, color.Width, color.Height);

@@ -39,7 +39,10 @@ public static partial class OfficeImageReader {
         // The container reader rejects other formats by throwing, and every image of another format passes here.
         if (!HasAvifSignature(bytes, cancellationToken) || !OfficeAvifContainerReader.TryRead(bytes, new OfficeRasterDecodeOptions { CancellationToken = cancellationToken }, out var container))
             return false;
-        info = new OfficeImageInfo(OfficeImageFormat.Avif, container!.Color.Presentation.Width, container.Color.Presentation.Height);
+        OfficeAvifImageItem color = container!.Color;
+        info = new OfficeImageInfo(OfficeImageFormat.Avif, color.Presentation.Width, color.Presentation.Height) {
+            DecodedPixels = (long)color.Width * color.Height
+        };
         return true;
     }
 }

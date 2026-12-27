@@ -21,6 +21,7 @@ public sealed class OfficeImageInfo {
         Format = format;
         Width = width;
         Height = height;
+        DecodedPixels = (long)width * height;
         DpiX = dpiX > 0 ? dpiX : 96.0;
         DpiY = dpiY > 0 ? dpiY : 96.0;
         double? resolvedRatio = aspectRatio;
@@ -41,6 +42,9 @@ public sealed class OfficeImageInfo {
 
     /// <summary>Height in pixels, or 0 when unknown.</summary>
     public int Height { get; }
+
+    /// <summary>Pixels that decoding has to produce; more than the shown size when the file crops its picture.</summary>
+    internal long DecodedPixels { get; set; }
 
     /// <summary>Horizontal resolution in DPI. Defaults to 96 when absent.</summary>
     public double DpiX { get; }
