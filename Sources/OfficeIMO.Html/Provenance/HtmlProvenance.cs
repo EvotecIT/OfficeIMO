@@ -169,7 +169,7 @@ public static partial class HtmlProvenance {
         ArgumentException.ThrowIfNullOrWhiteSpace(logicalFilePath);
         options ??= new OfficeProvenanceOptions();
         OfficeProvenanceBinary.ValidateLimits(options);
-        byte[] data = ReadBounded(filePath, options.MaxAssetBytes, options.CancellationToken);
+        byte[] data = OfficeProvenanceBinary.ReadBounded(filePath, options.MaxAssetBytes, options.CancellationToken);
         return InspectCore(
             DecodeHtml(data, options.CancellationToken, out _, out _),
             options,
@@ -282,7 +282,7 @@ public static partial class HtmlProvenance {
         ArgumentException.ThrowIfNullOrWhiteSpace(inputPath);
         ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
         options ??= new OfficeProvenanceRemovalOptions();
-        byte[] input = ReadBounded(inputPath, options.Limits.MaxAssetBytes, options.Limits.CancellationToken);
+        byte[] input = OfficeProvenanceBinary.ReadBounded(inputPath, options.Limits.MaxAssetBytes, options.Limits.CancellationToken);
         string html = DecodeHtml(input, options.Limits.CancellationToken, out Encoding encoding, out bool hadPreamble);
         OfficeProvenanceRemovalResult result = RemoveCore(
             html, options, enforceUtf8Size: false, outputEncoding: encoding, outputHadPreamble: hadPreamble);
@@ -1566,12 +1566,6 @@ public static partial class HtmlProvenance {
         nested.Limits.ProcessEmbeddedAssets = false;
         nested.Limits.MaxEmbeddedAssets = source.Limits.MaxEmbeddedAssets;
         return nested;
-    }
-
-    private static byte[] ReadBounded(string filePath, long maximumBytes, CancellationToken cancellationToken) {
-        string fullPath = Path.GetFullPath(filePath);
-        using var stream = File.OpenRead(fullPath);
-        return OfficeProvenanceBinary.ReadBounded(stream, maximumBytes, cancellationToken);
     }
 
     internal static Encoding ResolveTextEncoding(

@@ -1,6 +1,7 @@
 #pragma warning disable RS0026 // Existing optional-parameter overload families keep their shape.
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Pdf;
 
@@ -84,7 +85,6 @@ internal sealed partial class PdfDocumentConversionResult : IOfficeResult<PdfDoc
             report.ThrowIfLoss();
         }
     }
-
 
     /// <summary>
     /// Returns a new conversion result with the supplied PDF document while preserving the captured conversion diagnostics.
@@ -831,23 +831,12 @@ internal sealed partial class PdfDocumentConversionResult : IOfficeResult<PdfDoc
 
     private static string ComputeSha256Hex(byte[] bytes) {
 #if NET8_0_OR_GREATER
-        return ToLowerHex(System.Security.Cryptography.SHA256.HashData(bytes));
+        return OfficeRuntimeCompatibility.ToLowerHexString(System.Security.Cryptography.SHA256.HashData(bytes));
 #else
         using (System.Security.Cryptography.SHA256 sha256 = System.Security.Cryptography.SHA256.Create()) {
-            return ToLowerHex(sha256.ComputeHash(bytes));
+            return OfficeRuntimeCompatibility.ToLowerHexString(sha256.ComputeHash(bytes));
         }
 #endif
-    }
-
-    private static string ToLowerHex(byte[] bytes) {
-        const string hex = "0123456789abcdef";
-        char[] chars = new char[bytes.Length * 2];
-        for (int i = 0; i < bytes.Length; i++) {
-            chars[i * 2] = hex[bytes[i] >> 4];
-            chars[(i * 2) + 1] = hex[bytes[i] & 0x0F];
-        }
-
-        return new string(chars);
     }
 
     private static string NormalizeSha256(string? sha256) {
@@ -949,5 +938,4 @@ internal sealed partial class PdfDocumentConversionResult : IOfficeResult<PdfDoc
             }
         }
     }
-
 }

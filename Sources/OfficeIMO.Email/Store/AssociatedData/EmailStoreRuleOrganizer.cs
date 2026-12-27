@@ -1,5 +1,6 @@
 using OfficeIMO.Email;
 using System.Security.Cryptography;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Email.Store;
 
@@ -13,7 +14,7 @@ public sealed class EmailStoreRuleOrganizer {
         Subject = document.Subject;
         RuleData = Copy(document.Mapi.GetValueOrDefault(MapiKnownProperties.PidTag.RwRulesStream));
         if (RuleData != null) {
-            using (SHA256 sha256 = SHA256.Create()) FingerprintSha256 = ToHex(sha256.ComputeHash(RuleData));
+            using (SHA256 sha256 = SHA256.Create()) FingerprintSha256 = OfficeRuntimeCompatibility.ToHexString(sha256.ComputeHash(RuleData));
         }
     }
 
@@ -33,5 +34,4 @@ public sealed class EmailStoreRuleOrganizer {
         string.Equals(Subject, ExpectedSubject, StringComparison.Ordinal);
 
     private static byte[]? Copy(byte[]? value) => value == null ? null : (byte[])value.Clone();
-    private static string ToHex(byte[] value) => string.Concat(value.Select(item => item.ToString("X2", CultureInfo.InvariantCulture)));
 }

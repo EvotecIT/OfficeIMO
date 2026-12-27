@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Drawing;
 
@@ -76,7 +77,7 @@ public sealed class OfficeFontFallbackPack {
         Append(hash, fonts.FallbackFamilies.Count.ToString(CultureInfo.InvariantCulture));
         foreach (string family in fonts.FallbackFamilies) Append(hash, family);
         hash.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-        return ToLowerHex(hash.Hash!);
+        return OfficeRuntimeCompatibility.ToLowerHexString(hash.Hash!);
     }
 
     private static void Append(HashAlgorithm hash, string value) =>
@@ -91,15 +92,5 @@ public sealed class OfficeFontFallbackPack {
         };
         hash.TransformBlock(length, 0, length.Length, length, 0);
         if (value.Length > 0) hash.TransformBlock(value, 0, value.Length, value, 0);
-    }
-
-    private static string ToLowerHex(byte[] bytes) {
-        const string alphabet = "0123456789abcdef";
-        var result = new char[bytes.Length * 2];
-        for (int index = 0; index < bytes.Length; index++) {
-            result[index * 2] = alphabet[bytes[index] >> 4];
-            result[index * 2 + 1] = alphabet[bytes[index] & 0x0F];
-        }
-        return new string(result);
     }
 }

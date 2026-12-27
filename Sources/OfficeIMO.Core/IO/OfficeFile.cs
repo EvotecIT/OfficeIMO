@@ -171,6 +171,46 @@ public static class OfficeFile {
         return full;
     }
 
+#pragma warning disable RS0026 // The overloads differ by where the content comes from, and the only optional value is the same token.
+    /// <summary>Reads a whole file, up to a size limit.</summary>
+    /// <remarks>The limit also holds for a file that grows while it is read, and other programs can replace the file meanwhile.</remarks>
+    /// <param name="path">The file to read.</param>
+    /// <param name="maxBytes">The largest accepted size, in bytes.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The content.</returns>
+    /// <exception cref="OfficeLimitExceededException">The file is larger than <paramref name="maxBytes"/>.</exception>
+    public static byte[] ReadAllBytes(string path, long maxBytes, CancellationToken cancellationToken = default) {
+        using FileStream stream = OpenForRead(path, maxBytes, asynchronous: false);
+        return ReadAllBytes(stream, maxBytes, cancellationToken);
+    }
+
+    /// <summary>Reads a stream from its current position to the end, up to a size limit, and leaves it open.</summary>
+    /// <param name="stream">The stream to read, such as a network response or an archive entry.</param>
+    /// <param name="maxBytes">The largest accepted size, in bytes.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The content.</returns>
+    /// <exception cref="OfficeLimitExceededException">The stream holds more than <paramref name="maxBytes"/>. No more than one byte over the limit is read.</exception>
+    public static byte[] ReadAllBytes(Stream stream, long maxBytes, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
+        return OfficeInvalidFile.ReadLimited(ReadLimitOwner, () => OfficeStreamReader.ReadRemainingBytes(stream, cancellationToken, maxBytes), nameof(maxBytes));
+    }
+
+    /// <inheritdoc cref="ReadAllBytes(string, long, CancellationToken)"/>
+    public static async Task<byte[]> ReadAllBytesAsync(string path, long maxBytes, CancellationToken cancellationToken = default) {
+        using FileStream stream = OpenForRead(path, maxBytes, asynchronous: true);
+        return await ReadAllBytesAsync(stream, maxBytes, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc cref="ReadAllBytes(Stream, long, CancellationToken)"/>
+    public static async Task<byte[]> ReadAllBytesAsync(Stream stream, long maxBytes, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
+        return await OfficeInvalidFile.ReadLimitedAsync(ReadLimitOwner,
+            () => OfficeStreamReader.ReadRemainingBytesAsync(stream, cancellationToken, maxBytes), nameof(maxBytes)).ConfigureAwait(false);
+    }
+#pragma warning restore RS0026
+
     /// <summary>
     /// Turns a name taken from document content, such as an attachment or sheet name, into a file name that is valid on Windows, macOS
     /// and Linux: path separators and invalid characters become underscores, trailing dots and spaces go, the length is bounded and
@@ -188,11 +228,24 @@ public static class OfficeFile {
         return OfficePathIdentity.AreEquivalent(path, otherPath);
     }
 
-    /// <summary>Whether <paramref name="path"/> is <paramref name="folder"/> or inside it.</summary>
+    /// <summary>Whether <paramref name="path"/> is <paramref name="folder"/> or inside it, for example before opening a path that a document names.</summary>
+    /// <remarks>Links are followed, so a link inside the folder that points elsewhere is outside. Neither path has to exist.</remarks>
+    /// <param name="path">The path to check. A relative path starts at the current directory, not at <paramref name="folder"/>.</param>
+    /// <param name="folder">The folder that must contain it.</param>
+    /// <exception cref="IOException">A link in one of the paths can't be followed, so the answer isn't known.</exception>
     public static bool IsSameOrInside(string path, string folder) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
-        return OfficePathIdentity.IsSameOrDescendant(path, folder);
+        return OfficePathIdentity.IsContainedIn(path, folder);
+    }
+
+    private const string ReadLimitOwner = "file";
+
+    private static FileStream OpenForRead(string path, long maxBytes, bool asynchronous) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
+        return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 4096,
+            FileOptions.SequentialScan | (asynchronous ? FileOptions.Asynchronous : FileOptions.None));
     }
 
     private static byte[] Encode(string text) {

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net.Http;
 using System.Security.Cryptography;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Ocr.Tesseract;
 
@@ -167,7 +168,7 @@ public static class TesseractLanguageData {
                         await destinationStream.WriteAsync(buffer, 0, read, cancellationToken).ConfigureAwait(false);
                     }
                     sha256.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-                    string actualHash = ToHex(sha256.Hash!);
+                    string actualHash = OfficeRuntimeCompatibility.ToLowerHexString(sha256.Hash!);
                     if (total != package.ByteCount || !string.Equals(actualHash, package.Sha256, StringComparison.Ordinal)) {
                         throw new InvalidDataException("Tesseract language-data payload did not match the pinned length and SHA-256 digest.");
                     }
@@ -221,7 +222,7 @@ public static class TesseractLanguageData {
         if (info.Length != package.ByteCount) return false;
         using FileStream stream = File.OpenRead(path);
         using HashAlgorithm sha256 = SHA256.Create();
-        actualHash = ToHex(sha256.ComputeHash(stream));
+        actualHash = OfficeRuntimeCompatibility.ToLowerHexString(sha256.ComputeHash(stream));
         return string.Equals(actualHash, package.Sha256, StringComparison.Ordinal);
     }
 
@@ -255,8 +256,6 @@ public static class TesseractLanguageData {
         if (string.IsNullOrWhiteSpace(root)) throw new InvalidOperationException("A Tesseract language-data cache directory could not be resolved.");
         return Path.GetFullPath(Environment.ExpandEnvironmentVariables(root));
     }
-
-    private static string ToHex(byte[] bytes) => string.Concat(bytes.Select(static value => value.ToString("x2", System.Globalization.CultureInfo.InvariantCulture)));
 
     internal sealed class Package {
         internal Package(string language, string sha256, long byteCount, Uri? uri = null) {

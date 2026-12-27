@@ -1,3 +1,5 @@
+using OfficeIMO.Internal;
+
 namespace OfficeIMO.Email;
 
 /// <summary>Versioned digest of a canonical email semantic projection.</summary>
@@ -30,7 +32,7 @@ public sealed class EmailSemanticFingerprint {
     public byte[] Digest => (byte[])_digest.Clone();
 
     /// <summary>Uppercase hexadecimal digest.</summary>
-    public string HexDigest => BitConverter.ToString(_digest).Replace("-", string.Empty);
+    public string HexDigest => OfficeRuntimeCompatibility.ToHexString(_digest);
 
     /// <summary>Number of projected recipients.</summary>
     public int RecipientCount { get; }

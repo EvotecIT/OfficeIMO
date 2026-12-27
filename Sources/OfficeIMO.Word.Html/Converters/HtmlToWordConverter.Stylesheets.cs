@@ -11,6 +11,7 @@ using System.Net;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Word.Html {
     internal partial class HtmlToWordConverter {
@@ -318,7 +319,7 @@ namespace OfficeIMO.Word.Html {
         private static string ComputeHash(string content) {
             using var sha = SHA256.Create();
             var bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(content));
-            return BitConverter.ToString(bytes).Replace("-", "");
+            return OfficeRuntimeCompatibility.ToHexString(bytes);
         }
 
         private static readonly HashSet<string> _inheritedCssProperties = new(StringComparer.OrdinalIgnoreCase) {

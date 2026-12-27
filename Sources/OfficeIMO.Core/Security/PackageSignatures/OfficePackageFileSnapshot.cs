@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Security;
 
@@ -20,7 +21,7 @@ internal static class OfficePackageFileSnapshot {
         if (info.Length > maxBytes) throw new OfficeLimitExceededException("security", "MaxPackageBytes", maxBytes, message: "The package exceeds the configured byte limit.");
         using var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         using SHA256 algorithm = SHA256.Create();
-        return BitConverter.ToString(algorithm.ComputeHash(input)).Replace("-", string.Empty);
+        return OfficeRuntimeCompatibility.ToHexString(algorithm.ComputeHash(input));
     }
 
     private static void CopyBounded(Stream source, Stream destination, long maxBytes) {

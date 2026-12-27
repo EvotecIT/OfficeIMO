@@ -1,6 +1,7 @@
 using OfficeIMO.Email;
 using OfficeIMO.Core.Internal;
 using System.Security.Cryptography;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Email.Store;
 
@@ -121,7 +122,7 @@ internal sealed class VerificationManifestWriter : IDisposable {
             byte[] digest = _differencePathDigest.ComputeHash(path);
             return string.Concat(
                 ((int)difference.Kind).ToString(CultureInfo.InvariantCulture),
-                ":", BitConverter.ToString(digest).Replace("-", string.Empty));
+                ":", OfficeRuntimeCompatibility.ToHexString(digest));
         } finally {
             Array.Clear(path, 0, path.Length);
         }

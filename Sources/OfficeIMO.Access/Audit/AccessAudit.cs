@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Access {
     public sealed partial class AccessDocument {
@@ -302,10 +303,9 @@ namespace OfficeIMO.Access {
         private static string? DigestOpaque(AccessOpaqueValue? value) => value == null ? null : Digest(value.ToBytes());
         private static string Digest(byte[] bytes) {
             using var hash = SHA256.Create();
-            return FormatHash(hash.ComputeHash(bytes));
+            return OfficeRuntimeCompatibility.ToLowerHexString(hash.ComputeHash(bytes));
         }
 
-        private static string FormatHash(byte[] bytes) => BitConverter.ToString(bytes).Replace("-", string.Empty).ToLowerInvariant();
         private sealed record AuditIdentity(string Kind, string Name, string? Table = null);
     }
 }

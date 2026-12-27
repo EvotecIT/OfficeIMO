@@ -286,7 +286,7 @@ public static partial class MarkdownPdfConverterExtensions {
         if (options.RestrictLocalImagesToBaseDirectory &&
             !string.IsNullOrWhiteSpace(options.BaseDirectory)) {
             try {
-                if (!IsPathInsideDirectory(fullPath, options.BaseDirectory!)) {
+                if (!OfficeFile.IsSameOrInside(fullPath, options.BaseDirectory!)) {
                     warningCode = "LocalImageOutsideBaseDirectory";
                     warningMessage = "Local Markdown image paths must resolve inside MarkdownPdfExportOptions.BaseDirectory.";
                     return false;
@@ -301,53 +301,6 @@ public static partial class MarkdownPdfConverterExtensions {
         resolvedPath = fullPath;
         return true;
     }
-
-    private static bool IsPathInsideDirectory(string fullPath, string baseDirectory) {
-        string normalizedBase = EnsureTrailingDirectorySeparator(ResolvePhysicalPath(Path.GetFullPath(baseDirectory)));
-        string normalizedPath = ResolvePhysicalPath(Path.GetFullPath(fullPath));
-        return normalizedPath.StartsWith(normalizedBase, GetPathComparison());
-    }
-
-    private static string ResolvePhysicalPath(string fullPath) {
-        string normalized = Path.GetFullPath(fullPath);
-        string root = Path.GetPathRoot(normalized) ?? string.Empty;
-        if (root.Length == 0) throw new ArgumentException("A rooted resource path is required.", nameof(fullPath));
-
-        string current = root;
-        string[] segments = normalized.Substring(root.Length)
-            .Split(new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }, StringSplitOptions.RemoveEmptyEntries);
-        for (int index = 0; index < segments.Length; index++) {
-            string candidate = Path.Combine(current, segments[index]);
-            bool isDirectory = Directory.Exists(candidate);
-            bool isFile = File.Exists(candidate);
-            if (!isDirectory && !isFile) throw new FileNotFoundException("A local PDF resource path component does not exist.", candidate);
-
-#if NET8_0_OR_GREATER
-            FileSystemInfo info = isDirectory ? (FileSystemInfo)new DirectoryInfo(candidate) : new FileInfo(candidate);
-            FileSystemInfo? target = info.ResolveLinkTarget(returnFinalTarget: true);
-            current = target == null ? candidate : target.FullName;
-#else
-            if ((File.GetAttributes(candidate) & FileAttributes.ReparsePoint) != 0) {
-                throw new IOException("Symbolic links and reparse points are not accepted for restricted local PDF resources on this target framework.");
-            }
-            current = candidate;
-#endif
-        }
-
-        return Path.GetFullPath(current);
-    }
-
-    private static string EnsureTrailingDirectorySeparator(string path) {
-        if (path.EndsWith(Path.DirectorySeparatorChar.ToString(), StringComparison.Ordinal) ||
-            path.EndsWith(Path.AltDirectorySeparatorChar.ToString(), StringComparison.Ordinal)) {
-            return path;
-        }
-
-        return path + Path.DirectorySeparatorChar;
-    }
-
-    private static StringComparison GetPathComparison() =>
-        Path.DirectorySeparatorChar == '\\' ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
     private static bool TryReadRemoteImageBytes(Uri uri, MarkdownPdfExportOptions options, out byte[] bytes, out string sourceName, out string warningCode, out string warningMessage) {
         bytes = Array.Empty<byte>();
