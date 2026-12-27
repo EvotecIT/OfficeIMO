@@ -395,6 +395,27 @@ namespace OfficeIMO.Tests.Pdf {
         }
 
         [Theory]
+        [InlineData(2D)]
+        [InlineData(-2D)]
+        public void ABlockThatEndsInsideARunEndsThereInEveryCopy(double shift) {
+            int Select(params double[] offsets) {
+                byte[] bytes = BuildTextContentRedactionSource(string.Concat(offsets.Select(static offset =>
+                    FormattableString.Invariant($"BT /F1 12 Tf 50 Tz {72 + offset} 720 Td (kept secret kept) Tj ET "))));
+                PdfReadDocument document = PdfReadDocument.Open(bytes);
+                PdfTextSpan run = document.Pages[0].GetGlyphTextSpans()[0];
+                // The narrow spaces around the word are smaller than the shift.
+                var word = new PdfTextSpanBounds(run.X + 13.1D, run.Y - 3D, run.X + 29.2D, run.Y + 10D);
+                PdfRedactionArea area = Assert.Single(PdfTextEditor.SelectBlockGlyphs(new PdfRedactionSearchReading(document),
+                    new[] { new PdfRedactionBlockCandidate(1, word, "word", new[] { run }) }, new PdfRedactionSearchOptions(),
+                    new PdfRedactionSearchWorkBudget("test"), out _));
+                return area.GlyphSelection!.Count;
+            }
+
+            Assert.Equal(6, Select(0D));
+            Assert.Equal(12, Select(0D, shift));
+        }
+
+        [Theory]
         [InlineData("(hidden secret words)")]
         [InlineData("<FEFF00730065006300720065007400>")]
         public void WholeBlockSearchClearsMarkedContentActualText(string value) {
