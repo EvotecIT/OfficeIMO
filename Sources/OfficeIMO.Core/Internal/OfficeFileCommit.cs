@@ -67,7 +67,8 @@ namespace OfficeIMO.Core.Internal {
                 beforePublish?.Invoke(targetPath);
                 CommitTemporaryFileCore(temporaryPath, targetPath, conflictPolicy,
                     allowNonAtomicReplacementFallback: !requireAtomicReplacement,
-                    allowReadOnlyUnixDestination: false);
+                    allowReadOnlyUnixDestination: false,
+                    cancellationToken: cancellationToken);
                 temporaryPath = string.Empty;
             } finally {
                 DeleteIfExists(temporaryPath);
@@ -126,7 +127,8 @@ namespace OfficeIMO.Core.Internal {
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();
-                CommitTemporaryFile(temporaryPath, targetPath, conflictPolicy);
+                await CommitAsync(temporaryPath, targetPath,
+                    new CommitSettings { ConflictPolicy = conflictPolicy, AllowBackupFallback = true }, cancellationToken).ConfigureAwait(false);
                 temporaryPath = string.Empty;
             } finally {
                 DeleteIfExists(temporaryPath);
@@ -179,7 +181,8 @@ namespace OfficeIMO.Core.Internal {
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();
-                CommitTemporaryFile(temporaryPath, targetPath, conflictPolicy);
+                await CommitAsync(temporaryPath, targetPath,
+                    new CommitSettings { ConflictPolicy = conflictPolicy, AllowBackupFallback = true }, cancellationToken).ConfigureAwait(false);
                 temporaryPath = string.Empty;
             } finally {
                 DeleteIfExists(temporaryPath);
@@ -208,9 +211,10 @@ namespace OfficeIMO.Core.Internal {
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();
-                CommitTemporaryFileCore(temporaryPath, targetPath, conflictPolicy,
-                    allowNonAtomicReplacementFallback: !requireAtomicReplacement,
-                    allowReadOnlyUnixDestination: false);
+                await CommitAsync(temporaryPath, targetPath, new CommitSettings {
+                    ConflictPolicy = conflictPolicy,
+                    AllowBackupFallback = !requireAtomicReplacement
+                }, cancellationToken).ConfigureAwait(false);
                 temporaryPath = string.Empty;
             } finally {
                 DeleteIfExists(temporaryPath);
@@ -506,53 +510,14 @@ namespace OfficeIMO.Core.Internal {
             ConflictPolicy conflictPolicy,
             bool allowNonAtomicReplacementFallback,
             bool allowReadOnlyUnixDestination,
-            bool ownerOnlyUnixPermissions = false) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(temporaryPath);
-
-            string fullTargetPath = GetFullTargetPath(targetPath);
-            if (ownerOnlyUnixPermissions) OfficeTemporaryFile.ApplyOwnerOnlyUnixPermissions(temporaryPath);
-            if (conflictPolicy == ConflictPolicy.FailIfExists) {
-                if (!TryMoveIfAbsent(temporaryPath, fullTargetPath, applyDefaultPermissions: !ownerOnlyUnixPermissions)) {
-                    throw new IOException($"Destination file '{fullTargetPath}' already exists.");
-                }
-                return;
-            }
-
-            if (!allowReadOnlyUnixDestination || RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
-                EnsureDestinationWritable(fullTargetPath);
-            }
-
-            if (!File.Exists(fullTargetPath)) {
-                if (TryMoveIfAbsent(temporaryPath, fullTargetPath, waitForClaim: true,
-                    applyDefaultPermissions: !ownerOnlyUnixPermissions)) {
-                    return;
-                }
-
-                // The destination appeared after the existence check. Replace it below.
-            }
-
-            if (!ownerOnlyUnixPermissions && !RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
-                // A rename/replace installs the staging inode on Unix. Apply the existing
-                // destination's mode first so a restrictive workbook or document cannot be
-                // widened to the staging file's default umask-derived permissions.
-                OfficeTemporaryFile.CopyUnixFileMode(fullTargetPath, temporaryPath);
-            }
-
-            try {
-                ExecuteWithRetry(() => File.Replace(temporaryPath, fullTargetPath, destinationBackupFileName: null));
-                return;
-            } catch (PlatformNotSupportedException) when (allowNonAtomicReplacementFallback) {
-                // Fall back to a backup-and-move commit on file systems without File.Replace.
-            } catch (IOException) when (allowNonAtomicReplacementFallback) {
-                // Some file systems reject File.Replace even though moves are supported.
-            }
-
-            // A move publishes the staging file's DACL; keep the replaced file's, as File.Replace does.
-            if (!ownerOnlyUnixPermissions && RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
-                OfficeTemporaryFile.CopyWindowsPermissions(fullTargetPath, temporaryPath);
-            }
-            ReplaceUsingBackup(temporaryPath, fullTargetPath);
-        }
+            bool ownerOnlyUnixPermissions = false,
+            CancellationToken cancellationToken = default) =>
+            Commit(temporaryPath, targetPath, new CommitSettings {
+                ConflictPolicy = conflictPolicy,
+                AllowBackupFallback = allowNonAtomicReplacementFallback,
+                AllowReadOnlyUnixDestination = allowReadOnlyUnixDestination,
+                OwnerOnlyUnixPermissions = ownerOnlyUnixPermissions
+            }, cancellationToken);
 
         /// <summary>
         /// Atomically commits an existing staging file only when the destination can be claimed.
@@ -560,11 +525,13 @@ namespace OfficeIMO.Core.Internal {
         /// <returns><c>false</c> when another writer already claimed the destination.</returns>
         public static bool TryCommitTemporaryFileIfAbsent(
             string temporaryPath,
-            string targetPath) {
+            string targetPath,
+            bool ownerOnly = false) {
             ArgumentException.ThrowIfNullOrWhiteSpace(temporaryPath);
 
             EnsureTargetDirectory(targetPath);
-            return TryMoveIfAbsent(temporaryPath, GetFullTargetPath(targetPath));
+            if (ownerOnly) OfficeTemporaryFile.ApplyOwnerOnlyUnixPermissions(temporaryPath);
+            return TryMoveIfAbsent(temporaryPath, GetFullTargetPath(targetPath), applyDefaultPermissions: !ownerOnly);
         }
 
         private const string ReadOnlyDestinationKey = "OfficeIMO.FileCommit.ReadOnlyDestination";

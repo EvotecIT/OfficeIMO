@@ -68,8 +68,12 @@ public static partial class OfficeDocument {
                     ValidationNotApplicable(diagnostics, check, "PDF", "Select a formal Profile in PDF validation options.");
                     break;
                 }
-                if (settings.Proof || settings.ExternalValidationResults != null) {
-                    var proof = document.CreateComplianceArtifact(profile).AssessProof(settings.ExternalValidationResults);
+                if (settings.Proof || settings.ExternalValidationResults != null || settings.VeraPdfPath != null) {
+                    var artifact = document.CreateComplianceArtifact(profile);
+                    IEnumerable<PdfExternalValidationResult> external = settings.ExternalValidationResults ?? Array.Empty<PdfExternalValidationResult>();
+                    if (settings.VeraPdfPath != null)
+                        external = external.Append(artifact.ValidateWithVeraPdfAsync(settings.VeraPdfPath, cancellationToken: cancellationToken).GetAwaiter().GetResult());
+                    var proof = artifact.AssessProof(external);
                     evidence.Add(proof);
                     AddPdfValidationRequirements(proof.EffectiveRequirements, diagnostics);
                     foreach (var validator in proof.ExternalValidatorProofs) {

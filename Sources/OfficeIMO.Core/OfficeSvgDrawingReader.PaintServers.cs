@@ -14,11 +14,23 @@ public static partial class OfficeSvgDrawingReader {
             return true;
         }
         if (value.StartsWith("url(", StringComparison.OrdinalIgnoreCase)) {
-            return paintServers.TryResolve(value, out paint);
+            if (paintServers.TryResolve(value, out paint)) return true;
+            // A colour after the reference replaces a paint server that does not exist.
+            int close = value.IndexOf(')');
+            string fallback = close < 0 ? string.Empty : value.Substring(close + 1).Trim();
+            if (fallback.Length == 0 || fallback.StartsWith("url(", StringComparison.OrdinalIgnoreCase)) return false;
+            return paintServers.TryResolve(value.Substring(0, close + 1), out paint) || TryPaint(fallback, paintServers, currentColor, out paint);
         }
         if (!OfficeColor.TryParse(value, OfficeColorSyntax.Css, out OfficeColor color)) return false;
         paint = new SvgResolvedPaint(color);
         return true;
+    }
+
+    private static string? FindSvgAttribute(IReadOnlyList<XElement> chain, string name) {
+        foreach (XElement element in chain) {
+            if (element.Attribute(name)?.Value is string value) return value;
+        }
+        return null;
     }
 
     private readonly struct SvgResolvedPaint {
@@ -73,7 +85,7 @@ public static partial class OfficeSvgDrawingReader {
         private readonly SvgDefinitionRegistry _definitions;
         private readonly bool _useFirstRadialIntersection;
         private readonly Dictionary<string, SvgGradientDefinition> _resolved = new(StringComparer.Ordinal);
-        private readonly HashSet<string> _invalid = new(StringComparer.Ordinal);
+        private readonly Dictionary<XElement, List<XElement>> _chains = new();
 
         internal SvgPaintServerRegistry(SvgDefinitionRegistry definitions, string defaultFontFamily = "Arial", bool useFirstRadialIntersection = false) {
             _definitions = definitions;
@@ -82,6 +94,11 @@ public static partial class OfficeSvgDrawingReader {
         }
 
         internal string DefaultFontFamily { get; }
+
+        /// <summary>Whether a paint names an element of this document that is not there or is no paint server.</summary>
+        internal bool IsMissing(string value) =>
+            TryReadLocalReference(value, requireUrl: true, out string id) && !_definitions.IsAmbiguous(id) &&
+            (!_definitions.TryGetUnique(id, out XElement? element) || element!.Name.LocalName is not ("linearGradient" or "radialGradient" or "pattern"));
 
         internal bool TryResolve(string value, out SvgResolvedPaint paint) {
             paint = default;
@@ -97,13 +114,15 @@ public static partial class OfficeSvgDrawingReader {
             }
 
             if (!_resolved.TryGetValue(id, out SvgGradientDefinition? definition)) {
-                if (_invalid.Contains(id)) return false;
-                var resolving = new HashSet<string>(StringComparer.Ordinal);
-                if (!TryResolveDefinition(id, element, resolving, 0, out definition) || definition == null) {
-                    _invalid.Add(id);
-                    return false;
-                }
+                definition = ResolveDefinition(element);
                 _resolved[id] = definition;
+            }
+            if (!definition.Complete) return false;
+            // A gradient without stops paints nothing.
+            if (definition.Stops.Count == 0) return true;
+            if (definition.Solid.HasValue) {
+                paint = new SvgResolvedPaint(definition.Solid.Value);
+                return true;
             }
             try {
                 if (definition!.UserSpaceOnUse || definition.GradientTransform != OfficeTransform.Identity || definition.SpreadMode != OfficeGradientSpreadMode.Pad || definition.UseFirstRadialIntersection) {
@@ -131,141 +150,84 @@ public static partial class OfficeSvgDrawingReader {
             }
         }
 
-        private bool TryResolveDefinition(
-            string id,
-            XElement element,
-            ISet<string> resolving,
-            int depth,
-            out SvgGradientDefinition? definition) {
-            definition = null;
-            if (_resolved.TryGetValue(id, out SvgGradientDefinition? cached)) {
-                definition = cached;
-                return true;
+        /// <summary>The paint server and those it refers to for missing attributes. A broken or circular reference ends the chain.</summary>
+        internal IReadOnlyList<XElement> GetReferenceChain(XElement server) {
+            if (_chains.TryGetValue(server, out List<XElement>? chain)) return chain;
+            chain = new List<XElement> { server };
+            bool pattern = server.Name.LocalName.Equals("pattern", StringComparison.OrdinalIgnoreCase);
+            for (XElement current = server; chain.Count < MaximumGradientReferenceDepth;) {
+                XAttribute? href = current.Attribute("href")
+                    ?? current.Attributes().FirstOrDefault(attribute => attribute.Name.LocalName.Equals("href", StringComparison.Ordinal));
+                if (href == null || !TryReadLocalReference(href.Value, requireUrl: false, out string id)
+                    || !_definitions.TryGetUnique(id, out XElement? next) || chain.Contains(next!)
+                    || !(pattern ? next!.Name.LocalName.Equals("pattern", StringComparison.OrdinalIgnoreCase) : IsGradient(next!))) break;
+                chain.Add(next!);
+                current = next!;
             }
-            if (_invalid.Contains(id)) return false;
-            if (depth >= MaximumGradientReferenceDepth || !resolving.Add(id)) {
-                _invalid.Add(id);
-                return false;
+            _chains.Add(server, chain);
+            return chain;
+        }
+
+        /// <summary>The first readable transform of the chain.</summary>
+        internal static OfficeTransform ResolveServerTransform(IReadOnlyList<XElement> chain, string name) {
+            foreach (XElement server in chain) {
+                string? text = server.Attribute(name)?.Value;
+                if (!string.IsNullOrWhiteSpace(text) && OfficeSvgTransformParser.TryParse(text, out OfficeTransform transform)) return transform;
             }
-            try {
-                SvgGradientKind kind = element.Name.LocalName.Equals("linearGradient", StringComparison.OrdinalIgnoreCase)
-                    ? SvgGradientKind.Linear
-                    : SvgGradientKind.Radial;
-                SvgGradientDefinition? inherited = null;
-                XAttribute? href = element.Attributes().FirstOrDefault(attribute => attribute.Name.LocalName.Equals("href", StringComparison.Ordinal));
-                if (href != null) {
-                    if (!TryReadLocalReference(href.Value, requireUrl: false, out string inheritedId)
-                        || !_definitions.TryGetUnique(inheritedId, out XElement? inheritedElement)
-                        || inheritedElement == null
-                        || !inheritedElement.Name.LocalName.Equals(element.Name.LocalName, StringComparison.OrdinalIgnoreCase)
-                        || !TryResolveDefinition(inheritedId, inheritedElement, resolving, depth + 1, out inherited)) return false;
-                }
+            return OfficeTransform.Identity;
+        }
 
-                if (!UsesSupportedGradientOptions(element)) return false;
-                if (!TryResolveGradientUnits(element, inherited, out bool userSpaceOnUse)) return false;
-                if (!TryResolveGradientTransform(element, inherited, out OfficeTransform gradientTransform)) return false;
-                if (!TryResolveSpreadMode(element, inherited, out OfficeGradientSpreadMode spreadMode)) return false;
-                IReadOnlyList<OfficeGradientStop>? stops = null;
-                if (element.Elements().Any(child => child.Name.LocalName.Equals("stop", StringComparison.OrdinalIgnoreCase))) {
-                    if (!TryReadStops(element, out stops)) return false;
-                } else if (inherited != null) {
-                    stops = inherited.Stops;
-                }
-                if (stops == null) return false;
+        private static bool IsGradient(XElement element) =>
+            element.Name.LocalName.Equals("linearGradient", StringComparison.OrdinalIgnoreCase)
+            || element.Name.LocalName.Equals("radialGradient", StringComparison.OrdinalIgnoreCase);
 
-                var interpolation = ResolveGradientColorInterpolation(element);
-                if (kind == SvgGradientKind.Linear) {
-                    SvgGradientCoordinate defaultX1 = inherited?.X1 ?? SvgGradientCoordinate.CreateDefault(0D);
-                    SvgGradientCoordinate defaultY1 = inherited?.Y1 ?? SvgGradientCoordinate.CreateDefault(0D);
-                    SvgGradientCoordinate defaultX2 = inherited?.X2 ?? SvgGradientCoordinate.CreateDefault(1D);
-                    SvgGradientCoordinate defaultY2 = inherited?.Y2 ?? SvgGradientCoordinate.CreateDefault(0D);
-                    if (!TryCoordinate(element, "x1", defaultX1, allowOutsideUnit: true, userSpaceOnUse, out SvgGradientCoordinate x1)
-                        || !TryCoordinate(element, "y1", defaultY1, allowOutsideUnit: true, userSpaceOnUse, out SvgGradientCoordinate y1)
-                        || !TryCoordinate(element, "x2", defaultX2, allowOutsideUnit: true, userSpaceOnUse, out SvgGradientCoordinate x2)
-                        || !TryCoordinate(element, "y2", defaultY2, allowOutsideUnit: true, userSpaceOnUse, out SvgGradientCoordinate y2)
-                        || (x1.Equals(x2) && y1.Equals(y2))) return false;
-                    definition = SvgGradientDefinition.Linear(x1, y1, x2, y2, stops, userSpaceOnUse, gradientTransform, spreadMode);
-                    definition.ColorInterpolation = interpolation;
-                    _resolved[id] = definition;
-                    return true;
-                }
+        private SvgGradientDefinition ResolveDefinition(XElement element) {
+            IReadOnlyList<XElement> chain = GetReferenceChain(element);
+            // Browsers use the default for an attribute they cannot read.
+            string? units = FindSvgAttribute(chain, "gradientUnits")?.Trim();
+            bool userSpaceOnUse = units != null && units.Equals("userSpaceOnUse", StringComparison.OrdinalIgnoreCase);
+            OfficeTransform transform = ResolveServerTransform(chain, "gradientTransform");
+            string? spread = FindSvgAttribute(chain, "spreadMethod")?.Trim();
+            OfficeGradientSpreadMode spreadMode = spread == null ? OfficeGradientSpreadMode.Pad
+                : spread.Equals("repeat", StringComparison.OrdinalIgnoreCase) ? OfficeGradientSpreadMode.Repeat
+                : spread.Equals("reflect", StringComparison.OrdinalIgnoreCase) ? OfficeGradientSpreadMode.Reflect
+                : OfficeGradientSpreadMode.Pad;
+            XElement? stopOwner = chain.FirstOrDefault(server => server.Elements().Any(child => child.Name.LocalName.Equals("stop", StringComparison.OrdinalIgnoreCase)));
+            IReadOnlyList<OfficeGradientStop> stops = Array.Empty<OfficeGradientStop>();
+            bool complete = stopOwner == null || TryReadStops(stopOwner, out stops);
 
-                SvgGradientCoordinate defaultCenterX = inherited?.X2 ?? SvgGradientCoordinate.CreateDefault(0.5D);
-                SvgGradientCoordinate defaultCenterY = inherited?.Y2 ?? SvgGradientCoordinate.CreateDefault(0.5D);
-                SvgGradientCoordinate defaultRadius = inherited?.Radius2 ?? SvgGradientCoordinate.CreateDefault(0.5D);
-                if (!TryCoordinate(element, "cx", defaultCenterX, allowOutsideUnit: true, userSpaceOnUse, out SvgGradientCoordinate centerX)
-                    || !TryCoordinate(element, "cy", defaultCenterY, allowOutsideUnit: true, userSpaceOnUse, out SvgGradientCoordinate centerY)
-                    || !TryCoordinate(element, "r", defaultRadius, allowOutsideUnit: true, userSpaceOnUse, out SvgGradientCoordinate radius)
-                    || !TryCoordinate(element, "fx", inherited?.X1 ?? centerX, allowOutsideUnit: true, userSpaceOnUse, out SvgGradientCoordinate focalX)
-                    || !TryCoordinate(element, "fy", inherited?.Y1 ?? centerY, allowOutsideUnit: true, userSpaceOnUse, out SvgGradientCoordinate focalY)
-                    || !TryCoordinate(element, "fr", inherited?.Radius1 ?? SvgGradientCoordinate.CreateDefault(0D), allowOutsideUnit: true, userSpaceOnUse, out SvgGradientCoordinate focalRadius)
-                    || radius.Value < 0D
-                    || focalRadius.Value < 0D
-                    || (radius.Value == 0D && focalRadius.Value == 0D)
-                    || (focalX.Equals(centerX) && focalY.Equals(centerY) && focalRadius.Equals(radius))) return false;
-                definition = SvgGradientDefinition.Radial(focalX, focalY, focalRadius, centerX, centerY, radius, stops, userSpaceOnUse, gradientTransform, spreadMode);
+            // The two kinds of gradient share everything but their geometry.
+            XElement[] geometry = chain.Where(server => server.Name.LocalName.Equals(element.Name.LocalName, StringComparison.OrdinalIgnoreCase)).ToArray();
+            SvgGradientCoordinate Coordinate(string name, SvgGradientCoordinate fallback, bool allowNegative = true) =>
+                TryCoordinate(FindSvgAttribute(geometry, name), out SvgGradientCoordinate value) && (allowNegative || value.Value >= 0D) ? value : fallback;
+            SvgGradientDefinition definition;
+            bool degenerate;
+            if (element.Name.LocalName.Equals("linearGradient", StringComparison.OrdinalIgnoreCase)) {
+                SvgGradientCoordinate x1 = Coordinate("x1", SvgGradientCoordinate.CreateDefault(0D)), y1 = Coordinate("y1", SvgGradientCoordinate.CreateDefault(0D));
+                SvgGradientCoordinate x2 = Coordinate("x2", SvgGradientCoordinate.CreateDefault(1D)), y2 = Coordinate("y2", SvgGradientCoordinate.CreateDefault(0D));
+                degenerate = IsSameCoordinate(x1, x2) && IsSameCoordinate(y1, y2);
+                definition = SvgGradientDefinition.Linear(x1, y1, x2, y2, stops, userSpaceOnUse, transform, spreadMode);
+            } else {
+                SvgGradientCoordinate centerX = Coordinate("cx", SvgGradientCoordinate.CreateDefault(0.5D)), centerY = Coordinate("cy", SvgGradientCoordinate.CreateDefault(0.5D));
+                SvgGradientCoordinate radius = Coordinate("r", SvgGradientCoordinate.CreateDefault(0.5D), allowNegative: false);
+                SvgGradientCoordinate focalX = Coordinate("fx", centerX), focalY = Coordinate("fy", centerY);
+                SvgGradientCoordinate focalRadius = Coordinate("fr", SvgGradientCoordinate.CreateDefault(0D), allowNegative: false);
+                degenerate = radius.Value == 0D || IsSameCoordinate(focalX, centerX) && IsSameCoordinate(focalY, centerY) && IsSameCoordinate(focalRadius, radius);
+                // A gradient that shrinks to a point is written with a tiny radius. The point itself samples more precisely.
+                if (radius.Value > 0D && radius.Value < 0.000001D && focalRadius.Value > radius.Value) radius = SvgGradientCoordinate.CreateDefault(0D);
+                definition = SvgGradientDefinition.Radial(focalX, focalY, focalRadius, centerX, centerY, radius, stops, userSpaceOnUse, transform, spreadMode);
                 definition.UseFirstRadialIntersection = _useFirstRadialIntersection;
-                definition.ColorInterpolation = interpolation;
-                _resolved[id] = definition;
-                return true;
-            } finally {
-                resolving.Remove(id);
-                if (definition == null) _invalid.Add(id);
             }
+            definition.ColorInterpolation = ResolveGradientColorInterpolation(element);
+            definition.Complete = complete;
+            // A gradient without a length or radius is painted in its last colour.
+            if (degenerate && stops.Count > 0) definition.Solid = stops[stops.Count - 1].Color;
+            return definition;
         }
 
-        private static bool UsesSupportedGradientOptions(XElement element) {
-            return true;
-        }
-
-        private static bool TryResolveSpreadMode(
-            XElement element,
-            SvgGradientDefinition? inherited,
-            out OfficeGradientSpreadMode spreadMode) {
-            string? value = element.Attribute("spreadMethod")?.Value.Trim();
-            if (string.IsNullOrEmpty(value)) {
-                spreadMode = inherited?.SpreadMode ?? OfficeGradientSpreadMode.Pad;
-                return true;
-            }
-            if (value!.Equals("pad", StringComparison.OrdinalIgnoreCase)) spreadMode = OfficeGradientSpreadMode.Pad;
-            else if (value.Equals("repeat", StringComparison.OrdinalIgnoreCase)) spreadMode = OfficeGradientSpreadMode.Repeat;
-            else if (value.Equals("reflect", StringComparison.OrdinalIgnoreCase)) spreadMode = OfficeGradientSpreadMode.Reflect;
-            else {
-                spreadMode = default;
-                return false;
-            }
-            return true;
-        }
-
-        private static bool TryResolveGradientTransform(
-            XElement element,
-            SvgGradientDefinition? inherited,
-            out OfficeTransform transform) {
-            string? value = element.Attribute("gradientTransform")?.Value;
-            if (string.IsNullOrWhiteSpace(value)) {
-                transform = inherited?.GradientTransform ?? OfficeTransform.Identity;
-                return true;
-            }
-            return OfficeSvgTransformParser.TryParse(value, out transform);
-        }
-
-        private static bool TryResolveGradientUnits(XElement element, SvgGradientDefinition? inherited, out bool userSpaceOnUse) {
-            string? units = element.Attribute("gradientUnits")?.Value.Trim();
-            if (string.IsNullOrEmpty(units)) {
-                userSpaceOnUse = inherited?.UserSpaceOnUse ?? false;
-                return true;
-            }
-            if (units!.Equals("objectBoundingBox", StringComparison.OrdinalIgnoreCase)) {
-                userSpaceOnUse = false;
-                return true;
-            }
-            if (units.Equals("userSpaceOnUse", StringComparison.OrdinalIgnoreCase)) {
-                userSpaceOnUse = true;
-                return true;
-            }
-            userSpaceOnUse = false;
-            return false;
-        }
+        /// <summary>Zero is the same place in every unit.</summary>
+        private static bool IsSameCoordinate(SvgGradientCoordinate first, SvgGradientCoordinate second) =>
+            first.Equals(second) || first.Value == 0D && second.Value == 0D;
 
         private static OfficeGradientColorInterpolation ResolveGradientColorInterpolation(XElement element) {
             // This CSS property inherits through ancestors, not through gradient href.
@@ -278,8 +240,8 @@ public static partial class OfficeSvgDrawingReader {
             return OfficeGradientColorInterpolation.Srgb;
         }
 
-        private static bool TryReadStops(XElement gradient, out IReadOnlyList<OfficeGradientStop>? stops) {
-            stops = null;
+        private static bool TryReadStops(XElement gradient, out IReadOnlyList<OfficeGradientStop> stops) {
+            stops = Array.Empty<OfficeGradientStop>();
             XElement[] elements = gradient.Elements()
                 .Where(element => element.Name.Namespace == gradient.Name.Namespace &&
                     element.Name.LocalName.Equals("stop", StringComparison.OrdinalIgnoreCase))
@@ -313,7 +275,8 @@ public static partial class OfficeSvgDrawingReader {
                 offset = 0D;
                 return true;
             }
-            return TryUnitOrPercentage(value!, clamp: true, out offset);
+            if (!TryUnitOrPercentage(value!, clamp: true, out offset)) offset = 0D;
+            return true;
         }
 
         private static bool TryStopColor(XElement element, OfficeColor inheritedCurrentColor,
@@ -340,7 +303,11 @@ public static partial class OfficeSvgDrawingReader {
                 !currentColorText!.Trim().Equals("currentcolor", StringComparison.OrdinalIgnoreCase) &&
                 !OfficeColor.TryParse(currentColorText.Trim(), OfficeColorSyntax.Css, out currentColor)) return false;
 
-            if (string.IsNullOrWhiteSpace(colorText)) color = OfficeColor.Black;
+            // stop-color does not inherit by itself.
+            for (XElement? parent = element.Parent; parent != null && colorText?.Trim().Equals("inherit", StringComparison.OrdinalIgnoreCase) == true; parent = parent.Parent) {
+                colorText = ReadPresentationProperty(parent, "stop-color");
+            }
+            if (string.IsNullOrWhiteSpace(colorText) || colorText!.Trim().Equals("inherit", StringComparison.OrdinalIgnoreCase)) color = OfficeColor.Black;
             else if (colorText!.Trim().Equals("currentcolor", StringComparison.OrdinalIgnoreCase)) color = currentColor;
             else if (!OfficeColor.TryParse(colorText.Trim(), OfficeColorSyntax.Css, out color)) return false;
 
@@ -370,39 +337,21 @@ public static partial class OfficeSvgDrawingReader {
         }
 
         private static bool TryCoordinate(
-            XElement element,
-            string name,
-            SvgGradientCoordinate fallback,
-            bool allowOutsideUnit,
-            bool userSpaceOnUse,
+            string? text,
             out SvgGradientCoordinate coordinate) {
-            string? text = element.Attribute(name)?.Value;
-            if (string.IsNullOrWhiteSpace(text)) {
-                coordinate = fallback;
-                return true;
-            }
+            coordinate = default;
+            if (string.IsNullOrWhiteSpace(text)) return false;
             string normalized = text!.Trim();
             bool percentage = normalized.EndsWith("%", StringComparison.Ordinal);
             if (percentage) {
-                if (HasSeparatedSvgNumericSuffix(normalized, 1)) {
-                    coordinate = default;
-                    return false;
-                }
-                normalized = normalized.Substring(0, normalized.Length - 1);
-            } else if (normalized.EndsWith("px", StringComparison.OrdinalIgnoreCase)) {
-                if (HasSeparatedSvgNumericSuffix(normalized, 2)) {
-                    coordinate = default;
-                    return false;
-                }
-                normalized = normalized.Substring(0, normalized.Length - 2);
+                if (HasSeparatedSvgNumericSuffix(normalized, 1)
+                    || !OfficeCssNumber.TryParse(normalized.Substring(0, normalized.Length - 1), out double percent)) return false;
+                coordinate = new SvgGradientCoordinate(percent / 100D, isPercentage: true);
+                return true;
             }
-            if (!OfficeCssNumber.TryParse(normalized, out double value)) {
-                coordinate = default;
-                return false;
-            }
-            if (percentage) value /= 100D;
-            coordinate = new SvgGradientCoordinate(value, percentage);
-            return userSpaceOnUse || allowOutsideUnit || (value >= 0D && value <= 1D);
+            if (!TrySvgLength(normalized, out double value)) return false;
+            coordinate = new SvgGradientCoordinate(value, isPercentage: false);
+            return true;
         }
 
         private static bool TryUnitOrPercentage(string text, bool clamp, out double value) {
@@ -457,6 +406,9 @@ public static partial class OfficeSvgDrawingReader {
         internal OfficeGradientSpreadMode SpreadMode { get; private set; }
         internal OfficeGradientColorInterpolation ColorInterpolation { get; set; }
         internal bool UseFirstRadialIntersection { get; set; }
+        /// <summary>False when the stops cannot be read.</summary>
+        internal bool Complete { get; set; }
+        internal OfficeColor? Solid { get; set; }
         internal IReadOnlyList<OfficeGradientStop> Stops { get; private set; } = Array.Empty<OfficeGradientStop>();
 
         internal static SvgGradientDefinition Linear(

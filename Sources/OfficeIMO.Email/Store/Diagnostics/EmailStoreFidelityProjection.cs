@@ -21,7 +21,9 @@ internal static class EmailStoreFidelityProjection {
             " Set LossPolicy to Report to write every message and keep its loss in the report.");
 
     private static string FirstLoss(IEnumerable<EmailDiagnostic> diagnostics) {
-        EmailDiagnostic? loss = diagnostics.FirstOrDefault(HasLoss);
+        EmailDiagnostic[] all = diagnostics.ToArray();
+        // A message that could not be read has an error without a loss.
+        EmailDiagnostic? loss = all.FirstOrDefault(IsRefusedLoss) ?? all.FirstOrDefault(static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         return loss == null ? string.Empty : string.Concat(" ", loss.Code, ": ", loss.Message);
     }
 
@@ -105,6 +107,9 @@ internal static class EmailStoreFidelityProjection {
     }
 
     internal static bool HasLoss(EmailDiagnostic diagnostic) => diagnostic.LossKind != OfficeConversionLossKind.None;
+
+    /// <summary>Whether <see cref="OfficeLossPolicy.Fail"/> refuses the loss. A signature policy that the caller chose can let a transport signature go.</summary>
+    internal static bool IsRefusedLoss(EmailDiagnostic diagnostic) => HasLoss(diagnostic) && !EmailTransportIntegrity.IsAcceptedLoss(diagnostic);
 
     private static bool SameDiagnostic(
         EmailDiagnostic left,

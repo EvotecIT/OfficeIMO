@@ -7,9 +7,11 @@ public static partial class OfficeSvgDrawingReader {
         XAttribute[] hrefAttributes = element.Attributes()
             .Where(attribute => attribute.Name.LocalName.Equals("href", StringComparison.Ordinal))
             .ToArray();
+        if (hrefAttributes.Length == 0) return;
         if (hrefAttributes.Length != 1 ||
             !OfficeDrawingLinkPolicy.TryNormalize(hrefAttributes[0].Value, out string safeUri)) {
-            unsupported++;
+            // A relative address leads nowhere once the picture is inside a document. Its content is drawn all the same.
+            if (hrefAttributes.Length != 1 || hrefAttributes[0].Value.IndexOf(':') >= 0) unsupported++;
             return;
         }
         if (!TryGetSvgDrawingBounds(linkedContent.Elements, out SvgInteractiveBounds bounds)) return;

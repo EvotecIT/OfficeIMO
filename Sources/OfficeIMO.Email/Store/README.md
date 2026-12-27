@@ -346,13 +346,18 @@ Console.WriteLine($"Maildir: {maildir.ItemsWritten} written, {maildir.ItemsFaile
 Console.WriteLine($"Apple Mail: {appleMail.ItemsWritten} written, {appleMail.ItemsFailed} failed");
 ```
 
-Signed and encrypted messages of an mbox, Maildir, EMLX, DBX or Zimbra store are copied, not written again, in exports to EML,
-EMLX, Maildir, mbox and Zimbra archives, so their signatures stay valid. Only the header can change: Bcc recipients are left out unless
+The messages of an mbox, Maildir, EMLX, DBX or Zimbra store are copied, not written again, in exports to EML,
+EMLX, Maildir, mbox and Zimbra archives, so signatures stay valid. Only the header can change: Bcc recipients are left out unless
 `IncludeBccHeader` is set, though mailbox trees and Zimbra archives keep them, and EML and mbox files get the read state. `Mboxcl` and `Mboxcl2` files also get their `Content-Length`. Maildir, EMLX and Zimbra archives
-keep the read state outside the message. When a DKIM or ARC signature covers a changed field, `SignatureMutationPolicy` decides whether the
-message is refused or the signatures that no longer match are removed or kept. A message without a changed field is the same byte for byte. The mbox variants `Mboxrd` and `Mboxcl2` give back every line;
+keep the read state outside the message. When a DKIM or ARC signature covers a changed field, it is removed with a
+warning, unless you chose `LossPolicy = OfficeLossPolicy.Fail` or a `SignatureMutationPolicy` yourself. A message without a changed field is the same byte for byte. The mbox variants `Mboxrd` and `Mboxcl2` give back every line;
 `Mboxo` and `Mboxcl` cannot tell `From ` from `>From ` at the start of a line, so a signed message with such a line is a loss
-there. A PST, OST, NSF or OLM file has no original to copy, and `SaveAsPst` reports the signature of an internet message as lost.
+there. An mbox file also ends every line with LF. A signed message is still copied when only the line ends of attached
+text change, because MIME treats them as line breaks and the signature stays valid; the report says so as information
+(`EMAIL_MBOX_CONTENT_CHANGED`). A message without a signature is written again with base64, so its attachments stay the same byte for byte.
+A single CR or LF among CRLF lines, or an attachment sent with `Content-Transfer-Encoding: binary`, would really change. A DKIM or ARC
+message is then written again too and follows the rule above. An S/MIME or PGP message cannot be, so that is a loss. The same goes for a message
+nested more than 128 levels deep that cannot be written again, because its attachments are not checked. A PST, OST, NSF or OLM file has no original to copy, so the same rule applies to every signed message there, and `SaveAsPst` reports the signature of an internet message as lost.
 
 Output conversion uses `OfficeIMO.Email` and its explicit semantic-loss policy. By default a message that would lose
 content is written and each loss is in the report. With `LossPolicy` set to `Fail` the export throws
@@ -608,7 +613,8 @@ retain Bcc and is intended for private archives.
 
 The plan reports the sibling directory where a durable checkpoint is kept after interruption. If the run stops
 before that checkpoint exists and the destination is still absent, start a fresh migration. To resume from a
-checkpoint or reconcile an existing bundle, reuse the same source, destination, loss policy and item budget.
+checkpoint or reconcile an existing bundle, reuse the same source, destination, loss policy and item budget. Leaving `LossPolicy`
+unset is not the same as setting it to `Fail`, because only the second refuses messages whose DKIM signature would be removed.
 
 ```csharp
 using OfficeIMO;

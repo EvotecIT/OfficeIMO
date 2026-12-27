@@ -4,7 +4,7 @@ using System.Xml.Linq;
 namespace OfficeIMO.Drawing;
 
 public static partial class OfficeSvgDrawingReader {
-    /// <summary>Resolves an x, y, dx or dy text length, including the font-relative and absolute CSS units charts use.</summary>
+    /// <summary>Resolves an x, y, dx or dy text length, including the font-relative units charts use.</summary>
     private static bool TryTextPositionLength(string token, double percentageReference, double fontSize,
         out double value, out bool percentage) {
         if (TryViewportLength(token, percentageReference, out value, out percentage)) return true;
@@ -14,12 +14,6 @@ public static partial class OfficeSvgDrawingReader {
         double multiplier = token.Substring(unitStart).ToLowerInvariant() switch {
             "em" => fontSize,
             "ex" => fontSize * 0.5D,
-            "pt" => 96D / 72D,
-            "pc" => 16D,
-            "in" => 96D,
-            "cm" => 96D / 2.54D,
-            "mm" => 96D / 25.4D,
-            "q" => 96D / 101.6D,
             _ => double.NaN
         };
         if (double.IsNaN(multiplier) || !OfficeCssNumber.TryParse(token.Substring(0, unitStart), out double number)) return false;
@@ -39,7 +33,7 @@ public static partial class OfficeSvgDrawingReader {
         internal bool RequiresPerCharacterRuns =>
             HasRemainingMultipleValues(_x) || HasRemainingMultipleValues(_y)
             || HasRemainingMultipleValues(_dx) || HasRemainingMultipleValues(_dy)
-            || HasRemainingMultipleValues(_rotate)
+            || _rotate != null
             || _parent?.RequiresPerCharacterRuns == true;
 
         private SvgTextPositioning(
@@ -83,7 +77,7 @@ public static partial class OfficeSvgDrawingReader {
                 if (cursor.HasText) cursor.Chunk++;
             }
             if (hasX) cursor.X = x - viewX;
-            if (hasY) cursor.Baseline = y - viewY;
+            if (hasY) cursor.Baseline = cursor.LineY = y - viewY;
             if (TryResolve(_dx, static current => current._dx, out double dx)) cursor.X += dx;
             if (TryResolve(_dy, static current => current._dy, out double dy)) cursor.Baseline += dy;
             return TryResolveRotation(out double rotation) ? rotation : 0D;

@@ -26,7 +26,7 @@ public sealed class PstMergeTests {
             Assert.Equal(0, report.ItemsSkipped);
             Assert.Equal(3, report.WriteReport.ItemsWritten);
             Assert.Equal(destination, report.OutputPath);
-            Assert.All(report.Sources, source => Assert.True(source.Completed));
+            Assert.All(report.Sources, source => Assert.True(source.IsComplete));
             EmailStorePstVerificationReport verification = Assert.IsType<EmailStorePstVerificationReport>(report.Verification);
             Assert.True(verification.IsSuccessful);
             Assert.Equal(3, verification.MatchedItems);
@@ -64,7 +64,7 @@ public sealed class PstMergeTests {
 
             Assert.Equal(budget, report.ItemsWritten);
             Assert.Equal(!secondComplete, report.WasTruncated);
-            Assert.Equal(new[] { firstComplete, secondComplete }, report.Sources.Select(source => source.Completed));
+            Assert.Equal(new[] { firstComplete, secondComplete }, report.Sources.Select(source => source.IsComplete));
             Assert.Equal(new[] { !firstComplete, !secondComplete }, report.Sources.Select(source => source.WasTruncated));
             Assert.Equal(new[] { first, second }, report.Sources.Select(source => source.SourcePath));
             if (!secondComplete) Assert.Equal(EmailStoreFormat.Unknown, report.Sources[1].Format);
@@ -198,8 +198,8 @@ public sealed class PstMergeTests {
             Assert.Equal(1, report.ItemsWritten);
             Assert.True(report.HasIssues);
             Assert.Equal(2, report.Sources.Count);
-            Assert.True(report.Sources[0].Completed);
-            Assert.False(report.Sources[1].Completed);
+            Assert.True(report.Sources[0].IsComplete);
+            Assert.False(report.Sources[1].IsComplete);
             Assert.Equal(1, report.RetryCount);
             Assert.Equal(1, report.Sources[1].RetryCount);
             Assert.Contains(report.Diagnostics, diagnostic =>

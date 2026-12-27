@@ -50,8 +50,10 @@ public sealed class OfficePdfValidationOptions {
     public PdfComplianceProfile? Profile { get; set; }
     /// <summary>Combines compliance readiness with exact-artifact external validation evidence.</summary>
     public bool Proof { get; set; }
-    /// <summary>External results already obtained by the caller; validation does not launch executables.</summary>
+    /// <summary>External results already obtained by the caller, combined with the veraPDF result when VeraPdfPath is set.</summary>
     public PdfExternalValidationResult[]? ExternalValidationResults { get; set; }
+    /// <summary>Path of an installed veraPDF that the Compliance check runs on the exact PDF; null starts no program. Covers PDF/A, PDF/UA and invoice profiles.</summary>
+    public string? VeraPdfPath { get; set; }
     /// <summary>Optional read/rewrite capabilities to require during Structure checks.</summary>
     public PdfPreflightCapability[]? Capabilities { get; set; }
     /// <summary>Caller-owned rewritten document to compare during Structure checks.</summary>

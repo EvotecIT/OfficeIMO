@@ -334,6 +334,9 @@ public static partial class OfficeSvgDrawingReader {
         foreach (string dimensionName in new[] { "width", "height" }) {
             XAttribute? dimension = element.Attribute(dimensionName);
             if (dimension != null && ContainsNonSvgCssWhitespace(dimension.Value)) return true;
+            // Drawing ignores an invalid size. Here a guessed viewport could hide readable text.
+            if (dimension != null && element.Parent == null && !string.IsNullOrWhiteSpace(dimension.Value) &&
+                !dimension.Value.Trim().Equals("auto", StringComparison.OrdinalIgnoreCase) && !TryViewportLength(dimension.Value, 1D, out _, out _)) return true;
         }
         bool acceptsViewBox = name is "svg" or "symbol" or "marker" or "pattern" or "view";
         bool acceptsPreserveAspectRatio = acceptsViewBox || name.Equals("image", StringComparison.Ordinal);

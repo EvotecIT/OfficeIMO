@@ -10,7 +10,8 @@ public sealed class DrawingSvgReaderViewportTests {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg'>"
             + "<line x1='10' y1='30' x2='300' y2='30' style='stroke:blue;stroke-width:20'/></svg>";
         byte[] bytes = Encoding.UTF8.GetBytes(svg);
-        Assert.False(OfficeSvgDrawingReader.TryRead(bytes, out _));
+        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, out OfficeDrawing? standard));
+        Assert.Equal((300D, 150D), (standard!.Width, standard.Height));
 
         var options = new OfficeSvgDrawingReaderOptions { ViewportWidth = 500D, ViewportHeight = 60D };
         Assert.True(OfficeSvgDrawingReader.TryRead(bytes, options, out OfficeDrawing? drawing, out int unsupported));

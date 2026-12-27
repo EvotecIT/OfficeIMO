@@ -363,7 +363,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlRender_BoundedInlineSvgCanUseCallerRasterFallback() {
         const string html = "<body style='margin:0'><svg viewBox='0 0 10 4' style='display:block;width:100px;height:40px'>"
-            + "<rect width='10' height='4' fill='red'/><customPaint/></svg></body>";
+            + "<rect width='10' height='4' fill='red'/><filter id='noise'><feTurbulence/></filter><rect width='1' height='1' filter='url(#noise)'/></svg></body>";
         var options = new HtmlRenderOptions {
             Mode = HtmlRenderMode.Continuous,
             ViewportWidth = 120D,
@@ -518,7 +518,7 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlImages_SvgPrimitivesAndLocalReferencesFlowAsNativeVectorsAcrossPngSvgAndSearchablePdf() {
-        const string svgSource = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20'><defs><symbol id='marker' viewBox='0 0 2 2'><rect width='2' height='2' fill='currentColor'/></symbol></defs><path d='M0 0h20v20H0z' fill='red'/><circle cx='30' cy='10' r='8' fill='blue'/><path d='M22 10A8 6 30 0 1 38 10' fill='none' stroke='black'/><use href='#marker' style='fill:red;color:lime' transform='translate(18 8) scale(2)'/><text x='20' y='18' font-size='4' text-anchor='middle' textLength='20' lengthAdjust='spacingAndGlyphs' fill='black' transform='translate(0 -1)'>Svg<tspan font-weight='bold'>LabelX</tspan></text></svg>";
+        const string svgSource = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20'><defs><symbol id='marker' viewBox='0 0 2 2'><rect width='2' height='2' fill='currentColor'/></symbol></defs><path d='M0 0h20v20H0z' fill='red'/><circle cx='30' cy='10' r='8' fill='blue'/><path d='M22 10A8 6 30 0 1 38 10' fill='none' stroke='black'/><use href='#marker' width='2' height='2' style='fill:red;color:lime' transform='translate(18 8) scale(2)'/><text x='20' y='18' font-size='4' text-anchor='middle' textLength='20' lengthAdjust='spacingAndGlyphs' fill='black' transform='translate(0 -1)'>Svg<tspan font-weight='bold'>LabelX</tspan></text></svg>";
         string data = Convert.ToBase64String(Encoding.UTF8.GetBytes(svgSource));
         string html = "<body style='margin:0'><img id='vector' src='data:image/svg+xml;base64," + data + "' style='display:block;width:80px;height:40px'><div style='font-size:6px;line-height:8px'>SvgPdf</div></body>";
         var options = new HtmlRenderOptions {
@@ -608,7 +608,7 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Fact]
-    public void HtmlImages_SvgDropShadowsRemainManagedVectorEffectsAcrossOutputs() {
+    public void HtmlImages_SvgDropShadowsKeepTheShapeAsVectorAcrossOutputs() {
         const string svgSource = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'><defs>"
             + "<filter id='shadow'><feDropShadow dx='2' dy='1' stdDeviation='1' flood-color='red' flood-opacity='.8'/></filter>"
             + "</defs><rect x='2' y='2' width='4' height='4' fill='blue' filter='url(#shadow)'/></svg>";
@@ -631,12 +631,10 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = pdfResult.ToBytes();
 
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code is HtmlRenderDiagnosticCodes.SvgContentUnsupported or HtmlRenderDiagnosticCodes.SvgRasterFallback);
-        Assert.Empty(visual.Drawing.Images);
-        Assert.Contains("fill=\"#FF0000\"", exportedSvg, StringComparison.Ordinal);
         Assert.Contains("fill=\"#0000FF\"", exportedSvg, StringComparison.Ordinal);
         Assert.True(raster.GetPixel(35, 35).B > 200, raster.GetPixel(35, 35).ToString());
-        Assert.True(raster.GetPixel(80, 50).R > raster.GetPixel(80, 50).B, raster.GetPixel(80, 50).ToString());
-        Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(pdf));
+        Assert.True(raster.GetPixel(62, 45).R > raster.GetPixel(62, 45).B, raster.GetPixel(62, 45).ToString());
+        Assert.Single(PdfCore.PdfImageExtractor.ExtractImages(pdf));
         Assert.DoesNotContain(pdfResult.Report.Warnings, warning => warning.Code == "HtmlPdfDrawingEffectRasterized");
     }
 
@@ -663,13 +661,11 @@ public sealed partial class HtmlRenderingTests {
         string extracted = string.Concat(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText().Where(character => !char.IsWhiteSpace(character)));
 
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code is HtmlRenderDiagnosticCodes.SvgContentUnsupported or HtmlRenderDiagnosticCodes.SvgRasterFallback);
-        Assert.Empty(visual.Drawing.Images);
-        Assert.Contains("fill=\"#FF0000\"", exportedSvg, StringComparison.Ordinal);
         Assert.Contains("fill=\"#0000FF\"", exportedSvg, StringComparison.Ordinal);
         Assert.True(raster.GetPixel(35, 35).B > 200, raster.GetPixel(35, 35).ToString());
-        Assert.True(raster.GetPixel(80, 50).R > raster.GetPixel(80, 50).B, raster.GetPixel(80, 50).ToString());
+        Assert.True(raster.GetPixel(62, 45).R > raster.GetPixel(62, 45).B, raster.GetPixel(62, 45).ToString());
         Assert.Contains("InlineForeign", extracted, StringComparison.Ordinal);
-        Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(pdf));
+        Assert.Single(PdfCore.PdfImageExtractor.ExtractImages(pdf));
     }
 
     [Fact]
@@ -758,7 +754,7 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlImages_UsesDiagnosedCallerCodecFallbackForUnsupportedSvgFilters() {
-        const string svgSource = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 4'><rect width='10' height='4' fill='red' filter='url(#blur)'/></svg>";
+        const string svgSource = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 4'><filter id='noise'><feTurbulence/></filter><rect width='10' height='4' fill='red' filter='url(#noise)'/></svg>";
         string data = Convert.ToBase64String(Encoding.UTF8.GetBytes(svgSource));
         string html = "<img id='filtered' src='data:image/svg+xml;base64," + data + "' style='width:100px;height:40px'>";
         var options = new HtmlRenderOptions {
@@ -784,7 +780,7 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlImages_CallerCodecSvgFallbackUsesAnInternalResourceBudget() {
-        const string svgSource = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 4'><rect width='10' height='4' fill='red' filter='url(#blur)'/></svg>";
+        const string svgSource = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 4'><filter id='noise'><feTurbulence/></filter><rect width='10' height='4' fill='red' filter='url(#noise)'/></svg>";
         string data = Convert.ToBase64String(Encoding.UTF8.GetBytes(svgSource));
         string html = "<img src='data:image/svg+xml;base64," + data + "' style='width:100px;height:40px'>";
         var options = new HtmlRenderOptions {
