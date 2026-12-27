@@ -451,8 +451,7 @@ internal sealed class EmailStorePstMerger {
     }
 
     private bool CanSkipItem(Exception exception) =>
-        _options.ContinueOnError && (exception is IOException || exception is InvalidDataException ||
-            exception is NotSupportedException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore });
+        _options.ContinueOnError && EmailStore.IsUnreadableItem(exception);
 
     private bool CanSkipSource(Exception exception) =>
         _options.ContinueOnSourceError && (exception is IOException || exception is InvalidDataException ||

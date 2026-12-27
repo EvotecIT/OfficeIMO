@@ -253,6 +253,8 @@ public sealed class EmailPgpTests {
         Assert.Equal(OfficeOpenPgpMessageStatus.LimitExceeded,
             Provider.OpenMessage(source, keys, new OfficeOpenPgpOptions { MaxInputBytes = 16 }).Status);
         Assert.Equal(OfficeOpenPgpMessageStatus.Malformed, Provider.OpenMessage(new byte[] { 0x99, 0x01 }, keys).Status);
+        // A password packet whose version does not exist.
+        Assert.Equal(OfficeOpenPgpMessageStatus.Malformed, Provider.OpenMessage(new byte[] { 0xC3, 0x04, 0x94, 0x09, 0x00, 0x08 }, keys).Status);
     }
 
     // The reader rejects some broken MIME structures outright; that is the reader's contract, not the PGP layer's.

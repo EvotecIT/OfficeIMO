@@ -85,6 +85,9 @@ internal sealed class EmailConversationGraphBuilder {
             .ToList();
         itemLimitReached = references.Count > _options.MaxItems;
         if (itemLimitReached) references.RemoveRange(_options.MaxItems, references.Count - _options.MaxItems);
+        // A damaged store can list one item twice. The graph finds its items by identifier, so the first listing stands for both.
+        var listed = new HashSet<string>(StringComparer.Ordinal);
+        references.RemoveAll(reference => !listed.Add(reference.Id.Value));
         return references;
     }
 
@@ -402,7 +405,7 @@ internal sealed class EmailConversationGraphBuilder {
         : BitConverter.ToString(value).Replace("-", string.Empty);
 
     private bool CanContinue(Exception exception) =>
-        _options.ContinueOnError && (exception is InvalidDataException ||
+        _options.ContinueOnError && (exception is InvalidDataException || exception is KeyNotFoundException ||
             exception is NotSupportedException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore });
 
     private static EmailDiagnostic ReadDiagnostic(EmailStoreItemReference reference,

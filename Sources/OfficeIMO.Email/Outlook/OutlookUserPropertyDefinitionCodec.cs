@@ -83,7 +83,7 @@ internal static class OutlookUserPropertyDefinitionCodec {
             }
             return ParseResult.Valid(version, definitions);
         } catch (Exception ex) when (ex is InvalidDataException || ex is ArgumentOutOfRangeException ||
-                                      ex is OverflowException) {
+                                      ex is OverflowException || ex is DecoderFallbackException) {
             return ParseResult.Failed(OutlookUserPropertyDefinitionState.Corrupt, ex.Message, version);
         }
     }

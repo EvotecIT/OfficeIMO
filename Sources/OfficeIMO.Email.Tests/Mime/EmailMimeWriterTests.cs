@@ -185,6 +185,21 @@ public sealed class EmailMimeWriterTests {
         Assert.Equal("Doe, Jane", Assert.Single(roundTrip.Recipients).Address.DisplayName);
     }
 
+    [Theory]
+    [InlineData(EmailFileFormat.Eml)]
+    [InlineData(EmailFileFormat.OutlookMsg)]
+    [InlineData(EmailFileFormat.Tnef)]
+    public void ADamagedHeaderNameDoesNotBecomeAnotherHeader(EmailFileFormat format) {
+        EmailDocument document = EmailDocument.Load(Encoding.ASCII.GetBytes(
+            "To: a@example.com\r\n\u007fSubject: other\r\nFr om: b@example.com\r\nX_Kept.Name: value\r\n\r\ntext"));
+
+        EmailDocument copy = EmailDocument.Load(document.ToBytes(new EmailSaveOptions { Format = format }));
+
+        Assert.True(string.IsNullOrEmpty(copy.Subject), copy.Subject);
+        Assert.Null(copy.From?.Address);
+        Assert.Contains(copy.Headers, header => header.Name == "X_Kept.Name" && header.Value == "value");
+    }
+
     [Fact]
     public void FoldsLongInternationalHeadersIntoCompliantEncodedWords() {
         string subject = string.Concat(Enumerable.Repeat("日本語の長い件名", 12));
