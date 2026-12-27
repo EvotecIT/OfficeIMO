@@ -682,7 +682,9 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool TryGetNativeSdtRunPropertyValue(WordDocument document, OfficeXmlNode sdtRun, out string? value) {
             OfficeXmlNode properties = sdtRun.WChild("sdtPr");
-            if (properties.IsNone || !IsNativePropertyBoundStructuredBlock(properties)) {
+            // Tracked content is shown as it was typed, with its review marks, and not replaced by the property.
+            OfficeXmlNode content = sdtRun.WChild("sdtContent");
+            if (properties.IsNone || content.WChild("del").Exists || content.WChild("ins").Exists || !IsNativePropertyBoundStructuredBlock(properties)) {
                 value = null;
                 return false;
             }
