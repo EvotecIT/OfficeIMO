@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Email",
+    "OfficeIMO.BrowserData",
+    "PSWriteOffice"
+  ],
+  "description": "Mail exports check the source before reading individual messages and apply attachment limits to embedded messages and calendar imports. Browser imports check bookmark counts earlier, and PowerShell removes control characters from findings."
+}

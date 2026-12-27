@@ -1,0 +1,20 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Word.Html",
+    "OfficeIMO.Word.OpenDocument",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.PowerPoint.OpenDocument",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Rtf.Pdf",
+    "OfficeIMO.Visio",
+    "OfficeIMO.Core",
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "Document readers and renderers limit nested content, repeated layout work and expanded images, fonts and chart labels. Large documents reuse lookups for fields, styles, formulas and page geometry."
+}
