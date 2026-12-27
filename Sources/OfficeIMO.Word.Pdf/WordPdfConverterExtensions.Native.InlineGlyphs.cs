@@ -91,11 +91,11 @@ public static partial class WordPdfConverterExtensions {
                 started = node == fieldBegin;
                 continue;
             }
+            // What a tracked change removed or moved away is not there without its markup.
+            if (!ShowsNativeRevisionMarkup && (node.Ancestor(WordXml.W, "del").Exists || node.Ancestor(WordXml.W, "moveFrom").Exists)) continue;
             if (separated && ((node.IsW("t") || node.IsW("delText")) && node.InnerText.Length > 0 || node.IsW("sym") || node.IsW("drawing") || node.Is(WordXml.V, "imagedata") && !IsNativeVmlHidden(node.Parent) ||
                 node.Parent.IsW("r") && WordOwnedText.ReadVisibleRunControl(node) != null) &&
-                !IsNativeHiddenRunContent(document, node) &&
-                // Text that a tracked change removed or moved away is not there without its markup.
-                (ShowsNativeRevisionMarkup || node.Ancestor(WordXml.W, "del").IsNone && node.Ancestor(WordXml.W, "moveFrom").IsNone)) return true;
+                !IsNativeHiddenRunContent(document, node)) return true;
             if (!node.IsW("fldChar")) continue;
             switch (node.WAttr("fldCharType")) {
                 case "begin":

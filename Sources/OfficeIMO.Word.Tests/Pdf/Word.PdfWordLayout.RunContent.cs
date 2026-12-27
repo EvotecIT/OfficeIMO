@@ -129,6 +129,8 @@ public sealed partial class WordPdfWordLayoutTests {
     [Theory]
     [InlineData(WordPdfMarkupView.Inline, "<w:delText>STORED</w:delText>", false)]
     [InlineData(WordPdfMarkupView.Final, "<w:delText>STORED</w:delText>", true)]
+    // The first end of the field is removed too, so the text after it still belongs to the result.
+    [InlineData(WordPdfMarkupView.Final, "<w:fldChar w:fldCharType=\"end\"/></w:r></w:del><w:r><w:t>STORED</w:t></w:r><w:del w:id=\"2\" w:author=\"A\" w:date=\"2024-01-01T00:00:00Z\"><w:r>", false)]
     [InlineData(WordPdfMarkupView.Final, "<w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" type=\"#_x0000_t75\" style=\"width:20pt;height:20pt\"><v:imagedata r:id=\"{image}\"/></v:shape></w:pict>", true)]
     public void SaveAsPdf_DropDownWithARemovedResultIsFilledIn(WordPdfMarkupView view, string result, bool filled) {
         using WordDocument document = Load("<w:p><w:r><w:fldChar w:fldCharType=\"begin\"><w:ffData><w:enabled/><w:ddList><w:listEntry w:val=\"ENTRY\"/></w:ddList></w:ffData></w:fldChar></w:r>" +
