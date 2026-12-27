@@ -86,6 +86,20 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(Next(InlinePicture(10D)), Next(Inline(10D, Shape(0, 100D, BoxHeight, "<a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>", "<a:noFill/>", null, "t"))), 0.15D);
     }
 
+    // The mark of an empty paragraph in a cell counts, whatever the cell says, when the paragraph has any border property.
+    [Theory]
+    [InlineData("w:val=\"none\" w:sz=\"0\" w:space=\"0\"", 30D)]
+    [InlineData("w:val=\"nil\"", 0D)]
+    [InlineData("w:val=\"none\" w:sz=\"0\" w:space=\"4\"", 0D)]
+    public void SaveAsPdf_HiddenEndMarkOfAParagraphWithABorderPropertyKeepsItsLine(string border, double hidden) {
+        double Next(string properties) {
+            string empty = Line($"<w:pBdr><w:left {border} w:color=\"auto\"/></w:pBdr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"600\" w:lineRule=\"exact\"/>", null);
+            using PdfPigDocument pdf = Render(Table(200D, Row(Cell(200D, Exact("CELL", 20D) + empty, properties))) + Exact("AFTER", 20D));
+            return Baseline(pdf, "AFTER");
+        }
+        Assert.Equal(hidden, Next("<w:hideMark/>") - Next(string.Empty), 0.1D);
+    }
+
     // A content control bound to a property shows its tracked text as typed, not the value of the property.
     [Theory]
     [InlineData("ins", "t")]
