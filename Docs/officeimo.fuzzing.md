@@ -210,7 +210,7 @@ without end. The defects were raw framework exceptions, grouped by cause:
 - **Structure.** An HTML list item outside a list and a LaTeX item with an unclosed argument failed the conversion.
 
 The address book, Apple Mail, signature, encryption, report, salvage, package, volume, recovery, writer and browser targets
-ran for 10 minutes each, and the older mail and archive targets again for 90 seconds each. Hand-made files with deep nesting,
+ran for 10 minutes each, and the older mail and archive targets again for 90 seconds to 3 minutes each. Hand-made files with deep nesting,
 references to themselves, decompression bombs and huge declared sizes went through the new targets as well. No input hung,
 used up memory or ended the process. The defects:
 
