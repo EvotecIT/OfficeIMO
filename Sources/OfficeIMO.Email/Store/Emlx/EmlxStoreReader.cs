@@ -12,18 +12,21 @@ internal sealed class EmlxStoreReader {
     private readonly long _propertyLimit;
     private readonly EmailStoreReadResources? _resources;
     private readonly bool _preferStreaming;
+    private readonly bool _keepsOriginal;
     private readonly Func<string, Stream?>? _partialPartOpener;
     private readonly List<EmailDiagnostic> _diagnostics = new List<EmailDiagnostic>();
 
     internal EmlxStoreReader(EmailStoreReaderOptions options, bool? includeAttachmentContent = null, long? maxDecodedPropertyBytes = null,
         bool includeEmbeddedMessages = true, EmailStoreReadResources? resources = null,
-        bool preferStreamingAttachmentContent = false, Func<string, Stream?>? partialPartOpener = null) {
+        bool preferStreamingAttachmentContent = false, Func<string, Stream?>? partialPartOpener = null,
+        bool keepsOriginal = false) {
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _includeAttachmentContent = includeAttachmentContent;
         _includeEmbeddedMessages = includeEmbeddedMessages && options.EmlxMessageOptions?.IncludeEmbeddedMessages != false;
         _resources = resources;
         _preferStreaming = preferStreamingAttachmentContent;
         _partialPartOpener = partialPartOpener;
+        _keepsOriginal = keepsOriginal;
         _propertyLimit = Math.Min(options.MaxDecodedPropertyBytes, maxDecodedPropertyBytes ?? options.MaxDecodedPropertyBytes);
     }
 
@@ -78,7 +81,7 @@ internal sealed class EmlxStoreReader {
             ? EmlxPartialMessageRecovery.Restore(messageStream, _options, _propertyLimit, _partialPartOpener, _diagnostics, cancellationToken) : null;
         using var bufferedMessage = new BufferedStream(recovery?.Message ?? messageStream, 64 * 1024);
         using EmailReadResult emailResult = EmailStoreMessageReader.Read(bufferedMessage, _options, cancellationToken,
-            _includeAttachmentContent, _propertyLimit, _includeEmbeddedMessages, _preferStreaming);
+            _keepsOriginal && !isPartial, out byte[]? original, _includeAttachmentContent, _propertyLimit, _includeEmbeddedMessages, _preferStreaming);
         stream.Position = checked(messageStart + declaredMessageBytes);
         CopyDiagnostics(emailResult.Diagnostics);
 
@@ -117,7 +120,8 @@ internal sealed class EmlxStoreReader {
             loadedParts &= ~EmailStoreItemReadParts.AttachmentContent;
         if (!_includeEmbeddedMessages) loadedParts &= ~EmailStoreItemReadParts.EmbeddedItems;
         folder.MutableItems.Add(new EmailStoreItem(
-            itemId, FolderId, document, loadedParts: loadedParts, format: EmailStoreFormat.Emlx) { DecodedPropertyBytes = decodedPropertyBytes });
+            itemId, FolderId, document, loadedParts: loadedParts, format: EmailStoreFormat.Emlx) {
+            DecodedPropertyBytes = decodedPropertyBytes, OriginalMessage = original });
         _resources?.Adopt(emailResult);
         return new EmailStoreReadResult(store, _diagnostics.AsReadOnly(), stream.Length);
     }

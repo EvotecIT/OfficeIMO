@@ -113,7 +113,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
                 ? EmailStoreItemSummary.FromItem(item)
                 : aggregate.Backend.ReadSummary(aggregate.Reference, cancellationToken);
             return new EmailStoreItem(reference.Id.Value, reference.FolderId.Value, item.Document,
-                loadedParts: item.LoadedParts, format: Format, summary: summary);
+                loadedParts: item.LoadedParts, format: Format, summary: summary) { OriginalMessage = item.OriginalMessage };
         }
         if (!_filesById.TryGetValue(reference.Id.Value, out MailboxFile? file) ||
             file.FolderId != reference.FolderId.Value || reference.IsAssociated || reference.IsOrphaned) {
@@ -125,17 +125,20 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
         using (FileStream stream = OpenRegularMailboxFile(file.Path)) {
             ValidateFileSource(file, stream, cancellationToken);
             EmailDocument document;
+            byte[]? original;
             if (file.IsEmlx) {
                 EmailStoreReadResult result = new EmlxStoreReader(_options, includeAttachmentContent, options.MaxDecodedPropertyBytes,
                     includeEmbeddedMessages, _resources, options.PreferStreamingAttachmentContent,
-                    part => OpenPartialPart(file, part, cancellationToken))
+                    part => OpenPartialPart(file, part, cancellationToken), options.KeepsOriginal)
                     .Read(stream, Path.GetFileName(file.Path), cancellationToken);
                 ValidateFileSource(file, stream, cancellationToken);
                 foreach (EmailDiagnostic diagnostic in result.Diagnostics) AddDiagnostic(diagnostic, file.RelativePath);
-                document = result.Store.Folders.SelectMany(folder => folder.Items).Single().Document;
+                EmailStoreItem item = result.Store.Folders.SelectMany(folder => folder.Items).Single();
+                document = item.Document;
+                original = item.OriginalMessage;
             } else {
                 using EmailReadResult result = EmailStoreMessageReader.Read(stream, _options, cancellationToken,
-                    includeAttachmentContent, options.MaxDecodedPropertyBytes, includeEmbeddedMessages, options.PreferStreamingAttachmentContent);
+                    options.KeepsOriginal, out original, includeAttachmentContent, options.MaxDecodedPropertyBytes, includeEmbeddedMessages, options.PreferStreamingAttachmentContent);
                 CopyDiagnostics(result.Diagnostics, file.RelativePath);
                 document = result.Document;
                 ValidateFileSource(file, stream, cancellationToken);
@@ -152,7 +155,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
             if (!includeAttachmentContent) loadedParts &= ~EmailStoreItemReadParts.AttachmentContent;
             if (!includeEmbeddedMessages) loadedParts &= ~EmailStoreItemReadParts.EmbeddedItems;
             return new EmailStoreItem(file.Id, file.FolderId, document,
-                loadedParts: loadedParts, format: EmailStoreFormat.MailboxDirectory);
+                loadedParts: loadedParts, format: EmailStoreFormat.MailboxDirectory) { OriginalMessage = original };
         }
     }
 

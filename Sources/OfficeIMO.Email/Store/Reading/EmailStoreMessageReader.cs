@@ -16,12 +16,22 @@ internal static class EmailStoreMessageReader {
 
     internal static EmailReadResult Read(Stream stream, EmailStoreReaderOptions options,
         CancellationToken cancellationToken, bool? includeAttachmentContent = null, long? maxDecodedPropertyBytes = null,
-        bool includeEmbeddedMessages = true, bool preferStreamingAttachmentContent = false) {
+        bool includeEmbeddedMessages = true, bool preferStreamingAttachmentContent = false) =>
+        Read(stream, options, cancellationToken, keepsOriginal: false, out _, includeAttachmentContent, maxDecodedPropertyBytes,
+            includeEmbeddedMessages, preferStreamingAttachmentContent);
+
+    /// <summary>Reads a message and, when asked and read into memory, returns the bytes it was read from.</summary>
+    internal static EmailReadResult Read(Stream stream, EmailStoreReaderOptions options,
+        CancellationToken cancellationToken, bool keepsOriginal, out byte[]? original, bool? includeAttachmentContent,
+        long? maxDecodedPropertyBytes, bool includeEmbeddedMessages, bool preferStreamingAttachmentContent) {
+        original = null;
         try {
             var reader = new EmailDocumentReader(CreateOptions(options, includeAttachmentContent, maxDecodedPropertyBytes, includeEmbeddedMessages));
-            return preferStreamingAttachmentContent || !(includeAttachmentContent ?? options.RetainAttachmentContent)
-                ? reader.ReadDocument(stream, OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, cancellationToken: cancellationToken)
-                : reader.ReadDocument(stream, cancellationToken);
+            if (preferStreamingAttachmentContent || !(includeAttachmentContent ?? options.RetainAttachmentContent))
+                return reader.ReadDocument(stream, OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, cancellationToken: cancellationToken);
+            if (!keepsOriginal) return reader.ReadDocument(stream, cancellationToken);
+            original = EmailByteReader.ReadAll(stream, options.MaxMessageBytes, cancellationToken);
+            return reader.ReadOwned(original, cancellationToken);
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
             throw ConvertLimit(exception);
         }
