@@ -15,9 +15,11 @@ namespace OfficeIMO.OpenXml.Internal {
             // Literal cached charts have no workbook source whose hidden rows can affect plotting.
             OfficeXmlNode plot = chart.Child(NsC, "plotArea");
             if (plot.DescendantsWhere(IsSourceFormula, limit: 1).Count == 0) return true;
+            // A linked workbook is not part of the file. Office plots the stored points without opening it.
+            if (part.ChartSpace.Child(NsC, "externalData").Exists && part.EmbeddedPackages(1).Count == 0) return true;
             try {
                 // Without any workbook reference the cache is the only source, and Office plots it
-                // as written. An unresolved or external workbook link fails closed.
+                // as written.
                 var embedded = OfficeOpenXmlChartWriter.GetSharedEmbeddedWorkbook(part);
                 if (embedded == null) return true;
                 using OfficeOpcPackage workbook = OpenWorkbook(embedded);
@@ -93,12 +95,10 @@ namespace OfficeIMO.OpenXml.Internal {
                         ? offsets.Length
                         : (long?)source.FirstDescendant(NsC, "ptCount").UIntVal() ?? 0L;
                     // A series whose value cells are all hidden is left out with its categories, so it needs no
-                    // padding and sets no length; the others are padded to the longest series or category list kept.
+                    // padding and sets no length; the others are padded to the longest series kept.
                     var kept = plot.ContentDescendants(NsC, "val")
-                        .Select(values => (Values: Length(values), Categories: values.Parent.Child(NsC, "cat") is { IsNone: false } categories ? Length(categories) : 0L))
-                        .Where(item => item.Values != 0L).ToArray();
-                    long projected = kept.Select(item => Math.Max(item.Values, item.Categories)).DefaultIfEmpty(0L).Max();
-                    if (kept.Any(item => item.Values < projected))
+                        .Select(Length).Where(length => length != 0L).ToArray();
+                    if (kept.Distinct().Count() > 1)
                         return Fail("Hidden cells leave chart series shorter than the chart, which a zero blank rule would draw.", out reason);
                 }
                 visibility = new SourceVisibility(visible);

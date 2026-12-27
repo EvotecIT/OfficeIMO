@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel {
             var series = new IReadOnlyList<double>[data.Series.Count];
             var xValues = new IReadOnlyList<double>?[data.Series.Count];
             var sizes = new IReadOnlyList<double>?[data.Series.Count];
-            bool changed = false, countsCategories = !seriesList.Any(HasCategorySource);
+            bool changed = false;
             for (int index = 0; index < data.Series.Count; index++) {
                 ExcelChartSeries current = data.Series[index];
                 OfficeXmlNode element = seriesList[index];
@@ -40,8 +40,8 @@ namespace OfficeIMO.Excel {
                     ? element.Child(C, "yVal")
                     : element.Child(C, "val");
                 IReadOnlyList<double> values = current.Values;
-                // Without categories a shorter series is filled up to the longest one with positions that have no cell.
-                if (countsCategories && !IsXySeries(element) && CountCells(valueSource) is int cells && cells < values.Count) values = values.Take(cells).ToArray();
+                // A shorter series is filled up to the longest one with positions that have no cell.
+                if (!IsXySeries(element) && CountCells(valueSource) is int cells && cells < values.Count) values = values.Take(cells).ToArray();
                 int[]? valueOffsets = VisibleOffsets(valueSource, values.Count);
                 bool counted = current.BubbleSizes != null && CountsBubbles(element.Child(C, "xVal"));
                 int[]? xOffsets = current.XValues == null || counted ? null : VisibleOffsets(element.Child(C, "xVal"), current.XValues.Count);
@@ -86,7 +86,8 @@ namespace OfficeIMO.Excel {
                 if (cached == null) return null;
                 sourceCategories = cached;
             }
-            int[]? categoryOffsets = VisibleOffsets(categorySource, sourceCategories.Count);
+            // The names are as many as the values, whatever the number of their cells is.
+            int[]? categoryOffsets = VisibleOffsets(categorySource, CountCells(categorySource) ?? sourceCategories.Count);
             // Hidden category cells change the labels even when every value cell is visible.
             if (!changed && categoryOffsets == null) return data;
             IReadOnlyList<string> categories = Select(sourceCategories, categoryOffsets);
@@ -138,7 +139,7 @@ namespace OfficeIMO.Excel {
                 ? hidden.GetVisibleOffsets(range.FirstRow, range.LastRow, range.FirstColumn, range.LastColumn) : null;
 
         private static int? CountCells(OfficeXmlNode source) =>
-            TryParseSheetQualifiedRange(ReferenceFormula(source, "numRef"), out _, out string range) &&
+            TryParseSheetQualifiedRange(ReferenceFormula(source, "numRef") ?? ReferenceFormula(source, "strRef"), out _, out string range) &&
             TryParseRange(range, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)
                 ? (int)Math.Min(int.MaxValue, (long)(lastRow - firstRow + 1) * (lastColumn - firstColumn + 1)) : null;
 

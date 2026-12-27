@@ -915,6 +915,12 @@ namespace OfficeIMO.Excel {
             return value != null && value != "solid" && !TryMapPresetLineDash(value, out _);
         }
 
+        // Office writes these on every line and surface: how the corners of a line meet, line ends without arrows and an empty list of effects.
+        private static bool IsNeutralImageExportShapeNode(OfficeXmlNode node) =>
+            node.Is(A, "round") || node.Is(A, "bevel") || node.Is(A, "miter") ||
+            (node.Is(A, "headEnd") || node.Is(A, "tailEnd")) && node.Attribute("type") is (null or "none") ||
+            (node.Is(A, "effectLst") || node.Is(A, "sp3d")) && node.FirstChild.IsNone && !node.HasAttributes;
+
         private static bool HasUnsupportedImageExportGridlineStyle(OfficeXmlNode chartSpace, ExcelPartRef workbookPart) {
             foreach (OfficeXmlNode gridlines in chartSpace.Descendants(C, "majorGridlines")) {
                 OfficeXmlNode properties = gridlines.Child(C, "spPr");
@@ -939,8 +945,10 @@ namespace OfficeIMO.Excel {
             }
 
             foreach (OfficeXmlNode child in properties.Children()) {
+                if (IsNeutralImageExportShapeNode(child) || child.Is(A, "noFill")) continue;
                 if (child.Is(A, "ln")) {
                     foreach (OfficeXmlNode outlineChild in child.Children()) {
+                        if (IsNeutralImageExportShapeNode(outlineChild)) continue;
                         if (outlineChild.Is(A, "solidFill")) {
                             if (!TryGetSolidLine(properties, workbookPart, out _)) {
                                 return false;
@@ -988,8 +996,10 @@ namespace OfficeIMO.Excel {
             }
 
             foreach (OfficeXmlNode child in properties.Children()) {
+                if (IsNeutralImageExportShapeNode(child) || child.Is(A, "noFill")) continue;
                 if (child.Is(A, "ln")) {
                     foreach (OfficeXmlNode outlineChild in child.Children()) {
+                        if (IsNeutralImageExportShapeNode(outlineChild)) continue;
                         if (outlineChild.Is(A, "solidFill")) {
                             if (!TryGetSolidLine(properties, workbookPart, out _)) {
                                 return false;
@@ -1175,6 +1185,7 @@ namespace OfficeIMO.Excel {
             }
 
             foreach (OfficeXmlNode child in properties.Children()) {
+                if (IsNeutralImageExportShapeNode(child)) continue;
                 if (child.Is(A, "solidFill")) {
                     if (!TryGetSolidFill(properties, workbookPart, out _)) {
                         return false;
@@ -1193,6 +1204,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     foreach (OfficeXmlNode outlineChild in child.Children()) {
+                        if (IsNeutralImageExportShapeNode(outlineChild)) continue;
                         if (outlineChild.Is(A, "solidFill")) {
                             if (!TryGetSolidLine(properties, workbookPart, out _)) {
                                 return false;
@@ -1268,6 +1280,7 @@ namespace OfficeIMO.Excel {
             }
 
             foreach (OfficeXmlNode child in properties.Children()) {
+                if (IsNeutralImageExportShapeNode(child)) continue;
                 if (child.Is(A, "solidFill")) {
                     if (!TryGetSolidFill(properties, workbookPart, out _)) {
                         return false;
@@ -1282,6 +1295,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     foreach (OfficeXmlNode outlineChild in child.Children()) {
+                        if (IsNeutralImageExportShapeNode(outlineChild)) continue;
                         if (outlineChild.Is(A, "solidFill")) {
                             if (!TryGetSolidLine(properties, workbookPart, out _)) {
                                 return false;
@@ -1340,6 +1354,7 @@ namespace OfficeIMO.Excel {
             }
 
             foreach (OfficeXmlNode child in properties.Children()) {
+                if (IsNeutralImageExportShapeNode(child)) continue;
                 if (child.Is(A, "noFill")) continue;
                 if (child.Is(A, "solidFill")) {
                     if (!TryGetSolidFill(properties, workbookPart, out _)) {
@@ -1351,6 +1366,7 @@ namespace OfficeIMO.Excel {
 
                 if (child.Is(A, "ln")) {
                     foreach (OfficeXmlNode outlineChild in child.Children()) {
+                        if (IsNeutralImageExportShapeNode(outlineChild)) continue;
                         if (outlineChild.Is(A, "noFill")) continue;
                         if (outlineChild.Is(A, "solidFill")) {
                             if (!TryGetSolidLine(properties, workbookPart, out _)) {

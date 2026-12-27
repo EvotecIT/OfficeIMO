@@ -204,7 +204,8 @@ namespace OfficeIMO.Excel {
             unsupportedReason = null;
             try {
                 ExcelPartRef chartPart = ChartPartRef();
-                ExcelChartDataRange? range = _dataRange ?? ExcelChartUtils.TryExtractDataRange(chartPart);
+                bool pivot = ExcelChartUtils.IsPivotChart(chartPart);
+                ExcelChartDataRange? range = _dataRange ?? (pivot ? null : ExcelChartUtils.TryExtractDataRange(chartPart));
                 ExcelSheet sheet = DataContextSheet(range);
                 ExcelChartData? chartData = range == null
                     ? ExcelChartUtils.TryReadChartData(chartPart, sheet)
@@ -219,7 +220,7 @@ namespace OfficeIMO.Excel {
                 bool[]? hiddenSeries = null;
                 // Custom error amounts lose the same hidden cells as the values, whenever the values lost any.
                 ExcelSheet? selectVisibleAmountsFrom = null;
-                if (OfficeOpenXmlChartSourceVisibility.PlotsVisibleCellsOnly(chartPart.Root.Child(C, "chart"))) {
+                if (!pivot && OfficeOpenXmlChartSourceVisibility.PlotsVisibleCellsOnly(chartPart.Root.Child(C, "chart"))) {
                     ExcelChartData? allPoints = chartData;
                     chartData = ExcelChartUtils.SelectVisiblePoints(chartPart, sheet, chartData, out hiddenSeries);
                     if (chartData == null) {

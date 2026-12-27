@@ -59,16 +59,19 @@ namespace OfficeIMO.OpenXml.Internal {
                 OfficeXmlNode categorySource = element.Child(NsC, "cat");
                 var labels = SourceVisibility.Select(visibility, categorySource,
                     OfficeOpenXmlChartCacheReader.ReadCachedStrings(categorySource, maximumPoints));
-                if (labels.Count > categories.Count) {
+                // Office names the axis after the first series with names, also when a later one has more of them.
+                if (forDataUpdate ? labels.Count > categories.Count : categories.Count == 0 && labels.Count > 0) {
                     categories = labels;
                     categoriesShortened = SourceVisibility.Filters(visibility, categorySource);
                 } else if (categories.Count == 0 && SourceVisibility.Filters(visibility, categorySource)) {
                     // Every category cell is hidden: Office leaves the labels empty until a longer list is found.
                     categoriesShortened = true;
                 }
-                maximumLength = Math.Max(maximumLength, Math.Max(values.Count, labels.Count));
+                // The axis is as long as the longest list of values, and further names have no place on it.
+                maximumLength = Math.Max(maximumLength, forDataUpdate ? Math.Max(values.Count, labels.Count) : values.Count);
             }
             if (maximumLength == 0) return null;
+            if (categories.Count > maximumLength) categories = categories.Take(maximumLength).ToArray();
             // A series shortened by hidden cells has no point past its end. Without missing values that position
             // would read as zero, so such a chart is left to a caller that keeps missing values.
             if (!keepMissingValues && populated.Any(item => item.Values.Count < maximumLength &&
