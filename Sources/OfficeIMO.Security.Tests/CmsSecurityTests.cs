@@ -655,6 +655,22 @@ public sealed class CmsSecurityTests {
                 Array.Empty<string>()),
             findings: Array.Empty<SecurityFinding>());
 
+    [Fact]
+    public void TimestampWithAnInvalidSignatureIsRefusedBeforeItsCertificateChainIsBuilt() {
+        using X509Certificate2 authority = CmsPadesSigningTests.CreateCertificate(false, tsa: true);
+        bool chainBuilt = false;
+        var client = new Rfc3161TimestampClient((request, _) => {
+            byte[] response = CmsPadesSigningTests.CreateResponse(request, authority);
+            response[response.Length - 1] ^= 1; // The signature value is the last field.
+            return Task.FromResult(response);
+        }, new CertificateValidationOptions { ChainEvaluator = (_, _) => chainBuilt = true });
+
+        CryptographicException refused = Assert.Throws<CryptographicException>(() => client.GetTimestamp(Encoding.UTF8.GetBytes("signature value")));
+
+        Assert.Contains("TSA token validation failed", refused.Message, StringComparison.Ordinal);
+        Assert.False(chainBuilt);
+    }
+
 #if NETFRAMEWORK
     [Fact]
     public void ChainIsNotBuiltWhenTheRuntimeCannotTurnCertificateDownloadsOff() {

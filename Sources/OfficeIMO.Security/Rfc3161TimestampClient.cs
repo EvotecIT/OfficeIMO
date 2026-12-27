@@ -118,13 +118,17 @@ public sealed class Rfc3161TimestampClient {
             throw new CryptographicException("The TSA response is not valid: " + exception.Message, exception);
         }
         byte[] encoded = token.GetEncoded();
-        Rfc3161TimestampVerificationResult result = Rfc3161TimestampVerifier.Verify(encoded, timestampedData, _validation.ForSigning(),
-            _maximumResponseBytes);
-        if (result.Status != SecurityValidationStatus.Valid) {
-            throw new CryptographicException("TSA token validation failed: " + string.Join("; ", result.Findings.Select(finding => finding.Message)));
-        }
-        return encoded;
+        // Building the chain can download the issuers that the token's certificates name, so the token has to be sound first.
+        var withoutChain = new CertificateValidationOptions { ValidateChain = false, VerificationTime = _validation.VerificationTime };
+        withoutChain.ExtraCertificates.AddRange(_validation.ExtraCertificates);
+        Rfc3161TimestampVerificationResult result = Rfc3161TimestampVerifier.Verify(encoded, timestampedData, withoutChain, _maximumResponseBytes);
+        if (result.Status == SecurityValidationStatus.Invalid) throw InvalidToken(result);
+        result = Rfc3161TimestampVerifier.Verify(encoded, timestampedData, _validation.ForSigning(), _maximumResponseBytes);
+        return result.Status == SecurityValidationStatus.Valid ? encoded : throw InvalidToken(result);
     }
+
+    private static CryptographicException InvalidToken(Rfc3161TimestampVerificationResult result) =>
+        new("TSA token validation failed: " + string.Join("; ", result.Findings.Select(finding => finding.Message)));
 
     /// <summary>Synchronous adapter for CMS signing's timestamp callback.</summary>
     public byte[] GetTimestamp(byte[] timestampedData) =>

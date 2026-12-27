@@ -16,7 +16,7 @@ internal static partial class OfficeVbaSignatureService {
     public static OfficeVbaSignatureInfo Inspect(
         string path,
         OfficeVbaSignatureInspectionOptions? options = null) =>
-        InspectCore(path, null, options ?? new OfficeVbaSignatureInspectionOptions(), justSigned: false);
+        InspectCore(path, null, options ?? new OfficeVbaSignatureInspectionOptions(), written: null);
 
     /// <summary>Inspects and cryptographically validates VBA signature profile carriers.</summary>
     public static OfficeVbaSignatureInfo Inspect(
@@ -24,7 +24,7 @@ internal static partial class OfficeVbaSignatureService {
         IOfficeSecurityProvider securityProvider,
         OfficeVbaSignatureInspectionOptions? options = null) {
         ArgumentNullException.ThrowIfNull(securityProvider);
-        return InspectCore(path, securityProvider, options ?? new OfficeVbaSignatureInspectionOptions(), justSigned: false);
+        return InspectCore(path, securityProvider, options ?? new OfficeVbaSignatureInspectionOptions(), written: null);
     }
 
     /// <summary>Validates the highest-precedence VBA signature against CMS policy and managed MS-OVBA content binding.</summary>
@@ -33,15 +33,15 @@ internal static partial class OfficeVbaSignatureService {
         IOfficeSecurityProvider securityProvider,
         OfficeVbaSignatureInspectionOptions? options = null) {
         ArgumentNullException.ThrowIfNull(securityProvider);
-        return ValidateCore(path, securityProvider, options ?? new OfficeVbaSignatureInspectionOptions(), justSigned: false);
+        return ValidateCore(path, securityProvider, options ?? new OfficeVbaSignatureInspectionOptions(), written: null);
     }
 
     private static OfficeVbaSignatureValidationResult ValidateCore(
         string path,
         IOfficeSecurityProvider securityProvider,
         OfficeVbaSignatureInspectionOptions options,
-        bool justSigned) {
-        OfficeVbaSignatureInfo info = InspectCore(path, securityProvider, options, justSigned);
+        IReadOnlyDictionary<OfficeVbaSignatureProfile, byte[]>? written) {
+        OfficeVbaSignatureInfo info = InspectCore(path, securityProvider, options, written);
         var findings = new List<OfficeVbaSignatureFinding>(info.Findings);
         findings.AddRange(info.Signatures.SelectMany(signature => signature.Findings));
         OfficeVbaSignaturePartInfo? selected = info.Signatures
@@ -123,7 +123,7 @@ internal static partial class OfficeVbaSignatureService {
         string filePath,
         IOfficeSecurityProvider? securityProvider,
         OfficeVbaSignatureInspectionOptions options,
-        bool justSigned) {
+        IReadOnlyDictionary<OfficeVbaSignatureProfile, byte[]>? written) {
         ValidateOptions(options);
         string fullPath = NormalizePath(filePath);
         bool macroEnabled = IsMacroEnabledPath(fullPath);
@@ -171,7 +171,7 @@ internal static partial class OfficeVbaSignatureService {
                 hash = BitConverter.ToString(algorithm.ComputeHash(vbaBytes)).Replace("-", string.Empty);
             }
             IReadOnlyList<OfficeVbaSignaturePartInfo> signatures = InspectRelationships(
-                archive, vbaUri, securityProvider, options, findings, justSigned);
+                archive, vbaUri, securityProvider, options, findings, written);
             return new OfficeVbaSignatureInfo(fullPath, macroEnabled, true, vbaUri,
                 vbaBytes.LongLength, hash, signatures, findings);
         } catch (Exception exception) when (exception is IOException or InvalidDataException or XmlException or CryptographicException) {
@@ -187,7 +187,7 @@ internal static partial class OfficeVbaSignatureService {
         IOfficeSecurityProvider? provider,
         OfficeVbaSignatureInspectionOptions options,
         ICollection<OfficeVbaSignatureFinding> findings,
-        bool justSigned) {
+        IReadOnlyDictionary<OfficeVbaSignatureProfile, byte[]>? written) {
         string relationshipsUri = GetRelationshipPartUri(vbaUri);
         if (!archive.ContainsPart(relationshipsUri)) return Array.Empty<OfficeVbaSignaturePartInfo>();
         XDocument relationships = LoadXml(archive.ReadPart(relationshipsUri, options.MaxSignatureBytes, nameof(options.MaxSignatureBytes)));
@@ -203,7 +203,7 @@ internal static partial class OfficeVbaSignatureService {
         var profiles = new HashSet<OfficeVbaSignatureProfile>();
         long totalBytes = 0;
         ICmsVerificationSession? session = provider != null && options.ValidateCms
-            ? provider.CreateCmsVerificationSession(justSigned ? options.CmsVerification.ForSigning() : options.CmsVerification)
+            ? provider.CreateCmsVerificationSession(written != null ? options.CmsVerification.ForSigning() : options.CmsVerification)
             : null;
         try {
             foreach (XElement declaration in declarations) {
@@ -230,6 +230,12 @@ internal static partial class OfficeVbaSignatureService {
                 totalBytes = checked(totalBytes + encoded.LongLength);
                 if (totalBytes > options.MaxTotalSignatureBytes) {
                     throw new OfficeLimitExceededException("security", "MaxTotalSignatureBytes", options.MaxTotalSignatureBytes, message: "The aggregate VBA signature bytes exceed the configured limit.");
+                }
+                // The signing policy may allow certificate downloads, so it only applies to the signatures this process wrote.
+                if (written != null && !(written.TryGetValue(profile, out byte[]? expected) && encoded.SequenceEqual(expected))) {
+                    findings.Add(Finding("VbaSignatureUnexpected", OfficePackageSignatureValidationState.Failed,
+                        "The package still contains a " + profile + " VBA signature that was not created by this signing operation.", profile));
+                    continue;
                 }
                 archive.TryGetContentType(partUri, out string contentType);
                 signatures.Add(InspectPart(profile, partUri, relationshipType!, contentType ?? string.Empty,
