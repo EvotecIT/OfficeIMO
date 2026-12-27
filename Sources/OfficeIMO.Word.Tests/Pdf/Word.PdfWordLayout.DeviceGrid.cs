@@ -172,6 +172,16 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.InRange((letters[block].StartBaseLine.X - letters[block - 1].StartBaseLine.X) / 0.12D, 21.5D, 21.8D);
     }
 
+    // Margins of 56.7 and 72.6 points are 236.25 and 302.5 of the 1/300 inch steps of Word for Mac.
+    [Theory]
+    [InlineData(1134, 236D)]
+    [InlineData(1452, 302D)]
+    public void WordForMacStartsALineOnAWholeStep(int left, double column) {
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText("E", 20)), left, WordPdfWordEdition.WordForMac);
+
+        Assert.Equal(column * 0.24D, Assert.Single(pdf.GetPage(1).Letters).StartBaseLine.X, 2);
+    }
+
     // A 12 point Arial line is 57 whole steps high in Word for Mac. Half of that, the leading of one and a half lines, counts as 28 steps,
     // so the 86 step line leaves 58 for the text, 11 of them below the baseline.
     [Fact]

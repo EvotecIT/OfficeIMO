@@ -59,13 +59,15 @@ internal static partial class PdfWriter {
 
     /// <summary>
     /// How far a line starts from the left edge of its frame. Word for Windows takes the edges of the frame from the grid, rounds the room beside
-    /// centred or right-aligned text to whole steps and half of an odd one down. A line of pictures alone is not rounded.
+    /// centred or right-aligned text to whole steps and half of an odd one down. Word for Mac moves the left edge to the grid and rounds nothing else.
+    /// A line of pictures alone is not rounded.
     /// </summary>
     private static double AlignRichLine(double columnLeft, double left, double available, double width, OfficeAlignment alignment, RichLineJustification justification, PdfCreateOptions options) {
         bool center = alignment == OfficeAlignment.Center || justification.AlignCenter;
         bool right = !center && (alignment == OfficeAlignment.Right || justification.AlignRight);
         double room = Math.Max(0D, available - width), start = center ? room / 2D : right ? room : 0D;
-        if (options.TextPlacement is not { WholeAdvances: true } placement || !justification.Segments.Exists(segment => segment.Text.Length > 0)) return start;
+        if (options.TextPlacement is not { } placement || !justification.Segments.Exists(segment => segment.Text.Length > 0)) return start;
+        if (!placement.WholeAdvances) return start + placement.GetEdgeColumn(left) * placement.Unit - left;
         if (!center && !right) return 0D;
         double leftColumn = placement.GetColumn(left, columnLeft), frame = (placement.GetColumn(left + available, columnLeft) - leftColumn) * placement.Unit;
         double columns = Math.Max(0D, placement.GetGridLine(frame - width * placement.AdvanceScale));
