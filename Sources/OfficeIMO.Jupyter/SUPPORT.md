@@ -8,17 +8,30 @@ saved MIME alternatives. It is suitable for offline inspection and editing.
 | --- | --- |
 | nbformat 4.x read | Markdown, code, raw and opaque extension cells. String and string-array fields are joined for text access. Original JSON remains accessible for saved MIME items. Malformed known fields are reported, and `RequireValidStructure` rejects them, missing required fields and repaired IDs. |
 | nbformat 4.x save | Writes at least 4.5. Keeps future v4 minor versions, unknown properties and payloads. Retains existing valid cell IDs and creates deterministic IDs for missing or invalid entries. For known versions, non-JSON MIME values must be strings or string arrays. Save rejects retained malformed known fields unless `PreserveMalformedSource` is set. Structural preservation permits changes to whitespace, serialization shape and property order. |
+| Python's `NaN` and `Infinity` | Notebooks with these values open although JSON has no such numbers. `NaN` is read and saved as `null` and reported. Infinity is saved as `1e999`, which Python and JavaScript read as infinity. |
 | nbformat 3 read | Projects worksheet cells in order into the typed model. Headings, inputs, execution counts and saved outputs are normalized. A v4 save requires explicit acceptance of the lost worksheet structure. |
 | PowerShell execution | The optional [PowerShell package](../OfficeIMO.Jupyter.PowerShell/README.md) runs selected PowerShell code cells and records results in the notebook. |
 | Reader | Projects text and Markdown using the existing bounded Reader contract. Use the notebook model or the conversion packages for rich saved output. |
-| PDF | Projects ordered notebook content and supported saved text, Markdown, HTML tables, images, attachments and TeX math into fixed pages. Code wraps, tables repeat available headers and oversized figures scale to the page. A figure stays with its caption when both fit. Rendering reports unsupported MIME values, blocked resources and fidelity changes. |
+| PDF | Projects ordered notebook content and supported saved text, Markdown, safe HTML, images, attachments and TeX math into fixed pages. Code wraps, tables repeat available headers and oversized figures scale to the page. A figure stays with its caption when both fit. Rendering reports unsupported MIME values, blocked resources and fidelity changes. |
 | HTML | Writes offline HTML with supported images, semantic tables and MathML. Independent opt-in options enable supported saved-state widgets and interactive chart views. |
 | Markdown | Writes standalone Markdown with supported embedded images and saved outputs. The typed projection is also shared by the document exports. |
 | DOCX | Writes editable text, code, headings and supported tables through the Word document engine. Saved figures use the Word adapter's supported image formats. |
 | CSV and XLSX | Exports a selected inline structured data resource with an ordered field schema. |
 
-For chart outputs, PDF, HTML, Markdown and Word first try saved SVG, PNG and
-JPEG representations. When a bundle contains only a supported chart
+The document exports share these rules:
+
+| Content | Export |
+| --- | --- |
+| HTML in Markdown cells and `text/html` outputs | Read by the inert HTML importer: text, headings, lists, tables, links, details and embedded images stay. Colors, alignment and other styling, and named anchors, are dropped. Scripts, event handlers, forms, frames and media players are never written, and nothing is loaded. Omitted images and active elements are reported. |
+| HTML that needs a script or shows nothing | Another saved representation is used. |
+| Merged table cells | HTML, PDF and Word keep them. Markdown writes the text in the first cell and leaves the other covered cells empty. |
+| Images | SVG, PNG, JPEG, WebP and GIF from outputs, attachments and `data:` addresses. PDF and Word store WebP and the first GIF frame as PNG. |
+| Streams and tracebacks | Consecutive outputs of one stream form one block. Carriage returns, backspaces and line erasure apply as in a terminal, and colors and other control sequences are removed. |
+| Hidden content | Inputs and outputs hidden in Jupyter, and cells or parts with tags such as `remove_cell`, `remove_input`, `hide_input` and `remove_output`, are left out. `IncludeHidden` shows them and `HiddenTags` changes the tags. |
+| Raw cells | Plain ones are shown as text. HTML and Markdown ones appear in HTML and Markdown exports. The rest are left out and listed in the report. |
+
+For chart outputs, PDF, HTML, Markdown and Word first try saved SVG, PNG, JPEG,
+WebP and GIF representations. When a bundle contains only a supported chart
 specification, export can draw a vector preview.
 
 | Saved chart specification | Static preview |

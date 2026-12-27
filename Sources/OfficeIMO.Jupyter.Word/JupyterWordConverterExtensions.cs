@@ -20,15 +20,19 @@ public static class JupyterWordConverterExtensions {
         options = JupyterWordExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
         OfficeConversionReport sourceReport = null!, targetReport = null!;
-        using var projection = notebook.ToMarkdown(new JupyterMarkdownExportOptions {
+        var projectionOptions = new JupyterMarkdownExportOptions {
             IncludeCode = options.IncludeCode,
             IncludeOutputs = options.IncludeOutputs,
             IncludeExecutionCounts = options.IncludeExecutionCounts,
+            IncludeHidden = options.IncludeHidden,
+            WebTarget = false,
             Title = options.Title,
             Author = options.Author,
             Culture = options.Culture,
             OnReport = source => sourceReport = source
-        }, cancellationToken);
+        };
+        JupyterHiddenParts.CopyTags(options.HiddenTags, projectionOptions.HiddenTags);
+        using var projection = notebook.ToMarkdown(projectionOptions, cancellationToken);
         WordDocument word = projection.ToWord(new() { OnReport = target => targetReport = target }, cancellationToken);
         try {
             report = new OfficeConversionReport("Jupyter Notebook", "DOCX", itemsWritten: sourceReport.ItemsWritten,

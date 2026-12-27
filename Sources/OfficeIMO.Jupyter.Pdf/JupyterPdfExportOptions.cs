@@ -23,6 +23,18 @@ public sealed class JupyterPdfExportOptions : OfficeOutputOptions {
     public bool IncludeExecutionCounts { get; set; } = true;
 
     /// <summary>
+    /// Shows the inputs and outputs that are hidden in Jupyter or carry one of the <see cref="HiddenTags"/>. By default they are
+    /// left out.
+    /// </summary>
+    public bool IncludeHidden { get; set; }
+
+    /// <summary>
+    /// Cell tags that leave out a cell or a part of it, with the names common in Jupyter publishing tools, such as
+    /// <c>remove_cell</c>, <c>remove_input</c>, <c>hide_input</c> and <c>remove_output</c>. Add, change or remove tags as needed.
+    /// </summary>
+    public IDictionary<string, JupyterCellParts> HiddenTags { get; } = JupyterHiddenParts.CreateDefaultTags();
+
+    /// <summary>
     /// Shared PDF layout, pagination, fonts, metadata and image limits; the title and author in
     /// <c>MarkdownOptions.PdfOptions.Metadata</c> set the PDF document information and are shown above the first cell. Notebook export always disables file and remote image resolution and
     /// front matter. The shared settings of this <see cref="JupyterPdfExportOptions"/> (loss policy, file conflict, culture,
@@ -42,8 +54,10 @@ public sealed class JupyterPdfExportOptions : OfficeOutputOptions {
             IncludeCode = IncludeCode,
             IncludeOutputs = IncludeOutputs,
             IncludeExecutionCounts = IncludeExecutionCounts,
+            IncludeHidden = IncludeHidden,
             MarkdownOptions = _markdownOptions.Clone()
         };
+        JupyterHiddenParts.CopyTags(HiddenTags, copy.HiddenTags);
         CopyOutputOptionsTo(copy);
         return copy;
     }
@@ -62,14 +76,20 @@ public sealed class JupyterPdfExportOptions : OfficeOutputOptions {
         return effective;
     }
 
-    internal JupyterMarkdownExportOptions CreateProjectionOptions() => new JupyterMarkdownExportOptions {
-        IncludeCode = IncludeCode,
-        IncludeOutputs = IncludeOutputs,
-        IncludeExecutionCounts = IncludeExecutionCounts,
-        // A notebook shows its document title and author above the first cell, as it always has.
-        Title = MarkdownOptions.PdfOptions.Properties.Title,
-        Author = MarkdownOptions.PdfOptions.Properties.Author,
-        MaxImageBytes = MarkdownOptions.MaxDataUriImageBytes,
-        Culture = Culture
-    };
+    internal JupyterMarkdownExportOptions CreateProjectionOptions() {
+        var projection = new JupyterMarkdownExportOptions {
+            IncludeCode = IncludeCode,
+            IncludeOutputs = IncludeOutputs,
+            IncludeExecutionCounts = IncludeExecutionCounts,
+            IncludeHidden = IncludeHidden,
+            WebTarget = false,
+            // A notebook shows its document title and author above the first cell, as it always has.
+            Title = MarkdownOptions.PdfOptions.Properties.Title,
+            Author = MarkdownOptions.PdfOptions.Properties.Author,
+            MaxImageBytes = MarkdownOptions.MaxDataUriImageBytes,
+            Culture = Culture
+        };
+        JupyterHiddenParts.CopyTags(HiddenTags, projection.HiddenTags);
+        return projection;
+    }
 }

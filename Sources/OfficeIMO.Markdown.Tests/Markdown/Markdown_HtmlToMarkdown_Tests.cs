@@ -1661,6 +1661,44 @@ public sealed class MarkdownHtmlToMarkdownTests {
         Assert.Equal(1, table.HeaderCells[0].RowSpan);
         string renderedHtml = ((IMarkdownBlock)table).RenderHtml();
         Assert.DoesNotContain("rowspan=\"2\"", renderedHtml, StringComparison.Ordinal);
+        // The body row keeps its cell below "Name".
+        Assert.Contains("<tr><td></td><td>A</td></tr>", renderedHtml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void HtmlToMarkdown_KeepsEveryCellInItsColumnWhenCellsAreMerged() {
+        const string html = """
+<table>
+  <thead>
+    <tr><th></th><th></th><th colspan="2">2025</th><th>All</th></tr>
+    <tr><th>region</th><th>product</th><th>units</th><th>value</th><th></th></tr>
+  </thead>
+  <tbody>
+    <tr><th rowspan="2">North</th><th>Lamp</th><td>1</td><td>2</td><td rowspan="3">9</td></tr>
+    <tr><th>Table</th><td>3</td><td>4</td></tr>
+    <tr><td colspan="3">Total</td><td>6</td></tr>
+  </tbody>
+</table>
+""";
+
+        MarkdownDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToMarkdown();
+
+        // A pipe table has one header row and no merged cells.
+        string expected = string.Join("\n",
+            "|  |  | 2025 |  | All |",
+            "| --- | --- | --- | --- | --- |",
+            "| region | product | units | value |  |",
+            "| North | Lamp | 1 | 2 | 9 |",
+            "|  | Table | 3 | 4 |  |",
+            "| Total |  |  | 6 |  |");
+        Assert.Equal(expected, document.ToMarkdown().Replace("\r\n", "\n").Trim());
+
+        string renderedHtml = ((IMarkdownBlock)Assert.Single(document.Blocks)).RenderHtml();
+        Assert.Matches("(?s)<thead><tr>.*?</tr><tr><th[^>]*>region</th>.*?</tr></thead><tbody><tr><td rowspan=\"2\"", renderedHtml);
+
+        OfficeIMO.Rtf.RtfTable rtfTable = Assert.Single(OfficeIMO.Rtf.Markdown.RtfMarkdownConverterExtensions.ToRtf(document).Blocks.OfType<OfficeIMO.Rtf.RtfTable>());
+        Assert.Equal(new[] { "", "Table", "3", "4", "" }, rtfTable.Rows[3].Cells
+            .Select(static cell => string.Concat(cell.Paragraphs.Select(static paragraph => paragraph.ToPlainText()))));
     }
 
     [Fact]

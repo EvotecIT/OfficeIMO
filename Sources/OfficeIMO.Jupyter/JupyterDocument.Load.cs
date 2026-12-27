@@ -47,23 +47,21 @@ public sealed partial class JupyterDocument {
     private static JupyterDocument LoadStream(Stream stream, string? path, JupyterLoadOptions options,
         CancellationToken cancellationToken) {
         using var bounded = new JupyterInputStream(stream, options.MaxInputBytes, cancellationToken);
-        return FinishLoad(Parse(() => JsonDocument.Parse(bounded, JsonOptions(options)), options), path, options, cancellationToken);
+        using MemoryStream input = JupyterInputStream.CreateBuffer(stream);
+        bounded.CopyTo(input);
+        return LoadBytes(input.GetBuffer().AsMemory(0, (int)input.Length), options, takeOwnership: true, cancellationToken, path: path);
     }
 
     private static async Task<JupyterDocument> LoadStreamAsync(Stream stream, string? path, JupyterLoadOptions options,
         CancellationToken cancellationToken) {
         using var bounded = new JupyterInputStream(stream, options.MaxInputBytes, cancellationToken);
-        JsonDocument json;
-        try {
-            json = await JsonDocument.ParseAsync(bounded, JsonOptions(options), cancellationToken).ConfigureAwait(false);
-        } catch (JsonException error) {
-            throw InvalidJson(error, options);
-        }
-        return FinishLoad(json, path, options, cancellationToken);
+        using MemoryStream input = JupyterInputStream.CreateBuffer(stream);
+        await bounded.CopyToAsync(input, 81920, cancellationToken).ConfigureAwait(false);
+        return LoadBytes(input.GetBuffer().AsMemory(0, (int)input.Length), options, takeOwnership: true, cancellationToken, path: path);
     }
 
     private static JupyterDocument LoadBytes(ReadOnlyMemory<byte> bytes, JupyterLoadOptions options,
-        bool takeOwnership, CancellationToken cancellationToken, (int MaxCells, int MaxOutputsPerCell)? projection = null) {
+        bool takeOwnership, CancellationToken cancellationToken, (int MaxCells, int MaxOutputsPerCell)? projection = null, string? path = null) {
         cancellationToken.ThrowIfCancellationRequested();
         if (bytes.Length > options.MaxInputBytes) throw JupyterInputStream.InputLimit(options.MaxInputBytes);
         ReadOnlySpan<byte> span = bytes.Span;
@@ -72,17 +70,27 @@ public sealed partial class JupyterDocument {
         }
         JupyterInputStream.CheckText(bytes);
         if (!takeOwnership) bytes = bytes.ToArray();
-        return FinishLoad(Parse(() => JsonDocument.Parse(bytes, JsonOptions(options)), options), null, options, cancellationToken, projection);
+        var diagnostics = new List<OfficeDiagnostic>();
+        return FinishLoad(ParseJson(bytes, options, diagnostics), path, options, diagnostics, cancellationToken, projection);
     }
 
-    private static JsonDocumentOptions JsonOptions(JupyterLoadOptions options) =>
-        new() { MaxDepth = options.MaxJsonDepth };
-
-    private static JsonDocument Parse(Func<JsonDocument> parse, JupyterLoadOptions options) {
+    private static JsonDocument ParseJson(ReadOnlyMemory<byte> bytes, JupyterLoadOptions options, List<OfficeDiagnostic> diagnostics) {
+        var jsonOptions = new JsonDocumentOptions { MaxDepth = options.MaxJsonDepth };
         try {
-            return parse();
+            return JsonDocument.Parse(bytes, jsonOptions);
         } catch (JsonException error) {
-            throw InvalidJson(error, options);
+            byte[]? replaced = JupyterNonFiniteNumbers.Replace(bytes.Span, out int notANumberCount);
+            if (replaced == null) throw InvalidJson(error, options);
+            try {
+                JsonDocument json = JsonDocument.Parse(replaced, jsonOptions);
+                if (notANumberCount > 0) {
+                    diagnostics.Add(new OfficeDiagnostic("notebook-not-a-number", OfficeDiagnosticSeverity.Warning,
+                        $"The notebook holds {notANumberCount.ToString(CultureInfo.InvariantCulture)} NaN values, which JSON cannot represent. They are read, and saved again, as null."));
+                }
+                return json;
+            } catch (JsonException replacedError) {
+                throw InvalidJson(replacedError, options);
+            }
         }
     }
 
@@ -94,7 +102,7 @@ public sealed partial class JupyterDocument {
             : new InvalidDataException("Notebook input is not valid UTF-8 JSON.", error);
 
     private static JupyterDocument FinishLoad(JsonDocument json, string? path, JupyterLoadOptions options,
-        CancellationToken cancellationToken, (int MaxCells, int MaxOutputsPerCell)? projection = null) {
+        List<OfficeDiagnostic> diagnostics, CancellationToken cancellationToken, (int MaxCells, int MaxOutputsPerCell)? projection = null) {
         try {
             cancellationToken.ThrowIfCancellationRequested();
             JsonElement root = json.RootElement;
@@ -103,7 +111,6 @@ public sealed partial class JupyterDocument {
             int? minor = ReadVersion(root, "nbformat_minor");
             if (major is not (null or 3 or 4)) throw new NotSupportedException($"Notebook version {major} is not supported.");
             var document = new JupyterDocument(path, json, major, minor);
-            var diagnostics = new List<OfficeDiagnostic>();
             List<JsonElement> sourceCells = JupyterParser.ReadSourceCells(root, document.NbFormat, projection?.MaxCells ?? options.MaxCells,
                 projection.HasValue, cancellationToken, diagnostics, out int sourceCellCount);
             document.SourceCellCount = sourceCellCount;

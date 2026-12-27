@@ -8,6 +8,11 @@ Open work for Jupyter notebooks and notebook imports. The [Jupyter support matri
 - **Vega-Lite and Bokeh**: Draw Vega-Lite layers and facets, and saved Bokeh charts.
 - **Widgets**: Show more standalone widget types in offline HTML, checked with notebooks saved by the original tools.
 
+## Document exports
+
+- **Code colors**: Color code cells by language in HTML, PDF and Word, as Jupyter does.
+- **Links inside a notebook**: Keep named anchors from HTML in Markdown cells, so that a table of contents still jumps to its sections.
+
 ## Import
 
 - **Publishing notebooks**: Let callers supply static files for offline Quarto, MyST and R Markdown imports, and support native publisher directives, cached results and richer saved layouts.

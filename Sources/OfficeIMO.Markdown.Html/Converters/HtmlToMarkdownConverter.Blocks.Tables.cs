@@ -9,6 +9,8 @@ internal sealed partial class HtmlToMarkdownConverter {
     private static TableBlock ConvertTableElement(IElement element, ConversionContext context) {
         var table = new TableBlock();
         bool headerWritten = false;
+        bool headerContinues = false;
+        int firstRowBelowHeader = 0;
         var headerCells = new List<TableCell>();
         var rowCells = new List<IReadOnlyList<TableCell>>();
         var columnAlignments = new List<OfficeAlignment?>();
@@ -66,13 +68,16 @@ internal sealed partial class HtmlToMarkdownConverter {
 
             DecrementActiveCellRowSpans(activeRowSpans);
             if (isHeaderRow) {
-                ClampHeaderRowSpans(structuredCells);
+                firstRowBelowHeader = rowCells.Count;
+                headerContinues = firstRowBelowHeader == 0;
                 foreach (var value in renderedCells) {
                     table.HeaderList.Add(value);
                 }
                 headerCells.AddRange(structuredCells);
                 headerWritten = true;
             } else {
+                headerContinues = headerContinues && (allHeaderCells || row.ParentElement is { } group && HasEffectiveTagName(group, context, "THEAD"));
+                if (headerContinues) table.AdditionalHeaderRowCount++;
                 table.RowList.Add(renderedCells);
                 rowCells.Add(structuredCells);
             }
@@ -86,9 +91,12 @@ internal sealed partial class HtmlToMarkdownConverter {
             foreach (var value in firstRow) {
                 table.HeaderList.Add(value);
             }
-            ClampHeaderRowSpans(firstStructuredRow);
             headerCells.AddRange(firstStructuredRow);
         }
+
+        // A table of header rows only keeps the ones below the first as its content.
+        if (table.AdditionalHeaderRowCount == table.Rows.Count) table.AdditionalHeaderRowCount = 0;
+        SplitTallHeaderCells(headerCells, rowCells, table.RowList, firstRowBelowHeader);
 
         ApplyColumnAlignments(table, columnAlignments);
         ApplyColumnWidths(table, columnWidthPoints, columnWidthWeights);
@@ -140,11 +148,41 @@ internal sealed partial class HtmlToMarkdownConverter {
         return result;
     }
 
-    private static void ClampHeaderRowSpans(IReadOnlyList<TableCell> cells) {
-        for (int cellIndex = 0; cellIndex < cells.Count; cellIndex++) {
-            if (cells[cellIndex].RowSpan > 1) {
-                cells[cellIndex].RowSpan = 1;
+    // The header row stands alone in the table model. A header cell that reaches into the rows below ends in the header, and the
+    // rows it covered get an empty cell so that their own cells keep their columns.
+    private static void SplitTallHeaderCells(List<TableCell> headerCells, List<IReadOnlyList<TableCell>> rowCells, List<IReadOnlyList<string>> rowTexts, int firstRow) {
+        var coveredByHeader = new List<int>();
+        int coveredRowCount = 0;
+        foreach (TableCell cell in headerCells) {
+            for (int offset = 0; offset < cell.ColumnSpan; offset++) coveredByHeader.Add(cell.RowSpan - 1);
+            coveredRowCount = Math.Max(coveredRowCount, cell.RowSpan - 1);
+            cell.RowSpan = 1;
+        }
+
+        var activeRowSpans = new List<int>();
+        for (int rowIndex = firstRow; rowIndex < Math.Min(firstRow + coveredRowCount, rowCells.Count); rowIndex++) {
+            var cells = new List<TableCell>();
+            var texts = new List<string>();
+            int next = 0;
+            for (int column = 0; next < rowCells[rowIndex].Count || column < coveredByHeader.Count;) {
+                if (column < coveredByHeader.Count && coveredByHeader[column] > rowIndex - firstRow) {
+                    cells.Add(new TableCell());
+                    texts.Add(string.Empty);
+                    column++;
+                } else if (next == rowCells[rowIndex].Count || column < activeRowSpans.Count && activeRowSpans[column] > 0) {
+                    column++;
+                } else {
+                    TableCell cell = rowCells[rowIndex][next];
+                    cells.Add(cell);
+                    texts.Add(rowTexts[rowIndex][next++]);
+                    UpdateActiveCellRowSpans(activeRowSpans, column, cell.ColumnSpan, cell.RowSpan);
+                    column += cell.ColumnSpan;
+                }
             }
+
+            DecrementActiveCellRowSpans(activeRowSpans);
+            rowCells[rowIndex] = cells;
+            rowTexts[rowIndex] = texts;
         }
     }
 

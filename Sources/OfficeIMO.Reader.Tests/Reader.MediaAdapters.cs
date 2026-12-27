@@ -591,6 +591,31 @@ public sealed partial class ReaderMediaAdapterTests {
     }
 
     [Fact]
+    public void NotebookAdapter_ReadsTheTextATerminalShowed() {
+        const string notebook = """
+            {
+              "cells": [
+                { "cell_type": "code", "source": "run()", "metadata": {}, "execution_count": 1, "outputs": [
+                  { "output_type": "stream", "name": "stdout", "text": "step 1/2" },
+                  { "output_type": "stream", "name": "stdout", "text": "\rstep 2/2\n" },
+                  { "output_type": "stream", "name": "stdout", "text": "\u001b[32mdone\u001b[0m\n" }
+                ] }
+              ],
+              "metadata": {},
+              "nbformat": 4,
+              "nbformat_minor": 4
+            }
+            """;
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddJupyterHandler().Build();
+
+        ReaderChunk chunk = Assert.Single(reader.ReadDocument(Encoding.UTF8.GetBytes(notebook), "progress.ipynb").Chunks);
+
+        Assert.Contains("step 2/2\ndone", chunk.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("step 1/2", chunk.Markdown, StringComparison.Ordinal);
+        Assert.DoesNotContain("\u001b", chunk.Markdown, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void NotebookAdapter_ReportsConfiguredCellLimit() {
         const string notebook = """
             {
