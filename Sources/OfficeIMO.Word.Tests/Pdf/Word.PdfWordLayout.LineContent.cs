@@ -74,6 +74,18 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(paragraphs, Next(Paragraph("NEXT", 360, InlinePicture(0D) + "</w:r><w:r><w:rPr><w:sz w:val=\"80\"/></w:rPr><w:br/>")), 0.15D);
     }
 
+    // The effect extent of a shape in the line of text keeps the same room as that of a picture.
+    [Theory]
+    [InlineData("")]
+    [InlineData("</w:r><w:r><w:t>beside</w:t>")]
+    public void SaveAsPdf_InlineShapeKeepsTheRoomOfItsEffects(string text) {
+        double Next(string content) {
+            using PdfPigDocument pdf = Render(Paragraph("TOP", 240) + Paragraph(null, 240, content + text) + Paragraph("NEXT", 240));
+            return Baseline(pdf, "TOP") - Baseline(pdf, "NEXT");
+        }
+        Assert.Equal(Next(InlinePicture(10D)), Next(Inline(10D, Shape(0, 100D, BoxHeight, "<a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>", "<a:noFill/>", null, "t"))), 0.15D);
+    }
+
     // A content control bound to a property shows its tracked text as typed, not the value of the property.
     [Theory]
     [InlineData("ins", "t")]
