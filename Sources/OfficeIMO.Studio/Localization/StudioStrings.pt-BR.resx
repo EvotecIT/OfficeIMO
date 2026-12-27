@@ -2586,6 +2586,18 @@
   <data name="Signing.Field" xml:space="preserve">
     <value>Campo de assinatura: {0}</value>
   </data>
+  <data name="Signing.LocksAllFields" xml:space="preserve">
+    <value>A assinatura também bloqueia todos os campos do formulário</value>
+  </data>
+  <data name="Signing.LocksFields" xml:space="preserve">
+    <value>A assinatura também bloqueia estes campos do formulário: {0}</value>
+  </data>
+  <data name="Signing.LocksOtherFields" xml:space="preserve">
+    <value>A assinatura também bloqueia todos os campos do formulário, exceto: {0}</value>
+  </data>
+  <data name="Signing.LockPermission" xml:space="preserve">
+    <value>Alterações que o campo permite após a assinatura: {0}</value>
+  </data>
   <data name="Signing.Reason" xml:space="preserve">
     <value>Motivo: {0}</value>
   </data>

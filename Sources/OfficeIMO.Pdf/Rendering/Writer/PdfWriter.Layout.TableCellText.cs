@@ -186,7 +186,7 @@ internal static partial class PdfWriter {
                 paragraphFrame.Width - paragraphFrame.FirstLineWidth,
                 GetParagraphTabStopWidth(paragraphStyle),
                 options,
-                paragraphStyle.TabStops.ToArray(), rowLayout: exclusions?.CreateRowLayout(paragraphFrame, lineDepth), lineSpacing: paragraphStyle.LayoutLineSpacing, purpose: purpose,
+                GetParagraphTabStops(paragraphStyle, wrapWidth), rowLayout: exclusions?.CreateRowLayout(paragraphFrame, lineDepth), lineSpacing: paragraphStyle.LayoutLineSpacing, purpose: purpose,
                 inlineRuleWidth: alignmentFrame.Width, firstLineInlineRuleWidth: alignmentFrame.FirstLineWidth,
                 wordJustificationMode: paragraphStyle.WordCompressionMode(paragraph.Alignment ?? OfficeAlignment.Left),
                 cancellationToken: cancellationToken);

@@ -84,8 +84,8 @@ internal static partial class PdfWriter {
                 ReserveFootnoteKeepChain(blockList, blockIndex);
 
                 if (HasFloatingTables && (block is HeadingBlock || block is PdfListBlock || block is ImageBlock ||
-                    block is HorizontalRuleBlock || block is TextAnnotationBlock || block is FreeTextAnnotationBlock || block is HighlightAnnotationBlock || block is TextFieldBlock || block is CheckBoxBlock ||
-                    block is ChoiceFieldBlock || block is RadioButtonGroupBlock || block is ShapeBlock || block is DrawingBlock || block is TransformBlock || block is RowBlock || block is ContainerBlock ||
+                    block is HorizontalRuleBlock || block is TextAnnotationBlock || block is FreeTextAnnotationBlock || block is HighlightAnnotationBlock || block is FormFieldBlock ||
+                    block is ShapeBlock || block is DrawingBlock || block is TransformBlock || block is RowBlock || block is ContainerBlock ||
                     block is TableBlock ordinaryTable && (ordinaryTable.Style ?? currentOpts.DefaultTableStyleSnapshot)?.Position == null ||
                     block is DeferredTableBlock ordinaryDeferredTable && (ordinaryDeferredTable.Style ?? currentOpts.DefaultDeferredTableStyleSnapshot)?.Position == null)) {
                     double collisionHeight = block is ContainerBlock
@@ -137,7 +137,7 @@ internal static partial class PdfWriter {
                     IPdfBlock? target = nextBookmarkTargetIndex < blockList.Count ? blockList[nextBookmarkTargetIndex] : null;
                     bool followsFlow = target is HeadingBlock or RichParagraphBlock or PdfListBlock or TableBlock or DeferredTableBlock
                         or ContainerBlock or TransformBlock or RowBlock or ImageBlock or DrawingBlock or ShapeBlock or HorizontalRuleBlock
-                        or TextFieldBlock or CheckBoxBlock or ChoiceFieldBlock or RadioButtonGroupBlock
+                        or FormFieldBlock
                         or TextAnnotationBlock or FreeTextAnnotationBlock or HighlightAnnotationBlock;
                     if (HasFloatingTables || followsFlow) QueueFloatingBookmark(bookmark.Name);
                     else AddNamedDestination(bookmark, y);
@@ -164,10 +164,7 @@ internal static partial class PdfWriter {
                 }
                 if (block is DeferredTableBlock deferredTable) { RenderDeferredTableFlowBlock(deferredTable, nextBlock, blockList, blockIndex); continue; }
                 if (block is HorizontalRuleBlock horizontalRule) { RenderHorizontalRuleFlowBlock(horizontalRule, nextBlock, blockList, blockIndex); continue; }
-                if (block is TextFieldBlock textField) { RenderTextFieldBlock(textField, currentOpts.MarginLeft.ToPoints(), width); continue; }
-                if (block is CheckBoxBlock checkBox) { RenderCheckBoxBlock(checkBox, currentOpts.MarginLeft.ToPoints(), width); continue; }
-                if (block is ChoiceFieldBlock choice) { RenderChoiceFieldBlock(choice, currentOpts.MarginLeft.ToPoints(), width); continue; }
-                if (block is RadioButtonGroupBlock radioButtonGroup) { RenderRadioButtonGroupBlock(radioButtonGroup, currentOpts.MarginLeft.ToPoints(), width); continue; }
+                if (block is FormFieldBlock formField) { RenderFormFieldBlock(formField, currentOpts.MarginLeft.ToPoints(), width); continue; }
                 if (block is TextAnnotationBlock textAnnotation) { RenderTextAnnotationFlowBlock(textAnnotation); continue; }
                 if (block is FreeTextAnnotationBlock freeTextAnnotation) { RenderFreeTextAnnotationFlowBlock(freeTextAnnotation); continue; }
                 if (block is HighlightAnnotationBlock highlightAnnotation) { RenderHighlightAnnotationFlowBlock(highlightAnnotation); continue; }

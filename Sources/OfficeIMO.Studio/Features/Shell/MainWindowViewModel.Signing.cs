@@ -51,13 +51,13 @@ public sealed partial class MainWindowViewModel {
             string? destination = await _pickSavePdf(cancellationToken).ConfigureAwait(true);
             if (string.IsNullOrWhiteSpace(destination) || !IsReviewedCopyCurrent(workspace, revision)) return;
             PdfEmbeddedFont? appearanceFont = settings.Visible ? _loadSigningAppearanceFont() : null;
-            byte[]? image = null;
-            if (!await RunStandaloneAsync(async token => image = await workspace.PreviewSignatureAsync(settings.CreateOptions(appearanceFont), token).ConfigureAwait(true),
+            Features.Workspace.PdfSignaturePreview? signature = null;
+            if (!await RunStandaloneAsync(async token => signature = await workspace.PreviewSignatureAsync(settings.CreateOptions(appearanceFont), token).ConfigureAwait(true),
                     cancellationToken).ConfigureAwait(true) || !IsReviewedCopyCurrent(workspace, revision)) return;
             bool provider = _services.Storage.UsesProviderPublication(destination);
-            using var preview = new PdfSigningPreviewViewModel(settings, workspace.Pages.Count, destination, provider, image, _localizer,
+            using var preview = new PdfSigningPreviewViewModel(settings, workspace.Pages.Count, destination, provider, signature!.Image, _localizer,
                 path => _openDocumentInTab is null ? _openUri(new Uri(path)) : _openDocumentInTab(path, CancellationToken.None),
-                OutputActions.SupportsFolderNavigation ? path => _openUri(new Uri(Path.GetDirectoryName(path)!)) : null);
+                OutputActions.SupportsFolderNavigation ? path => _openUri(new Uri(Path.GetDirectoryName(path)!)) : null, signature.Lock);
             if (!await _reviewSigning(preview).ConfigureAwait(true) || !IsReviewedCopyCurrent(workspace, revision)) return;
             if (provider && !await _confirmProviderWrite(destination).ConfigureAwait(true)) return;
             if (!IsReviewedCopyCurrent(workspace, revision)) return;

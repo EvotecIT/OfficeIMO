@@ -55,7 +55,7 @@ public sealed class PdfSignatureInfo {
     /// <summary>Object number of the AcroForm signature field whose /V points to this signature value, when found.</summary>
     public int? FieldObjectNumber { get; }
 
-    /// <summary>Readable AcroForm signature field name, when found.</summary>
+    /// <summary>Full name of the AcroForm signature field, with the names of the fields above it, when found.</summary>
     public string? FieldName { get; }
 
     /// <summary>

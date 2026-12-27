@@ -185,6 +185,47 @@ public sealed class StudioSigningPreviewTests {
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReviewShowsThePageAndTheLockOfAFieldTheDocumentAlreadyHas(bool visible) {
+        using var session = TestAppBuilder.StartSession();
+        await session.Dispatch(async () => {
+            var services = ((App)Application.Current!).Services; Directory.CreateDirectory(services.Paths.Root);
+            string source = Path.Combine(services.Paths.Root, "form.pdf"), output = Path.Combine(services.Paths.Root, "signed.pdf");
+            File.WriteAllBytes(source, CreateLockedForm());
+            using var certificate = CreateCertificate(); Size? shown = null; IReadOnlyList<string> details = [];
+            using var model = new MainWindowViewModel(_ => Task.FromResult<string?>(null), services: services,
+                pickSavePdf: _ => Task.FromResult<string?>(output), loadSigningCertificate: _ => new X509Certificate2(certificate),
+                reviewSigning: preview => { shown = preview.PreviewImage?.Size; details = preview.Details.ToArray(); return Task.FromResult(false); });
+            await model.OpenDocumentAsync(source); SelectCertificate(model, certificate);
+            model.SignatureIsVisible = visible; model.SignaturePageNumber = 1;
+            await model.ApplyCertificateSignatureCommand.ExecuteAsync(null);
+
+            Assert.Null(model.ErrorMessage);
+            Assert.Contains(details, detail => detail.Contains("locks these form fields: Price", StringComparison.Ordinal));
+            Assert.Contains(details, detail => detail.Contains("after signing: Form filling and signing", StringComparison.Ordinal));
+            // The field is on the upright second page; the page chosen in the form is wider than it is high.
+            if (visible) Assert.True(shown!.Value.Height > shown.Value.Width); else Assert.Null(shown);
+            return true;
+        }, CancellationToken.None);
+    }
+
+    /// <summary>A form whose signature field is on the second page and locks one value, as an authoring tool would write it.</summary>
+    private static byte[] CreateLockedForm() {
+        byte[] pdf = PdfDocument.Create(document => {
+            document.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(300)).Content(content => content.Item(item => item.TextField("Price"))));
+            document.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(400)).Content(content => content.Item(item => item.SignatureField("Approval"))));
+        }).ToBytes();
+        var (objects, trailer) = PdfSyntax.ParseObjects(pdf);
+        var field = Assert.Single(objects, item => item.Value.Value is PdfDictionary dictionary && dictionary.Get<PdfName>("FT")?.Name == "Sig");
+        var fields = new PdfArray(); fields.Items.Add(new PdfStringObj("Price"));
+        var fieldLock = new PdfDictionary();
+        fieldLock.Items["Action"] = new PdfName("Include"); fieldLock.Items["Fields"] = fields; fieldLock.Items["P"] = new PdfNumber(2);
+        ((PdfDictionary)field.Value.Value).Items["Lock"] = fieldLock;
+        return PdfIncrementalObjectWriter.Append(pdf, objects, PdfSyntax.ReadDocumentSecurityInfo(pdf), trailer, new[] { field.Key });
+    }
+
+    [Theory]
     [InlineData(380, 440, false)]
     [InlineData(620, 700, true)]
     public async Task RenderedSigningReviewShowsAppearanceAndOpensTheVerifiedCopy(int width, int height, bool dark) {
