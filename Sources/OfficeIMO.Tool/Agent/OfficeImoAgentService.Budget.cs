@@ -39,6 +39,7 @@ internal sealed partial class OfficeImoAgentService {
                 result.Subject = Reduce(result.Subject);
                 continue;
             }
+            if (result.Extraction?.ReduceOcrPages() == true) continue;
             if (!string.IsNullOrEmpty(result.Format)) {
                 result.Format = Reduce(result.Format);
                 continue;
@@ -47,6 +48,7 @@ internal sealed partial class OfficeImoAgentService {
                 result.Path = Reduce(result.Path) ?? string.Empty;
                 continue;
             }
+            if (result.Extraction?.RemoveOcrPages() == true) continue;
             break;
         }
         EnsureWithinBudget(result, maxCharacters);
@@ -93,6 +95,7 @@ internal sealed partial class OfficeImoAgentService {
                 hits[0].Location = null;
                 continue;
             }
+            if (result.Extraction?.ReduceOcrPages() == true || result.Extraction?.RemoveOcrPages() == true) continue;
             break;
         }
         EnsureWithinBudget(result, maxCharacters);
@@ -128,9 +131,17 @@ internal sealed partial class OfficeImoAgentService {
                 FitFetchContent(result, maxCharacters);
                 if (result.Content.Length > 0) break;
             }
+            if (result.Extraction?.ReduceOcrPages() == true) {
+                result.Content = remainingContent;
+                continue;
+            }
             if (result.Location != null) {
                 // Location is optional when the full citation consumes the minimum response budget.
                 result.Location = null;
+                result.Content = remainingContent;
+                continue;
+            }
+            if (result.Extraction?.RemoveOcrPages() == true) {
                 result.Content = remainingContent;
                 continue;
             }

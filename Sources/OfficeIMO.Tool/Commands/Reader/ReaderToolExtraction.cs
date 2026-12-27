@@ -15,10 +15,10 @@ internal sealed class ReaderToolExtraction {
     public bool NeedsOcr { get; init; }
     /// <summary>Pages of a PDF itself whose pictures may hold text that was not read, as a page selection such as 2,4-6.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? OcrPages { get; init; }
+    public string? OcrPages { get; private set; }
     /// <summary>True when more pages follow the ones in <see cref="OcrPages"/>.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public bool OcrPagesTruncated { get; init; }
+    public bool OcrPagesTruncated { get; private set; }
 
     internal static ReaderToolExtraction FromDocument(OfficeDocumentReadResult document, int maxOcrPagesCharacters = 100) {
         bool partial = false;
@@ -44,6 +44,22 @@ internal sealed class ReaderToolExtraction {
             OcrPages = pages,
             OcrPagesTruncated = truncated
         };
+    }
+
+    /// <summary>Drops about half of the listed entries, keeping at least one. Returns false when nothing can be dropped.</summary>
+    internal bool ReduceOcrPages() {
+        string[] entries = OcrPages?.Split(',') ?? [];
+        if (entries.Length < 2) return false;
+        OcrPages = string.Join(',', entries.Take(entries.Length / 2));
+        return OcrPagesTruncated = true;
+    }
+
+    /// <summary>Leaves the list out of an answer that has no room for one entry; status and counts still report the pages.</summary>
+    internal bool RemoveOcrPages() {
+        if (OcrPages == null) return false;
+        OcrPages = null;
+        OcrPagesTruncated = false;
+        return true;
     }
 
     private static (string? Pages, bool Truncated) DescribeOcrPages(OfficeDocumentReadResult document, int maxCharacters) {

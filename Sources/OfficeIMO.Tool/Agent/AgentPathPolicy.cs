@@ -45,6 +45,10 @@ internal sealed class AgentPathPolicy {
         return resolved;
     }
 
+    /// <summary>Opens an input file and checks the opened file against the allowed folders, also when the path changed after <see cref="ResolveInput"/>.</summary>
+    internal FileStream OpenInput(string path) =>
+        OfficeImoToolPathSafety.OpenRegularFileForRead(ResolveInput(path), followLinks: true, _allowedRoots);
+
     internal string ResolveOutput(string path) {
         if (string.IsNullOrWhiteSpace(path)) throw new AgentUsageException("An output path is required.");
         string resolved = OfficeImoToolPathSafety.ResolveExistingLinks(path);

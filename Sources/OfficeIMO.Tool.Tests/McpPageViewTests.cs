@@ -135,6 +135,14 @@ public sealed class McpPageViewTests {
         Assert.True(OfficePageSelector.TryParse(bounded.Extraction!.OcrPages, out OfficePageSelector? listed));
         int[] cut = listed!.Resolve(400).ToArray();
         Assert.Equal(Enumerable.Range(1, cut.Length).Select(index => index * 2), cut);
+        // Smaller answers shorten the list by whole entries, and the smallest leaves it out instead of refusing.
+        AgentInspectResult shorter = await service.InspectAsync(many, 700);
+        Assert.True(shorter.Extraction!.OcrPagesTruncated);
+        Assert.StartsWith(shorter.Extraction.OcrPages + ",", bounded.Extraction.OcrPages);
+        AgentInspectResult smallest = await service.InspectAsync(many, 512);
+        Assert.Equal("needs-ocr", smallest.Extraction?.Status);
+        Assert.True(smallest.Truncated);
+
         AgentInspectResult complete = await service.InspectAsync(many, 16000);
         Assert.False(complete.Extraction!.OcrPagesTruncated);
         Assert.Equal(string.Join(",", Enumerable.Range(1, 200).Select(index => index * 2)), complete.Extraction.OcrPages);
@@ -147,6 +155,32 @@ public sealed class McpPageViewTests {
                 })));
             }
         }).Save(file);
+    }
+
+    [Fact]
+    public void AnInputReplacedAfterTheCheckIsNotOpenedOutsideTheAllowedFolder() {
+        // Windows symbolic-link creation requires separate host privilege.
+        if (OperatingSystem.IsWindows()) return;
+        using var temporary = new ReaderToolTemporaryDirectory();
+        string allowed = Directory.CreateDirectory(Path.Combine(temporary.Path, "allowed")).FullName;
+        string folder = Directory.CreateDirectory(Path.Combine(allowed, "folder")).FullName;
+        string outside = Directory.CreateDirectory(Path.Combine(temporary.Path, "outside")).FullName;
+        foreach (string file in new[] { Path.Combine(allowed, "a.pdf"), Path.Combine(folder, "b.pdf") }) File.WriteAllText(file, "allowed");
+        foreach (string name in new[] { "a.pdf", "b.pdf" }) File.WriteAllText(Path.Combine(outside, name), "outside");
+        var policy = new AgentPathPolicy([allowed]);
+        string replacedFile = policy.ResolveInput(Path.Combine(allowed, "a.pdf")), inReplacedFolder = policy.ResolveInput(Path.Combine(folder, "b.pdf"));
+        using (var reader = new StreamReader(policy.OpenInput(inReplacedFolder))) Assert.Equal("allowed", reader.ReadToEnd());
+
+        File.Delete(replacedFile);
+        File.CreateSymbolicLink(replacedFile, Path.Combine(outside, "a.pdf"));
+        Directory.Delete(folder, recursive: true);
+        Directory.CreateSymbolicLink(folder, outside);
+
+        foreach (string path in new[] { replacedFile, inReplacedFolder }) {
+            Assert.Throws<UnauthorizedAccessException>(() => policy.OpenInput(path));
+            Assert.Throws<UnauthorizedAccessException>(() => OfficeImoToolPathSafety.OpenRegularFileForRead(path, followLinks: true,
+                [OfficeImoToolPathSafety.ResolveExistingLinks(allowed)]));
+        }
     }
 
     [Theory]
