@@ -2,7 +2,9 @@ export function checkAbort(signal?: AbortSignal): void {
   if (signal?.aborted) throw signal.reason;
 }
 
-/** Race a pending producer or sink operation without leaving abort listeners behind. */
+/** Race a pending producer or sink operation without leaving abort listeners behind.
+ * Finish or cancel a stream reader afterwards, but do not call its releaseLock(): a garbage collection that starts
+ * inside that call freezes the page in Safari for good (https://bugs.webkit.org/show_bug.cgi?id=330031). */
 export function withAbort<T>(promise: PromiseLike<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) return Promise.resolve(promise);
   return new Promise<T>((resolve, reject) => {

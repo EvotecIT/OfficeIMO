@@ -88,7 +88,6 @@ async function* streamBytes(stream: ReadableStream<Uint8Array>, signal?: AbortSi
     }
   } finally {
     if (!done) void reader.cancel(signal?.reason).catch(() => {});
-    reader.releaseLock();
   }
 }
 

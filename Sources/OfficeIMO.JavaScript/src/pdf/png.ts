@@ -98,7 +98,7 @@ export async function pngPixels(source: Uint8Array<ArrayBuffer>, shape: PngShape
   } catch (error) {
     void reader.cancel(error).catch(() => {});
     throw error;
-  } finally { reader.releaseLock(); }
+  }
 }
 
 /** Feed bounded IDAT slices without retaining another copy of the compressed image. */
@@ -142,7 +142,6 @@ async function verifyPngZlibEnd(source: Uint8Array<ArrayBuffer>, header: PngHead
     if (!rejected) throw new TypeError("Invalid PNG zlib image data: trailing bytes after the checksum.");
   } finally {
     void reader.cancel().catch(() => {});
-    reader.releaseLock();
   }
 }
 
