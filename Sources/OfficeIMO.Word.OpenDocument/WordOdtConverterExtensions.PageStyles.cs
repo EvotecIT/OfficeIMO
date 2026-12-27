@@ -28,7 +28,13 @@ public static partial class WordOdtConverterExtensions {
             _document = document;
             _layouts = OdtPageLayout.Index(document);
             bool first = true;
-            Initial = CreateStart(FindLayout("Standard") ?? document.PageLayout, null);
+            var initial = FindLayout("Standard");
+            if (initial == null) {
+                // Resolving the default can repair a master missing its page layout properties.
+                initial = document.PageLayout;
+                _layouts = OdtPageLayout.Index(document);
+            }
+            Initial = CreateStart(initial, null);
             foreach (OdtContentBlock block in document.EnumerateStoryBlocks(document.TextBody)) {
                 XElement element = block.Paragraph?.Element ?? block.Table!.Element;
                 Start? start = ReadStart(element, block.Paragraph != null ? OdfStyleFamily.Paragraph : OdfStyleFamily.Table);

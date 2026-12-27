@@ -32,8 +32,7 @@ internal static partial class RtfPdfConverter {
 
         /// <summary>The bullet pictures drawn so far by picture and text size, since every item of a list repeats its own.</summary>
         internal HashSet<RtfImage> UnsupportedMarkerSources { get; } = new();
-        internal long RemainingMarkerBytes = 64L * 1024 * 1024;
-        internal Dictionary<RtfImage, (RtfImageLayout Layout, byte[] Bytes)> MarkerSources { get; } = new();
+        internal Dictionary<RtfImage, (RtfImageLayout Layout, OfficeIMO.Pdf.PdfDocument.PreparedImage Image)> MarkerSources { get; } = new();
         public Dictionary<(RtfImage Picture, double FontSize, bool NoSize), OfficeIMO.Pdf.PdfInlineImage?> MarkerPictures { get; } =
             new Dictionary<(RtfImage Picture, double FontSize, bool NoSize), OfficeIMO.Pdf.PdfInlineImage?>();
 

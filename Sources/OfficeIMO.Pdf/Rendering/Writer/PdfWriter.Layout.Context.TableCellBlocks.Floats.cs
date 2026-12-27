@@ -4,7 +4,7 @@ internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         // What floats in the ordered cell being measured, or null when its text needs to clear nothing.
         private OrderedCellFloats? orderedCellFloats;
-        private int _remainingFloatPasses = 16_384;
+        private int _floatingCellDepth;
         // The width the text of an ordered cell that does not wrap is broken at.
         private double? orderedCellNoWrapWidth;
 
@@ -37,13 +37,19 @@ internal static partial class PdfWriter {
             orderedCellNoWrapWidth = noWrapWidth;
             TableCellTextExclusions? exclusions = blocks.Any(block => block is TableBlock { Style.Position: not null } ||
                 block is RichParagraphBlock paragraph && paragraph.Style?.AnchoredCanvas != null) ? new() : null;
+            if (exclusions != null) _floatingCellDepth++;
             try {
                 while (true) {
-                    if (exclusions != null && --_remainingFloatPasses < 0)
-                        throw new System.IO.InvalidDataException("PDF layout exceeded the nested floating table measurement limit.");
                     orderedCellFloats = exclusions == null ? null : new OrderedCellFloats(exclusions, leftPadding, rightPadding);
                     AppendFootnoteUnits(blocks, 0D, width, Array.Empty<FootnotePanel>(), units);
                     if (exclusions == null || exclusions.IsSettled || exclusions.NextPass() is not { } next) break;
+                    // Repeating inner layout at every level multiplies the number of passes.
+                    if (_floatingCellDepth > 1) {
+                        currentOpts.AddLayoutDiagnostic("nested-cell-float-placement", "Table",
+                            "A nested floating table kept its first placement.", PdfLayoutDiagnosticKind.SimplifiedContent,
+                            lossKind: OfficeConversionLossKind.None);
+                        break;
+                    }
                     exclusions = next;
                     units = new List<FootnoteUnit>();
                 }
@@ -53,7 +59,10 @@ internal static partial class PdfWriter {
                     if (exclusions!.Depth > depth + .001D) units.Add(new FootnoteUnit { Advance = exclusions.Depth - depth });
                     foreach ((int unit, double top, double bottom) in floats.Tables) KeepFloatingTableWithText(units, unit, top, bottom);
                 }
-            } finally { (orderedCellFloats, orderedCellNoWrapWidth) = (outer, outerNoWrapWidth); }
+            } finally {
+                if (exclusions != null) _floatingCellDepth--;
+                (orderedCellFloats, orderedCellNoWrapWidth) = (outer, outerNoWrapWidth);
+            }
             return units;
         }
 

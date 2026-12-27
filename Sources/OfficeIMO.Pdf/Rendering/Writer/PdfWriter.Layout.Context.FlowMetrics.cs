@@ -184,7 +184,12 @@ internal static partial class PdfWriter {
 
         // Far more blocks than a page usually holds. A longer chain is measured until it is too tall to keep together.
         private const int MaxKeepWithNextChainBlocks = 256;
-        private int _remainingKeepMeasurements = 1_000_000;
+        private sealed class KeepLookahead {
+            internal readonly Dictionary<(int Start, double X, double Width, double Size, PdfCreateOptions Options), (int End, double Height)> Paragraphs = new();
+            internal long Inspected;
+            internal bool Reported;
+        }
+        private readonly System.Runtime.CompilerServices.ConditionalWeakTable<IList<IPdfBlock>, KeepLookahead> _keepLookahead = new();
 
         private double MeasureKeepWithNextChainHeight(System.Collections.Generic.IList<IPdfBlock> blocks, int startIndex, double frameX, double frameWidth, double fontSize, double precedingHeight,
             bool measureExistingFloatingTables = false) =>
@@ -225,17 +230,49 @@ internal static partial class PdfWriter {
                 double startY = y;
                 double deepest = y;
                 int inspectedBlocks = 0;
+                var lookahead = _keepLookahead.GetValue(blocks, static _ => new KeepLookahead());
                 IPdfBlock? precedingBlock = continuationLead == null ? GetPrecedingFlowBlock(blocks, startIndex) : null;
-                foreach (IPdfBlock block in EnumerateFollowingKeepBlocks(blocks, startIndex)) {
-                    if (IsNonVisualFlowMarker(block)) {
-                        continue;
+                // A plain paragraph with no leading space has the same height wherever it starts.
+                // Cache every suffix so the next paragraph can skip the rest of the same chain.
+                if (!HasPictureExclusions && !HasFloatingTables && startIndex < blocks.Count &&
+                    blocks[startIndex] is RichParagraphBlock) {
+                    var key = (startIndex, frameX, frameWidth, fontSize, currentOpts);
+                    if (!lookahead.Paragraphs.TryGetValue(key, out var span)) {
+                        var heights = new List<double>();
+                        int end = startIndex;
+                        while (end < blocks.Count && blocks[end] is RichParagraphBlock paragraph && KeepsWithNext(paragraph)) {
+                            var style = EffectiveParagraphStyle(paragraph);
+                            if (HasParagraphPictures(style) || GetParagraphSpacingBefore(style) != 0D) break;
+                            heights.Add(MeasureParagraphBlockHeight(paragraph, frameX, frameWidth, fontSize));
+                            end++;
+                        }
+                        double height = 0;
+                        for (int i = heights.Count - 1; i >= 0; i--) {
+                            height += heights[i];
+                            lookahead.Paragraphs[(startIndex + i, frameX, frameWidth, fontSize, currentOpts)] = (end, height);
+                        }
+                        span = (end, height);
                     }
-                    // Very small lines can still share a page.
-                    if (++inspectedBlocks > MaxKeepWithNextChainBlocks &&
-                        (startY - y > GetFullPageContentHeight() || inspectedBlocks > 16 * MaxKeepWithNextChainBlocks)) break;
-
-                    if (--_remainingKeepMeasurements < 0)
-                        throw new System.IO.InvalidDataException("PDF layout exceeded one million keep-with-next measurements.");
+                    if (span.End > startIndex) {
+                        y -= span.Height;
+                        deepest = Math.Min(deepest, y);
+                        precedingBlock = blocks[span.End - 1];
+                        startIndex = span.End;
+                    }
+                }
+                foreach (IPdfBlock block in EnumerateFollowingKeepBlocks(blocks, startIndex)) {
+                    // Repeated probes of the same long chain should cost a constant number of passes
+                    // over the story. Keep short groups intact even after a pathological chain.
+                    if (++lookahead.Inspected > 32L * blocks.Count + MaxKeepWithNextChainBlocks && inspectedBlocks >= 32) {
+                        if (!lookahead.Reported) {
+                            currentOpts.AddLayoutDiagnostic("keep-chain-shortened", "KeepWithNext",
+                                "Only nearby paragraphs were kept together in a long chain.", PdfLayoutDiagnosticKind.SimplifiedContent, lossKind: OfficeConversionLossKind.None);
+                            lookahead.Reported = true;
+                        }
+                        break;
+                    }
+                    if (IsNonVisualFlowMarker(block)) continue;
+                    if (++inspectedBlocks > MaxKeepWithNextChainBlocks && startY - y > GetFullPageContentHeight()) break;
                     bool keepWithNext = KeepsWithNext(block);
                     if (block is TableBlock floating && TryMeasureFloatingTable(floating, frameWidth, fontSize, out double floatingBottom, precedingBlock)) {
                         deepest = Math.Min(deepest, floatingBottom);

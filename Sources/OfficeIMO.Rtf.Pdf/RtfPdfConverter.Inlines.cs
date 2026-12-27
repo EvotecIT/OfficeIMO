@@ -419,12 +419,10 @@ internal static partial class RtfPdfConverter {
                     state.UnsupportedMarkerSources.Add(picture);
                     return null;
                 }
-                state.MarkerSources.Add(picture, source = (layout, bytes));
+                state.MarkerSources.Add(picture, source = (layout, PdfCore.PdfDocument.PrepareImageKeepingSvg(bytes)));
             }
-            if ((state.RemainingMarkerBytes -= source.Bytes.LongLength) < 0 || state.MarkerPictures.Count >= 4096)
-                throw new System.IO.InvalidDataException("RTF picture bullets exceed the PDF image limit.");
             (double width, double height) = RtfListPictures.GetSize(formatting.Level, source.Layout, fontSize);
-            image = new PdfCore.PdfInlineImage(source.Bytes, OfficeLength.Points(width), OfficeLength.Points(height), GetImageStyle(picture, source.Layout), baselineOffset: OfficeLength.Zero);
+            image = new PdfCore.PdfInlineImage(source.Image, OfficeLength.Points(width), OfficeLength.Points(height), GetImageStyle(picture, source.Layout), baselineOffset: OfficeLength.Zero, linkUri: null);
             state.MarkerPictures.Add(key, image);
         }
         return image == null ? null : PdfCore.PdfTextRun.Inline(image);

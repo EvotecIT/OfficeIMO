@@ -21,6 +21,8 @@ public static partial class WordPdfConverterExtensions {
                 out WordDrawingLayoutInfo layout, out NativeAnchoredImagePlacement placement,
                 out PdfCore.PdfImageTextExclusion? exclusion, out unsupportedReason)) return false;
 
+        if (exclusion?.Polygon == null && layout.WrapKind is WordDrawingWrapKind.Tight or WordDrawingWrapKind.Through)
+            RecordNativeImageWrapApproximation(options, drawing, source, "The picture uses rectangular wrapping because its outline is unusually detailed.");
         var content = new PdfCore.PdfPageCanvas();
         PdfCore.PdfImageStyle imageStyle = CreateNativeImageStyle(image, options, source);
         string? linkUri = GetNativeImageLink(image);
@@ -124,6 +126,7 @@ public static partial class WordPdfConverterExtensions {
                 unsupportedReason = "The wrap polygon is missing or has fewer than three points.";
                 return false;
             }
+            if (polygon == null) kind = PdfCore.PdfImageTextWrapKind.Square;
         }
         // Producers often repeat the anchor's distances on the wrapping element. Only differing values leave
         // the precedence open.
@@ -171,7 +174,7 @@ public static partial class WordPdfConverterExtensions {
             if (!point.Is(WordXml.Wp, "start") && !point.Is(WordXml.Wp, "lineTo")) continue;
             if (!long.TryParse(ReadNativeImageWrapAttribute(point, "x"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long x) ||
                 !long.TryParse(ReadNativeImageWrapAttribute(point, "y"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long y)) return false;
-            if (points.Count >= 4096) throw new System.IO.InvalidDataException("A Word wrap polygon exceeds 4096 points.");
+            if (points.Count >= 4096) return true; // Use the rectangular exclusion for an unusually detailed outline.
             points.Add((x / 21600D, y / 21600D));
         }
         // The closing point repeats the start.

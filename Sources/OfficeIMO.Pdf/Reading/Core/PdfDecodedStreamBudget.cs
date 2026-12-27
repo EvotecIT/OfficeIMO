@@ -6,6 +6,11 @@ internal sealed class PdfDecodedStreamBudget {
     private readonly Dictionary<PdfStream, DecodedEntry> _decoded = new();
     private readonly Dictionary<PdfStream, RequiredDecodeFailure> _requiredFailures = new();
     private long _used;
+    private PdfTextStreamReader? _annotationText;
+
+    internal PdfTextStreamReader AnnotationText(Dictionary<int, PdfIndirectObject> objects) {
+        lock (this) return _annotationText ??= new PdfTextStreamReader(objects, this);
+    }
 
     internal PdfDecodedStreamBudget(PdfReadLimits limits, long initialUsedBytes = 0) {
         _maximumPerStream = limits.MaxDecodedStreamBytes;

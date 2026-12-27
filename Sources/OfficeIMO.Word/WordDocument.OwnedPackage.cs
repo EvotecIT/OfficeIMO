@@ -41,7 +41,7 @@ namespace OfficeIMO.Word {
         internal WordPackageModel? DisposedReadModel {
             get {
                 if (_disposedReadModel == null && _disposedPackageBytes != null) {
-                    _disposedReadModel = WordPackageModel.Open(_disposedPackageBytes, 0);
+                    _disposedReadModel = WordPackageModel.Open(_disposedPackageBytes, _disposedOpenSettings?.MaxCharactersInPart ?? 0, _disposedOpenSettings);
                     _disposedReadModel.IsDisposedReadCopy = true;
                     _disposedElementsByPosition = _disposedReadModel.ElementsByPosition();
                 }
