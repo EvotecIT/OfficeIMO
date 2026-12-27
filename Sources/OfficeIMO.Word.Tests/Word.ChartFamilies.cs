@@ -313,6 +313,30 @@ public sealed class WordChartFamilyTests {
         Assert.Equal(drawn, reopened.Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot) && snapshot.ChartType == kind);
     }
 
+    // A title is drawn in one format, so a waterfall whose title mixes several keeps the stored picture.
+    [Theory]
+    [InlineData("0", true)]
+    [InlineData("1", false)]
+    public void ChartExWaterfall_IsDrawnOnlyWhenItsTitleHasOneFormat(string secondRunBold, bool drawn) {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Waterfall, Data(new[] { "Sales" }, 0), new WordChartOptions { Title = "Steps" });
+        byte[] saved = PackageEntries.RewriteXml(document.ToBytes(), "word/charts/chartEx1.xml", root => {
+            System.Xml.Linq.XNamespace cx = root.Name.Namespace, a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            System.Xml.Linq.XElement Run(string text, string bold) => new(a + "r",
+                new System.Xml.Linq.XElement(a + "rPr", new System.Xml.Linq.XAttribute("sz", "1800"), new System.Xml.Linq.XAttribute("b", bold), new System.Xml.Linq.XAttribute("cap", "none")),
+                new System.Xml.Linq.XElement(a + "t", text));
+            root.Descendants(cx + "title").First().Element(cx + "tx")!.ReplaceNodes(new System.Xml.Linq.XElement(cx + "rich", new System.Xml.Linq.XElement(a + "bodyPr"),
+                new System.Xml.Linq.XElement(a + "p", new System.Xml.Linq.XElement(a + "pPr", new System.Xml.Linq.XAttribute("algn", "ctr"), new System.Xml.Linq.XElement(a + "defRPr")),
+                    Run("Profit ", "0"), Run("bridge", secondRunBold))));
+        });
+        using WordDocument reopened = WordDocument.Load(new MemoryStream(saved));
+
+        Assert.Equal(drawn, reopened.Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+        if (!drawn) return;
+        Assert.Equal("Profit bridge", snapshot.Title);
+        Assert.Equal(18D, snapshot.Style.TitleFontSize.ToPoints());
+    }
+
     [Fact]
     public void ChartExChart_KeepsSeriesColorsAndRejectsAnUnwritableTitleBeforeChanging() {
         using WordDocument document = WordDocument.Create();

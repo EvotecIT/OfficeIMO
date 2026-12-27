@@ -303,8 +303,7 @@ internal static class OfficeOpenXmlChartExReader {
             XElement? stored = title.Element(Cx + "tx");
             XElement? rich = stored?.Element(Cx + "rich");
             XElement? linked = stored?.Element(Cx + "txData");
-            string? text = rich != null ? string.Join("\n", rich.Elements(A + "p").Select(line => string.Concat(line.Descendants(A + "t").Select(run => run.Value))))
-                : linked?.Element(Cx + "v")?.Value;
+            string? text = linked?.Element(Cx + "v")?.Value;
             if (text == null && linked?.Element(Cx + "f") != null) throw new NotSupportedException("The chart title is a formula without a cached value.");
             text ??= placeholder;
             if (rule == "title" && (Attribute(title, "pos") ?? "t") != "t" || (Attribute(title, "align") ?? "ctr") != "ctr")
@@ -313,9 +312,29 @@ internal static class OfficeOpenXmlChartExReader {
             XElement properties = body.Element(A + "p")!.Element(A + "pPr")!.Element(A + "defRPr")!;
             body.Name = C + "rich";
             body.Element(A + "p")!.Remove();
-            foreach (string line in text.Split('\n'))
+            if (rich != null) {
+                // The runs keep their own formatting, so the classic reader sees when it differs.
+                XElement defaults = TextProperties(null, rule, size).Element(A + "p")!.Element(A + "pPr")!.Element(A + "defRPr")!;
+                foreach (XElement line in rich.Elements(A + "p")) body.Add(TitleParagraph(line, defaults));
+            } else foreach (string line in text.Split('\n'))
                 body.Add(new XElement(A + "p", new XElement(A + "pPr", new XElement(properties)), new XElement(A + "r", Rename(properties, A + "rPr"), new XElement(A + "t", line))));
             return new XElement(C + "title", new XElement(C + "tx", body), Val("overlay", IsOn(title, "overlay") ? "1" : "0"), Rename(title.Element(Cx + "spPr"), C + "spPr"));
+        }
+
+        private static XElement TitleParagraph(XElement stored, XElement defaults) {
+            var run = new XElement(defaults);
+            ApplyText(run, stored.Element(A + "pPr")?.Element(A + "defRPr"));
+            var properties = new XElement(stored.Element(A + "pPr") ?? new XElement(A + "pPr"));
+            properties.Elements(A + "defRPr").Remove();
+            properties.AddFirst(run);
+            // Office writes these on every title; they say what a title does anyway.
+            properties.Attributes().Where(item => item.Name.LocalName == "algn" && item.Value == "ctr" || item.Name.LocalName == "rtl" && item.Value == "0").Remove();
+            var paragraph = new XElement(A + "p", properties, stored.Elements().Where(part => part.Name != A + "pPr" && part.Name != A + "endParaRPr"));
+            foreach (XElement own in paragraph.Descendants(A + "rPr")) {
+                own.Attributes().Where(item => item.Name.LocalName == "cap" && item.Value == "none" || item.Name.LocalName is "kumimoji" or "normalizeH" && item.Value == "0").Remove();
+                own.Elements().Where(part => part.Name == A + "ln" && part.Element(A + "noFill") != null || part.Name == A + "effectLst" && !part.HasElements).Remove();
+            }
+            return paragraph;
         }
 
         private XElement? RestateLegend(XElement? legend) {
@@ -342,14 +361,7 @@ internal static class OfficeOpenXmlChartExReader {
             XElement? paragraph = stored?.Element(A + "p");
             foreach (XElement? layer in new[] { style?.Element(Cs + "defRPr"), paragraph?.Element(A + "pPr")?.Element(A + "defRPr"),
                 paragraph?.Element(A + "r")?.Element(A + "rPr") ?? paragraph?.Element(A + "endParaRPr") }) {
-                if (layer == null) continue;
-                foreach (string attribute in new[] { "sz", "b", "i", "u" })
-                    if (Attribute(layer, attribute) is string value) run.SetAttributeValue(attribute, value);
-                foreach (XElement part in layer.Elements().Where(part => IsFill(part) || part.Name == A + "latin")) {
-                    if (IsFill(part)) run.Elements().Where(IsFill).Remove();
-                    else run.Elements(part.Name).Remove();
-                    if (IsFill(part)) run.AddFirst(new XElement(part)); else run.Add(new XElement(part));
-                }
+                ApplyText(run, layer);
             }
             var body = new XElement(A + "bodyPr");
             string? rotation = Attribute(stored?.Element(A + "bodyPr"), "rot") ?? (turned ? "-5400000" : null);
@@ -357,6 +369,17 @@ internal static class OfficeOpenXmlChartExReader {
             if (Attribute(stored?.Element(A + "bodyPr"), "vert") is string direction) body.SetAttributeValue("vert", direction);
             return new XElement(C + "txPr", body, new XElement(A + "lstStyle"),
                 new XElement(A + "p", new XElement(A + "pPr", run), new XElement(A + "endParaRPr", new XAttribute("lang", "en-US"))));
+        }
+
+        private static void ApplyText(XElement run, XElement? layer) {
+            if (layer == null) return;
+            foreach (string attribute in new[] { "sz", "b", "i", "u" })
+                if (Attribute(layer, attribute) is string value) run.SetAttributeValue(attribute, value);
+            foreach (XElement part in layer.Elements().Where(part => IsFill(part) || part.Name == A + "latin")) {
+                if (IsFill(part)) run.Elements().Where(IsFill).Remove();
+                else run.Elements(part.Name).Remove();
+                if (IsFill(part)) run.AddFirst(new XElement(part)); else run.Add(new XElement(part));
+            }
         }
 
         private static XElement? Format(XElement? format) => format == null ? null : new XElement(C + "numFmt",
