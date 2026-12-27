@@ -142,13 +142,16 @@ internal sealed class MapiStringEncodingContext {
             : StrictEncodings[codePage] = OfficeCodePages.GetEncoding(codePage, EncoderFallback.ExceptionFallback,
                 DecoderFallback.ExceptionFallback);
 
-    /// <summary>Turns 8-bit strings into Unicode when the code page of the message lacks one of their characters.</summary>
+    /// <summary>
+    /// Turns 8-bit strings into Unicode when the code page of the message lacks one of their characters. Text with half a
+    /// surrogate pair is left as it is, because Unicode would store another character in its place.
+    /// </summary>
     internal static IReadOnlyList<MapiProperty> WithEncodableStrings(IReadOnlyList<MapiProperty> properties, int codePage) {
         MapiProperty[]? result = null;
         for (int index = 0; index < properties.Count; index++) {
             MapiProperty property = properties[index];
             if (property.PropertyType is not (MapiPropertyType.String8 or MapiPropertyType.MultipleString8) ||
-                IsEncodable(property, codePage)) continue;
+                IsEncodable(property, codePage) || !IsEncodable(property, 65001)) continue;
             result ??= properties.ToArray();
             result[index] = new MapiProperty(property.PropertyId,
                 property.PropertyType == MapiPropertyType.String8 ? MapiPropertyType.Unicode : MapiPropertyType.MultipleUnicode,

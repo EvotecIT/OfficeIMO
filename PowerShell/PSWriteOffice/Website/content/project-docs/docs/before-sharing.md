@@ -12,6 +12,7 @@ A file that leaves your team carries more than its visible text: author and comp
 | `Remove-OfficeHiddenData` | Writes a cleaned copy and returns the outcome of every item. |
 | `New-OfficeHiddenDataOptions` | Chooses the categories to remove, what to do with tracked changes, and which provenance records to keep. |
 | `Get-OfficeDocumentProvenance` | Reports Content Credentials (C2PA) and AI-source labels in detail. |
+| `Add-OfficeDocumentProvenance` | Writes a copy with a Content Credential signed with your certificate. |
 | `Optimize-OfficePdf -Sanitize` | Removes attachments and scripts from a PDF, with the same options. |
 
 `Get-OfficeDocumentInfo -HiddenData` and `Remove-OfficeHiddenData` work on Word, Excel, PowerPoint, Visio, OpenDocument, EPUB and PDF files, and on JPEG, PNG, WebP, GIF and TIFF images. They are the PowerShell form of `officeimo hidden-data inspect` and `officeimo hidden-data remove`, and they use the same engine.
@@ -143,6 +144,15 @@ False
 ```
 
 Content Credentials that cover the whole file, such as those in a PDF or in an Office package's own credential part, are always removed, because any change to the file makes them invalid. Remove provenance only when you mean to: a label that says a picture was generated is often something the reader should see.
+
+To publish an edited file with a credential instead, sign the copy with your certificate. `-ParentPath` names the original, whose credential is kept in the new one:
+
+```powershell
+$certificate = Get-PfxCertificate -FilePath .\signer.pfx
+Add-OfficeDocumentProvenance -Path .\cover-small.jpg -OutputPath .\Share\cover.jpg -ParentPath .\cover.jpg -Action Resized -Certificate $certificate
+```
+
+For a file that was not made from another one, use `-DigitalSourceKind` instead, for example `DigitalCapture` for a photo. The credential states only the actions you name. It has no timestamp, so it stops being valid when the certificate expires; `officeimo provenance sign --timestamp-server` on the [command line](/docs/cli/before-sharing/) adds one. PDF files can't be signed this way.
 
 ## Clean a folder and check the result
 

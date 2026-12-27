@@ -79,7 +79,7 @@ internal sealed partial class OfficeImoAgentService {
             Scope = { FolderId = FolderScope(folderId), IncludeDescendants = includeDescendants },
             SubjectContains = subjectFilter, SenderContains = sender, Since = since, Before = before,
             HasAttachments = hasAttachments, IsRead = isRead, MaxItemsScanned = 10_000, MaxResults = requested,
-            Resumable = false, ContinueOnError = false
+            ContinueOnError = false
         };
         EmailStoreSearchReport report = session.Search(emailQuery, cancellationToken: cancellationToken);
         EmailStoreSearchResult[] page = report.Results

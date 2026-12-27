@@ -48,7 +48,7 @@ internal sealed partial class OfficeImoAgentService {
         _pdfOcrProviderOptions = new Dictionary<string, string>(pdfOcrProviderOptions ?? new Dictionary<string, string>(), StringComparer.Ordinal);
         _pdfPasswordEnvironmentVariables = new(pdfPasswordEnvironmentVariables ?? [],
             OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
-        _pdfTimestampServers = (pdfTimestampServers ?? []).Select(PdfTimestampServer.ParseAddress).ToHashSet();
+        _pdfTimestampServers = (pdfTimestampServers ?? []).Select(TimestampServer.ParseAddress).ToHashSet();
         if (_pdfPasswordEnvironmentVariables.Count > 32 || _pdfPasswordEnvironmentVariables.Any(name => !PdfWorkflowSettings.IsPasswordEnvironmentVariableName(name)))
             throw new AgentUsageException("Admit at most 32 simple PDF password environment-variable names.");
     }

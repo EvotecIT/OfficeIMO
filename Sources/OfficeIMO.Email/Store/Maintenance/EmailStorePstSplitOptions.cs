@@ -24,7 +24,7 @@ public sealed class EmailStorePstSplitOptions : OfficeOutputOptions {
     public long MaxEstimatedBytesPerPart { get; set; } = 3_500_000_000L;
     /// <summary>Maximum planned output parts.</summary>
     public int MaxParts { get; set; } = 1000;
-    /// <summary>Whether an unreadable selected item is reported and skipped.</summary>
+    /// <summary>Whether an unreadable selected item is reported and skipped. Off by default, unlike in exports, because the parts are meant to replace the PST.</summary>
     public bool ContinueOnError { get; set; }
     /// <summary>Whether search folders are retained as static folders.</summary>
     public bool IncludeSearchFolders { get; set; }

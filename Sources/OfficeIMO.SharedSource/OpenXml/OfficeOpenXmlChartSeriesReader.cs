@@ -168,24 +168,6 @@ namespace OfficeIMO.OpenXml.Internal {
             }
         }
 
-        /// <summary>
-        /// The cached points below <paramref name="node"/> in document order: numeric points (<c>c:pt</c> of
-        /// <c>c:numCache</c> and <c>c:numLit</c>) or string points (of <c>c:strCache</c>, <c>c:strLit</c> and <c>c:lvl</c>),
-        /// in the schema positions of those caches. Points inside extension markup below the node are left out.
-        /// </summary>
-        private static IEnumerable<OfficeXmlNode> CachePoints(OfficeXmlNode node, bool numeric) {
-            // Walked without recursion, so deeply nested markup under a cache can't exhaust the stack, and outside
-            // extension markup, whose content is not read as chart markup.
-            for (OfficeXmlNode current = node.FirstChild; !current.IsNone; current = current.NextContentInSubtree(node)) {
-                if (current.IsChart("pt") && IsPointParent(current.Parent, numeric)) yield return current;
-            }
-        }
-
-        private static bool IsPointParent(OfficeXmlNode node, bool numeric) =>
-            node.NamespaceId == NsC && (numeric
-                ? node.LocalName is "numCache" or "numLit"
-                : node.LocalName is "strCache" or "strLit" or "lvl");
-
         private static Series ReadSeries(OfficeXmlNode element, IReadOnlyList<double> values,
             IReadOnlyList<double>? xValues, OfficeChartType kind, OfficeXmlNode scheme,
             OfficeChartAxisGroup axisGroup, int fallbackIndex, int maximumPoints, int maximumPointOverrides,
@@ -368,6 +350,5 @@ namespace OfficeIMO.OpenXml.Internal {
                 element.Child(NsC, "order").UIntVal(), automaticColor);
         }
 
-        private static OfficeStrokeDashStyle? ReadDash(OfficeXmlNode outline) => OfficeOpenXmlChartTrendlines.ReadDash(outline);
     }
 }

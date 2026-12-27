@@ -92,6 +92,10 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
         return !rich.IsNone && rich.Children(NsA, "p").ToList().All(paragraph => paragraph.Child(NsA, "pPr").Child(NsA, "defRPr").IsNone);
     }
 
+    /// <summary>Reads the text typed into one data label, which follows the settings of the labels around it.</summary>
+    internal static NativeText ReadLabelRichText(OfficeXmlNode label, OfficeXmlNode scheme, OfficeXmlNode colorMap, NativeText inherited) =>
+        ReadNativeText(label, scheme, colorMap, inherited, allowMultiline: true);
+
     private static NativeText ReadNativeText(OfficeXmlNode owner, OfficeXmlNode scheme,
         OfficeXmlNode colorMap, NativeText inherited, bool allowMultiline = false) {
         inherited = ReadTextPropertyDefaults(inherited, owner.Child(NsC, "txPr"), scheme, colorMap);

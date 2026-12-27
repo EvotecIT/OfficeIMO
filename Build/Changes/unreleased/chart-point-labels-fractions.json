@@ -1,0 +1,13 @@
+{
+  "kind": "changed",
+  "pr": 4952,
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.PowerPoint.Pdf"
+  ],
+  "description": "Bubble charts from Word, Excel and PowerPoint files are drawn with the label settings, text and position of each series and point, and with legend keys in labels. Legends that list points, logarithmic axes below 1 and fractions in chart labels look as they do in PowerPoint."
+}

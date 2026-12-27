@@ -17,6 +17,13 @@ internal static class OfficeOpenXmlChartPlotSemantics {
         OfficeXmlNode plot = chart.Child(NsC, "plotArea");
         layout = layout with { PlotAreaLayout = ReadManualLayout(plot), TitleLayout = ReadManualLayout(chart.Child(NsC, "title")), LegendLayout = ReadManualLayout(chart.Child(NsC, "legend")) };
         layout = layout with { VaryColorsByPoint = !GetPointColoredSeries(plot).IsNone };
+        if (ListsPointsInLegend(plot))
+            layout = layout with {
+                ListsPointsInLegend = true,
+                HiddenCategoryLegendIndexes = layout.HiddenCategoryLegendIndexes ?? chart.Child(NsC, "legend").Children(NsC, "legendEntry").ToList()
+                    .Where(entry => entry.Child(NsC, "delete") is { IsNone: false } delete && delete.BoolVal() != false)
+                    .Select(entry => entry.Child(NsC, "idx").UIntVal()).Where(index => index <= int.MaxValue).Select(index => (int)index!.Value).ToArray()
+            };
         if (!TryGetPhysicalAxes(plot, out OfficeXmlNode horizontal, out OfficeXmlNode vertical))
             return layout;
         layout = (layout with { HorizontalAxisLogBase = ReadLogBase(horizontal), VerticalAxisLogBase = ReadLogBase(vertical) }) with { ReverseHorizontalValueAxis = IsReversedValueAxis(horizontal), ReverseVerticalValueAxis = IsReversedValueAxis(vertical) };
@@ -102,6 +109,20 @@ internal static class OfficeOpenXmlChartPlotSemantics {
         return !vary.IsNone && vary.BoolVal() != false ? series[0] : default;
     }
 
+    /// <summary>Whether the legend lists the points of the only series: when their colours vary, and for bars also when a
+    /// data point has a fill of its own.</summary>
+    internal static bool ListsPointsInLegend(OfficeXmlNode plot) {
+        if (plot.IsNone) return false;
+        if (!GetPointColoredSeries(plot).IsNone) return true;
+        List<OfficeXmlNode> series = FirstSeries(plot, 2);
+        if (series.Count != 1 || !series[0].Parent.IsChart("barChart")) return false;
+        string own = DescribeFill(series[0]);
+        return series[0].Children(NsC, "dPt").ToList().Select(DescribeFill).Any(fill => fill.Length > 0 && fill != own);
+    }
+
+    private static string DescribeFill(OfficeXmlNode owner) => string.Concat(owner.Child(NsC, "spPr").Child(NsA, "solidFill").Children().ToList()
+        .Select(color => color.LocalName + color.Val() + string.Concat(color.Children().ToList().Select(change => change.LocalName + change.Val()))));
+
     // c:layout/c:manualLayout. A missing mode is factor and a missing target is outer, as the schema defaults.
     private static OfficeChartManualLayout? ReadManualLayout(OfficeXmlNode owner) {
         OfficeXmlNode manual = owner.Child(NsC, "layout").Child(NsC, "manualLayout");
@@ -128,8 +149,8 @@ internal static class OfficeOpenXmlChartPlotSemantics {
     private static OfficeChartLayoutMode ReadMode(string? value) =>
         value == "edge" ? OfficeChartLayoutMode.Edge : OfficeChartLayoutMode.Factor;
 
-    private static double? ReadLogBase(OfficeXmlNode axis) {
-        if (!axis.IsChart("valAx")) return null;
+    internal static double? ReadLogBase(OfficeXmlNode axis) {
+        if (axis.IsNone || !axis.IsChart("valAx")) return null;
         double? value = axis.Child(NsC, "scaling").Child(NsC, "logBase").DoubleVal();
         return value is double logBase && logBase >= 2D && logBase <= 1000D ? logBase : null;
     }

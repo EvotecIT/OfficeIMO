@@ -18,7 +18,10 @@ public sealed class EmailStoreSearchReport {
     /// <summary>Matches in store order, or in the order of <see cref="EmailStoreQuery.Sort"/>.</summary>
     public IReadOnlyList<EmailStoreSearchResult> Results { get; }
 
-    /// <summary>Items that were skipped because they could not be read. Diagnostics from opening stay on the store.</summary>
+    /// <summary>
+    /// Items that were skipped because they could not be read, and the information <c>EMAIL_STORE_SEARCH_NOT_RESUMABLE</c> when
+    /// the page ended at a limit and cannot be continued. Diagnostics from opening stay on the store.
+    /// </summary>
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
 
     /// <summary>Items read for this page. A sorted query counts every item it read to establish the order.</summary>
@@ -41,7 +44,7 @@ public sealed class EmailStoreSearchReport {
 
     /// <summary>
     /// Value for <see cref="EmailStoreQuery.ContinueFrom"/> that returns the next page. Null when there is no next page, and
-    /// for a query with <see cref="EmailStoreQuery.Resumable"/> turned off.
+    /// for a query without <see cref="EmailStoreQuery.Resumable"/>. <see cref="IsComplete"/> tells the two apart.
     /// </summary>
     /// <remarks>A sorted query cannot continue past its <see cref="EmailStoreQuery.MaxItemsScanned"/>, because items beyond it have no place in the order.</remarks>
     public EmailStoreSearchCheckpoint? NextCheckpoint { get; }

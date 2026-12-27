@@ -53,7 +53,7 @@ public sealed class OfflineAddressBookSearchCheckpoint {
     }
 
     /// <summary>Attempts to parse a durable checkpoint.</summary>
-    public static bool TryParse(string? value, out OfflineAddressBookSearchCheckpoint? checkpoint) {
+    public static bool TryParse(string? value, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out OfflineAddressBookSearchCheckpoint? checkpoint) {
         try { checkpoint = value == null ? null : Parse(value); return checkpoint != null; }
         catch (Exception exception) when (exception is ArgumentException || exception is InvalidDataException || exception is EndOfStreamException) { checkpoint = null; return false; }
     }

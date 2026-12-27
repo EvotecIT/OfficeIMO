@@ -35,10 +35,10 @@ Microsoft PowerPoint 16.118 on macOS 27.2 exported the PDF references. They show
 - Negative sizes are hidden, or shown in white with a black outline of 0.75 points. Only bubbles that are shown count for
   the largest size. Inverting negative values has no effect.
 - Bubbles without a stored outline have none.
+- Keys in the legend are round.
 
 Not drawn that way yet:
 
-- Keys in the legend are squares.
 - Three-dimensional bubbles are drawn flat with a warning, and refused in strict mode. No chart here has them.
 
 Run `python3 Sources/OfficeIMO.TestAssets/Documents/Charts/BubbleAxes/generate.py` from the repository root to recreate the

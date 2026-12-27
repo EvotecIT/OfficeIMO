@@ -122,6 +122,7 @@ internal static class ProvenanceOutput {
 
 }
 
+internal sealed record ProvenanceSigningDto(string Schema, string Status, string? OutputPath, IReadOnlyList<string> Findings);
 internal sealed record ProvenanceDoctorDto(string Schema, bool Available, string ExecutablePath, string? Version, string Diagnostic);
 internal sealed record ProvenanceCapabilitiesDto(string Schema, IReadOnlyList<ProvenanceCapabilityDto> Capabilities);
 internal sealed record ProvenanceCapabilityDto(
@@ -148,4 +149,5 @@ internal sealed record ProvenanceCapabilityFormatDto(
     GenerationMode = JsonSourceGenerationMode.Metadata)]
 [JsonSerializable(typeof(ProvenanceCapabilitiesDto))]
 [JsonSerializable(typeof(ProvenanceDoctorDto))]
+[JsonSerializable(typeof(ProvenanceSigningDto))]
 internal sealed partial class ProvenanceJsonContext : JsonSerializerContext;

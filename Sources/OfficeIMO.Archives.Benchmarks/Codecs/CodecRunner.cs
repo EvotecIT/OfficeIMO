@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using OfficeIMO.Benchmarks;
 
 namespace OfficeIMO.Archives.Benchmarks.Codecs;
 

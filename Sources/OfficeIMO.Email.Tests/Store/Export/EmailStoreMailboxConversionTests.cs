@@ -583,7 +583,7 @@ public sealed class EmailStoreMailboxConversionTests {
                 Assert.StartsWith(destination, Path.GetFullPath(directory), StringComparison.Ordinal);
             });
             Assert.Equal(directories.Length, directories.Distinct(StringComparer.OrdinalIgnoreCase).Count());
-            EmailDiagnostic[] renamed = report.Folders.SelectMany(folder => folder.Diagnostics).Concat(report.NativeDiagnostics)
+            EmailDiagnostic[] renamed = report.NativeDiagnostics
                 .Where(diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_FOLDER_RENAMED").ToArray();
             Assert.Single(renamed, diagnostic => diagnostic.Message.Contains("../Q1:Q2"));
             Assert.DoesNotContain(renamed, diagnostic => diagnostic.Message.Contains("Faktury"));

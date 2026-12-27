@@ -3,7 +3,8 @@ namespace OfficeIMO.Email.AddressBook;
 internal static class OabSearchText {
     internal static string Normalize(string? value, int maximumCharacters) {
         if (string.IsNullOrEmpty(value) || maximumCharacters <= 0) return string.Empty;
-        var builder = new StringBuilder(Math.Min(value!.Length, maximumCharacters));
+        if (value!.Length <= maximumCharacters && IsNormalized(value)) return value;
+        var builder = new StringBuilder(Math.Min(value.Length, maximumCharacters));
         bool pendingSpace = false;
         for (int index = 0; index < value.Length && builder.Length < maximumCharacters; index++) {
             char character = value[index];
@@ -16,6 +17,16 @@ internal static class OabSearchText {
             if (builder.Length < maximumCharacters) builder.Append(character);
         }
         return builder.ToString();
+    }
+
+    private static bool IsNormalized(string value) {
+        bool afterSpace = true;
+        foreach (char character in value) {
+            bool isSpace = character == ' ';
+            if (isSpace ? afterSpace : char.IsWhiteSpace(character) || char.IsControl(character)) return false;
+            afterSpace = isSpace;
+        }
+        return !afterSpace;
     }
 
     internal static string CreateSnippet(string text, IReadOnlyList<string> terms, int maximumCharacters) {

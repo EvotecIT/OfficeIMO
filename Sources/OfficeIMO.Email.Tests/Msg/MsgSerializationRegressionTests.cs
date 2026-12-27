@@ -204,6 +204,20 @@ public sealed class MsgSerializationRegressionTests {
         Assert.Equal("caf\u00e9", Read(0x66AD).Value);
     }
 
+    [Theory]
+    [InlineData(MapiPropertyType.String8, "0x66AB001E")]
+    [InlineData(MapiPropertyType.MultipleString8, "0x66AB101E")]
+    public void EightBitTextWithHalfASurrogatePairIsReported(MapiPropertyType type, string tag) {
+        EmailDocument source = EmailDocument.Create().OutlookCodePage(1252).Subject("Strings");
+        // Every value counts: the first one could be written as Unicode.
+        object value = type == MapiPropertyType.String8 ? "a\ud83d" : new object[] { "\u0142\u00f3d\u017a", "a\ud83d" };
+        source.AddMapiProperty(new MapiProperty(0x66AB, type, value));
+
+        var exception = Assert.Throws<OfficeConversionException>(() => new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg));
+
+        Assert.Contains("EMAIL_MSG_PROPERTY_WRITE_INVALID: Property " + tag, exception.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void StringsAndHtmlKeepTheirSeparateCodePages() {
         EmailDocument source = EmailDocument.Create().OutlookCodePage(1252).Subject("Two code pages");

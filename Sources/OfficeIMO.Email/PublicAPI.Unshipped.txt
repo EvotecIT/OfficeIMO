@@ -3304,9 +3304,9 @@ OfficeIMO.Email.Store.EmailStoreMergeFolderMode.MergeByFolderPath = 1 -> OfficeI
 OfficeIMO.Email.Store.EmailStoreMergeFolderMode.SeparateSourceRoots = 0 -> OfficeIMO.Email.Store.EmailStoreMergeFolderMode
 OfficeIMO.Email.Store.EmailStoreMergeSource
 OfficeIMO.Email.Store.EmailStoreMergeSource.DisplayName.get -> string?
-OfficeIMO.Email.Store.EmailStoreMergeSource.EmailStoreMergeSource(string! path, string? displayName = null, OfficeIMO.Email.Store.EmailStoreReaderOptions? loadOptions = null) -> void
-OfficeIMO.Email.Store.EmailStoreMergeSource.LoadOptions.get -> OfficeIMO.Email.Store.EmailStoreReaderOptions?
+OfficeIMO.Email.Store.EmailStoreMergeSource.EmailStoreMergeSource(string! path, string? displayName = null, OfficeIMO.Email.Store.EmailStoreReaderOptions? readerOptions = null) -> void
 OfficeIMO.Email.Store.EmailStoreMergeSource.Path.get -> string!
+OfficeIMO.Email.Store.EmailStoreMergeSource.ReaderOptions.get -> OfficeIMO.Email.Store.EmailStoreReaderOptions?
 OfficeIMO.Email.Store.EmailStoreMergeSourceReport
 OfficeIMO.Email.Store.EmailStoreMergeSourceReport.Completed.get -> bool
 OfficeIMO.Email.Store.EmailStoreMergeSourceReport.DuplicateItems.get -> int
@@ -3718,6 +3718,7 @@ OfficeIMO.Email.Store.EmailStoreQuery.SubjectContains.set -> void
 OfficeIMO.Email.Store.EmailStoreQuery.Terms.get -> System.Collections.Generic.IList<string!>!
 OfficeIMO.Email.Store.EmailStoreQuery.TextFields.get -> OfficeIMO.Email.Store.EmailStoreTextFields
 OfficeIMO.Email.Store.EmailStoreQuery.TextFields.set -> void
+OfficeIMO.Email.Store.EmailStoreQuery.Validate() -> void
 OfficeIMO.Email.Store.EmailStoreQueryFluent
 OfficeIMO.Email.Store.EmailStoreReaderOptions
 OfficeIMO.Email.Store.EmailStoreReaderOptions.Clone() -> OfficeIMO.Email.Store.EmailStoreReaderOptions!
@@ -3885,12 +3886,12 @@ OfficeIMO.Email.Store.EmailStoreSalvageOptions.Format.get -> OfficeIMO.Email.Ema
 OfficeIMO.Email.Store.EmailStoreSalvageOptions.Format.set -> void
 OfficeIMO.Email.Store.EmailStoreSalvageOptions.IncludeUnindexedFragmentChains.get -> bool
 OfficeIMO.Email.Store.EmailStoreSalvageOptions.IncludeUnindexedFragmentChains.set -> void
-OfficeIMO.Email.Store.EmailStoreSalvageOptions.LoadOptions.get -> OfficeIMO.Email.Store.EmailStoreReaderOptions!
-OfficeIMO.Email.Store.EmailStoreSalvageOptions.LoadOptions.set -> void
 OfficeIMO.Email.Store.EmailStoreSalvageOptions.MaxRecoveredItems.get -> int
 OfficeIMO.Email.Store.EmailStoreSalvageOptions.MaxRecoveredItems.set -> void
 OfficeIMO.Email.Store.EmailStoreSalvageOptions.MessageOptions.get -> OfficeIMO.Email.EmailSaveOptions!
 OfficeIMO.Email.Store.EmailStoreSalvageOptions.MessageOptions.set -> void
+OfficeIMO.Email.Store.EmailStoreSalvageOptions.ReaderOptions.get -> OfficeIMO.Email.Store.EmailStoreReaderOptions!
+OfficeIMO.Email.Store.EmailStoreSalvageOptions.ReaderOptions.set -> void
 OfficeIMO.Email.Store.EmailStoreSalvageOptions.WriteManifest.get -> bool
 OfficeIMO.Email.Store.EmailStoreSalvageOptions.WriteManifest.set -> void
 OfficeIMO.Email.Store.EmailStoreSalvageOptionsFluent
@@ -5241,14 +5242,14 @@ static OfficeIMO.Email.Store.EmailStoreSalvageOptionsFluent.Configure(this Offic
 static OfficeIMO.Email.Store.EmailStoreSalvageOptionsFluent.FileConflict(this OfficeIMO.Email.Store.EmailStoreSalvageOptions! emailStoreSalvageOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Email.Store.EmailStoreSalvageOptions!
 static OfficeIMO.Email.Store.EmailStoreSalvageOptionsFluent.Format(this OfficeIMO.Email.Store.EmailStoreSalvageOptions! emailStoreSalvageOptions, OfficeIMO.Email.EmailFileFormat? value) -> OfficeIMO.Email.Store.EmailStoreSalvageOptions!
 static OfficeIMO.Email.Store.EmailStoreSalvageOptionsFluent.IncludeUnindexedFragmentChains(this OfficeIMO.Email.Store.EmailStoreSalvageOptions! emailStoreSalvageOptions, bool value = true) -> OfficeIMO.Email.Store.EmailStoreSalvageOptions!
-static OfficeIMO.Email.Store.EmailStoreSalvageOptionsFluent.LoadOptions(this OfficeIMO.Email.Store.EmailStoreSalvageOptions! emailStoreSalvageOptions, OfficeIMO.Email.Store.EmailStoreReaderOptions! value) -> OfficeIMO.Email.Store.EmailStoreSalvageOptions!
-static OfficeIMO.Email.Store.EmailStoreSalvageOptionsFluent.LoadOptions(this OfficeIMO.Email.Store.EmailStoreSalvageOptions! emailStoreSalvageOptions, System.Action<OfficeIMO.Email.Store.EmailStoreReaderOptions!>! configure) -> OfficeIMO.Email.Store.EmailStoreSalvageOptions!
 static OfficeIMO.Email.Store.EmailStoreSalvageOptionsFluent.LossPolicy(this OfficeIMO.Email.Store.EmailStoreSalvageOptions! emailStoreSalvageOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Email.Store.EmailStoreSalvageOptions!
 static OfficeIMO.Email.Store.EmailStoreSalvageOptionsFluent.MaxOutputBytes(this OfficeIMO.Email.Store.EmailStoreSalvageOptions! emailStoreSalvageOptions, long value) -> OfficeIMO.Email.Store.EmailStoreSalvageOptions!
 static OfficeIMO.Email.Store.EmailStoreSalvageOptionsFluent.MaxRecoveredItems(this OfficeIMO.Email.Store.EmailStoreSalvageOptions! emailStoreSalvageOptions, int value) -> OfficeIMO.Email.Store.EmailStoreSalvageOptions!
 static OfficeIMO.Email.Store.EmailStoreSalvageOptionsFluent.MessageOptions(this OfficeIMO.Email.Store.EmailStoreSalvageOptions! emailStoreSalvageOptions, OfficeIMO.Email.EmailSaveOptions! value) -> OfficeIMO.Email.Store.EmailStoreSalvageOptions!
 static OfficeIMO.Email.Store.EmailStoreSalvageOptionsFluent.MessageOptions(this OfficeIMO.Email.Store.EmailStoreSalvageOptions! emailStoreSalvageOptions, System.Action<OfficeIMO.Email.EmailSaveOptions!>! configure) -> OfficeIMO.Email.Store.EmailStoreSalvageOptions!
 static OfficeIMO.Email.Store.EmailStoreSalvageOptionsFluent.Progress(this OfficeIMO.Email.Store.EmailStoreSalvageOptions! emailStoreSalvageOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Email.Store.EmailStoreSalvageOptions!
+static OfficeIMO.Email.Store.EmailStoreSalvageOptionsFluent.ReaderOptions(this OfficeIMO.Email.Store.EmailStoreSalvageOptions! emailStoreSalvageOptions, OfficeIMO.Email.Store.EmailStoreReaderOptions! value) -> OfficeIMO.Email.Store.EmailStoreSalvageOptions!
+static OfficeIMO.Email.Store.EmailStoreSalvageOptionsFluent.ReaderOptions(this OfficeIMO.Email.Store.EmailStoreSalvageOptions! emailStoreSalvageOptions, System.Action<OfficeIMO.Email.Store.EmailStoreReaderOptions!>! configure) -> OfficeIMO.Email.Store.EmailStoreSalvageOptions!
 static OfficeIMO.Email.Store.EmailStoreSalvageOptionsFluent.WriteManifest(this OfficeIMO.Email.Store.EmailStoreSalvageOptions! emailStoreSalvageOptions, bool value = true) -> OfficeIMO.Email.Store.EmailStoreSalvageOptions!
 static OfficeIMO.Email.Store.EmailStoreValidationOptionsFluent.MaxItems(this OfficeIMO.Email.Store.EmailStoreValidationOptions! emailStoreValidationOptions, int value) -> OfficeIMO.Email.Store.EmailStoreValidationOptions!
 static OfficeIMO.Email.Store.EmailStoreValidationOptionsFluent.MaxStructuralBlocks(this OfficeIMO.Email.Store.EmailStoreValidationOptions! emailStoreValidationOptions, int value) -> OfficeIMO.Email.Store.EmailStoreValidationOptions!

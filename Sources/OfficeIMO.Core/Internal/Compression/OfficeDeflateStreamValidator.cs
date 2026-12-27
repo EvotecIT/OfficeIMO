@@ -222,18 +222,14 @@ namespace OfficeIMO.Core.Internal {
             ref bool outputLimitExceeded,
             CancellationToken cancellationToken) {
             int decodedSymbols = 0;
-#if NET8_0_OR_GREATER
             using var fast = new FastBlockTables();
             fast.Build(literalLength, distance);
-#endif
             while (true) {
                 if (reader.MaximumWork != long.MaxValue && !reader.IsWithinWork(outputCount)) return false;
-#if NET8_0_OR_GREATER
                 // A decoded byte takes less than two compressed ones, so a quarter of the remaining work can't exceed it.
                 long unverified = reader.MaximumWork == long.MaxValue ? maximumOutputBytes
                     : Math.Min(maximumOutputBytes, outputCount + (reader.MaximumWork - reader.ConsumedBytes - outputCount) / 4);
                 if (fast.Ready && TryCountBlockFast(reader, fast, ref outputCount, unverified, ref decodedSymbols, cancellationToken)) return true;
-#endif
                 if (!literalLength.TryDecode(reader, out int symbol)) return false;
                 if ((decodedSymbols++ & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
                 if (symbol < 256) {
@@ -403,11 +399,7 @@ namespace OfficeIMO.Core.Internal {
             private readonly long _streamStart;
             private long _streamBufferStart = -1;
             private int _streamBufferCount;
-#if NET8_0_OR_GREATER
             private ulong _buffer;
-#else
-            private uint _buffer;
-#endif
             private int _bufferedBits;
 
             internal DeflateBitReader(byte[] bytes, int offset, int count) {
@@ -466,7 +458,6 @@ namespace OfficeIMO.Core.Internal {
                 value = 0;
                 if (count < 0 || count > 16) return false;
                 while (_bufferedBits < count) {
-#if NET8_0_OR_GREATER
                     // At most 15 buffered bits plus a 32-bit refill fit the
                     // ulong reservoir. Lookahead does not advance consumption.
                     if (_stream == null && _end - _readOffset >= 4) {
@@ -483,7 +474,6 @@ namespace OfficeIMO.Core.Internal {
                         _bufferedBits += 16;
                         continue;
                     }
-#endif
                     if (!TryReadNextByte(out byte next)) return false;
                     _buffer |= (uint)next << _bufferedBits;
                     _bufferedBits += 8;
