@@ -246,8 +246,8 @@ internal sealed class DbxSalvage {
         _cancellationToken.ThrowIfCancellationRequested();
         if (depth > Math.Min(_limits.MaxBTreeDepth, MaximumTreeDepth))
             throw new TreeDamageException("The tree is deeper than the configured bound.", address);
-        if (nodes.Count >= _limits.MaxNodeCount)
-            throw new TreeDamageException("Index traversal stopped at " + nameof(EmailStoreReaderOptions.MaxNodeCount) + ".", address);
+        if (nodes.Count >= _limits.MaxNodes)
+            throw new TreeDamageException("Index traversal stopped at " + nameof(EmailStoreReaderOptions.MaxNodes) + ".", address);
         if (!nodes.Add(address)) throw new TreeDamageException("A tree node repeats.", address);
         var node = new byte[TreeNodeLength];
         if (address < HeaderLength || ReadAvailable(address, node, 0, node.Length) < node.Length)
@@ -297,10 +297,10 @@ internal sealed class DbxSalvage {
                 // A fragment with a broken link still holds readable bytes; the chain walk reports the link. The
                 // link only decides the shape when the header could also be a message record.
                 if (fragmentShape && (linkValid || !recordShape)) {
-                    if (_fragments.Count + _records.Count >= _limits.MaxNodeCount) { StopAtNodeLimit(address); return; }
+                    if (_fragments.Count + _records.Count >= _limits.MaxNodes) { StopAtNodeLimit(address); return; }
                     _fragments[address] = new Fragment(second, third, fourth);
                 } else if (recordShape) {
-                    if (_fragments.Count + _records.Count >= _limits.MaxNodeCount) { StopAtNodeLimit(address); return; }
+                    if (_fragments.Count + _records.Count >= _limits.MaxNodes) { StopAtNodeLimit(address); return; }
                     _records.Add(address);
                 }
             }
@@ -486,9 +486,9 @@ internal sealed class DbxSalvage {
             if (address + (long)FragmentHeaderLength > _length)
                 return ChainResult.Damaged(bytes, address, "EMAIL_STORE_DBX_SALVAGE_FRAGMENT_TRUNCATED",
                     "A message fragment link points past the end of the file.");
-            if (seen.Count >= _limits.MaxNodeCount)
+            if (seen.Count >= _limits.MaxNodes)
                 return ChainResult.Damaged(bytes, address, "EMAIL_STORE_DBX_SALVAGE_MESSAGE_LIMIT",
-                    "The message fragment chain reached " + nameof(EmailStoreReaderOptions.MaxNodeCount) + ".");
+                    "The message fragment chain reached " + nameof(EmailStoreReaderOptions.MaxNodes) + ".");
             if (!seen.Add(address))
                 return ChainResult.Damaged(bytes, address, "EMAIL_STORE_DBX_SALVAGE_FRAGMENT_CYCLE",
                     "A message fragment chain links back to an earlier fragment.");
@@ -625,7 +625,7 @@ internal sealed class DbxSalvage {
         _stoppedAtLimit = true;
         _scanStopped = true;
         Add("EMAIL_STORE_SALVAGE_NODE_LIMIT",
-            "Scanning stopped at " + nameof(EmailStoreReaderOptions.MaxNodeCount) + "; later records were not examined.",
+            "Scanning stopped at " + nameof(EmailStoreReaderOptions.MaxNodes) + "; later records were not examined.",
             OfficeDiagnosticSeverity.Warning, address);
     }
 

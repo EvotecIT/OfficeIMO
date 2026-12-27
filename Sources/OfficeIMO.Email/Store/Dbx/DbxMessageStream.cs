@@ -41,9 +41,9 @@ internal sealed class DbxMessageStream : OfficeForwardReadStream {
 
     private void OpenFragment() {
         uint address = _nextFragment;
-        if (_seen.Count >= _options.MaxNodeCount)
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxNodeCount),
-                _seen.Count + 1L, _options.MaxNodeCount);
+        if (_seen.Count >= _options.MaxNodes)
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxNodes),
+                _seen.Count + 1L, _options.MaxNodes);
         if (!_seen.Add(address)) throw DbxDatabase.Invalid("A message fragment chain contains a cycle.");
 
         _database.ReadObject(address, _header, _cancellationToken);

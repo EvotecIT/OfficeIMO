@@ -434,7 +434,7 @@ internal sealed partial class PstNdbReader {
     private PstTraversalBudget CreateBudget(CancellationToken cancellationToken = default) =>
         new PstTraversalBudget(_options,
             cancellationToken.CanBeCanceled ? cancellationToken : _cancellationToken,
-            new PstTraversalCounter(_options.MaxNodeCount, _streamLength));
+            new PstTraversalCounter(_options.MaxNodes, _streamLength));
 
     private readonly struct PstBTreePage {
         internal PstBTreePage(byte[] bytes, int count, int entrySize, int level) {
@@ -493,7 +493,7 @@ internal sealed partial class PstNdbReader {
             int observed = checked(++_visitedStructures);
             if (observed > _maximumStructures) {
                 throw EmailStoreLimit.Exceeded(
-                    nameof(EmailStoreReaderOptions.MaxNodeCount),
+                    nameof(EmailStoreReaderOptions.MaxNodes),
                     observed, _maximumStructures);
             }
             if (observed > _maximumDistinctStructures) {

@@ -465,9 +465,9 @@ public sealed class EmailMailboxTests {
     [InlineData(MboxVariant.Mboxcl2)]
     public void AStoredMessageReadUnderRaisedHeaderLimitsCanDeclareItsLength(MboxVariant variant) {
         // More fields, and more bytes, than the default limits accept.
-        string fields = string.Concat(Enumerable.Range(0, EmailLoadOptions.Defaults.MaxHeaderCount + 1).Select(index => "X-" + index + ": a\n")) +
+        string fields = string.Concat(Enumerable.Range(0, EmailLoadOptions.Defaults.MaxHeaders + 1).Select(index => "X-" + index + ": a\n")) +
             "X-Long: " + new string('a', EmailLoadOptions.Defaults.MaxHeaderBytes) + "\n";
-        var load = new EmailLoadOptions { PreserveRawSource = true, MaxHeaderBytes = int.MaxValue, MaxHeaderCount = int.MaxValue };
+        var load = new EmailLoadOptions { PreserveRawSource = true, MaxHeaderBytes = int.MaxValue, MaxHeaders = int.MaxValue };
         var mailbox = EmailMailbox.Create();
         mailbox.AddMessage(new EmailMailboxEntry(EmailDocument.Load(Encoding.ASCII.GetBytes("Subject: A\n" + fields + "\ntext\n"), load)));
 

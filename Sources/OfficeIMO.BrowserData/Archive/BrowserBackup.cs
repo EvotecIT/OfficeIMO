@@ -284,9 +284,12 @@ public sealed class BrowserBackupProfile {
 
     /// <summary>Opens the profile's history. It can be read and exported, but not put back into a browser.</summary>
     /// <param name="options">Filters, or null for everything the backup has.</param>
+    /// <param name="cancellationToken">Cancels before the history is opened. The methods that read it take their own token.</param>
     /// <exception cref="InvalidOperationException">The backup was made without history.</exception>
-    public BrowserHistory LoadHistory(BrowserHistoryLoadOptions? options = null) =>
-        new(Browser, _history ?? throw new InvalidOperationException("The backup holds no history of this profile."), (options ?? new BrowserHistoryLoadOptions()).Snapshot());
+    public BrowserHistory LoadHistory(BrowserHistoryLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        return new(Browser, _history ?? throw new InvalidOperationException("The backup holds no history of this profile."), (options ?? new BrowserHistoryLoadOptions()).Snapshot());
+    }
 
     /// <summary>Reads the profile's bookmarks, from the browser's own files when the backup has them.</summary>
     /// <remarks>Pass the result to <see cref="BrowserProfile.PlanRestore"/> of any profile, also of another browser.</remarks>

@@ -43,7 +43,7 @@ public sealed class PstNdbRandomAccessTests {
     public void EachLookupAndEachScanHasItsOwnTraversalBudget() {
         using var stream = new MemoryStream(PstTestFileBuilder.Create());
         PstHeader header = PstHeader.Read(stream, EmailStoreFormat.Pst);
-        var options = new EmailStoreReaderOptions { MaxNodeCount = 6 };
+        var options = new EmailStoreReaderOptions { MaxNodes = 6 };
         var reader = new PstNdbReader(stream, header, options,
             System.Threading.CancellationToken.None);
 
@@ -52,9 +52,9 @@ public sealed class PstNdbRandomAccessTests {
             Assert.Equal(4, reader.EnumerateNodes().Count());
         }
 
-        var limited = new PstNdbReader(stream, header, new EmailStoreReaderOptions { MaxNodeCount = 2 },
+        var limited = new PstNdbReader(stream, header, new EmailStoreReaderOptions { MaxNodes = 2 },
             System.Threading.CancellationToken.None);
-        Assert.Equal(nameof(EmailStoreReaderOptions.MaxNodeCount),
+        Assert.Equal(nameof(EmailStoreReaderOptions.MaxNodes),
             Assert.Throws<OfficeLimitExceededException>(() => limited.EnumerateNodes().Count()).LimitName);
     }
 

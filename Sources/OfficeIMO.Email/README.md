@@ -1484,7 +1484,7 @@ EmailStoreFolderExportReport converted = mailbox.SaveAsMboxTree("archive-mbox");
 foreach (EmailStoreExportFolder folder in converted.Folders) {
     Console.WriteLine($"{folder.Name}: {folder.SucceededCount} written, {folder.FailedCount} failed");
 }
-Console.WriteLine($"Committed: {converted.Committed}; loss reported: {converted.HasLoss}");
+Console.WriteLine($"Committed: {converted.IsCommitted}; loss reported: {converted.HasLoss}");
 ```
 
 Mbox output writes one `mbox` file per folder inside nested `Name.mbox` directories, which keeps the folder tree
@@ -1511,7 +1511,7 @@ manifest, so there the changed names stay.
 
 ### Large stores
 
-Reading more items does not use up the reader limits of a session. `MaxNodeCount` covers one lookup or one pass over an
+Reading more items does not use up the reader limits of a session. `MaxNodes` covers one lookup or one pass over an
 index, and `MaxTotalAttachmentBytes` one item with its nested messages. Exports, conversions, merges and analysis read one item at a time, so they work for stores of any
 size. `MaxItems` covers the list of items that opening the store makes, in every format but PST and OST.
 
@@ -1783,7 +1783,7 @@ Open an exported Apple Mail `.mbox` package, its containing folder, or a copied 
 with `EmailStore.Open(path)`. Packages containing an aggregate `mbox` file and directories
 containing individual EMLX messages use the same folder and item APIs. Account directories remain
 part of folder identity, empty mailbox folders are retained, and AppleDouble `._` sidecars are skipped.
-`MaxDirectoryEntryCount` bounds every visited entry, including unrelated files and directories;
+`MaxDirectoryEntries` bounds every visited entry, including unrelated files and directories;
 message/attachment-storage file, item, folder, depth, and source-byte limits are separate.
 
 EMLX reads support XML and binary property lists. `document.Properties["Emlx:Metadata"]` contains

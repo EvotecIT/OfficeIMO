@@ -15,11 +15,11 @@ public enum OutlookTimeZoneConsistencyStatus {
 /// <summary>Structured comparison of PidLidTimeZoneStruct and TZDEFINITION.</summary>
 public sealed class OutlookTimeZoneConsistencyReport {
     internal OutlookTimeZoneConsistencyReport(OutlookTimeZoneConsistencyStatus status,
-        IReadOnlyList<EmailDiagnostic> issues) { Status = status; Issues = issues; }
+        IReadOnlyList<EmailDiagnostic> diagnostics) { Status = status; Diagnostics = diagnostics; }
     /// <summary>Overall comparison status.</summary>
     public OutlookTimeZoneConsistencyStatus Status { get; }
     /// <summary>Fields that differ, are absent or could not be decoded. <see cref="EmailDiagnostic.Location"/> names the field.</summary>
-    public IReadOnlyList<EmailDiagnostic> Issues { get; }
+    public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
     /// <summary>Whether both representations decoded and agree.</summary>
     public bool IsConsistent => Status == OutlookTimeZoneConsistencyStatus.Consistent;
 }

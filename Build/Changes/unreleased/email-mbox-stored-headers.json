@@ -3,5 +3,5 @@
   "packages": [
     "OfficeIMO.Email"
   ],
-  "description": "Writing `Mboxcl` or `Mboxcl2` with `PreserveRawSource`, or a signed message, no longer fails when the message was loaded with raised `MaxHeaderBytes` or `MaxHeaderCount`. `EnvelopeDate` stays empty when the separator has other text around the date."
+  "description": "Writing `Mboxcl` or `Mboxcl2` with `PreserveRawSource`, or a signed message, no longer fails when the message was loaded with raised `MaxHeaderBytes` or `MaxHeaders`. `EnvelopeDate` stays empty when the separator has other text around the date."
 }

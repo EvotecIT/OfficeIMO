@@ -295,12 +295,12 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
     public void Enforces_mailbox_directory_file_bounds_during_indexing() {
         string root = CreateMailboxDirectory();
         try {
-            var options = new EmailStoreReaderOptions { MaxDirectoryFileCount = 1 };
+            var options = new EmailStoreReaderOptions { MaxDirectoryFiles = 1 };
 
             OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
                 () => EmailStore.Open(root, options));
 
-            Assert.Equal(nameof(EmailStoreReaderOptions.MaxDirectoryFileCount), exception.LimitName);
+            Assert.Equal(nameof(EmailStoreReaderOptions.MaxDirectoryFiles), exception.LimitName);
         } finally {
             Directory.Delete(root, recursive: true);
         }

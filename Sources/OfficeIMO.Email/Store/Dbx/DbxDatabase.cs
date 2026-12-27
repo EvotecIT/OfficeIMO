@@ -137,9 +137,9 @@ internal sealed class DbxDatabase {
         int maximumDepth = Math.Min(_options.MaxBTreeDepth, MaximumTreeDepth);
         if (depth > maximumDepth)
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxBTreeDepth), depth, maximumDepth);
-        if (nodesSeen.Count >= _options.MaxNodeCount)
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxNodeCount),
-                nodesSeen.Count + 1L, _options.MaxNodeCount);
+        if (nodesSeen.Count >= _options.MaxNodes)
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxNodes),
+                nodesSeen.Count + 1L, _options.MaxNodes);
         if (!nodesSeen.Add(address)) throw Invalid("The active index repeats a tree node.");
 
         var node = new byte[TreeNodeLength];

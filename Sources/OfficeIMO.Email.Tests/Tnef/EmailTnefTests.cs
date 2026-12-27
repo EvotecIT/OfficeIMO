@@ -242,7 +242,7 @@ public sealed class EmailTnefTests {
 
         Assert.Contains(damaged.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_TNEF_CHECKSUM_MISMATCH");
         Assert.Throws<OfficeLimitExceededException>(() => new EmailDocumentReader(
-            new EmailLoadOptions { MaxTnefAttributeCount = 1 }).ReadDocument(bytes));
+            new EmailLoadOptions { MaxTnefAttributes = 1 }).ReadDocument(bytes));
     }
 
     [Fact]

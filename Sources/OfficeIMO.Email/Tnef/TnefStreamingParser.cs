@@ -59,9 +59,9 @@ internal sealed class TnefStreamingParser {
                     break;
                 }
                 attributeCount++;
-                if (attributeCount > _options.MaxTnefAttributeCount) {
-                    throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxTnefAttributeCount),
-                        attributeCount, _options.MaxTnefAttributeCount);
+                if (attributeCount > _options.MaxTnefAttributes) {
+                    throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxTnefAttributes),
+                        attributeCount, _options.MaxTnefAttributes);
                 }
                 if (level == (byte)TnefAttributeLevel.Attachment && tag == TnefConstants.AttachRendData) {
                     attachmentIndex++;

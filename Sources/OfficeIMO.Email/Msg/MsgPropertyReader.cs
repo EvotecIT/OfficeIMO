@@ -48,7 +48,7 @@ internal static class MsgPropertyReader {
         int count = remainder / 16;
         // A tag names one stream, so a stream that repeats a tag would decode the same bytes again for each 16-byte entry.
         Dictionary<uint, (object? Value, byte[]? Raw)>? decoded = null;
-        result.Capacity = Math.Min(count, state.Options.MaxMapiPropertyCount);
+        result.Capacity = Math.Min(count, state.Options.MaxMapiProperties);
         for (int index = 0; index < count; index++) {
             state.ThrowIfCancellationRequested();
             int offset = headerLength + index * 16;

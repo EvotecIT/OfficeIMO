@@ -242,6 +242,8 @@ Reports that repeated each other are one type. `HasLoss` tells what `Disposition
 | `EmailStorePstConversionReport.Disposition` | `EmailStorePstExportReport.HasLoss` |  |
 | `EmailStoreRecoveryExportReport.RecoveredCount` | `EmailStoreRecoveryExportReport.SucceededCount` |  |
 | `EmailStorePstSplitPlan.QueryPlan` | `EmailStorePstSplitPlan.Options.Query` |  |
+| `EmailStoreMailboxConversionReport.Committed` | `EmailStoreFolderExportReport.IsCommitted` |  |
+| `EmailStoreReminderQueue.ScannedItems, EmailStoreAssociatedDataCatalog.ScannedItems` | `ItemsScanned` |  |
 
 ### Selecting folders and item kinds
 
@@ -326,6 +328,7 @@ Expansion and conversion are methods of the recurrence and the rule. The report 
 | `EmailDiagnostic.IsRetryable` | `(removed)` | It was never true. |
 | `EmailStoreDiagnostic, EmailDataInspectionDiagnostic` | `EmailDiagnostic` |  |
 | `ContentLineValidationIssue, OutlookRecurrenceIcsIssue, OutlookTimeZoneConsistencyIssue` | `EmailDiagnostic` |  |
+| `OutlookTimeZoneConsistencyReport.Issues` | `OutlookTimeZoneConsistencyReport.Diagnostics` |  |
 | `OutlookDistributionListValidationReport, OutlookTaskCommunicationValidationReport` | `IReadOnlyList<EmailDiagnostic>` |  |
 | `OutlookDistributionListValidationIssue, OutlookTaskCommunicationValidationIssue` | `EmailDiagnostic` |  |
 | `EmailSmimeDiagnosticCodes, EmailArtifactDiagnosticCodes` | `EmailDiagnosticCodes` |  |
@@ -343,6 +346,10 @@ A limit or setting has the same name everywhere, and the defaults did not change
 | `MaxFolderCount` | `MaxFolders` |  |
 | `MaxItemCount` | `MaxItems` |  |
 | `MaxAttachmentCount` | `MaxAttachments` |  |
+| `EmailLoadOptions.MaxHeaderCount, MaxPartCount` | `MaxHeaders, MaxParts` | `LimitName` of `OfficeLimitExceededException` has the new names too. |
+| `EmailLoadOptions.MaxMapiPropertyCount, MaxTnefAttributeCount` | `MaxMapiProperties, MaxTnefAttributes` |  |
+| `EmailStoreReaderOptions.MaxNodeCount` | `EmailStoreReaderOptions.MaxNodes` |  |
+| `EmailStoreReaderOptions.MaxDirectoryEntryCount, MaxDirectoryFileCount` | `MaxDirectoryEntries, MaxDirectoryFiles` |  |
 | `EmailMailboxLoadOptions.MaxMessageCount` | `EmailMailboxLoadOptions.MaxItems` | Also in `Open-OfficeEmailMailbox -LoadOptions @{ MaxItems = 5000 }`. |
 | `EmailStoreReaderOptions.MaxAttachmentsPerItem` | `EmailStoreReaderOptions.MaxAttachments` |  |
 | `MaxDecodedPropertyBytesPerItem` | `MaxDecodedPropertyBytes` |  |
@@ -377,4 +384,4 @@ Store operations report the shared `OfficeProgress` through `Progress` of their 
 
 ### Types that only described the implementation
 
-`EmailAttachmentPatchChange`, `EmailAttachmentPatchOperation`, `MapiPropertyPatchChange` and `MapiPropertyPatchOperation` are internal; `DryRun` lists the operations of a PST change. `EmailAttachmentContentLifetime`, `EmailArtifactSourceSelection`, `EmailSmimeProcessingStage`, `EmailStorePstMutationVerificationEntity`, `EmailStoreMigrationDisposition` and `EmailConversionLossDisposition` only repeated what the reports say.
+`EmailAttachmentPatchChange`, `EmailAttachmentPatchOperation`, `MapiPropertyPatchChange` and `MapiPropertyPatchOperation` are internal; `DryRun` lists the operations of a PST change. `EmailAttachmentContentLifetime`, `EmailArtifactSourceSelection`, `EmailSmimeProcessingStage`, `EmailStorePstMutationVerificationEntity`, `EmailStoreMigrationDisposition` and `EmailConversionLossDisposition` only repeated what the reports say. `MapiPropertySets.OfficeImoEmailStore` and `MapiKnownProperties.PidName.OfficeImoPstWriter` mark a PST that OfficeIMO wrote; no other property uses them.

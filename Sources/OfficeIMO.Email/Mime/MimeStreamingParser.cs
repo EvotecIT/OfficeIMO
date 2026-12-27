@@ -76,9 +76,9 @@ internal sealed class MimeStreamingParser {
                 _options.MaxMimeDepth);
         }
         _analyzedPartCount++;
-        if (_analyzedPartCount > _options.MaxPartCount) {
-            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxPartCount), _analyzedPartCount,
-                _options.MaxPartCount);
+        if (_analyzedPartCount > _options.MaxParts) {
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxParts), _analyzedPartCount,
+                _options.MaxParts);
         }
         MimeHeaderParser.ReportDuplicateSingletonHeaders(headers, _diagnostics, location);
 
@@ -198,9 +198,9 @@ internal sealed class MimeStreamingParser {
             if (IsBoundary(line, capture, marker, out bool closing)) {
                 found = true;
                 if (partStart >= 0) {
-                    if (parts.Count >= _options.MaxPartCount) {
-                        throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxPartCount),
-                            parts.Count + 1, _options.MaxPartCount);
+                    if (parts.Count >= _options.MaxParts) {
+                        throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxParts),
+                            parts.Count + 1, _options.MaxParts);
                     }
                     parts.Add(new Segment(partStart, Math.Max(partStart, previousContentEnd)));
                 }

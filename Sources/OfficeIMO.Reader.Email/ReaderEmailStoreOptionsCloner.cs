@@ -38,7 +38,7 @@ internal static class ReaderEmailStoreOptionsCloner {
         Encoding passwordEncoding = (Encoding)source.PstPasswordEncoding.Clone();
         return new EmailStoreReaderOptions {
             MaxInputBytes = maxInputBytes ?? source.MaxInputBytes,
-            MaxNodeCount = source.MaxNodeCount,
+            MaxNodes = source.MaxNodes,
             MaxBTreeDepth = source.MaxBTreeDepth,
             MaxCachedBTreePages = source.MaxCachedBTreePages,
             MaxFolders = source.MaxFolders,
@@ -60,9 +60,9 @@ internal static class ReaderEmailStoreOptionsCloner {
             MaxXmlCharactersPerItem = source.MaxXmlCharactersPerItem,
             MaxMessageBytes = source.MaxMessageBytes,
             MaxDirectoryDepth = source.MaxDirectoryDepth,
-            MaxDirectoryFileCount = source.MaxDirectoryFileCount,
+            MaxDirectoryFiles = source.MaxDirectoryFiles,
             MaxDecodedTableBytes = source.MaxDecodedTableBytes,
-            MaxDirectoryEntryCount = source.MaxDirectoryEntryCount
+            MaxDirectoryEntries = source.MaxDirectoryEntries
         };
     }
 

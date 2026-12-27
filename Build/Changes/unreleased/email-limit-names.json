@@ -1,0 +1,13 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "The remaining limits of the mail readers follow the names of the others, such as `MaxHeaders`, `MaxParts`, `MaxNodes` and `MaxDirectoryEntries`, and reports use one name for the same thing: `ItemsScanned`, `IsCommitted` and `Diagnostics`.",
+  "breaking": [
+    "email/option-names",
+    "email/store-reports",
+    "email/diagnostics",
+    "email/internal-types"
+  ]
+}

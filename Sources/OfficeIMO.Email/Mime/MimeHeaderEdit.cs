@@ -6,7 +6,7 @@ namespace OfficeIMO.Email;
 /// </summary>
 internal static class MimeHeaderEdit {
     // The message was already read under the header limits of its load options, so its size is the only bound left.
-    private static readonly EmailLoadOptions AcceptedMessage = new() { MaxHeaderBytes = int.MaxValue, MaxHeaderCount = int.MaxValue };
+    private static readonly EmailLoadOptions AcceptedMessage = new() { MaxHeaderBytes = int.MaxValue, MaxHeaders = int.MaxValue };
 
     /// <summary>Removes some of the fields that <see cref="Read"/> returned and adds new ones at the end of the header block.</summary>
     /// <returns>The changed message, or null when its header block cannot be edited reliably.</returns>

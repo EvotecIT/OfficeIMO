@@ -265,7 +265,7 @@ public sealed class EmailStoreThunderbirdMigrationTests {
         Assert.True(report.HasLoss);
         Assert.Equal(1, report.SkippedItems);
         var limit = Assert.Single(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_MAILBOX_MIGRATION_WRITE_LIMIT");
-        Assert.Contains("MaxPartCount", limit.Message, StringComparison.Ordinal);
+        Assert.Contains("MaxParts", limit.Message, StringComparison.Ordinal);
         Assert.Equal("Second", Assert.Single(new EmailMailboxReader().ReadEntries(FindMailbox(fixture.Destination))).Entry.Document.Subject);
         Assert.True(EmailStore.VerifyThunderbirdMigration(fixture.Destination).IsSuccessful);
     }

@@ -9,9 +9,9 @@ internal static class TnefMapiCodec {
             var cursor = new PreflightCursor(data, offset, count);
             if (recipientTable) {
                 uint rowCount = cursor.ReadUInt32();
-                if (rowCount > state.Options.MaxPartCount) {
-                    throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxPartCount),
-                        rowCount, state.Options.MaxPartCount);
+                if (rowCount > state.Options.MaxParts) {
+                    throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxParts),
+                        rowCount, state.Options.MaxParts);
                 }
                 for (uint rowIndex = 0; rowIndex < rowCount; rowIndex++) {
                     PreflightPropertyArray(cursor, state, ref decodedPropertyBytes, ref attachmentPayloadLength);
@@ -34,9 +34,9 @@ internal static class TnefMapiCodec {
     private static void PreflightPropertyArray(PreflightCursor cursor, MsgParserState state,
         ref long decodedPropertyBytes, ref long attachmentPayloadLength) {
         uint propertyCount = cursor.ReadUInt32();
-        if (propertyCount > state.Options.MaxMapiPropertyCount) {
-            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMapiPropertyCount),
-                propertyCount, state.Options.MaxMapiPropertyCount);
+        if (propertyCount > state.Options.MaxMapiProperties) {
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMapiProperties),
+                propertyCount, state.Options.MaxMapiProperties);
         }
 
         for (uint propertyIndex = 0; propertyIndex < propertyCount; propertyIndex++) {
@@ -56,9 +56,9 @@ internal static class TnefMapiCodec {
             }
 
             uint valueCount = cursor.ReadUInt32();
-            if (valueCount > state.Options.MaxMapiPropertyCount) {
-                throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMapiPropertyCount),
-                    valueCount, state.Options.MaxMapiPropertyCount);
+            if (valueCount > state.Options.MaxMapiProperties) {
+                throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMapiProperties),
+                    valueCount, state.Options.MaxMapiProperties);
             }
             MapiPropertyType itemType = multiple ? MsgValueWriter.GetMultipleItemType(type) : type;
             RequireStoredValues(itemType);
@@ -87,8 +87,8 @@ internal static class TnefMapiCodec {
             return new List<List<MapiProperty>>();
         }
         uint rawCount = cursor.ReadUInt32();
-        if (rawCount > state.Options.MaxPartCount) {
-            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxPartCount), rawCount, state.Options.MaxPartCount);
+        if (rawCount > state.Options.MaxParts) {
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxParts), rawCount, state.Options.MaxParts);
         }
         var rows = new List<List<MapiProperty>>((int)rawCount);
         for (int index = 0; index < rawCount; index++) {
@@ -155,9 +155,9 @@ internal static class TnefMapiCodec {
             return new List<MapiProperty>();
         }
         uint rawCount = cursor.ReadUInt32();
-        if (rawCount > state.Options.MaxMapiPropertyCount) {
-            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMapiPropertyCount),
-                rawCount, state.Options.MaxMapiPropertyCount);
+        if (rawCount > state.Options.MaxMapiProperties) {
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMapiProperties),
+                rawCount, state.Options.MaxMapiProperties);
         }
         var properties = new List<MapiProperty>((int)rawCount);
         for (int index = 0; index < rawCount; index++) {
@@ -173,9 +173,9 @@ internal static class TnefMapiCodec {
                 byte[]? raw;
                 if (variable) {
                     uint valueCount = cursor.ReadUInt32();
-                    if (valueCount > state.Options.MaxMapiPropertyCount) {
-                        throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMapiPropertyCount),
-                            valueCount, state.Options.MaxMapiPropertyCount);
+                    if (valueCount > state.Options.MaxMapiProperties) {
+                        throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMapiProperties),
+                            valueCount, state.Options.MaxMapiProperties);
                     }
                     MapiPropertyType itemType = multiple ? MsgValueWriter.GetMultipleItemType(type) : type;
                     RequireStoredValues(itemType);

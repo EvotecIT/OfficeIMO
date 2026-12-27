@@ -145,7 +145,7 @@ public sealed class OutlookTimeZoneTests {
 
         Assert.True(consistent.IsConsistent);
         Assert.Equal(OutlookTimeZoneConsistencyStatus.Inconsistent, mismatch.Status);
-        Assert.Contains(mismatch.Issues, issue => issue.Location == "DaylightBiasMinutes");
+        Assert.Contains(mismatch.Diagnostics, issue => issue.Location == "DaylightBiasMinutes");
     }
 
     [Fact]

@@ -349,6 +349,14 @@
         {
           "old": "EmailStorePstSplitPlan.QueryPlan",
           "new": "EmailStorePstSplitPlan.Options.Query"
+        },
+        {
+          "old": "EmailStoreMailboxConversionReport.Committed",
+          "new": "EmailStoreFolderExportReport.IsCommitted"
+        },
+        {
+          "old": "EmailStoreReminderQueue.ScannedItems, EmailStoreAssociatedDataCatalog.ScannedItems",
+          "new": "ItemsScanned"
         }
       ]
     },
@@ -797,6 +805,10 @@
           "new": "EmailDiagnostic"
         },
         {
+          "old": "OutlookTimeZoneConsistencyReport.Issues",
+          "new": "OutlookTimeZoneConsistencyReport.Diagnostics"
+        },
+        {
           "old": "OutlookDistributionListValidationReport, OutlookTaskCommunicationValidationReport",
           "new": "IReadOnlyList<EmailDiagnostic>"
         },
@@ -844,6 +856,23 @@
         {
           "old": "MaxAttachmentCount",
           "new": "MaxAttachments"
+        },
+        {
+          "old": "EmailLoadOptions.MaxHeaderCount, MaxPartCount",
+          "new": "MaxHeaders, MaxParts",
+          "note": "`LimitName` of `OfficeLimitExceededException` has the new names too."
+        },
+        {
+          "old": "EmailLoadOptions.MaxMapiPropertyCount, MaxTnefAttributeCount",
+          "new": "MaxMapiProperties, MaxTnefAttributes"
+        },
+        {
+          "old": "EmailStoreReaderOptions.MaxNodeCount",
+          "new": "EmailStoreReaderOptions.MaxNodes"
+        },
+        {
+          "old": "EmailStoreReaderOptions.MaxDirectoryEntryCount, MaxDirectoryFileCount",
+          "new": "MaxDirectoryEntries, MaxDirectoryFiles"
         },
         {
           "old": "EmailMailboxLoadOptions.MaxMessageCount",
@@ -971,9 +1000,11 @@
         "EmailSmimeProcessingStage",
         "EmailStorePstMutationVerificationEntity",
         "EmailStoreMigrationDisposition",
-        "EmailConversionLossDisposition"
+        "EmailConversionLossDisposition",
+        "MapiPropertySets.OfficeImoEmailStore",
+        "MapiKnownProperties.PidName.OfficeImoPstWriter"
       ],
-      "replacement": "`EmailAttachmentPatchChange`, `EmailAttachmentPatchOperation`, `MapiPropertyPatchChange` and `MapiPropertyPatchOperation` are internal; `DryRun` lists the operations of a PST change. `EmailAttachmentContentLifetime`, `EmailArtifactSourceSelection`, `EmailSmimeProcessingStage`, `EmailStorePstMutationVerificationEntity`, `EmailStoreMigrationDisposition` and `EmailConversionLossDisposition` only repeated what the reports say."
+      "replacement": "`EmailAttachmentPatchChange`, `EmailAttachmentPatchOperation`, `MapiPropertyPatchChange` and `MapiPropertyPatchOperation` are internal; `DryRun` lists the operations of a PST change. `EmailAttachmentContentLifetime`, `EmailArtifactSourceSelection`, `EmailSmimeProcessingStage`, `EmailStorePstMutationVerificationEntity`, `EmailStoreMigrationDisposition` and `EmailConversionLossDisposition` only repeated what the reports say. `MapiPropertySets.OfficeImoEmailStore` and `MapiKnownProperties.PidName.OfficeImoPstWriter` mark a PST that OfficeIMO wrote; no other property uses them."
     }
   ]
 }

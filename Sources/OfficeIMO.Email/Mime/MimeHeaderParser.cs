@@ -306,8 +306,8 @@ internal static class MimeHeaderParser {
 
         void Flush() {
             if (currentName == null) return;
-            if (headers.Count >= options.MaxHeaderCount) {
-                throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxHeaderCount), headers.Count + 1, options.MaxHeaderCount);
+            if (headers.Count >= options.MaxHeaders) {
+                throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxHeaders), headers.Count + 1, options.MaxHeaders);
             }
             string rawValue = foldedValue is { Length: > 0 } ? Trim(foldedValue.ToString()) : currentValue;
             if (rawFields != null) {
