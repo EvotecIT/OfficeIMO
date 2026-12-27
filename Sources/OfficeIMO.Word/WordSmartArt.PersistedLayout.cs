@@ -33,6 +33,18 @@ namespace OfficeIMO.Word {
             }
         }
 
+        /// <summary>Whether the diagram has a background or an outline around it, which its stored drawing does not hold.</summary>
+        internal bool PaintsItsCanvas() {
+            try {
+                XNamespace dgm = "http://schemas.openxmlformats.org/drawingml/2006/diagram", a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+                XElement? model = LoadDiagramXDocument(GetDiagramDataPart()).Root;
+                return new[] { model?.Element(dgm + "bg"), model?.Element(dgm + "whole")?.Element(a + "ln") }.Any(paint => paint != null &&
+                    paint.Elements().Any(fill => fill.Name.LocalName.EndsWith("Fill", StringComparison.Ordinal) && fill.Name.LocalName != "noFill"));
+            } catch (Exception exception) when (IsUnreadableDiagramPart(exception)) {
+                return true;
+            }
+        }
+
         /// <summary>
         /// Whether every shape of the stored drawing says what the nodes it presents say now, and every node with text is in
         /// one. A diagram edited since it was drawn differs, as does one whose shapes cannot be told apart.

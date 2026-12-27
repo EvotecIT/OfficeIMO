@@ -65,7 +65,7 @@ namespace OfficeIMO.Word.Pdf {
                 bool inline = layout.Placement == WordDrawingPlacementKind.Inline;
                 bool placesInline = inline && !runningStory && renderFlowCanvas != null && IsNativePlainBodyParagraph(paragraph) &&
                     paragraph.GetBodySection() is { } flowSection && !HasNativeMultipleColumns(flowSection);
-                var scene = new NativeGroupScene(layout.WidthPoints, layout.HeightPoints, inline && !placesInline ? null : layOutText);
+                var scene = new NativeGroupScene(layout.WidthPoints, layout.HeightPoints, inline && !placesInline ? null : layOutText) { IsDiagram = !IsNativeShapeGroupDrawing(drawing) };
                 bool native = TryAddNativeGroup(scene, group, run, drawing, options, ref imageCount);
                 if (inline) {
                     if (native && scene.HasText) {
