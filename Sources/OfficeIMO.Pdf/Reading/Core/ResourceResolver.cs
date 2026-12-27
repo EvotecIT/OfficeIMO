@@ -168,14 +168,14 @@ internal static partial class ResourceResolver {
         double Measure(string text) => PdfWriter.EstimateSimpleTextWidth1000(text.Length == 0 ? " " : text, standardFont);
     }
 
-    private static bool TryGetStandardMetrics(string baseFont, out PdfStandardFont font) {
+    internal static bool TryGetStandardMetrics(string baseFont, out PdfStandardFont font) {
         if (PdfWriter.TryGetStandardFontByBaseFontName(baseFont, out font)) return true;
         string name = StripSubsetPrefix(baseFont).Replace(" ", string.Empty);
         string? family = name.StartsWith("ArialNarrow", StringComparison.OrdinalIgnoreCase) || name.StartsWith("ArialBlack", StringComparison.OrdinalIgnoreCase) ||
                 name.StartsWith("ArialRounded", StringComparison.OrdinalIgnoreCase) || name.StartsWith("ArialUnicode", StringComparison.OrdinalIgnoreCase) ? null
-            : name.StartsWith("Arial", StringComparison.OrdinalIgnoreCase) ? "Helvetica"
+            : name.StartsWith("Arial", StringComparison.OrdinalIgnoreCase) || name.StartsWith("HelveticaLTStd", StringComparison.OrdinalIgnoreCase) ? "Helvetica"
             : name.StartsWith("TimesNewRoman", StringComparison.OrdinalIgnoreCase) ? "Times"
-            : name.StartsWith("CourierNew", StringComparison.OrdinalIgnoreCase) ? "Courier" : null;
+            : name.StartsWith("CourierNew", StringComparison.OrdinalIgnoreCase) || name.StartsWith("CourierStd", StringComparison.OrdinalIgnoreCase) ? "Courier" : null;
         if (family == null) return false;
         bool bold = name.Contains("Bold", StringComparison.OrdinalIgnoreCase);
         bool italic = name.Contains("Italic", StringComparison.OrdinalIgnoreCase) || name.Contains("Oblique", StringComparison.OrdinalIgnoreCase);

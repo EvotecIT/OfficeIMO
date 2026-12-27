@@ -52,7 +52,7 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 - **Stroke scaling**: Keep the true pen shape of outlined text drawn under uneven scaling. One averaged width approximates it today.
 - **Patterns on text outlines**: Draw patterns on the outlines of text (rendering modes 1, 2, 5 and 6), and paint nothing when the Pattern color space is selected without a pattern.
 - **Very large progressive scans**: Reduce progressive JPEG, JPEG 2000 and arithmetic-coded images above 50 million pixels while decoding, as baseline JPEG and PNG are. They are left out with a diagnostic today.
-- **Form field appearances**: Draw missing appearances for rotated, comb and rich-text fields, ZapfDingbats check styles, and lists with inherited selection and scrolling.
+- **Form field appearances**: Draw missing rich-text field appearances and the ZapfDingbats check styles a button names in `/MK /CA`. Surveyed official and public forms store their own drawings for both.
 - **JPEG 2000 and JBIG2**: Decode Part 2 extensions, high-throughput JPEG 2000 (Part 15) and JBIG2 `EXTTEMPLATE` and color extensions, with output identical to an independent decoder. Keep explicit failures for unsupported content.
 - **CCITT fax images**: Recover uncompressed modes and damaged rows within output limits, and open large inline 600-dpi scans from Ghostscript, which exceed the raster limits today.
 - **Page scale and rotation everywhere**: Apply `/UserUnit`, rotation and crop boxes equally in every renderer, viewer interaction and PDF conversion, checked with files from independent producers.

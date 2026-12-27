@@ -33,6 +33,10 @@ internal static partial class PdfAcroFormDictionaryBuilder {
         }
         return content.Append("Q\n").ToString();
     }
+    /// <summary>How many rows fit without being cut off at the bottom, at least one.</summary>
+    internal static int GetChoiceListCompleteRowCount(double height, double fontSize) =>
+        Math.Max(1, (int)Math.Floor((height - 4D) / Math.Max(fontSize + 2D, fontSize * 1.2D) + 0.001D));
+
     internal static (int First, int Count) GetChoiceListVisibleRange(double height, double fontSize, int optionCount, int topIndex) {
         double rowHeight = Math.Max(fontSize + 2D, fontSize * 1.2D);
         int visibleRows = Math.Max(1, (int)Math.Ceiling(Math.Max(0D, height - 4D) / rowHeight));

@@ -4,6 +4,7 @@ internal static partial class PdfAcroFormDictionaryBuilder {
     private static readonly double[] DefaultBorderDashPattern = { 3D };
 
     private static readonly char[] TextFieldLineSeparators = { '\n' };
+    private static readonly char[] LineBreaks = { '\r', '\n' };
 
     internal static string BuildAcroFormDictionary(IReadOnlyList<int> fieldObjectIds, int helveticaFontId, PdfFormFieldTextAlignment? defaultTextAlignment = null) {
         Guard.NotNull(fieldObjectIds, nameof(fieldObjectIds));
@@ -124,7 +125,7 @@ internal static partial class PdfAcroFormDictionaryBuilder {
         Guard.Positive(width, nameof(width));
         Guard.Positive(height, nameof(height));
         Guard.NotNull(value, nameof(value));
-        Guard.Positive(fontSize, nameof(fontSize));
+        Guard.NonNegative(fontSize, nameof(fontSize));
         if (textAlignment.HasValue) {
             Guard.FormFieldTextAlignment(textAlignment.Value, nameof(textAlignment));
         }
@@ -138,6 +139,9 @@ internal static partial class PdfAcroFormDictionaryBuilder {
         PdfFormFieldTextAlignment effectiveAlignment = textAlignment ?? effectiveStyle.TextAlignment ?? PdfFormFieldTextAlignment.Left;
         double availableTextWidth = Math.Max(0D, width - 6D);
         string effectiveFontResourceName = PdfSyntaxEscaper.Name(string.IsNullOrWhiteSpace(fontResourceName) ? "Helv" : fontResourceName!);
+        if (fontSize == 0D) {
+            fontSize = ResolveAutomaticFontSize(width, height, displayValue, effectiveStyle, availableTextWidth, measureTextSegmentWidth, maximumMeasurementCharacters, cancellationToken);
+        }
 
         string content = "q\n";
         if (effectiveStyle.BackgroundColor.HasValue) {
@@ -150,8 +154,8 @@ internal static partial class PdfAcroFormDictionaryBuilder {
 
         if (effectiveStyle.IsMultiline) {
             content += BuildMultilineTextFieldAppearanceContent(height, displayValue, fontSize, effectiveStyle, effectiveAlignment, availableTextWidth, effectiveFontResourceName, encodeTextSegmentHex, measureTextSegmentWidth, encodeTextSegments, maximumMeasurementCharacters, cancellationToken);
-        } else if (effectiveStyle.IsComb && effectiveStyle.MaxLength.HasValue) {
-            content += BuildCombTextFieldAppearanceContent(width, height, displayValue, fontSize, effectiveStyle, effectiveFontResourceName, encodeTextSegmentHex, measureTextSegmentWidth, encodeTextSegments);
+        } else if (DrawsCells(effectiveStyle)) {
+            content += BuildCombTextFieldAppearanceContent(width, height, displayValue, fontSize, effectiveStyle, effectiveAlignment, effectiveFontResourceName, encodeTextSegmentHex, measureTextSegmentWidth, encodeTextSegments);
         } else {
             double baseline = singleLineBaseline ?? GetSingleLineTextBaseline(height, fontSize);
             double measuredTextWidth = textWidth.HasValue ? textWidth.Value : MeasureTextAppearanceSegment(displayValue, fontSize, measureTextSegmentWidth);
@@ -162,6 +166,35 @@ internal static partial class PdfAcroFormDictionaryBuilder {
         }
 
         return content + BuildDropDownArrowAppearanceContent(width, height, effectiveStyle) + "Q\n";
+    }
+
+    /// <summary>
+    /// Picks the size a default appearance of zero leaves open: one line fills the height and shrinks to the width or the comb
+    /// cells, and wrapped text starts at 12 points and shrinks until its lines fit.
+    /// </summary>
+    private static double ResolveAutomaticFontSize(double width, double height, string displayValue, PdfFormFieldStyle style, double availableTextWidth,
+        Func<string, double, double>? measureTextSegmentWidth, int maximumMeasurementCharacters, CancellationToken cancellationToken) {
+        const double Minimum = 4D, WrappedMaximum = 12D, LineShare = 0.74D;
+        if (style.IsMultiline) {
+            var budget = new TextAppearanceMeasurementBudget(maximumMeasurementCharacters, cancellationToken);
+            for (double size = WrappedMaximum; size > Minimum; size--) {
+                int lines = WrapTextFieldAppearanceLines(displayValue, size, availableTextWidth, measureTextSegmentWidth, budget).Count;
+                if (size * (1.15D + (lines - 1) * 1.2D) + 2D <= height) return size;
+            }
+            return Minimum;
+        }
+
+        double lineSize = height * LineShare, textWidth;
+        if (style.IsComb && style.MaxLength is int cells) {
+            textWidth = 0D;
+            for (int index = 0; index < displayValue.Length; index += GetScalarLength(displayValue, index)) {
+                textWidth = Math.Max(textWidth, MeasureTextAppearanceSegment(displayValue.Substring(index, GetScalarLength(displayValue, index)), 1D, measureTextSegmentWidth));
+            }
+            availableTextWidth = width / cells;
+        } else {
+            textWidth = MeasureTextAppearanceSegment(displayValue, 1D, measureTextSegmentWidth);
+        }
+        return Math.Max(Minimum, textWidth > 0D ? Math.Min(lineSize, availableTextWidth / textWidth) : lineSize);
     }
 
     /// <summary>Draws the closed-list marker that tells readers a combo box offers choices.</summary>
@@ -180,16 +213,20 @@ internal static partial class PdfAcroFormDictionaryBuilder {
     /// <summary>Centers nominal text ascent and descent consistently in authored, regenerated and transient widget appearances.</summary>
     internal static double GetSingleLineTextBaseline(double height, double fontSize) => Math.Max(2D, height / 2D - fontSize * 0.4D);
 
+    /// <summary>The text a field shows. A field with one line shows a space where its value has a line break.</summary>
     internal static string GetTextFieldAppearanceDisplayValue(string value, PdfFormFieldStyle? style) {
         Guard.NotNull(value, nameof(value));
-        return style != null && style.IsPassword
-            ? new string('*', value.Length)
-            : value;
+        if (style != null && style.IsPassword) return new string('*', value.Length);
+        return style != null && style.IsMultiline ? value : ReplaceLineBreaks(value, " ");
     }
+
+    internal static string ReplaceLineBreaks(string value, string replacement) => value.IndexOfAny(LineBreaks) < 0
+        ? value
+        : value.Replace("\r\n", "\n").Replace('\r', '\n').Replace("\n", replacement);
 
     private static double CalculateAlignedTextX(double availableTextWidth, double measuredTextWidth, PdfFormFieldTextAlignment alignment) {
         double padding = 3D;
-        if (availableTextWidth <= 0D || measuredTextWidth >= availableTextWidth) {
+        if (availableTextWidth <= 0D) {
             return padding;
         }
 
@@ -211,7 +248,8 @@ internal static partial class PdfAcroFormDictionaryBuilder {
         double lineHeight = Math.Max(fontSize, fontSize * 1.2D);
         double baseline = Math.Max(2D, height - fontSize * 1.15D);
         var content = new StringBuilder();
-        for (int i = 0; i < lines.Count && baseline >= 2D; i++) {
+        // The last line can lie partly below the field, where its box clips it.
+        for (int i = 0; i < lines.Count && baseline > -0.7D * fontSize; i++) {
             cancellationToken.ThrowIfCancellationRequested();
             string line = availableTextWidth <= 0.001D ? string.Empty : lines[i];
             double lineWidth = MeasureTextAppearanceSegment(line, fontSize, measureTextSegmentWidth);
@@ -371,12 +409,15 @@ internal static partial class PdfAcroFormDictionaryBuilder {
         return true;
     }
 
-    private static string BuildCombTextFieldAppearanceContent(double width, double height, string displayValue, double fontSize, PdfFormFieldStyle effectiveStyle, string fontResourceName, Func<string, string?>? encodeTextSegmentHex, Func<string, double, double>? measureTextSegmentWidth, Func<string, IReadOnlyList<PdfTextAppearanceSegment>>? encodeTextSegments) {
+    private static string BuildCombTextFieldAppearanceContent(double width, double height, string displayValue, double fontSize, PdfFormFieldStyle effectiveStyle, PdfFormFieldTextAlignment alignment, string fontResourceName, Func<string, string?>? encodeTextSegmentHex, Func<string, double, double>? measureTextSegmentWidth, Func<string, IReadOnlyList<PdfTextAppearanceSegment>>? encodeTextSegments) {
         int cellCount = effectiveStyle.MaxLength!.Value;
         double cellWidth = width / cellCount;
         double baseline = GetSingleLineTextBaseline(height, fontSize);
         var content = new StringBuilder();
-        int glyphIndex = 0;
+        int usedCells = 0;
+        for (int index = 0; index < displayValue.Length; index += GetScalarLength(displayValue, index)) usedCells++;
+        int emptyCells = Math.Max(0, cellCount - usedCells);
+        int glyphIndex = alignment == PdfFormFieldTextAlignment.Right ? emptyCells : alignment == PdfFormFieldTextAlignment.Center ? emptyCells / 2 : 0;
         for (int valueIndex = 0; valueIndex < displayValue.Length && glyphIndex < cellCount; glyphIndex++) {
             int scalarLength = GetScalarLength(displayValue, valueIndex);
             string glyph = displayValue.Substring(valueIndex, scalarLength);
@@ -460,6 +501,15 @@ internal static partial class PdfAcroFormDictionaryBuilder {
         measureTextSegmentWidth == null
             ? PdfWriter.EstimateSimpleTextWidth(value, PdfStandardFont.Helvetica, fontSize)
             : measureTextSegmentWidth(value, fontSize);
+
+    internal static bool DrawsCells(PdfFormFieldStyle style) => style.IsComb && style.MaxLength.HasValue && !style.IsMultiline;
+
+    internal static bool EncodesEachCharacter(string text, Func<string, string?> encode) {
+        for (int index = 0; index < text.Length; index += GetScalarLength(text, index)) {
+            if (text[index] is not ('\r' or '\n') && encode(text.Substring(index, GetScalarLength(text, index))) == null) return false;
+        }
+        return true;
+    }
 
     private static int GetScalarLength(string value, int index) =>
         char.IsHighSurrogate(value[index]) &&
