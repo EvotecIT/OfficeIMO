@@ -7,8 +7,9 @@ public static partial class WordPdfConverterExtensions {
     /// <summary>Matching adjacent paragraphs share the outer border and one optional separator.</summary>
     private static void JoinNativeParagraphBorderGroup(WordParagraph paragraph, NativeParagraphBorders borders,
         PdfCore.PdfPanelStyle style) {
-        if (!HasNativeParagraphBorder(borders)) return;
         bool previous = HasNativeMatchingBorderNeighbor(paragraph, borders, next: false);
+        style.JoinsPrevious = previous;
+        if (!HasNativeParagraphBorder(borders)) return;
         bool next = HasNativeMatchingBorderNeighbor(paragraph, borders, next: true);
         if (!previous && !next) return;
         // Each explicit side is already mapped. A uniform fallback would restore
@@ -50,9 +51,10 @@ public static partial class WordPdfConverterExtensions {
         }
     }
 
+    // Paragraphs without any border join too when both have a fill, whatever its colour.
     private static bool HasNativeMatchingBorderNeighbor(WordParagraph paragraph, NativeParagraphBorders borders, bool next) {
         OfficeXmlNode source = paragraph.Node();
-        if (source.IsNone || !HasNativeParagraphBorder(borders) || !CanJoinNativeParagraphBorderGroup(paragraph)) return false;
+        if (source.IsNone || !CanJoinNativeParagraphBorderGroup(paragraph)) return false;
         OfficeXmlNode neighborSource = next ? source.NextSibling : source.PreviousSibling;
         if (!neighborSource.IsW("p")) return false;
         WordParagraph neighbor = paragraph._document.ParagraphView(neighborSource);
@@ -62,7 +64,9 @@ public static partial class WordPdfConverterExtensions {
             first.Node().WChild("pPr").WChild("sectPr").Exists ||
             HasNativeParagraphBorderFlowBreak(first) || HasNativeParagraphBorderFlowBreak(second)) return false;
         NativeParagraphBorders other = GetNativeEffectiveParagraphBorders(neighbor);
-        if (!HasNativeParagraphBorder(other)) return false;
+        if (!HasNativeParagraphBorder(borders) && !HasNativeParagraphBorder(other) &&
+            (!ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)).HasValue ||
+            !ParseNativeColor(GetNativeEffectiveParagraphShadingFill(neighbor)).HasValue)) return false;
         if (!NativeParagraphBordersMatch(borders.Top, other.Top) || !NativeParagraphBordersMatch(borders.Right, other.Right) ||
             !NativeParagraphBordersMatch(borders.Bottom, other.Bottom) || !NativeParagraphBordersMatch(borders.Left, other.Left)) return false;
         NativeParagraphStyleDefaults currentDefaults = GetNativeParagraphStyleDefaults(paragraph);
@@ -113,7 +117,9 @@ public static partial class WordPdfConverterExtensions {
 
     private static bool CanJoinNativeParagraphBorderGroup(WordParagraph paragraph) =>
         paragraph.Node() is { Exists: true } source && (HasNativeBorderGroupText(source) || HasNativeBorderGroupPicture(source) || DrawsNativeEmptyParagraphPanel(paragraph)) &&
-        (GetHeadingLevel(paragraph) == 0 || WordDocumentTraversal.GetListInfo(paragraph) != null) &&
+        // A heading's single line above or below is a rule of its own, not the edge of a frame.
+        (GetHeadingLevel(paragraph) == 0 || WordDocumentTraversal.GetListInfo(paragraph) != null ||
+            GetNativeEffectiveParagraphBorders(paragraph) is var borders && !HasNativeOnlyTopParagraphBorder(borders) && !HasNativeOnlyBottomParagraphBorder(borders)) &&
         // Mixed text boxes emit separate flow segments, which own no compatible shared paragraph frame.
         !source.HasDescendant(WordXml.W, "txbxContent");
 

@@ -147,4 +147,22 @@ public partial class Word {
         Assert.InRange(picture.Top - line.Top, 10, 14);
         Assert.InRange(line.Bottom - picture.Bottom, 10, 14);
     }
+
+    // The space between neighbours belongs to the paragraph that asks for it, whatever their colours are.
+    [Theory]
+    [InlineData("", "")]
+    [InlineData("<w:pStyle w:val=\"Heading1\"/>", "")]
+    [InlineData("", "<w:pBdr><w:left w:val=\"single\" w:sz=\"8\" w:space=\"4\" w:color=\"000000\"/><w:right w:val=\"single\" w:sz=\"8\" w:space=\"4\" w:color=\"000000\"/></w:pBdr>")]
+    public void SaveAsPdf_ShadedParagraphsMeetWithoutAGap(string style, string borders) {
+        string Paragraph(string fill, string text) => "<w:p><w:pPr>" + style + borders + "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"" + fill + "\"/>" +
+            "<w:spacing w:before=\"300\" w:after=\"200\"/></w:pPr><w:r><w:t>" + text + "</w:t></w:r></w:p>";
+        using WordDocument document = LoadReviewMarkupDocument(Paragraph("FFFF00", "First") + Paragraph("0000FF", "Second") + "<w:p/>");
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+        var first = FindColor(page, IsYellow);
+        var second = FindColor(page, IsBlue);
+
+        Assert.InRange(second.Top - first.Bottom, 0, 1);
+        // The first one takes its 10 points after, the second one the 5 points its space before is larger.
+        Assert.InRange((second.Bottom - second.Top - (first.Bottom - first.Top)) / 4D, -5.5D, -4.5D);
+    }
 }

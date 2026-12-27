@@ -42,6 +42,8 @@ public sealed class PdfPanelStyle {
     internal double? FrameStartPaddingTopOverride { get; set; }
     internal PdfPanelBorder? FrameStartTopBorder { get; set; }
     internal bool BorderContinuesWithNext { get; set; }
+    /// <summary>This panel continues the one above: their fills and side borders cover the space between them.</summary>
+    internal bool JoinsPrevious { get; set; }
     // Paragraph spacing ends at the current frame; it does not create blank
     // content at the top of the next page or column like an explicit spacer.
     internal bool ClipSpacingAfterAtFrameEnd { get; set; }
@@ -233,6 +235,7 @@ public sealed class PdfPanelStyle {
             FrameStartPaddingTopOverride = FrameStartPaddingTopOverride,
             FrameStartTopBorder = FrameStartTopBorder?.Clone(),
             BorderContinuesWithNext = BorderContinuesWithNext,
+            JoinsPrevious = JoinsPrevious,
             ClipSpacingAfterAtFrameEnd = ClipSpacingAfterAtFrameEnd,
             ApplySpacingBeforeAtTop = ApplySpacingBeforeAtTop,
             PaddingBottomOverride = PaddingBottomOverride,

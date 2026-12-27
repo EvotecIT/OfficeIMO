@@ -382,7 +382,6 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             if (panelStyle != null) {
-                paragraphStyle = JoinNativeAdjacentParagraphShading(nextParagraph, paragraphStyle, panelStyle, nativeDefaults);
                 double? markerColumnWidth = inlineListMarker
                     ? ResolveNativeInlineListMarkerColumnWidth(paragraph, marker!.Value.Marker, paragraphStyle, nativeDefaults, nativeFontMap)
                     : null;
@@ -1302,6 +1301,7 @@ namespace OfficeIMO.Word.Pdf {
                 ApplySpacingBeforeAtTop = style.ApplySpacingBeforeAtTop,
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(style.GetSpacingAfter(style.GetLeading(style.GetFontSize(level)))),
                 ClipSpacingAfterAtFrameEnd = true,
+                JoinsPrevious = HasNativeMatchingBorderNeighbor(paragraph, borders, next: false),
                 KeepWithNext = style.KeepWithNext
             };
             style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
