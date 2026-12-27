@@ -14,10 +14,12 @@ public sealed partial class EmailStore {
     /// message is rebuilt and the report has the loss. The headers in <paramref name="heldByTarget"/> stay as they are,
     /// because the target keeps that state outside the message and reads it from there.
     /// </remarks>
-    private void KeepOriginal(EmailStoreItemReference reference, EmailDocument document, EmailSaveOptions options,
+    private void KeepOriginal(EmailStoreItemReference reference, EmailStoreItem item, EmailSaveOptions options,
         CancellationToken cancellationToken, params string[] heldByTarget) {
-        if (!options.IncludeBccHeader && MimeSubjectEditSource.EmbeddedMessagesMayHoldBcc(document, options.MaxNestedMessageDepth) ||
-            !TryReadOriginalMessage(reference, out byte[]? original, cancellationToken)) return;
+        EmailDocument document = item.Document;
+        if (!options.IncludeBccHeader && MimeSubjectEditSource.EmbeddedMessagesMayHoldBcc(document, options.MaxNestedMessageDepth)) return;
+        byte[]? original = item.OriginalMessage;
+        if (original == null && !TryReadOriginalMessage(reference, out original, cancellationToken)) return;
 
         List<EmailHeader> stored = MimeHeaderEdit.Read(original);
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

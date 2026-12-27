@@ -45,7 +45,9 @@ internal static class MboxContentCheck {
     private static bool MayChange(EmailDocument root, bool isOriginal, bool endsLine) {
         foreach (EmailAttachment attachment in Attachments(root, includeRetainedOnly: !isOriginal)) {
             if (attachment.EmbeddedDocument != null) continue;
-            if (MimeTextCodec.NormalizeTransferEncoding(attachment.MimeTransferEncoding) == "base64") continue;
+            // A rebuilt message holds an attached one without an encoding, whatever it had before.
+            if (MimeTextCodec.NormalizeTransferEncoding(attachment.MimeTransferEncoding) == "base64" &&
+                (isOriginal || attachment.ContentType?.StartsWith("message/", StringComparison.OrdinalIgnoreCase) != true)) continue;
             if (!endsLine || attachment.Content == null || Array.IndexOf(attachment.Content, (byte)'\r') >= 0) return true;
         }
         return false;
