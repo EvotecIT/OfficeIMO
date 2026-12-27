@@ -37,7 +37,6 @@ public static partial class OfficeSvgDrawingReader {
         internal double? Cone;
     }
 
-    /// <summary>A resolved, acyclic list: input indices refer only to preceding results or the two source images.</summary>
     /// <summary>Which steps the result of a filter needs, and how many of their results exist at the same time.</summary>
     private sealed class SvgFilterPlan {
         internal SvgFilterPlan(int[] lastUse, int liveResults) {
@@ -50,6 +49,7 @@ public static partial class OfficeSvgDrawingReader {
         internal int LiveResults { get; }
     }
 
+    /// <summary>A resolved, acyclic list: input indices refer only to preceding results or the two source images.</summary>
     private sealed class SvgFilterGraph {
         internal readonly List<SvgFilterNode> Nodes = new();
         internal bool UserRegion, ObjectPrimitives;

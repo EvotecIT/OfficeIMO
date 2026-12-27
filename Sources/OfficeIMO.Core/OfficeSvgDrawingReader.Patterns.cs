@@ -33,7 +33,7 @@ public static partial class OfficeSvgDrawingReader {
         IReadOnlyList<XElement> chain = paintServers.GetReferenceChain(pattern);
         if (!TryResolveSvgPatternGeometry(chain, shape, drawing.Width, drawing.Height, viewX, viewY,
                 out double originX, out double originY, out double tileWidth, out double tileHeight,
-                out OfficeTransform patternTransform, out OfficeTransform contentTransform)) {
+                out OfficeTransform patternTransform, out OfficeTransform contentTransform, out (double Width, double Height)? contentViewport)) {
             unsupported++;
             ClearShapeFill(shape.Shape);
             return false;
@@ -46,6 +46,7 @@ public static partial class OfficeSvgDrawingReader {
         long chargedTiles = references.NestedPatternTiles;
         // Pattern x/y places the tile. Its content starts at the tile origin.
         AddSvgPatternTile(pattern, tile, tileStyle, paintServers, references, contentTransform,
+            contentViewport ?? references.PatternViewport ?? (drawing.Width, drawing.Height),
             maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
             ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
         if (tile.Elements.Count == 0) {
@@ -106,6 +107,7 @@ public static partial class OfficeSvgDrawingReader {
         SvgPaintServerRegistry paintServers,
         SvgElementReferenceRegistry references,
         OfficeTransform contentTransform,
+        (double Width, double Height) viewport,
         int maximumElements,
         double maximumViewportDimension,
         double maximumViewportPixels,
@@ -115,11 +117,16 @@ public static partial class OfficeSvgDrawingReader {
         ref bool pathCommandLimitExceeded,
         ref int unsupported) {
         if (!references.ActivePatterns.Add(pattern)) return;
+        (double Width, double Height)? outerViewport = references.PatternViewport;
         try {
+            // Percentages refer to the view box of the pattern or to the viewport around it, never to the tile.
+            if (references.ResolvedPatterns.Add(pattern)) ResolveSvgViewPercentages(pattern, viewport.Width, viewport.Height, 0);
+            references.PatternViewport = viewport;
             AddChildren(pattern, tile, tileStyle, paintServers, references, contentTransform, 0D, 0D,
                 maximumElements, maximumViewportDimension, maximumViewportPixels, depth,
                 ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
         } finally {
+            references.PatternViewport = outerViewport;
             references.ActivePatterns.Remove(pattern);
         }
     }
@@ -222,7 +229,9 @@ public static partial class OfficeSvgDrawingReader {
         out double width,
         out double height,
         out OfficeTransform transform,
-        out OfficeTransform contentTransform) {
+        out OfficeTransform contentTransform,
+        out (double Width, double Height)? contentViewport) {
+        contentViewport = null;
         x = y = width = height = 0D;
         transform = contentTransform = OfficeTransform.Identity;
         // Browsers use the default for units they do not know.
@@ -249,6 +258,7 @@ public static partial class OfficeSvgDrawingReader {
         if (viewBoxText != null && TryParseNumberList(viewBoxText, out IReadOnlyList<double> viewBox) && viewBox.Count == 4) {
             if (viewBox[2] <= 0D || viewBox[3] <= 0D
                 || !TryParsePreserveAspectRatio(FindSvgAttribute(chain, "preserveAspectRatio"), out SvgAspectAlignment alignment, out bool slice)) return false;
+            contentViewport = (viewBox[2], viewBox[3]);
             contentTransform = OfficeTransform.Translate(-viewBox[0], -viewBox[1])
                 .Then(ResolveViewportTransform(viewBox[2], viewBox[3], width, height, alignment, slice));
         } else if (objectBoundingBoxContent) {

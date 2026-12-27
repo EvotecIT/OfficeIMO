@@ -2008,7 +2008,6 @@ internal sealed partial class HtmlRenderStyleResolver {
     private static string NormalizeCssValue(string value, string fallback) =>
         string.IsNullOrWhiteSpace(value) ? fallback : value.Trim().ToLowerInvariant();
 
-    // An unsafe position may overflow, which is how positions without a keyword are laid out here.
     private static string? ResolvePageName(string value) {
         string normalized = value.Trim();
         return normalized.Length == 0 || string.Equals(normalized, "auto", StringComparison.OrdinalIgnoreCase)

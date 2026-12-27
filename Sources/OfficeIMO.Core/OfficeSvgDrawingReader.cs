@@ -108,7 +108,8 @@ public static partial class OfficeSvgDrawingReader {
             SvgPaintContext rootDefaults = SvgPaintContext.CreateDefault(defaultFontFamily);
             rootDefaults.DashPercentageReference = authoredDiagonal;
             var context = ResolvePaintContext(root, rootDefaults, paintServers, ref unsupportedFeatureCount);
-            OfficeTransform rootTransform = ResolveTransform(root, viewScale == 1D ? OfficeTransform.Identity : OfficeTransform.Scale(viewScale, viewScale), viewX, viewY, ref unsupportedFeatureCount);
+            OfficeTransform rootTransform = ResolveRootTransform(root, viewScale == 1D ? OfficeTransform.Identity : OfficeTransform.Scale(viewScale, viewScale),
+                viewWidth, viewHeight, viewportWidth, viewportHeight, ref unsupportedFeatureCount);
             double rootOpacity = context.Opacity;
             context.Opacity = 1D;
             bool rootHasEffects = TryResolveSvgEffects(
@@ -982,25 +983,56 @@ public static partial class OfficeSvgDrawingReader {
         return true;
     }
 
+    private static bool TryReadSvgTransform(XElement element, ref int unsupported, out OfficeTransform parsed) {
+        parsed = OfficeTransform.Identity;
+        string? value = ReadPresentationProperty(element, "transform");
+        if (string.IsNullOrWhiteSpace(value) || IsSvgIdentityTransformValue(value!)) return false;
+        if (value!.Any(character => char.IsWhiteSpace(character) && !IsSvgCssWhitespace(character))) {
+            unsupported++;
+            return false;
+        }
+        bool css = ReadPresentationProperty(element, "transform", styleOnly: true) != null;
+        if (OfficeSvgTransformParser.TryParse(value, css, out parsed, out bool invalidUnit)) return true;
+        // Browsers ignore a transform with a missing or wrong unit.
+        if (!invalidUnit) unsupported++;
+        return false;
+    }
+
+    /// <summary>
+    /// The transform of the outermost element. It moves the finished picture, so its lengths are pixels of the viewport
+    /// rather than view box units, and it turns around the middle unless the style names another origin.
+    /// </summary>
+    private static OfficeTransform ResolveRootTransform(XElement root, OfficeTransform inherited, double viewWidth, double viewHeight,
+        double viewportWidth, double viewportHeight, ref int unsupported) {
+        if (!TryReadSvgTransform(root, ref unsupported, out OfficeTransform parsed)) return inherited;
+        if (!TryReadSvgTransformOrigin(root, 0D, 0D, viewportWidth, viewportHeight, out double x, out double y)) {
+            (x, y) = (viewportWidth / 2D, viewportHeight / 2D);
+        }
+        parsed = OfficeTransform.Translate(-x, -y).Then(parsed).Then(OfficeTransform.Translate(x, y));
+        if (viewWidth != viewportWidth || viewHeight != viewportHeight) {
+            if (!TryParsePreserveAspectRatio(root.Attribute("preserveAspectRatio")?.Value, out SvgAspectAlignment alignment, out bool slice)) {
+                (alignment, slice) = (SvgAspectAlignment.XMidYMid, false);
+            }
+            OfficeTransform fit = ResolveViewportTransform(viewWidth, viewHeight, viewportWidth, viewportHeight, alignment, slice);
+            if (!fit.TryInvert(out OfficeTransform unfit)) {
+                unsupported++;
+                return inherited;
+            }
+            parsed = fit.Then(parsed).Then(unfit);
+        }
+        OfficeTransform combined = inherited.Then(parsed);
+        if (IsSupportedSvgTransform(combined)) return combined;
+        unsupported++;
+        return inherited;
+    }
+
     private static OfficeTransform ResolveTransform(
         XElement element,
         OfficeTransform inherited,
         double viewX,
         double viewY,
         ref int unsupported) {
-        string? value = ReadPresentationProperty(element, "transform");
-        if (string.IsNullOrWhiteSpace(value)) return inherited;
-        if (IsSvgIdentityTransformValue(value!)) return inherited;
-        if (value!.Any(character => char.IsWhiteSpace(character) && !IsSvgCssWhitespace(character))) {
-            unsupported++;
-            return inherited;
-        }
-        bool css = ReadPresentationProperty(element, "transform", styleOnly: true) != null;
-        if (!OfficeSvgTransformParser.TryParse(value, css, out OfficeTransform parsed, out bool invalidUnit)) {
-            // Browsers ignore a transform with a missing or wrong unit.
-            if (!invalidUnit) unsupported++;
-            return inherited;
-        }
+        if (!TryReadSvgTransform(element, ref unsupported, out OfficeTransform parsed)) return inherited;
         if (TryResolveSvgTransformOrigin(element, out double originX, out double originY)) {
             parsed = OfficeTransform.Translate(-originX, -originY).Then(parsed).Then(OfficeTransform.Translate(originX, originY));
         }
@@ -1017,13 +1049,6 @@ public static partial class OfficeSvgDrawingReader {
 
     /// <summary>Reads transform-origin. Percentages and keywords refer to the nearest viewport, the default box of SVG content.</summary>
     private static bool TryResolveSvgTransformOrigin(XElement element, out double x, out double y) {
-        x = y = 0D;
-        string? value = ReadPresentationProperty(element, "transform-origin");
-        if (string.IsNullOrWhiteSpace(value)) return false;
-        string[] parts = value!.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length is 0 or > 3) return false;
-        string horizontal = parts[0].ToLowerInvariant(), vertical = parts.Length > 1 ? parts[1].ToLowerInvariant() : "center";
-        if (horizontal is "top" or "bottom" || vertical is "left" or "right") (horizontal, vertical) = (vertical, horizontal);
         double width = 0D, height = 0D, left = 0D, top = 0D;
         foreach (XElement ancestor in element.Ancestors()) {
             if (ancestor.Name.LocalName != "svg") continue;
@@ -1033,6 +1058,17 @@ public static partial class OfficeSvgDrawingReader {
             }
             if (TrySvgLength(ancestor.Attribute("width")?.Value, out width) && TrySvgLength(ancestor.Attribute("height")?.Value, out height)) break;
         }
+        return TryReadSvgTransformOrigin(element, left, top, width, height, out x, out y);
+    }
+
+    private static bool TryReadSvgTransformOrigin(XElement element, double left, double top, double width, double height, out double x, out double y) {
+        x = y = 0D;
+        string? value = ReadPresentationProperty(element, "transform-origin");
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        string[] parts = value!.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length is 0 or > 3) return false;
+        string horizontal = parts[0].ToLowerInvariant(), vertical = parts.Length > 1 ? parts[1].ToLowerInvariant() : "center";
+        if (horizontal is "top" or "bottom" || vertical is "left" or "right") (horizontal, vertical) = (vertical, horizontal);
         return TryOrigin(horizontal, left, width, out x) && TryOrigin(vertical, top, height, out y);
 
         static bool TryOrigin(string text, double start, double extent, out double result) {

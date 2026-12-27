@@ -406,7 +406,8 @@ public static partial class OfficeSvgDrawingReader {
         SvgPaintContext defaults = SvgPaintContext.CreateDefault(defaultFontFamily);
         defaults.DashPercentageReference = NormalizedSvgDiagonal(document.ViewWidth, document.ViewHeight);
         SvgPaintContext rootStyle = ResolvePaintContext(root, defaults, paintServers, ref unsupported);
-        OfficeTransform rootTransform = ResolveTransform(root, OfficeTransform.Identity, document.ViewX, document.ViewY, ref unsupported);
+        OfficeTransform rootTransform = ResolveRootTransform(root, OfficeTransform.Identity,
+            document.ViewWidth, document.ViewHeight, document.ViewportWidth, document.ViewportHeight, ref unsupported);
         CollectSvgContentSafetyTextElements(
             root,
             rootStyle,

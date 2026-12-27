@@ -463,11 +463,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private static bool IsRightToLeft(HtmlRenderBoxStyle style) => string.Equals(style.Direction, "rtl", StringComparison.OrdinalIgnoreCase);
 
-    // The offsets of a row are measured from its left or right edge, while start and end follow the writing direction.
     /// <summary>The main axis alignment of a flex container. A column has no left or right, so these are its start.</summary>
     private static string ResolveFlexJustification(HtmlRenderBoxStyle style, bool vertical) {
         string value = WithoutUnsafe(style.JustifyContent);
         if (vertical) return value is "left" or "right" ? "start" : value;
+        // The offsets of a row are measured from its left or right edge, while start and end follow the writing direction.
         return !IsRightToLeft(style) ? value : value switch { "start" => "right", "end" => "left", _ => value };
     }
 

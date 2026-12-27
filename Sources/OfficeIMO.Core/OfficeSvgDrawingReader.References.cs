@@ -362,6 +362,12 @@ public static partial class OfficeSvgDrawingReader {
         /// <summary>The patterns whose tiles are being drawn.</summary>
         internal HashSet<XElement> ActivePatterns { get; } = new HashSet<XElement>();
 
+        /// <summary>Patterns whose content has lengths instead of percentages.</summary>
+        internal HashSet<XElement> ResolvedPatterns { get; } = new HashSet<XElement>();
+
+        /// <summary>The size that percentages inside the pattern being drawn refer to, if there is one.</summary>
+        internal (double Width, double Height)? PatternViewport { get; set; }
+
         /// <summary>True when an element blends with what lies behind it.</summary>
         internal bool UsesBlending { get; set; }
 

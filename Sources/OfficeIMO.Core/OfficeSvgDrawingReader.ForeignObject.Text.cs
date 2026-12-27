@@ -110,8 +110,12 @@ public static partial class OfficeSvgDrawingReader {
         internal double LineHeight;
         internal bool NoWrap;
         internal bool Preserve;
-        /// <summary>An opacity of zero, which keeps the place of the content.</summary>
-        internal bool Hidden;
+        /// <summary>An opacity of zero, which descendants cannot undo.</summary>
+        internal bool Transparent;
+        /// <summary>A visibility other than visible, which descendants can undo.</summary>
+        internal bool Invisible;
+        /// <summary>Whether the content only keeps its place.</summary>
+        internal readonly bool Hidden => Transparent || Invisible;
         internal double Shift;
     }
 
@@ -210,9 +214,12 @@ public static partial class OfficeSvgDrawingReader {
             paint.SetFill(new SvgResolvedPaint(paint.Color));
             style.Paint = paint;
             if (css.TryGetValue("opacity", out string? opacity) && TryTextPositionLength(opacity, 1D, 1D, out double alpha, out _)) {
-                if (alpha <= 0D) style.Hidden = true;
+                if (alpha <= 0D) style.Transparent = true;
                 else if (alpha < 1D && !style.Hidden) Unsupported++;
             }
+            string visibility = Read(css, "visibility");
+            if (visibility is "hidden" or "collapse") style.Invisible = true;
+            else if (visibility is "visible" or "initial") style.Invisible = false;
             if (css.TryGetValue("text-align", out string? align)) {
                 style.Align = align.Trim().ToLowerInvariant() switch { "center" or "-webkit-center" => 0.5D, "right" or "end" => 1D, "inherit" => style.Align, _ => 0D };
             }
@@ -290,7 +297,7 @@ public static partial class OfficeSvgDrawingReader {
             SvgHtmlStyle style = inherited;
             ApplyElementDefaults(element, name, ref style, css);
             string display = Read(css, "display");
-            if (display == "none" || Read(css, "visibility") == "hidden") return null;
+            if (display == "none") return null;
             if (HasUnknownLayout(name, display, css)) Unsupported++;
             if (Read(css, "position") is "absolute" or "fixed") return null;
             ApplyTextStyle(css, ref style);
@@ -502,7 +509,7 @@ public static partial class OfficeSvgDrawingReader {
             }
             Dictionary<string, string> css = ReadDeclarations(element);
             string display = Read(css, "display");
-            if (display == "none" || Read(css, "visibility") == "hidden") return;
+            if (display == "none") return;
             if (!display.StartsWith("inline-", StringComparison.Ordinal) && HasUnknownLayout(name, display, css)) Unsupported++;
             if (display is "inline-block" or "inline-flex" or "inline-table") {
                 SvgHtmlBox? box = CreateBox(element, inherited, available, shrink: true, depth);

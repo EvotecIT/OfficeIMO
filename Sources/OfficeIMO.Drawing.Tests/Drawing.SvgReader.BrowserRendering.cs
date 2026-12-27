@@ -44,6 +44,9 @@ public sealed class DrawingSvgBrowserRenderingTests {
     [InlineData("<image width='10' height='20' preserveAspectRatio='xMinYMid slice' href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Crect width='40' height='20' fill='red'/%3E%3C/svg%3E\"/>", Red, None)]
     [InlineData("<foreignObject width='10' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='width:40px;height:20px;background:red'></div></foreignObject>", Red, None)]
     [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='display:flex'><div style='width:10px;height:20px;background:red;opacity:0'></div><div style='width:30px;height:20px;background:red'></div></div></foreignObject>", None, Red)]
+    [InlineData("<pattern id='p' patternUnits='userSpaceOnUse' width='10' height='10' viewBox='0 0 100 100'><rect width='100%' height='100%' fill='red'/></pattern><rect width='40' height='20' fill='url(#p)'/>", Red, Red)]
+    [InlineData("<pattern id='p' patternUnits='userSpaceOnUse' width='20' height='20'><rect x='25%' width='25%' height='100%' fill='red'/></pattern><rect width='40' height='20' fill='url(#p)'/>", None, None)]
+    [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='display:flex;visibility:hidden'><div style='width:20px;height:20px;background:red'></div><div style='width:20px;height:20px;background:red;visibility:visible'></div></div></foreignObject>", None, Red)]
     public void DrawsWhatABrowserShows(string content, string left, string right) {
         OfficeRasterImage image = Render(content);
 
@@ -74,6 +77,21 @@ public sealed class DrawingSvgBrowserRenderingTests {
         Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out _));
 
         Assert.Equal(painted, OfficeDrawingRasterRenderer.Render(drawing!).GetPixel(20, 10).A > 128);
+    }
+
+    [Theory]
+    [InlineData("style='transform:rotate(180deg)'")]
+    [InlineData("style='transform:rotate(180deg);transform-origin:50% 50%'")]
+    [InlineData("transform='rotate(180)' transform-origin='20 10'")]
+    public void TheRootTurnsAroundTheMiddleOfItsViewport(string attributes) {
+        byte[] svg = Encoding.UTF8.GetBytes($"<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20' viewBox='100 0 80 40' {attributes}><rect x='100' width='20' height='40' fill='red'/></svg>");
+
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out int unsupported));
+
+        Assert.Equal(0, unsupported);
+        OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing!);
+        Assert.Equal(0, image.GetPixel(5, 10).A);
+        Assert.Equal(OfficeColor.Red, image.GetPixel(35, 10));
     }
 
     [Fact]

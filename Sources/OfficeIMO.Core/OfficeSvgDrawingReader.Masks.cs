@@ -113,8 +113,8 @@ public static partial class OfficeSvgDrawingReader {
     }
 
     /// <summary>
-    /// Writes percentages of the view box as lengths before a view box beyond the limits is scaled down, so they scale with
-    /// the lengths around them.
+    /// Writes percentages of a view box as lengths, so they scale with the lengths around them. This is needed before a view
+    /// box beyond the limits is scaled down and for the content of patterns.
     /// </summary>
     private static void ResolveSvgViewPercentages(XElement parent, double width, double height, int depth) {
         // Deeper elements are not drawn either.
@@ -142,7 +142,7 @@ public static partial class OfficeSvgDrawingReader {
                 if (viewport && element.Attribute("height") == null) element.SetAttributeValue("height", height.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
             }
             // The content of these has a viewport of its own.
-            if (!viewport && name is not "marker") ResolveSvgViewPercentages(element, width, height, depth + 1);
+            if (!viewport && name is not "marker" && (name != "pattern" || element.Attribute("viewBox") == null)) ResolveSvgViewPercentages(element, width, height, depth + 1);
         }
     }
 
