@@ -77,7 +77,7 @@ internal sealed class XlsbFormulaGroup {
         var arrayIndex = CreateRangeIndex(arrays);
         if (arrays.Any(group => arrayIndex.Intersect(group.Range.FirstRow, group.Range.FirstColumn, group.Range.LastRow, group.Range.LastColumn).Skip(1).Any()))
             throw new InvalidDataException("The XLSB array formula ranges overlap.");
-        var index = CreateRangeIndex(groups);
+        var index = new OwnerIndex(groups);
         foreach (var cell in formulas) {
             XlsbFormulaGroup? group = FindOwner(index, cell.Row, cell.Column, cell.Payload);
             if (group != null) group.SourceMemberCount++;
@@ -85,27 +85,39 @@ internal sealed class XlsbFormulaGroup {
         return groups;
     }
 
-    internal static ExcelCellRangeIndex<XlsbFormulaGroup> CreateRangeIndex(IEnumerable<XlsbFormulaGroup> groups) => new(groups.Select(static group =>
+    internal sealed class OwnerIndex {
+        private readonly Dictionary<(int Row, int Column), XlsbFormulaGroup> _anchors = new();
+        private readonly ExcelCellRangeIndex<XlsbFormulaGroup> _ranges;
+
+        internal OwnerIndex(IEnumerable<XlsbFormulaGroup> groups) {
+            _ranges = CreateRangeIndex(groups);
+            foreach (var group in groups) {
+                var key = (group.AnchorRow, group.AnchorColumn);
+                if (!_anchors.ContainsKey(key)) _anchors.Add(key, group);
+            }
+        }
+
+        internal XlsbFormulaGroup? Lookup(int row, int column, byte[] payload) {
+            // Complete PtgExp references name the anchor directly, even when many ranges overlap.
+            if (payload.Length >= 19) {
+                uint r = Read(payload, 7), c = Read(payload, 15);
+                if (r >= 1_048_576 || c >= 16_384) return null;
+                return _anchors.TryGetValue(((int)r + 1, (int)c + 1), out var owner) && owner.Contains(row, column) ? owner : null;
+            }
+            // Without a column only an unambiguous range can own the cell.
+            using var matches = _ranges.At(row, column).GetEnumerator();
+            if (!matches.MoveNext()) return null;
+            var first = matches.Current;
+            return matches.MoveNext() ? null : first;
+        }
+    }
+
+    private static ExcelCellRangeIndex<XlsbFormulaGroup> CreateRangeIndex(IEnumerable<XlsbFormulaGroup> groups) => new(groups.Select(static group =>
         (group.Range.FirstRow, group.Range.FirstColumn, group.Range.LastRow, group.Range.LastColumn, group)));
 
-    /// <summary>
-    /// The group a cell belongs to: the one that starts at the cell its PtgExp names. Without the column of that cell, it is
-    /// the only group whose range covers the cell.
-    /// </summary>
-    internal static XlsbFormulaGroup? FindOwner(ExcelCellRangeIndex<XlsbFormulaGroup> groups, int row, int column, byte[]? payload) {
-        if (!IsGroupReference(payload)) return null;
-        // PtgExp holds the row; its extra data holds the column.
-        bool complete = payload!.Length >= 19;
-        uint ownerRow = Read(payload, 7), ownerColumn = complete ? Read(payload, 15) : 0;
-        XlsbFormulaGroup? covering = null;
-        int count = 0;
-        foreach (XlsbFormulaGroup group in groups.At(row, column)) {
-            if (complete && group.AnchorRow - 1 == ownerRow && group.AnchorColumn - 1 == ownerColumn) return group;
-            covering = group;
-            count++;
-        }
-        return !complete && count == 1 ? covering : null;
-    }
+    internal static XlsbFormulaGroup? FindOwner(OwnerIndex groups, int row, int column, byte[]? payload) =>
+        IsGroupReference(payload) ? groups.Lookup(row, column, payload!) : null;
+
     internal static bool IsGroupReference(byte[]? payload) => payload != null && payload.Length >= 15 && Read(payload, 2) == 5 && payload[6] == 1;
     internal static uint Read(byte[] data, int offset) => XlsbFormulaTokenScanner.ReadUInt32(data, offset);
     internal static void Put(byte[] data, int offset, uint value) => XlsbFormulaTokenScanner.WriteUInt32(data, offset, value);

@@ -37,7 +37,7 @@ internal static class FirefoxBookmarkReader {
     };
 
     internal static void Read(string json, BookmarkBuilder building) {
-        JsonData places = JsonMembers.Parse(json);
+        JsonData places = JsonMembers.ParseBookmarks(json, building);
         if (places.Text("guid") != "root________" && places.Text("root") != "placesRoot")
             throw new InvalidDataException("The JSON isn't a bookmark file of a supported browser.");
         var tags = new Dictionary<string, List<string>>(StringComparer.Ordinal);

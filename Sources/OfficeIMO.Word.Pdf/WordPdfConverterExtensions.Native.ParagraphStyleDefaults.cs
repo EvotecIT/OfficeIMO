@@ -95,7 +95,14 @@ namespace OfficeIMO.Word.Pdf {
         private static NativeParagraphStyleDefaults GetNativeParagraphStyleDefaults(WordParagraph paragraph) {
             NativeParagraphStyleDefaults defaults = ResolveNativeParagraphStyleDefaults(paragraph);
             // A paragraph that leaves its style's list also gives up the style's indents, which belong to the number.
-            return defaults.Numbered && WordXml.ParseInt32(paragraph.ParagraphPropertiesNode().WChild("numPr").ChildVal("numId")) == 0
+            if (!defaults.Numbered) return defaults;
+            NativeStyleLookupCache? cache = GetNativeStyleLookupCache(paragraph._document);
+            OfficeXmlNode node = paragraph.Node();
+            if (cache == null || node.IsNone || !cache.NumberingOverrides.TryGetValue(node, out bool removed)) {
+                removed = WordXml.ParseInt32(paragraph.ParagraphPropertiesNode().WChild("numPr").ChildVal("numId")) == 0;
+                if (cache != null && node.Exists) cache.NumberingOverrides[node] = removed;
+            }
+            return removed
                 ? defaults with { LeftIndent = 0D, FirstLineIndent = 0D } : defaults;
         }
 

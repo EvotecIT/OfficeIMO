@@ -18,6 +18,7 @@ namespace OfficeIMO.Excel.Pdf {
             ExcelCellStyleInfo?[,]? styles, string?[,]? cellReferences, Lazy<bool> sharedStringsMayHaveRuns, ExcelPdfExportOptions options) {
             if (workbookSheet == null || cellReferences == null || !options.Uses(ExcelPdfWorksheetFeatures.CellStyles)) return null;
             Dictionary<string, IReadOnlyList<ExcelRichTextRun>>? result = null;
+            var cache = new Dictionary<(int Index, int Font), IReadOnlyList<ExcelRichTextRun>>();
             var plainStyle = new ExcelCellStyleInfo();
             for (int row = 0; row < values.GetLength(0); row++) {
                 options.CancellationToken.ThrowIfCancellationRequested();
@@ -25,7 +26,7 @@ namespace OfficeIMO.Excel.Pdf {
                     if (values[row, column] is not string { Length: > 0 } || cellReferences[row, column] is not string reference) continue;
                     (int Row, int Col) cell = ExcelA1.ParseCellRef(reference);
                     IReadOnlyList<ExcelRichTextRun> runs = workbookSheet.GetDisplayRichText(cell.Row, cell.Col,
-                        GetCellStyle(styles, row, column) ?? plainStyle, sharedStringsMayHaveRuns.Value);
+                        GetCellStyle(styles, row, column) ?? plainStyle, sharedStringsMayHaveRuns.Value, cache);
                     if (runs.Count == 0) continue;
                     result ??= new Dictionary<string, IReadOnlyList<ExcelRichTextRun>>(StringComparer.Ordinal);
                     result[reference] = runs;

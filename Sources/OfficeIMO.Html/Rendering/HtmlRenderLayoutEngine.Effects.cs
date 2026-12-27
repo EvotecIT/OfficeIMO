@@ -294,12 +294,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (_options.Mode != HtmlRenderMode.Paged) return null;
         // Moving or widening a box looks the same for the whole box and its parts.
         if (effects?.ThreeD == null && transform.M21 == 0D && TryGetVerticalPaintTranslation(transform, out _)) return null;
+        // Page fragments outlive layout. Keep the resolved units and plane, without the layout engine.
+        HtmlCssTransformLengths lengths = TransformLengths(style);
+        HtmlRenderGroup3D? plane = effects?.ThreeD;
         return new HtmlRenderTransformedBox((x, y, height) => {
             OfficeTransform part = OfficeTransform.Identity;
             HtmlMatrix3D? spatial = null;
-            if (style.UsedTransform != "none") TryParsePaintTransform(style, x, y, boxWidth, height, out part, out spatial, out _, out _);
-            return (part, effects?.ThreeD == null ? null
-                : ResolvePlane(element, parent, style, style.BoxEffects, spatial, x, y, boxWidth, height));
+            if (style.UsedTransform != "none") TryParsePaintTransform(lengths, style, x, y, boxWidth, height, out part, out spatial, out _, out _);
+            if (plane == null) return (part, null);
+            HtmlMatrix3D? perspective = null;
+            if (style.TransformAppliesToBox && style.BoxEffects?.Perspective is { } distance)
+                HtmlCssTransformParser.TryCreatePerspective(distance, style.BoxEffects.PerspectiveOrigin, x, y, boxWidth, height, lengths, out perspective);
+            return (part, plane with { Transform = spatial, Perspective = perspective });
         }, boxX, boxY, boxHeight);
     }
 
@@ -312,17 +318,22 @@ internal sealed partial class HtmlRenderLayoutEngine {
         out OfficeTransform transform,
         out HtmlMatrix3D? spatial,
         out string detail,
-        out bool retainedScale) {
+        out bool retainedScale) =>
+        TryParsePaintTransform(TransformLengths(style), style, boxX, boxY, boxWidth, boxHeight, out transform, out spatial, out detail, out retainedScale);
+
+    private static bool TryParsePaintTransform(HtmlCssTransformLengths lengths, HtmlRenderBoxStyle style,
+        double boxX, double boxY, double boxWidth, double boxHeight, out OfficeTransform transform,
+        out HtmlMatrix3D? spatial, out string detail, out bool retainedScale) {
         spatial = null;
-        double viewportWidth = CssViewportWidth;
-        double viewportHeight = CssViewportHeight;
+        double viewportWidth = lengths.ViewportWidth;
+        double viewportHeight = lengths.ViewportHeight;
         bool parsed = HtmlCssTransformParser.TryParse(
             style.UsedTransform, style.TransformOrigin, boxX, boxY, boxWidth, boxHeight,
-            style.Font.Size, _styleResolver.RootFontSize, viewportWidth, viewportHeight,
+            style.Font.Size, lengths.RootFontSize, viewportWidth, viewportHeight,
             style.ContainerUnitWidth ?? double.NaN, style.ContainerUnitHeight ?? double.NaN,
             out transform, out detail, style.CharacterAdvance);
         retainedScale = false;
-        if (!parsed && HtmlCssTransformParser.TryParse3D(style.UsedTransform, style.TransformOrigin, boxX, boxY, boxWidth, boxHeight, TransformLengths(style), out HtmlMatrix3D matrix)) {
+        if (!parsed && HtmlCssTransformParser.TryParse3D(style.UsedTransform, style.TransformOrigin, boxX, boxY, boxWidth, boxHeight, lengths, out HtmlMatrix3D matrix)) {
             // Without perspective the box stays a parallelogram, which every output draws directly.
             if (!matrix.TryGetAffine(out transform)) transform = OfficeTransform.Identity;
             spatial = matrix;
@@ -331,7 +342,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (parsed || style.UsedIndividualScale == "none") return parsed;
         retainedScale = HtmlCssTransformParser.TryParse(
             style.UsedIndividualScale, style.TransformOrigin, boxX, boxY, boxWidth, boxHeight,
-            style.Font.Size, _styleResolver.RootFontSize, viewportWidth, viewportHeight,
+            style.Font.Size, lengths.RootFontSize, viewportWidth, viewportHeight,
             style.ContainerUnitWidth ?? double.NaN, style.ContainerUnitHeight ?? double.NaN,
             out OfficeTransform scaleTransform, out _, style.CharacterAdvance);
         transform = retainedScale ? scaleTransform : OfficeTransform.Identity;

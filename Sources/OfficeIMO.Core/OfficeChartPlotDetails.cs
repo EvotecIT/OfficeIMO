@@ -175,7 +175,7 @@ internal sealed record OfficeChartSecondPlot(bool Bars, OfficeChartSecondPlotSpl
         switch (Split) {
             case OfficeChartSecondPlotSplit.Percent: points = points.Where(index => IsSlice(values[index]) && values[index] / largest / total * 100D < SplitAt); break;
             case OfficeChartSecondPlotSplit.Value: points = points.Where(index => IsSlice(values[index]) && values[index] < SplitAt); break;
-            case OfficeChartSecondPlotSplit.Custom: points = points.Where(CustomPoints.Contains); break;
+            case OfficeChartSecondPlotSplit.Custom: points = points.Where(new HashSet<int>(CustomPoints).Contains); break;
             default:
                 int last = Split == OfficeChartSecondPlotSplit.Position ? (int)Math.Max(0D, Math.Min(count, SplitAt)) : (count + 2) / 3;
                 points = points.Skip(count - last);

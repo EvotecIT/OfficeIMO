@@ -261,6 +261,7 @@ public static partial class OfficeChartDrawingRenderer {
         IReadOnlyList<string> categories = snapshot.Data.Categories;
         bool stacked = IsStacked(snapshot.ChartType);
         (double From, double To)?[][] values = GetThreeDValues(snapshot, layout, range);
+        var stackEnds = new Dictionary<(int Category, bool Forward), double>();
         // Solids that narrow to the maximum end at the highest or lowest value of the chart, others at the end of their bar or stack.
         IEnumerable<double> ends = values.SelectMany(row => row).Where(item => item.HasValue).Select(item => item!.Value.To);
         double highest = ends.DefaultIfEmpty(0D).Max(), lowest = ends.DefaultIfEmpty(0D).Min();
@@ -290,9 +291,15 @@ public static partial class OfficeChartDrawingRenderer {
                     double root = span.From;
                     if (stacked) {
                         root = 0D;
-                        if (solid is OfficeChartSolid.Cone or OfficeChartSolid.Pyramid)
-                            for (int other = 0; other < series.Count; other++)
-                                if (values[other][category] is { } part && part.To >= part.From == forward) apex = forward ? Math.Max(apex, part.To) : Math.Min(apex, part.To);
+                        if (solid is OfficeChartSolid.Cone or OfficeChartSolid.Pyramid) {
+                            if (!stackEnds.TryGetValue((category, forward), out apex)) {
+                                apex = span.To;
+                                foreach (var row in values)
+                                    if (row[category] is { } part && part.To >= part.From == forward)
+                                        apex = forward ? Math.Max(apex, part.To) : Math.Min(apex, part.To);
+                                stackEnds.Add((category, forward), apex);
+                            }
+                        }
                     }
                     double fromSize = GetTaper(solid, span.From, root, apex), toSize = GetTaper(solid, span.To, root, apex);
                     solids.Add((space.Camera.GetFarness(2, depth), space.Camera.GetFarness(space.Horizontal ? 1 : 0, middle * (space.Horizontal ? space.Height : 1D)),

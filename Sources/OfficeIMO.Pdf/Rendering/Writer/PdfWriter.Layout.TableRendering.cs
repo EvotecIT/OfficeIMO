@@ -120,7 +120,7 @@ internal static partial class PdfWriter {
                 yCursor -= TableCellCheckBoxGap;
             }
 
-            double width = System.Math.Min(formField.Width.ToPoints(), innerWidth);
+            double width = formField.FillsCell ? innerWidth : System.Math.Min(formField.Width.ToPoints(), innerWidth);
             double x = alignment switch {
                 OfficeAlignment.Center => textX + (innerWidth - width) / 2D,
                 OfficeAlignment.Right => textX + innerWidth - width,

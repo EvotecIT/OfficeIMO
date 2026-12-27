@@ -39,7 +39,7 @@ Structural inspection reports whether the carrier shape is safe to interpret or 
 | Check | Supported | Not supported, reported as `Indeterminate` |
 | --- | --- | --- |
 | Claims | Version 1 and version 2 claims in standard and update manifests | Compressed manifests |
-| Claim signature | ES256, ES384, ES512, PS256, PS384, PS512 and Ed25519; the C2PA rules for signing certificates, except for a certificate on the allowed list, where only its validity period, its revocation status, and the type and size of its key count | Critical COSE headers it does not know |
+| Claim signature | ES256, ES384, ES512, PS256, PS384, PS512 and Ed25519; the C2PA signing profile applies even when the certificate exactly matches an allowed certificate | Critical COSE headers it does not know |
 | Trust | Chain to the supplied trust anchors, or an exact match with the supplied allowed certificates | |
 | Signing time | RFC 3161 timestamps in the signature and in timestamp assertions, from an authority that leads to a supplied trust anchor | |
 | Revocation | OCSP responses included in the credential; nothing is fetched | |
@@ -51,8 +51,8 @@ Structural inspection reports whether the carrier shape is safe to interpret or 
 | --- | --- |
 | `Valid` | Everything matches and the signer leads to a supplied trust anchor or is on the allowed list |
 | `Untrusted` | Everything matches, but the supplied trust material does not cover the signer, or the timestamp that an expired certificate depends on. This is the best possible result without trust anchors or an allowed list |
-| `Invalid` | The content, an assertion or the signature was changed, the certificate breaks the C2PA rules and is not on the allowed list, it was revoked, or it had expired and no usable timestamp proves an earlier signing time |
-| `Indeterminate` | Something is not supported, damaged or over a limit, so there is no verdict |
+| `Invalid` | The content, an assertion or the signature was changed, the certificate breaks the C2PA signing rules, it was revoked, or it had expired and no usable timestamp proves an earlier signing time |
+| `Indeterminate` | There is no verdict when a feature is unsupported, input is damaged or a limit is exceeded. This includes BMFF bindings that exclude playback metadata controlling which samples or items a player selects. |
 | `NotPresent` | The file has no Content Credentials |
 
 Producers can leave parts of a HEIC, AVIF or MP4 file out of the BMFF hash. The verdict then names those parts as not protected. If they include tables that say where the content is, the file must not have other unprotected data they could point to. The verifier reads MP4 files as a stream, so their size is limited only by the time allowed; assessment and Studio also apply their input limit, 256 MB by default.

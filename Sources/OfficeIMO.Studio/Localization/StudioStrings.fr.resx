@@ -2586,6 +2586,18 @@
   <data name="Signing.Field" xml:space="preserve">
     <value>Champ de signature : {0}</value>
   </data>
+  <data name="Signing.LocksAllFields" xml:space="preserve">
+    <value>La signature verrouille aussi tous les champs du formulaire</value>
+  </data>
+  <data name="Signing.LocksFields" xml:space="preserve">
+    <value>La signature verrouille aussi ces champs du formulaire : {0}</value>
+  </data>
+  <data name="Signing.LocksOtherFields" xml:space="preserve">
+    <value>La signature verrouille aussi tous les champs du formulaire sauf : {0}</value>
+  </data>
+  <data name="Signing.LockPermission" xml:space="preserve">
+    <value>Modifications autorisées par le champ après la signature : {0}</value>
+  </data>
   <data name="Signing.Reason" xml:space="preserve">
     <value>Motif : {0}</value>
   </data>

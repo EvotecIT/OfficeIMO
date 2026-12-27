@@ -1032,6 +1032,9 @@ foreach (EmailDocument item in items)
 
 - A series and its changed occurrences become one item. `METHOD` decides whether an event is an appointment, a meeting
   request, a cancellation or a response. Journal entries and free/busy data are reported and not imported.
+- If copying the calendar header for every item would dominate the output, the first successfully imported item keeps
+  the full header. Later items keep only `METHOD` and `CALSCALE` from that header. Each item retains its event or task
+  and the time zones it uses. The report includes `EMAIL_ICALENDAR_SHARED_HEADER` when the header is reduced.
 - The `UID` is kept in the meeting identifiers Outlook uses, so a request, its updates, its cancellation and the
   responses stay together in both directions.
 - `OutlookAppointment.Organizer` names the organizer when somebody else sent the message, such as a calendar service or
@@ -1519,8 +1522,8 @@ index, and `MaxTotalAttachmentBytes` one item with its nested messages. Exports,
 size. `MaxItems` covers the list of items that opening the store makes, in every format but PST and OST.
 
 One thing does add up: attachments read with `PreferStreamingAttachmentContent` from anything but a PST or OST stay in
-temporary files until the session closes, also when a progress callback of an export reads them. Together they can take `MaxTotalAttachmentBytes` or the decoded size of the
-source, whichever is larger, together with the item that a running export reads, and belong to at most `MaxItems` items. To read the same items again and again, open a
+temporary files until the session closes, also when a progress callback of an export reads them. These files share the `MaxTotalAttachmentBytes` limit
+with the item that a running export reads and belong to at most `MaxItems` items. To read the same items again and again, open a
 new session.
 
 Operations that read many messages compare a whole mbox, OLM or DBX file at the start and at the end instead of around

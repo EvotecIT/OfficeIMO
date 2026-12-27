@@ -23,7 +23,6 @@ internal sealed partial class ZimbraStoreSessionBackend : IEmailStoreBulkReadBac
         SourceLength = stream.Length;
         DisplayName = GetDisplayName(sourceName);
         _archive = ZimbraArchive.Load(stream, options, _diagnostics, cancellationToken);
-        _resources.SourceBytes = _archive.Content.Length;
         try {
             if (stream.Length != SourceLength) throw new IOException("The Zimbra export changed while it was being opened.");
             var folders = new ZimbraFolderIndex(_archive, options, _diagnostics);

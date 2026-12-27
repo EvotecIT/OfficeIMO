@@ -8,7 +8,7 @@ internal static partial class PdfWriter {
     private static bool UsesTextWatermarkGroup(PdfCreateOptions options, PdfTextWatermark? watermark, string? fontAlias) {
         if (watermark == null || watermark.Opacity <= 0D || watermark.Opacity >= 1D || string.IsNullOrEmpty(fontAlias)) return false;
         PdfStandardFont baseFont = ChooseNormal(watermark.Font);
-        return BuildTextWatermarkRuns(watermark, options).Any(run => options.NeedsSyntheticBold(ResolvePageTextRunFont(run, baseFont)));
+        return BuildTextWatermarkRuns(watermark, options).Any(run => options.NeedsSyntheticBold(ResolvePageTextRunFont(run, baseFont), ResolveTextWatermarkNamedFont(run, options)));
     }
 
     private static string CreateTextWatermarkGroup(IList<byte[]> objects, PdfCreateOptions options, string content,
@@ -30,17 +30,7 @@ internal static partial class PdfWriter {
         return resourceName;
     }
 
-    private static void EnsureTextWatermarkFontResources(PdfTextWatermark watermark, PdfCreateOptions options, Func<PdfStandardFont, string, string> ensureFontResource) {
-        PdfStandardFont baseFont = ChooseNormal(watermark.Font);
-        PdfStandardFont normalFont = ChooseNormal(options.DefaultFont);
-        System.Collections.Generic.IReadOnlyList<PdfTextRun> runs = BuildTextWatermarkRuns(watermark, options);
-        foreach (PdfTextRun run in runs) {
-            PdfStandardFont runFont = ResolvePageTextRunFont(run, baseFont);
-            ensureFontResource(runFont, GetStandardFontResourceName(runFont, normalFont));
-        }
-    }
-
-    private static void AppendTextWatermark(StringBuilder sb, PdfCreateOptions options, PdfTextWatermark watermark, string fontAlias, System.Collections.Generic.IReadOnlyDictionary<PdfStandardFont, string> fontResources, string? graphicsStateName) {
+    private static void AppendTextWatermark(StringBuilder sb, PdfCreateOptions options, PdfTextWatermark watermark, string fontAlias, System.Collections.Generic.IReadOnlyDictionary<PdfStandardFont, string> fontResources, System.Collections.Generic.IReadOnlyDictionary<PdfNamedFontFace, string> namedFontResources, string? graphicsStateName) {
         PdfStandardFont baseFont = ChooseNormal(watermark.Font);
         System.Collections.Generic.IReadOnlyList<PdfTextRun> runs = BuildTextWatermarkRuns(watermark, options);
         double textWidth = MeasureTextWatermarkRuns(runs, baseFont, watermark.FontSize.ToPoints(), options);
@@ -84,11 +74,12 @@ internal static partial class PdfWriter {
             }
 
             PdfStandardFont runFont = ResolvePageTextRunFont(run, baseFont);
-            string runFontResource = ResolvePageTextFontResource(fontResources, runFont);
+            PdfNamedFontFace? namedFont = ResolveTextWatermarkNamedFont(run, options);
+            string runFontResource = ResolvePageTextFontResource(fontResources, namedFontResources, runFont, namedFont);
             double runFontSize = run.FontSize?.ToPoints() ?? watermark.FontSize.ToPoints();
             content
-                .Font(runFontResource, runFontSize, options.NeedsSyntheticOblique(runFont), syntheticBold: options.NeedsSyntheticBold(runFont))
-                .ShowText(EncodeTextShowCommand(text, runFont, options), runFontSize, suppressActualText: true);
+                .Font(runFontResource, runFontSize, options.NeedsSyntheticOblique(runFont, namedFont), syntheticBold: options.NeedsSyntheticBold(runFont, namedFont))
+                .ShowText(EncodeTextShowCommand(text, runFont, namedFont, options), runFontSize, suppressActualText: true);
         }
 
         sb.Append("EMC\n");
@@ -110,10 +101,14 @@ internal static partial class PdfWriter {
         return NormalizeFallbackRuns(new[] { run }, baseFont, options);
     }
 
+    // A fallback font, or the blank font of a space that the watermark's font lacks.
+    private static PdfNamedFontFace? ResolveTextWatermarkNamedFont(PdfTextRun run, PdfCreateOptions options) =>
+        options.TryResolveNamedFontFace(run.FontFamily, run.Bold, run.Italic, out PdfNamedFontFace namedFont) ? namedFont : null;
+
     private static double MeasureTextWatermarkRuns(System.Collections.Generic.IReadOnlyList<PdfTextRun> runs, PdfStandardFont baseFont, double fontSize, PdfCreateOptions options) {
         double width = 0D;
         foreach (PdfTextRun run in runs) {
-            width += MeasureRichText(run.Text ?? string.Empty, ResolvePageTextRunFont(run, baseFont), run.FontSize?.ToPoints() ?? fontSize, run.Baseline, options);
+            width += MeasureRichText(run.Text ?? string.Empty, ResolvePageTextRunFont(run, baseFont), ResolveTextWatermarkNamedFont(run, options), run.FontSize?.ToPoints() ?? fontSize, run.Baseline, options);
         }
 
         return width;

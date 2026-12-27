@@ -6,8 +6,13 @@ internal static class IcsCalendarItems {
     /// Splits a calendar file into its event and task series. Each text is written only when it is asked for, with the time
     /// zones the series names, so a file with many zones and events does not multiply in memory.
     /// </summary>
-    internal static IReadOnlyList<KeyValuePair<OutlookItemKind, Func<string>>> Split(IcsDocument document) {
-        var result = new List<KeyValuePair<OutlookItemKind, Func<string>>>();
+    internal static IReadOnlyList<KeyValuePair<OutlookItemKind, Func<string>>> Split(IcsDocument document) =>
+        Series(document, null).Select(item => new KeyValuePair<OutlookItemKind, Func<string>>(item.Kind, item.Text)).ToArray();
+
+    // Project with just the shared fields needed by Outlook. Materialize a large original header only
+    // when an item succeeds, so a sequence of rejected entries cannot repeatedly copy the header.
+    internal static IEnumerable<(OutlookItemKind Kind, Func<string> Text, Func<string, string> RetainSource)> Series(
+        IcsDocument document, Action? reducedMetadata) {
         foreach (ContentLineComponent calendar in document.Calendars) {
             var zones = new Dictionary<string, ContentLineComponent>(StringComparer.OrdinalIgnoreCase);
             foreach (ContentLineComponent zone in calendar.GetComponents("VTIMEZONE")) {
@@ -26,22 +31,50 @@ internal static class IcsCalendarItems {
                 }
                 group.Add(component);
             }
+            // Calendar-level extensions belong to the calendar, not each meeting. Keep one full
+            // copy when duplicating the header would dwarf the meetings themselves.
+            var header = calendar.Properties.Where(p => !p.Name.Equals("PRODID", StringComparison.OrdinalIgnoreCase)
+                && !p.Name.Equals("VERSION", StringComparison.OrdinalIgnoreCase)).ToArray();
+            var repeated = header;
+            bool retained = false;
+            bool warned = false;
+            if (reducedMetadata != null && order.Count > 4) {
+                long shared = Size(header);
+                long items = order.Sum(group => group.Sum(component => component.EnumerateAll().Sum(child => Size(child.Properties))));
+                if (shared * (order.Count - 1L) > 4L * (shared + items) + 2048L * order.Count) {
+                    repeated = header.Where(p => p.Name.Equals("METHOD", StringComparison.OrdinalIgnoreCase)
+                        || p.Name.Equals("CALSCALE", StringComparison.OrdinalIgnoreCase)).ToArray();
+                }
+            }
             foreach (List<ContentLineComponent> group in order) {
                 OutlookItemKind kind = string.Equals(group[0].Name, "VEVENT", StringComparison.OrdinalIgnoreCase)
                     ? OutlookItemKind.Appointment : OutlookItemKind.Task;
-                result.Add(new KeyValuePair<OutlookItemKind, Func<string>>(kind, () => Write(group, calendar, zones)));
+                yield return (kind, () => Write(group, repeated, zones), RetainSource);
+
+                string RetainSource(string text) {
+                    if (ReferenceEquals(header, repeated)) return text;
+                    if (!retained) {
+                        retained = true;
+                        return Write(group, header, zones);
+                    }
+                    if (!warned) {
+                        reducedMetadata?.Invoke();
+                        warned = true;
+                    }
+                    return text;
+                }
             }
         }
-        return result;
     }
 
-    private static string Write(List<ContentLineComponent> series, ContentLineComponent source, Dictionary<string, ContentLineComponent> zones) {
+    private static long Size(IEnumerable<ContentLineProperty> properties) =>
+        properties.Sum(p => 1L + p.Name.Length + p.Value.Length + (p.Group?.Length ?? 0)
+            + p.Parameters.Sum(parameter => 1L + parameter.Name.Length + parameter.Values.Sum(value => 1L + value.Length)));
+
+    private static string Write(List<ContentLineComponent> series, IEnumerable<ContentLineProperty> properties, Dictionary<string, ContentLineComponent> zones) {
         IcsDocument document = IcsDocument.Create();
         ContentLineComponent calendar = document.Calendars[0];
-        foreach (ContentLineProperty property in source.Properties) {
-            if (!string.Equals(property.Name, "PRODID", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(property.Name, "VERSION", StringComparison.OrdinalIgnoreCase)) calendar.Properties.Add(property);
-        }
+        foreach (ContentLineProperty property in properties) calendar.Properties.Add(property);
         foreach (string id in series.SelectMany(static component => component.EnumerateAll()).SelectMany(static component => component.Properties)
                      .SelectMany(static property => property.GetParameter("TZID")?.Values ?? Array.Empty<string>())
                      .Distinct(StringComparer.OrdinalIgnoreCase)) {

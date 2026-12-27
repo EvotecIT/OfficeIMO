@@ -82,7 +82,7 @@ internal static partial class OfficeMetafileSvgConverter {
                     // The EMF records after GetDC draw into the picture until the next EMF+ record.
                     deviceRecords = function == 0x4004;
                     try {
-                        Play(function, flags, new Reader(data, position + 12, position + 12 + dataSize));
+                        Play(function, flags, new Reader(_canvas, data, position + 12, position + 12 + dataSize));
                     } catch (InvalidDataException) when (_canvas.HasRoom) {
                         // One damaged record leaves the others readable, and the EMF records can take over.
                         _canvas.Omit("damaged EMF+ record");
@@ -101,7 +101,8 @@ internal static partial class OfficeMetafileSvgConverter {
         private sealed class Reader {
             private readonly byte[] _data;
 
-            internal Reader(byte[] data, int position, int end) { _data = data; Position = position; End = end; }
+            private readonly SvgCanvas _canvas;
+            internal Reader(SvgCanvas canvas, byte[] data, int position, int end) { _canvas = canvas; _data = data; Position = position; End = end; }
 
             internal int Position { get; private set; }
             internal int End { get; }
@@ -128,7 +129,7 @@ internal static partial class OfficeMetafileSvgConverter {
 
             internal Reader Part(int count) {
                 int at = Advance(count);
-                return new Reader(_data, at, at + count);
+                return new Reader(_canvas, _data, at, at + count);
             }
 
             /// <summary>An element count that the rest of the record has room for.</summary>
@@ -151,9 +152,11 @@ internal static partial class OfficeMetafileSvgConverter {
                 : new PlusRectangle(Single(), Single(), Single(), Single());
 
             internal List<(double X, double Y)> Points(int count, bool compact, bool relative) {
+                if (!_canvas.TryChargePoints(count)) throw new InvalidDataException("EMF+ points exceed the metafile work limit.");
                 var points = new List<(double X, double Y)>(count);
                 double x = 0, y = 0;
                 for (int index = 0; index < count; index++) {
+                    if ((index & 1023) == 0) _canvas.CancellationToken.ThrowIfCancellationRequested();
                     if (relative) (x, y) = (x + Packed(), y + Packed());
                     else if (compact) (x, y) = ((short)UInt16(), (short)UInt16());
                     else (x, y) = (Single(), Single());
@@ -828,12 +831,12 @@ internal static partial class OfficeMetafileSvgConverter {
                 byte[] part = reader.Bytes(reader.Remaining);
                 _continued.Write(part, 0, (int)Math.Max(0, Math.Min(part.Length, _continuedSize - _continued.Length)));
                 if (_continued.Length < _continuedSize) return;
-                reader = new Reader(_continued.ToArray(), 0, (int)_continued.Length);
+                reader = new Reader(_canvas, _continued.ToArray(), 0, (int)_continued.Length);
             } else if (_continued != null) {
                 // The last part comes without the flag that marks the others.
                 byte[] part = reader.Bytes(reader.Remaining);
                 _continued.Write(part, 0, part.Length);
-                reader = new Reader(_continued.ToArray(), 0, (int)_continued.Length);
+                reader = new Reader(_canvas, _continued.ToArray(), 0, (int)_continued.Length);
             }
             _continued = null;
             object? value = null;
