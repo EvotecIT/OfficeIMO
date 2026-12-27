@@ -472,6 +472,7 @@ public static partial class OfficeSvgDrawingReader {
             run.Width *= scale;
             run.InlineAdvance *= scale;
             run.InlineShift *= scale;
+            run.SpreadGap *= scale;
             run.GlyphScale *= scale;
             run.HasExplicitAdvance = true;
         }
@@ -713,6 +714,10 @@ public static partial class OfficeSvgDrawingReader {
         internal OfficeTextDirection? ResolvedDirection { get; set; }
         /// <summary>The joined letters and placed marks of the run.</summary>
         internal OfficePreparedTextShaping? Shaping { get; set; }
+        /// <summary>The letters that one textLength spread evenly, or null.</summary>
+        internal object? SpreadGroup { get; set; }
+        /// <summary>The gap that textLength put after the letter. The advance contains it.</summary>
+        internal double SpreadGap { get; set; }
         /// <summary>How far dx moved the run from the place its line gives it.</summary>
         internal double InlineShift { get; set; }
 

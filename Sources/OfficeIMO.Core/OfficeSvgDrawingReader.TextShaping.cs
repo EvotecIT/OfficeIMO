@@ -174,9 +174,15 @@ public static partial class OfficeSvgDrawingReader {
             runLevels[index] = level == int.MaxValue ? 0 : level;
         }
         double pen = runs[0].X - runs[0].InlineShift;
+        SvgTextRun? previous = null;
         foreach (int index in OfficeUnicodeBidi.ReorderItems(runLevels)) {
-            runs[index].MoveHorizontally(pen + runs[index].InlineShift - runs[index].X);
-            pen += runs[index].InlineAdvance;
+            SvgTextRun run = runs[index];
+            // Gaps of textLength lie between the letters as they are seen, not after each one in reading order. Only the last
+            // letter in reading order has none of its own.
+            if (previous?.SpreadGroup != null && previous.SpreadGroup == run.SpreadGroup) pen += previous.SpreadGap != 0D ? previous.SpreadGap : run.SpreadGap;
+            run.MoveHorizontally(pen + run.InlineShift - run.X);
+            pen += run.InlineAdvance - run.SpreadGap;
+            previous = run;
         }
     }
 }

@@ -188,8 +188,18 @@ public static partial class OfficeSvgDrawingReader {
         // One letter has no gap to spread.
         if (count < 2) return true;
         double difference = authoredLength - natural;
-        // Nothing below gives up, because the runs change from here on.
         if (natural <= 0D || Math.Abs(difference) <= natural * 0.03D) return false;
+        // A font can join several letters into one shape, which leaves fewer gaps than the letters have.
+        var pieces = new IReadOnlyList<SvgShapedLetter>?[runs.Count - firstRun];
+        int gapCount = -1;
+        for (int index = firstRun; index < runs.Count; index++) {
+            SvgTextRun run = runs[index];
+            if (run.LengthOwner == null && OfficeTextElements.Split(run.Text).Count > 1)
+                pieces[index - firstRun] = SplitShapedSvgLetters(run.Text, run.Shaping, run.FontSize, run.Style, fonts, int.MaxValue, references.CancellationToken);
+            if (run.LengthOwner == null || index == firstRun || run.LengthOwner != runs[index - 1].LengthOwner) gapCount += pieces[index - firstRun]?.Count ?? 1;
+        }
+        if (gapCount < 1) return true;
+        // Nothing below gives up, because the runs change from here on.
         var firstLetters = new int[runs.Count - firstRun + 1];
         // Letters measured on their own can add up to another length, so the text after them moves.
         double moved = 0D, end = origin;
@@ -199,8 +209,7 @@ public static partial class OfficeSvgDrawingReader {
         for (int index = firstRun; index < runs.Count; index++) {
             SvgTextRun run = runs[index];
             firstLetters[index - firstRun] = firstRun + letters.Count;
-            IReadOnlyList<string> elements = OfficeTextElements.Split(run.Text);
-            if (run.LengthOwner != null || elements.Count <= 1) {
+            if (pieces[index - firstRun] is not { } split) {
                 if (run.LengthOwner == null || run.LengthOwner != lastOwner) gap++;
                 lastOwner = run.LengthOwner;
                 gaps.Add(gap);
@@ -213,7 +222,7 @@ public static partial class OfficeSvgDrawingReader {
             lastOwner = null;
             double x = run.X + moved;
             SvgTextRun? previous = null;
-            foreach (SvgShapedLetter element in SplitShapedSvgLetters(run.Text, run.Shaping, run.FontSize, run.Style, fonts, int.MaxValue, references.CancellationToken)) {
+            foreach (SvgShapedLetter element in split) {
                 if (previous != null) {
                     double kerning = SvgLetterKerning(previous, element.Text, element.Program, element.Width);
                     previous.InlineAdvance += kerning;
@@ -228,15 +237,21 @@ public static partial class OfficeSvgDrawingReader {
             end = Math.Max(end, x);
         }
         firstLetters[runs.Count - firstRun] = firstRun + letters.Count;
-        double shift = (origin + authoredLength - end) / gap;
+        double shift = (origin + authoredLength - end) / gapCount;
         for (int index = 0; index < textPaths.Count; index++) {
             SvgTextPathLayout path = textPaths[index];
             if (path.FirstRun >= firstRun) textPaths[index] = new SvgTextPathLayout(path.Element, firstLetters[path.FirstRun - firstRun], firstLetters[path.EndRun - firstRun]);
         }
         while (runs.Count > firstRun) runs.RemoveAt(runs.Count - 1);
+        // Text that a child fitted keeps its place after the letters before it.
+        object? group = letters.Exists(letter => letter.LengthOwner != null) ? null : new object();
         for (int index = 0; index < letters.Count; index++) {
             letters[index].MoveHorizontally(shift * gaps[index]);
-            if (index > 0) letters[index - 1].InlineAdvance += shift * (gaps[index] - gaps[index - 1]);
+            letters[index].SpreadGroup = group;
+            if (index > 0) {
+                letters[index - 1].InlineAdvance += shift * (gaps[index] - gaps[index - 1]);
+                if (group != null) letters[index - 1].SpreadGap = shift;
+            }
             runs.Add(letters[index]);
         }
         cursor.X = origin + authoredLength;

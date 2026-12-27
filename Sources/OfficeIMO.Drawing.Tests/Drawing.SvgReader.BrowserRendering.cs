@@ -130,12 +130,23 @@ public sealed class DrawingSvgBrowserRenderingTests {
 
         // One letter has no gap to spread, and a path ignores the other coordinate.
         Assert.Equal(Texts("<text y='15' font-size='4'>A</text>")[0].Width, Texts("<text y='15' font-size='4' textLength='30'>A</text>")[0].Width, 3);
+        // The font joins these two letters into one shape, which leaves a gap only between two such words.
+        const string joined = "\u0644\u0627";
+        OfficeDrawingText natural = Assert.Single(Texts($"<text y='15' font-size='4' font-family='Arabic'>{joined}</text>"));
+        OfficeDrawingText alone = Assert.Single(Texts($"<text y='15' font-size='4' font-family='Arabic' textLength='30'>{joined}</text>"));
+        Assert.Equal((natural.X, natural.Width), (alone.X, alone.Width));
+        OfficeDrawingText[] pair = Texts($"<text y='15' font-size='4' font-family='Arabic' textLength='30'><tspan>{joined}</tspan><tspan fill='red'>{joined}</tspan></text>");
+        Assert.Equal(2, pair.Length);
+        Assert.Equal(0D, pair.Min(text => text.X), 3);
+        Assert.Equal(30D, pair.Max(Right), 3);
         const string path = "<path id='t' d='M0 15H40' fill='none'/>";
         Assert.Equal(Color(path, ""), Color(path, " y='90'"));
 
         static double Right(OfficeDrawingText text) => text.X + text.Width;
         static OfficeDrawingText[] Texts(string content) {
-            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(Document(content)), null, out OfficeDrawing? drawing, out int unsupported));
+            var options = new OfficeSvgDrawingReaderOptions();
+            options.Fonts.Add("Arabic", File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "NotoSansArabic-Regular.ttf")));
+            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(Document(content)), options, out OfficeDrawing? drawing, out int unsupported));
             Assert.Equal(0, unsupported);
             return Assert.IsType<OfficeDrawingGroup>(Assert.Single(drawing!.Elements)).Drawing.Elements.OfType<OfficeDrawingText>().ToArray();
         }
