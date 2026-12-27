@@ -153,7 +153,8 @@ internal static partial class PdfWriter {
         if (spacing?.LineGridPitch != null)
             ascent += spacing.GetGridBaselineExpansion(ascent + descent);
         else if (spacing?.FontLineBoxMultiplier is double natural && spacing.Rule == OfficeLineSpacingRule.Multiple)
-            ascent = Math.Max(inlineAscent, ascent - bodyAscent * (1D - Math.Min(1D, spacing.MultipleValue!.Value / natural)));
+            // Spacing below single cuts the line's top. Text that is lowered below the line's descent takes as much from the cut.
+            ascent = Math.Max(inlineAscent, ascent - Math.Max(0D, bodyAscent - extraDescent) * (1D - Math.Min(1D, spacing.MultipleValue!.Value / natural)));
         else if (spacing?.FontLineBoxMultiplier != null && spacing.Rule == OfficeLineSpacingRule.AtLeast)
             ascent = Math.Max(ascent, spacing.Height!.Value.ToPoints() - descent - extraAscent - extraDescent);
         if (ascent == 0D) return fallbackAscent;

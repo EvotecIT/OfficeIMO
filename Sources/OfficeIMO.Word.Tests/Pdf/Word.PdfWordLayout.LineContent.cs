@@ -86,6 +86,16 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(Next(InlinePicture(10D)), Next(Inline(10D, Shape(0, 100D, BoxHeight, "<a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>", "<a:noFill/>", null, "t"))), 0.15D);
     }
 
+    // Spacing below single takes from the top of the line. Text lowered by 6 points takes a sixth of that from the cut.
+    [Fact]
+    public void SaveAsPdf_LoweredTextMovesTheBaselineOfACompressedLine() {
+        double Text(int position) {
+            using PdfPigDocument pdf = Render(Paragraph("TEXT", 200, $"<w:rPr><w:position w:val=\"{position}\"/></w:rPr><w:t xml:space=\"preserve\">low </w:t>"));
+            return Baseline(pdf, "TEXT");
+        }
+        Assert.Equal(1D, Text(0) - Text(-12), 0.05D);
+    }
+
     // The mark of an empty paragraph in a cell counts, whatever the cell says, when the paragraph has any border property.
     [Theory]
     [InlineData("w:val=\"none\" w:sz=\"0\" w:space=\"0\"", 30D)]
