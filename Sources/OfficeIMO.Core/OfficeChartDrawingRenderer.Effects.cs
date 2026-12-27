@@ -16,9 +16,11 @@ public static partial class OfficeChartDrawingRenderer {
     /// way for all of its shapes.</summary>
     private static OfficeDrawing FinishEffects(OfficeDrawing drawing, string source) {
         int facets = 0, shadows = 0;
+        bool undrawn = false;
         Count(drawing);
         bool flat = facets > MaximumChartFacets, hard = shadows > MaximumSoftShadows, none = shadows > MaximumShadows;
         Finish(drawing);
+        if (undrawn) ReportRenderApproximation(source, "The bevels of shapes without an opaque, solid fill are not drawn.");
         if (flat || hard) _renderPassDiagnostics?.Add(new OfficeDiagnostic(OfficeDiagnosticCodes.ChartApproximation, OfficeDiagnosticSeverity.Information,
             "The chart has so many shapes that " + (flat ? hard ? "its bevels and shadows are" : "its bevels are" : "its shadows are") + " simplified or left out.",
             source));
@@ -29,8 +31,12 @@ public static partial class OfficeChartDrawingRenderer {
                 if (element is OfficeDrawingGroup group) Count(group.InnerDrawing);
                 if (element is not OfficeDrawingShape { Shape: OfficeShape shape }) continue;
                 if (shape.Shadow != null) shadows++;
+                if (ReferenceEquals(shape.ChartBevel, UndrawnBevel)) {
+                    undrawn = true;
+                    shape.ChartBevel = null;
+                }
                 if (facets <= MaximumChartFacets && shape.ChartBevel is { Width: > 0D, Height: > 0D })
-                    facets += OfficeStrokeGeometry.FlattenShape(shape, BevelDensity).Select(contour => contour.Points.Count).Where(edges => edges <= MaximumBevelEdges).Sum();
+                    facets += OfficeStrokeGeometry.FlattenShape(shape, BevelDensity).Sum(contour => GetBevelCorners(contour.Points).Count);
             }
         }
 
@@ -47,15 +53,8 @@ public static partial class OfficeChartDrawingRenderer {
         }
     }
 
-    /// <summary>Whether the theme gives a bevel to shapes whose fill the renderer cannot shade.</summary>
-    private static bool HasUndrawnBevels(OfficeChartSnapshot snapshot) => snapshot.Data.Series.Any(series => {
-        bool sphere = snapshot.Layout.PlotDetails?.SphericalBubbles == true && series.BubbleSizes != null;
-        return IsUndrawn(series.SeriesStyle, null) || series.PointStyles?.Any(point =>
-            point != null && IsUndrawn(OfficeChartPointStyle.Inherit(point, series.SeriesStyle), series.LineDetails?.MarkerEffects)) == true;
-
-        bool IsUndrawn(OfficeChartPointStyle? style, OfficeChartEffects? inherited) => style is { NoFill: false } && (style.Effects ?? inherited)?.Bevel != null &&
-            (sphere || style.Hatch != null || style.FillGradient != null || style.FillColor is { A: < 255 });
-    });
+    // Marks a shape whose bevel the renderer cannot shade.
+    private static readonly OfficeChartBevel UndrawnBevel = new(0D, 0D, 0D);
 
     /// <summary>Gives the shapes added since <paramref name="from"/> the shadow of a series.</summary>
     private static void AddSeriesShadow(OfficeDrawing drawing, int from, OfficeChartPointStyle? style) {
@@ -73,7 +72,8 @@ public static partial class OfficeChartDrawingRenderer {
         // The shadow of a half transparent fill is only half as strong.
         if (shape.Shadow is OfficeShadow shadow && shape.FillColor.Value.A < 255 && shape.FillGradient == null && shape.FillRadialGradient == null)
             shape.Shadow = new OfficeShadow(shadow.Color, shadow.Opacity * shape.FillColor.Value.A / 255D, shadow.OffsetX, shadow.OffsetY, shadow.BlurRadius);
-        if (style.Hatch == null && shape.FillColor.Value.A == 255 && shape.FillGradient == null && shape.FillRadialGradient == null) shape.ChartBevel = effects.Bevel;
+        bool solid = style.Hatch == null && shape.FillColor.Value.A == 255 && shape.FillGradient == null && shape.FillRadialGradient == null;
+        shape.ChartBevel = solid || effects.Bevel == null ? effects.Bevel : UndrawnBevel;
     }
 
     /// <summary>Draws the bevel that a shape of a finished chart asks for, or only its light.</summary>
@@ -99,15 +99,24 @@ public static partial class OfficeChartDrawingRenderer {
         drawing.InsertShapes(index + 1, facets.Shapes);
     }
 
-    // Every edge has a facet that reaches inwards to the width of the bevel, or to where another edge becomes the nearest one.
-    private static void AddBevelFacets(OfficeDrawing drawing, IReadOnlyList<OfficePoint> contour, bool hole, double left, double top,
-        OfficeColor color, OfficeChartBevel bevel) {
+    // The corners of a contour without repeated points; none when it gets no facets.
+    private static List<OfficePoint> GetBevelCorners(IReadOnlyList<OfficePoint> contour) {
         var corners = new List<OfficePoint>(contour.Count);
         foreach (OfficePoint point in contour)
             if (corners.Count == 0 || Distance(corners[corners.Count - 1], point) > 1E-4D) corners.Add(point);
         while (corners.Count > 1 && Distance(corners[0], corners[corners.Count - 1]) <= 1E-4D) corners.RemoveAt(corners.Count - 1);
+        if (corners.Count < 3 || corners.Count > MaximumBevelEdges) corners.Clear();
+        return corners;
+
+        static double Distance(OfficePoint first, OfficePoint second) =>
+            Math.Max(Math.Abs(first.X - second.X), Math.Abs(first.Y - second.Y));
+    }
+
+    // Every edge has a facet that reaches inwards to the width of the bevel, or to where another edge becomes the nearest one.
+    private static void AddBevelFacets(OfficeDrawing drawing, IReadOnlyList<OfficePoint> contour, bool hole, double left, double top,
+        OfficeColor color, OfficeChartBevel bevel) {
+        List<OfficePoint> corners = GetBevelCorners(contour);
         int count = corners.Count;
-        if (count < 3 || count > MaximumBevelEdges) return;
         double area = 0D;
         for (int index = 0; index < count; index++) {
             OfficePoint point = corners[index], next = corners[(index + 1) % count];
@@ -168,9 +177,6 @@ public static partial class OfficeChartDrawingRenderer {
             OfficeGradientStop Stop(double distance) =>
                 new((distance - highest) / (depth - highest), bevel.Shade(color, -edge.InwardX, -edge.InwardY, distance));
         }
-
-        static double Distance(OfficePoint first, OfficePoint second) =>
-            Math.Max(Math.Abs(first.X - second.X), Math.Abs(first.Y - second.Y));
 
         // A corner that points into the shape.
         static bool IsInwardCorner(BevelEdge first, BevelEdge second) => first.X * second.Y - first.Y * second.X < -1E-9D;

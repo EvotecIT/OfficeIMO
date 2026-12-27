@@ -111,6 +111,19 @@ public sealed class PowerPointChartEffectsTests {
         Assert.Contains(image.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation && diagnostic.LossKind != OfficeConversionLossKind.None);
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void BevelsOfSeeThroughMarkersAreReported(bool markers, bool reported) {
+        OfficeSeries series = new OfficeSeries("Line", new[] { 1D, 2D }) with { ShowMarkers = markers, Color = OfficeColor.FromRgba(255, 0, 0, 128) };
+        series = series.WithLineDetails(new OfficeSeriesLineDetails(false, false, false) { MarkerEffects = new OfficeChartEffects(null, new OfficeChartBevel(2D, 1D, 0D)) });
+        var diagnostics = new List<OfficeDiagnostic>();
+
+        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B" }, new[] { series })), null, diagnostics);
+
+        Assert.Equal(reported, diagnostics.Any(diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation));
+    }
+
     [Fact]
     public void ShadowsOfAreaPointsAreReported() {
         using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, "effects.pptx"));

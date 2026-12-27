@@ -97,7 +97,6 @@ public static partial class OfficeChartDrawingRenderer {
         if (HasUnsupportedAreaPointStyles(snapshot)) diagnostics?.Add(OfficeImageExportDiagnostics.Create(
             OfficeDiagnosticSeverity.Warning, OfficeDiagnosticCodes.ChartApproximation, AreaPointStyleWarning,
             snapshot.Name, OfficeConversionLossKind.Approximation));
-        if (HasUndrawnBevels(snapshot)) ReportRenderApproximation(snapshot.Name, "The bevels of shapes without an opaque, solid fill are not drawn.");
 
         double width = useMinimumCanvas ? Math.Max(MinimumChartCanvasWidth, snapshot.Width.ToPoints()) : Math.Max(1D, snapshot.Width.ToPoints());
         double height = useMinimumCanvas ? Math.Max(MinimumChartCanvasHeight, snapshot.Height.ToPoints()) : Math.Max(1D, snapshot.Height.ToPoints());
