@@ -112,15 +112,16 @@ internal static partial class PdfWriter {
                             paint.TableContentBottom = top + table.After + table.Slices[table.Slices.Count - 1].GapAfter;
                     }
                 } else PaintFootnoteUnit(unit, ref top, originX, structureParent);
-                for (int anchor = index; anchor < next; anchor++)
-                foreach (var pair in floatsByStart[anchor]) {
-                    FootnoteUnit floating = pair.unit;
-                    if ((pair.index < start || pair.index >= end) && StartsHere(floating))
-                        PaintFloatingCellTable(floating, unitTop - DepthBeside(floating) + (units[index].PrefixHeight - units[index].Height) -
-                            (units[floating.FloatStart].PrefixHeight - units[floating.FloatStart].Height) +
-                            (index == start && continuedTable && tables!.TryGetValue(index, out var rest)
-                                ? rest.Start.Drawn - rest.Slices.Where(slice => slice.IsRepeatedHeader).Sum(slice => slice.Height + slice.GapAfter) : 0D),
-                            originX, structureParent);
+                for (int anchor = index; floatsByStart.Count != 0 && anchor < next; anchor++) {
+                    foreach (var pair in floatsByStart[anchor]) {
+                        FootnoteUnit floating = pair.unit;
+                        if ((pair.index < start || pair.index >= end) && StartsHere(floating))
+                            PaintFloatingCellTable(floating, unitTop - DepthBeside(floating) + (units[index].PrefixHeight - units[index].Height) -
+                                (units[floating.FloatStart].PrefixHeight - units[floating.FloatStart].Height) +
+                                (index == start && continuedTable && tables!.TryGetValue(index, out var rest)
+                                    ? rest.Start.Drawn - rest.Slices.Where(slice => slice.IsRepeatedHeader).Sum(slice => slice.Height + slice.GapAfter) : 0D),
+                                originX, structureParent);
+                    }
                 }
                 while (active.Count > 0 && (active[active.Count - 1].Panel.End == next || next == end)) {
                     FootnotePanelPaint paint = active[active.Count - 1];
