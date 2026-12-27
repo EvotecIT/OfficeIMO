@@ -577,7 +577,7 @@ if (!OfficeFile.IsSameOrInside(path, folder)) {
 string safeName = OfficeFile.ToSafeFileName(titleFromDocument);
 ```
 
-`IsSameOrInside` follows links, so a link in the folder that points somewhere else is outside. `ToSafeFileName` turns any text into a name that Windows, Linux and macOS accept.
+`IsSameOrInside` follows links, so a link in the folder that points somewhere else is outside. Android and browsers can't follow links, so there it compares only the full paths and doesn't notice such a link. `ToSafeFileName` turns any text into a name that Windows, Linux and macOS accept.
 
 ### Document lifecycle policy
 
