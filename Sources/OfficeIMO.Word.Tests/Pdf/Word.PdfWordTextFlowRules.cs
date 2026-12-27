@@ -460,6 +460,20 @@ public partial class Word {
         Assert.All(rules, rule => Assert.InRange(rule.Left, 123D, 125D));
     }
 
+    // A list definition can hold no levels of its own and only name a numbering style. Its levels are those of the definition
+    // that belongs to the style.
+    [Fact]
+    public void SaveAsPdf_ListThatNamesANumberingStyleLooksLikeThatStyle() {
+        string Item(int list, string text) => $"<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"{list}\"/></w:numPr></w:pPr><w:r><w:t>{text}</w:t></w:r></w:p>";
+        using PdfPigDocument pdf = RenderTextFlow(Item(1, "Direct") + Item(2, "Linked"),
+            "<w:style w:type=\"numbering\" w:styleId=\"ListLook\"><w:name w:val=\"ListLook\"/><w:pPr><w:numPr><w:numId w:val=\"1\"/></w:numPr></w:pPr></w:style>",
+            "<w:lvlText w:val=\"Note\"/><w:pPr><w:ind w:left=\"1440\" w:hanging=\"720\"/></w:pPr>", numberingStyle: "ListLook");
+        var words = pdf.GetPage(1).GetWords().ToList();
+        Assert.Equal(new[] { "Note", "Direct", "Note", "Linked" }, words.Select(word => word.Text));
+        Assert.Equal(words[0].Letters[0].StartBaseLine.X, words[2].Letters[0].StartBaseLine.X, 1);
+        Assert.Equal(words[1].Letters[0].StartBaseLine.X, words[3].Letters[0].StartBaseLine.X, 1);
+    }
+
     // Up to Word 2010's layout the grid of a table without an indent starts at the margin, however thick its border is, and
     // the text of a floating table starts at its position. The text stays inside the border.
     [Theory]
@@ -482,7 +496,7 @@ public partial class Word {
     private static PdfPigDocument RenderTextFlow(string body, string styles,
         string numberingLevel = "<w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr>", string? footnotes = null, int compatibilityMode = 15,
         WordPdfMarkupView? markup = null, string multiLevelType = "multilevel", string numberFormat = "decimal", string? settings = null,
-        OfficeIMO.Pdf.PdfTableStyle? tableStyle = null, string? compatibility = null) {
+        OfficeIMO.Pdf.PdfTableStyle? tableStyle = null, string? compatibility = null, string? numberingStyle = null) {
         const string ns = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"";
         const string relations = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
         const string types = "application/vnd.openxmlformats-officedocument.wordprocessingml.";
@@ -499,7 +513,9 @@ public partial class Word {
             Add("word/styles.xml", $"<w:styles {ns}>{styles}</w:styles>");
             Add("word/footnotes.xml", $"<w:footnotes {ns}><w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>{footnotes}</w:footnotes>");
             Add("word/settings.xml", $"<w:settings {ns}>{settings}<w:compat>{compatibility}<w:compatSetting w:name=\"compatibilityMode\" w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"{compatibilityMode}\"/></w:compat></w:settings>");
-            Add("word/numbering.xml", $"<w:numbering {ns}><w:abstractNum w:abstractNumId=\"0\"><w:multiLevelType w:val=\"{multiLevelType}\"/><w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"{numberFormat}\"/>{(numberingLevel.Contains("<w:lvlText") ? string.Empty : "<w:lvlText w:val=\"%1.\"/>")}{numberingLevel}</w:lvl></w:abstractNum><w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num></w:numbering>");
+            Add("word/numbering.xml", $"<w:numbering {ns}><w:abstractNum w:abstractNumId=\"0\"><w:multiLevelType w:val=\"{multiLevelType}\"/>{(numberingStyle == null ? null : $"<w:styleLink w:val=\"{numberingStyle}\"/>")}<w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"{numberFormat}\"/>{(numberingLevel.Contains("<w:lvlText") ? string.Empty : "<w:lvlText w:val=\"%1.\"/>")}{numberingLevel}</w:lvl></w:abstractNum>" +
+                (numberingStyle == null ? null : $"<w:abstractNum w:abstractNumId=\"1\"><w:multiLevelType w:val=\"multilevel\"/><w:numStyleLink w:val=\"{numberingStyle}\"/></w:abstractNum>") +
+                "<w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num>" + (numberingStyle == null ? null : "<w:num w:numId=\"2\"><w:abstractNumId w:val=\"1\"/></w:num>") + "</w:numbering>");
             Add("word/document.xml", $"<w:document {ns}><w:body>{body}<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/></w:sectPr></w:body></w:document>");
         }
         stream.Position = 0;
