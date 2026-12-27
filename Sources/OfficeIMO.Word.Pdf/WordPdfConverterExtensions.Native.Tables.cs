@@ -86,6 +86,9 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfTableStyle? wordStyle = ResolveNativeWordTableStyle(table, hasExplicitDefaultTableStyle);
             bool usesConfiguredDefaultStyle = wordStyle == null && hasExplicitDefaultTableStyle;
             PdfCore.PdfTableStyle style = wordStyle ?? CreateNativeDefaultTableStyle(options);
+            // The caller sets rows and cells of the whole table.
+            if (usesConfiguredDefaultStyle && GetNativeTableRowGroup(table) is { } group)
+                style = PdfCore.DeferredTableBlock.CreateRowsStyle(style, Enumerable.Range(group.FirstRow, group.Rows.Count).ToArray());
             style.ClipTextToCellBounds = true;
             if (!usesConfiguredDefaultStyle) {
                 // Word tables do not infer a two-row first/last-fragment group from
