@@ -64,7 +64,7 @@ internal static partial class PdfLogicalVectorFigureAnalysis {
         double pageArea = Math.Max(1D, pageWidth * pageHeight);
         IReadOnlyList<PdfPageVisualPrimitive> primitives;
         try {
-            primitives = page.GetIdentityVisualPrimitives(cancellationToken);
+            primitives = page.GetIdentityVisualPrimitives(scaleStrokeWidthWithTransform: false, skipType3Text: true, cancellationToken);
         } catch (Exception exception) when (exception is not OperationCanceledException && exception is not OfficeLimitExceededException { Owner: OfficeLimitOwners.Pdf }) {
             return Array.Empty<PdfLogicalVectorFigure>();
         }
@@ -116,6 +116,7 @@ internal static partial class PdfLogicalVectorFigureAnalysis {
         }
 
         var figures = new List<PdfLogicalVectorFigure>();
+        var drawings = new PageDrawing(page);
         var claimedLabels = new HashSet<PdfLogicalTextBlock>();
         foreach (IGrouping<int, int> group in Enumerable.Range(0, boxes.Count).GroupBy(index => Find(parent, index))) {
             Box[] members = group.Select(index => boxes[index]).ToArray();
@@ -155,14 +156,39 @@ internal static partial class PdfLogicalVectorFigureAnalysis {
             double figureLeft = Math.Max(0D, left - padding), figureTop = Math.Max(0D, top - padding);
             double figureRight = Math.Min(pageWidth, right + padding), figureBottom = Math.Min(pageHeight, bottom + padding);
             figures.Add(new PdfLogicalVectorFigure(figureLeft, figureTop, figureRight, figureBottom, inside.AsReadOnly(), members.Length,
-                scale => Render(page, figureLeft, figureTop, figureRight - figureLeft, figureBottom - figureTop, scale)));
+                scale => Render(drawings, figureLeft, figureTop, figureRight - figureLeft, figureBottom - figureTop, scale)));
         }
+        drawings.Remaining = figures.Count;
         return figures.Count == 0 ? Array.Empty<PdfLogicalVectorFigure>() : figures.AsReadOnly();
     }
 
-    private static byte[]? Render(PdfReadPage page, double left, double top, double width, double height, double scale) {
+    /// <summary>
+    /// The drawing of a page, shared by its figures: a page can hold many, and each shows a part of the same drawing.
+    /// It is let go once as many figures as the page has were rendered.
+    /// </summary>
+    private sealed class PageDrawing {
+        private readonly PdfReadPage _page;
+        private OfficeDrawing? _drawing;
+        private double _scale;
+
+        internal PageDrawing(PdfReadPage page) => _page = page;
+
+        internal int Remaining { get; set; }
+
+        internal OfficeDrawing Get(double scale) {
+            lock (_page) {
+                OfficeDrawing drawing = _drawing != null && _scale.Equals(scale) ? _drawing
+                    : _page.ToDrawing(CancellationToken.None, functionShadingScale: scale);
+                _drawing = --Remaining > 0 ? drawing : null;
+                _scale = scale;
+                return drawing;
+            }
+        }
+    }
+
+    private static byte[]? Render(PageDrawing drawings, double left, double top, double width, double height, double scale) {
         try {
-            OfficeDrawing drawing = page.ToDrawing(CancellationToken.None, functionShadingScale: scale);
+            OfficeDrawing drawing = drawings.Get(scale);
             var region = new OfficeDrawing(width, height);
             region.AddDrawingForClippedRendering(drawing, -left, -top, null);
             return OfficeDrawingRasterRenderer.ToPng(region, new OfficeDrawingRasterRenderOptions {
@@ -182,8 +208,10 @@ internal static partial class PdfLogicalVectorFigureAnalysis {
         return width <= 0D || height <= 0D ? 0D : width * height / area;
     }
 
+    // Chinese and Japanese are written without spaces; two of their characters make about a word.
     private static int CountWords(string text) =>
-        text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
+        text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length +
+        text.Count(static character => character is >= '\u3040' and <= '\u30FF' or >= '\u3400' and <= '\u4DBF' or >= '\u4E00' and <= '\u9FFF') / 2;
 
     private static bool TryGetVisualBounds(PdfReadPage page, PdfLogicalTextBlock block, out PdfVisualBounds bounds) {
         if (block.VisualBounds is PdfLogicalVisualBounds visual) {

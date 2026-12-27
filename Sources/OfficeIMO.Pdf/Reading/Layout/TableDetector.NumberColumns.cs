@@ -35,6 +35,7 @@ internal static partial class TableDetector {
         }
         if (!hasValueLine) return;
 
+        int tableEnd = 0;
         for (int index = 0; index < rows.Length;) {
             cancellationCheck?.Invoke();
             if (!rows[index].StartsTable) {
@@ -42,9 +43,15 @@ internal static partial class TableDetector {
                 continue;
             }
             int end = CollectNumberRows(rows, index, out NumberColumnSet columns, consumeWork);
-            if (columns.LineCount >= MinimumNumberRows && columns.AreAligned() &&
-                BuildNumberTable(rows, index, end, columns, consumeWork) is PdfStructuredTable table) {
-                ReplaceWithNumberTable(tables, table, consumeWork);
+            if (columns.LineCount >= MinimumNumberRows && columns.AreAligned()) {
+                // Rows of marks only show what they are once the columns below them are known.
+                int start = index;
+                while (start > tableEnd && rows[start - 1].HasOnlyMarks &&
+                    rows[start - 1].Line.Y - rows[start].Line.Y <= rows[start].FontSize * 2.8D && columns.TryAddMarks(rows[start - 1], start - 1)) start--;
+                if (BuildNumberTable(rows, start, end, columns, consumeWork) is PdfStructuredTable table) {
+                    ReplaceWithNumberTable(tables, table, consumeWork);
+                    tableEnd = end;
+                }
             }
             index = end;
         }
@@ -444,6 +451,10 @@ internal static partial class TableDetector {
                 string text = span.Text;
                 bool hasBoundaries = PdfTextAdvanceProjection.TryGetResolvedBoundaries(span, out double[] boundaries) &&
                     boundaries.Length == text.Length + 1;
+                if (!hasBoundaries && span.LeadingTrimmedCharacterBoundaries is { } trimmed && trimmed.Length == text.Length + 1) {
+                    boundaries = trimmed;
+                    hasBoundaries = true;
+                }
                 if (!hasBoundaries) {
                     pieces.Add(new NumberPiece(text.Trim(), span.X, span.X + Math.Max(0D, span.Advance)));
                     continue;
@@ -544,12 +555,13 @@ internal static partial class TableDetector {
         }
 
         /// <summary>
-        /// Adds a line of marks for missing numbers when they end the line and each lies in a column of its own. It does
-        /// not count as a line of numbers, nor for the alignment, because marks are often centered.
+        /// Adds a line of marks for missing numbers when each lies in a column of its own and only a note beside the
+        /// table follows them. It does not count as a line of numbers, nor for the alignment, because marks are often centered.
         /// </summary>
         internal bool TryAddMarks(NumberLine row, int line) {
-            if (row.ValueCount < 2 || row.FirstValue + row.ValueCount < row.Pieces.Count || !Contains(row)) return false;
-            for (int index = row.FirstValue; index < row.Pieces.Count; index++) {
+            int end = row.FirstValue + row.ValueCount;
+            if (row.ValueCount < 2 || end < row.Pieces.Count && row.Pieces[end].From < _columns[_columns.Count - 1].To || !Contains(row)) return false;
+            for (int index = row.FirstValue; index < end; index++) {
                 NumberPiece mark = row.Pieces[index];
                 _columns.Find(column => mark.From < column.To && mark.To > column.From)!.Lines.Add(line);
             }

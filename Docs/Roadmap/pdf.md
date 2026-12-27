@@ -29,7 +29,8 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 - **Tagged tables**: Check spanning cells, multi-row headers and tables across pages against independently written cell positions, also in exported DOCX and XLSX. A label spanning several columns names only the first of them today.
 - **Footnotes in Markdown**: Carry tagged PDF footnotes, their references and continuations over to Markdown, as the Word import does, and keep paragraph grouping.
 - **Hyphenated words**: Check how words are joined at soft hyphens and hard line breaks against native Publisher text, including compounds whose hyphen belongs to the source.
-- **Text painted twice**: Read text drawn twice with a small offset for a bold or shadow effect once in structured reading. Its words alternate today.
+- **Tightly set lines**: Find the word boundaries of justified lines whose spaces shrink to almost nothing. Some such lines come out as one long word today.
+- **Table header rows**: Keep header rows set apart from the body, such as a tax year above its rate, in the table they belong to.
 - **Tables without lines on scanned pages**: Join the recognized words of scanned number tables into rows and columns when the text layer is uneven.
 - **Independent reading test set**: Score text, order, headings, captions, tables and failures on labeled files from many producers, languages, layouts, scans, forms and damaged files. The [current file list](../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/Corpus/pdf-corpus-extended.json) lacks Hebrew, vertical CJK, Chrome output, pdf.js cases and structure labels.
 - **Pictures and captions**: Score the matching of pictures to captions on labeled files, including untagged, multi-part, decorative, clipped, transparent and OCR cases, without relying on caption words in particular languages.

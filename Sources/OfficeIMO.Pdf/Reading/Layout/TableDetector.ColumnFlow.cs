@@ -67,6 +67,41 @@ internal static partial class TableDetector {
         return HasContinuingPageGutters(table, pageLines, textLefts, textRights, fontSize);
     }
 
+    /// <summary>
+    /// True when a candidate is a slice of a page of index columns: in every column, on the candidate and on the lines
+    /// around it that keep to the same columns, words end in page numbers. The cells of a table differ by column.
+    /// </summary>
+    private static bool IsPageOfIndexColumns(PdfStructuredTable table, List<TextLayoutEngine.TextLine> pageLines, Action<long>? consumeWork) {
+        const int MinimumEntries = 5;
+        int columnCount = table.Columns.Count;
+        if (columnCount < 2 || columnCount > 4 || table.HasRuledBounds) return false;
+        // Few tables hold such entries at all, so only those need a look at the whole page.
+        if (!table.Rows.Any(static row => row.Any(IsIndexEntry))) return false;
+        consumeWork?.Invoke(pageLines.Count);
+        var lines = new int[columnCount];
+        var entries = new int[columnCount];
+        foreach (TextLayoutEngine.TextLine line in pageLines) {
+            var spans = line.Spans.Where(static span => !string.IsNullOrWhiteSpace(span.Text)).ToList();
+            for (int column = 0; column < columnCount; column++) {
+                if (!TryGetColumnExtent(spans, table.MutableColumns, column, out _, out _, out string text)) continue;
+                lines[column]++;
+                if (IsIndexEntry(text)) entries[column]++;
+            }
+        }
+        for (int column = 0; column < columnCount; column++) {
+            if (entries[column] < MinimumEntries || entries[column] * 3 < lines[column]) return false;
+        }
+        return true;
+    }
+
+    // "Tips, reporting of 5" or "Standard deduction 1, 23, 24".
+    private static bool IsIndexEntry(string text) {
+        int index = text.Length - 1;
+        while (index >= 0 && (char.IsDigit(text[index]) || text[index] is ',' or ' ' or '-' or '\u2013')) index--;
+        return index >= 2 && index < text.Length - 1 && char.IsDigit(text[text.Length - 1]) && text[index + 1] is ',' or ' ' &&
+            text.Take(index + 1).Count(char.IsLetter) * 2 > index;
+    }
+
     private static bool TryGetColumnExtent(List<PdfTextSpan> spans, List<PdfStructuredTableColumn> columns, int columnIndex,
         out double left, out double right, out string text) {
         left = double.MaxValue;

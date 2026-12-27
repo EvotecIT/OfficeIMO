@@ -164,12 +164,15 @@ public partial class PdfExternalDocumentCompatibilityTests {
 
     [Fact]
     public void RowsOfOnlyEmptyMarksJoinATableButDoNotMakeOne() {
-        string[] glyphs = "N|o|r|t|h|S|u|/|A|-| |1|2|3|4|5".Split('|');
-        string Row(int row, string label, params string[] values) => ShowText(glyphs, 72, 700 - row * 14, label) +
-            string.Concat(values.Select((value, column) => ShowText(glyphs, 160 + column * 24, 700 - row * 14, value)));
-        string first = Row(0, "North", "123", "224", "315"), marks = Row(1, "South", "N/A", " - ", "N/A"), third = Row(2, "North", "143", "254", "325");
-        using var loaded = PdfDocument.Load(BuildMappedPdf(glyphs, first + marks + third + Row(3, "North", "133", "234", "335")));
-        Assert.Equal("South|N/A|-|N/A", string.Join("|", Assert.Single(loaded.Read().Pages[0].Tables).Rows[1]));
+        string[] glyphs = "N|o|r|t|h|S|u|/|A|-|n|e| |1|2|3|4|5".Split('|');
+        // Each row draws its values with one operator.
+        string Row(int row, string label, string values) => ShowText(glyphs, 72, 700 - row * 14, label) + ShowText(glyphs, 160, 700 - row * 14, values);
+        string first = Row(1, "North", "123 224 315"), marks = Row(2, "South", "N/A  -  N/A note"), third = Row(3, "North", "143 254 325");
+        using var loaded = PdfDocument.Load(BuildMappedPdf(glyphs,
+            Row(0, "South", " -  N/A  - ") + first + marks + third + Row(4, "North", "133 234 335") + Row(5, "South", "N/A N/A N/A")));
+        Assert.Equal(new[] {
+            "South|-|N/A|-|", "North|123|224|315|", "South|N/A|-|N/A|note", "North|143|254|325|", "North|133|234|335|", "South|N/A|N/A|N/A|"
+        }, Assert.Single(loaded.Read().Pages[0].Tables).Rows.Select(static row => string.Join("|", row)));
 
         // Two rows of numbers are too few for a table, and marks do not make up for the third.
         using var few = PdfDocument.Load(BuildMappedPdf(glyphs, first + marks + third));
@@ -203,6 +206,74 @@ public partial class PdfExternalDocumentCompatibilityTests {
     private static string ShowGlyphs(double x, double y, IEnumerable<int> glyphs) =>
         string.Format(CultureInfo.InvariantCulture, "BT /F13 1 Tf 10 0 0 10 {0} {1} Tm <{2}> Tj ET\n", x, y,
             string.Concat(glyphs.Select(static glyph => glyph.ToString("X4", CultureInfo.InvariantCulture))));
+
+    [Fact]
+    public void LettersDrawnByType3FontsAreTextRatherThanAChart() {
+        // Each letter is a filled box, so a paragraph looks like the marks of a chart.
+        string text = string.Concat(Enumerable.Range(0, 5).Select(static line => $"BT /T3 12 Tf 72 {700 - line * 12} Td (aba bab aab bba) Tj ET\n"));
+        using var loaded = PdfDocument.Load(BuildMappedPdf(Array.Empty<string?>(), text, page: "/Resources << /Font << /T3 8 0 R >> >>", extraObjects: new[] {
+            "8 0 obj\n<< /Type /Font /Subtype /Type3 /FontBBox [0 0 600 700] /FontMatrix [0.001 0 0 0.001 0 0] /FirstChar 97 /LastChar 98 /Widths [600 600] " +
+                "/Encoding << /Differences [97 /a /b] >> /CharProcs << /a 9 0 R /b 9 0 R >> /Resources << >> >>\nendobj",
+            BuildStreamObject(9, Encoding.ASCII.GetBytes("600 0 0 0 550 700 d1 0 0 550 700 re f"))
+        }));
+
+        PdfLogicalPage page = loaded.Read().Pages[0];
+        Assert.Contains("aba bab", string.Join(" ", page.TextBlocks.Select(static block => block.Text)));
+        Assert.Empty(page.VectorFigures);
+    }
+
+    [Theory]
+    [InlineData("\u5317\u4eac", true)]
+    [InlineData("\u5317\u4eac\u662f\u4e2d\u534e\u4eba\u6c11\u5171\u548c\u56fd\u7684\u9996\u90fd\u548c\u76f4\u8f96\u5e02", false)]
+    public void ADrawingWithChineseProseIsNotAChart(string label, bool figure) {
+        string[] glyphs = label.Select(static character => character.ToString()).ToArray();
+        string bars = string.Concat(Enumerable.Range(0, 8).Select(static bar => $"0.2 0.4 0.8 rg {100 + bar * 24} 600 20 {20 + bar * 8} re f\n"));
+        using var loaded = PdfDocument.Load(BuildMappedPdf(glyphs, bars + ShowText(glyphs, 100, 660, label)));
+        Assert.Equal(figure, loaded.Read().Pages[0].VectorFigures.Count > 0);
+    }
+
+    [Fact]
+    public void ColumnsAWordSpaceApartAreReadOneAfterTheOther() {
+        // Every line fills its column of 28 characters, and the gap between columns is one character wide.
+        string[] endings = { "the house met at ten today", "and members of both sides", "spoke about farms, roads", "a bill to fund the schools", "was sent back to committee" };
+        string Line(int column, int line) => ("abc"[column] + line.ToString("00", CultureInfo.InvariantCulture) + endings[(line + column) % 5]).PadRight(28, 's').Substring(0, 28);
+        AssertReadByColumn(columns: 3, lines: 14, columnWidth: 174, Line,
+            // Some lines share a baseline with a neighbor, so the middle column seems as wide as two until those are apart.
+            static (column, line) => (line % 3) switch { 0 => column == 0 ? 4 : 0, 1 => column == 2 ? 4 : 0, _ => column * 3 });
+    }
+
+    [Fact]
+    public void IndexColumnsAreNotATable() {
+        string[] entries = { "Tips, reporting of 5", "Relative 18, 19", "Tax treaty benefits 6", "Wages 55", "Students, foreign 24" };
+        string Line(int column, int line) => "abc"[column] + line.ToString("00", CultureInfo.InvariantCulture) + entries[(line + column) % 5];
+        AssertReadByColumn(columns: 3, lines: 14, columnWidth: 180, Line);
+    }
+
+    private static void AssertReadByColumn(int columns, int lines, double columnWidth, Func<int, int, string> line, Func<int, int, double>? lowered = null) {
+        var cells = Enumerable.Range(0, lines).SelectMany(row => Enumerable.Range(0, columns).Select(column => (row, column, Text: line(column, row)))).ToArray();
+        string[] glyphs = cells.SelectMany(static cell => cell.Text).Distinct().Select(static character => character.ToString()).ToArray();
+        using var loaded = PdfDocument.Load(BuildMappedPdf(glyphs,
+            string.Concat(cells.Select(cell => ShowText(glyphs, 45 + cell.column * columnWidth, 700 - cell.row * 11 - (lowered?.Invoke(cell.column, cell.row) ?? 0D), cell.Text)))));
+
+        PdfLogicalPage page = loaded.Read().Pages[0];
+        Assert.Empty(page.Tables);
+        string text = string.Join(" ", page.TextBlocks.Select(static block => block.Text));
+        int[] positions = Enumerable.Range(0, columns).SelectMany(column => Enumerable.Range(0, lines).Select(row => text.IndexOf(line(column, row).Substring(0, 3), StringComparison.Ordinal))).ToArray();
+        Assert.DoesNotContain(-1, positions);
+        Assert.Equal(positions.OrderBy(static position => position), positions);
+    }
+
+    [Fact]
+    public void TextPaintedAgainOverItselfIsReadOnce() {
+        string[] glyphs = "b|o|k| |e|d".Split('|');
+        using var loaded = PdfDocument.Load(BuildMappedPdf(glyphs,
+            ShowText(glyphs, 72, 700, "booked book") + ShowText(glyphs, 72.6, 699.4, "booked book") +
+            // One operator per letter, each painted twice, with a repeated letter that belongs to the word.
+            string.Concat("book".Select((letter, index) => ShowText(glyphs, 72 + index * 6, 600, letter.ToString()) + ShowText(glyphs, 72.3 + index * 6, 600, letter.ToString()))) +
+            // The same words again on the next line are not a copy.
+            ShowText(glyphs, 72, 500, "booked") + ShowText(glyphs, 72, 490, "booked")));
+        Assert.Equal("booked book book booked booked", string.Join(" ", string.Join(" ", loaded.Read().Pages[0].TextBlocks.Select(static block => block.Text)).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
+    }
 
     /// <summary>A page with one font whose glyphs 1, 2, … carry the given text; a null entry has no mapping.</summary>
     private static byte[] BuildMappedPdf(IReadOnlyList<string?> glyphs, string content, string catalog = "", string page = "",

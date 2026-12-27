@@ -1,0 +1,13 @@
+{
+  "kind": "fixed",
+  "pr": 4996,
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Pdf.Word",
+    "OfficeIMO.Pdf.Excel",
+    "OfficeIMO.Reader.Pdf",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "Reading and converting public PDFs gives cleaner text. Newspaper columns set a word space apart are read one after the other, index pages are no longer turned into tables, and text painted twice for a bold or shadow look is read once. Paragraphs drawn with Type 3 fonts and Chinese paragraphs on pages with many drawings stay editable text in Word instead of becoming pictures, and a 42-page article of this kind converts about four times faster. Codes with leading zeros such as 00420 stay text when tables are exported to Excel, and rows of empty marks join the number table around them."
+}

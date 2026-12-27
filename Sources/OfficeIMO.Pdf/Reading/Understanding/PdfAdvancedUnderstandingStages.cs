@@ -699,7 +699,8 @@ internal static partial class PdfAdvancedUnderstandingStages {
             double[] widths = lines.Select(static line => line.XEnd - line.XStart).OrderBy(static value => value).ToArray();
             double medianWidth = widths[widths.Length / 2];
             // Short label/value pairs are not prose columns; require lines several words wide.
-            return medianWidth >= Math.Max(medianFont * 8D, componentWidth * 0.2D);
+            // A long column may be narrower, such as one of the four on an index page.
+            return medianWidth >= Math.Max(medianFont * 8D, lines.Count >= 10 ? 0D : componentWidth * 0.2D);
         }
 
         private static bool ShareVerticalExtent(

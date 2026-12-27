@@ -324,7 +324,7 @@ internal sealed partial class PdfUnderstandingPipeline {
                 context.CancellationCheck);
             EnsureCount(runs.Count, _limits.MaxRunsPerPage, nameof(_limits.MaxRunsPerPage));
             EnsureTextCharacters(runs.Select(static run => run.Text), _limits.MaxTextCharactersPerPage, nameof(_limits.MaxTextCharactersPerPage));
-            runs = FilterUndecodableRuns(context, runs);
+            runs = FilterRepeatedPaint(context, FilterUndecodableRuns(context, runs));
             if (!_restrictLogicalProjectionToReadingOrder &&
                 ReferenceEquals(_semanticClassification, PdfAdvancedUnderstandingStages.SemanticClassification) &&
                 ReferenceEquals(_imageRegionDetection, PdfAdvancedUnderstandingStages.ImageRegionDetection)) {
