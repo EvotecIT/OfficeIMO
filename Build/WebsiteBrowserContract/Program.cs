@@ -23,35 +23,44 @@ try {
     // The per-area index the build writes beside the pages says which comparisons each area declares.
     using var http = new HttpClient { BaseAddress = origin };
     using var index = JsonDocument.Parse(await http.GetStringAsync("/data/benchmarks/index.json"));
-    var areas = index.RootElement.GetProperty("areas").EnumerateArray()
-        .Select(area => (Id: area.GetProperty("id").GetString()!, Count: area.GetProperty("comparisons").GetArrayLength()))
-        .ToArray();
+    var areas = index.RootElement.GetProperty("areas").EnumerateArray().Select(area => area.GetProperty("id").GetString()!).ToArray();
     if (areas.Length == 0) throw new InvalidOperationException("The benchmark index lists no areas.");
-
-    // The hub loads an area's results on demand: opening it must bring in every comparison of that area.
     await OpenAsync("/benchmarks/");
-    var first = areas[0];
-    await browser.Page.Locator($"#benchmarks-{first.Id} details[data-pf-bench-area-page] > summary").ClickAsync();
-    await browser.Page.WaitForFunctionAsync("""
-        ({id, count}) => {
-          const details = document.querySelector(`#benchmarks-${id} details[data-pf-bench-area-page]`);
-          return details?.getAttribute('data-pf-bench-loaded') === 'true' &&
-            details.querySelectorAll('[data-pf-bench]').length === count;
-        }
-        """, new { id = first.Id, count = first.Count }, new PageWaitForFunctionOptions { Timeout = 15000 });
-    await CheckLayoutAsync("hub");
+    await CheckLayoutAsync("main");
 
-    // Every area page renders every declared comparison of its area, at desktop and phone width.
-    foreach (var (id, count) in areas) {
+    // Choosing a library changes the results and the address, and the main page and the format page agree on the count.
+    var library = await browser.Page.EvaluateAsync<string>("() => document.querySelector('select[name=against]').options[1].value");
+    await browser.Page.Locator("select[name=against]").SelectOptionAsync(library);
+    var format = browser.Page.Locator("[data-bench-format]:not([hidden])").First;
+    var expected = await CountsAsync(format);
+    var link = await format.Locator("a").First.GetAttributeAsync("href");
+    if (!browser.Page.Url.Contains("against=", StringComparison.Ordinal) || link?.Contains("against=", StringComparison.Ordinal) != true) {
+        throw new InvalidOperationException("The chosen library is missing from the address or from the format link.");
+    }
+    await OpenAsync(link);
+    var actual = await CountsAsync(browser.Page.Locator(".imo-bm-answer"));
+    var visible = await browser.Page.Locator(".imo-bm-run > summary > [data-against]:visible").CountAsync();
+    if (actual != expected || visible == 0
+        || visible != await browser.Page.Locator($".imo-bm-run > summary > [data-against=\"{library}\"]:visible").CountAsync()) {
+        throw new InvalidOperationException($"{link} shows {actual} in {visible} answers; the main page says {expected}.");
+    }
+
+    // A link to one comparison shows it even when the address hides it, and a link to an unpublished one opens its list.
+    foreach (var id in areas) {
         await OpenAsync($"/benchmarks/{id}/");
-        var rendered = await browser.Page.Locator("[data-pf-bench]").CountAsync();
-        if (rendered != count) {
-            throw new InvalidOperationException($"/benchmarks/{id}/ renders {rendered} comparisons; its area declares {count}.");
-        }
         await CheckLayoutAsync(id);
+        foreach (var selector in new[] { ".imo-bm-card", ".imo-bm-unpublished li" }) {
+            var targets = browser.Page.Locator(selector);
+            if (await targets.CountAsync() == 0) continue;
+            var target = await targets.Last.GetAttributeAsync("id");
+            await OpenAsync($"/benchmarks/{id}/?task=none&platform=windows#{target}");
+            if (!await browser.Page.Locator($"[id=\"{target}\"]").IsVisibleAsync()) {
+                throw new InvalidOperationException($"/benchmarks/{id}/#{target} does not show the comparison.");
+            }
+        }
     }
     if (!errors.IsEmpty) throw new InvalidOperationException("The benchmark pages raised script errors.");
-    Console.WriteLine($"Benchmark hub and {areas.Length} area pages verified at desktop and phone width.");
+    Console.WriteLine($"Benchmark main page, filters and {areas.Length} area pages verified at desktop and phone width.");
 } catch (Exception error) {
     Console.Error.WriteLine($"Benchmark browser contract failed at {browser.Page.Url}: {error.Message}");
     foreach (var message in errors) Console.Error.WriteLine($"Page error: {message}");
@@ -61,8 +70,13 @@ try {
 }
 return 0;
 
+static async Task<string> CountsAsync(ILocator scope) =>
+    string.Join('/', await scope.Locator("[data-count]").AllTextContentsAsync());
+
 async Task OpenAsync(string path) {
     await browser.Page.SetViewportSizeAsync(1365, 900);
+    // A change of only the fragment would keep the loaded page.
+    await browser.Page.GotoAsync("about:blank");
     await browser.Page.GotoAsync(new Uri(origin, path).AbsoluteUri, new PageGotoOptions {
         WaitUntil = WaitUntilState.DOMContentLoaded,
         Timeout = 30000

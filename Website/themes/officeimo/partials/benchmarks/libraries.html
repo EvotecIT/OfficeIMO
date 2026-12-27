@@ -1,0 +1,43 @@
+{{~ # The compared libraries with OfficeIMO's tally against each. Set bench_library_items before including. ~}}
+{{~
+rows = {}
+for item in bench_library_items
+  for r in item.runs
+    for pair in r.score.pairs
+      if !rows[pair.library]
+        state = null
+        for l in item.comparison.libraryStates
+          if l.id == pair.library
+            state = l
+          end
+        end
+        rows[pair.library] = { name: pair.library, state: state, tally: { faster: 0, even: 0, slower: 0 }, areas: [] }
+      end
+      row = rows[pair.library]
+      t = row.tally
+      verdict = pair.verdict
+      t[verdict] = t[verdict] + 1
+      if !(row.areas | array.contains item.comparison.area)
+        row.areas = row.areas | array.add item.comparison.area
+      end
+    end
+  end
+end
+names = rows | object.keys | array.sort
+~}}
+<p class="imo-bm-small">The bars count how OfficeIMO did against each library.</p>
+<ul class="imo-bm-library">
+  {{~ for name in names ~}}
+  {{~ row = rows[name] ~}}
+  {{~ info = data.benchmark_wording.libraries[name] ~}}
+  <li data-library="{{ name | html.escape }}">
+    <div><a href="{{ if info }}{{ info.url }}{{ else }}https://www.nuget.org/packages?q={{ name | html.url_encode }}{{ end }}">{{ name | html.escape }}</a>
+      <span>{{ if info }}{{ info.about | html.escape }}. {{ end }}{{ if row.state }}Version {{ row.state.version | html.escape }}{{ if row.state.license != "" }}, {{ row.state.license | html.escape }} licence{{ end }}.{{ end }}</span>
+      {{~ if bench_library_formats ~}}
+      <span class="imo-bm-library__formats">{{ for f in bench_formats; if row.areas | array.contains f.id }}<a href="/benchmarks/{{ f.id }}/?against={{ name | html.url_encode }}">{{ f.title }}</a> {{ end; end }}</span>
+      {{~ end ~}}
+    </div>
+    {{ include "benchmarks/bar" row.tally }}
+  </li>
+  {{~ end ~}}
+</ul>

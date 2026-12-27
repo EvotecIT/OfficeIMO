@@ -1,8 +1,8 @@
 ---
 title: "Invoicing benchmarks"
-description: "OfficeIMO invoicing benchmarks for electronic invoice XML writing and reading and invoice PDF generation, with separate Windows, Linux and macOS runs."
+description: "The electronic invoice tests we run while working on OfficeIMO, and why their times are not published as a comparison."
 meta.seo_title: "Invoicing benchmarks for OfficeIMO"
-layout: page
+layout: benchmarks
 meta.raw_html: true
 meta.content_engine: scriban
 ---

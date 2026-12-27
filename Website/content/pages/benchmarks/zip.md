@@ -1,8 +1,8 @@
 ---
 title: "ZIP benchmarks"
-description: "ZIP benchmarks comparing OfficeIMO with other .NET libraries on archive traversal with path and size safety checks, with separate Windows, Linux and macOS runs."
+description: "The ZIP tests we run while working on OfficeIMO, and why their times are not published as a comparison."
 meta.seo_title: "ZIP benchmarks for .NET libraries"
-layout: page
+layout: benchmarks
 meta.raw_html: true
 meta.content_engine: scriban
 ---

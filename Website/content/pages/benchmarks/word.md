@@ -1,8 +1,8 @@
 ---
 title: "Word benchmarks"
-description: "Word benchmarks comparing OfficeIMO with other .NET libraries: DOCX creation, reports, reading and replacing text, with separate Windows, Linux and macOS runs."
+description: "Word benchmarks comparing OfficeIMO with other .NET libraries: DOCX creation, reports, reading and replacing text."
 meta.seo_title: "Word benchmarks for .NET libraries"
-layout: page
+layout: benchmarks
 meta.raw_html: true
 meta.content_engine: scriban
 ---

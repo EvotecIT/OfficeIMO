@@ -1,8 +1,8 @@
 ---
 title: "Excel benchmarks"
-description: "Excel benchmarks comparing OfficeIMO with other .NET libraries: typed XLSX, XLSB and XLS reads and writes, with separate Windows, Linux and macOS runs."
+description: "Excel benchmarks comparing OfficeIMO with other .NET libraries: typed XLSX, XLSB and XLS reads and writes."
 meta.seo_title: "Excel benchmarks for .NET libraries"
-layout: page
+layout: benchmarks
 meta.raw_html: true
 meta.content_engine: scriban
 ---

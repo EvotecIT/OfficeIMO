@@ -1,0 +1,79 @@
+{{~ # The benchmark main page: how OfficeIMO does per format, computed from every published run. ~}}
+{{~ include "benchmarks/setup" ~}}
+{{~
+all = []
+formats = []
+libraries = []
+bench_filter_tasks = []
+bench_filter_platforms = []
+platform_ids = []
+first_date = "9999"
+last_date = ""
+results = []
+for f in bench_formats
+  items = bench_area f.id
+  used = {}
+  for item in items
+    all = all | array.add item
+    bench_filter_tasks = bench_filter_tasks | array.add item.wording.task
+    for r in item.runs
+      if r.run.date < first_date
+        first_date = r.run.date
+      end
+      if r.run.date > last_date
+        last_date = r.run.date
+      end
+      if !(platform_ids | array.contains r.run.platform)
+        platform_ids = platform_ids | array.add r.run.platform
+        bench_filter_platforms = bench_filter_platforms | array.add { id: r.run.platform, title: r.run.platformLabel }
+      end
+      against = {}
+      for pair in r.score.pairs
+        against[pair.library] = pair.verdict
+        used[pair.library] = (used[pair.library] ?? 0) + 1
+      end
+      for k in r.run.contenders
+        if !k.isSubject
+          libraries = libraries | array.add k.library
+          used[k.library] = used[k.library] ?? 0
+        end
+      end
+      results = results | array.add { area: f.id, task: item.wording.task, platform: r.run.platform, verdict: r.score.verdict, against: against }
+    end
+  end
+  ranked = []
+  for name in (used | object.keys)
+    ranked = ranked | array.add { name: name, order: 100000 - used[name] }
+  end
+  formats = formats | array.add { id: f.id, title: f.title, items: items, tally: (bench_tally items), rivals: (ranked | array.sort "order") }
+end
+bench_filter_libraries = libraries | array.uniq | array.sort
+bench_filter_area = ""
+tally = bench_tally all
+~}}
+<div class="imo-bm" data-bench-page="overview">
+  <section class="imo-bm-answer" aria-label="Summary">
+    <p class="imo-bm-lead">OfficeIMO is a set of free .NET libraries for Word, Excel, PDF, CSV and other document formats. We time it against {{ bench_filter_libraries.size }} other .NET libraries doing the same job. Compared with <span data-bench-rival>the fastest of the others</span> each time, OfficeIMO is:</p>
+    {{ include "benchmarks/bar" tally }}
+    <p class="imo-bm-small"><span data-bench-status role="status">{{ tally.total }} results.</span> {{ all.size }} jobs, each timed on Windows, macOS or both, {{ bench_date first_date }} to {{ bench_date last_date }}. <a href="/benchmarks/method/">How we measure</a></p>
+  </section>
+  {{ include "benchmarks/filter" }}
+  <p class="imo-bm-empty" data-bench-empty hidden>No comparison matches this choice. <button type="button" data-bench-reset>Show all</button></p>
+  <section aria-labelledby="formats-title">
+    <h2 id="formats-title">Results by format</h2>
+    <ul class="imo-bm-list">
+      {{~ for f in formats ~}}
+      <li data-bench-format="{{ f.id }}" id="benchmarks-{{ f.id }}">
+        <a href="/benchmarks/{{ f.id }}/"><strong>{{ f.title | html.escape }}</strong><span>{{ if f.items.size == 1 }}{{ f.items[0].wording.title | html.escape }}{{ else }}{{ f.items.size }} jobs{{ end }}</span></a>
+        {{ include "benchmarks/bar" f.tally }}
+        <p>against {{ for rival in f.rivals limit:3 }}{{ if !for.first }}, {{ end }}{{ rival.name | html.escape }}{{ end }}{{ if f.rivals.size > 3 }} and {{ f.rivals.size - 3 }} more{{ end }}</p>
+      </li>
+      {{~ end ~}}
+    </ul>
+  </section>
+  <details class="imo-bm-all-libraries" id="libraries">
+    <summary>All {{ bench_filter_libraries.size }} libraries we compare with</summary>
+    {{ bench_library_items = all; bench_library_formats = true }}{{ include "benchmarks/libraries" }}
+  </details>
+  <script type="application/json" data-bench-results>{{ results | object.to_json }}</script>
+</div>

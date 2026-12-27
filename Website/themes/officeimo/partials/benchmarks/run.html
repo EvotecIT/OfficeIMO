@@ -1,0 +1,78 @@
+{{~ # One published run: $1 is the scored run, $2 its comparison, $3 whether it starts open. ~}}
+{{~ entry = $1 ~}}
+{{~ item = $2 ~}}
+{{~ r = entry.run ~}}
+{{~ s = entry.score ~}}
+<details class="imo-bm-run" data-platform="{{ r.platform }}" data-verdict="{{ s.verdict }}"{{ if $3 }} open data-start-open{{ end }}>
+  <summary>
+    <span class="imo-bm-run__system">{{ r.platformLabel | html.escape }}</span>
+    <span class="imo-bm-run__answer" data-against="">
+      <span class="imo-bm-chip is-{{ s.verdict }}"><i aria-hidden="true">{{ bench_icon s.verdict }}</i>{{ bench_label s.verdict s.count }}</span>
+      <span>{{ bench_sentence s | html.escape }}</span>
+    </span>
+    {{~ for pair in s.pairs ~}}
+    <span class="imo-bm-run__answer" data-against="{{ pair.library | html.escape }}" data-verdict="{{ pair.verdict }}" hidden>
+      <span class="imo-bm-chip is-{{ pair.verdict }}"><i aria-hidden="true">{{ bench_icon pair.verdict }}</i>{{ bench_label pair.verdict pair.count }}</span>
+      <span>{{ bench_pair_sentence pair | html.escape }}</span>
+    </span>
+    {{~ end ~}}
+  </summary>
+  {{~ if s.variants.size > 1 ~}}
+  <p class="imo-bm-run__variant">{{ if s.total > 1 }}The middle result{{ else }}One example{{ end }}: {{ s.shown.name | html.escape }}</p>
+  {{~ end ~}}
+  {{ include "benchmarks/chart" s.shown }}
+  <details class="imo-bm-more">
+    <summary>{{ if s.variants.size > 1 }}All {{ s.variants.size }} variants and exact numbers{{ else }}Exact numbers{{ end }}</summary>
+    {{~ if s.total > 1 && s.pairs.size > 1 ~}}
+    <ul class="imo-bm-pairs">
+      {{~ for pair in s.pairs ~}}
+      <li><i class="is-{{ pair.verdict }}" aria-hidden="true">{{ bench_icon pair.verdict }}</i> {{ bench_pair_sentence pair | html.escape }}</li>
+      {{~ end ~}}
+    </ul>
+    {{~ end ~}}
+    <div class="imo-bm-table" role="region" aria-label="Exact numbers, {{ item.wording.title | html.escape }}, {{ r.platformLabel }}" tabindex="0">
+      <table>
+        <thead>
+          <tr><th scope="col">Variant</th>
+          {{~ for k in r.contenders; if k.isSubject ~}}<th scope="col" class="is-officeimo">{{ k.name | html.escape }}</th>{{~ end; end ~}}
+          {{~ for k in r.contenders; if !k.isSubject ~}}<th scope="col">{{ k.name | html.escape }}</th>{{~ end; end ~}}
+          </tr>
+        </thead>
+        <tbody>
+          {{~ for v in s.variants | array.concat s.extra ~}}
+          <tr>
+            <th scope="row">{{ if v.name != "" }}{{ v.name | html.escape }}{{ else }}{{ item.wording.title | html.escape }}{{ end }}</th>
+            {{~ for pass in [true, false] ~}}
+            {{~ for k in r.contenders ~}}
+            {{~ if k.isSubject != pass; continue; end ~}}
+            <td{{ if pass }} class="is-officeimo"{{ end }}>
+              {{~ found = false ~}}
+              {{~ for row in v.rows ~}}
+              {{~ if row.library != k.name; continue; end ~}}
+              {{~ found = true ~}}
+              <div>{{ if row.mode }}<small>{{ row.mode | html.escape }}</small>{{ end }}<b>{{ row.cell.timeText | html.escape }}</b>
+              {{~ if row.cell.interval ~}}<small>{{ row.cell.interval.text | string.replace "95% CI " "" | html.escape }}</small>{{~ end ~}}
+              {{~ if row.cell.allocatedText != "" ~}}<small>{{ row.cell.allocatedText | html.escape }}</small>{{~ end ~}}</div>
+              {{~ end ~}}
+              {{~ if !found ~}}<span aria-label="not timed">–</span>{{~ end ~}}
+            </td>
+            {{~ end ~}}
+            {{~ end ~}}
+          </tr>
+          {{~ end ~}}
+        </tbody>
+      </table>
+    </div>
+    <p class="imo-bm-small">Each cell shows the median time, the range that holds the true median with 95% confidence, and the memory allocated per run.</p>
+    <dl class="imo-bm-facts">
+      <div><dt>Measured</dt><dd><time datetime="{{ r.date }}">{{ bench_date r.date }}</time>, {{ r.runner.iterations }} timed runs after {{ r.runner.warmups }} warm-ups</dd></div>
+      <div><dt>Machine</dt><dd>{{ r.environment.text | html.escape }}</dd></div>
+      <div><dt>Versions</dt><dd>OfficeIMO built from <a href="https://github.com/EvotecIT/OfficeIMO/commit/{{ r.sourceCommit }}">commit {{ r.sourceCommit | string.slice 0 7 }}</a>
+        {{~ for k in r.contenders ~}}
+        {{~ if k.isSubject; continue; end ~}}
+        {{~ for l in item.comparison.libraryStates; if l.id == k.library ~}}, {{ l.id | html.escape }} {{ l.version | html.escape }}{{~ end; end ~}}
+        {{~ end ~}}</dd></div>
+      <div><dt>Raw data</dt><dd><a href="{{ r.resultPath }}" aria-label="Result file (JSON), {{ item.wording.title | html.escape }}, {{ r.platformLabel }}">Result file (JSON)</a></dd></div>
+    </dl>
+  </details>
+</details>

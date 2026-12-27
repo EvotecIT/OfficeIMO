@@ -1,8 +1,8 @@
 ---
 title: "CSV benchmarks"
-description: "CSV benchmarks comparing OfficeIMO with other .NET libraries: 65K-record reads, data-reader writes and async reads, with separate Windows, Linux and macOS runs."
+description: "How fast OfficeIMO reads and writes CSV files compared with other .NET libraries, on one thread and on several."
 meta.seo_title: "CSV benchmarks for .NET libraries"
-layout: page
+layout: benchmarks
 meta.raw_html: true
 meta.content_engine: scriban
 ---

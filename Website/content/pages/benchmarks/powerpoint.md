@@ -1,8 +1,8 @@
 ---
 title: "PowerPoint benchmarks"
-description: "PowerPoint benchmarks comparing OfficeIMO with other .NET libraries on PPTX presentation creation and editing, with separate Windows, Linux and macOS runs."
+description: "PowerPoint benchmarks comparing OfficeIMO with other .NET libraries on PPTX presentation creation and editing."
 meta.seo_title: "PowerPoint benchmarks for .NET libraries"
-layout: page
+layout: benchmarks
 meta.raw_html: true
 meta.content_engine: scriban
 ---

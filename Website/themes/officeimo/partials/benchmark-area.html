@@ -1,33 +1,96 @@
-{{~ # One benchmark area page. Set benchmark_area_id before including. Every declared comparison of the area is ~}}
-{{~ # rendered by the PowerForge comparison component from data.benchmarks (site.json BenchmarkEvidence). ~}}
+{{~ # One benchmark area page. Set benchmark_area_id before including. ~}}
+{{~ include "benchmarks/setup" ~}}
 {{~ area = null ~}}
 {{~ for candidate in data.benchmark_areas.areas; if candidate.id == benchmark_area_id; area = candidate; end; end ~}}
-{{~ if area ~}}
-{{~ comparisons = [] ~}}
-{{~ for c in data.benchmarks.comparisons; if c.area == area.id; comparisons = comparisons | array.add c; end; end ~}}
-{{~ published = 0 ~}}
-{{~ measured = 0 ~}}
-{{~ for c in comparisons ~}}
-{{~ shown = false ~}}
-{{~ for r in c.runs; if r.published; shown = true; end; end ~}}
-{{~ if shown; published = published + 1; end ~}}
-{{~ if c.measured; measured = measured + 1; end ~}}
-{{~ end ~}}
-<div class="imo-bench-area-page" data-benchmark-area="{{ area.id }}">
-  <nav class="imo-bench-crumbs" aria-label="Breadcrumb"><a href="/benchmarks/">Benchmarks</a> <span aria-hidden="true">/</span> <span>{{ area.title }}</span></nav>
-  <p class="imo-bench-lead">A comparison runs OfficeIMO and other .NET libraries on the same validated work, one machine and one operating system at a time; a suite that measures OfficeIMO alone is listed without being published. Lower is better.</p>
-  <p class="imo-bench-status" data-benchmark-area-status>{{ published }} of {{ comparisons.size }} {{ if comparisons.size == 1 }}comparison has{{ else }}comparisons have{{ end }} a published run{{ if measured > published }}; {{ measured - published }} measured without a published run{{ end }}.</p>
-  {{~ if comparisons.size > 1 ~}}
-  <nav class="imo-bench-toc" aria-label="Comparisons on this page">
-    {{~ for c in comparisons ~}}<a href="#benchmark-{{ c.id }}">{{ c.title }}</a>{{~ end ~}}
-  </nav>
-  {{~ end ~}}
-  <div class="imo-bench-comparisons">
-    <h2 class="imo-visually-hidden">Results</h2>
-    {{~ for c in comparisons ~}}
-    {{ include "powerforge/benchmarks/comparison" c }}
+{{~ items = bench_area benchmark_area_id ~}}
+{{~ tally = bench_tally items ~}}
+{{~
+libraries = []
+bench_filter_tasks = []
+bench_filter_platforms = []
+platform_ids = []
+for item in items
+  bench_filter_tasks = bench_filter_tasks | array.add item.wording.task
+  for r in item.runs
+    if !(platform_ids | array.contains r.run.platform)
+      platform_ids = platform_ids | array.add r.run.platform
+      bench_filter_platforms = bench_filter_platforms | array.add { id: r.run.platform, title: r.run.platformLabel }
+    end
+    for k in r.run.contenders
+      if !k.isSubject
+        libraries = libraries | array.add k.library
+      end
+    end
+  end
+end
+bench_filter_libraries = libraries | array.uniq | array.sort
+bench_filter_area = benchmark_area_id
+~}}
+<div class="imo-bm" data-bench-page="area" data-benchmark-area="{{ area.id }}">
+  <nav class="imo-bm-formats" aria-label="Benchmarks by format">
+    <a href="/benchmarks/">All formats</a>
+    {{~ for f in bench_formats ~}}
+    <a href="/benchmarks/{{ f.id }}/"{{ if f.id == area.id }} aria-current="page"{{ end }}>{{ f.title | html.escape }}</a>
     {{~ end ~}}
-  </div>
-  {{ include "benchmark-method" }}
+  </nav>
+  {{~ if items.size == 0 ~}}
+  <p class="imo-bm-lead">There is no comparison of OfficeIMO's {{ area.title | html.escape }} code with other libraries to show here. Choose another format above.</p>
+  {{~ else ~}}
+  <section class="imo-bm-answer" aria-label="Summary">
+    <p class="imo-bm-lead">{{ if items.size == 1 }}One {{ area.title | html.escape }} job{{ else }}{{ items.size }} {{ area.title | html.escape }} jobs{{ end }}, timed with OfficeIMO and {{ bench_filter_libraries.size }} other .NET {{ if bench_filter_libraries.size == 1 }}library{{ else }}libraries{{ end }}{{ if platform_ids.size > 1 }}, on Windows and on macOS{{ else }} on {{ bench_filter_platforms[0].title }}{{ end }}. OfficeIMO against <span data-bench-rival>the fastest other library</span> each time:</p>
+    {{ include "benchmarks/bar" tally }}
+    <p class="imo-bm-small"><span data-bench-status role="status">{{ tally.total }} results.</span> <a href="/benchmarks/method/">How we measure</a></p>
+  </section>
+  {{ include "benchmarks/filter" }}
+  <p class="imo-bm-empty" data-bench-empty hidden>No comparison matches this choice. <button type="button" data-bench-reset>Show all</button></p>
+  {{~ for task in data.benchmark_areas.tasks ~}}
+  {{~ group = [] ~}}
+  {{~ for item in items; if item.wording.task == task.id; group = group | array.add item; end; end ~}}
+  {{~ if group.size == 0; continue; end ~}}
+  <section class="imo-bm-task" data-bench-task="{{ task.id }}" aria-labelledby="task-{{ task.id }}">
+    <h2 id="task-{{ task.id }}">{{ task.title | html.escape }}</h2>
+    <p class="imo-bm-small imo-bm-key"><i aria-hidden="true"></i>OfficeIMO <i class="is-other" aria-hidden="true"></i>Other libraries. Bars show time, so shorter is faster.</p>
+    <div class="imo-bm-cards">
+      {{~ for item in group ~}}
+      <article class="imo-bm-card" id="benchmark-{{ item.id }}" data-bench-card>
+        <h3><a href="#benchmark-{{ item.id }}">{{ item.wording.title | html.escape }}</a></h3>
+        <p class="imo-bm-card__work">{{ item.wording.work | html.escape }}</p>
+        {{~ for entry in item.runs ~}}
+        {{ include "benchmarks/run" entry item (for.index == 0) }}
+        {{~ end ~}}
+        {{~ if item.wording.note ~}}<p class="imo-bm-card__note">{{ item.wording.note | html.escape }}</p>{{~ end ~}}
+      </article>
+      {{~ end ~}}
+    </div>
+  </section>
+  {{~ end ~}}
+  <section class="imo-bm-libraries" aria-labelledby="libraries-title">
+    <h2 id="libraries-title">The other libraries</h2>
+    {{ bench_library_items = items }}{{ include "benchmarks/libraries" }}
+  </section>
+  {{~ end ~}}
+  {{~ hidden = [] ~}}
+  {{~ for c in data.benchmarks.comparisons ~}}
+  {{~ if c.area != area.id; continue; end ~}}
+  {{~ published = false ~}}
+  {{~ for r in c.runs; if r.published; published = true; end; end ~}}
+  {{~ if !published; hidden = hidden | array.add c; end ~}}
+  {{~ end ~}}
+  {{~ if hidden.size > 0 ~}}
+  <details class="imo-bm-unpublished" id="not-published">
+    <summary><h2>What we don't publish and why</h2></summary>
+    <p>We also run these {{ area.title | html.escape }} tests while working on OfficeIMO. They don't compare it fairly with other libraries, so they stay out of the results.</p>
+    {{~ for key in (data.benchmark_areas.reasons | object.keys) ~}}
+    {{~ first = true ~}}
+    {{~ for c in hidden ~}}
+    {{~ u = data.benchmark_wording.unpublished[c.id] ~}}
+    {{~ why = u ? u.why : "uneven" ~}}
+    {{~ if why != key; continue; end ~}}
+    {{~ if first ~}}<h3>{{ data.benchmark_areas.reasons[key] | html.escape }}</h3><ul>{{~ first = false; end ~}}
+    <li id="benchmark-{{ c.id }}">{{ (u ? u.title : c.title) | html.escape }}</li>
+    {{~ end ~}}
+    {{~ if !first ~}}</ul>{{~ end ~}}
+    {{~ end ~}}
+  </details>
+  {{~ end ~}}
 </div>
-{{~ end ~}}
