@@ -276,7 +276,8 @@ public sealed partial class EmailStore {
         string? temporaryPath = null;
         DateTimeOffset? receivedAt = null;
         try {
-            EmailStoreItem item = ReadItem(reference, cancellationToken);
+            EmailStoreItem item = ReadItem(reference,
+                format == EmailFileFormat.Eml ? EmailStoreItemReadOptions.WithOriginal : EmailStoreItemReadOptions.Defaults, cancellationToken);
             AddContentAvailabilityDiagnostic(item, "export-messages", diagnostics);
             receivedAt = item.Document.ReceivedDate;
             AddReceivedDateExportDiagnostic(item.Document, format, writesManifest,
@@ -293,7 +294,7 @@ public sealed partial class EmailStore {
             }
 
             temporaryPath = OfficeFileCommit.CreateStagingPath(path);
-            if (format == EmailFileFormat.Eml) KeepOriginal(reference, item.Document, writer.Options, cancellationToken);
+            if (format == EmailFileFormat.Eml) KeepOriginal(reference, item, writer.Options, cancellationToken);
             EmailSaveReport result;
             using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
                 result = writer.Write(item.Document, stream, format);
@@ -337,13 +338,13 @@ public sealed partial class EmailStore {
         long bytesWritten = 0;
         long initialLength = output.Length;
         try {
-            EmailStoreItem item = ReadItem(reference, cancellationToken);
+            EmailStoreItem item = ReadItem(reference, EmailStoreItemReadOptions.WithOriginal, cancellationToken);
             AddContentAvailabilityDiagnostic(item, "export-mbox", diagnostics);
             // mbox has no preservation manifest; a received time the Received header does not carry
             // travels in its own header instead.
             MboxReceivedTime.WriteToHeaders(item.Document);
             MboxStatusFlags.WriteToHeaders(item.Document);
-            KeepOriginal(reference, item.Document, writer.Options.MessageOptions, cancellationToken);
+            KeepOriginal(reference, item, writer.Options.MessageOptions, cancellationToken);
             EmailMailboxEntry mailboxEntry = CreateMboxEntry(item.Document);
             EmailSaveReport result = writer.AppendEntries(
                 new[] { mailboxEntry }, output, cancellationToken);

@@ -79,7 +79,9 @@ and text values that a shape leaves to its theme come from the theme and quick
 style of the page: scheme colors, variant colors, and the fill, line and font
 style lists. Values inherited that way stay themed when the file is saved; a
 shape's own cell that names the theme is saved with the color it stands for. A theme's gradient fill
-uses its first color, and theme effects such as shadows are not drawn. All
+uses its first color. Shapes and connectors cast the shadow of their own cells,
+their page or their theme, with its offset, size and blur; glow, soft edges,
+reflections, bevels and oblique or patterned shadows are not drawn. All
 outlines of a shape share one fill, so overlapping outlines leave a hole. Outline
 rows, text margins, connector mirroring and gradient stops that a shape leaves to its
 master or style are taken from there, and members deleted from an instance stay
@@ -92,8 +94,9 @@ cells. Connectors with a fill, such as block arrows, are filled with their
 foreground color. Cached `FillGradient` stops, resolved through the master, paint linear and radial gradients in SVG, PNG and PDF alike. Text backgrounds inherited from text style sheets (`TextBkgnd`, `TextBkgndTrans`) are painted; when no cell or style sheet sets one, text stays transparent as in Visio, in SVG, PNG and PDF alike. Connector labels added through the API save the opaque white background of Visio's Connector style unless their text style sets one.
 Exact native appearance remains unqualified.
 
-This is a lossy conversion. Native page/master/shape names use stable fallback
-names. Formulas, recalculation, unresolved or numeric fields, custom data,
+This is a lossy conversion. Pages, masters and shapes keep their names, and shapes
+keep their user cells and shape data with labels, prompts, formats and cached
+values. Formulas, recalculation, unresolved or numeric fields,
 advanced styling and embedded objects are omitted or
 approximated with diagnostics. Active content is never executed. Original binary
 carriers and binary save-back are not supported.
@@ -428,8 +431,9 @@ foreach (var diagnostic in report.Diagnostics)
 
 The cached profile includes nested group placement, master outlines, native
 geometry visibility flags, multiple connector outlines, physical drawing scale,
-line, arc, ellipse and Bezier rows as exact curves, cached linear and radial
-gradient fills, open, filled-triangle, dot and diamond arrowheads, shape and
+line, arc, ellipse and Bezier rows as exact curves, cached linear, radial and
+rectangular gradient fills, shadows, open, filled, hollow, circle, square,
+diamond, bar and crow's foot arrowheads, shape and
 connector hyperlinks as link areas (links to other pages target the
 `visio-page-<number>` destination that the PDF adapter adds to each page),
 styled runs and paragraphs, cached text frames, and supported bitmap crop,
@@ -458,16 +462,17 @@ The source-qualified report distinguishes policy exclusions from fidelity loss.
 Missing or cyclic background references, connector fills, Shape Data, hyperlink
 targets that are not web, mail, telephone or page targets, and opaque content
 report omissions. Spline and NURBS flattening, builtin outline fallback,
-unsupported reflection formulas, rectangular and path gradients drawn as
-radial gradients, arrow proportions, arrow kinds without a qualified shape
+unsupported reflection formulas, path gradients drawn as
+radial gradients, arrow proportions, arrow kinds 8, 19, 34 to 38, 40, 44 and 45
 (drawn as filled triangles), non-solid fill patterns and text layout report
 approximations.
 Cached outline and shape text-frame reflections follow the placement contract above. Text
 keeps its size: like Visio, text taller than its frame overflows it from the
 aligned edge. An omission is reported when the
 selected fonts still cannot retain all content. Native
-font placement and fitting, theme effects, data graphics and arbitrary ShapeSheet
-recalculation are not qualified. `ThrowIfLoss` rejects reported loss before
+font placement and fitting, theme effects other than shadows and arbitrary ShapeSheet
+recalculation are not qualified. Data graphics are drawn as the shapes Visio saved
+for them and do not change with edited shape data. `ThrowIfLoss` rejects reported loss before
 returning scenes. The [PDF diagram-page mode](../Sources/OfficeIMO.Visio.Pdf/README.md#diagram-pages)
 uses this same owner and preserves its report in the PDF result.
 

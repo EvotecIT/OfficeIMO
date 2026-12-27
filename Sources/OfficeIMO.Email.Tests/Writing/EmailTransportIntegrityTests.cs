@@ -227,6 +227,44 @@ public sealed class EmailTransportIntegrityTests {
         Assert.Equal(severity == OfficeDiagnosticSeverity.Warning, report.HasLoss);
     }
 
+    // Mboxo and Mboxcl readers remove the ">" of such a line, so an attached message is encoded there, and other parts are reported.
+    [Theory]
+    [InlineData("message/rfc822", "\r\n", false)]
+    [InlineData("message/rfc822", "\n", false)]
+    [InlineData("message/rfc822", "\r\n", true)]
+    [InlineData("message/rfc822", "\n", true)]
+    [InlineData("multipart/mixed; boundary=inner", "\r\n", false)]
+    [InlineData("multipart/mixed; boundary=inner", "\n", false)]
+    public void AMailboxKeepsOrReportsQuotedFromLinesInAnAttachment(string type, string lineEnd, bool isParsed) {
+        string attached = (isParsed ? "" : ">From ada Mon Mar  2 10:00:00 2026\n") + "Subject: Attached\n\nText\n>From the start\nFrom here\n>>From there\n";
+        byte[] source = Encoding.ASCII.GetBytes(("From: ada@example.test\nSubject: Outer\nMIME-Version: 1.0\nContent-Type: multipart/mixed; boundary=outer\n\n" +
+            "--outer\nContent-Type: " + type + "\nContent-Disposition: attachment\n\n" + attached + "\n--outer--\n").Replace("\n", lineEnd));
+        var limits = new EmailLoadOptions { PreserveRawSource = true, IncludeEmbeddedMessages = isParsed };
+        foreach (MboxVariant variant in new[] { MboxVariant.Mboxo, MboxVariant.Mboxrd, MboxVariant.Mboxcl, MboxVariant.Mboxcl2 }) {
+            foreach (bool usesSource in new[] { false, true }) {
+                var entry = new EmailMailboxEntry(EmailDocument.Load(source, limits));
+                var options = new EmailMailboxSaveOptions { MboxVariant = variant, LossPolicy = OfficeLossPolicy.Report, MessageOptions = { PreserveRawSource = usesSource } };
+                using var output = new MemoryStream();
+
+                EmailSaveReport report = EmailMailbox.WriteMessages(new[] { entry }, output, options);
+
+                bool isReported = variant is MboxVariant.Mboxo or MboxVariant.Mboxcl && type[1] == 'u';
+                Assert.Equal(isReported, report.HasLoss);
+                Assert.Equal(isReported, report.Diagnostics.Any(static diagnostic => diagnostic is { Code: "EMAIL_MBOX_CONTENT_CHANGED", Severity: OfficeDiagnosticSeverity.Warning }));
+                output.Position = 0;
+                EmailDocument stored = Assert.Single(EmailMailbox.Load(output, new EmailMailboxLoadOptions { MboxVariant = variant, LoadOptions = limits }).Messages).Document;
+                EmailAttachment attachment = Assert.Single(stored.Attachments);
+                // A parsed message is written again, so its text counts and not its bytes.
+                string content = attachment.EmbeddedDocument?.Body.Text ?? Encoding.ASCII.GetString(attachment.Content!);
+                string expected = attachment.EmbeddedDocument == null ? attached : attached.Substring(attached.IndexOf("\n\n", StringComparison.Ordinal) + 2);
+                Assert.Equal(!isReported, content.Replace("\r\n", "\n").TrimEnd('\n') == expected.TrimEnd('\n'));
+                options.LossPolicy = OfficeLossPolicy.Fail;
+                if (isReported) Assert.Throws<OfficeConversionException>(() => EmailMailbox.WriteMessages(new[] { entry }, new MemoryStream(), options));
+                else EmailMailbox.WriteMessages(new[] { entry }, new MemoryStream(), options);
+            }
+        }
+    }
+
     [Theory]
     [InlineData(20000, 0)]
     [InlineData(1, 200)]

@@ -303,7 +303,7 @@ namespace OfficeIMO.Visio {
                 HasExplicitLineColorTrans = source.HasExplicitLineColorTrans,
                 InheritsLoadedPaint = source.InheritsLoadedPaint,
                 LoadedPaintMaster = source.LoadedPaintMaster,
-                ThemeCells = source.ThemeCells, ThemeLook = source.ThemeLook,
+                ThemeCells = source.ThemeCells, ThemeLook = source.ThemeLook, Shadow = source.Shadow,
                 InheritedBeginArrowCode = source.InheritedBeginArrowCode, InheritedEndArrowCode = source.InheritedEndArrowCode,
                 InheritedBeginArrowSize = source.InheritedBeginArrowSize, InheritedEndArrowSize = source.InheritedEndArrowSize,
                 LoadedFillColor = source.LoadedFillColor, LoadedFillPattern = source.LoadedFillPattern, NativeFillCells = source.NativeFillCells.Select(cell => new XElement(cell)).ToList(),
