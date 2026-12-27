@@ -115,8 +115,10 @@ public sealed partial class TableBlock {
             return false;
         }
 
-        for (int i = 0; i < container.ChildBlocks.Count; i++) {
-            if (ContainsUnsafeRawHtmlTableCellBlock(container.ChildBlocks[i])) {
+        // Tables and definition lists build this list on every read.
+        IReadOnlyList<IMarkdownBlock> children = container.ChildBlocks;
+        for (int i = 0; i < children.Count; i++) {
+            if (ContainsUnsafeRawHtmlTableCellBlock(children[i])) {
                 return true;
             }
         }

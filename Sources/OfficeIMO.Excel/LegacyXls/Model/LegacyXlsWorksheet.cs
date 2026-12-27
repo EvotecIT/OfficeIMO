@@ -6,6 +6,8 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
     /// </summary>
     internal sealed class LegacyXlsWorksheet {
         private readonly List<LegacyXlsCell> _cells = new();
+        private readonly Dictionary<(int Row, int Column), int> _formulaCells = new();
+        private int _indexedCells;
         private readonly List<LegacyXlsColumnLayout> _columns = new();
         private readonly List<LegacyXlsCellWatch> _cellWatches = new();
         private readonly List<LegacyXlsComment> _comments = new();
@@ -439,15 +441,18 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
                 cell.Row, cell.Column, LegacyXlsCellValueKind.Text, value, cell.StyleIndex, isFormula: true, cell.FormulaText));
 
         private bool TryReplaceFormulaCell(int row, int column, Func<LegacyXlsCell, LegacyXlsCell> replace) {
-            for (int i = _cells.Count - 1; i >= 0; i--) {
-                LegacyXlsCell cell = _cells[i];
-                if (cell.Row == row && cell.Column == column && cell.IsFormula) {
-                    _cells[i] = replace(cell);
-                    return true;
+            // The cell is nearly always the last one read. Cells that wait for a later record are found by position.
+            int index = _cells.Count - 1;
+            if (index < 0 || _cells[index].Row != row || _cells[index].Column != column || !_cells[index].IsFormula) {
+                for (; _indexedCells < _cells.Count; _indexedCells++) {
+                    LegacyXlsCell indexed = _cells[_indexedCells];
+                    if (indexed.IsFormula) _formulaCells[(indexed.Row, indexed.Column)] = _indexedCells;
                 }
+                if (!_formulaCells.TryGetValue((row, column), out index)) return false;
             }
 
-            return false;
+            _cells[index] = replace(_cells[index]);
+            return true;
         }
 
         internal void AddDataTable(LegacyXlsDataTable dataTable) {

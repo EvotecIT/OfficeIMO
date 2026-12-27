@@ -326,7 +326,8 @@ namespace OfficeIMO.Visio {
 
         private static string StripOuterGuard(string value) {
             string normalized = value.Trim();
-            while (TryGetFullFunctionArgument(normalized, "GUARD", out string? argument)) {
+            // Guards are not nested in practice; a formula that keeps nesting them is left to its stored value.
+            for (int depth = 0; depth < 64 && TryGetFullFunctionArgument(normalized, "GUARD", out string? argument); depth++) {
                 normalized = argument!.Trim();
             }
 

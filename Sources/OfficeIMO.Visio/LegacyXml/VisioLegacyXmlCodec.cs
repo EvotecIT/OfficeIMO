@@ -139,15 +139,18 @@ internal static partial class VisioLegacyXmlCodec {
     private static void ReportUnmodeledConnectors(XElement root, VisioXmlConversionReport report, CancellationToken cancellationToken) {
         foreach (XElement page in root.Descendants().Where(element => element.Name == Modern + "Page" || element.Name == Modern + "Master")) {
             cancellationToken.ThrowIfCancellationRequested();
-            var connects = page.Element(Modern + "Connects")?.Elements(Modern + "Connect").ToList() ?? new List<XElement>();
+            ILookup<string?, XElement> connects = (page.Element(Modern + "Connects")?.Elements(Modern + "Connect") ?? Enumerable.Empty<XElement>())
+                .ToLookup(connect => (string?)connect.Attribute("FromSheet"));
+            HashSet<string?>? shapeIds = null;
             foreach (XElement shape in page.Element(Modern + "Shapes")?.Elements(Modern + "Shape") ?? Enumerable.Empty<XElement>()) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!shape.Elements(Modern + "Cell").Any(cell => (string?)cell.Attribute("N") == "OneD" && (string?)cell.Attribute("V") == "1")) continue;
                 string? id = (string?)shape.Attribute("ID");
-                var endpoints = connects.Where(connect => (string?)connect.Attribute("FromSheet") == id).ToList();
+                var endpoints = connects[id].ToList();
                 bool ReadableEndpoint(string prefix) {
                     XElement? connect = endpoints.FirstOrDefault(c => (string?)c.Attribute("FromCell") == prefix + "X");
-                    if (connect != null) return page.Descendants(Modern + "Shape").Any(target => (string?)target.Attribute("ID") == (string?)connect.Attribute("ToSheet"));
+                    if (connect != null) return (shapeIds ??= new HashSet<string?>(page.Descendants(Modern + "Shape").Select(target => (string?)target.Attribute("ID"))))
+                        .Contains((string?)connect.Attribute("ToSheet"));
                     return new[] { prefix + "X", prefix + "Y" }.All(name =>
                         OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse((string?)shape.Elements(Modern + "Cell").FirstOrDefault(c => (string?)c.Attribute("N") == name)?.Attribute("V"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double number) &&
                         !double.IsNaN(number) && !double.IsInfinity(number));

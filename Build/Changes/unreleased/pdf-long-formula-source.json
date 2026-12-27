@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 4955,
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Text with thousands of characters and no spaces, such as the source of a deeply nested formula, is written to PDF in about a second instead of half a minute."
+}

@@ -33,24 +33,34 @@ internal sealed partial class XpsSvgConverter {
         var reference = XpsResourceSyntax.ImageSource((string?)brush.Attribute("ImageSource") ?? throw new InvalidDataException("Missing image source."));
         string name = XpsPackage.Resolve(part, reference.Image), type = _page.Document.ContentType(name);
         if (type != "image/png" && type != "image/jpeg" && type != "image/tiff" && type != "image/jxr" && type != "image/vnd.ms-photo") { Loss("Image codec: " + type); return; }
+        if (PrepareImage(part, name, type, reference.Profile) is not { } prepared) return;
+        byte[] bytes = prepared.Bytes;
+        EnsureOutputCapacity(((long)bytes.Length + 2) / 3 * 4 + 128);
+        var image = Element("image", new XAttribute("href", "data:" + prepared.Type + ";base64," + System.Convert.ToBase64String(bytes)),
+            new XAttribute("x", "0"), new XAttribute("y", "0"), new XAttribute("width", N(prepared.Width)), new XAttribute("height", N(prepared.Height)), new XAttribute("preserveAspectRatio", "none"));
+        ProjectTile(brush, target, attribute, image, source, viewport, scope);
+    }
+    /// <summary>The image as the page shows it, decoded once however many brushes use it, or null when it can't be shown.</summary>
+    private XpsImageCache.Image? PrepareImage(string part, string name, string type, string? profile) {
+        string? profilePart = profile == null ? null : XpsPackage.Resolve(part, profile);
+        if (_images.TryGet(name, profilePart, out var image)) return image;
         byte[] bytes = _page.Document.Part(name);
         var imageFormat = OfficeIMO.OfficeImageInfo.FromContentType(type);
         if (imageFormat == OfficeIMO.OfficeImageFormat.JpegXr && OfficeIMO.Drawing.OfficeJpegXrDecoder.HasSignature(bytes) &&
             !OfficeIMO.Drawing.OfficeJpegXrDecoder.TryIdentify(bytes, _token, out _)) {
-            Loss("Unsupported JPEG-XR encoding"); return;
+            Loss("Unsupported JPEG-XR encoding"); return null;
         }
         if (!OfficeIMO.OfficeImageReader.TryIdentifyByContent(bytes, null, _token, out var info, ignoreTiffOrientation: true) || info.Format != imageFormat)
             throw new InvalidDataException("Image resource does not match its declared encoding.");
         double width = info.Width * 96D / (info.DpiX > 0 ? info.DpiX : 96D), height = info.Height * 96D / (info.DpiY > 0 ? info.DpiY : 96D);
-        if (!TryPrepareImageColor(bytes, imageFormat, part, name, reference.Profile, out var raster)) return;
+        if (!TryPrepareImageColor(bytes, imageFormat, part, name, profile, out var raster)) return null;
         if (raster != null) {
             bytes = OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(raster, OfficeIMO.OfficeImageExportFormat.Png, null, 16 * 1024 * 1024, _token);
             type = "image/png";
         }
-        EnsureOutputCapacity(((long)bytes.Length + 2) / 3 * 4 + 128);
-        var image = Element("image", new XAttribute("href", "data:" + type + ";base64," + System.Convert.ToBase64String(bytes)),
-            new XAttribute("x", "0"), new XAttribute("y", "0"), new XAttribute("width", N(width)), new XAttribute("height", N(height)), new XAttribute("preserveAspectRatio", "none"));
-        ProjectTile(brush, target, attribute, image, source, viewport, scope);
+        image = new XpsImageCache.Image(bytes, type, width, height);
+        _images.Add(name, profilePart, image, raster != null);
+        return image;
     }
     private void VisualBrush(XElement brush, XElement target, string attribute, Dictionary<string, Resource> scope, string part, int depth) {
         Charge(depth);
@@ -59,7 +69,7 @@ internal sealed partial class XpsSvgConverter {
         if (!TileCoordinates(brush, out var source, out var viewport)) { Set(target, attribute, "none"); return; }
         if (!_visualStack.Add(brush)) throw new InvalidDataException("Cyclic XPS visual brush.");
         try {
-            XElement? visual = brush.Element(brush.Name.Namespace + "VisualBrush.Visual")?.Elements().SingleOrDefault();
+            XElement? visual = PropertyValue(brush, "Visual");
             if (brush.Attribute("Visual") is XAttribute reference) {
                 if (visual != null) throw new InvalidDataException("A visual brush cannot have both inline and referenced content.");
                 Resource resource = ResolveResource(reference.Value, scope)!; visual = resource.Value; part = resource.Part;

@@ -10,6 +10,7 @@ internal sealed partial class XpsSvgConverter {
     private readonly bool _explicitPageLinks;
     private readonly bool _nativeDrawing;
     private readonly CancellationToken _token;
+    private readonly XpsImageCache _images;
     private readonly List<string> _diagnostics = new();
     private readonly XElement _defs;
     private readonly Dictionary<XElement, XElement> _brushFills = new();
@@ -22,7 +23,7 @@ internal sealed partial class XpsSvgConverter {
     private int _outputNodes;
     private readonly Dictionary<string, XElement> _resourceDictionaries = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, OfficeIMO.Drawing.OfficeTrueTypeFont> _fonts = new(StringComparer.OrdinalIgnoreCase);
-    internal XpsSvgConverter(XpsPage page, CancellationToken token, bool explicitPageLinks = false, bool nativeDrawing = false) { _nativeDrawing = nativeDrawing; _explicitPageLinks = explicitPageLinks; _page = page; _token = token; _defs = Element("defs"); }
+    internal XpsSvgConverter(XpsPage page, CancellationToken token, bool explicitPageLinks = false, bool nativeDrawing = false, XpsImageCache? images = null) { _images = images ?? new XpsImageCache(); _nativeDrawing = nativeDrawing; _explicitPageLinks = explicitPageLinks; _page = page; _token = token; _defs = Element("defs"); }
     private sealed class Resource {
         internal Resource(XElement value, string part) { Value = value; Part = part; }
         internal XElement Value { get; }
@@ -166,6 +167,16 @@ internal sealed partial class XpsSvgConverter {
             ? fragment : "page-" + (index + 1).ToString(CultureInfo.InvariantCulture) + ".svg" + fragment;
     }
 
+    /// <summary>The one element a property element holds, such as the brush in Path.Fill.</summary>
+    private static XElement? PropertyValue(XElement owner, string property) {
+        XElement? value = null;
+        foreach (XElement child in owner.Element(owner.Name.Namespace + (owner.Name.LocalName + "." + property))?.Elements() ?? Enumerable.Empty<XElement>()) {
+            if (value != null) throw new InvalidDataException("An XPS property element holds more than one value: " + owner.Name.LocalName + "." + property);
+            value = child;
+        }
+        return value;
+    }
+
     private static double Unit(string value) {
         double number = XpsPackage.Number(value);
         if (number < 0 || number > 1) throw new InvalidDataException("XPS opacity must be between 0 and 1.");
@@ -173,7 +184,7 @@ internal sealed partial class XpsSvgConverter {
     }
     private string? Transform(XElement element, Dictionary<string, Resource> resources, string property = "RenderTransform") {
         string? value = (string?)element.Attribute(property);
-        XElement? matrix = element.Element(element.Name.Namespace + (element.Name.LocalName + "." + property))?.Elements().SingleOrDefault();
+        XElement? matrix = PropertyValue(element, property);
         if (value?.StartsWith("{", StringComparison.Ordinal) == true) matrix = ResolveResource(value, resources)!.Value;
         if (matrix != null) {
             if (matrix.Name.LocalName != "MatrixTransform") { Loss("Non-matrix transform"); return null; }
@@ -208,7 +219,7 @@ internal sealed partial class XpsSvgConverter {
     }
     private string? Geometry(XElement e, string property, Dictionary<string, Resource> scope) {
         string? value = (string?)e.Attribute(property);
-        XElement? geometry = e.Element(e.Name.Namespace + (e.Name.LocalName + "." + property))?.Elements().SingleOrDefault();
+        XElement? geometry = PropertyValue(e, property);
         if (value?.StartsWith("{", StringComparison.Ordinal) == true) geometry = ResolveResource(value, scope)!.Value;
         if (geometry == null) return value;
         if (geometry.Name.LocalName != "PathGeometry") { Loss("Geometry: " + geometry.Name.LocalName); return null; }

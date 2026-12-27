@@ -404,6 +404,41 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
 
         internal List<XlsImportDiagnostic> MutableDiagnostics => _diagnostics;
 
+        // Shared formulas and rich shared strings are stored once and written out for every cell that uses them.
+        private const long MaxExpandedCharacters = 128L * 1024 * 1024;
+        private long _expandedCharacters;
+        private long? _createdCellAllowance;
+        private bool _createdCellLimitReported;
+
+        /// <summary>
+        /// Counts cells that a link or table range creates although the file does not store them; false, reported once, when
+        /// the workbook would grow far beyond the cells it has.
+        /// </summary>
+        internal bool TryCreateCells(int firstRow, int firstColumn, int lastRow, int lastColumn) {
+            long cells = Math.Max(0L, lastRow - firstRow + 1L) * Math.Max(0L, lastColumn - firstColumn + 1L);
+            _createdCellAllowance ??= 1_000_000L + 4L * Worksheets.Sum(static sheet => (long)sheet.Cells.Count);
+            if (cells > _createdCellAllowance) {
+                if (!_createdCellLimitReported) {
+                    _createdCellLimitReported = true;
+                    _diagnostics.Add(new XlsImportDiagnostic(OfficeDiagnosticSeverity.Warning, "xls-biff-range-style-limit",
+                        "A link or table covers far more cells than the workbook stores; the link or table is kept, and the cells that the file does not store get no formatting from it."));
+                }
+                return false;
+            }
+            _createdCellAllowance -= cells;
+            return true;
+        }
+
+        /// <summary>Counts text that is repeated for a cell; false, reported once, when the workbook repeats too much of it.</summary>
+        internal bool TryExpandText(long characters) {
+            if (_expandedCharacters > MaxExpandedCharacters) return false;
+            _expandedCharacters += characters;
+            if (_expandedCharacters <= MaxExpandedCharacters) return true;
+            _diagnostics.Add(new XlsImportDiagnostic(OfficeDiagnosticSeverity.Warning, "xls-biff-repeated-text-limit",
+                $"Shared formulas and formatted strings repeat more than {MaxExpandedCharacters} characters; the remaining cells keep their values without formulas and mixed formatting."));
+            return false;
+        }
+
         internal void AddCellStyle(LegacyXlsCellStyle style) {
             _cellStyles.Add(style);
         }

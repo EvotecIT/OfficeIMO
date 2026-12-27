@@ -78,8 +78,7 @@ public sealed partial class EmailStore {
                 } catch (OperationCanceledException) {
                     throw;
                 } catch (Exception exception) when (effective.ContinueOnError &&
-                    (exception is InvalidDataException || exception is NotSupportedException ||
-                     exception is IOException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore })) {
+                    IsUnreadableItem(exception)) {
                     complete = false;
                     diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_REMINDER_ITEM_FAILED",
                         exception.Message, OfficeDiagnosticSeverity.Error,

@@ -81,7 +81,7 @@ public static partial class MarkdownPdfConverterExtensions {
             return;
         }
 
-        string anchor = document.GetHeadingAnchor(heading);
+        string anchor = options.Anchors?.GetHeadingAnchor(heading) ?? document.GetHeadingAnchor(heading);
         if (!string.IsNullOrWhiteSpace(anchor)) {
             options.Anchors?.RegisterNamed(pdf, anchor);
         }

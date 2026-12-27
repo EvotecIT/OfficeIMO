@@ -50,6 +50,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
 
         private readonly List<LegacyPptSlide> _slides = new();
         private readonly List<LegacyPptMaster> _masters = new();
+        private readonly HashSet<uint> _readNotesOffsets = new();
         private readonly List<OfficeArtBlipStoreEntry> _blipStoreEntries = new();
         private readonly List<LegacyPptPictureBullet> _pictureBullets = new();
         private readonly Dictionary<ushort, LegacyPptPictureBullet>
@@ -210,7 +211,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             ParseDocumentHeaderFooterSettings(document, options);
 
             cancellationToken.ThrowIfCancellationRequested();
-            ParseBlipStore(document, package, options);
+            ParseBlipStore(document, package, options, cancellationToken);
             ParsePictureBullets(document, options);
             ParseFontCollection(document, options);
             ParseSoundCollection(document, options);
@@ -247,6 +248,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             }
 
             int slideIndex = 0;
+            var readSlides = new HashSet<uint>();
             foreach (LegacyPptRecord slidePersist in slidePersists) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (slidePersist.PayloadLength < 16) {
@@ -259,6 +261,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 if (!persistOffsets.TryGetValue(persistId, out uint slideOffset)) {
                     AddDiagnostic("ppt-slide-persist-missing", OfficeDiagnosticSeverity.Warning,
                         $"Slide {slideId} references missing persist object {persistId}.", slidePersist.Offset);
+                    continue;
+                }
+                if (!readSlides.Add(slideOffset)) {
+                    AddDiagnostic("ppt-slide-persist-repeated", OfficeDiagnosticSeverity.Warning,
+                        $"Slide {slideId} repeats the persist object of another slide and was skipped.", slidePersist.Offset);
                     continue;
                 }
 
@@ -314,6 +321,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxMasterCount", options.MaxMasterCount,
                     message: $"The binary PowerPoint master count {masterPersists.Length} exceeds {options.MaxMasterCount}.");
             }
+            var readMasters = new HashSet<uint>();
             foreach (LegacyPptRecord masterPersist in masterPersists) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (masterPersist.PayloadLength < 20) {
@@ -326,6 +334,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 if (!persistOffsets.TryGetValue(persistId, out uint masterOffset)) {
                     AddDiagnostic("ppt-master-persist-missing", OfficeDiagnosticSeverity.Warning,
                         $"Master 0x{masterId:X8} references missing persist object {persistId}.", masterPersist.Offset);
+                    continue;
+                }
+                if (!readMasters.Add(masterOffset)) {
+                    AddDiagnostic("ppt-master-persist-repeated", OfficeDiagnosticSeverity.Warning,
+                        $"Master 0x{masterId:X8} repeats the persist object of another master and was skipped.", masterPersist.Offset);
                     continue;
                 }
 
@@ -742,17 +755,16 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 ResolveShapeColor(stop.Color, colorScheme), stop.Position)).ToArray();
 
         private void ParseBlipStore(LegacyPptRecord document, LegacyPptPackage package,
-            LegacyPptImportOptions options) {
+            LegacyPptImportOptions options, CancellationToken cancellationToken) {
             LegacyPptRecord? store = document.DescendantsAndSelf()
                 .FirstOrDefault(record => record.Type == OfficeArtBStoreContainer);
             if (store == null) return;
             byte[]? picturesStream = package.PicturesStream;
-            OfficeArtBlipStoreEntryReader.DelayedBlipPayloadHashCache?
-                delayedPayloadHashCache = picturesStream == null
-                    ? null
-                    : new OfficeArtBlipStoreEntryReader
-                        .DelayedBlipPayloadHashCache(picturesStream);
+            // Entries that point at the same picture in the stream share one decoded result.
+            var delayedReadCache = new OfficeArtBlipStoreEntryReader.DelayedBlipReadCache(
+                picturesStream ?? Array.Empty<byte>());
             foreach (LegacyPptRecord fbse in store.Children.Where(record => record.Type == OfficeArtFbse)) {
+                cancellationToken.ThrowIfCancellationRequested();
                 byte[] bytes = fbse.CopyRecordBytes();
                 int remainingDecodedBytes = _decodedStorageBudget
                     .RemainingAllocationBytes;
@@ -760,7 +772,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     remainingDecodedBytes);
                 if (OfficeArtBlipStoreEntryReader.TryRead(bytes, 8, fbse.PayloadLength, fbse.Instance,
                         picturesStream, out OfficeArtBlipStoreEntry? entry,
-                        perImageLimit, delayedPayloadHashCache)
+                        perImageLimit, delayedReadCache)
                     && entry != null) {
                     if (entry.WasImageRejectedBySizeLimit
                         && remainingDecodedBytes <= options.MaxInputBytes) {
@@ -774,7 +786,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 }
             }
             DelayedBlipPayloadHashRangeCount =
-                delayedPayloadHashCache?.UniqueRangeCount ?? 0;
+                delayedReadCache.PayloadHashes.UniqueRangeCount;
         }
 
         private static int? ReadPictureStoreIndex(OfficeArtShapeStyle style) {

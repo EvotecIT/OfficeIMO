@@ -240,9 +240,10 @@ public partial class MarkdownDocument : MarkdownObject {
             return Array.Empty<HeadingInfo>();
         }
 
+        var (_, headingCatalog) = GetBlocksAndHeadingSlugs();
         var infos = new HeadingInfo[headings.Length];
         for (int i = 0; i < headings.Length; i++) {
-            infos[i] = new HeadingInfo(headings[i], GetHeadingAnchor(headings[i]));
+            infos[i] = new HeadingInfo(headings[i], headingCatalog.GetHeadingAnchor(headings[i]));
         }
         return infos;
     }
@@ -360,8 +361,10 @@ public partial class MarkdownDocument : MarkdownObject {
         }
 
         if (block is IChildMarkdownBlockContainer container) {
-            for (int i = 0; i < container.ChildBlocks.Count; i++) {
-                foreach (var descendant in EnumerateBlockAndDescendants(container.ChildBlocks[i])) {
+            // Tables and definition lists build this list on every read.
+            IReadOnlyList<IMarkdownBlock> children = container.ChildBlocks;
+            for (int i = 0; i < children.Count; i++) {
+                foreach (var descendant in EnumerateBlockAndDescendants(children[i])) {
                     yield return descendant;
                 }
             }
@@ -385,8 +388,10 @@ public partial class MarkdownDocument : MarkdownObject {
         }
 
         if (block is IChildMarkdownBlockContainer container) {
-            for (int i = 0; i < container.ChildBlocks.Count; i++) {
-                foreach (var descendant in EnumerateListItems(container.ChildBlocks[i])) {
+            // Tables and definition lists build this list on every read.
+            IReadOnlyList<IMarkdownBlock> children = container.ChildBlocks;
+            for (int i = 0; i < children.Count; i++) {
+                foreach (var descendant in EnumerateListItems(children[i])) {
                     yield return descendant;
                 }
             }

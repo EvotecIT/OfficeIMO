@@ -17,7 +17,7 @@ internal sealed partial class XpsSvgConverter {
     }
 
     private GeometryProjection? PathProjection(XElement path, Dictionary<string, Resource> scope) {
-        XElement? geometry = path.Element(path.Name.Namespace + "Path.Data")?.Elements().SingleOrDefault();
+        XElement? geometry = PropertyValue(path, "Data");
         string? value = (string?)path.Attribute("Data");
         if (value?.StartsWith("{", StringComparison.Ordinal) == true) geometry = ResolveResource(value, scope)!.Value;
         if (geometry?.Name.LocalName != "PathGeometry" || geometry.Attribute("Figures") != null) return null;

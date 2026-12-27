@@ -638,6 +638,7 @@ internal static partial class IWorkPagesReader {
         IWorkDiagnosticList diagnostics, HashSet<ulong> incompleteTextStorages,
         List<IWorkObjectIdentity> omittedUnits,
         ref bool supportsEditableReconstruction) {
+        projectionBudget.AddDrawableReferences(message.FieldCount(field));
         var storagePositions = new List<int>();
         IReadOnlyList<IWorkArchiveRecord> storages = references.ReadAll(
             archive, message, field, out int unresolvedStorageCount, allowedType: type => type == TextStorageArchive,

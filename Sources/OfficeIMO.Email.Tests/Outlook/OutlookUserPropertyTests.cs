@@ -78,10 +78,13 @@ public sealed class OutlookUserPropertyTests {
         Assert.Equal(2, document.UserProperties.Definitions.Count);
     }
 
-    [Fact]
-    public void CorruptDefinitionStreamBlocksUnsafeRewriteTransactionally() {
+    [Theory]
+    [InlineData("03010100000045")]
+    // The name of the field is half of a surrogate pair.
+    [InlineData("0301010000004500000008000000000001004ED9")]
+    public void CorruptDefinitionStreamBlocksUnsafeRewriteTransactionally(string stream) {
         var document = EmailDocument.Create();
-        byte[] corrupt = new byte[] { 0x03, 0x01, 0x01, 0x00, 0x00, 0x00, 0x45 };
+        byte[] corrupt = Enumerable.Range(0, stream.Length / 2).Select(index => Convert.ToByte(stream.Substring(index * 2, 2), 16)).ToArray();
         document.Mapi.Set(MapiKnownProperties.PidLid.PropertyDefinitionStream, corrupt);
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>

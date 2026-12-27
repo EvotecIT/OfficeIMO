@@ -236,11 +236,26 @@ public sealed class DrawingOfficeArtBlipTests {
             out OfficeArtBlipStoreEntry? smaller, png.Length - 1, cache));
         Assert.True(smaller!.WasImageRejectedBySizeLimit);
         Assert.Empty(smaller.ImageBytes);
+        Assert.Same(cache.Read(blip, 0, blip.Length, png.Length).ImageBytes, cache.Read(blip, 0, blip.Length, png.Length + 1).ImageBytes);
         byte[] truncated = BuildFbse(Array.Empty<byte>(), 0, (uint)blip.Length - 1);
         Assert.True(OfficeArtBlipStoreEntryReader.TryRead(truncated, 0, truncated.Length, 6, blip,
             out OfficeArtBlipStoreEntry? partial, png.Length, cache));
         Assert.True(partial!.IsPayloadTruncated);
         Assert.Empty(partial.ImageBytes);
+
+        byte[] metafile = new byte[34 + 4];
+        WriteUInt32(metafile, 0, 200);
+        WriteUInt32(metafile, 28, 4);
+        metafile[32] = 0xFE;
+        byte[] vector = BuildBlipRecord(0x03D4, 0xF01A, metafile, includeTag: false);
+        var vectorCache = new OfficeArtBlipStoreEntryReader.DelayedBlipReadCache(vector);
+        Assert.Equal(4, vectorCache.Read(vector, 0, vector.Length, 200).ImageBytes!.Length);
+        Assert.True(vectorCache.Read(vector, 0, vector.Length, 199).WasImageRejectedBySizeLimit);
+
+        byte[] bitmap = BuildBlipRecord(0x07A8, 0xF01F, new byte[27]);
+        var bitmapCache = new OfficeArtBlipStoreEntryReader.DelayedBlipReadCache(bitmap);
+        Assert.False(bitmapCache.Read(bitmap, 0, bitmap.Length, 100).WasImageRejectedBySizeLimit);
+        Assert.True(bitmapCache.Read(bitmap, 0, bitmap.Length, 40).WasImageRejectedBySizeLimit);
     }
 
     [Fact]

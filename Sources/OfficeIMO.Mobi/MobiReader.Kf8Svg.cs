@@ -180,7 +180,7 @@ internal static partial class MobiReader {
 
             XElement CopyDom(IElement element) {
                 token.ThrowIfCancellationRequested();
-                var svgNode = new XElement(XName.Get(element.LocalName, element.NamespaceUri ?? string.Empty));
+                var svgNode = new XElement(XName.Get(IsXmlId(element.LocalName) ? element.LocalName : XmlConvert.EncodeLocalName(element.LocalName), element.NamespaceUri ?? string.Empty));
                 foreach (IAttr attribute in element.Attributes) {
                     if (!IsXmlId(attribute.LocalName) || attribute.Name == "xmlns" || attribute.LocalName == "id") continue;
                     svgNode.SetAttributeValue(XName.Get(attribute.LocalName, attribute.NamespaceUri ?? string.Empty), XmlText(attribute.Value));

@@ -9,7 +9,8 @@ namespace OfficeIMO.Excel {
         private ExcelImage AddRangeImageCore(string range, byte[] imageBytes, string contentType = "image/png",
             OfficeLength offsetX = default, OfficeLength offsetY = default, OfficeLength endOffsetX = default, OfficeLength endOffsetY = default,
             string? name = null, string? altText = null, string? title = null, bool lockAspectRatio = true,
-            ExcelDrawingPlacement placement = ExcelDrawingPlacement.MoveAndSize, double rotationDegrees = 0, bool deduplicate = false) {
+            ExcelDrawingPlacement placement = ExcelDrawingPlacement.MoveAndSize, double rotationDegrees = 0, bool deduplicate = false,
+            Dictionary<byte[], ExcelPartRef>? storedParts = null) {
             if (imageBytes == null || imageBytes.Length == 0) throw new ArgumentException("Image bytes are required.", nameof(imageBytes));
             var (startRow, startColumn, endRow, endColumn) = ParseImageRange(range);
             ExcelImage? image = null;
@@ -17,7 +18,7 @@ namespace OfficeIMO.Excel {
                 ExcelPartRef drawingPart = GetOrCreateDrawingsPart();
                 OfficeXmlNode picture = drawingPart.Root.New(Xdr, "pic");
                 OfficeXmlNode blipFill = picture.New(Xdr, "blipFill");
-                OfficeXmlNode blip = CreatePictureBlip(drawingPart, blipFill, imageBytes, contentType, deduplicate);
+                OfficeXmlNode blip = CreatePictureBlip(drawingPart, blipFill, imageBytes, contentType, deduplicate, storedParts);
 
                 uint drawingId = NextDrawingId(drawingPart);
                 string resolvedName = string.IsNullOrWhiteSpace(name) ? $"Picture {drawingId}" : name!.Trim();
