@@ -460,6 +460,25 @@ public partial class Word {
         Assert.All(rules, rule => Assert.InRange(rule.Left, 123D, 125D));
     }
 
+    // Up to Word 2010's layout the grid of a table without an indent starts at the margin, however thick its border is, and
+    // the text of a floating table starts at its position. The text stays inside the border.
+    [Theory]
+    [InlineData(4, 0, 72D, 72.25D)]
+    [InlineData(36, 0, 72D, 74.25D)]
+    [InlineData(36, 108, 72D, 77.4D)]
+    [InlineData(12, 0, 71.25D, 72D, true)]
+    [InlineData(36, 30, 69.75D, 72D, true)]
+    public void SaveAsPdf_ThickTableBorderBeforeWord2013MovesTheTextInsteadOfTheGrid(int size, int margin, double border, double text, bool floating = false) {
+        string sides = string.Concat(new[] { "top", "left", "bottom", "right" }.Select(side => $"<w:{side} w:val=\"single\" w:sz=\"{size}\" w:space=\"0\" w:color=\"000000\"/>"));
+        using PdfPigDocument pdf = RenderTextFlow("<w:tbl><w:tblPr>" + (floating ? "<w:tblpPr w:vertAnchor=\"text\" w:horzAnchor=\"margin\" w:tblpY=\"1\"/>" : null) +
+            $"<w:tblW w:w=\"6000\" w:type=\"dxa\"/><w:tblBorders>{sides}</w:tblBorders><w:tblLayout w:type=\"fixed\"/><w:tblCellMar><w:left w:w=\"{margin}\" w:type=\"dxa\"/><w:right w:w=\"{margin}\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr>" +
+            "<w:tblGrid><w:gridCol w:w=\"6000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"6000\" w:type=\"dxa\"/></w:tcPr><w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>",
+            string.Format(TextFlowDefaults, string.Empty), compatibilityMode: 14);
+        var left = pdf.GetPage(1).Paths.Select(path => path.GetBoundingRectangle()!.Value).Where(box => box.Height > 10D && box.Width < 6D).OrderBy(box => box.Left).First();
+        Assert.Equal(border, (left.Left + left.Right) / 2D, 0.3D);
+        Assert.Equal(text, pdf.GetPage(1).Letters[0].StartBaseLine.X, 0.3D);
+    }
+
     private static PdfPigDocument RenderTextFlow(string body, string styles,
         string numberingLevel = "<w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr>", string? footnotes = null, int compatibilityMode = 15,
         WordPdfMarkupView? markup = null, string multiLevelType = "multilevel", string numberFormat = "decimal", string? settings = null,
