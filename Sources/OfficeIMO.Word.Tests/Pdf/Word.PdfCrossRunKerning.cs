@@ -64,4 +64,68 @@ public sealed class WordPdfCrossRunKerningTests {
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return pdf.GetPage(1).Letters.Where(letter => letter.Value is "A" or "V").ToArray();
     }
+
+    // Word does not kern the letters beside an optional hyphen that stays hidden, in one run or between runs.
+    [Theory]
+    [InlineData("A\u00ADV", null)]
+    [InlineData("A\u00AD", "V")]
+    [InlineData("A", "\u00ADV")]
+    public void LettersBesideAHiddenOptionalHyphenAreNotKerned(string first, string? second) {
+        double Advance(bool kerned, params string?[] texts) {
+            using var document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph();
+            paragraph.Edit(p => {
+                p.RemoveAllChildren<Run>();
+                foreach (string text in texts.OfType<string>()) {
+                    var run = new Run(new RunProperties(
+                        new RunFonts { Ascii = ManagedTextShapingTestAssets.FamilyName, HighAnsi = ManagedTextShapingTestAssets.FamilyName },
+                        new Kern { Val = kerned ? 2U : 0U }, new FontSize { Val = "40" }));
+                    foreach (char character in text)
+                        run.Append(character == '\u00AD' ? new SoftHyphen() : new Text(character.ToString()));
+                    p.Append(run);
+                }
+            });
+            var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+            options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(ManagedTextShapingTestAssets.FamilyName,
+                ManagedTextShapingTestAssets.CreateFontWithPairPositioning('A', 'V')));
+            byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
+                .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
+            using var pdf = PdfPigDocument.Open(bytes);
+            Letter[] letters = pdf.GetPage(1).Letters.Where(letter => letter.Value is "A" or "V").ToArray();
+            Assert.Equal("AV", PdfReadDocument.Open(bytes).ExtractText().Trim());
+            return letters[1].StartBaseLine.X - letters[0].StartBaseLine.X;
+        }
+        double nominal = Advance(false, "AV");
+        Assert.NotEqual(nominal, Advance(true, "AV"), 1);
+        Assert.Equal(nominal, Advance(true, first, second), 3);
+    }
+
+    // Without system fonts or a registered font the text is drawn with a standard font, whose U+00AD is a visible hyphen.
+    [Theory]
+    [InlineData("body", false)]
+    [InlineData("body", true)]
+    [InlineData("cell", false)]
+    [InlineData("header", true)]
+    [InlineData("footer", false)]
+    public void OptionalHyphenInsideALineStaysHiddenInAStandardFont(string route, bool kerned) {
+        using var document = WordDocument.Create();
+        WordParagraph paragraph = route switch {
+            "cell" => document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0],
+            "header" => document.PageSetup.Header.AddParagraph(),
+            "footer" => document.PageSetup.Footer.AddParagraph(),
+            _ => document.AddParagraph()
+        };
+        paragraph.Edit(p => {
+            p.RemoveAllChildren<Run>();
+            p.Append(new Run(new RunProperties(new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new Kern { Val = kerned ? 2U : 0U }),
+                new Text("typo"), new SoftHyphen(), new Text("graphy")));
+        });
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        Letter[] letters = pdf.GetPage(1).Letters.ToArray();
+        Assert.Equal("typography", string.Concat(letters.Select(letter => letter.Value)));
+        Assert.DoesNotContain('+', letters[0].FontName ?? string.Empty);
+        Assert.InRange(letters[4].StartBaseLine.X - letters[3].EndBaseLine.X, -0.5D, 0.5D);
+    }
 }

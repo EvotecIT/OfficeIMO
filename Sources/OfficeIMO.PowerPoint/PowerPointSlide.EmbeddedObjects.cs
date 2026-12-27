@@ -109,9 +109,18 @@ namespace OfficeIMO.PowerPoint {
                 AppendOleChild(ole, p, "embed").SetAttribute("followColorScheme", "none");
             }
 
+            AppendOlePicture(ole, shapeId + 1U, name, left, top, width, height);
+            frame = tree.InsertBefore(frame, FindTerminalPresentationExtension(tree));
+            part.MarkEdited();
+            return TrackShape((PowerPointEmbeddedObject)WrapSlideShape(frame, part)!);
+        }
+
+        /// <summary>Adds the picture element of an object, without an image yet.</summary>
+        internal static OfficeXmlNode AppendOlePicture(OfficeXmlNode ole, uint shapeId, string name, long left, long top, long width, long height) {
+            const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
             OfficeXmlNode picture = AppendOleChild(ole, p, "pic");
             OfficeXmlNode pictureNonVisual = AppendOleChild(picture, p, "nvPicPr");
-            SetOleDrawingProperties(AppendOleChild(pictureNonVisual, p, "cNvPr"), shapeId + 1U, name);
+            SetOleDrawingProperties(AppendOleChild(pictureNonVisual, p, "cNvPr"), shapeId, name);
             OfficeXmlNode drawingProperties = AppendOleChild(pictureNonVisual, p, "cNvPicPr");
             AppendOleChild(drawingProperties, a, "picLocks").SetBooleanAttribute("noChangeAspect", true);
             AppendOleChild(pictureNonVisual, p, "nvPr");
@@ -121,10 +130,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode geometry = AppendOleChild(properties, a, "prstGeom");
             geometry.SetAttribute("prst", "rect");
             AppendOleChild(geometry, a, "avLst");
-
-            frame = tree.InsertBefore(frame, FindTerminalPresentationExtension(tree));
-            part.MarkEdited();
-            return TrackShape((PowerPointEmbeddedObject)WrapSlideShape(frame, part)!);
+            return picture;
         }
 
         private static OfficeXmlNode AppendOleChild(OfficeXmlNode node, int namespaceId, string localName) =>

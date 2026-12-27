@@ -57,7 +57,11 @@ public sealed class OpenOfficeEmailMailboxCommand : OfficeLifecycleCmdlet<EmailM
     protected override void ProcessRecord() {
         foreach (var path in OfficePath.ResolveInput(SessionState, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath", allowDirectory: false))
             RunDocument(path, false, false, source => Load(source!),
-                (document, destination, allowLoss) => document.Save(destination, new EmailMailboxSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail }));
+                (document, destination, _) => {
+                    var options = new EmailMailboxSaveOptions();
+                    OfficeSwitch.ApplyLossPolicy(MyInvocation.BoundParameters, options);
+                    return document.Save(destination, options);
+                }, saveRefusesLoss: true);
     }
 
     private EmailMailbox Load(string path) {

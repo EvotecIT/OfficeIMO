@@ -51,6 +51,9 @@ public sealed class PdfHorizontalRuleStyle {
     /// </summary>
     internal bool? LeadsParagraph { get; set; }
 
+    /// <summary>How far the stroke reaches past each side of its frame, as the border of a Word paragraph does.</summary>
+    internal double SideOutset { get; set; }
+
     /// <summary>Height the rule occupies in the flow, excluding spacing: its leading offset and stroke.</summary>
     internal double FrameHeight => LeadingOffset + Thickness.ToPoints();
 
@@ -66,7 +69,8 @@ public sealed class PdfHorizontalRuleStyle {
             SpacingAfter = SpacingAfter,
             KeepWithNext = KeepWithNext,
             LeadingOffset = LeadingOffset,
-            LeadsParagraph = LeadsParagraph
+            LeadsParagraph = LeadsParagraph,
+            SideOutset = SideOutset
         };
     }
 

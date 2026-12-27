@@ -11,6 +11,61 @@ namespace OfficeIMO.Tests;
 public sealed partial class WordPdfWordLayoutTests {
     private const double BoxHeight = 40D;
 
+    // A drawing that counts from its paragraph starts above the border over the text.
+    [Fact]
+    public void SaveAsPdf_PictureCountsFromAboveTheTopBorderOfItsParagraph() {
+        string picture = AnchoredPicture(40D, 40D, 200D, 0D, "<wp:wrapNone/>", 0);
+        string Bordered(string borders) => Paragraph("TEXT", 240, picture).Replace("<w:pPr>", "<w:pPr>" + borders);
+        using PdfPigDocument plain = Render(Bordered(""));
+        using PdfPigDocument pdf = Render(Bordered("<w:pBdr><w:top w:val=\"single\" w:sz=\"24\" w:space=\"5\"/></w:pBdr>"));
+        static double Top(PdfPigDocument document) => Assert.Single(document.GetPage(1).GetImages()).BoundingBox.Top;
+        Assert.Equal(8D, Baseline(plain, "TEXT") - Baseline(pdf, "TEXT"), 0.1D);
+        Assert.Equal(Top(plain), Top(pdf), 0.1D);
+    }
+
+    // The space before a paragraph is dropped where a page begins inside a section, and kept by the first paragraph of a section
+    // and, before Word 2013, by one that starts its page. A drawing counts from the top of the page in every case.
+    [Theory]
+    [InlineData(WordCompatibilityMode.Word2010, false)]
+    [InlineData(WordCompatibilityMode.Word2013, false)]
+    [InlineData(WordCompatibilityMode.Word2010, true)]
+    [InlineData(WordCompatibilityMode.Word2013, true)]
+    public void SaveAsPdf_DrawingCountsFromTheTopOfThePageItsParagraphStarts(WordCompatibilityMode mode, bool wraps) {
+        const string Break = "<w:pageBreakBefore/>", Border = "<w:pBdr><w:top w:val=\"single\" w:sz=\"8\" w:space=\"0\" w:color=\"0000FF\"/></w:pBdr>";
+        const string Section = "<w:p><w:pPr><w:sectPr><w:type w:val=\"nextPage\"/></w:sectPr></w:pPr></w:p>";
+        string picture = AnchoredPicture(40D, 8D, 200D, 0D, wraps ? "<wp:wrapSquare wrapText=\"bothSides\"/>" : "<wp:wrapNone/>", 0);
+        foreach (string properties in new[] { "", Border, Break, Break + Border }) {
+            string target = Paragraph("TEXT", 240, picture).Replace("<w:pPr>", "<w:pPr>" + properties).Replace("w:before=\"0\"", "w:before=\"480\"");
+            string before = properties.StartsWith(Break, StringComparison.Ordinal) ? Exact("FIRST", 20D) : Exact("FIRST", 20D) + Section;
+            using PdfPigDocument pdf = RenderIn(mode, before + target);
+            var page = pdf.GetPage(2);
+            Assert.Contains(page.GetWords(), word => word.Text == "TEXT");
+            Assert.Equal(page.Height - 36D, Assert.Single(page.GetImages()).BoundingBox.Top, 0.1D);
+        }
+    }
+
+    // The text of the paragraph that starts the page moves below the wide float there. What the paragraph anchors still counts
+    // from the top of the page, and the text keeps clear of the place where the picture is painted.
+    [Theory]
+    [InlineData(WordCompatibilityMode.Word2010)]
+    [InlineData(WordCompatibilityMode.Word2013)]
+    public void SaveAsPdf_DrawingCountsFromTheTopOfThePageWhenAFloatMovesItsText(WordCompatibilityMode mode) {
+        const string Properties = "<w:pageBreakBefore/><w:pBdr><w:top w:val=\"single\" w:sz=\"8\" w:space=\"10\" w:color=\"0000FF\"/></w:pBdr>";
+        const string Square = "<wp:wrapSquare wrapText=\"bothSides\"/>";
+        string wide = AnchoredPicture(523D, 30D, 0D, 0D, Square, 0).Replace("relativeFrom=\"paragraph\"", "relativeFrom=\"margin\"");
+        foreach (string wrap in new[] { "<wp:wrapNone/>", Square }) {
+            string shape = AnchoredShape("rect", 20D, 8D).Replace("relativeFrom=\"page\"><wp:posOffset>" + Emus(150D), "relativeFrom=\"paragraph\"><wp:posOffset>0").Replace("<wp:wrapNone/>", wrap);
+            string target = Paragraph("TEXT", 240, wide + "</w:r><w:r>" + AnchoredPicture(40D, 8D, 200D, 0D, wrap, 0) + "</w:r><w:r>" + shape).Replace("<w:pPr>", "<w:pPr>" + Properties);
+            using PdfPigDocument pdf = RenderIn(mode, Exact("FIRST", 20D) + target);
+            var page = pdf.GetPage(2);
+            double top = page.Height - 36D;
+            Assert.True(page.GetWords().Single(word => word.Text == "TEXT").BoundingBox.Top < top - 30D);
+            Assert.All(page.GetImages(), image => Assert.Equal(top, image.BoundingBox.Top, 0.1D));
+            Assert.Equal(2, page.GetImages().Count());
+            Assert.Equal(top, Assert.Single(page.Paths, path => path.IsStroked && path.StrokeColor.ToRGBValues() == (1D, 0D, 0D)).GetBoundingRectangle()!.Value.Top, 0.1D);
+        }
+    }
+
     private static string Emus(double points) => ((long)(points * 12700D)).ToString(CultureInfo.InvariantCulture);
 
     private static string Inline(double extent, string graphic, double width = 100D, double height = BoxHeight) =>

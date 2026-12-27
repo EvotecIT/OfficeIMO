@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "Website"
+  ],
+  "description": "[PDF samples](https://officeimo.com/showcase/pdf/) show complete C# programs for an invoice, a Factur-X invoice, a sales report with charts, a contract with signature fields, a certificate, a fillable form, a price list, a shipping label, an Arabic quotation, a letter and a long table with page totals. Each one has a large page preview, the packages to install, code to copy and the PDF it writes."
+}

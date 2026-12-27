@@ -27,4 +27,21 @@ public partial class Word {
         Assert.Equal(expected, Assert.Single(letters, letter => letter.Value == "R").StartBaseLine.X -
             letters.First(letter => letter.Value == first.Substring(0, 1)).StartBaseLine.X, 1);
     }
+
+    // While a change of the columns is tracked, Word lays the table out on its saved grid, also when the layout is fixed
+    // and the cells ask for other widths.
+    [Theory]
+    [InlineData("", 100D)]
+    [InlineData("<w:tblGridChange w:id=\"1\"><w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"4000\"/></w:tblGrid></w:tblGridChange>", 200D)]
+    public void SaveAsPdf_FixedTableWithTrackedColumnsKeepsItsSavedGrid(string change, double expected) {
+        using WordDocument document = LoadReviewMarkupDocument(
+            "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr>" +
+            "<w:tblGrid><w:gridCol w:w=\"4000\"/><w:gridCol w:w=\"2000\"/>" + change + "</w:tblGrid><w:tr>" +
+            StoredGridCell(2000, "L") + StoredGridCell(4000, "R") + "</w:tr></w:tbl><w:p/>");
+        using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false });
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        var letters = pdf.GetPage(1).Letters;
+        Assert.Equal(expected, Assert.Single(letters, letter => letter.Value == "R").StartBaseLine.X -
+            Assert.Single(letters, letter => letter.Value == "L").StartBaseLine.X, 1);
+    }
 }

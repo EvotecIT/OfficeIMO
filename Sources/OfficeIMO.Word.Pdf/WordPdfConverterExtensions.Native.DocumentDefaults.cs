@@ -20,6 +20,11 @@ namespace OfficeIMO.Word.Pdf {
             public NativeLineBreaks? LineBreaks { get; init; }
             public NativeCharacterStyleDefaults RunStyle { get; init; }
             public bool OpenTypeFeaturesEnabled { get; init; }
+            /// <summary>
+            /// Whether the document turns HTML paragraph spacing off: the space after a paragraph and the one before the next add up
+            /// instead of sharing their larger part, and automatic spacing keeps the stated distances.
+            /// </summary>
+            public bool AddsParagraphSpacing { get; init; }
             public NativeLineSpacing LineSpacing { get; init; }
             public NativeParagraphSpacing ParagraphSpacing { get; init; }
             public OfficeIMO.Pdf.PdfRunningContentContext? RunningContentContext { get; init; }
@@ -82,6 +87,7 @@ namespace OfficeIMO.Word.Pdf {
                     FontFamilies = new NativeRunFontFamilies(missingFont, missingFont),
                     LineSpacing = wordDefaults ? new NativeLineSpacing(NativeMissingParagraphDefaultLine, "auto") : default,
                     OpenTypeFeaturesEnabled = AreNativeOpenTypeFeaturesEnabled(document),
+                    AddsParagraphSpacing = AddsNativeParagraphSpacing(document),
                     Hyphenation = NativeHyphenation.Create(document, GetNativeDocumentLanguage(document, default)),
                     LineBreaks = NativeLineBreaks.Create(document)
                 };
@@ -96,9 +102,9 @@ namespace OfficeIMO.Word.Pdf {
             double fontSize = GetNativeDefaultFontSize(defaults) ?? 10D;
             OfficeXmlNode spacing = defaults.WChild("pPrDefault").WChild("pPr").WChild("spacing");
 
-            // Without any paragraph defaults, Word 2007 layout uses its own application defaults
+            // Without any paragraph defaults, Word uses its own application defaults
             // (1.16 lines, 8 pt after) rather than single spacing with no gap.
-            bool missingParagraphDefaults = defaults.WChild("pPrDefault").IsNone && document != null && UsesNativeWord2007Layout(document);
+            bool missingParagraphDefaults = defaults.WChild("pPrDefault").IsNone && document != null && document.SourceFormat != WordFileFormat.Doc;
             double lineHeight = missingParagraphDefaults
                 ? Math.Max(0.01D, ResolveNativeWordSingleLineHeight(nativeFontMap, fontFamily) * NativeMissingParagraphDefaultLine / 240D)
                 : GetNativeDefaultParagraphLineHeight(spacing, fontFamily, nativeFontMap) ?? NativeDocumentDefaults.WordDefault.ParagraphLineHeight;
@@ -128,6 +134,7 @@ namespace OfficeIMO.Word.Pdf {
                 Hyphenation = NativeHyphenation.Create(document, language),
                 LineBreaks = NativeLineBreaks.Create(document),
                 OpenTypeFeaturesEnabled = AreNativeOpenTypeFeaturesEnabled(document),
+                AddsParagraphSpacing = AddsNativeParagraphSpacing(document),
                 LineSpacing = missingParagraphDefaults
                     ? new NativeLineSpacing(NativeMissingParagraphDefaultLine, "auto")
                     : ReadNativeLineSpacing(spacing, defaults.WChild("pPrDefault").WChild("pPr").WChild("textAlignment")),
@@ -216,7 +223,8 @@ namespace OfficeIMO.Word.Pdf {
         private static double? ConvertNativeLineHundredthsToPoints(string? value, double fontSize, double lineHeight) {
             if (value == null ||
                 !int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int lineHundredths) ||
-                lineHundredths < 0 ||
+                // Zero line units leave the point value in charge.
+                lineHundredths <= 0 ||
                 fontSize <= 0D ||
                 lineHeight <= 0D ||
                 double.IsNaN(fontSize) ||

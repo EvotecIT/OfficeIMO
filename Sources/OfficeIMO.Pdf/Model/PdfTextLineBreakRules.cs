@@ -16,6 +16,9 @@ internal sealed class PdfTextLineBreakRules {
         NotAtLineStart = notAtLineStart;
     }
 
+    /// <summary>A line that ends after this character shows a hyphen; anywhere else it is invisible.</summary>
+    internal const char OptionalHyphen = '\u00AD';
+
     /// <summary>Whether the Unicode line-break rules decide which of the dashes end a line.</summary>
     internal bool UsesContext { get; private set; }
 
@@ -28,8 +31,14 @@ internal sealed class PdfTextLineBreakRules {
     /// <summary>What a line does with its East Asian punctuation marks to end one character later.</summary>
     internal PdfPunctuationFit Punctuation { get; private set; }
 
+    /// <summary>Whether East Asian text can end a line at any of its characters, so punctuation marks start and end lines too.</summary>
+    internal bool BreaksAroundMarks { get; private set; }
+
     internal PdfTextLineBreakRules WithPunctuation(PdfPunctuationFit punctuation) =>
-        new(Dashes, NotAtLineStart) { UsesContext = UsesContext, Punctuation = punctuation };
+        new(Dashes, NotAtLineStart) { UsesContext = UsesContext, Punctuation = punctuation, BreaksAroundMarks = BreaksAroundMarks };
+
+    internal PdfTextLineBreakRules WithBreaksAroundMarks() =>
+        new(Dashes, NotAtLineStart) { UsesContext = UsesContext, Punctuation = Punctuation, BreaksAroundMarks = true };
 
     private PdfTextLineBreakRules? endingWithGap;
 
@@ -44,7 +53,7 @@ internal sealed class PdfTextLineBreakRules {
     /// the run of that character decides whether it may start a line.
     /// </summary>
     internal bool BreaksBetween(char before, string text, int index, PdfTextLineBreakRules next) =>
-        (before == '\u200B' || IsWideSpace(before) && !IsWideSpace(text[index]) || Dashes.Contains(before)) && !next.NotAtLineStart.Contains(text[index]) &&
+        (before is '\u200B' or OptionalHyphen || IsWideSpace(before) && !IsWideSpace(text[index]) || Dashes.Contains(before)) && !next.NotAtLineStart.Contains(text[index]) &&
         System.Globalization.CharUnicodeInfo.GetUnicodeCategory(text, index) is not (System.Globalization.UnicodeCategory.NonSpacingMark or
             System.Globalization.UnicodeCategory.EnclosingMark or System.Globalization.UnicodeCategory.SpacingCombiningMark);
 

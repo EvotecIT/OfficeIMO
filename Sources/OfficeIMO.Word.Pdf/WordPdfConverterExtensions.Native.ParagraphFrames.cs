@@ -387,22 +387,7 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode tableProperties = AppendNativeFrameElement(table, "tblPr");
         AppendNativeFrameElement(tableProperties, "tblStyle", ("val", NativeFrameTableStyleId));
         if (!notBeside) {
-            string? hSpace = FormatNativeFrameTwips(ParseNativeFrameTwips(frame.WAttr("hSpace")));
-            string? vSpace = FormatNativeFrameTwips(ParseNativeFrameTwips(frame.WAttr("vSpace")));
-            string vAnchor = GetNativeFrameVerticalAnchor(frame);
-            string? hAnchor = frame.WAttr("hAnchor");
-            OfficeXmlNode position = AppendNativeFrameElement(tableProperties, "tblpPr",
-                ("leftFromText", hSpace), ("rightFromText", hSpace), ("topFromText", vSpace), ("bottomFromText", vSpace),
-                ("vertAnchor", vAnchor == "text" ? "text" : vAnchor == "margin" ? "margin" : "page"),
-                ("horzAnchor", hAnchor == "text" ? "text" : hAnchor == "margin" ? "margin" : "page"));
-            // A margin drop cap hangs against the text area, in the page margin.
-            if (IsNativeDropCapFrame(frame, "margin")) {
-                position.SetAttribute(WordXml.W, "horzAnchor", "page");
-                position.SetAttribute(WordXml.W, "tblpXSpec", "left");
-            } else if (frame.WAttr("xAlign") is { } xAlign) position.SetAttribute(WordXml.W, "tblpXSpec", xAlign);
-            else position.SetAttribute(WordXml.W, "tblpX", FormatNativeFrameTwips(ParseNativeFrameTwips(frame.WAttr("x")) ?? 0));
-            if (frame.WAttr("yAlign") is { } yAlign && yAlign != "inline") position.SetAttribute(WordXml.W, "tblpYSpec", yAlign);
-            else position.SetAttribute(WordXml.W, "tblpY", FormatNativeFrameTwips(ParseNativeFrameTwips(frame.WAttr("y")) ?? 0));
+            SetNativeFrameTablePosition(AppendNativeFrameElement(tableProperties, "tblpPr"), frame);
             AppendNativeFrameElement(tableProperties, "tblOverlap", ("val", "overlap"));
         } else {
             ApplyNativeNotBesideFramePlacement(tableProperties, frame);
@@ -450,6 +435,28 @@ public static partial class WordPdfConverterExtensions {
         }
 
         return WordConverterNodes.CreateTable(document, table);
+    }
+
+    /// <summary>Writes the placement of a paragraph frame as the table position with the same anchors, offsets and clearance.</summary>
+    private static void SetNativeFrameTablePosition(OfficeXmlNode position, OfficeXmlNode frame) {
+        string? hSpace = FormatNativeFrameTwips(ParseNativeFrameTwips(frame.WAttr("hSpace")));
+        string? vSpace = FormatNativeFrameTwips(ParseNativeFrameTwips(frame.WAttr("vSpace")));
+        string vAnchor = GetNativeFrameVerticalAnchor(frame);
+        string? hAnchor = frame.WAttr("hAnchor");
+        position.SetAttribute(WordXml.W, "leftFromText", hSpace);
+        position.SetAttribute(WordXml.W, "rightFromText", hSpace);
+        position.SetAttribute(WordXml.W, "topFromText", vSpace);
+        position.SetAttribute(WordXml.W, "bottomFromText", vSpace);
+        position.SetAttribute(WordXml.W, "vertAnchor", vAnchor == "text" ? "text" : vAnchor == "margin" ? "margin" : "page");
+        position.SetAttribute(WordXml.W, "horzAnchor", hAnchor == "text" ? "text" : hAnchor == "margin" ? "margin" : "page");
+        // A margin drop cap hangs against the text area, in the page margin.
+        if (IsNativeDropCapFrame(frame, "margin")) {
+            position.SetAttribute(WordXml.W, "horzAnchor", "page");
+            position.SetAttribute(WordXml.W, "tblpXSpec", "left");
+        } else if (frame.WAttr("xAlign") is { } xAlign) position.SetAttribute(WordXml.W, "tblpXSpec", xAlign);
+        else position.SetAttribute(WordXml.W, "tblpX", FormatNativeFrameTwips(ParseNativeFrameTwips(frame.WAttr("x")) ?? 0));
+        if (frame.WAttr("yAlign") is { } yAlign && yAlign != "inline") position.SetAttribute(WordXml.W, "tblpYSpec", yAlign);
+        else position.SetAttribute(WordXml.W, "tblpY", FormatNativeFrameTwips(ParseNativeFrameTwips(frame.WAttr("y")) ?? 0));
     }
 
     /// <summary>Appends a new <c>w:</c> child with these attributes (a null value is left out) and returns it.</summary>

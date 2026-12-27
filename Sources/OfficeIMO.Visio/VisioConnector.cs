@@ -233,7 +233,7 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Line weight (thickness) of the connector.
         /// </summary>
-        internal double LineWeight { get => _lineWeight; set { _lineWeight = value; HasExplicitLineWeight = true; } }
+        internal double LineWeight { get => _lineWeight; set { _lineWeight = value; HasExplicitLineWeight = true; IsHairline = false; } }
         private double _lineWeight;
         
         /// <summary>

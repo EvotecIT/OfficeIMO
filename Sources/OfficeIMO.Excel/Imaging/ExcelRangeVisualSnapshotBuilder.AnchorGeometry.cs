@@ -268,7 +268,12 @@ namespace OfficeIMO.Excel {
             return hiddenColumns.Count;
         }
 
-        private static bool IsHiddenAnchorInRange(
+        /// <summary>
+        /// True for a drawing that starts in a hidden row or column, which leaves it out as in an export of the whole sheet.
+        /// One that starts outside the range counts only when it is shown in it.
+        /// </summary>
+        private static bool IsHiddenAnchor(
+            bool shown,
             int rowIndex,
             int columnIndex,
             int firstRow,
@@ -278,10 +283,10 @@ namespace OfficeIMO.Excel {
             IReadOnlyDictionary<int, ExcelRowInfo> rowDefinitions,
             bool defaultRowsHidden,
             IReadOnlyList<ExcelColumnInfo> columnDefinitions) {
-            return rowIndex >= firstRow &&
+            return (shown || rowIndex >= firstRow &&
                 rowIndex <= lastRow &&
                 columnIndex >= firstColumn &&
-                columnIndex <= lastColumn &&
+                columnIndex <= lastColumn) &&
                 (IsHiddenRow(rowIndex, rowDefinitions, defaultRowsHidden) || IsHiddenColumn(columnIndex, columnDefinitions));
         }
 

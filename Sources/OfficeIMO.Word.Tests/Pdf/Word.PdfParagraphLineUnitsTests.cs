@@ -52,6 +52,25 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_ZeroLineUnitsInATableStyleLeaveThePointSpacing() {
+        static double Gap(string units) {
+            using WordDocument document = LoadReviewMarkupDocument(
+                "<w:tbl><w:tblPr><w:tblStyle w:val=\"Spaced\"/><w:tblW w:w=\"3000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid>" +
+                "<w:tr><w:tc><w:p><w:r><w:t>First</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:p><w:r><w:t>Second</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>");
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
+                "<w:style xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" w:type=\"table\" w:styleId=\"Spaced\"><w:name w:val=\"Spaced\"/>" +
+                "<w:pPr><w:spacing " + units + " w:before=\"400\" w:after=\"200\"/></w:pPr></w:style>")));
+            using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToPdf(new OfficeIMO.Word.Pdf.WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+            var words = pdf.GetPage(1).GetWords().ToList();
+            return words.Single(word => word.Text == "First").BoundingBox.Bottom - words.Single(word => word.Text == "Second").BoundingBox.Bottom;
+        }
+
+        double points = Gap("");
+        Assert.True(points > 30D);
+        Assert.Equal(points, Gap("w:beforeLines=\"0\" w:afterLines=\"0\""), 1);
+    }
+
+    [Fact]
     public void SaveAsPdf_TableParagraphLineUnitsUseTheGridPitchWithoutEnablingTableLineHeightAdjustment() {
         using WordDocument source = CreateLineUnitsDocument(true, OfficeLineSpacingRule.Multiple, 240);
         WordParagraph[] paragraphs = source.Paragraphs.ToArray();

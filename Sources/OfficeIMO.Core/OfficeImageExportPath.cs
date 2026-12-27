@@ -83,12 +83,12 @@ internal static class OfficeImageExportPath {
     }
 
     /// <summary>Publishes a staged file as <paramref name="resolved"/> or the first free numbered name, and removes the staged file on failure.</summary>
-    internal static string CommitRenamed(string resolved, string stagingPath, CancellationToken cancellationToken) {
+    internal static string CommitRenamed(string resolved, string stagingPath, CancellationToken cancellationToken, bool ownerOnly = false) {
         try {
             for (int suffix = 1; suffix < int.MaxValue; suffix++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 string candidate = suffix == 1 ? resolved : CreateSuffixedPath(resolved, suffix);
-                if (OfficeFileCommit.TryCommitTemporaryFileIfAbsent(stagingPath, candidate)) {
+                if (OfficeFileCommit.TryCommitTemporaryFileIfAbsent(stagingPath, candidate, ownerOnly)) {
                     stagingPath = string.Empty;
                     return candidate;
                 }

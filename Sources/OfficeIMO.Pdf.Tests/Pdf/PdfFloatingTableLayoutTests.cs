@@ -124,6 +124,20 @@ public class PdfFloatingTableLayoutTests {
         Assert.Throws<System.ArgumentException>(() => document.ToBytes());
     }
 
+    // The page is 500 points high. Both rows need the table to move up to the text's bottom edge; a row after a page break is not there to move it.
+    [Theory]
+    [InlineData(false, 140)]
+    [InlineData(true, 60)]
+    public void PageAnchoredWordTableMovesUpOnlyForTheRowsBeforeAPageBreak(bool pageBreak, double expected) {
+        var style = Floating(120, 40);
+        style.RowMinHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(100) };
+        style.Position = new PdfTablePosition(verticalAnchor: PdfTableAnchor.Page, verticalOffset: global::OfficeIMO.OfficeLength.Points(440)) { UsesWordOutsideEdges = true, SplitsAtTextBottom = false };
+        if (pageBreak) style.RowPageBreakBefore = new[] { false, true };
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options()).Table(new[] { new[] { "FIRST" }, new[] { "SECOND" } }, style: style).ToBytes());
+        Assert.Equal(pageBreak, !pdf.GetPage(1).Text.Contains("SECOND"));
+        Assert.InRange(pdf.GetPage(1).GetWords().Single(word => word.Text == "FIRST").BoundingBox.Top, expected - 20D, expected);
+    }
+
     [Theory]
     [InlineData(PdfFlowOverflowBehavior.Skip)]
     [InlineData(PdfFlowOverflowBehavior.MoveToNextPage)]

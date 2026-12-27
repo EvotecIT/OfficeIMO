@@ -55,7 +55,7 @@ public sealed partial class PdfDocument {
 
     private static void ValidatePointInsideShape(OfficePoint point, OfficeShape shape, bool allowOverflow = false) {
         // OfficeShape.Path already requires finite points.
-        if (allowOverflow) return;
+        if (allowOverflow || shape.PathLeavesFrame) return;
         Guard.NonNegative(point.X, nameof(shape.Points));
         Guard.NonNegative(point.Y, nameof(shape.Points));
         if (point.X > shape.Width || point.Y > shape.Height) {

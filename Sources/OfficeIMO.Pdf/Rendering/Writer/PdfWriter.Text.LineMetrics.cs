@@ -127,8 +127,9 @@ internal static partial class PdfWriter {
                     descent = Math.Max(descent, runDescent);
                 }
             } else if (segment.InlineElement is { } inline && !UsesInlineRunTextMetrics(inline)) {
-                ascent = Math.Max(ascent, inline.LineAscent);
-                inlineAscent = Math.Max(inlineAscent, inline.LineAscent);
+                double inlineLineAscent = ResolveInlineLineAscent(inline, spacing);
+                ascent = Math.Max(ascent, inlineLineAscent);
+                inlineAscent = Math.Max(inlineAscent, inlineLineAscent);
                 descent = Math.Max(descent, ResolveInlineLineDescent(inline, segment.Font, segment.NamedFont, segment.FontSize,
                     segment.Underline, options, spacing));
             } else {
@@ -164,6 +165,15 @@ internal static partial class PdfWriter {
             smallestTextSize >= fontSize * 0.85D && smallestTextSize != double.MaxValue) ascent = Math.Max(ascent, fallbackAscent);
         return ascent;
     }
+
+    // Word lays out for a 600 dpi device.
+    private const double LineGridPictureDot = 72D / 600D;
+
+    /// <summary>The height an inline object gives its line. A picture on a line grid is measured in whole dots of the layout device.</summary>
+    private static double ResolveInlineLineAscent(PdfInlineElement inline, PdfLineSpacing? spacing) =>
+        spacing?.LineGridPitch != null && inline is PdfInlineImage { EquationText: null, EquationSource: null }
+            ? Math.Round(inline.LineAscent / LineGridPictureDot, MidpointRounding.AwayFromZero) * LineGridPictureDot
+            : inline.LineAscent;
 
     /// <summary>The room an inline object keeps below the baseline of its line.</summary>
     /// <remarks>

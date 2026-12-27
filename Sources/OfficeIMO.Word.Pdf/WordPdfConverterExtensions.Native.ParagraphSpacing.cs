@@ -52,9 +52,11 @@ public static partial class WordPdfConverterExtensions {
     }
 
     private static NativeParagraphSpacing ResolveNativeParagraphSpacing(WordParagraph paragraph,
-        NativeParagraphStyleDefaults styles, NativeDocumentDefaults defaults, NativeTableStyleDefaults? table = null) =>
-        styles.ParagraphSpacing.Inherit((table ?? NativeTableStyleDefaults.Empty).ParagraphSpacing.Inherit(defaults.ParagraphSpacing))
+        NativeParagraphStyleDefaults styles, NativeDocumentDefaults defaults, NativeTableStyleDefaults? table = null) {
+        NativeParagraphSpacing spacing = styles.ParagraphSpacing.Inherit((table ?? NativeTableStyleDefaults.Empty).ParagraphSpacing.Inherit(defaults.ParagraphSpacing))
             .Merge(paragraph.Node().WChild("pPr"));
+        return defaults.AddsParagraphSpacing ? spacing with { BeforeAuto = false, AfterAuto = false } : spacing;
+    }
 
     private static (double? Before, double? After) ResolveNativeParagraphSpacingInLines(WordParagraph paragraph,
         NativeParagraphStyleDefaults styles, NativeDocumentDefaults defaults, NativeTableStyleDefaults? table = null) {
@@ -89,9 +91,12 @@ public static partial class WordPdfConverterExtensions {
         return true;
     }
 
-    /// <summary>Drawings anchored to the document's first paragraph are measured from above the space reserved for it.</summary>
-    private static void KeepNativeAnchorsAboveStartSpacing(PdfCore.PdfParagraphStyle style, double spacing) {
+    /// <summary>
+    /// Drawings are measured from above everything their paragraph puts before its text: the space reserved for the
+    /// document's or a section's first paragraph, or the border above a paragraph and the spacing on either side of it.
+    /// </summary>
+    private static void KeepNativeAnchorsAboveLeadingSpace(PdfCore.PdfParagraphStyle style, double spacing) {
         if (spacing > 0D && style.AnchoredCanvas is { } canvas)
-            style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(canvas.Items) { SpaceAbove = spacing };
+            style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(canvas.Items) { SpaceAbove = canvas.SpaceAbove + spacing };
     }
 }

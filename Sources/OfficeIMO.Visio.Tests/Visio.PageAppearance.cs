@@ -223,6 +223,28 @@ public sealed class VisioPageAppearanceTests {
     }
 
     [Fact]
+    public void WidthOfZeroIsAHairlineInAFileAndNoLineInTheApi() {
+        string line = "<Cell N='LineWeight' V='0'/><Cell N='LinePattern' V='1'/><Cell N='LineColor' V='#112233'/>";
+        VisioDocument document = Open($"<Shape ID='1' Type='Shape' Master='7'>{Frame}</Shape><Shape ID='2' Type='Shape'>{Frame}{line}{Outline}</Shape>", $"<Shape ID='5' Type='Shape'>{Frame}{line}{Outline}</Shape>");
+        Assert.Equal(new[] { true, true }, Lines());
+
+        OfficeDrawing arrow = Open($"<Shape ID='1' Type='Shape'>{Frame}{line}<Cell N='EndArrow' V='22'/><Section N='Geometry' IX='0'><Row T='MoveTo' IX='1'><Cell N='X' V='0'/><Cell N='Y' V='0'/></Row><Row T='LineTo' IX='2'><Cell N='X' V='2'/><Cell N='Y' V='0'/></Row></Section></Shape>").Pages[0].ToDrawing();
+        OfficeShape[] strokes = arrow.Elements.OfType<OfficeDrawingShape>().Select(element => element.Shape).Where(shape => shape.StrokeColor != null).ToArray();
+        Assert.Equal(2, strokes.Length);
+        Assert.All(strokes, stroke => Assert.True(stroke.StrokeWidth > 0D));
+
+        document.Pages[0].Shapes[0].StrokeWidth = OfficeLength.Inches(0);
+        Assert.Equal(new[] { false, true }, Lines());
+        // Visio would draw a hairline for the width alone, so the saved shape has no line at all.
+        document = VisioDocument.Load(new MemoryStream(document.ToBytes()));
+        Assert.Equal(new[] { false, true }, Lines());
+        Assert.Equal(OfficeLength.Inches(0), document.Pages[0].Shapes[1].StrokeWidth);
+
+        bool[] Lines() => new[] { "1", "2" }.Select(id => Render(document).Descendants(Svg + "g").Single(group => (string?)group.Attribute("data-visio-shape-id") == id)
+            .Descendants(Svg + "path").Any(path => ((string?)path.Attribute("stroke"))?.ToUpperInvariant() == "#112233")).ToArray();
+    }
+
+    [Fact]
     public void DatabaseShapeHasItsGradientInImages() {
         VisioDocument document = VisioDocument.Create();
         var shape = new VisioShape("1") { NameU = "Database", PinXInches = 2D, PinYInches = 2D, WidthInches = 2D, HeightInches = 1D, LocPinXInches = 1D, LocPinYInches = 0.5D, FillPattern = 28, FillColor = OfficeColor.FromRgb(255, 0, 0), LinePattern = 0 };
@@ -268,6 +290,33 @@ public sealed class VisioPageAppearanceTests {
             .Select(match => double.Parse(match.Value, System.Globalization.CultureInfo.InvariantCulture)).Where((_, index) => index % 2 == 0).Max();
         // The segments of a hundredth of an inch lie inside the arrowhead, whose size is 1.5 times 0.035 in plus the line weight.
         Assert.InRange(end, 288D - 8D, 288D - 3D);
+    }
+
+    [Fact]
+    public void LineInsideAHollowArrowheadIsNotDrawn() {
+        string Connector(string end) => $"<Shape ID='1' Type='Shape'><Cell N='OneD' V='1'/><Cell N='BeginX' V='1'/><Cell N='BeginY' V='1'/><Cell N='EndX' V='{end}'/><Cell N='EndY' V='1'/><Cell N='LineWeight' V='0.01'/><Cell N='EndArrow' V='22'/><Cell N='EndArrowSize' V='2'/></Shape>";
+        int Lines(string end) => Render(Open(Connector(end))).Descendants(Svg + "path").Count(path => path.Attribute("data-officeimo-connector-arrow") == null && path.Attribute("stroke") is { Value: not "none" });
+        int Heads(string end) => Render(Open(Connector(end))).Descendants(Svg + "path").Count(path => path.Attribute("data-officeimo-connector-arrow") != null);
+
+        // The diamond is 0.2 inches long.
+        Assert.Equal((1, 1), (Lines("2"), Heads("2")));
+        Assert.Equal((0, 1), (Lines("1.1"), Heads("1.1")));
+    }
+
+    [Fact]
+    public void FillFormulaOfACopiedConnectorFollowsTheCopy() {
+        VisioDocument document = Open($"<Shape ID='1' Type='Shape'>{Frame}{Outline}</Shape><Shape ID='2' Type='Shape'><Cell N='OneD' V='1'/><Cell N='BeginX' V='1'/><Cell N='BeginY' V='1'/><Cell N='EndX' V='3'/><Cell N='EndY' V='1'/><Cell N='FillForegnd' V='#112233' F='Sheet.1!FillForegnd'/></Shape>");
+        VisioPage page = document.Pages[0];
+        VisioShape end = page.AddRectangle(OfficeLength.Inches(3), OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1), "End");
+        page.ReconnectConnectorStart(page.Connectors[0], page.Shapes.Single(shape => shape.Id == "1"));
+        page.ReconnectConnectorEnd(page.Connectors[0], end);
+        page.SelectShapes(_ => true).Duplicate();
+
+        using var saved = new ZipArchive(new MemoryStream(document.ToBytes()));
+        string[] formulas = PackageEntries.ReadXml(saved, "visio/pages/page1.xml").Descendants(XName.Get("Cell", Namespace))
+            .Where(cell => (string?)cell.Attribute("N") == "FillForegnd" && ((string?)cell.Attribute("F"))?.StartsWith("Sheet.", StringComparison.Ordinal) == true).Select(cell => (string)cell.Attribute("F")!).ToArray();
+        Assert.Equal(2, formulas.Distinct().Count());
+        Assert.Contains("Sheet.1!FillForegnd", formulas);
     }
 
     [Fact]

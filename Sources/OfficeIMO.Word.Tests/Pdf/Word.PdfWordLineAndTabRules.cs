@@ -88,12 +88,12 @@ public partial class Word {
         Assert.Equal(moves, TextFlowWord(pdf, "Alpha").Y > course + 5D);
     }
 
-    // Without East Asian line breaking (no East Asian language in the document), ideographs are the letters of one word: it starts
+    // Up to Word 2007 and without an East Asian default font, ideographs are the letters of one word: it starts
     // on a line of its own when it is wider than the line, and breaks wherever the line is full.
     [Fact]
-    public void SaveAsPdf_IdeographsWithoutAnEastAsianLanguageWrapAsOneWord() {
+    public void SaveAsPdf_IdeographsWithoutAnEastAsianDefaultFontWrapAsOneWordInWord2007Layout() {
         string part = string.Concat(Enumerable.Repeat("\u5DE5\u7A0B\u9020\u4EF7\uFF0C", 6)), word = part + part;
-        using PdfPigDocument pdf = RenderTextFlow($"<w:p><w:r><w:t xml:space=\"preserve\">Alpha {part}</w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>{part}</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        using PdfPigDocument pdf = RenderTextFlow($"<w:p><w:r><w:t xml:space=\"preserve\">Alpha {part}</w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>{part}</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty), compatibilityMode: 12);
         var lines = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value))
             .GroupBy(letter => Math.Round(letter.StartBaseLine.Y)).OrderByDescending(line => line.Key).Select(line => string.Concat(line.OrderBy(letter => letter.StartBaseLine.X).Select(letter => letter.Value))).ToList();
         Assert.Equal("Alpha", lines[0]);
@@ -184,7 +184,7 @@ public partial class Word {
         Assert.Equal(595.3D - 72D - 144D, pdf.GetPage(1).Letters.Single(letter => letter.Value == "j").EndBaseLine.X, 1);
     }
 
-    // The bottom border of a paragraph in a cell spans the paragraph's indents, which a right-to-left one counts from the right.
+    // The bottom border of a paragraph in a cell spans the paragraph's indents and 1.5 points past them, which a right-to-left one counts from the right.
     [Theory]
     [InlineData("", 20D, 50D)]
     [InlineData("<w:bidi/>", 50D, 20D)]
@@ -196,8 +196,8 @@ public partial class Word {
             $"<w:p><w:pPr><w:pBdr><w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"1\" w:color=\"000000\"/></w:pBdr>{direction}<w:ind w:left=\"1000\" w:right=\"1000\" w:hanging=\"600\"/></w:pPr><w:r><w:t>First</w:t></w:r></w:p>{nested}</w:tc></w:tr></w:tbl><w:p/>",
             string.Format(TextFlowDefaults, string.Empty));
         var rule = Assert.Single(pdf.GetPage(1).Paths, path => !path.IsClipping).GetBoundingRectangle()!.Value;
-        Assert.Equal(72D + left, rule.Left, 0);
-        Assert.Equal(595.3D - 72D - right, rule.Right, 0);
+        Assert.Equal(72D + left - 1.5D, rule.Left, 0.3D);
+        Assert.Equal(595.3D - 72D - right + 1.5D, rule.Right, 0.3D);
     }
 
     // Runs take their direction from their own mark, not from their letters, and follow each other in the paragraph's direction.

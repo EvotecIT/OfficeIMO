@@ -14,14 +14,25 @@ internal static partial class PdfWriter {
             if (paintingFootnotes || spacingAfter <= 0D || closing >= spacingAfter) return closing;
             // Where the space below a line may run into the notes, the paragraph's own space does too, except under a
             // reference whose note is still to be placed.
-            return currentOpts.LineSpaceMayRunIntoFootnotes ? (lines.Count > 0 && HasUnscheduledFootnote(lines[lines.Count - 1]) ? spacingAfter : closing)
+            return NotesMayWait ? closing
+                : currentOpts.LineSpaceMayRunIntoFootnotes ? (lines.Count > 0 && HasUnscheduledFootnote(lines[lines.Count - 1]) ? spacingAfter : closing)
                 : HasPageFootnotes || HasUnscheduledFootnote(lines.Skip(start).SelectMany(line => line))
                 ? spacingAfter : closing;
         }
 
+        private bool NotesMayWait => currentOpts.KeepsLinesOfDeferredFootnotes && HasPageFootnotes;
+
+        /// <summary>
+        /// The paragraph's space that a note must leave free above it. Where a note may wait for the next page, the
+        /// text stays without this space, and only decides whether its note still fits.
+        /// </summary>
+        private double GetFootnoteClearance(IReadOnlyList<List<RichSeg>> lines, int end, double spacingAfter, double closingPadding) =>
+            NotesMayWait && !paintingFootnotes && end == lines.Count && end > 0 && HasUnscheduledFootnote(lines[end - 1])
+                ? Math.Max(0D, spacingAfter - closingPadding) : 0D;
+
         /// <summary>Ends a body slice at its first newly admitted reference, so its note has priority over later body text.</summary>
         private bool ConstrainFootnoteSlice(IReadOnlyList<List<RichSeg>> lines, List<double> heights,
-            int start, int minimumLines, int minimumTailLines, double before, double closingPadding,
+            int start, int minimumLines, int minimumTailLines, double before, double closingPadding, double spacingAfter,
             ref int take, ref double heightSum) {
             if (HasPageFootnotes && !paintingFootnotes) {
                 int selectedLines = take;
@@ -50,7 +61,8 @@ internal static partial class PdfWriter {
                 double bottom = y - before - advance - (mandatoryEnd == lines.Count ? closingPadding : 0D);
                 // A line moves along with its note where the paragraph may break before it.
                 bool breaksBefore = index - start >= Math.Max(1, minimumLines) && lines.Count - index >= minimumTailLines;
-                if (!TryReserveFootnotes(lines, start, mandatoryEnd - start, bottom, commit: false, mayLeaveNotes: !breaksBefore)) {
+                if (!TryReserveFootnotes(lines, start, mandatoryEnd - start, bottom, commit: false, mayLeaveNotes: !breaksBefore,
+                    clearance: GetFootnoteClearance(lines, mandatoryEnd, spacingAfter, closingPadding))) {
                     // Paint only body preceding the reference. The reference and its first legal
                     // note fragment move together; previews have not consumed either identity.
                     take = minimumLines >= lines.Count - start ? 0 : index - start;
@@ -69,9 +81,11 @@ internal static partial class PdfWriter {
         private double GetFootnoteTrailingLineSpace(IReadOnlyList<List<RichSeg>> lines, IReadOnlyList<double> heights, int index) =>
             !currentOpts.LineSpaceMayRunIntoFootnotes ? 0D : heights[index] - GetTextLineFitHeight(lines[index], heights[index], index == lines.Count - 1);
 
-        private void RequireFootnoteSlice(IReadOnlyList<List<RichSeg>> lines, IReadOnlyList<double> heights, int start, int count, double bodyBottom) {
+        private void RequireFootnoteSlice(IReadOnlyList<List<RichSeg>> lines, IReadOnlyList<double> heights, int start, int count, double bottom, double closingPadding, double spacingAfter) {
+            double bodyBottom = bottom - (start + count == lines.Count ? closingPadding : 0D);
             if (!lines.Skip(start).Take(count).Any(HasUnscheduledFootnote)) bodyBottom += GetFootnoteTrailingLineSpace(lines, heights, start + count - 1);
-            if (!TryReserveFootnotes(lines, start, count, bodyBottom, commit: true))
+            if (!TryReserveFootnotes(lines, start, count, bodyBottom, commit: true,
+                clearance: GetFootnoteClearance(lines, start + count, spacingAfter, closingPadding)))
                 throw new ArgumentException("The reference and first footnote fragment exceed the available page body height.");
         }
     }

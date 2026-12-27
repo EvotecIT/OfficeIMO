@@ -25,6 +25,10 @@ namespace OfficeIMO.Word.Pdf {
             runs.LastOrDefault(run => run.InlineElement != null || !run.IsLineBoxStrut && !string.IsNullOrWhiteSpace(run.Text))?
                 .InlineElement is PdfCore.PdfInlineImage { EquationText: null, EquationSource: null };
 
+        /// <summary>A line of pictures on a line grid takes the rows the pictures need, whatever the size of the paragraph mark.</summary>
+        private static bool PictureLineLeavesOutNativeMark(WordParagraph paragraph, NativeTableStyleDefaults table, NativeDocumentDefaults nativeDefaults) =>
+            ResolveNativeParagraphLineSpacing(paragraph, GetNativeParagraphStyleDefaults(paragraph), nativeDefaults, table).GridPitch is > NativeUnspacedLineGridPitch;
+
         private static PdfCore.PdfTextRun CreateNativeParagraphMarkStrut(WordParagraph paragraph,
             NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {
             // Resolve a detached view of the mark through the ordinary typography
