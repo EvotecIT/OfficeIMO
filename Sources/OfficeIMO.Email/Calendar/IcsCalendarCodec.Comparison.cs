@@ -284,11 +284,11 @@ internal static partial class IcsCalendarCodec {
                 string upper = value.ToUpperInvariant();
                 switch (name) {
                     case "CATEGORIES":
-                        foreach (string category in SplitEscapedValues(property.Value, ',').Where(category => !string.IsNullOrWhiteSpace(category)))
+                        foreach (string category in ContentLineText.Split(property.Value, ',').Where(category => !string.IsNullOrWhiteSpace(category)))
                             Add("CATEGORIES:" + category.Trim().ToUpperInvariant(), string.Empty, name);
                         return true;
                     case "CONTACT":
-                        if (!string.IsNullOrWhiteSpace(Unescape(value))) Add("CONTACT:" + NormalizeText(Unescape(value)), string.Empty, name);
+                        if (!string.IsNullOrWhiteSpace(ContentLineText.Unescape(value))) Add("CONTACT:" + NormalizeText(ContentLineText.Unescape(value)), string.Empty, name);
                         return true;
                     case "CLASS":
                         if (upper != "PUBLIC") Add(name, upper, name);
@@ -303,7 +303,7 @@ internal static partial class IcsCalendarCodec {
                         if (value != "0") Add(name, value, name);
                         return true;
                     case "UID":
-                        string uid = Unescape(value).Trim();
+                        string uid = ContentLineText.Unescape(value).Trim();
                         if (uid.Length > 0) Add(name, uid, name);
                         return true;
                     case "ORGANIZER":
@@ -343,7 +343,7 @@ internal static partial class IcsCalendarCodec {
                 if (name.StartsWith("X-OFFICEIMO-", StringComparison.Ordinal) || name.StartsWith("X-MS-OLK-ORIGINAL", StringComparison.Ordinal)) {
                     string described = IsCalendarDateProperty(name) || name.StartsWith("X-MS-OLK-ORIGINAL", StringComparison.Ordinal) ? DescribeTime(property) :
                         name.EndsWith("-EFFORT", StringComparison.Ordinal) && IcsDurationCodec.Parse(value) is TimeSpan effort
-                            ? effort.Ticks.ToString(CultureInfo.InvariantCulture) : NormalizeText(Unescape(value));
+                            ? effort.Ticks.ToString(CultureInfo.InvariantCulture) : NormalizeText(ContentLineText.Unescape(value));
                     if (described.Length > 0) Add(name == "X-OFFICEIMO-COMPANY" ? name + ":" + described : name, described, name);
                 } else if (IsRepeatedElsewhere(property, properties, item) ? AreTextLinksHeld(value) : IsRepeatedLink(property, properties)) {
                     if (isSource && name == "X-APPLE-STRUCTURED-LOCATION" && upper.IndexOf("GEO:", StringComparison.Ordinal) >= 0)
@@ -485,7 +485,7 @@ internal static partial class IcsCalendarCodec {
 
         /// <summary>Reads a text, which is the same instance each time so that comparing it with itself takes no time.</summary>
         private string ReadText(IcsProperty property) {
-            if (!_texts.TryGetValue(property, out string? text)) _texts.Add(property, text = NormalizeText(Unescape(property.Value)));
+            if (!_texts.TryGetValue(property, out string? text)) _texts.Add(property, text = NormalizeText(ContentLineText.Unescape(property.Value)));
             return text;
         }
 
@@ -507,7 +507,7 @@ internal static partial class IcsCalendarCodec {
         /// <summary>Tells whether the text and links of an HTML description are in the item or in the plain description.</summary>
         private bool IsHtmlHeld(IcsProperty property, IReadOnlyList<IcsProperty> properties) {
             if (!_htmlDescriptions.TryGetValue(property, out HtmlDescription? known)) {
-                string html = Unescape(property.Value);
+                string html = ContentLineText.Unescape(property.Value);
                 known = new HtmlDescription(html, string.IsNullOrWhiteSpace(html) || string.Equals(html, _stored.Body.Html, StringComparison.Ordinal));
                 _htmlDescriptions.Add(property, known);
             }
@@ -515,7 +515,7 @@ internal static partial class IcsCalendarCodec {
             IcsProperty? description = GetProperty(properties, "DESCRIPTION");
             if (!known.IsTextHeld.HasValue || !ReferenceEquals(known.Description, description)) {
                 string text = known.Text ??= RemoveWhitespace(EmailStoreSearchText.HtmlToText(known.Html, int.MaxValue));
-                known.IsTextHeld = new[] { Unescape(description?.Value), _stored.Body.Text, _stored.Body.Html == null ? null : EmailStoreSearchText.HtmlToText(_stored.Body.Html, int.MaxValue) }
+                known.IsTextHeld = new[] { ContentLineText.Unescape(description?.Value), _stored.Body.Text, _stored.Body.Html == null ? null : EmailStoreSearchText.HtmlToText(_stored.Body.Html, int.MaxValue) }
                     .Any(other => other != null && RemoveWhitespace(other).IndexOf(text, StringComparison.Ordinal) >= 0);
                 known.Description = description;
             }

@@ -222,8 +222,8 @@ internal sealed class DbxSalvage {
         if (_length < HeaderLength) return records;
         var header = new byte[0xf0];
         if (ReadAvailable(0, header, 0, header.Length) < header.Length) return records;
-        uint expected = UInt32(header, 0xc4);
-        uint root = UInt32(header, 0xe4);
+        uint expected = EmailBinary.ReadUInt32(header, 0xc4);
+        uint root = EmailBinary.ReadUInt32(header, 0xe4);
         try {
             if (root != 0) ReadTree(root, 0, 1, records, new HashSet<uint>());
             if (records.Count != expected) {
@@ -246,28 +246,28 @@ internal sealed class DbxSalvage {
         _cancellationToken.ThrowIfCancellationRequested();
         if (depth > Math.Min(_limits.MaxBTreeDepth, MaximumTreeDepth))
             throw new TreeDamageException("The tree is deeper than the configured bound.", address);
-        if (nodes.Count >= _limits.MaxNodeCount)
-            throw new TreeDamageException("Index traversal stopped at " + nameof(EmailStoreReaderOptions.MaxNodeCount) + ".", address);
+        if (nodes.Count >= _limits.MaxNodes)
+            throw new TreeDamageException("Index traversal stopped at " + nameof(EmailStoreReaderOptions.MaxNodes) + ".", address);
         if (!nodes.Add(address)) throw new TreeDamageException("A tree node repeats.", address);
         var node = new byte[TreeNodeLength];
         if (address < HeaderLength || ReadAvailable(address, node, 0, node.Length) < node.Length)
             throw new TreeDamageException("A tree node lies outside the file.", address);
-        if (UInt32(node, 0) != address) throw new TreeDamageException("A tree node marker does not match its address.", address);
-        if (UInt32(node, 12) != parent) throw new TreeDamageException("A tree node has an invalid parent.", address);
+        if (EmailBinary.ReadUInt32(node, 0) != address) throw new TreeDamageException("A tree node marker does not match its address.", address);
+        if (EmailBinary.ReadUInt32(node, 12) != parent) throw new TreeDamageException("A tree node has an invalid parent.", address);
         int entryCount = node[17];
         if (entryCount > (TreeNodeLength - TreeNodeHeaderLength) / TreeEntryLength)
             throw new TreeDamageException("A tree node declares too many entries.", address);
-        uint firstChild = UInt32(node, 8);
+        uint firstChild = EmailBinary.ReadUInt32(node, 8);
         if (firstChild != 0) ReadTree(firstChild, address, depth + 1, records, nodes);
         for (int entry = 0; entry < entryCount; entry++) {
             int offset = TreeNodeHeaderLength + entry * TreeEntryLength;
-            uint record = UInt32(node, offset);
+            uint record = EmailBinary.ReadUInt32(node, offset);
             if (record < HeaderLength || record >= _length)
                 throw new TreeDamageException("A tree entry points outside the file.", address);
             if (records.Count >= _limits.MaxItems)
                 throw new TreeDamageException("The index exceeds the configured item bound.", address);
             records.Add(record);
-            uint child = UInt32(node, offset + 4);
+            uint child = EmailBinary.ReadUInt32(node, offset + 4);
             if (child != 0) ReadTree(child, address, depth + 1, records, nodes);
         }
     }
@@ -286,10 +286,10 @@ internal sealed class DbxSalvage {
             int end = last ? count - FragmentHeaderLength : count - FragmentHeaderLength - 4;
             for (int index = 0; index <= end; index += 4) {
                 uint address = (uint)(position + index);
-                if (UInt32(buffer, index) != address) continue;
-                uint second = UInt32(buffer, index + 4);
-                uint third = UInt32(buffer, index + 8);
-                uint fourth = UInt32(buffer, index + 12);
+                if (EmailBinary.ReadUInt32(buffer, index) != address) continue;
+                uint second = EmailBinary.ReadUInt32(buffer, index + 4);
+                uint third = EmailBinary.ReadUInt32(buffer, index + 8);
+                uint fourth = EmailBinary.ReadUInt32(buffer, index + 12);
                 bool fragmentShape = second >= 1 && second <= MaximumFragmentAllocation && third >= 1 && third <= second;
                 bool linkValid = fourth != address && (fourth == 0 || (fourth >= HeaderLength && fourth % 4 == 0));
                 bool recordShape = buffer[index + 10] > 0 && buffer[index + 10] * 4L <= second &&
@@ -297,10 +297,10 @@ internal sealed class DbxSalvage {
                 // A fragment with a broken link still holds readable bytes; the chain walk reports the link. The
                 // link only decides the shape when the header could also be a message record.
                 if (fragmentShape && (linkValid || !recordShape)) {
-                    if (_fragments.Count + _records.Count >= _limits.MaxNodeCount) { StopAtNodeLimit(address); return; }
+                    if (_fragments.Count + _records.Count >= _limits.MaxNodes) { StopAtNodeLimit(address); return; }
                     _fragments[address] = new Fragment(second, third, fourth);
                 } else if (recordShape) {
-                    if (_fragments.Count + _records.Count >= _limits.MaxNodeCount) { StopAtNodeLimit(address); return; }
+                    if (_fragments.Count + _records.Count >= _limits.MaxNodes) { StopAtNodeLimit(address); return; }
                     _records.Add(address);
                 }
             }
@@ -486,16 +486,16 @@ internal sealed class DbxSalvage {
             if (address + (long)FragmentHeaderLength > _length)
                 return ChainResult.Damaged(bytes, address, "EMAIL_STORE_DBX_SALVAGE_FRAGMENT_TRUNCATED",
                     "A message fragment link points past the end of the file.");
-            if (seen.Count >= _limits.MaxNodeCount)
+            if (seen.Count >= _limits.MaxNodes)
                 return ChainResult.Damaged(bytes, address, "EMAIL_STORE_DBX_SALVAGE_MESSAGE_LIMIT",
-                    "The message fragment chain reached " + nameof(EmailStoreReaderOptions.MaxNodeCount) + ".");
+                    "The message fragment chain reached " + nameof(EmailStoreReaderOptions.MaxNodes) + ".");
             if (!seen.Add(address))
                 return ChainResult.Damaged(bytes, address, "EMAIL_STORE_DBX_SALVAGE_FRAGMENT_CYCLE",
                     "A message fragment chain links back to an earlier fragment.");
             ReadExactly(address, header, FragmentHeaderLength);
-            uint allocated = UInt32(header, 4);
-            uint used = UInt32(header, 8);
-            if (UInt32(header, 0) != address || allocated == 0 || allocated > MaximumFragmentAllocation ||
+            uint allocated = EmailBinary.ReadUInt32(header, 4);
+            uint used = EmailBinary.ReadUInt32(header, 8);
+            if (EmailBinary.ReadUInt32(header, 0) != address || allocated == 0 || allocated > MaximumFragmentAllocation ||
                 used == 0 || used > allocated)
                 return ChainResult.Damaged(bytes, address, "EMAIL_STORE_DBX_SALVAGE_FRAGMENT_INVALID",
                     "A message fragment link does not point at a valid fragment.");
@@ -513,7 +513,7 @@ internal sealed class DbxSalvage {
             if (available < used)
                 return ChainResult.Damaged(bytes, payload + available, "EMAIL_STORE_DBX_SALVAGE_FRAGMENT_TRUNCATED",
                     "The file ends inside a message fragment.");
-            uint next = UInt32(header, 12);
+            uint next = EmailBinary.ReadUInt32(header, 12);
             if (next == 0) return new ChainResult(bytes, null, null, null, address);
             if (!seen.Contains(next) && (_bodyHeads.Contains(next) || _consumedFragments.Contains(next) ||
                                          ((carving || (declared.HasValue && bytes >= declared.Value)) &&
@@ -553,8 +553,8 @@ internal sealed class DbxSalvage {
     private bool TryReadRecordTable(uint address, bool requireAscending, out byte[] table) {
         table = Array.Empty<byte>();
         var header = new byte[RecordHeaderLength];
-        if (ReadAvailable(address, header, 0, header.Length) < header.Length || UInt32(header, 0) != address) return false;
-        uint bodyLength = UInt32(header, 4);
+        if (ReadAvailable(address, header, 0, header.Length) < header.Length || EmailBinary.ReadUInt32(header, 0) != address) return false;
+        uint bodyLength = EmailBinary.ReadUInt32(header, 4);
         int count = header[10];
         if (count == 0 || count > _limits.MaxPropertiesPerItem || count * 4L > bodyLength ||
             address + (long)RecordHeaderLength + bodyLength > _length) return false;
@@ -567,7 +567,7 @@ internal sealed class DbxSalvage {
             previous = property;
             // Index-listed records only need a readable body pointer; a damaged optional value is reported when read.
             if ((bytes[entry] & 0x80) == 0 && (requireAscending || property == 0x04) &&
-                (UInt32(bytes, entry) >> 8) >= bodyLength - bytes.Length) return false;
+                (EmailBinary.ReadUInt32(bytes, entry) >> 8) >= bodyLength - bytes.Length) return false;
         }
         table = bytes;
         return true;
@@ -625,7 +625,7 @@ internal sealed class DbxSalvage {
         _stoppedAtLimit = true;
         _scanStopped = true;
         Add("EMAIL_STORE_SALVAGE_NODE_LIMIT",
-            "Scanning stopped at " + nameof(EmailStoreReaderOptions.MaxNodeCount) + "; later records were not examined.",
+            "Scanning stopped at " + nameof(EmailStoreReaderOptions.MaxNodes) + "; later records were not examined.",
             OfficeDiagnosticSeverity.Warning, address);
     }
 
@@ -652,9 +652,6 @@ internal sealed class DbxSalvage {
         if (ReadAvailable(offset, buffer, 0, count) != count)
             throw new IOException("The DBX source changed length during recovery.");
     }
-
-    private static uint UInt32(byte[] bytes, int offset) =>
-        BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(offset, 4));
 
     private readonly struct Fragment {
         internal Fragment(uint allocated, uint used, uint next) {

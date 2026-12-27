@@ -11,8 +11,10 @@ public sealed class EmailStoreExportReport : OfficeConversionReport {
         WasTruncated = wasTruncated;
         ManifestPath = manifestPath;
         Entries = entries;
+        OutputPath = destinationPath;
+        ItemsWritten = entries.Count(static entry => entry.Succeeded);
+        ItemsFailed = entries.Count - checked((int)ItemsWritten);
         SessionDiagnostics = diagnostics;
-        int failedCount = entries.Count(static entry => !entry.Succeeded);
         NativeDiagnostics = EmailStoreFidelityProjection.CollectExport(
             diagnostics,
             entries.Select(static entry => entry.Diagnostics),
@@ -20,9 +22,9 @@ public sealed class EmailStoreExportReport : OfficeConversionReport {
             isMbox ? "EMAIL_STORE_MBOX_SELECTION_TRUNCATED" : "EMAIL_STORE_EXPORT_SELECTION_TRUNCATED",
             isMbox ? "The configured item bound stopped mbox export before every selected source item was attempted."
                 : "The configured item bound stopped export before every selected source item was attempted.",
-            failedCount,
+            ItemsFailed,
             isMbox ? "EMAIL_STORE_MBOX_ITEMS_OMITTED" : "EMAIL_STORE_EXPORT_ITEMS_OMITTED",
-            failedCount + (isMbox ? " selected source item(s) were not appended to the mbox artifact."
+            ItemsFailed + (isMbox ? " selected source item(s) were not appended to the mbox artifact."
                 : " selected source item(s) did not produce a destination artifact."),
             destinationPath);
         _fidelityDiagnostics = EmailStoreFidelityProjection.Project(NativeDiagnostics);
@@ -46,11 +48,8 @@ public sealed class EmailStoreExportReport : OfficeConversionReport {
     /// <summary>Only the findings that belong to no single message.</summary>
     internal IReadOnlyList<EmailDiagnostic> SessionDiagnostics { get; }
 
-    /// <summary>Number of successfully written artifacts.</summary>
-    public int SucceededCount => Entries.Count(item => item.Succeeded);
-
     /// <summary>Number of items that did not produce a valid artifact.</summary>
-    public int FailedCount => Entries.Count - SucceededCount;
+    public int ItemsFailed { get; }
 
     /// <summary>Total serialized artifact bytes.</summary>
     public long BytesWritten => Entries.Sum(item => item.BytesWritten);

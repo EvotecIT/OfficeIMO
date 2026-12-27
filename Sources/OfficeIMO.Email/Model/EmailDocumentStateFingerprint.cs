@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
@@ -21,14 +22,7 @@ internal static class EmailDocumentStateFingerprint {
 
     internal static bool Matches(EmailDocument document, byte[] baseline, bool ignoreRootSubject = false) {
         byte[]? current = TryCompute(document, ignoreRootSubject);
-        return current != null && FixedTimeEquals(current, baseline);
-    }
-
-    private static bool FixedTimeEquals(byte[] left, byte[] right) {
-        if (left.Length != right.Length) return false;
-        int difference = 0;
-        for (int index = 0; index < left.Length; index++) difference |= left[index] ^ right[index];
-        return difference == 0;
+        return current != null && OfficeRuntimeCompatibility.FixedTimeEquals(current, baseline);
     }
 
     private sealed class StateWriter {

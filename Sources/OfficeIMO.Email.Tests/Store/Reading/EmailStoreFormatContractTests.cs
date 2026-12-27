@@ -51,7 +51,7 @@ public sealed class EmailStoreFormatContractTests : IDisposable {
 
         EmailStorePstExportReport report = session.SaveAsPst(Path.Combine(_root, "out.pst"),
             new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report });
-        Assert.Equal((0, 2), (report.ConvertedItems, report.SkippedItems));
+        Assert.Equal((0, 2), (report.ItemsWritten, report.ItemsSkipped));
     }
 
     [Theory]

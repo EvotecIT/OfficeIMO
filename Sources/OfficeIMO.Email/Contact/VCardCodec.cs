@@ -151,14 +151,14 @@ internal static partial class VCardCodec {
         var output = new EmailContentLineOutput(maxOutputBytes, cancellationToken);
         AppendLine(output, "BEGIN:VCARD");
         AppendLine(output, "VERSION:3.0");
-        AppendLine(output, string.Concat("N:", Escape(contact.Surname), ";", Escape(contact.GivenName), ";",
-            Escape(contact.MiddleName), ";", Escape(contact.Prefix), ";", Escape(contact.Generation)));
+        AppendLine(output, string.Concat("N:", ContentLineText.Escape(contact.Surname), ";", ContentLineText.Escape(contact.GivenName), ";",
+            ContentLineText.Escape(contact.MiddleName), ";", ContentLineText.Escape(contact.Prefix), ";", ContentLineText.Escape(contact.Generation)));
         string displayName = contact.DisplayName ?? document.Subject ?? string.Join(" ",
             new[] { contact.GivenName, contact.Surname }.Where(value => !string.IsNullOrWhiteSpace(value)));
         AppendText(output, "FN", displayName);
         AppendText(output, "NICKNAME", contact.NickName);
         if (!string.IsNullOrWhiteSpace(contact.CompanyName) || !string.IsNullOrWhiteSpace(contact.Department)) {
-            AppendLine(output, string.Concat("ORG:", Escape(contact.CompanyName), ";", Escape(contact.Department)));
+            AppendLine(output, string.Concat("ORG:", ContentLineText.Escape(contact.CompanyName), ";", ContentLineText.Escape(contact.Department)));
         }
         AppendText(output, "TITLE", contact.JobTitle);
         AppendText(output, "ROLE", contact.Profession);
@@ -202,7 +202,7 @@ internal static partial class VCardCodec {
         WriteAddressMetadata(output, contact.WorkAddress, "WORK");
         if (document.MessageMetadata.Categories.Count > 0) AppendLine(output, string.Concat("CATEGORIES:",
             string.Join(",", document.MessageMetadata.Categories.Where(category => !string.IsNullOrWhiteSpace(category))
-                .Select(Escape))));
+                .Select(ContentLineText.Escape))));
         AppendText(output, "NOTE", document.Body.Text);
         if (includePhoto) WritePhoto(output, document, maxOutputBytes, cancellationToken);
         AppendLine(output, "END:VCARD");
@@ -360,7 +360,7 @@ internal static partial class VCardCodec {
 
     private static void WriteEmail(EmailContentLineOutput output, OutlookContactEmailAddress email, string type, bool preferred) {
         if (string.IsNullOrWhiteSpace(email.Address)) return;
-        AppendLine(output, string.Concat("EMAIL;TYPE=", type, preferred ? ",PREF:" : ":", Escape(email.Address)));
+        AppendLine(output, string.Concat("EMAIL;TYPE=", type, preferred ? ",PREF:" : ":", ContentLineText.Escape(email.Address)));
     }
 
     private static void WriteEmailMetadata(EmailContentLineOutput output, OutlookContactEmailAddress email, int index) {
@@ -393,14 +393,14 @@ internal static partial class VCardCodec {
 
     private static void WritePhone(EmailContentLineOutput output, string? value, string type) {
         if (!string.IsNullOrWhiteSpace(value)) AppendLine(output,
-            string.Concat("TEL;TYPE=", type, ":", Escape(value)));
+            string.Concat("TEL;TYPE=", type, ":", ContentLineText.Escape(value)));
     }
 
     private static void WriteAddress(EmailContentLineOutput output, OutlookPostalAddress address, string type) {
         if (IsEmpty(address)) return;
-        AppendLine(output, string.Concat("ADR;TYPE=", type, ":", Escape(address.PostOfficeBox), ";;",
-            Escape(address.Street), ";", Escape(address.City), ";", Escape(address.StateOrProvince), ";",
-            Escape(address.PostalCode), ";", Escape(address.Country)));
+        AppendLine(output, string.Concat("ADR;TYPE=", type, ":", ContentLineText.Escape(address.PostOfficeBox), ";;",
+            ContentLineText.Escape(address.Street), ";", ContentLineText.Escape(address.City), ";", ContentLineText.Escape(address.StateOrProvince), ";",
+            ContentLineText.Escape(address.PostalCode), ";", ContentLineText.Escape(address.Country)));
         if (!string.IsNullOrWhiteSpace(address.Formatted)) AppendText(output, string.Concat("LABEL;TYPE=", type), address.Formatted);
     }
 
@@ -493,55 +493,20 @@ internal static partial class VCardCodec {
     private static bool ContainsType(string types, string type) => types.Split(',')
         .Any(value => value.Trim().Equals(type, StringComparison.OrdinalIgnoreCase));
 
-    private static string[] SplitEscaped(string? value, char separator) {
-        if (value == null) return Array.Empty<string>();
-        var result = new List<string>();
-        var current = new StringBuilder();
-        bool escaped = false;
-        foreach (char character in value) {
-            if (escaped) {
-                current.Append('\\').Append(character);
-                escaped = false;
-            } else if (character == '\\') escaped = true;
-            else if (character == separator) {
-                result.Add(Unescape(current.ToString()));
-                current.Clear();
-            } else current.Append(character);
-        }
-        if (escaped) current.Append('\\');
-        result.Add(Unescape(current.ToString()));
-        return result.ToArray();
-    }
-
     private static string? ValueAt(string[] values, int index) => index < values.Length &&
         !string.IsNullOrWhiteSpace(values[index]) ? values[index] : null;
 
     private static void AppendText(EmailContentLineOutput output, string name, string? value) {
-        if (!string.IsNullOrWhiteSpace(value)) AppendLine(output, string.Concat(name, ":", Escape(value)));
+        if (!string.IsNullOrWhiteSpace(value)) AppendLine(output, string.Concat(name, ":", ContentLineText.Escape(value)));
     }
 
     private static void AppendLine(EmailContentLineOutput output, string line) => output.AppendLine(line);
 
-    private static string Escape(string? value) => (value ?? string.Empty).Replace("\\", "\\\\")
-        .Replace(";", "\\;").Replace(",", "\\,").Replace("\r\n", "\\n").Replace("\r", "\\n").Replace("\n", "\\n");
+    private static string[] SplitEscaped(string? value, char separator) => value == null
+        ? Array.Empty<string>()
+        : ContentLineText.Split(value, separator, escapedColon: true).ToArray();
 
-    private static string Unescape(string? value) {
-        if (string.IsNullOrEmpty(value)) return string.Empty;
-        var result = new StringBuilder(value!.Length);
-        for (int index = 0; index < value.Length; index++) {
-            char character = value[index];
-            if (character != '\\' || index + 1 >= value.Length) {
-                result.Append(character);
-                continue;
-            }
-            char escaped = value[++index];
-            if (escaped == 'n' || escaped == 'N') result.Append('\n');
-            // Google and older Apple cards also escape the colon, mostly in web addresses.
-            else if (escaped is ',' or ';' or ':' or '\\') result.Append(escaped);
-            else result.Append('\\').Append(escaped);
-        }
-        return result.ToString();
-    }
+    private static string Unescape(string? value) => ContentLineText.Unescape(value, escapedColon: true);
 
     private static string? UnescapeOrNull(string? value) => string.IsNullOrWhiteSpace(value)
         ? null

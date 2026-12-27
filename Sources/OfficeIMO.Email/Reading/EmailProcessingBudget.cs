@@ -57,16 +57,16 @@ internal sealed class EmailProcessingBudget {
 
     internal void CountPart(int count = 1) {
         long total = checked((long)PartCount + count);
-        Ensure(nameof(EmailLoadOptions.MaxPartCount), total, _limits.MaxPartCount);
+        Ensure(nameof(EmailLoadOptions.MaxParts), total, _limits.MaxParts);
         PartCount = checked((int)total);
     }
 
     internal void EnsurePendingParts(int count) =>
-        Ensure(nameof(EmailLoadOptions.MaxPartCount), checked((long)PartCount + count), _limits.MaxPartCount);
+        Ensure(nameof(EmailLoadOptions.MaxParts), checked((long)PartCount + count), _limits.MaxParts);
 
     internal void CountProperty(long decodedBytes) {
         long properties = checked((long)PropertyCount + 1);
-        Ensure(nameof(EmailLoadOptions.MaxMapiPropertyCount), properties, _limits.MaxMapiPropertyCount);
+        Ensure(nameof(EmailLoadOptions.MaxMapiProperties), properties, _limits.MaxMapiProperties);
         EnsureDecodedPropertyBytes(decodedBytes);
         PropertyCount = checked((int)properties);
         DecodedPropertyBytes = checked(DecodedPropertyBytes + decodedBytes);
@@ -108,7 +108,7 @@ internal sealed class EmailProcessingBudget {
 
     internal void CountTnefAttribute() {
         long count = checked((long)TnefAttributeCount + 1);
-        Ensure(nameof(EmailLoadOptions.MaxTnefAttributeCount), count, _limits.MaxTnefAttributeCount);
+        Ensure(nameof(EmailLoadOptions.MaxTnefAttributes), count, _limits.MaxTnefAttributes);
         TnefAttributeCount = checked((int)count);
     }
 

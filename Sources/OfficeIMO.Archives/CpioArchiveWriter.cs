@@ -36,77 +36,39 @@ public sealed class CpioArchiveWriterOptions : ArchiveWriterOptions {
 
 /// <summary>Writes deterministic newc, crc or odc cpio archives of portable regular files and directories.</summary>
 /// <remarks>Members are stored in input order with fixed numeric UID and GID. There are no links or special files.</remarks>
-internal sealed class CpioArchiveWriter : ArchiveWriter {
+internal sealed class CpioArchiveWriter : BufferedArchiveWriter {
     private const long MaximumOdcFileSize = 8_589_934_591L;
     private const int MaximumOdcShortField = 262_143;
 
-    private readonly ArchiveWriteBuffer _buffer;
+    private readonly CpioArchiveWriterOptions _options;
 
     /// <summary>Starts an archive at the destination's current position. Entries are collected as they are added and
     /// written by <see cref="ArchiveWriter.Complete"/> or Dispose; file content is copied when it is added.</summary>
     public CpioArchiveWriter(Stream destination, CpioArchiveWriterOptions? options = null, bool leaveOpen = false)
-        : base(ArchiveFormat.Cpio, options) {
-        CpioArchiveWriterOptions settings = options ?? new CpioArchiveWriterOptions();
-        _buffer = new ArchiveWriteBuffer(destination, leaveOpen, (output, entries) =>
-            StoredArchiveWriter.Create(output, staged => Write(staged, entries, settings, CancellationToken.None), CancellationToken.None));
+        : base(ArchiveFormat.Cpio, options, destination, leaveOpen) {
+        _options = options ?? new CpioArchiveWriterOptions();
     }
 
-    /// <inheritdoc />
-    private protected override void AddCore(ArchiveWriteEntry entry, CancellationToken cancellationToken) {
-        // Refused here rather than when the buffered entries are written, so the failing Add names the entry.
+    private protected override void CheckMember(ArchiveWriteEntry entry) {
         if (entry.Kind == ArchiveEntryKind.HardLink) entry.ThrowIfLink("cpio");
-        _buffer.Add(entry, cancellationToken);
     }
 
-    /// <inheritdoc />
-    internal void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) {
-        ArgumentNullException.ThrowIfNull(content);
-        _buffer.Add(ArchiveWriteEntry.File(path, content, lastWriteTime), default);
-    }
+    private protected override void WriteEntries(Stream destination, IReadOnlyList<ArchiveWriteEntry> entries, CancellationToken token) =>
+        StoredArchiveWriter.Create(destination, staged => Write(staged, entries, token), token);
 
-    /// <inheritdoc />
-    internal void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null,
-        CancellationToken cancellationToken = default) => _buffer.AddFile(path, content, lastWriteTime, cancellationToken);
-
-    /// <inheritdoc />
-    internal void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) =>
-        _buffer.Add(ArchiveWriteEntry.Directory(path, lastWriteTime), default);
-
-    /// <inheritdoc />
-    private protected override void FinishCore() => _buffer.Finish();
-
-    /// <inheritdoc />
-    private protected override bool CoreFaulted => _buffer.Faulted;
-
-    /// <inheritdoc />
-    protected override void Dispose(bool disposing) {
-        if (!disposing) return;
-        try {
-            FinishOnDispose();
-        } finally {
-            _buffer.Dispose();
-        }
-    }
-
-    private static void Write(Stream output, IEnumerable<ArchiveWriteEntry> entries, CpioArchiveWriterOptions? options, CancellationToken token) {
-        ArgumentNullException.ThrowIfNull(entries);
-        options ??= new CpioArchiveWriterOptions();
-        CpioArchiveFormat format = options.Format;
-        if (format is not (CpioArchiveFormat.Newc or CpioArchiveFormat.Crc or CpioArchiveFormat.Odc))
-            throw new ArgumentOutOfRangeException(nameof(options.Format));
-        var paths = options.CreatePaths();
+    private void Write(Stream output, IReadOnlyList<ArchiveWriteEntry> entries, CancellationToken token) {
+        CpioArchiveFormat format = _options.Format;
+        var paths = _options.CreatePaths();
         var buffer = new byte[65536];
         long inode = 0;
         foreach (ArchiveWriteEntry item in entries) {
             token.ThrowIfCancellationRequested();
-            ArgumentNullException.ThrowIfNull(item);
-            if (item.Kind == ArchiveEntryKind.HardLink) item.ThrowIfLink("cpio");
             // A symbolic link is a record whose data is the target text, as cpio tools write it.
             ArchiveWriteEntry entry = item.Kind == ArchiveEntryKind.SymbolicLink
                 ? item.WithContent(() => new MemoryStream(Encoding.UTF8.GetBytes(item.LinkTarget!), writable: false)) : item;
             string name = entry.IsDirectory ? paths.AddDirectory(entry.Path.TrimEnd('/', '\\')) : paths.Add(entry.Path);
             if (name == "TRAILER!!!") throw new NotSupportedException("The name is reserved for the cpio archive trailer: " + name);
-            long time = options.Resolve(entry.LastWriteTime)?.ToUnixTimeSeconds() ?? 0;
+            long time = _options.Resolve(entry.LastWriteTime)?.ToUnixTimeSeconds() ?? 0;
             if (time < 0 || time > (format == CpioArchiveFormat.Odc ? MaximumOdcFileSize : uint.MaxValue))
                 throw new InvalidDataException("The cpio modification time exceeds its header field.");
             inode++;

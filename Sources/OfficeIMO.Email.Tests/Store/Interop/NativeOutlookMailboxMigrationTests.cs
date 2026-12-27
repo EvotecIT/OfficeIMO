@@ -79,9 +79,9 @@ public sealed class NativeOutlookMailboxMigrationTests {
                 Assert.True(verification.IsSuccessful);
                 Assert.Equal(expectedCount, verification.ItemCount);
                 Assert.Equal(expectedCount, verification.AttachmentCount);
-                Assert.Equal(expectedCount, report.InspectedItems);
-                Assert.Equal(expectedCount, report.WrittenItems);
-                Assert.Equal(0, report.SkippedItems);
+                Assert.Equal(expectedCount, report.ItemsScanned);
+                Assert.Equal(expectedCount, report.ItemsWritten);
+                Assert.Equal(0, report.ItemsSkipped);
             }
             VerifyThunderbirdBundle(resumedDestination, folders, expectedCount);
             VerifyThunderbirdBundle(uninterruptedDestination, folders, expectedCount);

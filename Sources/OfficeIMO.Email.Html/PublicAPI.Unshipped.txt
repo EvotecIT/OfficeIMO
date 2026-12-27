@@ -148,7 +148,7 @@ OfficeIMO.Email.EmailIndexTextResult.FullText.get -> string!
 OfficeIMO.Email.EmailIndexTextResult.Regions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailIndexTextRegion!>!
 OfficeIMO.Email.EmailIndexTextResult.SelectedText.get -> string!
 OfficeIMO.Email.EmailIndexTextResult.SourceKind.get -> OfficeIMO.Email.EmailBodySourceKind
-OfficeIMO.Email.EmailIndexTextResult.Truncated.get -> bool
+OfficeIMO.Email.EmailIndexTextResult.WasTruncated.get -> bool
 OfficeIMO.Email.EmailRemoteResourcePolicy
 OfficeIMO.Email.EmailRemoteResourcePolicy.AllowByConsumerResolver = 1 -> OfficeIMO.Email.EmailRemoteResourcePolicy
 OfficeIMO.Email.EmailRemoteResourcePolicy.Block = 0 -> OfficeIMO.Email.EmailRemoteResourcePolicy

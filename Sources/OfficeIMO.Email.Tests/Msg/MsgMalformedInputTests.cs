@@ -22,8 +22,8 @@ public sealed class MsgMalformedInputTests {
         byte[] properties = compound!.Streams[propertiesStream];
         int sentDateOffset = Enumerable.Range(0, (properties.Length - 32) / 16)
             .Select(index => 32 + index * 16)
-            .Single(offset => MsgBinary.ReadUInt32(properties, offset) == sentDateTag);
-        MsgBinary.WriteUInt64(properties, sentDateOffset + 8, long.MaxValue);
+            .Single(offset => EmailBinary.ReadUInt32(properties, offset) == sentDateTag);
+        EmailBinary.WriteUInt64(properties, sentDateOffset + 8, long.MaxValue);
         Assert.True(compound.Streams.ContainsKey(bodyStream));
         byte[] incomplete = OfficeCompoundFileWriter.Write(compound.Streams
             .Where(stream => stream.Key != bodyStream)
@@ -48,7 +48,7 @@ public sealed class MsgMalformedInputTests {
             .Format(EmailFileFormat.OutlookMsg)
             .Subject("survives");
         source.AddMapiProperty(new MapiProperty(0x8000, MapiPropertyType.Unicode, "custom",
-            name: new MapiNamedProperty(MsgProjection.PsetidCommon, 0x85FF)));
+            name: new MapiNamedProperty(MapiPropertySets.Common, 0x85FF)));
         byte[] valid = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
         Assert.True(OfficeCompoundFileReader.TryRead(valid, out OfficeCompoundFile? compound, out string? error), error);
         byte[] entries = compound!.Streams["__nameid_version1.0/__substg1.0_00030102"];
@@ -70,7 +70,7 @@ public sealed class MsgMalformedInputTests {
             .Format(EmailFileFormat.OutlookMsg)
             .Subject("standard data survives");
         source.AddMapiProperty(new MapiProperty(0x8000, MapiPropertyType.Unicode, "custom",
-            name: new MapiNamedProperty(MsgProjection.PsetidCommon, 0x85FF)));
+            name: new MapiNamedProperty(MapiPropertySets.Common, 0x85FF)));
         byte[] valid = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
         Assert.True(OfficeCompoundFileReader.TryRead(valid, out OfficeCompoundFile? compound, out string? error), error);
         byte[] entries = compound!.Streams["__nameid_version1.0/__substg1.0_00030102"];
@@ -149,12 +149,12 @@ public sealed class MsgMalformedInputTests {
     public void NamedPropertiesMayShareANameButNotOverlapOtherNames() {
         // The first two entries name the whole string at offset 0. The third starts inside it.
         byte[] names = new byte[104];
-        MsgBinary.WriteUInt32(names, 0, 100);
+        EmailBinary.WriteUInt32(names, 0, 100);
         for (int index = 4; index < names.Length; index += 2) names[index] = (byte)'a';
-        MsgBinary.WriteUInt32(names, 40, 20);
+        EmailBinary.WriteUInt32(names, 40, 20);
         byte[] entries = new byte[24];
         for (int index = 0; index < 3; index++) {
-            MsgBinary.WriteUInt32(entries, index * 8, index == 2 ? 40u : 0u);
+            EmailBinary.WriteUInt32(entries, index * 8, index == 2 ? 40u : 0u);
             entries[index * 8 + 4] = 3; // PS_MAPI, named by a string
             entries[index * 8 + 6] = (byte)index;
         }
@@ -175,7 +175,7 @@ public sealed class MsgMalformedInputTests {
     private static byte[] PropertyEntries(uint tag, int count) {
         byte[] bytes = new byte[32 + count * 16];
         for (int index = 0; index < count; index++) {
-            MsgBinary.WriteUInt32(bytes, 32 + index * 16, tag);
+            EmailBinary.WriteUInt32(bytes, 32 + index * 16, tag);
             bytes[32 + index * 16 + 4] = 6;
         }
         return bytes;

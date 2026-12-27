@@ -216,7 +216,7 @@ public sealed partial class Rar5ArchiveTests {
             int end = offset + 5 + source[offset + 4];
             if (end < start + replacement.Length || end > source.Length || (source[offset + 4] & 128) != 0) continue;
             uint expected = OfficeCrc32.Complete(OfficeCrc32.Append(OfficeCrc32.Begin(), source, offset + 4, end - offset - 4));
-            if (Rar5HeaderReader.UInt32At(source, offset) != expected) continue;
+            if (ArchiveLittleEndian.Read32(source, offset) != expected) continue;
             Buffer.BlockCopy(replacement, 0, source, start, replacement.Length);
             RefreshCrc(source, offset, end);
             return;

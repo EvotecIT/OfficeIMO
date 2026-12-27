@@ -20,11 +20,12 @@ public sealed class PstMergeTests {
                 new EmailStoreMergeSource(second, "Source Two")
             }, destination);
 
-            Assert.Equal(4, report.InspectedItems);
-            Assert.Equal(3, report.WrittenItems);
+            Assert.Equal(4, report.ItemsScanned);
+            Assert.Equal(3, report.ItemsWritten);
             Assert.Equal(1, report.DuplicateItems);
-            Assert.Equal(0, report.SkippedItems);
-            Assert.Equal(3, report.WriteReport.ItemCount);
+            Assert.Equal(0, report.ItemsSkipped);
+            Assert.Equal(3, report.WriteReport.ItemsWritten);
+            Assert.Equal(destination, report.OutputPath);
             Assert.All(report.Sources, source => Assert.True(source.Completed));
             EmailStorePstVerificationReport verification = Assert.IsType<EmailStorePstVerificationReport>(report.Verification);
             Assert.True(verification.IsSuccessful);
@@ -61,7 +62,7 @@ public sealed class PstMergeTests {
                 new EmailStoreMergeSource(first), new EmailStoreMergeSource(second)
             }, destination, new EmailStorePstMergeOptions { Deduplicate = false, MaxItems = budget });
 
-            Assert.Equal(budget, report.WrittenItems);
+            Assert.Equal(budget, report.ItemsWritten);
             Assert.Equal(!secondComplete, report.WasTruncated);
             Assert.Equal(new[] { firstComplete, secondComplete }, report.Sources.Select(source => source.Completed));
             Assert.Equal(new[] { !firstComplete, !secondComplete }, report.Sources.Select(source => source.WasTruncated));
@@ -133,7 +134,7 @@ public sealed class PstMergeTests {
                 new EmailStoreMergeSource(source, readerOptions: new EmailStoreReaderOptions { MaxNestedMessageDepth = depth })
             }, destination, new EmailStorePstMergeOptions { Deduplicate = false, MaxNestedMessageDepth = depth });
 
-            Assert.Equal(1, report.WrittenItems);
+            Assert.Equal(1, report.ItemsWritten);
             EmailStorePstVerificationReport verification = Assert.IsType<EmailStorePstVerificationReport>(report.Verification);
             Assert.True(verification.IsSuccessful);
             Assert.Equal(1, verification.MatchedItems);
@@ -166,7 +167,7 @@ public sealed class PstMergeTests {
                 FolderMode = EmailStoreMergeFolderMode.MergeByFolderPath
             });
 
-            Assert.Equal(2, report.WrittenItems);
+            Assert.Equal(2, report.ItemsWritten);
             Assert.False(report.HasLoss);
             report.ThrowIfLoss();
             using EmailStore merged = EmailStore.Open(destination);
@@ -194,7 +195,7 @@ public sealed class PstMergeTests {
                 new EmailStoreMergeSource(Path.Combine(root, "missing.pst"))
             }, destination, new EmailStorePstMergeOptions { MaxRetries = 1, RetryDelay = TimeSpan.Zero });
 
-            Assert.Equal(1, report.WrittenItems);
+            Assert.Equal(1, report.ItemsWritten);
             Assert.True(report.HasIssues);
             Assert.Equal(2, report.Sources.Count);
             Assert.True(report.Sources[0].Completed);
@@ -231,7 +232,7 @@ public sealed class PstMergeTests {
                 Deduplicate = false
             });
 
-            Assert.Equal(2, report.WrittenItems);
+            Assert.Equal(2, report.ItemsWritten);
             Assert.Contains(report.Diagnostics, diagnostic =>
                 diagnostic.Code == "EMAIL_STORE_MERGE_FOLDER_CLASS_CONFLICT");
             using EmailStore merged = EmailStore.Open(destination);
@@ -281,7 +282,7 @@ public sealed class PstMergeTests {
                 Deduplicate = false
             });
 
-            Assert.Equal(5, report.WrittenItems);
+            Assert.Equal(5, report.ItemsWritten);
             Assert.Equal(new[] { EmailStoreFormat.Pst, EmailStoreFormat.Ost,
                 EmailStoreFormat.Olm, EmailStoreFormat.Emlx, EmailStoreFormat.MailboxDirectory },
                 report.Sources.Select(source => source.Format));

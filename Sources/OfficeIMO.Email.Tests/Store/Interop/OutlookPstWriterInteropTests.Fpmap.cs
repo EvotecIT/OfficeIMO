@@ -32,7 +32,7 @@ public sealed partial class OutlookPstWriterInteropTests {
             }
 
             using EmailStorePstWriter resumed = EmailStorePstWriter.Resume(checkpoint);
-            Assert.Equal(messageCount, resumed.Complete().ItemCount);
+            Assert.Equal(messageCount, resumed.Complete().ItemsWritten);
         } finally {
             EmailStorePstWriter.DeleteCheckpoint(checkpoint);
         }
@@ -42,9 +42,9 @@ public sealed partial class OutlookPstWriterInteropTests {
             byte[] map = PstBinary.ReadAt(input, firstFreePageMap, 512);
             Assert.Equal(0x85, map[496]);
             Assert.Equal(0x85, map[497]);
-            Assert.Equal(0, PstBinary.UInt16(map, 498));
-            Assert.Equal(PstCrc32.Compute(map, 0, 496), PstBinary.UInt32(map, 500));
-            Assert.Equal((ulong)firstFreePageMap, PstBinary.UInt64(map, 504));
+            Assert.Equal(0, EmailBinary.ReadUInt16(map, 498));
+            Assert.Equal(PstCrc32.Compute(map, 0, 496), EmailBinary.ReadUInt32(map, 500));
+            Assert.Equal((ulong)firstFreePageMap, EmailBinary.ReadUInt64(map, 504));
             byte[] amap = PstBinary.ReadAt(input, firstFreePageMap - 1024, 512);
             Assert.Equal(0xFF, amap[2]);  // The AMap reserves all eight FPMap slots.
         }

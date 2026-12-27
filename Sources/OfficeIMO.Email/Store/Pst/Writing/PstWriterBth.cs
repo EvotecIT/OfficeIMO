@@ -23,7 +23,7 @@ internal static class PstWriterBth {
         header[2] = checked((byte)valueSize);
         if (recordCount == 0) {
             header[3] = 0;
-            PstBinary.WriteUInt32(header, 4, 0);
+            EmailBinary.WriteUInt32(header, 4, 0);
             return;
         }
 
@@ -51,7 +51,7 @@ internal static class PstWriterBth {
                     BthReference child = level[offset + index];
                     int target = index * indexRecordSize;
                     Buffer.BlockCopy(child.FirstKey, 0, allocation, target, keySize);
-                    PstBinary.WriteUInt32(allocation, target + keySize, child.Hid);
+                    EmailBinary.WriteUInt32(allocation, target + keySize, child.Hid);
                 }
                 uint hid = heap.Add(allocation);
                 parent.Add(new BthReference(level[offset].FirstKey, hid));
@@ -61,7 +61,7 @@ internal static class PstWriterBth {
             if (indexLevels > byte.MaxValue) throw new NotSupportedException("The PST BTH is too deep.");
         }
         header[3] = checked((byte)indexLevels);
-        PstBinary.WriteUInt32(header, 4, level[0].Hid);
+        EmailBinary.WriteUInt32(header, 4, level[0].Hid);
     }
 
     private static void ReadExactly(Stream source, byte[] buffer) {

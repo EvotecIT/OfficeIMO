@@ -4,11 +4,11 @@ namespace OfficeIMO.Email.Store;
 public sealed class EmailStoreAssociatedDataCatalog {
     internal EmailStoreAssociatedDataCatalog(IReadOnlyList<EmailStoreAssociatedItem> items,
         IReadOnlyList<EmailStoreFolderInfo> folders,
-        IReadOnlyList<EmailDiagnostic> diagnostics, bool isComplete, int scannedItems) {
+        IReadOnlyList<EmailDiagnostic> diagnostics, bool isComplete, int itemsScanned) {
         Items = items;
         Diagnostics = diagnostics;
         IsComplete = isComplete;
-        ScannedItems = scannedItems;
+        ItemsScanned = itemsScanned;
         CategoryLists = Filter(item => item.CategoryList != null);
         Configurations = Filter(item => item.Configuration != null);
         Views = Filter(item => item.ViewDefinition != null);
@@ -50,7 +50,7 @@ public sealed class EmailStoreAssociatedDataCatalog {
     public bool IsComplete { get; }
 
     /// <summary>Number of associated references examined.</summary>
-    public int ScannedItems { get; }
+    public int ItemsScanned { get; }
 
     /// <summary>
     /// Returns the most recently modified configuration message for one class and folder. Duplicate candidates

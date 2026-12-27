@@ -48,7 +48,7 @@ public sealed class OutlookPstWorkflowTests : IDisposable {
 
         EmailStorePstExportReport report = StoreConversion.ToPst(_source, destination);
 
-        Assert.Equal(ItemCount, report.ConvertedItems);
+        Assert.Equal(ItemCount, report.ItemsWritten);
         Assert.True(report.Verification?.IsSuccessful, Describe(report.NativeDiagnostics));
         Assert.False(report.HasLoss, Describe(report.NativeDiagnostics));
         Assert.Equal(Subjects(_source), Subjects(destination));
@@ -87,7 +87,7 @@ public sealed class OutlookPstWorkflowTests : IDisposable {
             new[] { new EmailStoreMergeSource(_source, "One"), new EmailStoreMergeSource(second, "Two") }, destination,
             new EmailStorePstMergeOptions { Deduplicate = false });
 
-        Assert.Equal(ItemCount * 2, report.WrittenItems);
+        Assert.Equal(ItemCount * 2, report.ItemsWritten);
         Assert.True(report.Verification?.IsSuccessful, Describe(report.NativeDiagnostics));
         Assert.False(report.HasLoss, Describe(report.NativeDiagnostics));
         Assert.Equal(Subjects(_source).SelectMany(subject => new[] { subject, subject }), Subjects(destination));
@@ -100,7 +100,7 @@ public sealed class OutlookPstWorkflowTests : IDisposable {
         using EmailStore session = EmailStore.Open(_source);
         EmailStoreExportReport report = session.SaveAsMessages(Path.Combine(_root, "export"),
             new EmailStoreExportOptions { Format = format });
-        Assert.Equal(ItemCount, report.SucceededCount);
+        Assert.Equal(ItemCount, report.ItemsWritten);
         Assert.False(report.HasErrors, Describe(report.NativeDiagnostics));
     }
 

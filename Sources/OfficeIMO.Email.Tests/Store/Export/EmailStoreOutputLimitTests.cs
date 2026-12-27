@@ -77,7 +77,7 @@ public sealed class EmailStoreOutputLimitTests {
     private static int CountMessages(string directory) =>
         Directory.GetFiles(directory, "*", SearchOption.AllDirectories).Count(path => !path.EndsWith(".tsv", StringComparison.Ordinal));
 
-    private static int Export(EmailStore session, string target, string destination,
+    private static long Export(EmailStore session, string target, string destination,
         long maxOutputBytes, IProgress<OfficeProgress>? progress) {
         if (target == "mbox") {
             EmailStoreExportReport mbox = session.SaveAsMbox(destination + ".mbox", new EmailStoreMboxExportOptions {
@@ -85,7 +85,7 @@ public sealed class EmailStoreOutputLimitTests {
                 MaxOutputBytes = maxOutputBytes,
                 Progress = progress
             });
-            return mbox.SucceededCount;
+            return mbox.ItemsWritten;
         }
         EmailStoreExportReport report = target == "maildir"
             ? session.SaveAsMailDirectory(destination, new EmailStoreMailDirectoryExportOptions {
@@ -98,7 +98,7 @@ public sealed class EmailStoreOutputLimitTests {
                 MaxOutputBytes = maxOutputBytes,
                 Progress = progress
             });
-        return report.SucceededCount;
+        return report.ItemsWritten;
     }
 
     private static byte[] CreateMailbox() {

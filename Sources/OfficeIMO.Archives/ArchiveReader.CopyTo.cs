@@ -16,20 +16,8 @@ namespace OfficeIMO.Archives {
             try {
                 ArgumentNullException.ThrowIfNull(destination);
                 if (!destination.CanWrite) throw new ArgumentException("A writable destination is required.", nameof(destination));
-                lock (_gate) {
-                    ThrowIfDisposed(); cancellationToken.ThrowIfCancellationRequested();
-                    ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
-                    ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(ordinal, Entries.Count);
-                    var entry = Entries[ordinal];
-                    ThrowIfRarLegacyStructureInvalid(entry);
-                    ThrowIfRar5StructureInvalid(entry);
-                    // The verified read classifies the missing credential after checking the stored pack where applicable.
-                    if (entry.Diagnostic != null && entry.Diagnostic.Code is not
-                        (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired or Rar5EncryptionRecord.PasswordRequired or RarLegacyArchive.PasswordRequired))
-                        throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
-                    using Stream spool = SpoolMember(entry, cancellationToken);
-                    Copy(spool, destination, cancellationToken);
-                }
+                using Stream spool = SpoolCopy(ordinal, cancellationToken);
+                Copy(spool, destination, cancellationToken);
             } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
         }
 
@@ -42,20 +30,25 @@ namespace OfficeIMO.Archives {
             if (!destination.CanWrite) throw new ArgumentException("A writable destination is required.", nameof(destination));
             Stream spool;
             try {
-                lock (_gate) {
-                    ThrowIfDisposed(); cancellationToken.ThrowIfCancellationRequested();
-                    ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
-                    ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(ordinal, Entries.Count);
-                    var entry = Entries[ordinal];
-                    ThrowIfRarLegacyStructureInvalid(entry);
-                    ThrowIfRar5StructureInvalid(entry);
-                    if (entry.Diagnostic != null && entry.Diagnostic.Code is not
-                        (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired or Rar5EncryptionRecord.PasswordRequired or RarLegacyArchive.PasswordRequired))
-                        throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
-                    spool = SpoolMember(entry, cancellationToken);
-                }
+                spool = SpoolCopy(ordinal, cancellationToken);
             } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
             using (spool) await spool.CopyToAsync(destination, 81920, cancellationToken).ConfigureAwait(false);
+        }
+
+        private Stream SpoolCopy(int ordinal, CancellationToken cancellationToken) {
+            lock (_gate) {
+                ThrowIfDisposed(); cancellationToken.ThrowIfCancellationRequested();
+                ArgumentOutOfRangeException.ThrowIfNegative(ordinal);
+                ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(ordinal, Entries.Count);
+                var entry = Entries[ordinal];
+                ThrowIfRarLegacyStructureInvalid(entry);
+                ThrowIfRar5StructureInvalid(entry);
+                // The verified read classifies the missing credential after checking the stored pack where applicable.
+                if (entry.Diagnostic != null && entry.Diagnostic.Code is not
+                    (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired or Rar5EncryptionRecord.PasswordRequired or RarLegacyArchive.PasswordRequired))
+                    throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
+                return SpoolMember(entry, cancellationToken);
+            }
         }
 
         private long SpoolFolderTemporaryBytes(ArchiveEntry entry) =>

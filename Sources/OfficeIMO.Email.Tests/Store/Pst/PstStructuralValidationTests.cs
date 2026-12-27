@@ -81,7 +81,7 @@ public sealed class PstStructuralValidationTests {
     [Fact]
     public void Reports_truncation_at_the_declared_unicode_pst_length_even_when_btrees_survive() {
         byte[] sourceBytes = PstTestFileBuilder.Create();
-        PstBinary.WriteUInt64(sourceBytes, 184, 0x7C004A00);
+        EmailBinary.WriteUInt64(sourceBytes, 184, 0x7C004A00);
         using var source = new MemoryStream(sourceBytes);
         using EmailStore session = EmailStore.Open(source, "truncated.pst");
 

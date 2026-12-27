@@ -256,7 +256,7 @@ public sealed class EmailStoreSessionTests {
 
         Assert.True(summaries.IsComplete);
         Assert.True(summaries.IsValid);
-        Assert.Equal(1, summaries.ItemsExamined);
+        Assert.Equal(1, summaries.ItemsScanned);
         Assert.False(full.IsComplete);
         Assert.True(full.IsValid);
         Assert.Equal(1, full.ItemsFailed);
@@ -299,7 +299,7 @@ public sealed class EmailStoreSessionTests {
 
             EmailStoreExportEntry entry = Assert.Single(report.Entries);
             Assert.True(entry.Succeeded);
-            Assert.Equal(1, report.SucceededCount);
+            Assert.Equal(1, report.ItemsWritten);
             Assert.NotNull(entry.DestinationPath);
             Assert.EndsWith(".eml", entry.DestinationPath!, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("Root", entry.DestinationPath!);
@@ -334,7 +334,7 @@ public sealed class EmailStoreSessionTests {
                 LossPolicy = OfficeLossPolicy.Report
             });
 
-            Assert.Equal(1, first.SucceededCount);
+            Assert.Equal(1, first.ItemsWritten);
             EmailStoreExportEntry failed = Assert.Single(second.Entries);
             Assert.False(failed.Succeeded);
             Assert.Contains(failed.Diagnostics,
@@ -391,7 +391,7 @@ public sealed class EmailStoreSessionTests {
             });
 
             Assert.Equal(Path.GetFullPath(destination), report.DestinationPath);
-            Assert.Equal(1, report.SucceededCount);
+            Assert.Equal(1, report.ItemsWritten);
             Assert.False(report.HasErrors);
             Assert.True(report.BytesWritten > 0);
             Assert.False(report.WasTruncated);
@@ -433,7 +433,7 @@ public sealed class EmailStoreSessionTests {
                 new EmailStoreMboxExportOptions());
 
             Assert.Equal(2, report.Entries.Count);
-            Assert.Equal(1, report.SucceededCount);
+            Assert.Equal(1, report.ItemsWritten);
             Assert.Contains(report.Entries, entry => entry.Diagnostics.Any(diagnostic =>
                 diagnostic.Code == "EMAIL_STORE_EXPORT_ITEM_FAILED" &&
                 diagnostic.Message.Contains("denied", StringComparison.OrdinalIgnoreCase)));
@@ -460,8 +460,8 @@ public sealed class EmailStoreSessionTests {
 
             Assert.Null(report.DestinationPath);
             Assert.False(File.Exists(destination));
-            Assert.Equal(1, report.SucceededCount);
-            Assert.Equal(1, report.FailedCount);
+            Assert.Equal(1, report.ItemsWritten);
+            Assert.Equal(1, report.ItemsFailed);
             Assert.Contains(report.Diagnostics, diagnostic =>
                 diagnostic.Code == "EMAIL_STORE_MBOX_ITEMS_OMITTED" &&
                 diagnostic.LossKind == OfficeConversionLossKind.Omission);
@@ -491,7 +491,7 @@ public sealed class EmailStoreSessionTests {
 
             EmailStoreExportReport report = session.SaveAsMbox(destination);
 
-            Assert.Equal(1, report.SucceededCount);
+            Assert.Equal(1, report.ItemsWritten);
             Assert.False(report.HasLoss);
             Assert.DoesNotContain(report.Entries.SelectMany(entry => entry.Diagnostics), diagnostic =>
                 diagnostic.Code.StartsWith("EMAIL_STORE_EXPORT_RECEIVED_TIME", StringComparison.Ordinal));

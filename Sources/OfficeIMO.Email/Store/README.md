@@ -340,10 +340,10 @@ EmailStoreExportReport appleMail = session.SaveAsMailDirectory(
         MaxItems = 50_000
     });
 
-Console.WriteLine($"MSG: {files.SucceededCount} written, {files.FailedCount} failed");
-Console.WriteLine($"mbox: {mailbox.SucceededCount} written, {mailbox.FailedCount} failed");
-Console.WriteLine($"Maildir: {maildir.SucceededCount} written, {maildir.FailedCount} failed");
-Console.WriteLine($"Apple Mail: {appleMail.SucceededCount} written, {appleMail.FailedCount} failed");
+Console.WriteLine($"MSG: {files.ItemsWritten} written, {files.ItemsFailed} failed");
+Console.WriteLine($"mbox: {mailbox.ItemsWritten} written, {mailbox.ItemsFailed} failed");
+Console.WriteLine($"Maildir: {maildir.ItemsWritten} written, {maildir.ItemsFailed} failed");
+Console.WriteLine($"Apple Mail: {appleMail.ItemsWritten} written, {appleMail.ItemsFailed} failed");
 ```
 
 Signed and encrypted messages of an mbox, Maildir, EMLX, DBX or Zimbra store are copied, not written again, in exports to EML,
@@ -387,7 +387,7 @@ writer.AddItem(inbox, EmailDocument.Create()
     .MessageClass("IPM.Note"));
 
 EmailStorePstWriteReport report = writer.Complete();
-Console.WriteLine($"{report.ItemCount} items written, loss reported: {report.HasLoss}");
+Console.WriteLine($"{report.ItemsWritten} items written, loss reported: {report.HasLoss}");
 ```
 
 The writer owns Unicode NDB allocation and indexes, Heap-on-Node property and table contexts, folders, ordinary
@@ -535,7 +535,7 @@ EmailStorePstExportReport report = mailbox.SaveAsPst(
         CheckpointInterval = 1_000,
         KeepCheckpoint = true
     });
-Console.WriteLine($"{report.ConvertedItems} converted, {report.SkippedItems} skipped, loss reported: {report.HasLoss}");
+Console.WriteLine($"{report.ItemsWritten} converted, {report.ItemsSkipped} skipped, loss reported: {report.HasLoss}");
 ```
 
 The same API accepts every format supported by `EmailStore`. Search-folder results can be copied as static
@@ -592,7 +592,7 @@ var options = new EmailStoreThunderbirdMigrationOptions { LossPolicy = OfficeLos
 EmailStoreThunderbirdMigrationPlan plan = EmailStore.PlanThunderbirdMigration("Outlook.pst", "ImportedMail", options);
 if (plan.CanMigrate) {
     EmailStoreThunderbirdMigrationReport migration = EmailStore.MigrateToThunderbird("Outlook.pst", "ImportedMail", options);
-    Console.WriteLine($"Published: {migration.IsCommitted}, written: {migration.WrittenItems}, skipped: {migration.SkippedItems}");
+    Console.WriteLine($"Published: {migration.IsCommitted}, written: {migration.ItemsWritten}, skipped: {migration.ItemsSkipped}");
 }
 ```
 
@@ -654,7 +654,7 @@ EmailStorePstMergeReport report = EmailStore.MergeToPst(
         Deduplicate = true,
         MaxRetries = 2
     });
-Console.WriteLine($"{report.WrittenItems} written, {report.DuplicateItems} duplicates, {report.SkippedItems} skipped, loss reported: {report.HasLoss}");
+Console.WriteLine($"{report.ItemsWritten} written, {report.DuplicateItems} duplicates, {report.ItemsSkipped} skipped, loss reported: {report.HasLoss}");
 ```
 
 Folder modes preserve isolated source roots, merge equal folder paths, or flatten items. Deduplication uses a

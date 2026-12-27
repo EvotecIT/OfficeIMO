@@ -15,7 +15,7 @@ internal static class EmailStoreFidelityProjection {
         string.Concat("Every selected message failed, so nothing was written.", FirstLoss(diagnostics));
 
     /// <summary>Explains which loss a directory export met after writing the messages that kept their content.</summary>
-    internal static string IncompleteMessage(int written, int attempted, IEnumerable<EmailDiagnostic> diagnostics) =>
+    internal static string IncompleteMessage(long written, int attempted, IEnumerable<EmailDiagnostic> diagnostics) =>
         string.Concat("The export reported a loss and LossPolicy is Fail. It wrote ", written.ToString(CultureInfo.InvariantCulture), " of ",
             attempted.ToString(CultureInfo.InvariantCulture), " messages.", FirstLoss(diagnostics),
             " Set LossPolicy to Report to write every message and keep its loss in the report.");

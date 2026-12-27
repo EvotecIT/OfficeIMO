@@ -12,16 +12,18 @@ public sealed class EmailStoreRecoveryExportReport : OfficeConversionReport {
         Discovery = discovery;
         ManifestPath = manifestPath;
         Entries = entries;
-        int failedCount = entries.Count(static entry => !entry.Succeeded);
+        OutputPath = destinationDirectory;
+        ItemsWritten = entries.Count(static entry => entry.Succeeded);
+        ItemsFailed = entries.Count - checked((int)ItemsWritten);
         NativeDiagnostics = EmailStoreFidelityProjection.CollectExport(
             diagnostics,
             entries.Select(static entry => entry.Diagnostics),
             discovery.StoppedAtLimit,
             "EMAIL_STORE_RECOVERY_DISCOVERY_TRUNCATED",
             "The configured recovery bound stopped discovery before every candidate item was examined.",
-            failedCount,
+            ItemsFailed,
             "EMAIL_STORE_RECOVERY_ITEMS_OMITTED",
-            failedCount + " discovered recoverable item(s) did not produce a destination artifact.",
+            ItemsFailed + " discovered recoverable item(s) did not produce a destination artifact.",
             destinationDirectory);
         _fidelityDiagnostics = EmailStoreFidelityProjection.Project(NativeDiagnostics);
     }
@@ -36,14 +38,12 @@ public sealed class EmailStoreRecoveryExportReport : OfficeConversionReport {
     public IReadOnlyList<EmailStoreExportEntry> Entries { get; }
     /// <summary>Every finding: of discovery, the source, the manifest and each item, and the summary of what was left out.</summary>
     public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
-    /// <summary>Successfully preserved recovered items.</summary>
-    public int SucceededCount => Entries.Count(entry => entry.Succeeded);
     /// <summary>Recovered references that could not be read or serialized.</summary>
-    public int FailedCount => Entries.Count - SucceededCount;
+    public int ItemsFailed { get; }
     /// <summary>Whether discovery covered its selected scope and every discovered item was preserved.</summary>
-    public bool IsComplete => !Discovery.StoppedAtLimit && FailedCount == 0;
+    public bool IsComplete => !Discovery.StoppedAtLimit && ItemsFailed == 0;
     /// <summary>Whether discovery, export, or manifest processing produced an error.</summary>
-    public bool HasErrors => FailedCount > 0 || NativeDiagnostics.Any(diagnostic =>
+    public bool HasErrors => ItemsFailed > 0 || NativeDiagnostics.Any(diagnostic =>
         diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
     /// <summary>Category-preserving discovery, item, truncation, and publication diagnostics.</summary>

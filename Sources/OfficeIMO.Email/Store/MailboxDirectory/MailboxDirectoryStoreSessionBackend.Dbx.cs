@@ -100,9 +100,9 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
     }
 
     private void RegisterDbxFile(string path, string name, string folderId, long length) {
-        if (_files.Count >= _options.MaxDirectoryFileCount)
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDirectoryFileCount),
-                _files.Count + 1L, _options.MaxDirectoryFileCount);
+        if (_files.Count >= _options.MaxDirectoryFiles)
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDirectoryFiles),
+                _files.Count + 1L, _options.MaxDirectoryFiles);
         _sourceLength = AddBounded(_sourceLength, length);
         _files.Add(new MailboxFile("dbx:file:" + name, folderId, path, name, false, null, length));
     }

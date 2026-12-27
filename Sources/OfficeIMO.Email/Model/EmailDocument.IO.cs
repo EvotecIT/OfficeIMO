@@ -187,7 +187,7 @@ public sealed partial class EmailDocument : IOfficeDocument {
             EmlxMessageOptions = messageOptions,
             MaxInputBytes = options.MaxInputBytes,
             MaxItems = 1,
-            MaxPropertiesPerItem = options.MaxMapiPropertyCount,
+            MaxPropertiesPerItem = options.MaxMapiProperties,
             MaxDecodedPropertyBytes = options.MaxDecodedPropertyBytes,
             MaxAttachments = options.MaxAttachments,
             MaxAttachmentBytes = options.MaxAttachmentBytes,

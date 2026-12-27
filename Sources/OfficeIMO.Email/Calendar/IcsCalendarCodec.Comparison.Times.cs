@@ -69,13 +69,13 @@ internal static partial class IcsCalendarCodec {
             int maximum = MaxOccurrences;
             if (_isOpenEnded) UseWindow();
             IcsOccurrenceExpansionResult expected = Expand(source, _source.Zones);
-            if (expected.Truncated && !_isOpenEnded) {
+            if (expected.WasTruncated && !_isOpenEnded) {
                 _isOpenEnded = true;
                 UseWindow();
                 expected = Expand(source, _source.Zones);
             }
             IcsOccurrenceExpansionResult actual = Expand(written, _writtenZones);
-            if (expected.Truncated || _isOpenEnded && actual.Truncated) Lose(NotComparable);
+            if (expected.WasTruncated || _isOpenEnded && actual.WasTruncated) Lose(NotComparable);
             bool isRead = ReportUnread(expected.Diagnostics);
             OccurrenceTime[] expectedTimes = ReadTimes(expected.Occurrences, Item, isSource: true);
             OccurrenceTime[] actualTimes = ReadTimes(actual.Occurrences, _written, isSource: false);

@@ -39,12 +39,15 @@ public sealed class MailboxCommandTests {
             using JsonDocument migrationJson = JsonDocument.Parse(migration.Output);
             JsonElement published = ReadResult(migrationJson, "officeimo.mailbox.migrate.v1");
             Assert.True(published.GetProperty("isCommitted").GetBoolean());
+            Assert.Equal(1, published.GetProperty("inspectedItems").GetInt32());
             Assert.Equal(1, published.GetProperty("writtenItems").GetInt32());
+            Assert.Equal(0, published.GetProperty("skippedItems").GetInt32());
 
             var refused = await RunAsync(migrate);
             Assert.Equal((int)OfficeImoToolExitCode.OutputFailed, refused.ExitCode);
             using JsonDocument refusedJson = JsonDocument.Parse(refused.Output);
             Assert.False(ReadResult(refusedJson, "officeimo.mailbox.migrate.v1").GetProperty("isCommitted").GetBoolean());
+            Assert.Equal(JsonValueKind.String, ReadResult(refusedJson, "officeimo.mailbox.migrate.v1").GetProperty("diagnostics")[0].GetProperty("severity").ValueKind);
 
             var resumed = await RunAsync([.. migrate, "--resume"]);
             Assert.Equal((int)OfficeImoToolExitCode.Success, resumed.ExitCode);

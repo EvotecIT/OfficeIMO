@@ -1485,7 +1485,7 @@
         "OfficeIMO.BrowserData.BrowserBookmarks",
         "OfficeIMO.BrowserData.BrowserHistory",
         "OfficeIMO.BrowserData.BrowserExtensionInfo",
-        "OfficeIMO.BrowserData.BrowserSettingsInfo",
+        "OfficeIMO.BrowserData.BrowserSettings",
         "OfficeIMO.BrowserData.BrowserBackup"
       ]
     },

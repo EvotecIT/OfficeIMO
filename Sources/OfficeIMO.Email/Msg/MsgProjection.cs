@@ -1,18 +1,6 @@
 namespace OfficeIMO.Email;
 
 internal static class MsgProjection {
-    internal static readonly Guid PsetidAppointment = MapiPropertySets.Appointment;
-    internal static readonly Guid PsetidTask = MapiPropertySets.Task;
-    internal static readonly Guid PsetidAddress = MapiPropertySets.Address;
-    internal static readonly Guid PsetidCommon = MapiPropertySets.Common;
-    internal static readonly Guid PsetidLog = MapiPropertySets.Log;
-    internal static readonly Guid PsetidNote = MapiPropertySets.Note;
-    internal static readonly Guid PsPublicStrings = MapiPropertySets.PublicStrings;
-    internal static readonly Guid PsInternetHeaders = MapiPropertySets.InternetHeaders;
-    internal static readonly Guid PsetidCalendarAssistant = MapiPropertySets.CalendarAssistant;
-    internal static readonly Guid PsetidSharing = MapiPropertySets.Sharing;
-    internal static readonly Guid PsetidReactions = MapiPropertySets.Reactions;
-
     internal static void Apply(EmailDocument document, MsgParserState state, string location,
         MapiStringEncodingContext encoding, bool includePropertyValues = true) {
         MapiPropertyBag mapi = document.Mapi;

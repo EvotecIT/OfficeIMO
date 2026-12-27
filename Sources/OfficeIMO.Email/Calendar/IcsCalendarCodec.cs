@@ -369,7 +369,7 @@ internal static partial class IcsCalendarCodec {
         else if (document.MessageMetadata.Importance == EmailMessageImportance.Low) AppendLine(output, "PRIORITY:9");
         if (document.MessageMetadata.Categories.Count > 0) AppendLine(output, string.Concat("CATEGORIES:",
             string.Join(",", document.MessageMetadata.Categories.Where(category =>
-                !string.IsNullOrWhiteSpace(category)).Select(EscapeText))));
+                !string.IsNullOrWhiteSpace(category)).Select(ContentLineText.Escape))));
     }
 
     private static void WriteCalendarSensitivity(EmailContentLineOutput output, int? sensitivity) {
@@ -472,54 +472,14 @@ internal static partial class IcsCalendarCodec {
     }
 
     private static void AppendText(EmailContentLineOutput output, string name, string? value) {
-        if (!string.IsNullOrWhiteSpace(value)) AppendLine(output, string.Concat(name, ":", EscapeText(value!)));
+        if (!string.IsNullOrWhiteSpace(value)) AppendLine(output, string.Concat(name, ":", ContentLineText.Escape(value!)));
     }
 
     private static void AppendLine(EmailContentLineOutput output, string line) => output.AppendLine(line);
 
-    internal static string EscapeText(string value) => value.Replace("\\", "\\\\").Replace(";", "\\;")
-        .Replace(",", "\\,").Replace("\r\n", "\\n").Replace("\r", "\\n").Replace("\n", "\\n");
-
-    private static IEnumerable<string> SplitEscapedValues(string value, char separator) {
-        var current = new StringBuilder();
-        bool escaped = false;
-        foreach (char character in value) {
-            if (escaped) {
-                current.Append('\\').Append(character);
-                escaped = false;
-            } else if (character == '\\') {
-                escaped = true;
-            } else if (character == separator) {
-                yield return Unescape(current.ToString());
-                current.Clear();
-            } else {
-                current.Append(character);
-            }
-        }
-        if (escaped) current.Append('\\');
-        yield return Unescape(current.ToString());
-    }
-
-    internal static string Unescape(string? value) {
-        if (string.IsNullOrEmpty(value)) return string.Empty;
-        var result = new StringBuilder(value!.Length);
-        for (int index = 0; index < value.Length; index++) {
-            char character = value[index];
-            if (character != '\\' || index + 1 >= value.Length) {
-                result.Append(character);
-                continue;
-            }
-            char escaped = value[++index];
-            if (escaped == 'n' || escaped == 'N') result.Append('\n');
-            else if (escaped == ',' || escaped == ';' || escaped == '\\') result.Append(escaped);
-            else result.Append('\\').Append(escaped);
-        }
-        return result.ToString();
-    }
-
     private static string? UnescapeOrNull(string? value) => string.IsNullOrWhiteSpace(value)
         ? null
-        : Unescape(value);
+        : ContentLineText.Unescape(value);
 
     private static string EscapeParameter(string value) => value.Replace("^", "^^")
         .Replace("\r\n", "^n").Replace("\r", "^n").Replace("\n", "^n").Replace("\"", "^'");

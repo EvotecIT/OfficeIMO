@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Internal;
 using OfficeIMO.Email;
 using System.Security.Cryptography;
 
@@ -58,7 +60,7 @@ internal sealed partial class PstStoreWriterCore {
         state.ValidateOwnership(fullPath);
         CleanupWorkingFiles(state.TemporaryPath, state.DestinationPath, state.ProviderUid);
         CleanupCheckpointCommitFiles(fullPath);
-        TryDelete(fullPath);
+        PstWriterWorkingFile.TryDelete(fullPath);
     }
 
     internal static bool TryReadCheckpointApplicationState(string checkpointPath,
@@ -122,7 +124,7 @@ internal sealed partial class PstStoreWriterCore {
             if (File.Exists(fullPath)) File.Replace(temporary, fullPath, null);
             else File.Move(temporary, fullPath);
         } finally {
-            TryDelete(temporary);
+            PstWriterWorkingFile.TryDelete(temporary);
         }
         _lastCheckpointItemCount = _itemCount;
         ReportProgress(OfficeProgressStage.Rendering);
@@ -206,7 +208,7 @@ internal sealed partial class PstStoreWriterCore {
             }
             byte[] actual;
             using (SHA256 sha = SHA256.Create()) actual = sha.ComputeHash(payload);
-            if (!FixedTimeEquals(expected, actual)) {
+            if (!OfficeRuntimeCompatibility.FixedTimeEquals(expected, actual)) {
                 throw new InvalidDataException("The PST writer checkpoint failed its integrity check.");
             }
             try {
@@ -362,7 +364,7 @@ internal sealed partial class PstStoreWriterCore {
     }
 
     private void DeleteCheckpointFile() {
-        if (_options.CheckpointPath != null) TryDelete(_options.CheckpointPath);
+        if (_options.CheckpointPath != null) PstWriterWorkingFile.TryDelete(_options.CheckpointPath);
     }
 
     private static string CreateWorkingTemporaryPath(string destinationPath, Guid providerUid) {
@@ -402,7 +404,7 @@ internal sealed partial class PstStoreWriterCore {
         foreach (string candidate in Directory.EnumerateFiles(directory)) {
             string candidateFull = Path.GetFullPath(candidate);
             if (!IsWriterOwnedWorkingFile(fullPath, candidateFull)) continue;
-            TryDelete(candidateFull);
+            PstWriterWorkingFile.TryDelete(candidateFull);
         }
     }
 
@@ -466,7 +468,7 @@ internal sealed partial class PstStoreWriterCore {
                 !name.EndsWith(".tmp", StringComparison.Ordinal) ||
                 name.Length <= prefix.Length + 4) continue;
             string token = name.Substring(prefix.Length, name.Length - prefix.Length - 4);
-            if (Guid.TryParseExact(token, "N", out _)) TryDelete(candidate);
+            if (Guid.TryParseExact(token, "N", out _)) PstWriterWorkingFile.TryDelete(candidate);
         }
     }
 
@@ -477,13 +479,6 @@ internal sealed partial class PstStoreWriterCore {
 
     private static string? ReadNullableString(BinaryReader reader) =>
         reader.ReadBoolean() ? reader.ReadString() : null;
-
-    private static bool FixedTimeEquals(byte[] left, byte[] right) {
-        if (left.Length != right.Length) return false;
-        int difference = 0;
-        for (int index = 0; index < left.Length; index++) difference |= left[index] ^ right[index];
-        return difference == 0;
-    }
 
     private sealed class WriterCheckpointState {
         internal string DestinationPath { get; set; } = string.Empty;

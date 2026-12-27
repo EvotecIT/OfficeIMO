@@ -54,7 +54,4 @@ internal static class ThunderbirdMboxStatus {
         header.Value.Length == digits;
 
     private static bool IsHeader(string name, string expected) => string.Equals(name, expected, StringComparison.OrdinalIgnoreCase);
-
-    private static bool IsSet(EmailDocument document, string name) =>
-        document.Properties.TryGetValue(name, out object? value) && value is true;
 }

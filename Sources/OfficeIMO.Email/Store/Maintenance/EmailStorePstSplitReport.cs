@@ -9,8 +9,10 @@ public sealed class EmailStorePstSplitPartReport : OfficeConversionReport {
         int skippedItems, IReadOnlyList<EmailDiagnostic> diagnostics) {
         Plan = plan;
         WriteReport = writeReport;
+        OutputPath = writeReport.DestinationPath;
+        ItemsWritten = writeReport.ItemsWritten;
         Verification = verification;
-        SkippedItems = skippedItems;
+        ItemsSkipped = skippedItems;
         var aggregate = new List<EmailDiagnostic>();
         if (skippedItems > 0) {
             aggregate.Add(EmailStoreFidelityProjection.Create(
@@ -38,7 +40,7 @@ public sealed class EmailStorePstSplitPartReport : OfficeConversionReport {
     /// <summary>Mandatory reopen-and-semantic-compare verification.</summary>
     public EmailStorePstVerificationReport Verification { get; }
     /// <summary>Selected items skipped under explicit continuation policy.</summary>
-    public int SkippedItems { get; }
+    public int ItemsSkipped { get; }
     /// <summary>Part-specific preservation and verification diagnostics.</summary>
     public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
     /// <summary>Final bytes minus the dry-run estimate. Positive means the final PST was larger.</summary>
@@ -67,6 +69,7 @@ public sealed class EmailStorePstSplitReport : OfficeConversionReport {
         IReadOnlyList<EmailDiagnostic> diagnostics) {
         Plan = plan;
         Parts = parts;
+        ItemsWritten = parts.Sum(static part => part.ItemsWritten);
         var aggregate = new List<EmailDiagnostic>();
         if (parts.Count != plan.Parts.Count) {
             aggregate.Add(EmailStoreFidelityProjection.Create(
@@ -85,8 +88,6 @@ public sealed class EmailStorePstSplitReport : OfficeConversionReport {
     public IReadOnlyList<EmailStorePstSplitPartReport> Parts { get; }
     /// <summary>Aggregate commit and fidelity diagnostics.</summary>
     public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
-    /// <summary>Total committed items.</summary>
-    public int WrittenItems => Parts.Sum(part => part.WriteReport.ItemCount);
     /// <summary>Total committed output bytes.</summary>
     public long BytesWritten => Parts.Sum(part => part.WriteReport.BytesWritten);
     /// <summary>True when every planned part was committed and semantically verified.</summary>

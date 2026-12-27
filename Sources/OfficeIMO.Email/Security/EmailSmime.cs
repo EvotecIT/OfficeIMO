@@ -59,10 +59,11 @@ internal static partial class EmailSmime {
             : VerifyDetached(securityProvider, payload, options, diagnostics);
         AddTrustDiagnostics(cryptography, options, diagnostics);
         byte[]? signedMimeEntity = payload.DetachedContent ?? cryptography.EncapsulatedContent;
-        EmailDocument? signedContent = TryParseContent(
+        EmailDocument? signedContent = ProtectedMimeContent.TryParse(
             signedMimeEntity,
             contentReaderOptions,
             diagnostics,
+            "EMAIL_SMIME_CONTENT_PARSE_FAILED",
             "message/protection/signed-content");
         return new EmailSmimeVerificationResult(
             securityProvider.Name,
@@ -154,10 +155,11 @@ internal static partial class EmailSmime {
             recipientCertificate,
             options);
         byte[]? decrypted = cryptography.Content;
-        EmailDocument? decryptedContent = TryParseContent(
+        EmailDocument? decryptedContent = ProtectedMimeContent.TryParse(
             decrypted,
             contentReaderOptions,
             diagnostics,
+            "EMAIL_SMIME_CONTENT_PARSE_FAILED",
             "message/protection/decrypted-content");
         return new EmailSmimeDecryptionResult(
             securityProvider.Name,
@@ -261,25 +263,5 @@ internal static partial class EmailSmime {
                 : OfficeDiagnosticSeverity.Information;
         diagnostics.Add(new EmailDiagnostic(code,
             string.Concat(label, " status: ", status.ToString(), "."), severity, location));
-    }
-
-    private static EmailDocument? TryParseContent(
-        byte[]? content,
-        EmailLoadOptions? readerOptions,
-        List<EmailDiagnostic> diagnostics,
-        string location) {
-        if (content == null || content.Length == 0) return null;
-        try {
-            using EmailReadResult read = new EmailDocumentReader(readerOptions ?? EmailLoadOptions.Defaults).ReadDocument(content);
-            foreach (EmailDiagnostic diagnostic in read.Diagnostics) diagnostics.Add(diagnostic);
-            return read.Document;
-        } catch (Exception exception) when (exception is InvalidDataException or OfficeLimitExceededException { Owner: OfficeLimitOwners.Email } or NotSupportedException) {
-            diagnostics.Add(new EmailDiagnostic(
-                "EMAIL_SMIME_CONTENT_PARSE_FAILED",
-                "The protected MIME content was retained but could not be projected: " + exception.Message,
-                OfficeDiagnosticSeverity.Warning,
-                location));
-            return null;
-        }
     }
 }

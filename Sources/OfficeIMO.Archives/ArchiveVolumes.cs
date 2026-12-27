@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using OfficeIMO.Archives.Rar5;
 using OfficeIMO.Archives.RarLegacy;
 using OfficeIMO.Archives.SevenZip;
@@ -79,15 +80,10 @@ internal static class ArchiveVolumes {
     /// cabinet, such as the <c>.001</c> parts <see cref="ArchiveWriter"/> writes. Leaves the stream at its beginning.</summary>
     private static bool IsCabinetSlice(Stream first) {
         var header = new byte[12];
-        int read = 0;
-        while (read < header.Length) {
-            int count = first.Read(header, read, header.Length - read);
-            if (count == 0) break;
-            read += count;
-        }
+        int read = first.ReadAtLeast(header, header.Length, throwOnEndOfStream: false);
         long length = first.Length;
         first.Position = 0;
-        return read == header.Length && (uint)(header[8] | header[9] << 8 | header[10] << 16 | header[11] << 24) > length;
+        return read == header.Length && ArchiveLittleEndian.Read32(header, 8) > length;
     }
 
     /// <summary>Checks that every volume is readable, then moves each seekable volume to its beginning. Returns the
@@ -265,7 +261,7 @@ internal static class ArchiveVolumes {
     }
 
     /// <summary>Returns peeked bytes before the rest of a nonseekable stream. The inner stream is left open.</summary>
-    private sealed class PrefixedReadStream : Stream {
+    private sealed class PrefixedReadStream : OfficeForwardReadStream {
         private readonly byte[] _prefix;
         private readonly int _prefixLength;
         private readonly Stream _inner;
@@ -273,11 +269,6 @@ internal static class ArchiveVolumes {
         internal PrefixedReadStream(byte[] prefix, int prefixLength, Stream inner) {
             _prefix = prefix; _prefixLength = prefixLength; _inner = inner;
         }
-        public override bool CanRead => true;
-        public override bool CanSeek => false;
-        public override bool CanWrite => false;
-        public override long Length => throw new NotSupportedException();
-        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
         public override int Read(byte[] buffer, int offset, int count) {
             if (_offset < _prefixLength) {
                 int copied = Math.Min(count, _prefixLength - _offset);
@@ -287,9 +278,5 @@ internal static class ArchiveVolumes {
             }
             return _inner.Read(buffer, offset, count);
         }
-        public override void Flush() { }
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 }

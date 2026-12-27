@@ -13,7 +13,7 @@ internal static class FirefoxSettings {
         HomePage, StartupChoice, DownloadPlace, DownloadFolder, SavesWithoutAsking, DisplayLanguage, PageLanguages, Passwords, Forms, Phishing, Malware
     };
 
-    internal static BrowserSettingsInfo Read(BrowserProfile profile, BrowserSettingsLoadOptions options, CancellationToken cancellationToken) {
+    internal static BrowserSettings Read(BrowserProfile profile, BrowserSettingsLoadOptions options, CancellationToken cancellationToken) {
         string text = StoredText.Read(profile.FileIn(FileName), options.MaxInputBytes, cancellationToken)
             ?? throw new FileNotFoundException("The profile has no settings yet.", profile.FileIn(FileName));
         var findings = new StoredFindings(SettingValues.Format);
@@ -22,7 +22,7 @@ internal static class FirefoxSettings {
         FirefoxPreferences stored = FirefoxPreferences.Parse(text, Allowed, SyncAccount);
         if (stored.IsDamaged) findings.Add("A part of the settings file is damaged, so some settings may be missing", FileName);
         if (stored.HasMarker == null) values.Damaged(SyncAccount);
-        var settings = new BrowserSettingsInfo(profile) {
+        var settings = new BrowserSettings(profile) {
             // Firefox separates several home pages with a bar.
             HomePages = Text(HomePage) is { } pages ? values.Addresses(pages.Split('|'), wereJoined: true) : null,
             Startup = Startup(),

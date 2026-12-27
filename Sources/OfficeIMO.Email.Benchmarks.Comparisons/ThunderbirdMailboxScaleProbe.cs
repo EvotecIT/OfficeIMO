@@ -69,7 +69,7 @@ internal static class ThunderbirdMailboxScaleProbe {
                 }
                 writer.AddItem(new EmailStoreFolderId(IsNested(index) ? nested.Value : parent.Value), message);
             }
-            if (writer.Complete().ItemCount != count) throw new InvalidDataException("The PST writer did not create the requested count.");
+            if (writer.Complete().ItemsWritten != count) throw new InvalidDataException("The PST writer did not create the requested count.");
         }
         return new {
             InputBytes = new FileInfo(source).Length,
@@ -99,8 +99,8 @@ internal static class ThunderbirdMailboxScaleProbe {
         process.Refresh();
         long processPeakWorkingSet = process.PeakWorkingSet64;
         EmailStoreThunderbirdMigrationVerification? verification = report.Verification;
-        if (!report.IsCommitted || verification == null || !verification.IsSuccessful || report.InspectedItems != count ||
-            report.WrittenItems != count || report.SkippedItems != 0 || !checkpoint.Milliseconds.HasValue) {
+        if (!report.IsCommitted || verification == null || !verification.IsSuccessful || report.ItemsScanned != count ||
+            report.ItemsWritten != count || report.ItemsSkipped != 0 || !checkpoint.Milliseconds.HasValue) {
             throw new InvalidDataException("Full migration and staged readback were not proven. Codes: " +
                 string.Join(", ", report.Diagnostics.Select(diagnostic => diagnostic.Code).Distinct()));
         }

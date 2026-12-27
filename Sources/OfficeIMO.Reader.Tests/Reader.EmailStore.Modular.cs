@@ -243,13 +243,13 @@ public sealed class ReaderEmailStoreModularTests {
             OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddEmailStoreHandler().Build();
             var options = new ReaderEmailStoreOptions {
                 MaxItems = 10,
-                StoreOptions = new EmailStoreReaderOptions { MaxDirectoryEntryCount = 1 }
+                StoreOptions = new EmailStoreReaderOptions { MaxDirectoryEntries = 1 }
             };
 
             OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() =>
                 reader.ReadEmailStoreItems(root, emailStoreOptions: options).ToArray());
 
-            Assert.Contains("MaxDirectoryEntryCount", failure.Message, StringComparison.Ordinal);
+            Assert.Contains("MaxDirectoryEntries", failure.Message, StringComparison.Ordinal);
         } finally {
             if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
         }

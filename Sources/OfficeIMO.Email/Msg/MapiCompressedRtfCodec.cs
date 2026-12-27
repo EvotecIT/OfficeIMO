@@ -21,10 +21,10 @@ internal static class MapiCompressedRtfCodec {
             return false;
         }
 
-        uint compressedSize = MsgBinary.ReadUInt32(source, 0);
-        uint rawSize = MsgBinary.ReadUInt32(source, 4);
-        uint compressionType = MsgBinary.ReadUInt32(source, 8);
-        uint expectedCrc = MsgBinary.ReadUInt32(source, 12);
+        uint compressedSize = EmailBinary.ReadUInt32(source, 0);
+        uint rawSize = EmailBinary.ReadUInt32(source, 4);
+        uint compressionType = EmailBinary.ReadUInt32(source, 8);
+        uint expectedCrc = EmailBinary.ReadUInt32(source, 12);
         if (compressedSize < 12 || compressedSize - 12 > int.MaxValue) {
             AddError(diagnostics, "EMAIL_MSG_RTF_SIZE_INVALID",
                 "The compressed-RTF content size is invalid.", location);
@@ -53,7 +53,7 @@ internal static class MapiCompressedRtfCodec {
                     "The uncompressed RTF content contains bytes beyond its declared raw size; they were ignored.",
                     OfficeDiagnosticSeverity.Warning, location));
             }
-            result = MsgBinary.Slice(source, HeaderLength, checked((int)rawSize));
+            result = EmailBinary.Slice(source, HeaderLength, checked((int)rawSize));
             return true;
         }
 
@@ -180,10 +180,10 @@ internal static class MapiCompressedRtfCodec {
 
             byte[] contentBytes = contents.ToArray();
             byte[] result = new byte[checked(HeaderLength + contentBytes.Length)];
-            MsgBinary.WriteUInt32(result, 0, checked((uint)(contentBytes.Length + 12)));
-            MsgBinary.WriteUInt32(result, 4, checked((uint)source.Length));
-            MsgBinary.WriteUInt32(result, 8, CompressedType);
-            MsgBinary.WriteUInt32(result, 12, CalculateCrc(contentBytes, 0, contentBytes.Length));
+            EmailBinary.WriteUInt32(result, 0, checked((uint)(contentBytes.Length + 12)));
+            EmailBinary.WriteUInt32(result, 4, checked((uint)source.Length));
+            EmailBinary.WriteUInt32(result, 8, CompressedType);
+            EmailBinary.WriteUInt32(result, 12, CalculateCrc(contentBytes, 0, contentBytes.Length));
             Buffer.BlockCopy(contentBytes, 0, result, HeaderLength, contentBytes.Length);
             return result;
         }

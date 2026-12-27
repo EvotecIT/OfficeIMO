@@ -90,21 +90,8 @@ internal static class XarMemberReader {
     private static OfficeInvalidFileException WrongLength(XarData data) =>
         ArchiveCorruption.Create(XarArchiveDirectory.FormatName, data.Offset, "data of the declared sizes");
 
-    private abstract class ForwardStream : Stream {
-        public override bool CanSeek => false;
-        public override long Length => throw new NotSupportedException();
-        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
-        public override void Flush() { }
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
-    }
-
-    private sealed class ZlibStream(Stream inflater, uint expected, Func<Exception> mismatch) : ForwardStream {
+    private sealed class ZlibStream(Stream inflater, uint expected, Func<Exception> mismatch) : OfficeForwardReadStream {
         private uint _adler = OfficeAdler32.Begin();
-
-        public override bool CanRead => true;
-        public override bool CanWrite => false;
-        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
 
         public override int Read(byte[] buffer, int offset, int count) {
             if (count == 0) return 0;
@@ -120,7 +107,7 @@ internal static class XarMemberReader {
         }
     }
 
-    private sealed class Output : ForwardStream {
+    private sealed class Output : OfficeForwardWriteStream {
         private readonly Stream _destination;
         private readonly XarData _data;
         private readonly List<(PackageHash Expected, IncrementalHash Running)> _hashes = new();
@@ -137,9 +124,7 @@ internal static class XarMemberReader {
             if (hash?.Start() is { } running) _hashes.Add((hash, running));
         }
 
-        public override bool CanRead => false;
-        public override bool CanWrite => true;
-        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override void Flush() { }
 
         public override void Write(byte[] buffer, int offset, int count) {
             if (count > _data.Size - _written) throw WrongLength(_data);

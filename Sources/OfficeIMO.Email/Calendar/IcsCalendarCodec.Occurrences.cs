@@ -59,7 +59,7 @@ internal static partial class IcsCalendarCodec {
     }
 
     private static string? ReadDescription(IReadOnlyList<IcsProperty> properties) {
-        string? text = GetProperty(properties, "DESCRIPTION") is IcsProperty description ? Unescape(description.Value) : null;
+        string? text = GetProperty(properties, "DESCRIPTION") is IcsProperty description ? ContentLineText.Unescape(description.Value) : null;
         if (!string.IsNullOrWhiteSpace(text) || GetHtmlDescription(properties) is not { } html) return text;
         try {
             return GetPlainText(html);

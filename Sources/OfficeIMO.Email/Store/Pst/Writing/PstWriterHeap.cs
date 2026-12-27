@@ -72,21 +72,21 @@ internal sealed partial class PstWriterHeap : IDisposable {
             throw new InvalidOperationException("A PST heap block exceeds its data-block capacity.");
         }
         var bytes = new byte[outputLength];
-        PstBinary.WriteUInt16(bytes, 0, mapOffset);
+        EmailBinary.WriteUInt16(bytes, 0, mapOffset);
         if (block.Index == 0) {
             bytes[2] = 0xEC;
             bytes[3] = _clientSignature;
-            PstBinary.WriteUInt32(bytes, 4, userRoot);
+            EmailBinary.WriteUInt32(bytes, 4, userRoot);
         }
         int cursor = block.HeaderSize;
-        PstBinary.WriteUInt16(bytes, mapOffset, allocations.Count);
-        PstBinary.WriteUInt16(bytes, mapOffset + 2, 0);
-        PstBinary.WriteUInt16(bytes, mapOffset + 4, cursor);
+        EmailBinary.WriteUInt16(bytes, mapOffset, allocations.Count);
+        EmailBinary.WriteUInt16(bytes, mapOffset + 2, 0);
+        EmailBinary.WriteUInt16(bytes, mapOffset + 4, cursor);
         for (int index = 0; index < allocations.Count; index++) {
             byte[] allocation = allocations[index];
             Buffer.BlockCopy(allocation, 0, bytes, cursor, allocation.Length);
             cursor += allocation.Length;
-            PstBinary.WriteUInt16(bytes, mapOffset + 6 + index * 2, cursor);
+            EmailBinary.WriteUInt16(bytes, mapOffset + 6 + index * 2, cursor);
         }
         return bytes;
     }

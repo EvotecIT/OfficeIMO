@@ -50,8 +50,8 @@ internal sealed class TnefStreamingParser {
                 }
                 var header = ReadRange(attributeStart, 9);
                 byte level = header[0];
-                uint tag = ReadUInt32(header, 1);
-                uint length = ReadUInt32(header, 5);
+                uint tag = EmailBinary.ReadUInt32(header, 1);
+                uint length = EmailBinary.ReadUInt32(header, 5);
                 long dataStart = checked(attributeStart + 9);
                 long checksumOffset = checked(dataStart + length);
                 if (checksumOffset > end - 2) {
@@ -59,9 +59,9 @@ internal sealed class TnefStreamingParser {
                     break;
                 }
                 attributeCount++;
-                if (attributeCount > _options.MaxTnefAttributeCount) {
-                    throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxTnefAttributeCount),
-                        attributeCount, _options.MaxTnefAttributeCount);
+                if (attributeCount > _options.MaxTnefAttributes) {
+                    throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxTnefAttributes),
+                        attributeCount, _options.MaxTnefAttributes);
                 }
                 if (level == (byte)TnefAttributeLevel.Attachment && tag == TnefConstants.AttachRendData) {
                     attachmentIndex++;
@@ -122,8 +122,8 @@ internal sealed class TnefStreamingParser {
             _external.Add(new ExternalAttribute(attachmentIndex, length, source));
 
             skeleton.WriteByte((byte)TnefAttributeLevel.Attachment);
-            WriteUInt32(skeleton, TnefConstants.AttachData);
-            WriteUInt32(skeleton, 0);
+            EmailBinary.WriteUInt32(skeleton, TnefConstants.AttachData);
+            EmailBinary.WriteUInt32(skeleton, 0);
             skeleton.WriteByte(0);
             skeleton.WriteByte(0);
         } catch {
@@ -190,16 +190,6 @@ internal sealed class TnefStreamingParser {
             total += read;
         }
         return result;
-    }
-
-    private static uint ReadUInt32(byte[] bytes, int offset) =>
-        (uint)(bytes[offset] | bytes[offset + 1] << 8 | bytes[offset + 2] << 16 | bytes[offset + 3] << 24);
-
-    private static void WriteUInt32(Stream output, uint value) {
-        output.WriteByte((byte)value);
-        output.WriteByte((byte)(value >> 8));
-        output.WriteByte((byte)(value >> 16));
-        output.WriteByte((byte)(value >> 24));
     }
 
     private sealed class ExternalAttribute {

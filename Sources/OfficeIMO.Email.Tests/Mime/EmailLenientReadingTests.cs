@@ -485,7 +485,7 @@ public sealed class EmailLenientReadingTests {
         Assert.Contains(report.NativeDiagnostics, item => item.Code == code);
 
         // The text is the entity's own content, not a part or a level of its own.
-        using EmailDocument limited = EmailDocument.Load(Encoding.ASCII.GetBytes(eml), new EmailLoadOptions { MaxMimeDepth = 1, MaxPartCount = 1 });
+        using EmailDocument limited = EmailDocument.Load(Encoding.ASCII.GetBytes(eml), new EmailLoadOptions { MaxMimeDepth = 1, MaxParts = 1 });
         Assert.Equal("Still readable", limited.Body.Text!.Trim());
     }
 

@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "`ItemsWritten` and `OutputPath` of the reports from PST, mailbox and message exports have the real values. They were always 0 and null."
+}

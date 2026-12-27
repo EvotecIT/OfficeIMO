@@ -96,12 +96,12 @@ internal static partial class IcsCalendarCodec {
                     return property.Name.StartsWith("X-", StringComparison.Ordinal) && (value.Length == 0 || IsWholeLinkHeld(value));
             }
 
-            bool IsWholeLinkHeld(string link) => link.IndexOf("://", StringComparison.Ordinal) > 0 && (IsLinkHeld(link) || IsLinkHeld(Unescape(link)));
+            bool IsWholeLinkHeld(string link) => link.IndexOf("://", StringComparison.Ordinal) > 0 && (IsLinkHeld(link) || IsLinkHeld(ContentLineText.Unescape(link)));
         }
 
         /// <summary>Finds the links of a property that is about the meeting as a whole and not a part of its description.</summary>
         internal static IEnumerable<string> FindLinks(IcsProperty property) {
-            string value = Unescape(property.Value).Trim();
+            string value = ContentLineText.Unescape(property.Value).Trim();
             if (value.Length == 0) return Array.Empty<string>();
             switch (property.Name) {
                 case "URL":

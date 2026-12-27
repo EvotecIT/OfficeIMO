@@ -1,8 +1,10 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Archives;
 
 /// <summary>Reads a caller stream strictly forward. Moving the position forward skips bytes; moving it back is refused.
 /// Consumed bytes are bounded by the input limit.</summary>
-internal sealed class ArchiveForwardStream : Stream {
+internal sealed class ArchiveForwardStream : OfficeForwardReadStream {
     private readonly Stream _source;
     private readonly long _limit;
     // Bytes already taken from the source that the next reads return first: the prefix, then whatever was put back.
@@ -25,10 +27,6 @@ internal sealed class ArchiveForwardStream : Stream {
         _operation?.AdmitInput(prefixLength);
     }
 
-    public override bool CanRead => true;
-    public override bool CanSeek => false;
-    public override bool CanWrite => false;
-    public override long Length => throw new NotSupportedException();
     public override long Position {
         get => _position;
         set {
@@ -160,7 +158,7 @@ internal sealed class ArchiveForwardStream : Stream {
     /// lie behind the current position. Reading it moves this stream forward.</summary>
     internal Stream OpenWindow(long offset, long length) => new Window(this, offset, length);
 
-    private sealed class Window : Stream {
+    private sealed class Window : OfficeForwardReadStream {
         private readonly ArchiveForwardStream _owner;
         private readonly long _offset, _length;
         private long _read;
@@ -169,9 +167,6 @@ internal sealed class ArchiveForwardStream : Stream {
             _owner = owner; _offset = offset; _length = length;
         }
 
-        public override bool CanRead => true;
-        public override bool CanSeek => false;
-        public override bool CanWrite => false;
         public override long Length => _length;
         public override long Position { get => _read; set => throw new NotSupportedException(); }
 
@@ -187,15 +182,5 @@ internal sealed class ArchiveForwardStream : Stream {
             _read += read;
             return read;
         }
-
-        public override void Flush() { }
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
-
-    public override void Flush() { }
-    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-    public override void SetLength(long value) => throw new NotSupportedException();
-    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
 }

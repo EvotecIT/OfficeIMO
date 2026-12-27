@@ -30,10 +30,10 @@ internal sealed class PstWriterNodeJournal : IDisposable {
     internal IReadOnlyList<uint> MaximumIndexes => _maximumIndexes;
 
     internal void Add(PstWriterNode node) {
-        PstBinary.WriteUInt32(_record, 0, node.Nid);
-        PstBinary.WriteUInt32(_record, 4, node.ParentNid);
-        PstBinary.WriteUInt64(_record, 8, node.DataBid);
-        PstBinary.WriteUInt64(_record, 16, node.SubnodeBid);
+        EmailBinary.WriteUInt32(_record, 0, node.Nid);
+        EmailBinary.WriteUInt32(_record, 4, node.ParentNid);
+        EmailBinary.WriteUInt64(_record, 8, node.DataBid);
+        EmailBinary.WriteUInt64(_record, 16, node.SubnodeBid);
         _records.WriteRecord(_records.Length, _record);
         RecordIndex(node);
     }
@@ -61,8 +61,8 @@ internal sealed class PstWriterNodeJournal : IDisposable {
         var record = new byte[RecordLength];
         for (long offset = 0; offset < _records.Length; offset += RecordLength) {
             _records.ReadRecord(offset, record);
-            yield return new PstWriterNode(PstBinary.UInt32(record, 0), PstBinary.UInt32(record, 4),
-                PstBinary.UInt64(record, 8), PstBinary.UInt64(record, 16));
+            yield return new PstWriterNode(EmailBinary.ReadUInt32(record, 0), EmailBinary.ReadUInt32(record, 4),
+                EmailBinary.ReadUInt64(record, 8), EmailBinary.ReadUInt64(record, 16));
         }
     }
 

@@ -43,7 +43,7 @@ public sealed class ExtensionsAndSettingsTests {
             // Notes about extensions that are gone, and an old kind of bookmark.
             $"\"{Id('h')}\":{{\"ack_external\":true}}", $"\"{Id('i')}\":{{\"location\":2,\"state\":2,\"path\":\"x\"}}", Entry('j', "\"creation_flags\":17," + Manifest("Bookmark")));
 
-        BrowserExtensionsResult result = profile.LoadExtensions();
+        BrowserExtensions result = profile.LoadExtensions();
 
         Assert.Empty(result.Diagnostics);
         Assert.Equal(new[] {
@@ -122,7 +122,7 @@ public sealed class ExtensionsAndSettingsTests {
             Assert.Equal(0, process.ExitCode);
         }
 
-        BrowserExtensionsResult result = Chromium(folder, Entry('a', "\"from_webstore\":true")).LoadExtensions();
+        BrowserExtensions result = Chromium(folder, Entry('a', "\"from_webstore\":true")).LoadExtensions();
 
         Assert.Null(Assert.Single(result.Extensions).Name);
         Assert.Contains("link to another place", Assert.Single(result.Diagnostics).Message);
@@ -139,7 +139,7 @@ public sealed class ExtensionsAndSettingsTests {
         BrowserProfile profile = Chromium(folder, $"\"{Id('a')}\":\"{Marker}\"", $"\"{Marker}\":{{}}", $"\"{Id('b')}\":{{\"location\":1,\"path\":\"x\" {Marker}}}",
             Entry('c', Manifest("Kept")), Entry('d', "\"from_webstore\":true"), Entry('e', "\"from_webstore\":true"));
 
-        BrowserExtensionsResult result = profile.LoadExtensions();
+        BrowserExtensions result = profile.LoadExtensions();
 
         Assert.Equal(new[] { "Kept", null, null }, result.Extensions.Select(extension => extension.Name));
         Assert.Equal(new[] { Id('a'), "extensions.settings", Id('d') }, result.Diagnostics.Select(diagnostic => diagnostic.Location));
@@ -151,13 +151,13 @@ public sealed class ExtensionsAndSettingsTests {
         folder.Write("Google/Chrome/User Data/Default/Secure Preferences", "{\"a\":" + Marker);
         AssertNoMarker(Assert.Throws<OfficeInvalidFileException>(() => profile.LoadExtensions()));
         folder.Write("Google/Chrome/User Data/Default/Preferences", "{\"homepage\":\"https://example.com/\"}");
-        BrowserSettingsInfo settings = profile.LoadSettings();
+        BrowserSettings settings = profile.LoadSettings();
         Assert.Equal("https://example.com/", Assert.Single(settings.HomePages!));
         Assert.Equal("Secure Preferences", Assert.Single(settings.Diagnostics).Location);
 
         folder.Write("firefox/prefs.js", "");
         folder.Write("firefox/extensions.json", "{\"addons\":[5,{\"id\":\"good@example.com\",\"type\":\"extension\",\"active\":true} " + Marker + "]}");
-        BrowserExtensionsResult firefox = Profile(folder, "firefox").LoadExtensions();
+        BrowserExtensions firefox = Profile(folder, "firefox").LoadExtensions();
         Assert.Equal("good@example.com", Assert.Single(firefox.Extensions).Id);
         Assert.Equal(2, firefox.Diagnostics.Count);
         folder.Write("firefox/extensions.json", Marker);
@@ -182,7 +182,7 @@ public sealed class ExtensionsAndSettingsTests {
             Addon("g@example.com", "app-global", "\"active\":true", "dictionary"),
             Addon("h@example.com", "app-global", "\"visible\":false")) + "]}");
 
-        BrowserExtensionsResult result = Profile(folder, "firefox").LoadExtensions();
+        BrowserExtensions result = Profile(folder, "firefox").LoadExtensions();
 
         Assert.Empty(result.Diagnostics);
         Assert.Equal(new[] {
@@ -207,7 +207,7 @@ public sealed class ExtensionsAndSettingsTests {
         folder.Write(data + "/Default/Secure Preferences", "{\"homepage\":\"https://home.example/?key=1\",\"default_search_provider_data\":{\"template_url_data\":{\"short_name\":\"Example Search\"}}}");
         BrowserProfile profile = Profile(folder, data);
 
-        BrowserSettingsInfo settings = profile.LoadSettings(new BrowserSettingsLoadOptions { RemoveQueryStrings = true });
+        BrowserSettings settings = profile.LoadSettings(new BrowserSettingsLoadOptions { RemoveQueryStrings = true });
 
         Assert.Empty(settings.Diagnostics);
         Assert.Equal((BrowserKind.Chrome, "https://home.example/", false, BrowserStartup.Pages, "https://a.example/x", "Example Search", "D:\\Files"),
@@ -257,7 +257,7 @@ public sealed class ExtensionsAndSettingsTests {
     public void APasswordInAnAddressIsNeverReturned(string stored, string? expected, string query = "") {
         using var folder = new TemporaryFolder();
         foreach (BrowserProfile profile in WithPage(folder, stored)) {
-            BrowserSettingsInfo full = profile.LoadSettings(), shortened = profile.LoadSettings(new BrowserSettingsLoadOptions { RemoveQueryStrings = true });
+            BrowserSettings full = profile.LoadSettings(), shortened = profile.LoadSettings(new BrowserSettingsLoadOptions { RemoveQueryStrings = true });
             Assert.Equal(expected == null ? null : new[] { expected + query }, full.HomePages);
             Assert.Equal(expected == null ? null : new[] { expected }, shortened.HomePages);
             Assert.Equal(profile.Browser == BrowserKind.Firefox ? null : full.HomePages, full.StartupPages);
@@ -309,7 +309,7 @@ public sealed class ExtensionsAndSettingsTests {
     [InlineData("https://a.example/?next=//u:MARKER|x%4\u200b0host.example/")]
     public void ABarInAPasswordDoesNotMakeTwoPages(string pages) {
         using var folder = new TemporaryFolder();
-        BrowserSettingsInfo settings = WithPage(folder, pages)[1].LoadSettings();
+        BrowserSettings settings = WithPage(folder, pages)[1].LoadSettings();
         Assert.Null(settings.HomePages);
         Assert.Single(settings.Diagnostics);
         AssertNoMarker(settings);
@@ -319,7 +319,7 @@ public sealed class ExtensionsAndSettingsTests {
     public void AVeryLongPageDoesNotHideAPasswordBehindABar() {
         using var folder = new TemporaryFolder();
         string pages = "https://a.example/?next=//u:" + Marker + "|x" + new string('a', 100_001) + "@host.example/";
-        BrowserSettingsInfo settings = WithPage(folder, pages)[1].LoadSettings();
+        BrowserSettings settings = WithPage(folder, pages)[1].LoadSettings();
         Assert.Null(settings.HomePages);
         Assert.Single(settings.Diagnostics);
         AssertNoMarker(settings);
@@ -337,7 +337,7 @@ public sealed class ExtensionsAndSettingsTests {
     public void OnlyAnAccountNameSaysThatFirefoxSyncs(string value, bool? expected) {
         using var folder = new TemporaryFolder();
         folder.Write("firefox/prefs.js", "user_pref(\"services.sync.username\", " + value + ");");
-        BrowserSettingsInfo settings = Profile(folder, "firefox").LoadSettings();
+        BrowserSettings settings = Profile(folder, "firefox").LoadSettings();
         Assert.Equal(expected, settings.IsSyncOn);
         Assert.Equal(expected == null ? 1 : 0, settings.Diagnostics.Count);
         AssertNoMarker(settings);
@@ -394,7 +394,7 @@ public sealed class ExtensionsAndSettingsTests {
         (BrowserExtensionInfo? Extension, IReadOnlyList<OfficeDiagnostic> Diagnostics) Read(string value) {
             string[] names = field.Split('.');
             string rest = $"\"{names[0]}\":" + (names.Length == 1 ? value : $"{{\"{names[1]}\":{value}}}");
-            BrowserExtensionsResult result;
+            BrowserExtensions result;
             if (family == "firefox") {
                 folder.Write("firefox/prefs.js", "");
                 string required = names[0] == "requestedPermissions" ? "\"userPermissions\":{}," : "";
@@ -435,18 +435,18 @@ public sealed class ExtensionsAndSettingsTests {
         // The other file is still used.
         folder.Write("Google/Chrome/User Data/Default/Preferences", "{\"extensions\":{\"settings\":{" + Entry('a', Manifest("Kept")) + "}},\"session\":{" + Marker + "},\"download\":{\"prompt_for_download\":1.0}}");
         folder.Write(secure, "{\"extensions\":{" + Marker + "}}");
-        BrowserExtensionsResult kept = profile.LoadExtensions();
+        BrowserExtensions kept = profile.LoadExtensions();
         Assert.Equal("Kept", Assert.Single(kept.Extensions).Name);
         Assert.Equal("extensions", Assert.Single(kept.Diagnostics).Location);
         Assert.Equal(new[] { "session", "download.prompt_for_download" }, profile.LoadSettings().Diagnostics.Select(diagnostic => diagnostic.Location));
 
         folder.Write("Google/Chrome/User Data/Default/Preferences", "{\"session\":{\"restore_on_startup\":1.9}}");
-        BrowserSettingsInfo fraction = profile.LoadSettings();
+        BrowserSettings fraction = profile.LoadSettings();
         Assert.Null(fraction.Startup);
         Assert.Equal("session.restore_on_startup", Assert.Single(fraction.Diagnostics).Location);
 
         foreach (string entry in new[] { "\"location\":\"" + Marker + "\",\"path\":\"x\"", "\"location\":1.5,\"path\":\"x\"", "\"location\":1,\"path\":5", "\"location\":1", "\"path\":\"x\"" }) {
-            BrowserExtensionsResult result = Chromium(folder, "\"" + Id('a') + "\":{" + entry + "}", "\"" + Id('b') + "\":{\"location\":5}").LoadExtensions();
+            BrowserExtensions result = Chromium(folder, "\"" + Id('a') + "\":{" + entry + "}", "\"" + Id('b') + "\":{\"location\":5}").LoadExtensions();
             Assert.Empty(result.Extensions);
             Assert.Equal(Id('a'), Assert.Single(result.Diagnostics).Location);
             AssertNoMarker(result);
@@ -473,7 +473,7 @@ public sealed class ExtensionsAndSettingsTests {
     public void ALimitedExtensionHasOnlyTheSitesThatWereAskedForAndAllowed(string asked, string granted, string expected, bool? everySite) {
         using var folder = new TemporaryFolder();
         foreach (string kind in new[] { "explicit_host", "scriptable_host" }) {
-            BrowserExtensionsResult result = Chromium(folder, Entry('a', "\"withholding_permissions\":true,\"active_permissions\":{\"" + kind + "\":[" + asked + "]},\"runtime_granted_permissions\":{\"" + kind + "\":[" + granted + "]}")).LoadExtensions();
+            BrowserExtensions result = Chromium(folder, Entry('a', "\"withholding_permissions\":true,\"active_permissions\":{\"" + kind + "\":[" + asked + "]},\"runtime_granted_permissions\":{\"" + kind + "\":[" + granted + "]}")).LoadExtensions();
 
             BrowserExtensionInfo extension = Assert.Single(result.Extensions);
             Assert.Equal(expected, string.Join(",", extension.Sites!));
@@ -487,7 +487,7 @@ public sealed class ExtensionsAndSettingsTests {
         using var folder = new TemporaryFolder();
         string many = string.Join(",", Enumerable.Range(0, 3000).Select(number => "\"https://s" + number + ".example/*\""));
         BrowserExtensionInfo One(string rest) {
-            BrowserExtensionsResult result = Chromium(folder, Entry('a', rest)).LoadExtensions();
+            BrowserExtensions result = Chromium(folder, Entry('a', rest)).LoadExtensions();
             Assert.Empty(result.Diagnostics);
             return Assert.Single(result.Extensions);
         }
@@ -500,7 +500,7 @@ public sealed class ExtensionsAndSettingsTests {
         folder.Write("firefox/prefs.js", "");
         folder.Write("firefox/extensions.json", "{\"addons\":[{\"id\":\"a@example.com\",\"type\":\"extension\",\"userPermissions\":{\"origins\":[" + many + "]},\"requestedPermissions\":{\"origins\":[\"<all_urls>\"]}},"
             + "{\"id\":\"b@example.com\",\"type\":\"extension\",\"active\":\"x\",\"userPermissions\":{\"origins\":[]},\"requestedPermissions\":{\"origins\":\"x\"}}]}");
-        BrowserExtensionsResult firefox = Profile(folder, "firefox").LoadExtensions();
+        BrowserExtensions firefox = Profile(folder, "firefox").LoadExtensions();
         Assert.Equal(new bool?[] { true, null }, firefox.Extensions.Select(extension => extension.CanAccessAllSites));
         Assert.Equal(2, firefox.Diagnostics.Count);
     }
@@ -509,12 +509,12 @@ public sealed class ExtensionsAndSettingsTests {
     public void SettingsThatAreNotStoredOrDamagedAreNull() {
         using var folder = new TemporaryFolder();
         folder.Write("chromium/Preferences", "{}");
-        BrowserSettingsInfo empty = Profile(folder, "chromium").LoadSettings();
+        BrowserSettings empty = Profile(folder, "chromium").LoadSettings();
         Assert.Empty(empty.Diagnostics);
         Assert.All(Settings(empty), value => Assert.Null(value));
 
         folder.Write("chromium/Preferences", "{\"homepage\":[\"" + Marker + "\"],\"session\":{\"restore_on_startup\":99},\"sync\":{\"has_setup_completed\":false},\"download\":" + Marker + ",\"credentials_enable_service\":\"" + Marker + "\"}");
-        BrowserSettingsInfo damaged = Profile(folder, "chromium").LoadSettings();
+        BrowserSettings damaged = Profile(folder, "chromium").LoadSettings();
         Assert.All(Settings(damaged), value => Assert.Null(value));
         Assert.Equal(new[] { "homepage", "session.restore_on_startup", "download", "credentials_enable_service" }, damaged.Diagnostics.Select(diagnostic => diagnostic.Location));
         AssertNoMarker(damaged);
@@ -523,12 +523,12 @@ public sealed class ExtensionsAndSettingsTests {
         Assert.Null(Profile(folder, "Microsoft/Edge/User Data/Default").LoadSettings().IsSafeBrowsingOn);
 
         folder.Write("firefox/prefs.js", "// Mozilla User Preferences\n");
-        BrowserSettingsInfo firefox = Profile(folder, "firefox").LoadSettings();
+        BrowserSettings firefox = Profile(folder, "firefox").LoadSettings();
         Assert.False(firefox.IsSyncOn);
         Assert.All(Settings(firefox).Where(value => value is not bool), value => Assert.Null(value));
 
-        static IEnumerable<object?> Settings(BrowserSettingsInfo settings) => typeof(BrowserSettingsInfo).GetProperties()
-            .Where(property => property.Name is not (nameof(BrowserSettingsInfo.Browser) or nameof(BrowserSettingsInfo.ProfileName) or nameof(BrowserSettingsInfo.Diagnostics)))
+        static IEnumerable<object?> Settings(BrowserSettings settings) => typeof(BrowserSettings).GetProperties()
+            .Where(property => property.Name is not (nameof(BrowserSettings.Browser) or nameof(BrowserSettings.ProfileName) or nameof(BrowserSettings.Diagnostics)))
             .Select(property => property.GetValue(settings));
     }
 
@@ -544,7 +544,7 @@ public sealed class ExtensionsAndSettingsTests {
         folder.Write("firefox/search.json.mozlz4", MozillaLz4.Encode(Encoding.UTF8.GetBytes("{\"metaData\":{\"defaultEngineId\":\"two\",\"appDefaultEngineId\":\"one\",\"hash\":" + Unread + "},"
             + "\"engines\":[{\"id\":\"one\",\"_name\":\"First\"},{\"id\":\"two\",\"_name\":\"Second\",\"_urls\":" + Unread + "}]}"), default));
 
-        BrowserSettingsInfo settings = Profile(folder, "firefox").LoadSettings(new BrowserSettingsLoadOptions { RemoveQueryStrings = true });
+        BrowserSettings settings = Profile(folder, "firefox").LoadSettings(new BrowserSettingsLoadOptions { RemoveQueryStrings = true });
 
         Assert.Equal(("https://a.example/|https://b.example/\u017c|https://c.example/x@y", BrowserStartup.LastSession, "D:\\Files", true, "pl", "pl,en"),
             (string.Join("|", settings.HomePages!), settings.Startup, settings.DownloadFolder, settings.AsksWhereToSave, settings.DisplayLanguage, string.Join(",", settings.PageLanguages!)));
@@ -591,8 +591,8 @@ public sealed class ExtensionsAndSettingsTests {
             string[] before = Files(folder.Root);
             var options = new BrowserSettingsLoadOptions { RemoveQueryStrings = true };
             foreach (BrowserProfile found in new[] { Profile(folder, data), Profile(folder, "firefox") }) {
-                BrowserSettingsInfo settings = found.LoadSettings(options);
-                BrowserExtensionsResult extensions = found.LoadExtensions();
+                BrowserSettings settings = found.LoadSettings(options);
+                BrowserExtensions extensions = found.LoadExtensions();
                 Assert.True(settings.IsSyncOn);
                 Assert.NotEmpty(settings.Diagnostics);
                 Assert.Single(extensions.Extensions);

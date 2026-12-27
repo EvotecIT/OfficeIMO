@@ -46,7 +46,7 @@ public sealed class PstWriterScaleTests {
             EmailStorePstWriteReport report = writer.Complete();
             stopwatch.Stop();
 
-            Assert.Equal(itemCount, report.ItemCount);
+            Assert.Equal(itemCount, report.ItemsWritten);
             Assert.True(retainedGrowth <= 64L * 1024L * 1024L,
                 $"Retained managed memory grew by {retainedGrowth:N0} bytes for {itemCount:N0} items.");
             Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(45),

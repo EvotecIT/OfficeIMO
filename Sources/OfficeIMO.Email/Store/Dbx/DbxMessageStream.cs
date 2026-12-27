@@ -1,7 +1,9 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Reads one indexed RFC message across linked DBX fragments without owning the database stream.</summary>
-internal sealed class DbxMessageStream : Stream {
+internal sealed class DbxMessageStream : OfficeForwardReadStream {
     private readonly DbxDatabase _database;
     private readonly EmailStoreReaderOptions _options;
     private readonly CancellationToken _cancellationToken;
@@ -21,12 +23,6 @@ internal sealed class DbxMessageStream : Stream {
         _cancellationToken = cancellationToken;
     }
 
-    public override bool CanRead => true;
-    public override bool CanSeek => false;
-    public override bool CanWrite => false;
-    public override long Length => throw new NotSupportedException();
-    public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
-
     public override int Read(byte[] buffer, int offset, int count) {
         if (buffer == null) throw new ArgumentNullException(nameof(buffer));
         if (offset < 0 || count < 0 || offset > buffer.Length - count) throw new ArgumentOutOfRangeException();
@@ -43,21 +39,16 @@ internal sealed class DbxMessageStream : Stream {
         return read;
     }
 
-    public override void Flush() { }
-    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-    public override void SetLength(long value) => throw new NotSupportedException();
-    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-
     private void OpenFragment() {
         uint address = _nextFragment;
-        if (_seen.Count >= _options.MaxNodeCount)
-            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxNodeCount),
-                _seen.Count + 1L, _options.MaxNodeCount);
+        if (_seen.Count >= _options.MaxNodes)
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxNodes),
+                _seen.Count + 1L, _options.MaxNodes);
         if (!_seen.Add(address)) throw DbxDatabase.Invalid("A message fragment chain contains a cycle.");
 
         _database.ReadObject(address, _header, _cancellationToken);
-        uint allocated = DbxDatabase.UInt32(_header, 4);
-        uint used = DbxDatabase.UInt32(_header, 8);
+        uint allocated = EmailBinary.ReadUInt32(_header, 4);
+        uint used = EmailBinary.ReadUInt32(_header, 8);
         if (used == 0 || used > allocated || used > int.MaxValue)
             throw DbxDatabase.Invalid("A message fragment declares an invalid payload length.");
         _payloadOffset = (long)address + _header.Length;
@@ -67,6 +58,6 @@ internal sealed class DbxMessageStream : Stream {
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxMessageBytes),
                 _messageLength, _options.MaxMessageBytes);
         _remaining = (int)used;
-        _nextFragment = DbxDatabase.UInt32(_header, 12);
+        _nextFragment = EmailBinary.ReadUInt32(_header, 12);
     }
 }

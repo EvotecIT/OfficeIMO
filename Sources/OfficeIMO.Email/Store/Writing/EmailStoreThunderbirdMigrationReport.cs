@@ -56,9 +56,9 @@ public sealed class EmailStoreThunderbirdMigrationReport {
         CheckpointDirectory = checkpointDirectory;
         IsCommitted = isCommitted;
         WasResumed = wasResumed;
-        InspectedItems = inspectedItems;
-        WrittenItems = writtenItems;
-        SkippedItems = skippedItems;
+        ItemsScanned = inspectedItems;
+        ItemsWritten = writtenItems;
+        ItemsSkipped = skippedItems;
         HasLoss = hasLoss;
         Verification = verification;
         Diagnostics = diagnostics;
@@ -73,11 +73,11 @@ public sealed class EmailStoreThunderbirdMigrationReport {
     /// <summary>Whether the operation continued an existing migration.</summary>
     public bool WasResumed { get; }
     /// <summary>Number of inspected source items.</summary>
-    public int InspectedItems { get; }
+    public int ItemsScanned { get; }
     /// <summary>Number of written messages, including verified staged messages if publication was blocked.</summary>
-    public int WrittenItems { get; }
+    public int ItemsWritten { get; }
     /// <summary>Number of inspected items that did not produce a message.</summary>
-    public int SkippedItems { get; }
+    public int ItemsSkipped { get; }
     /// <summary>Whether source coverage or artifact fidelity was reduced.</summary>
     public bool HasLoss { get; }
     /// <summary>Reopen result when verification ran.</summary>

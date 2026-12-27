@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "`IcsDocument.Load`, `VCardDocument.Load` and their async versions pass the cancellation token to parsing, not only to reading. Asynchronous PST commits write the backup to disk before replacing the store, as synchronous ones do."
+}

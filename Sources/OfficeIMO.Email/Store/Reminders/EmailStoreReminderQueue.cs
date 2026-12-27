@@ -58,11 +58,11 @@ public sealed class EmailStoreReminderQueueItem {
 public sealed class EmailStoreReminderQueue {
     internal EmailStoreReminderQueue(IReadOnlyList<EmailStoreReminderQueueItem> items,
         IReadOnlyList<EmailDiagnostic> diagnostics, DateTimeOffset asOf,
-        int scannedItems, int excludedFolders, bool isComplete) {
+        int itemsScanned, int excludedFolders, bool isComplete) {
         Items = items;
         Diagnostics = diagnostics;
         AsOf = asOf;
-        ScannedItems = scannedItems;
+        ItemsScanned = itemsScanned;
         ExcludedFolders = excludedFolders;
         IsComplete = isComplete;
     }
@@ -74,7 +74,7 @@ public sealed class EmailStoreReminderQueue {
     /// <summary>UTC instant used to classify state.</summary>
     public DateTimeOffset AsOf { get; }
     /// <summary>Normal item references examined.</summary>
-    public int ScannedItems { get; }
+    public int ItemsScanned { get; }
     /// <summary>Folders skipped because Outlook excludes them from the reminder domain.</summary>
     public int ExcludedFolders { get; }
     /// <summary>True when the complete selected domain was inspected within all bounds.</summary>

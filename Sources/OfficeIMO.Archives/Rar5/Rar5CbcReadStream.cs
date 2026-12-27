@@ -1,9 +1,10 @@
+using OfficeIMO.Core.Internal;
 using System.Security.Cryptography;
 
 namespace OfficeIMO.Archives.Rar5;
 
 /// <summary>Decrypts one aligned logical ciphertext stream without taking source ownership or reading past the requested blocks.</summary>
-internal sealed class Rar5CbcReadStream : Stream {
+internal sealed class Rar5CbcReadStream : OfficeForwardReadStream {
     internal const int BlockSize = 16;
     private readonly Func<byte[], int, int, int> _readCiphertext;
     private readonly CancellationToken _token;
@@ -82,16 +83,5 @@ internal sealed class Rar5CbcReadStream : Stream {
         base.Dispose(disposing);
     }
 
-    public override bool CanRead => true;
-    public override bool CanSeek => false;
-    public override bool CanWrite => false;
     public override long Length { get; }
-    public override long Position {
-        get => throw new NotSupportedException();
-        set => throw new NotSupportedException();
-    }
-    public override void Flush() => throw new NotSupportedException();
-    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-    public override void SetLength(long value) => throw new NotSupportedException();
-    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
 }

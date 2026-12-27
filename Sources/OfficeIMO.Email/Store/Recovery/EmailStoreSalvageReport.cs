@@ -13,6 +13,8 @@ public sealed class EmailStoreSalvageReport : OfficeConversionReport {
         StoppedAtLimit = stoppedAtLimit;
         DiscoveryCompleted = discoveryCompleted;
         Entries = entries;
+        OutputPath = destinationDirectory;
+        ItemsWritten = entries.Count(static entry => entry.DestinationPath != null);
         var fidelity = new List<EmailDiagnostic>(diagnostics);
         foreach (EmailStoreSalvageEntry entry in entries) {
             // Item diagnostics carry conversion omissions that a recovered item can still have.

@@ -10,9 +10,9 @@ public sealed class EmailLoadOptions {
     /// <summary>Maximum bytes allowed in one MIME header section.</summary>
     public int MaxHeaderBytes { get; set; } = 1024 * 1024;
     /// <summary>Maximum number of header fields in one entity.</summary>
-    public int MaxHeaderCount { get; set; } = 10000;
+    public int MaxHeaders { get; set; } = 10000;
     /// <summary>Maximum MIME entity count.</summary>
-    public int MaxPartCount { get; set; } = 10000;
+    public int MaxParts { get; set; } = 10000;
     /// <summary>Maximum nested MIME depth.</summary>
     public int MaxMimeDepth { get; set; } = 64;
     /// <summary>Maximum decoded bytes for one attachment.</summary>
@@ -30,11 +30,11 @@ public sealed class EmailLoadOptions {
     /// <summary>Maximum CFB directory entries accepted while reading MSG.</summary>
     public int MaxCompoundDirectoryEntries { get; set; } = 65536;
     /// <summary>Maximum aggregate MAPI properties across an artifact and embedded messages.</summary>
-    public int MaxMapiPropertyCount { get; set; } = 100000;
+    public int MaxMapiProperties { get; set; } = 100000;
     /// <summary>Maximum aggregate decoded MSG/TNEF property bytes and MIME body/semantic-part bytes, checked before materialization.</summary>
     public long MaxDecodedPropertyBytes { get; set; } = 512L * 1024L * 1024L;
     /// <summary>Maximum number of TNEF attributes.</summary>
-    public int MaxTnefAttributeCount { get; set; } = 100000;
+    public int MaxTnefAttributes { get; set; } = 100000;
     /// <summary>Maximum aggregate attachment count across the message and nested messages.</summary>
     public int MaxAttachments { get; set; } = 10000;
 
@@ -65,16 +65,16 @@ public sealed class EmailLoadOptions {
     internal EmailLoadOptions Validated() {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxInputBytes);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxHeaderBytes);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxHeaderCount);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxPartCount);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxHeaders);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxParts);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxMimeDepth);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxAttachmentBytes);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTotalAttachmentBytes);
         ArgumentOutOfRangeException.ThrowIfNegative(MaxNestedMessageDepth);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxCompoundDirectoryEntries);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxMapiPropertyCount);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxMapiProperties);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDecodedPropertyBytes);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTnefAttributeCount);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTnefAttributes);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxAttachments);
         if (ContentStorage is not (EmailReadContentStorage.Memory or EmailReadContentStorage.TemporaryFiles))
             throw new ArgumentOutOfRangeException(nameof(ContentStorage));

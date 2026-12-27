@@ -31,10 +31,10 @@ internal static partial class IcsCalendarCodec {
     }
 
     private static bool IsUsualAlarmText(string value, IReadOnlyList<IcsProperty> properties) {
-        string text = Unescape(value).Trim();
+        string text = ContentLineText.Unescape(value).Trim();
         return text.Length == 0 || CommonAlarmTexts.Contains(text) ||
-            string.Equals(text, Unescape(GetValue(properties, "SUMMARY")).Trim(), StringComparison.Ordinal) ||
-            string.Equals(text, Unescape(GetValue(properties, "DESCRIPTION")).Trim(), StringComparison.Ordinal);
+            string.Equals(text, ContentLineText.Unescape(GetValue(properties, "SUMMARY")).Trim(), StringComparison.Ordinal) ||
+            string.Equals(text, ContentLineText.Unescape(GetValue(properties, "DESCRIPTION")).Trim(), StringComparison.Ordinal);
     }
 
     private sealed class IcsAlarm {

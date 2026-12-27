@@ -106,9 +106,9 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                 // Enumerate lazily: the candidate bound is checked before a whole directory is allocated or sorted.
                 foreach (FileSystemInfo entry in new DirectoryInfo(current.Path).EnumerateFileSystemInfos()) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (++entryCount > _options.MaxDirectoryEntryCount) {
-                        throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDirectoryEntryCount),
-                            entryCount, _options.MaxDirectoryEntryCount);
+                    if (++entryCount > _options.MaxDirectoryEntries) {
+                        throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDirectoryEntries),
+                            entryCount, _options.MaxDirectoryEntries);
                     }
                     if ((entry.Attributes & FileAttributes.ReparsePoint) != 0) {
                         if (recordDiagnostics) AddDiagnostic(EmailDiagnostic.ForStore(
@@ -158,9 +158,9 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                             OfficeDiagnosticSeverity.Warning, ToRelativePath(file.FullName)));
                         continue;
                     }
-                    if (candidates.Count >= _options.MaxDirectoryFileCount) {
-                        throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDirectoryFileCount),
-                            candidates.Count + 1L, _options.MaxDirectoryFileCount);
+                    if (candidates.Count >= _options.MaxDirectoryFiles) {
+                        throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDirectoryFiles),
+                            candidates.Count + 1L, _options.MaxDirectoryFiles);
                     }
                     aggregateLength = AddBounded(aggregateLength, file.Length);
                     candidates.Add(new MailboxCandidate(file.FullName, ToRelativePath(file.FullName),
