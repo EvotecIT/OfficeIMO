@@ -20,7 +20,7 @@ internal static class PdfTurnedPageFixture {
     /// A page with a ruled table, a coloured header row and one red cell above six lines of upright text. With Hebrew
     /// letters the page has the same geometry and reads from right to left.
     /// </summary>
-    internal static byte[] Create(int rotation, string turn, bool hebrew = false) {
+    internal static byte[] Create(int rotation, string turn, bool hebrew = false, string? lastLine = null) {
         var content = new StringBuilder(turn).Append('\n');
         content.Append("1 0.8 0 rg 50 540 100 20 re f 0 0.8 1 rg 150 540 100 20 re f 0.8 1 0 rg 250 540 100 20 re f 0 g\n");
         for (int row = 0; row <= 4; row++) content.Append($"50 {560 - row * 20} m 350 {560 - row * 20} l ");
@@ -34,6 +34,7 @@ internal static class PdfTurnedPageFixture {
             }
         }
         for (int line = 0; line < 6; line++) content.Append($"1 0 0 1 50 {400 - line * 14} Tm (Sales grew in most regions during year {line + 1} of the plan) Tj\n");
+        if (lastLine != null) content.Append($"1 0 0 1 100 300 Tm ({lastLine}) Tj\n");
         content.Append("ET");
         string body = content.ToString();
         // The letters A to Z stand for the Hebrew letters from alef on, digits and spaces for themselves.

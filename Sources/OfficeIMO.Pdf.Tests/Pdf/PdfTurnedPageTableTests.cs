@@ -24,12 +24,12 @@ public class PdfTurnedPageTableTests {
     [Theory]
     [MemberData(nameof(PdfTurnedPageFixture.Pages), MemberType = typeof(PdfTurnedPageFixture))]
     public void OnlyTextOutsideTheTableCountsAsOutside(int rotation, string turn) {
-        PdfDocumentReadResult result = Read(rotation, turn);
+        // The last line repeats a word of the table.
+        PdfDocumentReadResult result = Read(rotation, turn, "North");
 
-        int prose = result.Pages[0].TextBlocks.Count(block => block.Text.StartsWith("Sales", StringComparison.Ordinal));
-        Assert.Equal(prose, PdfLogicalTableAnalysis.AnalyzeExtractionScope(result).NonTableTextBlockCount);
-        Assert.Equal(6, prose);
+        Assert.Equal(7, PdfLogicalTableAnalysis.AnalyzeExtractionScope(result).NonTableTextBlockCount);
     }
 
-    private static PdfDocumentReadResult Read(int rotation, string turn) => PdfDocument.Load(PdfTurnedPageFixture.Create(rotation, turn)).Read();
+    private static PdfDocumentReadResult Read(int rotation, string turn, string? lastLine = null) =>
+        PdfDocument.Load(PdfTurnedPageFixture.Create(rotation, turn, lastLine: lastLine)).Read();
 }

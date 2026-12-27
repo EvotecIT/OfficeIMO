@@ -429,8 +429,12 @@ public static class PdfLogicalTableAnalysis {
         for (int tableIndex = 0; tableIndex < page.Tables.Count; tableIndex++) {
             if (remainingComparisons-- <= 0) return ScopeRepresentation.Incomplete;
             PdfLogicalTable table = page.Tables[tableIndex];
-            (_, double bottom, _, double top) = table.GetUserBounds(page);
+            (double left, double bottom, double right, double top) = table.GetUserBounds(page);
             if (block.BaselineY > top + 1D || block.BaselineY < bottom - 1D) {
+                continue;
+            }
+            // Beside a sideways table are the lines above and below it.
+            if (table.CoordinateSpace == PdfTableCoordinateSpace.VisualTopLeft && (block.XStart > right + 1D || block.XEnd < left - 1D)) {
                 continue;
             }
 
