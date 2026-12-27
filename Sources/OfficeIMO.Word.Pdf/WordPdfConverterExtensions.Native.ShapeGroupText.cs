@@ -27,6 +27,9 @@ public static partial class WordPdfConverterExtensions {
         internal double Height { get; }
         internal bool HasText { get; private set; }
 
+        /// <summary>Whether the group is a diagram. Its text runs over a frame that is too small for it, where a text box clips it.</summary>
+        internal bool IsDiagram { get; init; }
+
         /// <summary>The drawing that takes the group's next shapes. A group without text is this one drawing.</summary>
         internal OfficeDrawing Drawing {
             get {
@@ -53,7 +56,7 @@ public static partial class WordPdfConverterExtensions {
             double alignment = body.Attr("anchor") switch { "ctr" => .5D, "b" => 1D, _ => 0D };
             if (blocks.Count > 0) {
                 void Place(PdfCore.PdfPageCanvas canvas, double frameX, double frameY) => canvas.PlacedFlow(blocks, frameX + left + outline, frameY + top + outline,
-                    contentWidth, contentHeight, frameX, frameY, width, height, contentAlignment: alignment);
+                    contentWidth, contentHeight, frameX, frameY, width, height, contentAlignment: alignment, contentRunsOver: IsDiagram);
                 if (rotation == 0D) _parts.Add(canvas => Place(canvas, x, y));
                 // The text of a turned shape is laid out upright and turned with it.
                 else _parts.Add(canvas => canvas.Effect(OfficeTransform.RotateDegrees(rotation, width / 2D, height / 2D).Then(OfficeTransform.Translate(x, y)), 1D,

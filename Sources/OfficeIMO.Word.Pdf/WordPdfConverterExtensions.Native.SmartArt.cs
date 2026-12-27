@@ -21,7 +21,11 @@ public static partial class WordPdfConverterExtensions {
                 WordParagraph view = CreateNativeRunContentView(run, new[] { child });
                 if (view.SmartArt is not WordSmartArt smartArt || !seen.Add(smartArt.DrawingNode())) continue;
                 // A diagram with a complete stored drawing is drawn from it as a shape group.
-                if (!isHeaderFooter && GetNativeSmartArtGroup(paragraph, run, child, options).Exists) continue;
+                if (!isHeaderFooter && GetNativeSmartArtGroup(paragraph, run, child, options) is { Exists: true } group) {
+                    int shadows = group.Elements().Count(shape => HasNativeReshapedShadow(shape.Child(WordXml.Wps, "spPr")));
+                    if (reportDiagnostics && options != null && shadows > 0 && !IsNativeHiddenShapeGroupDrawing(child)) WarnNativeReshapedShadows(options, shadows);
+                    continue;
+                }
                 OfficeDrawing? drawing;
                 string projection;
                 try {

@@ -190,6 +190,7 @@ public sealed class WordSmartArtSharedPageTests {
     [InlineData("<a:r><a:t>Node0</a:t></a:r>")]
     [InlineData("<a:p><a:r><a:t>Node</a:t></a:r></a:p><a:r><a:t>0</a:t></a:r>")]
     [InlineData("<a:p><a:r><a:t>Node</a:t><a:t>0</a:t></a:r></a:p>")]
+    [InlineData("<a:p><a:br><a:t>Node0</a:t></a:br></a:p>")]
     public void StoredDiagramWithTextOutsideItsParagraphsIsApproximated(string text) {
         using WordDocument document = WordDocument.Create();
         AddStoredDiagram(document, document.AddParagraph("Before"));
@@ -220,6 +221,128 @@ public sealed class WordSmartArtSharedPageTests {
             using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
             Assert.Contains("Node0", pdf.GetPage(1).Text);
         }
+    }
+
+    // Formatting that Word shows and the shape group cannot leaves the diagram its approximate layout, with its warning. Settings that change nothing do not.
+    [Theory]
+    [InlineData("</dsp:spPr>", "<a:effectLst><a:glow rad=\"127000\"><a:srgbClr val=\"0000FF\"/></a:glow></a:effectLst></dsp:spPr>", true)]
+    [InlineData("</dsp:spPr>", "<a:effectLst><a:softEdge rad=\"127000\"/></a:effectLst></dsp:spPr>", true)]
+    [InlineData("</dsp:spPr>", "<a:effectLst><a:reflection stA=\"50000\" endPos=\"90000\"/></a:effectLst></dsp:spPr>", true)]
+    [InlineData("</dsp:spPr>", "<a:scene3d><a:camera prst=\"orthographicFront\"/><a:lightRig rig=\"threePt\" dir=\"t\"/></a:scene3d><a:sp3d><a:bevelT w=\"139700\" h=\"139700\"/></a:sp3d></dsp:spPr>", true)]
+    [InlineData("</dsp:spPr>", "<a:scene3d><a:camera prst=\"isometricOffAxis1Right\"/><a:lightRig rig=\"threePt\" dir=\"t\"/></a:scene3d></dsp:spPr>", true)]
+    [InlineData("<a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>", "<a:pattFill prst=\"wdUpDiag\"><a:fgClr><a:srgbClr val=\"FF0000\"/></a:fgClr><a:bgClr><a:srgbClr val=\"FFFFFF\"/></a:bgClr></a:pattFill>", true)]
+    [InlineData("<a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>", "<a:gradFill><a:gsLst><a:gs pos=\"0\"><a:srgbClr val=\"FF0000\"/></a:gs><a:gs pos=\"100000\"><a:srgbClr val=\"0000FF\"/></a:gs></a:gsLst><a:path path=\"rect\"/></a:gradFill>", true)]
+    [InlineData("</dsp:spPr>", "<a:ln w=\"76200\" cmpd=\"dbl\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></a:ln></dsp:spPr>", true)]
+    [InlineData("</dsp:spPr>", "<a:ln w=\"76200\" algn=\"in\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></a:ln></dsp:spPr>", true)]
+    [InlineData("</dsp:spPr>", "<a:ln w=\"76200\"><a:gradFill><a:gsLst><a:gs pos=\"0\"><a:srgbClr val=\"FF0000\"/></a:gs><a:gs pos=\"100000\"><a:srgbClr val=\"0000FF\"/></a:gs></a:gsLst></a:gradFill></a:ln></dsp:spPr>", true)]
+    [InlineData("<a:xfrm>", "<a:xfrm flipV=\"1\">", true)]
+    [InlineData("<a:bodyPr/>", "<a:bodyPr anchorCtr=\"1\"></a:bodyPr>", true)]
+    [InlineData("<a:bodyPr/>", "<a:bodyPr vertOverflow=\"clip\"></a:bodyPr>", true)]
+    [InlineData("<a:bodyPr/>", "<a:bodyPr vertOverflow=\"ellipsis\"></a:bodyPr>", true)]
+    [InlineData("<a:bodyPr/>", "<a:bodyPr><a:normAutofit fontScale=\"50000\"/></a:bodyPr>", true)]
+    [InlineData("<a:bodyPr/>", "<a:bodyPr><a:prstTxWarp prst=\"textWave1\"><a:avLst/></a:prstTxWarp></a:bodyPr>", true)]
+    [InlineData("<a:bodyPr/>", "<a:bodyPr><a:sp3d><a:bevelT w=\"38100\" h=\"38100\"/></a:sp3d></a:bodyPr>", true)]
+    [InlineData("<a:lstStyle/>", "<a:lstStyle><a:lvl1pPr algn=\"r\"><a:defRPr b=\"1\"/></a:lvl1pPr></a:lstStyle>", true)]
+    [InlineData("<a:p>", "<a:p><a:pPr rtl=\"1\"></a:pPr>", true)]
+    [InlineData("<a:p>", "<a:p><a:pPr algn=\"dist\"></a:pPr>", true)]
+    [InlineData("<a:p>", "<a:p><a:pPr><a:defRPr b=\"1\"/></a:pPr>", true)]
+    [InlineData("<a:p>", "<a:p><a:pPr marL=\"152400\" indent=\"-152400\"><a:buClr><a:srgbClr val=\"0000FF\"/></a:buClr><a:buChar char=\"-\"/></a:pPr>", true)]
+    [InlineData("<a:p>", "<a:p><a:pPr marL=\"152400\" indent=\"-152400\"><a:buSzPct val=\"200000\"/><a:buChar char=\"-\"/></a:pPr>", true)]
+    [InlineData("Node0", "Node&#9;0", true)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\" spc=\"600\"/>", true)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\" u=\"dbl\"/>", true)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\" strike=\"dblStrike\"/>", true)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\"><a:solidFill><a:srgbClr val=\"0000FF\"><a:alpha val=\"30000\"/></a:srgbClr></a:solidFill></a:rPr>", true)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\"><a:noFill/></a:rPr>", true)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\"><a:gradFill><a:gsLst><a:gs pos=\"0\"><a:srgbClr val=\"FF0000\"/></a:gs><a:gs pos=\"100000\"><a:srgbClr val=\"0000FF\"/></a:gs></a:gsLst></a:gradFill></a:rPr>", true)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\"><a:ln w=\"12700\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></a:ln></a:rPr>", true)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\"><a:effectLst><a:glow rad=\"127000\"><a:srgbClr val=\"0000FF\"/></a:glow></a:effectLst></a:rPr>", true)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr sz=\"1200\"><a:highlight><a:srgbClr val=\"0000FF\"/></a:highlight></a:rPr>", true)]
+    [InlineData("<dgm:bg/>", "<dgm:bg><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></dgm:bg>", true)]
+    [InlineData("<dgm:whole/>", "<dgm:whole><a:ln w=\"38100\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></a:ln></dgm:whole>", true)]
+    [InlineData("</dsp:spPr>", "<a:ln w=\"12700\" cap=\"flat\" cmpd=\"sng\" algn=\"ctr\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill><a:prstDash val=\"solid\"/></a:ln><a:effectLst/></dsp:spPr>", false)]
+    [InlineData("</dsp:spPr>", "<a:scene3d><a:camera prst=\"orthographicFront\"/><a:lightRig rig=\"threePt\" dir=\"t\"/></a:scene3d><a:sp3d extrusionH=\"57150\" prstMaterial=\"plastic\"/></dsp:spPr>", false)]
+    [InlineData("<a:bodyPr/>", "<a:bodyPr spcFirstLastPara=\"0\" vert=\"horz\" wrap=\"square\" numCol=\"1\" spcCol=\"1270\" anchor=\"ctr\" anchorCtr=\"0\" vertOverflow=\"overflow\"><a:normAutofit/></a:bodyPr>", false)]
+    [InlineData("<a:p>", "<a:p><a:pPr algn=\"l\" defTabSz=\"1066800\" lvl=\"0\" rtl=\"0\"><a:buClr><a:srgbClr val=\"0000FF\"/></a:buClr><a:buNone/></a:pPr>", false)]
+    [InlineData("<a:rPr sz=\"1200\"/>", "<a:rPr lang=\"en-US\" sz=\"1200\" kern=\"1200\" spc=\"0\" u=\"none\" strike=\"noStrike\"><a:ln><a:noFill/></a:ln><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill><a:effectLst/></a:rPr>", false)]
+    [InlineData("<dgm:bg/>", "<dgm:bg><a:noFill/></dgm:bg>", false)]
+    public void StoredDiagramWithFormattingItCannotShowIsApproximated(string setting, string changed, bool approximated) {
+        using WordDocument document = WordDocument.Create();
+        AddStoredDiagram(document, document.AddParagraph("Before"));
+        Assert.True(ReplaceInDiagram(document, setting, changed), "No " + setting);
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Equal(approximated, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        Assert.Contains("Node", pdf.GetPage(1).Text, StringComparison.Ordinal);
+    }
+
+    /// <summary>Changes the markup of a diagram's model and stored drawing, and says whether any of it was there.</summary>
+    private static bool ReplaceInDiagram(WordDocument document, string text, string changed) {
+        bool found = false;
+        foreach (string type in new[] { DiagramDrawingRelationshipType, DiagramDataRelationshipType }) {
+            var part = Assert.Single(WordPackageXml.Parts(document, type));
+            string xml = WordPackageXml.XDocument(part).ToString(System.Xml.Linq.SaveOptions.DisableFormatting).Replace(" />", "/>");
+            if (!xml.Contains(text)) continue;
+            found = true;
+            WordPackageXml.Replace(part, Encoding.UTF8.GetBytes(xml.Replace(text, changed)));
+        }
+        return found;
+    }
+
+    // Text that stays upright in a turned shape has a frame of its own in Word, which the shape group does not lay out.
+    [Theory]
+    [InlineData("5400000", "upright=\"1\"", true)]
+    [InlineData("5400000", "upright=\"0\"", false)]
+    [InlineData("0", "upright=\"1\"", false)]
+    public void StoredDiagramWithUprightTextInATurnedShapeIsApproximated(string turn, string upright, bool approximated) {
+        using WordDocument document = WordDocument.Create();
+        AddStoredDiagram(document, document.AddParagraph("Before"));
+        Assert.True(ReplaceInDiagram(document, "<a:xfrm>", $"<a:xfrm rot=\"{turn}\">") && ReplaceInDiagram(document, "<a:bodyPr/>", $"<a:bodyPr {upright}/>"));
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Equal(approximated, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
+    }
+
+    // Text that is taller than its frame in the diagram runs over it, on the sides that its anchor gives.
+    [Theory]
+    [InlineData("t", 0D)]
+    [InlineData("ctr", 0.5D)]
+    [InlineData("b", 1D)]
+    public void StoredDiagramTextRunsOverAFrameThatIsTooSmall(string anchor, double share) {
+        using WordDocument document = WordDocument.Create();
+        WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"));
+        const string lines = "<a:t>Node0</a:t></a:r></a:p><a:p><a:r><a:rPr sz=\"1200\"/><a:t>Middle</a:t></a:r></a:p><a:p><a:r><a:rPr sz=\"1200\"/><a:t>Last</a:t>";
+        smartArt.SetNodeText(0, "Node0 Middle Last");
+        Assert.True(ReplaceInDiagram(document, "<a:t>Node0</a:t>", lines));
+        Assert.True(ReplaceInDiagram(document, "<a:bodyPr/>", $"<a:bodyPr lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\" anchor=\"{anchor}\"/>"));
+        // The frame is 10 points high and starts 40 points below the upper edge of the box.
+        string extent = $"cx=\"{200 * 12700}\" cy=\"{100 * 12700}\"";
+        Assert.True(ReplaceInDiagram(document, $"<dsp:txXfrm><a:off x=\"0\" y=\"0\"/><a:ext {extent}/>", $"<dsp:txXfrm><a:off x=\"0\" y=\"{40 * 12700}\"/><a:ext cx=\"{200 * 12700}\" cy=\"{10 * 12700}\"/>"));
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.DoesNotContain(conversion.Warnings, warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
+        var page = pdf.GetPage(1);
+        double top = Assert.Single(page.Paths, path => path.IsFilled && path.FillColor?.ToRGBValues() == (1D, 0D, 0D)).GetBoundingRectangle()!.Value.Top;
+        double[] baselines = new[] { "Node0", "Middle", "Last" }.Select(text => top - Assert.Single(page.GetWords(), word => word.Text == text).Letters[0].StartBaseLine.Y).ToArray();
+        double height = (baselines[2] - baselines[0]) / 2D * 3D;
+        Assert.True(height > 30D);
+        // The first baseline lies about three quarters of its line below the top of the text.
+        Assert.Equal(40D + (10D - height) * share + height / 4D, baselines[0], 3D);
+        Assert.DoesNotContain(page.Operations, operation => operation is UglyToad.PdfPig.Graphics.Operations.PathConstruction.AppendRectangle { Height: > 9.9 and < 10.1 });
+    }
+
+    // A scaled or skewed shadow is reported for a diagram that is drawn from its stored drawing, and not for one that keeps its approximate layout.
+    [Theory]
+    [InlineData("", false, false)]
+    [InlineData(" sx=\"50000\"", false, true)]
+    [InlineData(" sx=\"50000\"", true, false)]
+    public void StoredDiagramReportsAReshapedShadowItDraws(string attributes, bool edited, bool reported) {
+        using WordDocument document = WordDocument.Create();
+        WordSmartArt smartArt = AddStoredDiagram(document, document.AddParagraph("Before"));
+        Assert.True(ReplaceInDiagram(document, "</dsp:spPr>", $"<a:effectLst><a:outerShdw dist=\"20000\" dir=\"5400000\"{attributes}><a:srgbClr val=\"000000\"/></a:outerShdw></a:effectLst></dsp:spPr>"));
+        if (edited) smartArt.SetNodeText(0, "Other");
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Equal(edited, conversion.Warnings.Any(warning => warning.Code.StartsWith("native-smart-art-", StringComparison.Ordinal)));
+        Assert.Equal(reported ? 1 : 0, conversion.Warnings.Count(warning => warning.Code == "content-approximated" && warning.Source == "shape shadows"));
     }
 
     // One shape can show several nodes, in the order in which the diagram connects them to it.

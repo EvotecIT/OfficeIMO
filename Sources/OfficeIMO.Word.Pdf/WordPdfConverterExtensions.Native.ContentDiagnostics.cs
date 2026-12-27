@@ -94,11 +94,12 @@ namespace OfficeIMO.Word.Pdf {
                 AddNativeExportWarning(options, "content-approximated", "fit text",
                     Count(fittedText) + " run(s) fitted to a set width are drawn at their natural width.");
             }
-            if (shadows > 0) {
-                AddNativeExportWarning(options, "content-approximated", "shape shadows",
-                    Count(shadows) + " shape(s) have a scaled or skewed shadow, which the PDF draws in the size and form of the shape.");
-            }
+            if (shadows > 0) WarnNativeReshapedShadows(options, shadows);
         }
+
+        private static void WarnNativeReshapedShadows(WordPdfExportOptions options, int shadows) =>
+            AddNativeExportWarning(options, "content-approximated", "shape shadows",
+                Count(shadows) + " shape(s) have a scaled or skewed shadow, which the PDF draws in the size and form of the shape.");
 
         private const string WordInkNamespaceUri = "http://schemas.microsoft.com/office/word/2010/wordprocessingInk";
         private const string Word2010NamespaceUri = "http://schemas.microsoft.com/office/word/2010/wordml";

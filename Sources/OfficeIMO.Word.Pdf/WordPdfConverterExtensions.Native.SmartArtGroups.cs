@@ -21,7 +21,7 @@ public static partial class WordPdfConverterExtensions {
             content.Child(Wp, "inline").Exists && HasNativeMultipleColumns(section) ||
             !WordConverterNodes.TryReadDrawingLayout(content, out WordDrawingLayoutInfo layout) || layout.WidthPoints <= 0D || layout.HeightPoints <= 0D ||
             content.Child(Wp, "inline").IsNone && !CanPlaceNativeBodyDrawing(paragraph, section, content, layout, options) ||
-            CreateNativeRunContentView(run, new[] { content }).SmartArt is not { } smartArt) return default;
+            CreateNativeRunContentView(run, new[] { content }).SmartArt is not { } smartArt || smartArt.PaintsItsCanvas()) return default;
         OfficeXmlNode drawing = smartArt.GetPersistedLayoutDrawing();
         if (drawing.IsNone || !smartArt.HasCurrentPersistedLayoutText(drawing) || !smartArt.TryGetTextColors(out OfficeXmlNode textColors)) return default;
         OfficeXmlNode group = CreateNativeSmartArtGroup(content, drawing, textColors, layout, options);
@@ -62,11 +62,14 @@ public static partial class WordPdfConverterExtensions {
                 OfficeXmlNode copiedStyle = shape.Append(shape.CreateElement(Wps, "style", "wps"));
                 foreach (OfficeXmlNode reference in style.Elements()) copiedStyle.Append(reference.Clone());
             }
+            if (HasNativeUnsupportedDiagramPaint(copied)) return default;
 
             OfficeXmlNode text = child.Child(NativeDiagramDrawingNamespace, "txBody");
             if (!text.Descendants(A, "t").Any(node => !string.IsNullOrWhiteSpace(node.InnerText))) continue;
-            // Only the first text of a run directly in a paragraph is drawn.
-            if (text.Descendants(A, "t").Any(node => node.Parent.Parent.Parent != text || !node.Parent.Parent.Is(A, "p") || node.Parent.Child(A, "t") != node)) return default;
+            // Only the first text of a run or a field directly in a paragraph is drawn.
+            if (text.Descendants(A, "t").Any(node => node.Parent.Parent.Parent != text || !node.Parent.Parent.Is(A, "p") || node.Parent.Child(A, "t") != node ||
+                !node.Parent.Is(A, "r") && !node.Parent.Is(A, "fld"))) return default;
+            if (HasNativeUnsupportedDiagramText(properties, text, theme)) return default;
             // The text has a frame of its own in the diagram.
             OfficeXmlNode textTransform = child.Child(NativeDiagramDrawingNamespace, "txXfrm");
             if (textTransform.IsNone) textTransform = properties.Child(A, "xfrm");
@@ -88,7 +91,7 @@ public static partial class WordPdfConverterExtensions {
             foreach (OfficeXmlNode paragraph in text.Elements(A, "p"))
                 if (!TryAddNativeDrawingTextParagraph(content, paragraph, outerSpace || paragraph != firstParagraph, outerSpace || paragraph != lastParagraph, style.Child(A, "fontRef"), textColors, theme)) return default;
             OfficeXmlNode body = box.Append(box.CreateElement(Wps, "bodyPr", "wps"));
-            foreach (string name in new[] { "rot", "vert", "numCol", "lIns", "tIns", "rIns", "bIns", "anchor", "wrap" })
+            foreach (string name in new[] { "rot", "vert", "upright", "numCol", "lIns", "tIns", "rIns", "bIns", "anchor", "wrap" })
                 if (text.Child(A, "bodyPr").Attr(name) is { } value) body.SetAttribute(name, value);
         }
         return group;
@@ -107,6 +110,53 @@ public static partial class WordPdfConverterExtensions {
             extent.SetInt64Attribute("cx", cx);
             extent.SetInt64Attribute("cy", cy);
         }
+    }
+
+    /// <summary>Whether a shape of a diagram has paint that the group route would leave out or draw as something else.</summary>
+    private static bool HasNativeUnsupportedDiagramPaint(OfficeXmlNode properties) {
+        OfficeXmlNode effects = properties.Child(A, "effectLst"), threeDimensional = properties;
+        if (effects.IsNone) {
+            effects = GetNativeThemeEffects(properties, ParseUInt32(properties.Parent.Child(Wps, "style").Child(A, "effectRef").Attr("idx")));
+            if (properties.Child(A, "scene3d").IsNone && properties.Child(A, "sp3d").IsNone) threeDimensional = effects.Parent;
+        }
+        OfficeXmlNode outline = properties.Child(A, "ln");
+        return properties.Child(A, "effectDag").HasChildren() || effects.Elements().Any(effect => !effect.Is(A, "outerShdw")) || HasNativeVisibleDepth(threeDimensional) ||
+            properties.Child(A, "pattFill").Exists || properties.Child(A, "grpFill").Exists || properties.Child(A, "gradFill").Child(A, "path").Exists ||
+            outline.Child(A, "noFill").IsNone && (outline.Child(A, "gradFill").Exists || outline.Child(A, "pattFill").Exists || outline.Child(A, "custDash").Exists ||
+                outline.Attr("cmpd") is not (null or "sng") || outline.Attr("algn") is not (null or "ctr"));
+    }
+
+    /// <summary>Whether the text of a diagram's shape has formatting that <see cref="TryAddNativeDrawingTextParagraph"/> would leave out.</summary>
+    private static bool HasNativeUnsupportedDiagramText(OfficeXmlNode properties, OfficeXmlNode text, IReadOnlyDictionary<string, OfficeColor> theme) {
+        OfficeXmlNode body = text.Child(A, "bodyPr"), fit = body.Child(A, "normAutofit");
+        // A shape that is flipped upside down turns its text around.
+        return ParseBoolean(properties.Child(A, "xfrm").Attr("flipV")) == true ||
+            ParseBoolean(body.Attr("anchorCtr")) == true || body.Attr("vertOverflow") is not (null or "overflow") ||
+            fit.Attr("fontScale") is not (null or "100000" or "100%") || fit.Attr("lnSpcReduction") is not (null or "0" or "0%") ||
+            body.Child(A, "prstTxWarp").Attr("prst") is not (null or "textNoShape") || HasNativeVisibleDepth(body) ||
+            text.Child(A, "lstStyle").Elements().Any(level => level.LocalName != "extLst") ||
+            text.Elements(A, "p").Any(paragraph => HasUnsupportedParagraph(paragraph.Child(A, "pPr"))) ||
+            text.Descendants(A, "t").Any(run => run.InnerText.IndexOf('\t') >= 0 || HasUnsupportedRun(run.Parent.Child(A, "rPr")));
+
+        static bool HasUnsupportedParagraph(OfficeXmlNode paragraph) =>
+            ParseBoolean(paragraph.Attr("rtl")) == true || paragraph.Attr("algn") is not (null or "l" or "ctr" or "r" or "just") ||
+            paragraph.Child(A, "defRPr") is { Exists: true } defaults && (defaults.HasAttributes || defaults.HasChildren()) ||
+            paragraph.Child(A, "buChar").Exists && (paragraph.Child(A, "buClr").Exists || paragraph.Child(A, "buSzPts").Exists ||
+                paragraph.Child(A, "buSzPct").Attr("val") is not (null or "100000" or "100%"));
+
+        bool HasUnsupportedRun(OfficeXmlNode run) =>
+            run.Attr("spc") is not (null or "0") || run.Attr("u") is not (null or "none" or "sng") || run.Attr("strike") is not (null or "noStrike" or "sngStrike") ||
+            run.Child(A, "solidFill") is { Exists: true } fill && TryGetNativeDrawingColor(fill, out OfficeColor color, theme) && color.A < 255 ||
+            run.Child(A, "ln") is { Exists: true } outline && outline.Elements().Any(paint => paint.LocalName.EndsWith("Fill", StringComparison.Ordinal) && paint.LocalName != "noFill") ||
+            run.Child(A, "effectLst").HasChildren() || run.Child(A, "effectDag").HasChildren() ||
+            run.Elements().Any(child => child.LocalName is "noFill" or "gradFill" or "blipFill" or "pattFill" or "grpFill" or "highlight" or "uFill" or "hlinkClick");
+    }
+
+    /// <summary>Whether a bevel, a contour or a camera beside the front shows the depth of a shape or a text. Other settings change nothing seen from the front.</summary>
+    private static bool HasNativeVisibleDepth(OfficeXmlNode owner) {
+        OfficeXmlNode shape = owner.Child(A, "sp3d"), bevel = shape.Child(A, "bevelT"), camera = owner.Child(A, "scene3d").Child(A, "camera");
+        return bevel.Exists && bevel.Attr("w") != "0" && bevel.Attr("h") != "0" || shape.Int64Attr("contourW") is > 0L ||
+            camera.Attr("prst") is not (null or "orthographicFront") || camera.Child(A, "rot") is { Exists: true } turn && new[] { "lat", "lon", "rev" }.Any(name => turn.Attr(name) is not (null or "0"));
     }
 
     /// <summary>Writes a DrawingML paragraph as the Word paragraph that looks the same, or returns false when it has other content than text.</summary>

@@ -234,6 +234,44 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal((100D, 200D), (Math.Round(heads.Min(head => head.Left), 1), Math.Round(heads.Max(head => head.Right), 1)));
     }
 
+    private static string ArrowPath(string ends, string pieces) => AnchoredShape("line", 100D, 100D, lineEnds: ends).Replace("<a:prstGeom prst=\"line\"><a:avLst/></a:prstGeom>",
+        "<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l=\"0\" t=\"0\" r=\"r\" b=\"b\"/><a:pathLst><a:path w=\"100\" h=\"100\" fill=\"none\">" + pieces + "</a:path></a:pathLst></a:custGeom>");
+
+    // Word draws nothing of a line that its arrow heads cover, whether it is a line or a path, and the heads stay.
+    [Theory]
+    [InlineData(null, 4D, false)]
+    [InlineData(null, 8D, true)]
+    [InlineData("<a:lnTo><a:pt x=\"4\" y=\"0\"/></a:lnTo>", 4D, false)]
+    [InlineData("<a:lnTo><a:pt x=\"8\" y=\"0\"/></a:lnTo>", 8D, true)]
+    [InlineData("<a:lnTo><a:pt x=\"1\" y=\"0\"/></a:lnTo><a:lnTo><a:pt x=\"2\" y=\"0\"/></a:lnTo><a:lnTo><a:pt x=\"4\" y=\"0\"/></a:lnTo>", 4D, false)]
+    [InlineData("<a:cubicBezTo><a:pt x=\"1\" y=\"0\"/><a:pt x=\"3\" y=\"0\"/><a:pt x=\"4\" y=\"0\"/></a:cubicBezTo>", 4D, false)]
+    [InlineData("<a:quadBezTo><a:pt x=\"2\" y=\"0\"/><a:pt x=\"4\" y=\"0\"/></a:quadBezTo>", 4D, false)]
+    public void SaveAsPdf_LineCoveredByItsArrowHeadsIsNotDrawn(string? pieces, double length, bool both) {
+        string ends = (both ? "<a:headEnd type=\"triangle\"/>" : "") + "<a:tailEnd type=\"triangle\"/>";
+        string shape = pieces == null ? AnchoredShape("line", length, 0D, lineEnds: ends) : ArrowPath(ends, "<a:moveTo><a:pt x=\"0\" y=\"0\"/></a:moveTo>" + pieces);
+        using PdfPigDocument pdf = Render(Paragraph("LINE", 240, shape));
+        var page = pdf.GetPage(1);
+        Assert.DoesNotContain(page.Paths, path => path.IsStroked && path.StrokeColor?.ToRGBValues() == (1D, 0D, 0D));
+        var heads = page.Paths.Where(path => path.IsFilled && path.FillColor?.ToRGBValues() == (1D, 0D, 0D)).Select(path => path.GetBoundingRectangle()!.Value).ToList();
+        Assert.Equal(both ? 2 : 1, heads.Count);
+        Assert.Contains(heads, head => Math.Abs(head.Right - (100D + length)) < 0.1D && Math.Abs(head.Width - 6D) < 0.1D);
+    }
+
+    // A last piece shorter than the head is covered by it. The head then points from where the line enters it, at either end.
+    [Theory]
+    [InlineData("<a:tailEnd type=\"triangle\"/>", "<a:moveTo><a:pt x=\"0\" y=\"0\"/></a:moveTo><a:lnTo><a:pt x=\"0\" y=\"20\"/></a:lnTo><a:lnTo><a:pt x=\"3\" y=\"20\"/></a:lnTo>")]
+    [InlineData("<a:headEnd type=\"triangle\"/>", "<a:moveTo><a:pt x=\"3\" y=\"20\"/></a:moveTo><a:lnTo><a:pt x=\"0\" y=\"20\"/></a:lnTo><a:lnTo><a:pt x=\"0\" y=\"0\"/></a:lnTo>")]
+    public void SaveAsPdf_ArrowHeadCoversAShortLastPiece(string end, string pieces) {
+        using PdfPigDocument pdf = Render(Paragraph("LINE", 240, ArrowPath(end, pieces)));
+        double top = pdf.GetPage(1).Height - 150D;
+        var shaft = RedPath(pdf).GetBoundingRectangle()!.Value;
+        Assert.Equal((100D, 100D), (Math.Round(shaft.Left, 1), Math.Round(shaft.Right, 1)));
+        Assert.Equal((0D, 16D), (Math.Round(top - shaft.Top, 1), Math.Round(top - shaft.Bottom, 1)));
+        var head = FilledBox(pdf, 1D, 0D, 0D);
+        Assert.Equal((97D, 103D), (Math.Round(head.Left, 1), Math.Round(head.Right, 1)));
+        Assert.Equal((13.4D, 20D), (Math.Round(top - head.Top, 1), Math.Round(top - head.Bottom, 1)));
+    }
+
     // A shape that names only the kind of its arrow head keeps the size that its shape type gives the head.
     [Fact]
     public void SaveAsPdf_VmlArrowHeadKeepsTheSizeOfItsShapeType() {
