@@ -31,15 +31,13 @@ public partial class VisioDocument {
             using Stream stream = part.OpenRead();
             byte[] data = OfficeStreamReader.ReadAllBytes(stream, Math.Min(64L * 1024 * 1024, 128L * 1024 * 1024 - _loadedForeignBytes));
             _loadedForeignBytes += data.LongLength;
+            string extension = embeddedPackage && Path.GetExtension(part.Name) is { Length: > 1 } stored ? stored : ".bin";
             // Content-addressed IDs remain collision-free when callers move shapes between
             // independently loaded documents, without changing IDs on every save.
             using var hash = SHA256.Create();
             string remapped = "rIdForeign" + BitConverter.ToString(hash.ComputeHash(data)).Replace("-", "")
-                + BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(type + "\n" + part.ContentType))).Replace("-", "");
-            var resource = new VisioForeignResource { RelationshipId = remapped, RelationshipType = type, ContentType = part.ContentType, Bytes = data };
-            string extension = Path.GetExtension(part.Name);
-            if (embeddedPackage && extension.Length > 1) resource.Extension = extension;
-            resources.Add(resource);
+                + BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(type + "\n" + part.ContentType + (embeddedPackage ? "\n" + extension : string.Empty)))).Replace("-", "");
+            resources.Add(new VisioForeignResource { RelationshipId = remapped, RelationshipType = type, ContentType = part.ContentType, Extension = extension, Bytes = data });
             _loadedForeignParts.Add(part.Name);
             aliases.Add(id, remapped); rel!.SetAttributeValue(relNs + "id", remapped);
         }
