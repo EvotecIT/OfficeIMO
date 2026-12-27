@@ -279,7 +279,7 @@ namespace OfficeIMO.Word.Pdf {
                             } else if (element.WAttr("id") is string hiddenId && hidden.Remove(hiddenId)) _hiddenThreads.Add(_order++);
                             break;
                         case "r":
-                            if (!HasNativeReviewText(element)) break;
+                            if (!HasNativeReviewText(document, element)) break;
                             foreach (string id in open) {
                                 AddCommentAnchor(element, id, covered);
                                 if (!_highlightedRuns.ContainsKey(element)) _highlightedRuns[element] = id;
@@ -493,7 +493,7 @@ namespace OfficeIMO.Word.Pdf {
                 !run.Ancestors().Any(ancestor => ancestor.IsRunContentControl() && IsNativePictureControl(ancestor));
 
             private bool PaintsText(WordDocument document, OfficeXmlNode run) =>
-                (run.WChild("tab").Exists || run.WChild("sym").Exists || DrawsFormField(run) ||
+                (run.WChild("tab").Exists || run.WChild("sym").Exists || DrawsFormField(document, run) ||
                     run.Elements().Any(child => (child.IsW("t") || child.IsW("delText")) && !string.IsNullOrWhiteSpace(child.InnerText))) &&
                 !IsNativeHiddenRunContent(document, run) && HasNativeFieldVisibleRunContent(run);
 
@@ -506,7 +506,7 @@ namespace OfficeIMO.Word.Pdf {
                     OfficeXmlNode deleted = cell.WChild("tcPr").WChild("cellDel");
                     if (!deleted.Exists) continue;
                     OfficeXmlNode run = cell.DescendantElements()
-                        .FirstOrDefault(element => element.IsW("r") && HasNativeReviewText(element) && element.Ancestor(WordXml.W, "tc") == cell &&
+                        .FirstOrDefault(element => element.IsW("r") && HasNativeReviewText(document, element) && element.Ancestor(WordXml.W, "tc") == cell &&
                             !IsNativeHiddenRunContent(document, element) && HasNativeFieldVisibleRunContent(element));
                     if (!run.Exists) continue;
                     string id = DeletedCellPrefix + _deletedCells.Count.ToString(CultureInfo.InvariantCulture);
@@ -614,13 +614,13 @@ namespace OfficeIMO.Word.Pdf {
                 return count;
             }
 
-            private static bool HasNativeReviewText(OfficeXmlNode run) =>
+            private static bool HasNativeReviewText(WordDocument document, OfficeXmlNode run) =>
                 run.WElements("t").Any(text => text.InnerText.Length > 0) || run.WElements("delText").Any(text => text.InnerText.Length > 0) ||
-                run.WChild("tab").Exists || run.WChild("sym").Exists || DrawsFormField(run);
+                run.WChild("tab").Exists || run.WChild("sym").Exists || DrawsFormField(document, run);
 
             // A legacy check box or drop-down field without a result is drawn from the run that begins it.
-            private static bool DrawsFormField(OfficeXmlNode run) =>
-                run.WElements("fldChar").Any(field => GetNativeLegacyFormFieldText(field) != null);
+            private static bool DrawsFormField(WordDocument document, OfficeXmlNode run) =>
+                run.WElements("fldChar").Any(field => GetNativeLegacyFormFieldText(document, field) != null);
 
             private void Register(string id, Dictionary<string, WordComment> commentsById) {
                 if (_comments.ContainsKey(id)) return;

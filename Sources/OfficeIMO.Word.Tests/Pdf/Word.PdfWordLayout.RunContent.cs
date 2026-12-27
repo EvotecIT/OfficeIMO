@@ -109,11 +109,13 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(nodes, paragraph.ParagraphNode.Tree!.NodeCount);
     }
 
-    // The stored result of a drop-down field can be a hyphen or a tab instead of text. An empty one is filled in.
+    // The stored result of a drop-down field can be a hyphen or a tab instead of text. An empty or hidden one is filled in.
     [Theory]
     [InlineData("<w:noBreakHyphen/>", false)]
     [InlineData("<w:tab/>", false)]
     [InlineData("<w:t></w:t>", true)]
+    [InlineData("<w:rPr><w:vanish/></w:rPr><w:tab/>", true)]
+    [InlineData("<w:rPr><w:vanish/></w:rPr><w:t>STORED</w:t>", true)]
     public void SaveAsPdf_DropDownWithAStoredControlIsNotFilledIn(string result, bool filled) {
         using PdfPigDocument pdf = Render("<w:p><w:r><w:fldChar w:fldCharType=\"begin\"><w:ffData><w:enabled/><w:ddList><w:listEntry w:val=\"ENTRY\"/></w:ddList></w:ffData></w:fldChar></w:r>" +
             "<w:r><w:instrText> FORMDROPDOWN </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r>" + result + "</w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>");
