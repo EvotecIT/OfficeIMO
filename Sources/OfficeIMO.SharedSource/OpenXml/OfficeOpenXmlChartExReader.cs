@@ -53,7 +53,8 @@ internal static class OfficeOpenXmlChartExReader {
             OfficeXmlTree part = space.Tree!;
             if (!Drawable.TryGetValue(part, out Tuple<int, bool>? known) || known.Item1 != part.Version) {
                 // The picture is closer to Office than a chart drawn with approximations.
-                using (OfficeOpenXmlChartFidelityScope.Enter(OfficeChartFidelity.Strict)) known = Tuple.Create(part.Version, project(data));
+                using (OfficeOpenXmlChartFidelityScope scope = OfficeOpenXmlChartFidelityScope.Enter(OfficeChartFidelity.Strict))
+                    known = Tuple.Create(part.Version, project(data) && scope.Approximations.Count == 0);
                 Drawable.Remove(part);
                 Drawable.GetValue(part, _ => known);
             }
@@ -66,11 +67,9 @@ internal static class OfficeOpenXmlChartExReader {
     /// <param name="snapshot">The snapshot of the restated chart.</param>
     /// <param name="chartSpace">The content of the chart part, whose empty series names the classic readers number.</param>
     internal static OfficeChartSnapshot AsWaterfall(OfficeChartSnapshot snapshot, OfficeXmlNode chartSpace = default) {
-        const string cx = OfficeOpenXmlChartExWriter.Namespace;
-        List<OfficeXmlNode> stored = chartSpace.Child(cx, "chart").Child(cx, "plotArea").Child(cx, "plotAreaRegion").Children().ToList()
-            .Where(node => node.Is(cx, "series") && node.BooleanAttribute("hidden") != true).ToList();
+        List<XElement> stored = chartSpace.Exists ? ShownSeries(Parse(chartSpace), stored: true) : new List<XElement>();
         return snapshot.WithData(OfficeChartType.Waterfall, new OfficeChartData(snapshot.Data.Categories, snapshot.Data.Series.Select((series, index) =>
-            (index < stored.Count && stored[index].Child(cx, "tx").Child(cx, "txData").Child(cx, "v") is { Exists: true, InnerText: "" }
+            (index < stored.Count && stored[index].Element(Cx + "tx")?.Element(Cx + "txData")?.Element(Cx + "v") is { Value: "" }
                 ? series with { Name = string.Empty } : series) with { ChartType = null }).ToArray()));
     }
 
@@ -100,6 +99,18 @@ internal static class OfficeOpenXmlChartExReader {
             entries.Where(entry => entry.LocalName == "look").Select(look => OfficeOpenXmlChartPointStyles.ReadStyle(look, scheme) ?? new OfficeChartPointStyle()).ToArray(),
             entries.Where(entry => entry.LocalName == "totals").Select(entry => entry.Attribute("lines") != "0").ToArray());
     }
+
+    // The classic readers leave out a series without values, so it is left out before totals and looks are noted by position.
+    private static List<XElement> ShownSeries(XElement space, bool stored) =>
+        (space.Element(Cx + "chart")?.Element(Cx + "plotArea")?.Element(Cx + "plotAreaRegion")?.Elements(Cx + "series") ?? Enumerable.Empty<XElement>())
+            .Where(series => series.Attribute("hidden")?.Value is not ("1" or "true") &&
+                !(stored && Numbers(space, series)?.Element(Cx + "lvl") is { } level && level.Attribute("ptCount")?.Value is null or "0" && !level.Elements(Cx + "pt").Any())).ToList();
+
+    private static XElement? SeriesData(XElement space, XElement series) => space.Element(Cx + "chartData")?.Elements(Cx + "data")
+        .FirstOrDefault(item => item.Attribute("id")?.Value == series.Element(Cx + "dataId")?.Attribute("val")?.Value);
+
+    private static XElement? Numbers(XElement space, XElement series) => SeriesData(space, series)?.Elements(Cx + "numDim")
+        .FirstOrDefault(item => item.Attribute("type")?.Value is null or "val");
 
     private static XElement Parse(OfficeXmlNode node) => Load(new MemoryStream(node.OuterXml(), writable: false), long.MaxValue);
 
@@ -138,7 +149,8 @@ internal static class OfficeOpenXmlChartExReader {
             XElement chart = space.Element(Cx + "chart") ?? throw new NotSupportedException("The chart part has no chart.");
             XElement plot = chart.Element(Cx + "plotArea") ?? throw new NotSupportedException("The chart part has no plot area.");
             XElement region = plot.Element(Cx + "plotAreaRegion") ?? throw new NotSupportedException("The chart part has no series.");
-            List<XElement> series = region.Elements(Cx + "series").Where(item => !IsOn(item, "hidden")).ToList();
+            List<XElement> series = ShownSeries(space, stored: _resolve == null);
+            RecordLeftOut(space);
             if (series.Count == 0 || series.Any(item => Attribute(item, "layoutId") != "waterfall"))
                 throw new NotSupportedException("The chart does not consist of waterfall series.");
             XElement? values = plot.Elements(Cx + "axis").FirstOrDefault(axis => axis.Element(Cx + "valScaling") != null);
@@ -156,7 +168,10 @@ internal static class OfficeOpenXmlChartExReader {
                     totals.SetAttributeValue("lines", "0");
                     continue;
                 }
-                connector ??= series[index].Element(Cx + "spPr")?.Element(A + "ln") ?? Look(null, "seriesLine").Element(A + "ln");
+                XElement? line = series[index].Element(Cx + "spPr")?.Element(A + "ln") ?? Look(null, "seriesLine").Element(A + "ln");
+                connector ??= line;
+                if (!XNode.DeepEquals(connector, line))
+                    OfficeOpenXmlChartFidelityScope.Record("The connector lines of all series are drawn like those of the first.");
             }
             string gap = Attribute(categories?.Element(Cx + "catScaling"), "gapWidth") ?? "0.5";
             bars.Add(Val("gapWidth", Text((int)Math.Round(Math.Max(0D, Math.Min(5D, Number(gap) ?? 0.5D)) * 100D))), Val("overlap", "100"));
@@ -174,6 +189,82 @@ internal static class OfficeOpenXmlChartExReader {
                 Rename(space.Element(Cx + "spPr"), C + "spPr"));
         }
 
+        // What a restated element is read for. Extensions, and what only matters to other kinds of charts or to printing, are left alone.
+        private static readonly Dictionary<string, string> Restated = new(StringComparer.Ordinal) {
+            ["chartSpace"] = "chartData chart spPr clrMapOvr printSettings",
+            ["chart"] = "title plotArea legend",
+            ["title"] = "pos align overlay tx spPr txPr",
+            ["tx"] = "txData rich",
+            ["txData"] = "f v",
+            ["plotArea"] = "plotAreaRegion axis",
+            ["plotAreaRegion"] = "plotSurface series",
+            ["plotSurface"] = "spPr",
+            ["series"] = "layoutId ownerIdx uniqueId formatIdx tx spPr dataPt dataLabels dataId layoutPr axisId",
+            ["dataPt"] = "idx spPr",
+            ["dataLabels"] = "pos numFmt spPr txPr visibility separator dataLabel dataLabelHidden",
+            ["dataLabel"] = "idx pos numFmt spPr txPr visibility separator",
+            ["visibility"] = "connectorLines meanLine meanMarker nonoutliers outliers seriesName categoryName value",
+            ["layoutPr"] = "visibility subtotals",
+            ["axis"] = "id hidden catScaling valScaling title units majorGridlines minorGridlines majorTickMarks minorTickMarks tickLabels numFmt spPr txPr",
+            ["catScaling"] = "gapWidth",
+            ["valScaling"] = "max min majorUnit minorUnit",
+            ["units"] = "unit unitsLabel",
+            ["unitsLabel"] = "",
+            ["majorGridlines"] = "spPr",
+            ["minorGridlines"] = "spPr",
+            ["majorTickMarks"] = "type",
+            ["minorTickMarks"] = "type",
+            ["tickLabels"] = "",
+            ["legend"] = "pos align overlay spPr txPr"
+        };
+
+        /// <summary>Records every stored setting that the restatement has no place for.</summary>
+        private static void RecordLeftOut(XElement element) {
+            string name = element.Name.LocalName;
+            if (element.Name == Cx + "txPr") RecordText(element, runs: true);
+            else if (element.Name == Cx + "rich") RecordText(element, runs: false);
+            if (element.Name.Namespace != Cx || !Restated.TryGetValue(name, out string? known)) return;
+            string[] names = known.Split(' ');
+            foreach (XAttribute attribute in element.Attributes())
+                if (!attribute.IsNamespaceDeclaration && attribute.Name.Namespace == XNamespace.None && Array.IndexOf(names, attribute.Name.LocalName) < 0)
+                    RecordSetting(name, attribute.Name.LocalName);
+            foreach (XElement child in element.Elements()) {
+                if (child.Name == Cx + "extLst" || child.Name == Cx + "series" && IsOn(child, "hidden")) continue;
+                if (child.Name.Namespace != Cx || Array.IndexOf(names, child.Name.LocalName) < 0) RecordSetting(name, child.Name.LocalName);
+                else RecordLeftOut(child);
+            }
+            if (name == "plotArea" && element.Elements(Cx + "axis").Count() > 2) OfficeOpenXmlChartFidelityScope.Record("Only the first two axes are drawn.");
+        }
+
+        private static void RecordSetting(string owner, string name) =>
+            OfficeOpenXmlChartFidelityScope.Record("The stored '" + name + "' of '" + owner + "' is not drawn.");
+
+        // TextProperties takes size, weight, slant, underline, fill, typeface and rotation. The classic reader judges the runs of titles.
+        private static void RecordText(XElement text, bool runs) {
+            foreach (XAttribute item in text.Element(A + "bodyPr")?.Attributes() ?? Enumerable.Empty<XAttribute>())
+                if (!(item.Name.LocalName is "rot" or "vert" or "spcFirstLastPara" or "vertOverflow" or "horzOverflow" or "anchorCtr" or "lIns" or "tIns" or "rIns" or "bIns" ||
+                    item.Name.LocalName == "wrap" && item.Value is "square" or "none" || item.Name.LocalName == "anchor" && item.Value == "ctr")) RecordSetting("bodyPr", item.Name.LocalName);
+            if (text.Element(A + "bodyPr")?.Elements().FirstOrDefault(item => item.Name.LocalName is not ("noAutofit" or "spAutoFit" or "normAutofit")) is { } body)
+                RecordSetting("bodyPr", body.Name.LocalName);
+            if (text.Element(A + "lstStyle")?.HasElements == true) RecordSetting(text.Name.LocalName, "lstStyle");
+            if (runs && text.Elements(A + "p").Skip(1).Any()) RecordSetting("txPr", "p");
+            foreach (XElement properties in runs ? text.Elements(A + "p").Elements(A + "pPr") : Enumerable.Empty<XElement>()) {
+                foreach (XAttribute item in properties.Attributes())
+                    if (!(item.Name.LocalName == "algn" && item.Value == "ctr" || item.Name.LocalName is "rtl" or "lvl" && item.Value == "0")) RecordSetting("pPr", item.Name.LocalName);
+                foreach (XElement item in properties.Elements())
+                    if (item.Name != A + "defRPr") RecordSetting("pPr", item.Name.LocalName);
+            }
+            foreach (XElement run in text.Descendants().Where(item => item.Name.Namespace == A && (item.Name.LocalName == "defRPr" || runs && item.Name.LocalName is "rPr" or "endParaRPr"))) {
+                foreach (XAttribute item in run.Attributes())
+                    if (!(item.Name.LocalName is "sz" or "b" or "i" or "u" or "lang" or "altLang" or "dirty" or "err" or "smtClean" or "smtId" or "noProof" or "kumimoji" or "kern" ||
+                        item.Value is "0" or "none" or "noStrike")) RecordSetting("text", item.Name.LocalName);
+                foreach (XElement item in run.Elements())
+                    if (!(IsFill(item) || item.Name.LocalName is "latin" or "ea" or "cs" or "sym" || item.Name == A + "ln" && item.Element(A + "noFill") != null ||
+                        item.Name == A + "effectLst" && !item.HasElements ||
+                        item.Name.LocalName is "uLnTx" or "uFillTx" or "uLn" or "uFill" && Attribute(run, "u") is null or "none")) RecordSetting("text", item.Name.LocalName);
+            }
+        }
+
         // A stored series fill colours every kind of column; an outline alone keeps their colours.
         private static void AddLooks(XElement note, XElement? look) {
             for (int kind = 1; kind <= 3; kind++) {
@@ -184,11 +275,8 @@ internal static class OfficeOpenXmlChartExReader {
         }
 
         private XElement RestateSeries(XElement space, XElement series, int index, out XElement totals) {
-            string? id = Attribute(series.Element(Cx + "dataId"), "val");
-            XElement data = space.Element(Cx + "chartData")?.Elements(Cx + "data").FirstOrDefault(item => Attribute(item, "id") == id)
-                ?? throw new NotSupportedException("A series of the chart has no data.");
-            XElement numbers = data.Elements(Cx + "numDim").FirstOrDefault(item => Attribute(item, "type") is null or "val")
-                ?? throw new NotSupportedException("A series of the chart has no values.");
+            XElement data = SeriesData(space, series) ?? throw new NotSupportedException("A series of the chart has no data.");
+            XElement numbers = Numbers(space, series) ?? throw new NotSupportedException("A series of the chart has no values.");
             var result = new XElement(C + "ser", Val("idx", Text(index)), Val("order", Text(index)));
             XElement? title = series.Element(Cx + "tx")?.Element(Cx + "txData");
             if (title?.Element(Cx + "v")?.Value is { } name) {
@@ -306,7 +394,8 @@ internal static class OfficeOpenXmlChartExReader {
             string? text = linked?.Element(Cx + "v")?.Value;
             if (text == null && linked?.Element(Cx + "f") != null) throw new NotSupportedException("The chart title is a formula without a cached value.");
             text ??= placeholder;
-            if (rule == "title" && (Attribute(title, "pos") ?? "t") != "t" || (Attribute(title, "align") ?? "ctr") != "ctr")
+            string side = rule == "title" ? "t" : title.Parent!.Element(Cx + "valScaling") != null ? "l" : "b";
+            if ((Attribute(title, "pos") ?? "t") is var place && place != "t" && place != side || (Attribute(title, "align") ?? "ctr") != "ctr")
                 OfficeOpenXmlChartFidelityScope.Record("Titles are drawn centred at their usual side.");
             XElement body = TextProperties(rich ?? title.Element(Cx + "txPr"), rule, size, turned: title.Parent!.Element(Cx + "valScaling") != null);
             XElement properties = body.Element(A + "p")!.Element(A + "pPr")!.Element(A + "defRPr")!;

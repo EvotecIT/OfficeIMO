@@ -96,8 +96,10 @@ internal static class WordAlternateContentResolver {
     /// </summary>
     internal static OfficeXmlNode SelectBranch(OfficeXmlNode alternateContent) {
         if (alternateContent.Tree is not { } tree) return default;
+        // Content inside the drawing of a chart is read while its branches are chosen, so it cannot ask for that drawing again.
+        OfficeXmlNode outer = alternateContent.Ancestor(WordXml.W, "drawing");
         OfficeXmlNode chart = OfficeOpenXmlChartExReader.FindDrawnChoice(alternateContent,
-            data => WordChart.FindChartExPart(data.Ancestor(WordXml.W, "drawing"))?.Root ?? default,
+            data => outer.Exists && data.Ancestor(WordXml.W, "drawing").Node == outer.Node ? default : WordChart.FindChartExPart(data.Ancestor(WordXml.W, "drawing"))?.Root ?? default,
             data => WordChart.CanProject(data.Ancestor(WordXml.W, "drawing")));
         return chart.Exists ? chart
             : new OfficeXmlNode(tree, OfficeMarkupCompatibility.SelectBranch(tree, alternateContent.Node, Understands, ConventionalPrefixNamespace));
