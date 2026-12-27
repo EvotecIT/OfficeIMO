@@ -109,22 +109,57 @@ public sealed class PowerPointChartReaderProjectionTests {
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void MixedSnapshot_RejectsIncompatibleCategoryCachesWithoutDroppingSeries(bool differentLength) {
+    [Fact]
+    public void MixedSnapshot_RejectsDifferentCategoryNamesWithoutDroppingSeries() {
         using var document = PowerPointDocument.Create();
-        var chart = document.AddSlide().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A", "B" }, new[] {
+        PowerPointChart chart = AddColumnAndLineChart(document, line =>
+            line.GetFirstChild<C.CategoryAxisData>()!.Descendants<C.StringPoint>().Last().NumericValue!.Text = "Different");
+
+        Assert.False(chart.TryGetOfficeSnapshot(out _));
+    }
+
+    [Fact]
+    public void MixedSnapshot_IsAsLongAsItsLongestSeries() {
+        using var document = PowerPointDocument.Create();
+        PowerPointChart chart = AddColumnAndLineChart(document, line => {
+            line.GetFirstChild<C.Values>()!.Descendants<C.PointCount>().Single().Val = 3;
+            line.GetFirstChild<C.CategoryAxisData>()!.Descendants<C.PointCount>().Single().Val = 3;
+        });
+
+        Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
+
+        Assert.Equal(new[] { "A", "B", "" }, snapshot.Data.Categories);
+        Assert.Equal(new[] { 1d, 2d, double.NaN }, snapshot.Data.Series.Single(series => series.Name == "Columns").Values);
+    }
+
+    [Theory]
+    [InlineData(1U, 1)] // the line ends before the axis: Office draws nothing after it
+    [InlineData(2U, 2)] // the second cell is empty: Office draws a point at zero
+    public void BlanksShownAsZeroAddNoPointPastTheEndOfASeries(uint length, int markers) {
+        using var document = PowerPointDocument.Create();
+        PowerPointChart chart = AddColumnAndLineChart(document, line => {
+            C.NumberingCache values = line.GetFirstChild<C.Values>()!.Descendants<C.NumberingCache>().Single();
+            values.Elements<C.NumericPoint>().Last().Remove();
+            values.PointCount!.Val = length;
+            line.GetFirstChild<C.CategoryAxisData>()!.Remove();
+        });
+        Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
+        OfficeSeries[] series = snapshot.Data.Series.Select(item => item.Name == "Line" ? item with { Color = OfficeColor.Red, MarkerShape = OfficeChartMarkerShape.Square } : item).ToArray();
+        snapshot = new OfficeChartSnapshot(snapshot.ChartType, new OfficeChartData(snapshot.Data.Categories, series)) {
+            Layout = new OfficeChartLayout { BlankDisplay = OfficeChartBlankDisplay.Zero, ShowLegend = false }
+        };
+
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot);
+
+        Assert.Equal(markers, drawing.Elements.OfType<OfficeDrawingShape>().Count(shape => shape.Shape.FillColor == OfficeColor.Red));
+    }
+
+    private static PowerPointChart AddColumnAndLineChart(PowerPointDocument document, Action<C.LineChartSeries> editLine) {
+        PowerPointChart chart = document.AddSlide().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Columns", new[] { 1d, 2d }) { ShowMarkers = true, ChartType = OfficeChartType.ColumnClustered },
             new OfficeSeries("Line", new[] { 3d, 4d }) { ShowMarkers = true, ChartType = OfficeChartType.Line } }));
-        PowerPointPackageFixture.EditChartSpace(chart, space => {
-            var series = space.Descendants<C.LineChartSeries>().Single();
-            if (differentLength) {
-                series.GetFirstChild<C.Values>()!.Descendants<C.PointCount>().Single().Val = 3;
-                series.GetFirstChild<C.CategoryAxisData>()!.Descendants<C.PointCount>().Single().Val = 3;
-            } else series.GetFirstChild<C.CategoryAxisData>()!.Descendants<C.StringPoint>().Last().NumericValue!.Text = "Different";
-        });
-        Assert.False(chart.TryGetOfficeSnapshot(out _));
+        PowerPointPackageFixture.EditChartSpace(chart, space => editLine(space.Descendants<C.LineChartSeries>().Single()));
+        return chart;
     }
 
     [Theory]

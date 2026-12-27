@@ -25,7 +25,6 @@ internal sealed class NsfStoreSessionBackend : IEmailStoreBulkReadBackend {
             ? "Mailbox" : Path.GetFileNameWithoutExtension(sourceName) ?? "Mailbox";
         var source = new NsfSource(stream);
         SourceLength = source.Length;
-        _resources.SourceBytes = SourceLength;
         using (source.BeginIndexing()) {
             _database = new NsfDatabase(source, _diagnostics.Add, cancellationToken);
             _folders = new NsfFolderIndex(_database, options);

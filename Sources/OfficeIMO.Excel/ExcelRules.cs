@@ -43,7 +43,7 @@ namespace OfficeIMO.Excel {
         public string? Text { get; set; }
         /// <summary>Gets or sets the relative time period of a time-period rule. An unrecognized imported period reports null and is preserved while the property stays null.</summary>
         public ExcelConditionalTimePeriod? TimePeriod { get; set; }
-        /// <summary>Gets or sets the rule priority.</summary>
+        /// <summary>Gets or sets the rule priority, where 1 applies first. A new rule with 0 applies after the existing rules of the sheet.</summary>
         public int Priority { get; set; }
         /// <summary>Gets or sets whether evaluation stops when the rule is true.</summary>
         public bool StopIfTrue { get; set; }
@@ -181,6 +181,7 @@ namespace OfficeIMO.Excel {
         internal string? ProjectedFormulaSignature { get; set; }
         internal string? ProjectedVisualSignature { get; set; }
         internal string? ProjectedStyleSignature { get; set; }
+        internal int ProjectedPriority { get; set; }
         internal string? ProjectedType { get; set; }
         /// <summary>Stored type token the enum cannot represent; written back while <see cref="Type"/> is null.</summary>
         internal string? UnrecognizedTypeToken { get; set; }

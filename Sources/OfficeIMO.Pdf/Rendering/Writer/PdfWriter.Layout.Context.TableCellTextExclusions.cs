@@ -21,9 +21,14 @@ internal static partial class PdfWriter {
             // The layout of Word 2010 and earlier.
             private readonly bool olderLayout;
             private int pass = 1;
+            private readonly int maximumPasses;
             private bool startsAgain;
 
-            internal TableCellTextExclusions(CellAnchorArea area, bool olderLayout) => (this.area, this.olderLayout) = (area, olderLayout);
+            internal TableCellTextExclusions(CellAnchorArea area, bool olderLayout, bool singlePass = false) =>
+                (this.area, this.olderLayout, maximumPasses) = (area, olderLayout, singlePass ? 1 : MaximumPasses);
+
+            /// <summary>True when a drawing lies over text before it that no further pass moves out of the way.</summary>
+            internal bool KeepsFirstPlacement { get; private set; }
 
             /// <summary>Prepares the next pass, or returns false when the last one laid all text out around the drawings.</summary>
             internal bool StartNextPass() {
@@ -76,7 +81,9 @@ internal static partial class PdfWriter {
             }
 
             private void StartAgainFor(TextExclusionBounds region, int index, double paragraphTop) {
-                if (index > 0 && region.Top > paragraphTop + .001D && pass < MaximumPasses) startsAgain = true;
+                if (index == 0 || region.Top <= paragraphTop + .001D) return;
+                if (pass < maximumPasses) startsAgain = true;
+                else KeepsFirstPlacement = true;
             }
 
             /// <summary>The free room of each row of a paragraph that starts at this depth, or null when nothing is beside or below it.</summary>

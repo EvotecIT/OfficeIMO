@@ -20,7 +20,7 @@
 - [OfficeIMO vs Open XML SDK](https://officeimo.com/comparisons/officeimo-vs-open-xml-sdk/index.md): Schema-level package access and higher-level document workflows.
 - [OfficeIMO vs ClosedXML and EPPlus](https://officeimo.com/comparisons/officeimo-vs-closedxml-epplus/index.md): Excel APIs, licensing, performance evidence, and legacy XLS support.
 - [OfficeIMO vs QuestPDF](https://officeimo.com/comparisons/officeimo-vs-questpdf/index.md): PDF layout, parsing, forms, signatures, and conversion workflows.
-- [OfficeIMO.Email vs MimeKit](https://officeimo.com/comparisons/officeimo-email-vs-mimekit/index.md): MIME depth plus MSG, TNEF, PST, OST, OLM, and migration.
+- [OfficeIMO.Email vs MimeKit, MsgReader, XstReader](https://officeimo.com/comparisons/officeimo-email-vs-mimekit/index.md): EML, MSG, PST and OST support, signatures, known gaps, and a call-by-call switching guide.
 - [OfficeIMO.Archives vs SharpCompress, SharpZipLib](https://officeimo.com/comparisons/officeimo-archives-vs-sharpcompress-sharpziplib/index.md): Formats, streaming, extraction safety, and a call-by-call switching guide.
 - [OfficeIMO.OneNote vs Microsoft Graph](https://officeimo.com/comparisons/officeimo-onenote-vs-microsoft-graph/index.md): Native offline OneNote files versus live Microsoft 365 notebooks.
 - [OfficeIMO vs Microsoft Office Interop](https://officeimo.com/comparisons/officeimo-vs-office-interop/index.md): Managed COM-free processing versus installed desktop automation.

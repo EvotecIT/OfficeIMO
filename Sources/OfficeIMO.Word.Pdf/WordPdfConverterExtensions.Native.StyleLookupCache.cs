@@ -19,6 +19,7 @@ namespace OfficeIMO.Word.Pdf {
             internal string? DefaultParagraphStyleId { get; }
             internal string? DefaultTableStyleId { get; }
             internal string? HyperlinkStyleId { get; }
+            internal Dictionary<OfficeXmlNode, bool> NumberingOverrides { get; } = new();
             internal HashSet<OfficeXmlNode>? TableOfContentsLinks { get; set; }
             internal bool DefinesNormalTable => DefaultTableStyleId != null || TableStyles.ContainsKey("TableNormal");
             private int _indexedStyleCount;

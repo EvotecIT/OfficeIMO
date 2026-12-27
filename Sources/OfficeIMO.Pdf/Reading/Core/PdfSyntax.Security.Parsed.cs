@@ -182,6 +182,7 @@ internal static partial class PdfSyntax {
         var usageRightsFormPermissions = new List<string>();
         PdfDocumentDssInfo documentSecurityStore = PdfDocumentDssInfo.Empty;
         SecurityObjectOrder orderedObjects = OrderSecurityObjects(objects, cancellationToken);
+        var fieldNameReader = new SignatureFieldNameReader(objects, limits, cancellationToken);
         bool hasParsedSignatureMarker = false;
         bool hasParsedByteRangeMarker = false;
 
@@ -224,9 +225,8 @@ internal static partial class PdfSyntax {
                 continue;
             }
 
-            if (TryReadName(objects, dictionary, "FT") == "Sig") {
+            if (fieldNameReader.TryRead(dictionary, out string? fieldName)) {
                 signatureFieldObjectNumbers.Add(entry.Key);
-                string? fieldName = TryReadText(objects, dictionary, "T");
                 if (!string.IsNullOrEmpty(fieldName) && seenFieldNames.Add(fieldName!)) {
                     signatureFieldNames.Add(fieldName!);
                 }

@@ -22,11 +22,12 @@ meta.software.price_currency: "USD"
 `OfficeIMO.Email` reads, writes, converts, searches, and verifies persisted email and Outlook data through managed .NET APIs. It does not require Outlook, COM, MailKit, MimeKit, MsgKit, or a native storage library.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Email;
 
 EmailDocument message = EmailDocument.Load("message.eml");
 Console.WriteLine(message.Subject);
-message.Save("message.msg");
+message.Save("message.msg", new EmailSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail });
 ```
 
 ## Formats and workflows
@@ -37,8 +38,8 @@ message.Save("message.msg");
 | Outlook MSG and OFT | Yes | Yes | Messages, templates, appointments, contacts, tasks, journals, notes, and MAPI properties |
 | TNEF and `winmail.dat` | Yes | Yes | Outlook transport payloads and typed item projections |
 | mboxo, mboxrd, mboxcl, and mboxcl2 | Yes | Yes | Portable mailbox archives and streaming message enumeration |
-| PST and OST | Yes | New PST export | Folder-aware extraction, store conversion, and migration verification |
-| Outlook for Mac OLM | Yes | New PST export | Archive discovery and cross-platform migration workflows |
+| PST and OST | Yes | New PST, mbox, Maildir, Zimbra or message export | Folder-aware extraction, store conversion, and migration verification |
+| Outlook for Mac OLM and Outlook Express DBX | Yes | New PST, mbox, Maildir, Zimbra or message export | Archive discovery and cross-platform migration workflows |
 | Zimbra TGZ exports | Yes | Import archive or PST export | Moving mail, contacts, and calendars out of or into Zimbra |
 | HCL Notes and Domino NSF | Yes, file versions 43 and 52; 53 and 55 are not checked on mail | Message, calendar, contact or PST export | Moving mail, calendars and contacts out of Notes without a Notes client |
 | EMLX, Apple Mail, Maildir, and mailbox directories | Yes | Message or PST export | File-based archive ingestion and normalization |
@@ -57,6 +58,7 @@ EmailStorePstExportReport report = source.SaveAsPst(
     "mailbox-export.pst",
     new EmailStorePstExportOptions {
         LossPolicy = OfficeLossPolicy.Report,
+        FileConflict = OfficeFileConflictPolicy.Fail,
         Scope = { IncludeAssociatedItems = true, IncludeOrphanedItems = true }
     });
 
@@ -75,6 +77,8 @@ The source is not modified. The conversion report records converted and skipped 
 - versioned semantic fingerprints for migration verification and deduplication
 - comparison reports that expose paths and lengths without copying private message values
 - optional keyed, value-free PST verification manifests
+
+Before you decide, read the [known gaps](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.email-support-matrix.md#known-gaps) and the [comparison with MimeKit, MsgReader and XstReader](/comparisons/officeimo-email-vs-mimekit/), which maps their calls to OfficeIMO.
 
 ## Guides
 

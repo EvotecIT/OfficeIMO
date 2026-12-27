@@ -391,11 +391,14 @@ namespace OfficeIMO.Excel {
                     return null;
                 }
 
+                // The cells of a pivot table also hold totals, which only the stored points of its chart leave out.
+                bool cacheOnly = UsesPivotPoints(chartPart);
+
                 // Excel takes the categories from the first series that has them and counts the points of a chart without any.
                 bool scatter = IsScatterSeries(seriesList[0]);
                 OfficeXmlNode categorySeries = FindCategorySeries(seriesList);
                 IReadOnlyList<string>? categories = null;
-                if (categorySeries.Exists && (!TryReadCategoryValues(categorySeries, contextSheet, pointBudget, out categories) || categories == null || categories.Count == 0)) {
+                if (categorySeries.Exists && (!TryReadCategoryValues(categorySeries, contextSheet, pointBudget, out categories, cacheOnly) || categories == null || categories.Count == 0)) {
                     return null;
                 }
 
@@ -415,7 +418,7 @@ namespace OfficeIMO.Excel {
                         }
                     }
 
-                    TryReadReferencedPlotValues(contextSheet, valuesReference.ChildText(C, "f"), pointBudget, out IReadOnlyList<double>? referencedValues);
+                    TryReadReferencedPlotValues(contextSheet, cacheOnly ? null : valuesReference.ChildText(C, "f"), pointBudget, out IReadOnlyList<double>? referencedValues);
                     IReadOnlyList<double>? cachedValues = null;
                     if (referencedValues == null ||
                         xValues != null && referencedValues.Count != xValues.Count) {
@@ -432,16 +435,13 @@ namespace OfficeIMO.Excel {
                     }
 
                     values ??= cachedValues;
-                    if (values == null) {
+                    if (values == null && !TryReadNumberLiteralValues(
+                            seriesElement.Child(C, IsScatterSeries(seriesElement) ? "yVal" : "val").Child(C, "numLit"), pointBudget, out values) || values == null) {
                         return null;
                     }
 
                     if (xValues == null && IsScatterSeries(seriesElement) && !HasCategorySource(seriesElement)) {
                         xValues = Enumerable.Range(1, values.Count).Select(position => (double)position).ToArray();
-                    }
-
-                    if (xValues == null && categories != null && values.Count != categories.Count) {
-                        return null;
                     }
 
                     if (xValues != null && xValues.Count != values.Count) {
@@ -452,13 +452,15 @@ namespace OfficeIMO.Excel {
                     series.Add(xValues == null ? chartSeries : chartSeries.WithXValues(xValues));
                 }
 
-                if (categories == null) {
-                    int length = scatter ? series[0].Values.Count : series.Max(item => item.Values.Count);
+                // The axis is as long as the longest list of values: further names have no place, and values without a name stay unnamed.
+                int length = scatter ? series[0].Values.Count : series.Where(item => item.XValues == null).Select(item => item.Values.Count).DefaultIfEmpty(0).Max();
+                if (categories == null || !scatter && (categories.Count != length || series.Any(item => item.XValues == null && item.Values.Count != length))) {
                     bool uneven = series.Any(item => item.XValues == null && item.Values.Count < length);
                     // Positions past the end of a shorter series have no point, which a zero blank rule would draw.
                     if (length == 0 || uneven && ((long)length * series.Count > MaxChartDataPoints ||
                         OfficeOpenXmlChartPlotSemantics.ReadBlankDisplay(plotArea.Parent) == OfficeIMO.OfficeChartBlankDisplay.Zero)) return null;
-                    categories = CountCategories(length);
+                    categories = categories == null ? CountCategories(length)
+                        : Enumerable.Range(0, length).Select(index => index < categories.Count ? categories[index] : string.Empty).ToArray();
                     for (int i = 0; i < series.Count; i++) {
                         if (series[i].XValues == null && series[i].Values.Count < length)
                             series[i] = series[i].WithValuesAndXValues(series[i].Values.Concat(Enumerable.Repeat(double.NaN, length - series[i].Values.Count)).ToArray(), null);
@@ -468,6 +470,19 @@ namespace OfficeIMO.Excel {
             } catch {
                 return null;
             }
+        }
+
+        /// <summary>Whether a chart draws the stored points of a pivot table. One that was written without them reads its cells.</summary>
+        internal static bool UsesPivotPoints(ExcelPartRef chartPart) {
+            if (chartPart.Root.Child(C, "pivotSource").IsNone) return false;
+            IReadOnlyList<OfficeXmlNode> seriesList = GetChartSeries(chartPart.Root.Child(C, "chart").Child(C, "plotArea"));
+            // Only the names of one series are read, so the others may lack theirs.
+            return seriesList.Count == 0 || !LacksPoints(FindCategorySeries(seriesList).Child(C, "cat")) &&
+                !seriesList.Any(series => LacksPoints(series.Child(C, "val")));
+
+            static bool LacksPoints(OfficeXmlNode source) =>
+                source.Child(C, "numRef").Exists && source.Child(C, "numRef").Child(C, "numCache").Child(C, "pt").IsNone ||
+                source.Child(C, "strRef").Exists && source.Child(C, "strRef").Child(C, "strCache").Child(C, "pt").IsNone;
         }
 
         private static bool HasCategorySource(OfficeXmlNode series) => series.Child(C, IsScatterSeries(series) ? "xVal" : "cat").Exists;
@@ -511,7 +526,8 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static bool TryReadCategoryValues(OfficeXmlNode seriesElement, ExcelSheet contextSheet, ChartDataPointBudget pointBudget, out IReadOnlyList<string>? categories) {
+        private static bool TryReadCategoryValues(OfficeXmlNode seriesElement, ExcelSheet contextSheet, ChartDataPointBudget pointBudget,
+            out IReadOnlyList<string>? categories, bool cacheOnly) {
             categories = null;
             if (IsScatterSeries(seriesElement)) {
                 TryReadScatterXValues(seriesElement, contextSheet, pointBudget, out IReadOnlyList<double>? numericValues);
@@ -527,17 +543,19 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode categoryAxisData = seriesElement.Child(C, "cat");
             if (HasNestedCategories(seriesElement)) return TryReadNestedCategoryNames(categoryAxisData, pointBudget, out categories);
             OfficeXmlNode stringReference = categoryAxisData.Child(C, "strRef");
-            if (TryReadReferencedTextValues(contextSheet, stringReference.ChildText(C, "f"), pointBudget, out categories)) {
+            if (!cacheOnly && TryReadReferencedTextValues(contextSheet, stringReference.ChildText(C, "f"), pointBudget, out categories)) {
                 return true;
             }
 
-            if (TryReadCachedStringValues(stringReference, pointBudget, out categories)) {
+            if (TryReadStringPoints(stringReference.Child(C, "strCache"), pointBudget, out categories) ||
+                TryReadStringPoints(categoryAxisData.Child(C, "strLit"), pointBudget, out categories)) {
                 return true;
             }
 
             OfficeXmlNode numberReference = categoryAxisData.Child(C, "numRef");
-            if (!TryReadReferencedNumberValues(contextSheet, numberReference.ChildText(C, "f"), pointBudget, out IReadOnlyList<double>? numberValues)) {
-                TryReadCachedNumberValues(numberReference, pointBudget, out numberValues);
+            if (!TryReadReferencedNumberValues(contextSheet, cacheOnly ? null : numberReference.ChildText(C, "f"), pointBudget, out IReadOnlyList<double>? numberValues) &&
+                !TryReadCachedNumberValues(numberReference, pointBudget, out numberValues)) {
+                TryReadNumberLiteralValues(categoryAxisData.Child(C, "numLit"), pointBudget, out numberValues);
             }
 
             if (numberValues == null) {
@@ -814,15 +832,29 @@ namespace OfficeIMO.Excel {
             return count;
         }
 
-        private static bool TryReadCachedStringValues(OfficeXmlNode reference, ChartDataPointBudget pointBudget, out IReadOnlyList<string>? values) {
+        private static bool TryReadCachedStringValues(OfficeXmlNode reference, ChartDataPointBudget pointBudget, out IReadOnlyList<string>? values) =>
+            TryReadStringPoints(reference.Child(C, "strCache"), pointBudget, out values);
+
+        private static bool TryReadStringPoints(OfficeXmlNode cache, ChartDataPointBudget pointBudget, out IReadOnlyList<string>? values) {
             values = null;
-            OfficeXmlNode cache = reference.Child(C, "strCache");
             if (cache.IsNone) {
                 return false;
             }
 
             int actualPointCount = CountChildren(cache, "pt", MaxChartDataPoints + 1);
-            if (actualPointCount > MaxChartDataPoints || !pointBudget.TryCharge(actualPointCount)) return false;
+            if (actualPointCount > MaxChartDataPoints) return false;
+            // Names of empty cells are not stored, but keep their place.
+            if (cache.Child(C, "ptCount").UInt32Val() is uint count && count > actualPointCount) {
+                if (count > MaxChartDataPoints || !pointBudget.TryCharge((int)count)) return false;
+                string[] names = Enumerable.Repeat(string.Empty, (int)count).ToArray();
+                foreach (OfficeXmlNode point in cache.Children(C, "pt")) {
+                    if (point.UInt32Attribute("idx") is uint index && index < count)
+                        names[index] = Utilities.ExcelSanitizer.DecodeXString(point.ChildText(C, "v") ?? string.Empty);
+                }
+                values = names;
+                return true;
+            }
+            if (!pointBudget.TryCharge(actualPointCount)) return false;
             string[] cachedValues = cache.Children(C, "pt").ToList()
                 .OrderBy(point => point.UInt32Attribute("idx") ?? uint.MaxValue)
                 .Select(point => Utilities.ExcelSanitizer.DecodeXString(point.ChildText(C, "v") ?? string.Empty))

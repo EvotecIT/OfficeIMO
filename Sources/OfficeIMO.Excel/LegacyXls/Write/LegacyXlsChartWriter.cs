@@ -111,12 +111,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             .FirstOrDefault(node => node.NamespaceId == C && node.LocalName is "catAx" or "valAx" or "dateAx" or "serAx" && node.ChildVal(C, "axId") == id);
 
         private string? ReadSeries(int sheetIndex) {
+            int remainingPoints = 100_000;
             foreach ((OfficeXmlNode node, int group) in _groups.SelectMany((group, index) => group.Node.Children(C, "ser").ToList().Select(series => (series, index)))
                          .OrderBy(item => item.series.Child(C, "order").UInt32Val() ?? uint.MaxValue)) {
                 bool isScatter = _groups[group].Kind == "scatterChart";
                 OfficeXmlNode values = node.Child(C, isScatter ? "yVal" : "val"), categories = node.Child(C, isScatter ? "xVal" : "cat"), name = node.Child(C, "tx");
                 if (!TryReadReference(values, sheetIndex, out Reference? valueReference) || valueReference == null) return "values that aren't a single range of cells of the workbook";
                 if (!TryReadReference(categories, sheetIndex, out Reference? categoryReference)) return "categories that aren't a single range of cells of the workbook";
+                remainingPoints -= Math.Max(valueReference.Count, categoryReference?.Count ?? 0);
+                if (remainingPoints < 0) return "more than 100,000 points across chart series";
                 if (valueReference.Count > MaximumPoints || categoryReference?.Count > MaximumPoints) return $"more than {MaximumPoints:N0} points in a series";
                 // A name from cells that can't be referred to keeps its text.
                 string? nameText = name.Child(C, "v").Exists ? name.ChildText(C, "v") : ReadCachedText(name.Child(C, "strRef").Child(C, "strCache"));

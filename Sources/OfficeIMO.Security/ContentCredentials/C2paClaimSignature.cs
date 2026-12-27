@@ -257,15 +257,15 @@ internal sealed class C2paClaimSignature {
 
     private IReadOnlyList<X509Certificate> CheckSigner(X509Certificate signer, List<X509Certificate> chain, string name, DateTime? attested) {
         DateTime time = attested ?? _now;
+        string? problem = _trust.CheckSigner(signer);
+        if (problem != null) {
+            _findings.Failure("signingCredential.invalid", "The certificate of " + name + " does not follow the C2PA rules: " + problem + ".");
+            return new[] { signer };
+        }
         C2paPath path;
         if (_trust.IsAllowed(signer)) {
             path = new C2paPath(C2paTrust.IsValidAt(signer, time) ? C2paPathStatus.Trusted : C2paPathStatus.OutsideValidity, new[] { signer }, null);
         } else {
-            string? problem = _trust.CheckSigner(signer);
-            if (problem != null) {
-                _findings.Failure("signingCredential.invalid", "The certificate of " + name + " does not follow the C2PA rules: " + problem + ".");
-                return new[] { signer };
-            }
             path = _trust.BuildPath(signer, chain.Skip(1).ToList(), time, _budget);
         }
 

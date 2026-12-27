@@ -374,6 +374,7 @@ namespace OfficeIMO.Word {
                 markerStrike = levelDefinition.MarkerStrike;
             }
 
+            if (levelText?.Length > MaximumListMarkerLength) throw ListMarkerLengthExceeded();
             bool markerVisible = pictureBulletId.HasValue || numberFormat == WordNumberFormat.Bullet ||
                 !ReferencesDeeperLevel(levelText, level) && (numberFormat != WordNumberFormat.None || HasLiteralLabel(levelText, level));
             bool ordered = pictureBulletId.HasValue ? false : numberFormat.HasValue

@@ -4,6 +4,7 @@ internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         // What floats in the ordered cell being measured, or null when its text needs to clear nothing.
         private OrderedCellFloats? orderedCellFloats;
+        private int _floatingCellDepth;
         // The width the text of an ordered cell that does not wrap is broken at.
         private double? orderedCellNoWrapWidth;
 
@@ -35,7 +36,10 @@ internal static partial class PdfWriter {
             double? outerNoWrapWidth = orderedCellNoWrapWidth;
             orderedCellNoWrapWidth = noWrapWidth;
             TableCellTextExclusions? exclusions = blocks.Any(block => block is TableBlock { Style.Position: not null } ||
-                block is RichParagraphBlock paragraph && paragraph.Style?.AnchoredCanvas != null) ? new(area, currentOpts.UsesWord2010PictureLayout) : null;
+                block is RichParagraphBlock paragraph && paragraph.Style?.AnchoredCanvas != null)
+                // Repeating inner layout at every level multiplies the number of passes.
+                ? new(area, currentOpts.UsesWord2010PictureLayout, singlePass: _floatingCellDepth > 0) : null;
+            if (exclusions != null) _floatingCellDepth++;
             try {
                 while (true) {
                     orderedCellFloats = exclusions == null ? null : new OrderedCellFloats(exclusions, leftPadding, rightPadding);
@@ -43,13 +47,20 @@ internal static partial class PdfWriter {
                     if (exclusions?.StartNextPass() != true) break;
                     units = new List<FootnoteUnit>();
                 }
+                if (exclusions?.KeepsFirstPlacement == true)
+                    currentOpts.AddLayoutDiagnostic("nested-cell-float-placement", "Table",
+                        "A nested cell drawing kept its first placement.", PdfLayoutDiagnosticKind.SimplifiedContent,
+                        lossKind: OfficeConversionLossKind.None);
                 if (orderedCellFloats is { } floats) {
                     // The row holds what floats in it.
                     double depth = floats.MeasureDepth(units);
                     if (exclusions!.Depth > depth + .001D) units.Add(new FootnoteUnit { Advance = exclusions.Depth - depth });
                     foreach ((int unit, double top, double bottom) in floats.Tables) KeepFloatingTableWithText(units, unit, top, bottom);
                 }
-            } finally { (orderedCellFloats, orderedCellNoWrapWidth) = (outer, outerNoWrapWidth); }
+            } finally {
+                if (exclusions != null) _floatingCellDepth--;
+                (orderedCellFloats, orderedCellNoWrapWidth) = (outer, outerNoWrapWidth);
+            }
             return units;
         }
 
@@ -95,6 +106,14 @@ internal static partial class PdfWriter {
             double depth = floats.MeasureDepth(units);
             double placedDepth = floats.Exclusions.GetPlacedDepth(floats.Index, depth);
             double top = (position.VerticalAnchor == PdfTableAnchor.Flow ? placedDepth : 0D) + position.VerticalOffset.ToPoints();
+            // A nested cell cannot replay its preceding text on every enclosing layout pass.
+            // Keep the table's horizontal placement but start its exclusion below that text.
+            if (_floatingCellDepth > 1 && top < depth + position.DistanceTop.ToPoints() - .001D) {
+                top = depth + position.DistanceTop.ToPoints();
+                currentOpts.AddLayoutDiagnostic("nested-cell-float-placement", "Table",
+                    "A nested floating table moved below preceding text to avoid covering it.",
+                    PdfLayoutDiagnosticKind.SimplifiedContent, lossKind: OfficeConversionLossKind.None);
+            }
             (double distanceLeft, double distanceRight) = GetFloatingTableTextDistances(position);
             floats.Exclusions.Add(new TextExclusionBounds(left - outside.Left - distanceLeft,
                 left + geometry.Width + outside.Right + distanceRight, position.DistanceTop.ToPoints() - top,

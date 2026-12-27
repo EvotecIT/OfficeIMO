@@ -81,13 +81,19 @@ internal static partial class PdfWriter {
 
     /// <summary>
     /// The paragraph's stops from the start of its text. A start indent that was narrowed to fit the frame moves the text
-    /// but not the stops, except the one at the indent itself.
+    /// but not the stops, except the one at the indent itself. A hanging indent is a stop too, as in Word, so text after a
+    /// typed number or label starts where the wrapped lines do.
     /// </summary>
     private static PdfTabStop[]? GetParagraphTabStops(PdfParagraphStyle? style, double frameWidth) {
-        if (style == null || style.TabStops.Count == 0) return null;
+        if (style == null) return null;
+        bool addsHangingStop = style.FirstLineIndent.ToPoints() < 0D &&
+            !style.TabStops.Any(tabStop => tabStop.Alignment != PdfTabAlignment.Bar && !tabStop.IsFrameRightRelative && tabStop.Position.ToPoints() == 0D);
+        if (style.TabStops.Count == 0) return addsHangingStop ? new[] { new PdfTabStop(global::OfficeIMO.OfficeLength.Zero) { IsHangingIndent = true } } : null;
+        IEnumerable<PdfTabStop> stops = addsHangingStop
+            ? style.TabStops.Concat(new[] { new PdfTabStop(global::OfficeIMO.OfficeLength.Zero) { IsHangingIndent = true } }) : style.TabStops;
         double narrowed = style.FitIndentsToFrame ? style.IndentStart.ToPoints() - GetLeftToRightTextFrame(style, 0D, frameWidth).X : 0D;
-        if (narrowed <= 0.001D) return style.TabStops.ToArray();
-        return style.TabStops.Select(tabStop => {
+        if (narrowed <= 0.001D) return stops.ToArray();
+        return stops.Select(tabStop => {
             PdfTabStop stop = tabStop.Clone();
             double position = stop.Position.ToPoints();
             if (position != 0D && !stop.IsFrameRightRelative) stop.Position = global::OfficeIMO.OfficeLength.Points(position + narrowed);

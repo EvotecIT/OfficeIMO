@@ -17,6 +17,26 @@ public sealed class PowerPointOdpTextTests {
     private static readonly XNamespace Presentation = "urn:oasis:names:tc:opendocument:xmlns:presentation:1.0";
 
     [Fact]
+    public void LargeReviewDeckKeepsEveryCommentParagraph() {
+        using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
+        var author = new PowerPointCommentAuthor("Editor");
+        string notes = string.Join("\n", Enumerable.Range(1, 200).Select(i => $"Review-{i:D3}"));
+        for (int slide = 0; slide < 101; slide++) {
+            var page = source.AddSlide(PowerPointSlideLayoutType.Blank);
+            for (int comment = 0; comment < 5; comment++)
+                page.AddClassicComment($"{slide}-{comment}\n{notes}", author);
+        }
+
+        OdpDocument converted = source.ConvertToOdpWithEvidence().Value;
+        XNamespace office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
+        XNamespace text = "urn:oasis:names:tc:opendocument:xmlns:text:1.0";
+        XElement[] annotations = converted.Package.GetXml("content.xml").Descendants(office + "annotation").ToArray();
+        Assert.Equal(505, annotations.Length);
+        for (int i = 0; i < annotations.Length; i++)
+            Assert.Equal($"{i / 5}-{i % 5}\n{notes}", string.Join("\n", annotations[i].Elements(text + "p").Select(line => line.Value)));
+    }
+
+    [Fact]
     public void GroupsDiagramsChartsAndCommentsKeepTheirText() {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream());
         PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);

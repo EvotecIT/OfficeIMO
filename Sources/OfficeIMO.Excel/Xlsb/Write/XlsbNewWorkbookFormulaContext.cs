@@ -15,6 +15,7 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
     private readonly List<(int Link, int First, int Last)> _ranges = new();
     private readonly XlsbExternalReferences _otherWorkbooks;
     private readonly List<string> _addedFutureFunctions = new();
+    private readonly Dictionary<string, int> _futureFunctionIndices = new(StringComparer.OrdinalIgnoreCase);
     private LegacyXlsExternSheetTable? _links;
     private LegacyXlsFormulaNameIndex? _names;
     private XlsbTableReferenceIndex? _tables;
@@ -84,10 +85,10 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
         for (int index = 0; index < Names.Count; index++) {
             if (Names[index].Scope == uint.MaxValue && string.Equals(Names[index].Name, name, StringComparison.OrdinalIgnoreCase)) return (uint)(index + 1);
         }
-        int added = _addedFutureFunctions.FindIndex(item => string.Equals(item, name, StringComparison.OrdinalIgnoreCase));
-        if (added < 0) {
+        if (!_futureFunctionIndices.TryGetValue(name, out int added)) {
             added = _addedFutureFunctions.Count;
             _addedFutureFunctions.Add(name);
+            _futureFunctionIndices.Add(name, added);
         }
         return checked((uint)(XlsbDefinedNameWriter.CountPlannedRecords(Names, _sheets) + added + 1));
     }

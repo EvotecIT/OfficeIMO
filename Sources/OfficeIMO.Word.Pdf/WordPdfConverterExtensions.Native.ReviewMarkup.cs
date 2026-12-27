@@ -485,11 +485,21 @@ namespace OfficeIMO.Word.Pdf {
                 CreateAnchor(_revisedMarks.Contains(paragraph) || IsInRevisedRow(paragraph) ? paragraph : default, ShowsPane && _markAnchors.TryGetValue(paragraph, out string? anchor) ? anchor : null);
 
             // Pictures beside equations and in picture content controls are not drawn in their line.
+            private readonly Dictionary<OfficeXmlNode, bool> _paragraphEquations = new();
+
+            private bool ContainsEquation(WordDocument document, OfficeXmlNode paragraph) {
+                if (!_paragraphEquations.TryGetValue(paragraph, out bool found)) {
+                    found = document.EquationOccurrences(paragraph).Count != 0;
+                    _paragraphEquations.Add(paragraph, found);
+                }
+                return found;
+            }
+
             private bool PaintsInlinePicture(WordDocument document, OfficeXmlNode run) =>
                 run.Elements().Any(child => child.IsW("drawing") && child.Child(WordXml.Wp, "inline").Exists ||
                     (child.IsW("pict") || child.IsW("object")) && child.Elements().Any(IsNativeInlineVmlPicture)) &&
                 !IsNativeHiddenRunContent(document, run) && HasNativeFieldVisibleRunContent(run) &&
-                document.EquationOccurrences(run.Ancestor(WordXml.W, "p")).Count == 0 &&
+                !ContainsEquation(document, run.Ancestor(WordXml.W, "p")) &&
                 !run.Ancestors().Any(ancestor => ancestor.IsRunContentControl() && IsNativePictureControl(ancestor));
 
             private bool PaintsText(WordDocument document, OfficeXmlNode run) =>
@@ -831,17 +841,22 @@ namespace OfficeIMO.Word.Pdf {
                     // Text in a floating box can reach past the page edge; the bar stops there.
                     double barTop = Math.Max(0D, lines[index].Top);
                     double textBottom = lines[index].Bottom, barBottom = textBottom;
-                    var columns = new Dictionary<string, double>(StringComparer.Ordinal) { [lines[index].Column] = textBottom };
+                    // Only the tallest extent in a different column can extend the bar.
+                    string longestColumn = lines[index].Column;
+                    double secondBottom = double.NegativeInfinity;
                     // One bar covers lines that are less than a tenth of an inch apart, over cell margins and borders. Beside
                     // changed lines of another cell or text box it reaches that far below the shorter of the two.
                     while (++index < lines.Count && lines[index].Top < textBottom + reach - 0.05D) {
                         var line = lines[index];
+                        double other = line.Column == longestColumn ? secondBottom : textBottom;
+                        if (other > line.Top + 0.05D)
+                            barBottom = Math.Max(barBottom, Math.Min(other, line.Bottom) + reach);
+                        if (line.Column != longestColumn) {
+                            secondBottom = Math.Max(secondBottom, Math.Min(textBottom, line.Bottom));
+                            if (line.Bottom > textBottom) longestColumn = line.Column;
+                        }
                         textBottom = Math.Max(textBottom, line.Bottom);
                         barBottom = Math.Max(barBottom, textBottom);
-                        foreach (KeyValuePair<string, double> other in columns)
-                            if (other.Key != line.Column && other.Value > line.Top + 0.05D)
-                                barBottom = Math.Max(barBottom, Math.Min(other.Value, line.Bottom) + reach);
-                        columns[line.Column] = columns.TryGetValue(line.Column, out double bottom) ? Math.Max(bottom, line.Bottom) : line.Bottom;
                     }
                     double height = scale * (Math.Min(barBottom, page.PageHeight) - barTop);
                     if (height > 0D)

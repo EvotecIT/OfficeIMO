@@ -185,6 +185,10 @@ accept `application/timestamp-reply`. Configure the HTTP client's timeout and
 enforce a response-size limit before buffering data. The timestamp client rechecks its response limit and validates
 the nonce, message imprint, TSA signature, certificate profile and trust policy.
 
+On .NET Framework, a trust policy with the default `DisableCertificateDownloads = true` can't confirm the certificate chain,
+because the platform has no such switch. The timestamp client then throws `CryptographicException`. Set
+`DisableCertificateDownloads = false` in `tsaTrustPolicy` there, which lets Windows download missing certificates.
+
 Use `Rfc3161TimestampClient.CreateWithFailover(new[] { primaryTsa, backupTsa }, tsaTrustPolicy)`
 with ordered transports. Connection, I/O and timeout failures advance to the next transport.
 On .NET 10, HTTP 408, 429, 500, 502, 503 and 504 also advance to the next transport.

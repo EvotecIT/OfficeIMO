@@ -26,6 +26,7 @@ namespace OfficeIMO.Visio {
             var root = _container.ReadRoot();
             if (root.Type != 0x14) throw new InvalidDataException("Binary Visio has no document trailer pointer.");
             var document = new XElement(Ns + "VisioDocument", new XAttribute("version", "11.0"));
+            foreach (var node in root.Children.Where(node => node.Type == NameTable)) ReadNames(node);
             foreach (var node in root.Children) {
                 _token.ThrowIfCancellationRequested();
                 if (node.Type == 0x16) document.Add(ReadColors(node));
@@ -35,10 +36,14 @@ namespace OfficeIMO.Visio {
             var masters = new XElement(Ns + "Masters");
             var pages = new XElement(Ns + "Pages");
             // Shapes on pages are read against the masters they come from.
-            foreach (var master in root.Children.Where(node => node.Type == 0x1d).SelectMany(node => node.Children).Where(child => child.Type == 0x1e))
-                masters.Add(ReadMaster(master, "Master-" + master.Id));
-            foreach (var page in root.Children.Where(node => node.Type == 0x27).SelectMany(node => node.Children).Where(child => child.Type == 0x15))
-                pages.Add(ReadPage(page, "Page-" + (page.Id + 1)));
+            foreach (var group in root.Children.Where(node => node.Type == 0x1d)) {
+                var names = ReadNameList(group);
+                foreach (var master in group.Children.Where(child => child.Type == 0x1e)) masters.Add(ReadMaster(master, names));
+            }
+            foreach (var group in root.Children.Where(node => node.Type == 0x27)) {
+                var names = ReadNameList(group);
+                foreach (var page in group.Children.Where(child => child.Type == 0x15)) pages.Add(ReadPage(page, names));
+            }
             if (_items == 0) throw new InvalidDataException("Binary Visio has no shapes in the supported cached profile.");
             document.Add(masters, pages);
             return new XDocument(document);
@@ -46,7 +51,7 @@ namespace OfficeIMO.Visio {
 
         internal LegacyImportReport CreateReport(VisioXmlConversionReport normalization) {
             _findings.Add(new OfficeCompatibilityFinding("VSD_CACHED_RECONSTRUCTION", "ShapeSheet",
-                "Version 11 cached transforms, supported geometry, styles and text are reconstructed. Native formulas, recalculation, page/master/shape names, advanced styling, custom data and binary carriers are not preserved; this is an editable conversion rather than binary round-trip support.",
+                "Version 11 cached transforms, supported geometry, styles and text are reconstructed. Native formulas, recalculation, advanced styling and binary carriers are not preserved; this is an editable conversion rather than binary round-trip support.",
                 OfficeCompatibilityState.Approximated, OfficeDiagnosticSeverity.Warning,
                 OfficeCompatibilityImpacts.Editability | OfficeCompatibilityImpacts.Behavioral | OfficeCompatibilityImpacts.Visual, representsLoss: true));
             foreach (var entry in _unmapped.OrderBy(pair => pair.Key))

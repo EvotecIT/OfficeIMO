@@ -15,7 +15,9 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
     private readonly Dictionary<ushort, ushort> _mapped = new();
     private readonly List<(XlsbExternalLinkTable.Link? Link, int First, int Last)> _added = new(); // without a link: this workbook
     private readonly XlsbExternalReferences _otherWorkbooks;
+    internal HashSet<(uint Table, int Column)>? ReferencedColumns { get; set; }
     private readonly List<string> _addedFutureFunctions = new();
+    private readonly Dictionary<string, int> _futureFunctionIndices = new(StringComparer.OrdinalIgnoreCase);
     private int _selfLink = -1;
 
     internal XlsbFormulaWriteContext(ExcelDocument document, XlsbWorkbook source, XlsbSheetStructure structure) {
@@ -87,6 +89,7 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
     internal void ResetNames() {
         _names = null;
         _addedFutureFunctions.Clear();
+        _futureFunctionIndices.Clear();
     }
 
     // A function the workbook doesn't declare yet gets a name after the kept and added ones.
@@ -97,10 +100,10 @@ internal sealed class XlsbFormulaWriteContext : IXlsbFormulaEncodingContext {
                 && string.Equals(definedName.Name, name, StringComparison.OrdinalIgnoreCase)
                 && _structure.References.Names.TryGetValue(checked((uint)index + 1), out uint? mapped)) return mapped;
         }
-        int added = _addedFutureFunctions.FindIndex(item => string.Equals(item, name, StringComparison.OrdinalIgnoreCase));
-        if (added < 0) {
+        if (!_futureFunctionIndices.TryGetValue(name, out int added)) {
             added = _addedFutureFunctions.Count;
             _addedFutureFunctions.Add(name);
+            _futureFunctionIndices.Add(name, added);
         }
         return checked(KeptNames + (uint)_structure.Names.Added.Count + (uint)added + 1U);
     }

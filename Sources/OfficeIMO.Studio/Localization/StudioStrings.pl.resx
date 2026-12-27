@@ -2586,6 +2586,18 @@
   <data name="Signing.Field" xml:space="preserve">
     <value>Pole podpisu: {0}</value>
   </data>
+  <data name="Signing.LocksAllFields" xml:space="preserve">
+    <value>Podpisanie blokuje też wszystkie pola formularza</value>
+  </data>
+  <data name="Signing.LocksFields" xml:space="preserve">
+    <value>Podpisanie blokuje też te pola formularza: {0}</value>
+  </data>
+  <data name="Signing.LocksOtherFields" xml:space="preserve">
+    <value>Podpisanie blokuje też wszystkie pola formularza oprócz: {0}</value>
+  </data>
+  <data name="Signing.LockPermission" xml:space="preserve">
+    <value>Zmiany, na które pole pozwala po podpisaniu: {0}</value>
+  </data>
   <data name="Signing.Reason" xml:space="preserve">
     <value>Powód: {0}</value>
   </data>

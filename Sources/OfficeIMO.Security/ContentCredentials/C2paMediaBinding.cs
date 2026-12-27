@@ -230,7 +230,8 @@ internal sealed class C2paMediaBinding {
                     complete &= hasTrees && holes[index].All(hole => hole.Start >= box.Offset + MediaDataPrefix);
                     break;
                 case "moov" or "moof" or "meta":
-                    complete &= !whole;
+                    // Partial exclusions can change which samples or items a player selects.
+                    complete = false;
                     foreach (Hole hole in holes[index]) _unprotected.Add(hole.Path);
                     break;
                 case "ftyp" or "mfra" or "free" or "skip":

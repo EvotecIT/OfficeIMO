@@ -246,7 +246,8 @@ public sealed partial record OfficeSeries {
             ConnectLine = ConnectLine,
             Trendline = Trendline,
             ErrorBars = ErrorBars,
-            LineDetails = LineDetails
+            LineDetails = LineDetails,
+            StoredPoints = StoredPoints
         };
 
     /// <summary>Restates a plotted value or X value as the source value for labels when the renderer drew this
@@ -316,6 +317,10 @@ public sealed partial record OfficeSeries {
 
     internal OfficeSeries WithErrorBars(IReadOnlyList<OfficeChartErrorBars>? errorBars) =>
         this with { ErrorBars = errorBars == null || errorBars.Count == 0 ? null : errorBars };
+
+    /// <summary>How many of the values a chart file stores for this series. The later ones only fill up the category axis,
+    /// so they stay without a point also where empty cells are drawn as zero.</summary>
+    internal int? StoredPoints { get; init; }
 
     /// <summary>Native line and marker details read from a chart; drawn by the static renderer.</summary>
     internal OfficeSeriesLineDetails? LineDetails { get; private init; }

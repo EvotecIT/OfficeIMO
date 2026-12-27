@@ -242,10 +242,33 @@ internal static class OfficeOpenXmlChartPlotDetails {
         }
         return layout with { PlotDetails = OfficeOpenXmlChartCategoryDetails.WithCategories(primary, plot, scheme, cells) with {
             ThreeD = OfficeOpenXmlChartThreeD.Read(plot, scheme),
+            SphericalBubbles = plot.Child(NsC, "bubbleChart") is { IsNone: false } bubbles && HasSphericalBubbles(bubbles),
             Secondary = secondary,
             LineGroups = lineGroups.Count > 0 ? lineGroups : null
         } };
     }
+
+    /// <summary>Whether all bubbles of a chart are drawn as spheres.</summary>
+    internal static bool HasSphericalBubbles(OfficeXmlNode bubble) =>
+        bubble.Children(NsC, "ser").ToList() is { Count: > 0 } series && series.TrueForAll(item => IsSpherical(bubble, item)) && !HasMixedBubbles(bubble, 1_000_000);
+
+    internal static bool HasMixedBubbles(OfficeXmlNode bubble, int maximumPointOverrides) {
+        bool? first = null;
+        foreach (OfficeXmlNode series in bubble.Children(NsC, "ser")) {
+            bool spherical = IsSpherical(bubble, series);
+            first ??= spherical;
+            if (spherical != first || OfficeOpenXmlChartPointStyles.GetBoundedPoints(series, maximumPointOverrides)
+                    .Any(point => point.Child(NsC, "bubble3D") is { IsNone: false } flag && IsEnabledFlag(flag) != first)) return true;
+        }
+        return false;
+    }
+
+    private static bool IsSpherical(OfficeXmlNode bubble, OfficeXmlNode series) =>
+        IsEnabledFlag(series.Child(NsC, "bubble3D").IsNone ? bubble.Child(NsC, "bubble3D") : series.Child(NsC, "bubble3D"));
+
+    // c:bubble3D: present with a val other than false.
+    private static bool IsEnabledFlag(OfficeXmlNode flag) =>
+        !flag.IsNone && flag.BoolVal() != false;
 
     private static OfficeChartPointStyle? ReadLines(OfficeXmlNode lines, OfficeXmlNode scheme) {
         if (lines.IsNone) return null;
@@ -291,8 +314,10 @@ internal static class OfficeOpenXmlChartPlotDetails {
         if (!position.HasValue && split is not (OfficeChartSecondPlotSplit.Automatic or OfficeChartSecondPlotSplit.Custom))
             split = OfficeChartSecondPlotSplit.Automatic;
         var custom = new List<int>();
+        var seen = new HashSet<int>();
         foreach (OfficeXmlNode point in group.Child(NsC, "custSplit").Children(NsC, "secondPiePt"))
-            if (point.UIntVal() is uint index && index <= int.MaxValue) custom.Add((int)index);
+            if (point.UIntVal() is uint index && index < 100_000 && seen.Add((int)index))
+                custom.Add((int)index);
         int gap = group.Child(NsC, "gapWidth").UShortVal() is ushort gapWidth ? Math.Min((int)gapWidth, 500) : 150;
         int size = group.Child(NsC, "secondPieSize").UShortVal() is ushort pieSize ? Math.Max(5, Math.Min((int)pieSize, 200)) : 75;
         OfficeXmlNode lines = group.Child(NsC, "serLines");

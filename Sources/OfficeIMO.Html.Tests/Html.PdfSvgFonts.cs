@@ -30,6 +30,21 @@ public sealed class HtmlPdfSvgFontTests {
         Assert.Contains(PolishText, PdfCore.PdfReadDocument.Open(bytes).ExtractText(), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("<svg xmlns='http://www.w3.org/2000/svg' width='200' height='40'>", "</svg>")]
+    [InlineData("<img src=\"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='40'>", "</svg>\">")]
+    public void FilteredSvgTextStaysSearchable(string start, string end) {
+        string html = "<p>Before</p>" + start + "<filter id='f'><feColorMatrix type='hueRotate' values='90'/></filter>"
+            + "<g filter='url(%23f)'><text x='8' y='26' font-size='20'>Searchable <tspan fill='red'>label</tspan></text></g>" + end;
+
+        byte[] bytes = HtmlConversionDocument.Parse(start.StartsWith("<svg", StringComparison.Ordinal) ? html.Replace("%23", "#") : html).ToPdf().ToBytes();
+
+        Assert.Single(PdfCore.PdfImageExtractor.ExtractImages(bytes));
+        string text = PdfCore.PdfReadDocument.Open(bytes).ExtractText();
+        Assert.Contains("Searchable", text, StringComparison.Ordinal);
+        Assert.Contains("label", text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void SvgUnicodeTextStillRequiresCoverageWhenHostFontsAreDisabled() {
         var options = new HtmlPdfExportOptions {

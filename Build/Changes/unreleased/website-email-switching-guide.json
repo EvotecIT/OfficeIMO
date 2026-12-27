@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "packages": ["Website"],
+  "description": "An [email switching guide](https://officeimo.com/comparisons/officeimo-email-vs-mimekit/) maps the common calls of MimeKit, MsgReader and XstReader to OfficeIMO.Email. The support matrices for email and archives now start with their known gaps.",
+  "pr": 4971
+}

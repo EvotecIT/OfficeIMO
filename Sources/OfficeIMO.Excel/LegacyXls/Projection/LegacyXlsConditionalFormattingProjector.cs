@@ -16,7 +16,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                         return;
                     }
 
-                    sheet.CreateConditionalCellIsRule(
+                    ExcelConditionalFormat comparison = sheet.CreateConditionalCellIsRule(
                         range,
                         ToOperator(conditionalFormatting.Operator.Value),
                         conditionalFormatting.Formula1,
@@ -24,16 +24,16 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                         fillColor: null,
                         conditionalFormatting.StopIfTrue,
                         conditionalFormatting.Priority);
-                    ApplyDifferentialFormatId(sheet, differentialFormatId, range, conditionalFormatting.Priority, ExcelConditionalFormatType.CellIs);
+                    ApplyDifferentialFormatId(sheet, differentialFormatId, range, comparison.Priority, ExcelConditionalFormatType.CellIs);
                     break;
                 case LegacyXlsConditionalFormattingType.Formula:
-                    sheet.CreateConditionalFormulaRule(range, conditionalFormatting.Formula1, fillColor: null, conditionalFormatting.StopIfTrue, conditionalFormatting.Priority);
-                    ApplyDifferentialFormatId(sheet, differentialFormatId, range, conditionalFormatting.Priority, ExcelConditionalFormatType.Expression);
+                    ExcelConditionalFormat expression = sheet.CreateConditionalFormulaRule(range, conditionalFormatting.Formula1, fillColor: null, conditionalFormatting.StopIfTrue, conditionalFormatting.Priority);
+                    ApplyDifferentialFormatId(sheet, differentialFormatId, range, expression.Priority, ExcelConditionalFormatType.Expression);
                     break;
             }
         }
 
-        private static void ApplyDifferentialFormatId(ExcelSheet sheet, uint? differentialFormatId, string range, int? priority, ExcelConditionalFormatType type) {
+        private static void ApplyDifferentialFormatId(ExcelSheet sheet, uint? differentialFormatId, string range, int priority, ExcelConditionalFormatType type) {
             if (differentialFormatId.HasValue) {
                 sheet.SetConditionalFormattingRuleDifferentialFormatId(range, priority, type, differentialFormatId.Value);
             }

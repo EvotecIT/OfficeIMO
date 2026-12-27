@@ -33,52 +33,24 @@ public static partial class OfficeSvgDrawingReader {
         return null;
     }
 
-    private readonly struct SvgResolvedPaint {
+    private readonly partial struct SvgResolvedPaint {
         internal OfficeColor? Color { get; }
         internal OfficeLinearGradient? LinearGradient { get; }
         internal OfficeRadialGradient? RadialGradient { get; }
         internal SvgGradientDefinition? DeferredGradient { get; }
         internal XElement? Pattern { get; }
+        /// <summary>The element that places the pattern, when it is not the painted shape.</summary>
+        internal SvgPaintAnchor? PatternAnchor { get; }
 
-        internal SvgResolvedPaint(OfficeColor color) {
-            Color = color;
-            LinearGradient = null;
-            RadialGradient = null;
-            DeferredGradient = null;
-            Pattern = null;
-        }
+        internal SvgResolvedPaint(OfficeColor color) : this(color, null, null, null, null, null) { }
 
-        internal SvgResolvedPaint(OfficeLinearGradient gradient) {
-            Color = null;
-            LinearGradient = gradient;
-            RadialGradient = null;
-            DeferredGradient = null;
-            Pattern = null;
-        }
+        internal SvgResolvedPaint(OfficeLinearGradient gradient) : this(null, gradient, null, null, null, null) { }
 
-        internal SvgResolvedPaint(OfficeRadialGradient gradient) {
-            Color = null;
-            LinearGradient = null;
-            RadialGradient = gradient;
-            DeferredGradient = null;
-            Pattern = null;
-        }
+        internal SvgResolvedPaint(OfficeRadialGradient gradient) : this(null, null, gradient, null, null, null) { }
 
-        internal SvgResolvedPaint(SvgGradientDefinition gradient) {
-            Color = null;
-            LinearGradient = null;
-            RadialGradient = null;
-            DeferredGradient = gradient;
-            Pattern = null;
-        }
+        internal SvgResolvedPaint(SvgGradientDefinition gradient) : this(null, null, null, gradient, null, null) { }
 
-        internal SvgResolvedPaint(XElement pattern) {
-            Color = null;
-            LinearGradient = null;
-            RadialGradient = null;
-            DeferredGradient = null;
-            Pattern = pattern;
-        }
+        internal SvgResolvedPaint(XElement pattern) : this(null, null, null, null, pattern, null) { }
     }
 
     private sealed class SvgPaintServerRegistry {
@@ -94,6 +66,12 @@ public static partial class OfficeSvgDrawingReader {
         }
 
         internal string DefaultFontFamily { get; }
+
+        /// <summary>The font size of the outermost element and the diagonal of its view box, for lengths inside definitions.</summary>
+        internal double RootFontSize { get; set; } = 16D;
+        /// <summary>What <c>rem</c> means on the outermost element itself.</summary>
+        internal double InitialFontSize { get; set; } = 16D;
+        internal double ViewDiagonal { get; set; }
 
         /// <summary>Whether a paint names an element of this document that is not there or is no paint server.</summary>
         internal bool IsMissing(string value) =>
@@ -443,16 +421,24 @@ public static partial class OfficeSvgDrawingReader {
             double viewportHeight,
             double viewX,
             double viewY,
+            OfficeTransform elementTransform,
             out OfficeLinearGradient? linear,
             out OfficeRadialGradient? radial) {
             linear = null;
             radial = null;
             if (shape.Width <= 0D || shape.Height <= 0D || viewportWidth <= 0D || viewportHeight <= 0D) return false;
+            OfficeTransform gradientTransform = GradientTransform;
+            if (Anchored) {
+                // Back from the drawing to the coordinates of the shape.
+                if (!elementTransform.TryInvert(out OfficeTransform toShape)) return false;
+                gradientTransform = gradientTransform.Then(toShape);
+                viewX = viewY = 0D;
+            }
             try {
                 OfficePoint first = ResolvePoint(X1, Y1, viewportWidth, viewportHeight, viewX, viewY);
                 OfficePoint second = ResolvePoint(X2, Y2, viewportWidth, viewportHeight, viewX, viewY);
                 if (Kind == SvgGradientKind.Linear) {
-                    OfficeTransform coordinates = GradientTransform;
+                    OfficeTransform coordinates = gradientTransform;
                     if (UserSpaceOnUse) {
                         coordinates = coordinates
                             .Then(OfficeTransform.Translate(-viewX - shapeX, -viewY - shapeY))
@@ -470,7 +456,7 @@ public static partial class OfficeSvgDrawingReader {
                 double radius1 = ResolveRadius(Radius1, diagonal, UserSpaceOnUse);
                 double radius2 = ResolveRadius(Radius2, diagonal, UserSpaceOnUse);
                 if (radius2 < 0D || radius1 < 0D || (radius1 == 0D && radius2 == 0D)) return false;
-                OfficeTransform radialCoordinates = GradientTransform;
+                OfficeTransform radialCoordinates = gradientTransform;
                 if (UserSpaceOnUse) radialCoordinates = radialCoordinates
                     .Then(OfficeTransform.Translate(-viewX - shapeX, -viewY - shapeY))
                     .Then(OfficeTransform.Scale(1D / shape.Width, 1D / shape.Height));

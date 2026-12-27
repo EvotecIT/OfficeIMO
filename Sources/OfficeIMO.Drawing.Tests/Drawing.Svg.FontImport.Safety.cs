@@ -106,6 +106,23 @@ public partial class DrawingSvgFontImportTests {
     }
 
     [Fact]
+    public void EmbeddedSvgImagesShareTheFontBudgetOfTheirDocument() {
+        byte[] font = ManagedTextShapingTestAssets.CreateFont('A');
+        string Picture(int index) => "<image width='10' height='10' href='data:image/svg+xml;base64," + Convert.ToBase64String(SvgFontImportDocument(
+            string.Concat(Enumerable.Range(0, 60).Select(face => FontFace($"Face{index}-{face}", font))), "<rect width='5' height='5'/>")) + "'/>";
+
+        Assert.Equal(0, Unsupported(Picture(0), Picture(1)));
+        Assert.True(Unsupported(Picture(0), Picture(1), Picture(2)) > 0);
+        // The same picture shown again needs no more fonts.
+        Assert.Equal(0, Unsupported(Picture(0), Picture(0), Picture(0), Picture(0)));
+
+        static int Unsupported(params string[] pictures) {
+            Assert.True(OfficeSvgDrawingReader.TryRead(SvgFontImportDocument(string.Empty, string.Concat(pictures)), null, out _, out int unsupported));
+            return unsupported;
+        }
+    }
+
+    [Fact]
     public void EmbeddedSvgFontContainerCannotExpandBeyondTheDecodedByteLimit() {
         byte[] woff = ManagedTextShapingTestAssets.CreateWoff(ManagedTextShapingTestAssets.CreateFont('A'));
         // The WOFF header declares the decoded sfnt size independently of its small compressed input.

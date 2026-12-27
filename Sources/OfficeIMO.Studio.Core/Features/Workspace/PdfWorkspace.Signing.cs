@@ -3,20 +3,27 @@ using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Studio.Features.Workspace;
 
+/// <summary>What a signature will do before it is made: the page it shows on, when it is visible, and the lock its field brings along.</summary>
+internal sealed record PdfSignaturePreview(byte[]? Image, PdfSignatureFieldLockInfo? Lock);
+
 internal sealed partial class PdfWorkspace {
-    internal Task<byte[]?> PreviewSignatureAsync(PdfExternalSignatureOptions options, CancellationToken token) {
+    internal Task<PdfSignaturePreview> PreviewSignatureAsync(PdfExternalSignatureOptions options, CancellationToken token) {
         ThrowIfDisposed();
         var document = CreateDocumentSnapshot();
-        return RunCancellableCpuWorkAsync<byte[]?>(() => {
+        return RunCancellableCpuWorkAsync(() => {
             byte[] prepared = document.Security.PrepareExternalSignature(options, cancellationToken: token).PreparedPdf;
             token.ThrowIfCancellationRequested();
-            if (options.VisibleAppearance is not { } appearance) return null;
             var candidate = PdfDocument.Load(prepared, _readOptions);
-            var page = candidate.InspectForViewing(cancellationToken: token).Pages[appearance.PageNumber - 1];
-            var rendered = RenderPreviewPage(candidate, appearance.PageNumber,
+            var info = candidate.InspectForViewing(cancellationToken: token);
+            var fieldLock = info.Security.Signatures.Single(signature => signature.FieldName == options.FieldName).FieldLock;
+            if (options.VisibleAppearance is not { } appearance) return new PdfSignaturePreview(null, fieldLock);
+            // A field that the document already has keeps its own place, which can be on another page than the one asked for.
+            int pageNumber = candidate.Forms.GetForInteraction().Fields.Single(field => field.Name == options.FieldName).Widgets[0].PageNumber ?? appearance.PageNumber;
+            var page = info.Pages[pageNumber - 1];
+            var rendered = RenderPreviewPage(candidate, pageNumber,
                 Math.Min(1D, 700D / Math.Max(page.Width, page.Height)), token);
             if (!rendered.Succeeded || rendered.Bytes is null) throw new InvalidOperationException(string.Join(Environment.NewLine, rendered.Diagnostics));
-            return rendered.Bytes;
+            return new PdfSignaturePreview(rendered.Bytes, fieldLock);
         }, token);
     }
 

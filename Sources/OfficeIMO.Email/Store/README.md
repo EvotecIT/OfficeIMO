@@ -352,7 +352,7 @@ EMLX, Maildir, mbox and Zimbra archives, so signatures stay valid. Only the head
 keep the read state outside the message. When a DKIM or ARC signature covers a changed field, it is removed with a
 warning, unless you chose `LossPolicy = OfficeLossPolicy.Fail` or a `SignatureMutationPolicy` yourself. A message without a changed field is the same byte for byte. The mbox variants `Mboxrd` and `Mboxcl2` give back every line;
 `Mboxo` and `Mboxcl` cannot tell `From ` from `>From ` at the start of a line, so a signed message with such a line is a loss
-there. An mbox file also ends every line with LF. A signed message is still copied when only the line ends of attached
+there. In other messages the line is encoded, also in an attached message, and reported as `EMAIL_MBOX_CONTENT_CHANGED` where that is not possible. An mbox file also ends every line with LF. A signed message is still copied when only the line ends of attached
 text change, because MIME treats them as line breaks and the signature stays valid; the report says so as information
 (`EMAIL_MBOX_CONTENT_CHANGED`). A message without a signature is written again with base64, so its attachments stay the same byte for byte.
 A single CR or LF among CRLF lines, or an attachment sent with `Content-Transfer-Encoding: binary`, would really change. A DKIM or ARC

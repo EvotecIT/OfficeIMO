@@ -3410,9 +3410,9 @@ public sealed partial class PdfReadPage {
         PdfDictionary? acroForm = isWidget ? GetAcroForm() : null;
         // NeedAppearances asks viewers to regenerate variable-text widget appearances from the field values.
         if (acroForm != null && ResolveObject(acroForm.Items.TryGetValue("NeedAppearances", out PdfObject? needAppearances) ? needAppearances : null) is PdfBoolean { Value: true } &&
-            PdfFormFiller.IsVariableTextWidget(_objects, annotation) &&
+            PdfFormFiller.IsVariableTextWidget(_objects, annotation, _limits.MaxFormFieldDepth) &&
             PdfFormFiller.TryCreateTransientWidgetAppearance(_objects, annotation, acroForm, out stream,
-                _limits.MaxDecodedStreamBytes, _limits.MaxDecodedTextCharacters, cancellationToken)) {
+                _limits.MaxDecodedStreamBytes, _limits.MaxDecodedTextCharacters, _limits.MaxFormFieldDepth, cancellationToken)) {
             synthesized = true;
             return true;
         }
@@ -3426,7 +3426,7 @@ public sealed partial class PdfReadPage {
         if (isWidget) {
             synthesized = !annotation.Items.ContainsKey("AP") &&
                 PdfFormFiller.TryCreateTransientWidgetAppearance(_objects, annotation, acroForm, out stream,
-                    _limits.MaxDecodedStreamBytes, _limits.MaxDecodedTextCharacters, cancellationToken);
+                    _limits.MaxDecodedStreamBytes, _limits.MaxDecodedTextCharacters, _limits.MaxFormFieldDepth, cancellationToken);
             return synthesized;
         }
 

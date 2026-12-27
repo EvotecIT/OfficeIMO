@@ -6,7 +6,7 @@ namespace OfficeIMO.Visio;
 internal sealed partial class VisioDrawingProjection {
     private void ProjectText(OfficeDrawing drawing, string text, VisioTextStyle? style, VisioRichTextProjection? rich,
         double x, double y, double width, double height, double angle, double defaultSize, string location) {
-        if (width <= 0 || height <= 0 || double.IsNaN(width) || double.IsNaN(height) || double.IsInfinity(width) || double.IsInfinity(height)) {
+        if (width <= 0 || double.IsNaN(width) || double.IsNaN(height) || double.IsInfinity(width) || double.IsInfinity(height)) {
             _report.Add("VISIO_DRAWING_TEXT_FRAME", "Text is omitted because its cached content frame is empty or invalid.", OfficeConversionLossKind.Omission, location);
             return;
         }
@@ -14,12 +14,14 @@ internal sealed partial class VisioDrawingProjection {
             _report.Add("VISIO_DRAWING_TEXT_LIMIT", "Text exceeds the shared drawing layout character limit.", OfficeConversionLossKind.Omission, location);
             return;
         }
-        (OfficeDrawing local, OfficeRichTextBlockLayout layout) = LayoutText(drawing, text, style, rich, width, height, defaultSize);
-        double frameHeight = height;
+        // Margins can leave no height at all; the text then overflows from there too.
+        double layoutHeight = Math.Max(height, 0.01D);
+        (OfficeDrawing local, OfficeRichTextBlockLayout layout) = LayoutText(drawing, text, style, rich, width, layoutHeight, defaultSize);
+        double frameHeight = layoutHeight;
         // Visio text overflows its block vertically instead of disappearing. Measure all of it, then grow the
         // frame from its aligned edge to that height, with a few more steps for glyphs painted outside their lines.
         if (layout.Clipped) {
-            frameHeight = Math.Max(height, LayoutText(drawing, text, style, rich, width, UnlimitedTextHeight, defaultSize).Layout.Height + 0.01D);
+            frameHeight = Math.Max(layoutHeight, LayoutText(drawing, text, style, rich, width, UnlimitedTextHeight, defaultSize).Layout.Height + 0.01D);
             (local, layout) = LayoutText(drawing, text, style, rich, width, frameHeight, defaultSize);
             for (int attempt = 0; layout.Clipped && attempt < 3; attempt++) {
                 frameHeight *= 1.5D;
@@ -60,6 +62,7 @@ internal sealed partial class VisioDrawingProjection {
         OfficeTextVerticalAlignment vertical = VisioDrawingTextAlignment.ToOfficeTextVerticalAlignment(style?.VerticalAlignment);
         if (rich != null) local.AddRichTextParagraphsCore(rich.Paragraphs, 0, 0, width, height, vertical, true, null, shrinkToFit: false);
         else {
+            text = VisioRichTextProjection.WithoutFinalBreak(text);
             string display = style?.SmallCaps == true || style?.Capitalization == VisioTextCapitalization.AllCaps
                 ? OfficeTextCaseTransformer.Apply(text, OfficeTextCase.Uppercase, CultureInfo.InvariantCulture)
                 : style?.Capitalization == VisioTextCapitalization.InitialCaps

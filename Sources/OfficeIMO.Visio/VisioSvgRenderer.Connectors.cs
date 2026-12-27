@@ -17,7 +17,9 @@ namespace OfficeIMO.Visio {
             }
             bool visibleLine = VisioConnectorGeometry.HasVisibleLine(connector);
             double strokeWidth = Math.Max(connector.LineWeight * projection.PhysicalDensity, VisioLineRendering.HairlineWidth);
-            List<VisioShapeGeometryPath> outlines = VisioLineRendering.GetOutlines(connector, projection.DrawingToPhysical, out List<VisioArrowOutline> arrows, out _);
+            List<VisioShapeGeometryPath> outlines = VisioLineRendering.GetOutlines(connector, projection.DrawingToPhysical, options.InheritedGeometry, out List<VisioArrowOutline> arrows, out _);
+            if (VisioShadowOutlines.Create(connector, outlines, arrows) is { } shadow)
+                WriteShadow(writer, page, connector.Id, shadow, Map, VisioLineRendering.Center(outlines) is { } center ? Map(center) : default, projection);
             List<VisioShapeGeometryPath> filled = VisioConnectorGeometry.GetFilledOutlines(connector, outlines);
             if (filled.Count > 0) {
                 writer.WriteStartElement("path", SvgNamespace);

@@ -301,7 +301,7 @@
     {
       "id": "OnePDF",
       "package": "RecursiveAI.OnePdf",
-      "version": "1.28.0",
+      "version": "1.29.0",
       "license": "(MIT OR Apache-2.0) AND OFL-1.1",
       "licenseUrl": "https://licenses.nuget.org/(MIT%20OR%20Apache-2.0)%20AND%20OFL-1.1",
       "restriction": "open"

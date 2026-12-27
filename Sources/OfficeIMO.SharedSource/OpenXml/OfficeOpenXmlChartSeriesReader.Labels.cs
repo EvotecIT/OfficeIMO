@@ -222,6 +222,20 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
         OfficeXmlNode size = LabelExtensions(label).FirstOrDefault(element => element.LocalName == "layout");
         OfficeXmlNode ownSize = size.IsNone ? default : size.Child(NsC, "manualLayout");
         if (rich.Exists) {
+            int elements = 0, characters = 0;
+            for (OfficeXmlNode element = rich.FirstChild; OfficeOpenXmlChartFidelityScope.IsProjecting && element.Exists;) {
+                if (element.Is(NsA, "t")) characters += element.InnerText.Length;
+                if (++elements > 8192 || characters > 4096) {
+                    OfficeOpenXmlChartFidelityScope.Record("An oversized custom data label is drawn as a standard label.");
+                    return false;
+                }
+                OfficeXmlNode following = element.FirstChild;
+                while (following.IsNone && element != rich) {
+                    following = element.NextSibling;
+                    element = element.Parent;
+                }
+                element = following;
+            }
             IOfficeChartPart? part = ChartPartOf(chart);
             OfficeXmlNode colorMap = part == null ? default : OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(part);
             var inherited = new NativeText(current.FontSize, current.FontStyle, current.TextColor, current.FontFamily);
