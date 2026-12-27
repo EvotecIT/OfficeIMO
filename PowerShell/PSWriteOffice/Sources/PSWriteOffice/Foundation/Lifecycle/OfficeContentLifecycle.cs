@@ -15,7 +15,7 @@ internal static class OfficeContentLifecycle {
     /// </remarks>
     internal static OfficeContentSave Run<T>(string path, bool isNew, OfficeFileConflictPolicy conflict, bool allowLoss,
         Func<string, T> createOrLoad, Action<T> content, Func<T, string, bool, OfficeConversionReport?> save,
-        CancellationToken cancellationToken = default, Action<OfficeConversionException>? nativeSaveFailure = null, string? sourcePath = null) where T : class, IDisposable {
+        CancellationToken cancellationToken = default, Action<OfficeConversionException>? nativeSaveFailure = null, string? sourcePath = null, bool saveRefusesLoss = false) where T : class, IDisposable {
         bool refuseExisting = conflict == OfficeFileConflictPolicy.Fail;
         OfficePath.ValidateDestination(path, refuseExisting);
         OfficeConversionReport? report = null;
@@ -30,7 +30,7 @@ internal static class OfficeContentLifecycle {
                     cancellationToken.ThrowIfCancellationRequested();
                     try {
                         report = save((T)scope.Document, stage, allowLoss);
-                        if (!allowLoss) report?.ThrowIfLoss();
+                        if (!allowLoss && !saveRefusesLoss) report?.ThrowIfLoss();
                     } catch (OfficeConversionException error) {
                         nativeSaveFailure?.Invoke(error);
                         throw;

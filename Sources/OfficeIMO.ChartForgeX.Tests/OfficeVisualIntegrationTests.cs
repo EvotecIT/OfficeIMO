@@ -166,9 +166,9 @@ public sealed partial class OfficeVisualIntegrationTests {
 
     [Fact]
     public void PortableSvgSourceRasterizesSafeMarkupThatTheVectorImporterCannotProject() {
-        const string noIntrinsicViewport = "<svg xmlns='http://www.w3.org/2000/svg'><rect width='16' height='8' fill='#2563eb'/></svg>";
+        const string partlyDegenerate = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='8'><polygon points='1,1 2,1 3,1'/><rect width='16' height='8' fill='#2563eb'/></svg>";
 
-        OfficeVisualConversionResult result = new OfficeVisualSource(noIntrinsicViewport).ToOfficeVisual(
+        OfficeVisualConversionResult result = new OfficeVisualSource(partlyDegenerate).ToOfficeVisual(
             new OfficeVisualConversionOptions { SvgPolicy = OfficeVisualSvgPolicy.RasterizeWhenNeeded });
 
         Assert.True(result.Report.UsedRasterFallback);

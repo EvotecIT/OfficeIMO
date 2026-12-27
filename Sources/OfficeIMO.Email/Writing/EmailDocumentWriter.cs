@@ -137,13 +137,13 @@ internal sealed class EmailDocumentWriter {
         }
 
         List<EmailDiagnostic> diagnostics = new List<EmailDiagnostic>();
-        byte[]? storedSource = format == EmailFileFormat.Eml ? document.StoredSource : null;
+        byte[]? storedSource = format == EmailFileFormat.Eml && !_options.IgnoresSource ? document.StoredSource : null;
         byte[]? reusableSource = storedSource == null ? EmailConversionAnalyzer.FindReusableSource(document, format, _options) : null;
         if (reusableSource != null) {
             EnsureOutputLimit(reusableSource.LongLength);
             return new WritePreparation(document, format, diagnostics, reusableSource);
         }
-        if (storedSource == null && _options.PreserveRawSource && document.Format == format && document.RawSource != null) {
+        if (storedSource == null && !_options.IgnoresSource && _options.PreserveRawSource && document.Format == format && document.RawSource != null) {
             MimeSubjectEditSource? subjectSource = MimeSubjectEditSource.FindEligible(document, format, _options);
             if (subjectSource != null) {
                 MimeSubjectEdit subjectEdit = subjectSource.CreateEdit(document);

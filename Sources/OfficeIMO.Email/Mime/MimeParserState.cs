@@ -63,6 +63,13 @@ internal sealed class MimeParserState {
     /// <summary>The MIME and message levels around the message being parsed.</summary>
     internal int EnclosingLevels { get; set; }
 
+    internal void EnsureDepth(int mimeDepth) {
+        if (mimeDepth > Options.MaxMimeDepth) throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMimeDepth), mimeDepth, Options.MaxMimeDepth);
+        if (EnclosingLevels + mimeDepth > Options.MaxTotalMimeLevels) {
+            throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMimeDepth), EnclosingLevels + mimeDepth, Options.MaxTotalMimeLevels);
+        }
+    }
+
     internal int PartCount { get; private set; }
 
     internal int AttachmentCount { get; private set; }

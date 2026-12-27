@@ -518,7 +518,7 @@ public sealed class EmailStoreThunderbirdMigrationTests {
 #endif
     }
 
-    private sealed class InlineProgress : IProgress<OfficeProgress> {
+    internal sealed class InlineProgress : IProgress<OfficeProgress> {
         private readonly Action<OfficeProgress> _onProgress;
 
         internal InlineProgress(Action<OfficeProgress> onProgress) => _onProgress = onProgress;

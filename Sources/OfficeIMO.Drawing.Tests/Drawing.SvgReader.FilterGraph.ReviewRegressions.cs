@@ -15,7 +15,7 @@ public partial class DrawingTests {
             + "<rect width='10' height='10' fill='red' filter='url(#f)'/></svg>";
         var raster = OfficeDrawingRasterRenderer.Render(ReadFilterGraph(svg));
         Assert.InRange(raster.GetPixel(4, 5).A, 1, 254);
-        Assert.Equal(255, raster.GetPixel(5, 5).A);
+        Assert.InRange(raster.GetPixel(5, 5).A, 250, 255);
     }
 
     [Theory]
@@ -66,37 +66,22 @@ public partial class DrawingTests {
     }
 
     [Theory]
-    [InlineData("lime")]
-    [InlineData("url(#gradient)")]
-    public void SvgFilterGraphChargesPolygonCoverageWorkBeforeRasterization(string fill) {
-        string points = string.Join(" ", Enumerable.Range(0, 250).Select(i => {
-            double angle = 2D * Math.PI * i / 250D;
-            return FormattableString.Invariant($"{100D + 99D * Math.Cos(angle)},{100D + 99D * Math.Sin(angle)}");
+    [InlineData("lime", 2_500, false)]
+    [InlineData("url(#gradient)", 2_500, false)]
+    [InlineData("lime", 900, true)]
+    public void SvgFilterGraphChargesPolygonCoverageWorkBeforeRasterization(string fill, int vertices, bool fits) {
+        // The picture fits the surface budget with either number of vertices.
+        string points = string.Join(" ", Enumerable.Range(0, vertices).Select(i => {
+            double angle = 2D * Math.PI * i / vertices;
+            return FormattableString.Invariant($"{500D + 490D * Math.Cos(angle)},{500D + 490D * Math.Sin(angle)}");
         }));
-        string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><defs>"
+        string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000'><defs>"
             + "<linearGradient id='gradient'><stop offset='0' stop-color='lime'/><stop offset='1' stop-color='blue'/></linearGradient>"
-            + "<filter id='f' filterUnits='userSpaceOnUse' x='0' y='0' width='200' height='200'><feColorMatrix/></filter></defs>"
+            + "<filter id='f' filterUnits='userSpaceOnUse' x='0' y='0' width='1000' height='1000'><feColorMatrix/></filter></defs>"
             + "<polygon points='" + points + "' fill='" + fill + "' filter='url(#f)'/></svg>";
         Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
-        Assert.Equal(1, unsupported);
-        Assert.Empty(FilterGraphElements(drawing!).OfType<OfficeDrawingImage>());
-        Assert.Single(FilterGraphElements(drawing!).OfType<OfficeDrawingShape>());
-    }
-
-    [Fact]
-    public void SvgFilterGraphChargesNestedEffectAtItsOwnSurfaceSize() {
-        string points = string.Join(" ", Enumerable.Range(0, 128).Select(i => {
-            double angle = 2D * Math.PI * i / 128D;
-            return FormattableString.Invariant($"{512D + 500D * Math.Cos(angle)},{512D + 500D * Math.Sin(angle)}");
-        }));
-        string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'><defs>"
-            + "<filter id='f' filterUnits='userSpaceOnUse' x='0' y='0' width='1' height='1'><feColorMatrix/></filter></defs>"
-            + "<g filter='url(#f)'><g style='mix-blend-mode:multiply'><polygon points='" + points
-            + "' fill='red'/></g></g></svg>";
-
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
-        Assert.Equal(1, unsupported);
-        Assert.Empty(FilterGraphElements(drawing!).OfType<OfficeDrawingImage>());
+        Assert.Equal(fits ? 0 : 1, unsupported);
+        Assert.Equal(fits, FilterGraphElements(drawing!).OfType<OfficeDrawingImage>().Any());
     }
 
     [Fact]

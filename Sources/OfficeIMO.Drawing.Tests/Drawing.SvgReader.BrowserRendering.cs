@@ -1,0 +1,229 @@
+using System.Text;
+using OfficeIMO.Drawing;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+public sealed class DrawingSvgBrowserRenderingTests {
+    private const string Red = "#FF0000", Lime = "#00FF00", Blue = "#0000FF", None = "";
+
+    // Each picture is 40 by 20 and has one color at (5, 10) and one at (30, 10), as browsers show it.
+    [Theory]
+    // A symbol without a viewBox keeps the size of its content.
+    [InlineData("<symbol id='s'><rect width='10' height='20' fill='red'/></symbol><use href='#s'/>", Red, None)]
+    // The first element with an id is the one that is used, and a plain reference wins over the older attribute.
+    [InlineData("<defs><rect id='a' width='10' height='20' fill='red'/><rect id='a' width='40' height='20' fill='blue'/></defs><use href='#a' xlink:href='#b'/>", Red, None)]
+    // Paint that is missing falls back to the color after it.
+    [InlineData("<rect width='40' height='20' fill='url(#missing) lime'/>", Lime, Lime)]
+    // A gradient without a direction is its last color, and a box gradient on a flat line is no paint at all.
+    [InlineData("<linearGradient id='g' x2='0'><stop stop-color='red'/><stop offset='1' stop-color='blue'/></linearGradient><linearGradient id='h' href='#g' x2='1'/><rect width='10' height='20' fill='url(#g)'/><path d='M20 10H40' stroke='url(#h)' stroke-width='8'/>", Blue, None)]
+    [InlineData("<rect width='40' height='20' fill='red' style='filter:hue-rotate(0deg) invert(1)'/>", "#00FFFF", "#00FFFF")]
+    [InlineData("<filter id='f' x='0' y='0' width='1' height='1'><feFlood flood-color='lime'/><feComposite in2='SourceGraphic' operator='in'/></filter><rect width='10' height='20' filter='url(#f)'/>", Lime, None)]
+    // A filter that refers to nothing is ignored.
+    [InlineData("<rect width='40' height='20' fill='red' filter='url(#missing)'/>", Red, Red)]
+    [InlineData("<clipPath id='c' clipPathUnits='objectBoundingBox'><circle cx='.125' cy='.5' r='.2'/><rect x='.9' width='.1' height='1'/></clipPath><rect width='40' height='20' fill='red' clip-path='url(#c)'/>", Red, None)]
+    [InlineData("<path d='M0 10H40' stroke='red' stroke-width='10' pathLength='4' stroke-dasharray='1 3'/>", Red, None)]
+    [InlineData("<style>rect{fill:blue} g > rect.first{fill:red}</style><g><rect class='first' width='10' height='20'/><rect x='20' width='20' height='20'/></g>", Red, Blue)]
+    // A path is drawn up to the first mistake in it.
+    [InlineData("<path fill='red' d='M0 0H10V20H0Z M20 0H40V20H20 oops'/>", Red, Red)]
+    // Pictures inside the picture and labels in HTML, which diagram programs write.
+    [InlineData("<image width='10' height='20' preserveAspectRatio='none' href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='4' fill='red'/%3E%3C/svg%3E\"/>", Red, None)]
+    [InlineData("<foreignObject width='10' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='width:10px;height:20px;background:red'></div></foreignObject>", Red, None)]
+    // Winding rules, em lengths and filter regions.
+    [InlineData("<clipPath id='c' clipPathUnits='objectBoundingBox' clip-rule='evenodd'><path d='M0 0H1V1H0Z M.5 0H1V1H.5Z'/></clipPath><rect width='40' height='20' fill='red' clip-path='url(#c)'/>", Red, None)]
+    [InlineData("<path d='M20 0V20' stroke='red' style='stroke-width:1em;font-size:32px'/>", Red, Red)]
+    [InlineData("<filter id='f' filterUnits='userSpaceOnUse' x='0' y='0' width='20' height='20'><feOffset/></filter><rect width='40' height='20' fill='red' filter='url(#f)'/>", Red, None)]
+    // The attribute takes plain numbers and the property needs units. A transform that breaks this is ignored.
+    [InlineData("<rect width='10' height='20' fill='red' transform='translate(25px)'/>", Red, None)]
+    [InlineData("<rect width='10' height='20' fill='red' style='transform:translate(25px)'/>", None, Red)]
+    [InlineData("<rect width='10' height='20' fill='red' style='transform:translate(25)'/>", Red, None)]
+    [InlineData("<rect width='10' height='20' fill='red' style='transform:rotate(1e307turn)'/>", Red, None)]
+    // Conditions of a style sheet are tested against the picture.
+    [InlineData("<style>rect{fill:red} @media (min-width:600px){rect{fill:blue}} @media screen and (max-width:100px){.a{fill:lime}} @supports (madeup:1){rect{fill:blue}}</style><rect width='10' height='20'/><rect class='a' x='20' width='20' height='20'/>", Red, Lime)]
+    // Embedded pictures and labels stay in their boxes.
+    [InlineData("<image width='10' height='20' preserveAspectRatio='xMinYMid slice' href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20'%3E%3Crect width='40' height='20' fill='red'/%3E%3C/svg%3E\"/>", Red, None)]
+    [InlineData("<foreignObject width='10' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='width:40px;height:20px;background:red'></div></foreignObject>", Red, None)]
+    [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='display:flex'><div style='width:10px;height:20px;background:red;opacity:0'></div><div style='width:30px;height:20px;background:red'></div></div></foreignObject>", None, Red)]
+    [InlineData("<pattern id='p' patternUnits='userSpaceOnUse' width='10' height='10' viewBox='0 0 100 100'><rect width='100%' height='100%' fill='red'/></pattern><rect width='40' height='20' fill='url(#p)'/>", Red, Red)]
+    [InlineData("<pattern id='p' patternUnits='userSpaceOnUse' width='20' height='20'><rect x='25%' width='25%' height='100%' fill='red'/></pattern><rect width='40' height='20' fill='url(#p)'/>", None, Red)]
+    [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='display:flex;visibility:hidden'><div style='width:20px;height:20px;background:red'></div><div style='width:20px;height:20px;background:red;visibility:visible'></div></div></foreignObject>", None, Red)]
+    [InlineData("<mask id='m' maskContentUnits='objectBoundingBox'><rect width='1.25%' height='5%' fill='white'/></mask><rect width='40' height='20' fill='red' mask='url(#m)'/>", Red, None)]
+    [InlineData("<path d='M0 10H1' stroke='red' pathLength='1e300' stroke-dasharray='1e-100 1e-100'/><rect width='40' height='20' fill='red'/>", Red, Red)]
+    [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='width:20px;height:20px;background:red!important;background:blue'></div></foreignObject>", Red, None)]
+    [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='font:4.5px/ 2 Arial'><span style='visibility:hidden'>A</span><div style='height:2px;background:red'></div></div></foreignObject>", Red, Red)]
+    [InlineData("<rect width='10' height='20' fill='red' style='transform:translateX(12.5px) scaleX(2)'/>", None, Red)]
+    [InlineData("<pattern id='b' patternUnits='userSpaceOnUse' width='20' height='20'><rect width='50%' height='100%' fill='red'/></pattern><pattern id='p' href='#b' viewBox='0 0 40 40'/><pattern id='q' href='#b' viewBox='0 0 20 20'/><rect width='20' height='20' fill='url(#p)'/><rect x='20' width='20' height='20' fill='url(#q)'/>", Red, None)]
+    [InlineData("<g font-size='5'><foreignObject width='40' height='20' style='font-size:2em'><div xmlns='http://www.w3.org/1999/xhtml' style='width:2em;height:20px;background:red'></div></foreignObject></g>", Red, None)]
+    [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='line-height:60px;font:6px Arial'><span style='visibility:hidden'>A</span><div style='height:12px;background:red'></div></div></foreignObject>", Red, Red)]
+    [InlineData("<filter id='f' filterUnits='userSpaceOnUse' x='0' y='0' width='20' height='20'><feFlood flood-color='red' x='0' y='-40' width='20' height='80'/><feOffset/></filter><rect width='20' height='20' transform='rotate(90 10 10)' filter='url(#f)'/>", Red, None)]
+    // Sizes in labels keep to their valid limits.
+    [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='width:100%;max-width:20px;height:20px;max-height:-1px;background:red'></div></foreignObject>", Red, None)]
+    [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='height:1px;min-height:20px;background:red'></div></foreignObject>", Red, Red)]
+    [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='font:6px/8px Arial'><span style='visibility:hidden'>A</span><br style='display:none'/><span style='visibility:hidden'>B</span><div style='height:8px;background:red'></div></div></foreignObject>", Red, Red)]
+    [InlineData("<filter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feColorMatrix values='0 0 0 0 1e10 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0'/></filter><rect width='40' height='20' fill='blue' filter='url(#f)'/>", Red, Red)]
+    public void DrawsWhatABrowserShows(string content, string left, string right) {
+        OfficeRasterImage image = Render(content);
+
+        Assert.Equal((left, right), (Color(image, 5), Color(image, 30)));
+    }
+
+    [Fact]
+    public void PercentagesKeepTheirSizeInAViewBoxBeyondTheLimits() {
+        byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20' viewBox='0 0 200000 100000'>" +
+            "<rect width='100%' height='100%' fill='red'/><rect x='50%' width='50%' height='100000' fill='blue'/></svg>");
+
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out int unsupported));
+
+        OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing!);
+        Assert.Equal(0, unsupported);
+        Assert.Equal(OfficeColor.Red, image.GetPixel(image.Width / 8, image.Height / 2));
+        Assert.Equal(OfficeColor.Blue, image.GetPixel(image.Width * 3 / 4, image.Height / 2));
+    }
+
+    [Theory]
+    [InlineData("<rect width='.0002' height='.0001' fill='url(#g)'/>", true)]
+    [InlineData("<path d='M0 0H.0002V.0001H0Z' fill='url(#g)'/>", true)]
+    [InlineData("<path d='M0 .00005H.0002' stroke='url(#g)' stroke-width='.0001'/>", false)]
+    public void OnlyShapesWithoutAnExtentLoseTheirBoxGradient(string shape, bool painted) {
+        byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20' viewBox='0 0 .0002 .0001'>" +
+            "<linearGradient id='g'><stop stop-color='red'/><stop offset='1' stop-color='blue'/></linearGradient>" + shape + "</svg>");
+
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out _));
+
+        Assert.Equal(painted, OfficeDrawingRasterRenderer.Render(drawing!).GetPixel(20, 10).A > 128);
+    }
+
+    [Theory]
+    [InlineData("", 188)]
+    [InlineData("color-interpolation-filters='sRGB'", 128)]
+    public void TranslucentPaintMixesInTheColorSpaceOfItsFilter(string attributes, int expected) {
+        OfficeRasterImage image = Render($"<filter id='f' x='0' y='0' width='1' height='1' {attributes}><feFlood flood-color='blue' result='b'/>" +
+            "<feMerge><feMergeNode in='b'/><feMergeNode in='SourceGraphic'/></feMerge></filter><rect width='40' height='20' fill='red' fill-opacity='.5' filter='url(#f)'/>");
+
+        Assert.InRange(image.GetPixel(20, 10).R, expected - 2, expected + 2);
+    }
+
+    [Fact]
+    public void TheOpacityOfSvgPaintDoesNotReachLabels() {
+        OfficeRasterImage image = Render("<foreignObject width='40' height='20' fill-opacity='0'><div xmlns='http://www.w3.org/1999/xhtml' style='font:bold 16px Arial;color:red'>MM</div></foreignObject>");
+
+        Assert.Contains(Enumerable.Range(0, 800), index => image.GetPixel(index % 40, index / 40) is { R: > 200, G: < 60, A: > 128 });
+    }
+
+    [Fact]
+    public void SpacingAfterTheLastWordMovesAnchoredText() {
+        double Left(string attributes) {
+            byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='100' height='40'><text x='90' y='30' text-anchor='end' word-spacing='20' xml:space='preserve'" + attributes + ">A </text></svg>");
+            Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out _));
+            OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing!);
+            return Enumerable.Range(0, 100).First(x => Enumerable.Range(0, 40).Any(y => image.GetPixel(x, y).A > 40));
+        }
+
+        Assert.InRange(Left(""), 50D, 60D);
+        Assert.Equal(Left(" rotate='0'"), Left(""), 1D);
+    }
+
+    [Fact]
+    public void TheRootBackgroundCanUseTheTextColor() {
+        byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20' style='color:red;background:currentcolor'/>");
+
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out _));
+
+        Assert.Equal(OfficeColor.Red, OfficeDrawingRasterRenderer.Render(drawing!).GetPixel(20, 10));
+    }
+
+    [Fact]
+    public void AnApostropheInAFontNameKeepsTheFallbacks() {
+        byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'><text x='5' y='15' font-size='8' font-family='\"Bob&apos;s-Regular\", Arial'>A</text></svg>");
+
+        string? used = null;
+        var options = new OfficeSvgDrawingReaderOptions { FontTextUsageObserver = (_, family, _) => used = family };
+
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, options, out _, out _));
+
+        Assert.Contains("Arial", OfficeFontFamilyParser.Parse(used));
+    }
+
+    [Theory]
+    [InlineData("style='transform:rotate(180deg)'")]
+    [InlineData("style='transform:rotate(180deg);transform-origin:50% 50%'")]
+    [InlineData("transform='rotate(180)' transform-origin='20 10'")]
+    public void TheRootTurnsAroundTheMiddleOfItsViewport(string attributes) {
+        byte[] svg = Encoding.UTF8.GetBytes($"<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20' viewBox='100 0 80 40' {attributes}><rect x='100' width='20' height='40' fill='red'/></svg>");
+
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out int unsupported));
+
+        Assert.Equal(0, unsupported);
+        OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing!);
+        Assert.Equal(0, image.GetPixel(5, 10).A);
+        Assert.Equal(OfficeColor.Red, image.GetPixel(35, 10));
+    }
+
+    [Fact]
+    public void StyleSheetWorkStaysLinearAndEndsWithAReport() {
+        string statements = string.Concat(Enumerable.Repeat("@a;", 400_000));
+        Assert.Equal(Red, Color(Render("<style>" + statements + "rect{fill:red}</style><rect width='10' height='20'/>"), 5));
+
+        string rules = string.Concat(Enumerable.Range(0, 2_000).Select(index => $".c{index}{{color:red}}"));
+        string labels = string.Concat(Enumerable.Repeat("<span>a</span>", 2_000));
+        byte[] svg = Encoding.UTF8.GetBytes(Document("<style>" + rules + "</style><foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml'>" + labels + "</div></foreignObject>"));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out _, out int unsupported));
+        Assert.Equal(1, unsupported);
+    }
+
+    [Fact]
+    public void PatternsThatNeedThemselvesAndDeepNestingEndWithoutUsingUpTheStack() {
+        string self = "<pattern id='p' width='1' height='1'><rect width='40' height='20' fill='red'/><rect width='40' height='20' fill='url(#p)'/></pattern><rect width='10' height='20' fill='url(#p)'/>";
+        string deep = "<pattern id='p0' width='1' height='1'><rect width='40' height='20' fill='red'/></pattern>" +
+            string.Concat(Enumerable.Range(1, 200).Select(index => $"<pattern id='p{index}' width='1' height='1'><rect width='40' height='20' fill='url(#p{index - 1})'/></pattern>")) +
+            "<rect width='10' height='20' fill='url(#p200)'/>";
+        string? color = null;
+        var thread = new Thread(() => {
+            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(Document(deep)), null, out _, out _));
+            color = Color(Render(self), 5);
+        }, 256 * 1024);
+        thread.Start();
+        thread.Join();
+
+        Assert.Equal(Red, color);
+    }
+
+    private static string Color(OfficeRasterImage image, int x) {
+        OfficeColor color = image.GetPixel(x, 10);
+        return color.A < 128 ? None : $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+    }
+
+    private static string Document(string content) =>
+        "<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='40' height='20'>" + content + "</svg>";
+
+    private static OfficeRasterImage Render(string content) {
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(Document(content)), null, out OfficeDrawing? drawing, out _));
+        return OfficeDrawingRasterRenderer.Render(drawing!);
+    }
+
+    [Theory]
+    // Browsers draw the same picture without these, so documents that need a complete picture keep it.
+    [InlineData("<metadata/><e:view xmlns:e='urn:editor'/><clipPath id='c'/><filter id='f'/><marker id='m'/><unknown/>", true)]
+    [InlineData("<style>@import url('https://example.com/a.css'); @keyframes k{to{opacity:0}} rect:hover{fill:red} :root{fill:blue}</style>", true)]
+    [InlineData("<rect width='0' height='5'/><path d='M1 1'/><line x1='0' y1='0' x2='9' y2='0' stroke='red' stroke-dasharray='0' stroke-linecap='null'/>", true)]
+    [InlineData("<g clip-path='url(#none)' mask='url(#none)' filter='url(#none)'><rect width='5' height='5' fill='url(#none)'/></g>", true)]
+    [InlineData("<foreignObject width='20' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='display:flex'>A</div></foreignObject>", true)]
+    // These would be missing or different.
+    [InlineData("<foreignObject width='20' height='20'><table xmlns='http://www.w3.org/1999/xhtml'><tr><td>A</td></tr></table></foreignObject>", false)]
+    [InlineData("<foreignObject width='20' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='background:linear-gradient(red,blue)'>A</div></foreignObject>", false)]
+    [InlineData("<foreignObject width='20' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='opacity:.5'>A</div></foreignObject>", false)]
+    [InlineData("<foreignObject width='20' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='letter-spacing:4px'>A</div></foreignObject>", false)]
+    [InlineData("<rect width='20' height='20' style='transform:translateZ(5px)'/>", false)]
+    [InlineData("<foreignObject width='20' height='20'><div xmlns='http://www.w3.org/1999/xhtml'><span style='border:1px solid red'>A</span></div></foreignObject>", false)]
+    [InlineData("<image width='5' height='5' href='https://example.com/a.png'/>", false)]
+    [InlineData("<style>rect:nth-child(2n){fill:red}</style><rect width='5' height='5'/>", false)]
+    [InlineData("<filter id='f'><feTurbulence/></filter><rect width='5' height='5' filter='url(#f)'/>", false)]
+    public void ReaderReportsOnlyWhatBrowsersWouldShow(string content, bool complete) {
+        byte[] svg = System.Text.Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'>" + content + "</svg>");
+
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out int unsupported));
+
+        Assert.NotNull(drawing);
+        Assert.Equal(complete, unsupported == 0);
+    }
+}

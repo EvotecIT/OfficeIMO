@@ -53,4 +53,28 @@ Describe 'Outlook mailbox migration commands' {
         $verification.IsSuccessful | Should -BeTrue
         $verification.ItemCount | Should -Be 1
     }
+
+    It 'migrates received mail with a DKIM signature, unless the caller chose to refuse loss' {
+        $source = Join-Path $TestDrive 'Received.pst'
+        $message = Join-Path $TestDrive 'received.eml'
+        $lines = 'DKIM-Signature: v=1; a=rsa-sha256; d=example.com; s=s; h=from:subject; bh=AAAA; b=AAAA', 'From: ada@example.com',
+            'To: bob@example.net', 'Subject: Received', 'Date: Mon, 02 Mar 2026 10:00:00 +0000', 'Message-ID: <1@example.com>', '', 'Text', ''
+        [IO.File]::WriteAllText($message, $lines -join "`r`n")
+        $pstWriterType = Get-TestPSWriteOfficeType -AssemblyName 'OfficeIMO.Email' -CommandName 'Convert-OfficeEmailStore' -TypeName 'OfficeIMO.Email.Store.EmailStorePstWriter'
+        $writer = $pstWriterType::Create($source)
+        try {
+            $null = $writer.AddItem($writer.AddFolder('Example'), (Open-OfficeEmail -Path $message))
+            $null = $writer.Complete()
+        } finally {
+            $writer.Dispose()
+        }
+
+        $migration = Convert-OfficeEmailStore -Path $source -OutputDirectory (Join-Path $TestDrive 'Received')
+        $migration.IsCommitted | Should -BeTrue
+        $migration.HasLoss | Should -BeTrue
+        $migration.Diagnostics.Code | Should -Contain 'EMAIL_TRANSPORT_SIGNATURE_INVALIDATED'
+
+        $refused = Convert-OfficeEmailStore -Path $source -OutputDirectory (Join-Path $TestDrive 'Refused') -AllowLoss:$false -ErrorAction SilentlyContinue
+        $refused.IsCommitted | Should -BeFalse
+    }
 }

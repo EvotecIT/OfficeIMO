@@ -94,7 +94,7 @@ internal sealed partial class OfficeRasterCanvas {
         return ToChannel(premultiplied / outputAlpha);
     }
 
-    private static double[] BlendHueSaturationLuminosity(double[] backdrop, double[] source, OfficeBlendMode mode) {
+    internal static double[] BlendHueSaturationLuminosity(double[] backdrop, double[] source, OfficeBlendMode mode) {
         switch (mode) {
             case OfficeBlendMode.Hue:
                 return SetLuminosity(SetSaturation(source, Saturation(backdrop)), Luminosity(backdrop));

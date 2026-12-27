@@ -1,5 +1,6 @@
 using OfficeIMO.Ocr;
 using OfficeIMO.Ocr.Process;
+using OfficeIMO.Processes.Internal;
 using OfficeIMO.Ocr.Tesseract;
 using Xunit;
 
@@ -13,7 +14,7 @@ public sealed class TesseractDiagnosticsTests {
     [InlineData("Estimating resolution as 447\nunknown provider warning\n", false, OfficeDiagnosticSeverity.Warning)]
     [InlineData("Estimating resolution as 447", true, OfficeDiagnosticSeverity.Warning)]
     public void OnlyCompleteKnownInformationalStderrCanPassReviewPolicy(string message, bool truncated, OfficeDiagnosticSeverity severity) {
-        OcrDiagnostic diagnostic = new TesseractOcrEngine().CreateStandardErrorDiagnostic(new OcrProcessResult {
+        OcrDiagnostic diagnostic = new TesseractOcrEngine().CreateStandardErrorDiagnostic(new OfficeProcessResult {
             StandardError = message, StandardErrorTruncated = truncated
         }, "tesseract-stderr")!;
         Assert.Equal(severity, diagnostic.Severity);

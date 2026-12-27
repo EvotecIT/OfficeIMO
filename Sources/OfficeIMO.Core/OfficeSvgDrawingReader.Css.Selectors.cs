@@ -106,12 +106,12 @@ public static partial class OfficeSvgDrawingReader {
     }
 
     private static bool MatchesSvgCompound(XElement element, string compound, XNamespace svgNamespace) {
-        if (!IsNativeSvgElement(element, svgNamespace)) return false;
-        if (compound.Length == 0 || compound.IndexOf(':') >= 0) return false;
+        if (!IsNativeSvgElement(element, svgNamespace) && element.Name.NamespaceName != SvgHtmlNamespace) return false;
+        if (compound.Length == 0) return false;
         int index = 0;
-        if (compound[0] != '#' && compound[0] != '.' && compound[0] != '[') {
+        if (!IsSvgSelectorMarker(compound[0])) {
             int start = index;
-            while (index < compound.Length && compound[index] != '#' && compound[index] != '.' && compound[index] != '[') index++;
+            while (index < compound.Length && !IsSvgSelectorMarker(compound[index])) index++;
             string type = compound.Substring(start, index - start);
             if (type != "*" && !element.Name.LocalName.Equals(type, StringComparison.Ordinal)) return false;
         }
@@ -126,6 +126,9 @@ public static partial class OfficeSvgDrawingReader {
                     new[] { ' ', '\t', '\n', '\r', '\f' },
                     StringSplitOptions.RemoveEmptyEntries);
                 if (!classes.Contains(className, StringComparer.Ordinal)) return false;
+            } else if (marker == ':') {
+                string state = ReadSvgSelectorName(compound, ref index);
+                if (state == "root" ? element.Parent != null : state != "first-child" || element.Parent != null && element.Parent.Elements().First() != element) return false;
             } else if (marker == '[') {
                 int close = compound.IndexOf(']', index);
                 if (close < 0) return false;
@@ -146,9 +149,19 @@ public static partial class OfficeSvgDrawingReader {
         return true;
     }
 
+    private static bool IsSvgSelectorMarker(char character) => character is '#' or '.' or '[' or ':';
+
+    /// <summary>Whether a selector only matches while somebody uses the page, as <c>:hover</c> does.</summary>
+    private static bool IsInteractiveSvgSelector(string selector) {
+        foreach (string state in new[] { ":hover", ":active", ":focus", ":visited", ":target" }) {
+            if (selector.IndexOf(state, StringComparison.OrdinalIgnoreCase) >= 0) return selector.IndexOf(":not(", StringComparison.OrdinalIgnoreCase) < 0;
+        }
+        return false;
+    }
+
     private static string ReadSvgSelectorName(string text, ref int index) {
         int start = index;
-        while (index < text.Length && text[index] != '#' && text[index] != '.' && text[index] != '[') index++;
+        while (index < text.Length && !IsSvgSelectorMarker(text[index])) index++;
         return text.Substring(start, index - start);
     }
 
@@ -159,7 +172,7 @@ public static partial class OfficeSvgDrawingReader {
         specificity = default;
         parts = Array.Empty<SvgSelectorPart>();
         if (selector.Length > MaximumSvgCssSelectorLength) return false;
-        if (selector.IndexOf('+') >= 0 || selector.IndexOf('~') >= 0 || selector.IndexOf(':') >= 0 ||
+        if (selector.IndexOf('+') >= 0 || selector.IndexOf('~') >= 0 ||
             selector.IndexOf('|') >= 0 || selector.IndexOf('\\') >= 0 ||
             selector.IndexOf('(') >= 0 || selector.IndexOf(')') >= 0 ||
             selector.IndexOf("^=", StringComparison.Ordinal) >= 0 || selector.IndexOf("$=", StringComparison.Ordinal) >= 0 ||
@@ -173,18 +186,18 @@ public static partial class OfficeSvgDrawingReader {
             string compound = part.Compound;
             if (!HasSupportedSvgCompoundSelectorSyntax(compound)) return false;
             int cursor = 0;
-            if (compound[cursor] != '#' && compound[cursor] != '.' && compound[cursor] != '[') {
-                while (cursor < compound.Length && compound[cursor] != '#' && compound[cursor] != '.' && compound[cursor] != '[') cursor++;
+            if (!IsSvgSelectorMarker(compound[cursor])) {
+                while (cursor < compound.Length && !IsSvgSelectorMarker(compound[cursor])) cursor++;
                 if (compound[0] != '*') types++;
             }
             while (cursor < compound.Length) {
                 char marker = compound[cursor++];
                 if (marker == '#') {
                     ids++;
-                    while (cursor < compound.Length && compound[cursor] != '#' && compound[cursor] != '.' && compound[cursor] != '[') cursor++;
-                } else if (marker == '.') {
+                    while (cursor < compound.Length && !IsSvgSelectorMarker(compound[cursor])) cursor++;
+                } else if (marker is '.' or ':') {
                     classes++;
-                    while (cursor < compound.Length && compound[cursor] != '#' && compound[cursor] != '.' && compound[cursor] != '[') cursor++;
+                    while (cursor < compound.Length && !IsSvgSelectorMarker(compound[cursor])) cursor++;
                 } else if (marker == '[') {
                     classes++;
                     int close = compound.IndexOf(']', cursor);
@@ -208,9 +221,9 @@ public static partial class OfficeSvgDrawingReader {
     private static bool HasSupportedSvgCompoundSelectorSyntax(string compound) {
         if (compound.Length == 0) return false;
         int cursor = 0;
-        if (compound[cursor] != '#' && compound[cursor] != '.' && compound[cursor] != '[') {
+        if (!IsSvgSelectorMarker(compound[cursor])) {
             int nameStart = cursor;
-            while (cursor < compound.Length && compound[cursor] != '#' && compound[cursor] != '.' && compound[cursor] != '[') cursor++;
+            while (cursor < compound.Length && !IsSvgSelectorMarker(compound[cursor])) cursor++;
             string typeName = compound.Substring(nameStart, cursor - nameStart);
             if (typeName != "*" && !IsSupportedSvgSelectorIdentifier(typeName)) return false;
         }
@@ -218,8 +231,12 @@ public static partial class OfficeSvgDrawingReader {
             char marker = compound[cursor++];
             if (marker is '#' or '.') {
                 int nameStart = cursor;
-                while (cursor < compound.Length && compound[cursor] != '#' && compound[cursor] != '.' && compound[cursor] != '[') cursor++;
+                while (cursor < compound.Length && !IsSvgSelectorMarker(compound[cursor])) cursor++;
                 if (!IsSupportedSvgSelectorIdentifier(compound.Substring(nameStart, cursor - nameStart))) return false;
+                continue;
+            }
+            if (marker == ':') {
+                if (ReadSvgSelectorName(compound, ref cursor) is not ("root" or "first-child")) return false;
                 continue;
             }
             if (marker != '[') return false;

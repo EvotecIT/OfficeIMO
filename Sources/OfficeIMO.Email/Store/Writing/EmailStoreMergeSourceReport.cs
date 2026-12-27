@@ -13,7 +13,7 @@ public sealed class EmailStoreMergeSourceReport {
         DuplicateItems = duplicateItems;
         ItemsSkipped = skippedItems;
         RetryCount = retryCount;
-        Completed = completed;
+        IsComplete = completed;
         WasTruncated = wasTruncated;
     }
 
@@ -34,7 +34,7 @@ public sealed class EmailStoreMergeSourceReport {
     /// <summary>Transient I/O retries consumed.</summary>
     public int RetryCount { get; }
     /// <summary>Whether enumeration reached the end of this source without a source-level error.</summary>
-    public bool Completed { get; }
+    public bool IsComplete { get; }
     /// <summary>Whether the item budget stopped or prevented enumeration of this source.</summary>
     public bool WasTruncated { get; }
 }
