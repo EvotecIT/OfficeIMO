@@ -73,7 +73,8 @@ internal static class OfficeOpenXmlChartExReader {
     internal static OfficeChartSnapshot AsWaterfall(OfficeChartSnapshot snapshot, OfficeXmlNode chartSpace, bool cells = false) {
         List<XElement> stored = ShownSeries(Parse(chartSpace), stored: !cells);
         return snapshot.WithData(OfficeChartType.Waterfall, new OfficeChartData(snapshot.Data.Categories, snapshot.Data.Series.Select((series, index) =>
-            (index < stored.Count && stored[index].Element(Cx + "tx")?.Element(Cx + "txData")?.Element(Cx + "v") is { Value: "" }
+            (index < stored.Count && stored[index].Element(Cx + "tx")?.Element(Cx + "txData")?.Element(Cx + "v") is { Value: "" } &&
+                !(cells && stored[index].Element(Cx + "tx")!.Element(Cx + "txData")!.Element(Cx + "f") is { Value.Length: > 0 })
                 ? series with { Name = string.Empty } : series) with { ChartType = null }).ToArray()));
     }
 
