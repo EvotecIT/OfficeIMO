@@ -223,19 +223,19 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>
-        /// A row that no word sizes needs an inch beside the picture, measured across the column: the paragraph's
+        /// A row that no word sizes needs the same room beside the picture as any other, measured across the column: the paragraph's
         /// indents then narrow the row inside that room.
         /// </summary>
         private static RichTextRowFrame ResolveColumnRowFrame(double left, double width, (double X, double Width) column,
             double top, double height, IReadOnlyList<TextExclusionBounds> exclusions) {
             RichTextRowFrame row = ResolveTextRowFrame(Math.Min(column.X, left), Math.Max(column.X + column.Width, left + width) - Math.Min(column.X, left),
-                top, height, MinimumWrappedLineWidth, exclusions);
+                top, height, MinimumTextGapWidth, exclusions);
             RichTextInterval[] inside = row.Intervals.Select(slot => {
                 double start = Math.Max(left, slot.X);
                 return new RichTextInterval(start, Math.Min(left + width, slot.X + slot.Width) - start);
             }).Where(slot => slot.Width > RichTextWidthTolerance).ToArray();
             return inside.Length > 0 ? new RichTextRowFrame(inside, row.Gap)
-                : ResolveTextRowFrame(left, width, top, height, MinimumWrappedLineWidth, exclusions);
+                : ResolveTextRowFrame(left, width, top, height, MinimumTextGapWidth, exclusions);
         }
 
         /// <summary>Retains heading policy while composing the same picture-aware rows used by paragraph flow.</summary>

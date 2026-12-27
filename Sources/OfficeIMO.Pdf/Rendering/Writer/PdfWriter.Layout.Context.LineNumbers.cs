@@ -41,9 +41,6 @@ internal static partial class PdfWriter {
             if (numbered) NumberLine(y + height * .22D);
         }
 
-        /// <summary>The narrowest room beside a floating object that Word still uses for a line.</summary>
-        private const double MinimumWrappedLineWidth = 72D;
-
         private void NumberLine(double baseline) {
             if (!NumbersLines || currentPageBaseOptions.LineNumbering is not { } numbering) return;
             long number = lastLineNumber.HasValue ? lastLineNumber.Value + 1 : numbering.Start;

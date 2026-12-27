@@ -335,4 +335,37 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(Baseline(without, "CELL"), Baseline(with, "CELL"), 2);
         Assert.Equal(Baseline(without, "END"), Baseline(with, "END"), 2);
     }
+
+    // A box that leaves this much of the text's width free on its left. Its own paragraph starts at the top of the page.
+    private static string BoxBesideGap(double gap, double height) => AnchoredShape("rect", 523.3D - gap, height)
+        .Replace($"<wp:positionH relativeFrom=\"page\"><wp:posOffset>{Emus(100D)}", $"<wp:positionH relativeFrom=\"column\"><wp:posOffset>{Emus(gap)}")
+        .Replace($"<wp:positionV relativeFrom=\"page\"><wp:posOffset>{Emus(150D)}", "<wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0")
+        .Replace("<wp:wrapNone/>", "<wp:wrapSquare wrapText=\"bothSides\"/>");
+
+    // A line that a wrap outline leaves no room for moves down in steps of its own height. A plain box lets it start right below.
+    [Theory]
+    [InlineData(true, 20D)]
+    [InlineData(true, 40D)]
+    [InlineData(false, 40D)]
+    public void SaveAsPdf_LineStepsDownAWrapOutline(bool outline, double height) {
+        string box = BoxBesideGap(0D, height);
+        if (outline) box = box.Replace("<wp:wrapSquare wrapText=\"bothSides\"/>", "<wp:wrapThrough wrapText=\"bothSides\"><wp:wrapPolygon edited=\"0\"><wp:start x=\"0\" y=\"0\"/>" +
+            "<wp:lineTo x=\"0\" y=\"21600\"/><wp:lineTo x=\"21600\" y=\"21600\"/><wp:lineTo x=\"21600\" y=\"0\"/><wp:lineTo x=\"0\" y=\"0\"/></wp:wrapPolygon></wp:wrapThrough>");
+        using PdfPigDocument plain = Render(Paragraph("FIRST", 240) + Paragraph("SECOND", 240));
+        using PdfPigDocument pdf = Render(Paragraph("FIRST", 240, box) + Paragraph("SECOND", 240));
+        double line = Baseline(plain, "FIRST") - Baseline(plain, "SECOND");
+        Assert.Equal(outline ? Math.Ceiling(height / line) * line : height, Baseline(plain, "FIRST") - Baseline(pdf, "FIRST"), 0.1D);
+    }
+
+    // An empty paragraph keeps its line beside the drawing it anchors, like a word does, where a quarter of an inch is free.
+    [Theory]
+    [InlineData(17.5D, false)]
+    [InlineData(18.5D, true)]
+    [InlineData(60D, true)]
+    public void SaveAsPdf_EmptyLineNeedsAQuarterInchBesideItsDrawing(double gap, bool used) {
+        using PdfPigDocument plain = Render(Paragraph("FIRST", 240) + Paragraph("INCOMPREHENSIBLE", 240));
+        using PdfPigDocument pdf = Render(Paragraph(null, 240, BoxBesideGap(gap, 50D)) + Paragraph("INCOMPREHENSIBLE", 240));
+        double line = Baseline(plain, "FIRST") - Baseline(plain, "INCOMPREHENSIBLE");
+        Assert.Equal(used ? 50D : 50D + line, Baseline(plain, "FIRST") - Baseline(pdf, "INCOMPREHENSIBLE"), 0.1D);
+    }
 }
