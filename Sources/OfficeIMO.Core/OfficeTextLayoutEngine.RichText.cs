@@ -316,7 +316,7 @@ internal static partial class OfficeTextLayoutEngine {
         builder.SetOffset(ResolveLineOffset(currentParagraphIndent, firstVisualLine: true));
         bool atParagraphStart = true;
         bool clipped = inputTruncated;
-        bool processingStopped = false;
+        bool processingStopped = false, endsWithHiddenSpace = false;
 
         IEnumerable<RichTextToken> sourceTokens = CreateRichTextTokens(runs, cancellationToken, preserveTabs: tabStops != null);
         if (nativeFlowLineEnds != null) sourceTokens = ApplyNativeFlowLineEnds(sourceTokens, nativeFlowLineEnds, nativeGeneratedHyphens, cancellationToken);
@@ -339,6 +339,18 @@ internal static partial class OfficeTextLayoutEngine {
                 builder.AddGeneratedHyphen(token.Run);
                 builder.SourceTextEnd = token.SourceEnd;
                 continue;
+            }
+            // Spaces that don't fit stay at the end of their line, and only what follows them starts another.
+            if (endsWithHiddenSpace && !token.IsWhitespace) {
+                endsWithHiddenSpace = false;
+                if (!token.HardBreak) {
+                    if (!AddRichTextLine(lines, builder)) {
+                        clipped = true;
+                        processingStopped = true;
+                        break;
+                    }
+                    builder.SetOffset(ResolveLineOffset(currentParagraphIndent, firstVisualLine: false));
+                }
             }
             if (token.HardBreak) {
                 builder.SourceTextEnd = token.SourceEnd;
@@ -408,6 +420,12 @@ internal static partial class OfficeTextLayoutEngine {
             if (nativeFlowLineEnds != null && token.IsWhitespace && !builder.IsEmpty
                 && builder.MeasureWidthAfter(token) > availableWidth
                 && (token.SourceEnd == sourceLength || ContainsSourceEnd(nativeFlowLineEnds, token.SourceEnd))) {
+                builder.SourceTextEnd = token.SourceEnd;
+                continue;
+            }
+            if (wrap && measure.KeepsStyledWords && token.IsWhitespace && !builder.IsEmpty
+                && (endsWithHiddenSpace || builder.MeasureWidthAfter(token) > availableWidth)) {
+                endsWithHiddenSpace = true;
                 builder.SourceTextEnd = token.SourceEnd;
                 continue;
             }

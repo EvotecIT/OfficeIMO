@@ -268,7 +268,7 @@ namespace OfficeIMO.Visio {
                     return !connector.HasExplicitLineColorTrans;
                 case "FillPattern":
                 case "FillForegnd":
-                    return true;
+                    return connector.NativeFillCell(cellName) == null;
                 default:
                     return false;
             }
@@ -301,6 +301,9 @@ namespace OfficeIMO.Visio {
                     return true;
                 case "LineColorTrans":
                     WriteConnectorLineTransparency(writer, ns, connector);
+                    return true;
+                case "FillPattern" or "FillForegnd" when connector.NativeFillCell(cellName) is XElement fill:
+                    fill.WriteTo(writer);
                     return true;
                 case "FillPattern":
                     WriteCell(writer, ns, "FillPattern", 0);

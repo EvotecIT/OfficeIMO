@@ -9,12 +9,11 @@ internal static partial class VisioPngRenderer {
         OfficeRichTextBlockLayout layout = VisioRichTextLayout.Create(projection, style, width, ref y, ref height,
             canvas.MeasureText, canvas.CancellationToken);
         if (ResolveTextBackground(style) is OfficeColor background && background.A > 0) {
-            OfficeTextBlockBackgroundBounds bounds = VisioRichTextLayout.Background(layout, projection, style,
-                x, y, width, height, canvas.Supersampling * 3D, canvas.Supersampling * 2D);
+            OfficeTextBlockBackgroundBounds bounds = VisioRichTextLayout.Background(layout, style, x, y, width, height);
             canvas.DrawRichTextBackground(bounds, background, rotationRadians, x, pivotY);
         }
         canvas.DrawRichText(layout, x - width / 2D, y - height / 2D, width, height,
-            projection.RenderAlignment, VisioDrawingTextAlignment.ToOfficeTextVerticalAlignment(style?.VerticalAlignment),
+            OfficeAlignment.Left, VisioDrawingTextAlignment.ToOfficeTextVerticalAlignment(style?.VerticalAlignment),
             rotationRadians, x, pivotY);
     }
 }

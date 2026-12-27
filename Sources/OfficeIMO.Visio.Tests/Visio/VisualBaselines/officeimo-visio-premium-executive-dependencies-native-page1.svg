@@ -10,8 +10,8 @@
     </g>
     <g data-visio-shape-id="sales-label" data-visio-nameu="Text Box">
       <path d="M 93.6 362.227 L 232.8 362.227 L 232.8 329.587 L 93.6 329.587 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
-      <rect data-officeimo-text-background="true" x="142.8" y="335.773" width="40.8" height="20.267" fill="#FFFFFF" />
-      <text x="163.2" y="344.573" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#144B78">
+      <rect data-officeimo-text-background="true" x="145.8" y="337.907" width="34.8" height="16" fill="#FFFFFF" />
+      <text x="163.2" y="345.373" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#144B78">
         <tspan x="163.2" dy="0">Sales</tspan>
       </text>
     </g>
@@ -25,8 +25,8 @@
     </g>
     <g data-visio-shape-id="portal-label" data-visio-nameu="Text Box">
       <path d="M 292.32 367.027 L 517.92 367.027 L 517.92 334.387 L 292.32 334.387 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
-      <rect data-officeimo-text-background="true" x="384.653" y="340.573" width="40.933" height="20.267" fill="#FFFFFF" />
-      <text x="405.12" y="349.373" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#144B78">
+      <rect data-officeimo-text-background="true" x="387.653" y="342.707" width="34.933" height="16" fill="#FFFFFF" />
+      <text x="405.12" y="350.173" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#144B78">
         <tspan x="405.12" dy="0">Portal</tspan>
       </text>
     </g>
@@ -40,8 +40,8 @@
     </g>
     <g data-visio-shape-id="checkout-label" data-visio-nameu="Text Box">
       <path d="M 534.24 367.027 L 759.84 367.027 L 759.84 334.387 L 534.24 334.387 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
-      <rect data-officeimo-text-background="true" x="615.64" y="340.573" width="62.8" height="20.267" fill="#FFFFFF" />
-      <text x="647.04" y="349.373" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#144B78">
+      <rect data-officeimo-text-background="true" x="618.64" y="342.707" width="56.8" height="16" fill="#FFFFFF" />
+      <text x="647.04" y="350.173" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#144B78">
         <tspan x="647.04" dy="0">Checkout</tspan>
       </text>
     </g>
@@ -53,8 +53,8 @@
     </g>
     <g data-visio-shape-id="risk-label" data-visio-nameu="Text Box">
       <path d="M 780.96 371.827 L 996.96 371.827 L 996.96 339.187 L 780.96 339.187 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
-      <rect data-officeimo-text-background="true" x="872.227" y="345.373" width="33.467" height="20.267" fill="#FFFFFF" />
-      <text x="888.96" y="354.173" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#144B78">
+      <rect data-officeimo-text-background="true" x="875.227" y="347.507" width="27.467" height="16" fill="#FFFFFF" />
+      <text x="888.96" y="354.973" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#144B78">
         <tspan x="888.96" dy="0">Risk</tspan>
       </text>
     </g>
@@ -68,8 +68,8 @@
     </g>
     <g data-visio-shape-id="payments-label" data-visio-nameu="Text Box">
       <path d="M 1018.08 367.027 L 1243.68 367.027 L 1243.68 334.387 L 1018.08 334.387 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
-      <rect data-officeimo-text-background="true" x="1097.68" y="340.573" width="66.4" height="20.267" fill="#FFFFFF" />
-      <text x="1130.88" y="349.373" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#144B78">
+      <rect data-officeimo-text-background="true" x="1100.68" y="342.707" width="60.4" height="16" fill="#FFFFFF" />
+      <text x="1130.88" y="350.173" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#144B78">
         <tspan x="1130.88" dy="0">Payments</tspan>
       </text>
     </g>
@@ -82,8 +82,8 @@
     </g>
     <g data-visio-shape-id="ledger-label" data-visio-nameu="Text Box">
       <path d="M 1260 367.027 L 1485.6 367.027 L 1485.6 334.387 L 1260 334.387 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
-      <rect data-officeimo-text-background="true" x="1348.733" y="340.573" width="48.133" height="20.267" fill="#FFFFFF" />
-      <text x="1372.8" y="349.373" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#144B78">
+      <rect data-officeimo-text-background="true" x="1351.733" y="342.707" width="42.133" height="16" fill="#FFFFFF" />
+      <text x="1372.8" y="350.173" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#144B78">
         <tspan x="1372.8" dy="0">Ledger</tspan>
       </text>
     </g>
@@ -96,20 +96,20 @@
     </g>
     <g data-visio-shape-id="warehouse-label" data-visio-nameu="Text Box">
       <path d="M 776.16 559.027 L 1001.76 559.027 L 1001.76 526.387 L 776.16 526.387 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
-      <rect data-officeimo-text-background="true" x="853.893" y="532.573" width="70.133" height="20.267" fill="#FFFFFF" />
-      <text x="888.96" y="541.373" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#144B78">
+      <rect data-officeimo-text-background="true" x="856.893" y="534.707" width="64.133" height="16" fill="#FFFFFF" />
+      <text x="888.96" y="542.173" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#144B78">
         <tspan x="888.96" dy="0">Warehouse</tspan>
       </text>
     </g>
     <g data-visio-shape-id="title" data-visio-nameu="Text Box">
       <path d="M 76.8 147.493 L 1507.2 147.493 L 1507.2 81.6 L 76.8 81.6 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
-      <text x="792" y="111.613" font-family="Aptos Display" font-size="29.333" text-anchor="middle" dominant-baseline="middle" fill="#000000" font-weight="700">
+      <text x="792" y="113.373" font-family="Aptos Display" font-size="29.333" text-anchor="middle" dominant-baseline="middle" fill="#000000" font-weight="700">
         <tspan x="792" dy="0">Revenue Platform - Critical Path</tspan>
       </text>
     </g>
     <g data-visio-shape-id="warehouse-dg-Status-0" data-visio-nameu="OfficeIMO Data Graphic Badge">
       <path d="M 1015.68 483.187 L 1126.08 483.187 L 1126.08 456.307 L 1015.68 456.307 Z" data-officeimo-preserved-geometry="true" fill="#FFF7ED" stroke="#EA580C" stroke-width="0.96" />
-      <text x="1070.88" y="468.747" font-family="Aptos" font-size="10" text-anchor="middle" dominant-baseline="middle" fill="#7C2D12" font-weight="700">
+      <text x="1070.88" y="469.347" font-family="Aptos" font-size="10" text-anchor="middle" dominant-baseline="middle" fill="#7C2D12" font-weight="700">
         <tspan x="1070.88" dy="0">Status: Watch</tspan>
       </text>
     </g>
@@ -121,55 +121,55 @@
     </g>
     <g data-visio-shape-id="warehouse-dg-Slo-1-label" data-visio-nameu="Text Box">
       <path d="M 1015.68 522.547 L 1121.28 522.547 L 1121.28 501.427 L 1015.68 501.427 Z" data-officeimo-preserved-geometry="true" fill="none" stroke="none" />
-      <text x="1068.48" y="510.987" font-family="Aptos" font-size="10" text-anchor="middle" dominant-baseline="middle" fill="#0F172A" font-weight="700">
+      <text x="1068.48" y="511.587" font-family="Aptos" font-size="10" text-anchor="middle" dominant-baseline="middle" fill="#0F172A" font-weight="700">
         <tspan x="1068.48" dy="0">SLO: 91</tspan>
       </text>
     </g>
     <g data-visio-connector-id="sales-portal">
       <path d="M 206.4 277.747 L 262.56 277.747 L 262.56 277.747 L 302.88 277.747" fill="none" stroke="#515D71" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="13.44 9.6" />
       <path data-officeimo-connector-arrow="end" d="M 318.72 277.747 L 302.88 272.467 L 302.88 283.027 Z" fill="#515D71" stroke="none" />
-      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="222.72" y="243.587" width="79.68" height="18.4" fill="#FFFFFF" />
-      <text x="262.56" y="251.587" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#344054">
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="225.72" y="245.587" width="73.68" height="14.4" fill="#FFFFFF" />
+      <text x="262.56" y="252.307" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#344054">
         <tspan x="262.56" dy="0">qualified lead</tspan>
       </text>
     </g>
     <g data-visio-connector-id="portal-checkout">
       <path d="M 491.52 277.747 L 530.88 277.747 L 530.88 277.747 L 544.8 277.747" fill="none" stroke="#515D71" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="13.44 9.6" />
       <path data-officeimo-connector-arrow="end" d="M 560.64 277.747 L 544.8 272.467 L 544.8 283.027 Z" fill="#515D71" stroke="none" />
-      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="509.82" y="243.587" width="32.52" height="18.4" fill="#FFFFFF" />
-      <text x="526.08" y="251.587" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#344054">
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="512.82" y="245.587" width="26.52" height="14.4" fill="#FFFFFF" />
+      <text x="526.08" y="252.307" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#344054">
         <tspan x="526.08" dy="0">order</tspan>
       </text>
     </g>
     <g data-visio-connector-id="checkout-risk">
       <path d="M 733.44 277.747 L 780 277.747 L 780 277.747 L 791.52 277.747" fill="none" stroke="#515D71" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="13.44 9.6" />
       <path data-officeimo-connector-arrow="end" d="M 807.36 277.747 L 791.52 272.467 L 791.52 283.027 Z" fill="#515D71" stroke="none" />
-      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="752.52" y="243.587" width="35.76" height="18.4" fill="#FFFFFF" />
-      <text x="770.4" y="251.587" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#344054">
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="755.52" y="245.587" width="29.76" height="14.4" fill="#FFFFFF" />
+      <text x="770.4" y="252.307" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#344054">
         <tspan x="770.4" dy="0">score</tspan>
       </text>
     </g>
     <g data-visio-connector-id="risk-payments">
       <path d="M 970.56 277.747 L 1021.92 277.747 L 1021.92 277.747 L 1028.64 277.747" fill="none" stroke="#515D71" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="13.44 9.6" />
       <path data-officeimo-connector-arrow="end" d="M 1044.48 277.747 L 1028.64 272.467 L 1028.64 283.027 Z" fill="#515D71" stroke="none" />
-      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="979.74" y="243.587" width="55.56" height="18.4" fill="#FFFFFF" />
-      <text x="1007.52" y="251.587" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#344054">
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="982.74" y="245.587" width="49.56" height="14.4" fill="#FFFFFF" />
+      <text x="1007.52" y="252.307" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#344054">
         <tspan x="1007.52" dy="0">approved</tspan>
       </text>
     </g>
     <g data-visio-connector-id="payments-ledger">
       <path d="M 1217.28 277.747 L 1271.04 277.747 L 1271.04 277.747 L 1286.4 277.747" fill="none" stroke="#007EA7" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
       <path data-officeimo-connector-arrow="end" d="M 1286.4 277.747 L 1270.56 272.467 L 1270.56 283.027 Z" fill="#007EA7" stroke="none" />
-      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="1233.9" y="243.587" width="35.88" height="18.4" fill="#FFFFFF" />
-      <text x="1251.84" y="251.587" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#005677">
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="1236.9" y="245.587" width="29.88" height="14.4" fill="#FFFFFF" />
+      <text x="1251.84" y="252.307" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#005677">
         <tspan x="1251.84" dy="0">settle</tspan>
       </text>
     </g>
     <g data-visio-connector-id="checkout-warehouse">
       <path d="M 733.44 277.747 L 733.44 349.747 L 802.56 349.747 L 802.56 453.907" fill="none" stroke="#007EA7" stroke-width="1.92" stroke-linecap="round" stroke-linejoin="round" />
       <path data-officeimo-connector-arrow="end" d="M 802.56 469.747 L 807.84 453.907 L 797.28 453.907 Z" fill="#007EA7" stroke="none" />
-      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="748.25" y="315.587" width="45.72" height="18.4" fill="#FFFFFF" />
-      <text x="771.11" y="323.587" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#005677">
+      <rect data-officeimo-text-background="true" data-officeimo-connector-label-background="true" x="751.25" y="317.587" width="39.72" height="14.4" fill="#FFFFFF" />
+      <text x="771.11" y="324.307" font-family="Aptos" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#005677">
         <tspan x="771.11" dy="0">reserve</tspan>
       </text>
     </g>

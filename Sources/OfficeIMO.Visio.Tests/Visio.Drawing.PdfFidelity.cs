@@ -148,9 +148,11 @@ public sealed class VisioDrawingPdfFidelityTests {
     }
 
     private static IEnumerable<OfficeColor> LabelBackings(OfficeDrawing scene, string label) =>
-        scene.Elements.OfType<OfficeDrawingEffectGroup>()
-            .Select(group => group.Drawing)
-            .Where(local => local.Elements.OfType<OfficeDrawingRichText>().Any(text => text.PlainText.Contains(label)))
+        // The backing is drawn right before its text.
+        scene.Elements.TakeWhile(element => element is not OfficeDrawingEffectGroup group
+                || !group.Drawing.Elements.OfType<OfficeDrawingRichText>().Any(text => text.PlainText.Contains(label)))
+            .Reverse().Take(1).OfType<OfficeDrawingEffectGroup>().Select(group => group.Drawing)
+            .Where(local => !local.Elements.OfType<OfficeDrawingRichText>().Any())
             .SelectMany(local => local.Shapes.Select(item => item.Shape.FillColor).OfType<OfficeColor>());
 
     private static VisioPdfExportOptions DiagramOptions(Action<OfficeConversionReport>? onReport = null) => new() { Mode = VisioPdfProjectionMode.DiagramPages, OnReport = onReport };

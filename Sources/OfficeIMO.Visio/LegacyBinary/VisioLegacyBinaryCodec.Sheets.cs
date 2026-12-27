@@ -6,12 +6,22 @@ namespace OfficeIMO.Visio {
         private XElement ReadMaster(VisioBinaryContainer.Node node, string name) {
             var master = new XElement(Ns + "Master", Id(node.Id), new XAttribute("Name", name), new XAttribute("NameU", name));
             var shapes = new List<ShapeEntry>();
+            List<uint>? order = null;
             foreach (var child in node.Children) {
-                if (child.Type == 0x46) master.Add(ReadSheet(Chunks(child), "PageSheet", child.Id));
+                if (child.Type == 0x46) {
+                    var sheet = Chunks(child);
+                    order = MemberOrder(sheet);
+                    master.Add(ReadSheet(sheet, "PageSheet", child.Id));
+                }
                 else if (child.Type is 0x47 or 0x48 or 0x4d or 0x4e)
                     shapes.Add(ReadShape(Chunks(child), child.Id));
             }
-            master.Add(AssembleShapes(shapes));
+            master.Add(AssembleShapes(shapes, order));
+            foreach (var entry in shapes) {
+                int[] rows = entry.Xml.Elements(Ns + "Geom").Select(OutlineRows).ToArray();
+                _masterRows[(node.Id, entry.Id)] = rows;
+                if (entry.Parent is 0 or uint.MaxValue && !_masterRows.ContainsKey((node.Id, uint.MaxValue))) _masterRows.Add((node.Id, uint.MaxValue), rows);
+            }
             return master;
         }
 
@@ -21,6 +31,7 @@ namespace OfficeIMO.Visio {
                 new XAttribute("Background", (node.Format & 1) == 0 ? "1" : "0"));
             var shapes = new List<ShapeEntry>();
             int sheetStart = -1;
+            List<uint>? order = null;
             for (int i = 0; i < chunks.Count; i++) {
                 var chunk = chunks[i];
                 if (chunk.Type == 0x15) {
@@ -28,7 +39,12 @@ namespace OfficeIMO.Visio {
                     if (background != uint.MaxValue) page.SetAttributeValue("BackPage", background);
                 } else if (chunk.Type == 0x46) sheetStart = i;
                 else if (chunk.Type is 0x47 or 0x48 or 0x4d or 0x4e) {
-                    if (sheetStart >= 0) { page.Add(ReadSheet(chunks.GetRange(sheetStart, i - sheetStart), "PageSheet", 0)); sheetStart = -1; }
+                    if (sheetStart >= 0) {
+                        var sheet = chunks.GetRange(sheetStart, i - sheetStart);
+                        order = MemberOrder(sheet);
+                        page.Add(ReadSheet(sheet, "PageSheet", 0));
+                        sheetStart = -1;
+                    }
                     int end = i + 1;
                     while (end < chunks.Count && chunks[end].Type is not (0x47 or 0x48 or 0x4d or 0x4e)) end++;
                     shapes.Add(ReadShape(chunks.GetRange(i, end - i), chunk.Id));
@@ -36,7 +52,7 @@ namespace OfficeIMO.Visio {
                 }
             }
             if (sheetStart >= 0) page.Add(ReadSheet(chunks.GetRange(sheetStart, chunks.Count - sheetStart), "PageSheet", 0));
-            page.Add(AssembleShapes(shapes));
+            page.Add(AssembleShapes(shapes, order));
             return page;
         }
 
@@ -47,14 +63,38 @@ namespace OfficeIMO.Visio {
             uint parent = header.U32(10), master = header.U32(18), masterShape = header.U32(26);
             Item();
             var shape = ReadSheet(chunks, "Shape", id);
-            shape.SetAttributeValue("Type", header.Type == 0x47 ? "Group" : "Shape");
+            shape.SetAttributeValue("Type", header.Type == 0x47 ? "Group" : header.Type == 0x4e ? "Foreign" : "Shape");
             if (master != uint.MaxValue) shape.SetAttributeValue("Master", master);
             if (masterShape != uint.MaxValue) shape.SetAttributeValue("MasterShape", masterShape);
+            if (master == uint.MaxValue && shape.Element(Ns + "XForm1D") != null && shape.Element(Ns + "TextXForm") == null &&
+                shape.Element(Ns + "XForm") is XElement box) {
+                // A line without its own text block has its text on the line, turned with it.
+                double width = (double)box.Element(Ns + "Width")!, height = (double)box.Element(Ns + "Height")!;
+                box.AddAfterSelf(new XElement(Ns + "TextXForm", Cell("TxtPinX", width / 2D), Cell("TxtPinY", height / 2D), Cell("TxtWidth", width),
+                    Cell("TxtHeight", height), Cell("TxtLocPinX", width / 2D), Cell("TxtLocPinY", height / 2D), Cell("TxtAngle", 0D)));
+            }
+            if (_masterRows.TryGetValue((master, masterShape), out int[]? masterRows)) DeleteMasterRows(shape, masterRows);
             ApplyStyleReferences(shape, header);
-            return new ShapeEntry(id, parent, shape);
+            return new ShapeEntry(id, parent, shape, header.Type == 0x47 ? MemberOrder(chunks) : null);
         }
 
-        private XElement AssembleShapes(List<ShapeEntry> entries) {
+        /// <summary>The shapes of a page or group from back to front.</summary>
+        private static List<uint>? MemberOrder(List<VisioBinaryChunks.Chunk> chunks) {
+            int list = chunks.FindIndex(chunk => chunk.Type == 0x65);
+            return list < 0 ? null : chunks.Skip(list + 1).TakeWhile(chunk => chunk.Type == 0x83).Select(chunk => chunk.U32(0)).ToList();
+        }
+
+        private static void Arrange(XElement shapes, List<uint>? order) {
+            if (order == null || order.Count < 2) return;
+            var positions = new Dictionary<string, int>();
+            foreach (uint id in order) {
+                string key = id.ToString(CultureInfo.InvariantCulture);
+                if (!positions.ContainsKey(key)) positions.Add(key, positions.Count);
+            }
+            shapes.ReplaceNodes(shapes.Elements().OrderBy(shape => positions.TryGetValue((string)shape.Attribute("ID")!, out int position) ? position : int.MaxValue).ToList());
+        }
+
+        private XElement AssembleShapes(List<ShapeEntry> entries, List<uint>? order) {
             var result = new XElement(Ns + "Shapes");
             var byId = new Dictionary<uint, ShapeEntry>();
             foreach (var entry in entries) {
@@ -80,6 +120,8 @@ namespace OfficeIMO.Visio {
                     children.Add(entry.Xml);
                 }
             }
+            Arrange(result, order);
+            foreach (var entry in entries) if (entry.Xml.Element(Ns + "Shapes") is XElement members) Arrange(members, entry.Members);
             return result;
         }
 
@@ -91,10 +133,11 @@ namespace OfficeIMO.Visio {
         }
 
         private sealed class ShapeEntry {
-            internal ShapeEntry(uint id, uint parent, XElement xml) { Id = id; Parent = parent; Xml = xml; }
+            internal ShapeEntry(uint id, uint parent, XElement xml, List<uint>? members) { Id = id; Parent = parent; Xml = xml; Members = members; }
             internal uint Id { get; }
             internal uint Parent { get; }
             internal XElement Xml { get; }
+            internal List<uint>? Members { get; }
         }
     }
 }

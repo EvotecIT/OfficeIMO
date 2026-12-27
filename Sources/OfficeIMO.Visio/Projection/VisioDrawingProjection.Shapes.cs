@@ -31,7 +31,7 @@ internal sealed partial class VisioDrawingProjection {
             } else {
                 ProjectGeometry(drawing, shape, projection, transform, location);
             }
-            if (!string.IsNullOrEmpty(shape.Text)) {
+            if (VisioTextFramePlacement.ShowsText(shape)) {
                 VisioTextFramePlacement frame = VisioTextFramePlacement.Resolve(shape, projection.DrawingToPhysical, transform);
                 (double x, double y) = projection.PagePoint(frame.PageX, frame.PageY);
                 ProjectText(drawing, shape.Text!, VisioTextBackground.Effective(shape),

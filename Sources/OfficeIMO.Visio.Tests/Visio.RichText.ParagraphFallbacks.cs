@@ -47,7 +47,7 @@ public sealed class VisioRichTextParagraphRegressionTests {
             XElement label = Label(candidate.Pages[0]);
             XElement background = Assert.Single(label.Descendants(Svg + "rect"));
             double left = label.Descendants(Svg + "text").Min(node => Number(node, "x"));
-            Assert.InRange(Number(background, "x") - left, -3.002D, -2.998D);
+            Assert.InRange(Number(background, "x") - left, -.002D, .002D);
             Assert.InRange(Number(background, "width"), 10D, 150D);
             AssertRaster(candidate.Pages[0], checkBackground: true);
         }
@@ -68,7 +68,7 @@ public sealed class VisioRichTextParagraphRegressionTests {
             }
         }
         Assert.True(red && green, "Both native character colors must reach raster export.");
-        if (checkBackground) Assert.InRange(backgroundLeft, glyphLeft - 6, glyphLeft - 1);
+        if (checkBackground) Assert.InRange(backgroundLeft, glyphLeft - 3, glyphLeft + 1);
         return glyphLeft;
     }
 
