@@ -29,6 +29,7 @@ public static partial class PowerPointOdpConverterExtensions {
         int notes = 0, transitions = 0, backgrounds = 0, unsupportedBackgrounds = 0, unsupportedShapes = 0, unsupportedPictures = 0;
         int transformedShapes = 0, skippedBasicFormatting = 0, skippedNotes = 0;
         int unsupportedImageCrop = 0;
+        var commentBudget = new CommentBudget();
         int groups = 0, diagrams = 0, charts = 0, graphicTexts = 0, inheritedTexts = 0, comments = 0, approximatedComments = 0;
         int mappedPlaceholderRoles = 0, unsupportedPlaceholderRoles = 0;
         int mappedMasters = 0, mappedLayouts = 0, mappedMasterBackgrounds = 0, approximatedMasterLayouts = 0;
@@ -246,7 +247,7 @@ public static partial class PowerPointOdpConverterExtensions {
             ConvertShapes(sourceSlide, targetSlide, inherited, inGroup: true);
             inheritedTexts += inherited.Length;
             ConvertShapes(sourceSlide, targetSlide, sourceSlide.ShownTopLevelShapes);
-            comments += WriteOdpComments(sourceSlide, targetSlide, ref approximatedComments);
+            comments += WriteOdpComments(sourceSlide, targetSlide, commentBudget, ref approximatedComments);
 
             if (effective.IncludeSpeakerNotes && sourceSlide.HasSpeakerNotes) {
                 IReadOnlyList<PowerPointParagraph> noteParagraphs = sourceSlide.Notes.Paragraphs;

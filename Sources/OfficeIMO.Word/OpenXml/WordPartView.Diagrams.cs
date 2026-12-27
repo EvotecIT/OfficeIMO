@@ -45,7 +45,7 @@ internal sealed partial class WordPartView {
     }
 
     internal XDocument ReadDiagramData() {
-        using Stream stream = OpenRead();
+        using Stream stream = Package.OwnedPackage.OpenXmlPartRead(PartName);
         // A run can hold nothing but the space between two others.
         if (stream.Length > 0) return XDocument.Load(stream, LoadOptions.PreserveWhitespace);
         throw new InvalidOperationException("SmartArt data part is empty.");

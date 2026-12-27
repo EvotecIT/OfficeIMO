@@ -171,6 +171,7 @@ public static partial class WordPdfConverterExtensions {
             if (!point.Is(WordXml.Wp, "start") && !point.Is(WordXml.Wp, "lineTo")) continue;
             if (!long.TryParse(ReadNativeImageWrapAttribute(point, "x"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long x) ||
                 !long.TryParse(ReadNativeImageWrapAttribute(point, "y"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long y)) return false;
+            if (points.Count >= 4096) throw new System.IO.InvalidDataException("A Word wrap polygon exceeds 4096 points.");
             points.Add((x / 21600D, y / 21600D));
         }
         // The closing point repeats the start.

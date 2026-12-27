@@ -119,6 +119,9 @@ namespace OfficeIMO.Word.Pdf {
             internal NativeTableRowRules(WordTable table, TableLayout layout, PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults) {
                 _rows = layout.Rows.Count;
                 _columns = Math.Max(1, layout.ColumnWidths.Length);
+                // Both grids retain a reference for each segment, including gaps in sparse rows.
+                if (((long)_rows + 1) * _columns > 4_194_304)
+                    throw new System.IO.InvalidDataException("The Word table exceeds the PDF limit of 4194304 row border segments.");
                 _tops = new PdfCore.PdfCellBorderSide?[_rows + 1, _columns];
                 _bottoms = new PdfCore.PdfCellBorderSide?[_rows + 1, _columns];
                 var ordinary = new PdfCore.PdfCellBorderSide { Color = style.BorderColor, Width = style.BorderWidth };

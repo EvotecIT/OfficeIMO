@@ -17,11 +17,29 @@ namespace OfficeIMO.Word.Html {
             internal int? LeftIndentTwips { get; }
         }
 
+        private sealed class HtmlListDefinitions {
+            internal readonly Dictionary<string, HtmlListDefinition> Rules = new(StringComparer.Ordinal);
+            private readonly Dictionary<(string Name, string Style), string> _classes = new();
+            private readonly Dictionary<string, int> _suffixes = new(StringComparer.Ordinal);
+
+            internal string Register(string name, string style, int? indent) {
+                if (_classes.TryGetValue((name, style), out string? existing)) return existing;
+                string candidate = name;
+                int suffix = _suffixes.TryGetValue(name, out int last) ? last : 1;
+                while (Rules.ContainsKey(candidate))
+                    candidate = name + "-" + (++suffix).ToString(CultureInfo.InvariantCulture);
+                _suffixes[name] = suffix;
+                _classes.Add((name, style), candidate);
+                Rules.Add(candidate, new HtmlListDefinition(candidate, style, indent));
+                return candidate;
+            }
+        }
+
         private static void ApplyListDefinition(
             IElement listElement,
             WordDocumentTraversal.ListInfo listInfo,
             string? listStyleType,
-            Dictionary<string, HtmlListDefinition> listDefinitions, bool inline) {
+            HtmlListDefinitions listDefinitions, bool inline) {
             var effectiveStyle = string.IsNullOrWhiteSpace(listStyleType)
                 ? listInfo.Ordered ? "decimal" : "disc"
                 : listStyleType!;
@@ -32,10 +50,7 @@ namespace OfficeIMO.Word.Html {
                 SetOutputAttribute(listElement, "style", declarations.ToString(), "ListDefinition:style");
             } else {
                 // Labels that differ only in their punctuation have the same name, so later ones are counted.
-                string name = BuildListDefinitionClass(listInfo, effectiveStyle), className = name;
-                for (int count = 2; listDefinitions.TryGetValue(className, out HtmlListDefinition known) && known.ListStyleType != effectiveStyle; count++)
-                    className = name + "-" + count.ToString(CultureInfo.InvariantCulture);
-                listDefinitions[className] = new HtmlListDefinition(className, effectiveStyle, listInfo.LeftIndentTwips);
+                string className = listDefinitions.Register(BuildListDefinitionClass(listInfo, effectiveStyle), effectiveStyle, listInfo.LeftIndentTwips);
                 AppendClass(listElement, className);
             }
             SetOutputAttribute(listElement, "data-word-list-level", listInfo.Level.ToString(CultureInfo.InvariantCulture), "ListDefinition:level");
@@ -57,16 +72,16 @@ namespace OfficeIMO.Word.Html {
         private static void AppendListDefinitions(
             IDocument htmlDoc,
             IElement head,
-            Dictionary<string, HtmlListDefinition> listDefinitions,
+            HtmlListDefinitions listDefinitions,
             CancellationToken cancellationToken) {
-            if (listDefinitions.Count == 0) {
+            if (listDefinitions.Rules.Count == 0) {
                 return;
             }
 
             var styleElement = CreateOutputElement(htmlDoc, "style");
             SetOutputAttribute(styleElement, "data-word-list-definitions", "true", "ListDefinitions:marker");
             var sb = new StringBuilder();
-            foreach (var definition in listDefinitions.Values.OrderBy(definition => definition.ClassName, StringComparer.Ordinal)) {
+            foreach (var definition in listDefinitions.Rules.Values.OrderBy(definition => definition.ClassName, StringComparer.Ordinal)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 var rule = new StringBuilder();
                 rule.Append('.').Append(definition.ClassName).Append(" { ");

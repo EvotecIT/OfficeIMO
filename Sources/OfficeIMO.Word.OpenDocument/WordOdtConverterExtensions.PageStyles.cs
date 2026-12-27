@@ -21,11 +21,12 @@ public static partial class WordOdtConverterExtensions {
         internal readonly record struct Story(OdtHeaderFooter? Content, OfficeHeaderFooterKind Kind, bool IsHeader);
 
         private readonly OdtDocument _document;
-        private readonly Dictionary<string, OdtPageLayout?> _layouts = new(StringComparer.Ordinal);
+        private readonly IReadOnlyDictionary<string, OdtPageLayout> _layouts;
         private readonly Dictionary<XElement, Start> _starts = new();
 
         internal OdtPageStyles(OdtDocument document) {
             _document = document;
+            _layouts = OdtPageLayout.Index(document);
             bool first = true;
             Initial = CreateStart(FindLayout("Standard") ?? document.PageLayout, null);
             foreach (OdtContentBlock block in document.EnumerateStoryBlocks(document.TextBody)) {
@@ -95,7 +96,7 @@ public static partial class WordOdtConverterExtensions {
             name != start.Following.MasterPageName && FindLayout(name) != null;
 
         private OdtPageLayout? FindLayout(string name) {
-            if (!_layouts.TryGetValue(name, out OdtPageLayout? layout)) _layouts.Add(name, layout = OdtPageLayout.Find(_document, name));
+            _layouts.TryGetValue(name, out OdtPageLayout? layout);
             return layout;
         }
     }

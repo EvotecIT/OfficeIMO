@@ -51,7 +51,20 @@ public static partial class PowerPointOdpConverterExtensions {
         else target.Element.AddFirst(elements);
     }
 
-    private static int WriteOdpComments(PowerPointSlide source, OdpSlide target, ref int approximated) {
+    private sealed class CommentBudget {
+        private int _characters = 4_194_304, _paragraphs = 100_000;
+
+        internal void Charge(string text) {
+            if (text.Length > 32000 || (_characters -= text.Length) < 0)
+                throw new InvalidDataException("PowerPoint comments exceed the ODP text limit.");
+            int count = 1;
+            for (int i = 0; i < text.Length; i++)
+                if (text[i] == '\r' || text[i] == '\n' && (i == 0 || text[i - 1] != '\r')) count++;
+            if ((_paragraphs -= count) < 0) throw new InvalidDataException("PowerPoint comments exceed 100000 paragraphs.");
+        }
+    }
+
+    private static int WriteOdpComments(PowerPointSlide source, OdpSlide target, CommentBudget budget, ref int approximated) {
         int comments = 0;
         foreach (PowerPointClassicComment comment in source.ClassicComments)
             Write(() => comment.Author, comment.Text, comment.Created, comment.X, comment.Y);
@@ -64,6 +77,7 @@ public static partial class PowerPointOdpConverterExtensions {
 
         bool Write(Func<PowerPointCommentAuthor> readAuthor, string text, DateTimeOffset? created, OfficeLength x, OfficeLength y) {
             if (string.IsNullOrWhiteSpace(text)) return false;
+            budget.Charge(text);
             string author;
             try {
                 author = readAuthor().Name;
