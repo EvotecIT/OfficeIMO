@@ -10,6 +10,7 @@ namespace OfficeIMO.Excel.OpenDocument;
 public static partial class ExcelOdsConverterExtensions {
     private enum ExcelValueProjectionStatus {
         Exact,
+        Approximated,
         Invalid,
         TimeZoneNormalized
     }
@@ -27,14 +28,29 @@ public static partial class ExcelOdsConverterExtensions {
         return true;
     }
 
-    private static ExcelValueProjectionStatus SetExcelValue(ExcelCell target, OdsCellValue value) {
+    private static ExcelValueProjectionStatus SetExcelValue(ExcelCell target, OdsCellRun source) {
+        OdsCellValue value = source.Value;
         try {
+            // A formula can also end with text that reads like an error. LibreOffice marks the real ones.
+            bool canBeError = value is { Kind: OdsCellValueKind.String } ? value.LexicalValue.Length == 0 || source.IsMarkedAsError
+                : !string.IsNullOrWhiteSpace(source.Formula);
+            if (canBeError && TryGetExcelError(value, out string error)) {
+                target.SetError(error);
+                return error == value.DisplayText ? ExcelValueProjectionStatus.Exact : ExcelValueProjectionStatus.Approximated;
+            }
             switch (value.Kind) {
                 case OdsCellValueKind.Empty: return ExcelValueProjectionStatus.Exact;
                 case OdsCellValueKind.String: target.Value(value.LexicalValue); return ExcelValueProjectionStatus.Exact;
                 case OdsCellValueKind.Number:
                 case OdsCellValueKind.Percentage:
-                case OdsCellValueKind.Currency: target.Value(value.AsDecimal()); return ExcelValueProjectionStatus.Exact;
+                case OdsCellValueKind.Currency:
+                    double number = value.AsDouble();
+                    if (double.IsNaN(number) || double.IsInfinity(number)) throw new OverflowException();
+                    target.Value(number);
+                    // Excel calculates with doubles, as the applications that write ODS do. Longer whole numbers lose digits.
+                    return Math.Abs(number) >= 9007199254740992D && Digits(value.LexicalValue) is var digits &&
+                        digits != Digits(number.ToString("R", CultureInfo.InvariantCulture)) && digits != Digits(number.ToString("G17", CultureInfo.InvariantCulture))
+                        ? ExcelValueProjectionStatus.Approximated : ExcelValueProjectionStatus.Exact;
                 case OdsCellValueKind.Boolean: target.Value(value.AsBoolean()); return ExcelValueProjectionStatus.Exact;
                 case OdsCellValueKind.Date:
                     DateTimeOffset dateTime = value.AsDateTimeOffset();
@@ -53,6 +69,21 @@ public static partial class ExcelOdsConverterExtensions {
             target.Value(value.ToString());
             return ExcelValueProjectionStatus.Invalid;
         }
+    }
+
+    /// <summary>The digits of a number without its sign, decimal point, exponent and outer zeros.</summary>
+    private static string Digits(string number) =>
+        new string(number.TakeWhile(static character => character is not ('e' or 'E')).Where(static character => character is >= '0' and <= '9').ToArray()).Trim('0');
+
+    /// <summary>Reads the error a formula ended with, which ODS only keeps as the text the cell shows.</summary>
+    private static bool TryGetExcelError(OdsCellValue value, out string error) {
+        error = value.DisplayText;
+        if (error is "#N/A" or "#DIV/0!" or "#VALUE!" or "#REF!" or "#NAME?" or "#NUM!" or "#NULL!") return true;
+        // Excel has no counterpart for the numbered errors of other applications.
+        if (value.Kind != OdsCellValueKind.String || value.LexicalValue.Length > 0
+            || !error.StartsWith("Err:", StringComparison.Ordinal)) return false;
+        error = "#VALUE!";
+        return true;
     }
 
     private static bool HasExplicitTimeZone(string lexical) {

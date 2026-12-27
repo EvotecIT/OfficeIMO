@@ -5,12 +5,14 @@ const officeimo = root.OfficeIMO || (root.OfficeIMO = {});
 const cacheKey = Symbol.for("@evotecit/officeimo/modules");
 const _modules = officeimo[cacheKey] || new Map();
 if (!officeimo[cacheKey]) Object.defineProperty(officeimo, cacheKey, { value: _modules });
-const _m2 = _modules.get("87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3") ?? (() => {
+const _m2 = _modules.get("49b326fff94dba31363da5f42302954c9bd2713ec0997abcfa18ff438b5f51b7") ?? (() => {
 function checkAbort(signal) {
     if (signal?.aborted)
         throw signal.reason;
 }
-/** Race a pending producer or sink operation without leaving abort listeners behind. */
+/** Race a pending producer or sink operation without leaving abort listeners behind.
+ * Finish or cancel a stream reader afterwards, but do not call its releaseLock(): a garbage collection that starts
+ * inside that call freezes the page in Safari for good (https://bugs.webkit.org/show_bug.cgi?id=330031). */
 function withAbort(promise, signal) {
     if (!signal)
         return Promise.resolve(promise);
@@ -156,7 +158,7 @@ function pause() {
     });
 }
 const _exports = Object.freeze({ checkAbort: checkAbort, withAbort: withAbort, inputRows: inputRows, rowsFromBatches: rowsFromBatches, concatRows: concatRows, consumeRows: consumeRows, beginTask: beginTask, taskYieldDue: taskYieldDue, pause: pause });
-_modules.set("87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3", _exports);
+_modules.set("49b326fff94dba31363da5f42302954c9bd2713ec0997abcfa18ff438b5f51b7", _exports);
 return _exports;
 })();
 
@@ -197,7 +199,7 @@ _modules.set("d5c945064d81fdd257960f48c421125e106e5f270427d170bb05587dd96a44ea",
 return _exports;
 })();
 
-const _m3 = _modules.get("5337d1e3bd5ae0c1d10a476fcd31540d20337ccf7aa93c7e9e26c2b1a7dab92b") ?? (() => {
+const _m3 = _modules.get("81bde95736ea8cbf57b5e875eef8983433a2473710afd539aa030204108ad7bc") ?? (() => {
 const { checkAbort, consumeRows, withAbort, pause, taskYieldDue } = _m2;
 
 const { OfficeIMOError } = _m4;
@@ -303,7 +305,7 @@ async function writeBytes(source, sink, signal) {
     });
 }
 const _exports = Object.freeze({ withDestination: withDestination, BlobByteSink: BlobByteSink, ChunkedTextSink: ChunkedTextSink, writeBytes: writeBytes });
-_modules.set("5337d1e3bd5ae0c1d10a476fcd31540d20337ccf7aa93c7e9e26c2b1a7dab92b", _exports);
+_modules.set("81bde95736ea8cbf57b5e875eef8983433a2473710afd539aa030204108ad7bc", _exports);
 return _exports;
 })();
 
@@ -521,7 +523,7 @@ _modules.set("42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3671",
 return _exports;
 })();
 
-const _m14 = _modules.get("0391fe35ea7d02b25804ab4d0e7543136d6bb615f368f268c74aa135f23aa6bc") ?? (() => {
+const _m14 = _modules.get("01e9c5c6ea082612da3eda1be4a8110c0090ec5f5ad74216c3e90e207c7a3c43") ?? (() => {
 const { assertExportValue } = _m8;
 
 const { checkAbort } = _m2;
@@ -604,7 +606,7 @@ function copyColumns(columns, workbookStyles = false) {
     });
 }
 const _exports = Object.freeze({ createRowProjector: createRowProjector, columnOptionFields: columnOptionFields, copyColumns: copyColumns });
-_modules.set("0391fe35ea7d02b25804ab4d0e7543136d6bb615f368f268c74aa135f23aa6bc", _exports);
+_modules.set("01e9c5c6ea082612da3eda1be4a8110c0090ec5f5ad74216c3e90e207c7a3c43", _exports);
 return _exports;
 })();
 
@@ -728,7 +730,7 @@ _modules.set("e95bb0e3f342d1379b67a3d541fa808e06361da8460169a6aec152ee7deb69b2",
 return _exports;
 })();
 
-const _m11 = _modules.get("99baea6eda9c124f43c9513041f720a360e5f0bf7f12beabe71b8ed750e7d47e") ?? (() => {
+const _m11 = _modules.get("ed33343d6872af8feab49599be3a20643ec6c33d81505cbb194e8bfbc28ac489") ?? (() => {
 const { ExportCell, assertScalar } = _m8;
 
 const { isDate } = _m9;
@@ -993,11 +995,11 @@ function groupedReport(rows, options, resolveTotals) {
     return source;
 }
 const _exports = Object.freeze({ assertGroupedReportSource: assertGroupedReportSource, groupedReportEvents: groupedReportEvents, groupedReportOperation: groupedReportOperation, createGroupedReport: createGroupedReport, groupedReport: groupedReport });
-_modules.set("99baea6eda9c124f43c9513041f720a360e5f0bf7f12beabe71b8ed750e7d47e", _exports);
+_modules.set("ed33343d6872af8feab49599be3a20643ec6c33d81505cbb194e8bfbc28ac489", _exports);
 return _exports;
 })();
 
-const _m7 = _modules.get("dff0c3acbc45e18386e0d6089bc64080af043e53f3e817c13a29b03e29f89184") ?? (() => {
+const _m7 = _modules.get("3919ee0ea51746c8f152fc3b0553bb0f9d59f5236a27ff27fc741b1874169ed5") ?? (() => {
 
 
 
@@ -1042,11 +1044,11 @@ function saveBlob(blob, fileName) {
     }
 }
 const _exports = Object.freeze({ OfficeIMOError: _m4.OfficeIMOError, NotSupportedError: _m4.NotSupportedError, BlobByteSink: _m3.BlobByteSink, ChunkedTextSink: _m3.ChunkedTextSink, writeBytes: _m3.writeBytes, ExportCell: _m8.ExportCell, createGroupedReport: _m11.createGroupedReport, checkAbort: _m2.checkAbort, withAbort: _m2.withAbort, inputRows: _m2.inputRows, pause: _m2.pause, detectFeatures: detectFeatures, saveBlob: saveBlob });
-_modules.set("dff0c3acbc45e18386e0d6089bc64080af043e53f3e817c13a29b03e29f89184", _exports);
+_modules.set("3919ee0ea51746c8f152fc3b0553bb0f9d59f5236a27ff27fc741b1874169ed5", _exports);
 return _exports;
 })();
 
-const _m6 = _modules.get("72d355f148b201554475201f6854c0b703e7b6d92feea0f63caa781ddd6778e9") ?? (() => {
+const _m6 = _modules.get("c7868ae396938e341bf747b909ed5cb6b6d673688c5ed2810aa8fa788ab5cc94") ?? (() => {
 const { ExportCell, NotSupportedError, OfficeIMOError } = _m7;
 
 const { assertExportValue, assertScalar, copyCellPresentation } = _m8;
@@ -1225,11 +1227,11 @@ function result(value) {
     return { rows: value.rows, columns: value.columns, bytes: value.bytes };
 }
 const _exports = Object.freeze({ protocol: protocol, message: message, bounds: bounds, captureInput: captureInput, captureRow: captureRow, restoreRows: restoreRows, captureProgress: captureProgress, wireError: wireError, restoreError: restoreError, result: result });
-_modules.set("72d355f148b201554475201f6854c0b703e7b6d92feea0f63caa781ddd6778e9", _exports);
+_modules.set("c7868ae396938e341bf747b909ed5cb6b6d673688c5ed2810aa8fa788ab5cc94", _exports);
 return _exports;
 })();
 
-const _m1 = _modules.get("46d274ad63edd4c7a292af2c02553efccf429a124200fa985e70fcb625a66c78") ?? (() => {
+const _m1 = _modules.get("ebf1d398cdc298d0b31457a59d5670c88aba5e6492c13adacaec607ab48776ea") ?? (() => {
 const { checkAbort, inputRows, withAbort } = _m2;
 
 const { withDestination } = _m3;
@@ -1426,11 +1428,11 @@ async function executeWorkerExport(endpoint, rows, destination, options = {}) {
     }
 }
 const _exports = Object.freeze({ executeWorkerExport: executeWorkerExport });
-_modules.set("46d274ad63edd4c7a292af2c02553efccf429a124200fa985e70fcb625a66c78", _exports);
+_modules.set("ebf1d398cdc298d0b31457a59d5670c88aba5e6492c13adacaec607ab48776ea", _exports);
 return _exports;
 })();
 
-const _m17 = _modules.get("8b1eb7f2067244f37d8e8f7db0dc1641de212be037490cb236f3f94633e84878") ?? (() => {
+const _m17 = _modules.get("0125188c0c9539f262ebb112022a1fc07982baaf2b8e471f7f9ddaec95608c42") ?? (() => {
 const { checkAbort, withAbort } = _m2;
 
 const { OfficeIMOError } = _m4;
@@ -1582,14 +1584,14 @@ function handleWorkerExports(endpoint, operation) {
         } };
 }
 const _exports = Object.freeze({ handleWorkerExports: handleWorkerExports });
-_modules.set("8b1eb7f2067244f37d8e8f7db0dc1641de212be037490cb236f3f94633e84878", _exports);
+_modules.set("0125188c0c9539f262ebb112022a1fc07982baaf2b8e471f7f9ddaec95608c42", _exports);
 return _exports;
 })();
 
-const _m0 = _modules.get("73f11d0e08d1a73165784cdc399116f02a03411478f6fc22f60308b482da86f7") ?? (() => {
+const _m0 = _modules.get("303faf81339ce89f637b2d9c23b5da4c8b286b125dfab08f6e3ac9e250b543bc") ?? (() => {
 
 const _exports = Object.freeze({ executeWorkerExport: _m1.executeWorkerExport, handleWorkerExports: _m17.handleWorkerExports });
-_modules.set("73f11d0e08d1a73165784cdc399116f02a03411478f6fc22f60308b482da86f7", _exports);
+_modules.set("303faf81339ce89f637b2d9c23b5da4c8b286b125dfab08f6e3ac9e250b543bc", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

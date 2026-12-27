@@ -39,7 +39,7 @@ namespace OfficeIMO.Excel.Pdf {
         private static bool ShouldSkipWorkbookSheet(ExcelSheet? workbookSheet, ExcelPdfExportOptions options, bool hasExplicitSheetSelection) {
             return !hasExplicitSheetSelection
                    && options.Uses(ExcelPdfWorksheetFeatures.SheetVisibility)
-                   && workbookSheet?.Hidden == true;
+                   && (workbookSheet?.Hidden == true || workbookSheet?.Document.SourceLayout?.UnprintedSheets.Contains(workbookSheet.Name) == true);
         }
 
         private static IReadOnlyList<WorksheetImageExportData> ReadWorksheetImages(ExcelSheet? workbookSheet,

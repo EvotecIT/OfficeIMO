@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.JavaScript.Assets"],
+  "description": "PDF, Excel and CSV work in the browser no longer calls a stream function that could freeze a Safari page for good. The cause is a [WebKit bug](https://bugs.webkit.org/show_bug.cgi?id=330031); the library now avoids it."
+}

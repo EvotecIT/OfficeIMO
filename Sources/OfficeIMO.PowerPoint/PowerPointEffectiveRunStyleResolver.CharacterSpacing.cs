@@ -10,7 +10,7 @@ namespace OfficeIMO.PowerPoint {
                 includeParagraphMark: false), static source => source.Int32Attribute("spc"));
             if (spacing.HasValue) return spacing.Value / 100D;
 
-            int level = ParagraphLevel(paragraph.Element.Child(Drawing, "pPr"));
+            int level = ParagraphLevel(paragraph.PropertiesElement);
             if (inheritedSpacingByLevel != null && inheritedSpacingByLevel.TryGetValue(level, out spacing))
                 return spacing.HasValue ? spacing.Value / 100D : (double?)null;
 

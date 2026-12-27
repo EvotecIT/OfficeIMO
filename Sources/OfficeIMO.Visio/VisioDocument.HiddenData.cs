@@ -83,7 +83,7 @@ public partial class VisioDocument {
         }
 
         void Process(IEnumerable<VisioForeignResource> resources, string location) {
-            foreach (VisioForeignResource resource in resources.ToList()) {
+            foreach (VisioForeignResource resource in resources.SelectMany(resource => resource.Preview == null ? new[] { resource } : new[] { resource, resource.Preview }).ToList()) {
                 if (!resource.RelationshipType.EndsWith("/image", StringComparison.Ordinal) || !seen.Add(resource)) continue;
                 byte[]? replacement = OfficeHiddenDataAssets.ProcessImage(resource.Bytes, location, collector);
                 if (replacement != null) resource.Bytes = replacement;

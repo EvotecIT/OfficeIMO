@@ -10,6 +10,12 @@ internal sealed partial class OdfPackage {
                 _entryGraphChanged = true;
             }
         }
+        // Parts that were written with their current names keep them in later saves.
+        foreach (OdfPackageEntry entry in _entries.Where(entry => entry.UsesEarlierNamespaces && !entry.IsRemoved &&
+                     output._entriesByName.TryGetValue(entry.Name, out OdfPackageEntry? saved) && saved.IsDirty)) {
+            _ = entry.GetXml(_loadOptions.MaxXmlCharacters, _loadOptions.MaxXmlDepth);
+            entry.MarkDirty();
+        }
         if (Version != output.Version) {
             UpdateXmlVersions(output.Version);
             _entryGraphChanged = true;
