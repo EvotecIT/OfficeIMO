@@ -747,6 +747,10 @@ internal static partial class PdfWriter {
                     paddings[(rowIndex, cell.Column)] = padding;
                     padLeft = GetTableCellPaddingLeft(style, rowIndex, cell.Column);
                     padRight = GetTableCellPaddingRight(style, rowIndex, cell.Column);
+                    if (cellWidth - padLeft - padRight <= 0.001) {
+                        (style.CellsNarrowerThanBorders ??= new System.Collections.Generic.HashSet<(int Row, int Column)>()).Add((rowIndex, cell.Column));
+                        padLeft = padRight = 0D;
+                    }
                 }
                 if (cellWidth - padLeft - padRight <= 0.001) {
                     throw new ArgumentException("Table horizontal cell padding must leave a positive text width.");

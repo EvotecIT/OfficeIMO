@@ -40,6 +40,7 @@ internal static partial class PdfWriter {
     // The prepared snapshot reserves both authored and incoming paired paint.
     private static double GetTablePairedBorderClearance(PdfTableStyle style, int row, int column, TableCellBorderEdge edge) {
         if (style.CellBorders == null || !style.CellBorders.TryGetValue((row, column), out PdfCellBorder? border)) return 0D;
+        if (edge is TableCellBorderEdge.Left or TableCellBorderEdge.Right && style.CellsNarrowerThanBorders?.Contains((row, column)) == true) return 0D;
         PdfCellBorderSide? side = edge switch {
             TableCellBorderEdge.Top => border.Top ? ResolveCellBorderSide(border.TopBorderSnapshot, border) : null,
             TableCellBorderEdge.Right => border.Right ? ResolveCellBorderSide(border.RightBorderSnapshot, border) : null,

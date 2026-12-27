@@ -83,6 +83,9 @@ internal sealed class ContainerBlock : IPdfBlock {
         innerStyle.HorizontalOffset = global::OfficeIMO.OfficeLength.Points(0D);
         innerStyle.SpacingBefore = innerStyle.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         innerStyle.KeepTogether = innerStyle.KeepWithNext = false;
+        innerStyle.FramePadding = new PdfTableFramePadding(
+            FrameTableTopOutsets is { Count: > 0 } ? FrameTableTopOutsets : new[] { Style.TopPadding, FrameTableContinuationTopPadding },
+            FrameTableContinuationBottomPadding, Style.BottomPadding);
         FrameTable = new TableBlock(table.Cells.Select(row => row.ToArray()), table.Alignment, innerStyle);
         Blocks = new[] { FrameTable };
     }
