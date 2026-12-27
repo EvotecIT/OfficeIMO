@@ -26,13 +26,13 @@ public static partial class PowerPointOdpConverterExtensions {
                 _ => OfficePresetShapeType.Rectangle
             };
             PowerPointShape target;
-            if (!text && IsOdpStraightLine(first, out OfficePoint start, out OfficePoint end)) {
+            if (!text && group.Count == 1 && IsOdpStraightLine(first, out OfficePoint start, out OfficePoint end)) {
                 target = slide.AddLine(OfficeLength.Points(box.Left.ToPoints() + start.X), OfficeLength.Points(box.Top.ToPoints() + start.Y),
                     OfficeLength.Points(box.Left.ToPoints() + end.X), OfficeLength.Points(box.Top.ToPoints() + end.Y));
             } else {
                 target = text ? slide.AddTextShape(preset, string.Empty, box.Left, box.Top, box.Width, box.Height)
                     : slide.AddShape(preset, box.Left, box.Top, box.Width, box.Height);
-                if (first.Kind is OfficeShapeKind.Path or OfficeShapeKind.Polygon) {
+                if (group.Count > 1 || first.Kind is OfficeShapeKind.Path or OfficeShapeKind.Polygon) {
                     var paths = group.Select(static part => (Commands: OrientOdpContours(part), Filled: HasOdpFill(part), Stroked: part.StrokeColor.HasValue))
                         .Where(static path => path.Commands.Any(static command => command.Kind is not (OfficePathCommandKind.MoveTo or OfficePathCommandKind.Close))).ToList();
                     if (paths.Count > 0 && paths.Sum(static path => path.Commands.Count) <= PowerPointSlide.MaximumCustomGeometryCommands)

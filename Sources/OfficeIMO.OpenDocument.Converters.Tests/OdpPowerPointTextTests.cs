@@ -126,6 +126,29 @@ public sealed class OdpPowerPointTextTests {
         Assert.Single(line.Elements(a + "tailEnd"));
     }
 
+    [Fact]
+    public void AShapeThatStartsWithOneLineKeepsItsOtherParts() {
+        using PowerPointDocument target = Convert("<style:style style:name=\"cross\" style:family=\"graphic\"><style:graphic-properties draw:fill=\"none\" draw:stroke=\"solid\" svg:stroke-color=\"#ff0000\"/></style:style>", string.Empty,
+            "<draw:custom-shape draw:style-name=\"cross\" " + Box + "><draw:enhanced-geometry svg:viewBox=\"0 0 100 100\" draw:enhanced-path=\"M 0 0 L 100 100 N M 0 100 L 100 0 N\"/></draw:custom-shape>", out _);
+        using var saved = new MemoryStream(); target.Save(saved);
+        using var package = new ZipArchive(new MemoryStream(saved.ToArray()));
+        using Stream part = package.GetEntry("ppt/slides/slide1.xml")!.Open();
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        XElement geometry = Assert.Single(XDocument.Load(part).Descendants(a + "custGeom"));
+        Assert.Equal((2, 2), (geometry.Descendants(a + "moveTo").Count(), geometry.Descendants(a + "lnTo").Count()));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TextBoxesArePaintedOnlyWithBasicFormatting(bool formatting) {
+        OdpDocument source = OdpDocument.Create();
+        OdpTextBox box = source.AddSlide().AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2), "Text");
+        box.FillColor = OfficeColor.Parse("#336699");
+        using PowerPointDocument target = source.ToPowerPoint(new OdpPowerPointExportOptions { IncludeBasicFormatting = formatting });
+        Assert.Equal(formatting ? "336699" : null, target.Slides[0].TextBoxes.Single().FillColor?.ToRgbHex());
+    }
+
     private static PowerPointDocument Convert(string styles, string master, string page, out OdfConversionReport report, string declarations = "", string? pages = null, string styleDefinitions = "", string masterStyle = "") {
         string file = "<office:document xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" " +
             "xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" xmlns:form=\"urn:oasis:names:tc:opendocument:xmlns:form:1.0\" " +

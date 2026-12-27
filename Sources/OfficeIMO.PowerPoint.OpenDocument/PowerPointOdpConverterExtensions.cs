@@ -447,7 +447,7 @@ public static partial class PowerPointOdpConverterExtensions {
                     : targetSlide.AddTextShape(ReadOdpPreset(shape), string.Empty, bounds.Left, bounds.Top, bounds.Width, bounds.Height);
                 converted.Name = shape.Name;
                 converted.Hidden = shape.Hidden;
-                if (shape is OdpTextBox) PlaceOdpShape(shape, drawn, converted, ref unsupportedMeasurements);
+                if (shape is OdpTextBox) PlaceOdpShape(shape, drawn, converted, ref unsupportedMeasurements, paint: effective.IncludeBasicFormatting);
                 if (!plain) unsupportedMeasurements += CopyShapeAppearance(shape, converted, effective);
             }
             if (shape.Element.Name.LocalName is not ("line" or "connector" or "measure") && effective.IncludeBasicFormatting) {
@@ -498,7 +498,7 @@ public static partial class PowerPointOdpConverterExtensions {
                         unsupportedPlaceholderRoles++;
                     }
                 }
-                PlaceOdpShape(textBox, frame, converted, ref unsupportedMeasurements);
+                PlaceOdpShape(textBox, frame, converted, ref unsupportedMeasurements, paint: effective.IncludeBasicFormatting);
                 if (effective.IncludeBasicFormatting) {
                     CopyTextPlacement(textBox, converted);
                     CopyOdpTextFrame(textBox, frame, converted);
