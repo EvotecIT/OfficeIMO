@@ -408,6 +408,15 @@ namespace OfficeIMO.Tests.Pdf {
         }
 
         [Theory]
+        [InlineData("12.50")]
+        [InlineData("Total")]
+        public void EqualTextsPaddedOnOppositeSidesAreNotCopies(string text) {
+            using PdfDocument source = PdfDocument.Load(BuildTextContentRedactionSource(
+                $"BT /F1 12 Tf 72 720 Td ({text}               ) Tj ET BT /F1 12 Tf 72 720 Td (               {text}) Tj ET"));
+            Assert.Equal(2, source.Read().Pages[0].TextBlocks.Sum(block => block.Text.Split(' ').Count(word => word == text)));
+        }
+
+        [Theory]
         [InlineData(2D)]
         [InlineData(-2D)]
         public void ABlockThatEndsInsideARunEndsThereInEveryCopy(double shift) {
