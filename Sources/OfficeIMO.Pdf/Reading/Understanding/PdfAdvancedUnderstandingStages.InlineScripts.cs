@@ -54,12 +54,23 @@ internal static partial class PdfAdvancedUnderstandingStages {
             }
             // A mark on a mark stays where it is, so that no word moves to a line that is itself moving.
             var moving = new HashSet<PdfUnderstandingWord>(moves.SelectMany(static move => move.Words));
-            foreach ((BaselineGroup source, BaselineGroup target, List<PdfUnderstandingWord> words) in moves) {
-                context.ConsumeWork(source.Words.Count + target.Words.Count);
-                if (target.Words.All(moving.Contains)) continue;
-                source.Words.RemoveAll(words.Contains);
+            var staying = new HashSet<BaselineGroup>();
+            foreach (BaselineGroup target in moves.Select(static move => move.Target).Distinct()) {
+                context.ConsumeWork(target.Words.Count);
+                if (!target.Words.All(moving.Contains)) staying.Add(target);
+            }
+            moves.RemoveAll(move => !staying.Contains(move.Target));
+            // Every line gives up its words in one pass, before any line receives some.
+            var moved = new HashSet<PdfUnderstandingWord>(moves.SelectMany(static move => move.Words));
+            foreach (BaselineGroup source in moves.Select(static move => move.Source).Distinct()) {
+                context.ConsumeWork(source.Words.Count);
+                source.Words.RemoveAll(moved.Contains);
+                source.AlongOrdered = null;
+            }
+            foreach ((_, BaselineGroup target, List<PdfUnderstandingWord> words) in moves) {
+                context.ConsumeWork(words.Count);
                 target.Words.AddRange(words);
-                source.AlongOrdered = target.AlongOrdered = null;
+                target.AlongOrdered = null;
             }
             groups.RemoveAll(static group => group.Words.Count == 0);
         }

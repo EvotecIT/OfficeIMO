@@ -24,7 +24,8 @@ internal static class PdfTextQualityRunner {
     internal static int Run(string[] args) {
 #if NET10_0_OR_GREATER
         if (Option(args, "--reference") is string reference) {
-            return PdfTextReferenceSetRunner.Run(reference, Option(args, "--output"), Option(args, "--dump"), Option(args, "--file"));
+            return PdfTextReferenceSetRunner.Run(reference, Option(args, "--output"), Option(args, "--dump"), Option(args, "--file"),
+                Array.IndexOf(args, "--ignore-permissions") >= 0);
         }
 #endif
         var engines = new List<(string Name, Func<byte[], IReadOnlyList<string>> Pages)> {

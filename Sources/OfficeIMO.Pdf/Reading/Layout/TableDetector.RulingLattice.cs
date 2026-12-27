@@ -417,8 +417,10 @@ internal static partial class TableDetector {
         List<PdfTableRuling> verticals, Dictionary<PdfTextSpan, PdfTextSpan> fragments, PdfUnderstandingPageContext context) {
         int columnCount = x.Length - 1;
         var rowRuns = new List<(PdfTextSpan Run, int Column, int Line)>();
+        var moves = new List<(PdfTextSpan Run, int Target)>();
         for (int row = 0; row < rowCount; row++) {
             rowRuns.Clear();
+            moves.Clear();
             for (int column = 0; column < columnCount; column++) {
                 foreach (PdfTextSpan run in cells[row * columnCount + column] ?? Enumerable.Empty<PdfTextSpan>()) {
                     // A turned run does not extend along the row.
@@ -449,12 +451,17 @@ internal static partial class TableDetector {
                 context.ConsumeWork(verticals.Count);
                 if (verticals.Any(divider => divider.Left > x[target] + LatticeMinimumCellSize && divider.Left <= x[column] + LatticeMinimumCellSize &&
                     middle >= divider.Bottom - LatticeTouchTolerance && middle <= divider.Top + LatticeTouchTolerance)) continue;
-                List<PdfTextSpan> source = cells[row * columnCount + column]!;
-                source.Remove(run);
-                if (source.Count == 0) cells[row * columnCount + column] = null;
-                cells[row * columnCount + target]!.Add(run);
+                moves.Add((run, target));
                 rowRuns[index] = (run, target, line);
             }
+            if (moves.Count == 0) continue;
+            // The run a moved one follows stays in the target cell, so that cell is never empty.
+            context.ConsumeWork(rowRuns.Count);
+            var moved = new HashSet<PdfTextSpan>(moves.Select(static move => move.Run));
+            for (int cell = row * columnCount; cell < (row + 1) * columnCount; cell++) {
+                if (cells[cell] is List<PdfTextSpan> source && source.RemoveAll(moved.Contains) > 0 && source.Count == 0) cells[cell] = null;
+            }
+            foreach ((PdfTextSpan run, int target) in moves) cells[row * columnCount + target]!.Add(run);
         }
 
         // A piece of a split run keeps the advance of the whole run. Its own width is the one it is laid out with.

@@ -310,6 +310,8 @@ These single-column generated pages measure word recovery and table-row order. F
 dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj -c Release -f net10.0 -- text-quality --reference <directory> --output Ignore/Benchmarks/PdfComparisons/text-reference.md
 ```
 
+One file of the published set restricts extraction. `Read()` respects that, so `OfficeIMO reading order` scores it as empty; OnePDF and PdfPig do not check it. Add `--ignore-permissions` to read such files too, when you are allowed to. The report then says so.
+
 Add `--file <part of a name>` to score single files and `--dump <directory>` to keep the text each library returned. Content error is the character edit distance between the sorted words, and order error the edit distance between the word sequences. `OfficeIMO text` is `ExtractText()`, which keeps the rows of the page by contract, so columns count as order errors there. `OfficeIMO reading order` is `Read().Text`.
 
 On Windows the project also builds for `net472`, the runtime of Windows PowerShell 5.1. That build contains the generation and read comparisons only; PeachPDF needs .NET 8, so the read lane there covers the OfficeIMO, QuestPDF, MigraDoc and iText producers and always generates its inputs in process:

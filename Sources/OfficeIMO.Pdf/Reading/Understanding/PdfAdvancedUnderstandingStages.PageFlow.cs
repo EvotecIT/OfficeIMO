@@ -23,30 +23,41 @@ internal static partial class PdfAdvancedUnderstandingStages {
     /// Finds the gutters between columns of running text. A column is a set of lines that start at the same place and
     /// mostly fill the same width, and two of them side by side leave a strip that almost no line crosses.
     /// </summary>
-    internal static List<ColumnGutter> FindColumnGutters(PdfUnderstandingPageContext context, IReadOnlyList<PdfUnderstandingLine> lines) {
+    internal static List<ColumnGutter> FindColumnGutters(PdfUnderstandingPageContext context, IReadOnlyList<PdfUnderstandingLine> lines,
+        bool[]? runningText = null) {
         var gutters = new List<ColumnGutter>();
         if (context.LayoutOptions.ForceSingleColumn || lines.Count < MinimumFlowLines * 2) return gutters;
-        context.ConsumeWork(lines.Count);
-        PdfUnderstandingLine[] prose = lines.Where(static line => Math.Abs(line.RotationDegrees) <= 2D && IsRunningText(line))
+        bool[] running = runningText ?? FindRunningText(context, lines);
+        PdfUnderstandingLine[] prose = lines.Where((line, index) => Math.Abs(line.RotationDegrees) <= 2D && running[index])
             .OrderBy(static line => line.XStart).ToArray();
         var columns = new List<PdfUnderstandingLine[]>();
         for (int start = 0; start < prose.Length;) {
             int end = start + 1;
             while (end < prose.Length && prose[end].XStart - prose[start].XStart <= 2D) end++;
-            if (end - start >= MinimumFlowLines) columns.Add(prose.Skip(start).Take(end - start).ToArray());
+            if (end - start >= MinimumFlowLines) columns.Add(new ArraySegment<PdfUnderstandingLine>(prose, start, end - start).ToArray());
             start = end;
         }
         for (int left = 0; left < columns.Count; left++) {
             for (int right = left + 1; right < columns.Count; right++) {
                 context.ConsumeWork(lines.Count);
-                if (TryGetGutter(columns[left], columns[right], lines, out ColumnGutter gutter)) gutters.Add(gutter);
+                if (TryGetGutter(context, columns[left], columns[right], lines, running, out ColumnGutter gutter)) gutters.Add(gutter);
             }
         }
         return gutters;
     }
 
-    private static bool TryGetGutter(PdfUnderstandingLine[] left, PdfUnderstandingLine[] right,
-        IReadOnlyList<PdfUnderstandingLine> lines, out ColumnGutter gutter) {
+    /// <summary>Classifies the text of each line once, because every pair of columns looks at every line.</summary>
+    internal static bool[] FindRunningText(PdfUnderstandingPageContext context, IReadOnlyList<PdfUnderstandingLine> lines) {
+        var running = new bool[lines.Count];
+        for (int index = 0; index < running.Length; index++) {
+            context.ConsumeWork();
+            running[index] = IsRunningText(lines[index]);
+        }
+        return running;
+    }
+
+    private static bool TryGetGutter(PdfUnderstandingPageContext context, PdfUnderstandingLine[] left, PdfUnderstandingLine[] right,
+        IReadOnlyList<PdfUnderstandingLine> lines, bool[] running, out ColumnGutter gutter) {
         gutter = default;
         double end = right.Min(static line => line.XStart);
         PdfUnderstandingLine[] ending = left.Where(line => line.XEnd < end).ToArray();
@@ -65,12 +76,16 @@ internal static partial class PdfAdvancedUnderstandingStages {
         top = Math.Max(left.Max(static line => line.BaselineY), right.Max(static line => line.BaselineY)) + fontSize * 2.5D;
         bottom = Math.Min(left.Min(static line => line.BaselineY), right.Min(static line => line.BaselineY)) - fontSize * 2.5D;
         int crossing = 0, cells = 0;
-        foreach (PdfUnderstandingLine line in lines) {
+        for (int index = 0; index < lines.Count; index++) {
+            PdfUnderstandingLine line = lines[index];
             bool shared = line.BaselineY >= sharedBottom && line.BaselineY <= sharedTop;
-            bool crosses = line.XStart < start - 1.5D && line.XEnd > end + 1.5D &&
-                line.Words.Any(word => word.XEnd > start + 1.5D && word.XStart < end - 1.5D);
+            bool crosses = line.XStart < start - 1.5D && line.XEnd > end + 1.5D;
+            if (crosses) {
+                context.ConsumeWork(line.Words.Count);
+                crosses = line.Words.Any(word => word.XEnd > start + 1.5D && word.XStart < end - 1.5D);
+            }
             if (shared && crosses) crossing++;
-            else if (shared && !IsRunningText(line)) cells++;
+            else if (shared && !running[index]) cells++;
             else if (crosses && line.BaselineY > sharedTop) top = Math.Min(top, line.BaselineY - 0.1D);
             else if (crosses && line.BaselineY < sharedBottom) bottom = Math.Max(bottom, line.BaselineY + 0.1D);
         }
@@ -103,9 +118,11 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 PdfUnderstandingLine line = lines[index];
                 if (!gutter.Covers(line.BaselineY) || line.XStart >= gutter.Start || line.XEnd <= gutter.End ||
                     Math.Abs(line.RotationDegrees) > 2D) continue;
+                context.ConsumeWork(line.Words.Count);
                 PdfUnderstandingWord[] left = line.Words.Where(word => word.XEnd <= gutter.Start + 1.5D).ToArray();
                 PdfUnderstandingWord[] right = line.Words.Where(word => word.XEnd > gutter.Start + 1.5D).ToArray();
                 if (left.Length == 0 || right.Length == 0 || right.Any(word => word.XStart < gutter.End - 1.5D)) continue;
+                context.ConsumeWork(lines.Count - index);
                 lines[index] = CreateLineSubset(context, line, left);
                 lines.Insert(index + 1, CreateLineSubset(context, line, right));
             }
@@ -117,7 +134,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
     /// are a line and its raised or lowered marks, it skips rows, or its cells swallowed whole lists of short lines.
     /// </summary>
     internal static bool IsAccidentalTable(PdfUnderstandingPageContext context, PdfUnderstandingTableCandidate table, IReadOnlyList<PdfUnderstandingLine> pageLines,
-        List<ColumnGutter> gutters) {
+        bool[] runningText, List<ColumnGutter> gutters) {
         if (table.DetectionKind == "leaders" ||
             table.Evidence.Any(static item => item.Code is "table-closed-ruling-grid" or "table-ruling-lattice")) return false;
         IReadOnlyList<PdfUnderstandingLine> lines = table.SourceLines;
@@ -128,13 +145,13 @@ internal static partial class PdfAdvancedUnderstandingStages {
         context.ConsumeWork(pageLines.Count + lines.Count);
         double[] baselines = lines.Select(static line => line.BaselineY).ToArray();
         Array.Sort(baselines);
-        int skipped = pageLines.Count(line => line.BaselineY < top && line.BaselineY > bottom && line.XStart < right && line.XEnd > left &&
-            !IsRunningText(line) && !IsNearBaseline(baselines, line.BaselineY, fontSize * 0.5D));
+        int skipped = pageLines.Where((line, index) => line.BaselineY < top && line.BaselineY > bottom && line.XStart < right && line.XEnd > left &&
+            !runningText[index] && !IsNearBaseline(baselines, line.BaselineY, fontSize * 0.5D)).Count();
         if (skipped > lines.Count / 2) return true;
         if (table.DetectionKind == "number-columns") return false;
         double middle = (top + bottom) / 2D;
         foreach (ColumnGutter gutter in gutters) {
-            if (gutter.Covers(middle) && left < gutter.Start - 1.5D && right > gutter.End + 1.5D && !HasHeadedEntries(table, gutter, top)) return true;
+            if (gutter.Covers(middle) && left < gutter.Start - 1.5D && right > gutter.End + 1.5D && !HasHeadedEntries(context, table, gutter, top)) return true;
         }
         if (table.Rows.Count == 2 && top - bottom < fontSize * 0.8D) return true;
         return table.Rows.Count <= 3 && lines.Count > table.Rows.Count * table.Columns.Count * 6 && lines.Count(IsRunningText) * 4 < lines.Count;
@@ -142,11 +159,12 @@ internal static partial class PdfAdvancedUnderstandingStages {
 
     // Bold headings on both sides of the gutter, above entries that each start anew, make a table. The lines of a
     // wrapped paragraph mostly continue in lower case or, in a script without case, hold sentence punctuation.
-    private static bool HasHeadedEntries(PdfUnderstandingTableCandidate table, ColumnGutter gutter, double top) {
+    private static bool HasHeadedEntries(PdfUnderstandingPageContext context, PdfUnderstandingTableCandidate table, ColumnGutter gutter, double top) {
         if (!table.Evidence.Any(static item => item.Code == "table-header-emphasis")) return false;
         bool headsLeft = false, headsRight = false;
         int lines = 0, continued = 0;
         foreach (PdfUnderstandingLine line in table.SourceLines) {
+            context.ConsumeWork(line.Text.Length + 1);
             if (line.BaselineY >= top - 2D) {
                 foreach (PdfUnderstandingWord word in line.Words) {
                     if (word.XEnd <= gutter.Start + 1.5D) headsLeft = true;
@@ -212,13 +230,13 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 PdfUnderstandingLine first = lines[candidates[start]];
                 int end = start + 1;
                 while (end < candidates.Length && first.BaselineY - lines[candidates[end]].BaselineY <= Math.Max(0.75D, first.FontSize * 0.2D)) end++;
-                int[] row = candidates.Skip(start).Take(end - start).OrderBy(index => lines[index].XStart).ToArray();
+                int[] row = new ArraySegment<int>(candidates, start, end - start).OrderBy(index => lines[index].XStart).ToArray();
                 start = end;
                 int figures = row.Count(index => IsFigure(lines[index].Text));
                 bool cells = figures > 0 ? row.Length >= 2 && figures * 4 >= row.Length : row.Length >= 3 && !row.Any(index => IsRunningText(lines[index]));
                 double gap = block.Count == 0 ? 0D : lines[block[block.Count - 1][0]].BaselineY - first.BaselineY;
                 bool continues = gap <= first.FontSize * 3D &&
-                    (cells ? previousCells is null || SharesColumns(lines, previousCells, row) : row.Length == 1 && !IsRunningText(first));
+                    (cells ? previousCells is null || SharesColumns(context, lines, previousCells, row) : row.Length == 1 && !IsRunningText(first));
                 if (!continues) Flush();
                 if (!cells && block.Count == 0) continue;
                 block.Add(row);
@@ -247,18 +265,22 @@ internal static partial class PdfAdvancedUnderstandingStages {
         }
 
         /// <summary>The side of each gutter a line lies on, so that equal keys mean the same text column.</summary>
-        private static string GetColumnKey(PdfUnderstandingLine line, List<ColumnGutter> gutters) => gutters.Count == 0 ? string.Empty :
-            string.Concat(gutters.Select(gutter => !gutter.Covers(line.BaselineY) ? "-" :
+        private static string GetColumnKey(PdfUnderstandingPageContext context, PdfUnderstandingLine line, List<ColumnGutter> gutters) {
+            if (gutters.Count == 0) return string.Empty;
+            context.ConsumeWork(gutters.Count);
+            return string.Concat(gutters.Select(gutter => !gutter.Covers(line.BaselineY) ? "-" :
                 line.XEnd <= gutter.Start + 1.5D ? "l" : line.XStart >= gutter.End - 1.5D ? "r" : "-"));
+        }
 
         private static bool IsFigure(string text) {
             PdfUnicodeScalarAnalysis.CountCharacters(text, out int letters, out int digits, out _);
             return digits > 0 && letters <= digits;
         }
 
-        private static bool SharesColumns(IReadOnlyList<PdfUnderstandingLine> lines, int[] above, int[] below) {
+        private static bool SharesColumns(PdfUnderstandingPageContext context, IReadOnlyList<PdfUnderstandingLine> lines, int[] above, int[] below) {
             int shared = 0;
             foreach (int cell in below) {
+                context.ConsumeWork(above.Length);
                 if (above.Any(other => lines[other].XStart < lines[cell].XEnd && lines[cell].XStart < lines[other].XEnd)) shared++;
             }
             return shared >= 2 && shared * 2 >= Math.Min(above.Length, below.Length);

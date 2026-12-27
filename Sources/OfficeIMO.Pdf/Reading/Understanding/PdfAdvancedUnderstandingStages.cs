@@ -536,7 +536,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
             var regions = new List<PdfUnderstandingRegion>();
             AddCanonicalTableRegions(context, lines, remaining, regions);
             List<ColumnGutter> gutters = FindColumnGutters(context, lines);
-            string[] columnKeys = lines.Select(line => GetColumnKey(line, gutters)).ToArray();
+            string[] columnKeys = lines.Select(line => GetColumnKey(context, line, gutters)).ToArray();
             AddAlignedRowRegions(context, lines, remaining, columnKeys, regions);
             double pageMedianFontSize = GetLowerMedianFontSize(remaining.Select(index => lines[index]));
             int[] parent = Enumerable.Range(0, lines.Count).ToArray();

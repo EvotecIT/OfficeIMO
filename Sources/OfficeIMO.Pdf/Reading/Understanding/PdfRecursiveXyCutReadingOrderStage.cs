@@ -311,10 +311,8 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
     private static bool IsMostlyProse(IReadOnlyList<RegionBox> boxes) {
         long prose = 0, total = 0;
         foreach (RegionBox box in boxes) {
-            int length = PdfUnicodeScalarAnalysis.CountScalars(box.Region.Text);
-            total += length;
-            if (box.Region.Lines.Any(static line =>
-                    line.Words.Count >= 3 && line.Words.Count(static word => PdfUnicodeScalarAnalysis.ContainsLetter(word.Text)) * 2 >= line.Words.Count)) prose += length;
+            total += box.TextLength;
+            if (box.HasProse) prose += box.TextLength;
         }
         return prose * 10 >= total * 9;
     }
@@ -520,6 +518,10 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
             Bottom = bottom;
             Top = top;
             FontSize = fontSize;
+            // Read once here, because every cut asks for them again.
+            TextLength = PdfUnicodeScalarAnalysis.CountScalars(region.Text);
+            HasProse = region.Lines.Any(static line =>
+                line.Words.Count >= 3 && line.Words.Count(static word => PdfUnicodeScalarAnalysis.ContainsLetter(word.Text)) * 2 >= line.Words.Count);
         }
 
         internal PdfUnderstandingRegion Region { get; }
@@ -528,6 +530,8 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
         internal double Bottom { get; }
         internal double Top { get; }
         internal double FontSize { get; }
+        internal int TextLength { get; }
+        internal bool HasProse { get; }
 
         internal static RegionBox From(
             PdfUnderstandingPageContext context,

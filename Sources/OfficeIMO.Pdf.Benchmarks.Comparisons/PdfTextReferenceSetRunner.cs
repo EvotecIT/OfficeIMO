@@ -27,10 +27,10 @@ internal static class PdfTextReferenceSetRunner {
         ("PdfPig layout", PdfPigLayout)
     ];
 
-    internal static int Run(string directory, string? output, string? dumpDirectory, string? only) {
+    internal static int Run(string directory, string? output, string? dumpDirectory, string? only, bool ignorePermissions) {
         ReferenceFile[] files = Directory.GetFiles(Path.Combine(directory, "truth"), "*.json")
             .Order(StringComparer.Ordinal)
-            .Select(ReferenceFile.Load)
+            .Select(path => ReferenceFile.Load(path) with { IgnorePermissions = ignorePermissions })
             .Where(file => file.Pages.Length > 0 && (only is null || file.Name.Contains(only, StringComparison.Ordinal)))
             .ToArray();
         var scores = new Score[files.Length, Engines.Length];
@@ -58,6 +58,7 @@ internal static class PdfTextReferenceSetRunner {
         });
 
         var report = new StringBuilder("Each cell is content error / reading-order error in percent; lower is better.\n\n");
+        if (ignorePermissions) report.Append("OfficeIMO read files that deny text extraction too (--ignore-permissions).\n\n");
         AppendTable(report, "Category", files.GroupBy(static file => file.Category).OrderBy(static group => group.Key, StringComparer.Ordinal)
             .Select(static group => (group.Key, group.ToArray())).Append(("all", files)), files, scores);
         report.Append('\n');
@@ -107,8 +108,7 @@ internal static class PdfTextReferenceSetRunner {
 
     private static PdfLoadOptions OfficeImoOptions(ReferenceFile file) => new() {
         Password = file.Password,
-        // One published file denies copying; the other libraries do not check that.
-        PermissionPolicy = PdfPermissionPolicy.IgnoreRestrictions,
+        PermissionPolicy = file.IgnorePermissions ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce,
         // The reference text contains running heads and page numbers, but no form values.
         IncludeArtifactText = true,
         IncludeFormWidgets = false,
@@ -143,6 +143,8 @@ internal static class PdfTextReferenceSetRunner {
     }
 
     private sealed record ReferenceFile(string Name, string Category, string[] Pages, int[] PageIndexes, string? Password) {
+        internal bool IgnorePermissions { get; init; }
+
         internal static ReferenceFile Load(string path) {
             using JsonDocument json = JsonDocument.Parse(File.ReadAllBytes(path));
             JsonElement root = json.RootElement;

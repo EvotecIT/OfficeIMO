@@ -151,6 +151,38 @@ public partial class PdfUnderstandingPipelineTests {
     }
 
     [Fact]
+    public void RowsOfFiguresAreComparedWithinThePageBudget() {
+        // Three rows of figures that no table owns: each cell looks for the cells above it.
+        PdfUnderstandingLine[] lines = Enumerable.Range(0, 3).SelectMany(row => Enumerable.Range(0, 400).Select(cell =>
+            Line(700 - row * 14, new PdfTextSpan("12", "F1", 10, cell * 20, 700 - row * 14, 12)))).ToArray();
+
+        AssertStopsAtBudget(100_000, context => PdfAdvancedUnderstandingStages.PageSegmentation.Segment(context, lines));
+    }
+
+    [Fact]
+    public void WordsOfLinesAcrossAGutterCountTowardsThePageBudget() {
+        var lines = new List<PdfUnderstandingLine>();
+        for (int row = 0; row < 12; row++) {
+            foreach (double x in new[] { 50D, 250D }) lines.Add(Line(700 - row * 14, new PdfTextSpan("Words that fill the column", "F1", 10, x, 700 - row * 14, 150)));
+        }
+        // No word lies in the gutter itself, so every word of the line is looked at.
+        lines.Add(Line(650, Enumerable.Range(0, 50_000).Select(index => new PdfTextSpan("a", "F1", 10, index % 2 == 0 ? 50 : 250, 650, 5)).ToArray()));
+
+        AssertStopsAtBudget(40_000, context => PdfAdvancedUnderstandingStages.FindColumnGutters(context, lines));
+    }
+
+    private static PdfUnderstandingLine Line(double y, params PdfTextSpan[] runs) => new(runs.Select(run =>
+        new PdfUnderstandingWord(run.Text, run.X, run.X + run.Advance, y, run.FontSize, 0D, new[] { run })).ToArray());
+
+    private static void AssertStopsAtBudget(long budget, Action<PdfUnderstandingPageContext> read) {
+        PdfReadPage page = PdfReadDocument.Open(PdfDocument.Create().Paragraph(p => p.AddText("placeholder")).ToBytes()).Pages[0];
+        PdfUnderstandingPageContext Context(long units) => new(page, 1, new PdfTextLayoutOptions(), 1_000_000, 1_000_000, units);
+        read(Context(10_000_000));
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => read(Context(budget)));
+        Assert.Equal(nameof(PdfUnderstandingPipelineOptions.MaxWorkUnitsPerPage), error.LimitName);
+    }
+
+    [Fact]
     public void APieceOfASplitRunEndsWhereItsOwnTextEnds() {
         // The last row is one run across the drawn first divider. The second divider is not drawn there.
         string rules = "50 640 m 350 640 l 50 670 m 350 670 l 50 700 m 350 700 l 50 730 m 350 730 l 50 640 m 50 730 l 350 640 m 350 730 l " +
