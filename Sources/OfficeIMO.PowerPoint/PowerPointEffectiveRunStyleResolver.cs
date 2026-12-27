@@ -93,28 +93,20 @@ namespace OfficeIMO.PowerPoint {
             IReadOnlyList<OfficeXmlNode>? tableTextStyles = null) {
             string text = run.Text ?? string.Empty;
             if (text.Length == 0) return Array.Empty<PowerPointEffectiveTextSegment>();
-            var raw = new List<(string Text, PowerPointFontScript? Script)>();
+            var raw = new List<(int Start, PowerPointFontScript? Script)>();
             TextElementEnumerator enumerator = StringInfo.GetTextElementEnumerator(text);
             while (enumerator.MoveNext()) {
                 string element = enumerator.GetTextElement();
                 PowerPointFontScript? script = ResolveStrongFontScript(element);
-                if (raw.Count > 0 && script.HasValue && raw[raw.Count - 1].Script == script) {
-                    (string previous, PowerPointFontScript? previousScript) = raw[raw.Count - 1];
-                    raw[raw.Count - 1] = (previous + element, previousScript);
-                } else if (raw.Count > 0 && !script.HasValue) {
-                    (string previous, PowerPointFontScript? previousScript) = raw[raw.Count - 1];
-                    raw[raw.Count - 1] = (previous + element, previousScript);
-                } else {
-                    raw.Add((element, script));
-                }
+                if (raw.Count == 0 || script.HasValue && raw[raw.Count - 1].Script != script) raw.Add((enumerator.ElementIndex, script));
             }
             if (raw.Count > 1 && !raw[0].Script.HasValue) {
-                raw[1] = (raw[0].Text + raw[1].Text, raw[1].Script);
+                raw[1] = (raw[0].Start, raw[1].Script);
                 raw.RemoveAt(0);
             }
             PowerPointFontScript fallback = ResolveFontScript(text, run.Language);
-            return raw.Select(segment => new PowerPointEffectiveTextSegment(
-                segment.Text,
+            return raw.Select((segment, index) => new PowerPointEffectiveTextSegment(
+                text.Substring(segment.Start, (index + 1 < raw.Count ? raw[index + 1].Start : text.Length) - segment.Start),
                 Resolve(run, paragraph, listStyle, masterTextStyle, tableTextStyles, segment.Script ?? fallback))).ToArray();
         }
 
@@ -125,7 +117,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode masterTextStyle,
             IReadOnlyList<OfficeXmlNode>? tableTextStyles,
             PowerPointFontScript? fontScriptOverride, bool includeParagraphMark = false) {
-            OfficeXmlNode paragraphProperties = paragraph.Element.Child(Drawing, "pPr");
+            OfficeXmlNode paragraphProperties = paragraph.PropertiesElement;
             List<OfficeXmlNode> directSources = ResolveDirectSources(run, paragraph, listStyle, includeParagraphMark);
             OfficeXmlNode[] masterSources = FindDefaultRunProperties(masterTextStyle, ParagraphLevel(paragraphProperties)).ToArray();
             IReadOnlyList<OfficeXmlNode> tableSources = tableTextStyles ?? Array.Empty<OfficeXmlNode>();
@@ -393,7 +385,7 @@ namespace OfficeIMO.PowerPoint {
         private static List<OfficeXmlNode> ResolveDirectSources(
             PowerPointTextRun? run, PowerPointParagraph paragraph, OfficeXmlNode listStyle, bool includeParagraphMark) {
             OfficeXmlNode element = paragraph.Element;
-            OfficeXmlNode paragraphProperties = element.Child(Drawing, "pPr");
+            OfficeXmlNode paragraphProperties = paragraph.PropertiesElement;
             var sources = new List<OfficeXmlNode>(4);
             if (includeParagraphMark && element.Child(Drawing, "endParaRPr") is { Exists: true } paragraphMark)
                 sources.Add(paragraphMark);
@@ -423,7 +415,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode listStyle, OfficeXmlNode masterTextStyle) {
             if (run == null) return default;
             if (paragraph == null) return run.PropertiesElement.Child(Drawing, "highlight");
-            int level = ParagraphLevel(paragraph.Element.Child(Drawing, "pPr"));
+            int level = ParagraphLevel(paragraph.PropertiesElement);
             foreach (OfficeXmlNode properties in ResolveDirectSources(run, paragraph, listStyle, includeParagraphMark: false)
                          .Concat(FindDefaultRunProperties(masterTextStyle, level))) {
                 OfficeXmlNode highlight = properties.Child(Drawing, "highlight");

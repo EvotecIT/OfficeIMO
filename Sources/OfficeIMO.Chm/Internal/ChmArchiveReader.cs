@@ -89,7 +89,8 @@ internal static class ChmArchiveReader {
                 int entryOffset = ChmBinary.Index(ChmBinary.EncInt(archive, ref position, end));
                 int entryLength = ChmBinary.Index(ChmBinary.EncInt(archive, ref position, end));
                 if (section != 0 && section != 1) throw ChmBinary.Unsupported("SECTION_UNSUPPORTED", "The CHM uses an unsupported storage section.");
-                if (entryLength > options.MaxEntryBytes) throw ChmBinary.Limit("ENTRY_LIMIT", nameof(ChmLoadOptions.MaxEntryBytes), options.MaxEntryBytes, "An entry exceeds MaxEntryBytes: " + name);
+                // The compressed section holds every topic of the book and is part of the input, not an entry read on its own.
+                if (entryLength > options.MaxEntryBytes && name != CompressedContent) throw ChmBinary.Limit("ENTRY_LIMIT", nameof(ChmLoadOptions.MaxEntryBytes), options.MaxEntryBytes, "An entry exceeds MaxEntryBytes: " + name);
                 string path = ChmPaths.DirectoryPath(name);
                 if (!paths.Add(path)) throw ChmBinary.Error("DUPLICATE_PATH", "Ambiguous case-insensitive CHM entry path: " + name);
                 if (path.EndsWith("/", StringComparison.Ordinal) && entryLength != 0)
@@ -103,6 +104,8 @@ internal static class ChmArchiveReader {
         if (leaves == 0) throw ChmBinary.Error("DIRECTORY", "The CHM has no listing chunks.");
         return result;
     }
+
+    private const string CompressedContent = "::DataSpace/Storage/MSCompressed/Content";
 
     private static byte[] Decompress(Dictionary<string, ChmEntry> entries, ChmLoadOptions options, CancellationToken token, out long logicalLength) {
         const string prefix = "::DataSpace/Storage/MSCompressed/";

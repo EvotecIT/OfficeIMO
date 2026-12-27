@@ -211,7 +211,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
             if (fcReference < 0
                 || lcbReference < 4
-                || fcReference + lcbReference > tableStream.Length
+                || (long)fcReference + lcbReference > tableStream.Length
                 || (lcbReference - 4) % 6 != 0) {
                 warning = $"The FIB points outside the selected table stream for the {noteKind} reference PLC.";
                 return false;
@@ -237,7 +237,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
             if (fcText < 0
                 || lcbText < 8
-                || fcText + lcbText > tableStream.Length
+                || (long)fcText + lcbText > tableStream.Length
                 || lcbText % 4 != 0) {
                 warning = $"The FIB points outside the selected table stream for the {noteKind} text PLC.";
                 return false;
@@ -283,9 +283,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             int pendingBookmarkStartCharacter = int.MaxValue;
             int pendingBookmarkEndCharacter = int.MinValue;
 
-            LegacyDocTextCharacter[] storyCharacters = characters
-                .Where(character => character.CharacterPosition >= startCharacter && character.CharacterPosition < endCharacter)
-                .ToArray();
+            LegacyDocTextCharacter[] storyCharacters = LegacyDocTextCharacter.Slice(characters, startCharacter, endCharacter);
             bool[] laterContent = GetLaterNoteParagraphContent(storyCharacters);
             bool preserveEmptyParagraph = false;
 

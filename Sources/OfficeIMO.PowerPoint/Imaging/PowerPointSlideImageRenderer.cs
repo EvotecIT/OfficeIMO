@@ -319,7 +319,7 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>The paragraph's <c>a:pPr/a:defRPr</c>, or none.</summary>
         private static OfficeXmlNode ParagraphDefaultRunProperties(PowerPointParagraph paragraph) =>
-            paragraph.Element.Child(D, "pPr").Child(D, "defRPr");
+            paragraph.PropertiesElement.Child(D, "defRPr");
 
         private static string? ResolvePowerPointLanguage(PowerPointTextRun? run, PowerPointParagraph? paragraph) =>
             !string.IsNullOrWhiteSpace(run?.Language)

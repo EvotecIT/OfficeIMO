@@ -74,6 +74,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             }
 
             var sections = new List<LegacyDocSection>(sectionCount);
+            var formats = new Dictionary<int, LegacyDocSectionFormat>();
             for (int sectionIndex = 0; sectionIndex < sectionCount; sectionIndex++) {
                 int startCharacter = LegacyDocFib.ReadInt32(tableStream, fib.FcPlcfSed + (sectionIndex * 4));
                 int endCharacter = LegacyDocFib.ReadInt32(tableStream, fib.FcPlcfSed + ((sectionIndex + 1) * 4));
@@ -83,9 +84,13 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 }
 
                 int sedOffset = sectionDescriptorOffset + (sectionIndex * SedLength);
-                LegacyDocSectionFormat format = ReadSectionFormat(wordDocumentStream, tableStream, sedOffset, out string? sectionWarning);
-                if (sectionWarning != null) {
-                    warning = sectionWarning;
+                int propertiesOffset = LegacyDocFib.ReadInt32(tableStream, sedOffset + 2);
+                if (!formats.TryGetValue(propertiesOffset, out LegacyDocSectionFormat format)) {
+                    format = ReadSectionFormat(wordDocumentStream, propertiesOffset, out string? sectionWarning);
+                    formats.Add(propertiesOffset, format);
+                    if (sectionWarning != null) {
+                        warning = sectionWarning;
+                    }
                 }
 
                 sections.Add(new LegacyDocSection(startCharacter, endCharacter, format));
@@ -94,14 +99,13 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             return sections;
         }
 
-        private static LegacyDocSectionFormat ReadSectionFormat(byte[] wordDocumentStream, byte[] tableStream, int sedOffset, out string? warning) {
+        private static LegacyDocSectionFormat ReadSectionFormat(byte[] wordDocumentStream, int fcSepx, out string? warning) {
             warning = null;
-            int fcSepx = LegacyDocFib.ReadInt32(tableStream, sedOffset + 2);
             if (fcSepx <= 0) {
                 return LegacyDocSectionFormat.Default;
             }
 
-            if (fcSepx + 2 > wordDocumentStream.Length) {
+            if (fcSepx > wordDocumentStream.Length - 2) {
                 warning = "The section descriptor points outside the WordDocument stream.";
                 return LegacyDocSectionFormat.Default;
             }

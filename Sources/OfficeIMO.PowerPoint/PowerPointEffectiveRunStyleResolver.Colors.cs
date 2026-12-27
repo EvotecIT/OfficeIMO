@@ -9,7 +9,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointParagraph? paragraph, PowerPointTextBox textBox) {
             OfficeXmlNode[] shapes = EnumerateTextColorShapes(textBox).ToArray();
             OfficeXmlNode fontReference = FirstFontReference(shapes);
-            OfficeXmlNode paragraphProperties = paragraph?.Element.Child(Drawing, "pPr") ?? default;
+            OfficeXmlNode paragraphProperties = paragraph?.PropertiesElement ?? default;
             int level = ParagraphLevel(paragraphProperties);
             var sources = new List<OfficeXmlNode>(4);
             if (run?.PropertiesElement is { Exists: true } runProperties) sources.Add(runProperties);

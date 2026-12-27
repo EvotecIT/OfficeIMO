@@ -144,7 +144,7 @@ public sealed class DjVuDocument : IDisposable {
             foreach (var chunk in component.Form.Children.Where(c => c.Id == "INCL")) {
                 budget.Cancellation.ThrowIfCancellationRequested();
                 string id = DjVuBinary.Utf8.GetString(chunk.Source, chunk.Offset, chunk.Length);
-                if (!Components.TryGetValue(id, out var included) || included.Kind != 0) throw new InvalidDataException("DjVu INCL does not identify a shared component.");
+                if (!Components.TryGetValue(id, out var included) || included.Kind is not (0 or 3)) throw new InvalidDataException("DjVu INCL does not identify a shared component.");
                 height = Math.Max(height, Visit(included, depth + 1) + 1);
                 if (height > ReadOptions.MaxDepth) throw DjVuLimit.Exceeded(nameof(DjVuLoadOptions.MaxDepth), ReadOptions.MaxDepth, height);
             }

@@ -3,7 +3,7 @@ namespace OfficeIMO.Xps;
 internal sealed partial class XpsSvgConverter {
     private void Paint(XElement source, string property, XElement target, string attribute, Dictionary<string, Resource> scope, string part, int depth, BrushRegion region, BrushRegion? paintBounds = null) {
         string? value = (string?)source.Attribute(property);
-        XElement? brush = source.Element(source.Name.Namespace + (source.Name.LocalName + "." + property))?.Elements().SingleOrDefault();
+        XElement? brush = PropertyValue(source, property);
         if (value?.StartsWith("{", StringComparison.Ordinal) == true) {
             Resource resource = ResolveResource(value, scope)!; brush = resource.Value; part = resource.Part;
         }
