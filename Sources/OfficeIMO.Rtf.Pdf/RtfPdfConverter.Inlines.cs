@@ -412,9 +412,13 @@ internal static partial class RtfPdfConverter {
         double fontSize = (format.FontSize ?? state.FontOptions.DefaultFontSize).ToPoints();
         var key = (picture, fontSize, formatting.Level.PictureNoSize);
         if (!state.MarkerPictures.TryGetValue(key, out PdfCore.PdfInlineImage? image)) {
+            if (state.UnsupportedMarkerSources.Contains(picture)) return null;
             if (!state.MarkerSources.TryGetValue(picture, out var source)) {
                 if (RtfListPictures.ResolveLayout(picture) is not { } layout ||
-                    !TryGetRenderableImage(picture, options, "Paragraph/List/Picture", out byte[] bytes, layout)) return null;
+                    !TryGetRenderableImage(picture, options, "Paragraph/List/Picture", out byte[] bytes, layout)) {
+                    state.UnsupportedMarkerSources.Add(picture);
+                    return null;
+                }
                 state.MarkerSources.Add(picture, source = (layout, bytes));
             }
             if ((state.RemainingMarkerBytes -= source.Bytes.LongLength) < 0 || state.MarkerPictures.Count >= 4096)

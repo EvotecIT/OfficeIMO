@@ -2,11 +2,6 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Pins a selected-read source to its indexed bytes and invalidates retained content on change.</summary>
 internal sealed class EmailStoreSourceGuard {
-    /// <summary>
-    /// Age from which a write time tells of every later write. File systems store times in steps of up to two seconds, so a
-    /// file that was written just now can change again and keep its time.
-    /// </summary>
-
     private readonly long _length;
     private readonly long _maximumBytes;
     private readonly string? _fingerprint;

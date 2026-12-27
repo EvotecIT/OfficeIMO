@@ -53,13 +53,14 @@ public sealed partial class OfficeTrueTypeFont {
     internal bool CanEmbedGlyph(int glyph, OfficeTrueTypeVariations.WorkBudget? work = null, CancellationToken cancellationToken = default) =>
         !_variationModel.IsVariable || GetInstanceGlyph(0, work, cancellationToken) != null && GetInstanceGlyph(glyph, work, cancellationToken) != null;
 
-    private InstanceGlyph? GetInstanceGlyph(int glyph, OfficeTrueTypeVariations.WorkBudget? work = null, CancellationToken cancellationToken = default) => _instanceGlyphs.GetOrAdd(glyph, id => {
+    private InstanceGlyph? GetInstanceGlyph(int glyph, OfficeTrueTypeVariations.WorkBudget? work = null, CancellationToken cancellationToken = default) {
         try {
-            return EncodeInstanceGlyph((ushort)id, work, cancellationToken);
+            return _instanceGlyphs.GetOrAdd(glyph, id => EncodeInstanceGlyph((ushort)id, work, cancellationToken));
         } catch (Exception exception) when (IsUnsupportedOutline(exception)) {
+            // An exhausted document budget must not disable the glyph for later documents.
             return null;
         }
-    });
+    }
 
     private static bool IsUnsupportedOutline(Exception exception) => exception is InvalidDataException or OverflowException
         or ArgumentException or IndexOutOfRangeException or OfficeLimitExceededException;

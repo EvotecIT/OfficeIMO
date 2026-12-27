@@ -145,6 +145,7 @@ public sealed class DrawingRasterStreamingEncodingTests {
     [InlineData(OfficeImageExportFormat.Jpeg)]
     [InlineData(OfficeImageExportFormat.Tiff)]
     [InlineData(OfficeImageExportFormat.Webp)]
+    [InlineData(OfficeImageExportFormat.Avif)]
     public void SharedEncoderEnforcesTheEncodedByteCeilingWhileWriting(
         OfficeImageExportFormat format) {
         OfficeLimitExceededException exception =
@@ -166,6 +167,7 @@ public sealed class DrawingRasterStreamingEncodingTests {
     [InlineData(OfficeImageExportFormat.Jpeg)]
     [InlineData(OfficeImageExportFormat.Tiff)]
     [InlineData(OfficeImageExportFormat.Webp)]
+    [InlineData(OfficeImageExportFormat.Avif)]
     public void SharedStreamEncoderPreservesTheByteGuardForMemoryDestinations(
         OfficeImageExportFormat format) {
         using var destination = new MemoryStream();
