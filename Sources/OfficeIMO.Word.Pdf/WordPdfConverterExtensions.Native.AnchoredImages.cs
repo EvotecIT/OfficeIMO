@@ -5,7 +5,7 @@ namespace OfficeIMO.Word.Pdf;
 
 
 public static partial class WordPdfConverterExtensions {
-    private readonly record struct NativeAnchoredImagePlacement(double X, double Y, bool MarginX, bool ParagraphY, bool FirstLineY, int LineCharacter);
+    private readonly record struct NativeAnchoredImagePlacement(double X, double Y, bool MarginX, bool ParagraphY, bool FirstLineY, int LineCharacter, bool FollowsLine);
 
     /// <summary>Shares supported picture-anchor geometry between running-story admission and emission.</summary>
     private static bool TryResolveNativeAnchoredImagePlacement(WordDocument document, OfficeXmlNode drawing,
@@ -47,9 +47,17 @@ public static partial class WordPdfConverterExtensions {
             !TryGetNativeGroupAxis(vertical, layout.VerticalOffsetPoints, layout.VerticalAlignment,
                 pageSize.Height.ToPoints(), margins.Top.ToPoints(), margins.Bottom.ToPoints(), height, true, out double y)) return false;
         placement = new NativeAnchoredImagePlacement(x, y, marginX, paragraphY, layout.VerticalRelativeFrom == "line",
-            layout.VerticalRelativeFrom == "line" ? GetNativeAnchorLineCharacter(document, drawing) : 0);
+            layout.VerticalRelativeFrom == "line" ? GetNativeAnchorLineCharacter(document, drawing) : 0, FollowsNativeLine(document, drawing, layout));
         return true;
     }
+
+    /// <summary>
+    /// Up to Word 2010 layout the column of a drawing starts where the line holding its anchor does, beside the drawings
+    /// before it. That is only known for an anchor on the first line of its paragraph.
+    /// </summary>
+    private static bool FollowsNativeLine(WordDocument document, OfficeXmlNode drawing, WordDrawingLayoutInfo layout) =>
+        layout.HorizontalRelativeFrom == "column" && !UsesModernNativeWordLayout(document) && GetNativeDrawingOwner(drawing, "tc").IsNone &&
+        !HasNativeLineContentBefore(document, drawing);
 
     /// <summary>
     /// True when anything that takes up line space comes before the anchor in its paragraph: text, tabs, symbols,
@@ -198,7 +206,7 @@ public static partial class WordPdfConverterExtensions {
                     zOrder: layout.RelativeHeight, style: imageStyle, linkUri: linkUri, linkContents: linkContents);
         });
         IReadOnlyList<PdfCore.PdfCanvasItem> items = imageCanvas.Items;
-        if (placement.MarginX) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasMarginAnchorItem(items, margins.Left.ToPoints()) };
+        if (placement.MarginX) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasMarginAnchorItem(items, margins.Left.ToPoints()) { FollowsLine = placement.FollowsLine } };
         if (placement.ParagraphY) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasParagraphAnchorItem(items, placement.FirstLineY, placement.LineCharacter) };
         if (behindText) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasBehindTextItem(items, layout.RelativeHeight) };
         else if (storyLayer) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasInFrontOfTextItem(items, layout.RelativeHeight) };

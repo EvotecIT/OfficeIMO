@@ -127,7 +127,7 @@ namespace OfficeIMO.Word.Pdf {
                 PdfCore.PdfAnchoredImagePosition? wrapped = null;
                 if (exclusion != null) {
                     // A wrapping group is painted from its own corner; layout places it once and keeps text out of it.
-                    wrapped = new PdfCore.PdfAnchoredImagePosition(x, y, horizontalMarginOrigin.HasValue, horizontalMarginOrigin ?? 0D, paragraphRelative);
+                    wrapped = new PdfCore.PdfAnchoredImagePosition(x, y, horizontalMarginOrigin.HasValue, horizontalMarginOrigin ?? 0D, paragraphRelative, FollowsLine: FollowsNativeLine(paragraph._document, drawing, layout));
                     x = y = 0D;
                 }
                 // The group may start above or left of the page; the translated child canvas accepts that signed origin.
@@ -171,7 +171,7 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
                 AddNativeGroupCanvas(style, canvas, paragraphRelative, layout.RelativeHeight, horizontalMarginOrigin,
-                    inFrontOfText: !layout.BehindDocument);
+                    inFrontOfText: !layout.BehindDocument, followsLine: FollowsNativeLine(paragraph._document, drawing, layout));
             }
             return renderedFlowObject;
         }
@@ -238,12 +238,12 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static void AddNativeGroupCanvas(PdfCore.PdfParagraphStyle style, PdfCore.PdfPageCanvas canvas,
-            bool paragraphRelative, long zOrder, double? horizontalMarginOrigin = null, bool inFrontOfText = false, bool fromFirstLine = false, int lineCharacter = 0) {
+            bool paragraphRelative, long zOrder, double? horizontalMarginOrigin = null, bool inFrontOfText = false, bool fromFirstLine = false, int lineCharacter = 0, bool followsLine = false) {
             var combined = new PdfCore.PdfPageCanvas();
             if (style.AnchoredCanvas != null) combined.AddItems(style.AnchoredCanvas.Items);
             IReadOnlyList<PdfCore.PdfCanvasItem> items = canvas.Items;
             if (horizontalMarginOrigin.HasValue)
-                items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasMarginAnchorItem(items, horizontalMarginOrigin.Value) };
+                items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasMarginAnchorItem(items, horizontalMarginOrigin.Value) { FollowsLine = followsLine } };
             if (paragraphRelative)
                 items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasParagraphAnchorItem(items, fromFirstLine, lineCharacter) };
             combined.AddItems(new PdfCore.PdfCanvasItem[] { inFrontOfText
@@ -450,7 +450,7 @@ namespace OfficeIMO.Word.Pdf {
                 var placed = new PdfCore.PdfPageCanvas();
                 placed.Effect(OfficeTransform.Translate(placement.X, placement.Y), 1D, target => target.AddItems(content.Items));
                 AddNativeGroupCanvas(style, placed, placement.ParagraphY, layout.RelativeHeight, placement.MarginX ? margins.Left.ToPoints() : null,
-                    inFrontOfText: true, placement.FirstLineY, placement.LineCharacter);
+                    inFrontOfText: true, placement.FirstLineY, placement.LineCharacter, placement.FollowsLine);
                 return true;
             }
             if (exclusion.Polygon == null) exclusion = AddNativeEffectExtentToExclusion(anchor, exclusion);
@@ -460,7 +460,7 @@ namespace OfficeIMO.Word.Pdf {
             var combined = new PdfCore.PdfPageCanvas();
             if (style.AnchoredCanvas != null) combined.AddItems(style.AnchoredCanvas.Items);
             combined.AddItems(new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasAnchoredImageItem(drawing, new PdfCore.PdfCanvasBlock(paint), width, height,
-                new PdfCore.PdfAnchoredImagePosition(placement.X, placement.Y, placement.MarginX, margins.Left.ToPoints(), placement.ParagraphY, placement.FirstLineY), exclusion) });
+                new PdfCore.PdfAnchoredImagePosition(placement.X, placement.Y, placement.MarginX, margins.Left.ToPoints(), placement.ParagraphY, placement.FirstLineY, placement.FollowsLine), exclusion) });
             style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(combined.Items);
             return true;
         }

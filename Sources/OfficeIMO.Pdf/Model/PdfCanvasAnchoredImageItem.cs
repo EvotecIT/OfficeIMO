@@ -60,9 +60,10 @@ internal sealed class PdfImageTextExclusion {
 /// Source top-left placement in points. MarginX retains the authored left margin for physical-page
 /// margin resolution; ParagraphY defers Y to the admitted paragraph origin before its own clearance.
 /// That origin lies above the paragraph's space before, or at its first line with FirstLineY.
+/// With FollowsLine, X is measured from where the paragraph's first line starts beside earlier drawings and tables.
 /// </summary>
 internal readonly record struct PdfAnchoredImagePosition(
-    double X, double Y, bool MarginX, double AuthoredLeftMargin, bool ParagraphY, bool FirstLineY = false);
+    double X, double Y, bool MarginX, double AuthoredLeftMargin, bool ParagraphY, bool FirstLineY = false, bool FollowsLine = false);
 
 /// <summary>
 /// Carries one picture's local canvas paint and optional exclusion through shared layout.

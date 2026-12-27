@@ -82,4 +82,20 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(used, pdf.GetPage(1).GetWords().Any(word => word.Text == "i" && word.BoundingBox.Right < box.Left));
         Assert.Contains(pdf.GetPage(1).GetWords(), word => word.Text == "i" && word.BoundingBox.Left > box.Right);
     }
+
+    // In documents of Word 2010 and before, the column of a drawing starts where its line does. Beside an earlier drawing that
+    // line starts further in. A drawing of the same paragraph that text wraps around does not count for another such one.
+    [Theory]
+    [InlineData(WordCompatibilityMode.Word2010, "column", "wrapNone", false, 146D)]
+    [InlineData(WordCompatibilityMode.Word2010, "column", "wrapSquare", false, 146D)]
+    [InlineData(WordCompatibilityMode.Word2010, "column", "wrapSquare", true, 86D)]
+    [InlineData(WordCompatibilityMode.Word2010, "margin", "wrapNone", false, 86D)]
+    [InlineData(WordCompatibilityMode.Word2013, "column", "wrapSquare", false, 86D)]
+    public void SaveAsPdf_OlderColumnStartsBesideAnEarlierDrawing(WordCompatibilityMode mode, string reference, string wrap, bool sameParagraph, double left) {
+        string earlier = CellShape("margin", 0D, "paragraph", 0D, "wrapSquare").Replace("FF0000", "0000FF");
+        string follower = CellShape(reference, 50D, "paragraph", 5D, wrap);
+        using PdfPigDocument pdf = RenderIn(mode, sameParagraph ? Paragraph("TEXT", 240, earlier + follower)
+            : Paragraph("FIRST", 240, earlier) + Paragraph("TEXT", 240, follower));
+        Assert.Equal(left, RedPath(pdf).GetBoundingRectangle()!.Value.Left, 0.1D);
+    }
 }

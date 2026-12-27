@@ -29,6 +29,8 @@ internal sealed class PdfCanvasMarginAnchorItem : PdfCanvasItem {
 
     internal IReadOnlyList<PdfCanvasItem> Items { get; }
     internal double AuthoredLeftMargin { get; }
+    /// <summary>The items move with the first line of their paragraph when earlier drawings or tables push it aside.</summary>
+    internal bool FollowsLine { get; init; }
 }
 
 /// <summary>Paints anchored drawing content above all text of its story on its final page.</summary>
