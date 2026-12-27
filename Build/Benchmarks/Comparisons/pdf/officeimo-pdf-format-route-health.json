@@ -3,7 +3,7 @@
   "workload": "pdfformats",
   "title": "PDF format route health",
   "page": {
-    "title": "Convert PDFs to other formats",
+    "title": "Convert other formats to PDF",
     "why": "own"
   },
   "libraries": ["OfficeIMO"],

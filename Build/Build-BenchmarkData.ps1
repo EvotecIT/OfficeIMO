@@ -35,8 +35,18 @@ if (-not $Check) {
     $website = Join-Path $PSScriptRoot '../Website'
     Write-BenchmarkCatalog -Declarations $declarations -Path (Join-Path $website 'static/data/benchmarks/evidence/index.json')
 
-    $words = [ordered]@{ comparisons = [ordered]@{}; unpublished = [ordered]@{}; libraries = [ordered]@{} }
-    $published = @(Get-BenchmarkRunFiles | Where-Object { $_.Data.entry.publish } | ForEach-Object { $_.Data.entry.comparisonId })
+    $words = [ordered]@{ comparisons = [ordered]@{}; unpublished = [ordered]@{}; libraries = [ordered]@{}; versions = [ordered]@{} }
+    $runs = @(Get-BenchmarkRunFiles | Where-Object { $_.Data.entry.publish } | ForEach-Object { $_.Data.entry })
+    $published = @($runs.comparisonId)
+    # A library can be updated between two runs, so each run names the versions it measured.
+    foreach ($run in $runs) {
+        $versions = [ordered]@{}
+        foreach ($library in $declarations.libraries) {
+            $package = @($run.provenance.packages | Where-Object name -eq $library.package)
+            if ($package) { $versions[$library.id] = $package[0].version }
+        }
+        $words.versions[$run.resultPath] = $versions
+    }
     foreach ($file in Get-BenchmarkComparisonFiles) {
         $words[($file.Id -cin $published) ? 'comparisons' : 'unpublished'][$file.Id] = $file.Data.page
     }

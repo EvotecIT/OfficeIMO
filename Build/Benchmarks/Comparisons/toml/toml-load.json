@@ -6,6 +6,7 @@
     "title": "Load a TOML document",
     "task": "read",
     "work": "Loads real configuration files into each library's document model and reads every value.",
+    "other": { "LazyValues": "without reading the values" },
     "values": {
       "Workload": {
         "SmallConfig": "7 KB project file",

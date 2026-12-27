@@ -78,9 +78,9 @@ foreach ($area in @($index.areas)) {
         }
         $published++
         if (-not $card.Success) { $problems.Add("/benchmarks/$($area.id)/ does not show '$id'."); continue }
-        $shown = @([regex]::Matches($card.Value, '<details class="imo-bm-run" data-platform="([^"]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object)
-        if (($shown -join ',') -cne (@($runs.platform | Sort-Object) -join ',')) {
-            $problems.Add("'$id' shows runs for '$($shown -join ', ')' but '$($runs.platform -join ', ')' are published.")
+        $shown = @([regex]::Matches($card.Value, 'href="(/data/benchmarks/evidence/[^"]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object)
+        if (($shown -join ',') -cne (@($runs.resultPath | Sort-Object) -join ',')) {
+            $problems.Add("'$id' shows the results '$($shown -join ', ')' but '$($runs.resultPath -join ', ')' are published.")
         }
     }
     foreach ($library in $restricted) {
@@ -93,6 +93,27 @@ foreach ($area in @($index.areas)) {
     $listed = [regex]::Match($hubHtml, '<li data-bench-format="' + [regex]::Escape($area.id) + '"(?s:.*?)</li>')
     if ($listed.Success -ne ($published -gt 0)) { $problems.Add("The main page must list '$($area.id)' only when it has published comparisons.") }
     if ($published -eq 0) { continue }
+    # The list of libraries counts the same answers that choosing a library shows.
+    $answers = [regex]::Matches($areaHtml, 'data-against="([^"]+)" data-verdict="(\w+)"') | ForEach-Object { $_.Groups[1].Value + '|' + $_.Groups[2].Value } | Group-Object -AsHashTable -AsString -CaseSensitive
+    $listedLibraries = @([regex]::Matches($areaHtml, '<li data-bench-library="([^"]+)"(?s:(.*?))</li>'))
+    foreach ($library in @($areaData.comparisons.runs | Where-Object published | ForEach-Object contenders | Where-Object { -not $_.isSubject } | ForEach-Object library | Sort-Object -Unique)) {
+        $name = [System.Net.WebUtility]::HtmlEncode($library)
+        $row = @($listedLibraries | Where-Object { $_.Groups[1].Value -ceq $name })
+        if ($row.Count -ne 1) { $problems.Add("/benchmarks/$($area.id)/ doesn't list the results against '$library'."); continue }
+        $byKind = @{}
+        foreach ($kind in @('faster', 'even', 'slower')) {
+            $count = if ($answers -and $answers.ContainsKey("$name|$kind")) { @($answers["$name|$kind"]).Count } else { 0 }
+            $byKind[$kind] = $count
+            $text = $row[0].Groups[2].Value
+            if ($text -match 'data-count' -and $text -notmatch "data-count=""$kind"">$count<" -or ($text -notmatch 'data-count' -and $count)) {
+                $problems.Add("/benchmarks/$($area.id)/ doesn't say $count '$kind' against '$library'.")
+            }
+        }
+        $sentence = [regex]::Match($hubHtml, '<li data-bench-format="' + [regex]::Escape($area.id) + '"(?s:.*?)data-bench-rivals>(.*?)</p>').Groups[1].Value
+        if ($byKind.slower -gt $byKind.faster + $byKind.even -and $sentence -notmatch ('slower than [^;]*' + [regex]::Escape($name))) {
+            $problems.Add("The main page doesn't say that '$library' beats OfficeIMO for '$($area.id)'.")
+        }
+    }
     $verdicts = @([regex]::Matches($areaHtml, '<details class="imo-bm-run"[^>]* data-verdict="(\w+)"') | ForEach-Object { $_.Groups[1].Value })
     $summary = [regex]::Match($areaHtml, '<section class="imo-bm-answer"(?s:.*?)</section>').Value
     foreach ($kind in @('faster', 'even', 'slower')) {

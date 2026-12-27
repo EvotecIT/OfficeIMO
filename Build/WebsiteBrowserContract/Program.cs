@@ -45,6 +45,15 @@ try {
         throw new InvalidOperationException($"{link} shows {actual} in {visible} answers; the main page says {expected}.");
     }
 
+    // The list of libraries on a format page sets the same choice: a second click clears it, a third brings it back.
+    var entry = browser.Page.Locator($"[data-bench-library=\"{library}\"]");
+    await entry.Locator("a").ClickAsync();
+    if (browser.Page.Url.Contains("against=", StringComparison.Ordinal)) throw new InvalidOperationException("The library list does not clear its choice.");
+    await entry.Locator("a").ClickAsync();
+    if (await CountsAsync(entry) != expected || await CountsAsync(browser.Page.Locator(".imo-bm-answer")) != expected) {
+        throw new InvalidOperationException($"The library list disagrees with the results against {library}.");
+    }
+
     // A link to one comparison shows it even when the address hides it, and a link to an unpublished one opens its list.
     foreach (var id in areas) {
         await OpenAsync($"/benchmarks/{id}/");

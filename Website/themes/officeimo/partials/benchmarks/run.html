@@ -68,9 +68,9 @@
       <div><dt>Measured</dt><dd><time datetime="{{ r.date }}">{{ bench_date r.date }}</time>, {{ r.runner.iterations }} timed runs after {{ r.runner.warmups }} warm-ups</dd></div>
       <div><dt>Machine</dt><dd>{{ r.environment.text | html.escape }}</dd></div>
       <div><dt>Versions</dt><dd>OfficeIMO built from <a href="https://github.com/EvotecIT/OfficeIMO/commit/{{ r.sourceCommit }}">commit {{ r.sourceCommit | string.slice 0 7 }}</a>
+        {{~ versions = data.benchmark_wording.versions[r.resultPath] ~}}
         {{~ for k in r.contenders ~}}
-        {{~ if k.isSubject; continue; end ~}}
-        {{~ for l in item.comparison.libraryStates; if l.id == k.library ~}}, {{ l.id | html.escape }} {{ l.version | html.escape }}{{~ end; end ~}}
+        {{~ if k.isSubject || !versions[k.library]; continue; end ~}}, {{ k.library | html.escape }} {{ versions[k.library] | html.escape }}
         {{~ end ~}}</dd></div>
       <div><dt>Raw data</dt><dd><a href="{{ r.resultPath }}" aria-label="Result file (JSON), {{ item.wording.title | html.escape }}, {{ r.platformLabel }}">Result file (JSON)</a></dd></div>
     </dl>

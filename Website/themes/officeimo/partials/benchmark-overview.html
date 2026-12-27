@@ -12,7 +12,6 @@ last_date = ""
 results = []
 for f in bench_formats
   items = bench_area f.id
-  used = {}
   for item in items
     all = all | array.add item
     bench_filter_tasks = bench_filter_tasks | array.add item.wording.task
@@ -30,22 +29,16 @@ for f in bench_formats
       against = {}
       for pair in r.score.pairs
         against[pair.library] = pair.verdict
-        used[pair.library] = (used[pair.library] ?? 0) + 1
       end
       for k in r.run.contenders
         if !k.isSubject
           libraries = libraries | array.add k.library
-          used[k.library] = used[k.library] ?? 0
         end
       end
       results = results | array.add { area: f.id, task: item.wording.task, platform: r.run.platform, verdict: r.score.verdict, against: against }
     end
   end
-  ranked = []
-  for name in (used | object.keys)
-    ranked = ranked | array.add { name: name, order: 100000 - used[name] }
-  end
-  formats = formats | array.add { id: f.id, title: f.title, items: items, tally: (bench_tally items), rivals: (ranked | array.sort "order") }
+  formats = formats | array.add { id: f.id, title: f.title, items: items, tally: (bench_tally items), rivals: (bench_rivals items) }
 end
 bench_filter_libraries = libraries | array.uniq | array.sort
 bench_filter_area = ""
@@ -66,7 +59,7 @@ tally = bench_tally all
       <li data-bench-format="{{ f.id }}" id="benchmarks-{{ f.id }}">
         <a href="/benchmarks/{{ f.id }}/"><strong>{{ f.title | html.escape }}</strong><span>{{ if f.items.size == 1 }}{{ f.items[0].wording.title | html.escape }}{{ else }}{{ f.items.size }} jobs{{ end }}</span></a>
         {{ include "benchmarks/bar" f.tally }}
-        <p>against {{ for rival in f.rivals limit:3 }}{{ if !for.first }}, {{ end }}{{ rival.name | html.escape }}{{ end }}{{ if f.rivals.size > 3 }} and {{ f.rivals.size - 3 }} more{{ end }}</p>
+        <p data-bench-rivals>{{ bench_rival_words f.rivals | html.escape }}</p>
       </li>
       {{~ end ~}}
     </ul>

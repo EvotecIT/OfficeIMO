@@ -14,7 +14,8 @@ meta.raw_html: true
 <p>Windows and macOS runs come from two different computers, so compare libraries within one system and never a Windows time with a macOS time. Each library runs alone, first a few warm-ups, then at least ten timed runs. We show the median, the time in the middle.</p>
 <h2>Faster, about even or slower</h2>
 <p>No two runs take exactly the same time, so every time has a range that most likely holds the true value (a 95% confidence interval). When the ranges of two libraries overlap, we call them about even.</p>
-<p>Many jobs are timed in several variants, such as short and long text. OfficeIMO counts as faster in a job when it beats every other library in more than half of the variants, and as slower when another library beats it in more than half. Anything between is even or mixed. The chart shows the variant in the middle of OfficeIMO's results; all the others are one click away.</p>
+<p>Many jobs are timed in several variants, such as short and long text. OfficeIMO counts as faster in a job when it beats the fastest other library in more than half of the variants, and as slower when it loses to it in more than half. Which library is the fastest can change from one variant to the next. Anything between is even or mixed. The chart shows the variant in the middle of OfficeIMO's results; all the others are one click away.</p>
+<p>Where a page names one library, the same rule applies to that library alone. That is why OfficeIMO can be slower than the fastest library and still faster than the others.</p>
 <h2>Different settings</h2>
 <p>Some libraries have extra settings, such as more threads. Those times are shown next to the others and marked "not counted", because only like is counted against like.</p>
 <h2>Memory</h2>

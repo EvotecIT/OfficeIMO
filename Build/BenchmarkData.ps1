@@ -160,7 +160,8 @@ function Get-BenchmarkDataProblems {
         foreach ($library in @($data.libraries) + @($data.dependencies) | Where-Object { $_ }) {
             if (-not $names.ContainsKey($library)) { "${path}: unknown library '$library'; add it under Libraries." }
         }
-        $runs = @($published | Where-Object comparisonId -ceq $file.Id)
+        # While a merge withdraws lanes, a comparison that may no longer be published still has its old runs.
+        $runs = @($published | Where-Object { $_.comparisonId -ceq $file.Id -and -not ($AllowUndeclaredRuns -and $data.notPublishable) })
         if ($runs.Count -eq 0) {
             if (-not $data.page.work -and @($lists.reasons.PSObject.Properties.Name) -cnotcontains $data.page.why) {
                 "${path}: page.why must be one of $(@($lists.reasons.PSObject.Properties.Name) -join ', ')."

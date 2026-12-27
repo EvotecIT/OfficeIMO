@@ -160,15 +160,12 @@ func bench_score(run, wording)
     end
     variant.subject = mine
     variant.ratio = mine.time / best.time
-    state = mine.time <= best.time ? "faster" : "slower"
+    state = bench_compare mine.cell best.cell
     for row in present
       if row.subject
         continue
       end
       result = bench_compare mine.cell row.cell
-      if result == "even" && (state == "faster" || row.library == best.library)
-        state = "even"
-      end
       if !pairs[row.library]
         pairs[row.library] = { library: row.library, count: { faster: 0, even: 0, slower: 0 }, ratios: [] }
       end
@@ -295,6 +292,81 @@ func bench_area(area_id)
     end
   end
   ret result
+end
+
+# OfficeIMO's tally against every other library in the items, the library with the most shared results first.
+func bench_rivals(items)
+  rows = {}
+  for item in items
+    for r in item.runs
+      for k in r.run.contenders
+        if k.isSubject
+          continue
+        end
+        name = k.library
+        if !rows[name]
+          state = null
+          for l in item.comparison.libraryStates
+            if l.id == name
+              state = l
+            end
+          end
+          rows[name] = { name: name, state: state, tally: { faster: 0, even: 0, slower: 0 }, total: 0, areas: [], sort: "" }
+        end
+        row = rows[name]
+        if !(row.areas | array.contains item.comparison.area)
+          row.areas = row.areas | array.add item.comparison.area
+        end
+      end
+      for pair in r.score.pairs
+        row = rows[pair.library]
+        t = row.tally
+        verdict = pair.verdict
+        t[verdict] = t[verdict] + 1
+        row.total = row.total + 1
+      end
+    end
+  end
+  list = []
+  for name in (rows | object.keys)
+    row = rows[name]
+    row.sort = (100000 - row.total) + (name | string.downcase)
+    list = list | array.add row
+  end
+  ret list | array.sort "sort"
+end
+
+# "faster than A, B; slower than C; and 2 more", for the five libraries with the most shared results and every
+# library that beats OfficeIMO, so "more" never hides one of those.
+func bench_rival_words(rivals)
+  counted = []
+  for row in rivals
+    if row.total > 0
+      counted = counted | array.add row
+    end
+  end
+  named = []
+  for row in counted
+    if for.index < 5 || (bench_verdict row.tally) == "slower"
+      named = named | array.add row
+    end
+  end
+  parts = []
+  for kind in [["faster", "faster than "], ["even", "about even with "], ["slower", "slower than "]]
+    names = []
+    for row in named
+      if (bench_verdict row.tally) == kind[0]
+        names = names | array.add row.name
+      end
+    end
+    if names.size > 0
+      parts = parts | array.add (kind[1] + (names | array.join ", "))
+    end
+  end
+  if counted.size > named.size
+    parts = parts | array.add ("and " + (counted.size - named.size) + " more")
+  end
+  ret parts | array.join "; "
 end
 
 func bench_tally(items)

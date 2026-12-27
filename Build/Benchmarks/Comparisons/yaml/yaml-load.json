@@ -6,6 +6,7 @@
     "title": "Load a YAML document",
     "task": "read",
     "work": "Loads YAML into memory and reads every value.",
+    "other": { "LazyValues": "without reading the values" },
     "values": {
       "Workload": {
         "SmallConfig": "10 KB workflow file",

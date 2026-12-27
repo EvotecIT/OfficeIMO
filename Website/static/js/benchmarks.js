@@ -69,6 +69,8 @@
         verdicts.push(verdict);
       });
       row.hidden = !matches;
+      // The sentence about the libraries describes all results, not a part of them.
+      row.querySelector("[data-bench-rivals]").hidden = !!(chosen.task || chosen.against || chosen.platform);
       show(row.querySelector("[data-bench-share]"), count(verdicts));
       var link = row.querySelector("a");
       link.href = link.pathname + query(chosen);
@@ -114,6 +116,27 @@
     return all;
   }
 
+  // The list of libraries follows the task and the system, and marks the chosen library.
+  function applyRivals(chosen) {
+    var verdicts = {};
+    each("[data-bench-task]", function (section) {
+      if (chosen.task && section.dataset.benchTask !== chosen.task) return;
+      each(".imo-bm-run", function (run) {
+        if (chosen.platform && run.dataset.platform !== chosen.platform) return;
+        each(":scope > summary > [data-verdict]", function (answer) {
+          (verdicts[answer.dataset.against] = verdicts[answer.dataset.against] || []).push(answer.dataset.verdict);
+        }, run);
+      }, section);
+    });
+    each("[data-bench-library]", function (row) {
+      var name = row.dataset.benchLibrary, share = row.querySelector("[data-bench-share]"), on = name === chosen.against;
+      row.hidden = !verdicts[name] && (!!share || !!chosen.task || !!chosen.platform);
+      if (share && verdicts[name]) show(share, count(verdicts[name]));
+      row.classList.toggle("is-chosen", on);
+      row.querySelector("a").setAttribute("aria-current", on ? "true" : "false");
+    });
+  }
+
   function apply() {
     var chosen = choice(), set = false;
     names.forEach(function (name) {
@@ -123,6 +146,10 @@
     });
     form.classList.toggle("is-set", set);
     var verdicts = overview ? applyOverview(chosen) : applyArea(chosen);
+    if (!overview) {
+      applyRivals(chosen);
+      each(".imo-bm-formats a", function (link) { link.href = link.pathname + query(chosen); });
+    }
     var tally = count(verdicts);
     show(page.querySelector(".imo-bm-answer [data-bench-share]"), tally);
     status.textContent = tally.total + (tally.total === 1 ? " result" : " results") +
@@ -155,6 +182,17 @@
     }
     history.replaceState(null, "", location.pathname + query(chosen));
     apply();
+  });
+  // The library links work without this script too; here they keep the other choices, and a second click clears them.
+  each("[data-bench-library] a", function (link) {
+    link.addEventListener("click", function (event) {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.button) return;
+      event.preventDefault();
+      var name = link.parentNode.dataset.benchLibrary, select = form.elements.against;
+      select.value = select.value === name ? "" : name;
+      history.replaceState(null, "", location.pathname + query(choice()));
+      apply();
+    });
   });
   form.addEventListener("reset", function (event) { event.preventDefault(); reset(); });
   form.addEventListener("submit", function (event) { event.preventDefault(); });
