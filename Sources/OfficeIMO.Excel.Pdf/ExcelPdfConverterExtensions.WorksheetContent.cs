@@ -75,9 +75,9 @@ namespace OfficeIMO.Excel.Pdf {
                     continue;
                 }
                 byte[]? vectorBytes = null;
-                // An SVG picture is drawn as vectors; one the PDF writer cannot draw exports its raster fallback.
-                if (OfficeImageInfo.FromContentType(contentType) == OfficeImageFormat.Svg) {
-                    string? svgReason = "the SVG part is empty.";
+                // An SVG picture or a Windows metafile is drawn as vectors; one the PDF writer cannot draw exports its raster fallback.
+                if (OfficeImageInfo.FromContentType(contentType) is OfficeImageFormat.Svg or OfficeImageFormat.Emf or OfficeImageFormat.Wmf) {
+                    string? svgReason = "the image part is empty.";
                     if (bytes.Length > 0 && PdfCore.PdfDocument.TryPrepareImageKeepingSvg(bytes, default, out byte[] svg, out _, out svgReason)) {
                         vectorBytes = svg;
                     } else if (image.TryGetRasterFallback(out byte[] fallback, out string fallbackType, budget.RemainingBytes)) {

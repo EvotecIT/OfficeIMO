@@ -14,15 +14,15 @@ public static partial class OfficeImageReader {
             return TryReadPlaceableWmf(data, out info);
         }
 
-        return TryReadStandardWmf(data, headerOffset: 0, out info);
+        if (!TryReadStandardWmf(data, headerOffset: 0, out info)) return false;
+        if (OfficeMetafileSvgConverter.TryReadStandardWmfSize(data, out int width, out int height)) {
+            info = new OfficeImageInfo(OfficeImageFormat.Wmf, width, height);
+        }
+        return true;
     }
 
     private static bool TryReadPlaceableWmf(byte[] data, out OfficeImageInfo info) {
         info = new OfficeImageInfo(OfficeImageFormat.Unknown, 0, 0);
-        if (!HasValidPlaceableWmfChecksum(data)) {
-            return false;
-        }
-
         if (!TryReadStandardWmf(data, PlaceableWmfHeaderSizeBytes, out _)) {
             return false;
         }
@@ -52,61 +52,14 @@ public static partial class OfficeImageReader {
         int type = ReadUInt16LittleEndian(data, headerOffset);
         int headerSizeWords = ReadUInt16LittleEndian(data, headerOffset + 2);
         int version = ReadUInt16LittleEndian(data, headerOffset + 4);
-        uint declaredSizeWords = ReadUInt32LittleEndian(data, headerOffset + 6);
-        uint maximumRecordSizeWords = ReadUInt32LittleEndian(data, headerOffset + 12);
-        int parameterCount = ReadUInt16LittleEndian(data, headerOffset + 16);
-        long declaredSizeBytes = declaredSizeWords * 2L;
-        long declaredEnd = headerOffset + declaredSizeBytes;
-        if ((type != 1 && type != 2) ||
-            headerSizeWords != StandardWmfHeaderSizeBytes / 2 ||
-            (version != 0x0100 && version != 0x0300) ||
-            declaredEnd != data.LongLength ||
-            maximumRecordSizeWords < 3U ||
-            parameterCount != 0) {
-            return false;
-        }
+        if (type is not (1 or 2) || headerSizeWords != StandardWmfHeaderSizeBytes / 2 || version is not (0x0100 or 0x0300)) return false;
 
+        // The checksum, file size and largest record in the headers are often wrong in real files, so only the first record is checked.
         int offset = headerOffset + StandardWmfHeaderSizeBytes;
-        uint largestRecordSizeWords = 0U;
-        while (offset < data.Length) {
-            if ((long)offset + StandardWmfRecordHeaderSizeBytes > declaredEnd) {
-                return false;
-            }
+        uint recordSizeWords = ReadUInt32LittleEndian(data, offset);
+        if (recordSizeWords < 3U || recordSizeWords * 2L > data.Length - offset) return false;
 
-            uint recordSizeWords = ReadUInt32LittleEndian(data, offset);
-            int function = ReadUInt16LittleEndian(data, offset + 4);
-            long nextOffset = (long)offset + (recordSizeWords * 2L);
-            if (recordSizeWords < 3U ||
-                recordSizeWords > maximumRecordSizeWords ||
-                nextOffset > declaredEnd) {
-                return false;
-            }
-
-            largestRecordSizeWords = Math.Max(largestRecordSizeWords, recordSizeWords);
-
-            if (function == 0) {
-                if (recordSizeWords != 3U ||
-                    nextOffset != declaredEnd ||
-                    largestRecordSizeWords != maximumRecordSizeWords) {
-                    return false;
-                }
-
-                info = new OfficeImageInfo(OfficeImageFormat.Wmf, 0, 0);
-                return true;
-            }
-
-            offset = (int)nextOffset;
-        }
-
-        return false;
-    }
-
-    private static bool HasValidPlaceableWmfChecksum(byte[] data) {
-        int checksum = 0;
-        for (int offset = 0; offset < 20; offset += 2) {
-            checksum ^= ReadUInt16LittleEndian(data, offset);
-        }
-
-        return checksum == ReadUInt16LittleEndian(data, 20);
+        info = new OfficeImageInfo(OfficeImageFormat.Wmf, 0, 0);
+        return true;
     }
 }

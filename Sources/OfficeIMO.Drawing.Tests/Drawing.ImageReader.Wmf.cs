@@ -26,14 +26,6 @@ public partial class DrawingTests {
     }
 
     [Fact]
-    public void OfficeImageReaderRejectsStandardWmfWithInaccurateMaximumRecordSize() {
-        byte[] wmf = CreateStandardWmf();
-        WriteInt32LittleEndian(wmf, 12, 6);
-
-        Assert.False(OfficeImageReader.TryIdentifyByContent(wmf, "invalid-maximum.wmf", out _));
-    }
-
-    [Fact]
     public void OfficeImageReaderRejectsPlaceableWmfWithoutStandardPayload() {
         byte[] wmf = CreatePlaceableWmfHeader();
 

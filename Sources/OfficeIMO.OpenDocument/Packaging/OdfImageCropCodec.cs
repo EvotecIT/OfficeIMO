@@ -88,8 +88,8 @@ internal static class OdfImageCropCodec {
     }
 
     private static void GetIntrinsicSize(OfficeImageInfo image, out double width, out double height) {
-        if (image.Format is OfficeImageFormat.Svg or OfficeImageFormat.Emf or OfficeImageFormat.Wmf || image.Width <= 0 || image.Height <= 0)
-            throw new NotSupportedException("Cropped vector images and images without intrinsic dimensions are outside this crop profile.");
+        if (image.Format == OfficeImageFormat.Svg || image.Width <= 0 || image.Height <= 0)
+            throw new NotSupportedException("Cropped SVG images and images without intrinsic dimensions are outside this crop profile.");
         width = image.Width * 72D / image.DpiX; height = image.Height * 72D / image.DpiY;
         if (!FinitePositive(width) || !FinitePositive(height))
             throw new NotSupportedException("Image crop requires finite positive intrinsic dimensions.");

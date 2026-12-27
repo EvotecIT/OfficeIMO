@@ -635,7 +635,7 @@ public static partial class OfficeChartDrawingRenderer {
                 VerticalAxisMaximum = secondary.Maximum
             };
             ValueRange secondaryRange = ApplyValueAxisScale(
-                GetMixedCartesianValueRange(snapshot, OfficeChartAxisGroup.Secondary),
+                GetAxisGroupValueRange(snapshot, layout, OfficeChartAxisGroup.Secondary),
                 secondaryLayout, horizontal: barChart);
             if (ExceedsAxisUnitBudget(secondaryRange, secondary.MajorUnit, 32) ||
                 ExceedsMinorAxisUnitBudget(secondaryRange, secondary.MajorUnit,

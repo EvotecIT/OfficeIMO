@@ -93,11 +93,11 @@ public static partial class MarkdownPdfConverterExtensions {
             return;
         }
 
-        if (!PdfCore.PdfDocument.TryPrepareImageBytes(
+        if (!PdfCore.PdfDocument.TryPrepareImageKeepingSvg(
                 bytes,
+                default,
                 out byte[] preparedBytes,
                 out OfficeImageInfo? info,
-                out _,
                 out string? unsupportedReason)) {
             AddWarning(options, "unsupported-image", sourceName, "The Markdown image bytes are not supported by the PDF image renderer. " + unsupportedReason);
             RenderImagePlaceholder(pdf, altText ?? sourceName, visualTheme);

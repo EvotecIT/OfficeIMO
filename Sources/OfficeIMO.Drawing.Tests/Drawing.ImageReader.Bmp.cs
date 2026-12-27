@@ -51,13 +51,20 @@ public partial class DrawingTests {
     }
 
     [Fact]
-    public void RasterContainerInspectionRejectsBmpOutsideTheManagedDecoderSubset() {
+    public void IndexedBmpIsDecodedThroughItsPalette() {
         byte[] bmp = CreateCompleteIndexedBmp8();
 
         Assert.True(OfficeImageReader.TryIdentifyByContent(bmp, fileName: null, out OfficeImageInfo info));
         Assert.Equal(OfficeImageFormat.Bmp, info.Format);
-        Assert.False(OfficeBmpReader.TryDecode(bmp, out _));
-        Assert.False(OfficeRasterContainerInspector.TryInspect(bmp, out _));
+        Assert.True(OfficeRasterContainerInspector.TryInspect(bmp, out _));
+        Assert.True(OfficeBmpReader.TryDecode(bmp, out OfficeRasterImage? image));
+        Assert.Equal(OfficeColor.White, image!.GetPixel(0, 0));
+
+        // The same pixel as a run of one, followed by the end-of-bitmap code.
+        byte[] compressed = bmp.Take(62).Concat(new byte[] { 1, 1, 0, 1 }).ToArray();
+        WriteInt32LittleEndian(compressed, 30, 1);
+        Assert.True(OfficeBmpReader.TryDecode(compressed, out image));
+        Assert.Equal(OfficeColor.White, image!.GetPixel(0, 0));
     }
 
     private static byte[] CreateBmpInfoHeader(int bitsPerPixel, int compression, int height) {

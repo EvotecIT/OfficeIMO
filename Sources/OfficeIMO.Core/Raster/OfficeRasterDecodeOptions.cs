@@ -177,6 +177,9 @@ public sealed class OfficeRasterDecodeInfo {
     /// <summary>True when a PQ or HLG picture was tone-mapped to sRGB.</summary>
     internal bool HdrToneMapped { get; set; }
 
+    /// <summary>Set for a Windows metafile drawn in part: the records that are missing.</summary>
+    internal string? OmittedContent { get; set; }
+
     /// <summary>Set by PNG conversion: the bits per channel of the source when they are more than eight, otherwise zero.</summary>
     internal int DeepSourceBits { get; set; }
 
