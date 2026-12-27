@@ -3,7 +3,8 @@
 `generate.py` writes three presentations with one chart per slide: `effects.pptx` with
 shadows and other effects, `bevels.pptx` with lights and bevels, and `theme-effects.pptx`
 with a theme whose three effects have different colours. Each was opened in Microsoft
-PowerPoint 16.118 for Mac and exported as PDF.
+PowerPoint 16.118 for Mac and exported as PDF. The exports are not stored here because of
+their size; the colours in `PowerPointChartEffectsTests` were read from them.
 
 The exports show that:
 
@@ -35,8 +36,5 @@ and fixed timestamps, so the bytes are reproducible.
 | `effects.pptx` | `e977778fa9e6ecb03747f34fd1fe3e1c7b75d7a3810e405b8207e376ab9975ee` |
 | `bevels.pptx` | `2dbc9dacc7ea56853bdaa938b7a857f04401f76a08dc79102663e2c34e688489` |
 | `theme-effects.pptx` | `ae9c7ee26fae0085d64520898c4965ff34c538eced97febbfa64179ef6268cf8` |
-| `microsoft-powerpoint-16.118-effects.pdf` | `c3694d65acb0c43ca1e682439fdaa14ca7ec9d11ab89417239a97199540ed597` |
-| `microsoft-powerpoint-16.118-bevels.pdf` | `6a0f98240ae13a1fa6d8aaa2d7be2bb99fc9e66ed01faa5f5eaa17bba1c2e079` |
-| `microsoft-powerpoint-16.118-theme-effects.pdf` | `98fe6816d4d0a2bc6da794d4b76110d3614a5a26c60db795492ea9adaf8ead70` |
 
-The generator, presentations and exports use the repository's [MIT license](../../../../../LICENSE).
+The generator and presentations use the repository's [MIT license](../../../../../LICENSE).

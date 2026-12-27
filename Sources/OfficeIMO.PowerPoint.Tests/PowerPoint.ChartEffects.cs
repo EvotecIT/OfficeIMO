@@ -41,6 +41,28 @@ public sealed class PowerPointChartEffectsTests {
         Assert.Contains(Render(file, number, OfficeChartFidelity.BestEffort).Diagnostics,
             diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
 
+    [Theory]
+    [InlineData(20, 200, 760, false)] // twenty bubbles of about thirty facets
+    [InlineData(6000, 6000, 6160, true)] // one shape for each bubble
+    public void AChartWithManyPointsKeepsItsShapesButNotTheirEffects(int points, int least, int most, bool reported) {
+        double[] values = Enumerable.Range(1, points).Select(value => (double)value).ToArray();
+        var style = new OfficeChartPointStyle(OfficeColor.Red).WithEffects(
+            new OfficeChartEffects(new OfficeShadow(OfficeColor.Black, 0.5D, 2D, 2D, 4D), new OfficeChartBevel(5D, 2D, 0D)));
+        OfficeSeries series = OfficeSeries.CreateStoredBubble("Bubbles", values, values, values, OfficeColor.Red, null,
+            markerOutlineColor: null, markerOutlineWidth: null, showMarkerOutline: false) with { SeriesStyle = style };
+        var snapshot = new OfficeChartSnapshot(OfficeChartType.Bubble,
+            new OfficeChartData(values.Select(value => value.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray(), new[] { series }));
+        var diagnostics = new List<OfficeDiagnostic>();
+
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, null, diagnostics);
+
+        Assert.InRange(CountShapes(drawing), least, most);
+        Assert.Equal(reported, diagnostics.Any(diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation &&
+            diagnostic.Severity == OfficeDiagnosticSeverity.Information && diagnostic.LossKind == OfficeConversionLossKind.None));
+    }
+
+    private static int CountShapes(OfficeDrawing drawing) => drawing.Elements.Count + drawing.Elements.OfType<OfficeDrawingGroup>().Sum(group => CountShapes(group.Drawing));
+
     private static OfficeImageExportResult Render(string file, int number, OfficeChartFidelity fidelity) {
         using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, file + ".pptx"));
         return document.Slides[number - 1].ToImage(new PowerPointImageExportOptions {

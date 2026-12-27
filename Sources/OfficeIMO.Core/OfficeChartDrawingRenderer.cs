@@ -39,6 +39,7 @@ public static partial class OfficeChartDrawingRenderer {
                 };
             }
         }
+        snapshot = LimitEffects(snapshot, diagnostics);
         bool useMinimumCanvas = options?.ExpandToMinimumCanvas ?? true;
         // A layout of the caller has no view.
         if (flattened) diagnostics?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning, OfficeDiagnosticCodes.ChartFlattened,

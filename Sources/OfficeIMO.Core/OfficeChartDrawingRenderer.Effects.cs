@@ -3,8 +3,62 @@ namespace OfficeIMO.Drawing;
 public static partial class OfficeChartDrawingRenderer {
     // Shapes with more edges than this are only lit, not bevelled.
     private const int MaximumBevelEdges = 600;
+    // Curves are split for facets of about the size that this many pixels per point need.
+    private const double BevelDensity = 0.25D;
+    // A chart with more facets than this is only lit. Each of them is a shape with a gradient.
+    private const int MaximumChartFacets = 6000;
+    // The shadows of a chart with more shapes than the first number have hard edges, and beyond the second number none are drawn.
+    private const int MaximumSoftShadows = 500, MaximumShadows = 5000;
+    // The facets of a bubble, a slice or a round marker, on average.
+    private const int CurvedFacets = 32;
     // Neighbouring facets overlap by this much, so that no line shows between them.
     private const double FacetOverlap = 0.35D;
+
+    /// <summary>Simplifies the effects of a chart with very many points, the same way for all of them.</summary>
+    private static OfficeChartSnapshot LimitEffects(OfficeChartSnapshot snapshot, ICollection<OfficeDiagnostic>? diagnostics) {
+        long facets = 0, shadows = 0;
+        foreach (OfficeSeries series in snapshot.Data.Series) CountEffects(series, series.ChartType ?? snapshot.ChartType, ref facets, ref shadows);
+        bool flat = facets > MaximumChartFacets, hard = shadows > MaximumSoftShadows, none = shadows > MaximumShadows;
+        if (!flat && !hard) return snapshot;
+        diagnostics?.Add(new OfficeDiagnostic(OfficeDiagnosticCodes.ChartApproximation, OfficeDiagnosticSeverity.Information,
+            "The chart has so many points that " + (flat ? hard ? "its bevels and shadows are" : "its bevels are" : "its shadows are") + " simplified or left out.",
+            snapshot.Name));
+        return snapshot.WithData(new OfficeChartData(snapshot.Data.Categories, snapshot.Data.Series.Select(series => (series with {
+            SeriesStyle = LimitStyle(series.SeriesStyle),
+            PointStyles = series.PointStyles?.Select(LimitStyle).ToArray()
+        }).WithLineDetails(series.LineDetails?.MarkerEffects is { } markers ? series.LineDetails with { MarkerEffects = Limit(markers) } : series.LineDetails)).ToArray()));
+
+        OfficeChartPointStyle? LimitStyle(OfficeChartPointStyle? style) =>
+            style?.Effects is { } effects ? style.WithEffects(Limit(effects)) : style;
+
+        OfficeChartEffects Limit(OfficeChartEffects effects) => new(
+            effects.Shadow is not OfficeShadow shadow || none ? null
+                : hard ? new OfficeShadow(shadow.Color, shadow.Opacity, shadow.OffsetX, shadow.OffsetY, 0D) : shadow,
+            flat && effects.Bevel is { } bevel ? bevel with { Width = 0D } : effects.Bevel);
+    }
+
+    private static void CountEffects(OfficeSeries series, OfficeChartType kind, ref long facets, ref long shadows) {
+        OfficeChartEffects? effects = series.SeriesStyle?.Effects;
+        if (IsAreaChart(kind)) {
+            if (effects?.Shadow != null) shadows++;
+            if (effects?.Bevel is { Width: > 0D }) facets += Math.Min(series.Values.Count, MaximumBevelEdges);
+            return;
+        }
+        bool bars = IsBarOrColumnChart(kind), slices = IsPieChart(kind) || IsDoughnutChart(kind) || kind == OfficeChartType.Bubble;
+        if (!bars && !slices) {
+            if (effects?.Shadow != null) shadows++;
+            if (!series.ShowMarkers) return;
+            effects = series.LineDetails?.MarkerEffects;
+        }
+        if (effects == null && series.PointStyles == null) return;
+        int each = bars || !slices && series.MarkerShape is not (null or OfficeChartMarkerShape.Circle) ? 4 : CurvedFacets;
+        for (int index = 0; index < series.Values.Count; index++) {
+            if (double.IsNaN(series.Values[index])) continue;
+            OfficeChartEffects? own = series.PointStyles?[index]?.Effects ?? effects;
+            if (own?.Shadow != null) shadows++;
+            if (own?.Bevel is { Width: > 0D }) facets += each;
+        }
+    }
 
     /// <summary>Gives the shapes added since <paramref name="from"/> the shadow of a series.</summary>
     private static void AddSeriesShadow(OfficeDrawing drawing, int from, OfficeChartPointStyle? style) {
@@ -26,7 +80,7 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeColor color = shape.FillColor.Value;
         shape.FillColor = bevel.Shade(color);
         if (!(bevel.Width > 0D) || !(bevel.Height > 0D)) return;
-        IReadOnlyList<OfficeFlattenedPathContour> contours = OfficeStrokeGeometry.FlattenShape(shape, 2D);
+        IReadOnlyList<OfficeFlattenedPathContour> contours = OfficeStrokeGeometry.FlattenShape(shape, BevelDensity);
         for (int index = 0; index < contours.Count; index++)
             AddBevelFacets(drawing, contours[index].Points, hole: index > 0, element.X, element.Y, color, bevel);
         if (!shape.StrokeColor.HasValue || !(shape.StrokeWidth > 0D)) return;
