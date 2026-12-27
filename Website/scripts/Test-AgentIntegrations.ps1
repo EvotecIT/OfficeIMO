@@ -31,6 +31,8 @@ if (Test-Path -LiteralPath $cliCatalogPath -PathType Leaf) {
     if ($toolVersion -cne $plugin.version) {
         $problems.Add("The tool in data/cli/commands.json is $toolVersion; the plugin is $($plugin.version). If the file is from an older build, run ./scripts/Update-CliCatalog.ps1 in the Website folder.")
     }
+} else {
+    Write-Warning 'The version in the install commands was not checked, because data/cli/commands.json is missing. Run ./scripts/Update-CliCatalog.ps1 in the Website folder to build it.'
 }
 
 # Tools: exactly the names the server registers with [McpServerTool(Name = "...")].

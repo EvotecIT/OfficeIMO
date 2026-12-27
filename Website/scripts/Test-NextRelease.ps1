@@ -61,7 +61,8 @@ try {
             'Build-Releases.ps1', 'Test-AgentIntegrations.ps1', 'Test-ShowcaseGenerationEvidence.ps1'),
         @('Build-CapabilityCatalog.ps1'),
         @('Test-CapabilityClaims.ps1', 'Build-ApiCrossLinks.ps1'),
-        @('Test-DocumentationContracts.ps1', 'Sync-ReferenceNavigation.ps1')
+        @('Sync-ReferenceNavigation.ps1'),
+        @('Test-DocumentationContracts.ps1')
     )
     $failed = @(foreach ($group in $groups) {
         $results = @($group | ForEach-Object -Parallel {

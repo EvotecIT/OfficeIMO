@@ -10,6 +10,7 @@ on:
       - 'Build/project.build.json'
       - 'Build/Changes/*.ps1'
       - 'PowerShell/PSWriteOffice/Build/Export-WebsiteDocumentationCatalog.ps1'
+      - 'PowerShell/PSWriteOffice/PSWriteOffice.psd1'
       - 'PowerShell/PSWriteOffice/Website/**'
       - 'Website/content/**'
       - 'Website/data/**'
