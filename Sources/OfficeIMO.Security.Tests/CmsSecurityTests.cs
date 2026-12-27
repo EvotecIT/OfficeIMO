@@ -661,7 +661,6 @@ public sealed class CmsSecurityTests {
         using X509Certificate2 certificate = CreateRsaCertificate("OfficeIMO No Downloads");
         var options = new CertificateValidationOptions {
             ChainEvaluator = static (_, _) => true,
-            DisableCertificateDownloads = true,
             RevocationMode = X509RevocationMode.NoCheck
         };
 
@@ -672,6 +671,24 @@ public sealed class CmsSecurityTests {
 
         Assert.Equal(SecurityValidationStatus.Indeterminate, result.Validation.ChainStatus);
         Assert.Contains(result.Findings, finding => finding.Code == "CertificateDownloadPolicyUnavailable");
+    }
+
+    [Fact]
+    public void RequestedTimestampIsRefusedWhenTheCallerTurnedCertificateDownloadsOff() {
+        using X509Certificate2 authority = CmsPadesSigningTests.CreateCertificate(false, tsa: true);
+        var options = new CertificateValidationOptions { ChainEvaluator = static (_, _) => true };
+        var client = new Rfc3161TimestampClient(
+            (request, _) => Task.FromResult(CmsPadesSigningTests.CreateResponse(request, authority)), options);
+        byte[] data = Encoding.UTF8.GetBytes("signature value");
+
+        byte[] token = client.GetTimestamp(data);
+        // The default gives way for the requested timestamp only, not for verifying one that is already there.
+        Assert.Equal(SecurityValidationStatus.Indeterminate, OfficeSecurityProvider.Default.VerifyTimestamp(token, data,
+            new CmsVerificationOptions { CertificateValidation = options }).Status);
+
+        options.DisableCertificateDownloads = true;
+        CryptographicException refused = Assert.Throws<CryptographicException>(() => client.GetTimestamp(data));
+        Assert.Contains("no-download policy", refused.Message, StringComparison.Ordinal);
     }
 #endif
 

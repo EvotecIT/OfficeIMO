@@ -1,0 +1,9 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Security"
+  ],
+  "description": "Signing with a timestamp and signing VBA projects work with the default certificate options on .NET Framework, as on .NET 10. Windows may download missing issuer certificates there while signing, because .NET Framework cannot turn that off. Set `DisableCertificateDownloads = true` explicitly to refuse it. Verifying signed files still never downloads by default.",
+  "pr": 0
+}

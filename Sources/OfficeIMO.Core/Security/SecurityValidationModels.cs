@@ -48,7 +48,15 @@ public sealed class CertificateValidationOptions {
     /// <summary>Additional platform verification flags.</summary>
     public X509VerificationFlags VerificationFlags { get; set; } = X509VerificationFlags.NoFlag;
     /// <summary>Whether platform chain building must avoid downloading missing issuer certificates. Defaults to true.</summary>
-    public bool DisableCertificateDownloads { get; set; } = true;
+    /// <remarks>
+    /// .NET Framework cannot turn these downloads off, so a chain is not built there while this is true. Signing is the
+    /// exception: <c>Rfc3161TimestampClient</c> and the check of a new VBA signature let Windows download missing
+    /// certificates there unless this was set to true explicitly.
+    /// </remarks>
+    public bool DisableCertificateDownloads {
+        get => _disableCertificateDownloads ?? true;
+        set => _disableCertificateDownloads = value;
+    }
     /// <summary>Optional verification time. The current system time is used when omitted.</summary>
     public DateTime? VerificationTime { get; set; }
     /// <summary>Maximum platform URL retrieval duration when certificate downloads or revocation policy permit retrieval.</summary>
@@ -57,6 +65,36 @@ public sealed class CertificateValidationOptions {
     public X509Certificate2Collection ExtraCertificates { get; } = new X509Certificate2Collection();
     /// <summary>Optional application trust callback. Return true to accept the built chain under caller policy.</summary>
     public Func<X509Certificate2, X509Chain, bool>? ChainEvaluator { get; set; }
+
+    // Null while the caller has not chosen a value.
+    private bool? _disableCertificateDownloads;
+
+    /// <summary>
+    /// The policy for a signature or timestamp that this process just created or requested. Where the platform cannot turn
+    /// certificate downloads off, the default allows them; a value the caller set always counts.
+    /// </summary>
+    internal CertificateValidationOptions ForSigning() {
+        if (_disableCertificateDownloads.HasValue || CanDisableCertificateDownloads) return this;
+        var result = new CertificateValidationOptions {
+            ValidateChain = ValidateChain,
+            RevocationMode = RevocationMode,
+            RevocationFlag = RevocationFlag,
+            VerificationFlags = VerificationFlags,
+            DisableCertificateDownloads = false,
+            VerificationTime = VerificationTime,
+            UrlRetrievalTimeout = UrlRetrievalTimeout,
+            ChainEvaluator = ChainEvaluator
+        };
+        result.ExtraCertificates.AddRange(ExtraCertificates);
+        return result;
+    }
+
+#if NETSTANDARD2_0 || NETFRAMEWORK
+    private static readonly bool CanDisableCertificateDownloads =
+        typeof(X509ChainPolicy).GetProperty(nameof(DisableCertificateDownloads))?.CanWrite == true;
+#else
+    private const bool CanDisableCertificateDownloads = true;
+#endif
 }
 
 /// <summary>Certificate chain and revocation outcome.</summary>
@@ -105,6 +143,22 @@ public sealed class CmsVerificationOptions {
     }
 
     private CertificateValidationOptions _certificateValidation = new CertificateValidationOptions();
+
+    /// <inheritdoc cref="CertificateValidationOptions.ForSigning"/>
+    internal CmsVerificationOptions ForSigning() {
+        CertificateValidationOptions validation = CertificateValidation.ForSigning();
+        return ReferenceEquals(validation, CertificateValidation) ? this : new CmsVerificationOptions {
+            MaxEncodedBytes = MaxEncodedBytes,
+            MaxContentBytes = MaxContentBytes,
+            MaxSigners = MaxSigners,
+            MaxCertificates = MaxCertificates,
+            MaxTimestampTokens = MaxTimestampTokens,
+            MaxTimestampTokenBytes = MaxTimestampTokenBytes,
+            MaxTotalTimestampBytes = MaxTotalTimestampBytes,
+            ValidateTimestamps = ValidateTimestamps,
+            CertificateValidation = validation
+        };
+    }
 }
 
 /// <summary>Options for CMS signing.</summary>
