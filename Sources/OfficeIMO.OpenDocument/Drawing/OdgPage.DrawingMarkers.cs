@@ -18,7 +18,8 @@ public sealed partial class OdgPage {
             left = Math.Min(left, box.Left); top = Math.Min(top, box.Top); right = Math.Max(right, box.Right); bottom = Math.Max(bottom, box.Bottom);
         }
         leftPadding = -left; topPadding = -top;
-        var expanded = new OfficeDrawing(right - left, bottom - top);
+        // Placed content must fit after rounding too.
+        var expanded = new OfficeDrawing(Math.Max(right - left, includeCanvas ? -left + local.Width : 0D), Math.Max(bottom - top, includeCanvas ? -top + local.Height : 0D));
         CopyDrawingResources(local, expanded);
         if (includeCanvas) expanded.AddDrawing(local, -left, -top);
         else expanded.AddDrawingForClippedRendering(local, -left, -top, null);
@@ -49,7 +50,10 @@ public sealed partial class OdgPage {
             OfficeShape painted = OfficeShape.Path(width, height, geometry.Commands.Select(command => command.Translate(bounds.Left, bounds.Top).Scale(scale, scale)));
             painted.FillColor = stroke.StrokeColor; painted.StrokeColor = null;
             painted.FillRule = OfficeFillRule.NonZero;
-            return new MarkerPaint(painted, width, height, center);
+            // Curves can bulge past the marker's own box and rounding can move a point off it.
+            var parts = new List<ShapePart> { new(painted) };
+            OfficePoint corner = FitShapeCanvas(parts);
+            return new MarkerPaint(painted, parts[0].Geometry, corner, width, height, center);
         } catch (Exception exception) when (exception is FormatException || exception is ArgumentException || exception is NotSupportedException || exception is InvalidDataException || exception is OverflowException) {
             report.Add("shape:" + source.Name + ":marker-" + position, OdfConversionMappingStatus.Unsupported, message: exception.Message);
             return null;
@@ -61,21 +65,23 @@ public sealed partial class OdgPage {
         var inward = new OfficePoint(consumedPoint.X - endpoint.X, consumedPoint.Y - endpoint.Y);
         if (inward.X == 0 && inward.Y == 0) inward = tangent;
         double angle = Math.Atan2(inward.Y, inward.X)*180D/Math.PI - 90;
-        var scene = new OfficeDrawing(marker.Width, marker.Height); scene.AddShape(marker.Shape, 0, 0);
-        paint.AddEffectDrawing(scene, OfficeTransform.Translate(-marker.Width/2, -marker.Dock)
+        var scene = new OfficeDrawing(marker.Shape.Width, marker.Shape.Height); scene.AddShape(marker.Shape, 0, 0);
+        paint.AddEffectDrawing(scene, OfficeTransform.Translate(marker.Corner.X - marker.Width/2, marker.Corner.Y - marker.Dock)
             .Then(OfficeTransform.RotateDegrees(angle)).Then(OfficeTransform.Translate(endpoint.X, endpoint.Y)));
     }
 
     private sealed class MarkerPaint {
         internal OfficeShape Shape { get; }
+        /// <summary>Where the canvas of the shape starts, from the corner of the marker.</summary>
+        internal OfficePoint Corner { get; }
         internal double Width { get; }
         internal double Height { get; }
         internal double Dock { get; }
         internal double Consumed { get; }
         internal double Trim => Math.Max(0, Consumed - Width/15);
-        internal MarkerPaint(OfficeShape shape, double width, double height, bool center) {
-            Shape = shape; Width = width; Height = height; Dock = center ? height/2 : 0;
-            Consumed = CenterlineExit(shape.PathCommands, width/2, Dock, height - Dock);
+        internal MarkerPaint(OfficeShape outline, OfficeShape shape, OfficePoint corner, double width, double height, bool center) {
+            Shape = shape; Corner = corner; Width = width; Height = height; Dock = center ? height/2 : 0;
+            Consumed = CenterlineExit(outline.PathCommands, width/2, Dock, height - Dock);
         }
     }
 

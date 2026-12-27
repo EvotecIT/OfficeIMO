@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "pr": 4969,
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Tool",
+    "PSWriteOffice"
+  ],
+  "description": "PDF form fields are drawn with the form's own font when a page is shown and when a form is filled or flattened, so right-aligned, centred, wrapped and comb text lands where other viewers put it. A field with an automatic text size fills its height and shrinks to its width, comb cells follow the field's alignment, and gray and CMYK field colours are drawn. Filling a form no longer adds a white box and a gray border the field does not have, and an appended update keeps the check box and radio button drawings stored in the file."
+}

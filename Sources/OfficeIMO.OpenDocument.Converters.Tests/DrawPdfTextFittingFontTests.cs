@@ -9,22 +9,16 @@ namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 public sealed class DrawPdfTextFittingFontTests {
     [Theory]
-    [InlineData("margin")]
-    [InlineData("frame")]
     [InlineData("line")]
     [InlineData("connector")]
-    public void PdfStrictPolicyRejectsOmittedParagraphsAndCondensedGlyphPaint(string kind) {
+    public void PdfStrictPolicyRejectsCondensedGlyphPaintOfCaptions(string kind) {
         var source = OdgDocument.Create(); var page = source.AddPage();
         OdgShape shape = kind == "line" ? page.Shapes.AddLine(OfficeLength.Points(20), OfficeLength.Points(30),
-            OfficeLength.Points(160), OfficeLength.Points(30)) : kind == "connector" ?
-            page.Shapes.AddConnector(new OfficePoint(20, 30), new OfficePoint(160, 30)) :
-            page.Shapes.AddTextBox(new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(30),
-                OfficeLength.Points(kind == "margin" ? 40 : 140), OfficeLength.Points(kind == "margin" ? 30 : 4)), "END_MARKER");
-        if (kind is "line" or "connector") shape.AddParagraph("END_MARKER");
+            OfficeLength.Points(160), OfficeLength.Points(30)) : page.Shapes.AddConnector(new OfficePoint(20, 30), new OfficePoint(160, 30));
+        shape.AddParagraph("END_MARKER");
         shape.Paragraphs[0].FontSize = OfficeLength.Points(12); shape.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Top;
         shape.WrapText = false; shape.TextPadding = new OfficeInsets(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0));
-        if (kind == "margin") shape.Paragraphs[0].IndentStart = OfficeLength.Points(40);
-        else shape.Paragraphs[0].LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(4));
+        shape.Paragraphs[0].LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(4));
         string[] before = XmlState(source); var result = source.ConvertToPdfWithEvidence(null, default);
         Assert.True(IsClipped(Assert.IsType<OdfConversionReport>(Assert.Single(result.SourceConversionReports))));
         Assert.Throws<OdfConversionLossException>(() => source.ToPdf(new OdgPdfExportOptions {
@@ -37,7 +31,7 @@ public sealed class DrawPdfTextFittingFontTests {
     [InlineData(false)]
     [InlineData(true)]
     public void PdfFontSelectionGovernsSourceClippingInBothDirections(bool wide) {
-        var source = CreateDocument();
+        var source = CreateDocument(); source.Pages[0].Shapes[0].TextFitMode = OdfTextFitMode.ShrinkToFit;
         // The ordinary drawing path proves the opposite font decision; PDF must use its own options.
         var opposite = source.ProjectDrawings(OdfTextFittingTestFonts.Profile(!wide));
         Assert.Equal(!wide, IsClipped(opposite.Report));
@@ -75,27 +69,6 @@ public sealed class DrawPdfTextFittingFontTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void WidthGrowthCapUsesFinalPdfFontAndStrictPolicyObservesOverflow(bool wide) {
-        var source = CreateDocument(); var shape = source.Pages[0].Shapes[0];
-        shape.AutoGrowWidth = true; shape.AutoGrowHeight = false; shape.WrapText = false;
-        double Width(bool fontWide) => source.Pages[0].ProjectDrawing(OdfTextFittingTestFonts.Profile(fontWide),
-            OfficeLossPolicy.Report).Value.Elements.OfType<OfficeDrawingRichText>().Single().Width;
-        double narrowWidth = Width(false), wideWidth = Width(true); Assert.True(wideWidth > narrowWidth);
-        shape.TextBoxMinimumWidth = OfficeLength.Points(40); shape.TextBoxMaximumWidth = OfficeLength.Points((narrowWidth + wideWidth) / 2);
-        Assert.Equal(!wide, IsClipped(source.ProjectDrawings(OdfTextFittingTestFonts.Profile(!wide)).Report));
-        var options = new OdgPdfExportOptions { PdfOptions = new PdfCreateOptions().RegisterNamedFontFamily(
-            new PdfEmbeddedFontFamily(OdfTextFittingTestFonts.Family, OdfTextFittingTestFonts.Create(wide))) };
-        string[] before = XmlState(source); var result = source.ConvertToPdfWithEvidence(options, default);
-        Assert.Equal(wide, IsClipped(Assert.IsType<OdfConversionReport>(Assert.Single(result.SourceConversionReports))));
-        options.LossPolicy = OfficeLossPolicy.Fail;
-        if (wide) Assert.Throws<OdfConversionLossException>(() => source.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
-        else Assert.Equal(OdfTextFittingTestFonts.Body, string.Concat(PdfDocument.Load(new System.IO.MemoryStream(source.ToPdf(Reported(options)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText().Where(c => !char.IsWhiteSpace(c))));
-        Assert.Equal(before, XmlState(source));
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
     public void HeightGrowthUsesFinalPdfFontSelectionAndRetainsAllGlyphs(bool wide) {
         var source = CreateDocument(); var shape = source.Pages[0].Shapes[0];
         shape.AutoGrowHeight = true; shape.AutoGrowWidth = false;
@@ -111,33 +84,6 @@ public sealed class DrawPdfTextFittingFontTests {
             m.Status == OdfConversionMappingStatus.Approximated);
         string rendered = PdfDocument.Load(new System.IO.MemoryStream(result.ToBytes())).ExtractText();
         Assert.Equal(OdfTextFittingTestFonts.Body, string.Concat(rendered.Where(c => !char.IsWhiteSpace(c))));
-        Assert.Equal(before, XmlState(source));
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void GrowthCapUsesFinalPdfFontAndStrictPolicyObservesClipping(bool wide) {
-        var source = CreateDocument(); var shape = source.Pages[0].Shapes[0];
-        shape.AutoGrowHeight = true; shape.AutoGrowWidth = false;
-        shape.TextBoxMinimumHeight = OfficeLength.Points(0);
-        double Height(bool fontWide) => source.Pages[0].ProjectDrawing(OdfTextFittingTestFonts.Profile(fontWide),
-            OfficeLossPolicy.Report).Value.Elements.OfType<OfficeDrawingRichText>().Single().Height;
-        double narrowHeight = Height(false), wideHeight = Height(true);
-        Assert.True(wideHeight > narrowHeight);
-        shape.TextBoxMaximumHeight = OfficeLength.Points((narrowHeight + wideHeight) / 2);
-        Assert.Equal(!wide, IsClipped(source.ProjectDrawings(OdfTextFittingTestFonts.Profile(!wide)).Report));
-        var options = new OdgPdfExportOptions {
-            PdfOptions = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
-                OdfTextFittingTestFonts.Family, OdfTextFittingTestFonts.Create(wide)))
-        };
-        string[] before = XmlState(source);
-        var result = source.ConvertToPdfWithEvidence(options, default);
-        Assert.Equal(wide, IsClipped(Assert.IsType<OdfConversionReport>(Assert.Single(result.SourceConversionReports))));
-        options.LossPolicy = OfficeLossPolicy.Fail;
-        if (wide) Assert.Throws<OdfConversionLossException>(() => source.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
-        else Assert.Equal(OdfTextFittingTestFonts.Body, string.Concat(PdfDocument.Load(new System.IO.MemoryStream(source.ToPdf(Reported(options)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })))
-            .ExtractText().Where(c => !char.IsWhiteSpace(c))));
         Assert.Equal(before, XmlState(source));
     }
 

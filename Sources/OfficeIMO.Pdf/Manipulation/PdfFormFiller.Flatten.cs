@@ -43,7 +43,7 @@ internal static partial class PdfFormFiller {
         int fieldFlags = ReadFieldFlags(objects, field, inheritedFlags);
         int? fieldQuadding = ReadFieldQuadding(objects, field, inheritedQuadding);
         int? fieldMaxLength = ReadFieldMaxLength(objects, field, inheritedMaxLength);
-        PdfDictionary? defaultResources = TryReadDefaultResources(objects, field) ?? inheritedDefaultResources;
+        PdfDictionary? defaultResources = ReadDefaultResources(objects, field, inheritedDefaultResources);
         string? defaultAppearance = TryReadText(objects, field, "DA") ?? inheritedDefaultAppearance;
         PdfArray? choiceOptions = TryReadChoiceOptions(objects, field) ?? inheritedChoiceOptions;
         IReadOnlyList<string>? values = TryReadSimpleValues(objects, field, "V");
@@ -93,8 +93,11 @@ internal static partial class PdfFormFiller {
                     widgetStyle.IsMultiline = true;
                 }
 
+                ChoiceAppearanceData? choiceAppearance = string.Equals(fieldType, "Ch", StringComparison.Ordinal)
+                    ? ReadChoiceAppearanceData(objects, field, choiceOptions, fieldFlags, maximumMeasurementCharacters, cancellationToken)
+                    : null;
                 appearanceObjectNumber = nextObjectNumber++;
-                objects[appearanceObjectNumber] = new PdfIndirectObject(appearanceObjectNumber, 0, ApplyWidgetRotation(CreateTextAppearanceStream(objects, defaultResources, widgetAppearanceResources, widgetPageResources, appearanceValue ?? string.Empty, layoutWidth, layoutHeight, widgetStyle, defaultAppearance, ReadWidgetAppearanceFontSize(defaultAppearance, layoutHeight), options, fullName, ref nextObjectNumber, richAppearanceRuns, maximumMeasurementCharacters: maximumMeasurementCharacters, cancellationToken: cancellationToken), turn, layoutWidth, layoutHeight));
+                objects[appearanceObjectNumber] = new PdfIndirectObject(appearanceObjectNumber, 0, ApplyWidgetRotation(CreateTextAppearanceStream(objects, defaultResources, widgetAppearanceResources, widgetPageResources, appearanceValue ?? string.Empty, layoutWidth, layoutHeight, widgetStyle, defaultAppearance, ReadWidgetAppearanceFontSize(defaultAppearance), options, fullName, ref nextObjectNumber, richAppearanceRuns, choiceAppearance: choiceAppearance, maximumMeasurementCharacters: maximumMeasurementCharacters, cancellationToken: cancellationToken), turn, layoutWidth, layoutHeight));
             }
 
             // The widget's layer keeps deciding visibility once its appearance is page content.

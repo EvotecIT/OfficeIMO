@@ -56,7 +56,7 @@ public sealed partial class OdgPage {
             OfficeShape? shaft = null;
             IReadOnlyList<OfficePathCommand> shortened = measure?.Slice(first?.Trim ?? 0, measure.Length - (last?.Trim ?? 0)) ?? path;
             if (shortened.Count > 0) {
-                shaft = stroke.CloneWithPath(local.Width, local.Height, shortened);
+                shaft = stroke.CloneWithPath(local.Width, local.Height, shortened.Select(command => Within(command, local.Width, local.Height)).ToArray());
                 ClearFill(shaft);
                 if (measure == null) {
                     // A stroke without markers already applies opacity once to its own contour.
@@ -85,6 +85,19 @@ public sealed partial class OdgPage {
         if (!drawable && (startName != null || endName != null))
             report.Add(feature + ":markers", OdfConversionMappingStatus.Converted, message: "Degenerate contours do not paint stroke markers; their bindings remain preserved.");
         return true;
+    }
+
+    /// <summary>Takes back the rounding of a shortened curve, whose points stay inside the canvas of the whole one.</summary>
+    private static OfficePathCommand Within(OfficePathCommand command, double width, double height) {
+        return command.Kind switch {
+            OfficePathCommandKind.MoveTo => OfficePathCommand.MoveTo(Inside(command.Point)),
+            OfficePathCommandKind.LineTo => OfficePathCommand.LineTo(Inside(command.Point)),
+            OfficePathCommandKind.QuadraticBezierTo => OfficePathCommand.QuadraticBezierTo(Inside(command.ControlPoint1), Inside(command.Point)),
+            OfficePathCommandKind.CubicBezierTo => OfficePathCommand.CubicBezierTo(Inside(command.ControlPoint1), Inside(command.ControlPoint2), Inside(command.Point)),
+            _ => command
+        };
+
+        OfficePoint Inside(OfficePoint point) => new(Math.Min(width, Math.Max(0D, point.X)), Math.Min(height, Math.Max(0D, point.Y)));
     }
 
     private static bool HasFill(OfficeShape shape) => shape.FillColor.HasValue || shape.FillGradient != null || shape.FillRadialGradient != null;

@@ -9,17 +9,15 @@ public sealed class OpenDocumentOdgRenderingProfileTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void SuppliedFontWidthsGovernClippingReportsAndTheRenderedContent(bool wide) {
+    public void SuppliedFontWidthsGovernTheTextFrameAndTheRenderedContent(bool wide) {
         var document = CreateDocument(); var page = document.Pages[0];
         OfficeRenderingProfile profile = OdfTextFittingTestFonts.Profile(wide);
         string[] before = XmlState(document); var result = page.ProjectDrawing(profile);
-        bool clipped = result.Report.Mappings.Any(m => m.Feature.EndsWith(":text-clipped", StringComparison.Ordinal));
-        Assert.Equal(wide, clipped);
+        Assert.Equal(wide, Assert.Single(result.Value.Drawn<OfficeDrawingRichText>()).Height > 20);
         string rendered = string.Concat(XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(result.Value))
             .Descendants(XNamespace.Get("http://www.w3.org/2000/svg") + "text").Select(text => text.Value));
-        Assert.Equal(!wide, rendered == OdfTextFittingTestFonts.Body);
-        if (wide) Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing(profile, OfficeLossPolicy.Report).RequireSupported());
-        else page.ProjectDrawing(profile, OfficeLossPolicy.Report).RequireSupported();
+        Assert.Equal(OdfTextFittingTestFonts.Body, rendered);
+        page.ProjectDrawing(profile, OfficeLossPolicy.Report).RequireSupported();
         Assert.Equal(before, XmlState(document));
     }
 

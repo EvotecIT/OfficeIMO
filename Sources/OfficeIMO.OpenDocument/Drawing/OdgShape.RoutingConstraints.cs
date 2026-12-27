@@ -15,10 +15,12 @@ public sealed partial class OdgShape {
         XElement target = PageElement?.Descendants().FirstOrDefault(element =>
             (string?)element.Attribute(XNamespace.Xml + "id") == shapeId || (string?)element.Attribute(OdfNamespaces.Draw + "id") == shapeId)
             ?? throw new InvalidDataException("Connector target is missing: " + shapeId);
-        var shape = new OdgShape((OdgDocument)Document, target);
+        var shape = new OdgShape(Document, target);
         string? id = (string?)Element.Attribute(OdfNamespaces.Draw + (start ? "start" : "end") + "-glue-point");
         XElement? point = id == null ? null : target.Elements(OdfNamespaces.Draw + "glue-point")
             .FirstOrDefault(candidate => (string?)candidate.Attribute(OdfNamespaces.Draw + "id") == id);
+        if (point == null && shape.ElementName != "custom-shape" && int.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out int number) && number > 3)
+            throw new NotSupportedException("Connector glue point is missing: " + id);
         OdgGluePointEscapeDirection direction = point == null ? OdgGluePointEscapeDirection.Auto : new OdgGluePoint(shape, point).EscapeDirection;
         return (shape, direction switch {
             OdgGluePointEscapeDirection.Left => OfficeConnectorDirections.Left,

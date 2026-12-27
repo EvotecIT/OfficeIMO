@@ -4,15 +4,22 @@ using System.Text.RegularExpressions;
 namespace OfficeIMO.OpenDocument;
 
 public sealed partial class OdgPage {
-    // Canvas dimensions stay positive for composition. Semantic frame dimensions
-    // may be zero: frame paint is omitted and nonempty text reports clipping.
+    /// <summary>A text frame after growing to its text, and the canvas of the text, both measured from the declared corner of the shape.</summary>
     private readonly struct TextFrameProjection {
-        internal TextFrameProjection(OfficeDrawing drawing, double width, double height) {
-            Drawing = drawing; Width = width; Height = height;
+        internal TextFrameProjection(OfficeDrawing drawing, double left, double top, double frameLeft, double frameTop, double width, double height) {
+            Drawing = drawing; Left = left; Top = top; FrameLeft = frameLeft; FrameTop = frameTop; Width = width; Height = height;
         }
-        internal OfficeDrawing Drawing { get; }
+        internal OfficeDrawing? Drawing { get; }
+        /// <summary>Where the canvas of the text starts. Text larger than its frame starts before it.</summary>
+        internal double Left { get; }
+        internal double Top { get; }
+        /// <summary>How far growing moved the corner of the frame.</summary>
+        internal double FrameLeft { get; }
+        internal double FrameTop { get; }
         internal double Width { get; }
         internal double Height { get; }
+
+        internal TextFrameProjection Move(double x, double y) => new(Drawing!, Left + x, Top + y, FrameLeft, FrameTop, Width, Height);
     }
 
     private sealed class TextBoxConstraints {

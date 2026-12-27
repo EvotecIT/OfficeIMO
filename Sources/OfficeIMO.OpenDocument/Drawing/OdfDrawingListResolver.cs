@@ -5,9 +5,10 @@ namespace OfficeIMO.OpenDocument;
 // One counter walk per text story. Unsupported labels do not discard the item's editable body.
 internal sealed class OdfDrawingListResolver {
     internal sealed class Entry {
-        internal Entry(XElement level, string? label) { Level = level; Label = label; }
+        internal Entry(XElement level, string? label, long number) { Level = level; Label = label; Number = number; }
         internal XElement Level { get; }
         internal string? Label { get; }
+        internal long Number { get; }
     }
     private sealed class Counter {
         internal Counter(XElement? style, int level, long[] values, bool valid = true) { Style = style; Level = level; Values = values; Valid = valid; }
@@ -125,7 +126,7 @@ internal sealed class OdfDrawingListResolver {
                         throw new NotSupportedException("List labels exceed the shared text layout limit.");
                     _remainingLabelCharacters -= label.Length;
                 }
-                if (levelStyle != null) _entries[p] = new Entry(levelStyle, first && isItem && validItem ? label : null);
+                if (levelStyle != null) _entries[p] = new Entry(levelStyle, first && isItem && validItem ? label : null, values[level]);
                 first = false;
             }
             Walk(item, level, style, values, depth + 1);

@@ -17,10 +17,10 @@ internal static partial class PowerPointSlideImageRenderer {
             return;
         }
 
-        OfficeShape frame = CreateTextBoxFrame(textBox, width, height, diagnostics);
-        ApplyShapeStyle(frame, textBox, colorScheme, mapping, diagnostics);
-        ApplyShapeTransform(frame, textBox, width, height);
-        if (hasVisibleFrame && !suppressFrame) {
+        if (hasVisibleFrame && !suppressFrame && !TryAddCustomGeometryShape(drawing, textBox, left, top, width, height, diagnostics, mapping, colorScheme)) {
+            OfficeShape frame = CreateTextBoxFrame(textBox, width, height, diagnostics);
+            ApplyShapeStyle(frame, textBox, colorScheme, mapping, diagnostics);
+            ApplyShapeTransform(frame, textBox, width, height);
             drawing.AddShape(frame, left, top);
         }
 
@@ -45,8 +45,7 @@ internal static partial class PowerPointSlideImageRenderer {
             || string.Equals(presetName, "rectangle", StringComparison.OrdinalIgnoreCase)) {
             return OfficeShape.Rectangle(width, height);
         }
-        if (OfficeShapePresets.TryCreate(presetName, width, height,
-                out OfficeShape? preset) && preset != null) {
+        if (TryCreatePresetForExport(textBox, presetName, width, height, out OfficeShape? preset) && preset != null) {
             return preset;
         }
 

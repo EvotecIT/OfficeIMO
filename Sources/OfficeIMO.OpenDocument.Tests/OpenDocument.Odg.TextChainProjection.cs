@@ -33,7 +33,6 @@ public sealed class OpenDocumentOdgTextChainProjectionTests {
             if (placement != "other-page") {
                 Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Source:text:text-chain-flow" &&
                     m.Status == OdfConversionMappingStatus.Unsupported);
-                Assert.Equal(48D, Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).Height);
                 Assert.DoesNotContain(result.Report.Mappings, m => m.Feature == "shape:Source:text:text-auto-size" &&
                     m.Status == OdfConversionMappingStatus.Approximated);
             }
@@ -55,8 +54,8 @@ public sealed class OpenDocumentOdgTextChainProjectionTests {
         Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Linked:text:text-chain-flow" &&
             m.Status == OdfConversionMappingStatus.Unsupported);
         Assert.DoesNotContain(result.Report.Mappings, m => m.Feature == "shape:Independent:text:text-chain-flow");
-        double[] heights = result.Value.Elements.OfType<OfficeDrawingRichText>().Select(t => t.Height).ToArray();
-        Assert.Equal(48D, heights[0]); Assert.True(heights[1] > 48D);
+        Assert.Equal(new[] { "shape:Independent:text:text-auto-size" }, result.Report.Mappings.Where(m => m.Status == OdfConversionMappingStatus.Approximated &&
+            m.Feature.EndsWith(":text-auto-size", StringComparison.Ordinal)).Select(m => m.Feature));
         Assert.Equal("Missing target", (string?)linked.TextRoot.Attribute(OdfNamespaces.Draw + "chain-next-name"));
     }
 

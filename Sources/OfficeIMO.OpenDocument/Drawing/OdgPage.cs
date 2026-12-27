@@ -36,8 +36,9 @@ public sealed partial class OdgPage {
     public OfficeLength Height { get => ReadDimension("page-height"); set => SetDimension("page-height", value); }
     internal XElement? Master => FindMaster(MasterPageName);
     private XElement LayoutProperties => ResolveLayoutProperties(Master);
-    private OfficeLength ReadDimension(string name) => OdfLength.Parse((string?)LayoutProperties.Attribute(OdfNamespaces.Fo + name)
-        ?? throw new InvalidDataException("Page layout is missing " + name + ".")).ToOfficeLength();
+    private OfficeLength ReadDimension(string name) => OdfLength.Parse((string?)(HasLayout ? LayoutProperties : null)?.Attribute(OdfNamespaces.Fo + name)
+        // Viewers show a page without a size as A4.
+        ?? (name == "page-width" ? "21cm" : "29.7cm")).ToOfficeLength();
     private void SetDimension(string name, OdfLength value) {
         OdgDocument.ValidateDimension(value); LayoutProperties.SetAttributeValue(OdfNamespaces.Fo + name, value); _document.MarkPartDirty("styles.xml");
     }
