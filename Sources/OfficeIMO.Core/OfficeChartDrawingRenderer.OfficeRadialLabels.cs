@@ -27,6 +27,7 @@ public static partial class OfficeChartDrawingRenderer {
         internal double CenterY { get; }
         internal double Outer { get; }
         internal double Inner { get; }
+        internal PieTilt Tilt { get; init; } = PieTilt.None;
 
         /// <summary>The middle of the slice, and where the label stands after making room for others.</summary>
         internal double Middle { get; }
@@ -42,7 +43,7 @@ public static partial class OfficeChartDrawingRenderer {
         internal OfficePoint Anchor {
             get {
                 double radius = Inner > 0D ? (Inner + Outer) / 2D : Outer;
-                return new OfficePoint(CenterX + Math.Cos(Middle) * radius, CenterY + Math.Sin(Middle) * radius);
+                return new OfficePoint(CenterX + Math.Cos(Middle) * radius, CenterY + Math.Sin(Middle) * radius * Tilt.Flatten);
             }
         }
     }
@@ -59,7 +60,8 @@ public static partial class OfficeChartDrawingRenderer {
     /// <summary>Adds the label of a slice to those that are placed together once all slices are drawn. An inner radius above zero stands for a ring.</summary>
     private static void QueueOfficeSliceLabel(List<OfficeSliceLabel> labels, OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeChartLayout layout,
         OfficeChartStyle style, OfficeSeries series, int seriesIndex, int pointIndex, string category, double ratio, double centerX, double centerY,
-        double outer, double inner, double start, double sweep, double? value = null) {
+        double outer, double inner, double start, double sweep, double? value = null, PieTilt? tilt = null) {
+        PieTilt seen = tilt ?? PieTilt.None;
         OfficeColor color = GetPointColor(style, series, pointIndex);
         OfficeLabel? Create(double? textWidth) => CreateOfficeLabel(drawing, snapshot, layout, style, series, seriesIndex, pointIndex, category, color,
             OfficeChartType.Pie, ratio, textWidth, value);
@@ -71,7 +73,7 @@ public static partial class OfficeChartDrawingRenderer {
         double distance = (inner + outer) / 2D;
         bool besides = false;
         if (inner <= 0D && position == OfficeChartDataLabelPosition.InsideEnd) {
-            distance = outer - OfficeSliceLabelDistance - Math.Min(label.Width / 2D / Math.Max(1E-9D, Math.Abs(x)), label.Height / 2D / Math.Max(1E-9D, Math.Abs(y)));
+            distance = outer - OfficeSliceLabelDistance - Math.Min(label.Width / 2D / Math.Max(1E-9D, Math.Abs(x)), label.Height / 2D / seen.Flatten / Math.Max(1E-9D, Math.Abs(y)));
         } else if (inner <= 0D && position != OfficeChartDataLabelPosition.Center) {
             besides = true;
             if (position != OfficeChartDataLabelPosition.OutsideEnd) {
@@ -79,7 +81,7 @@ public static partial class OfficeChartDrawingRenderer {
                 double step = Math.Max(4D, label.Layout.DataLabelFontSize.ToPoints());
                 OfficeLabel? narrower = label;
                 for (int attempt = 0; attempt < 12 && narrower != null; attempt++) {
-                    if (TryFitInsideSlice(narrower, outer, start, sweep, out distance)) {
+                    if (TryFitInsideSlice(narrower, outer, start, sweep, seen.Flatten, out distance)) {
                         label = narrower;
                         besides = false;
                         break;
@@ -91,20 +93,22 @@ public static partial class OfficeChartDrawingRenderer {
             }
         }
         var queued = new OfficeSliceLabel(label, centerX, centerY, outer, inner, start, sweep) {
+            Tilt = seen,
             Displaceable = besides && position != OfficeChartDataLabelPosition.OutsideEnd && !label.Moved,
             Left = centerX + x * distance - label.Width / 2D,
-            Top = centerY + y * distance - label.Height / 2D
+            Top = centerY + y * distance * seen.Flatten - label.Height / 2D
         };
         if (besides) PlaceOfficeLabelBesideSlice(drawing, queued, position == OfficeChartDataLabelPosition.OutsideEnd ? OfficeSliceLabelDistance : 0D);
         labels.Add(queued);
     }
 
     // The label is pushed out along the middle of the slice until one of its lines touches the circle.
-    private static bool TryFitInsideSlice(OfficeLabel label, double radius, double start, double sweep, out double distance) {
+    private static bool TryFitInsideSlice(OfficeLabel label, double radius, double start, double sweep, double flatten, out double distance) {
         double x = Math.Cos(start + sweep / 2D), y = Math.Sin(start + sweep / 2D);
         distance = double.MaxValue;
         if (!(sweep > 0D)) return false;
-        IReadOnlyList<(double Left, double Top, double Right, double Bottom)> lines = GetOfficeLineBounds(label);
+        IReadOnlyList<(double Left, double Top, double Right, double Bottom)> lines = GetOfficeLineBounds(label)
+            .Select(line => (line.Left, line.Top / flatten, line.Right, line.Bottom / flatten)).ToArray();
         foreach ((double left, double top, double right, double bottom) in lines)
             foreach ((double cornerX, double cornerY) in new[] { (left, top), (right, top), (left, bottom), (right, bottom) }) {
                 double along = x * cornerX + y * cornerY, room = along * along - cornerX * cornerX - cornerY * cornerY + radius * radius;
@@ -145,7 +149,8 @@ public static partial class OfficeChartDrawingRenderer {
         double across = Math.Abs(y) < 1E-9D ? 1D : Math.Min(1D, Math.Abs(x / y) * 3.08D);
         double along = Math.Abs(x) < 1E-9D ? 1D : Math.Min(1D, Math.Abs(y / x));
         double left = item.CenterX + x * radius + Math.Sign(x) * item.Label.Width / 2D * across - item.Label.Width / 2D;
-        double top = item.CenterY + y * radius + Math.Sign(y) * item.Label.Height / 2D * along - item.Label.Height / 2D;
+        // Below a pie with a height the label stands under its rim.
+        double top = item.CenterY + y * radius * item.Tilt.Flatten + Math.Max(0D, y) * item.Tilt.Rim + Math.Sign(y) * item.Label.Height / 2D * along - item.Label.Height / 2D;
         item.Left = FitDataLabelX(drawing, left, item.Label.Width);
         item.Top = FitDataLabelY(drawing, top, item.Label.Height);
     }

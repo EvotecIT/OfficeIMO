@@ -67,8 +67,10 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static OfficeDrawing RenderCore(OfficeChartSnapshot snapshot, bool useMinimumCanvas,
-        ICollection<OfficeDiagnostic>? diagnostics, Action<OfficeChartPointPlacement>? pointRendered) {
+        ICollection<OfficeDiagnostic>? diagnostics, Action<OfficeChartPointPlacement>? pointRendered, IReadOnlyList<OfficeSeries>? surfaceBands = null, int pass = 0) {
         ArgumentNullException.ThrowIfNull(snapshot);
+        OfficeChartSnapshot source = snapshot;
+        int reported = diagnostics?.Count ?? 0;
         HashSet<(int Series, int Point)>? missingAreaPoints = GetMissingAreaPoints(snapshot);
         OfficeChartData storedData = snapshot.Data;
         snapshot = ApplyBlankDisplay(snapshot);
@@ -155,7 +157,9 @@ public static partial class OfficeChartDrawingRenderer {
             return drawing;
         }
 
-        IReadOnlyList<OfficeSeries> legendSeries = GetPointColoredLegendSeries(snapshot) is IReadOnlyList<OfficeSeries> pointEntries
+        OfficeChartSurface? surface = layout.PlotDetails?.ThreeD?.Surface;
+        IReadOnlyList<OfficeSeries> legendSeries = surface != null ? surfaceBands ?? Array.Empty<OfficeSeries>()
+            : GetPointColoredLegendSeries(snapshot) is IReadOnlyList<OfficeSeries> pointEntries
             ? WithTrendlineLegendEntries(snapshot, style, pointEntries, snapshot.Data.Series)
             : GetRenderableLegendSeries(snapshot, style);
         double topLegendHeight = layout.LegendPosition == OfficeChartLegendPosition.Top
@@ -164,7 +168,7 @@ public static partial class OfficeChartDrawingRenderer {
         double bottomLegendHeight = layout.LegendPosition == OfficeChartLegendPosition.Bottom
             ? GetSeriesLegendBandHeight(legendSeries, width - 16D, layout)
             : 0D;
-        if (topLegendHeight > 0D && layout.LegendLayout == null) {
+        if (topLegendHeight > 0D && layout.LegendLayout == null && surface == null) {
             AddSeriesLegendBand(drawing, legendSeries, 8D, contentTop + 2D, Math.Max(1D, width - 16D), style, layout, snapshot.ChartType);
         }
 
@@ -365,6 +369,42 @@ public static partial class OfficeChartDrawingRenderer {
                 style.PlotAreaBorderColor,
                 style.PlotAreaBorderColor.HasValue ? style.PlotAreaBorderWidth?.ToPoints() ?? 0.75D : 0D,
                 style.PlotAreaBorderDashStyle ?? OfficeStrokeDashStyle.Solid);
+        }
+
+        if (layout.PlotDetails?.ThreeD is { } threeD) {
+            // The space of a 3-D chart comes closer to its labels than a flat plot does, unless its place is stored.
+            double spaceLeft = plotLeft, spaceTop = plotTop, spaceWidth = plotWidth, spaceHeight = plotHeight;
+            if (layout.PlotAreaLayout == null) {
+                double labelRoom = showVerticalAxisLabels ? valueAxisMajorTicks.Select(tick => MeasureAxisLabelWidth(FormatAxisLabel(GetAxisSourceValue(tick, layout, false),
+                    layout, valueAxisUsesPercentDefaults, layout.VerticalAxisNumberFormat, layout.VerticalAxisDisplayUnitDivisor), layout)).DefaultIfEmpty(0D).Max() : 0D;
+                spaceLeft = Math.Max(0D, barChart ? plotLeft - 4D : plotLeft - verticalAxisLabelBandReserve + labelRoom + 7D);
+                spaceTop = Math.Max(0D, plotTop - 0.5D);
+                spaceWidth = Math.Max(minimumPlotWidth, plotLeft + plotWidth - (barChart ? 7D : 5D) - spaceLeft);
+                spaceHeight = Math.Min(height - spaceTop, plotHeight + (barChart ? 15D : 12D));
+            }
+            layout = WithThreeDAxisSteps(snapshot, layout, threeD, barChart, crossings, spaceLeft, spaceTop, spaceWidth, spaceHeight);
+            axisRange = GetPrimaryValueAxisRange(snapshot, layout, barChart, hasSecondaryAxis);
+            valueAxisMajorTicks = GetValueAxisMajorTicks(axisRange, valueAxisMajorUnit);
+            valueAxisMinorTicks = GetLogarithmicMinorTicks(layout, barChart, axisRange) ?? GetValueAxisMinorTicks(axisRange, valueAxisMinorUnit, valueAxisMajorTicks,
+                GetShowValueMinorGridLines(style) || (barChart ? layout.HorizontalAxisMinorTickMark : layout.VerticalAxisMinorTickMark) != OfficeChartAxisTickMark.None);
+            if (surface != null) {
+                // The bands follow the steps of the axis, and those the room that their legend leaves.
+                IReadOnlyList<OfficeSeries> bands = GetSurfaceLegendEntries(layout, surface, valueAxisMajorTicks);
+                if (pass < 3 && !bands.Select(band => band.Name).SequenceEqual(legendSeries.Select(band => band.Name))) {
+                    // What this pass reported is reported again by the next one.
+                    foreach (OfficeDiagnostic repeated in diagnostics?.Skip(reported).ToArray() ?? Array.Empty<OfficeDiagnostic>()) diagnostics!.Remove(repeated);
+                    return RenderCore(source, useMinimumCanvas, diagnostics, pointRendered, bands, pass + 1);
+                }
+                legendSeries = bands;
+                if (topLegendHeight > 0D && layout.LegendLayout == null)
+                    AddSeriesLegendBand(drawing, legendSeries, 8D, contentTop + 2D, Math.Max(1D, width - 16D), style, layout, snapshot.ChartType);
+            }
+            AddThreeDPlot(drawing, snapshot, style, layout, threeD, axisRange, valueAxisMajorTicks, valueAxisMinorTicks,
+                GetAxisCrossings(snapshot, layout, barChart, axisRange), valueAxisUsesPercentDefaults, spaceLeft, spaceTop, spaceWidth, spaceHeight, pointRendered);
+            AddAxisTitles(drawing, layout.ShowValueAxis && !barChart ? layout.ValueAxisTitle : barChart && layout.ShowCategoryAxis ? layout.CategoryAxisTitle : null,
+                layout.ShowCategoryAxis && !barChart ? layout.CategoryAxisTitle : barChart && layout.ShowValueAxis ? layout.ValueAxisTitle : null,
+                plotLeft, plotTop, plotBottomY + labelBandBelow, plotWidth, plotHeight, style, layout, verticalAxisTitleLeft);
+            return Finish();
         }
 
         OfficeColor horizontalAxisColor = barChart ? GetValueAxisColor(style) : GetCategoryAxisColor(style);
@@ -756,41 +796,46 @@ public static partial class OfficeChartDrawingRenderer {
             AddAxisTitles(drawing, layout.ShowValueAxis ? layout.ValueAxisTitle : null, layout.ShowCategoryAxis ? layout.CategoryAxisTitle : null, plotLeft, plotTop, plotBottomY + labelBandBelow, plotWidth, plotHeight, style, layout, verticalAxisTitleLeft);
         }
 
-        if (layout.PlotDetails?.DataTable != null && !IsScatterChart(snapshot.ChartType)) {
-            double tableHeight = CreateDataTable(snapshot, layout, plotWidth).Height;
-            AddDataTable(drawing, snapshot, storedData, plotLeft, plotWidth,
-                replacesCategoryLabels ? plotBottomY : plotBottomY + labelBandBelow + PlainLabelBand - tableHeight, style, layout);
+        return Finish();
+
+        // The table, the legend and a title over the plot.
+        OfficeDrawing Finish() {
+            if (layout.PlotDetails?.DataTable != null && !IsScatterChart(snapshot.ChartType)) {
+                double tableHeight = CreateDataTable(snapshot, layout, plotWidth).Height;
+                AddDataTable(drawing, snapshot, storedData, plotLeft, plotWidth,
+                    replacesCategoryLabels ? plotBottomY : plotBottomY + labelBandBelow + PlainLabelBand - tableHeight, style, layout);
+            }
+
+            if (hasSecondaryAxisTitle)
+                AddSecondaryAxisTitle(drawing, layout.SecondaryValueAxis!.Title!, plotLeft, plotTop, plotWidth,
+                    plotHeight, plotLeft + plotWidth + 4D + (secondaryAxisLabelBandWidth > 0D ? secondaryAxisLabelBandWidth + 8D : 0D),
+                    barChart, contentTop + topLegendHeight, style, layout);
+
+            if (layout.LegendLayout is OfficeChartManualLayout legendLayout) {
+                AddPlacedSeriesLegend(drawing, legendSeries, legendLayout, width, height, contentTop, topLegendHeight, bottomLegendHeight,
+                    legendWidth, plotTop, plotHeight, style, layout, snapshot.ChartType);
+            } else if (layout.OverlayLegend) {
+                AddOverlaySeriesLegend(drawing, legendSeries, plotLeft, plotTop, plotWidth, plotHeight, style, layout, snapshot.ChartType);
+            } else {
+                AddSeriesLegend(
+                    drawing,
+                    legendSeries,
+                    leftLegend ? 6D : width - legendWidth + 6D,
+                    plotTop,
+                    Math.Max(0D, legendWidth - 12D),
+                    plotHeight,
+                    style,
+                    layout,
+                    snapshot.ChartType);
+            }
+
+            if (!layout.OverlayLegend && bottomLegendHeight > 0D && layout.LegendLayout == null) {
+                AddSeriesLegendBand(drawing, legendSeries, 8D, height - bottomLegendHeight + 2D, Math.Max(1D, width - 16D), style, layout, snapshot.ChartType);
+            }
+
+            drawOverlayTitle?.Invoke();
+            return drawing;
         }
-
-        if (hasSecondaryAxisTitle)
-            AddSecondaryAxisTitle(drawing, layout.SecondaryValueAxis!.Title!, plotLeft, plotTop, plotWidth,
-                plotHeight, plotLeft + plotWidth + 4D + (secondaryAxisLabelBandWidth > 0D ? secondaryAxisLabelBandWidth + 8D : 0D),
-                barChart, contentTop + topLegendHeight, style, layout);
-
-        if (layout.LegendLayout is OfficeChartManualLayout legendLayout) {
-            AddPlacedSeriesLegend(drawing, legendSeries, legendLayout, width, height, contentTop, topLegendHeight, bottomLegendHeight,
-                legendWidth, plotTop, plotHeight, style, layout, snapshot.ChartType);
-        } else if (layout.OverlayLegend) {
-            AddOverlaySeriesLegend(drawing, legendSeries, plotLeft, plotTop, plotWidth, plotHeight, style, layout, snapshot.ChartType);
-        } else {
-            AddSeriesLegend(
-                drawing,
-                legendSeries,
-                leftLegend ? 6D : width - legendWidth + 6D,
-                plotTop,
-                Math.Max(0D, legendWidth - 12D),
-                plotHeight,
-                style,
-                layout,
-                snapshot.ChartType);
-        }
-
-        if (!layout.OverlayLegend && bottomLegendHeight > 0D && layout.LegendLayout == null) {
-            AddSeriesLegendBand(drawing, legendSeries, 8D, height - bottomLegendHeight + 2D, Math.Max(1D, width - 16D), style, layout, snapshot.ChartType);
-        }
-
-        drawOverlayTitle?.Invoke();
-        return drawing;
     }
 
     /// <summary>

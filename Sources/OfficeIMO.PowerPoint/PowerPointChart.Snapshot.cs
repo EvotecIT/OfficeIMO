@@ -250,7 +250,7 @@ namespace OfficeIMO.PowerPoint {
                 .Where(element => element.LocalName == "ser"), kind, colorScheme, forDataUpdate: forDataUpdate, visibility: visibility);
             if (data == null) return false;
             snapshot = CreateSnapshot(chart, kind, data, forDataUpdate: forDataUpdate, colorScheme: colorScheme, visibility: visibility);
-            snapshot.ProjectionNotice = OfficeOpenXmlChartSeriesReader.DescribeProjection(groups[0]);
+            if (snapshot.Layout.PlotDetails?.ThreeD == null) snapshot.ProjectionNotice = OfficeOpenXmlChartSeriesReader.DescribeFlatProjection(groups[0]);
             return true;
         }
 
@@ -440,6 +440,7 @@ namespace OfficeIMO.PowerPoint {
             if (!forDataUpdate &&
                 (plot.Child(CNs, "radarChart").Exists ||
                  plot.Child(CNs, "pieChart").Exists ||
+                 plot.Child(CNs, "pie3DChart").Exists ||
                  plot.Child(CNs, "ofPieChart").Exists ||
                  plot.Child(CNs, "doughnutChart").Exists) &&
                 kind is PowerPointChartSnapshotKind.Radar or PowerPointChartSnapshotKind.Pie or

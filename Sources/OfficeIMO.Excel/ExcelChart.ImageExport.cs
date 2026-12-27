@@ -355,7 +355,7 @@ namespace OfficeIMO.Excel {
                 style.Trendline = ReadImageExportTrendline(series, workbookPart, data.Series[index].Name);
                 style.ErrorBars = ImageExportReadErrorBars(series, scheme, 100000,
                     selectVisibleAmounts);
-                style.LineDetails = OfficeOpenXmlChartPlotDetails.ReadLineDetails(series, cells);
+                style.LineDetails = OfficeOpenXmlChartPlotDetails.ReadLineDetails(series, cells, scheme);
                 int valueCount = data.Series[index].Values.Count;
                 // Points are stored by their place among all cells, and drawn by their place among the visible ones.
                 OfficeXmlNode pointSource = series.Child(C, "val") is { Exists: true } values ? values : series.Child(C, "yVal");

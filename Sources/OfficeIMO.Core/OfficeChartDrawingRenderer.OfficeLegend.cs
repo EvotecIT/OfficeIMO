@@ -35,8 +35,8 @@ public static partial class OfficeChartDrawingRenderer {
             .SelectMany(group => ListsLastSeriesFirst(group.Key.Kind) ? group.Reverse() : group)
             .Select(entry => entry.Item with {
                 Color = GetSeriesColor(style, series, entry.Index),
-                // A filled radar has the square key of an area.
-                ChartType = IsRadarChart(entry.Kind) && layout.FillRadarSeries ? OfficeChartType.Area : entry.Kind
+                // A filled radar and the ribbons of a 3-D line chart have the square key of an area.
+                ChartType = IsRadarChart(entry.Kind) && layout.FillRadarSeries || IsLineChart(entry.Kind) && layout.PlotDetails?.ThreeD != null ? OfficeChartType.Area : entry.Kind
             }).ToList();
 
         bool ListsLastSeriesFirst(OfficeChartType kind) => kind switch {

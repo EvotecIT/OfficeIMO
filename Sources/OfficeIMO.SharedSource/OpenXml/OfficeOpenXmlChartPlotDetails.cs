@@ -7,15 +7,18 @@ namespace OfficeIMO.OpenXml.Internal;
 /// <summary>Reads the line, marker and plot decorations that every native chart adapter draws the same way.</summary>
 internal static class OfficeOpenXmlChartPlotDetails {
     /// <summary>Reads curves and marker paint of one line, scatter or radar series; null when it has neither.</summary>
-    internal static OfficeSeriesLineDetails? ReadLineDetails(OfficeXmlNode series, OfficeOpenXmlChartSourceFormats.CellReader? cells = null) {
+    internal static OfficeSeriesLineDetails? ReadLineDetails(OfficeXmlNode series, OfficeOpenXmlChartSourceFormats.CellReader? cells = null, OfficeXmlNode scheme = default) {
         OfficeXmlNode group = series.Parent;
         OfficeXmlNode values = series.Child(NsC, "val");
         OfficeChartSourceFormats? valueFormats = DropGeneral(OfficeOpenXmlChartSourceFormats.ReadValues(values.IsNone ? series.Child(NsC, "yVal") : values, cells));
         OfficeChartSourceFormats? xFormats = DropGeneral(OfficeOpenXmlChartSourceFormats.Read(series.Child(NsC, "xVal"), cells));
         OfficeChartSourceFormats? sizeFormats = DropGeneral(OfficeOpenXmlChartSourceFormats.Read(series.Child(NsC, "bubbleSize"), cells));
         bool formatted = valueFormats != null || xFormats != null || sizeFormats != null;
+        OfficeChartSolid solid = group.IsChart("bar3DChart") ? OfficeOpenXmlChartThreeD.ReadSolid(series) : OfficeChartSolid.Box;
+        OfficeChartPointStyle? ribbon = group.IsChart("line3DChart") ? OfficeOpenXmlChartPointStyles.ReadStyle(series.Child(NsC, "spPr"), scheme) : null;
         if (!(group.IsChart("lineChart") || group.IsChart("stockChart") || group.IsChart("scatterChart") || group.IsChart("radarChart")))
-            return !formatted ? null : new OfficeSeriesLineDetails(false, false, false) { ValueFormats = valueFormats, XFormats = xFormats, SizeFormats = sizeFormats };
+            return !formatted && solid == OfficeChartSolid.Box && ribbon == null ? null
+                : new OfficeSeriesLineDetails(false, false, false) { ValueFormats = valueFormats, XFormats = xFormats, SizeFormats = sizeFormats, Solid = solid, Ribbon = ribbon };
         OfficeXmlNode markers = series.Child(NsC, "marker").Child(NsC, "spPr");
         var details = new OfficeSeriesLineDetails(IsSmoothed(series), markers.Child(NsA, "noFill").Exists,
             markers.Child(NsA, "ln").Child(NsA, "noFill").Exists,
@@ -234,6 +237,7 @@ internal static class OfficeOpenXmlChartPlotDetails {
             if (onSecondaryAxes) secondary = details; else primary = details;
         }
         return layout with { PlotDetails = OfficeOpenXmlChartCategoryDetails.WithCategories(primary, plot, scheme, cells) with {
+            ThreeD = OfficeOpenXmlChartThreeD.Read(plot, scheme),
             Secondary = secondary,
             LineGroups = lineGroups.Count > 0 ? lineGroups : null
         } };

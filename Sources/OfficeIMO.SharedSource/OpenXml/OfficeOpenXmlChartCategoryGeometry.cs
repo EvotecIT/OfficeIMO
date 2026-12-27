@@ -44,7 +44,7 @@ internal static class OfficeOpenXmlChartCategoryGeometry {
         foreach (OfficeXmlNode element in plot.Children()) {
             if (element.IsChart("lineChart") || element.IsChart("line3DChart") || element.IsChart("areaChart") ||
                 element.IsChart("area3DChart") || element.IsChart("barChart") || element.IsChart("bar3DChart") ||
-                element.IsChart("stockChart")) {
+                element.IsChart("stockChart") || element.IsChart("surfaceChart") || element.IsChart("surface3DChart")) {
                 categoryLayer = element;
                 break;
             }
