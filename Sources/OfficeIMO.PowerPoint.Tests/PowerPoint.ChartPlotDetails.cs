@@ -367,6 +367,9 @@ public sealed class PowerPointChartPlotDetailsTests {
     [InlineData(.1, .1, .1, 99.7)]
     [InlineData(.1, 99.7, .1, .1)]
     [InlineData(.1, .1, .1, .1, 99.6)]
+    [InlineData(0D, 0D, 0D, 1D)]
+    [InlineData(0D, 1D, 0D, 0D)]
+    [InlineData(1D, 0D, 0D, 0D, 0D)]
     public void LabelsOfNeighbouringSmallSlicesKeepApart(params double[] shares) {
         using PowerPointDocument document = PowerPointDocument.Create();
         PowerPointChart chart = document.AddSlide().AddChart(OfficeChartType.Pie,
