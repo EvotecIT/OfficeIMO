@@ -234,6 +234,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
             current.Text, currentStart + currentEnd, direction);
         if (HasExplicitBoundarySpace(previous.SourceRuns, current.SourceRuns, readsFromRight)) return true;
         double gap = Math.Max(previousStart - currentEnd, currentStart - previousEnd);
+        if (TextLayoutEngine.TouchesEastAsianText(previous.Text, current.Text)) minimumSpaceEm = MaximumSpaceEm;
         double threshold = Math.Max(minimumSpaceEm < MaximumSpaceEm ? 0.6D : 1D, Math.Min(previous.FontSize, current.FontSize) * minimumSpaceEm);
         return gap > threshold;
     }

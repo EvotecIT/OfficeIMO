@@ -1249,7 +1249,7 @@ internal static partial class TextContentParser {
             if (GetVerticalFont() is { } verticalFont) return ShowVerticalTextRun(verticalFont, bytes, paintOrder);
             const double SeparatingCharacterSpacingEm = 1.5D;
             if (bytes.Length > 1 && size > 0D && charSpacing > size * SeparatingCharacterSpacingEm && useLogicalTextFilters && mergeKernedTextArrays &&
-                !requireMappedText && !preserveGlyphText && kerningAfterByte is null && GetActiveActualTextState() is null && ShowsOnlyFigures(bytes)) {
+                !requireMappedText && !preserveGlyphText && kerningAfterByte is null && GetActiveActualTextState() is null && unknownTextPosition is null && ShowsOnlyFigures(bytes)) {
                 return ShowSeparatedCodes(bytes, paintOrder);
             }
             return ShowCodes(bytes, paintOrder, forceCannotRestamp, kerningAfterByte, retryAsOperands);

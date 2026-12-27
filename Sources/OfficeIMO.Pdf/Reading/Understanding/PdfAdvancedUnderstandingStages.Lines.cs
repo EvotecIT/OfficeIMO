@@ -21,7 +21,8 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 });
             List<BaselineGroup> groups = TryGroupIsolatedHorizontalBaselines(context, sortedWords)
                 ?? GroupIndexedBaselines(context, sortedWords);
-            AttachRaisedAndLoweredWords(context, groups);
+            // Stricter merge limits keep every baseline on its own.
+            if (context.LayoutOptions.LineMergeToleranceEm >= 0.6D && context.LayoutOptions.LineMergeMax.ToPoints() >= 2.5D) AttachRaisedAndLoweredWords(context, groups);
 
             var gutterAnchors = CollectGutterAnchors(context, groups);
             var lines = new List<PdfUnderstandingLine>(groups.Count);

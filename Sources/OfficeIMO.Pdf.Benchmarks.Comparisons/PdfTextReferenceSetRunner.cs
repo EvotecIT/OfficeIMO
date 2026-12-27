@@ -65,7 +65,10 @@ internal static class PdfTextReferenceSetRunner {
         foreach (string failure in failures.Order(StringComparer.Ordinal)) report.Append("\n- ").Append(failure);
         if (failures.Count > 0) report.Append('\n');
         Console.Write(report.ToString());
-        if (output is not null) File.WriteAllText(output, report.ToString());
+        if (output is not null) {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(output))!);
+            File.WriteAllText(output, report.ToString());
+        }
         return 0;
     }
 

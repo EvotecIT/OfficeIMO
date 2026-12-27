@@ -238,6 +238,11 @@ internal static partial class TableDetector {
         }
     }
 
+    private static double ClipEnd(PdfTextSpan span, double end) =>
+        span.ClipPath is PdfPageClipPath clip && clip.IsRectangle ? Math.Min(end, clip.X + clip.Width) : end;
+
+    private static double GetVisibleEnd(PdfTextSpan span, double[] x) => ClipEnd(span, VisibleExtent(span, x).End);
+
     /// <summary>
     /// The span of a run's painted characters. Character boundaries give it exactly; without them a run far wider
     /// than its characters could be (word spacing stretching a space the decoder trimmed) keeps its ink at the end.
@@ -429,7 +434,7 @@ internal static partial class TableDetector {
                 (PdfTextSpan previous, int target) = rowRuns[index - 1];
                 (PdfTextSpan run, int column) = rowRuns[index];
                 if (column <= target || Math.Abs(previous.Y - run.Y) > 0.5D ||
-                    run.X - previous.X - Math.Max(0D, previous.Advance) > run.FontSize * 0.5D) continue;
+                    VisibleExtent(run, x).Start - GetVisibleEnd(previous, x) > run.FontSize * 0.5D) continue;
                 double middle = run.Y + Math.Max(0D, run.FontSize) * 0.3D;
                 context.ConsumeWork(verticals.Count);
                 if (verticals.Any(divider => divider.Left > x[target] + LatticeMinimumCellSize && divider.Left <= x[column] + LatticeMinimumCellSize &&
@@ -465,8 +470,7 @@ internal static partial class TableDetector {
             // Text overflowing into an undivided neighbour, as spreadsheets let it, stays in its own cell. A run
             // that crosses a drawn divider (a whole row written as one string) is split at the divider by its
             // character positions; without them its cells are in doubt and the grid declines.
-            double end = inkEnd;
-            if (span.ClipPath is PdfPageClipPath clip && clip.IsRectangle) end = Math.Min(end, clip.X + clip.Width);
+            double end = ClipEnd(span, inkEnd);
             bool crosses = false;
             if (reliable && column + 1 < columnCount && x[column + 1] < end - LatticeAxisTolerance)
                 Array.Clear(drawn, 0, drawn.Length);

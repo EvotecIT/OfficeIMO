@@ -37,18 +37,19 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     double start = run.Min(word => GetProjectedAlongBounds(word, radians).Start);
                     double end = run.Max(word => GetProjectedAlongBounds(word, radians).End);
                     BaselineGroup? target = null;
-                    double nearest = double.MaxValue;
+                    int targets = 0;
                     for (int step = -1; step <= 1; step += 2) {
                         for (int other = index + step; other >= 0 && other < ordered.Length; other += step) {
                             context.ConsumeWork();
                             double distance = Math.Abs(ordered[other].Normal - source.Normal);
                             if (Math.Abs(ordered[other].Angle - source.Angle) > 0.5D || distance > largest * MaximumScriptOffsetEm) break;
-                            if (distance >= nearest || !Touches(context, ordered[other], radians, start, end, size, distance)) continue;
-                            nearest = distance;
+                            if (!Touches(context, ordered[other], radians, start, end, size, distance)) continue;
                             target = ordered[other];
+                            targets++;
                         }
                     }
-                    if (target is not null) moves.Add((source, target, run));
+                    // Between two lines it could belong to either.
+                    if (target is not null && targets == 1) moves.Add((source, target, run));
                 }
             }
             // A mark on a mark stays where it is, so that no word moves to a line that is itself moving.
@@ -63,7 +64,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
             groups.RemoveAll(static group => group.Words.Count == 0);
         }
 
-        private const double MaximumScriptScale = 0.85D;
+        private const double MaximumScriptScale = 0.85D, MinimumScriptScale = 0.4D;
         private const double MaximumScriptOffsetEm = 0.5D;
 
         // Few lines have larger text this close to their baseline, so most need no further look.
@@ -100,7 +101,8 @@ internal static partial class PdfAdvancedUnderstandingStages {
             double start, double end, double size, double distance) {
             context.ConsumeWork(group.Words.Count);
             foreach (PdfUnderstandingWord word in group.Words) {
-                if (size > word.FontSize * MaximumScriptScale || distance > word.FontSize * MaximumScriptOffsetEm) continue;
+                // Next to a brace or initial many times its size, a word is ordinary text.
+                if (size > word.FontSize * MaximumScriptScale || size < word.FontSize * MinimumScriptScale || distance > word.FontSize * MaximumScriptOffsetEm) continue;
                 (double wordStart, double wordEnd) = GetProjectedAlongBounds(word, radians);
                 double reach = word.FontSize * 0.25D;
                 if (Math.Abs(start - wordEnd) <= reach || Math.Abs(wordStart - end) <= reach) return true;

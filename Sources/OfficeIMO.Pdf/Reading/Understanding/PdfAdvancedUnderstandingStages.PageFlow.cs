@@ -108,8 +108,8 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 if (!gutter.Covers(line.BaselineY) || line.XStart >= gutter.Start || line.XEnd <= gutter.End ||
                     Math.Abs(line.RotationDegrees) > 2D) continue;
                 PdfUnderstandingWord[] left = line.Words.Where(word => word.XEnd <= gutter.Start + 1.5D).ToArray();
-                PdfUnderstandingWord[] right = line.Words.Where(word => word.XStart >= gutter.End - 1.5D).ToArray();
-                if (left.Length == 0 || right.Length == 0 || left.Length + right.Length != line.Words.Count) continue;
+                PdfUnderstandingWord[] right = line.Words.Where(word => word.XEnd > gutter.Start + 1.5D).ToArray();
+                if (left.Length == 0 || right.Length == 0 || right.Any(word => word.XStart < gutter.End - 1.5D)) continue;
                 lines[index] = CreateLineSubset(context, line, left);
                 lines.Insert(index + 1, CreateLineSubset(context, line, right));
             }

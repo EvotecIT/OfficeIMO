@@ -6,11 +6,13 @@ using Xunit;
 namespace OfficeIMO.Tests.Pdf;
 
 public partial class PdfUnderstandingPipelineTests {
-    private static string ReadSpans(params PdfTextSpan[] spans) {
+    private static string ReadSpans(params PdfTextSpan[] spans) => ReadSpans(null, spans);
+
+    private static string ReadSpans(PdfTextLayoutOptions? layout, params PdfTextSpan[] spans) {
         PdfUnderstandingPipelineOptions options = PdfUnderstandingPipelineOptions.Structured();
         options.GlyphDecoding = new FixedGlyphStage(spans);
         byte[] pdf = PdfDocument.Create().Paragraph(p => p.AddText("placeholder")).ToBytes();
-        return Normalize(Read(pdf, options).Text);
+        return Normalize(Read(pdf, options, layoutOptions: layout).Text);
     }
 
     private static string Normalize(string text) =>
@@ -52,11 +54,29 @@ public partial class PdfUnderstandingPipelineTests {
             new PdfTextSpan("next line of text", "F1", 12, 50, 686, 90)));
     }
 
+    [Fact]
+    public void ScriptsStayApartUnderStricterMergeLimitsOrBetweenTwoLines() {
+        PdfTextSpan[] lowered = {
+            new PdfTextSpan("Water H", "F1", 12, 50, 700, 46), new PdfTextSpan("2", "F1", 7, 96.3, 697, 4), new PdfTextSpan("O", "F1", 12, 100.6, 700, 9)
+        };
+        Assert.Equal("Water H2O", ReadSpans(lowered));
+        Assert.DoesNotContain("H2O", ReadSpans(new PdfTextLayoutOptions { LineMergeMax = OfficeLength.Points(1) }, lowered));
+
+        // The mark is as close to the line above as to the one below.
+        Assert.DoesNotContain("upper2", ReadSpans(
+            new PdfTextSpan("upper", "F1", 12, 30, 700, 29), new PdfTextSpan("lower", "F1", 12, 30, 692, 29), new PdfTextSpan("2", "F1", 7, 59.3, 696, 4)));
+
+        // A brace that spans several lines does not take in their words.
+        Assert.Contains("first line second line", ReadSpans(
+            new PdfTextSpan("{", "F1", 40, 30, 690, 19), new PdfTextSpan("first line", "F1", 10, 50, 706, 45), new PdfTextSpan("second line", "F1", 10, 50, 694, 55)));
+    }
+
     [Theory]
-    [InlineData(1.6D, "one two")]
-    [InlineData(0.5D, "onetwo")]
-    public void NarrowWordGapSeparatesWords(double gap, string expected) {
-        Assert.Equal(expected, ReadSpans(new PdfTextSpan("one", "F1", 12, 50, 700, 20), new PdfTextSpan("two", "F1", 12, 70 + gap, 700, 20)));
+    [InlineData("one", "two", 1.6D, "one two")]
+    [InlineData("one", "two", 0.5D, "onetwo")]
+    [InlineData("2019", "\u5E74\u5EA6", 1.6D, "2019\u5E74\u5EA6")]
+    public void NarrowWordGapSeparatesWords(string left, string right, double gap, string expected) {
+        Assert.Equal(expected, ReadSpans(new PdfTextSpan(left, "F1", 12, 50, 700, 20), new PdfTextSpan(right, "F1", 12, 70 + gap, 700, 20)));
     }
 
     [Fact]

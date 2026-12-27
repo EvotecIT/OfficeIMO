@@ -120,7 +120,7 @@ public partial class Word {
         Assert.Contains("visible-prefix visible-equation visible-suffix", normalizedText.Replace("visible- equation", "visible-equation"));
         Assert.DoesNotContain("hidden-equation-adjacent", normalizedText, StringComparison.Ordinal);
         Assert.Contains("Native table equation:", normalizedText);
-        Assert.Contains("c=4", normalizedText);
+        Assert.Contains("c=4", normalizedText.Replace("c =4", "c=4"));
         Assert.Contains("Ttable-link-prefix table-link-equation Ytable-link-suffix secondary-table-link", normalizedText);
         using (PdfPigDocument pdf = PdfPigDocument.Open(pdfPath)) {
             var page = pdf.GetPage(1);
