@@ -21,6 +21,8 @@ Accepts recorded runs of comparisons that were removed. The merge uses it to wit
 param([switch] $Check, [switch] $AllowUndeclaredRuns)
 
 $ErrorActionPreference = 'Stop'
+# The data files leave optional properties out, and a caller's strict mode would refuse to read them.
+Set-StrictMode -Off
 . (Join-Path $PSScriptRoot 'BenchmarkDeclarations.ps1')
 
 $problems = @(Get-BenchmarkDataProblems -AllowUndeclaredRuns:$AllowUndeclaredRuns)

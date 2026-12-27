@@ -7,7 +7,7 @@
     "task": "read",
     "work": "Reads every value of a workbook with 50,000 rows and 4 columns. ExcelReader.NET was also timed while decompressing on a second thread.",
     "values": {
-      "Format": { "Xlsx": "XLSX", "Xlsb": "XLSB", "Xls": "XLS" },
+      "Format": { "Xlsx": "XLSX", "Xlsb": "XLSB" },
       "EscapedNames": { "False": "plain names", "True": "names with special characters" },
       "Case": { "Default": "" }
     },

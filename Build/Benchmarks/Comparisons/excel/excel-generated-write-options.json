@@ -7,7 +7,7 @@
     "task": "write",
     "work": "Writes 50,000 rows and 4 columns to a workbook in memory. ExcelReader.NET was also timed with its faster writing options.",
     "values": {
-      "Format": { "Xlsx": "XLSX", "Xlsb": "XLSB", "Xls": "XLS" },
+      "Format": { "Xlsx": "XLSX", "Xlsb": "XLSB" },
       "Case": { "Serial": "" }
     },
     "modes": {

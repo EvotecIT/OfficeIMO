@@ -8,7 +8,7 @@
     "work": "Reads all 14 columns as text. Exactly one column is quoted and contains delimiters and quotes.",
     "values": {
       "RowCount": { "*": "{0} rows" },
-      "Delimiter": { "','": "comma", "'|'": "pipe" },
+      "Delimiter": { ",": "comma", "|": "pipe" },
       "QuotedColumn": { "1": "2nd column quoted", "6": "7th column quoted", "13": "last column quoted" }
     }
   },

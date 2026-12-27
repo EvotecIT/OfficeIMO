@@ -7,7 +7,7 @@
     "task": "read",
     "work": "Turns the rows of a workbook with 50,000 rows and 4 columns into objects in the original order.",
     "values": {
-      "Format": { "Xlsx": "XLSX", "Xlsb": "XLSB", "Xls": "XLS" },
+      "Format": { "Xlsx": "XLSX", "Xlsb": "XLSB" },
       "RequestedDop": { "1": "1 thread", "*": "{0} threads" },
       "EscapedNames": { "False": "plain names", "True": "names with special characters" },
       "InferSchema": { "False": "no column type detection", "True": "OfficeIMO detects column types first" }

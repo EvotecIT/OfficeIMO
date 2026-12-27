@@ -10,8 +10,7 @@
       "Workload": {
         "SmallConfig": "7 KB project file",
         "CargoWorkspace": "25 KB workspace file",
-        "LockFile": "352 KB lock file",
-        "Corpus": "14 real files, 466 KB"
+        "LockFile": "352 KB lock file"
       },
       "Case": { "Default": "types inspected at run time", "Generated": "code generated at build time" }
     }

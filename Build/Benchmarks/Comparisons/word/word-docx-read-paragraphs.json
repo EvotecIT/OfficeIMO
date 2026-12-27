@@ -14,8 +14,8 @@
       "ExtractText": "text only, without a document model",
       "ReaderText": "text and metadata through OfficeIMO.Reader",
       "ReaderStreamedText": "text only through OfficeIMO.Reader",
-      "StreamedBodyText": "internal step, not a public method",
-      "PackageReader": "internal step, not a public method"
+      "StreamedBodyText": "body text only, an internal step",
+      "PackageReader": "file reader only, an internal step"
     }
   },
   "libraries": ["OfficeIMO", "DocX", "NPOI", "Open XML SDK", "OneDocument.Documents"],

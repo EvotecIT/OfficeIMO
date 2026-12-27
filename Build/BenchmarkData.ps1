@@ -103,13 +103,26 @@ function Get-LibraryComparisonDefinitions {
     $definitions
 }
 
+function Get-BenchmarkVariantValues {
+    # Every value a comparison declares, in the form "Name=Value", with the case of each method as "Case=Value".
+    param([Parameter(Mandatory)] [object] $Data)
+
+    'Case=Default'
+    foreach ($method in @($Data.methods.PSObject.Properties | Where-Object { $_ })) { "Case=$($method.Value.case)" }
+    foreach ($block in $Data.expectedCases) {
+        foreach ($parameter in @($block.parameters.PSObject.Properties | Where-Object { $_ })) {
+            foreach ($value in @($parameter.Value)) { "$($parameter.Name)=$value" }
+        }
+    }
+}
+
 function Get-BenchmarkDataProblems {
     <#
     .SYNOPSIS
     Checks every benchmark data file and returns one message per problem.
     .DESCRIPTION
     Each file must match its schema. Ids and workloads are unique, comparisons name known libraries, areas and tasks,
-    and a comparison with a published run has everything visitors read.
+    and a comparison with a published run has everything visitors read, with a different name for each variant.
     #>
     [CmdletBinding()]
     param(
@@ -170,6 +183,25 @@ function Get-BenchmarkDataProblems {
         }
         if (-not $data.page.work) { "${path}: it has a published run, so 'page' needs a title, a task and work for visitors."; continue }
         if (@($lists.tasks.id) -cnotcontains $data.page.task) { "${path}: page.task must be one of $(@($lists.tasks.id) -join ', ')." }
+        # Words for a value nobody measures are a typing mistake or a leftover.
+        $known = @(
+            Get-BenchmarkVariantValues -Data $data
+            foreach ($cell in $runs.cells) {
+                "Case=$($cell.case)"
+                foreach ($parameter in @($cell.parameters.PSObject.Properties | Where-Object { $_ })) { "$($parameter.Name)=$($parameter.Value)" }
+            }
+        ) | Sort-Object -Unique -CaseSensitive
+        $words = $data.page
+        foreach ($parameter in @($words.values.PSObject.Properties | Where-Object { $_ })) {
+            foreach ($value in $parameter.Value.PSObject.Properties.Name | Where-Object { $_ -cne '*' -and "$($parameter.Name)=$_" -cnotin $known }) {
+                "${path}: page.values has words for $($parameter.Name) '$value', but nothing measures it."
+            }
+        }
+        foreach ($kind in 'modes', 'other') {
+            foreach ($value in @($words.$kind.PSObject.Properties | Where-Object { $_ }).Name | Where-Object { $_ -and "Case=$_" -cnotin $known }) {
+                "${path}: page.$kind has words for '$value', but nothing measures it."
+            }
+        }
         $values = @(
             foreach ($cell in $runs.cells | Where-Object publishable) {
                 "Case=$($cell.case)"
@@ -178,15 +210,39 @@ function Get-BenchmarkDataProblems {
         ) | Sort-Object -Unique -CaseSensitive
         $has = { param($words, $name) $null -ne $words -and @($words.PSObject.Properties.Name) -ccontains $name }
         # A parameter with one value says nothing about the variants, so the pages leave it out.
-        foreach ($group in $values | Group-Object { ($_ -split '=', 2)[0] } | Where-Object Count -gt 1) {
-            foreach ($item in $group.Group) {
-                $name, $value = $item -split '=', 2
-                $words = $data.page.values.$name
-                # BenchmarkDotNet quotes character values in the results the pages read.
-                if (-not ((& $has $words $value) -or (& $has $words "'$value'") -or (& $has $words '*') -or
-                    ($name -ceq 'Case' -and ((& $has $data.page.modes $value) -or (& $has $data.page.other $value))))) {
-                    "${path}: no words for $name '$value' in page.values."
+        $unnamed = @(
+            foreach ($group in $values | Group-Object { ($_ -split '=', 2)[0] } | Where-Object Count -gt 1) {
+                foreach ($item in $group.Group) {
+                    $name, $value = $item -split '=', 2
+                    $words = $data.page.values.$name
+                    if (-not ((& $has $words $value) -or (& $has $words '*') -or
+                        ($name -ceq 'Case' -and ((& $has $data.page.modes $value) -or (& $has $data.page.other $value))))) {
+                        "${path}: no words for $name '$value' in page.values."
+                    }
                 }
+            }
+        )
+        $unnamed
+        if ($unnamed.Count -gt 0) { continue }
+        # Variants with the same name would be drawn as one.
+        $shown = @{}
+        foreach ($cell in $runs.cells | Where-Object publishable) {
+            $parameters = @("Case=$($cell.case)"; $cell.parameters.PSObject.Properties | Where-Object { $_ } | ForEach-Object { "$($_.Name)=$($_.Value)" })
+            $name = @(
+                foreach ($item in $parameters) {
+                    $parameter, $value = $item -split '=', 2
+                    $words = $data.page.values.$parameter
+                    if ($parameter -ceq 'Case' -and (& $has $data.page.modes $value)) { $data.page.modes.$value }
+                    elseif ($parameter -ceq 'Case' -and (& $has $data.page.other $value)) { $data.page.other.$value }
+                    elseif (& $has $words $value) { $words.$value }
+                    elseif (& $has $words '*') { $words.'*'.Replace('{0}', $value) }
+                }
+            ) -join ', '
+            $variant = $parameters -join ', '
+            if (-not $shown.ContainsKey($name)) { $shown[$name] = $variant }
+            elseif ($shown[$name] -cne $variant) {
+                "${path}: '$variant' and '$($shown[$name])' are both shown as '$name'."
+                break
             }
         }
     }

@@ -11,10 +11,7 @@
       "Workflow": { "EveryPage": "one file per page", "Bundles": "several pages per file" },
       "Producer": {
         "IText": "made by iText",
-        "OfficeIMO": "made by OfficeIMO",
-        "MigraDoc": "made by MigraDoc",
-        "PeachPDF": "made by PeachPDF",
-        "QuestPDF": "made by QuestPDF"
+        "OfficeIMO": "made by OfficeIMO"
       },
       "Density": { "Standard": "light pages", "Dense": "full pages" }
     }

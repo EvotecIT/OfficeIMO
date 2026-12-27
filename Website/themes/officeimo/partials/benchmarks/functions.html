@@ -17,6 +17,11 @@ func bench_date(text)
   ret moment.day + " " + (moment | date.to_string "%B %Y")
 end
 
+# BenchmarkDotNet writes a character in single quotes. The data files name it without them.
+func bench_plain(value)
+  ret (value | string.size) == 3 && (value | string.starts_with "'") && (value | string.ends_with "'") ? (value | string.slice 1 1) : value
+end
+
 # The plain words for one parameter value. "*" is the pattern for any other value.
 func bench_value(wording, name, value)
   words = wording.values ? wording.values[name] : null
@@ -108,6 +113,7 @@ func bench_score(run, wording)
     mode = null
     other = null
     for p in item.parameters
+      p.value = bench_plain p.value
       if p.name == "Case" && wording.modes && wording.modes[p.value]
         mode = wording.modes[p.value]
       else if p.name == "Case" && wording.other && wording.other[p.value]
