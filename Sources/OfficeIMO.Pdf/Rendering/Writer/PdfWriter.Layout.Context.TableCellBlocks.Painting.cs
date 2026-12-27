@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
@@ -9,12 +11,21 @@ internal static partial class PdfWriter {
         /// <summary>Paints an already accepted contained fragment inside the outer cell's physical frame.</summary>
         private void PaintContainedCell(PreparedTableGeometry geometry, TableRowSlice slice, TableCellLayout cell,
             double left, double top, double width, double height, int? rowStructure, bool header) {
+            // Every nested table is painted from here, and the caller may have started with a small stack.
+            if (!OfficeExecutionStack.HasRoom() && PaintContainedCellOnLargerStack(geometry, slice, cell, left, top, width, height, rowStructure, header)) return;
             slice.CellFragments!.TryGetValue(cell.Column, out NoteFlowFragment? fragment);
             PreparedCellFlow prepared = geometry.CellFlows[slice.Row].First(flow => flow.Cell.Column == cell.Column);
             PaintOrderedCellFragment(geometry.Style, slice.Row, cell, prepared, fragment, left, top, width, height,
                 slice.StartLine == 0 && slice.CompletesCellRow, slice.StartLine == 0, rowStructure, header, 1,
                 cut: GetTableRowFixedHeight(geometry.Style, slice.Row).HasValue);
         }
+
+        private bool PaintContainedCellOnLargerStack(PreparedTableGeometry geometry, TableRowSlice slice, TableCellLayout cell,
+            double left, double top, double width, double height, int? rowStructure, bool header) =>
+            OfficeExecutionStack.TryRun(() => {
+                PaintContainedCell(geometry, slice, cell, left, top, width, height, rowStructure, header);
+                return true;
+            }, OfficeExecutionStack.MinimumStackBytes, out bool painted) && painted;
 
         private void PaintOrderedCellFragment(PdfTableStyle style, int row, TableCellLayout cell, PreparedCellFlow prepared,
             NoteFlowFragment? fragment, double left, double top, double width, double height, bool whole, bool first,
