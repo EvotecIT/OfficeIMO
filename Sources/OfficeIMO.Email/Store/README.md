@@ -356,7 +356,8 @@ there. An mbox file also ends every line with LF. A signed message is still copi
 text change, because MIME treats them as line breaks and the signature stays valid; the report says so as information
 (`EMAIL_MBOX_CONTENT_CHANGED`). A message without a signature is written again with base64, so its attachments stay the same byte for byte.
 A single CR or LF among CRLF lines, or an attachment sent with `Content-Transfer-Encoding: binary`, would really change. A DKIM or ARC
-message is then written again too and follows the rule above. An S/MIME or PGP message cannot be, so that is a loss. A PST, OST, NSF or OLM file has no original to copy, so the same rule applies to every signed message there, and `SaveAsPst` reports the signature of an internet message as lost.
+message is then written again too and follows the rule above. An S/MIME or PGP message cannot be, so that is a loss. The same goes for a message
+nested more than 128 levels deep that cannot be written again, because its attachments are not checked. A PST, OST, NSF or OLM file has no original to copy, so the same rule applies to every signed message there, and `SaveAsPst` reports the signature of an internet message as lost.
 
 Output conversion uses `OfficeIMO.Email` and its explicit semantic-loss policy. By default a message that would lose
 content is written and each loss is in the report. With `LossPolicy` set to `Fail` the export throws

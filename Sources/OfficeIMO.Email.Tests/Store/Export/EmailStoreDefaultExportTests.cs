@@ -97,8 +97,9 @@ public sealed class EmailStoreDefaultExportTests {
                 foreach (OfficeLossPolicy? policy in new OfficeLossPolicy?[] { null, OfficeLossPolicy.Fail }) {
                     WithFolder(root => {
                         using EmailStore store = CreateStore(root, source, CreateMessageWithRawAttachments(signature, content));
-                        string[] expected = AttachmentHashes(store.ReadItem(store.EnumerateItems().Last()).Document);
-                        Assert.True(expected.Length >= 5);
+                        EmailDocument original = store.ReadItem(store.EnumerateItems().Last()).Document;
+                        string[] expected = AttachmentContents(original);
+                        Assert.True(expected.Length >= 6);
                         foreach (string output in Outputs) {
                             string name = string.Join(" ", signature, content, "to", output, policy);
                             // A signature stays valid when only the line ends of text change, so those messages are copied.
@@ -116,11 +117,13 @@ public sealed class EmailStoreDefaultExportTests {
                             if (signature == "dkim" && output != "msg") {
                                 Assert.True(Text(exported).Contains("DKIM-Signature:") != report.Diagnostics.Any(static diagnostic => diagnostic.Code == SignatureCode), name);
                             }
-                            bool isSame = expected.SequenceEqual(AttachmentHashes(EmailDocument.Load(exported)));
+                            bool isSame = expected.SequenceEqual(AttachmentContents(EmailDocument.Load(exported)));
                             if (keepsSignature && output != "msg") {
                                 Assert.Contains(signature == "dkim" ? "DKIM-Signature:" : "multipart/signed", Text(exported));
                                 Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MBOX_CONTENT_CHANGED" && diagnostic.Severity != OfficeDiagnosticSeverity.Information);
-                                Assert.True(isSame || isMbox, name);
+                                // An mbox file may change CRLF to LF in lines of text, and nothing else.
+                                if (isMbox) Assert.Equal(AttachmentContents(original, asLines: true), AttachmentContents(EmailDocument.Load(exported), asLines: true));
+                                else Assert.True(isSame, name);
                             } else if (signature == "smime" && isMbox && !(source == "mbox" && content != "bytes")) {
                                 Assert.Null(policy);
                                 Assert.False(isSame, name);
@@ -291,7 +294,7 @@ public sealed class EmailStoreDefaultExportTests {
             "Content-Disposition: attachment; filename=" + name + "\r\nContent-Transfer-Encoding: " + encoding + "\r\n\r\n" + content + "\r\n";
         string mixed = "Content-Type: multipart/mixed; boundary=parts\r\n\r\n--parts\r\nContent-Type: text/plain\r\n\r\nText\r\n" +
             Part("a.bin", kind is "text" or "linefeed" ? "8bit" : "binary", binary) + Part("b.txt", "8bit", lines) + Part("c.txt", "7bit", "one\r\ntwo") +
-            Part("d.txt", "quoted-printable", "one=0D=0Atwo\r\nthree") +
+            Part("d.txt", "quoted-printable", "one=0D=0Atwo\r\nthree") + Part("f.bin", "base64", Convert.ToBase64String(Bytes("\0a\r\nb\rc\n"))) +
             "--parts\r\nContent-Type: message/rfc822\r\n\r\nSubject: Inner\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=inner\r\n\r\n" +
             Part("e.txt", "7bit", "inner\r\nlines").Replace("--parts", "--inner") + "--inner--\r\n\r\n--parts--\r\n";
         const string headers = "From: ada@example.com\r\nTo: bob@example.net\r\nSubject: Files\r\nDate: Mon, 02 Mar 2026 10:00:00 +0000\r\n" +
@@ -304,9 +307,13 @@ public sealed class EmailStoreDefaultExportTests {
         });
     }
 
-    private static string[] AttachmentHashes(EmailDocument message) => message.Attachments.SelectMany(static attachment => attachment.EmbeddedDocument != null
-        ? AttachmentHashes(attachment.EmbeddedDocument)
-        : new[] { attachment.FileName + " " + Convert.ToBase64String(System.Security.Cryptography.SHA256.Create().ComputeHash(attachment.Content!)) }).ToArray();
+    // asLines ignores the difference between CRLF and LF in attachments that are stored as lines of text.
+    private static string[] AttachmentContents(EmailDocument message, bool asLines = false) => message.Attachments.SelectMany(attachment => {
+        if (attachment.EmbeddedDocument != null) return AttachmentContents(attachment.EmbeddedDocument, asLines);
+        string content = Text(attachment.Content!);
+        if (asLines && attachment.MimeTransferEncoding is null or "7bit" or "8bit" or "quoted-printable") content = content.Replace("\r\n", "\n");
+        return new[] { attachment.FileName + " " + content };
+    }).ToArray();
 
     private static byte[] Bytes(string text) => Encoding.GetEncoding("iso-8859-1").GetBytes(text);
     private static string Text(byte[] bytes) => Encoding.GetEncoding("iso-8859-1").GetString(bytes);

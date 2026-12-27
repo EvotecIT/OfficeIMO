@@ -195,14 +195,13 @@ public sealed class EmailTransportIntegrityTests {
             new EmailMailboxSaveOptions { MessageOptions = { LossPolicy = OfficeLossPolicy.Fail } }));
     }
 
-    [Fact]
-    public void AMailboxTakesAMessageThatWasReadWithAHigherDepthLimit() {
-        const int depth = 70;
-        string start = string.Concat(Enumerable.Range(0, depth).Select(static level => $"Content-Type: multipart/mixed; boundary=\"b{level}.\"\r\n\r\n--b{level}.\r\n"));
-        string end = string.Concat(Enumerable.Range(0, depth).Reverse().Select(static level => $"\r\n--b{level}.--\r\n"));
-        byte[] source = Encoding.ASCII.GetBytes("From: ada@example.test\r\nSubject: Deep\r\nMIME-Version: 1.0\r\n" + start +
-            "Content-Type: text/csv\r\nContent-Disposition: attachment; filename=a.csv\r\n\r\none\r\ntwo" + end);
-        var limits = new EmailLoadOptions { PreserveRawSource = true, MaxMimeDepth = 100 };
+    // The mailbox compares attachments up to 128 levels, and encodes them when the message is deeper.
+    [Theory]
+    [InlineData(70)]
+    [InlineData(140)]
+    public void AMailboxTakesAMessageThatWasReadWithAHigherDepthLimit(int depth) {
+        byte[] source = Encoding.ASCII.GetBytes("From: ada@example.test\r\nSubject: Deep\r\nMIME-Version: 1.0\r\n" + NestedMultipart(depth));
+        var limits = new EmailLoadOptions { PreserveRawSource = true, MaxMimeDepth = 150 };
         EmailDocument document = EmailDocument.Load(source, limits);
         using var output = new MemoryStream();
 
@@ -211,6 +210,55 @@ public sealed class EmailTransportIntegrityTests {
         output.Position = 0;
         EmailMailboxEntry stored = Assert.Single(EmailMailbox.Load(output, new EmailMailboxLoadOptions { LoadOptions = limits }).Messages);
         Assert.Equal("one\r\ntwo", Encoding.ASCII.GetString(Assert.Single(stored.Document.Attachments).Content!));
+    }
+
+    [Theory]
+    [InlineData("7bit", OfficeDiagnosticSeverity.Information)]
+    [InlineData("binary", OfficeDiagnosticSeverity.Warning)]
+    public void AMailboxReportsWhatChangesInAnAttachedMessageThatWasNotParsed(string encoding, OfficeDiagnosticSeverity severity) {
+        byte[] source = Encoding.ASCII.GetBytes("From: ada@example.test\r\nSubject: Outer\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=outer\r\n\r\n" +
+            "--outer\r\nContent-Type: message/rfc822\r\n\r\nSubject: Attached\r\nMIME-Version: 1.0\r\n" +
+            NestedMultipart(1).Replace("Content-Disposition", "Content-Transfer-Encoding: " + encoding + "\r\nContent-Disposition") + "\r\n--outer--\r\n");
+        var entry = new EmailMailboxEntry(EmailDocument.Load(source, new EmailLoadOptions { IncludeEmbeddedMessages = false }));
+
+        EmailSaveReport report = EmailMailbox.WriteMessages(new[] { entry }, new MemoryStream(), new EmailMailboxSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+
+        Assert.Equal(severity, Assert.Single(report.Diagnostics, static diagnostic => diagnostic.Code == "EMAIL_MBOX_CONTENT_CHANGED").Severity);
+        Assert.Equal(severity == OfficeDiagnosticSeverity.Warning, report.HasLoss);
+    }
+
+    [Theory]
+    [InlineData(20000, 0)]
+    [InlineData(1, 200)]
+    public void AMailboxRefusesAnAttachedMessageThatIsTooDeepToCheck(int multiparts, int messages) {
+        string attached = NestedMultipart(multiparts);
+        for (int index = 0; index <= messages; index++) attached = "Content-Type: message/rfc822\r\n\r\nSubject: Attached\r\nMIME-Version: 1.0\r\n" + attached;
+        byte[] source = Encoding.ASCII.GetBytes("From: ada@example.test\r\nSubject: Outer\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=outer\r\n\r\n" +
+            "--outer\r\n" + attached + "\r\n--outer--\r\n");
+        Exception? refused = null;
+        EmailSaveReport? report = null;
+        // A stack of 1 MB is what a request or a .NET Framework program has.
+        var thread = new Thread(() => {
+            var entry = new EmailMailboxEntry(EmailDocument.Load(source, new EmailLoadOptions { PreserveRawSource = true, IncludeEmbeddedMessages = false }));
+            var options = new EmailMailboxSaveOptions { MessageOptions = { PreserveRawSource = true } };
+            refused = Record.Exception(() => EmailMailbox.WriteMessages(new[] { entry }, new MemoryStream(), options));
+            options.LossPolicy = OfficeLossPolicy.Report;
+            Record.Exception(() => report = EmailMailbox.WriteMessages(new[] { entry }, new MemoryStream(), options));
+        }, 1024 * 1024);
+        thread.Start();
+        thread.Join();
+
+        Assert.IsType<OfficeConversionException>(refused);
+        Assert.True(report!.HasLoss);
+        Assert.Contains(report.Diagnostics, static diagnostic => diagnostic.Code == "EMAIL_MBOX_CONTENT_CHANGED");
+    }
+
+    private static string NestedMultipart(int depth) {
+        var text = new StringBuilder();
+        for (int level = 0; level < depth; level++) text.Append($"Content-Type: multipart/mixed; boundary=\"b{level}.\"\r\n\r\n--b{level}.\r\n");
+        text.Append("Content-Type: text/csv\r\nContent-Disposition: attachment; filename=a.csv\r\n\r\none\r\ntwo");
+        for (int level = depth - 1; level >= 0; level--) text.Append($"\r\n--b{level}.--\r\n");
+        return text.ToString();
     }
 
     [Theory]

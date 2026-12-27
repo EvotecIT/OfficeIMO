@@ -7,7 +7,7 @@ internal enum MboxContentChange {
     None = 0,
     /// <summary>Only the line ends of an attachment that is declared as text lines change from CRLF to LF.</summary>
     LineEnds = 1,
-    /// <summary>The content of an attachment changes.</summary>
+    /// <summary>The content of an attachment changes, or the message is nested too deeply to tell.</summary>
     Content = 2
 }
 
@@ -17,6 +17,11 @@ internal enum MboxContentChange {
 /// that is stored without an encoding, or as quoted-printable with its own line breaks, is.
 /// </remarks>
 internal static class MboxContentCheck {
+    // The parser is recursive, and the message can hold content that was never parsed. A 1 MB stack takes about 190 levels in
+    // a debug build and 250 in a release build.
+    private const int MaxLevels = 128;
+    private const int MaxCount = 100_000;
+
     /// <summary>Compares the attachments of a message with what a reader gets back from the mailbox.</summary>
     /// <param name="document">The message that was written. It decides whether the bytes have to be parsed at all.</param>
     /// <param name="message">The message before it goes into the mailbox.</param>
@@ -27,9 +32,14 @@ internal static class MboxContentCheck {
         if (!MayChange(document, isOriginal, endsLine)) return MboxContentChange.None;
         byte[] restored = restore();
         if (message.AsSpan().SequenceEqual(restored)) return MboxContentChange.None;
-        using EmailDocument before = Load(message);
-        using EmailDocument after = Load(restored);
-        return Compare(before, after);
+        try {
+            using EmailReadResult before = Read(message), after = Read(restored);
+            // An attached message that was not parsed can hold any content.
+            if (before.Diagnostics.Any(static diagnostic => diagnostic.Code == MimeParser.NestedMessageLimitDiagnosticCode)) return MboxContentChange.Content;
+            return Compare(before.Document, after.Document);
+        } catch (OfficeLimitExceededException) {
+            return MboxContentChange.Content;
+        }
     }
 
     private static bool MayChange(EmailDocument root, bool isOriginal, bool endsLine) {
@@ -74,6 +84,8 @@ internal static class MboxContentCheck {
             foreach (EmailAttachment attachment in document.AttachmentList) {
                 bool keepsBytes = isRetained || MimeWriter.CanPreservePartHeaders(attachment) || attachment.HasUndecodedContent ||
                     attachment.EmbeddedDocument != null && attachment.Content != null ||
+                    // An attached message that was not parsed is written as it was read.
+                    attachment.EmbeddedDocument == null && attachment.ContentType?.StartsWith("message/", StringComparison.OrdinalIgnoreCase) == true ||
                     attachment.ContentType?.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase) == true;
                 if (keepsBytes) yield return attachment;
                 if (attachment.EmbeddedDocument is { } embedded && visited.Add(embedded)) pending.Push((embedded, keepsBytes));
@@ -81,12 +93,12 @@ internal static class MboxContentCheck {
         }
     }
 
-    // The message was read before, maybe with higher limits than the defaults, so no limit may stop the comparison.
-    private static EmailDocument Load(byte[] message) => new EmailDocumentReader(new EmailLoadOptions {
-        MaxInputBytes = long.MaxValue, MaxHeaderBytes = int.MaxValue, MaxHeaders = int.MaxValue, MaxParts = int.MaxValue,
+    // The message was read before, maybe with higher limits than the defaults. Its size is known, so only counts and levels are limited.
+    private static EmailReadResult Read(byte[] message) => new EmailDocumentReader(new EmailLoadOptions {
+        MaxInputBytes = long.MaxValue, MaxHeaderBytes = int.MaxValue, MaxHeaders = MaxCount, MaxParts = MaxCount,
         MaxAttachmentBytes = long.MaxValue, MaxTotalAttachmentBytes = long.MaxValue, MaxDecodedPropertyBytes = long.MaxValue,
-        MaxAttachments = int.MaxValue, MaxMimeDepth = int.MaxValue, MaxNestedMessageDepth = int.MaxValue
-    }).ReadDocument(new MemoryStream(message, writable: false), EmailReadContentStorage.Memory, "message.eml", CancellationToken.None).Document;
+        MaxAttachments = MaxCount, MaxMimeDepth = MaxLevels, MaxNestedMessageDepth = MaxLevels, MaxTotalMimeLevels = MaxLevels
+    }).ReadDocument(new MemoryStream(message, writable: false), EmailReadContentStorage.Memory, "message.eml", CancellationToken.None);
 
     /// <summary>Ends every line with LF, as an mbox file does.</summary>
     internal static byte[] NormalizeLineEndings(byte[] input) {

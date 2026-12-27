@@ -236,11 +236,12 @@ internal sealed class EmailMailboxWriter {
                 location + "/protection"), ref hasAcceptedLoss)) return Array.Empty<byte>();
         } else if (change == MboxContentChange.LineEnds) {
             diagnostics.Add(new EmailDiagnostic(ContentChanged,
-                "Signed or encrypted content is stored as it is, so that its signature stays valid. An attached text in it reads back with " +
-                "the LF line ends of the mailbox.", OfficeDiagnosticSeverity.Information, location + "/attachments"));
+                "Signed or encrypted content, and an attached message that was not parsed, is stored as it is. An attached text in it reads " +
+                "back with the LF line ends of the mailbox.", OfficeDiagnosticSeverity.Information, location + "/attachments"));
         } else if (change != MboxContentChange.None) {
             if (!AcceptLoss(EmailConversionAnalyzer.CreateLossDiagnostic(settings.LossPolicy, ContentChanged,
-                "An mbox file ends every line with LF, which changes an attachment that signed or encrypted content holds without base64. " +
+                "An mbox file ends every line with LF. That changes an attachment without base64 that cannot be encoded again, or the message " +
+                "is nested too deeply to check its attachments. " +
                 "EML, Maildir and EMLX keep it.", location + "/attachments"), ref hasAcceptedLoss)) return Array.Empty<byte>();
         }
 
