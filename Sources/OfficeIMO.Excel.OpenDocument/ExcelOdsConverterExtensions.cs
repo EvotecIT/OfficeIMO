@@ -468,7 +468,10 @@ public static partial class ExcelOdsConverterExtensions {
         ExcelSheet? firstTarget = null;
         var conditionalPlans = new Dictionary<string, IReadOnlyList<OdsConditionalStylePlan>?>(StringComparer.Ordinal);
         var convertedConditionalStyles = new HashSet<string>(StringComparer.Ordinal);
-        int conditionalTargetLimitFailures = 0;
+        int conditionalTargetLimitFailures = 0, sheetConditions = 0, unsupportedSheetConditions = 0;
+        var cellEdges = new Dictionary<string, OdsCellEdges>(StringComparer.Ordinal);
+        var edgeStyleIndexes = new Dictionary<(uint BaseStyle, string Key), uint>();
+        int approximatedEdges = 0, pictures = 0, omittedPictures = 0;
         foreach (var pair in sheetTargets) {
             OdsSheet odsSheet = pair.Source;
             ExcelSheet sheet = pair.Target;
@@ -479,11 +482,16 @@ public static partial class ExcelOdsConverterExtensions {
                 pivotConvertedCells.Add(odsSheet.Name, pivotCells);
             }
             var validationTargets = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+            void AddValidationTarget(string name, string reference) {
+                if (!validationTargets.TryGetValue(name, out List<string>? targets)) validationTargets.Add(name, targets = new List<string>());
+                targets.Add(reference);
+            }
             var sheetComments = new List<(int Row, int Column, string Text, string Author)>();
             var conditionalTargets = new Dictionary<string, List<string>>(StringComparer.Ordinal);
             var layoutStyleIndexes = new Dictionary<(uint BaseStyle, ExcelHorizontalAlignment? Horizontal,
                 ExcelVerticalAlignment? Vertical, bool? Wrap), uint>();
             var conditionalTargetLimits = new HashSet<string>(StringComparer.Ordinal);
+            bool hasSheetConditions = HasSheetConditionalFormats(odsSheet);
             firstTarget ??= sheet;
             worksheetCount++;
             if (!string.Equals(sheet.Name, odsSheet.Name, StringComparison.Ordinal)) renamedSheets++;
@@ -565,7 +573,7 @@ public static partial class ExcelOdsConverterExtensions {
             if (columnWidths.Count > 0) sheet.SetColumnWidths(columnWidths);
 
             IReadOnlyList<OdsRowRun> rowRuns = odsSheet.GetRowRuns(columnRuns);
-            if (FindPrintedEnd(source, rowRuns, paintedBlankStyleCache) is { } printedEnd) sourceLayout.PrintedEnds[sheet.Name] = printedEnd;
+            sourceLayout.PrintedEnds[sheet.Name] = FindPrintedEnd(source, rowRuns, paintedBlankStyleCache);
             if (odsSheet.Element.Attribute(OdfNamespaces.Table + "print") is { } print && !OdfBoolean.ReadCompatible(print.Value, true)) sourceLayout.UnprintedSheets.Add(sheet.Name);
             int materializedRowLayouts = 0;
             double? uniformDefaultRowHeight = effective.MaxRows == 1_048_576
@@ -597,6 +605,16 @@ public static partial class ExcelOdsConverterExtensions {
             if (unusedRows != null) sheet.DefaultRowHeight(OfficeLength.Points(Math.Min(409D, unusedRows.Height!.Value.ToPoints())));
             foreach (OdsRowRun rowRun in rowRuns) {
                 IReadOnlyList<OdsCellRun> cellRuns = rowRun.CellRuns;
+                // A rule on empty cells often runs to the end of the sheet. It takes a range and no cells.
+                foreach (OdsCellRun blank in cellRuns.Where(static cell => cell.ValidationName != null && !cell.IsCovered && !IsSignificant(cell))) {
+                    long lastRow = Math.Min(SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount), effective.MaxRows);
+                    long lastColumn = Math.Min(SaturatingAdd(blank.StartColumn, blank.RepeatCount), effective.MaxColumns);
+                    if (lastRow <= rowRun.StartRow || lastColumn <= blank.StartColumn) continue;
+                    string first = SpreadsheetAddressConverter.ToA1((int)rowRun.StartRow + 1, (int)blank.StartColumn + 1);
+                    string last = SpreadsheetAddressConverter.ToA1((int)lastRow, (int)lastColumn);
+                    AddValidationTarget(blank.ValidationName!, first == last ? first : first + ":" + last);
+                    validations = (int)Math.Min(int.MaxValue, validations + (lastRow - rowRun.StartRow) * (lastColumn - blank.StartColumn));
+                }
                 bool hiddenRowRun = rowRun.Hidden;
                 OfficeLength? rowHeight = rowRun.Height;
                 // Producer ODS files commonly encode the unused tail as one very large empty row run.
@@ -761,7 +779,7 @@ public static partial class ExcelOdsConverterExtensions {
                                     } else {
                                         unsupportedHyperlinks++;
                                     }
-                                } else if (!href.StartsWith("#", StringComparison.Ordinal)) {
+                                } else if (!href.StartsWith("#", StringComparison.Ordinal) && Uri.TryCreate(href.Replace('\\', '/'), UriKind.RelativeOrAbsolute, out _)) {
                                     sheet.SetHyperlink(excelRow, excelColumn, href, cellRun.Text, style: true);
                                     convertedHyperlink = true;
                                 } else {
@@ -779,6 +797,8 @@ public static partial class ExcelOdsConverterExtensions {
                                     if (IsExternalOdfHref(href)) externalHyperlinks++;
                                 }
                             }
+                            OdsCellEdges? mergedEdges = null;
+                            string edgeKey = string.Empty;
                             bool hasCellStyle = styledCellRun.EffectiveStyleName != null || hasPopulatedDefaultCellStyle;
                             if (effective.IncludeBasicStyles && hasCellStyle) {
                                 unsupportedMeasurements += ApplyOdsStyle(converted, styledCellRun, dataStyles, textFormats,
@@ -788,19 +808,23 @@ public static partial class ExcelOdsConverterExtensions {
                                     ref unsupportedCapitalization, ref unsupportedCellLayout, textCaseCulture);
                                 if (unsupportedDataStyleFormat) unsupportedDataStyleFormats++;
                                 styles++;
-                                if (styledCellRun.EffectiveStyleName != null)
+                                if (!isCopy && ReadCellTextRuns(source, styledCellRun) is { } textRuns) sheet.SetRichText(excelRow, excelColumn, textRuns);
+                                if (styledCellRun.EffectiveStyleName != null && !hasSheetConditions)
                                     CollectOdsConditionalTarget(source, styledCellRun.EffectiveStyleName, excelRow, excelColumn,
                                         conditionalPlans, conditionalTargets, conditionalTargetLimits);
+                                edgeKey = styledCellRun.EffectiveStyleName ?? string.Empty;
+                                if (!cellEdges.TryGetValue(edgeKey, out OdsCellEdges? edges)) cellEdges.Add(edgeKey, edges = ReadCellEdges(source, styledCellRun.EffectiveStyleName));
+                                if (edges.Approximated) approximatedEdges++;
+                                bool merged = cellRun.RowSpan > 1 || cellRun.ColumnSpan > 1;
+                                if (merged) mergedEdges = edges;
+                                if (!edges.IsEmpty) ApplyCellEdges(sheet, excelRow, excelColumn, edgeKey, edges, left: true, right: cellRun.ColumnSpan <= 1, top: true, bottom: cellRun.RowSpan <= 1,
+                                    own: true, edgeStyleIndexes);
                             } else if (hasCellStyle) {
                                 skippedStyles++;
                             }
                             if (cellRun.ValidationName != null) {
                                 validations++;
-                                if (!validationTargets.TryGetValue(cellRun.ValidationName, out List<string>? targets)) {
-                                    targets = new List<string>();
-                                    validationTargets.Add(cellRun.ValidationName, targets);
-                                }
-                                targets.Add(SpreadsheetAddressConverter.ToA1(excelRow, excelColumn));
+                                AddValidationTarget(cellRun.ValidationName, SpreadsheetAddressConverter.ToA1(excelRow, excelColumn));
                             }
                             if (cellRun.Annotations.Count > 0) {
                                 OdsAnnotation first = cellRun.Annotations[0];
@@ -830,6 +854,7 @@ public static partial class ExcelOdsConverterExtensions {
                                     string end = SpreadsheetAddressConverter.ToA1(
                                         checked((int)mergeLastRow), checked((int)mergeLastColumn));
                                     sheet.Range(start + ":" + end).Merge();
+                                    if (mergedEdges != null) ApplyMergedEdges(sheet, excelRow, excelColumn, (int)mergeLastRow, (int)mergeLastColumn, edgeKey, mergedEdges, edgeStyleIndexes);
                                     merges++;
                                 } else truncated = true;
                             }
@@ -876,6 +901,7 @@ public static partial class ExcelOdsConverterExtensions {
 
             sheet.AddImportedComments(sheetComments, default);
             ConvertOdsTextOutsideCells(source, odsSheet, sheet, effective, ref shapeTexts, ref headerFooters, ref longHeaderFooters, ref omittedTexts, headerFields, ref truncated);
+            ConvertOdsPictures(source, odsSheet, sheet, effective, ref pictures, ref omittedPictures, ref truncated);
             unsupportedPageSettings += ApplyOdsPageLayout(source, odsSheet, sheet, ref pageLayouts);
             ApplyOdsPageFlow(source, odsSheet, sheet, effective, ref printTitles, ref pageBreaks, ref omittedPageBreaks);
             ApplyOdsPrintRanges(odsSheet, sheet, effective, ref printRanges, ref unsupportedPrintRanges);
@@ -887,7 +913,7 @@ public static partial class ExcelOdsConverterExtensions {
                     unsupportedValidationAssignments += entry.Value.Count;
                     continue;
                 }
-                ApplyOdsValidationMessages(sheet, entry.Value[0], validation);
+                ApplyOdsValidationMessages(sheet, entry.Value[0].Split(':')[0], validation);
                 if (validation.ParsedCondition?.ValueKind == OdsValidationValueKind.List
                     && validation.DisplayList == OdsValidationDisplayList.SortAscending) sortedValidationLists++;
                 convertedValidations++;
@@ -895,6 +921,7 @@ public static partial class ExcelOdsConverterExtensions {
             ApplyOdsConditionalStyles(sheet, conditionalPlans, conditionalTargets,
                 conditionalTargetLimits, convertedConditionalStyles);
             conditionalTargetLimitFailures += conditionalTargetLimits.Count;
+            if (hasSheetConditions && effective.IncludeBasicStyles) ApplySheetConditionalFormats(source, odsSheet, sheet, effective, sheetNameMap, ref sheetConditions, ref unsupportedSheetConditions);
         }
 
         if (target.Sheets.Count == 0) activeTarget = target.AddSheet("Sheet1");
@@ -944,7 +971,13 @@ public static partial class ExcelOdsConverterExtensions {
         if (formulaTranslationFailures > 0) report.Add("formulas", OdfConversionMappingStatus.Skipped, formulaTranslationFailures,
             "Formula syntax without a safe Excel A1 representation was omitted; the cached cell value was retained.");
         if (styles > 0) report.Add("cell-styles", OdfConversionMappingStatus.Approximated, styles,
-            "Basic font, fill, and data-style categories are mapped.");
+            "Fonts, fills, borders, alignment and number formats of cells are mapped to the nearest Excel ones.");
+        if (approximatedEdges > 0) report.Add("cell-borders", OdfConversionMappingStatus.Approximated, approximatedEdges,
+            "Two different diagonal lines in one cell, unreadable borders and text turned by more than 90 degrees have no Excel counterpart.");
+        if (sheetConditions > 0) report.Add("conditional-formatting", OdfConversionMappingStatus.Approximated, sheetConditions,
+            "Conditions keep their rule and the fill and font of their style.");
+        AddUnsupported(report, "conditional-formatting", unsupportedSheetConditions,
+            "Color scales, data bars, icon sets, date conditions and conditions whose formula Excel cannot read were not transferred.");
         if (approximatedFontFamilyLists > 0) report.Add("font-family-fallbacks", OdfConversionMappingStatus.Approximated,
             approximatedFontFamilyLists, "Excel cell styles retain the first ODF font family but cannot retain the authored fallback list.");
         AddUnsupported(report, "font-families", unsupportedFontFamilies,
@@ -990,7 +1023,9 @@ public static partial class ExcelOdsConverterExtensions {
         AddUnsupported(report, "blank-cell-styles", unsupportedInheritedBlankStyles,
             "Blank ODF cells styled only through row, column, or family defaults were not materialized in Excel.");
         if (shapeTexts > 0) report.Add("shapes", OdfConversionMappingStatus.Approximated, shapeTexts,
-            "ODS shapes with text became Excel text boxes of the same size; their form, fill, outline and text formatting were not transferred.");
+            "ODS shapes with text became Excel text boxes of the same size, fill, outline and text formatting; their form was not transferred.");
+        AddConverted(report, "images", pictures);
+        AddUnsupported(report, "images", omittedPictures, "Linked, turned and grouped pictures, and those in a format Excel cannot hold, were not transferred.");
         if (headerFooters > 0) report.Add("headers-footers", OdfConversionMappingStatus.Approximated, headerFooters,
             "ODS headers and footers keep their text and their page, date, time, sheet and file name fields; text formatting was not transferred.");
         AddUnsupported(report, "headers-footers", longHeaderFooters,
@@ -1015,7 +1050,7 @@ public static partial class ExcelOdsConverterExtensions {
         if (truncated) report.Add("expansion-limits", OdfConversionMappingStatus.Skipped, 1,
             "Content outside the configured row, column, or expanded-cell limits was not materialized.");
         AddUnmappedOdfFindings(source.InspectFeatures(), report, formulas, convertedValidations,
-            externalHyperlinks, sourceComments, namedRanges, convertedConditionalMapCount, convertedCharts,
+            externalHyperlinks, sourceComments, namedRanges, sheetConditions > 0 && unsupportedSheetConditions == 0 ? int.MaxValue : convertedConditionalMapCount, convertedCharts,
             source.DataPilotTables.Count, headerFields.Count);
         // Files whose sheets are all left out print anyway.
         if (sourceLayout.UnprintedSheets.Count == source.Sheets.Count) sourceLayout.UnprintedSheets.Clear();
@@ -1039,7 +1074,7 @@ public static partial class ExcelOdsConverterExtensions {
     }
 
     private static bool IsSignificant(OdsCellRun cell) => cell.Value.Kind != OdsCellValueKind.Empty ||
-        cell.Formula != null || cell.StyleName != null || cell.ValidationName != null || cell.HyperlinkHref != null ||
+        cell.Formula != null || cell.StyleName != null || cell.HyperlinkHref != null ||
         cell.Annotations.Count > 0 || cell.RowSpan > 1 || cell.ColumnSpan > 1;
 
     private static bool HasInheritedStyleOnBlankRun(OdsRowRun row, OdsCellRun cell,

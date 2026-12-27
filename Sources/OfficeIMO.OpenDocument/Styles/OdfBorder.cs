@@ -28,9 +28,13 @@ internal static class OdfBorder {
         OfficeStrokeDashStyle? dash = null;
         bool twice = false;
         foreach (string part in value.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) {
-            if (part is "solid" or "dashed" or "dotted")
-                dash = part == "solid" ? OfficeStrokeDashStyle.Solid : part == "dotted" ? OfficeStrokeDashStyle.Dot : OfficeStrokeDashStyle.Dash;
-            else if (part == "double") {
+            if (part is "none" or "hidden") return new OfficeBorderSide(OfficeColor.Transparent, OfficeLength.Zero);
+            if (part is "solid" or "groove" or "ridge" or "inset" or "outset") dash = OfficeStrokeDashStyle.Solid;
+            else if (part is "dashed" or "fine-dashed") dash = OfficeStrokeDashStyle.Dash;
+            else if (part is "dotted") dash = OfficeStrokeDashStyle.Dot;
+            else if (part is "dash-dot") dash = OfficeStrokeDashStyle.DashDot;
+            else if (part is "dash-dot-dot") dash = OfficeStrokeDashStyle.DashDotDot;
+            else if (part is "double" or "double-thin") {
                 twice = true;
                 dash = OfficeStrokeDashStyle.Solid;
             } else if (OdfColor.TryParse(part, out OdfColor parsed)) color = (OfficeColor)parsed;

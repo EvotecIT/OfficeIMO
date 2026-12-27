@@ -78,6 +78,7 @@ public static partial class WordOdtConverterExtensions {
         WordXmlEdits.RemoveChild(defaults.WChild("pPrDefault").WChild("pPr"), "spacing");
         OfficeXmlNode run = defaults.WChild("rPrDefault").WChild("rPr");
         WordXmlEdits.RemoveChild(run, "color");
+        DescribeFonts(context.Document, target);
         OdfStyle? stated = context.Document.Styles.FindDefault(OdfStyleFamily.Paragraph);
         if (run.IsNone || stated == null) return;
         int lists = 0, malformed = 0;
@@ -92,6 +93,35 @@ public static partial class WordOdtConverterExtensions {
         if (complex > 0D) WordXmlEdits.ReplaceChild(run, "szCs", WRPrView.Order, Math.Round(complex.Value * 2D).ToString(CultureInfo.InvariantCulture));
         double? tab = ReadPoints((string?)stated.Element.Element(OdfNamespaces.Style + "paragraph-properties")?.Attribute(OdfNamespaces.Style + "tab-stop-distance"));
         if (tab > 0D) target.Settings.DefaultTabStop = OfficeLength.Points(tab.Value);
+    }
+
+    // The fonts that ODF programs bring along have the letter widths of these. A generic name stands for any font of its kind.
+    private static readonly Dictionary<string, (string Alternate, string Family)> SimilarFonts = new(StringComparer.OrdinalIgnoreCase) {
+        ["Liberation Serif"] = ("Times New Roman", "roman"), ["Liberation Sans"] = ("Arial", "swiss"), ["Liberation Mono"] = ("Courier New", "modern"),
+        ["Liberation Sans Narrow"] = ("Arial Narrow", "swiss"), ["Carlito"] = ("Calibri", "swiss"), ["Caladea"] = ("Cambria", "roman"),
+        ["Nimbus Roman No9 L"] = ("Times New Roman", "roman"), ["Nimbus Sans L"] = ("Arial", "swiss"), ["Thorndale"] = ("Times New Roman", "roman"), ["Albany"] = ("Arial", "swiss"),
+        ["serif"] = ("Times New Roman", "roman"), ["sans-serif"] = ("Arial", "swiss"), ["monospace"] = ("Courier New", "modern")
+    };
+
+    /// <summary>Describes the fonts of the ODT in Word's font table. Word draws an unknown font it knows nothing about with any other.</summary>
+    private static void DescribeFonts(OdtDocument source, WordDocument target) {
+        foreach (string part in new[] { "content.xml", "styles.xml" }) {
+            foreach (XElement face in source.GetExistingXml(part)?.Root?.Element(OdfNamespaces.Office + "font-face-decls")?.Elements(OdfNamespaces.Style + "font-face").Take(1024)
+                ?? Enumerable.Empty<XElement>()) {
+                if ((string?)face.Attribute(OdfNamespaces.Style + "font-charset") == "x-symbol" ||
+                    !OdfFontFamilySyntax.TryParse((string?)face.Attribute(OdfNamespaces.Svg + "font-family"), out OdfFontFamilySyntax? names)) continue;
+                string? family = (string?)face.Attribute(OdfNamespaces.Style + "font-family-generic") switch {
+                    "roman" => "roman", "swiss" or "system" => "swiss", "modern" => "modern", "script" => "script", "decorative" => "decorative", _ => null
+                };
+                bool known = SimilarFonts.TryGetValue(names!.PrimaryFamily, out (string Alternate, string Family) similar);
+                target.DescribeFont(names.PrimaryFamily, known ? similar.Alternate : null, known ? similar.Family : family,
+                    (string?)face.Attribute(OdfNamespaces.Style + "font-pitch") switch { "fixed" => "fixed", "variable" => "variable", _ => null });
+            }
+        }
+        // Styles may name these without declaring them.
+        foreach (KeyValuePair<string, (string Alternate, string Family)> font in SimilarFonts.Where(static font => font.Key.StartsWith("Liberation ", StringComparison.Ordinal)))
+            if (source.Styles.Named.Concat(source.Styles.Automatic).Any(style => OdfFontFamilySyntax.TryParse(style.FontFamily, out OdfFontFamilySyntax? used) &&
+                string.Equals(used!.PrimaryFamily, font.Key, StringComparison.OrdinalIgnoreCase))) target.DescribeFont(font.Key, font.Value.Alternate, font.Value.Family, null);
     }
 
     /// <summary>

@@ -27,6 +27,7 @@ public static partial class WordOdtConverterExtensions {
             source.SmallCaps ?? paragraph.SmallCaps,
             target);
         OdfLength? fontSize = source.FontSizeValue ?? paragraph.FontSizeValue;
+        if (fontSize is { } share && !share.TryToPoints(out _)) fontSize = paragraph.ResolveRelativeFontSize(source.Element) ?? fontSize;
         int unsupported = ApplyOdtFontSize(fontSize, target);
         string? selectedFontFamily = SelectOdfFontFamily(source.FontFamily ?? paragraph.FontFamily,
             ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
@@ -110,6 +111,7 @@ public static partial class WordOdtConverterExtensions {
             source.SmallCaps ?? paragraph.SmallCaps,
             target);
         OdfLength? fontSize = source.FontSizeValue ?? paragraph.FontSizeValue;
+        if (fontSize is { } share && !share.TryToPoints(out _)) fontSize = paragraph.ResolveRelativeFontSize(source.Element) ?? fontSize;
         int unsupported = ApplyOdtFontSize(fontSize, target);
         string? selectedFontFamily = SelectOdfFontFamily(source.FontFamily ?? paragraph.FontFamily,
             ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
@@ -126,7 +128,8 @@ public static partial class WordOdtConverterExtensions {
         if (!fontSize.Value.TryToPoints(out double points)) return 1;
         double halfPoints = points * 2D;
         double roundedHalfPoints = Math.Round(halfPoints, MidpointRounding.AwayFromZero);
-        if (Math.Abs(halfPoints - roundedHalfPoints) > 0.000000001D) return 1;
+        // Word counts sizes in half points, so others take the nearest one.
+        if (roundedHalfPoints is < 1D or > 3276D) return 1;
         target.FontSize = global::OfficeIMO.OfficeLength.Points(roundedHalfPoints / 2D);
         return 0;
     }

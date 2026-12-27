@@ -542,6 +542,19 @@ namespace OfficeIMO.Excel {
             });
         }
 
+        /// <summary>Changes the format of a cell by a rule that a key identifies, so cells with the same format and key share the result.</summary>
+        internal void CellDerivedStyle(int row, int column, string key, Dictionary<(uint BaseStyle, string Key), uint> cache,
+            Func<ExcelStylesheet, uint, OfficeTheme, uint> derive) =>
+            WriteCellStyle(row, column, cell => {
+                uint baseStyle = cell.StyleIndex ?? 0U;
+                if (!cache.TryGetValue((baseStyle, key), out uint styleIndex)) {
+                    OfficeTheme theme = _excelDocument.EffectiveCreationTheme;
+                    styleIndex = _excelDocument.EditCellStyles(styles => derive(styles, baseStyle, theme));
+                    cache.Add((baseStyle, key), styleIndex);
+                }
+                cell.StyleIndex = styleIndex;
+            });
+
         /// <summary>
         /// Sets or clears shrink-to-fit text alignment on a single cell.
         /// </summary>
