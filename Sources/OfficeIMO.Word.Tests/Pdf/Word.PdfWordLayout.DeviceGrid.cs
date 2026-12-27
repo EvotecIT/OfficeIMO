@@ -5,7 +5,7 @@ using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 
 namespace OfficeIMO.Tests;
 
-// Word rounds what it paints to a device grid: steps of 1/600 inch in Word for Windows, which writes its page one step larger
+// Word rounds what it paints to a device grid: steps of 1/600 inch in Word for Windows, which writes its page slightly larger
 // than it is in fifths of a step, and of 1/300 inch in Word for Mac.
 public sealed partial class WordPdfWordLayoutTests {
     [Theory]
@@ -58,6 +58,130 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { 96D, 95D, 96D, 96D }, baselines.Skip(1).Zip(baselines, (next, line) => Math.Round((line - next) / 0.12D)));
     }
 
+    // The positions in the tests below are the ones Word for Windows writes for the same text, in steps of 1/600 inch from the page's top left corner.
+    private const string SingleSpacing = "<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/>";
+
+    private static string GridRun(string text, int halfPoints, string font = "Arial", string? formatting = null) =>
+        $"<w:r><w:rPr><w:rFonts w:ascii=\"{font}\" w:hAnsi=\"{font}\"/>{formatting}<w:sz w:val=\"{halfPoints}\"/></w:rPr>{text}</w:r>";
+
+    private static string GridText(string text, int halfPoints, string font = "Arial", string? formatting = null) =>
+        GridRun("<w:t>" + text + "</w:t>", halfPoints, font, formatting);
+
+    private static string GridParagraph(string runs, string properties = SingleSpacing) => "<w:p><w:pPr>" + properties + "</w:pPr>" + runs + "</w:p>";
+
+    // Puts the content on a page of its own whose left margin is the given number of twentieths of a point.
+    private static PdfPigDocument RenderOnDeviceGrid(string body, int left, WordPdfWordEdition edition = WordPdfWordEdition.WordForWindows) {
+        using var document = Load(body + "<w:p><w:pPr><w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/>" +
+            $"<w:pgMar w:top=\"720\" w:right=\"1134\" w:bottom=\"720\" w:left=\"{left}\" w:header=\"300\" w:footer=\"300\" w:gutter=\"0\"/></w:sectPr></w:pPr></w:p>");
+        return PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
+            IncludePageNumbers = false, WordEdition = edition, UseExactPlacement = false
+        }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+    }
+
+    // The device writes its page 0.04 mm larger than it is.
+    private static int Step(double position, double pageExtent) => (int)Math.Round(position / 0.12D / (1D + 0.04D * 72D / 25.4D / pageExtent));
+
+    private static int[] Columns(PdfPigDocument pdf, string letters) {
+        var page = pdf.GetPage(1);
+        return letters.Select(letter => Step(Assert.Single(page.Letters, candidate => candidate.Value == letter.ToString()).StartBaseLine.X, page.Width)).ToArray();
+    }
+
+    // A4 is 595.3 by 841.9 points in the document and 4961 by 7016 steps on the device. Rows count from the top of the device's page.
+    [Fact]
+    public void ThePageIsAsLargeAsTheDevicesPage() {
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText("A", 22)), 1440);
+
+        var page = pdf.GetPage(1);
+        Assert.Equal(595.32D, page.Width, 3);
+        Assert.Equal(841.92D, page.Height, 3);
+        Assert.Equal(46.32D, page.Height - Assert.Single(page.Letters).StartBaseLine.Y, 2);
+    }
+
+    // A left margin of 20 mm lies halfway between two columns. The text and the table count from the lower one, and every cell counts from its own edge.
+    [Fact]
+    public void TextCellsAndTableRulesCountFromTheRoundedMargin() {
+        int[] widths = { 579, 583, 587 };
+        string borders = string.Concat(new[] { "top", "left", "bottom", "right", "insideH", "insideV" }.Select(side => $"<w:{side} w:val=\"single\" w:sz=\"4\" w:color=\"000000\"/>"));
+        string[] alignments = { string.Empty, "<w:jc w:val=\"center\"/>", "<w:jc w:val=\"right\"/>" };
+        string cells = string.Concat(widths.Select((width, index) =>
+            $"<w:tc><w:tcPr><w:tcW w:w=\"{width}\" w:type=\"dxa\"/></w:tcPr>" + GridParagraph(GridText("LCR"[index].ToString(), 20), SingleSpacing + alignments[index]) + "</w:tc>"));
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText("E", 20)) +
+            $"<w:tbl><w:tblPr><w:tblW w:w=\"1749\" w:type=\"dxa\"/><w:tblBorders>{borders}</w:tblBorders><w:tblLayout w:type=\"fixed\"/>" +
+            "<w:tblCellMar><w:left w:w=\"108\" w:type=\"dxa\"/><w:right w:w=\"108\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr><w:tblGrid>" +
+            string.Concat(widths.Select(width => $"<w:gridCol w:w=\"{width}\"/>")) + "</w:tblGrid><w:tr>" + cells + "</w:tr></w:tbl>", 1134);
+
+        var page = pdf.GetPage(1);
+        Assert.Equal(new[] { 472, 520, 807, 1099 }, Columns(pdf, "ELCR"));
+        Assert.Equal(new[] { 472, 713, 956, 1201 }, page.Paths.Where(path => path.IsFilled).SelectMany(path => path).Select(part => part.GetBoundingRectangle()!.Value)
+            .Where(rule => rule.Height > rule.Width).Select(rule => Step(rule.Left, page.Width)).Distinct().OrderBy(column => column));
+    }
+
+    // The space above a paragraph, its text and what follows the text, leading and space together, are each rounded.
+    [Theory]
+    [InlineData("w:before=\"0\" w:after=\"160\" w:line=\"259\" w:lineRule=\"auto\"", 387, 500, 681, 794)]
+    [InlineData("w:before=\"0\" w:after=\"0\" w:line=\"257\" w:lineRule=\"exact\"", 386, 493, 600, 707, 814, 921, 1029, 1136, 1243, 1350)]
+    public void LinesOfAParagraphAreRoundedPartByPart(string spacing, params int[] expected) {
+        string body = string.Concat(Enumerable.Range(0, expected.Length / 2).Select(index =>
+            GridParagraph(GridText(((char)('A' + index * 2)).ToString(), 22) + "<w:r><w:br/></w:r>" + GridText(((char)('B' + index * 2)).ToString(), 22), $"<w:spacing {spacing}/>")));
+        using PdfPigDocument pdf = RenderOnDeviceGrid(body, 1440);
+
+        Assert.Equal(expected, Rows(pdf, expected.Length));
+    }
+
+    // Arial reaches higher and Times New Roman lower. Triple spacing adds twice the taller of the two boxes, not twice the height of the line.
+    [Fact]
+    public void LineSpacingIsAShareOfTheTallestRun() {
+        using PdfPigDocument pdf = RenderOnDeviceGrid(string.Concat("ABCDE".Select(letter => GridParagraph(GridText(letter.ToString(), 22) + GridText("m", 22, "Times New Roman"),
+            "<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"720\" w:lineRule=\"auto\"/>"))), 1440);
+
+        Assert.Equal(new[] { 386, 703, 1019, 1336, 1653 }, Rows(pdf, 5));
+    }
+
+    private static int[] Rows(PdfPigDocument pdf, int count) {
+        var page = pdf.GetPage(1);
+        return Enumerable.Range('A', count).Select(letter =>
+            Step(page.Height - Assert.Single(page.Letters, candidate => candidate.Value == ((char)letter).ToString()).StartBaseLine.Y, page.Height)).ToArray();
+    }
+
+    // Text in another font starts where the painted text ends, not where the unrounded layout does.
+    [Fact]
+    public void RunsContinueWhereThePaintedTextEnds() {
+        const string Times = "Times New Roman";
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText("A", 21, Times) + GridText("B", 21, Times, "<w:b/>") + GridText("C", 21, Times) +
+            GridText("D", 21) + GridText("E", 21, Times, "<w:i/>") + GridText("F", 21, Times)), 1440);
+
+        Assert.Equal(new[] { 600, 664, 722, 780, 844, 897 }, Columns(pdf, "ABCDEF"));
+    }
+
+    // The font gives "w" 1479 of 2048 units. The width a PDF lists for it, 722 thousandths, would round to a step less.
+    [Fact]
+    public void GlyphsAdvanceByTheWidthOfTheirFont() {
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText("wZ", 28)), 1440);
+
+        Assert.Equal(new[] { 600, 685 }, Columns(pdf, "wZ"));
+    }
+
+    // Word paints a run in blocks of 256 characters, each of which starts on a whole step. The letters before it lag a little behind, which leaves
+    // 21.67 steps between the last of them and the block. The gap is what the reader of the file does not round.
+    [Fact]
+    public void EveryBlockOfALongRunStartsOnAWholeStep() {
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText(new string('i', 256) + "A" + new string('i', 40), 17, "Times New Roman")), 1440);
+
+        var letters = pdf.GetPage(1).Letters;
+        int block = letters.ToList().FindIndex(letter => letter.Value == "A");
+        Assert.InRange((letters[block].StartBaseLine.X - letters[block - 1].StartBaseLine.X) / 0.12D, 21.5D, 21.8D);
+    }
+
+    // Margins of 56.7 and 72.6 points are 236.25 and 302.5 of the 1/300 inch steps of Word for Mac.
+    [Theory]
+    [InlineData(1134, 236D)]
+    [InlineData(1452, 302D)]
+    public void WordForMacStartsALineOnAWholeStep(int left, double column) {
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText("E", 20)), left, WordPdfWordEdition.WordForMac);
+
+        Assert.Equal(column * 0.24D, Assert.Single(pdf.GetPage(1).Letters).StartBaseLine.X, 2);
+    }
+
     // A 12 point Arial line is 57 whole steps high in Word for Mac. Half of that, the leading of one and a half lines, counts as 28 steps,
     // so the 86 step line leaves 58 for the text, 11 of them below the baseline.
     [Fact]
@@ -89,7 +213,8 @@ public sealed partial class WordPdfWordLayoutTests {
         // A 24 point Arial line is 27.6 points high.
         Assert.Equal(page.Height - 36D, box.Top, 1);
         Assert.Equal(27.6D, box.Height, 1);
-        Assert.Equal(letters[0].StartBaseLine.X, box.Left, 1);
+        // The text follows the painted text before it, which can leave it a step beside the layout's position.
+        Assert.InRange(Math.Abs(letters[0].StartBaseLine.X - box.Left), 0D, 0.13D);
         Assert.Equal(letters[letters.Length - 1].EndBaseLine.X, box.Right, 0);
     }
 

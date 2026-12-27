@@ -8,6 +8,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
     /// <summary>Sets the grid this document's glyphs snap to when painted.</summary>
     internal PdfTrueTypeFontProgram WithTextPlacement(PdfTextPlacement? placement) {
         _textPins.TextPlacement = placement;
+        _textPins.LayoutMetrics = _fontUnitLayoutMetrics;
         return this;
     }
 

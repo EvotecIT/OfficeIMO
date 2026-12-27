@@ -121,10 +121,12 @@ public static partial class WordPdfConverterExtensions {
             : padding?.Left?.ToPoints() ?? style.EffectiveCellPaddingLeft;
     }
 
+    // Word moves the cell in by half its border, in whole twentieths of a point and up from half of one.
     private static double GetNativeTableCellBorderInset(PdfCore.PdfTableStyle style, int row, int column, bool right) {
-        if (style.CellBorders?.TryGetValue((row, column), out PdfCore.PdfCellBorder? border) == true)
-            return (GetNativeFrameSide(border, top: null, right: right)?.PaintThickness ?? 0D) / 2D;
-        return style.BorderColor.HasValue ? style.BorderWidth.ToPoints() / 2D : 0D;
+        double thickness = style.CellBorders?.TryGetValue((row, column), out PdfCore.PdfCellBorder? border) == true
+            ? GetNativeFrameSide(border, top: null, right: right)?.PaintThickness ?? 0D
+            : style.BorderColor.HasValue ? style.BorderWidth.ToPoints() : 0D;
+        return Math.Round(thickness * 10D, MidpointRounding.AwayFromZero) / 20D;
     }
 
     // Word never lays a column out narrower than its cell margins: the margins

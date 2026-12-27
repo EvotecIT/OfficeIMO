@@ -171,6 +171,8 @@ internal static partial class PdfWriter {
         internal PdfTextHyphenation? Hyphenation { get; set; }
         /// <summary>Whether this is the first segment of a source run.</summary>
         internal bool StartsRun { get; set; }
+        /// <summary>The character of <see cref="Text"/> that starts the next block of a long source run, which a device grid places anew.</summary>
+        internal int? BlockStart { get; set; }
         /// <summary>Whether this segment has its own position on a line joined from positioned pieces.</summary>
         internal bool StartsPositionedPiece { get; set; }
         /// <summary>The source run's own rules for ending a line inside a word.</summary>
@@ -225,6 +227,7 @@ internal static partial class PdfWriter {
             ScriptLineBox = source.ScriptLineBox;
             Hyphenation = source.Hyphenation;
             StartsRun = source.StartsRun;
+            BlockStart = source.BlockStart;
             StartsPositionedPiece = source.StartsPositionedPiece;
             LineBreakRules = source.LineBreakRules;
             Embedding = source.Embedding;
@@ -412,6 +415,7 @@ internal static partial class PdfWriter {
             slice.CompressionPlan = null;
             slice.TextSeparatorStyle = last ? TextSeparatorStyle : null;
             slice.StartsRun = first && StartsRun;
+            slice.BlockStart = first && BlockStart < text.Length ? BlockStart : null;
             slice.EndsWithAddedHyphen = last && EndsWithAddedHyphen;
             slice.LeadingIsOrdinarySpace = first && LeadingIsOrdinarySpace;
             slice.FootnoteReference = first ? FootnoteReference : null;

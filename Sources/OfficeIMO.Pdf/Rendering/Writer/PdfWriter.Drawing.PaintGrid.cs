@@ -1,12 +1,15 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
-    /// <summary>The device grid of one page, which borders and shading share with the text.</summary>
-    private readonly record struct PaintGrid(PdfTextPlacement Placement, double PageWidth, double PageHeight) {
+    /// <summary>
+    /// The device grid of one page, which borders and shading share with the text. Positions across the page count from
+    /// <paramref name="OriginX"/>, the left margin.
+    /// </summary>
+    private readonly record struct PaintGrid(PdfTextPlacement Placement, double PageWidth, double PageHeight, double OriginX) {
         internal static PaintGrid? For(PdfCreateOptions options) =>
-            options.TextPlacement is { } placement ? new PaintGrid(placement, options.PageWidth.ToPoints(), options.PageHeight.ToPoints()) : null;
+            options.TextPlacement is { } placement ? new PaintGrid(placement, options.PageWidth.ToPoints(), options.PageHeight.ToPoints(), options.MarginLeft.ToPoints()) : null;
 
-        private double Column(double x) => Placement.GetGridLine(x);
+        private double Column(double x) => Placement.GetColumn(x, OriginX);
 
         // Rows count from the top of the page.
         private double Row(double y) => Placement.GetGridLine(PageHeight - y);
@@ -14,6 +17,10 @@ internal static partial class PdfWriter {
         private double X(double column) => Placement.GetX(column, PageWidth);
 
         private double Y(double row) => Placement.GetY(row, PageHeight);
+
+        // A rule across the rows is centred on the column of its position, by whole steps.
+        private double RuleColumn(double x, double strokeWidth) =>
+            Placement.WholeAdvances ? Column(x) - Placement.GetGridLine(strokeWidth / 2D) : Column(x - strokeWidth / 2D);
 
         private double Steps(double strokeWidth) => Math.Round(Placement.SnapLength(strokeWidth) / Placement.Unit);
 
@@ -37,7 +44,7 @@ internal static partial class PdfWriter {
                 top = Row(y1 + strokeWidth / 2D);
                 bottom = top + thickness;
             } else {
-                left = Column(x1 - strokeWidth / 2D);
+                left = RuleColumn(x1, strokeWidth);
                 right = left + thickness;
                 top = Row(Math.Max(y1, y2));
                 bottom = Row(Math.Min(y1, y2));
@@ -53,7 +60,7 @@ internal static partial class PdfWriter {
         /// <summary>Fills the outline of a rectangle as four such lines, whose ends meet in full corners.</summary>
         internal void FillFrame(StringBuilder sb, global::OfficeIMO.OfficeColor color, double strokeWidth, double x, double y, double width, double height) {
             double thickness = Steps(strokeWidth), half = strokeWidth / 2D;
-            double leftLine = Column(x - half), rightLine = Column(x + width - half), topLine = Row(y + height + half), bottomLine = Row(y + half);
+            double leftLine = RuleColumn(x, strokeWidth), rightLine = RuleColumn(x + width, strokeWidth), topLine = Row(y + height + half), bottomLine = Row(y + half);
             double left = X(leftLine), innerLeft = X(leftLine + thickness), innerRight = X(rightLine), right = X(rightLine + thickness);
             double top = Y(topLine), innerTop = Y(topLine + thickness), innerBottom = Y(bottomLine), bottom = Y(bottomLine + thickness);
             new ContentStreamBuilder(sb)
@@ -70,7 +77,7 @@ internal static partial class PdfWriter {
 
     private sealed partial class LayoutContext {
         // The page's grid goes with everything this context paints, so the shared drawing helpers stay free of page state.
-        private PaintGrid? Grid => PaintGrid.For(currentOpts);
+        private PaintGrid? Grid => PaintGrid.For(currentOpts) is { } grid ? grid with { OriginX = (currentPage?.Options ?? currentOpts).MarginLeft.ToPoints() } : null;
 
         private void DrawRowFill(StringBuilder sb, global::OfficeIMO.OfficeColor color, double x, double y, double w, double h, bool artifact = false) =>
             PdfWriter.DrawRowFill(sb, color, x, y, w, h, artifact, Grid);

@@ -178,6 +178,7 @@ internal static partial class PdfWriter {
     private static void AppendInGroup(Action<Action> group, StringBuilder sb, string paint) => group(() => sb.Append(paint));
 
     private static void WriteRichParagraph(StringBuilder sb, RichParagraphBlock block, System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>> lines, System.Collections.Generic.List<double> lineHeights, PdfCreateOptions opts, double startY, double fontSize, double defaultLeading, System.Collections.Generic.List<LinkAnnotation> annots, double? xOverride = null, double? widthOverride = null, double? firstLineXOverride = null, double? firstLineWidthOverride = null, string? structureType = null, int? markedContentId = null, LayoutResult.Page? structurePage = null, System.Collections.Generic.IReadOnlyList<OfficeAlignment?>? lineAlignments = null, System.Collections.Generic.IReadOnlyList<double>? lineXOffsets = null, System.Collections.Generic.IReadOnlyList<double>? lineWidths = null, bool suppressActualText = false, System.Collections.Generic.IReadOnlyList<double>? lineTopGaps = null, PdfStandardFont? baselineFont = null, string? foregroundGraphicsState = null, string? decorationGraphicsState = null, bool captureInlineForms = true, bool hasFollowingParagraphLines = false, LayoutResult.Page? fontPage = null, double paragraphSpacingAfter = 0D, TableCellContentFrame? barClipFrame = null, double paragraphSpacingBefore = 0D, Action<Action>? foregroundGroup = null, bool suppressInlineAccessibility = false, System.Collections.Generic.IReadOnlyList<BidiParagraphLine?>? paragraphBidiLevels = null) {
+        SetParagraphSpacing(lines, paragraphSpacingBefore, paragraphSpacingAfter);
         List<List<RichSeg>> logicalRows = lines;
         RichPaintRows? paintRows = ExpandRichPaintRows(lines, lineHeights, defaultLeading,
             xOverride ?? opts.MarginLeft.ToPoints(), widthOverride ?? opts.PageWidth.ToPoints() - opts.MarginLeft.ToPoints() - opts.MarginRight.ToPoints(),
@@ -229,6 +230,7 @@ internal static partial class PdfWriter {
 
         double backgroundYOffset = 0D;
         double xOrigin = xOverride ?? opts.MarginLeft.ToPoints();
+        double columnLeft = barClipFrame.HasValue ? xOrigin : opts.MarginLeft.ToPoints();
         // A page or column fragment keeps the direction its whole paragraph resolved to.
         System.Collections.Generic.IReadOnlyList<BidiParagraphLine?> bidiParagraphLevels =
             MapBidiLevelsToPaintRows(paragraphBidiLevels ?? ResolveRichParagraphBidiLevels(logicalRows, block.ExplicitBidiLevel), paintRows);
@@ -275,10 +277,7 @@ internal static partial class PdfWriter {
             double wordSpacing = justification[li].WordSpacing;
             BidiLineLayout? backgroundBidi = bidiLayouts?[li];
             double lineWForAlign = justification[li].Width + (backgroundBidi?.WidthAdjustment ?? 0D);
-            double dx = 0;
-            if (lineAlign == OfficeAlignment.Center || justification[li].AlignCenter) dx = Math.Max(0, (lineWidthUsed - lineWForAlign) / 2);
-            else if (lineAlign == OfficeAlignment.Right) dx = Math.Max(0, lineWidthUsed - lineWForAlign);
-            else if (justification[li].AlignRight) dx = Math.Max(0, lineWidthUsed - lineWForAlign);
+            double dx = AlignRichLine(columnLeft, lineXOrigin, lineWidthUsed, lineWForAlign, lineAlign, justification[li], opts);
 
             double xCursor = dx;
             for (int si = 0; si < segs.Count; si++) {
@@ -351,6 +350,7 @@ internal static partial class PdfWriter {
         int? textStructElementIndex = FindStructElementIndex(structurePage, markedContentId, structureType);
         ContentStreamBuilder content = new ContentStreamBuilder(sb)
             .BeginText()
+            .GridOrigin(columnLeft)
             .TextLeading(defaultLeading);
 
         double yOffset = 0D;
@@ -369,10 +369,7 @@ internal static partial class PdfWriter {
                 startY - yOffset - (lineTopGaps != null ? lineTopGaps[li] : 0D) + baselineAscent, defaultLeading, paragraphSpacingBefore, paragraphSpacingAfter);
             BidiLineLayout? bidi = bidiLayouts?[li];
             double lineWForAlign = justification[li].Width + (bidi?.WidthAdjustment ?? 0D);
-            double dx = 0;
-            if (lineAlign == OfficeAlignment.Center || justification[li].AlignCenter) dx = Math.Max(0, (lineWidthUsed - lineWForAlign) / 2);
-            else if (lineAlign == OfficeAlignment.Right) dx = Math.Max(0, lineWidthUsed - lineWForAlign);
-            else if (justification[li].AlignRight) dx = Math.Max(0, lineWidthUsed - lineWForAlign);
+            double dx = AlignRichLine(columnLeft, lineXOrigin, lineWidthUsed, lineWForAlign, lineAlign, justification[li], opts);
             content
                 .TextMatrix(lineXOrigin + dx, lineY)
                 .WordSpacing(pdfWordSpacing);
@@ -641,6 +638,7 @@ internal static partial class PdfWriter {
                     ApplyRichTextSpacing(content, s.HorizontalTextScaling, s.CharacterSpacing, pdfWordSpacing);
                 }
                 if (s.StartsRun) content.RestartGlyphGrid();
+                else if (s.BlockStart is { } blockStart) content.RestartGlyphGridAt(blockStart);
                 bool outlined = s.Effects is { Outline: true };
                 if (s.Effects is { Shadow: true } && s.Text.Length > 0)
                     AppendRunShadow(runShadows ??= new StringBuilder(), s, textCommand, fontRes, runFontSize, syntheticOblique, syntheticBold, textRise, lineXOrigin + xCursor, lineY);

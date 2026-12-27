@@ -6,7 +6,7 @@ internal static partial class PdfWriter {
     /// <summary>One underline or strikethrough: its extent, centre line, thickness, colour and style.</summary>
     private readonly record struct TextRule(double X1, double X2, double Y, double Thickness, global::OfficeIMO.OfficeColor Color, OfficeIMO.OfficeTextDecorationStyle Style);
 
-    private const double LeadingRoundUp = 0.37D;
+    private const double RoundedHeightLeadingRoundUp = 0.37D;
 
     /// <summary>Moves a baseline onto the grid the document's text is painted on, measured from the top of the page.</summary>
     private static double SnapTextBaseline(double baseline, PdfCreateOptions options) {
@@ -16,8 +16,8 @@ internal static partial class PdfWriter {
     }
 
     /// <summary>
-    /// Places a line of text on the grid the way Word does: the line's top, its height, its extra leading and the font's descent are each rounded,
-    /// and the baseline follows from them. The text's box never reaches below the rounded end of its line. The unrounded layout continues below, so rounding never adds up over a page.
+    /// Places a line of text on the grid the way Word does: the line's top, the space above it, its height, the space below it and the font's descent
+    /// are each rounded, and the baseline follows from them. The text's box never reaches below the rounded end of its line. The unrounded layout continues below, so rounding never adds up over a page.
     /// </summary>
     private static double SnapRichLineBaseline(double baseline, RichLine line, PdfCreateOptions options) {
         if (options.TextPlacement is not { } placement) return baseline;
@@ -29,15 +29,49 @@ internal static partial class PdfWriter {
 
     /// <summary>The grid lines the box of a line's text starts and ends on, without the space multiple line spacing adds below it.</summary>
     private static (double Top, double Bottom) GetTextBoxRows(double top, RichLine line, double descent, PdfTextPlacement placement) {
-        // Multiple spacing rounds the whole line first and its extra leading mostly down, which can leave the text's own box one
-        // step taller. Word for Mac takes that leading from the rounded height of the text. The point where the leading rounds up is measured from Word for Windows and Word for Mac output.
+        // Multiple spacing rounds the whole line first and its extra leading on its own, which can leave the text's own box one
+        // step taller. Word for Mac takes that leading from the rounded height of the text and rounds it up from a point measured from its output.
         double height = line.BaselineOffset + descent;
-        double leading = line.FontLeading ?? 0D, topRow = placement.GetGridLine(top);
-        double heightRows = placement.GetGridLine(height);
-        double leadingRows = height > 0D ? Math.Floor((placement.WholeAdvances ? height / placement.Unit : heightRows) * leading / height + LeadingRoundUp) : 0D;
-        double bottomRow = topRow + Math.Max(heightRows, placement.GetGridLine(height + leading) - leadingRows);
-        if (line.FontLeading.HasValue) bottomRow = Math.Min(bottomRow, placement.GetGridLine(top + height + leading));
+        double leading = line.FontLeading ?? 0D, above = 0D, below = leading;
+        double heightRows = placement.GetGridLine(height), belowRows;
+        if (placement.WholeAdvances) {
+            // A paragraph's spacing belongs to its first and last line: the leading and the space after it are rounded together.
+            above = line.SpaceAbove;
+            below += line.SpaceBelow;
+            belowRows = placement.GetGridLine(below);
+        } else {
+            belowRows = height > 0D ? Math.Floor(heightRows * leading / height + RoundedHeightLeadingRoundUp) : 0D;
+        }
+        double aboveRows = placement.GetGridLine(above), topRow = placement.GetGridLine(top - above) + aboveRows;
+        double bottomRow = topRow + Math.Max(heightRows, placement.GetGridLine(above + height + below) - aboveRows - belowRows);
+        if (line.FontLeading.HasValue) bottomRow = Math.Min(bottomRow, placement.GetGridLine(top + height + below));
         return (topRow, bottomRow);
+    }
+
+    /// <summary>Records the space a paragraph's first and last line actually got above and below them, for the rounding of their baselines.</summary>
+    private static void SetParagraphSpacing(List<List<RichSeg>> lines, double before, double after) {
+        foreach (List<RichSeg> segments in lines) {
+            if (segments is not RichLine line) continue;
+            line.SpaceAbove = line.IsFirstParagraphLine ? line.BarSpacingBefore + before : 0D;
+            line.SpaceBelow = line.IsLastParagraphLine ? line.BarSpacingAfter + after : 0D;
+        }
+    }
+
+    /// <summary>
+    /// How far a line starts from the left edge of its frame. Word for Windows takes the edges of the frame from the grid, rounds the room beside
+    /// centred or right-aligned text to whole steps and half of an odd one down. Word for Mac moves the left edge to the grid and rounds nothing else.
+    /// A line of pictures alone is not rounded.
+    /// </summary>
+    private static double AlignRichLine(double columnLeft, double left, double available, double width, OfficeAlignment alignment, RichLineJustification justification, PdfCreateOptions options) {
+        bool center = alignment == OfficeAlignment.Center || justification.AlignCenter;
+        bool right = !center && (alignment == OfficeAlignment.Right || justification.AlignRight);
+        double room = Math.Max(0D, available - width), start = center ? room / 2D : right ? room : 0D;
+        if (options.TextPlacement is not { } placement || !justification.Segments.Exists(segment => segment.Text.Length > 0)) return start;
+        if (!placement.WholeAdvances) return start + placement.GetEdgeColumn(left) * placement.Unit - left;
+        if (!center && !right) return 0D;
+        double leftColumn = placement.GetColumn(left, columnLeft), frame = (placement.GetColumn(left + available, columnLeft) - leftColumn) * placement.Unit;
+        double columns = Math.Max(0D, placement.GetGridLine(frame - width * placement.AdvanceScale));
+        return (leftColumn + (center ? Math.Floor(columns / 2D) : columns)) * placement.Unit - left;
     }
 
     /// <summary>
