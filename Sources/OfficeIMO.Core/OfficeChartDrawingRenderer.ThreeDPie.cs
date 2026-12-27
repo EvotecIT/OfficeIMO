@@ -6,7 +6,7 @@ public static partial class OfficeChartDrawingRenderer {
     private static readonly OfficeChartSpacePoint PieLight = new(-0.43D, 0.383D, -0.413D);
     private const double PieArcStep = Math.PI / 60D;
 
-    /// <summary>How a pie is seen: the share of its width that is left of its depth, and the height of its rim.</summary>
+    /// <summary>How a pie is seen: the share of its width that is left of its depth, negative from below, and the height of its rim.</summary>
     private readonly record struct PieTilt(double Flatten, double Rim) {
         internal static PieTilt None => new(1D, 0D);
     }
@@ -36,7 +36,7 @@ public static partial class OfficeChartDrawingRenderer {
             double left = rim.Min(point => point.X), right = rim.Max(point => point.X), top = rim.Min(point => point.Y), bottom = rim.Max(point => point.Y);
             Center = new OfficePoint((left + right) / 2D, (top + bottom) / 2D);
             Radius = (right - left) / 2D;
-            Tilt = new PieTilt(Math.Max(0.05D, (bottom - top) / Math.Max(1E-9D, right - left)),
+            Tilt = new PieTilt((view.Elevation >= 0D ? 1D : -1D) * Math.Max(0.05D, (bottom - top) / Math.Max(1E-9D, right - left)),
                 Math.Abs(_camera.Project(At(Math.PI / 2D, 1D, 0D, 0D, 0D)).Y - _camera.Project(At(Math.PI / 2D, 1D, 0D, 0D, _thickness)).Y));
         }
 

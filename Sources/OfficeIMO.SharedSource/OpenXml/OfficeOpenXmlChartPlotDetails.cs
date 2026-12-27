@@ -217,7 +217,11 @@ internal static class OfficeOpenXmlChartPlotDetails {
                         UpDownBars = ReadUpDownBars(group, scheme) ?? details.UpDownBars
                     };
                     break;
+                case "line3DChart":
+                    details = details with { LineDropLines = ReadLines(group.Child(NsC, "dropLines"), scheme) ?? details.LineDropLines };
+                    break;
                 case "areaChart":
+                case "area3DChart":
                     details = details with { AreaDropLines = ReadLines(group.Child(NsC, "dropLines"), scheme) ?? details.AreaDropLines };
                     break;
                 case "bubbleChart":

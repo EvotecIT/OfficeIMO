@@ -384,10 +384,11 @@ public sealed class PowerPointChartPlotDetailsTests {
         AssertLabelsKeepApart(small, snapshot);
     }
 
-    // The combined slice of a pie with a second plot stands before the first slice, though it is the last point.
+    // The combined slice of a pie with a second plot stands before the first slice, though it is the last point,
+    // and the labels of the second pie make room only for each other.
     [Fact]
-    public void LabelOfASmallCombinedSliceKeepsApartFromTheFirstSlice() {
-        double[] shares = { .1, 99.7, .1, .1 };
+    public void CrowdedLabelsKeepApartOnBothPiesOfAPieOfPie() {
+        double[] shares = { .1, 99.6, .1, .1, .1, .0002, .0002, .1 };
         using PowerPointDocument document = PowerPointDocument.Create();
         PowerPointChart chart = document.AddSlide().AddChart(OfficeChartType.PieOfPie,
             new OfficeChartData(shares.Select((_, index) => "Label " + index).ToArray(), new[] { new OfficeSeries("Share", shares) }));
@@ -397,11 +398,11 @@ public sealed class PowerPointChartPlotDetailsTests {
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot! with { Layout = snapshot.Layout with { ShowLegend = false } });
-        OfficeDrawingText[] neighbours = drawing.Elements.OfType<OfficeDrawingText>().Where(text => text.Text is "Label 0" or "Other").ToArray();
-        Assert.Equal(2, neighbours.Length);
-        AssertLabelsKeepApart(neighbours, snapshot);
+        OfficeDrawingText[] labels = drawing.Elements.OfType<OfficeDrawingText>().Where(text => text.Text.StartsWith("Label", StringComparison.Ordinal) || text.Text == "Other").ToArray();
+        Assert.Equal(shares.Length + 1, labels.Length);
+        AssertLabelsKeepApart(labels, snapshot);
         // The slices run clockwise from the right, so the combined slice is the upper one.
-        Assert.True(neighbours.Single(text => text.Text == "Other").Y < neighbours.Single(text => text.Text == "Label 0").Y);
+        Assert.True(labels.Single(text => text.Text == "Other").Y < labels.Single(text => text.Text == "Label 0").Y);
     }
 
     private static void AssertLabelsKeepApart(OfficeDrawingText[] small, OfficeChartSnapshot snapshot) {

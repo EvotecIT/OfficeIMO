@@ -6,8 +6,8 @@
 | --- | --- |
 | 1-24 | Columns: rotation, elevation, right angles, perspective, height, depth, gaps, shapes and stacks |
 | 25-31 | Columns that stand behind each other along a series axis |
-| 32-47 | Bars and the remaining column shapes |
-| 48-55 | Lines and areas |
+| 32-45 | Bars and the remaining column shapes |
+| 46-55 | Lines and areas |
 | 56-66 | Pies: elevation, perspective, height and slices that are pulled out |
 | 67-74 | Surfaces, wireframes and contours |
 | 75-84 | Walls and floors with fills, data labels and legends |

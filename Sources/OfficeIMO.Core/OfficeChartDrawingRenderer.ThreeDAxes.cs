@@ -69,7 +69,7 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static void AddThreeDAxes(ThreeDSpace space, OfficeChartSnapshot snapshot, OfficeChartStyle style, OfficeChartLayout layout, ValueRange range,
-        IReadOnlyList<double> majorTicks, IReadOnlyList<double> minorTicks, AxisCrossings crossings, bool percentLabels, IReadOnlyList<string> seriesNames) {
+        IReadOnlyList<double> majorTicks, IReadOnlyList<double> minorTicks, AxisCrossings crossings, bool percentLabels, bool valueLabelsHigh, IReadOnlyList<string> seriesNames) {
         double height = space.Height, front = space.Front, back = space.BackWall;
         (double axisSide, double upright) = GetUprightAxis(space, crossings);
         double crossing = space.Horizontal ? crossings.Vertical : crossings.Horizontal;
@@ -86,11 +86,12 @@ public static partial class OfficeChartDrawingRenderer {
         double uprightLength = Distance(space.Project(new OfficeChartSpacePoint(axisSide, 0D, upright)), space.Project(new OfficeChartSpacePoint(axisSide, height, upright)));
 
         // The edges of the floor belong to the category axis and to the axis along the depth.
-        if (layout.ShowCategoryAxisLine && !below) {
-            if (!space.Horizontal) space.Line(floorStart, floorEnd, categoryColor, categoryWidth, categoryDash);
-            else space.Line(floorStart, floorEnd, valueColor, layout.ShowValueAxisLine ? valueWidth : 0D, valueDash);
+        if (!below) {
+            if (space.Horizontal ? layout.ShowValueAxisLine : layout.ShowCategoryAxisLine)
+                space.Line(floorStart, floorEnd, space.Horizontal ? valueColor : categoryColor, space.Horizontal ? valueWidth : categoryWidth, space.Horizontal ? valueDash : categoryDash);
             (OfficeColor? seriesColor, double seriesWidth) = GetThreeDOutline(space.View.SeriesAxis?.Line);
-            if (space.View.SeriesAxis?.Line?.ShowOutline != false)
+            // Without a series axis the edge along the depth goes with the category axis.
+            if (space.View.SeriesAxis != null ? space.View.SeriesAxis.Line?.ShowOutline != false : layout.ShowCategoryAxisLine)
                 space.Line(openStart, openEnd, seriesColor ?? AutomaticDepthAxisColor, seriesColor.HasValue ? seriesWidth : 1D);
         }
         if (inside && layout.ShowCategoryAxisLine) {
@@ -124,16 +125,22 @@ public static partial class OfficeChartDrawingRenderer {
 
         if (layout.ShowValueAxis && layout.ShowValueAxisLabels) {
             double? unit = space.Horizontal ? layout.HorizontalAxisDisplayUnitDivisor : layout.VerticalAxisDisplayUnitDivisor;
+            // High labels stand at the other end of the category axis: on the right, or above the back wall.
+            double labelSide = valueLabelsHigh ? 1D : layout.VerticalAxisTickLabelPosition == OfficeChartAxisTickLabelPosition.Low ? 0D : axisSide;
+            double labelDepth = GetCornerDepth(space, labelSide);
             string? format = space.Horizontal ? layout.HorizontalAxisNumberFormat : layout.VerticalAxisNumberFormat;
             List<(string, OfficePoint)> values = majorTicks.Select(tick => {
                 double at = GetPlotRatio(tick, range.Min, range.Max);
                 return (FormatAxisLabel(GetAxisSourceValue(tick, layout, space.Horizontal), layout, percentLabels, format, unit),
-                    space.Project(space.Horizontal ? new OfficeChartSpacePoint(at, 0D, front) : new OfficeChartSpacePoint(axisSide, at * height, upright)));
+                    space.Project(!space.Horizontal ? new OfficeChartSpacePoint(labelSide, at * height, labelDepth)
+                        : valueLabelsHigh ? new OfficeChartSpacePoint(at, height, back) : new OfficeChartSpacePoint(at, 0D, front)));
             }).ToList();
             string? units = space.Horizontal ? layout.HorizontalAxisDisplayUnitLabel : layout.VerticalAxisDisplayUnitLabel;
-            if (space.Horizontal) AddEdgeLabels(values, 4D, floorStart, floorEnd);
+            if (space.Horizontal && valueLabelsHigh)
+                AddEdgeLabels(values, -4D - GetAxisLabelBoxHeight(layout), new OfficeChartSpacePoint(0D, height, back), new OfficeChartSpacePoint(1D, height, back));
+            else if (space.Horizontal) AddEdgeLabels(values, 4D, floorStart, floorEnd);
             // Seen from above the values lie on top of each other.
-            else if (uprightLength > fontSize) AddSideLabels(values, outward);
+            else if (uprightLength > fontSize) AddSideLabels(values, labelSide == axisSide ? outward : -outward);
             if (!string.IsNullOrWhiteSpace(units) && values.Count > 0) {
                 OfficePoint last = values[values.Count - 1].Item2;
                 double unitWidth = MeasureAxisLabelWidth(units, layout) + 4D;

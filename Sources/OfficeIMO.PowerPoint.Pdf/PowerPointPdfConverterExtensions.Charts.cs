@@ -34,12 +34,14 @@ public static partial class PowerPointPdfConverterExtensions {
                     PdfCore.PdfLayoutDiagnosticKind.SimplifiedContent, "PowerPointChart", diagnostic.Message, x, y, width, height);
             }
             AddChartQualityWarning(options, slideNumber, snapshot, OfficeDrawingQualityAnalyzer.Analyze(drawing), x, y, width, height);
-            if (snapshot.ProjectionNotice != null) {
+            string? projection = snapshot.ProjectionNotice ??
+                (OfficeChartDrawingRenderer.LosesView(snapshot.Layout, options.ChartRendering.Layout) ? OfficeChartDrawingRenderer.ReplacedViewNotice : null);
+            if (projection != null) {
                 AddLayoutWarning(
                     options,
                     slideNumber,
                     "chart-flattened",
-                    snapshot.ProjectionNotice,
+                    projection,
                     PdfCore.PdfLayoutDiagnosticKind.SimplifiedContent,
                     "PowerPointChart",
                     "The shared PDF chart renderer drew a flat projection of the native chart family.",

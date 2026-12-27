@@ -29,6 +29,7 @@ public static partial class OfficeChartDrawingRenderer {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(snapshot);
         cancellationToken.ThrowIfCancellationRequested();
+        bool flattened = options != null && LosesView(snapshot.Layout, options.Layout);
         if (options != null) {
             options.Validate();
             if (options.Style != null || options.Layout != null) {
@@ -39,6 +40,9 @@ public static partial class OfficeChartDrawingRenderer {
             }
         }
         bool useMinimumCanvas = options?.ExpandToMinimumCanvas ?? true;
+        // A layout of the caller has no view.
+        if (flattened) diagnostics?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning, OfficeDiagnosticCodes.ChartFlattened,
+            ReplacedViewNotice, snapshot.Name, OfficeConversionLossKind.Approximation));
         List<ChartLabelBounds>? previousLabels = _renderPassLabels;
         HashSet<(int Series, int Point)>? previousHiddenLabels = _renderPassHiddenLabels;
         ICollection<OfficeDiagnostic>? previousDiagnostics = _renderPassDiagnostics;
@@ -56,6 +60,12 @@ public static partial class OfficeChartDrawingRenderer {
             _renderPassCulture = previousCulture;
         }
     }
+
+    internal const string ReplacedViewNotice = "The 3-D chart is drawn as a flat 2-D chart because its layout was replaced.";
+
+    /// <summary>Whether a layout that replaces the stored one leaves out the view of a 3-D chart.</summary>
+    internal static bool LosesView(OfficeChartLayout? stored, OfficeChartLayout? replacement) =>
+        stored?.PlotDetails?.ThreeD != null && replacement != null && replacement.PlotDetails?.ThreeD == null;
 
     /// <summary>Cuts a chart too small for its margins and markers at its frame, so it can be placed in another drawing.</summary>
     private static OfficeDrawing KeepInsideCanvas(OfficeDrawing drawing, string source) {
@@ -376,7 +386,7 @@ public static partial class OfficeChartDrawingRenderer {
             // The space of a 3-D chart comes closer to its labels than a flat plot does, unless its place is stored.
             double spaceLeft = plotLeft, spaceTop = plotTop, spaceWidth = plotWidth, spaceHeight = plotHeight;
             if (layout.PlotAreaLayout == null) {
-                double labelRoom = showVerticalAxisLabels ? valueAxisMajorTicks.Select(tick => MeasureAxisLabelWidth(FormatAxisLabel(GetAxisSourceValue(tick, layout, false),
+                double labelRoom = showVerticalAxisLabels && !verticalAxisLabelsHigh ? valueAxisMajorTicks.Select(tick => MeasureAxisLabelWidth(FormatAxisLabel(GetAxisSourceValue(tick, layout, false),
                     layout, valueAxisUsesPercentDefaults, layout.VerticalAxisNumberFormat, layout.VerticalAxisDisplayUnitDivisor), layout)).DefaultIfEmpty(0D).Max() : 0D;
                 spaceLeft = Math.Max(0D, barChart ? plotLeft - 4D : plotLeft - verticalAxisLabelBandReserve + labelRoom + 7D);
                 spaceTop = Math.Max(0D, plotTop - 0.5D);
@@ -396,7 +406,7 @@ public static partial class OfficeChartDrawingRenderer {
                 GetShowValueMinorGridLines(style) || (barChart ? layout.HorizontalAxisMinorTickMark : layout.VerticalAxisMinorTickMark) != OfficeChartAxisTickMark.None);
             if (surface != null) {
                 // The bands follow the steps of the axis, and those the room that their legend leaves.
-                IReadOnlyList<OfficeSeries> bands = GetSurfaceLegendEntries(layout, surface, valueAxisMajorTicks);
+                IReadOnlyList<OfficeSeries> bands = GetSurfaceLegendEntries(layout, surface, GetSurfaceLevels(axisRange, valueAxisMajorTicks));
                 if (pass < 3 && !bands.Select(band => band.Name).SequenceEqual(legendSeries.Select(band => band.Name))) {
                     // What this pass reported is reported again by the next one.
                     foreach (OfficeDiagnostic repeated in diagnostics?.Skip(reported).ToArray() ?? Array.Empty<OfficeDiagnostic>()) diagnostics!.Remove(repeated);
@@ -407,7 +417,8 @@ public static partial class OfficeChartDrawingRenderer {
                     AddSeriesLegendBand(drawing, legendSeries, 8D, contentTop + 2D, Math.Max(1D, width - 16D), style, layout, snapshot.ChartType);
             }
             (double Left, double Right) front = AddThreeDPlot(drawing, snapshot, style, layout, threeD, axisRange, valueAxisMajorTicks, valueAxisMinorTicks,
-                GetAxisCrossings(snapshot, layout, barChart, axisRange), valueAxisUsesPercentDefaults, spaceLeft, spaceTop, spaceWidth, spaceHeight, pointRendered);
+                GetAxisCrossings(snapshot, layout, barChart, axisRange), valueAxisUsesPercentDefaults, barChart ? layout.HorizontalAxisTickLabelPosition == OfficeChartAxisTickLabelPosition.High : verticalAxisLabelsHigh,
+                spaceLeft, spaceTop, spaceWidth, spaceHeight, pointRendered);
             if (replacesCategoryLabels && threeD.RightAngles && front.Right > front.Left) (tableLeft, tableWidth) = (front.Left, front.Right - front.Left);
             AddAxisTitles(drawing, layout.ShowValueAxis && !barChart ? layout.ValueAxisTitle : barChart && layout.ShowCategoryAxis ? layout.CategoryAxisTitle : null,
                 layout.ShowCategoryAxis && !barChart ? layout.CategoryAxisTitle : barChart && layout.ShowValueAxis ? layout.ValueAxisTitle : null,

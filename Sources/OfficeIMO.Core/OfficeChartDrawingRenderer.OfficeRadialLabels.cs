@@ -73,7 +73,7 @@ public static partial class OfficeChartDrawingRenderer {
         double distance = (inner + outer) / 2D;
         bool besides = false;
         if (inner <= 0D && position == OfficeChartDataLabelPosition.InsideEnd) {
-            distance = outer - OfficeSliceLabelDistance - Math.Min(label.Width / 2D / Math.Max(1E-9D, Math.Abs(x)), label.Height / 2D / seen.Flatten / Math.Max(1E-9D, Math.Abs(y)));
+            distance = outer - OfficeSliceLabelDistance - Math.Min(label.Width / 2D / Math.Max(1E-9D, Math.Abs(x)), label.Height / 2D / Math.Abs(seen.Flatten) / Math.Max(1E-9D, Math.Abs(y)));
         } else if (inner <= 0D && position != OfficeChartDataLabelPosition.Center) {
             besides = true;
             if (position != OfficeChartDataLabelPosition.OutsideEnd) {
@@ -149,8 +149,8 @@ public static partial class OfficeChartDrawingRenderer {
         double across = Math.Abs(y) < 1E-9D ? 1D : Math.Min(1D, Math.Abs(x / y) * 3.08D);
         double along = Math.Abs(x) < 1E-9D ? 1D : Math.Min(1D, Math.Abs(y / x));
         double left = item.CenterX + x * radius + Math.Sign(x) * item.Label.Width / 2D * across - item.Label.Width / 2D;
-        // Below a pie with a height the label stands under its rim.
-        double top = item.CenterY + y * radius * item.Tilt.Flatten + Math.Max(0D, y) * item.Tilt.Rim + Math.Sign(y) * item.Label.Height / 2D * along - item.Label.Height / 2D;
+        // The label keeps clear of the rim of a pie with a height.
+        double top = item.CenterY + y * radius * item.Tilt.Flatten + (Math.Max(0D, y) * item.Tilt.Rim + Math.Sign(y) * item.Label.Height / 2D * along) * Math.Sign(item.Tilt.Flatten) - item.Label.Height / 2D;
         item.Left = FitDataLabelX(drawing, left, item.Label.Width);
         item.Top = FitDataLabelY(drawing, top, item.Label.Height);
     }
@@ -198,22 +198,22 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeLabel label = item.Label;
         // No line leads to a label on the pie, or through it.
         double nearX = Math.Max(left, Math.Min(item.CenterX, left + label.Width)) - item.CenterX;
-        double nearY = Math.Max(top, Math.Min(item.CenterY, top + label.Height)) - item.CenterY;
+        double nearY = (Math.Max(top, Math.Min(item.CenterY, top + label.Height)) - item.CenterY) / item.Tilt.Flatten;
         if (nearX * nearX + nearY * nearY < item.Outer * item.Outer) return;
-        AddBentLeaderLine(drawing, label, item.Anchor, left, top, (item.CenterX, item.CenterY, Math.Cos(item.Middle), Math.Sin(item.Middle), item.Outer),
+        AddBentLeaderLine(drawing, label, item.Anchor, left, top, (item.CenterX, item.CenterY, Math.Cos(item.Middle), Math.Sin(item.Middle), item.Outer, item.Tilt.Flatten),
             lastLine: !label.Moved);
     }
 
     // The line turns level before it reaches the side of the text that faces its start.
     private static void AddBentLeaderLine(OfficeDrawing drawing, OfficeLabel label, OfficePoint start, double left, double top,
-        (double CenterX, double CenterY, double X, double Y, double Radius)? circle, bool lastLine = false) {
+        (double CenterX, double CenterY, double X, double Y, double Radius, double Flatten)? circle, bool lastLine = false) {
         bool toLeftSide = left + label.Width / 2D > start.X, boxed = HasVisibleDataLabelBox(label.Style);
         double inset = boxed ? 0D : OfficeLabelSideInset - OfficeLeaderTextGap;
         double endX = toLeftSide ? left + (boxed ? label.KeyRoom : 0D) + inset : left + label.Width - inset;
         double line = Math.Min(label.Height / 2D, OfficeLabelTopInset + 0.8D * label.LineHeight);
         double endY = top + (boxed ? label.Height / 2D : lastLine ? label.Height - line : line);
         double elbowX = endX + (toLeftSide ? -OfficeLeaderLevelLength : OfficeLeaderLevelLength);
-        if (circle is { } pie && (elbowX - pie.CenterX) * pie.X + (endY - pie.CenterY) * pie.Y < pie.Radius) return;
+        if (circle is { } pie && (elbowX - pie.CenterX) * pie.X + (endY - pie.CenterY) / pie.Flatten * pie.Y < pie.Radius) return;
         AddLeaderLine(drawing, label, start, new OfficePoint(elbowX, endY), new OfficePoint(endX, endY));
     }
 

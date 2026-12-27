@@ -1,6 +1,8 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.Pdf;
 using Xunit;
+using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.Tests;
 
@@ -54,6 +56,56 @@ public sealed class PowerPointChartThreeDTests {
         Assert.Contains("Series 4", texts);
     }
 
+    // A stored end of the axis between two steps still has its part of the surface, and deleted legend entries stay away.
+    [Fact]
+    public void BandsOfASurfaceReachTheEndOfTheAxis() {
+        OfficeChartSnapshot snapshot = Read(67, space => {
+            C.ValueAxis axis = space.Descendants<C.ValueAxis>().Single();
+            axis.Scaling!.AddChild(new C.MaxAxisValue { Val = 8.5 }, true);
+            axis.Scaling.AddChild(new C.MinAxisValue { Val = 1 }, true);
+            axis.AddChild(new C.MajorUnit { Val = 2 }, true);
+            space.Descendants<C.Legend>().Single().AddChild(new C.LegendEntry(new C.Index { Val = 1U }, new C.Delete { Val = true }), true);
+        });
+        string[] texts = OfficeChartDrawingRenderer.Render(snapshot).Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToArray();
+
+        Assert.Contains("1-3", texts);
+        Assert.DoesNotContain("3-5", texts);
+        Assert.Contains("7-8.5", texts);
+    }
+
+    // A line leaves the plot where it reaches a stored end of the axis, not at its next point, and may be asked to cross an empty point.
+    [Theory]
+    [InlineData(20D, OfficeChartBlankDisplay.Gap, 0.5D)]
+    [InlineData(null, OfficeChartBlankDisplay.Gap, 0D)]
+    [InlineData(null, OfficeChartBlankDisplay.Span, 2D)]
+    public void RibbonsEndAtTheAxisAndCrossEmptyPointsWhenAsked(double? second, OfficeChartBlankDisplay blanks, double categories) {
+        OfficeChartSnapshot stored = Read(86);
+        var values = new OfficeSeries("Values", new[] { 0D, second ?? double.NaN, 0D }) { Color = OfficeColor.Red };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B", "C" }, new[] { values })) {
+            Width = stored.Width,
+            Height = stored.Height,
+            Style = stored.Style,
+            Layout = stored.Layout with { VerticalAxisMinimum = 0D, VerticalAxisMaximum = 10D, BlankDisplay = blanks, ShowLegend = false }
+        });
+        OfficeDrawingShape[] ribbon = drawing.Shapes.Where(item => item.Shape.StrokeColor == OfficeColor.Red).ToArray();
+
+        double category = drawing.Elements.OfType<OfficeDrawingText>().Single(text => text.Text == "B").X - drawing.Elements.OfType<OfficeDrawingText>().Single(text => text.Text == "A").X;
+        Assert.Equal(categories, ribbon.Select(item => item.Shape.Width / category).DefaultIfEmpty(0D).Max(), 1);
+    }
+
+    // What a 3-D chart leaves out, or a caller's layout takes away, is reported.
+    [Fact]
+    public void OmittedDropLinesAndAReplacedViewAreReported() {
+        using PowerPointDocument document = PowerPointDocument.Load(Fixture);
+        PowerPointChart chart = document.Slides[45].Charts.Single();
+        PowerPointPackageFixture.EditChartSpace(chart, space => space.Descendants<C.Line3DChart>().Single().AddChild(new C.DropLines(), true));
+
+        Assert.Contains(chart.ToImage().Diagnostics, item => item.Code == OfficeDiagnosticCodes.ChartApproximation && item.Message.StartsWith("Drop lines", StringComparison.Ordinal));
+        var replaced = new OfficeChartRenderOptions { Layout = new OfficeChartLayout { ShowLegend = false } };
+        Assert.Contains(chart.ToImage(new OfficeChartImageExportOptions { ChartRendering = replaced }).Diagnostics, item => item.Code == OfficeDiagnosticCodes.ChartFlattened);
+        Assert.Contains(document.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions { ChartRendering = replaced }).Warnings, item => item.Code == OfficeDiagnosticCodes.ChartFlattened);
+    }
+
     // No view is flattened, and what stays approximate says so. A chart that is too small for its parts is still drawn.
     [Fact]
     public void EveryViewIsDrawnWithDepthAtAnySize() {
@@ -62,7 +114,8 @@ public sealed class PowerPointChartThreeDTests {
         foreach (PowerPointSlide slide in document.Slides) {
             PowerPointChart chart = slide.Charts.Single();
             OfficeImageExportResult image = chart.ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg });
-            reported.AddRange(image.Diagnostics.Select(item => item.Code + ": " + item.Message));
+            // Which fonts are installed is not up to the chart.
+            reported.AddRange(image.Diagnostics.Where(item => item.Code.StartsWith("chart", StringComparison.Ordinal)).Select(item => item.Code + ": " + item.Message));
 
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
             foreach ((double width, double height) in new[] { (1D, 1D), (12D, 90D), (90D, 12D), (60D, 45D) })
@@ -73,9 +126,11 @@ public sealed class PowerPointChartThreeDTests {
 
     private static string Fixture => Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "Charts", "ThreeD", "three-d.pptx");
 
-    private static OfficeChartSnapshot Read(int slide) {
+    private static OfficeChartSnapshot Read(int slide, Action<C.ChartSpace>? edit = null) {
         using PowerPointDocument document = PowerPointDocument.Load(Fixture);
-        Assert.True(document.Slides[slide - 1].Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        PowerPointChart chart = document.Slides[slide - 1].Charts.Single();
+        if (edit != null) PowerPointPackageFixture.EditChartSpace(chart, edit);
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
         return snapshot!;
     }
 

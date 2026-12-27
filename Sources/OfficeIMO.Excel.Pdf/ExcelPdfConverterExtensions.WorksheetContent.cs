@@ -214,6 +214,8 @@ namespace OfficeIMO.Excel.Pdf {
                         $"Worksheet chart '{GetChartDisplayName(snapshot)}' was not exported because it does not contain renderable chart categories and series.",
                         OfficeConversionLossKind.Omission);
                 } else if (IsSupportedChartSnapshot(snapshot, out string? unsupportedReason, out List<(string Code, string Message)> approximationWarnings)) {
+                    if (OfficeChartDrawingRenderer.LosesView(snapshot.Layout, options.ChartRendering.Layout))
+                        approximationWarnings.Add((OfficeDiagnosticCodes.ChartFlattened, OfficeChartDrawingRenderer.ReplacedViewNotice));
                     charts.Add(new WorksheetChartExportData(snapshot));
                     IReadOnlyList<string> undrawn = chart.GetUndrawnWords();
                     if (undrawn.Count > 0) AddWarning(options, sheetName, "worksheet-chart",

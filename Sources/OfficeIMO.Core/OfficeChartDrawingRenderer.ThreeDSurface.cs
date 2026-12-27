@@ -11,12 +11,23 @@ public static partial class OfficeChartDrawingRenderer {
         return colors != null && colors.Count > 0 ? colors[band % colors.Count] : GetSeriesColor(band);
     }
 
+    /// <summary>Where the bands of a surface begin and end: at the steps of the value axis, and at its ends where those have no mark.</summary>
+    private static IReadOnlyList<double> GetSurfaceLevels(ValueRange range, IReadOnlyList<double> ticks) {
+        if (ticks.Count == 0) return ticks;
+        double least = Math.Abs(range.Max - range.Min) * 1E-6D;
+        var levels = new List<double>(ticks);
+        if (ticks[0] - range.Min > least) levels.Insert(0, range.Min);
+        if (range.Max - ticks[ticks.Count - 1] > least) levels.Add(range.Max);
+        return levels;
+    }
+
     /// <summary>The legend of a surface chart, which lists its bands.</summary>
     private static IReadOnlyList<OfficeSeries> GetSurfaceLegendEntries(OfficeChartLayout layout, OfficeChartSurface surface, IReadOnlyList<double> ticks) {
         return Enumerable.Range(0, Math.Max(0, ticks.Count - 1)).Select(band => {
             OfficeColor color = GetBandColor(surface, band, ticks.Count - 1);
             return new OfficeSeries(Format(ticks[band]) + "-" + Format(ticks[band + 1]), Array.Empty<double>()) {
                 Color = color,
+                ShowInLegend = surface.HiddenLegendEntries?.Contains(band) != true,
                 SeriesStyle = surface.Wireframe ? new OfficeChartPointStyle(noFill: true, outlineColor: color, outlineWidth: OfficeLength.Points(0.75D)) : null,
                 ChartType = OfficeChartType.ColumnClustered
             };
@@ -34,7 +45,8 @@ public static partial class OfficeChartDrawingRenderer {
         }
         double[] levels = ticks.Select(tick => GetPlotRatio(tick, range.Min, range.Max)).ToArray();
         int step = 1;
-        while ((double)((columns - 1) / step) * ((rows - 1) / step) > MaximumSurfaceCells) step++;
+        // The last point is always drawn, so a rest counts as a cell.
+        while (Math.Ceiling((columns - 1D) / step) * Math.Ceiling((rows - 1D) / step) > MaximumSurfaceCells) step++;
         if (step > 1) ReportRenderApproximation(snapshot.Name, "A surface with very many points is drawn from every " + step.ToString(LabelCulture) + "th of them.");
         int[] across = Pick(columns), along = Pick(rows);
         var points = new OfficeChartSpacePoint[along.Length, across.Length];

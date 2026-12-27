@@ -47,5 +47,6 @@ internal sealed record OfficeChartSeriesAxis(bool ShowLabels, OfficeChartPointSt
 /// <param name="Wireframe">Whether only the edges are drawn, in the colours of the bands.</param>
 /// <param name="AutomaticColors">The automatic colours of the bands by the number of bands.</param>
 /// <param name="Bands">The stored formatting of single bands.</param>
+/// <param name="HiddenLegendEntries">The bands whose legend entries are deleted.</param>
 internal sealed record OfficeChartSurface(bool Wireframe, IReadOnlyList<IReadOnlyList<OfficeColor>> AutomaticColors,
-    IReadOnlyDictionary<int, OfficeChartPointStyle>? Bands);
+    IReadOnlyDictionary<int, OfficeChartPointStyle>? Bands, IReadOnlyCollection<int>? HiddenLegendEntries = null);
