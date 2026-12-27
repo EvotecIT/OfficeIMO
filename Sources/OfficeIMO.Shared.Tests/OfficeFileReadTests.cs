@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+using OfficeIMO.Internal;
 using Xunit;
 
 namespace OfficeIMO.Shared.Tests;
@@ -62,6 +64,52 @@ public sealed class OfficeFileReadTests : IDisposable {
         Assert.Equal(expected, OfficeFile.IsSameOrInside(Path.Combine(_root, path), docs));
         Assert.Equal(expected, OfficeFile.IsSameOrInside(Path.Combine(_root, path), docs + Path.DirectorySeparatorChar));
     }
+
+    [Fact]
+    public void AFolderThatDiffersOnlyInLetterCaseIsOutsideOnLinux() {
+        // An empty folder on tmpfs gives no hint about letter case, so the platform's rule decides.
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Linux) || !Directory.Exists("/dev/shm")) return;
+        string root = Path.Combine("/dev/shm", "officeimo-read-" + Guid.NewGuid().ToString("N"));
+        string docs = Directory.CreateDirectory(Path.Combine(root, "docs")).FullName;
+        try {
+            string other = Directory.CreateDirectory(Path.Combine(root, "DOCS")).FullName;
+            Assert.False(OfficeFile.IsSameOrInside(Path.Combine(other, "image.png"), docs));
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+#if NET
+    [Fact]
+    public void LinksAreFollowedWithoutFileIdentities() {
+        string docs = Directory.CreateDirectory(Path.Combine(_root, "docs")).FullName;
+        string outside = Directory.CreateDirectory(Path.Combine(_root, "outside")).FullName;
+        string inside = Directory.CreateDirectory(Path.Combine(docs, "images")).FullName;
+        string leaving = Path.Combine(docs, "leaving"), staying = Path.Combine(docs, "staying"), alias = Path.Combine(_root, "alias");
+        LinkFolder(leaving, outside);
+        LinkFolder(staying, inside);
+        LinkFolder(alias, docs);
+        try {
+            Assert.False(OfficePathIdentity.IsContainedInByRuntimeLinks(Path.Combine(leaving, "logo.png"), docs));
+            Assert.True(OfficePathIdentity.IsContainedInByRuntimeLinks(Path.Combine(staying, "logo.png"), docs));
+            Assert.True(OfficePathIdentity.IsContainedInByRuntimeLinks(Path.Combine(docs, "logo.png"), alias));
+            Assert.False(OfficePathIdentity.IsContainedInByRuntimeLinks(docs + "-old", docs));
+        } finally {
+            foreach (string link in new[] { leaving, staying, alias }) Directory.Delete(link);
+        }
+    }
+
+    private static void LinkFolder(string link, string target) {
+        try {
+            Directory.CreateSymbolicLink(link, target);
+        } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
+            // Windows allows links only in developer mode or as an administrator. A junction needs neither.
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{target}\"") { CreateNoWindow = true, RedirectStandardOutput = true })!;
+            process.WaitForExit();
+            Assert.Equal(0, process.ExitCode);
+        }
+    }
+#endif
 
     private sealed class ForwardStream(long length) : Stream {
         private bool _open = true;

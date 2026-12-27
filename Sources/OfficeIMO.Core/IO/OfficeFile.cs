@@ -229,20 +229,14 @@ public static class OfficeFile {
     }
 
     /// <summary>Whether <paramref name="path"/> is <paramref name="folder"/> or inside it, for example before opening a path that a document names.</summary>
-    /// <remarks>
-    /// Links are followed, so a link inside the folder that points elsewhere is outside, and neither path has to exist. Android and
-    /// browsers can't follow links, so only the full paths are compared there.
-    /// </remarks>
+    /// <remarks>Links are followed, so a link inside the folder that points elsewhere is outside. Neither path has to exist.</remarks>
     /// <param name="path">The path to check. A relative path starts at the current directory, not at <paramref name="folder"/>.</param>
     /// <param name="folder">The folder that must contain it.</param>
     /// <exception cref="IOException">A link in one of the paths can't be followed, so the answer isn't known.</exception>
     public static bool IsSameOrInside(string path, string folder) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
-        if (OfficePathIdentity.SupportsPhysicalIdentity) return OfficePathIdentity.IsSameOrDescendant(path, folder);
-        string root = OfficeRuntimeCompatibility.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
-        string full = OfficeRuntimeCompatibility.TrimEndingDirectorySeparator(Path.GetFullPath(path));
-        return full == root || full.StartsWith(root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.Ordinal);
+        return OfficePathIdentity.IsContainedIn(path, folder);
     }
 
     private const string ReadLimitOwner = "file";

@@ -82,9 +82,9 @@ public sealed class OfficeImageSourcePolicy {
     /// </summary>
     internal bool AcceptsLocalFile(string path, string? defaultDirectory = null) {
         if (!IncludeLocalFiles) return false;
-        if (AllowedDirectories.Count == 0) return defaultDirectory == null || OfficePathIdentity.IsSameOrDescendant(path, defaultDirectory);
+        if (AllowedDirectories.Count == 0) return defaultDirectory == null || OfficePathIdentity.IsContainedIn(path, defaultDirectory);
         try {
-            return AllowedDirectories.Any(root => OfficePathIdentity.IsSameOrDescendant(path, root));
+            return AllowedDirectories.Any(root => OfficePathIdentity.IsContainedIn(path, root));
         } catch (Exception error) when (error is ArgumentException or NotSupportedException or IOException or UnauthorizedAccessException) {
             return false;
         }

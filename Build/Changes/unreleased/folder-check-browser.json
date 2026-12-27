@@ -4,5 +4,5 @@
   "packages": [
     "OfficeIMO.Core"
   ],
-  "description": "`OfficeFile.IsSameOrInside` compares the full paths on Android and in browsers, which can't follow links, instead of throwing `PlatformNotSupportedException`."
+  "description": "`OfficeFile.IsSameOrInside` works on Android and in browsers instead of throwing `PlatformNotSupportedException`. On Linux, it no longer accepts a folder whose name differs only in letter case when the file system doesn't say how it compares names."
 }

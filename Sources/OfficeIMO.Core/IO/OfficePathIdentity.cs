@@ -97,7 +97,63 @@ namespace OfficeIMO.Internal {
         internal static StringComparison GetComparison(string path) =>
             IsCaseInsensitiveFileSystem(path) ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
-        internal static bool IsSameOrDescendant(string candidatePath, string rootPath) {
+        /// <summary>Whether a path may lie in a folder that must not be touched, such as the source of a conversion.</summary>
+        /// <remarks>When the file system does not tell whether it ignores letter case, names that differ only in case count as the same.</remarks>
+        internal static bool IsSameOrDescendant(string candidatePath, string rootPath) =>
+            IsSameOrDescendant(candidatePath, rootPath, IsPotentiallyCaseInsensitiveFileSystem);
+
+        /// <summary>Whether a path certainly lies in a folder, so that a file named by a document may be opened.</summary>
+        /// <remarks>
+        /// When the file system does not tell whether it ignores letter case, the platform's usual rule applies. Platforms without
+        /// file identities follow links through the runtime.
+        /// </remarks>
+        internal static bool IsContainedIn(string candidatePath, string rootPath) => SupportsPhysicalIdentity
+            ? IsSameOrDescendant(candidatePath, rootPath, IsCaseInsensitiveFileSystem)
+            : IsContainedInByRuntimeLinks(candidatePath, rootPath);
+
+        internal static bool IsContainedInByRuntimeLinks(string candidatePath, string rootPath) {
+            string candidate = ResolveRuntimeLinks(candidatePath);
+            string root = ResolveRuntimeLinks(rootPath);
+            return string.Equals(candidate, root, StringComparison.Ordinal) ||
+                candidate.StartsWith(DirectoryPrefix(root), StringComparison.Ordinal);
+        }
+
+        private static string ResolveRuntimeLinks(string path) {
+            string fullPath = Path.GetFullPath(path);
+            for (int links = 0; links < 40; links++) {
+                if (!TryReplaceFirstLink(fullPath, out string resolved)) return TrimEndingDirectorySeparators(fullPath);
+                fullPath = resolved;
+            }
+            throw new IOException("Linked path resolution exceeded the supported depth.");
+        }
+
+        private static bool TryReplaceFirstLink(string fullPath, out string resolved) {
+            string current = Path.GetPathRoot(fullPath) ?? string.Empty;
+            string[] segments = fullPath.Substring(current.Length).Split(
+                new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar }, StringSplitOptions.RemoveEmptyEntries);
+            for (int index = 0; index < segments.Length; index++) {
+                string parent = current;
+                current = Path.Combine(parent, segments[index]);
+#if NET8_0_OR_GREATER
+                string? target = new FileInfo(current).LinkTarget;
+                if (target == null) continue;
+                resolved = Path.GetFullPath(Path.Combine(parent, target));
+                for (int rest = index + 1; rest < segments.Length; rest++) resolved = Path.Combine(resolved, segments[rest]);
+                return true;
+#else
+                try {
+                    if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                        throw new IOException("Could not safely resolve linked path '" + current + "'.");
+                } catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException) {
+                    break;
+                }
+#endif
+            }
+            resolved = fullPath;
+            return false;
+        }
+
+        private static bool IsSameOrDescendant(string candidatePath, string rootPath, Func<string, bool> ignoresCase) {
             string candidate = ResolvePhysicalPath(candidatePath);
             string root = ResolvePhysicalPath(rootPath);
             if (TryGetPathMetadata(root, out OfficeFileMetadata rootMetadata) &&
@@ -105,7 +161,7 @@ namespace OfficeIMO.Internal {
                 return true;
             }
 
-            bool caseInsensitive = IsPotentiallyCaseInsensitiveFileSystem(root);
+            bool caseInsensitive = ignoresCase(root);
             string normalizedCandidate = Normalize(candidate, caseInsensitive);
             string normalizedRoot = TrimEndingDirectorySeparators(Normalize(root, caseInsensitive));
             if (string.Equals(normalizedCandidate, normalizedRoot, StringComparison.Ordinal)) return true;
