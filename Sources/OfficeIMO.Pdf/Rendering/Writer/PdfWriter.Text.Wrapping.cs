@@ -1938,12 +1938,13 @@ internal static partial class PdfWriter {
             // Measuring all the remaining text for every line takes too long in a long token. A start of it that is much
             // wider than the line tells that it doesn't fit.
             bool IsFarTooWide(int length, double availableWidth) {
-                // Negative spacing can make the text narrower again, by at most the spacing for each character that follows.
+                // Negative spacing can make this part or a longer one narrower again, by at most the spacing for each
+                // character that follows in the token.
                 double narrowing = Math.Min(0D, currentRunCharacterSpacing);
                 for (int probe = 256; probe < length; probe *= 2) {
                     int end = position + probe;
                     if (char.IsHighSurrogate(token[end - 1])) end--;
-                    if (MeasurePlannedChunk(token.Substring(position, end - position)) + narrowing * (length - probe + 1)
+                    if (MeasurePlannedChunk(token.Substring(position, end - position)) + narrowing * (token.Length - end + 1)
                         > availableWidth * 2D + runFontSize) return true;
                 }
                 return false;

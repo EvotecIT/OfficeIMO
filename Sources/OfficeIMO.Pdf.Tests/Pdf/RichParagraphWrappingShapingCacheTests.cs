@@ -72,8 +72,8 @@ namespace OfficeIMO.Tests.Pdf {
 
         [Fact]
         public void WrapRichRuns_KeepsALongPartThatNegativeSpacingMakesFit() {
-            // The first 256 characters are far wider than the line. The narrow ones after them take the width back.
-            string part = new string('W', 256) + new string('i', 400) + ":";
+            // The part up to the first colon is far wider than the line. The narrow characters after it take the width back.
+            string part = new string('W', 256) + ":" + new string('i', 400) + ":";
             PdfTextRun run = PdfTextRun.Create(part + new string('W', 256)).WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(-6D));
 
             object result = InvokeWrapRichRunsWithOptions(new[] { run }, 100D, 12D, PdfStandardFont.Helvetica, new PdfCreateOptions());
