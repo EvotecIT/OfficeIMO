@@ -73,7 +73,7 @@ namespace OfficeIMO.Visio {
                     OfficePoint pagePoint = transform.PagePoint(point.X, point.Y);
                     return ToRaster(page, pagePoint.X, pagePoint.Y, canvas.Projection);
                 }
-                DrawShadow(canvas, VisioShadowOutlines.Create(shape, canvas.Projection.DrawingToPhysical, options.InheritedGeometry),
+                DrawShadow(canvas, VisioShadowOutlines.Create(shape, canvas.Projection.DrawingToPhysical),
                     Map, Map((shape.LocPinXInches, shape.LocPinYInches)));
             }
             if (foreign) {

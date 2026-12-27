@@ -112,6 +112,30 @@ public sealed partial class VisioPageAppearanceTests {
         document.Pages[0].ToDrawing(new VisioDrawingOptions { MaxGeometryPoints = 100 });
     }
 
+    [Fact]
+    public void AShadowDoesNotCountTheOutlinesOfAMasterAgain() {
+        string cells = "<Cell N='NoFill' V='0'/><Cell N='NoLine' V='0'/><Cell N='NoShow' V='0'/><Cell N='NoSnap' V='0'/><Cell N='NoQuickDrag' V='0'/>";
+        VisioDocument document = Open($"<Shape ID='1' Type='Shape' Master='7'>{Frame}{Shadow}<Cell N='FillPattern' V='1'/><Cell N='FillForegnd' V='#112233'/><Cell N='LinePattern' V='0'/></Shape>",
+            $"<Shape ID='5' Type='Shape'>{Frame}{Outline.Replace("<Section N='Geometry' IX='0'>", "<Section N='Geometry' IX='0'>" + cells)}</Shape>");
+
+        // The master has nine rows and cells. The shape and its shadow draw at most five points each.
+        OfficeConversionReport? report = null;
+        OfficeDrawing drawing = document.Pages[0].ToDrawing(new VisioDrawingOptions { MaxGeometryPoints = 12, OnReport = value => report = value });
+
+        Assert.DoesNotContain(report!.Diagnostics, diagnostic => diagnostic.Code == "VISIO_DRAWING_SHADOW_LIMIT");
+        Assert.Contains(drawing.Shapes, item => item.Shape.FillColor == OfficeColor.Parse("#334455"));
+    }
+
+    [Fact]
+    public void ATransparentLineDrawsNoArrowheadButItsShadowHasOne() {
+        OfficeDrawing Scene(string arrow) => Open($"<Shape ID='1' Type='Shape'>{Frame}{Shadow}<Cell N='FillPattern' V='0'/><Cell N='LineWeight' V='0.02'/><Cell N='LinePattern' V='1'/><Cell N='LineColorTrans' V='1'/><Cell N='EndArrow' V='{arrow}'/>" +
+            "<Section N='Geometry' IX='0'><Row T='MoveTo' IX='1'><Cell N='X' V='0'/><Cell N='Y' V='0'/></Row><Row T='LineTo' IX='2'><Cell N='X' V='2'/><Cell N='Y' V='0'/></Row></Section></Shape>").Pages[0].ToDrawing();
+
+        Assert.Single(Scene("0").Shapes);
+        Assert.Equal(2, Scene("4").Shapes.Count);
+        Assert.All(Scene("4").Shapes, item => Assert.Equal(OfficeColor.Parse("#334455"), item.Shape.FillColor ?? item.Shape.StrokeColor));
+    }
+
     [Theory]
     [InlineData("2", 1)]
     [InlineData("41", 0)]

@@ -73,16 +73,22 @@ internal sealed class VisioShadowOutlines {
     internal double Weight { get; }
     internal int LinePattern { get; }
 
-    internal static VisioShadowOutlines? Create(VisioShape shape, double drawingToPhysical, VisioInheritedGeometryBudget budget) {
+    internal static VisioShadowOutlines? Create(VisioShape shape, double drawingToPhysical) {
         if (shape.Shadow == null) return null;
-        if (!VisioLineRendering.TryGetOutlines(shape, drawingToPhysical, budget, out List<VisioShapeGeometryPath> paths, out List<VisioArrowOutline> arrows, transparentLine: true)) {
+        // The outlines a shape takes from its master count where the shape itself is drawn, not again for its shadow.
+        if (!VisioLineRendering.TryGetOutlines(shape, drawingToPhysical, new VisioInheritedGeometryBudget(), out List<VisioShapeGeometryPath> paths, out List<VisioArrowOutline> arrows, transparentLine: true)) {
             string kind = VisioShapeGeometry.ResolveRenderKind(shape);
             paths = new List<VisioShapeGeometryPath> { kind is "ellipse" or "circle"
                 ? VisioShapeGeometry.CreateBuiltinEllipsePath(shape) : VisioShapeGeometry.GetBuiltinClosedGeometry(shape, kind) };
         }
-        // A fully transparent fill or line still casts its shadow.
-        return Create(shape.Shadow, paths, arrows, shape.FillPattern != 0, shape.LinePattern != 0 && shape.HasLineWeight, shape.LineWeight, shape.LinePattern);
+        return Create(shape, paths, arrows);
     }
+
+    /// <summary>The shadow of outlines that were already read, with the arrowheads of a transparent line.</summary>
+    internal static VisioShadowOutlines? Create(VisioShape shape, List<VisioShapeGeometryPath> paths, List<VisioArrowOutline> arrows) =>
+        // A fully transparent fill or line still casts its shadow.
+        shape.Shadow == null ? null : Create(shape.Shadow, paths, arrows, shape.FillPattern != 0,
+            shape.LinePattern != 0 && shape.HasLineWeight, shape.LineWeight, shape.LinePattern);
 
     internal static VisioShadowOutlines? Create(VisioConnector connector, List<VisioShapeGeometryPath> paths, List<VisioArrowOutline> arrows) =>
         connector.Shadow == null ? null : Create(connector.Shadow, paths, arrows, connector.LoadedFillPattern != 0,
