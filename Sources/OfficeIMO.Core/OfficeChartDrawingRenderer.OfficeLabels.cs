@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace OfficeIMO.Drawing;
 
 // Data labels of charts read from an Office file, placed as measured in PowerPoint's output.
@@ -136,15 +138,26 @@ public static partial class OfficeChartDrawingRenderer {
         bool hasCellText = settings?.CellTexts?.TryGetValue(pointIndex, out cellText) == true;
         if (settings?.Text is { } typed) {
             var texts = new List<OfficeLabelText>();
+            var alike = new StringBuilder();
+            OfficeLabelText look = default;
             foreach (OfficeChartLabelRun run in typed) {
                 var text = new OfficeLabelText(Resolve(run).Replace("\r\n", "\n").Replace('\r', '\n'), 0D, run.FontSize ?? fontSize,
                     string.IsNullOrWhiteSpace(run.FontFamily) ? fontFamily : run.FontFamily!, run.FontStyle ?? fontStyle, run.Color ?? color);
                 // Runs that look alike are drawn as one text.
-                if (texts.Count > 0 && texts[texts.Count - 1] with { Text = text.Text } == text)
-                    texts[texts.Count - 1] = text with { Text = texts[texts.Count - 1].Text + text.Text };
-                else if (text.Text.Length > 0) texts.Add(text);
+                if (text.Text.Length == 0) continue;
+                if (look != text with { Text = string.Empty }) {
+                    AddAlike();
+                    look = text with { Text = string.Empty };
+                }
+                alike.Append(text.Text);
             }
+            AddAlike();
             return texts;
+
+            void AddAlike() {
+                if (alike.Length > 0) texts.Add(look with { Text = alike.ToString() });
+                alike.Clear();
+            }
         }
 
         var parts = new List<string>(6);
@@ -242,8 +255,10 @@ public static partial class OfficeChartDrawingRenderer {
     // Office ends the text of a label that is too small for it with an ellipsis.
     private static void CutOfficeLabelLines(List<List<OfficeLabelText>> lines, int count, double available) {
         if (lines.Count <= count) return;
+        List<OfficeLabelText> last = lines[count - 1], next = lines.Skip(count).FirstOrDefault(line => line.Count > 0) ?? last;
         lines.RemoveRange(count, lines.Count - count);
-        List<OfficeLabelText> last = lines[count - 1];
+        // An empty line shows the ellipsis in the look of the text that is left out.
+        if (last.Count == 0 && next.Count > 0) last.Add(next[0] with { Text = string.Empty, Width = 0D });
         double before = GetOfficeLineWidth(last);
         for (int index = last.Count - 1; index >= 0; index--) {
             OfficeLabelText run = last[index];

@@ -155,17 +155,11 @@ public static partial class OfficeChartDrawingRenderer {
         List<OfficeSliceLabel> beside = labels.Where(item => item.Displaceable).ToList();
         const double turn = Math.PI / 180D;
         bool crowded = beside.Count > 1;
-        // Two labels are one pair, whose first one stands before the other in clockwise order.
-        int start = 0, end = beside.Count;
-        if (end == 2) {
-            start = beside[1].Middle - beside[0].Middle > Math.PI ? 1 : 0;
-            end = start + 1;
-        }
         for (int pass = 0; crowded && pass < 180; pass++) {
             crowded = false;
-            for (int index = start; index < end; index++) {
+            for (int index = 0; index < beside.Count; index++) {
                 OfficeSliceLabel first = beside[index], second = beside[(index + 1) % beside.Count];
-                if (first == second || first.CenterX != second.CenterX || !Overlap(first, second)) continue;
+                if (first == second || first.CenterX != second.CenterX || !Follows(first, second) || !Overlap(first, second)) continue;
                 crowded = true;
                 first.Angle -= turn;
                 second.Angle += turn;
@@ -179,6 +173,12 @@ public static partial class OfficeChartDrawingRenderer {
             if ((item.Label.Moved || item.Displaceable && item.Displaced) && item.Label.Layout.ShowDataLabelLeaderLines)
                 AddSliceLeaderLine(drawing, item, left, top);
             DrawOfficeLabel(drawing, item.Label, left, top);
+        }
+
+        // The last label is no neighbour of the first one across a large slice. Pushing that pair too would undo the turns of the others.
+        static bool Follows(OfficeSliceLabel first, OfficeSliceLabel second) {
+            double between = second.Middle - first.Middle;
+            return between - Math.Floor(between / (Math.PI * 2D)) * Math.PI * 2D <= Math.PI;
         }
 
         // Only the texts keep apart, not the room around them.

@@ -360,24 +360,30 @@ public sealed class PowerPointChartPlotDetailsTests {
         Assert.True(right <= label.X + 1D, right + " > " + label.X);
     }
 
-    // Two small slices are one pair, also when the pie starts between them.
+    // Neighbouring small slices push their labels apart, also when the pie starts between them.
     [Theory]
-    [InlineData(1, 1, 98)]
-    [InlineData(1, 98, 1)]
-    public void LabelsOfTwoSmallSlicesKeepApart(double first, double second, double third) {
+    [InlineData(1D, 1D, 98D)]
+    [InlineData(1D, 98D, 1D)]
+    [InlineData(.1, .1, .1, 99.7)]
+    [InlineData(.1, 99.7, .1, .1)]
+    [InlineData(.1, .1, .1, .1, 99.6)]
+    public void LabelsOfNeighbouringSmallSlicesKeepApart(params double[] shares) {
         using PowerPointDocument document = PowerPointDocument.Create();
         PowerPointChart chart = document.AddSlide().AddChart(OfficeChartType.Pie,
-            new OfficeChartData(new[] { "Label one", "Label two", "Label three" }, new[] { new OfficeSeries("Share", new[] { first, second, third }) }));
+            new OfficeChartData(shares.Select((_, index) => "Label " + index).ToArray(), new[] { new OfficeSeries("Share", shares) }));
         chart.DataLabels(showValue: false, showCategoryName: true).DataLabelPosition(OfficeChartDataLabelPosition.BestFit);
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot! with { Layout = snapshot.Layout with { ShowLegend = false } });
-        string large = second > 1D ? "Label two" : "Label three";
+        string large = "Label " + Array.IndexOf(shares, shares.Max());
         OfficeDrawingText[] small = drawing.Elements.OfType<OfficeDrawingText>().Where(text => text.Text.StartsWith("Label", StringComparison.Ordinal) && text.Text != large).ToArray();
-        Assert.Equal(2, small.Length);
-        double across = Math.Abs(small[0].X + small[0].Width / 2D - small[1].X - small[1].Width / 2D), down = Math.Abs(small[0].Y - small[1].Y);
-        double width = snapshot.Layout.DataLabelFontSize.ToPoints() * 3.5D, height = snapshot.Layout.DataLabelFontSize.ToPoints() * .9D;
-        Assert.True(across >= width || down >= height, across + ", " + down);
+        Assert.Equal(shares.Length - 1, small.Length);
+        double width = snapshot.Layout.DataLabelFontSize.ToPoints() * 3.2D, height = snapshot.Layout.DataLabelFontSize.ToPoints() * .9D;
+        for (int one = 0; one < small.Length; one++)
+            for (int other = 0; other < one; other++) {
+                double across = Math.Abs(small[one].X + small[one].Width / 2D - small[other].X - small[other].Width / 2D), down = Math.Abs(small[one].Y - small[other].Y);
+                Assert.True(across >= width || down >= height, small[one].Text + ", " + small[other].Text + ": " + across + ", " + down);
+            }
     }
 
     // A range without its texts is reported, and a field whose stored text is empty keeps its own colour.
@@ -433,6 +439,27 @@ public sealed class PowerPointChartPlotDetailsTests {
         double[] full = letters.Where(text => text.Y < end.Y - 1D).Select(text => text.X + text.Width).ToArray();
         Assert.NotEmpty(full);
         Assert.True(end.X + end.Width <= full.Max() + 3D, end.X + end.Width + " > " + full.Max());
+    }
+
+    // An empty first paragraph keeps its line, which shows the ellipsis when the label has no room for more.
+    [Theory]
+    [InlineData(0.5, "Note")]
+    [InlineData(0.001, "…")]
+    public void LabelsKeepAnEmptyFirstParagraph(double height, string expected) {
+        using PowerPointDocument document = PowerPointDocument.Load(Path.Combine(FixtureFolder, "DataLabels", "label-fields.pptx"));
+        PowerPointChart chart = document.Slides[38].Charts.Single();
+        PowerPointPackageFixture.EditChartSpace(chart, space => {
+            C.DataLabel label = space.Descendants<C.DataLabel>().First();
+            label.RemoveAllChildren<C.ChartText>();
+            label.AddChild(new C.ChartText("<c:tx xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><c:rich><a:bodyPr/>" +
+                "<a:p/><a:p><a:r><a:t>Note</a:t></a:r></a:p></c:rich></c:tx>"), true);
+            foreach (var item in label.Descendants().Where(element => element.LocalName == "h").ToArray())
+                item.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("val", string.Empty, height.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        });
+
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        Assert.Equal("\nNote", string.Concat(snapshot!.Layout.DataLabelOverrides!.Values.Single(label => label.Text?.Any(run => run.Text == "Note") == true).Text!.Select(run => run.Text)));
+        Assert.Equal(expected, OfficeChartDrawingRenderer.Render(snapshot).Elements.OfType<OfficeDrawingText>().Single(text => text.Text is "Note" or "…").Text);
     }
 
     // Labels that break or cut a long word keep characters of two code units whole, whatever stands before them.

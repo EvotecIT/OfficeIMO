@@ -166,6 +166,7 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
                 OfficeXmlNode seriesLabels = series.Child(NsC, "dLbls");
                 LabelLayout inherited = group.WithCellTexts(ReadCellTexts(series, shown, out bool missingTexts));
                 LabelLayout effective = seriesLabels.IsNone ? inherited : ReadLabelSet(chart, seriesLabels, inherited, radial, scheme);
+                // Labels that show nothing but cell texts are not visible without them, and are reported too.
                 bool needsTexts = effective.RangeText;
                 if (effective.Visible) {
                     Select(effective);
@@ -233,8 +234,10 @@ internal static partial class OfficeOpenXmlChartSeriesReader {
             Dictionary<string, string>? cellFields = null;
             // The formats are in the order of the runs, without those that have no text.
             int next = 0;
+            bool follows = false;
             foreach (OfficeXmlNode paragraph in rich.Children(NsA, "p")) {
-                if (runs.Count > 0) runs.Add(new OfficeChartLabelRun("\n"));
+                if (follows) runs.Add(new OfficeChartLabelRun("\n"));
+                follows = true;
                 foreach (OfficeXmlNode run in paragraph.Children()) {
                     if (run.Is(NsA, "br")) runs.Add(new OfficeChartLabelRun("\n"));
                     if (!run.Is(NsA, "r") && !run.Is(NsA, "fld")) continue;
