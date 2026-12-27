@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using OfficeIMO.Archives.Rar5;
 using OfficeIMO.Archives.RarLegacy;
 using OfficeIMO.Archives.SevenZip;
@@ -79,12 +80,7 @@ internal static class ArchiveVolumes {
     /// cabinet, such as the <c>.001</c> parts <see cref="ArchiveWriter"/> writes. Leaves the stream at its beginning.</summary>
     private static bool IsCabinetSlice(Stream first) {
         var header = new byte[12];
-        int read = 0;
-        while (read < header.Length) {
-            int count = first.Read(header, read, header.Length - read);
-            if (count == 0) break;
-            read += count;
-        }
+        int read = first.ReadAtLeast(header, header.Length, throwOnEndOfStream: false);
         long length = first.Length;
         first.Position = 0;
         return read == header.Length && ArchiveLittleEndian.Read32(header, 8) > length;

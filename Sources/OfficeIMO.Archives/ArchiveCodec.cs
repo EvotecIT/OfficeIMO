@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using OfficeIMO.Archives.Compression;
 
 namespace OfficeIMO.Archives;
@@ -126,8 +127,7 @@ public static class ArchiveCodec {
             // Detection reads only the signature. A nonseekable source replays it to the decoder, which admits the input once.
             var prefix = new byte[8];
             long start = source.CanSeek ? source.Position : 0;
-            int length = 0, read;
-            while (length < prefix.Length && (read = source.Read(prefix, length, prefix.Length - length)) > 0) length += read;
+            int length = source.ReadAtLeast(prefix, prefix.Length, throwOnEndOfStream: false);
             if (source.CanSeek) source.Position = start;
             else input = new ArchiveForwardStream(source, prefix, length, long.MaxValue);
             method = Detect(prefix, length);

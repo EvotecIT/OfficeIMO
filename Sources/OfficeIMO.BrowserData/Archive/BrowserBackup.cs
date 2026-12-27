@@ -106,7 +106,7 @@ public sealed class BrowserBackup {
         if (manifest.Text("format") != FormatName) throw new InvalidDataException("The file isn't a browser backup.");
         long version = manifest.Whole("version") ?? 0;
         if (version > FormatVersion) throw new NotSupportedException($"The backup uses format version {version}; this version of OfficeIMO.BrowserData reads up to {FormatVersion}.");
-        if (version < 1 || Date(manifest, "created") is not { } created) throw new InvalidDataException("The backup's manifest is damaged.");
+        if (version < 1 || manifest.Time("created") is not { } created) throw new InvalidDataException("The backup's manifest is damaged.");
 
         Verify(manifest, files);
         var used = new HashSet<string>(StringComparer.Ordinal);
@@ -135,9 +135,6 @@ public sealed class BrowserBackup {
 
     internal static IReadOnlyList<JsonData> Items(JsonData data, string name) =>
         data.TryGetProperty(name, out JsonData value) && value.Kind == JsonDataKind.Array ? value.Items : Array.Empty<JsonData>();
-
-    private static DateTimeOffset? Date(JsonData data, string name) =>
-        DateTimeOffset.TryParse(data.Text(name), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out DateTimeOffset date) ? date : null;
 
     private static string Hash(byte[] content) {
         using SHA256 algorithm = SHA256.Create();

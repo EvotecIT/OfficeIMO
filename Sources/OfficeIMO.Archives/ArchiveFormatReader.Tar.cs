@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using OfficeIMO.Archives.Compression;
 using OfficeIMO.Core.Internal;
 
@@ -250,9 +251,9 @@ internal sealed class TarSource : IDisposable {
         if (table == null) return null;
         var work = new ZstandardSeekableWork(budget.Work);
         var head = new byte[512];
-        int length = 0, read;
+        int length;
         using (var probe = new ZstandardSeekableStream(source, table, limits, work, ownsSource: false, token)) {
-            while (length < head.Length && (read = probe.Read(head, length, head.Length - length)) > 0) length += read;
+            length = probe.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
         }
         if (length == head.Length && (OfficeTarFormat.IsHeader(head, length) || OfficeTarFormat.IsZeroBlock(head))) {
             budget.AddCharged(work.Total - budget.Work);

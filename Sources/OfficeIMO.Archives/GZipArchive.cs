@@ -1,3 +1,4 @@
+using OfficeIMO.Internal;
 using System.Text;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
@@ -193,7 +194,7 @@ internal static class GZipContent {
             || segment.Offset != 0) return false;
         var trailer = new byte[8];
         source.Position = start + payload;
-        int read = ReadFully(source, trailer);
+        int read = source.ReadAtLeast(trailer, trailer.Length, throwOnEndOfStream: false);
         source.Position = start;
         if (read != 8) return false;
         size = (int)ArchiveLittleEndian.Read32(trailer, 4);
@@ -247,7 +248,7 @@ internal static class GZipContent {
             if (packed < 2) return null;
             var trailer = new byte[8];
             source.Position = start + packed;
-            if (ReadFully(source, trailer) != 8) return null;
+            if (source.ReadAtLeast(trailer, trailer.Length, throwOnEndOfStream: false) != 8) return null;
             uint checksum = ArchiveLittleEndian.Read32(trailer, 0);
             long size = ArchiveLittleEndian.Read32(trailer, 4);
             // Deflate can't pack tighter than 258 bytes into two bits, and a stored length wraps at 4 GiB.
@@ -352,7 +353,7 @@ internal static class GZipContent {
             source.Position = start + consumed;
             long trailerOffset = start + consumed;
             var trailer = new byte[8];
-            if (ReadFully(source, trailer) != 8) throw ArchiveCorruption.At(trailerOffset, "The gzip trailer is truncated.");
+            if (source.ReadAtLeast(trailer, trailer.Length, throwOnEndOfStream: false) != 8) throw ArchiveCorruption.At(trailerOffset, "The gzip trailer is truncated.");
             uint storedCrc = ArchiveLittleEndian.Read32(trailer, 0);
             uint storedSize = ArchiveLittleEndian.Read32(trailer, 4);
             if (storedCrc != OfficeCrc32.Complete(crc)) throw ArchiveCorruption.At(trailerOffset, "The gzip member checksum does not match.");
@@ -373,12 +374,6 @@ internal static class GZipContent {
             break;
         }
         return new GZipReadResult(first!.FileName, first.ModificationTime, members, total);
-    }
-
-    private static int ReadFully(Stream source, byte[] buffer) {
-        int total = 0, read;
-        while (total < buffer.Length && (read = source.Read(buffer, total, buffer.Length - total)) > 0) total += read;
-        return total;
     }
 }
 

@@ -22,7 +22,7 @@ internal sealed class SavedHistory : HistorySource {
     internal override IEnumerable<BrowserVisit> Visits(HistoryFilter filter, HistoryFindings findings, CancellationToken cancellationToken) {
         foreach (JsonData line in Lines(_visits, cancellationToken)) {
             string url = line.Text("url") ?? string.Empty;
-            DateTimeOffset? time = Date(line, "time");
+            DateTimeOffset? time = line.Time("time");
             if (!filter.Includes(time) || !filter.IncludesAddress(url)) continue;
             yield return new BrowserVisit(filter.Address(url)) {
                 Title = line.Text("title") ?? string.Empty,
@@ -42,11 +42,11 @@ internal sealed class SavedHistory : HistorySource {
     internal override IEnumerable<BrowserDownload> Downloads(HistoryFilter filter, HistoryFindings findings, CancellationToken cancellationToken) {
         foreach (JsonData line in Lines(_downloads, cancellationToken)) {
             string url = line.Text("url") ?? string.Empty;
-            DateTimeOffset? started = Date(line, "started");
+            DateTimeOffset? started = line.Time("started");
             if (!filter.Includes(started) || !filter.IncludesAddress(url)) continue;
             yield return new BrowserDownload(filter.Address(url), line.Text("path") ?? string.Empty) {
                 Started = started,
-                Ended = Date(line, "ended"),
+                Ended = line.Time("ended"),
                 State = Enum.TryParse(line.Text("state"), out BrowserDownloadState state) && OfficeRuntimeCompatibility.IsDefined(state) ? state : BrowserDownloadState.Unknown,
                 ReceivedBytes = line.Whole("receivedBytes"),
                 TotalBytes = line.Whole("totalBytes"),
@@ -64,9 +64,6 @@ internal sealed class SavedHistory : HistorySource {
             yield return data.Kind == JsonDataKind.Object ? data : throw new InvalidDataException("The backup's history is damaged.");
         }
     }
-
-    private static DateTimeOffset? Date(JsonData data, string name) => DateTimeOffset.TryParse(data.Text(name), CultureInfo.InvariantCulture,
-        DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out DateTimeOffset date) ? date : null;
 
     private static bool? Flag(JsonData data, string name) => data.TryGetProperty(name, out JsonData value) && value.Kind == JsonDataKind.Boolean ? value.GetBoolean() : null;
 
