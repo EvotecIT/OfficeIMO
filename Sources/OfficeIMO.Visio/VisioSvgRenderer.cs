@@ -160,6 +160,15 @@ namespace OfficeIMO.Visio {
                         clipPathId: "visio-foreign-clip-" + (++foreignImageIndex).ToString(CultureInfo.InvariantCulture));
                 }
             } else {
+                if (shape.Shadow != null) {
+                    OfficePoint Map((double X, double Y) point) {
+                        OfficePoint pagePoint = transform.PagePoint(point.X, point.Y);
+                        (double x, double y) = ToSvg(page, pagePoint.X, pagePoint.Y, projection);
+                        return new OfficePoint(x, y);
+                    }
+                    WriteShadow(writer, page, shape.Id, VisioShadowOutlines.Create(shape, projection.DrawingToPhysical, options.InheritedGeometry),
+                        Map, Map((shape.LocPinXInches, shape.LocPinYInches)), projection);
+                }
                 WriteShapeGeometry(writer, page, shape, projection, options.InheritedGeometry);
                 if (transform.HasReflection && VisioShapeGeometry.ResolveRenderKind(shape) == "database"
                     && !VisioShapeGeometry.TryGetRenderClosedPaths(shape, options.InheritedGeometry, out _))

@@ -12,7 +12,7 @@ internal readonly struct VisioArrowOutline {
     /// <summary>Visio's number of the arrowhead.</summary>
     internal int Kind { get; }
     /// <summary>Whether it has the shape Visio gives it; the others are drawn as a filled triangle.</summary>
-    internal bool IsNative => Kind is >= 1 and <= 5 or 13 or 20 or 22 or 39 or 41 or 42;
+    internal bool IsNative => VisioLineRendering.HasNativeOutline(Kind);
     internal bool Filled { get; }
     internal bool AtStart { get; }
     /// <summary>Width of an outlined arrowhead's stroke, in the same coordinates as the path.</summary>
@@ -48,11 +48,12 @@ internal static class VisioLineRendering {
         string.Equals(shape.Type ?? shape.MasterShape?.Type, "Group", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Outlines of a shape as Visio draws them, with rounded corners and arrowheads; false when it has no native outline.</summary>
-    internal static bool TryGetOutlines(VisioShape shape, double drawingToPhysical, VisioInheritedGeometryBudget budget, out List<VisioShapeGeometryPath> paths, out List<VisioArrowOutline> arrows) {
+    internal static bool TryGetOutlines(VisioShape shape, double drawingToPhysical, VisioInheritedGeometryBudget budget, out List<VisioShapeGeometryPath> paths, out List<VisioArrowOutline> arrows,
+        bool transparentLine = false) {
         arrows = new List<VisioArrowOutline>();
         if (!VisioShapeGeometry.TryGetRenderClosedPaths(shape, budget, out paths)) return false;
         Round(paths, shape.ThemeCells);
-        if (shape.LinePattern != 0 && shape.HasLineWeight && shape.LineColor.A > 0)
+        if (shape.LinePattern != 0 && shape.HasLineWeight && (transparentLine || shape.LineColor.A > 0))
             arrows = AddArrows(paths, Value("BeginArrow", shape.ThemeLook?.BeginArrow, 0), Value("EndArrow", shape.ThemeLook?.EndArrow, 0),
                 Value("BeginArrowSize", shape.ThemeLook?.BeginArrowSize, 2), Value("EndArrowSize", shape.ThemeLook?.EndArrowSize, 2),
                 shape.LineWeight, drawingToPhysical);
@@ -85,6 +86,12 @@ internal static class VisioLineRendering {
         int Size(string name, int? inherited) => VisioShapeGeometry.TryParseLiteralWithoutShape(
             connector.PreservedCellElements.FirstOrDefault(cell => (string?)cell.Attribute("N") == name)?.Attribute("V")?.Value, out double own)
             && own >= 0D && own <= 6D ? (int)own : inherited ?? 2;
+    }
+
+    /// <summary>The middle of the outlines, which a connector scales its shadow around.</summary>
+    internal static (double X, double Y)? Center(List<VisioShapeGeometryPath> paths) {
+        var points = paths.SelectMany(path => path.Points).ToList();
+        return points.Count == 0 ? null : ((points.Min(point => point.X) + points.Max(point => point.X)) / 2D, (points.Min(point => point.Y) + points.Max(point => point.Y)) / 2D);
     }
 
     private static void Round(List<VisioShapeGeometryPath> paths, IReadOnlyDictionary<string, string>? cells) {
@@ -181,24 +188,78 @@ internal static class VisioLineRendering {
 
     /// <summary>Half the width of an arrowhead: the line weight plus a fixed length for the size.</summary>
     private static double UnitInches(int size, double weightInches) => weightInches + size switch {
-        // Sizes 3 and 6 continue the series; the others are measured from Visio's own output.
+        // Size 6 continues the series; the others are measured from Visio's own output.
         0 => 0.02D, 1 => 0.025D, 2 => 0.035D, 3 => 0.045D, 4 => 0.055D, 5 => 0.125D, 6 => 0.25D, _ => 0.035D
     };
+
+    /// <summary>Whether <see cref="Outline"/> has the shape Visio gives this arrowhead.</summary>
+    internal static bool HasNativeOutline(int kind) => kind is >= 1 and <= 7 or >= 9 and <= 18 or >= 20 and <= 33 or 39 or >= 41 and <= 43;
 
     /// <summary>Arrowheads with the tip at the origin, pointing left, in units of half their width.</summary>
     private static (IReadOnlyList<VisioShapeGeometryPath> Outlines, bool Filled, double Setback) Outline(int kind) => kind switch {
         1 => (new[] { Polygon(false, (1D, -1D), (0D, 0D), (1D, 1D)) }, false, 0D),
         2 => (new[] { Polygon(true, (0D, 0D), (1D, -1D), (1D, 1D)) }, true, 1D),
         3 => (new[] { Polygon(false, (2D, -1D), (0D, 0D), (2D, 1D)) }, false, 0D),
-        5 => (new[] { Polygon(true, (0D, 0D), (2D, -1D), (1.75D, -0.5D), (1.67D, 0D), (1.75D, 0.5D), (2D, 1D)) }, true, 1.67D),
+        5 => (new[] { CurvedBack(2D, 1D, 1.67D, 0.37D) }, true, 1.75D),
+        6 => (new[] { CurvedBack(2.01D, 1.006D, 2.33D, 0.373D) }, true, 2.25D),
+        7 => (new[] { CurvedSides() }, false, 0D),
+        9 => (new[] { Polygon(false, (1D, 1D), (-1D, -1D)) }, false, 0D),
+        10 or 42 => (new[] { Circle(0D) }, true, 0D),
+        11 => (new[] { Square() }, true, 0D),
+        12 => (new[] { Polygon(false, (3D, -1D), (0D, 0D), (3D, 1D)) }, false, 0D),
         13 => (new[] { Polygon(true, (0D, 0D), (3D, -1D), (3D, 1D)) }, true, 3D),
+        14 => (new[] { Polygon(true, (0D, 0D), (3D, -1D), (3D, 1D)) }, false, 3D),
+        15 => (new[] { Polygon(true, (0D, 0D), (1D, -1D), (1D, 1D)) }, false, 1D),
+        16 => (new[] { Polygon(true, (0D, 0D), (2D, -1D), (2D, 1D)) }, false, 2D),
+        17 => (new[] { CurvedBack(2D, 1D, 1.67D, 0.37D) }, false, 1.75D),
+        18 => (new[] { CurvedBack(2.01D, 1.006D, 2.33D, 0.373D) }, false, 2.25D),
         20 => (new[] { Circle(0D) }, false, 0.75D),
+        21 => (new[] { Square() }, false, 0.75D),
         22 => (new[] { Polygon(true, (0D, 0D), (2.25D, -1.125D), (4.5D, 0D), (2.25D, 1.125D)) }, false, 4.37D),
+        23 => (new[] { Polygon(false, (2.5D, -1D), (1.5D, 1D)) }, false, 0D),
+        // Bars across the line, and the fork and circle of entity relationships.
+        24 => (new[] { Bar(1.5D) }, false, 0D),
+        25 => (new[] { Bar(1.5D), Bar(2.25D) }, false, 0D),
+        26 => (new[] { Bar(1.5D), Bar(2.25D), Bar(3D) }, false, 0D),
+        27 => (new[] { Fork() }, false, 0D),
+        28 => (new[] { Fork(), Bar(2D) }, false, 0D),
+        29 => (new[] { Circle(2.25D), Fork(), Polygon(false, (1.5D, 0D), (0D, 0D)) }, false, 3D),
+        30 => (new[] { Circle(2.25D), Bar(0.75D), Polygon(false, (1.5D, 0D), (0D, 0D)) }, false, 3D),
+        31 => (new[] { Circle(0.75D), Bar(2.25D) }, false, 1.5D),
+        32 => (new[] { Circle(0.75D), Bar(2.25D), Bar(3D) }, false, 1.5D),
+        33 => (new[] { Circle(0.75D), Bar(2.25D), Bar(3D), Bar(3.75D) }, false, 1.5D),
         39 => (new[] { Polygon(true, (0D, 0D), (2D, -1D), (2D, 1D)), Polygon(true, (2D, 0D), (4D, -1D), (4D, 1D)) }, true, 4D),
         41 => (new[] { Circle(0.75D) }, false, 1.5D),
-        42 => (new[] { Circle(0D) }, true, 0D),
+        43 => (new[] { Polygon(false, (2D, -1D), (0D, 0D), (2D, 1D)), Polygon(false, (4D, -1D), (2D, 0D), (4D, 1D)) }, false, 0D),
         _ => (new[] { Polygon(true, (0D, 0D), (2D, -1D), (2D, 1D)) }, true, 2D)
     };
+
+    private static VisioShapeGeometryPath Bar(double x) => Polygon(false, (x, -0.75D), (x, 0.75D));
+
+    private static VisioShapeGeometryPath Fork() => Polygon(false, (0D, -0.75D), (1.5D, 0D), (0D, 0.75D));
+
+    private static VisioShapeGeometryPath Square() => Polygon(true, (0.75D, -0.75D), (0.75D, 0.75D), (-0.75D, 0.75D), (-0.75D, -0.75D));
+
+    /// <summary>A triangle whose back is a curve between its corners.</summary>
+    private static VisioShapeGeometryPath CurvedBack(double x, double y, double controlX, double controlY) => Curve(true,
+        VisioGeometrySegment.Line((x, y)), VisioGeometrySegment.Line((0D, 0D)), VisioGeometrySegment.Line((x, -y)),
+        VisioGeometrySegment.Cubic((controlX, -controlY), (controlX, controlY), (x, y)));
+
+    /// <summary>Two curves that meet at the tip.</summary>
+    private static VisioShapeGeometryPath CurvedSides() => Curve(false, VisioGeometrySegment.Line((1.843D, -0.959D)),
+        VisioGeometrySegment.Cubic((1.438D, -0.381D), (0.784D, -0.026D), (0.079D, 0D)),
+        VisioGeometrySegment.Cubic((0.784D, 0.026D), (1.438D, 0.381D), (1.843D, 0.959D)));
+
+    private static VisioShapeGeometryPath Curve(bool closed, params VisioGeometrySegment[] segments) {
+        var points = new List<(double X, double Y)> { segments[0].End };
+        for (int i = 1; i < segments.Length; i++) {
+            VisioGeometrySegment segment = segments[i];
+            (double X, double Y) start = segments[i - 1].End;
+            if (!segment.IsCubic) points.Add(segment.End);
+            else for (int step = 1; step <= 8; step++) points.Add(Bezier(start, segment.Control1, segment.Control2, segment.End, step / 8D));
+        }
+        return new VisioShapeGeometryPath(points, !closed, closed, closed, segments.ToList());
+    }
 
     private static VisioShapeGeometryPath Polygon(bool closed, params (double X, double Y)[] points) =>
         new(points.ToList(), !closed, closed, closed);

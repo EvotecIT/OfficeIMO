@@ -15,6 +15,8 @@ namespace OfficeIMO.Visio {
             var characterRuns = new List<uint>();
             var paragraphs = new List<uint>();
             string? source = null;
+            uint list = 0;
+            var rowNames = new Dictionary<uint, (string, string)>();
             foreach (var chunk in chunks) {
                 if (chunk.Type == 0x2d) names[chunk.Id] = Text(chunk.Text(0));
                 else if (chunk.Type == 0xd1) points[chunk.Id] = chunk;
@@ -22,6 +24,21 @@ namespace OfficeIMO.Visio {
             foreach (var chunk in chunks) {
                 _token.ThrowIfCancellationRequested();
                 switch (chunk.Type) {
+                    // The rows of a list have their names in front of them.
+                    case UserCellList: case ShapeDataList: case 0x64: case 0x6b: case 0x6c: case 0x6e: case 0x6f: case 0x70: case 0x71: case 0x72: case 0x73: case 0x76:
+                        list = chunk.Type;
+                        rowNames.Clear();
+                        if (list is not (UserCellList or ShapeDataList or 0x6c)) Unmapped(chunk.Type);
+                        if (list == 0x6c) geometry = NewGeometry();
+                        break;
+                    case NameList:
+                        if (list is UserCellList or ShapeDataList) ReadNameList(chunk, rowNames);
+                        break;
+                    case 0xb4:
+                        if (list == UserCellList && ReadUserCell(chunk, rowNames, names) is { } user) sheet.Add(user);
+                        else Unmapped(chunk.Type);
+                        break;
+                    case 0xb6: sheet.Add(ReadShapeData(chunk, rowNames, names)); break;
                     case 0x9b: case 0x9c:
                         string[] transforms = chunk.Type == 0x9b
                             ? new[] { "PinX", "PinY", "Width", "Height", "LocPinX", "LocPinY", "Angle" }
@@ -39,6 +56,7 @@ namespace OfficeIMO.Visio {
                         if (width <= 0 || height <= 0 || pageScale <= 0 || drawingScale <= 0)
                             throw new InvalidDataException("Binary Visio page size and scale must be positive.");
                         sheet.Add(new XElement(Ns + "PageProps", Cell("PageWidth", width), Cell("PageHeight", height),
+                            Cell("ShdwOffsetX", chunk.Number(19)), Cell("ShdwOffsetY", chunk.Number(28)),
                             new XElement(Ns + "PageScale", new XAttribute("Unit", "IN"), OfficeIMO.Core.Internal.OfficeRoundTripText.Format(pageScale, CultureInfo.InvariantCulture)),
                             new XElement(Ns + "DrawingScale", new XAttribute("Unit", "IN"), OfficeIMO.Core.Internal.OfficeRoundTripText.Format(drawingScale, CultureInfo.InvariantCulture)))); break;
                     case 0x85:
@@ -53,7 +71,12 @@ namespace OfficeIMO.Visio {
                             Cell("FillForegnd", indexed ? chunk.Byte(0).ToString(CultureInfo.InvariantCulture) : Color(chunk, 1)),
                             Cell("FillBkgnd", indexed ? chunk.Byte(5).ToString(CultureInfo.InvariantCulture) : Color(chunk, 6)),
                             Cell("FillForegndTrans", chunk.Byte(4) / 255D), Cell("FillBkgndTrans", chunk.Byte(9) / 255D),
-                            Cell("FillPattern", chunk.Byte(10)))); break;
+                            Cell("FillPattern", chunk.Byte(10))));
+                        // Records of earlier versions end before the shadow.
+                        if (chunk.Length >= 41) sheet.Elements(Ns + "Fill").Last().Add(
+                            Cell("ShdwForegnd", Enumerable.Range(12, 4).All(offset => chunk.Byte(offset) == 0) ? chunk.Byte(11).ToString(CultureInfo.InvariantCulture) : Color(chunk, 12)),
+                            Cell("ShdwForegndTrans", chunk.Byte(15) / 255D), Cell("ShdwPattern", chunk.Byte(21)),
+                            Cell("ShapeShdwType", chunk.Byte(22)), Cell("ShapeShdwOffsetX", chunk.Number(24)), Cell("ShapeShdwOffsetY", chunk.Number(33))); break;
                     case 0x87:
                         sheet.Add(new XElement(Ns + "TextBlock", Cell("LeftMargin", chunk.Number(1)), Cell("RightMargin", chunk.Number(10)),
                             Cell("TopMargin", chunk.Number(19)), Cell("BottomMargin", chunk.Number(28)), Cell("VerticalAlign", chunk.Byte(36)),
@@ -77,8 +100,6 @@ namespace OfficeIMO.Visio {
                             Cell("ImgWidth", chunk.Number(19)), Cell("ImgHeight", chunk.Number(28))));
                         pictureKind = chunk.Byte(36); break;
                     case 0xc: hasPicture |= AddPicture(sheet, chunk, hasPicture ? 0 : pictureKind); break;
-                    case 0x6c:
-                        geometry = NewGeometry(); break;
                     case 0x89:
                         geometry ??= NewGeometry();
                         geometry.Add(Cell("NoFill", chunk.Byte(0) & 1), Cell("NoLine", (chunk.Byte(0) >> 1) & 1), Cell("NoShow", (chunk.Byte(0) >> 2) & 1)); break;
@@ -104,7 +125,7 @@ namespace OfficeIMO.Visio {
                         if (source != null) throw new InvalidDataException("Binary Visio text record is duplicated.");
                         source = Text(chunk.Text(8)); break;
                     case 0x46: case 0x47: case 0x48: case 0x4a: case 0x4d: case 0x4e:
-                    case 0x2d: case 0xc9: case 0x68: case 0x65: case 0x66: case 0x69: case 0x6a: case 0x2c: case 0xd: case 0xd1: case 0x83:
+                    case 0x2d: case 0x68: case 0x65: case 0x66: case 0x69: case 0x6a: case 0x2c: case 0xd: case 0xd1: case 0x83:
                         break; // Header, identity, name and row-list records have no independent visual content.
                     default:
                         Unmapped(chunk.Type); break;
