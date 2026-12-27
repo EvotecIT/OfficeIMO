@@ -8,12 +8,12 @@ internal sealed partial class OfficeAv1TransformReader {
         for (int cy=0; cy<heightChunks; cy++) for (int cx=0; cx<widthChunks; cx++) {
             for (int plane=0; plane<(modes.HasChroma?3:1); plane++) {
                 Check();
-                int sub=plane==0?0:1;
-                int x=((b.MiCol+cx*16)>>sub)*4, y=((b.MiRow+cy*16)>>sub)*4;
-                int width=Math.Max(4,chunkW>>sub), height=Math.Max(4,chunkH>>sub);
+                int subX=plane==0?0:_subX, subY=plane==0?0:_subY;
+                int x=((b.MiCol+cx*16)>>subX)*4, y=((b.MiRow+cy*16)>>subY)*4;
+                int width=Math.Max(4,chunkW>>subX), height=Math.Max(4,chunkH>>subY);
                 if (modes.UseIntraBlockCopy && !lossless && plane==0) ResidualTree(output,b,grid,x,y,width,height);
                 else {
-                    int size=lossless?0:plane==0?last:ChromaSize(b);
+                    int size=lossless?0:plane==0?last:ChromaSize(b,_subX,_subY);
                     for (int yy=0; yy<height; yy+=OfficeAv1TransformSize.Height(size))
                         for (int xx=0; xx<width; xx+=OfficeAv1TransformSize.Width(size)) Add(output,plane,x+xx,y+yy,size);
                 }
@@ -21,8 +21,8 @@ internal sealed partial class OfficeAv1TransformReader {
         }
         return output.ToArray();
     }
-    internal static int ChromaSize(OfficeAv1BlockRegion b) {
-        int size=OfficeAv1TransformSize.Maximum(Math.Max(4,b.Width/2),Math.Max(4,b.Height/2));
+    internal static int ChromaSize(OfficeAv1BlockRegion b,int subX=1,int subY=1) {
+        int size=OfficeAv1TransformSize.Maximum(Math.Max(4,b.Width>>subX),Math.Max(4,b.Height>>subY));
         int w=OfficeAv1TransformSize.Width(size), h=OfficeAv1TransformSize.Height(size);
         if (w==64 || h==64) return OfficeAv1TransformSize.Find(w==16?16:32,h==16?16:32);
         return size;
@@ -41,9 +41,9 @@ internal sealed partial class OfficeAv1TransformReader {
         }
     }
     private void Add(List<OfficeAv1TransformBlock> output,int plane,int x,int y,int size) {
-        Check(); int sub=plane==0?0:1;
-        if (x>=(_geometry.MiCols*4>>sub) || y>=(_geometry.MiRows*4>>sub)) return;
-        if (output.Count>=1536) throw new FormatException("AV1 residual transform limit exceeded.");
+        Check();
+        if (x>=(_geometry.MiCols*4>>(plane==0?0:_subX)) || y>=(_geometry.MiRows*4>>(plane==0?0:_subY))) return;
+        if (output.Count>=_maximumBlocks) throw new FormatException("AV1 residual transform limit exceeded.");
         output.Add(new OfficeAv1TransformBlock(plane,x,y,size));
     }
 }

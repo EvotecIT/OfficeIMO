@@ -1,12 +1,12 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>Composes bounded Main-8/Main10 YUV420 or monochrome planes into owned straight-alpha RGBA.</summary>
+/// <summary>Composes bounded YUV 4:2:0, 4:2:2, 4:4:4, identity RGB or monochrome planes into owned straight-alpha RGBA.</summary>
 /// <remarks>Converts channel values using CICP range/matrix metadata, then wide-gamut and HDR pictures to sRGB. ICC transforms are not applied.</remarks>
 internal static partial class OfficeAvifColorConverter {
     internal static OfficeRasterImage Compose(OfficeAv1ReconstructedFrame frame, OfficeAvifColorDescription color,
         OfficeAv1ReconstructedFrame? alpha, OfficeRasterDecodeOptions options, int chromaSamplePosition = 0) {
         options.Validate(); options.CancellationToken.ThrowIfCancellationRequested();
-        if((frame.BitDepth!=8 && frame.BitDepth!=10) || (alpha!=null && alpha.BitDepth!=frame.BitDepth))
+        if(frame.BitDepth is not (8 or 10 or 12) || (alpha!=null && alpha.BitDepth!=frame.BitDepth))
             throw new FormatException("Invalid or inconsistent AVIF composition bit depth.");
         if (!OfficeRasterGuards.TryEnsurePixelCount(frame.Width, frame.Height, options.MaxDecodedPixels, out int pixels) ||
             (frame.PlaneCount != 1 && frame.PlaneCount != 3) ||
@@ -18,8 +18,10 @@ internal static partial class OfficeAvifColorConverter {
             throw new FormatException("AVIF composition exceeds retained memory.");
         if (frame.PlaneCount == 3 && chromaSamplePosition != 0)
             throw new NotSupportedException("AVIF vertical and colocated chroma positions require a caller codec.");
-        double kr, kb;
+        double kr = 0, kb = 0;
+        bool identity = false;
         switch (color.Matrix) {
+            case 0 when frame.PlaneCount == 3 && frame.SubsamplingX == 0 && frame.SubsamplingY == 0: identity = true; break;
             case 1: kr = .2126; kb = .0722; break;
             case 2: case 5: case 6: kr = .299; kb = .114; break;
             case 4: kr = .30; kb = .11; break;
@@ -46,13 +48,20 @@ internal static partial class OfficeAvifColorConverter {
                 for (int x = 0; x < frame.Width; x++) {
                     double luma = (frame.Value(0, x, y) - biasY) / yRange, cb = 0, cr = 0;
                     if (frame.PlaneCount == 3) {
-                        cb = (Chroma(frame, 1, x, y) - biasUV) / uvRange;
-                        cr = (Chroma(frame, 2, x, y) - biasUV) / uvRange;
+                        cb = Chroma(frame, 1, x, y);
+                        cr = Chroma(frame, 2, x, y);
                     }
                     int index = (y * frame.Width + x) * 4;
-                    double r = luma + 2 * (1 - kr) * cr;
-                    double g = luma - 2 * (kr * (1 - kr) * cr + kb * (1 - kb) * cb) / kg;
-                    double b = luma + 2 * (1 - kb) * cb;
+                    double r, g, b;
+                    if (identity) {
+                        // The planes hold green, blue and red, all with the luma range.
+                        g = luma; b = (cb - biasY) / yRange; r = (cr - biasY) / yRange;
+                    } else {
+                        if (frame.PlaneCount == 3) { cb = (cb - biasUV) / uvRange; cr = (cr - biasUV) / uvRange; }
+                        r = luma + 2 * (1 - kr) * cr;
+                        g = luma - 2 * (kr * (1 - kr) * cr + kb * (1 - kb) * cb) / kg;
+                        b = luma + 2 * (1 - kb) * cb;
+                    }
                     byte opacity = alpha == null ? (byte)255 : (byte)((alpha.Value(0, x, y) * 255 + maximumSample / 2) / maximumSample);
                     if (pass == 0) {
                         if (deep == null ? opacity > 0 : alpha == null || alpha.Value(0, x, y) > 0) converter!.Measure(r, g, b);
@@ -76,8 +85,10 @@ internal static partial class OfficeAvifColorConverter {
     }
 
     private static double Chroma(OfficeAv1ReconstructedFrame frame, int plane, int x, int y) {
+        if (frame.SubsamplingX == 0) return frame.Value(plane, x, y);
         int cx = x >> 1, cy = y >> 1, width = (frame.Width + 1) / 2, height = (frame.Height + 1) / 2;
         int ax = Math.Max(0, Math.Min(width - 1, cx + ((x & 1) == 0 ? -1 : 1)));
+        if (frame.SubsamplingY == 0) return (3 * frame.Value(plane, cx, y) + frame.Value(plane, ax, y)) / 4.0;
         int ay = Math.Max(0, Math.Min(height - 1, cy + ((y & 1) == 0 ? -1 : 1)));
         return (9 * frame.Value(plane, cx, cy) + 3 * frame.Value(plane, ax, cy) +
             3 * frame.Value(plane, cx, ay) + frame.Value(plane, ax, ay)) / 16.0;

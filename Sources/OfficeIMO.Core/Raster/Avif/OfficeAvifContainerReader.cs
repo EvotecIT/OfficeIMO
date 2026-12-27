@@ -21,7 +21,7 @@ internal sealed partial class OfficeAvifContainerReader {
         _options = options;
     }
 
-    /// <summary>Reads whole, untransformed Main 8/10-bit color/alpha items. Container support is distinct from pixels.</summary>
+    /// <summary>Reads whole, untransformed color/alpha items of every AV1 profile. Container support is distinct from pixels.</summary>
     internal static bool TryRead(byte[]? bytes, OfficeRasterDecodeOptions options, out OfficeAvifContainer? container) {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();

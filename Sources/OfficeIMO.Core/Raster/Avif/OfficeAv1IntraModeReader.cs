@@ -1,12 +1,13 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>Tile-local Main-8 reduced-still luma/chroma modes, directional angles and chroma-from-luma alphas.</summary>
+/// <summary>Tile-local luma/chroma modes, directional angles and chroma-from-luma alphas.</summary>
 /// <remarks>Reads AV1 5.11.7 through the palette boundary. CompleteBlock publishes luma neighbors only
 /// after palette/filter-intra, transforms and residual syntax succeeds. The caller follows partition decode order.
 /// One tile owns its CDFs; luma/chroma share angle CDFs and U/V share the CfL alpha CDFs.</remarks>
 internal sealed partial class OfficeAv1IntraModeReader {
     private readonly OfficeAv1TileGeometry _geometry;
     private readonly bool _monochrome, _allowCopy;
+    private readonly int _subX, _subY;
     private readonly byte[] _aboveModes, _leftModes;
     private readonly CancellationToken _cancellation;
     private readonly int[][] _lumaCdfs=CreateLumaCdfs(), _uvWithoutCfl=CreateUvWithoutCflCdfs(), _uvWithCfl=CreateUvWithCflCdfs();
@@ -28,7 +29,7 @@ internal sealed partial class OfficeAv1IntraModeReader {
         options.Validate(); options.CancellationToken.ThrowIfCancellationRequested();
         _geometry=new OfficeAv1TileGeometry(frame,tile,sequence.Use128Superblock?128:64);
         _geometry.EnsurePixelBudget(options.MaxDecodedPixels);
-        _monochrome=sequence.Monochrome; _allowCopy=frame.AllowIntraBlockCopy; _cancellation=options.CancellationToken;
+        _monochrome=sequence.Monochrome; _subX=frame.SubsamplingX; _subY=frame.SubsamplingY; _allowCopy=frame.AllowIntraBlockCopy; _cancellation=options.CancellationToken;
         const string limit="AV1 intra context exceeds the retained-memory limit.";
         if (options.RetainedManagedBytes>OfficeRasterGuards.MaxDecodedBytes-8192) throw new FormatException(limit);
         long retained=options.RetainedManagedBytes+8192; // fixed CDF/state payloads
@@ -44,7 +45,7 @@ internal sealed partial class OfficeAv1IntraModeReader {
         _geometry.Validate(block);
         if (_pending) throw new InvalidOperationException("Complete the current AV1 leaf before reading another mode.");
         try {
-            bool chroma=!_monochrome && !(block.Height==4 && (block.MiRow&1)==0) && !(block.Width==4 && (block.MiCol&1)==0);
+            bool chroma=!_monochrome && HasChroma(block,_subX,_subY);
             bool copy=_allowCopy && symbols.ReadSymbol(_copyCdf)!=0;
             var y=OfficeAv1IntraMode.Dc; var uv=OfficeAv1IntraMode.Dc;
             int angleY=0, angleUv=0, alphaU=0, alphaV=0;
@@ -57,8 +58,8 @@ internal sealed partial class OfficeAv1IntraModeReader {
                 bool angles=block.Width*block.Height>=64; // All sizes except 4x4, 4x8 and 8x4 (including 4x16/16x4).
                 angleY=ReadAngle(symbols,y,angles);
                 if (chroma) {
-                    // Main-8 is 4:2:0: chroma residuals round each dimension up to at least four pixels.
-                    allowed=prelude.Lossless ? block.Width<=8 && block.Height<=8 : block.Width<=32 && block.Height<=32;
+                    // Lossless chroma-from-luma needs one 4x4 chroma block, whose sides round up to four samples.
+                    allowed=prelude.Lossless ? block.Width<=4<<_subX && block.Height<=4<<_subY : block.Width<=32 && block.Height<=32;
                     uv=(OfficeAv1IntraMode)symbols.ReadSymbol((allowed?_uvWithCfl:_uvWithoutCfl)[(int)y]);
                     if (uv==OfficeAv1IntraMode.ChromaFromLuma) {
                         int signs=symbols.ReadSymbol(_signCdf), signU=(signs+1)/3, signV=(signs+1)%3;
@@ -93,6 +94,9 @@ internal sealed partial class OfficeAv1IntraModeReader {
     private int ReadAlpha(OfficeAv1SymbolReader symbols,int context,int sign) {
         int alpha=1+symbols.ReadSymbol(_alphaCdfs[context]); return sign==1?-alpha:alpha;
     }
+    /// <summary>Whether a leaf codes chroma: 4-sample sides share the chroma of the preceding leaf where chroma is halved.</summary>
+    internal static bool HasChroma(OfficeAv1BlockRegion block,int subX,int subY) =>
+        !(subY!=0 && block.Height==4 && (block.MiRow&1)==0) && !(subX!=0 && block.Width==4 && (block.MiCol&1)==0);
     private static int ModeContext(int mode) {
         switch (mode) {
             case 1: case 10:return 1;

@@ -23,7 +23,7 @@ internal sealed partial class OfficeAv1CoefficientReader {
         int type;
         if(b.Plane==0) return _types[(b.Y/4-_block.MiRow)*(_block.Width/4)+b.X/4-_block.MiCol];
         if(_modes.UseIntraBlockCopy) {
-            int x=Math.Max(_block.MiCol,b.X/2),y=Math.Max(_block.MiRow,b.Y/2);
+            int x=Math.Max(_block.MiCol,b.X/4<<_subX[b.Plane]),y=Math.Max(_block.MiRow,b.Y/4<<_subY[b.Plane]);
             type=_types[(y-_block.MiRow)*(_block.Width/4)+x-_block.MiCol];
         } else type=ModeTypes[(int)_modes.UvMode];
         return InSet(Set(b.Size),type)?type:0;

@@ -71,7 +71,7 @@ public sealed class DrawingAv1CdefTests {
         foreach(var c in fixture.RootElement.GetProperty("kernels").EnumerateArray()) {
             ushort[] input=Hex(c.GetProperty("input").GetString()!,depth),output=(ushort[])input.Clone();int x=c.GetProperty("x").GetInt32();
             int shift=depth-8;
-            OfficeAv1CdefFilter.Apply(input,output,12,x,c.GetProperty("y").GetInt32(),c.GetProperty("size").GetInt32(),
+            OfficeAv1CdefFilter.Apply(input,output,12,x,c.GetProperty("y").GetInt32(),c.GetProperty("size").GetInt32(),c.GetProperty("size").GetInt32(),
                 c.GetProperty("width").GetInt32(),c.GetProperty("height").GetInt32(),c.GetProperty("primary").GetInt32()<<shift,
                 c.GetProperty("secondary").GetInt32()<<shift,c.GetProperty("damping").GetInt32()+shift,c.GetProperty("direction").GetInt32(),depth);
             Assert.True(output.SequenceEqual(Hex(c.GetProperty("output").GetString()!,depth)),

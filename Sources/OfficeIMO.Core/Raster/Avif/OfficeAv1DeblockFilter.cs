@@ -1,12 +1,12 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>AV1 7.14.6 Main-8/Main10 narrow/wide filtering across one sample boundary.</summary>
+/// <summary>AV1 7.14.6 narrow/wide filtering across one sample boundary.</summary>
 /// <remarks>The owning frame validates geometry and retains this fixed scratch. Reads are captured
 /// before writes so wide taps never consume their own modified samples.</remarks>
 internal static class OfficeAv1DeblockFilter {
     internal static void Apply(ushort[] pixels,int offset,int step,int size,bool chroma,
         int limit,int blimit,int threshold,int bitDepth,int[] scratch) {
-        if(bitDepth!=8 && bitDepth!=10) throw new ArgumentOutOfRangeException(nameof(bitDepth));
+        if(bitDepth is not (8 or 10 or 12)) throw new ArgumentOutOfRangeException(nameof(bitDepth));
         if(size!=4 && size!=8 && size!=16 || chroma && size==16 || step<1 || scratch.Length<32)
             throw new ArgumentOutOfRangeException(nameof(size));
         int scale=1<<(bitDepth-8),bias=128*scale;

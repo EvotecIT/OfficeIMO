@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>Main-8/Main10 Wiener and self-guided restoration, with immutable stripe-aware sample sources.</summary>
+/// <summary>Wiener and self-guided restoration, with immutable stripe-aware sample sources.</summary>
 /// <remarks>Normative AV1 sections 7.17.2–6. Scratch is reused for at most 64x64 output samples.</remarks>
 internal sealed class OfficeAv1RestorationFilter {
     internal const long ContextBytes=157696;
@@ -9,17 +9,19 @@ internal sealed class OfficeAv1RestorationFilter {
         {2,36,1,12},{2,45,1,13},{2,56,1,14},{2,68,1,15},{0,0,1,5},{0,0,1,8},
         {0,0,1,11},{0,0,1,14},{2,30,0,0},{2,75,0,0}};
     private readonly int[] _a=new int[66*66],_b=new int[66*66],_sum=new int[71*71];
-    // A complete ten-bit squared prefix exceeds Int32 even though each queried box fits.
+    // A complete high-depth squared prefix exceeds Int32 even though each queried box fits.
     private readonly long[] _squares=new long[71*71];
     private readonly int[] _flt0=new int[64*64],_flt1=new int[64*64],_intermediate=new int[70*64];
     private readonly int[] _horizontal=new int[7],_vertical=new int[7];
     private readonly CancellationToken _cancellation;
-    private readonly int _bitDepth,_maximumSample,_wienerOffset;
+    private readonly int _bitDepth,_maximumSample,_wienerOffset,_rowRound,_columnRound;
     private ushort[] _deblocked=Array.Empty<ushort>(),_cdef=Array.Empty<ushort>();
     private int _stride,_planeWidth,_planeHeight,_stripeStart,_stripeEnd;
     internal OfficeAv1RestorationFilter(int bitDepth,CancellationToken cancellation) {
-        if(bitDepth!=8 && bitDepth!=10) throw new FormatException("Invalid AV1 restoration bit depth.");
-        _bitDepth=bitDepth;_maximumSample=(1<<bitDepth)-1;_wienerOffset=1<<(bitDepth+3);_cancellation=cancellation;
+        if(bitDepth is not (8 or 10 or 12)) throw new FormatException("Invalid AV1 restoration bit depth.");
+        _bitDepth=bitDepth;_maximumSample=(1<<bitDepth)-1;
+        // AV1 7.11.3.2: twelve-bit rows round by five bits instead of three so that the sums stay within range.
+        _rowRound=bitDepth==12?5:3;_columnRound=14-_rowRound;_wienerOffset=1<<(bitDepth+6-_rowRound);_cancellation=cancellation;
     }
 
     /// <summary>Reads deblocked samples outside the stripe and CDEF samples inside, without output feedback.</summary>
@@ -56,14 +58,14 @@ internal sealed class OfficeAv1RestorationFilter {
             _cancellation.ThrowIfCancellationRequested();
             for(int c=0;c<width;c++) {
                 int sum=0;for(int t=0;t<7;t++) sum+=_horizontal[t]*Sample(x+c+t-3,y+r-3);
-                _intermediate[r*width+c]=Math.Max(-_wienerOffset,Math.Min(3*_wienerOffset-1,(sum+4)>>3));
+                _intermediate[r*width+c]=Math.Max(-_wienerOffset,Math.Min(3*_wienerOffset-1,(sum+(1<<(_rowRound-1)))>>_rowRound));
             }
         }
         for(int r=0;r<height;r++) {
             _cancellation.ThrowIfCancellationRequested();
             for(int c=0;c<width;c++) {
                 int sum=0;for(int t=0;t<7;t++) sum+=_vertical[t]*_intermediate[(r+t)*width+c];
-                output[(y+r)*_stride+x+c]=Clip((sum+1024)>>11);
+                output[(y+r)*_stride+x+c]=Clip((sum+(1<<(_columnRound-1)))>>_columnRound);
             }
         }
     }
@@ -95,7 +97,7 @@ internal sealed class OfficeAv1RestorationFilter {
         }
     }
     private void Box(int width,int height,int set,int pass,int pitch,int x,int y,int[] filtered) {
-        int radius=SgrParameters[set,pass*2],eps=SgrParameters[set,pass*2+1],n=(2*radius+1)*(2*radius+1);
+        int depthShift=_bitDepth-8,radius=SgrParameters[set,pass*2],eps=SgrParameters[set,pass*2+1],n=(2*radius+1)*(2*radius+1);
         int scale=((1<<20)+n*n*eps/2)/(n*n*eps),reciprocal=((1<<12)+n/2)/n,abPitch=width+2;
         for(int r=-1;r<=height;r++) {
             _cancellation.ThrowIfCancellationRequested();
@@ -103,7 +105,7 @@ internal sealed class OfficeAv1RestorationFilter {
                 int top=r+3-radius,left=c+3-radius,bottom=r+4+radius,right=c+4+radius;
                 int sum=Area(_sum,pitch,top,left,bottom,right);long square=Area(_squares,pitch,top,left,bottom,right);
                 // Normalize variance to eight-bit precision; retain the original sum for the mean term.
-                long normalizedSquare=_bitDepth==8?square:(square+8)>>4,normalizedSum=_bitDepth==8?sum:(sum+2)>>2;
+                long normalizedSquare=_bitDepth==8?square:(square+(1<<(2*depthShift-1)))>>(2*depthShift),normalizedSum=_bitDepth==8?sum:(sum+(1<<(depthShift-1)))>>depthShift;
                 long variance=Math.Max(0,normalizedSquare*n-normalizedSum*normalizedSum),z=(variance*scale+(1<<19))>>20;
                 int a=z>=255?256:z==0?1:(int)((z*256+z/2)/(z+1));
                 int index=(r+1)*abPitch+c+1;_a[index]=a;

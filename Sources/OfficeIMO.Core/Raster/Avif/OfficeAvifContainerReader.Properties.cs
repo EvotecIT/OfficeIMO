@@ -75,10 +75,8 @@ internal sealed partial class OfficeAvifContainerReader {
                     Require(seen.Add(property.Type) && property.Length == 4 && _bytes[property.Start] == 0x81);
                     configuration = new byte[4];
                     Buffer.BlockCopy(_bytes, property.Start, configuration, 0, 4);
-                    // Main profile permits 8/10-bit declarations. Pixel reconstruction is a separate gate.
-                    // Tier and twelve_bit remain zero; extra configuration OBUs are outside this path.
-                    Require((configuration[1] >> 5) == 0 && (configuration[2] & 0xA0) == 0 && configuration[3] == 0);
-                    Require((configuration[2] & 0x0C) == 0x0C);
+                    // Tier remains zero; extra configuration OBUs are outside this path.
+                    Require(ProfileAllows(configuration[1] >> 5, configuration[2]) && (configuration[2] & 0x80) == 0 && configuration[3] == 0);
                     bool monochrome = (configuration[2] & 0x10) != 0;
                     Require(!alpha || monochrome);
                     if (monochrome) Require((configuration[2] & 3) == 0);
@@ -92,7 +90,7 @@ internal sealed partial class OfficeAvifContainerReader {
                     Require(channels is 1 or 3);
                     pixelChannels = channels;
                     pixelDepth = (int)cursor.Integer(1);
-                    Require(pixelDepth is 8 or 10);
+                    Require(pixelDepth is 8 or 10 or 12);
                     for (int i = 1; i < channels; i++) Require(cursor.Integer(1) == (uint)pixelDepth);
                     cursor.End();
                     break;
@@ -119,8 +117,21 @@ internal sealed partial class OfficeAvifContainerReader {
         Require(width > 0 && height > 0 && configuration != null && (!alpha || hasAuxiliaryType));
         // pixi may precede av1C in the association list; validate their agreement after reading both.
         Require(pixelChannels == 0 || pixelChannels == ((configuration![2] & 0x10) != 0 ? 1 : 3));
-        Require(pixelDepth == 0 || pixelDepth == ((configuration![2] & 0x40) != 0 ? 10 : 8));
+        Require(pixelDepth == 0 || pixelDepth == ((configuration![2] & 0x40) == 0 ? 8 : (configuration[2] & 0x20) == 0 ? 10 : 12));
         return new OfficeAvifImageItem(id, width, height, location.Offset, location.Length, configuration!, alpha, color);
+    }
+
+    /// <summary>Checks the declared depth and chroma layout against the profile; the sequence header must repeat them.</summary>
+    private static bool ProfileAllows(int profile, int format) {
+        bool highDepth = (format & 0x40) != 0, twelve = (format & 0x20) != 0, monochrome = (format & 0x10) != 0;
+        int layout = format & 0x0C; // Zero is 4:4:4, 8 is 4:2:2 and 12 is 4:2:0 or monochrome.
+        if (layout == 4 || (monochrome && layout != 12) || (twelve && (profile != 2 || !highDepth))) return false;
+        return profile switch {
+            0 => layout == 12,
+            1 => layout == 0,
+            2 => twelve || monochrome || layout == 8,
+            _ => false
+        };
     }
 
     private OfficeAvifColorDescription ReadColorDescription(Box box) {
