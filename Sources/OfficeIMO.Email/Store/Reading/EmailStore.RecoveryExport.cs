@@ -74,7 +74,7 @@ public sealed partial class EmailStore {
         var report = new EmailStoreRecoveryExportReport(root, discovery, manifestPath,
             entries.AsReadOnly(), discovery.Diagnostics.Concat(diagnostics).ToArray());
         if (effective.LossPolicy == OfficeLossPolicy.Fail && (sourceChanged ||
-            entries.Any(static entry => entry.Diagnostics.Any(EmailStoreFidelityProjection.HasLoss)))) {
+            entries.Any(static entry => entry.Diagnostics.Any(EmailStoreFidelityProjection.IsRefusedLoss)))) {
             throw new OfficeConversionException(EmailStoreFidelityProjection.IncompleteMessage(entries.Count(static entry => entry.Succeeded),
                 entries.Count, entries.SelectMany(static entry => entry.Diagnostics).Concat(diagnostics)), report);
         }

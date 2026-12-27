@@ -101,12 +101,12 @@ public sealed partial class EmailStore {
             budget.ThrowIfExceeded();
 
             IReadOnlyList<EmailDiagnostic> candidateDiagnostics = Diagnostics.Concat(diagnostics).ToArray();
-            bool hasLoss = EmailStoreFolderExportReport.Collect(candidateDiagnostics, folders, truncated,
-                destination).Any(static diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None);
+            bool refusesLoss = effective.LossPolicy == OfficeLossPolicy.Fail && EmailStoreFolderExportReport.Collect(candidateDiagnostics, folders, truncated,
+                destination).Any(EmailStoreFidelityProjection.IsRefusedLoss);
             int written = folders.Sum(static folder => folder.ItemsWritten);
             int failed = folders.Sum(static folder => folder.ItemsFailed);
             IEnumerable<EmailDiagnostic> reported = folders.SelectMany(static folder => folder.Diagnostics).Concat(candidateDiagnostics);
-            if (effective.LossPolicy == OfficeLossPolicy.Fail && hasLoss) {
+            if (refusesLoss) {
                 refusal = EmailStoreFidelityProjection.BlockedMessage("Mailbox conversion", reported);
                 diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_MAILBOX_CONVERSION_LOSS_BLOCKED",
                     "The staged mailbox reported a loss and was discarded because LossPolicy is Fail.",

@@ -129,7 +129,8 @@ public sealed class EmailCompositionTests {
         EmailDocument forward = source.Forward(new EmailAddress("me@example.test"), "See below", new EmailCompositionOptions { IncludeAttachments = true }).Document;
         if (edited) {
             forward.Attachments[0].EmbeddedDocument!.Subject = "Changed";
-            Assert.Throws<OfficeConversionException>(() => forward.ToBytes());
+            Assert.Throws<OfficeConversionException>(() => forward.ToBytes(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            Assert.DoesNotContain("DKIM-Signature", Encoding.ASCII.GetString(forward.ToBytes()), StringComparison.Ordinal);
             return;
         }
         using EmailDocument sent = EmailDocument.Load(forward.ToBytes());

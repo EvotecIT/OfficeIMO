@@ -318,7 +318,7 @@ public sealed class EmailLenientReadingTests {
             SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
         }));
         Assert.Contains("Subject: Edited", edited, StringComparison.Ordinal);
-        Assert.Equal(canRegenerate, document.AnalyzeConversion(new EmailSaveOptions()).CanWrite);
+        Assert.Equal(canRegenerate, document.AnalyzeConversion(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Fail }).CanWrite);
 
         document.Attachments[0].EmbeddedDocument = new EmailDocument { Subject = "Replaced" };
         Assert.Contains("Subject: Replaced", Encoding.ASCII.GetString(document.ToBytes()), StringComparison.Ordinal);

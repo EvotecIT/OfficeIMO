@@ -70,6 +70,28 @@ public sealed class MailboxCommandTests {
     }
 
     [Fact]
+    public async Task ReceivedMailMigratesWithoutAllowingLoss() {
+        string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO.Tool.Mailbox.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            string source = Path.Combine(directory, "mail.pst");
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(source)) {
+                writer.AddItem(writer.AddFolder("Example"), EmailDocument.Load(Encoding.ASCII.GetBytes(
+                    "DKIM-Signature: v=1; a=rsa-sha256; d=example.test; s=a; h=from; bh=AAAA; b=BBBB\r\nFrom: a@example.test\r\n" +
+                    "To: b@example.test\r\nSubject: Received\r\nDate: Mon, 02 Mar 2026 10:00:00 +0000\r\n\r\nBody\r\n")));
+                writer.Complete();
+            }
+
+            var migration = await RunAsync(["migrate", source, Path.Combine(directory, "Migrated")]);
+
+            Assert.Equal((int)OfficeImoToolExitCode.Success, migration.ExitCode);
+            Assert.Contains("EMAIL_TRANSPORT_SIGNATURE_INVALIDATED", migration.Output, StringComparison.Ordinal);
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task MailboxDispatchReturnsTheCancellationExitCode() {
         var result = await RunAsync(["verify", "unopened-mailbox"], new CancellationToken(canceled: true));
 

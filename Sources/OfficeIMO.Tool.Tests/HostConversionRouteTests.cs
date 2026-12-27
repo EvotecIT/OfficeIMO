@@ -199,6 +199,7 @@ public sealed class HostConversionRouteTests {
             message.AddRecipient(new EmailRecipient(EmailRecipientKind.Bcc, new EmailAddress("copy@example.test")));
             byte[] attachment = [1, 2, 3];
             message.AddAttachment(new EmailAttachment { FileName = "notes.bin", Content = attachment });
+            message.AddHeader("DKIM-Signature", "v=1; a=rsa-sha256; d=example.test; s=a; h=from; bh=AAAA; b=BBBB");
             message.AddMapiProperty(new MapiProperty(0x1090, MapiPropertyType.Integer32, 2)); // A follow-up flag has no place in EML.
             File.WriteAllBytes(source, message.ToBytes(new EmailSaveOptions { Format = sourceFormat }));
 
@@ -216,6 +217,8 @@ public sealed class HostConversionRouteTests {
             if (sourceFormat == EmailFileFormat.OutlookMsg) {
                 Assert.Contains("Warning " + EmailDiagnosticCodes.SourceMetadataNotRepresentedInEml,
                     diagnostics, StringComparison.Ordinal);
+                Assert.Contains("Warning EMAIL_TRANSPORT_SIGNATURE_INVALIDATED", diagnostics, StringComparison.Ordinal);
+                Assert.DoesNotContain(converted.Headers, header => header.Name == "DKIM-Signature");
                 byte[] originalOutput = File.ReadAllBytes(output);
                 using var error = new StringWriter();
                 int exit = await OfficeImoToolApp.RunAsync(
@@ -223,6 +226,7 @@ public sealed class HostConversionRouteTests {
                 Assert.Equal((int)OfficeImoToolExitCode.OperationFailed, exit);
                 Assert.Contains("Error " + EmailDiagnosticCodes.SourceMetadataNotRepresentedInEml,
                     error.ToString(), StringComparison.Ordinal);
+                Assert.Contains("Error EMAIL_TRANSPORT_SIGNATURE_INVALIDATED", error.ToString(), StringComparison.Ordinal);
                 Assert.Equal(originalOutput, File.ReadAllBytes(output));
             }
         } finally { Directory.Delete(directory, true); }
