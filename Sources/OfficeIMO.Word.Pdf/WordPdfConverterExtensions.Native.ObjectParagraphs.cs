@@ -31,7 +31,7 @@ public static partial class WordPdfConverterExtensions {
             }, new OfficeIMO.Pdf.PdfPanelStyle {
                 Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D)), BorderWidth = global::OfficeIMO.OfficeLength.Points(0D),
                 SpacingBefore = _style.SpacingBefore ?? global::OfficeIMO.OfficeLength.Zero, SpacingAfter = global::OfficeIMO.OfficeLength.Points((_style.SpacingAfter?.ToPoints()) ?? 0D),
-                KeepTogether = true, KeepTogetherOnlyWhenItFits = true, KeepWithNext = _style.KeepWithNext,
+                KeepTogether = true, KeepTogetherOnlyWhenItFits = true, ClipSpacingAfterAtFrameEnd = true, KeepWithNext = _style.KeepWithNext,
                 AnchoredCanvas = _style.AnchoredCanvas,
                 MinimumContentHeight = _minimumHeight,
                 // Inline objects align with the line's baseline. VML and anchored
