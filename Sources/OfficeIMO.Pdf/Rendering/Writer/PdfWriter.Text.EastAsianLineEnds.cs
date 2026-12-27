@@ -100,6 +100,9 @@ internal static partial class PdfWriter {
         EastAsianText Measure(int length) {
             double width = 0D, compression = 0D, expansion = 0D, markSizes = 0D;
             bool followsCharacter = line.Room.EndsWithCharacter, compresses = false;
+            // Spaces at the end take no room there, also those of the runs before the last one.
+            int paintedLength = PdfTextLineBreakRules.WithoutEndingWideSpaces(text.Substring(0, length)).Length;
+            RichSeg? endPart = null;
             int start = 0;
             for (int index = 0; ; index++) {
                 RichSeg part = parts[index];
@@ -107,7 +110,8 @@ internal static partial class PdfWriter {
                 string piece = taken == part.Text.Length ? part.Text : part.Text.Substring(0, taken);
                 PdfPunctuationFit fit = part.LineBreakRules?.Punctuation ?? PdfPunctuationFit.None;
                 bool last = start + taken == length;
-                string painted = last ? PdfTextLineBreakRules.WithoutEndingWideSpaces(piece) : piece;
+                string painted = start + taken <= paintedLength ? piece : piece.Substring(0, Math.Max(0, paintedLength - start));
+                if (painted.Length > 0) endPart = part;
                 width += MeasureRichText(painted, part.Font, part.NamedFont, part.FontSize, part.Baseline, options, part.FeatureSettings,
                     part.HorizontalTextScaling, part.CharacterSpacing, part.TextDirection);
                 bool endsWithGap = taken == part.Text.Length && start + taken < text.Length && EndsWithAutomaticGap(part, text[start + taken]);
@@ -130,10 +134,12 @@ internal static partial class PdfWriter {
                 double hyphen = length < text.Length && piece.Length > 0 && piece[piece.Length - 1] == PdfTextLineBreakRules.OptionalHyphen
                     ? MeasureHyphen(part, options) : 0D;
                 // A mark before spaces that take no room at the line end still ends the line.
-                char character = painted.Length > 0 ? painted[painted.Length - 1] : piece[piece.Length - 1];
-                bool compressedMark = fit.HasFlag(PdfPunctuationFit.Compresses) && IsCompressibleMark(character);
+                RichSeg endRun = endPart ?? part;
+                PdfPunctuationFit endFit = endRun.LineBreakRules?.Punctuation ?? PdfPunctuationFit.None;
+                char character = text[(paintedLength > 0 ? paintedLength : length) - 1];
+                bool compressedMark = endFit.HasFlag(PdfPunctuationFit.Compresses) && IsCompressibleMark(character);
                 return new EastAsianText(width + hyphen, hyphen, compression, expansion, markSizes, compresses || line.Segments.Any(segment => Permits(segment, PdfPunctuationFit.Compresses)),
-                    fit.HasFlag(PdfPunctuationFit.Hangs) && IsHangingMark(character), compressedMark, MarkCompression(part) * 2D,
+                    endFit.HasFlag(PdfPunctuationFit.Hangs) && IsHangingMark(character), compressedMark, MarkCompression(endRun) * 2D,
                     parts.Take(index + 1).Concat(line.Segments).Any(segment => Permits(segment, PdfPunctuationFit.AnyAlignment)));
             }
         }

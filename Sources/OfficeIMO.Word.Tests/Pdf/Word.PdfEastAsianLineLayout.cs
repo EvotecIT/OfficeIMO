@@ -237,6 +237,19 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(new[] { 0D, 20D, 40D, 60D, 80D, 100D }, line.Select(x => Math.Round(x - line[0], 1)));
     }
 
+
+    // Wide spaces at the line end take no room there, also when a run ends between them.
+    [Theory]
+    [InlineData("\u6F22\u6F22\u6F22\u6F22\u6F22\u3000", "\u3000\u6F22\u6F22", 5)]
+    [InlineData("\u6F22\u6F22\u6F22\u6F22\u6F22\u3002\u3000", "\u3000\u6F22\u6F22", 6)]
+    public void WideSpacesAcrossRunsEndTheLine(string first, string second, int drawn) {
+        double[] Line(string text, string? next) => FirstLine(Letters(text, true, null, justified: (100, false, true), modern: true, afterEmptyRun: next)
+            .Where(letter => !string.IsNullOrWhiteSpace(letter.Value))).Select(x => Math.Round(x, 1)).ToArray();
+        double[] joined = Line(first + second, null);
+        Assert.Equal(drawn, joined.Length);
+        Assert.Equal(joined, Line(first, second));
+    }
+
     // Word does not know this default font, so its character set in the font table tells whether it is an East Asian one.
     [Theory]
     [InlineData("86", 5D)]
