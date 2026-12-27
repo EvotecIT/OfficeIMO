@@ -99,4 +99,33 @@ public sealed class WordPdfCrossRunKerningTests {
         Assert.NotEqual(nominal, Advance(true, "AV"), 1);
         Assert.Equal(nominal, Advance(true, first, second), 3);
     }
+
+    // Without system fonts or a registered font the text is drawn with a standard font, whose U+00AD is a visible hyphen.
+    [Theory]
+    [InlineData("body", false)]
+    [InlineData("body", true)]
+    [InlineData("cell", false)]
+    [InlineData("header", true)]
+    [InlineData("footer", false)]
+    public void OptionalHyphenInsideALineStaysHiddenInAStandardFont(string route, bool kerned) {
+        using var document = WordDocument.Create();
+        WordParagraph paragraph = route switch {
+            "cell" => document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0],
+            "header" => document.PageSetup.Header.AddParagraph(),
+            "footer" => document.PageSetup.Footer.AddParagraph(),
+            _ => document.AddParagraph()
+        };
+        paragraph.Edit(p => {
+            p.RemoveAllChildren<Run>();
+            p.Append(new Run(new RunProperties(new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new Kern { Val = kerned ? 2U : 0U }),
+                new Text("typo"), new SoftHyphen(), new Text("graphy")));
+        });
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        Letter[] letters = pdf.GetPage(1).Letters.ToArray();
+        Assert.Equal("typography", string.Concat(letters.Select(letter => letter.Value)));
+        Assert.DoesNotContain('+', letters[0].FontName ?? string.Empty);
+        Assert.InRange(letters[4].StartBaseLine.X - letters[3].EndBaseLine.X, -0.5D, 0.5D);
+    }
 }
