@@ -160,7 +160,8 @@ namespace OfficeIMO.Word.Pdf {
                 Color = ParseNativeColor(NormalizeNativeBorderColor(color)) ?? global::OfficeIMO.OfficeColor.Black,
                 Width = global::OfficeIMO.OfficeLength.Points((size ?? 4U) / 8D),
                 DashStyle = ToNativeBorderDashStyle(borderStyle),
-                LineStyle = ToNativeBorderLineStyle(borderStyle)
+                LineStyle = ToNativeBorderLineStyle(borderStyle),
+                MinimumPairGap = 0D
             };
         }
 

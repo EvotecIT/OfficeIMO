@@ -68,6 +68,8 @@ public sealed partial class PdfTableStyle {
     internal bool ClipTextToCellBounds { get; set; }
     /// <summary>Drops the horizontal padding of a column narrower than it, as Word does for thin spacer columns, instead of rejecting the table.</summary>
     internal bool DropPaddingInNarrowColumns { get; set; }
+    /// <summary>Cells too narrow for the double borders beside their text, which then starts over the border.</summary>
+    internal System.Collections.Generic.HashSet<(int Row, int Column)>? CellsNarrowerThanBorders { get; set; }
     internal bool PreservePartialCellLines { get; set; }
     /// <summary>Paints the visible part of a line that a fixed-height row is too low for, as Word does, instead of leaving the line out.</summary>
     internal bool PreservePartialFixedRowLines { get; set; }
@@ -80,6 +82,13 @@ public sealed partial class PdfTableStyle {
     /// to the page, a row that may not split splits after all, and header rows that fill a page are not repeated.
     /// </summary>
     internal bool FitRowsToPage { get; set; }
+
+    /// <summary>Paints the two lines of a double left or right table border around the column edge, as between columns.</summary>
+    internal bool CenterOuterBorderPairs { get; set; }
+    /// <summary>The full height of rows that were cut to their page but run past the bottom of its text area, as Word draws them.</summary>
+    internal System.Collections.Generic.IReadOnlyList<double?>? RowOverflowHeights { get; set; }
+    /// <summary>What the frame around the table takes from the height that its rows have on a page.</summary>
+    internal PdfTableFramePadding? FramePadding { get; set; }
     /// <summary>The rows that stay on one page with the row after them.</summary>
     internal System.Collections.Generic.IReadOnlyList<bool>? RowKeepWithNext { get; set; }
     /// <summary>Document adapters center the complete line boxes, including their line spacing, as the source application does.</summary>
@@ -747,8 +756,11 @@ public sealed partial class PdfTableStyle {
             PreservePartialFixedRowLines = PreservePartialFixedRowLines,
             GrowLastSpannedRow = GrowLastSpannedRow,
             FitRowsToPage = FitRowsToPage,
+            CenterOuterBorderPairs = CenterOuterBorderPairs,
+            RowOverflowHeights = RowOverflowHeights,
+            FramePadding = FramePadding,
             RowKeepWithNext = RowKeepWithNext,
-            DropPaddingInNarrowColumns = DropPaddingInNarrowColumns,
+            DropPaddingInNarrowColumns = DropPaddingInNarrowColumns, CellsNarrowerThanBorders = CellsNarrowerThanBorders,
             Position = Position,
             BorderWidth = BorderWidth,
             CornerRadius = CornerRadius,

@@ -43,7 +43,7 @@ internal static partial class PdfWriter {
         private PreparedTableGeometry PrepareTableGeometry(TableBlock table, PdfTableStyle style,
             double frameWidth, bool logicalTopBoundary = true, bool logicalBottomBoundary = true) {
             cancellationToken.ThrowIfCancellationRequested();
-            style = FitSetRowHeightsToPage(ResolveContainedTableWidth(style, frameWidth));
+            style = FitSetRowHeightsToPage(table, ResolveContainedTableWidth(style, frameWidth));
             int columns = GetTableColumnCount(table);
             ValidateFlowTable(table, style, columns);
             var columnLayout = ResolveTableColumnLayout(table, currentOpts, style, columns, frameWidth,
@@ -54,7 +54,7 @@ internal static partial class PdfWriter {
                 style.HeaderRowCount, table.Rows.Count - style.FooterRowCount);
             var spanFlows = new Dictionary<(int Row, int Column), PreparedCellFlow>();
             var cellFlows = PrepareContainedTableCells(table, style, rows, columnLayout.Widths, gap, spanFlows);
-            style = FitRowsToPage(style, rows.Heights);
+            style = FitRowsToPage(table, style, rows.Heights);
             double radius = ResolveTableCornerRadius(style.CornerRadius.ToPoints(), columnLayout.Width,
                 logicalTopBoundary ? rows.Heights[0] : double.PositiveInfinity,
                 logicalBottomBoundary ? rows.Heights[rows.Heights.Length - 1] : double.PositiveInfinity,
@@ -71,30 +71,69 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>The height a table's row can have on a page of its own. Floating tables may use the margins too.</summary>
-        private double GetTablePageHeight(PdfTableStyle style) =>
-            style.Position != null || isRunningContent ? currentOpts.PageHeight.ToPoints() : GetMaximumBlockContinuationHeight();
+        private double GetTablePageHeight(TableBlock table, PdfTableStyle style, bool fixedHeight = true) {
+            if (isRunningContent || style.Position is { } position && (fixedHeight || !SplitsAtWordTextBottom(position)))
+                return currentOpts.PageHeight.ToPoints();
+            if (!tableFrameScopes.TryGetValue(table, out ContainerRenderScope? scope)) return GetMaximumBlockContinuationHeight();
+            // The frame around a table already takes its own space from the page while the table is painted.
+            return scope.Style.FragmentBottomInset.ToPoints() + Math.Max(
+                GetFullPageContentHeight() + scope.Style.GetFragmentTopPadding(scope.IsContinuation),
+                GetMeasuredContinuationFrameHeight() + scope.Style.GetFragmentTopPadding(isContinuation: true));
+        }
 
-        private PdfTableStyle FitSetRowHeightsToPage(PdfTableStyle style, double? pageHeight = null) {
+        /// <summary>The highest row that Word runs past the text area. A higher setting is cut to the page.</summary>
+        private const double WordMaximumRowHeight = 1584D;
+
+        /// <summary>
+        /// Cuts set row heights to the page. Word still draws an exact height past the bottom of the text area, and before
+        /// Word 2013 layout also a minimum height of a floating table.
+        /// </summary>
+        private PdfTableStyle FitSetRowHeightsToPage(TableBlock table, PdfTableStyle style, double? pageHeight = null, double? firstRowMinimum = null) {
             if (!style.FitRowsToPage) return style;
-            double limit = pageHeight ?? GetTablePageHeight(style);
-            bool TooTall(OfficeLength? height) => height?.ToPoints() > limit;
-            if (!TooTall(style.MinRowHeight) && style.RowMinHeights?.Any(TooTall) != true && style.FixedRowHeights?.Any(TooTall) != true) return style;
-            OfficeLength? Fit(OfficeLength? height) => TooTall(height) ? OfficeLength.Points(limit) : height;
+            int rows = table.Rows.Count;
+            double fixedPage = pageHeight ?? GetTablePageHeight(table, style), minimumPage = pageHeight ?? GetTablePageHeight(table, style, fixedHeight: false);
+            double Limit(int row, bool isFixed) => !isFixed && row == 0 && firstRowMinimum.HasValue ? firstRowMinimum.Value
+                : Math.Max(0D, (isFixed ? fixedPage : minimumPage) - (pageHeight.HasValue ? 0D : style.FramePadding?.Around(row, rows) ?? 0D));
+            bool TooTall(int row, bool isFixed) => (isFixed ? GetTableRowFixedHeight(style, row) : GetTableRowMinHeight(style, row)) > Limit(row, isFixed);
+            if (!Enumerable.Range(0, rows).Any(row => TooTall(row, true) || TooTall(row, false))) return style;
+            bool minimumsOverflow = style.Position is { UsesWordOutsideEdges: true } position && !SplitsAtWordTextBottom(position);
+            var minimums = new List<OfficeLength?>(rows);
+            var heights = new List<OfficeLength?>(rows);
+            var overflow = new List<double?>(rows);
+            for (int row = 0; row < rows; row++) {
+                double minimum = GetTableRowMinHeight(style, row);
+                double? height = GetTableRowFixedHeight(style, row);
+                double? full = style.RowOverflowHeights != null && row < style.RowOverflowHeights.Count ? style.RowOverflowHeights[row] : null;
+                if (TooTall(row, true) && height <= WordMaximumRowHeight || height == null && minimumsOverflow && TooTall(row, false))
+                    full ??= height ?? minimum;
+                minimums.Add(OfficeLength.Points(Math.Min(minimum, Limit(row, false))));
+                heights.Add(height.HasValue ? OfficeLength.Points(Math.Min(height.Value, Limit(row, true))) : null);
+                overflow.Add(full);
+            }
             style = style.Clone();
-            style.MinRowHeight = Fit(style.MinRowHeight)!.Value;
-            style.RowMinHeights = style.RowMinHeights?.Select(Fit).ToList();
-            style.FixedRowHeights = style.FixedRowHeights?.Select(Fit).ToList();
+            style.MinRowHeight = OfficeLength.Zero;
+            style.RowMinHeights = minimums;
+            if (style.FixedRowHeights != null) style.FixedRowHeights = heights;
+            if (overflow.Any(height => height.HasValue)) style.RowOverflowHeights = overflow;
             return style;
         }
 
-        private PdfTableStyle FitRowsToPage(PdfTableStyle style, double[] heights, double? pageHeight = null) {
+        private PdfTableStyle FitRowsToPage(TableBlock table, PdfTableStyle style, double[] heights, double? pageHeight = null) {
             if (!style.FitRowsToPage) return style;
-            double limit = (pageHeight ?? GetTablePageHeight(style)) + .001D;
-            bool StartsPage(int row) => heights[row] > limit &&
+            // Since Word 2013 layout, a row of a floating table splits even when it may not.
+            if (style.Position is { } position && SplitsAtWordTextBottom(position) &&
+                Enumerable.Range(0, heights.Length).Any(row => !GetTableRowAllowBreakAcrossPages(style, row))) {
+                style = style.Clone();
+                style.AllowRowBreakAcrossPages = true;
+                style.RowAllowBreakAcrossPages = null;
+            }
+            double page = (pageHeight ?? GetTablePageHeight(table, style)) + .001D;
+            double Limit(int row) => page - (style.FramePadding?.Around(row, heights.Length) ?? 0D);
+            bool StartsPage(int row) => heights[row] > Limit(row) &&
                 (row < GetTableRepeatHeaderRowCount(style) || !GetTableRowAllowBreakAcrossPages(style, row));
             int repeated = GetTableRepeatHeaderRowCount(style);
             bool cutsHeaders = repeated > 0 && Enumerable.Range(0, repeated).Sum(row =>
-                heights[row] + GetTableRowGapAfter(row, heights.Length, GetTableCellSpacing(style))) > limit;
+                heights[row] + GetTableRowGapAfter(row, heights.Length, GetTableCellSpacing(style))) > Limit(repeated - 1);
             if (!cutsHeaders && !Enumerable.Range(0, heights.Length).Any(StartsPage)) return style;
             PdfTableStyle fitted = style.Clone();
             if (cutsHeaders) fitted.RepeatHeaderRowCount = 0;

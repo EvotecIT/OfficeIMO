@@ -22,11 +22,11 @@ internal static partial class PdfWriter {
 
     private static double GetCellBorderPairOutset(PdfCellBorderSide? side) =>
         IsRenderableCellBorderSide(side) && side!.LineStyle == PdfCellBorderLineStyle.TwoLine
-            ? side.CenteredPair ? GetDoubleBorderGap(side.Width.ToPoints()) / 2D : 0D : 0D;
+            ? side.CenteredPair ? side.PairGap / 2D : 0D : 0D;
 
     private static double GetCellBorderPairInset(PdfCellBorderSide? side) =>
         IsRenderableCellBorderSide(side) && side!.LineStyle == PdfCellBorderLineStyle.TwoLine
-            ? GetDoubleBorderGap(side.Width.ToPoints()) - GetCellBorderPairOutset(side) : 0D;
+            ? side.PairGap - GetCellBorderPairOutset(side) : 0D;
 
     private static bool HasPairedCellBorder(PdfCellBorder border) =>
         HasPair(border.Top, ResolveCellBorderSide(border.TopBorderSnapshot, border)) ||
@@ -40,6 +40,7 @@ internal static partial class PdfWriter {
     // The prepared snapshot reserves both authored and incoming paired paint.
     private static double GetTablePairedBorderClearance(PdfTableStyle style, int row, int column, TableCellBorderEdge edge) {
         if (style.CellBorders == null || !style.CellBorders.TryGetValue((row, column), out PdfCellBorder? border)) return 0D;
+        if (edge is TableCellBorderEdge.Left or TableCellBorderEdge.Right && style.CellsNarrowerThanBorders?.Contains((row, column)) == true) return 0D;
         PdfCellBorderSide? side = edge switch {
             TableCellBorderEdge.Top => border.Top ? ResolveCellBorderSide(border.TopBorderSnapshot, border) : null,
             TableCellBorderEdge.Right => border.Right ? ResolveCellBorderSide(border.RightBorderSnapshot, border) : null,
@@ -72,9 +73,9 @@ internal static partial class PdfWriter {
             if (!layouts.TryGetValue(entry.Key, out TableCellLayout? cell)) continue;
             PdfCellBorder border = entry.Value;
             border.TopBorder = PrepareSide(border.Top, border.TopBorderSnapshot, border, !border.PaintInsideFrame && entry.Key.Row > 0);
-            border.RightBorder = PrepareSide(border.Right, border.RightBorderSnapshot, border, !border.PaintInsideFrame && cell.Column + cell.ColumnSpan < columns);
+            border.RightBorder = PrepareSide(border.Right, border.RightBorderSnapshot, border, !border.PaintInsideFrame && (style.CenterOuterBorderPairs || cell.Column + cell.ColumnSpan < columns));
             border.BottomBorder = PrepareSide(border.Bottom, border.BottomBorderSnapshot, border, !border.PaintInsideFrame && entry.Key.Row + cell.RowSpan < table.Rows.Count);
-            border.LeftBorder = PrepareSide(border.Left, border.LeftBorderSnapshot, border, !border.PaintInsideFrame && cell.Column > 0);
+            border.LeftBorder = PrepareSide(border.Left, border.LeftBorderSnapshot, border, !border.PaintInsideFrame && (style.CenterOuterBorderPairs || cell.Column > 0));
         }
         if (addBorderInsets) {
             foreach (var anchor in layouts.Keys) {

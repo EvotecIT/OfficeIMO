@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf", "OfficeIMO.Word"],
+  "description": "Word to PDF export no longer fails on table rows, lines or pictures taller than the page, or on floating tables with footnotes. Such rows fill one page, and a line taller than the page runs past its end. Floating tables that do not fit move whole to the next page or divide where Word divides them, and earlier text on the page keeps clear of a table placed over it. Merged cells that end in a row of exact height no longer stretch the rows above, double borders stand on the column edges, and thick borders in older documents move the text instead of the table. Bold, italic, capitals and strikethrough set by several styles cancel out, lists that take their levels from a numbering style show that style's numbers and bullets, and text is kerned in documents without default run formatting."
+}
