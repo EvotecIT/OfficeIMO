@@ -25,9 +25,9 @@ public sealed class OutlookTimeZoneConsistencyReport {
 }
 
 /// <summary>Consistency checks required by MS-OXOCAL precedence rules.</summary>
-public static class OutlookTimeZoneConsistency {
+internal static class OutlookTimeZoneConsistency {
     /// <summary>Compares the legacy structure with the rule effective for <paramref name="localYear"/>.</summary>
-    public static OutlookTimeZoneConsistencyReport Compare(OutlookTimeZoneStructure? legacy,
+    internal static OutlookTimeZoneConsistencyReport Compare(OutlookTimeZoneStructure? legacy,
         OutlookTimeZoneDefinition? definition, int localYear) {
         if (localYear < 1 || localYear > 9999) throw new ArgumentOutOfRangeException(nameof(localYear));
         var issues = new List<EmailDiagnostic>();

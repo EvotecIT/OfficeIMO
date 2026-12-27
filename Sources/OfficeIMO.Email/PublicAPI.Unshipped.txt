@@ -2607,7 +2607,6 @@ OfficeIMO.Email.OutlookTaskHistoryKind.DueDateChanged = 4 -> OfficeIMO.Email.Out
 OfficeIMO.Email.OutlookTaskHistoryKind.None = 0 -> OfficeIMO.Email.OutlookTaskHistoryKind
 OfficeIMO.Email.OutlookTaskHistoryKind.Rejected = 2 -> OfficeIMO.Email.OutlookTaskHistoryKind
 OfficeIMO.Email.OutlookTaskHistoryKind.Updated = 3 -> OfficeIMO.Email.OutlookTaskHistoryKind
-OfficeIMO.Email.OutlookTimeZoneConsistency
 OfficeIMO.Email.OutlookTimeZoneConsistencyReport
 OfficeIMO.Email.OutlookTimeZoneConsistencyReport.IsConsistent.get -> bool
 OfficeIMO.Email.OutlookTimeZoneConsistencyReport.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
@@ -4935,7 +4934,6 @@ static OfficeIMO.Email.OutlookTaskFluent.TeamTask(this OfficeIMO.Email.OutlookTa
 static OfficeIMO.Email.OutlookTaskFluent.ToDoOrdinalDate(this OfficeIMO.Email.OutlookTask! outlookTask, System.DateTimeOffset? value) -> OfficeIMO.Email.OutlookTask!
 static OfficeIMO.Email.OutlookTaskFluent.ToDoSubOrdinal(this OfficeIMO.Email.OutlookTask! outlookTask, string? value) -> OfficeIMO.Email.OutlookTask!
 static OfficeIMO.Email.OutlookTaskFluent.Version(this OfficeIMO.Email.OutlookTask! outlookTask, int? value) -> OfficeIMO.Email.OutlookTask!
-static OfficeIMO.Email.OutlookTimeZoneConsistency.Compare(OfficeIMO.Email.OutlookTimeZoneStructure? legacy, OfficeIMO.Email.OutlookTimeZoneDefinition? definition, int localYear) -> OfficeIMO.Email.OutlookTimeZoneConsistencyReport!
 static OfficeIMO.Email.OutlookTimeZoneDefinitionFluent.KeyName(this OfficeIMO.Email.OutlookTimeZoneDefinition! outlookTimeZoneDefinition, string? value) -> OfficeIMO.Email.OutlookTimeZoneDefinition!
 static OfficeIMO.Email.OutlookTimeZoneDefinitionFluent.Rule(this OfficeIMO.Email.OutlookTimeZoneDefinition! outlookTimeZoneDefinition, OfficeIMO.Email.OutlookTimeZoneRule! item) -> OfficeIMO.Email.OutlookTimeZoneDefinition!
 static OfficeIMO.Email.OutlookTimeZoneDefinitionFluent.Rule(this OfficeIMO.Email.OutlookTimeZoneDefinition! outlookTimeZoneDefinition, System.Action<OfficeIMO.Email.OutlookTimeZoneRule!>! configure) -> OfficeIMO.Email.OutlookTimeZoneDefinition!

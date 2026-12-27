@@ -1002,9 +1002,10 @@
         "EmailStoreMigrationDisposition",
         "EmailConversionLossDisposition",
         "MapiPropertySets.OfficeImoEmailStore",
-        "MapiKnownProperties.PidName.OfficeImoPstWriter"
+        "MapiKnownProperties.PidName.OfficeImoPstWriter",
+        "OutlookTimeZoneConsistency"
       ],
-      "replacement": "`EmailAttachmentPatchChange`, `EmailAttachmentPatchOperation`, `MapiPropertyPatchChange` and `MapiPropertyPatchOperation` are internal; `DryRun` lists the operations of a PST change. `EmailAttachmentContentLifetime`, `EmailArtifactSourceSelection`, `EmailSmimeProcessingStage`, `EmailStorePstMutationVerificationEntity`, `EmailStoreMigrationDisposition` and `EmailConversionLossDisposition` only repeated what the reports say. `MapiPropertySets.OfficeImoEmailStore` and `MapiKnownProperties.PidName.OfficeImoPstWriter` mark a PST that OfficeIMO wrote; no other property uses them."
+      "replacement": "`EmailAttachmentPatchChange`, `EmailAttachmentPatchOperation`, `MapiPropertyPatchChange` and `MapiPropertyPatchOperation` are internal; `DryRun` lists the operations of a PST change. `EmailAttachmentContentLifetime`, `EmailArtifactSourceSelection`, `EmailSmimeProcessingStage`, `EmailStorePstMutationVerificationEntity`, `EmailStoreMigrationDisposition` and `EmailConversionLossDisposition` only repeated what the reports say. `MapiPropertySets.OfficeImoEmailStore` and `MapiKnownProperties.PidName.OfficeImoPstWriter` mark a PST that OfficeIMO wrote; no other property uses them. `OutlookTimeZoneConsistency.Compare` is `appointment.CheckTimeZoneConsistency(year)`, which takes the time zones of the appointment."
     }
   ]
 }
