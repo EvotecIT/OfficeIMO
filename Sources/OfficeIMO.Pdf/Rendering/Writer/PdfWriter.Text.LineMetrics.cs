@@ -36,11 +36,14 @@ internal static partial class PdfWriter {
         };
     }
 
+    // Imported text advances with boxes this tall, such as the gap after a list number. Any taller object shares its line with the text.
+    private const double InlineSpacerHeight = 0.01D;
+
     private static double ResolveRichContentHeight(double contentHeight, PdfLineSpacing? spacing,
         double textAscent, double textDescent, double bodyAscent,
         double inlineAscent, double inlineDescent, bool hasInline, RaisedTextExtent raised) {
         if (spacing?.IsExact == true) return contentHeight;
-        if (!hasInline && raised.IsPresent)
+        if (inlineAscent <= InlineSpacerHeight && raised.IsPresent)
             contentHeight = Math.Max(contentHeight, raised.ExtraAscent(textAscent) + raised.ExtraDescent(textDescent) +
                 ResolveRichContentHeight(0D, spacing, textAscent, textDescent, bodyAscent, inlineAscent, inlineDescent, false, default));
         double combined = Math.Max(textAscent, inlineAscent) + Math.Max(textDescent, inlineDescent);
@@ -146,7 +149,7 @@ internal static partial class PdfWriter {
                 }
             }
         }
-        if (inlineAscent == 0D) {
+        if (inlineAscent <= InlineSpacerHeight) {
             extraAscent = raised.ExtraAscent(ascent);
             extraDescent = raised.ExtraDescent(descent);
         }

@@ -424,6 +424,20 @@ public partial class Word {
         Assert.Equal(90D, TextFlowWord(pdf, "Item").X, 0);
     }
 
+    // Lowered text makes its line taller beside a number and the gap after it, as it does without them.
+    [Theory]
+    [InlineData("")]
+    [InlineData("<w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr>")]
+    public void SaveAsPdf_LoweredTextInACellMakesItsLineTaller(string numbering) {
+        double Next(int position) {
+            using PdfPigDocument pdf = RenderTextFlow("<w:tbl><w:tblPr><w:tblW w:w=\"6000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"6000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"6000\" w:type=\"dxa\"/></w:tcPr>" +
+                $"<w:p><w:pPr>{numbering}</w:pPr><w:r><w:rPr><w:position w:val=\"{position}\"/></w:rPr><w:t xml:space=\"preserve\">Low </w:t></w:r><w:r><w:t>Text</w:t></w:r></w:p><w:p><w:r><w:t>Next</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>",
+                string.Format(TextFlowDefaults, string.Empty));
+            return TextFlowWord(pdf, "Next").Y;
+        }
+        Assert.Equal(12D, Next(0) - Next(-24), 0.15D);
+    }
+
     private static (double X, double Y) TextFlowWord(PdfPigDocument pdf, string text) {
         var letter = pdf.GetPages().SelectMany(page => page.GetWords()).First(word => word.Text == text).Letters[0];
         return (letter.StartBaseLine.X, letter.StartBaseLine.Y);

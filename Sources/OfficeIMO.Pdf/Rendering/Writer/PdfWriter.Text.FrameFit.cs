@@ -7,7 +7,7 @@ internal static partial class PdfWriter {
     private static double ResolveImportedLineFrameFitHeight(RichLine line,
         PdfStandardFont baseFont, double fontSize, PdfCreateOptions? options, PdfLineSpacing spacing) {
         double descent = 0D;
-        bool hasDescent = false, hasInline = false;
+        bool hasDescent = false, hasTallInline = false;
         var raised = new RaisedTextExtent();
         foreach (RichSeg segment in line) {
             if (segment.Text.Length == 0 && (segment.LeadingSpace || segment.LeadingIsTab) && segment.InlineElement == null &&
@@ -27,7 +27,9 @@ internal static partial class PdfWriter {
                         options, spacing, out _, out double pictureDescent);
                     descent = Math.Max(descent, pictureDescent);
                 }
-                hasDescent = hasInline = true;
+                hasDescent = true;
+                // A gap, such as the one after a list number, leaves raised and lowered text its room.
+                hasTallInline |= ResolveInlineLineAscent(inline, spacing) > InlineSpacerHeight;
             } else if (segment.ContributesLineBoxDescent) {
                 GetRichRunLineMetrics(segment.Font, segment.NamedFont,
                     ResolveScriptLineBoxSize(segment.FontSize, segment.ScriptLineBox, spacing), segment.Baseline,
@@ -39,7 +41,7 @@ internal static partial class PdfWriter {
         }
         if (!hasDescent)
             GetRichRunLineMetrics(baseFont, null, fontSize, OfficeTextBaseline.Normal, options, spacing, out _, out descent);
-        return Math.Max(0D, line.BaselineOffset + descent + (hasInline ? 0D : raised.ExtraDescent(descent)));
+        return Math.Max(0D, line.BaselineOffset + descent + (hasTallInline ? 0D : raised.ExtraDescent(descent)));
     }
 
     private static double GetRichLineFrameFitHeight(IReadOnlyList<RichSeg> line, double advance, double? topGap = null) =>
