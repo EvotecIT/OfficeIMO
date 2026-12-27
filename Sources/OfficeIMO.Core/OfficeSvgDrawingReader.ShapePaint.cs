@@ -14,15 +14,15 @@ public static partial class OfficeSvgDrawingReader {
         foreach (string name in ShapeGeometryLengths) {
             string? value = element.Attribute(name)?.Value.Trim();
             if (string.IsNullOrEmpty(value) || !char.IsLetter(value![value.Length - 1]) || TrySvgLength(value, out _)
-                || !TryRelativeSvgLength(value, style.FontSize, viewportWidth, viewportHeight, out double length)) continue;
+                || !TryRelativeSvgLength(value, style.FontSize, style.RootFontSize, viewportWidth, viewportHeight, out double length)) continue;
             if (ReferenceEquals(resolved, element)) resolved = new XElement(element);
             resolved.SetAttributeValue(name, length.ToString("R", CultureInfo.InvariantCulture));
         }
         return resolved;
     }
 
-    private static bool TryRelativeSvgLength(string value, double fontSize, double viewportWidth, double viewportHeight, out double length) {
-        const double RootFontSize = 16D, NormalLineHeight = 1.15D;
+    private static bool TryRelativeSvgLength(string value, double fontSize, double rootFontSize, double viewportWidth, double viewportHeight, out double length) {
+        const double NormalLineHeight = 1.15D;
         length = 0D;
         int unit = value.Length;
         while (unit > 0 && char.IsLetter(value[unit - 1])) unit--;
@@ -31,8 +31,8 @@ public static partial class OfficeSvgDrawingReader {
             "ex" => fontSize * 0.52D,
             "ch" => fontSize * 0.556D,
             "lh" => fontSize * NormalLineHeight,
-            "rem" => RootFontSize,
-            "rlh" => RootFontSize * NormalLineHeight,
+            "rem" => rootFontSize,
+            "rlh" => rootFontSize * NormalLineHeight,
             "vw" or "vi" => viewportWidth / 100D,
             "vh" or "vb" => viewportHeight / 100D,
             "vmin" => Math.Min(viewportWidth, viewportHeight) / 100D,
@@ -79,10 +79,10 @@ public static partial class OfficeSvgDrawingReader {
         bool NeedsBox(OfficeLinearGradient? linear, OfficeRadialGradient? radial, SvgGradientDefinition? deferred, XElement? pattern) =>
             linear != null || radial != null || deferred is { UserSpaceOnUse: false } ||
             pattern != null && FindSvgAttribute(paintServers.GetReferenceChain(pattern), "patternUnits")?.Trim() != "userSpaceOnUse";
-        if (NeedsBox(style.FillGradient, style.FillRadialGradient, style.FillDeferredGradient, style.FillPattern)) {
+        if (NeedsBox(style.FillGradient, style.FillRadialGradient, style.FillDeferredGradient, style.FillPatternAnchor == null ? style.FillPattern : null)) {
             style.SetFill(style.FillFallback.HasValue ? new SvgResolvedPaint(style.FillFallback.Value) : default);
         }
-        if (NeedsBox(style.StrokeGradient, style.StrokeRadialGradient, style.StrokeDeferredGradient, style.StrokePattern)) {
+        if (NeedsBox(style.StrokeGradient, style.StrokeRadialGradient, style.StrokeDeferredGradient, style.StrokePatternAnchor == null ? style.StrokePattern : null)) {
             style.SetStroke(style.StrokeFallback.HasValue ? new SvgResolvedPaint(style.StrokeFallback.Value) : default);
         }
         ApplyPaint(shape, style);

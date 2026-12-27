@@ -42,9 +42,10 @@ public static partial class OfficeSvgDrawingReader {
         }
     }
 
-    /// <summary>Viewers can differ on which of two references they follow, and only one of them is measured.</summary>
+    /// <summary>Viewers can differ on which of two different references they follow, and only one of them is measured.</summary>
     private static bool HasSeveralSvgReferences(XElement element) =>
-        element.Attributes().Count(attribute => attribute.Name.LocalName.Equals("href", StringComparison.Ordinal)) > 1;
+        element.Attributes().Where(attribute => attribute.Name.LocalName.Equals("href", StringComparison.Ordinal))
+            .Select(attribute => TrimSvgCssWhitespace(attribute.Value)).Distinct(StringComparer.Ordinal).Skip(1).Any();
 
     private static bool HasLocalSvgElementReference(XElement element) {
         XAttribute[] hrefAttributes = element.Attributes()

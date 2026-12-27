@@ -39,7 +39,8 @@ namespace OfficeIMO.PowerPoint {
                     PointStyles = snapshot.Data.Series[index].PointStyles,
                     UnpairedBubbleSizes = snapshot.Data.Series[index].SharedAppearance?.UnpairedBubbleSizes,
                     PointExplosions = snapshot.Data.Series[index].SharedAppearance?.PointExplosions,
-                    Trendline = snapshot.Data.Series[index].SharedAppearance?.Trendline
+                    Trendline = snapshot.Data.Series[index].SharedAppearance?.Trendline,
+                    StoredPoints = snapshot.Data.Series[index].SharedAppearance?.StoredPoints
                 })
                     .WithErrorBars(snapshot.Data.Series[index].SharedAppearance?.ErrorBars)
                     .WithLineDetails(snapshot.Data.Series[index].SharedAppearance?.LineDetails)).ToList();

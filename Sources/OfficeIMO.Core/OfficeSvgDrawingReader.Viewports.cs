@@ -179,6 +179,9 @@ public static partial class OfficeSvgDrawingReader {
         // The caller already resolved the viewport element's own transform into the incoming
         // viewport transform. Its local child coordinate system therefore always starts at identity.
         OfficeTransform childTransform = OfficeTransform.Identity;
+        OfficeTransform viewportTransform = ResolveViewportTransform(
+            childViewWidth, childViewHeight, width, height, alignment, slice);
+        style.EnterDrawing(viewportTransform.Then(OfficeTransform.Translate(x, y)).Then(transform));
         long chargedTiles = references.NestedPatternTiles;
         style.DashPercentageReference = NormalizedSvgDiagonal(childViewWidth, childViewHeight);
         AddChildren(
@@ -194,8 +197,6 @@ public static partial class OfficeSvgDrawingReader {
             else unsupported++;
         }
 
-        OfficeTransform viewportTransform = ResolveViewportTransform(
-            childViewWidth, childViewHeight, width, height, alignment, slice);
         if (!hasEffects && viewportOpacity >= 1D && IsSvgOverflowVisible(element)) {
             AddOverflowingSvgScene(drawing, scene, viewportTransform.Then(OfficeTransform.Translate(x, y)).Then(transform),
                 references, maximumViewportDimension, maximumViewportPixels, ref unsupported);

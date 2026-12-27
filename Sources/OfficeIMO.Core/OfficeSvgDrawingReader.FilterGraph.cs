@@ -7,7 +7,7 @@ public static partial class OfficeSvgDrawingReader {
     private const int MaximumFilterStages = 16;
     private const int FilterSource = -1, FilterSourceAlpha = -2;
 
-    private enum SvgFilterOperation { Blur, Offset, Matrix, Transfer, Composite, Blend, Merge, Flood, Image, Tile, Morphology, Convolve, Displacement, Lighting }
+    private enum SvgFilterOperation { Blur, Offset, Matrix, Transfer, Composite, Blend, Merge, Flood, Image, Tile, Morphology, Convolve, Displacement, Lighting, Turbulence }
 
     private sealed class SvgFilterNode {
         internal SvgFilterOperation Operation;
@@ -223,13 +223,17 @@ public static partial class OfficeSvgDrawingReader {
                         Math.Min(128D, Math.Max(1D, Number(p, "specularExponent", 1D))) };
                     if (node.Light == null) Clear(node);
                     break;
+                case "feTurbulence":
+                    ReadFilterTurbulence(p, node);
+                    break;
                 case "feImage":
                     node.Operation = SvgFilterOperation.Image;
                     if (!TryParsePreserveAspectRatio(p.Attribute("preserveAspectRatio")?.Value, out node.Alignment, out node.Slice)) node.Alignment = SvgAspectAlignment.XMidYMid;
                     if (!resolveImage(p, node)) unsupported++;
                     break;
                 default:
-                    return null;
+                    // Browsers skip steps they do not know.
+                    continue;
             }
             previous = graph.Add(node);
             string? result = p.Attribute("result")?.Value.Trim();
@@ -390,6 +394,7 @@ public static partial class OfficeSvgDrawingReader {
         double sum = kernel.Sum();
         double divisor = Number(p, "divisor", 0D);
         if (divisor == 0D) divisor = sum == 0D ? 1D : sum;
+        if (!FiniteFilterNumber(divisor)) return false;
         double targetX = Number(p, "targetX", columns / 2), targetY = Number(p, "targetY", rows / 2);
         if (targetX < 0D || targetX >= columns || targetY < 0D || targetY >= rows) return false;
         node.Operation = SvgFilterOperation.Convolve;

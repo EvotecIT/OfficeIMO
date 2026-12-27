@@ -38,7 +38,7 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static void AddStyledPointShape(OfficeDrawing drawing, OfficeShape shape, double x, double y,
-        OfficeColor color, OfficeChartPointStyle? style, OfficeColor? defaultOutline, double defaultWidth) {
+        OfficeColor color, OfficeChartPointStyle? style, OfficeColor? defaultOutline, double defaultWidth, bool spherical = false) {
         OfficeColor? fill = style?.NoFill == true ? null : style?.FillColor ?? color;
         OfficeColor? outline = style?.ShowOutline == false ? null : style?.OutlineColor ?? defaultOutline;
         if (style?.ShowOutline != false && (style?.ShowOutline == true || style?.OutlineWidth?.ToPoints() != null) && !outline.HasValue) outline = OfficeColor.Black;
@@ -47,6 +47,7 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeShape baseShape = shape.Clone();
         baseShape.StrokeLineJoin = style?.OutlineJoin;
         baseShape.FillGradient = style?.GetFillGradient(shape.Width, shape.Height);
+        if (spherical && fill.HasValue && baseShape.FillGradient == null && style?.Hatch == null) baseShape.FillRadialGradient = CreateSphereGradient(fill.Value);
         AddShape(drawing, baseShape, x, y, fill, style?.Hatch == null ? outline : null,
             style?.Hatch == null && outline.HasValue ? width : 0);
         if (style?.Hatch is OfficeChartHatchPattern hatch && shape.Width > 0 && shape.Height > 0) {

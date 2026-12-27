@@ -86,17 +86,22 @@ public static partial class OfficeSvgDrawingReader {
             }
             var scene = new OfficeDrawing(viewWidth, viewHeight);
             scene.Fonts.AddRange(options?.Fonts);
-            ApplySvgStylesheets(root, scene.Fonts, ref unsupportedFeatureCount, options?.CancellationToken ?? default, mediaWidth: viewportWidth, mediaHeight: viewportHeight);
+            SvgFontBudget fontBudget = container?.References.FontBudget ?? new SvgFontBudget();
+            ApplySvgStylesheets(root, scene.Fonts, ref unsupportedFeatureCount, options?.CancellationToken ?? default, mediaWidth: viewportWidth, mediaHeight: viewportHeight, fontBudget: fontBudget, contained: container != null);
             if (viewScale != 1D) ResolveSvgViewPercentages(root, scaledViewWidth, scaledViewHeight, 0);
             bool pathCommandLimitExceeded = false;
             SvgDefinitionRegistry definitions = SvgDefinitionRegistry.Create(root, useFirstDuplicate: true);
-            var paintServers = new SvgPaintServerRegistry(definitions, defaultFontFamily, options?.UseFirstRadialIntersection == true);
+            var paintServers = new SvgPaintServerRegistry(definitions, defaultFontFamily, options?.UseFirstRadialIntersection == true) {
+                ViewDiagonal = authoredDiagonal
+            };
             references = new SvgElementReferenceRegistry(definitions, options?.ForeignObjectRenderer, options?.FontTextUsageObserver,
                 options?.CancellationToken ?? default) {
                 MaxGeometryCommands = maximumGeometryCommands,
                 RetainSourceElementIds = options?.RetainSourceElementIds == true,
                 DefaultFontFamily = defaultFontFamily,
                 CallerFonts = options?.Fonts,
+                FontBudget = fontBudget,
+                RootViewport = (viewWidth, viewHeight),
                 PixelScale = Math.Max(0.01D, Math.Min(viewportWidth / viewWidth, viewportHeight / viewHeight))
             };
             if (container != null) references.ContinueBudgets(container.References);
@@ -107,7 +112,9 @@ public static partial class OfficeSvgDrawingReader {
             if (!fitsRootViewport && !references.TryChargeIntermediateSurface(viewWidth, viewHeight)) return false;
             SvgPaintContext rootDefaults = SvgPaintContext.CreateDefault(defaultFontFamily);
             rootDefaults.DashPercentageReference = authoredDiagonal;
+            rootDefaults.RootFontSize = paintServers.InitialFontSize = options?.RootFontSize ?? rootDefaults.RootFontSize;
             var context = ResolvePaintContext(root, rootDefaults, paintServers, ref unsupportedFeatureCount);
+            context.RootFontSize = paintServers.RootFontSize = options?.RootFontSize ?? context.FontSize;
             OfficeTransform rootTransform = ResolveRootTransform(root, viewScale == 1D ? OfficeTransform.Identity : OfficeTransform.Scale(viewScale, viewScale),
                 viewWidth, viewHeight, viewportWidth, viewportHeight, ref unsupportedFeatureCount);
             double rootOpacity = context.Opacity;
@@ -992,9 +999,9 @@ public static partial class OfficeSvgDrawingReader {
             return false;
         }
         bool css = ReadPresentationProperty(element, "transform", styleOnly: true) != null;
-        if (OfficeSvgTransformParser.TryParse(value, css, out parsed, out bool invalidUnit)) return true;
-        // Browsers ignore a transform with a missing or wrong unit.
-        if (!invalidUnit) unsupported++;
+        if (OfficeSvgTransformParser.TryParse(value, css, out parsed, out bool ignored)) return true;
+        // Browsers ignore a transform with a wrong unit or without its commas.
+        if (!ignored) unsupported++;
         return false;
     }
 
@@ -1552,6 +1559,8 @@ public static partial class OfficeSvgDrawingReader {
             case "fill":
                 if (normalized.StartsWith("context-", StringComparison.OrdinalIgnoreCase)) {
                     style.SetFill(style.ResolveContextPaint(normalized));
+                    style.FillFollowsColor = false;
+                    style.FillFallback = null;
                     break;
                 }
                 if (!TryPaint(normalized, paintServers, style.Color, out SvgResolvedPaint fill)) {
@@ -1565,6 +1574,8 @@ public static partial class OfficeSvgDrawingReader {
             case "stroke":
                 if (normalized.StartsWith("context-", StringComparison.OrdinalIgnoreCase)) {
                     style.SetStroke(style.ResolveContextPaint(normalized));
+                    style.StrokeFollowsColor = false;
+                    style.StrokeFallback = null;
                     break;
                 }
                 if (!TryPaint(normalized, paintServers, style.Color, out SvgResolvedPaint stroke)) {
@@ -1646,7 +1657,7 @@ public static partial class OfficeSvgDrawingReader {
                 }
                 break;
             case "font-size":
-                if (!TryRelativeSvgFontSize(normalized, style.InheritedFontSize, out double fontSize) && !TrySvgFontSize(normalized, out fontSize)) unsupported++;
+                if (!TryRelativeSvgFontSize(normalized, style.InheritedFontSize, style.RootFontSize, out double fontSize) && !TrySvgFontSize(normalized, out fontSize)) unsupported++;
                 else style.FontSize = fontSize;
                 break;
             case "letter-spacing":
@@ -1813,9 +1824,10 @@ public static partial class OfficeSvgDrawingReader {
         double viewportHeight,
         double viewX,
         double viewY,
+        OfficeTransform elementTransform,
         ref int unsupported) {
         if (style.FillDeferredGradient != null) {
-            if (style.FillDeferredGradient.TryCreateForShape(shape, shapeX, shapeY, viewportWidth, viewportHeight, viewX, viewY, out OfficeLinearGradient? linear, out OfficeRadialGradient? radial)) {
+            if (style.FillDeferredGradient.TryCreateForShape(shape, shapeX, shapeY, viewportWidth, viewportHeight, viewX, viewY, elementTransform, out OfficeLinearGradient? linear, out OfficeRadialGradient? radial)) {
                 shape.FillGradient = linear;
                 shape.FillRadialGradient = radial;
             } else {
@@ -1823,7 +1835,7 @@ public static partial class OfficeSvgDrawingReader {
             }
         }
         if (style.StrokeDeferredGradient != null) {
-            if (style.StrokeDeferredGradient.TryCreateForShape(shape, shapeX, shapeY, viewportWidth, viewportHeight, viewX, viewY, out OfficeLinearGradient? linear, out OfficeRadialGradient? radial)) {
+            if (style.StrokeDeferredGradient.TryCreateForShape(shape, shapeX, shapeY, viewportWidth, viewportHeight, viewX, viewY, elementTransform, out OfficeLinearGradient? linear, out OfficeRadialGradient? radial)) {
                 shape.StrokeGradient = linear;
                 shape.StrokeRadialGradient = radial;
             } else {
@@ -2070,7 +2082,7 @@ public static partial class OfficeSvgDrawingReader {
     private static bool IsSvgNumberListWhitespace(char character) =>
         character is ' ' or '\t' or '\r' or '\n';
 
-    private struct SvgPaintContext {
+    private partial struct SvgPaintContext {
         internal OfficeColor Color;
         internal OfficeColor? Fill;
         internal OfficeLinearGradient? FillGradient;
@@ -2090,6 +2102,8 @@ public static partial class OfficeSvgDrawingReader {
         internal IReadOnlyList<double> DashArray;
         internal double DashOffset;
         internal double DashPercentageReference;
+        /// <summary>The font size of the outermost element, which rem lengths refer to.</summary>
+        internal double RootFontSize;
         internal OfficeStrokeLineCap LineCap;
         internal OfficeStrokeLineJoin LineJoin;
         internal double MiterLimit;
@@ -2121,7 +2135,8 @@ public static partial class OfficeSvgDrawingReader {
         internal SvgWritingMode WritingMode;
         internal SvgTextOrientation TextOrientation;
         /// <summary>The paint of the shape or use element that shows this content, for context-fill and context-stroke.</summary>
-        internal OfficeColor? ContextFill, ContextStroke;
+        internal SvgResolvedPaint ContextFill, ContextStroke;
+        internal SvgPaintAnchor? FillPatternAnchor, StrokePatternAnchor;
         /// <summary>The colors after a paint server reference.</summary>
         internal OfficeColor? FillFallback, StrokeFallback;
         /// <summary>The order of fill (f), stroke (s) and markers (m) where it is not the usual one.</summary>
@@ -2136,17 +2151,13 @@ public static partial class OfficeSvgDrawingReader {
         internal bool VisibilityVisible;
         internal readonly bool Visible => Displayed && VisibilityVisible;
 
-        internal readonly SvgResolvedPaint ResolveContextPaint(string keyword) {
-            OfficeColor? color = keyword.Equals("context-fill", StringComparison.OrdinalIgnoreCase) ? ContextFill : ContextStroke;
-            return color.HasValue ? new SvgResolvedPaint(color.Value) : default;
-        }
-
         internal void SetFill(SvgResolvedPaint paint) {
             Fill = paint.Color;
             FillGradient = paint.LinearGradient;
             FillRadialGradient = paint.RadialGradient;
             FillDeferredGradient = paint.DeferredGradient;
             FillPattern = paint.Pattern;
+            FillPatternAnchor = paint.PatternAnchor;
         }
 
         internal void SetStroke(SvgResolvedPaint paint) {
@@ -2155,6 +2166,7 @@ public static partial class OfficeSvgDrawingReader {
             StrokeRadialGradient = paint.RadialGradient;
             StrokeDeferredGradient = paint.DeferredGradient;
             StrokePattern = paint.Pattern;
+            StrokePatternAnchor = paint.PatternAnchor;
         }
 
         internal static SvgPaintContext Default => CreateDefault("Arial");
@@ -2176,6 +2188,7 @@ public static partial class OfficeSvgDrawingReader {
             FontFamily = fontFamily,
             InheritedFontSize = 16D,
             FontSize = 16D,
+            RootFontSize = 16D,
             LineHeight = SvgLineHeight.Normal,
             FontStyle = OfficeFontStyle.Regular,
             FontFace = OfficeFontFaceDescriptor.Regular,

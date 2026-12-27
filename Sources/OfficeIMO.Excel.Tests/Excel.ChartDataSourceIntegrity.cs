@@ -1,6 +1,8 @@
 using DocumentFormat.OpenXml;
+using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using Xunit;
+using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 
 namespace OfficeIMO.Tests;
@@ -110,6 +112,114 @@ public sealed class ExcelChartDataSourceIntegrityTests {
         using SdkPackageSnapshot recalculated = SdkPackageSnapshot.Open(loaded);
         Assert.Equal("72000", ChartPart(recalculated.WorkbookPart).ChartSpace.Descendants<C.Values>().Single()
             .Descendants<C.NumericPoint>().First().NumericValue!.Text);
+    }
+
+    // Hidden cells are left out before the axis takes as many names as it has values, and a range far larger than any chart is not listed.
+    [Theory]
+    [InlineData("$A$20:$A$23", "B,C,D")]
+    [InlineData("$A$20:$XFD$65555", null)]
+    public void HiddenNamesAreLeftOutBeforeTheAxisTakesItsPart(string names, string? expected) {
+        using ExcelDocument original = ExcelDocument.Create();
+        ExcelSheet sheet = original.AddSheet("Data");
+        for (int index = 0; index < 4; index++) sheet.CellValue(20 + index, 1, ((char)('A' + index)).ToString());
+        for (int index = 0; index < 3; index++) sheet.CellValue(30 + index, 3, index + 1);
+        original.AddSheet("Summary").AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "x", "y", "z" },
+            new[] { new OfficeSeries("Sum", new[] { 1d, 2d, 3d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6 });
+        sheet.SetRowHidden(20, true);
+        using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(original, package => {
+            var part = ChartPart(package.WorkbookPart!);
+            part.ChartSpace.Descendants<C.CategoryAxisData>().Single().Descendants<C.Formula>().Single().Text = "Data!" + names;
+            part.ChartSpace.Descendants<C.Values>().Single().Descendants<C.Formula>().Single().Text = "Data!$C$30:$C$32";
+            part.ChartSpace.Save();
+        });
+
+        Assert.True(document.Sheets[1].Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        Assert.Equal(expected ?? "x,y,z", string.Join(",", snapshot!.Data.Categories));
+    }
+
+    // The cells of a pivot table end with a total, which its chart leaves out of its stored points. Only the names of the first series
+    // are read. Without stored points only the cells are left.
+    [Theory]
+    [InlineData("all", "North,South")]
+    [InlineData("not the names of the second series", "North,South")]
+    [InlineData("none", "North,South,Grand Total")]
+    [InlineData("empty lists", "North,South,Grand Total")]
+    public void PivotChartPlotsItsStoredPoints(string stored, string expected) {
+        using ExcelDocument original = ExcelDocument.Create();
+        original.AddSheet("Summary").AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "North", "South", "Grand Total" },
+            new[] { new OfficeSeries("Sum", new[] { 1d, 2d, 3d }), new OfficeSeries("Count", new[] { 1d, 2d, 3d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6 });
+        using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(original, package => {
+            var part = ChartPart(package.WorkbookPart!);
+            part.ChartSpace.InsertBefore(new C.PivotSource(new C.PivotTableName { Text = "[Book.xlsx]Summary!PivotTable1" }, new C.FormatId { Val = 0U }), part.ChartSpace.GetFirstChild<C.Chart>());
+            foreach (OpenXmlElement cache in part.ChartSpace.Descendants().Where(item => item.LocalName is "strCache" or "numCache").ToArray()) {
+                if (cache.Ancestors<C.SeriesText>().Any()) continue;
+                if (stored == "none" || stored != "all" && cache.Ancestors<C.CategoryAxisData>().Any() &&
+                        cache.Ancestors<C.BarChartSeries>().Single().Index!.Val!.Value == 1U) {
+                    cache.Remove();
+                    continue;
+                }
+                if (stored == "empty lists") {
+                    cache.RemoveAllChildren();
+                    continue;
+                }
+                cache.Elements<C.PointCount>().Single().Val = 2U;
+                cache.LastChild!.Remove();
+            }
+            part.ChartSpace.Save();
+        });
+
+        Assert.True(document.Sheets[0].Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+        Assert.Equal(expected, string.Join(",", snapshot!.Data.Categories));
+        Assert.All(snapshot.Data.Series, series => Assert.Equal(Enumerable.Range(1, snapshot.Data.Categories.Count).Select(value => (double)value), series.Values));
+    }
+
+    // A chart object kept since its creation and one of the reopened file read the same points: the stored ones, without those of hidden rows.
+    [Fact]
+    public void PivotChartReadsTheSamePointsBeforeAndAfterReopening() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Summary");
+        ExcelChart kept = sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "North", "South", "West" },
+            new[] { new OfficeSeries("Sum", new[] { 1d, 2d, 3d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6 });
+        kept.SetPivotSource("PivotTable1");
+        ExcelChartDataRange range = kept.DataRange!;
+        ExcelSheet source = document[range.SheetName];
+        source.CellValue(range.StartRow + 1, range.StartColumn + 1, 9d);
+        source.SetRowHidden(range.StartRow + 2, true);
+        using var stream = new MemoryStream();
+        document.Save(stream);
+        stream.Position = 0;
+        using ExcelDocument reopened = ExcelDocument.Load(stream);
+
+        foreach (ExcelChart chart in new[] { kept, reopened["Summary"].Charts.Single() }) {
+            Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot? snapshot));
+            Assert.Equal(new[] { "North", "West" }, snapshot!.Data.Categories);
+            Assert.Equal(new[] { 1d, 3d }, snapshot.Data.Series.Single().Values);
+        }
+    }
+
+    // Excel stores these on every chart it creates, and none of them changes what is drawn.
+    [Fact]
+    public void OrdinaryFormattingOfExcelIsNotReportedAsAnApproximation() {
+        using ExcelDocument original = ExcelDocument.Create();
+        original.AddSheet("Summary").AddChart(OfficeChartType.ColumnClustered, Data(OfficeChartType.ColumnClustered), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6 });
+        using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(original, package => {
+            var part = ChartPart(package.WorkbookPart!);
+            static C.ChartShapeProperties Lined() => new(new A.NoFill(), new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "D9D9D9" }),
+                new A.Round()) { Width = 9525 }, new A.EffectList());
+            foreach (OpenXmlCompositeElement axis in part.ChartSpace.Descendants<OpenXmlCompositeElement>().Where(item => item is C.ValueAxis or C.CategoryAxis).ToArray()) {
+                axis.RemoveAllChildren<C.ChartShapeProperties>();
+                axis.RemoveAllChildren<C.MajorGridlines>();
+                axis.RemoveAllChildren<C.TextProperties>();
+                if (axis is C.ValueAxis) axis.AddChild(new C.MajorGridlines(Lined()), true);
+                axis.AddChild(Lined(), true);
+                axis.AddChild(new C.TextProperties(new A.BodyProperties(), new A.ListStyle(), new A.Paragraph(new A.ParagraphProperties(new A.DefaultRunProperties(
+                    new A.LatinFont { Typeface = "+mn-lt" }, new A.EastAsianFont { Typeface = "+mn-ea" }, new A.ComplexScriptFont { Typeface = "+mn-cs" }) { FontSize = 900 }))), true);
+            }
+            part.ChartSpace.Save();
+        });
+
+        OfficeImageExportResult image = document.Sheets[0].Charts.Single().ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg });
+        Assert.DoesNotContain(image.Diagnostics, item => item.Message.Contains("only partially represented", StringComparison.Ordinal));
     }
 
     private static DocumentFormat.OpenXml.Packaging.ChartPart ChartPart(DocumentFormat.OpenXml.Packaging.WorkbookPart workbook) =>

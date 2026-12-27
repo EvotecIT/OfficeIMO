@@ -318,6 +318,10 @@ namespace OfficeIMO.PowerPoint {
                 referencedAxes[group] = (categoryId, valueId);
             }
             var projectionBudget = new OfficeOpenXmlChartSeriesReader.ProjectionBudget();
+            // Hidden cells can shorten the values of one group, but not the axis.
+            int plotLength = forDataUpdate ? 0 : OfficeOpenXmlChartSeriesReader.ReadPlotLength(plotArea.Children().ToList()
+                .Where(element => element.Is(CNs, "barChart") || element.Is(CNs, "lineChart") || element.Is(CNs, "areaChart")).ToList(),
+                PowerPointUtils.MaximumSharedChartPoints, visibility);
             foreach (OfficeXmlNode element in plotArea.Children().ToList()) {
                 if (element.Is(CNs, "barChart") || element.Is(CNs, "lineChart") || element.Is(CNs, "areaChart")) {
                     PowerPointChartSnapshotKind kind = element.LocalName switch {
@@ -328,7 +332,7 @@ namespace OfficeIMO.PowerPoint {
                     List<OfficeXmlNode> sourceSeries = SeriesOf(element);
                     PowerPointChartData? data = ReadCategorySeriesData(
                         sourceSeries, kind, colorScheme,
-                        axisGroups.Read(element), validatePlot: false, projectionBudget: projectionBudget, forDataUpdate: forDataUpdate, visibility: visibility);
+                        axisGroups.Read(element), validatePlot: false, projectionBudget: projectionBudget, forDataUpdate: forDataUpdate, visibility: visibility, plotLength: plotLength);
                     if (data != null) {
                         parts.Add((kind, data, HasSourceCategoryPoints(sourceSeries)));
                     }
@@ -751,12 +755,12 @@ namespace OfficeIMO.PowerPoint {
             PowerPointChartSnapshotKind? chartKind = null, OfficeXmlNode colorScheme = default,
             OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary, bool validatePlot = true,
             OfficeOpenXmlChartSeriesReader.ProjectionBudget? projectionBudget = null,
-            bool forDataUpdate = false, OfficeOpenXmlChartSeriesReader.SourceVisibility? visibility = null) =>
+            bool forDataUpdate = false, OfficeOpenXmlChartSeriesReader.SourceVisibility? visibility = null, int plotLength = 0) =>
             ProjectSharedSeries(OfficeOpenXmlChartSeriesReader.ReadCategories(seriesElements,
                 PowerPointChartSnapshotMapper.MapKind(chartKind ?? PowerPointChartSnapshotKind.ClusteredColumn),
                 colorScheme, axisGroup, PowerPointUtils.MaximumSharedChartPoints, validatePlot, projectionBudget,
                 maximumPointOverrides: PowerPointUtils.MaximumSharedChartPoints, forDataUpdate: forDataUpdate,
-                keepMissingValues: !forDataUpdate, visibility: visibility), chartKind);
+                keepMissingValues: !forDataUpdate, visibility: visibility, plotLength: plotLength), chartKind);
 
         private static PowerPointChartData? ReadScatterSeriesData(IEnumerable<OfficeXmlNode> seriesElements,
             OfficeXmlNode colorScheme = default, bool validatePlot = true,

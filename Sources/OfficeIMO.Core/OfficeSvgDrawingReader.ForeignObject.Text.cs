@@ -38,7 +38,8 @@ public static partial class OfficeSvgDrawingReader {
         layout.Place(box, 0D, 0D, width);
         OfficeDrawing target = drawing;
         OfficeTransform placement = OfficeTransform.Translate(x, y).Then(transform);
-        bool clipped = !IsSvgOverflowVisible(element) && layout.Paints.Any(paint => paint.Leaves(width, height));
+        bool leaves = layout.Paints.Any(paint => paint.Leaves(width, height)), visible = IsSvgOverflowVisible(element);
+        bool clipped = !visible && leaves;
         if (clipped) {
             if (!references.TryChargeEffectSurfaces(drawing.Width, drawing.Height, hasSoftMask: false)) {
                 unsupported++;
@@ -49,7 +50,40 @@ public static partial class OfficeSvgDrawingReader {
             transform = OfficeTransform.Identity;
             x = y = 0D;
         }
+        OfficeDrawing area = target;
+        OfficeTransform areaTransform = transform;
+        double areaX = x, areaY = y;
+        (double Left, double Top, double Right, double Bottom)? clip = null;
+        void EndClip() {
+            if (clip is not { } box) return;
+            OfficeClipPath edge = OfficeClipPath.Rectangle(target.Width, target.Height);
+            OfficeTransform position = OfficeTransform.Translate(areaX + box.Left, areaY + box.Top).Then(areaTransform);
+            if (position == OfficeTransform.Translate(position.OffsetX, position.OffsetY)) {
+                area.AddClippedDrawingForRendering(target, position.OffsetX, position.OffsetY, edge, 0D, 0D);
+            } else {
+                var cut = new OfficeDrawing(target.Width, target.Height);
+                cut.AddClippedDrawing(target, 0D, 0D, edge);
+                area.AddEffectDrawing(cut, position);
+            }
+            clip = null;
+        }
         foreach (SvgHtmlPaint paint in layout.Paints) {
+            if (clip != paint.Clip) {
+                EndClip();
+                (target, transform, x, y) = (area, areaTransform, areaX, areaY);
+                if (paint.Clip is { } inside) {
+                    // Nothing is left of the paint.
+                    if (inside.Right <= inside.Left || inside.Bottom <= inside.Top) continue;
+                    if (!references.TryChargeEffectSurfaces(inside.Right - inside.Left, inside.Bottom - inside.Top, hasSoftMask: false)) {
+                        unsupported++;
+                        return;
+                    }
+                    clip = inside;
+                    target = new OfficeDrawing(inside.Right - inside.Left, inside.Bottom - inside.Top);
+                    target.Fonts.AddRange(drawing.Fonts);
+                    (transform, x, y) = (OfficeTransform.Identity, -inside.Left, -inside.Top);
+                }
+            }
             if (paint.Text == null) {
                 OfficeShape shape = OfficeShape.Rectangle(paint.Width, paint.Height);
                 shape.FillColor = paint.Fill;
@@ -70,9 +104,10 @@ public static partial class OfficeSvgDrawingReader {
             AddTextRun(target, run, null!, references, viewX, viewY, maximumElements, OfficeSvgDrawingReaderOptions.MaxAllowedViewportDimension,
                 OfficeSvgDrawingReaderOptions.MaxAllowedViewportPixels, 0, ref visited, ref commands, ref limit, ref unsupported);
         }
+        EndClip();
         if (!clipped) return;
         var layer = new OfficeDrawing(width, height);
-        layer.AddClippedDrawing(target, 0D, 0D, OfficeClipPath.Rectangle(width, height));
+        layer.AddClippedDrawing(area, 0D, 0D, OfficeClipPath.Rectangle(width, height));
         drawing.AddEffectDrawing(layer, placement);
     }
 
@@ -126,11 +161,15 @@ public static partial class OfficeSvgDrawingReader {
         internal SvgPaintContext Style;
         internal double X, Y, Width, Height, BorderWidth;
         internal OfficeColor? Fill, Border;
+        /// <summary>The area of the boxes around the paint that hide what leaves them, if it does.</summary>
+        internal (double Left, double Top, double Right, double Bottom)? Clip;
 
-        internal bool Leaves(double width, double height) {
+        internal bool Leaves(double width, double height) => Leaves(0D, 0D, width, height);
+
+        internal bool Leaves(double left, double upper, double right, double lower) {
             const double Tolerance = 0.5D;
             double top = Text == null ? Y : Y - Style.FontSize * 0.75D, bottom = Text == null ? Y + Height : Y + Style.FontSize * 0.25D;
-            return X < -Tolerance || top < -Tolerance || X + Width > width + Tolerance || bottom > height + Tolerance;
+            return X < left - Tolerance || top < upper - Tolerance || X + Width > right + Tolerance || bottom > lower + Tolerance;
         }
     }
 
@@ -138,7 +177,7 @@ public static partial class OfficeSvgDrawingReader {
         internal double Width, Height, NaturalWidth;
         internal double MarginLeft, MarginTop, MarginRight, MarginBottom;
         internal double PadLeft, PadTop, PadRight, PadBottom;
-        internal bool Fill, AutoMargins, Flex, FlexColumn, Hidden;
+        internal bool Fill, AutoMargins, Flex, FlexColumn, Stretch, Clips, Hidden;
         internal double Align, Justify, Cross;
         internal double Baseline;
         internal OfficeColor? Background, Border;
@@ -169,6 +208,8 @@ public static partial class OfficeSvgDrawingReader {
         private readonly Dictionary<(string Family, OfficeFontFaceDescriptor Face, double Size), (double Ascent, double Height, double Space)> _metrics =
             new Dictionary<(string Family, OfficeFontFaceDescriptor Face, double Size), (double Ascent, double Height, double Space)>();
         private int _fragments;
+        /// <summary>The area of the boxes around the current one that hide what leaves them.</summary>
+        private (double Left, double Top, double Right, double Bottom)? _clip;
 
         internal SvgHtmlLayout(SvgElementReferenceRegistry references, OfficeFontFaceCollection fonts, int maximumElements) {
             _references = references;
@@ -310,6 +351,7 @@ public static partial class OfficeSvgDrawingReader {
             if (HasUnknownLayout(name, display, css)) Unsupported++;
             if (Read(css, "position") is "absolute" or "fixed") return null;
             ApplyTextStyle(css, ref style);
+            if (HasUndrawnPaint(element, css, style)) Unsupported++;
             double fontSize = style.Paint.FontSize;
             var box = new SvgHtmlBox { Hidden = style.Hidden };
             ReadEdges(css, "margin", fontSize, available, ref box.MarginTop, ref box.MarginRight, ref box.MarginBottom, ref box.MarginLeft, out box.AutoMargins);
@@ -334,6 +376,8 @@ public static partial class OfficeSvgDrawingReader {
             double inner = Math.Max(0D, hasWidth ? (borderBox ? width - padding : width) : limit - padding);
             box.Flex = display is "flex" or "inline-flex";
             box.FlexColumn = box.Flex && Read(css, "flex-direction").StartsWith("column", StringComparison.Ordinal);
+            box.Stretch = box.FlexColumn && Read(css, "align-items") is "" or "normal" or "stretch";
+            box.Clips = Read(css, "overflow") is not ("" or "visible") || Read(css, "overflow-x") is not ("" or "visible") || Read(css, "overflow-y") is not ("" or "visible");
             box.Cross = Position(Read(css, "align-items"));
             box.Justify = Position(Read(css, "justify-content"));
             if (box.Flex) FillFlex(box, element, style, inner, depth);
@@ -361,16 +405,26 @@ public static partial class OfficeSvgDrawingReader {
             name is "table" or "img" or "picture" or "svg" or "canvas" or "video" or "audio" or "iframe" or "object" or "embed" or
                 "input" or "textarea" or "select" or "button" or "progress" or "meter" or "math" or "details" or "fieldset" ||
             display.EndsWith("grid", StringComparison.Ordinal) || Read(css, "position") is "absolute" or "fixed" ||
-            Read(css, "float") is "left" or "right" || Read(css, "transform") is not ("" or "none") ||
-            HasPicture(Read(css, "background")) || HasPicture(Read(css, "background-image")) ||
-            UndrawnStyles.Any(property => Read(css, property) is not ("" or "0" or "0px" or "none" or "normal" or "initial" or "inherit" or "unset")) ||
-            Read(css, "border").Split(' ').Any(part => part is "dashed" or "dotted" or "double" or "groove" or "ridge" or "inset" or "outset") ||
-            Read(css, "border-radius") is not ("" or "0" or "0px") && (css.ContainsKey("background-color") || css.ContainsKey("border"));
+            Read(css, "float") is "left" or "right" || HasAny(css, UnknownLayoutStyles);
 
-        private static readonly string[] UndrawnStyles = {
-            "box-shadow", "text-shadow", "text-transform", "text-indent", "word-spacing", "filter", "clip-path", "mask",
-            "border-top", "border-right", "border-bottom", "border-left", "gap", "column-count"
+        /// <summary>Whether a box looks different in a way that is not drawn here. Content that stays hidden does not.</summary>
+        private static bool HasUndrawnPaint(XElement element, Dictionary<string, string> css, SvgHtmlStyle style) {
+            if (style.Transparent) return false;
+            if (!style.Invisible && (HasPicture(Read(css, "background")) || HasPicture(Read(css, "background-image")) ||
+                HasAny(css, "box-shadow") ||
+                Read(css, "border").Split(' ').Any(part => part is "dashed" or "dotted" or "double" or "groove" or "ridge" or "inset" or "outset") ||
+                Read(css, "border-radius") is not ("" or "0" or "0px") && (css.ContainsKey("background-color") || css.ContainsKey("border")))) return true;
+            // These also change the content, which can be visible inside a hidden box.
+            return HasAny(css, "transform", "text-shadow", "filter", "clip-path", "mask") && (!style.Invisible || element.Descendants().Any(child =>
+                (child.Attribute("style")?.Value ?? string.Empty).IndexOf("visibility", StringComparison.OrdinalIgnoreCase) >= 0));
+        }
+
+        private static readonly string[] UnknownLayoutStyles = {
+            "text-transform", "text-indent", "word-spacing", "border-top", "border-right", "border-bottom", "border-left", "gap", "column-count"
         };
+
+        private static bool HasAny(Dictionary<string, string> css, params string[] properties) =>
+            properties.Any(property => Read(css, property) is not ("" or "0" or "0px" or "none" or "normal" or "initial" or "inherit" or "unset"));
 
         private static bool TryReadBackground(Dictionary<string, string> css, SvgHtmlStyle style, out OfficeColor fill) {
             fill = style.Paint.Color;
@@ -436,9 +490,9 @@ public static partial class OfficeSvgDrawingReader {
             foreach (XNode node in element.Nodes()) {
                 SvgHtmlBox? item = null;
                 if (node is XElement child && child.Name.NamespaceName == SvgHtmlNamespace) {
-                    if (!IsNotDrawn(child) && Enter(depth + 1)) item = CreateBox(child, style, available, shrink: true, depth + 1);
+                    if (!IsNotDrawn(child) && Enter(depth + 1)) item = CreateBox(child, style, available, shrink: !box.Stretch, depth + 1);
                 } else if (node is XText text && !string.IsNullOrWhiteSpace(text.Value)) {
-                    item = new SvgHtmlBox();
+                    item = new SvgHtmlBox { Fill = box.Stretch };
                     FillBlock(item, new XElement(element.Name, new XText(text)), style, available, depth);
                     item.Width = item.NaturalWidth;
                 }
@@ -548,6 +602,7 @@ public static partial class OfficeSvgDrawingReader {
             SvgHtmlStyle style = inherited;
             ApplyElementDefaults(element, name, ref style, css);
             ApplyTextStyle(css, ref style);
+            if (HasUndrawnPaint(element, css, style)) Unsupported++;
             if (css.TryGetValue("border", out string? border)) {
                 // Borders are drawn around boxes, not around parts of a line.
                 var edge = new SvgHtmlBox();
@@ -702,12 +757,19 @@ public static partial class OfficeSvgDrawingReader {
                 double inset = box.BorderWidth / 2D;
                 double paintWidth = width - box.BorderWidth, paintHeight = box.Height - box.BorderWidth;
                 if (paintWidth > 0D && paintHeight > 0D) {
-                    Paints.Add(new SvgHtmlPaint { X = x + inset, Y = y + inset, Width = paintWidth, Height = paintHeight, Fill = box.Background, Border = box.Border, BorderWidth = box.BorderWidth });
+                    AddPaint(new SvgHtmlPaint { X = x + inset, Y = y + inset, Width = paintWidth, Height = paintHeight, Fill = box.Background, Border = box.Border, BorderWidth = box.BorderWidth });
                 }
             }
             double left = x + box.PadLeft, top = y + box.PadTop, inner = Math.Max(0D, width - box.PadLeft - box.PadRight);
             double innerHeight = box.Height - box.PadTop - box.PadBottom;
             double main = 0D;
+            var outer = _clip;
+            if (box.Clips) {
+                var area = (Left: x + box.BorderWidth, Top: y + box.BorderWidth, Right: x + width - box.BorderWidth, Bottom: y + box.Height - box.BorderWidth);
+                _clip = outer is { } around
+                    ? (Math.Max(around.Left, area.Left), Math.Max(around.Top, area.Top), Math.Min(around.Right, area.Right), Math.Min(around.Bottom, area.Bottom))
+                    : area;
+            }
             if (box.Flex && !box.FlexColumn) main = (inner - FlexWidth(box)) * box.Justify;
             foreach (var (offset, child, line) in box.Items) {
                 if (line != null) {
@@ -717,7 +779,8 @@ public static partial class OfficeSvgDrawingReader {
                 SvgHtmlBox item = child!;
                 if (box.Flex) {
                     double outerWidth = item.Width + item.MarginLeft + item.MarginRight, outerHeight = item.Height + item.MarginTop + item.MarginBottom;
-                    if (box.FlexColumn) Place(item, left + (inner - outerWidth) * box.Cross + item.MarginLeft, top + offset + item.MarginTop, item.Width);
+                    if (box.FlexColumn && item.Fill && !item.AutoMargins) Place(item, left + item.MarginLeft, top + offset + item.MarginTop, Math.Max(0D, inner - item.MarginLeft - item.MarginRight));
+                    else if (box.FlexColumn) Place(item, left + (inner - outerWidth) * (item.AutoMargins ? 0.5D : box.Cross) + item.MarginLeft, top + offset + item.MarginTop, item.Width);
                     else Place(item, left + main + offset + item.MarginLeft, top + (innerHeight - outerHeight) * box.Cross + item.MarginTop, item.Width);
                     continue;
                 }
@@ -725,6 +788,12 @@ public static partial class OfficeSvgDrawingReader {
                 double itemX = item.AutoMargins ? left + Math.Max(0D, inner - itemWidth) / 2D : left + item.MarginLeft;
                 Place(item, itemX, top + offset, itemWidth);
             }
+            _clip = outer;
+        }
+
+        private void AddPaint(SvgHtmlPaint paint) {
+            if (_clip is { } clip && paint.Leaves(clip.Left, clip.Top, clip.Right, clip.Bottom)) paint.Clip = clip;
+            Paints.Add(paint);
         }
 
         private static double FlexWidth(SvgHtmlBox box) => box.Items.Sum(item => item.Box!.Width + item.Box.MarginLeft + item.Box.MarginRight);
@@ -739,9 +808,9 @@ public static partial class OfficeSvgDrawingReader {
                 if (item.Style.Hidden) continue;
                 if (item.Box?.Background is OfficeColor background) {
                     var (ascent, height, _) = Metrics(item.Style);
-                    Paints.Add(new SvgHtmlPaint { X = left, Y = baseline - ascent, Width = item.Width, Height = height, Fill = background });
+                    AddPaint(new SvgHtmlPaint { X = left, Y = baseline - ascent, Width = item.Width, Height = height, Fill = background });
                 }
-                Paints.Add(new SvgHtmlPaint { Text = item.Text, Style = item.Style.Paint, X = left, Y = baseline + item.Style.Shift, Width = item.Width });
+                AddPaint(new SvgHtmlPaint { Text = item.Text, Style = item.Style.Paint, X = left, Y = baseline + item.Style.Shift, Width = item.Width });
             }
         }
     }
