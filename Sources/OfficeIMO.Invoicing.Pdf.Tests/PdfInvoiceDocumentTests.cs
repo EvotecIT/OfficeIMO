@@ -495,16 +495,19 @@ public class PdfInvoiceDocumentTests {
             File.WriteAllBytes(Path.Combine(output!, name + ".pdf"), pdf);
             File.WriteAllBytes(Path.Combine(output!, name + ".xml"), xml);
         }
-        foreach (PdfExternalValidator validator in new[] { PdfExternalValidator.VeraPdf(), PdfExternalValidator.Mustang() }) {
-            if (!validator.IsAvailable) {
-                if (!string.IsNullOrWhiteSpace(output)) File.WriteAllText(Path.Combine(output!, validator.Name + "-" + name + ".txt"), validator.Name + " was not configured.");
-                PdfExternalValidator.SkipUnlessRequired(validator);
-                continue;
-            }
-            PdfExternalProcessResult result = validator.Run(pdf, name + ".pdf");
-            if (!string.IsNullOrWhiteSpace(output)) File.WriteAllText(Path.Combine(output!, validator.Name + "-" + name + ".txt"), result.GetDiagnosticText());
-            Assert.True(result.ExitCode == 0, result.GetDiagnosticText());
+        void WriteProof(string validatorName, string text) {
+            if (!string.IsNullOrWhiteSpace(output)) File.WriteAllText(Path.Combine(output!, validatorName + "-" + name + ".txt"), text);
         }
+        PdfVeraPdf.AssertPasses(pdf, PdfComplianceProfile.FacturX, text => WriteProof("veraPDF", text));
+        PdfExternalValidator mustang = PdfExternalValidator.Mustang();
+        if (!mustang.IsAvailable) {
+            WriteProof(mustang.Name, mustang.Name + " was not configured.");
+            PdfExternalValidator.SkipUnlessRequired(mustang);
+            return;
+        }
+        PdfExternalProcessResult result = mustang.Run(pdf, name + ".pdf");
+        WriteProof(mustang.Name, result.GetDiagnosticText());
+        Assert.True(result.ExitCode == 0, result.GetDiagnosticText());
     }
     private static PdfCreateOptions Options() {
         string fontPath = PdfComplianceTestFonts.FindBundledOpenTypeCffFont()!;

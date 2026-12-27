@@ -64,8 +64,15 @@ internal sealed partial class HtmlToMarkdownConverter {
             if (FindFirstDescendantByEffectiveTagName(element, context, "IMG") is { } image && HasBrokenImageData(image, context)) return true;
         }
 
-        return sources.Any(source => HtmlImageDataUri.TryParse(source, out var dataUri) && dataUri.IsBase64 && !dataUri.TryDecodeBytes(out _))
-               || TryResolveAssociatedNoscriptMediaElement(element, out var fallback) && !ReferenceEquals(fallback, element) && HasBrokenImageData(fallback, context);
+        if (sources.Any(source => HtmlImageDataUri.TryParse(source, out var dataUri) && dataUri.IsBase64 && !dataUri.TryDecodeBytes(out _))) return true;
+        if (!TryResolveAssociatedNoscriptMediaElement(element, context, out var fallback) || ReferenceEquals(fallback, element)) return false;
+        // As when the fallback is converted: a fallback has no fallback of its own.
+        context.ProcessingNewlyParsedMedia = true;
+        try {
+            return HasBrokenImageData(fallback, context);
+        } finally {
+            context.ProcessingNewlyParsedMedia = false;
+        }
     }
 
     private static bool IsBase64ImageDataUri(string? source) {

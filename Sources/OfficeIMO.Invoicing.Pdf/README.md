@@ -186,8 +186,9 @@ requests are rejected with the supported profile list. Set `EmbedInvoiceXml = fa
 without invoice XML; presentation-only PDF/A-4, PDF/A-4e and PDF/A-4f remain
 available under their normal profile requirements.
 
-Validate the exact PDF against its selected archival profile with veraPDF, and
-validate both the PDF and captured XML with Mustang 2.26.0. The proof lane covers
+Validate the exact PDF against its selected archival profile with veraPDF, for
+example with `PdfComplianceArtifact.ValidateWithVeraPdfAsync`, and validate both
+the PDF and captured XML with Mustang 2.26.0. The proof lane covers
 MINIMUM, BASIC WL, BASIC, EN 16931 and EXTENDED for the explicit
 `FacturX_1_09_2_Zugferd_2_5_2` release. Every required result must pass, including
 Mustang's PDF and XML section statuses and overall summary.

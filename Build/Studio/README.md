@@ -13,8 +13,8 @@ A library release also releases Studio for Windows and Linux from the same commi
 After a failure, run the script again. It skips finished parts and doesn't build a drafted release twice:
 
 ```powershell
-./Build/Studio/Publish-StudioRelease.ps1 -Source OfficeIMO-v4.0.2 -Plan   # shows the commit, version and state
-./Build/Studio/Publish-StudioRelease.ps1 -Source OfficeIMO-v4.0.2
+./Build/Studio/Publish-StudioRelease.ps1 -Source OfficeIMO-v4.1.0 -Plan   # shows the commit, version and state
+./Build/Studio/Publish-StudioRelease.ps1 -Source OfficeIMO-v4.1.0
 ```
 
 If the upload of the Windows packages itself was interrupted, delete the incomplete draft first. The next build takes a new version.
