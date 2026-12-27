@@ -1,0 +1,53 @@
+name: Website next release
+
+# Publishing a release must not need a website change. This raises the version in a temporary copy and runs the
+# website checks that depend on it, without the full site build.
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/website-next-release.yml'
+      - 'Build/Build-Release.ps1'
+      - 'Build/project.build.json'
+      - 'Build/Changes/*.ps1'
+      - 'PowerShell/PSWriteOffice/Build/Export-WebsiteDocumentationCatalog.ps1'
+      - 'PowerShell/PSWriteOffice/Website/**'
+      - 'Website/content/**'
+      - 'Website/data/**'
+      - 'Website/pipeline.json'
+      - 'Website/scripts/**'
+      - 'Website/static/downloads/showcase/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-next-release-${{ github.event_name == 'pull_request' && github.run_attempt == 1 && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.run_attempt == 1 }}
+
+env:
+  # A stalled download ends after a minute, and the checkout tries again.
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 60
+
+jobs:
+  next-release:
+    name: Try the next release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - id: checkout
+        uses: actions/checkout@v7
+        timeout-minutes: 3
+        continue-on-error: true
+        with:
+          persist-credentials: false
+      # The fetch can hang without an error until the job limit. Stop it and check out again.
+      - name: Retry checkout
+        if: steps.checkout.outcome == 'failure'
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Raise the version and run the website checks that depend on it
+        shell: pwsh
+        run: ./Website/scripts/Test-NextRelease.ps1

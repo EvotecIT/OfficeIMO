@@ -363,7 +363,7 @@ reference.
 
 `./Website/scripts/Test-NextRelease.ps1` raises the version and folds the release
 notes in a temporary copy, then runs the website checks that depend on them. Pull
-requests that change the website or release scripts run it.
+requests that change the website or the release scripts run it.
 
 `PowerShell/PSWriteOffice/WebsiteArtifacts` and `Docs/Generated` are snapshots of
 the 3.6.2 module. The website does not read them, and a release does not refresh them.
