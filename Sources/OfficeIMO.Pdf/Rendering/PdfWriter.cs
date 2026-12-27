@@ -683,7 +683,8 @@ internal static partial class PdfWriter {
             string? textWatermarkGraphicsStateName = null;
             if (textWatermark != null && textWatermark.Opacity > 0D) {
                 watermarkFontAlias = EnsurePageFontResource(GetTextWatermarkFont(textWatermark), "FW");
-                EnsureTextWatermarkFontResources(textWatermark, pageOpts, EnsurePageFontResource);
+                EnsurePageTextRunFontResources(BuildTextWatermarkRuns(textWatermark, pageOpts), ChooseNormal(textWatermark.Font), pageOpts,
+                    EnsurePageFontResource, EnsureRunningTextNamedFontResource);
                 if (textWatermark.Opacity < 1D) {
                     textWatermarkGraphicsStateName = EnsureHeaderFooterGraphicsState(page, textWatermark.Opacity, textWatermark.Opacity);
                 }
@@ -763,7 +764,7 @@ internal static partial class PdfWriter {
                     string? graphicsStateName = watermarkGroup ? null : textWatermarkGraphicsStateName;
                     var content = new StringBuilder();
                     using (ContentStreamBuilder.ScaleColorGlyphAlpha(graphicsStateName == null ? 1D : textWatermark.Opacity)) {
-                        AppendTextWatermark(content, pageOpts, textWatermark, watermarkFontAlias!, pageFontResources, graphicsStateName);
+                        AppendTextWatermark(content, pageOpts, textWatermark, watermarkFontAlias!, pageFontResources, pageNamedFontResources, graphicsStateName);
                     }
                     watermarkText = content.ToString();
                 }
