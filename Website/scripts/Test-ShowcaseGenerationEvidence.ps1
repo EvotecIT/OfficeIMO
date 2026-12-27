@@ -151,7 +151,9 @@ try { Complete-ShowcaseGenerationEvidence @arguments -ReviewedExampleId example 
 Assert-Contract $blocked 'Stale generation must reject visual-review attestation.'
 'sample input' | Set-Content -LiteralPath (Join-Path $TestRoot 'input.csv')
 $arguments.ModuleVersion = '3.0.9'
-Assert-Contract ((@(Complete-ShowcaseGenerationEvidence @arguments))[0].state -ceq 'invalidated') 'A changed documented module version must invalidate old producer evidence.'
+Assert-Contract ((@(Complete-ShowcaseGenerationEvidence @arguments))[0].state -ceq 'generated') 'A newer released module must keep the evidence of an earlier one.'
+$arguments.ModuleVersion = '3.0.7'
+Assert-Contract ((@(Complete-ShowcaseGenerationEvidence @arguments))[0].state -ceq 'invalidated') 'Evidence must not come from a module newer than the documented one.'
 # Exercise the real child runner with an isolated module fixture. The recipe
 # deliberately calls no engine: this protects stale-output rejection and cleanup,
 # independently of the full module build in the PowerShell CI lanes.
