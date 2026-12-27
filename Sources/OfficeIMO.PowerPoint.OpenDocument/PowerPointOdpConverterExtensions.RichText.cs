@@ -138,7 +138,8 @@ public static partial class PowerPointOdpConverterExtensions {
         ref int approximatedFontFamilyLists,
         ref int unsupportedFontFamilies,
         Func<string?, string?>? readField = null,
-        OdpShape? owner = null) {
+        OdpShape? owner = null,
+        OdpTableCell? darkCell = null) {
         Dictionary<XElement, OdfParagraphPlacement>? placements = owner == null || !options.IncludeBasicFormatting ? null : OdgPage.ReadParagraphPlacements(owner.Document, owner.Element);
         bool placeholder = owner?.Element.Attribute(OdfNamespaces.Presentation + "class") != null;
         var numbering = new Dictionary<int, (long Number, int Start, PowerPointNumberingScheme Scheme)>();
@@ -285,6 +286,10 @@ public static partial class PowerPointOdpConverterExtensions {
                     }
                     if (node.Kind == OdpInlineNodeKind.Other) approximatedRuns++;
                     OdpHyperlink? hyperlink = leaf.TargetLink;
+                    // Text without a color of its own is white in a dark cell.
+                    if (darkCell != null && hyperlink == null && OdfTextStyleResolver.HasAutomaticColor(OdfTextStyleResolver.Resolve(darkCell.Presentation.Styles,
+                            leaf.Run?.Element ?? leaf.StyleLink?.Element ?? sourceParagraph.Element, darkCell.Element)))
+                        foreach (PowerPointTextRun targetRun in targetRuns) targetRun.Color = OfficeColor.White;
                     // LibreOffice shows a link that states no color of its own in dark blue.
                     if (hyperlink != null && options.IncludeBasicFormatting && leaf.Run?.Color == null && hyperlink.Color == null)
                         foreach (PowerPointTextRun targetRun in targetRuns) targetRun.Color = OfficeColor.FromRgb(0, 0, 128);

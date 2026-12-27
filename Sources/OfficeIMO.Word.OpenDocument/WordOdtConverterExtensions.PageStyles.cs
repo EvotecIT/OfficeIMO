@@ -27,7 +27,7 @@ public static partial class WordOdtConverterExtensions {
 
         internal OdtPageStyles(OdtDocument document) {
             _document = document;
-            bool first = true;
+            bool first = true, hasStated = false;
             Initial = CreateStart(FindLayout("Standard") ?? document.PageLayout, null);
             // A page style that is only there for notes does not give the text its header.
             if (Initial.First.MasterPageName is { } usual && document.GetExistingXml("styles.xml")?.Descendants(OdfNamespaces.Text + "notes-configuration")
@@ -35,10 +35,13 @@ public static partial class WordOdtConverterExtensions {
             foreach (OdtContentBlock block in document.EnumerateStoryBlocks(document.TextBody)) {
                 XElement element = block.Paragraph?.Element ?? block.Table!.Element;
                 Start? start = ReadStart(element, block.Paragraph != null ? OdfStyleFamily.Paragraph : OdfStyleFamily.Table);
+                hasStated |= start != null;
                 if (first) Initial = start ?? Initial;
                 else if (start != null) _starts[OdtDocument.SourceOf(element)] = start.Value;
                 first = false;
             }
+            // The text uses that page style after all.
+            if (hasStated && _starts.Values.Prepend(Initial).Any(start => start.First == _withoutStories || start.Main == _withoutStories)) _withoutStories = null;
             Layouts = _starts.Values.Prepend(Initial).SelectMany(item => new[] { item.First, item.Main }).Distinct().ToList();
             HasLeftPages = Layouts.Any(layout => layout.LeftHeader != null || layout.LeftFooter != null);
         }
@@ -186,13 +189,13 @@ public static partial class WordOdtConverterExtensions {
         return skippedImages;
     }
 
-    /// <summary>Fills the pages. Word has one color for all of them, so page styles that differ keep that of the first pages.</summary>
+    /// <summary>Fills the pages. Word has one color for all of them, so page styles that differ take that of the first one that goes on.</summary>
     private static void ApplyPageFill(OdtImportContext context) {
         List<OdfColor?> fills = context.PageSections.Select(static item => item.Start.Main.ReadFill()).ToList();
+        if (context.PageSections.Any(item => !Equals(item.Start.First.ReadFill(), fills[0]) || !Equals(item.Start.Main.ReadFill(), fills[0]))) context.UnsupportedMeasurements++;
         if (fills.Count == 0 || fills[0] is not { } fill) return;
         OfficeColor color = (OfficeColor)fill;
         context.Target.Settings.BackgroundColor = color;
-        if (fills.Any(other => !Equals(other, fills[0]))) context.UnsupportedMeasurements++;
         // Text without a color of its own is light on a dark page.
         if (0.299D * color.R + 0.587D * color.G + 0.114D * color.B >= 80D) return;
         OfficeXmlNode run = WordRunFormatting.GetStylesRoot(context.Target).WChild("docDefaults").WChild("rPrDefault").WChild("rPr");

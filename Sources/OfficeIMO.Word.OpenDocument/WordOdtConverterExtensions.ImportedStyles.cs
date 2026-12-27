@@ -211,13 +211,6 @@ public static partial class WordOdtConverterExtensions {
         WordXmlEdits.ReplaceChild(run, "sz", WRPrView.Order, ((int)(size * 2D)).ToString(CultureInfo.InvariantCulture));
     }
 
-    /// <summary>Text that states no weight takes that of its heading.</summary>
-    private static void KeepHeadingWeight(WordParagraph heading) {
-        foreach (OfficeXmlNode run in heading.ParagraphNode.Elements(WordXml.W, "r").ToList())
-            foreach (string name in new[] { "b", "bCs", "i", "iCs" })
-                if (run.WChild("rPr").WChild(name) is { Exists: true } toggle && toggle.WVal() == "false") toggle.Remove();
-    }
-
     private static string UniqueStyleId(string display, OdtImportContext context) {
         string id = new(display.Where(character => character is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9').ToArray());
         if (id.Length == 0) id = "Style";

@@ -13,27 +13,34 @@ public static partial class ExcelOdsConverterExtensions {
         sheet.Element.Element(OdfNamespaces.CalcExt + "conditional-formats")?.HasElements == true;
 
     private static void ApplySheetConditionalFormats(OdsDocument source, OdsSheet odsSheet, ExcelSheet sheet, OdsExcelExportOptions options,
-        IReadOnlyDictionary<string, string> sheetNames, ref int converted, ref int unsupported) {
-        int seen = 0;
-        // Excel puts a new rule before the ones a sheet has, so the last one is added first.
+        IReadOnlyDictionary<string, string> sheetNames, HashSet<string> convertedStyles, ref int converted, ref int unsupported) {
+        int seen = 0, unsupportedBefore = unsupported;
+        var rules = new List<ExcelConditionalFormat>();
         foreach (XElement format in odsSheet.Element.Element(OdfNamespaces.CalcExt + "conditional-formats")!
-            .Elements(OdfNamespaces.CalcExt + "conditional-format").Reverse()) {
-            string? range = ReadConditionalRange((string?)format.Attribute(OdfNamespaces.CalcExt + "target-range-address"), options, out string origin);
-            foreach (XElement condition in format.Elements().Reverse()) {
+            .Elements(OdfNamespaces.CalcExt + "conditional-format")) {
+            string? range = ReadConditionalRange((string?)format.Attribute(OdfNamespaces.CalcExt + "target-range-address"),
+                (string?)format.Elements(OdfNamespaces.CalcExt + "condition").FirstOrDefault()?.Attribute(OdfNamespaces.CalcExt + "base-cell-address"), options, out string origin);
+            foreach (XElement condition in format.Elements()) {
                 if (++seen <= MaximumSheetConditions && range != null && condition.Name == OdfNamespaces.CalcExt + "condition" &&
                     CreateSheetCondition(source, condition, range, origin, sheetNames) is { } rule) {
-                    sheet.AddConditionalFormattingRule(rule);
+                    rules.Add(rule);
                     converted++;
                 } else unsupported++;
             }
         }
+        AddConditionalRules(sheet, rules);
+        // The cell styles of the sheet repeat conditions that have arrived.
+        if (unsupported == unsupportedBefore)
+            foreach (XAttribute name in odsSheet.Element.Descendants().Attributes().Where(static attribute => attribute.Name == OdfNamespaces.Table + "style-name" &&
+                    attribute.Parent!.Name.LocalName is "table-cell" or "covered-table-cell" || attribute.Name == OdfNamespaces.Table + "default-cell-style-name"))
+                convertedStyles.Add(name.Value);
     }
 
-    /// <summary>Reads the cells a conditional format covers. The origin is the cell its formulas are written for.</summary>
-    private static string? ReadConditionalRange(string? addresses, OdsExcelExportOptions options, out string origin) {
+    /// <summary>Reads the cells a conditional format covers. The origin is the cell its formulas are written for, which Excel takes from the first area.</summary>
+    private static string? ReadConditionalRange(string? addresses, string? baseCell, OdsExcelExportOptions options, out string origin) {
         var areas = new List<string>();
-        int firstRow = int.MaxValue, firstColumn = int.MaxValue;
         origin = "A1";
+        string? stated = ReadConditionalBaseCell(baseCell);
         foreach (string token in SplitOdfAddressList(addresses ?? string.Empty)) {
             if (!SpreadsheetRangeReference.TryParse(token, SpreadsheetAddressDialect.OpenDocument, out SpreadsheetRangeReference? range) || range == null) return null;
             SpreadsheetCellReference end = range.End ?? range.Start;
@@ -41,14 +48,18 @@ public static partial class ExcelOdsConverterExtensions {
             int lastRow = (int)Math.Min(end.Row!.Value, options.MaxRows), lastColumn = Math.Min(end.Column!.Value, options.MaxColumns);
             if (lastRow < row || lastColumn < column) return null;
             string start = SpreadsheetAddressConverter.ToA1(row, column);
-            areas.Add(row == lastRow && column == lastColumn ? start : start + ":" + SpreadsheetAddressConverter.ToA1(lastRow, lastColumn));
-            firstRow = Math.Min(firstRow, row);
-            firstColumn = Math.Min(firstColumn, column);
+            string area = row == lastRow && column == lastColumn ? start : start + ":" + SpreadsheetAddressConverter.ToA1(lastRow, lastColumn);
+            if (areas.Count == 0 || start == stated) {
+                areas.Insert(0, area);
+                origin = start;
+            } else areas.Add(area);
         }
-        if (areas.Count == 0) return null;
-        origin = SpreadsheetAddressConverter.ToA1(firstRow, firstColumn);
-        return string.Join(" ", areas);
+        return areas.Count == 0 ? null : string.Join(" ", areas);
     }
+
+    private static string? ReadConditionalBaseCell(string? address) =>
+        SpreadsheetRangeReference.TryParse(address ?? string.Empty, SpreadsheetAddressDialect.OpenDocument, out SpreadsheetRangeReference? cell) && cell is { Start.IsCell: true }
+            ? SpreadsheetAddressConverter.ToA1((int)Math.Min(int.MaxValue, cell.Start.Row!.Value), cell.Start.Column!.Value) : null;
 
     private static ExcelConditionalFormat? CreateSheetCondition(OdsDocument source, XElement condition, string range, string origin,
         IReadOnlyDictionary<string, string> sheetNames) {
@@ -57,8 +68,7 @@ public static partial class ExcelOdsConverterExtensions {
         if (value.Length == 0 || styleName == null) return null;
         // Relative references count from the base cell. Excel takes the first cell of the range for it.
         string? stated = (string?)condition.Attribute(OdfNamespaces.CalcExt + "base-cell-address");
-        bool canHoldReferences = stated == null || SpreadsheetRangeReference.TryParse(stated, SpreadsheetAddressDialect.OpenDocument, out SpreadsheetRangeReference? start) &&
-            start is { Start.IsCell: true } && SpreadsheetAddressConverter.ToA1((int)Math.Min(int.MaxValue, start.Start.Row!.Value), start.Start.Column!.Value) == origin;
+        bool canHoldReferences = stated == null || ReadConditionalBaseCell(stated) == origin;
 
         ExcelConditionalFormattingOperator comparison = default;
         string? first = null, second = null;

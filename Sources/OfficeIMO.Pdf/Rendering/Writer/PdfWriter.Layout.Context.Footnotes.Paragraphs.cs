@@ -48,7 +48,7 @@ internal static partial class PdfWriter {
         // Paint one actual page fragment through the ordinary paragraph owner.
         // Its start remains the clip boundary for later exact-height picture
         // lines, and a continued fragment receives a fresh start on its page.
-        private void PaintFootnoteParagraphFragment(IReadOnlyList<FootnoteUnit> units, int start, int count, ref double top, double? originX = null, int? structureParent = null, string structureType = "Note") {
+        private void PaintFootnoteParagraphFragment(IReadOnlyList<FootnoteUnit> units, int start, int count, int end, ref double top, double? originX = null, int? structureParent = null, string structureType = "Note") {
             FootnoteUnit first = units[start];
             FootnoteUnit last = units[start + count - 1];
             var paragraph = (RichParagraphBlock)first.Block!;
@@ -66,7 +66,7 @@ internal static partial class PdfWriter {
             top -= first.Before;
             if (paragraph.Style is { CellBackground: { } background } shaded)
                 RenderTableCellParagraphBackground(background, (originX ?? currentOpts.MarginLeft.ToPoints()) + first.FrameX, first.FrameWidth,
-                    shaded.IndentStart, shaded.FirstLineIndent, shaded.IndentEnd, shaded.IndentsFromRight, top, top - advance);
+                    shaded.IndentStart, shaded.FirstLineIndent, shaded.IndentEnd, shaded.IndentsFromRight, top, top - advance - GapToNextOfSameFill(units, start + count, end, last, shaded));
             int? markedContentId = RegisterTextStructureElement(structureType, structureParent);
             if (first.List != null && first.ListItem != null && first.ParagraphLine == 0) PaintFootnoteListMarker(first, top, originX);
             MarkRichFonts(paragraph.Runs);
@@ -86,5 +86,11 @@ internal static partial class PdfWriter {
                     ruled.IndentStart, ruled.FirstLineIndent, ruled.IndentEnd, ruled.IndentsFromRight, top - advance);
             top -= advance + last.After;
         }
+
+        /// <summary>The room up to the next cell paragraph when one color runs through both.</summary>
+        private static double GapToNextOfSameFill(IReadOnlyList<FootnoteUnit> units, int next, int end, FootnoteUnit last, PdfParagraphStyle style) =>
+            next < end && last.ParagraphLine + 1 == last.ParagraphLines && units[next] is { ParagraphLine: 0, Block: RichParagraphBlock { Style: { CellBackground: { } fill } following } } unit &&
+            fill.Color == style.CellBackground?.Color && following.IndentStart.ToPoints() == style.IndentStart.ToPoints() && following.IndentEnd.ToPoints() == style.IndentEnd.ToPoints()
+                && ReferenceEquals(unit.Panels, last.Panels) ? last.After + unit.Before : 0D;
     }
 }

@@ -37,15 +37,9 @@ public static partial class PowerPointOdpConverterExtensions {
             TryReadOdpPadding(source.ReadGraphicProperty(OdfNamespaces.Fo + attribute, OdfNamespaces.Fo + "padding"), out OfficeLength margin) ? margin : null;
     }
 
-    /// <summary>Shows text without a color of its own in white on a dark cell, as LibreOffice does.</summary>
-    private static void LightenOdpCellText(OdpDocument document, OdpTableCell source, PowerPointTableCell target) {
-        if (target.FillColor is not { } fill || fill.A == 0 || 0.299 * fill.R + 0.587 * fill.G + 0.114 * fill.B >= 150D) return;
-        List<OdpParagraph> paragraphs = ReadOdpParagraphs(document, source.Element);
-        for (int index = 0; index < Math.Min(paragraphs.Count, target.Paragraphs.Count); index++) {
-            if (!OdfTextStyleResolver.HasAutomaticColor(OdfTextStyleResolver.Resolve(document.Styles, paragraphs[index].Element, source.Element))) continue;
-            foreach (PowerPointTextRun run in target.Paragraphs[index].Runs) if (run.Color == null || run.Color == paragraphs[index].Color) run.Color = OfficeColor.White;
-        }
-    }
+    /// <summary>Whether LibreOffice shows text without a color of its own in white in this cell.</summary>
+    private static bool IsDarkOdpCell(PowerPointTableCell cell) =>
+        cell.FillColor is { A: > 0 } fill && 0.299 * fill.R + 0.587 * fill.G + 0.114 * fill.B < 150D;
 
     private static bool IsCellPadding(OfficeLength padding) => padding.ToPoints() is >= 0 and <= 1584;
 
@@ -59,8 +53,8 @@ public static partial class PowerPointOdpConverterExtensions {
         return margin.ToPoints() is >= 0 and <= 1584 && OdfLength.ParseOfficeLength(value) != null;
     }
 
-    private static void CopyOdpCellAppearance(OdpTableCell source, PowerPointTableCell target, PowerPointTable table, int column) {
-        (OfficeColor? fill, OfficeBorderSide?[] borders, OfficeLength?[] padding, string? vertical) = source.ReadAppearance(column);
+    private static void CopyOdpCellAppearance(OdpTableCell source, PowerPointTableCell target, PowerPointTable table, int row, int column) {
+        (OfficeColor? fill, OfficeBorderSide?[] borders, OfficeLength?[] padding, string? vertical) = source.ReadAppearance(row, column);
         if (padding[0] is { } left && IsCellPadding(left)) target.PaddingLeft = left;
         if (padding[1] is { } top && IsCellPadding(top)) target.PaddingTop = top;
         if (padding[2] is { } right && IsCellPadding(right)) target.PaddingRight = right;

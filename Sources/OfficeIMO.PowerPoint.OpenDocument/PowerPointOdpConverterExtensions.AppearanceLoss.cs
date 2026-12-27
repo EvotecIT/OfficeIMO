@@ -253,6 +253,8 @@ public static partial class PowerPointOdpConverterExtensions {
         return table.Element.Descendants(OdfNamespaces.Table + "table-row-group").Any() ||
         table.Element.DescendantsAndSelf().Any(element => element.Attributes().Any(attribute =>
             attribute.Name == OdfNamespaces.Table + "style-name" && element.Name != OdfNamespaces.Table + "table-cell" && !IsMappedOdpTableStyle(table, element, attribute.Value))) ||
+        // Cells take their style from themselves, their row and the template, not from their column.
+        table.Element.Descendants(OdfNamespaces.Table + "table-column").Any(static column => column.Attribute(OdfNamespaces.Table + "default-cell-style-name") != null) ||
         table.Element.Descendants().Any(element => IsMissing((string?)element.Attribute(OdfNamespaces.Table + "default-cell-style-name")) ||
             element.Name == OdfNamespaces.Table + "table-cell" && IsMissing((string?)element.Attribute(OdfNamespaces.Table + "style-name")) ||
             element.Name == OdfNamespaces.Table + "table" && (string?)element.Attribute(OdfNamespaces.Table + "template-name") is { } template &&

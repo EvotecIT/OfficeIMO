@@ -93,21 +93,21 @@ internal static partial class PdfWriter {
             for (int index = 0; index < ranges.Count; index++) {
                 TableCellParagraphRange range = ranges[index];
                 int first = Math.Max(range.StartLine, startLine), last = Math.Min(range.StartLine + range.LineCount, startLine + lineCount) - 1;
-                if (range.Paragraph.Background is not { } color || last < first) continue;
+                if (range.Paragraph.Background is not { } fill || last < first) continue;
                 bool joined = last == range.StartLine + range.LineCount - 1 && last + 1 < startLine + lineCount && index + 1 < ranges.Count &&
-                    ranges[index + 1].Paragraph is { } next && next.Background == color && next.LeftIndent.ToPoints() == range.Paragraph.LeftIndent.ToPoints() &&
+                    ranges[index + 1].Paragraph is { } next && next.Background?.Color == fill.Color && next.LeftIndent.ToPoints() == range.Paragraph.LeftIndent.ToPoints() &&
                     next.RightIndent.ToPoints() == range.Paragraph.RightIndent.ToPoints();
-                RenderTableCellParagraphBackground(color, left, width, range.Paragraph.LeftIndent, range.Paragraph.FirstLineIndent, range.Paragraph.RightIndent,
+                RenderTableCellParagraphBackground(fill, left, width, range.Paragraph.LeftIndent, range.Paragraph.FirstLineIndent, range.Paragraph.RightIndent,
                     range.Paragraph.IndentsFromRight, LineTop(first), joined ? LineTop(last + 1) : LineTop(last) - lines.LineBoxHeights[last]);
             }
             if (clip.HasValue) EndRoundedClip(sb);
         }
 
-        private void RenderTableCellParagraphBackground(OfficeColor color, double frameLeft, double frameWidth, OfficeLength indentStart,
+        private void RenderTableCellParagraphBackground(PdfTableCellParagraphFill fill, double frameLeft, double frameWidth, OfficeLength indentStart,
             OfficeLength firstLineIndent, OfficeLength indentEnd, bool indentsFromRight, double top, double bottom) {
-            double start = indentStart.ToPoints() + Math.Min(0D, firstLineIndent.ToPoints()), end = indentEnd.ToPoints();
+            double start = indentStart.ToPoints() + Math.Min(0D, firstLineIndent.ToPoints()) - fill.Hanging, end = indentEnd.ToPoints();
             double left = frameLeft + (indentsFromRight ? end : start), right = frameLeft + frameWidth - (indentsFromRight ? start : end);
-            if (right > left && top > bottom) DrawRowFill(sb, color, left, bottom, right - left, top - bottom, emitGeneratedStructure);
+            if (right > left && top > bottom) DrawRowFill(sb, fill.Color, left, bottom, right - left, top - bottom, emitGeneratedStructure);
         }
 
         // The start of a right-to-left paragraph is on the right.

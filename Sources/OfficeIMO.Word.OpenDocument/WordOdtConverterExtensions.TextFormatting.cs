@@ -9,8 +9,7 @@ namespace OfficeIMO.Word.OpenDocument;
 public static partial class WordOdtConverterExtensions {
     private static int ApplyOdtHyperlinkFormatting(OdtHyperlink source, OdtParagraph paragraph,
         WordParagraph target, ref int approximatedFontFamilyLists, ref int unsupportedFontFamilies, bool plain = false) {
-        target.Bold = source.Bold ?? paragraph.Bold ?? false;
-        target.Italic = source.Italic ?? paragraph.Italic ?? false;
+        ApplyWeight(source.Bold, source.Italic, paragraph, target);
         bool? underlined = source.Underline ?? (plain && paragraph.Underline != true ? null : paragraph.Underline);
         target.UnderlineToken = underlined == true
             ? WordUnderlineStyle.Single
@@ -77,10 +76,16 @@ public static partial class WordOdtConverterExtensions {
             ((int)Math.Round(size * 2D)).ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
+    /// <summary>Applies weight and slant. Text that states none takes that of its heading when the heading has no style.</summary>
+    private static void ApplyWeight(bool? bold, bool? italic, OdtParagraph paragraph, WordParagraph target) {
+        bool fromHeading = paragraph.IsHeading && (paragraph.StyleName is not { } name || paragraph.Document.Styles.Find(OdfStyleFamily.Paragraph, name) == null);
+        if (bold != null || paragraph.Bold == true || !fromHeading) target.Bold = bold ?? paragraph.Bold ?? false;
+        if (italic != null || paragraph.Italic == true || !fromHeading) target.Italic = italic ?? paragraph.Italic ?? false;
+    }
+
     private static int ApplyOdtParagraphTextFormatting(OdtParagraph source, WordParagraph target,
         ref int approximatedFontFamilyLists, ref int unsupportedFontFamilies) {
-        target.Bold = source.Bold == true;
-        target.Italic = source.Italic == true;
+        ApplyWeight(null, null, source, target);
         target.UnderlineToken = source.Underline == true ? WordUnderlineStyle.Single : null;
         target.Strikethrough = source.Strikethrough == true;
         ApplyOdfRunSemantics(
@@ -105,8 +110,7 @@ public static partial class WordOdtConverterExtensions {
 
     private static int ApplyOdtSpanFormatting(OdtSpan source, OdtParagraph paragraph,
         WordParagraph target, ref int approximatedFontFamilyLists, ref int unsupportedFontFamilies) {
-        target.Bold = source.Bold ?? paragraph.Bold ?? false;
-        target.Italic = source.Italic ?? paragraph.Italic ?? false;
+        ApplyWeight(source.Bold, source.Italic, paragraph, target);
         target.UnderlineToken = (source.Underline ?? paragraph.Underline) == true
             ? WordUnderlineStyle.Single
             : (WordUnderlineStyle?)null;

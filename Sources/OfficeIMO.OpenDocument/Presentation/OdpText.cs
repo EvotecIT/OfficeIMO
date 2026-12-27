@@ -174,6 +174,7 @@ public sealed class OdpParagraph {
 public sealed class OdpRun {
     private readonly OdpDocument _presentation; private XElement _element; private Func<XElement>? _materializeForEdit;
     internal OdpRun(OdpDocument presentation, XElement element, Func<XElement>? materializeForEdit = null) { _presentation = presentation; _element = element; _materializeForEdit = materializeForEdit; }
+    internal XElement Element => _element;
     /// <summary>Decoded run text.</summary>
     public string Text { get => OdfTextCodec.Read(_element); set { OdfTextCodec.Replace(EnsureMaterialized(), value); Dirty(); } }
     /// <summary>Ordered text, runs, and hyperlinks inside this run.</summary>

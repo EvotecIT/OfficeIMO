@@ -59,19 +59,27 @@ public sealed class OpenDocumentImportedLookTests {
         source.GetSheet("Data")!.Cell(1, 0).Number(1);
         OdfStyle high = source.Styles.CreateNamed("High", OdfStyleFamily.TableCell);
         high.Element.Add(new XElement(OdfNamespaces.Style + "table-cell-properties", new XAttribute(OdfNamespaces.Fo + "background-color", "#00FF00")));
+        OdfStyle low = source.Styles.CreateNamed("Low", OdfStyleFamily.TableCell);
+        low.Element.Add(new XElement(OdfNamespaces.Style + "table-cell-properties", new XAttribute(OdfNamespaces.Fo + "background-color", "#FF0000")));
         XNamespace calc = "urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0";
         source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table").Single().Add(new XElement(calc + "conditional-formats",
             new XElement(calc + "conditional-format", new XAttribute(calc + "target-range-address", "Data.A1:Data.A2"),
-                new XElement(calc + "condition", new XAttribute(calc + "apply-style-name", "High"), new XAttribute(calc + "value", ">3"), new XAttribute(calc + "base-cell-address", "Data.A1")))));
+                new XElement(calc + "condition", new XAttribute(calc + "apply-style-name", "High"), new XAttribute(calc + "value", ">3"), new XAttribute(calc + "base-cell-address", "Data.A1")),
+                new XElement(calc + "condition", new XAttribute(calc + "apply-style-name", "Low"), new XAttribute(calc + "value", ">0"), new XAttribute(calc + "base-cell-address", "Data.A1")))));
         source.Package.MarkXmlDirty("content.xml");
 
         using ExcelDocument workbook = source.ConvertToExcelWithEvidence().Value;
         byte[] saved = workbook.ToBytes();
 
-        XElement format = XElement.Parse(PartText(saved, "xl/worksheets/sheet1.xml")).Descendants().Single(element => element.Name.LocalName == "conditionalFormatting");
-        Assert.Equal("A1:A2", (string?)format.Attribute("sqref"));
-        Assert.Equal("greaterThan", (string?)format.Elements().Single().Attribute("operator"));
-        Assert.Contains("00FF00", XElement.Parse(PartText(saved, "xl/styles.xml")).Descendants().Single(element => element.Name.LocalName == "dxf").ToString());
+        // The first condition that holds gives the look, so it is the first rule too.
+        XElement[] rules = XElement.Parse(PartText(saved, "xl/worksheets/sheet1.xml")).Descendants().Where(element => element.Name.LocalName == "cfRule")
+            .OrderBy(rule => (int)rule.Attribute("priority")!).ToArray();
+        Assert.All(rules, rule => Assert.Equal("A1:A2", (string?)rule.Parent!.Attribute("sqref")));
+        Assert.All(rules, rule => Assert.Equal("greaterThan", (string?)rule.Attribute("operator")));
+        Assert.Equal(new[] { "3", "0" }, rules.Select(rule => rule.Value));
+        XElement[] looks = XElement.Parse(PartText(saved, "xl/styles.xml")).Descendants().Where(element => element.Name.LocalName == "dxf").ToArray();
+        Assert.Contains("00FF00", looks[(int)rules[0].Attribute("dxfId")!].ToString());
+        Assert.Contains("FF0000", looks[(int)rules[1].Attribute("dxfId")!].ToString());
     }
 
     [Fact]
@@ -114,14 +122,15 @@ public sealed class OpenDocumentImportedLookTests {
             """);
         Fill(source, "content.xml", "automatic-styles", """
             <style:style style:name="Red" style:family="table-cell"><loext:graphic-properties draw:fill-color="#FF0000"/></style:style>
+            <style:style style:name="Black" style:family="text"><style:text-properties fo:color="#000000"/></style:style>
             <text:list-style style:name="L"><text:list-level-style-bullet text:level="1" text:bullet-char="●"><style:list-level-properties text:min-label-width="0.9cm"/><style:text-properties fo:font-family="StarSymbol" fo:font-size="45%"/></text:list-level-style-bullet></text:list-style>
             """);
         page.Remove();
         Fill(source, "content.xml", "presentation", """
             <draw:page draw:name="One"><draw:frame svg:x="1cm" svg:y="1cm" svg:width="8cm" svg:height="3cm">
             <table:table table:template-name="plain" table:use-first-row-styles="true" table:use-banding-rows-styles="true"><table:table-column/>
-            <table:table-row><table:table-cell><text:p>Head</text:p></table:table-cell></table:table-row>
-            <table:table-row><table:table-cell><text:p>Band</text:p></table:table-cell></table:table-row>
+            <table:table-row><table:table-cell><text:p>Head<text:span text:style-name="Black">own</text:span></text:p></table:table-cell></table:table-row>
+            <table:table-row table:number-rows-repeated="2"><table:table-cell><text:p>Band</text:p></table:table-cell></table:table-row>
             <table:table-row><table:table-cell table:style-name="Red"><text:p>Own</text:p></table:table-cell></table:table-row></table:table>
             <draw:image xlink:href="Pictures/a.png"/></draw:frame>
             <draw:frame svg:x="1cm" svg:y="6cm" svg:width="8cm" svg:height="3cm"><draw:text-box><text:list text:style-name="L"><text:list-item><text:p><text:a xlink:href="https://example.org/">link</text:a></text:p></text:list-item></text:list></draw:text-box></draw:frame></draw:page>
@@ -132,9 +141,9 @@ public sealed class OpenDocumentImportedLookTests {
 
         Assert.DoesNotContain(deck.Slides[0].Shapes, shape => shape is PowerPointImage);
         PowerPointTable table = Assert.Single(deck.Slides[0].Tables);
-        Assert.Equal(new[] { "003366", "CCDDEE", "FF0000" }, Enumerable.Range(0, 3).Select(row => table.GetCell(row, 0).FillColor!.Value.ToRgbHex()));
+        Assert.Equal(new[] { "003366", "CCDDEE", "EEEEEE", "FF0000" }, Enumerable.Range(0, 4).Select(row => table.GetCell(row, 0).FillColor!.Value.ToRgbHex()));
         Assert.Equal(OfficeTextVerticalAlignment.Center, table.GetCell(0, 0).VerticalAlignment);
-        Assert.Equal(OfficeColor.White, table.GetCell(0, 0).Paragraphs[0].Runs[0].Color);
+        Assert.Equal(new OfficeColor?[] { OfficeColor.White, OfficeColor.Black }, table.GetCell(0, 0).Paragraphs[0].Runs.Select(run => run.Color));
         PowerPointParagraph item = deck.Slides[0].TextBoxes.Single().Paragraphs[0];
         Assert.Equal(OfficeColor.FromRgb(0, 0, 128), item.Runs[0].Color);
         Assert.Null(item.BulletSizePercent);

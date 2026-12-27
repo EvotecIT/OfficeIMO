@@ -607,9 +607,9 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         Assert.True(run.Strikethrough);
         Assert.Equal(WordHighlightColor.Yellow, run.Highlight);
         // The font size counts from the default of the document, while a share of the page width has no fixed length.
-        Assert.NotNull(run.FontSize);
+        Assert.Equal(OfficeLength.Points(14.5D), run.FontSize);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "relative-measurements"
-            && mapping.Status == OdfConversionMappingStatus.Unsupported);
+            && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
         Assert.Throws<OdfConversionLossException>(() => conversion.Report.RequireNoSkippedOrUnsupported());
     }
 

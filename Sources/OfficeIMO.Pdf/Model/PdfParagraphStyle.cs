@@ -9,7 +9,8 @@ public sealed class PdfParagraphStyle {
     internal PdfCanvasBlock? AnchoredCanvas { get; set; }
     /// <summary>The line below the text of a cell paragraph. Its room is part of the spacing after.</summary>
     internal PdfTableCellParagraphRule? CellBottomRule { get; set; }
-    internal global::OfficeIMO.OfficeColor? CellBackground { get; set; }
+    /// <summary>The color behind the whole width of a cell paragraph.</summary>
+    internal PdfTableCellParagraphFill? CellBackground { get; set; }
     private readonly System.Collections.Generic.List<PdfTabStop> _tabStops = new();
     private double? _lineHeight;
     private global::OfficeIMO.OfficeLength? _fontSize;

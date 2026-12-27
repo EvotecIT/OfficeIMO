@@ -170,13 +170,11 @@ namespace OfficeIMO.Word {
             set {
                 OfficeXmlNode run = ElementNode.WChild("r");
                 OfficeXmlNode text = run.WChild("t");
-                if (text.IsNone) return;
+                if (text.IsNone && run.WChild("tab").IsNone && run.WChild("br").IsNone) return;
                 if (value == null) {
-                    text.Remove();
                     run.Remove();
                 } else {
-                    text.SetInnerText(value);
-                    text.SetAttribute(WordXml.Xml, "space", "preserve");
+                    WordOwnedText.Write(run, value);
                 }
                 MarkChanged();
             }

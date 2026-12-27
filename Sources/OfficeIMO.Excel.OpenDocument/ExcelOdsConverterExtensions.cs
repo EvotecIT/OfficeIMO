@@ -468,7 +468,10 @@ public static partial class ExcelOdsConverterExtensions {
         ExcelSheet? firstTarget = null;
         var conditionalPlans = new Dictionary<string, IReadOnlyList<OdsConditionalStylePlan>?>(StringComparer.Ordinal);
         var convertedConditionalStyles = new HashSet<string>(StringComparer.Ordinal);
+        // Styles whose conditions a sheet also lists itself, where they were converted.
+        var repeatedConditionalStyles = new HashSet<string>(StringComparer.Ordinal);
         int conditionalTargetLimitFailures = 0, sheetConditions = 0, unsupportedSheetConditions = 0;
+        var paintedDefaultStyles = new Dictionary<string, bool>(StringComparer.Ordinal);
         var cellEdges = new Dictionary<string, OdsCellEdges>(StringComparer.Ordinal);
         var edgeStyleIndexes = new Dictionary<(uint BaseStyle, string Key), uint>();
         int approximatedEdges = 0, pictures = 0, omittedPictures = 0;
@@ -596,12 +599,36 @@ public static partial class ExcelOdsConverterExtensions {
                 }
                 return (rows, columns);
             }
-            bool PaintsDefault(string? styleName) => styleName != null && PaintsBlankCell(source, styleName, paintedBlankStyleCache) && !HasConditionalStyle(source, styleName);
+            bool PaintsDefault(string? styleName) {
+                if (styleName == null) return false;
+                if (!paintedDefaultStyles.TryGetValue(styleName, out bool paints))
+                    paintedDefaultStyles.Add(styleName, paints = PaintsBlankCell(source, styleName, paintedBlankStyleCache) && !HasConditionalStyle(source, styleName));
+                return paints;
+            }
             bool paintsDefaults = effective.IncludeBasicStyles && (columnRuns.Any(column => PaintsDefault(column.DefaultCellStyleName)) ||
                 rowRuns.Any(row => PaintsDefault(row.DefaultCellStyleName)));
             (long Rows, long Columns) defaultPaintArea = paintsDefaults ? GetUsedArea() : (0L, 0L);
             // Such cells must not use up the cells that the content needs.
             if (defaultPaintArea.Rows > 0L && defaultPaintArea.Columns > Math.Min(effective.MaxCells / 4L, MaximumDefaultPaintedCells) / defaultPaintArea.Rows) paintsDefaults = false;
+            // The columns with a painted default, joined where they touch.
+            var paintedDefaultColumns = new List<(long Start, long End)>();
+            if (paintsDefaults) foreach (OdsColumnRun column in columnRuns.Where(column => PaintsDefault(column.DefaultCellStyleName))) {
+                long end = SaturatingAdd(column.StartColumn, column.RepeatCount);
+                int previous = paintedDefaultColumns.Count - 1;
+                if (previous >= 0 && paintedDefaultColumns[previous].End == column.StartColumn) paintedDefaultColumns[previous] = (paintedDefaultColumns[previous].Start, end);
+                else paintedDefaultColumns.Add((column.StartColumn, end));
+            }
+            // Both lists run from left to right, so one pass finds a blank cell in such a column.
+            bool HasBlankInPaintedColumn(IReadOnlyList<OdsCellRun> runs) {
+                int painted = 0;
+                foreach (OdsCellRun run in runs) {
+                    long end = Math.Min(defaultPaintArea.Columns, SaturatingAdd(run.StartColumn, run.RepeatCount));
+                    while (painted < paintedDefaultColumns.Count && paintedDefaultColumns[painted].End <= run.StartColumn) painted++;
+                    if (painted == paintedDefaultColumns.Count) return false;
+                    if (paintedDefaultColumns[painted].Start < end && !run.IsCovered && !IsSignificant(run)) return true;
+                }
+                return false;
+            }
             // The height of the unused rows below the data is the default one when every other row has its own.
             OdsRowRun? unusedRows = !uniformDefaultRowHeight.HasValue && rowRuns.Count > 1 && effective.MaxRows == 1_048_576 ? rowRuns[rowRuns.Count - 1] : null;
             if (unusedRows != null && (unusedRows.Hidden || !RunsToSheetEnd(unusedRows) || !unusedRows.Height.HasValue ||
@@ -649,9 +676,7 @@ public static partial class ExcelOdsConverterExtensions {
                 long paintedColumns = 0L;
                 if (paintsDefaults && rowRun.StartRow < defaultPaintArea.Rows) {
                     paintedColumns = defaultPaintArea.Columns;
-                    if (!PaintsDefault(rowRun.DefaultCellStyleName) && !cellRuns.Any(run => !run.IsCovered && !IsSignificant(run) &&
-                            columnRuns.Any(column => PaintsDefault(column.DefaultCellStyleName) && column.StartColumn < Math.Min(paintedColumns, SaturatingAdd(run.StartColumn, run.RepeatCount)) &&
-                                SaturatingAdd(column.StartColumn, column.RepeatCount) > run.StartColumn))) paintedColumns = 0L;
+                    if (!PaintsDefault(rowRun.DefaultCellStyleName) && !HasBlankInPaintedColumn(cellRuns)) paintedColumns = 0L;
                 }
                 bool emptyRun = !hiddenRowRun && paintedColumns == 0L
                     && cellRuns.Where((cellRun, index) => !(ignorableTail && index == cellRuns.Count - 1))
@@ -700,6 +725,8 @@ public static partial class ExcelOdsConverterExtensions {
                     }
                 }
                 var cellLengths = new long?[cellRuns.Count];
+                // Repeated cells show the same formatted text.
+                var cellTexts = new Dictionary<(int Run, string? Style), List<ExcelRichTextRun>?>();
                 // The text budget only shrinks, so a run whose copy didn't fit once is never visited again.
                 List<int> activeRuns = Enumerable.Range(0, cellRuns.Count).ToList();
                 var rejectedRuns = new HashSet<int>();
@@ -839,8 +866,14 @@ public static partial class ExcelOdsConverterExtensions {
                             } else if (hasCellStyle) {
                                 skippedStyles++;
                             }
-                            if (effective.IncludeBasicStyles && !isCopy && ReadCellTextRuns(source, styledCellRun) is { } textRuns)
-                                sheet.SetRichText(excelRow, excelColumn, textRuns);
+                            if (effective.IncludeBasicStyles && cellRun.Element.HasElements) {
+                                (int, string?) textKey = (cellIndex, styledCellRun.EffectiveStyleName);
+                                if (!cellTexts.TryGetValue(textKey, out List<ExcelRichTextRun>? textRuns)) cellTexts.Add(textKey, textRuns = ReadCellTextRuns(source, styledCellRun));
+                                if (textRuns != null) {
+                                    sheet.SetRichText(excelRow, excelColumn, textRuns);
+                                    if (styledCellRun.TextCase is { } textCase and not global::OfficeIMO.Drawing.OfficeTextCase.None) converted.TransformTextCase(textCase, textCaseCulture);
+                                }
+                            }
                             if (cellRun.ValidationName != null) {
                                 validations++;
                                 AddValidationTarget(cellRun.ValidationName, SpreadsheetAddressConverter.ToA1(excelRow, excelColumn));
@@ -940,7 +973,7 @@ public static partial class ExcelOdsConverterExtensions {
             ApplyOdsConditionalStyles(sheet, conditionalPlans, conditionalTargets,
                 conditionalTargetLimits, convertedConditionalStyles);
             conditionalTargetLimitFailures += conditionalTargetLimits.Count;
-            if (hasSheetConditions && effective.IncludeBasicStyles) ApplySheetConditionalFormats(source, odsSheet, sheet, effective, sheetNameMap, ref sheetConditions, ref unsupportedSheetConditions);
+            if (hasSheetConditions && effective.IncludeBasicStyles) ApplySheetConditionalFormats(source, odsSheet, sheet, effective, sheetNameMap, repeatedConditionalStyles, ref sheetConditions, ref unsupportedSheetConditions);
         }
 
         if (target.Sheets.Count == 0) activeTarget = target.AddSheet("Sheet1");
@@ -1069,7 +1102,8 @@ public static partial class ExcelOdsConverterExtensions {
         if (truncated) report.Add("expansion-limits", OdfConversionMappingStatus.Skipped, 1,
             "Content outside the configured row, column, or expanded-cell limits was not materialized.");
         AddUnmappedOdfFindings(source.InspectFeatures(), report, formulas, convertedValidations,
-            externalHyperlinks, sourceComments, namedRanges, sheetConditions > 0 && unsupportedSheetConditions == 0 ? int.MaxValue : convertedConditionalMapCount, convertedCharts,
+            externalHyperlinks, sourceComments, namedRanges, convertedConditionalMapCount + repeatedConditionalStyles.Where(name => !convertedConditionalStyles.Contains(name))
+                .Sum(name => source.Styles.Find(OdfStyleFamily.TableCell, name)?.ConditionalMaps.Count ?? 0), convertedCharts,
             source.DataPilotTables.Count, headerFields.Count);
         // Files whose sheets are all left out print anyway.
         if (sourceLayout.UnprintedSheets.Count == source.Sheets.Count) sourceLayout.UnprintedSheets.Clear();

@@ -3,12 +3,12 @@ namespace OfficeIMO.OpenDocument;
 /// <summary>Finds the styles that give a cell of a drawing or presentation table its look.</summary>
 internal static class OdfPresentationTableStyles {
     /// <summary>The cell's own style, or the one its row names, and then the one the table template has for its position, nearest first.</summary>
-    internal static IEnumerable<OdfStyle> Resolve(OdfStyleRepository styles, XElement cell, string part = "content.xml", int column = -1) {
-        XElement? row = cell.Parent;
+    internal static IEnumerable<OdfStyle> Resolve(OdfStyleRepository styles, XElement cell, string part = "content.xml", int row = -1, int column = -1) {
+        XElement? owner = cell.Parent;
         var seen = new HashSet<XElement>();
         foreach (string? name in new[] {
-            (string?)cell.Attribute(OdfNamespaces.Table + "style-name") ?? (string?)row?.Attribute(OdfNamespaces.Table + "default-cell-style-name"),
-            FindTemplateStyle(styles, cell, row, column)
+            (string?)cell.Attribute(OdfNamespaces.Table + "style-name") ?? (string?)owner?.Attribute(OdfNamespaces.Table + "default-cell-style-name"),
+            FindTemplateStyle(styles, cell, owner, row, column)
         }) {
             OdfStyle? style = name == null ? null : styles.FindInPart(OdfStyleFamily.TableCell, name, part);
             if (style == null) continue;
@@ -16,12 +16,13 @@ internal static class OdfPresentationTableStyles {
         }
     }
 
-    private static string? FindTemplateStyle(OdfStyleRepository styles, XElement cell, XElement? row, int column) {
-        XElement? table = row?.Ancestors(OdfNamespaces.Table + "table").FirstOrDefault();
+    private static string? FindTemplateStyle(OdfStyleRepository styles, XElement cell, XElement? owner, int row, int column) {
+        XElement? table = owner?.Ancestors(OdfNamespaces.Table + "table").FirstOrDefault();
         if (table == null || (string?)table.Attribute(OdfNamespaces.Table + "template-name") is not { } name || styles.FindTableTemplate(name) is not { } template) return null;
-        List<XElement> rows = OdfTableRowElements.Enumerate(table).ToList();
-        long rowIndex = Position(rows, row!, "number-rows-repeated", out long rowCount);
-        long columnIndex = Position(row!.Elements().Where(IsCell), cell, "number-columns-repeated", out long columnCount);
+        (long rowIndex, long rowCount) = styles.FindTablePosition(table, owner!, static container => OdfTableRowElements.Enumerate(container), "number-rows-repeated");
+        (long columnIndex, long columnCount) = styles.FindTablePosition(owner!, cell, static container => container.Elements().Where(IsCell), "number-columns-repeated");
+        // A repeated row or cell stands for several positions, and only the caller knows which one it reads.
+        if (row >= 0) rowIndex = row;
         if (column >= 0) columnIndex = column;
         // Office suites count bands from zero, so the first row below a header is an odd one.
         return (Uses("use-first-row-styles") && rowIndex == 0 ? Part("first-row") : null)
@@ -39,14 +40,4 @@ internal static class OdfPresentationTableStyles {
     }
 
     private static bool IsCell(XElement element) => element.Name == OdfNamespaces.Table + "table-cell" || element.Name == OdfNamespaces.Table + "covered-table-cell";
-
-    private static long Position(IEnumerable<XElement> elements, XElement target, string repeat, out long count) {
-        long position = 0;
-        count = 0;
-        foreach (XElement element in elements) {
-            if (ReferenceEquals(element, target)) position = count;
-            count += OdsRepeatModel.Read(element, OdfNamespaces.Table + repeat);
-        }
-        return position;
-    }
 }

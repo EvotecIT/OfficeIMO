@@ -170,7 +170,6 @@ public static partial class WordOdtConverterExtensions {
             if (!target.IsTextBox) context.Story = target;
             CopyParagraph(paragraph, converted, context, target.AllowsNotes);
             context.Story = outer;
-            if (paragraph.IsHeading && context.Styles.StyleOf(paragraph) == null) KeepHeadingWeight(converted);
             if (startsSection) converted.PageBreakBefore = false;
         }
     }

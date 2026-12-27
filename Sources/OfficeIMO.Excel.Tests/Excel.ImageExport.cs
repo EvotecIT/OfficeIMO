@@ -1803,6 +1803,20 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ExcelRange_VisualSnapshotNeverMatchesANumberWithATextCondition() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Text");
+            sheet.Cell(1, 1).Value("5");
+            sheet.Cell(2, 1).Value(5);
+            sheet.Range("A1:A2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.Equal, "\"5\"", fillColor: global::OfficeIMO.OfficeColor.Parse("FEE2E2"));
+
+            ExcelRangeVisualInfo snapshot = sheet.Range("A1:A2").CreateVisualSnapshot();
+
+            Assert.NotNull(snapshot.Cells.Single(cell => cell.Row == 1).Style.FillColorArgb);
+            Assert.Null(snapshot.Cells.Single(cell => cell.Row == 2).Style.FillColorArgb);
+        }
+
+        [Fact]
         public void ExcelRange_ImageExportReportsUnsupportedConditionalRuleShapes() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);

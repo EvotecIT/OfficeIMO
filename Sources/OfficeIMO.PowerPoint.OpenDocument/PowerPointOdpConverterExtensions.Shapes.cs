@@ -384,8 +384,8 @@ public static partial class PowerPointOdpConverterExtensions {
         }
         // The round bullet of the symbol font that comes with LibreOffice looks at 45 % like the ordinary one at full size.
         bool largeDot = (string?)level.Attribute(OdfNamespaces.Text + "bullet-char") == "\u25CF" && placement.LabelRun?.FontFamily is "StarSymbol" or "OpenSymbol";
-        // Its square bullet has a code that no other font knows.
-        bool square = (string?)level.Attribute(OdfNamespaces.Text + "bullet-char") == "\uE00A";
+        // Its square bullet has a code that other fonts use for something else.
+        bool square = (string?)level.Attribute(OdfNamespaces.Text + "bullet-char") == "\uE00A" && placement.LabelRun?.FontFamily is null or "StarSymbol" or "OpenSymbol";
         int depth = int.TryParse((string?)level.Attribute(OdfNamespaces.Text + "level"), out int declared) ? Math.Min(9, Math.Max(1, declared)) : 1;
         if (depth > 1) target.Level = depth - 1;
         foreach (int deeper in numbering.Keys.Where(key => key > depth).ToArray()) numbering.Remove(deeper);

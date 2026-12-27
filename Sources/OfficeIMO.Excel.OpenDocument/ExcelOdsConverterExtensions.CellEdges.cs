@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
@@ -145,6 +146,8 @@ public static partial class ExcelOdsConverterExtensions {
         if (!paragraphs.Any(static paragraph => paragraph.Descendants(OdfNamespaces.Text + "span").Any(static span => span.Attribute(OdfNamespaces.Text + "style-name") != null)))
             return null;
         var runs = new List<ExcelRichTextRun>();
+        // The text of the last run, which grows with every part that has the same format.
+        var last = new StringBuilder();
         bool styled = false;
         int remaining = OdfTextCodec.MaximumDecodedCharacters;
         foreach (XElement paragraph in paragraphs) {
@@ -155,14 +158,19 @@ public static partial class ExcelOdsConverterExtensions {
                 if (text.Length > 0) Append(text, owner);
             }
         }
+        if (runs.Count > 0) runs[runs.Count - 1].Text = last.ToString();
         return styled && string.Concat(runs.Select(static run => run.Text)) == cell.Value.LexicalValue ? runs : null;
 
         void Append(string text, XElement owner) {
             List<OdfStyle> spans = OdfInlineStyleResolver.InlineStyles(source.Styles, owner, "content.xml").ToList();
             styled |= spans.Any(static style => style.TextProperties?.HasAttributes == true);
             ExcelRichTextRun run = CreateTextRun(text, spans, cell);
-            if (runs.Count > 0 && HasSameFormat(runs[runs.Count - 1], run)) runs[runs.Count - 1].Text += text;
-            else runs.Add(run);
+            if (runs.Count == 0 || !HasSameFormat(runs[runs.Count - 1], run)) {
+                if (runs.Count > 0) runs[runs.Count - 1].Text = last.ToString();
+                last.Clear();
+                runs.Add(run);
+            }
+            last.Append(text);
         }
 
         static bool HasSameFormat(ExcelRichTextRun first, ExcelRichTextRun second) =>

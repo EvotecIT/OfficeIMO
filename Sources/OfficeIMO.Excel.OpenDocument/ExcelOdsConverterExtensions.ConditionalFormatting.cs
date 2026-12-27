@@ -93,12 +93,13 @@ public static partial class ExcelOdsConverterExtensions {
         if (applied.Length == 0) applied = source.Styles.Named.Where(style => style.Family == OdfStyleFamily.TableCell &&
             string.Equals((string?)style.Element.Attribute(OdfNamespaces.Style + "display-name"), styleName, StringComparison.Ordinal)).Take(2).ToArray();
         if (applied.Length != 1) return null;
-        // Every cell already has the default style, so what it states says nothing about the condition.
-        List<OdfStyle> chain = source.Styles.Resolve(applied[0]).Where(static style => style.Name != "Default").ToList();
+        // Every cell already has the default style, so what a style takes from it says nothing about the condition.
+        List<OdfStyle> chain = source.Styles.Resolve(applied[0]).Where((style, index) => index == 0 || style.Name != "Default").ToList();
         T? Read<T>(Func<OdfStyle, T?> read) where T : struct => chain.Select(read).FirstOrDefault(static value => value.HasValue);
         OfficeColor? fill, fontColor;
         try {
-            fill = Read(static style => style.BackgroundColor);
+            // The nearest style that states a background decides, also when it states none.
+            fill = chain.Select(static style => (Stated: style.TryGetBackgroundColor(out OdfColor? color), Color: color)).FirstOrDefault(static item => item.Stated).Color;
             fontColor = Read(static style => style.Color);
         } catch (Exception exception) when (exception is FormatException or ArgumentException) {
             return null;
@@ -205,13 +206,21 @@ public static partial class ExcelOdsConverterExtensions {
         Dictionary<string, IReadOnlyList<OdsConditionalStylePlan>?> plans,
         Dictionary<string, List<string>> targets, HashSet<string> limits,
         HashSet<string> convertedStyles) {
+        var rules = new List<ExcelConditionalFormat>();
         foreach (KeyValuePair<string, List<string>> entry in targets) {
             if (limits.Contains(entry.Key) || entry.Value.Count == 0) continue;
-            // Excel inserts each new rule before existing rules on the sheet.
-            foreach (OdsConditionalStylePlan plan in plans[entry.Key]!.Reverse()) {
-                sheet.AddConditionalFormattingRule(CreateConditionalFormat(string.Join(" ", entry.Value), plan, ExcelConditionalFormatType.CellIs));
-            }
+            string range = string.Join(" ", entry.Value);
+            rules.AddRange(plans[entry.Key]!.Select(plan => CreateConditionalFormat(range, plan, ExcelConditionalFormatType.CellIs)));
             convertedStyles.Add(entry.Key);
+        }
+        AddConditionalRules(sheet, rules);
+    }
+
+    /// <summary>Adds rules, the one that counts first in front. A new rule is stored before those that a sheet has, so the last one is added first.</summary>
+    private static void AddConditionalRules(ExcelSheet sheet, List<ExcelConditionalFormat> rules) {
+        for (int index = rules.Count - 1; index >= 0; index--) {
+            rules[index].Priority = index + 1;
+            sheet.AddConditionalFormattingRule(rules[index]);
         }
     }
 

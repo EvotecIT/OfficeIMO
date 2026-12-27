@@ -363,7 +363,7 @@ namespace OfficeIMO.Word.Pdf {
                     fitText: cell.FitText) { AlignJustifiedRemainderRight = justification.AlignJustifiedRemainderRight, IndentsFromRight = justification.IndentsFromRight, CompressJustifiedWordSpaces = justification.CompressJustifiedWordSpaces,
                         AnchoredCanvas = drawings != null && drawings.TryGetValue(paragraph.Node(), out NativeCellDrawings? floating)
                             ? new PdfCore.PdfCanvasBlock(floating.Canvas.Items) { SpaceAbove = collapsedSpacing } : null, BottomRule = bottomRule,
-                        Background = ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)) };
+                        Background = ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)) is { } fill ? new PdfCore.PdfTableCellParagraphFill(fill) : null };
                 paragraphs.Add(cellParagraph);
                 if (blocks != null && !IsNativeNestedTableCellEndCarrier(cellElements, i, lastIndex, paragraph, getMarker, pagination))
                     blocks.Add(cellParagraph.ToBlock());

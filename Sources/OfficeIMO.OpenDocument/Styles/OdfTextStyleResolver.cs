@@ -34,7 +34,9 @@ internal static class OdfTextStyleResolver {
     /// <summary>Whether the nearest style that says anything about the color leaves it to the program, which picks one that stands out.</summary>
     internal static bool HasAutomaticColor(IEnumerable<OdfStyle> styles) {
         foreach (XElement? properties in styles.Select(static style => style.TextProperties)) {
-            if ((string?)properties?.Attribute(OdfNamespaces.Style + "use-window-font-color") is "true" or "1") return true;
+            string? stated = (string?)properties?.Attribute(OdfNamespaces.Style + "use-window-font-color");
+            if (stated is "true" or "1") return true;
+            if (stated is "false" or "0") return false;
             if (properties?.Attribute(OdfNamespaces.Fo + "color") != null) return false;
         }
         return true;

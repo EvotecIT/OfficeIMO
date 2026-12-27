@@ -13,10 +13,10 @@ public static partial class ExcelOdsConverterExtensions {
             // The picture of a chart or an embedded object is a copy for applications that cannot draw it.
             if (frame.Elements().Any(static element => element.Name.Namespace == OdfNamespaces.Draw && element.Name.LocalName is "object" or "object-ole" or "text-box" or "plugin")) continue;
             if (frame.Element(OdfNamespaces.Draw + "image") is not { } picture) continue;
-            string path = (string?)picture.Attribute(OdfNamespaces.XLink + "href") ?? string.Empty;
+            string path = OdfPackagePath.NormalizeHref((string?)picture.Attribute(OdfNamespaces.XLink + "href") ?? string.Empty);
             OfficeLength? width = ReadExtent(frame, "width"), height = ReadExtent(frame, "height");
             // Linked pictures stay unread, and turned or grouped ones have no simple place in a sheet.
-            if (path.Length == 0 || !source.Package.ContainsEntry(path.StartsWith("./", StringComparison.Ordinal) ? path.Substring(2) : path) || width == null || height == null ||
+            if (path.Length == 0 || !source.Package.ContainsEntry(path) || width == null || height == null ||
                 frame.Attribute(OdfNamespaces.Draw + "transform") != null || frame.Parent!.Name == OdfNamespaces.Draw + "g") {
                 omitted++;
                 continue;
@@ -136,6 +136,7 @@ public static partial class ExcelOdsConverterExtensions {
         };
         if (Own(static style => style.Underline) ?? cell?.Underline == true) run.UnderlineStyle =
             (Own(static style => style.NativeUnderlineType) ?? cell?.NativeUnderlineType) == OdfTextDecorationType.Double ? OfficeTextDecorationStyle.Double : OfficeTextDecorationStyle.Single;
+        else run.Underline = false;
         if (size is >= 1D and <= 409D) run.FontSize = OfficeLength.Points(size);
         return run;
     }

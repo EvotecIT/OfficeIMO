@@ -75,6 +75,8 @@ public static partial class WordOdtConverterExtensions {
         List<OfficeBorderSide> lines = new[] { "top", "left", "bottom", "right" }
             .Select(side => OdfBorder.Parse(Read(fo + ("border-" + side), fo + "border"))).Where(static line => line is { } known && known.Width.ToPoints() > 0D)
             .Select(static line => line!.Value).ToList();
+        // Word draws one line around the whole box.
+        if (lines.Count is > 0 and < 4 || lines.Distinct().Count() > 1) context.UnsupportedMeasurements++;
         if (lines.Count == 4) {
             OfficeXmlNode line = shape.CreateElement(WordXml.A, "ln");
             line.SetAttribute("w", Emus(lines[0].Width.ToPoints()));
@@ -89,8 +91,8 @@ public static partial class WordOdtConverterExtensions {
         if (position is "middle" or "bottom") body.SetAttribute("anchor", position == "middle" ? "ctr" : "b");
         if (height != null) result.AutoFit = WordTextBoxAutoFitType.NoAutoFit;
 
-        if (OdtDocument.IsBlockDrawing(OdtDocument.SourceOf(frame))) {
-            // The paragraph is only there to hold the box.
+        if (OdtDocument.IsBlockDrawing(OdtDocument.SourceOf(frame)) && result.WrapText != WordTextWrapping.InLineWithText) {
+            // The paragraph is only there to hold the box. A box in the line itself needs the height of that line.
             target.SpacingBefore = target.SpacingAfter = OfficeLength.Zero;
             target.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(1D));
         }
