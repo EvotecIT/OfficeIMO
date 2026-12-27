@@ -167,12 +167,14 @@ public partial class DrawingTests {
     }
 
     [Fact]
-    public void RestoredEmfPlusStatesLeaveRoomForLaterOnes() {
+    public void EmfPlusStatesAreRestoredByTheirIndexAndLeaveRoomForLaterOnes() {
         byte[] Save(int index) => PlusRecord(0x4025, 0, Ints(index));
         byte[] Restore(int index) => PlusRecord(0x4026, 0, Ints(index));
         byte[] pairs = Enumerable.Range(0, 200_000).SelectMany(index => Save(index).Concat(Restore(index))).ToArray();
+        // An unknown state is ignored without a search through the saved ones.
+        byte[] unknown = Enumerable.Range(0, 100_000).SelectMany(index => Save(index + 2)).Concat(Enumerable.Repeat(Restore(1), 500_000).SelectMany(record => record)).ToArray();
         // The transform between the last two applies only until the state is restored.
-        byte[] plus = pairs.Concat(Save(1)).Concat(PlusRecord(0x402D, 0, Ints(Single(50), Single(0)))).Concat(Restore(1)).Concat(BlueRectangle(0, 0, 50, 100)).ToArray();
+        byte[] plus = pairs.Concat(unknown).Concat(Save(1)).Concat(PlusRecord(0x402D, 0, Ints(Single(50), Single(0)))).Concat(Restore(1)).Concat(BlueRectangle(0, 0, 50, 100)).ToArray();
 
         Assert.True(OfficeRasterImageDecoder.TryDecode(BuildEmf(100, 100, new List<byte[]> { PlusComment(plus) }), null, out OfficeRasterImage? image, out OfficeRasterDecodeInfo info));
 

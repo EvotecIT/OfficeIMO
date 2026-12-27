@@ -31,7 +31,9 @@ internal static partial class OfficeMetafileSvgConverter {
         private const int ReplaceClip = 0, IntersectClip = 1, ExcludeClip = 4;
         private readonly SvgCanvas _canvas;
         private readonly object?[] _objects = new object?[256];
-        private readonly List<(uint Index, PlusState State)> _saved = new();
+        private readonly List<(uint Index, PlusState State, int Previous)> _saved = new();
+        // The last position of every saved index. An entry of the list knows the one before it with the same index.
+        private readonly Dictionary<uint, int> _savedPositions = new();
         private PlusState _state = new();
         private double _dotsPerInch = 96D;
         private bool _started;
@@ -433,17 +435,22 @@ internal static partial class OfficeMetafileSvgConverter {
 
         private void SaveState(uint index) {
             _canvas.ChargeSavedState();
-            _saved.Add((index, Snapshot()));
+            _saved.Add((index, Snapshot(), _savedPositions.TryGetValue(index, out int previous) ? previous : -1));
+            _savedPositions[index] = _saved.Count - 1;
         }
 
         /// <summary>Goes back to a saved state and drops it together with the states saved after it.</summary>
         private void RestoreState(uint index) {
-            int position = _saved.FindLastIndex(saved => saved.Index == index);
-            if (position < 0) return;
+            if (!_savedPositions.TryGetValue(index, out int position)) return;
             _state = _saved[position].State;
             _canvas.State = _state.Context;
             _canvas.ReleaseSavedStates(_saved.Count - position);
-            _saved.RemoveRange(position, _saved.Count - position);
+            for (int last = _saved.Count - 1; last >= position; last--) {
+                (uint dropped, _, int previous) = _saved[last];
+                if (previous < 0) _savedPositions.Remove(dropped);
+                else _savedPositions[dropped] = previous;
+                _saved.RemoveAt(last);
+            }
         }
 
         private void BeginContainer(uint index) {
