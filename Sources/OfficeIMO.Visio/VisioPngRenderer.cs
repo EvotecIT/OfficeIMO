@@ -86,7 +86,7 @@ namespace OfficeIMO.Visio {
                 Color fill = shape.FillPattern == 0 ? Color.Transparent : shape.FillColor;
                 Func<double, double, Color>? gradientFill = fill.A > 0 ? ResolveGradientFill(page, shape, transform, canvas.Projection) : null;
                 Color stroke = HasVisibleLine(shape) ? shape.LineColor : Color.Transparent;
-                double strokeWidth = Math.Max(shape.LineWeight * canvas.Projection.PhysicalDensity, canvas.Supersampling);
+                double strokeWidth = Math.Max(shape.LineWeight * canvas.Projection.PhysicalDensity, 1D);
                 List<List<(double X, double Y)>> contours = renderedPaths.Where(path => path.Path.CanFill).Select(path => path.Points).ToList();
                 // Fill closes each eligible contour implicitly; stroke closure stays native.
                 if (gradientFill != null && contours.Count > 0) canvas.FillPolygonsEvenOdd(contours, gradientFill);
@@ -109,8 +109,8 @@ namespace OfficeIMO.Visio {
                     Math.Abs(shape.HeightInches * canvas.Projection.GeometryDensity / 2D),
                     shape.FillPattern == 0 || ellipseGradient != null ? Color.Transparent : shape.FillColor,
                     HasVisibleLine(shape) ? shape.LineColor : Color.Transparent,
-                    Math.Max(shape.LineWeight * canvas.Projection.PhysicalDensity, canvas.Supersampling),
-                    VisioLineRendering.GetDashes(shape.LinePattern, Math.Max(shape.LineWeight * canvas.Projection.PhysicalDensity, canvas.Supersampling), roundCaps: true),
+                    Math.Max(shape.LineWeight * canvas.Projection.PhysicalDensity, 1D),
+                    VisioLineRendering.GetDashes(shape.LinePattern, Math.Max(shape.LineWeight * canvas.Projection.PhysicalDensity, 1D), roundCaps: true),
                     ToRasterRotation(Math.Atan2(transform.Matrix.M12, transform.Matrix.M11)),
                     cx,
                     cy);
@@ -127,7 +127,7 @@ namespace OfficeIMO.Visio {
 
                 if (FillBuiltinGradient(canvas, page, shape, transform, local) == null)
                     canvas.FillPolygon(points, shape.FillPattern == 0 ? Color.Transparent : shape.FillColor);
-                double builtinWidth = Math.Max(shape.LineWeight * canvas.Projection.PhysicalDensity, canvas.Supersampling);
+                double builtinWidth = Math.Max(shape.LineWeight * canvas.Projection.PhysicalDensity, 1D);
                 canvas.StrokePolygon(points, HasVisibleLine(shape) ? shape.LineColor : Color.Transparent, builtinWidth, VisioLineRendering.GetDashes(shape.LinePattern, builtinWidth, roundCaps: true));
             }
 
@@ -197,7 +197,7 @@ namespace OfficeIMO.Visio {
             double radiusY = Math.Max(0.5D, capHeight * canvas.Projection.GeometryDensity);
             Color fill = shape.FillPattern == 0 ? Color.Transparent : shape.FillColor;
             Color stroke = HasVisibleLine(shape) ? shape.LineColor : Color.Transparent;
-            double strokeWidth = Math.Max(shape.LineWeight * canvas.Projection.PhysicalDensity, canvas.Supersampling);
+            double strokeWidth = Math.Max(shape.LineWeight * canvas.Projection.PhysicalDensity, 1D);
             double[]? dashStyle = VisioLineRendering.GetDashes(shape.LinePattern, strokeWidth, roundCaps: true);
 
             List<(double X, double Y)> body = new() {
@@ -264,7 +264,7 @@ namespace OfficeIMO.Visio {
             List<(double X, double Y)> pagePoints = GetConnectorPoints(connector);
             if (VisioConnectorGeometry.HasVisibleLine(connector)) {
                 (double X, double Y) Map((double X, double Y) point) => ToRaster(page, point.X, point.Y, canvas.Projection);
-                double weight = Math.Max(connector.LineWeight * canvas.Projection.PhysicalDensity, canvas.Supersampling);
+                double weight = Math.Max(connector.LineWeight * canvas.Projection.PhysicalDensity, 1D);
                 double[]? dashes = VisioLineRendering.GetDashes(connector.LinePattern, weight, roundCaps: true);
                 List<VisioShapeGeometryPath> outlines = VisioLineRendering.GetOutlines(connector, canvas.Projection.DrawingToPhysical, out List<VisioArrowOutline> arrows, out _);
                 foreach (VisioShapeGeometryPath path in outlines)
@@ -288,7 +288,7 @@ namespace OfficeIMO.Visio {
             List<(double X, double Y)> points = arrow.Path.Points.Select(map).ToList();
             if (arrow.Filled) canvas.FillPolygon(points, color);
             else StrokeRenderedPreservedPath(canvas, new RenderedPreservedPath(arrow.Path, points), color,
-                Math.Max(arrow.StrokeWidth * canvas.Projection.GeometryDensity, canvas.Supersampling), null);
+                Math.Max(arrow.StrokeWidth * canvas.Projection.GeometryDensity, 1D), null);
         }
 
     }

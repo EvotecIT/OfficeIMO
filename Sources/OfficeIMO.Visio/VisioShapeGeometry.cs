@@ -87,9 +87,8 @@ namespace OfficeIMO.Visio {
                 VisioShape? referencedChild = GetReferencedMasterChild(shape);
                 if (referencedChild?.NativeStyleReferences != null && shape.PreservedGeometrySections.Count == 0 &&
                     referencedChild.PreservedGeometrySections.Count == 0) return true;
-                // The same holds for any other shape of a file without Geometry of its own or from its master.
-                if (shape.NativeStyleReferences != null && shape.PreservedGeometrySections.Count == 0 &&
-                    (masterShape == null || (masterShape.NativeStyleReferences != null && masterShape.PreservedGeometrySections.Count == 0))) return true;
+                // The same holds for any other shape of a file without a master and without Geometry.
+                if (masterShape == null && shape.NativeStyleReferences != null && shape.PreservedGeometrySections.Count == 0) return true;
                 // Groups without their own geometry are containers, not implicit rectangles.
                 return shape.Children.Count > 0 || string.Equals(shape.Type, "Group", StringComparison.OrdinalIgnoreCase);
             }

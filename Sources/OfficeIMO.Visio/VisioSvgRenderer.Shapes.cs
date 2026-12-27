@@ -235,7 +235,7 @@ namespace OfficeIMO.Visio {
                 writer.WriteAttributeString("stroke", "none");
             } else {
                 OfficeSvgFormatting.WriteColorAttribute(writer, "stroke", shape.LineColor);
-                double strokeWidth = Math.Max(shape.LineWeight * scale, 0.75D);
+                double strokeWidth = Math.Max(shape.LineWeight * scale, VisioLineRendering.HairlineWidth);
                 writer.WriteNumberAttribute("stroke-width", strokeWidth);
                 WriteDashes(writer, shape.LinePattern, strokeWidth, roundCaps: false);
             }

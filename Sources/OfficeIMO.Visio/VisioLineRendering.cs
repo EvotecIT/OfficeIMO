@@ -36,6 +36,9 @@ internal static class VisioLineRendering {
         return pattern;
     }
 
+    /// <summary>The least stroke width in SVG pixels. Raster output draws at least one sample.</summary>
+    internal const double HairlineWidth = 0.25D;
+
     /// <summary>Whether a group draws its own outline and text at all, and whether it does so over its members, as is Visio's default.</summary>
     internal static (bool Visible, bool OverMembers) GetGroupDisplay(VisioShape shape) => shape.Children.Count == 0 ? (true, false)
         : VisioFillGradient.Cell(shape, "DisplayMode") switch { "0" => (false, false), "1" => (true, false), _ => (true, true) };

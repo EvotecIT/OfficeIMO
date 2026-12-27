@@ -16,9 +16,11 @@ namespace OfficeIMO.Visio {
                 return new OfficePoint(mappedX, mappedY);
             }
             bool visibleLine = VisioConnectorGeometry.HasVisibleLine(connector);
-            double strokeWidth = Math.Max(connector.LineWeight * projection.PhysicalDensity, 0.75D);
+            double strokeWidth = Math.Max(connector.LineWeight * projection.PhysicalDensity, VisioLineRendering.HairlineWidth);
             List<VisioShapeGeometryPath> outlines = VisioLineRendering.GetOutlines(connector, projection.DrawingToPhysical, out List<VisioArrowOutline> arrows, out _);
             foreach (VisioShapeGeometryPath path in outlines) {
+                // Hidden outlines beside the route are of no use to a reader of the SVG.
+                if (path.NoLine && outlines.Count > 1) continue;
                 writer.WriteStartElement("path", SvgNamespace);
                 writer.WriteAttributeString("d", FormatPath(path, Map));
                 writer.WriteAttributeString("fill", "none");

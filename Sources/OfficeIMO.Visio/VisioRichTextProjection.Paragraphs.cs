@@ -41,7 +41,7 @@ internal sealed partial class VisioRichTextProjection {
                     cancellationToken.ThrowIfCancellationRequested();
                     int end = normalized.IndexOf('\n', start);
                     int length = (end < 0 ? normalized.Length : end) - start;
-                    if (length > 0 && !AddRun(normalized.Substring(start, length))) return null;
+                    foreach (string part in SplitAfterHyphens(normalized.Substring(start, length))) if (!AddRun(part)) return null;
                     if (end < 0) break;
                     if (!FinishParagraph()) return null;
                     start = end + 1;
@@ -80,6 +80,17 @@ internal sealed partial class VisioRichTextProjection {
         }
     }
 
+    /// <summary>A line can break after a hyphen inside a word, and the shared layout breaks words where a run ends.</summary>
+    private static IEnumerable<string> SplitAfterHyphens(string text) {
+        int start = 0;
+        for (int i = 1; i + 1 < text.Length; i++) {
+            if (text[i] != '-' || !char.IsLetter(text[i - 1]) || !char.IsLetter(text[i + 1])) continue;
+            yield return text.Substring(start, i + 1 - start);
+            start = i + 1;
+        }
+        if (start < text.Length) yield return text.Substring(start);
+    }
+
     private static OfficeRichTextParagraph? CreateParagraph(IReadOnlyList<OfficeRichTextRun> runs,
         XElement row, VisioDocument? document, double scale, OfficeAlignment fallback, int remainingCharacters) {
         OfficeAlignment alignment = fallback;
@@ -107,9 +118,9 @@ internal sealed partial class VisioRichTextProjection {
         if (!TryParagraphLabel(row, runs[0], document, scale, left + first, remainingCharacters, out OfficeTextParagraphLabel? label)) return null;
         OfficeLineSpacing? lineSpacing = height is double exact ? OfficeLineSpacing.Exact(OfficeLength.Points(exact))
             : factor is double multiple ? OfficeLineSpacing.Multiple(multiple) : null;
-        if (label == null) return KeepSpaces(new OfficeRichTextParagraph(runs, alignment, lineSpacing, margins, indent), scale);
+        if (label == null) return KeepSpaces(new OfficeRichTextParagraph(runs, alignment, lineSpacing, margins, indent) { KeepsStyledWords = true }, scale);
         if (runs.Count >= OfficeTextLayoutEngine.MaximumLayoutTextRuns) return null;
-        return KeepSpaces(new OfficeRichTextParagraph(runs, label, alignment, lineSpacing, margins, indent), scale);
+        return KeepSpaces(new OfficeRichTextParagraph(runs, label, alignment, lineSpacing, margins, indent) { KeepsStyledWords = true }, scale);
     }
 
     /// <summary>

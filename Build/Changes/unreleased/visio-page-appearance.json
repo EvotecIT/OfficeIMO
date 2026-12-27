@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Visio",
+    "OfficeIMO.Visio.Pdf",
+    "OfficeIMO.Core"
+  ],
+  "description": "Visio pages in PDF, SVG and images look closer to Visio: text keeps its size, margins and leading spaces, shapes take missing outlines, colours and gradient stops from their master, members deleted from a group stay deleted, dashes and arrowheads have Visio's proportions, and embedded objects show their stored preview picture."
+}

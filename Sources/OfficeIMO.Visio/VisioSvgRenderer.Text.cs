@@ -107,7 +107,7 @@ namespace OfficeIMO.Visio {
             if (arrow.Filled) writer.WriteAttributeString("stroke", "none");
             else {
                 OfficeSvgFormatting.WriteColorAttribute(writer, "stroke", color);
-                writer.WriteNumberAttribute("stroke-width", Math.Max(arrow.StrokeWidth * projection.GeometryDensity, 0.75D));
+                writer.WriteNumberAttribute("stroke-width", Math.Max(arrow.StrokeWidth * projection.GeometryDensity, VisioLineRendering.HairlineWidth));
                 writer.WriteStrokeLineCapAttribute(OfficeStrokeLineCap.Round);
                 writer.WriteStrokeLineJoinAttribute(OfficeStrokeLineJoin.Round);
             }

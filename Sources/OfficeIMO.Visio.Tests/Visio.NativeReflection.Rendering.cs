@@ -36,13 +36,17 @@ public sealed class VisioNativeReflectionRenderingTests {
             new XAttribute("NameU", "Reflected"), new XElement(Legacy + "Shapes", new XElement(shape)))));
         shape.SetAttributeValue("Master", "0");
         XElement reflection = shape.Element(Legacy + "XForm")!.Element(Legacy + "FlipX")!;
-        reflection.SetAttributeValue("F", "Inh"); reflection.Value = "0";
+        XElement transform = reflection.Parent!;
+        reflection.Remove();
         VisioDocument inherited = Load(xml);
         AssertOutlines(inherited, "165.6 374.4 21.6 374.4 136.8 302.4");
         AssertOutlines(VisioDocument.Load(new MemoryStream(inherited.ToBytes())), "165.6 374.4 21.6 374.4 136.8 302.4");
-        reflection.Attribute("F")!.Remove();
-        VisioDocument overridden = Load(xml);
-        AssertOutlines(overridden, "122.4 374.4 266.4 374.4 151.2 302.4");
+        // Visio also marks a value it calculated with the master's formula as inherited.
+        foreach (string? formula in new[] { null, "Inh" }) {
+            transform.Elements(Legacy + "FlipX").Remove();
+            transform.Add(new XElement(Legacy + "FlipX", formula == null ? null : new XAttribute("F", formula), "0"));
+            AssertOutlines(Load(xml), "122.4 374.4 266.4 374.4 151.2 302.4");
+        }
     }
 
     [Fact]
