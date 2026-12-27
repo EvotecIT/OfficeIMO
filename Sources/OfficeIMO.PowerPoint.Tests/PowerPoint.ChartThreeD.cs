@@ -1,3 +1,4 @@
+using DocumentFormat.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
@@ -90,6 +91,7 @@ public sealed class PowerPointChartThreeDTests {
         });
         OfficeDrawingShape[] ribbon = drawing.Shapes.Where(item => item.Shape.StrokeColor == OfficeColor.Red).ToArray();
 
+        Assert.Equal(second.HasValue || blanks == OfficeChartBlankDisplay.Span, ribbon.Length > 0);
         double category = drawing.Elements.OfType<OfficeDrawingText>().Single(text => text.Text == "B").X - drawing.Elements.OfType<OfficeDrawingText>().Single(text => text.Text == "A").X;
         Assert.Equal(categories, ribbon.Select(item => item.Shape.Width / category).DefaultIfEmpty(0D).Max(), 1);
     }
@@ -104,7 +106,26 @@ public sealed class PowerPointChartThreeDTests {
         OfficeDrawingText[] texts = OfficeChartDrawingRenderer.Render(Read(slide)).Elements.OfType<OfficeDrawingText>().ToArray();
         double value = texts.Single(text => text.Text == "7").Y;
 
-        Assert.Equal(namesBelow, texts.Count(text => text.Text is "One" or "Two" or "Three" or "Four" && text.Y > value));
+        OfficeDrawingText[] names = texts.Where(text => text.Text is "One" or "Two" or "Three" or "Four").ToArray();
+        Assert.Equal(4, names.Length);
+        Assert.Equal(namesBelow, names.Count(text => text.Y > value));
+    }
+
+    // The value axis stands between the columns, and its labels beside it or outside the wall.
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 0)]
+    public void ValuesOfColumnsStandBesideTheCrossingOrOutsideTheWall(bool low, int namesBefore) {
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(Read(95, space => {
+            if (low) space.Descendants<C.ValueAxis>().Single().Elements<C.TickLabelPosition>().Single().Val = C.TickLabelPositionValues.Low;
+        }));
+        OfficeDrawingText[] texts = drawing.Elements.OfType<OfficeDrawingText>().ToArray();
+        OfficeDrawingText value = texts.Single(text => text.Text == "7");
+        double end = value.X + value.Width;
+
+        Assert.Equal(namesBefore, texts.Count(text => text.Text is "One" or "Two" or "Three" or "Four" && text.X + text.Width / 2D < end));
+        // The gridlines show where the walls are.
+        if (low) Assert.True(end <= drawing.Shapes.Where(item => item.Shape.Kind == OfficeShapeKind.Line).Min(item => item.X) + 0.5D);
     }
 
     // Areas with the values 4, 7, 3 and 6 begin at a crossing of 4, so they reach from 3 to 7.
@@ -122,11 +143,15 @@ public sealed class PowerPointChartThreeDTests {
 
     [Fact]
     public void ASurfaceBandWithoutAFillIsLeftOpen() {
-        int open = CountFills(Read(99)), filled = CountFills(Read(99, space => space.Descendants<C.BandFormats>().Single().RemoveAllChildren()));
+        int open = CountFills(space => { }), filled = CountFills(space => space.Descendants<C.BandFormats>().Single().RemoveAllChildren());
 
         Assert.InRange(open, 1, filled - 1);
 
-        static int CountFills(OfficeChartSnapshot snapshot) => OfficeChartDrawingRenderer.Render(snapshot).Shapes.Count(item => IsColoured(GetFill(item)));
+        // The legend has fills of its own.
+        static int CountFills(Action<C.ChartSpace> edit) => OfficeChartDrawingRenderer.Render(Read(99, space => {
+            space.Descendants<C.Legend>().Single().Remove();
+            edit(space);
+        })).Shapes.Count(item => IsColoured(GetFill(item)));
     }
 
     // The last stored day lies outside the axis, so the line runs on to its end.
@@ -135,6 +160,37 @@ public sealed class PowerPointChartThreeDTests {
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(Read(101));
 
         Assert.True(drawing.Shapes.Where(item => IsColoured(GetFill(item))).Max(item => item.X + item.Shape.Width) > drawing.Elements.OfType<OfficeDrawingText>().Where(text => text.Text == "7").Max(text => text.X));
+    }
+
+    // Four names have a minor mark each; the seven steps of the value axis have more.
+    [Theory]
+    [InlineData(1, true, 4)]
+    [InlineData(1, false, 7)]
+    [InlineData(32, true, 4)]
+    [InlineData(32, false, 7)]
+    public void MinorTickMarksStandOnEveryAxis(int slide, bool names, int least) {
+        int Count(C.TickMarkValues mark) => OfficeChartDrawingRenderer.Render(Read(slide, space => {
+            OpenXmlCompositeElement axis = names ? space.Descendants<C.CategoryAxis>().Single() : space.Descendants<C.ValueAxis>().Single();
+            axis.Elements<C.MinorTickMark>().Single().Val = mark;
+        })).Shapes.Count();
+        int marks = Count(C.TickMarkValues.Outside) - Count(C.TickMarkValues.None);
+
+        Assert.True(names ? marks == least : marks >= least, "There are " + marks + " marks.");
+    }
+
+    // PowerPoint places the categories of a surface side by side, so the limits of a date axis move nothing out of its walls.
+    [Fact]
+    public void TheLimitsOfADateAxisDoNotMoveASurface() {
+        string[] free = GetPlaces(Read(102)), limited = GetPlaces(Read(102, space => {
+            C.Scaling scaling = space.Descendants<C.DateAxis>().Single().Scaling!;
+            scaling.AddChild(new C.MaxAxisValue { Val = 45298 }, true);
+            scaling.AddChild(new C.MinAxisValue { Val = 45292 }, true);
+        }));
+
+        Assert.Equal(free, limited);
+
+        static string[] GetPlaces(OfficeChartSnapshot snapshot) => OfficeChartDrawingRenderer.Render(snapshot).Shapes
+            .Select(item => FormattableString.Invariant($"{item.X:0.##} {item.Y:0.##} {item.Shape.Width:0.##} {item.Shape.Height:0.##}")).ToArray();
     }
 
     // What a 3-D chart leaves out, or a caller's layout takes away, is reported.

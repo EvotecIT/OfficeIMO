@@ -119,19 +119,25 @@ public static partial class OfficeChartDrawingRenderer {
         int count = snapshot.Data.Categories.Count, intervals = GetCategoryIntervals(snapshot, layout);
         IReadOnlyList<double> boundaries = GetDateTickFractions(snapshot, layout, 500D, space.Horizontal) ??
             Enumerable.Range(0, intervals + 1).Select(index => index / (double)intervals).ToArray();
-        bool uprightLeft = space.Project(new OfficeChartSpacePoint(axisSide, 0D, upright)).X <= space.Project(new OfficeChartSpacePoint(0.5D, 0D, space.Depth / 2D)).X;
-        double outward = uprightLeft || axisSide > 0D && axisSide < 1D ? -1D : 1D;
+        IReadOnlyList<double> GetMinorBoundaries(double length) => MinimumTickMarkDistance * intervals > length ? Array.Empty<double>()
+            : GetDateTickFractions(snapshot, layout, 500D, space.Horizontal, minor: true) ?? Enumerable.Range(0, intervals).Select(index => (index + 0.5D) / intervals).ToArray();
+        // Labels stand on the outer side of a wall, and to the left of an axis between the columns.
+        double GetOutward(double side, double depth) => side > 0D && side < 1D ||
+            space.Project(new OfficeChartSpacePoint(side, 0D, depth)).X <= space.Project(new OfficeChartSpacePoint(0.5D, 0D, space.Depth / 2D)).X ? -1D : 1D;
+        double outward = GetOutward(axisSide, upright);
         if (uprightShown && uprightLength > fontSize) {
             IEnumerable<double> major = space.Horizontal ? boundaries.Select(item => 1D - item) : majorTicks.Select(tick => GetPlotRatio(tick, range.Min, range.Max));
             foreach (double at in major) Tick(new OfficeChartSpacePoint(axisSide, at * height, upright), outward, 0D, layout.VerticalAxisMajorTickMark, ThreeDTickLength, space.Horizontal);
-            if (!space.Horizontal) foreach (double tick in minorTicks)
-                Tick(new OfficeChartSpacePoint(axisSide, GetPlotRatio(tick, range.Min, range.Max) * height, upright), outward, 0D, layout.VerticalAxisMinorTickMark, ThreeDTickLength / 2D, false);
+            IEnumerable<double> minor = space.Horizontal ? GetMinorBoundaries(uprightLength).Select(item => 1D - item) : minorTicks.Select(tick => GetPlotRatio(tick, range.Min, range.Max));
+            foreach (double at in minor) Tick(new OfficeChartSpacePoint(axisSide, at * height, upright), outward, 0D, layout.VerticalAxisMinorTickMark, ThreeDTickLength / 2D, space.Horizontal);
         }
         bool levelShown = space.Horizontal ? layout.ShowValueAxisLine : layout.ShowCategoryAxisLine;
         if (levelShown && (space.Horizontal ? valueEdgeShown : !below)) {
             OfficeChartSpacePoint start = space.Horizontal ? valueEdge.Start : new OfficeChartSpacePoint(0D, inside ? crossing * height : 0D, front);
             foreach (double at in space.Horizontal ? majorTicks.Select(tick => GetPlotRatio(tick, range.Min, range.Max)) : boundaries)
                 Tick(new OfficeChartSpacePoint(at, start.Y, start.Z), 0D, valueHigh ? -1D : 1D, layout.HorizontalAxisMajorTickMark, ThreeDTickLength, !space.Horizontal);
+            foreach (double at in space.Horizontal ? minorTicks.Select(tick => GetPlotRatio(tick, range.Min, range.Max)) : GetMinorBoundaries(Distance(space.Project(floorStart), space.Project(floorEnd))))
+                Tick(new OfficeChartSpacePoint(at, start.Y, start.Z), 0D, valueHigh ? -1D : 1D, layout.HorizontalAxisMinorTickMark, ThreeDTickLength / 2D, !space.Horizontal);
         }
 
         if (layout.ShowValueAxis && layout.ShowValueAxisLabels) {
@@ -150,7 +156,7 @@ public static partial class OfficeChartDrawingRenderer {
             string? units = space.Horizontal ? layout.HorizontalAxisDisplayUnitLabel : layout.VerticalAxisDisplayUnitLabel;
             if (space.Horizontal) AddEdgeLabels(values, valueLabelsHigh ? -4D - GetAxisLabelBoxHeight(layout) : 4D, labelEdge.Start, labelEdge.End);
             // Seen from above the values lie on top of each other.
-            else if (uprightLength > fontSize) AddSideLabels(values, labelSide == axisSide ? outward : -outward);
+            else if (uprightLength > fontSize) AddSideLabels(values, GetOutward(labelSide, labelDepth));
             if (!string.IsNullOrWhiteSpace(units) && values.Count > 0) {
                 OfficePoint last = values[values.Count - 1].Item2;
                 double unitWidth = MeasureAxisLabelWidth(units, layout) + 4D;
