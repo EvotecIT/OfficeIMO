@@ -60,16 +60,23 @@ public static partial class WordPdfConverterExtensions {
     private static bool HasNativeLineContentBefore(WordDocument document, OfficeXmlNode drawing) =>
         EnumerateNativeLineContent(document, drawing).TakeWhile(item => !item.AfterAnchor).Any();
 
-    /// <summary>The paragraph's content that takes up line space, in order. Text inside another drawing belongs to that drawing.</summary>
+    /// <summary>
+    /// The paragraph's content that takes up line space, in order: of alternatives the one that is drawn, and of fields the
+    /// result. Text inside another drawing belongs to that drawing.
+    /// </summary>
     private static IEnumerable<(OfficeXmlNode Element, bool AfterAnchor)> EnumerateNativeLineContent(WordDocument document, OfficeXmlNode drawing) {
         OfficeXmlNode paragraph = drawing.Ancestor(WordXml.W, "p");
         if (paragraph.IsNone) yield break;
-        bool deletedTextShown = ShowsNativeRevisionMarkup, after = false;
-        foreach (OfficeXmlNode element in paragraph.DescendantElements()) {
+        bool deletedTextShown = ShowsNativeRevisionMarkup, after = false, shown = true;
+        var fieldVisibility = WordConverterNodes.FieldVisibilityForParagraph(paragraph);
+        foreach (OfficeXmlNode element in WordStoryContent.Descendants(paragraph, traverseOpaqueWrappers: true)) {
             if (element == drawing) after = true;
-            if (((element.IsW("t") || deletedTextShown && element.IsW("delText")) && element.InnerText.Length > 0 ||
+            if (element.IsW("r") && element.Ancestor(WordXml.W, "p") == paragraph)
+                shown = fieldVisibility.GetVisibleRunNode(element, out _).Exists;
+            if (shown && ((element.IsW("t") || deletedTextShown && element.IsW("delText")) && element.InnerText.Length > 0 ||
                 IsNativeLineBreak(element) ||
-                element.IsW("tab") && element.Parent.IsW("r") || element.IsW("ptab") || element.IsW("sym") ||
+                element.IsW("tab") && element.Parent.IsW("r") || element.IsW("ptab") ||
+                element.IsW("sym") && TryMapNativeSymbol(element, out _) ||
                 element.IsW("noBreakHyphen") || element.IsW("object") || element.Is(WordXml.Wp, "inline")) &&
                 element.Ancestor(WordXml.W, "p") == paragraph &&
                 // A ruby's annotation stands above its base text and takes no place in the line.
@@ -93,12 +100,14 @@ public static partial class WordPdfConverterExtensions {
         bool separated = false, startsLine = false;
         foreach ((OfficeXmlNode element, bool afterAnchor) in EnumerateNativeLineContent(document, drawing)) {
             string text = element.IsW("t") || element.IsW("delText") ? element.InnerText : string.Empty;
+            if (element.IsW("sym")) TryMapNativeSymbol(element, out text);
             bool space = element.IsW("tab") || element.IsW("ptab");
             if (afterAnchor) return startsLine || separated && !space && !(text.Length > 0 && char.IsWhiteSpace(text[0])) ? character + 1 : character;
             if (space) separated = true;
             else if (text.Length == 0) { character++; separated = startsLine = IsNativeLineBreak(element); }
             else {
-                int visible = text.Count(value => !char.IsWhiteSpace(value));
+                // The font of a symbol can draw as one code what is a surrogate pair in Unicode.
+                int visible = text.Count(value => !char.IsWhiteSpace(value) && !char.IsLowSurrogate(value));
                 character += visible;
                 startsLine &= visible == 0;
                 separated = char.IsWhiteSpace(text[text.Length - 1]);

@@ -414,11 +414,18 @@ public sealed partial class WordPdfWordLayoutTests {
     }
 
     // Word places a line-relative drawing beside the line that holds its anchor. The annotation of a ruby is no text of
-    // the line, and after a line break the anchor is on the new line whether or not that line starts with a space.
+    // the line, and after a line break the anchor is on the new line whether or not that line starts with a space. Only what
+    // is drawn counts: no symbol without a character, no alternative for other readers and no field code.
     [Theory]
     [InlineData("<w:r><w:ruby><w:rubyPr/><w:rt><w:r><w:t>GUIDE</w:t></w:r></w:rt><w:rubyBase><w:r><w:t>BASE</w:t></w:r></w:rubyBase></w:ruby></w:r>", "<w:br/><w:t>NEXT</w:t>", "BASE")]
     [InlineData("<w:r><w:t>FIRST</w:t><w:br/></w:r>", "<w:t xml:space=\"preserve\"> SECOND</w:t>", "SECOND")]
     [InlineData("<w:r><w:t>FIRST</w:t><w:br/></w:r>", "<w:tab/><w:t>SECOND</w:t>", "SECOND")]
+    [InlineData("<w:r><w:t>FIRST</w:t><w:sym w:font=\"Wingdings\" w:char=\"0001\"/><w:sym w:font=\"Wingdings\" w:char=\"0001\"/></w:r>", "<w:br/><w:t>NEXT</w:t>", "FIRST")]
+    [InlineData("<w:r><w:t xml:space=\"preserve\">FIRST </w:t><w:sym w:font=\"Wingdings\" w:char=\"F043\"/><w:sym w:font=\"Wingdings\" w:char=\"F043\"/></w:r>", "<w:br/><w:t>NEXT</w:t>", "FIRST")]
+    [InlineData("<w:r><w:t>FIRST</w:t><w:sym w:font=\"Wingdings\" w:char=\"F020\"/><w:sym w:font=\"Wingdings\" w:char=\"F020\"/></w:r>", "<w:br/><w:t>NEXT</w:t>", "FIRST")]
+    [InlineData("<w:r><mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\"><mc:Choice Requires=\"wps\"><w:t>FIRST</w:t></mc:Choice><mc:Fallback><w:t>FALLBACK</w:t></mc:Fallback></mc:AlternateContent></w:r>", "<w:br/><w:t>NEXT</w:t>", "FIRST")]
+    [InlineData("<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText>IF </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText>PAGE</w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>" +
+        "<w:r><w:t>12345</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r><w:r><w:instrText> = 1 FIRST FIRST</w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>FIRST</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>", "<w:br/><w:t>NEXT</w:t>", "FIRST")]
     public void SaveAsPdf_LineRelativeShapeStandsBesideTheLineOfItsAnchor(string before, string after, string beside) {
         using PdfPigDocument pdf = Render("<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"400\" w:lineRule=\"exact\"/></w:pPr>" + before +
             "<w:r>" + LineRelativeRectangle() + "</w:r><w:r>" + after + "</w:r></w:p>");
