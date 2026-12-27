@@ -5,7 +5,7 @@ namespace OfficeIMO.Word.Pdf {
         private static (IReadOnlyList<PdfCore.PdfTextRun> Runs, double AnchorShift) CreateNativeCellListMarkerRuns(
             string marker, WordParagraph paragraph, NativeTableStyleDefaults tableStyleDefaults,
             NativeDocumentDefaults nativeDefaults, double leftIndent, double firstLineIndent, NativeFontMap? nativeFontMap) {
-            using NativePaintedPanelScope painted = EnterNativePaintedPanel(paragraph, ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)));
+            using NativePaintedPanelScope panel = EnterNativeCellParagraphPanel(paragraph);
             NativeResolvedTextStyle textStyle = ResolveNativeListMarkerTextStyle(paragraph, tableStyleDefaults.RunStyle, nativeDefaults, nativeFontMap);
             WordDocumentTraversal.ListInfo? info = WordDocumentTraversal.GetListInfo(paragraph);
             if (info == null) {

@@ -139,7 +139,7 @@ public static partial class WordPdfConverterExtensions {
             text.Descendants(A, "t").Any(run => run.InnerText.IndexOf('\t') >= 0 || HasUnsupportedRun(run.Parent.Child(A, "rPr")));
 
         static bool HasUnsupportedParagraph(OfficeXmlNode paragraph) =>
-            ParseBoolean(paragraph.Attr("rtl")) == true || paragraph.Attr("algn") is not (null or "l" or "ctr" or "r" or "just") ||
+            paragraph.Attr("algn") is not (null or "l" or "ctr" or "r" or "just") ||
             paragraph.Child(A, "defRPr") is { Exists: true } defaults && (defaults.HasAttributes || defaults.HasChildren()) ||
             paragraph.Child(A, "buChar").Exists && (paragraph.Child(A, "buClr").Exists || paragraph.Child(A, "buSzPts").Exists ||
                 paragraph.Child(A, "buSzPct").Attr("val") is not (null or "100000" or "100%"));
@@ -183,9 +183,13 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode indent = target.Append(target.CreateElement(W, "ind"));
         SetTwips(indent, "left", left);
         SetTwips(indent, "right", ConvertNativeEmusToPoints(properties.Int64Attr("marR") ?? 0L));
-        SetTwips(indent, first < 0D ? "hanging" : "firstLine", Math.Abs(first));
+        // The first line hangs no further than the edge of the frame.
+        SetTwips(indent, first < 0D ? "hanging" : "firstLine", first < 0D ? Math.Min(-first, Math.Max(0D, left)) : first);
+        // The margins of right-to-left text change sides, as in Word. Left and right alignment do not, but in Word they do.
+        bool rightToLeft = ParseBoolean(properties.Attr("rtl")) == true;
+        if (rightToLeft) AddSwitch(target, "bidi", "1");
         target.Append(target.CreateElement(W, "jc")).SetAttribute(W, "val", properties.Attr("algn") switch {
-            "ctr" => "center", "r" => "right", "just" => "both", _ => "left"
+            "ctr" => "center", "just" => "both", "r" => rightToLeft ? "left" : "right", _ => rightToLeft ? "right" : "left"
         });
         // The end of the paragraph sets the height of one without text.
         SetSize(target.Append(target.CreateElement(W, "rPr")), source.Child(A, "endParaRPr"));
@@ -242,7 +246,10 @@ public static partial class WordPdfConverterExtensions {
             SetFace("latin", "HAnsi", "asciiTheme", "ascii");
             SetFace("latin", "HAnsi", "hAnsiTheme", "hAnsi");
             SetFace("ea", "EastAsia", "eastAsiaTheme", "eastAsia");
-            SetFace("cs", "Bidi", "cstheme", "cs");
+            // A right-to-left run takes the font of complex scripts for all of its text, also for text in Latin letters.
+            if (rightToLeft && !complexScript) SetFace("latin", "HAnsi", "cstheme", "cs");
+            else SetFace("cs", "Bidi", "cstheme", "cs");
+            if (rightToLeft) AddSwitch(format, "rtl", "1");
             if (complexScript) AddSwitch(format, "cs", "1");
             foreach (string suffix in new[] { "", "Cs" }) {
                 AddSwitch(format, "b" + suffix, runProperties.Attr("b"));

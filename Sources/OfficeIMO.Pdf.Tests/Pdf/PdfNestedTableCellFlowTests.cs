@@ -501,7 +501,7 @@ public class PdfNestedTableCellFlowTests {
     public void CellWithoutATextLineKeepsTheDrawingAndBorderOfItsParagraph(bool hiddenMark) {
         var canvas = new PdfCanvasBlock(new PdfPageCanvas().ForegroundImage(PdfPngTestImages.CreateRgbPng(2, 2), 150, 5, 12, 12).Items);
         var paragraph = new PdfTableCellParagraph(Array.Empty<PdfTextRun>()) {
-            AnchoredCanvas = canvas, BottomRule = new PdfTableCellParagraphRule(0D, new[] { 2D }, OfficeColor.Red)
+            AnchoredCanvas = canvas, Frame = new PdfTableCellParagraphFrame { Bottom = new PdfTableCellParagraphRule(0D, new[] { 2D }, OfficeColor.Red) }
         };
         var cell = new PdfTableCell(Array.Empty<PdfTextRun>(), new[] { paragraph },
             checkBoxes: hiddenMark ? null : new[] { new PdfTableCellCheckBox("Box") }) { SuppressEmptyLine = hiddenMark };

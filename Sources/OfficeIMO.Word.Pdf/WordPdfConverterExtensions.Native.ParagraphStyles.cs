@@ -332,8 +332,8 @@ namespace OfficeIMO.Word.Pdf {
             NativeCharacterStyleDefaults markStyle = GetNativeCharacterStyleDefaults(paragraph._document, markProperties);
             return ResolveNativeWordSingleLineHeight(
                 nativeFontMap,
-                ReadNativeOnOff(markProperties.WChild("b")) ?? markStyle.Bold ?? styleDefaults.Bold ?? tableRunStyleDefaults.Bold ?? nativeDefaults.RunStyle.Bold ?? false,
-                ReadNativeOnOff(markProperties.WChild("i")) ?? markStyle.Italic ?? styleDefaults.Italic ?? tableRunStyleDefaults.Italic ?? nativeDefaults.RunStyle.Italic ?? false,
+                ResolveNativeToggle(ReadNativeOnOff(markProperties.WChild("b")), markStyle.Bold, styleDefaults.Bold, tableRunStyleDefaults.Bold, nativeDefaults.RunStyle.Bold),
+                ResolveNativeToggle(ReadNativeOnOff(markProperties.WChild("i")), markStyle.Italic, styleDefaults.Italic, tableRunStyleDefaults.Italic, nativeDefaults.RunStyle.Italic),
                 EnumerateNativeRunFontFamilies(paragraph._document, markFonts).Concat(EnumerateNativeStyleFontFamilies(
                     markStyle, styleDefaults, tableRunStyleDefaults, nativeDefaults,
                     nativeFontMap?.UsePdfDefaultForDocumentDefaultFont != true)).ToArray());
@@ -346,8 +346,8 @@ namespace OfficeIMO.Word.Pdf {
                 GetNativeCharacterStyleDefaults(run._document, GetNativeRunProperties(run));
             return ResolveNativeWordSingleLineHeight(
                 nativeFontMap,
-                ReadNativeOnOff(GetNativeRunProperties(run).WChild("b")) ?? characterStyle.Bold ?? styleDefaults.Bold ?? tableRunStyleDefaults.Bold ?? nativeDefaults.RunStyle.Bold ?? false,
-                ReadNativeOnOff(GetNativeRunProperties(run).WChild("i")) ?? characterStyle.Italic ?? styleDefaults.Italic ?? tableRunStyleDefaults.Italic ?? nativeDefaults.RunStyle.Italic ?? false,
+                ResolveNativeToggle(ReadNativeOnOff(GetNativeRunProperties(run).WChild("b")), characterStyle.Bold, styleDefaults.Bold, tableRunStyleDefaults.Bold, nativeDefaults.RunStyle.Bold),
+                ResolveNativeToggle(ReadNativeOnOff(GetNativeRunProperties(run).WChild("i")), characterStyle.Italic, styleDefaults.Italic, tableRunStyleDefaults.Italic, nativeDefaults.RunStyle.Italic),
                 EnumerateNativeParagraphOwnFontFamilies(run).Concat(EnumerateNativeStyleFontFamilies(
                     characterStyle, styleDefaults, tableRunStyleDefaults, nativeDefaults,
                     nativeFontMap?.UsePdfDefaultForDocumentDefaultFont != true)).ToArray());

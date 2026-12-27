@@ -72,9 +72,9 @@ namespace OfficeIMO.Word {
             IsGroup = isGroup;
         }
 
-        /// <summary>The same drawing at a distance from the content edge of its table cell.</summary>
-        internal WordDrawingLayoutInfo PlacedInCell(OfficeLength horizontalOffset, string? verticalRelativeFrom) =>
-            new(Placement, Name, Width, Height, "column", verticalRelativeFrom, horizontalOffset, VerticalOffset, HorizontalAlignment, VerticalAlignment,
+        /// <summary>The same drawing at a distance from its table cell instead of the page.</summary>
+        internal WordDrawingLayoutInfo PlacedInCell(OfficeLength horizontalOffset, string? verticalRelativeFrom, OfficeLength verticalOffset) =>
+            new(Placement, Name, Width, Height, "column", verticalRelativeFrom, horizontalOffset, verticalOffset, null, null,
                 UsesSimplePosition, WrapKind, BehindDocument, true, AllowOverlap, RelativeHeight, IsGroup);
 
         // Point projections are internal conversion/comparison plumbing, not public geometry.

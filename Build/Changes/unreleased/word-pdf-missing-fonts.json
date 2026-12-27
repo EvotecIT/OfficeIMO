@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf"],
+  "description": "Word to PDF export draws missing fonts with the fonts Word picks: Cambria for serif fonts, Calibri for most others, and Word's own choice for fonts it knows, such as Helvetica Neue. Right-to-left text takes its font from the styles too."
+}

@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word", "OfficeIMO.Word.Pdf"],
+  "description": "Paragraph indents and spacing that a Word file stores with decimals are no longer ignored."
+}

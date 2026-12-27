@@ -71,6 +71,7 @@ namespace OfficeIMO.Word.Pdf {
         // Yu Mincho is an optional Windows feature; its companion Yu Gothic is always installed.
         private static IReadOnlyList<string> GetNativeEastAsianSubstitutes(string name, string? charset, string? family) => charset?.Trim().ToUpperInvariant() switch {
             "80" => name.Trim() is "Yu Mincho" or "\u6E38\u660E\u671D" ? new[] { "Yu Gothic", "MS Mincho" } :
+                name.Trim() == "Arial Unicode MS" ? new[] { "Arial", "MS Gothic", "Yu Gothic" } :
                 family == "roman" ? new[] { "MS Mincho", "Yu Mincho", "Yu Gothic" } : new[] { "MS Gothic", "Yu Gothic" },
             "81" => family == "roman" ? new[] { "Batang", "Malgun Gothic" } : new[] { "Malgun Gothic" },
             "86" => family == "roman" ? new[] { "SimSun", "Microsoft YaHei" } : new[] { "Microsoft YaHei", "SimSun" },

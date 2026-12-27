@@ -39,10 +39,10 @@ public static partial class WordPdfConverterExtensions {
     /// <c>w:ffData</c> instead of a field result; or <see langword="null"/> when the field stores a
     /// result or its state cannot be shown.
     /// </summary>
-    private static string? GetNativeLegacyFormFieldText(OfficeXmlNode fieldBegin) {
+    private static string? GetNativeLegacyFormFieldText(WordDocument document, OfficeXmlNode fieldBegin) {
         if (!fieldBegin.IsW("fldChar") || fieldBegin.WAttr("fldCharType") != "begin") return null;
         OfficeXmlNode data = fieldBegin.WChild("ffData");
-        if (data.IsNone || HasNativeFieldSeparator(fieldBegin)) return null;
+        if (data.IsNone || HasNativeStoredFieldResult(document, fieldBegin)) return null;
 
         OfficeXmlNode checkBox = data.WChild("checkBox");
         if (checkBox.Exists) {
@@ -69,7 +69,7 @@ public static partial class WordPdfConverterExtensions {
             foreach (OfficeXmlNode element in root.DescendantElements()) {
                 if (element.IsW("sym")) {
                     if (TryMapNativeSymbol(element, out string symbol)) text.Append(symbol);
-                } else if (element.IsW("fldChar") && GetNativeLegacyFormFieldText(element) is string state) {
+                } else if (element.IsW("fldChar") && GetNativeLegacyFormFieldText(document, element) is string state) {
                     text.Append(state);
                 }
             }
@@ -77,25 +77,33 @@ public static partial class WordPdfConverterExtensions {
         return text.ToString();
     }
 
-    private static bool IsNativeRenderedLegacyFormField(OfficeXmlNode fieldBegin) =>
-        GetNativeLegacyFormFieldText(fieldBegin) != null;
+    private static bool IsNativeRenderedLegacyFormField(WordDocument document, OfficeXmlNode fieldBegin) =>
+        GetNativeLegacyFormFieldText(document, fieldBegin) != null;
 
-    private static bool HasNativeFieldSeparator(OfficeXmlNode fieldBegin) {
+    // Some programs separate a field from a result that they leave empty or hide; Word still draws the state of its form field.
+    private static bool HasNativeStoredFieldResult(WordDocument document, OfficeXmlNode fieldBegin) {
         OfficeXmlNode paragraph = fieldBegin.Ancestor(WordXml.W, "p");
         if (paragraph.IsNone) return false;
-        bool started = false;
+        bool started = false, separated = false;
         int depth = 0;
-        foreach (OfficeXmlNode marker in paragraph.ModelDescendants("fldChar")) {
+        foreach (OfficeXmlNode node in paragraph.DescendantElements()) {
             if (!started) {
-                started = marker == fieldBegin;
+                started = node == fieldBegin;
                 continue;
             }
-            switch (marker.WAttr("fldCharType")) {
+            // What a tracked change removed or moved away is not there without its markup.
+            if (!ShowsNativeRevisionMarkup && (node.Ancestor(WordXml.W, "del").Exists || node.Ancestor(WordXml.W, "moveFrom").Exists)) continue;
+            if (separated && ((node.IsW("t") || node.IsW("delText")) && node.InnerText.Length > 0 || node.IsW("sym") || node.IsW("drawing") || node.Is(WordXml.V, "imagedata") && !IsNativeVmlHidden(node.Parent) ||
+                node.Parent.IsW("r") && WordOwnedText.ReadVisibleRunControl(node) != null) &&
+                !IsNativeHiddenRunContent(document, node)) return true;
+            if (!node.IsW("fldChar")) continue;
+            switch (node.WAttr("fldCharType")) {
                 case "begin":
                     depth++;
                     break;
                 case "separate" when depth == 0:
-                    return true;
+                    separated = true;
+                    break;
                 case "end" when depth == 0:
                     return false;
                 case "end":
@@ -103,7 +111,8 @@ public static partial class WordPdfConverterExtensions {
                     break;
             }
         }
-        return false;
+        // A result that goes on in the next paragraph.
+        return separated;
     }
 
     /// <summary>
@@ -113,7 +122,7 @@ public static partial class WordPdfConverterExtensions {
     private static void AddNativeLegacyFormFieldRun(List<WordParagraph> runs, WordParagraph paragraph,
         OfficeXmlNode run, OfficeXmlNode hyperlink) {
         foreach (OfficeXmlNode fieldBegin in run.WElements("fldChar")) {
-            if (GetNativeLegacyFormFieldText(fieldBegin) is not string text) continue;
+            if (GetNativeLegacyFormFieldText(paragraph._document, fieldBegin) is not string text) continue;
             OfficeXmlNode paragraphNode = paragraph.Node();
             OfficeXmlNode resolvedRun = paragraphNode.CreateElement(WordXml.W, "r");
             OfficeXmlNode properties = run.WChild("rPr");
@@ -202,6 +211,11 @@ public static partial class WordPdfConverterExtensions {
         // A run whose symbols are all left out stays, without content, as its paragraph's formatting.
         return runs.Count > 0 ? runs : new[] { CreateNativeRunContentView(source, pending) };
     }
+
+    /// <summary>The character a run child without text of its own draws in the line: a symbol or a special hyphen.</summary>
+    private static string? GetNativeInlineGlyphText(OfficeXmlNode child) =>
+        child.IsW("sym") ? TryMapNativeSymbol(child, out string symbol) ? symbol : null :
+        child.IsW("noBreakHyphen") || child.IsW("softHyphen") ? WordOwnedText.ReadVisibleRunControl(child) : null;
 
     /// <summary>
     /// Maps a <c>w:sym</c> to Unicode: Symbol, Wingdings and Webdings codes through the font's

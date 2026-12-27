@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "In Word to PDF export, double borders stand on the column edges, thick borders in documents made before Word 2013 move the text instead of the table, and merged cells that end in a row of exact height no longer stretch the rows above."
+}

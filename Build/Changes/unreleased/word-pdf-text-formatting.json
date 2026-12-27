@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "In Word to PDF export, bold, italic, capitals and strikethrough set by several styles cancel out as in Word, text is kerned in documents without default run formatting, and lines make room for text shadows. Spaces before the first word of a justified line keep their width."
+}

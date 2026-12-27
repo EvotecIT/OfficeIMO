@@ -64,7 +64,7 @@ public sealed class PdfAnchoredCanvasFlowTests {
     public void CellRewrappedForTheNextColumnsKeepsTheHangingStartOfItsBottomBorder() {
         PdfTextRun[] text = { new(string.Join(" ", Enumerable.Repeat("Cell continuation text", 40))) };
         var cell = new PdfTableCell(text, new[] { new PdfTableCellParagraph(text, leftIndent: OfficeLength.Points(20D), firstLineIndent: OfficeLength.Points(-20D)) {
-            BottomRule = new PdfTableCellParagraphRule(0D, new[] { 2D }, OfficeColor.Red) } });
+            Frame = new PdfTableCellParagraphFrame { Bottom = new PdfTableCellParagraphRule(0D, new[] { 2D }, OfficeColor.Red) } } });
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
                 Size = new OfficePageSize(OfficeLength.Points(460), OfficeLength.Points(140)),
@@ -90,7 +90,7 @@ public sealed class PdfAnchoredCanvasFlowTests {
     public void BottomBorderOfACutLineStaysInsideItsFixedRow(double rowHeight, bool visible) {
         PdfTextRun[] text = { new("TALL") };
         var cell = new PdfTableCell(text, new[] { new PdfTableCellParagraph(text) {
-            BottomRule = new PdfTableCellParagraphRule(0D, new[] { 2D }, OfficeColor.Red) } });
+            Frame = new PdfTableCellParagraphFrame { Bottom = new PdfTableCellParagraphRule(0D, new[] { 2D }, OfficeColor.Red) } } });
         var style = new PdfTableStyle {
             HeaderRowCount = 0, FontSize = OfficeLength.Points(24D), PreservePartialFixedRowLines = true,
             FixedRowHeights = new List<OfficeLength?> { OfficeLength.Points(rowHeight), null }

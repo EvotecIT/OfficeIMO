@@ -16,6 +16,7 @@ namespace OfficeIMO.Word.Pdf {
             public PdfCore.PdfTextLineBreakRules? LineBreakRules { get; init; }
             /// <summary>Whether the text is marked as right-to-left.</summary>
             public bool? RightToLeft { get; init; }
+            public NativeTextShadow? Shadow { get; init; }
 
             public NativeTextSpacing Merge(OfficeXmlNode properties) => Merge(new NativeTextSpacing(
                 ReadNativeCharacterScale(properties.WChild("w")),
@@ -24,7 +25,8 @@ namespace OfficeIMO.Word.Pdf {
                 ReadNativeLigatureSetting(properties),
                 ReadNativeTextPosition(properties.WChild("position"))) {
                     Language = properties.WChild("lang").WVal(), EastAsianLanguage = properties.WChild("lang").WAttr("eastAsia"),
-                    NoProof = ReadNativeOnOff(properties.WChild("noProof")), RightToLeft = ReadNativeOnOff(properties.WChild("rtl"))
+                    NoProof = ReadNativeOnOff(properties.WChild("noProof")), RightToLeft = ReadNativeOnOff(properties.WChild("rtl")),
+                    Shadow = ReadNativeTextShadow(properties)
                 });
 
             public NativeTextSpacing Merge(NativeTextSpacing overrides) => new(
@@ -34,12 +36,14 @@ namespace OfficeIMO.Word.Pdf {
                 overrides.LigatureSetting ?? LigatureSetting,
                 overrides.Position ?? Position) {
                     Language = overrides.Language ?? Language, EastAsianLanguage = overrides.EastAsianLanguage ?? EastAsianLanguage,
-                    NoProof = overrides.NoProof ?? NoProof, RightToLeft = overrides.RightToLeft ?? RightToLeft
+                    NoProof = overrides.NoProof ?? NoProof, RightToLeft = overrides.RightToLeft ?? RightToLeft,
+                    Shadow = overrides.Shadow ?? Shadow
                 };
 
             public NativeTextSpacing Resolve(bool openTypeFeaturesEnabled = true) => new(WidthPercentage ?? 100D, CharacterSpacing ?? 0D,
                 KerningMinimumFontSize, openTypeFeaturesEnabled ? LigatureSetting : LigatureSetting == null ? null : "none", Position ?? 0D) {
-                    Language = Language, EastAsianLanguage = EastAsianLanguage, NoProof = NoProof, RightToLeft = RightToLeft
+                    Language = Language, EastAsianLanguage = EastAsianLanguage, NoProof = NoProof, RightToLeft = RightToLeft,
+                    Shadow = Shadow
                 };
 
             // Word uses half-points for the minimum size; zero explicitly disables
@@ -66,12 +70,37 @@ namespace OfficeIMO.Word.Pdf {
                 // w:position raises or lowers the glyphs without changing the line box.
                 if (run.InlineElement == null) {
                     run.BaselineShift = Position ?? 0D;
+                    if (Shadow?.ResolveReach(run.FontSize?.ToPoints() ?? defaultFontSize) is { } reach)
+                        run.ScriptLineBox = run.ScriptLineBox.WithEffectReach(run.Text, reach.Above, reach.Below);
                     if (Hyphenation != null) run.Hyphenation = Hyphenation;
                     if (LineBreakRules != null) run.LineBreakRules = LineBreakRules;
                     if (RightToLeft == true) run.Embedding = new PdfCore.PdfTextEmbedding(true, false);
                 }
                 return run;
             }
+        }
+
+        /// <summary>The soft shadow of Office text effects: its blur and how far it falls below the text, in points.</summary>
+        private readonly record struct NativeTextShadow(double Blur, double Drop) {
+            /// <summary>
+            /// How far the shadow makes the font's line box reach up and down. Word draws a shadow at its stated size only under
+            /// 72-point text and a smaller one under smaller text, and counts it as a part of the text it falls from.
+            /// The curve follows heights measured in Word at twelve font sizes; Word does not document its own.
+            /// </summary>
+            public (double Above, double Below) ResolveReach(double fontSize) {
+                double scale = fontSize > 0D ? Math.Pow(fontSize / 72D, 0.69D) : 0D;
+                return (Math.Max(0D, Blur - Drop) * scale, Math.Max(0D, Blur + Drop) * scale);
+            }
+        }
+
+        private static NativeTextShadow? ReadNativeTextShadow(OfficeXmlNode properties) {
+            // The Word dialog stops at 100 points of blur and 200 points of distance.
+            static double Points(string? value, double limit) => WordXml.ParseInt64(value) is long emus && emus > 0L ? Math.Min(limit, emus / 12700D) : 0D;
+            OfficeXmlNode shadow = properties.Elements(WordXml.W14, "shadow").LastOrDefault();
+            if (shadow.IsNone) return null;
+            double angle = (WordXml.ParseInt64(shadow.Attr(WordXml.W14, "dir")) ?? 0L) % 21600000L / 60000D * Math.PI / 180D;
+            return new NativeTextShadow(Points(shadow.Attr(WordXml.W14, "blurRad"), 100D),
+                Points(shadow.Attr(WordXml.W14, "dist"), 200D) * Math.Sin(angle));
         }
 
         private static string? ReadNativeLigatureSetting(OfficeXmlNode properties) {
