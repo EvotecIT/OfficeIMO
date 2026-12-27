@@ -43,6 +43,7 @@ internal sealed partial class PdfUnderstandingReadingFrame {
         IReadOnlyList<T> runs, Func<T, string> text, Func<T, double> rotation, bool includeIdentity) {
         var weights = new long[4];
         long total = 0;
+        int uprightProse = 0;
         foreach (T run in runs) {
             context.ConsumeWork();
             string value = text(run);
@@ -53,12 +54,21 @@ internal sealed partial class PdfUnderstandingReadingFrame {
             if (double.IsNaN(angle) || double.IsInfinity(angle)) continue;
             int quarter = (int)Math.Round(angle / 90D) % 4;
             double distance = Math.Abs(angle - quarter * 90D);
-            if (Math.Min(distance, 360D - distance) <= 2D) weights[quarter] += weight;
+            if (Math.Min(distance, 360D - distance) <= 2D) {
+                weights[quarter] += weight;
+                if (quarter == 0) {
+                    PdfUnicodeScalarAnalysis.CountCharacters(value, out int letters, out _, out _);
+                    if (letters >= 20) uprightProse++;
+                }
+            }
         }
         if (total == 0) return includeIdentity ? new PdfUnderstandingReadingFrame(context, 0) : null;
         int dominant = 0;
         for (int quarter = 1; quarter < 4; quarter++) if (weights[quarter] > weights[dominant]) dominant = quarter;
-        return dominant != 0 && weights[dominant] >= total * 0.7D
+        // Paragraphs of upright text on a page that is shown turned also read in their own direction, not in the
+        // direction of the page. Labels and tables keep the visual order.
+        bool turned = dominant != 0 || uprightProse >= 5 && context.Page.GetVisualMapping().RotationDegrees != 0;
+        return turned && weights[dominant] >= total * 0.7D
             ? new PdfUnderstandingReadingFrame(context, dominant * 90)
             : includeIdentity ? new PdfUnderstandingReadingFrame(context, 0) : null;
     }

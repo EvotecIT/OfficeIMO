@@ -211,6 +211,7 @@ namespace OfficeIMO.Excel {
             info.ProjectedFormulaSignature = CreateConditionalFormattingFormulaSignature(info);
             info.ProjectedVisualSignature = CreateConditionalFormattingVisualSignature(info);
             info.ProjectedStyleSignature = CreateConditionalFormattingStyleSignature(info);
+            info.ProjectedPriority = info.Priority;
         }
 
         private static string CreateConditionalFormattingFormulaSignature(ExcelConditionalFormat info) =>

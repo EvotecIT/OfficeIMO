@@ -69,8 +69,8 @@
   -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <PackageReference Include="RecursiveAI.OneImage.Pdf" Version="1.13.0" />
-    <PackageReference Include="RecursiveAI.OnePdf" Version="1.28.0" />
-    <PackageReference Include="RecursiveAI.OnePdf.Layout" Version="1.28.0" />
+    <PackageReference Include="RecursiveAI.OnePdf" Version="1.29.0" />
+    <PackageReference Include="RecursiveAI.OnePdf.Layout" Version="1.29.0" />
   </ItemGroup>
 
   <!--

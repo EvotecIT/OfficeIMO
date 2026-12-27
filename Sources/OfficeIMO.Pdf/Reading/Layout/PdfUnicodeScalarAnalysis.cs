@@ -47,6 +47,16 @@ internal static class PdfUnicodeScalarAnalysis {
         return false;
     }
 
+    /// <summary>Counts the letters, the decimal digits and the other visible characters.</summary>
+    internal static void CountCharacters(string value, out int letters, out int digits, out int other) {
+        letters = digits = other = 0;
+        for (int index = 0; index < value.Length; index += char.IsSurrogatePair(value, index) ? 2 : 1) {
+            if (char.IsLetter(value, index)) letters++;
+            else if (char.IsDigit(value, index)) digits++;
+            else if (!char.IsWhiteSpace(value[index])) other++;
+        }
+    }
+
     internal static bool IsAllDecimalDigits(string value) {
         if (value.Length == 0) return false;
         for (int index = 0; index < value.Length;) {
