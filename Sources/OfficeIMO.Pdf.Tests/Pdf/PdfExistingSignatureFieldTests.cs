@@ -153,6 +153,50 @@ public sealed class PdfExistingSignatureFieldTests {
         byte[] signed = PdfDocument.Load(source).Security.SignExternal(signer, new PdfExternalSignatureOptions { FieldName = "Contract.Buyer" }).Pdf;
         Assert.Equal("Contract.Buyer", Assert.Single(PdfSignatureValidator.Validate(signed, Provider()).Signatures).Signature.FieldName);
         Assert.Equal("Contract.Buyer", Assert.Single(PdfInspector.Inspect(signed).Security.Signatures).FieldName);
+
+        // The name is the same when a file has so many objects that most are built only when something reads them.
+        var (objects, trailer) = PdfSyntax.ParseObjects(signed);
+        int first = objects.Keys.Max() + 1;
+        for (int number = first; number < first + 40; number++) objects[number] = new PdfIndirectObject(number, 0, Dictionary(("Note", new PdfNumber(number))));
+        byte[] large = PdfIncrementalObjectWriter.Append(signed, objects, PdfSyntax.ReadDocumentSecurityInfo(signed), trailer, Enumerable.Range(first, 40).ToArray());
+        PdfReadDocument deferred = PdfReadDocument.OpenOwned(large, null, CancellationToken.None);
+        Assert.Contains(deferred.Objects.Values, item => !item.IsValueBuilt);
+        Assert.Equal("Contract.Buyer", Assert.Single(PdfSyntax.ReadDocumentSecurityInfo(large).Signatures).FieldName);
+        Assert.Equal("Contract.Buyer", Assert.Single(deferred.Security.Signatures).FieldName);
+    }
+
+    [Fact]
+    public void SignatureFieldsNestedBelowTheReadLimitHaveNoName() {
+        const int depth = 20_000;
+        var pdf = new System.Text.StringBuilder("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R] >> >>\nendobj\n")
+            .Append("2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>\nendobj\n");
+        for (int index = 4; index < depth + 4; index++) {
+            pdf.Append(index).Append(" 0 obj\n<< /FT /Sig /T (a)");
+            if (index > 4) pdf.Append(" /Parent ").Append(index - 1).Append(" 0 R");
+            pdf.Append(" >>\nendobj\n");
+        }
+        pdf.Append("trailer\n<< /Root 1 0 R /Size ").Append(depth + 4).Append(" >>\n%%EOF\n");
+
+        PdfDocumentSecurityInfo security = PdfSyntax.ReadDocumentSecurityInfo(PdfEncoding.Latin1GetBytes(pdf.ToString()));
+
+        Assert.Equal(depth, security.SignatureFieldCount);
+        Assert.Equal(new PdfReadLimits().MaxFormFieldDepth, security.SignatureFieldNames.Count);
+    }
+
+    [Theory]
+    [InlineData(1, false, false)]
+    [InlineData(2, true, false)]
+    [InlineData(3, true, true)]
+    public void LaterChangesFollowWhatTheLockStillAllowsInTheDocument(int permission, bool anotherSignature, bool annotations) {
+        byte[] source = WithEntry(PdfDocument.Create().TextField("Price").SignatureField("Sign").ToBytes(), "Lock",
+            Dictionary(("Action", new PdfName("Include")), ("Fields", Array(new PdfStringObj("Price"))), ("P", new PdfNumber(permission))));
+        using X509Certificate2 certificate = CreateCertificate();
+        using var signer = new PdfCmsExternalSigner(OfficeSecurityProvider.Default, certificate);
+        PdfDocument signed = PdfDocument.Load(PdfDocument.Load(source).Security.SignExternal(signer, new PdfExternalSignatureOptions { FieldName = "Sign" }).Pdf);
+
+        Assert.Equal(anotherSignature, signed.PlanMutation(PdfMutationOperation.PrepareExternalSignature, new[] { "Second" }).CanExecute);
+        Assert.Equal(annotations, signed.PlanMutation(PdfMutationOperation.ModifyAnnotations).CanExecute);
+        Assert.False(signed.PlanMutation(PdfMutationOperation.RotatePages).CanExecute);
     }
 
     [Fact]

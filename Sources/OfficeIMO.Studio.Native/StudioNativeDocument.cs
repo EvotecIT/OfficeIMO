@@ -521,7 +521,8 @@ internal sealed partial class StudioNativeDocument : IDisposable {
             using var signer = new PdfCmsExternalSigner(OfficeSecurityProvider.Default, certificate);
             var verifier = new PdfCmsSignatureCryptographyProvider(OfficeSecurityProvider.Default);
             // A signature field the document already has can lock values or ask for more than this form shows, so it stays empty.
-            HashSet<string> taken = FormFieldNames();
+            // The name of a group of fields is taken as well.
+            HashSet<string> taken = FormFieldNames().Select(static name => name.Split('.')[0]).ToHashSet(StringComparer.Ordinal);
             int number = 1;
             while (taken.Contains("Signature" + number.ToString(CultureInfo.InvariantCulture))) number++;
             var options = new PdfExternalSignatureOptions {

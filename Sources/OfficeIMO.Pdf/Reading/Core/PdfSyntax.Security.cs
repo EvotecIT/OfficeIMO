@@ -183,6 +183,7 @@ internal static partial class PdfSyntax {
                 }
 
                 var orderedObjects = OrderSecurityObjects(objects, cancellationToken);
+                var fieldNameReader = new SignatureFieldNameReader(objects, limits, cancellationToken);
                 var seenFieldNames = new HashSet<string>(StringComparer.Ordinal);
                 foreach (var entry in orderedObjects) {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -197,7 +198,7 @@ internal static partial class PdfSyntax {
                         continue;
                     }
 
-                    if (TryReadSignatureField(objects, dictionary, out string? fieldName, cancellationToken)) {
+                    if (fieldNameReader.TryRead(dictionary, out string? fieldName)) {
                         signatureFieldObjectNumbers.Add(entry.Key);
                         if (!string.IsNullOrEmpty(fieldName) && seenFieldNames.Add(fieldName!)) {
                             signatureFieldNames.Add(fieldName!);
