@@ -149,12 +149,12 @@ internal static partial class PdfWriter {
         /// <summary>Paints the shadow of a placed picture around the area it shows.</summary>
         private void DrawImageShadow(PageImage image, OfficeShadow? shadow, bool onCanvas, TableCellContentFrame? viewport = null) {
             if (!CastsShadow(shadow)) return;
-            OfficeImageSourceCrop crop = image.SourceCrop;
-            double left = image.X + image.W * (image.HorizontalFlip ? crop.Right : crop.Left);
-            double right = image.X + image.W * (1D - (image.HorizontalFlip ? crop.Left : crop.Right));
-            double low = image.Y + image.H * (image.VerticalFlip ? crop.Top : crop.Bottom);
-            double high = image.Y + image.H * (1D - (image.VerticalFlip ? crop.Bottom : crop.Top));
+            (double left, double low, double right, double high) = GetShownImageArea(image);
+            if (image.Outline is { } line) {
+                left -= line.Width; low -= line.Width; right += line.Width; high += line.Width;
+            }
             bool opaque = image.Info.Format == OfficeImageFormat.Jpeg || image.PreparedStream is { SoftMask: null };
+            if (image.ShadowNeedsOpaquePicture && !opaque) return;
             OfficeShape outline;
             if (image.ClipPath is { } clip) {
                 // A clip belongs to the frame and does not turn with the picture.

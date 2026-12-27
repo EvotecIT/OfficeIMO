@@ -651,6 +651,8 @@ internal static partial class PdfWriter {
         public double ClipY { get; set; }
         public double ClipHeight { get; set; }
         public OfficeImageSourceCrop SourceCrop { get; set; }
+        public PdfImageOutline? Outline { get; init; }
+        public bool ShadowNeedsOpaquePicture { get; init; }
         /// <summary>When set, maps the image's unit square directly, such as a PNG glyph through its text matrix.</summary>
         public OfficeTransform? UnitSquareTransform { get; set; }
         public bool IsBackgroundDecoration { get; set; }

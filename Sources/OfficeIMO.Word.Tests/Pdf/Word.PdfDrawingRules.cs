@@ -130,4 +130,21 @@ public partial class Word {
 
         Assert.InRange(FindColor(RenderDrawingRulePage(document), IsRed).Top / 4D, top - .5D, top + .5D);
     }
+
+    [Fact]
+    public void SaveAsPdf_DrawsTheLineOfAPictureAroundIt() {
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:pPr><w:spacing w:before=\"400\"/></w:pPr><w:r>" +
+            Regex.Replace(drawing, "(<pic:spPr.*?</a:prstGeom>).*?</pic:spPr>",
+                "$1<a:ln w=\"38100\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></a:ln></pic:spPr>", RegexOptions.Singleline) + "</w:r></w:p>");
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+        var picture = FindColor(page, IsRed);
+        var line = FindColor(page, IsBlue);
+
+        // The line of 3 points leaves the whole picture visible.
+        Assert.InRange(picture.Right - picture.Left, 238, 242);
+        Assert.InRange(picture.Left - line.Left, 10, 14);
+        Assert.InRange(line.Right - picture.Right, 10, 14);
+        Assert.InRange(picture.Top - line.Top, 10, 14);
+        Assert.InRange(line.Bottom - picture.Bottom, 10, 14);
+    }
 }
