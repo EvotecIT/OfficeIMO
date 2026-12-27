@@ -159,7 +159,7 @@ namespace OfficeIMO.Excel.Pdf {
                 values,
                 ref styles,
                 cellReferences,
-                options.Uses(ExcelPdfWorksheetFeatures.CellStyles));
+                options);
 
             IReadOnlyList<int> titleColumns = GetPrintTitleColumnIndexes(workbookSheet, cellReferences, options);
             IReadOnlyList<int> titleRows = GetPrintTitleRowIndexes(workbookSheet, cellReferences, options);

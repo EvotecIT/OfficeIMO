@@ -324,6 +324,30 @@ public partial class Excel {
     }
 
     [Fact]
+    public void SaveAsPdf_ConditionalRulesChangeTheFontAndReportWhatIsLost() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Rules");
+        for (int row = 1; row <= 3; row++) sheet.Cell(row, 1).Value(row);
+        sheet.Cell(1, 2).Value(4);
+        sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
+            Range = "A1 A3", Type = ExcelConditionalFormatType.CellIs, Operator = ExcelConditionalFormattingOperator.GreaterThan, Formulas = new[] { "1" },
+            DifferentialFontColor = OfficeColor.Red, DifferentialFontBold = true
+        });
+        sheet.Range("B1").ConditionalFormat().Formula("MOD(B1,2)=0", fillColor: OfficeColor.Blue);
+        // No cell of this rule holds anything, so nothing is lost.
+        sheet.Range("B2:B3").ConditionalFormat().Formula("B2>5", fillColor: OfficeColor.Blue);
+
+        var options = new ExcelPdfExportOptions { IncludeSheetHeadings = false, HeaderRowCount = 0 };
+        PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(result.Value.ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
+        var red = Assert.Single(pdf.GetPage(1).Letters, letter => letter.Color.ToRGBValues() is (1d, 0d, 0d));
+        Assert.Equal("3", red.Value);
+        Assert.Contains("Bold", red.FontName);
+        Assert.Contains("Rules!B1", Assert.Single(result.Warnings, warning => warning.Code.Contains("CONDITIONAL", StringComparison.OrdinalIgnoreCase)).Message);
+    }
+
+    [Fact]
     public void SaveAsPdf_ExcelWorkbook_Maps_Conditional_DataBar_Overlays() {
         string workbookPath = Path.Combine(_directoryWithFiles, "ExcelPdfConditionalDataBar.xlsx");
 
