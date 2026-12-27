@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Core.Internal {
     internal static partial class OfficeTemporaryFile {
@@ -93,6 +94,35 @@ namespace OfficeIMO.Core.Internal {
             } finally {
                 LocalFree(descriptor);
             }
+        }
+
+        /// <summary>
+        /// Gives a staging file the permissions of the file it replaces and publishes it. When that fails the staging file gets
+        /// its own permissions back, because the copied ones can keep this account from deleting it.
+        /// </summary>
+        internal static void PublishWithWindowsPermissions(string sourcePath, string stagingPath, Func<bool> publish) {
+            int error = ReadWindowsDacl(stagingPath, out IntPtr descriptor, out IntPtr dacl, out bool isProtected);
+            bool published = false;
+            try {
+                CopyWindowsPermissions(sourcePath, stagingPath);
+                published = publish();
+            } finally {
+                if (!published && error == 0) {
+                    SetNamedSecurityInfo(ToExtendedPath(stagingPath), FileObject,
+                        DaclInformation | (isProtected ? ProtectedDaclInformation : UnprotectedDaclInformation),
+                        IntPtr.Zero, IntPtr.Zero, dacl, IntPtr.Zero);
+                }
+                LocalFree(descriptor);
+            }
+        }
+
+        /// <summary>Whether a staging file really has the owner-only access it was created with. FAT volumes, for example, have no permissions.</summary>
+        internal static bool IsOwnerOnly(string path) {
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+                return (OfficePathIdentity.GetMetadata(path).UnixMode & 0x3FU) == 0;
+            int error = ReadWindowsDacl(path, out IntPtr descriptor, out _, out bool isProtected);
+            LocalFree(descriptor);
+            return error == 0 && isProtected;
         }
 
         // Returns the Win32 error. The caller frees the descriptor, which owns the DACL.

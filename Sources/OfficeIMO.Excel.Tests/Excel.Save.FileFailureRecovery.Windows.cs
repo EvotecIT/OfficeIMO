@@ -24,7 +24,7 @@ namespace OfficeIMO.Tests {
 
                 // Windows permits ordinary access but rejects replacing or moving this open target.
                 using (var targetHandle = new FileStream(targetPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) {
-                    Assert.Throws<IOException>(() => document.Save(targetPath));
+                    Assert.Equal(targetPath, Assert.Throws<OfficeFileInUseException>(() => document.Save(targetPath)).Path);
                     Assert.Equal(originalTarget, File.ReadAllBytes(targetPath));
                 }
 
