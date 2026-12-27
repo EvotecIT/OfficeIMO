@@ -1286,9 +1286,10 @@ public sealed partial class PdfReadPage {
             string text = decode(code[0]);
             return text.Length > 0 ? text : null;
         }
-        bool IsEmptyPaintedGlyph(string fontRes, byte[] code) {
+        // Null when the font has no program to look at.
+        bool? IsEmptyPaintedGlyph(string fontRes, byte[] code) {
             if (!TryGetFont(fontRes, out PdfFontResource? resource) ||
-                resource.DrawingProgram is not PdfDrawingFontProgram program || code.Length is < 1 or > 4) return true;
+                resource.DrawingProgram is not PdfDrawingFontProgram program || code.Length is < 1 or > 4) return null;
             int glyph = program.GlyphForCodeBytes(code);
             return program.IsEmptyGlyph(glyph);
         }

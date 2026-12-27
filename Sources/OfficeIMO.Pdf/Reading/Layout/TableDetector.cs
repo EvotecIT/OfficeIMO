@@ -131,6 +131,7 @@ internal static partial class TableDetector {
             columnFlowLines?.UnionWith(table.SourceLines);
             return true;
         });
+        RecoverNumberColumnTables(tables, bands, consumeWork, cancellationCheck);
         return tables;
     }
 

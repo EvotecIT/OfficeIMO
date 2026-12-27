@@ -414,8 +414,7 @@ internal static partial class TextLayoutEngine {
 
     /// <summary>Builds line text for one span, where fragment order and spacing are already determined.</summary>
     internal static string BuildSingleSpanLineText(PdfTextSpan span) =>
-        NormalizeLineText(PdfTextDirectionAnalysis.RestoreLogicalOrderFromGlyphPaintSequence(
-            span.Text, span.GlyphSequenceProgressesLeftToRight));
+        NormalizeLineText(PdfTextDirectionAnalysis.GetLogicalText(span));
 
     private static string BuildLineText(List<PdfTextSpan> spans, Options? options, PdfReadingDirection direction,
         PdfTextBaselineCoordinates coordinates) {
@@ -438,23 +437,20 @@ internal static partial class TextLayoutEngine {
         t_lineText = null;
         for (int i = 0; i < textSpans.Count; i++) {
             var s = textSpans[i];
-            string logicalText = PdfTextDirectionAnalysis.RestoreLogicalOrderFromGlyphPaintSequence(
-                s.Text,
-                s.GlyphSequenceProgressesLeftToRight);
+            string logicalText = PdfTextDirectionAnalysis.GetLogicalText(s, direction);
             if (i > 0) {
                 var previous = textSpans[i - 1];
-                bool explicitBoundarySpace = direction == PdfReadingDirection.RightToLeft
-                    ? previous.LogicalLeadingSpace || s.LogicalTrailingSpace
-                    : previous.LogicalTrailingSpace || s.LogicalLeadingSpace;
+                double previousAlong = coordinates.Along(previous), along = coordinates.Along(s);
+                double previousEnd = previousAlong + Math.Max(0D, previous.LogicalLayoutAdvance), end = along + Math.Max(0D, s.LogicalLayoutAdvance);
+                bool readsFromRight = PdfTextDirectionAnalysis.ReadsFromRight(previous.Text, previousAlong + previousEnd, s.Text, along + end, direction);
+                bool explicitBoundarySpace = previous.HasSpaceOnSide(right: !readsFromRight) || s.HasSpaceOnSide(right: readsFromRight);
                 if (explicitBoundarySpace && text.Length > 0 && text[text.Length - 1] != ' ') {
                     text.Append(' ');
                 }
 
                 // Add a space heuristically if the gap along the baseline is large.
                 var prev = previous;
-                double previousAlong = coordinates.Along(prev), along = coordinates.Along(s);
-                double gap = Math.Max(previousAlong - (along + Math.Max(0D, s.LogicalLayoutAdvance)),
-                    along - (previousAlong + Math.Max(0D, prev.LogicalLayoutAdvance)));
+                double gap = Math.Max(previousAlong - end, along - previousEnd);
                 // dynamic threshold based on previous span's average glyph advance
                 double prevAvg = SafeAvgAdvance(prev);
                 double glyphFactor = options?.GapGlyphFactor ?? 0.6;

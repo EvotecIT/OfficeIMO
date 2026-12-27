@@ -104,6 +104,7 @@ public sealed partial class PdfReadPage {
                         allowSupportedType3Patterns: !type3.IsUncolored,
                         allowSupportedType3TransparencyGroups: true,
                         requireNestedType3Uncolored: type3.IsUncolored,
+                        inheritedFontResources: GlyphProgramCanUseFonts(glyphContent) ? null : PdfFontResourceCache.Empty,
                         type3ImageVisitor: (placement, image, effect) => localImages.Add((placement, image, effect)),
                         type3PrimitiveVisitor: (primitive, effect) => localPrimitives.Add((primitive, effect)),
                         type3GroupVisitor: (drawing, transform, paintOrder, key, effect) => localGroups.Add((drawing, transform, paintOrder, key, effect)),
@@ -1294,6 +1295,17 @@ public sealed partial class PdfReadPage {
         return IsInvisibleImagePlacement(placement, pageHeight, pageWidth, pageHeight, geometryBudget);
     }
 
+    /// <summary>
+    /// Whether a glyph program can show text itself or through a graphics state, a pattern or a form. Most programs
+    /// only paint a path or an image, and a page can show thousands of them beside a large number of fonts.
+    /// </summary>
+    private static bool GlyphProgramCanUseFonts(string content) {
+        foreach (string name in new[] { "BT", "gs", "Do", "scn", "SCN" }) {
+            if (content.Contains(name)) return true;
+        }
+        return false;
+    }
+
     private PdfType3PaintChannels ResolveType3PaintChannels(
         PdfStream stream,
         PdfDictionary resources,
@@ -1320,8 +1332,11 @@ public sealed partial class PdfReadPage {
             PdfPageInvokedResourceNames invokedResources = GetInvokedResourceNames(
                 content, resources, pageContentBudget.CancellationToken.ThrowIfCancellationRequested);
             Dictionary<string, PdfPageColorSpace> colorSpaces = GetColorSpaceResources(resources, invokedResources.ColorSpaces, pageContentBudget);
-            Dictionary<string, PdfFontResource> fonts = _fontResourceCache.GetFonts(resources, _objects, forDrawing: true, pageContentBudget.CancellationToken);
-            Dictionary<string, Func<byte[], double>> widthProviders = ResourceResolver.GetFontWidthProvidersForResources(resources, _objects);
+            PdfFontResourceSet fontResources = GlyphProgramCanUseFonts(content)
+                ? _fontResourceCache.GetOrCreate(resources, _objects, forDrawing: true, cancellationToken: pageContentBudget.CancellationToken)
+                : PdfFontResourceCache.Empty;
+            Dictionary<string, PdfFontResource> fonts = fontResources.Fonts;
+            Dictionary<string, Func<byte[], double>> widthProviders = fontResources.WidthProviders;
             IReadOnlyDictionary<string, PdfPageGraphicsStateResource> graphicsStates = GetGraphicsStateResources(resources, pageContentBudget);
             IReadOnlyList<PdfPageDrawingEffectTransition> effects = PdfPageGraphicsEffectTimelineParser.Parse(
                 content,
