@@ -156,7 +156,8 @@ internal static partial class PdfWriter {
                 // A row of a fixed height cuts its text, and with it the border below the text.
                 RenderTableCellParagraphBorders(lines, sourceStartLine, visibleLineCount, contentFrame.Left + cellPadLeft, innerW, textFrame.ContentTop,
                     style.PreservesPartialLinesInRow(rowIndex) ? GetTableCellInkClipFrame(style, rowIndex, c, cellX, cellTop, cellWidth, cellHeight) : null);
-                RenderTableCellParagraphDrawings(lines, sourceStartLine, visibleLineCount, contentFrame.Left + cellPadLeft, textFrame.ContentTop);
+                RenderTableCellParagraphDrawings(lines, sourceStartLine, visibleLineCount, contentFrame.Left + cellPadLeft, textFrame.ContentTop, cellTop,
+                    GetTableCellAnchorArea(cell, innerW));
             }
 
             if (HasCellLinkTarget(linkUri, linkDestinationName) && (cell.TextRotation == 0 || sourceStartLine == 0)) {

@@ -29,19 +29,18 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>Lays out an ordered cell, again while the drawings and tables that float in it still move its text.</summary>
-        private List<FootnoteUnit> MeasureOrderedCellBlocks(IPdfBlock[] blocks, double width, double leftPadding, double rightPadding, double? noWrapWidth) {
+        private List<FootnoteUnit> MeasureOrderedCellBlocks(IPdfBlock[] blocks, double width, double leftPadding, double rightPadding, CellAnchorArea area, double? noWrapWidth) {
             var units = new List<FootnoteUnit>();
             OrderedCellFloats? outer = orderedCellFloats;
             double? outerNoWrapWidth = orderedCellNoWrapWidth;
             orderedCellNoWrapWidth = noWrapWidth;
             TableCellTextExclusions? exclusions = blocks.Any(block => block is TableBlock { Style.Position: not null } ||
-                block is RichParagraphBlock paragraph && paragraph.Style?.AnchoredCanvas != null) ? new() : null;
+                block is RichParagraphBlock paragraph && paragraph.Style?.AnchoredCanvas != null) ? new(area) : null;
             try {
                 while (true) {
                     orderedCellFloats = exclusions == null ? null : new OrderedCellFloats(exclusions, leftPadding, rightPadding);
                     AppendFootnoteUnits(blocks, 0D, width, Array.Empty<FootnotePanel>(), units);
-                    if (exclusions == null || exclusions.IsSettled || exclusions.NextPass() is not { } next) break;
-                    exclusions = next;
+                    if (exclusions?.StartNextPass() != true) break;
                     units = new List<FootnoteUnit>();
                 }
                 if (orderedCellFloats is { } floats) {
@@ -94,12 +93,13 @@ internal static partial class PdfWriter {
             double left = origin + position.HorizontalOffset.ToPoints() + outside.Placement +
                 (horizontal == OfficeAlignment.Right ? room : horizontal == OfficeAlignment.Center ? room / 2D : 0D);
             double depth = floats.MeasureDepth(units);
-            double top = (position.VerticalAnchor == PdfTableAnchor.Flow ? depth : 0D) + position.VerticalOffset.ToPoints();
+            double placedDepth = floats.Exclusions.GetPlacedDepth(floats.Index, depth);
+            double top = (position.VerticalAnchor == PdfTableAnchor.Flow ? placedDepth : 0D) + position.VerticalOffset.ToPoints();
             (double distanceLeft, double distanceRight) = GetFloatingTableTextDistances(position);
             floats.Exclusions.Add(new TextExclusionBounds(left - outside.Left - distanceLeft,
                 left + geometry.Width + outside.Right + distanceRight, position.DistanceTop.ToPoints() - top,
                 -top - height - position.DistanceBottom.ToPoints(), PdfImageTextWrapKind.Square), floats.Index++, depth, top + height);
-            floats.Tables.Add((units.Count, position.VerticalAnchor == PdfTableAnchor.Flow ? depth : top, top + height));
+            floats.Tables.Add((units.Count, position.VerticalAnchor == PdfTableAnchor.Flow ? placedDepth : top, top + height));
             units.Add(new FootnoteUnit { FloatingTable = plan, X = left, Rise = depth - top - position.BorderOutsets.Top });
             return true;
         }

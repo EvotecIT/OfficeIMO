@@ -7,8 +7,8 @@ public static partial class WordPdfConverterExtensions {
     private sealed record NativeCellDrawings(PdfCore.PdfCanvasBlock Canvas, HashSet<OfficeXmlNode> Drawings, int GroupImages);
 
     /// <summary>
-    /// Prepares the text boxes, shapes, groups and pictures that float in a cell. Word places them from the edge of the
-    /// cell's content and the top of their paragraph. The row makes room only for those the text wraps around.
+    /// Prepares the text boxes, shapes, groups and pictures that float in a cell. Word places them from the
+    /// cell and their paragraph. The row makes room only for those the text wraps around.
     /// </summary>
     private static Dictionary<OfficeXmlNode, NativeCellDrawings> CreateNativeCellDrawings(INativePdfFlow pdf, WordTableCell cell,
         Func<WordParagraph, (int Level, string Marker)?>? getMarker, NativeNoteNumbering? notes, WordPdfExportOptions? options,
@@ -27,8 +27,8 @@ public static partial class WordPdfConverterExtensions {
             foreach (WordParagraph run in GetNativeRuns(paragraph, includeInlineContentControls: true)) {
                 if (IsNativeHiddenTextRun(run, paragraph)) continue;
                 foreach (OfficeXmlNode child in run.EffectiveRunContentNodes())
-                    if (child.IsW("drawing") && IsNativeCellFloatingDrawing(paragraph._document, child) &&
-                        TryAddNativeCellDrawing(pdf, cell, paragraph, CreateNativeRunContentView(run, new[] { child }), child, section,
+                    if (child.IsW("drawing") && IsNativeCellFloatingDrawing(paragraph._document, child, out PdfCore.PdfCellAnchor? anchor) &&
+                        TryAddNativeCellDrawing(anchor!, pdf, cell, paragraph, CreateNativeRunContentView(run, new[] { child }), child, section,
                             style, getMarker, notes, options, defaults, fontMap, ref imageCount)) drawings.Add(child);
             }
             if (style.AnchoredCanvas is { } canvas) result[node] = new NativeCellDrawings(canvas, drawings, imageCount);
@@ -36,79 +36,58 @@ public static partial class WordPdfConverterExtensions {
         return result;
     }
 
-    /// <summary>True for a drawing laid out in its cell at a distance from the cell's content edge and its paragraph.</summary>
-    private static bool IsNativeCellFloatingDrawing(WordDocument document, OfficeXmlNode drawing) {
-        return drawing.Child(WordXml.Wp, "anchor").Exists && TryReadNativeDrawingLayout(document, drawing, out WordDrawingLayoutInfo layout) &&
-            layout.LayoutInCell && !layout.UsesSimplePosition &&
-            layout.HorizontalRelativeFrom == "column" && layout.VerticalRelativeFrom is "paragraph" or "line" &&
-            layout.HorizontalOffsetPoints.HasValue && layout.VerticalOffsetPoints.HasValue;
+    /// <summary>True for a floating drawing that is placed from its cell, or in older layout from the page although a cell anchors it.</summary>
+    private static bool IsNativeCellFloatingDrawing(WordDocument document, OfficeXmlNode drawing, out PdfCore.PdfCellAnchor? anchor) {
+        anchor = null;
+        return drawing.Child(WordXml.Wp, "anchor").Exists && TryReadNativeDrawingLayout(document, drawing, out _, out anchor) && anchor != null;
     }
 
+    /// <summary>Reads where a drawing is placed; for one in a table cell its offsets from the frame its anchor names.</summary>
+    private static bool TryReadNativeDrawingLayout(WordDocument document, OfficeXmlNode drawing, out WordDrawingLayoutInfo layout) =>
+        TryReadNativeDrawingLayout(document, drawing, out layout, out _);
+
     /// <summary>
-    /// Reads where a drawing is placed. In a table cell Word measures from the cell what is stored from the page or its margins:
-    /// across from the edge of the cell for the page and from the edge of its content for the margins, and down from the top of
-    /// its content. Since Word 2013 layout that includes drawings that are not laid out in their cell.
+    /// Reads where a drawing is placed. In a table cell Word takes the cell for the page: across, the page is the inside of the
+    /// cell's borders, the margins are the edges of its content and the margin strips the cell's own margins. Down, everything
+    /// that is not measured from the paragraph or line is measured from the top of the cell's content, and an alignment puts
+    /// the drawing there. Before Word 2013 layout a drawing can opt out of its cell, unless it is measured from its line.
     /// </summary>
-    private static bool TryReadNativeDrawingLayout(WordDocument document, OfficeXmlNode drawing, out WordDrawingLayoutInfo layout) {
+    private static bool TryReadNativeDrawingLayout(WordDocument document, OfficeXmlNode drawing, out WordDrawingLayoutInfo layout, out PdfCore.PdfCellAnchor? anchor) {
+        anchor = null;
         if (!WordConverterNodes.TryReadDrawingLayout(drawing, out layout)) return false;
-        OfficeXmlNode paragraph = drawing.Ancestor(WordXml.W, "p");
+        OfficeXmlNode paragraph = GetNativeDrawingOwner(drawing, "p");
         // A content control or custom XML around the paragraph changes nothing.
         OfficeXmlNode cell = paragraph.IsNone ? paragraph : GetNativeBlockContainer(paragraph);
-        if (!cell.IsW("tc") || layout.Placement != WordDrawingPlacementKind.Anchored || layout.UsesSimplePosition ||
-            !layout.LayoutInCell && !UsesModernNativeWordLayout(document) ||
-            layout.HorizontalRelativeFrom is not ("column" or "page" or "margin") || layout.VerticalRelativeFrom is not ("paragraph" or "line" or "page" or "margin") ||
-            layout.HorizontalOffset is not { } x || !layout.VerticalOffset.HasValue) return true;
-        bool fromCell = layout.VerticalRelativeFrom is "page" or "margin";
-        // The top of the content is the top of the first paragraph; the height of what is above a later one is not known here.
-        OfficeXmlNode first = cell;
-        do first = first.Elements().FirstOrDefault(element => element.IsW("p") || element.IsW("tbl") || IsNativeBlockWrapper(element));
-        while (IsNativeBlockWrapper(first));
-        if (fromCell && first != paragraph) return true;
-        if (layout.HorizontalRelativeFrom == "page") x = OfficeLength.Points(x.ToPoints() - GetNativeCellLeftMargin(document, cell));
-        layout = layout.PlacedInCell(x, fromCell ? "paragraph" : layout.VerticalRelativeFrom);
+        if (!cell.IsW("tc") || layout.Placement != WordDrawingPlacementKind.Anchored || layout.UsesSimplePosition) return true;
+        if (!layout.LayoutInCell && layout.VerticalRelativeFrom != "line" && !UsesModernNativeWordLayout(document)) {
+            anchor = new PdfCore.PdfCellAnchor { OutsideCell = true };
+            return true;
+        }
+        bool fromTop = layout.VerticalRelativeFrom is not ("paragraph" or "line");
+        OfficeXmlNode effects = drawing.Child(WordXml.Wp, "anchor").Child(WordXml.Wp, "effectExtent");
+        double Extent(string side) => Math.Max(0L, effects.Int64Attr(side) ?? 0L) / NativeEmusPerPoint;
+        anchor = new PdfCore.PdfCellAnchor {
+            Frame = layout.HorizontalRelativeFrom switch {
+                "page" => PdfCore.PdfCellAnchorFrame.Cell,
+                "leftMargin" or "insideMargin" or "outsideMargin" => PdfCore.PdfCellAnchorFrame.LeftMargin,
+                "rightMargin" => PdfCore.PdfCellAnchorFrame.RightMargin,
+                _ => PdfCore.PdfCellAnchorFrame.Content
+            },
+            Alignment = layout.HorizontalOffset.HasValue ? null : layout.HorizontalAlignment switch { "center" => .5D, "right" or "outside" => 1D, _ => 0D },
+            FromContentTop = fromTop,
+            Width = layout.WidthPoints, ExtentLeft = Extent("l"), ExtentTop = Extent("t"), ExtentRight = Extent("r")
+        };
+        layout = layout.PlacedInCell(layout.HorizontalOffset ?? OfficeLength.Zero, fromTop ? "paragraph" : layout.VerticalRelativeFrom,
+            layout.VerticalOffset ?? OfficeLength.Points(Extent("t")));
         return true;
     }
 
-    private static double GetNativeCellLeftMargin(WordDocument document, OfficeXmlNode cell) {
-        OfficeXmlNode table = cell.Ancestor(WordXml.W, "tbl"), properties = table.WChild("tblPr");
-        IReadOnlyList<OfficeXmlNode> styles = GetNativeTableStyleChain(document, properties.WChild("tblStyle").WAttr("val"));
-        return ReadNativeTableCellMarginDefault(cell.WChild("tcPr").WChild("tcMar")).Left ??
-            GetNativeConditionalCellLeftMargin(document, table, cell, styles) ??
-            ReadNativeTableCellMarginDefault(properties.WChild("tblCellMar")).Left ??
-            styles.Select(style => ReadNativeTableCellMarginDefault(style.WChild("tblPr").WChild("tblCellMar")).Left).LastOrDefault(value => value.HasValue) ??
-            (GetNativeStyleLookupCache(document)?.DefinesNormalTable == false ? NativeUndefinedTableCellMargin : 5.4D);
-    }
-
-    /// <summary>The left margin the table style gives the cell's row, column or band.</summary>
-    private static double? GetNativeConditionalCellLeftMargin(WordDocument document, OfficeXmlNode table, OfficeXmlNode cell, IReadOnlyList<OfficeXmlNode> styles) {
-        if (!styles.Any(style => style.WElements("tblStylePr").Any(part => part.WChild("tcPr").WChild("tcMar").WChild("left").Exists))) return null;
-        NativeStyleLookupCache cache = GetNativeStyleLookupCache(document)!;
-        NativeTableRowGroup? group = ActiveNativeTableRowGroup.Value;
-        if (cache.ConditionalCellMargins is not { } margins || margins.Table != table || margins.Group != group)
-            cache.ConditionalCellMargins = margins = new NativeConditionalCellMargins(table, group, ReadNativeConditionalCellLeftMargins(document, table));
-        return margins.Left.TryGetValue(cell, out double left) ? left : null;
-    }
-
-    /// <summary>The left margins a table style gives the cells of the table read last, so its drawings do not lay it out again each.</summary>
-    private sealed record NativeConditionalCellMargins(OfficeXmlNode Table, NativeTableRowGroup? Group, Dictionary<OfficeXmlNode, double> Left);
-
-    private static Dictionary<OfficeXmlNode, double> ReadNativeConditionalCellLeftMargins(WordDocument document, OfficeXmlNode table) {
-        var left = new Dictionary<OfficeXmlNode, double>();
-        WordTable view = document.ReadOnlyTableView(table);
-        TableLayout layout = TableLayoutCache.GetLayout(view);
-        var margins = new PdfCore.PdfTableStyle {
-            HeaderRowCount = GetNativeTableVisualHeaderRowCount(view, layout.Rows.Count, GetNativeTableRepeatedHeaderRowCount(view, layout.Rows.Count))
-        };
-        ApplyNativeTableConditionalPaddings(view, layout, GetNativeTableStyleDefaults(view, GetNativeDocumentDefaults(document), ignoreFallbackTableStyle: false), margins);
-        for (int row = 0; row < layout.Rows.Count; row++) {
-            int column = GetNativeTableRowStartColumn(layout, row);
-            foreach (WordTableCell candidate in layout.Rows[row]) {
-                if (margins.CellPaddings?.TryGetValue((row, column), out PdfCore.PdfCellPadding? padding) == true && padding.Left is { } value)
-                    left[candidate.Node()] = value.ToPoints();
-                if (!IsNativeHorizontalMergeContinuation(candidate)) column += GetNativeCellColumnSpan(candidate);
-            }
-        }
-        return left;
+    /// <summary>The paragraph or cell a drawing stands in. A drawing in a tracked change is a copy with its markup and is looked up by its source.</summary>
+    private static OfficeXmlNode GetNativeDrawingOwner(OfficeXmlNode drawing, string name) {
+        OfficeXmlNode owner = drawing.Ancestor(WordXml.W, name);
+        if (owner.Exists || CurrentNativeReviewMarkup is not { } markup) return owner;
+        OfficeXmlNode source = markup.GetRevisionSource(drawing.Ancestor(WordXml.W, "r"));
+        return source.Exists ? source.Ancestor(WordXml.W, name) : default;
     }
 
     /// <summary>True when every one of these boxes of a body table's cell is placed at its anchor.</summary>
@@ -120,10 +99,31 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>True for a floating drawing in a cell without tables, in a body table that no other table holds.</summary>
     private static bool FloatsInNativeCell(WordDocument document, OfficeXmlNode drawing) {
-        OfficeXmlNode cell = drawing.Ancestor(WordXml.W, "tc");
+        OfficeXmlNode cell = GetNativeDrawingOwner(drawing, "tc");
         OfficeXmlNode table = cell.IsNone ? cell : cell.Ancestor(WordXml.W, "tbl");
         return table.Exists && !WordRunFormatting.HoldsTable(cell) && table.Ancestor(WordXml.W, "tbl").IsNone &&
-            table.Ancestor(WordXml.W, "body").Exists && cell.WChild("tcPr").WChild("textDirection").IsNone && IsNativeCellFloatingDrawing(document, drawing);
+            table.Ancestor(WordXml.W, "body").Exists && cell.WChild("tcPr").WChild("textDirection").IsNone && IsNativeCellFloatingDrawing(document, drawing, out _);
+    }
+
+    /// <summary>Adds a drawing to the ones its paragraph floats, to be placed when the size of the cell is known.</summary>
+    private static bool TryAddNativeCellDrawing(PdfCore.PdfCellAnchor anchor, INativePdfFlow pdf, WordTableCell cell, WordParagraph paragraph, WordParagraph view,
+        OfficeXmlNode drawing, WordSection section, PdfCore.PdfParagraphStyle style, Func<WordParagraph, (int Level, string Marker)?>? getMarker,
+        NativeNoteNumbering? notes, WordPdfExportOptions? options, NativeDocumentDefaults defaults, NativeFontMap fontMap, ref int imageCount) {
+        IReadOnlyList<PdfCore.PdfCanvasItem> before = style.AnchoredCanvas?.Items ?? Array.Empty<PdfCore.PdfCanvasItem>();
+        if (!TryAddNativeCellDrawing(pdf, cell, paragraph, view, drawing, section, style, getMarker, notes, options, defaults, fontMap, ref imageCount)) return false;
+        var items = new List<PdfCore.PdfCanvasItem>(before);
+        foreach (PdfCore.PdfCanvasItem added in style.AnchoredCanvas!.Items.Skip(before.Count)) {
+            PdfCore.PdfCanvasItem item = added;
+            if (anchor.OutsideCell && item is PdfCore.PdfCanvasAnchoredImageItem { Exclusion: not null } wrapped) {
+                RecordNativeImageWrapApproximation(options, drawing, "table cell drawing",
+                    "The drawing was placed on the page, but the table that anchors it does not go around it.");
+                item = new PdfCore.PdfCanvasAnchoredImageItem(wrapped.SourceIdentity, wrapped.Content, wrapped.Width, wrapped.Height,
+                    wrapped.Position, exclusion: null) { FittedContent = wrapped.FittedContent };
+            }
+            items.Add(new PdfCore.PdfCanvasCellAnchorItem(item, anchor));
+        }
+        style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(items) { SpaceAbove = style.AnchoredCanvas.SpaceAbove };
+        return true;
     }
 
     private static bool TryAddNativeCellDrawing(INativePdfFlow pdf, WordTableCell cell, WordParagraph paragraph, WordParagraph view,

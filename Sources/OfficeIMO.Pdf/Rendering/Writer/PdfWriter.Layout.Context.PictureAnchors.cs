@@ -343,7 +343,7 @@ internal static partial class PdfWriter {
 
         private bool IsRowUnderRunningPicture(double top) =>
             ResolveTextRowFrame(currentOpts.MarginLeft.ToPoints(), width, top, currentOpts.DefaultFontSize.ToPoints(),
-                Math.Min(WordMinimumEmptyLineWidth, width), CurrentPictureExclusions().Where(picture => !IsOwnStory(picture))
+                Math.Min(MinimumTextGapWidth, width), CurrentPictureExclusions().Where(picture => !IsOwnStory(picture))
                     .Select(GetPictureTextExclusion).ToArray()).Gap > .001D;
 
         private double MeasurePictureParagraph(RichParagraphBlock paragraph, double frameX, double frameWidth,

@@ -1,6 +1,12 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
+    /// <summary>Word keeps the shading of a paragraph inside its cell, between the lines of a grid painted before it.</summary>
+    private static TableCellContentFrame GetTableCellShadingClip(PdfTableStyle style, TableCellContentFrame cell) {
+        double inset = style.BorderColor.HasValue ? style.BorderWidth.ToPoints() / 2D : 0D;
+        return inset <= 0D ? cell : new TableCellContentFrame(cell.Left + inset, cell.Top - inset, cell.Width - 2D * inset, cell.Height - 2D * inset);
+    }
+
     private sealed partial class LayoutContext {
         // The paragraph borders of the ordered cell being painted.
         private List<CellParagraphFrameBox>? orderedCellBorders;
@@ -64,12 +70,6 @@ internal static partial class PdfWriter {
         private void RenderTableCellParagraphBorders(TableCellTextLayout lines, int startLine, int lineCount, double left, double width, double top,
             TableCellContentFrame? clip) {
             foreach (CellParagraphFrameBox box in GetTableCellParagraphFrames(lines, startLine, lineCount, left, width, top)) PaintCellParagraphBorders(box, clip);
-        }
-
-        /// <summary>Word keeps the shading of a paragraph inside its cell, between the lines of a grid painted before it.</summary>
-        private static TableCellContentFrame GetTableCellShadingClip(PdfTableStyle style, TableCellContentFrame cell) {
-            double inset = style.BorderColor.HasValue ? style.BorderWidth.ToPoints() / 2D : 0D;
-            return inset <= 0D ? cell : new TableCellContentFrame(cell.Left + inset, cell.Top - inset, cell.Width - 2D * inset, cell.Height - 2D * inset);
         }
 
         private void PaintCellParagraphShading(CellParagraphFrameBox box, TableCellContentFrame? clip) {

@@ -38,7 +38,7 @@ public static partial class WordPdfConverterExtensions {
         if ((marginX || marginY || layout.HorizontalRelativeFrom is "leftMargin" or "rightMargin" ||
             layout.VerticalRelativeFrom is "topMargin" or "bottomMargin") && section == null) return false;
         // A flowing multi-column position needs the actual column chosen by pagination. In a table the cell is the column.
-        if (layout.HorizontalRelativeFrom == "column" && drawing.Ancestor(WordXml.W, "tc").IsNone && section?.Node().WChild("cols") is { IsNone: false } columns &&
+        if (layout.HorizontalRelativeFrom == "column" && GetNativeDrawingOwner(drawing, "tc").IsNone && section?.Node().WChild("cols") is { IsNone: false } columns &&
             (WordXml.ParseInt16(columns.WAttr("num")) > 1 || columns.Elements().Count() > 1)) return false;
         string? horizontal = marginX ? "margin" : layout.HorizontalRelativeFrom;
         string? vertical = paragraphY ? "paragraph" : layout.VerticalRelativeFrom;

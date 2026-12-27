@@ -63,14 +63,11 @@ internal static partial class PdfWriter {
             foreach (TextExclusionBounds picture in GetCurrentPictureTextExclusions()) yield return picture;
         }
 
-        /// <summary>The narrowest room beside an exclusion where Word still leaves an empty line.</summary>
-        private const double WordMinimumEmptyLineWidth = 18D;
-
         /// <summary>Lowers the flow position to where an empty line of this height stands clear of floating tables and wrapped pictures.</summary>
         private void ClearEmptyLineOfExclusions(double height, double frameX, double frameWidth) {
             if (height <= 0D || !HasTextExclusions) return;
             y -= ResolveFlowRowFrame(frameX, frameWidth, y, height,
-                Math.Min(WordMinimumEmptyLineWidth, frameWidth), GetCurrentTextExclusions().ToArray()).Gap;
+                Math.Min(MinimumTextGapWidth, frameWidth), GetCurrentTextExclusions().ToArray()).Gap;
         }
 
         /// <summary>
@@ -207,6 +204,9 @@ internal static partial class PdfWriter {
         private const double PolygonRowProbeStep = .25D;
         private const int MaximumPolygonRowProbes = 256;
 
+        /// <summary>The narrowest room beside a drawing that Word sets text or an empty line in, at any font size: a quarter of an inch.</summary>
+        private const double MinimumTextGapWidth = 18D;
+
         /// <summary>
         /// Returns the row's free intervals when one fits, else null with the next row top worth trying:
         /// the bottom of a rectangular exclusion, or the next point where a wrap polygon's extent changes.
@@ -238,6 +238,8 @@ internal static partial class PdfWriter {
                 nextBoundary = Math.Max(nextBoundary, region.Bottom);
                 intervals = SubtractTextExclusion(intervals, excludedLeft, excludedRight);
             }
+            // A row that nothing obstructs keeps its only interval, however narrow its column is.
+            if (!double.IsNegativeInfinity(nextBoundary)) intervals.RemoveAll(slot => slot.Width + RichTextWidthTolerance < MinimumTextGapWidth);
             if (minimumWidth <= 0D || minimumWidth + indent > width) return intervals.Count > 0 ? intervals : null;
             bool indented = indent <= 0D;
             foreach (RichTextInterval slot in intervals) {

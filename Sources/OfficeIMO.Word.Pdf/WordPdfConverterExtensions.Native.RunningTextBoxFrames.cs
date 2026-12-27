@@ -496,7 +496,7 @@ public static partial class WordPdfConverterExtensions {
         if (bodyBox && layout.VerticalRelativeFrom == "line" && HasNativeLineContentBefore(box.Document, drawing)) return false;
         // In a body with several columns a column-relative position needs the column pagination chooses.
         // Headers and footers span the margins, so there the column is the margin. In a table the cell is the column.
-        if (layout.HorizontalRelativeFrom == "column" && bodyBox && drawing.Ancestor(WordXml.W, "tc").IsNone &&
+        if (layout.HorizontalRelativeFrom == "column" && bodyBox && GetNativeDrawingOwner(drawing, "tc").IsNone &&
             section.Node().WChild("cols") is { IsNone: false } columns &&
             (WordXml.ParseInt16(columns.WAttr("num")) > 1 || columns.Elements().Count() > 1)) return false;
         string? horizontalReference = layout.HorizontalRelativeFrom == "column" ? "margin" : layout.HorizontalRelativeFrom;

@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         // The drawings anchored to the paragraphs of the ordered cell being painted.
-        private List<(PdfCanvasBlock Canvas, double Left, double Top, double SpaceBefore,
+        private List<(PdfCanvasBlock Canvas, double Left, double Top, double SpaceBefore, double Rise,
             IReadOnlyList<List<RichSeg>> Lines, IReadOnlyList<double> Heights)>? orderedCellCanvases;
 
         /// <summary>Paints an already accepted contained fragment inside the outer cell's physical frame.</summary>
@@ -58,10 +58,10 @@ internal static partial class PdfWriter {
                 clip.Width, clip.Height, imagesOnly: !cut);
             // Drawings that float beside the text can reach past the cell, so its edges do not cut them.
             foreach (var floating in ownCanvases) {
-                double? previous = paragraphCanvasLeft;
-                paragraphCanvasLeft = floating.Left;
+                var previous = (paragraphCanvasLeft, paragraphCanvasCell);
+                (paragraphCanvasLeft, paragraphCanvasCell) = (floating.Left, new(GetTableCellAnchorArea(cell, prepared.Width), textTop, top, floating.Rise));
                 try { RenderParagraphCanvasBesideLines(floating.Lines, floating.Heights, () => RenderParagraphCanvas(floating.Canvas, floating.Top, floating.SpaceBefore)); }
-                finally { paragraphCanvasLeft = previous; }
+                finally { (paragraphCanvasLeft, paragraphCanvasCell) = previous; }
             }
             annotationStart = currentPage.Annotations.Count;
             if (first && cell.AnchoredImages.Count > 0) RenderTableCellAnchoredImages(cell, left + padLeft, textTop, structure);

@@ -19,6 +19,9 @@ internal static partial class PdfWriter {
                     case PdfCanvasInFrontOfTextItem inFrontOfText:
                         RenderInFrontOfTextCanvas(inFrontOfText);
                         break;
+                    case PdfCanvasCellAnchorItem cellAnchor:
+                        RenderCellAnchoredDrawing(cellAnchor);
+                        break;
                     case PdfCanvasParagraphAnchorItem paragraphAnchor:
                         RenderCanvasEffect(new PdfCanvasEffectItem(paragraphAnchor.Items,
                             OfficeTransform.Translate(0D, currentOpts.PageHeight.ToPoints() - (paragraphAnchor.FromFirstLine

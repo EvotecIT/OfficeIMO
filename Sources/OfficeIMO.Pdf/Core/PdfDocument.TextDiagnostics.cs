@@ -437,6 +437,9 @@ public sealed partial class PdfDocument {
                 case PdfCanvasFigureItem figure:
                     AnalyzeCanvasItems(figure.Items, options, defaultFont, diagnostics, new CanvasLocation(locationPrefix, "PdfCanvasFigure", itemIndex), cancellationToken);
                     break;
+                case PdfCanvasCellAnchorItem cellAnchor:
+                    AnalyzeCanvasItems(cellAnchor.Items, options, defaultFont, diagnostics, new CanvasLocation(locationPrefix, "PdfCanvasCellAnchor", itemIndex), cancellationToken);
+                    break;
                 case PdfCanvasParagraphAnchorItem paragraphAnchor:
                     AnalyzeCanvasItems(paragraphAnchor.Items, options, defaultFont, diagnostics, new CanvasLocation(locationPrefix, "PdfCanvasParagraphAnchor", itemIndex), cancellationToken);
                     break;
