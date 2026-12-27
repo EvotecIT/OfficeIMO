@@ -31,12 +31,13 @@ public static partial class XpsPdfExtensions {
         var structure = pdfOptions.TaggedStructureMode == PdfTaggedStructureMode.CatalogMarkers ? new XpsPdfLogicalStructure(document, cancellationToken) : null;
         pdfOptions.TaggedStructureMode = structure?.HasNativeStructure == true ? PdfTaggedStructureMode.CatalogMarkers : PdfTaggedStructureMode.None;
         var pdf = PdfDocument.CreateForImportedLayout(pdfOptions);
+        var images = new XpsImageCache();
         long projectedSvgCharacters = 0, projectedPathCommands = 0;
         pdf.Compose(builder => {
             for (int pageIndex = 0; pageIndex < document.Pages.Count; pageIndex++) {
                 var page = document.Pages[pageIndex];
                 cancellationToken.ThrowIfCancellationRequested();
-                var projection = new XpsSvgConverter(page, cancellationToken, explicitPageLinks: true, nativeDrawing: true).Convert(false);
+                var projection = new XpsSvgConverter(page, cancellationToken, explicitPageLinks: true, nativeDrawing: true, images: images).Convert(false);
                 if (projection.Svg.Length > options.MaxSvgCharacters - projectedSvgCharacters)
                     throw new OfficeLimitExceededException(OfficeLimitOwners.Xps, "MaxSvgCharacters", options.MaxSvgCharacters, message: "XPS PDF projection exceeds MaxSvgCharacters.");
                 if (projection.PathCommands > options.MaxPathCommands - projectedPathCommands)

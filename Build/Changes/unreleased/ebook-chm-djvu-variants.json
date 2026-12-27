@@ -1,0 +1,13 @@
+{
+  "kind": "fixed",
+  "pr": 4954,
+  "packages": [
+    "OfficeIMO.Fb2",
+    "OfficeIMO.Epub",
+    "OfficeIMO.Reader.Epub",
+    "OfficeIMO.Mobi",
+    "OfficeIMO.Chm",
+    "OfficeIMO.DjVu"
+  ],
+  "description": "FictionBook pictures labelled `image/jpg` are kept, DjVu books with shared annotations open, and the `MaxEntryBytes` limit for CHM applies to the files of the book and not to the compressed section that holds them. KF8 drawings with element names that XML does not allow convert, a FictionBook over its XML node limit is refused with `OfficeLimitExceededException`, and very long EPUB base paths and chapter titles and CHM topic titles are limited."
+}

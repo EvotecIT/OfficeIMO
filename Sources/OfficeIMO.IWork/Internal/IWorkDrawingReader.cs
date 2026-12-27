@@ -169,7 +169,8 @@ internal static class IWorkDrawingReader {
                 || !lookup.DataEntries.TryGetValue(dataIdentifier, out DataEntry? candidateData)) continue;
             string candidatePath = "Data/" + candidateData.StoredFileName;
             if (!lookup.PackageEntries.TryGetValue(candidatePath,
-                    out IWorkPackageEntry? candidateEntry)) continue;
+                    out IWorkPackageEntry? candidateEntry)
+                || lookup.UnreadableImages.ContainsKey(candidatePath)) continue;
             string candidateMediaType = MediaType(candidateEntry.Path, candidateEntry.Bytes);
             if (!IsEditableOwnerImageMediaType(candidateMediaType)) continue;
             (int? candidateWidth, int? candidateHeight) = IWorkImageInfo.Read(
@@ -178,6 +179,8 @@ internal static class IWorkDrawingReader {
                 source.CancellationToken);
             projectionBudget.AddDecodedImageBytes(candidateDecodedBytes);
             if (!candidateWidth.HasValue || !candidateHeight.HasValue) {
+                // Nothing was charged for it, so the next object that names it must not check it again.
+                if (candidateDecodedBytes == 0) lookup.UnreadableImages.TryAdd(candidatePath, true);
                 continue;
             }
             resolved = (candidateData, candidateEntry, candidateMediaType,
@@ -357,5 +360,6 @@ internal static class IWorkDrawingReader {
         internal IReadOnlyDictionary<string, IWorkPackageEntry> PackageEntries { get; }
         internal ISet<ulong> DuplicateDataIdentifiers { get; }
         internal bool IsMetadataComplete { get; }
+        internal System.Collections.Concurrent.ConcurrentDictionary<string, bool> UnreadableImages { get; } = new(StringComparer.Ordinal);
     }
 }

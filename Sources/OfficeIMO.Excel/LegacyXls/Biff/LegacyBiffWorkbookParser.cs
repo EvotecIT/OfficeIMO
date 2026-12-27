@@ -251,6 +251,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 }
             }
 
+            RequireSeparateSheetStreams(workbookStream, workbook, options.CancellationToken);
             int[] worksheetIndexMap = MoveDialogSheetsToUnsupported(workbookStream, workbook, options);
             RemapDefinedNameLocalSheetIndexes(workbook, worksheetIndexMap);
             IReadOnlyList<string> sheetNames = CreateFormulaSheetNameMap(workbook, boundSheetNames);
@@ -1289,6 +1290,30 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     recordOffset: record.Offset,
                     recordType: record.Type));
                 return null;
+            }
+        }
+
+        /// <summary>
+        /// Walks the record headers of every sheet. A file stores each sheet once, so walking much more than the stream
+        /// holds means that the sheet offsets point into each other.
+        /// </summary>
+        private static void RequireSeparateSheetStreams(byte[] workbookStream, LegacyXlsWorkbook workbook, CancellationToken cancellationToken) {
+            long remaining = 1024L * 1024 + 4L * workbookStream.Length;
+            IEnumerable<int> offsets = workbook.Worksheets.Select(sheet => sheet.StreamOffset)
+                .Concat(workbook.ChartSheets.Select(sheet => sheet.StreamOffset))
+                .Concat(workbook.UnsupportedSheets.Select(sheet => sheet.StreamOffset));
+            foreach (int start in offsets) {
+                cancellationToken.ThrowIfCancellationRequested();
+                int nested = 0;
+                for (int offset = start; offset >= 0 && offset <= workbookStream.Length - 4;) {
+                    ushort type = BiffRecordReader.ReadUInt16(workbookStream, offset);
+                    int size = 4 + BiffRecordReader.ReadUInt16(workbookStream, offset + 2);
+                    remaining -= size;
+                    if (remaining < 0) throw new InvalidDataException("The sheets of the XLS workbook share the same records.");
+                    if (type == (ushort)BiffRecordType.Bof && offset != start) nested++;
+                    else if (type == (ushort)BiffRecordType.Eof && nested-- == 0) break;
+                    offset += size;
+                }
             }
         }
 

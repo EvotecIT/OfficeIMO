@@ -52,6 +52,9 @@ internal static partial class EpubReader {
         return map;
     }
 
+    // A book has one package document, or a few for other renditions.
+    private const int MaxPackageAttempts = 32;
+
     private static EpubPackage? TryReadPackage(
         Dictionary<string, ZipArchiveEntry> entryIndex,
         EpubLoadOptions options,
@@ -69,7 +72,8 @@ internal static partial class EpubReader {
                     rootfile.FullPath);
                 continue;
             }
-            attemptedPaths.Add(rootfile.FullPath);
+            if (!attemptedPaths.Add(rootfile.FullPath)) continue;
+            if (attemptedPaths.Count > MaxPackageAttempts) break;
             EpubPackage? package = TryParsePackageEntry(opfEntry, rootfile.FullPath, options, diagnostics, cancellationToken);
             if (package == null) continue;
 
@@ -81,6 +85,7 @@ internal static partial class EpubReader {
             .Where(path => path.EndsWith(".opf", StringComparison.OrdinalIgnoreCase) && !attemptedPaths.Contains(path))
             .OrderBy(static path => path, StringComparer.Ordinal)) {
             cancellationToken.ThrowIfCancellationRequested();
+            if (!attemptedPaths.Add(opfPath) || attemptedPaths.Count > MaxPackageAttempts) break;
             EpubPackage? package = TryParsePackageEntry(entryIndex[opfPath], opfPath, options, diagnostics, cancellationToken);
             if (package == null) continue;
 

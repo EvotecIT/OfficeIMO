@@ -43,7 +43,7 @@ internal static partial class EpubReaderAdapter {
             int chunkPart = chunks.Count;
             string markdown = htmlChunk.Markdown ?? htmlChunk.Text;
             if (chunkPart == 0) {
-                markdown = BuildMarkdown(chapter.Title, markdown);
+                markdown = BuildMarkdown(ChapterTitle(chapter), markdown);
             }
 
             var chunk = new ReaderChunk {
@@ -54,7 +54,7 @@ internal static partial class EpubReaderAdapter {
                     virtualPath,
                     firstBlockIndex + chunkPart,
                     chapter.Order > 0 ? chapter.Order - 1 : null,
-                    chapter.Title),
+                    ChapterTitle(chapter)),
                 Text = htmlChunk.Text,
                 Markdown = markdown,
                 Tables = htmlChunk.Tables,
@@ -124,7 +124,7 @@ internal static partial class EpubReaderAdapter {
         ReaderInputKind kind,
         IEnumerable<string>? warnings) {
         string virtualPath = BuildVirtualPath(source.Path, chapter.Path);
-        string? displayHeading = string.IsNullOrWhiteSpace(chapter.Title) ? null : chapter.Title!.Trim();
+        string? displayHeading = string.IsNullOrWhiteSpace(ChapterTitle(chapter)) ? null : ChapterTitle(chapter)!.Trim();
         var location = new ReaderLocation {
             Path = virtualPath,
             BlockIndex = blockIndex,
@@ -138,13 +138,17 @@ internal static partial class EpubReaderAdapter {
             Kind = kind,
             Location = location,
             Text = string.Empty,
-            Markdown = BuildMarkdown(chapter.Title, string.Empty),
+            Markdown = BuildMarkdown(ChapterTitle(chapter), string.Empty),
             Warnings = warnings?.Distinct(StringComparer.Ordinal).ToArray()
         };
         EnrichChunk(chunk, source, options.ComputeHashes);
         ApplyVirtualSourceMetadata(chunk, virtualPath, options.ComputeHashes);
         return chunk;
     }
+
+    // Every chunk of the chapter repeats its title, so a title longer than any real heading is shortened.
+    private static string? ChapterTitle(EpubChapter chapter) =>
+        chapter.Title is { Length: > 1024 } title ? title.Substring(0, char.IsHighSurrogate(title[1023]) ? 1023 : 1024) : chapter.Title;
 
     private static ReaderLocation MapStructuredChapterLocation(
         ReaderLocation source,

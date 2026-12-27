@@ -193,6 +193,7 @@ namespace OfficeIMO.Visio {
                 return;
             }
 
+            double[] basis = new double[curve.Degree + 1];
             for (int spanIndex = curve.Degree; spanIndex < curve.ControlPoints.Count; spanIndex++) {
                 double spanStart = curve.Knots[spanIndex];
                 double spanEnd = curve.Knots[spanIndex + 1];
@@ -204,7 +205,7 @@ namespace OfficeIMO.Visio {
                     double t = spanIndex == curve.ControlPoints.Count - 1 && segment == ArcSegmentCount
                         ? end
                         : spanStart + ((spanEnd - spanStart) * segment / ArcSegmentCount);
-                    (double X, double Y) point = EvaluateNurbs(curve, t);
+                    (double X, double Y) point = EvaluateNurbs(curve, spanIndex, t, basis);
                     if (!NearlyEqual(path[path.Count - 1], point)) {
                         path.Add(point);
                     }
@@ -212,13 +213,14 @@ namespace OfficeIMO.Visio {
             }
         }
 
-        private static (double X, double Y) EvaluateNurbs(NurbsCurve curve, double t) {
+        private static (double X, double Y) EvaluateNurbs(NurbsCurve curve, int spanIndex, double t, double[] basis) {
             double weightedX = 0D;
             double weightedY = 0D;
             double denominator = 0D;
-            for (int i = 0; i < curve.ControlPoints.Count; i++) {
-                double basis = EvaluateBasis(i, curve.Degree, t, curve.Knots, curve.ControlPoints.Count);
-                double weightedBasis = basis * curve.Weights[i];
+            int first = EvaluateBasis(curve, spanIndex, t, basis);
+            for (int slot = 0; slot < basis.Length; slot++) {
+                int i = first + slot;
+                double weightedBasis = basis[slot] * curve.Weights[i];
                 weightedX += curve.ControlPoints[i].X * weightedBasis;
                 weightedY += curve.ControlPoints[i].Y * weightedBasis;
                 denominator += weightedBasis;
@@ -231,25 +233,33 @@ namespace OfficeIMO.Visio {
             return (weightedX / denominator, weightedY / denominator);
         }
 
-        private static double EvaluateBasis(int index, int degree, double t, List<double> knots, int controlPointCount) {
-            if (degree == 0) {
-                bool insideSpan = knots[index] <= t && t < knots[index + 1];
-                bool lastKnot = Math.Abs(t - knots[controlPointCount]) <= 1e-9 && index == controlPointCount - 1;
-                return insideSpan || lastKnot ? 1D : 0D;
+        /// <summary>
+        /// Fills the basis functions that are not zero at <paramref name="t"/>, building each degree from the one below it,
+        /// and returns the control point the first one belongs to.
+        /// </summary>
+        private static int EvaluateBasis(NurbsCurve curve, int spanIndex, double t, double[] basis) {
+            List<double> knots = curve.Knots;
+            int last = curve.ControlPoints.Count - 1;
+            if (Math.Abs(t - knots[last + 1]) <= 1e-9) spanIndex = last;
+            else while (spanIndex < last && knots[spanIndex + 1] <= t) spanIndex++;
+
+            Array.Clear(basis, 0, basis.Length);
+            basis[curve.Degree] = 1D;
+            for (int degree = 1; degree <= curve.Degree; degree++) {
+                // Slot i holds the function of control point spanIndex - curve.Degree + i.
+                for (int slot = curve.Degree - degree; slot <= curve.Degree; slot++) {
+                    int index = spanIndex - curve.Degree + slot;
+                    double value = 0D;
+                    double leftDenominator = knots[index + degree] - knots[index];
+                    if (Math.Abs(leftDenominator) > 1e-12) value += (t - knots[index]) / leftDenominator * basis[slot];
+                    double rightDenominator = knots[index + degree + 1] - knots[index + 1];
+                    if (slot < curve.Degree && Math.Abs(rightDenominator) > 1e-12)
+                        value += (knots[index + degree + 1] - t) / rightDenominator * basis[slot + 1];
+                    basis[slot] = value;
+                }
             }
 
-            double value = 0D;
-            double leftDenominator = knots[index + degree] - knots[index];
-            if (Math.Abs(leftDenominator) > 1e-12) {
-                value += ((t - knots[index]) / leftDenominator) * EvaluateBasis(index, degree - 1, t, knots, controlPointCount);
-            }
-
-            double rightDenominator = knots[index + degree + 1] - knots[index + 1];
-            if (Math.Abs(rightDenominator) > 1e-12) {
-                value += ((knots[index + degree + 1] - t) / rightDenominator) * EvaluateBasis(index + 1, degree - 1, t, knots, controlPointCount);
-            }
-
-            return value;
+            return spanIndex - curve.Degree;
         }
 
         private static void AppendEllipse(

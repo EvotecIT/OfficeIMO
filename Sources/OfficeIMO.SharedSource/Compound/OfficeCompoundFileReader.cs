@@ -603,39 +603,42 @@ namespace OfficeIMO.Core.Internal {
             string[]? knownPaths,
             ref long pathCharacters,
             CancellationToken cancellationToken) {
-            cancellationToken.ThrowIfCancellationRequested();
             if (depth > 256) throw new InvalidDataException("Compound directory tree exceeds the supported depth.");
-            if (entryId == FreeSect) return;
-            // A link out of range or back to a visited entry is the linking entry's fault.
-            if (entryId >= entries.Count) {
-                MarkInvalidTreeEntry(ref invalidTreeEntry, linkOwner);
-                return;
-            }
-
-            DirectoryEntry entry = entries[(int)entryId];
-            if (visited[entry.Index]) {
-                MarkInvalidTreeEntry(ref invalidTreeEntry, linkOwner);
-                return;
-            }
-            visited[entry.Index] = true;
-            if ((entry.ObjectType != 1 && entry.ObjectType != 2) || string.IsNullOrEmpty(entry.Name)
-                || (entry.ObjectType == 2 && entry.ChildId != FreeSect)) {
-                MarkInvalidTreeEntry(ref invalidTreeEntry, entry.Index);
-            }
-
-            TraverseDirectoryTree(entries, entry.LeftSiblingId, entry.Index, parentPath,
-                result, visited, ref invalidTreeEntry, depth + 1, knownPaths, ref pathCharacters, cancellationToken);
-            if (entry.ObjectType != 0 && !string.IsNullOrEmpty(entry.Name)) {
-                string path = GetEntryPath(parentPath, entry, knownPaths, ref pathCharacters);
-                result.Add(CreateCompoundEntry(entry, path, directoryOrder: result.Count));
-                if (entry.ObjectType == 1 || entry.ObjectType == 5) {
-                    TraverseDirectoryTree(entries, entry.ChildId, entry.Index, path,
-                        result, visited, ref invalidTreeEntry, depth + 1, knownPaths, ref pathCharacters, cancellationToken);
+            // Some writers chain the entries of a storage through their right links, so only other links nest.
+            while (true) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (entryId == FreeSect) return;
+                // A link out of range or back to a visited entry is the linking entry's fault.
+                if (entryId >= entries.Count) {
+                    MarkInvalidTreeEntry(ref invalidTreeEntry, linkOwner);
+                    return;
                 }
-            }
 
-            TraverseDirectoryTree(entries, entry.RightSiblingId, entry.Index, parentPath,
-                result, visited, ref invalidTreeEntry, depth + 1, knownPaths, ref pathCharacters, cancellationToken);
+                DirectoryEntry entry = entries[(int)entryId];
+                if (visited[entry.Index]) {
+                    MarkInvalidTreeEntry(ref invalidTreeEntry, linkOwner);
+                    return;
+                }
+                visited[entry.Index] = true;
+                if ((entry.ObjectType != 1 && entry.ObjectType != 2) || string.IsNullOrEmpty(entry.Name)
+                    || (entry.ObjectType == 2 && entry.ChildId != FreeSect)) {
+                    MarkInvalidTreeEntry(ref invalidTreeEntry, entry.Index);
+                }
+
+                TraverseDirectoryTree(entries, entry.LeftSiblingId, entry.Index, parentPath,
+                    result, visited, ref invalidTreeEntry, depth + 1, knownPaths, ref pathCharacters, cancellationToken);
+                if (entry.ObjectType != 0 && !string.IsNullOrEmpty(entry.Name)) {
+                    string path = GetEntryPath(parentPath, entry, knownPaths, ref pathCharacters);
+                    result.Add(CreateCompoundEntry(entry, path, directoryOrder: result.Count));
+                    if (entry.ObjectType == 1 || entry.ObjectType == 5) {
+                        TraverseDirectoryTree(entries, entry.ChildId, entry.Index, path,
+                            result, visited, ref invalidTreeEntry, depth + 1, knownPaths, ref pathCharacters, cancellationToken);
+                    }
+                }
+
+                entryId = entry.RightSiblingId;
+                linkOwner = entry.Index;
+            }
         }
 
         /// <summary>Joins an entry to its storage, reusing the path found by an earlier traversal when it is the same one.</summary>
@@ -670,32 +673,33 @@ namespace OfficeIMO.Core.Internal {
             int depth,
             ref long pathCharacters,
             CancellationToken cancellationToken) {
-            cancellationToken.ThrowIfCancellationRequested();
             if (depth > 256) throw new InvalidDataException("Compound directory tree exceeds the supported depth.");
-            if (entryId == FreeSect || entryId == EndOfChain || entryId >= entries.Count) {
-                return;
-            }
-
-            DirectoryEntry entry = entries[(int)entryId];
-            if (visited[entry.Index]) {
-                return;
-            }
-            visited[entry.Index] = true;
-
-            TraverseDirectoryTree(entries, entry.LeftSiblingId, parentPath,
-                result, storagePaths, visited, depth + 1, ref pathCharacters, cancellationToken);
-            if (entry.ObjectType != 0 && !string.IsNullOrEmpty(entry.Name)) {
-                string path = string.IsNullOrEmpty(parentPath) ? entry.Name : JoinPath(parentPath, entry.Name, ref pathCharacters);
-                result[entry.Index] = path;
-                if (entry.ObjectType == 1 || entry.ObjectType == 5) {
-                    storagePaths.Add(path);
-                    TraverseDirectoryTree(entries, entry.ChildId, path,
-                        result, storagePaths, visited, depth + 1, ref pathCharacters, cancellationToken);
+            while (true) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (entryId == FreeSect || entryId == EndOfChain || entryId >= entries.Count) {
+                    return;
                 }
-            }
 
-            TraverseDirectoryTree(entries, entry.RightSiblingId, parentPath,
-                result, storagePaths, visited, depth + 1, ref pathCharacters, cancellationToken);
+                DirectoryEntry entry = entries[(int)entryId];
+                if (visited[entry.Index]) {
+                    return;
+                }
+                visited[entry.Index] = true;
+
+                TraverseDirectoryTree(entries, entry.LeftSiblingId, parentPath,
+                    result, storagePaths, visited, depth + 1, ref pathCharacters, cancellationToken);
+                if (entry.ObjectType != 0 && !string.IsNullOrEmpty(entry.Name)) {
+                    string path = string.IsNullOrEmpty(parentPath) ? entry.Name : JoinPath(parentPath, entry.Name, ref pathCharacters);
+                    result[entry.Index] = path;
+                    if (entry.ObjectType == 1 || entry.ObjectType == 5) {
+                        storagePaths.Add(path);
+                        TraverseDirectoryTree(entries, entry.ChildId, path,
+                            result, storagePaths, visited, depth + 1, ref pathCharacters, cancellationToken);
+                    }
+                }
+
+                entryId = entry.RightSiblingId;
+            }
         }
 
         private static uint[] BytesToUInt32Array(byte[] bytes, CancellationToken cancellationToken = default) =>

@@ -15,6 +15,10 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
         private LegacyDocDocxPart? _comments;
         private OfficeXmlTree? _commentsExtended;
         private int _lastCommentId;
+        private long _lastFootnoteId = -1;
+        private long _lastEndnoteId = -1;
+        private readonly Dictionary<LegacyDocPicture, string> _pictureParts = new();
+        private readonly Dictionary<(string Part, LegacyDocPicture Picture), string> _pictureRelationships = new();
         private uint _lastCommentParagraphId;
         private uint _lastDrawingId;
 
@@ -38,17 +42,20 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             OfficeXmlTree notesTree = part.Tree;
             string noteName = endnote ? "endnote" : "footnote";
             string referenceStyle = endnote ? "EndnoteReference" : "FootnoteReference";
-            long highestId = 0;
-            List<int> existing = Elements(notesTree, notesTree.Root, noteName);
-            if (existing.Count == 0) {
-                highestId = 1;
-            } else {
+            long highestId = endnote ? _lastEndnoteId : _lastFootnoteId;
+            if (highestId < 0) {
+                // The writer adds every later note itself, so only the notes of the template are looked at.
+                List<int> existing = Elements(notesTree, notesTree.Root, noteName);
+                highestId = existing.Count == 0 ? 1 : 0;
                 foreach (int note in existing) {
                     if (long.TryParse(Get(notesTree, note, "id"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long id)) highestId = Math.Max(highestId, id);
                 }
             }
 
-            string noteId = Text(highestId <= 0 ? 1 : highestId + 1);
+            highestId = highestId <= 0 ? 1 : highestId + 1;
+            if (endnote) _lastEndnoteId = highestId;
+            else _lastFootnoteId = highestId;
+            string noteId = Text(highestId);
 
             // The reference in the story.
             OfficeXmlTree tree = target.Tree;
@@ -207,11 +214,18 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
                 if (format == OfficeImageFormat.Unknown) throw new InvalidDataException("The stream does not contain a supported image payload.");
             }
             string contentType = OfficeImageInfo.GetContentType(format);
-            string partName = _package.FreePartName("/media/image", ImageExtension(contentType));
-            // Image parts are typed by a default content type for their extension, not an override.
-            _package.AddDefaultContentType(partName.Substring(partName.LastIndexOf('.') + 1), contentType);
-            _package.CreateBinaryPart(partName, contentType: null, picture.ImageBytes);
-            string relationshipId = _package.AddRelationship(part.Name, WordPackageView.ImageRelationshipType, partName, id: OfficeOpcEditablePackage.RandomRelationshipId());
+            // A picture the file stores once and shows several times is one image part.
+            if (!_pictureParts.TryGetValue(picture, out string? partName)) {
+                partName = _package.FreePartName("/media/image", ImageExtension(contentType));
+                // Image parts are typed by a default content type for their extension, not an override.
+                _package.AddDefaultContentType(partName.Substring(partName.LastIndexOf('.') + 1), contentType);
+                _package.CreateBinaryPart(partName, contentType: null, picture.ImageBytes);
+                _pictureParts.Add(picture, partName);
+            }
+            if (!_pictureRelationships.TryGetValue((part.Name, picture), out string? relationshipId)) {
+                relationshipId = _package.AddRelationship(part.Name, WordPackageView.ImageRelationshipType, partName, id: OfficeOpcEditablePackage.RandomRelationshipId());
+                _pictureRelationships.Add((part.Name, picture), relationshipId);
+            }
             long width = (long)Math.Round(picture.WidthPixels * 9525.0);
             long height = (long)Math.Round(picture.HeightPixels * 9525.0);
             uint documentPropertiesId = ++_lastDrawingId;
