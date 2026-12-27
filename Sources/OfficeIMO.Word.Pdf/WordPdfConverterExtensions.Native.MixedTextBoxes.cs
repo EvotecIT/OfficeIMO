@@ -62,8 +62,8 @@ public static partial class WordPdfConverterExtensions {
                             runningStory: defaults.RunningContentContext != null,
                             layOutText: CreateNativeGroupTextLayout(pdf, defaults.RunningContentSection ?? paragraph.GetBodySection(), getMarker, notes, options, defaults, fontMap));
                         if (groupStyle.AnchoredCanvas != null) {
-                            pdf.Paragraph(builder => builder.AddLineBreak().FontSize(global::OfficeIMO.OfficeLength.Points(ResolveNativeParagraphFontSize(paragraph,
-                                defaults, GetNativeParagraphStyleDefaults(paragraph)))), style: groupStyle);
+                            pdf.Paragraph(builder => builder.AddRuns(new[] { CreateNativeParagraphMarkStrut(paragraph, NativeTableStyleDefaults.Empty,
+                                defaults, fontMap) }), style: groupStyle);
                             emittedOwnParagraph = true;
                         }
                         continue;

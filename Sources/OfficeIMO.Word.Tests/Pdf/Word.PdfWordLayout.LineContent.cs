@@ -26,6 +26,26 @@ public sealed partial class WordPdfWordLayoutTests {
         else Assert.NotEmpty(Painted(pdf, 1, 0D, 0D, 1D));
     }
 
+    // The line of a paragraph that only anchors a text box has the font of the paragraph mark. The text of the box is not its text.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_ParagraphWithOnlyATextBoxHasTheLineOfItsMark(bool header) {
+        double Next(string anchor) {
+            string paragraph = "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"360\" w:lineRule=\"auto\"/><w:rPr><w:rFonts w:ascii=\"Tall Face\" w:hAnsi=\"Tall Face\"/><w:sz w:val=\"40\"/></w:rPr></w:pPr>" + anchor + "</w:p>";
+            string story = paragraph + Line(Exact20, "NEXT");
+            using WordDocument document = header ? Load(Paragraph("BODY", 240), story) : Load(story);
+            var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+            foreach ((string name, short ascent) in new[] { ("Tall Face", (short)1500), ("Low Face", (short)700) })
+                options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(name, ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(ascent, -300, 0, 300, Enumerable.Range(32, 95).ToArray())));
+            using PdfPigDocument pdf = Export(document, options);
+            return Baseline(pdf, "NEXT");
+        }
+        const string font = "<w:rPr><w:rFonts w:ascii=\"Low Face\" w:hAnsi=\"Low Face\"/><w:sz w:val=\"20\"/></w:rPr>";
+        string box = "<w:r>" + font + AnchoredShape(7, 0, 60D, "FFFFFF", $"<w:p><w:r>{font}<w:t>BOX</w:t></w:r></w:p>", "t") + "</w:r>";
+        Assert.Equal(Next(string.Empty), Next(box), 0.1D);
+    }
+
     // A content control bound to a property shows its tracked text as typed, not the value of the property.
     [Theory]
     [InlineData("ins", "t")]
