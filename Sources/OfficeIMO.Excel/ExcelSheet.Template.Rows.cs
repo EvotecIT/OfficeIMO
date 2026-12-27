@@ -56,8 +56,6 @@ namespace OfficeIMO.Excel {
                 throw new ArgumentOutOfRangeException(nameof(options), "The repeated rows must fit inside Excel's worksheet row limit.");
             }
 
-            foreach (Dictionary<string, object?> binding in rowBindings) AddTemplateListCounts(binding);
-
             int replacements = 0;
             WriteLockConditional(() => {
                 MaterializeDeferredDataSetImportIfNeeded();
@@ -65,6 +63,7 @@ namespace OfficeIMO.Excel {
                 for (int index = 0; index < rowCount; index++) bounds[index] = GetTemplateRowBounds(templateRow + index);
                 if (bounds.All(static row => row == null)) return;
 
+                AddTemplateListCounts(templateRow, rowCount, rowBindings);
                 IReadOnlyList<TemplateRowGroup> groups = FindTemplateRowGroups(templateRow, rowCount, rowBindings);
                 List<IReadOnlyDictionary<string, object?>?>[][] lines = rowBindings
                     .Select(binding => groups.Select(group => BindTemplateLines(binding, group.ListName, bindLine)).ToArray())
@@ -194,11 +193,24 @@ namespace OfficeIMO.Excel {
         private static bool IsTemplateList(object? value) =>
             value is System.Collections.IEnumerable and not (string or byte[] or System.Collections.IDictionary or IDictionary<string, object?>);
 
-        /// <summary>Gives arrays and lists in dictionaries the Count marker that list properties of objects have.</summary>
-        private static void AddTemplateListCounts(Dictionary<string, object?> binding) {
-            foreach (KeyValuePair<string, object?> value in binding.ToList()) {
-                if (IsTemplateList(value.Value) && value.Value is System.Collections.ICollection list && !binding.ContainsKey(value.Key + ".Count")) {
-                    binding.Add(value.Key + ".Count", list.Count);
+        /// <summary>
+        /// Gives the lists that the template uses the Count marker where they have none of their own. A sequence without a count
+        /// is read once into a list, which then takes its place.
+        /// </summary>
+        private void AddTemplateListCounts(int templateRow, int rowCount, IReadOnlyList<Dictionary<string, object?>> rowBindings) {
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (int row = templateRow; row < templateRow + rowCount; row++) {
+                foreach (ExcelTemplateMarkerSyntax marker in ReadTemplateRowMarkers(row)) {
+                    for (int dot = marker.Name.IndexOf('.'); dot > 0; dot = marker.Name.IndexOf('.', dot + 1)) names.Add(marker.Name.Substring(0, dot));
+                }
+            }
+            foreach (Dictionary<string, object?> binding in rowBindings) {
+                foreach (string name in names) {
+                    if (!binding.TryGetValue(name, out object? value) || !IsTemplateList(value) || binding.ContainsKey(name + ".Count")) continue;
+                    if (value is not System.Collections.ICollection list) {
+                        binding[name] = list = ((System.Collections.IEnumerable)value!).Cast<object?>().ToList();
+                    }
+                    binding.Add(name + ".Count", list.Count);
                 }
             }
         }

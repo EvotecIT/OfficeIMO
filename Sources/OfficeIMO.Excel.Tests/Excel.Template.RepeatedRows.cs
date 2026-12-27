@@ -330,6 +330,27 @@ namespace OfficeIMO.Tests {
             });
         }
 
+        [Theory]
+        [InlineData("Parts", "'Invoice'!$A$2:$A$2,'Invoice'!$B$2:$B$2", "'Invoice'!$A$2:$A$2,'Invoice'!$A$4:$A$4,'Invoice'!$B$2:$B$2,'Invoice'!$B$4:$B$4")]
+        [InlineData("_xlnm.Print_Area", "'Invoice'!$A$2:$A$2,'Invoice'!$B$2:$B$2", "'Invoice'!$A$2:$A$4,'Invoice'!$B$2:$B$4")]
+        public void Test_ExcelTemplate_NamesOfSeveralRangesCoverEveryCopy(string name, string definition, string expected) {
+            using var stream = new MemoryStream();
+            using (var document = ExcelDocument.Create(new MemoryStream())) {
+                AddAmountTemplate(document);
+                document.Save(stream);
+            }
+            using (SpreadsheetDocument package = SpreadsheetDocument.Open(stream, true)) {
+                Workbook workbook = package.WorkbookPart!.Workbook!;
+                workbook.DefinedNames = new DefinedNames(new DefinedName(definition) { Name = name, LocalSheetId = 0U });
+                workbook.Save();
+            }
+            using var loaded = ExcelDocument.Load(stream);
+
+            loaded["Invoice"].ApplyTemplateRows(2, TemplateAmounts(1, 2), new ExcelTemplateOptions { RowsPerItem = 2 });
+
+            InspectTemplateOutput(loaded, (workbook, _) => Assert.Equal(expected, workbook.Workbook!.DefinedNames!.Elements<DefinedName>().Single().Text));
+        }
+
         [Fact]
         public void Test_ExcelTemplate_RejectsFormulasThatWouldGetTooLongForOneRepeatedRow() {
             string formula = string.Join("+", Enumerable.Repeat("SUM(B2)", 1000));
@@ -422,9 +443,15 @@ namespace OfficeIMO.Tests {
             sheet.SetExactRowHeight(3, OfficeIMO.OfficeLength.Points(31));
             var options = new ExcelTemplateOptions { RowsPerItem = 2 };
             Dictionary<string, object?> Line(string product) => new() { ["Product"] = product };
+            int reads = 0;
+            IEnumerable<object> ReadLines() {
+                reads++;
+                yield return Line("Pen");
+                yield return Line("Ink");
+            }
 
             int replacements = sheet.ApplyTemplateRows(2, new IDictionary<string, object?>[] {
-                new Dictionary<string, object?> { ["Name"] = "A", ["Lines"] = new[] { Line("Pen"), Line("Ink") } },
+                new Dictionary<string, object?> { ["Name"] = "A", ["Lines"] = ReadLines() },
                 new Dictionary<string, object?> { ["Name"] = "B", ["Lines"] = Array.Empty<object>() },
                 new Dictionary<string, object?> { ["Name"] = "C" }
             }, options);
@@ -433,6 +460,7 @@ namespace OfficeIMO.Tests {
                 Enumerable.Range(2, 7).Select(row => sheet.Cell(row, 1).GetValue<string>()));
             Assert.Equal(new[] { 2d, 0d }, new[] { 2, 5 }.Select(row => sheet.Cell(row, 2).GetValue<double>()));
             Assert.Equal(7, replacements);
+            Assert.Equal(1, reads);
             InspectTemplateOutput(document, (workbook, _) => Assert.Equal(new uint[] { 3, 4, 6, 8 },
                 workbook.WorksheetParts.Single().Worksheet!.Descendants<Row>().Where(row => row.Height?.Value == 31).Select(row => row.RowIndex!.Value)));
 

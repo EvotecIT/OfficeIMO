@@ -432,10 +432,13 @@ namespace OfficeIMO.Excel {
                 if (string.Equals(name.Attribute("name"), "_xlnm.Print_Titles", StringComparison.OrdinalIgnoreCase)) continue;
                 bool ownSheet = sheetIndex >= 0 && name.UInt32Attribute("localSheetId") == (uint)sheetIndex;
                 bool isPrintArea = string.Equals(name.Attribute("name"), "_xlnm.Print_Area", StringComparison.OrdinalIgnoreCase);
-                changed |= RewriteTemplateReferenceText(name, text => RewriteTemplateReferences(text, rows, (match, use) =>
+                changed |= RewriteTemplateReferenceText(name, text => {
+                    bool standsForAreas = ExcelFormulaSyntaxTree.Parse(text).Nodes.All(static node => node is ExcelFormulaReferenceSyntax || node.Text.Trim() is "," or "");
                     // A name can stand for several areas. As a print area, each would get its own page, so that one spans all copies.
-                    ExtendReference(match, rows, ownSheet, isPrintArea ? TemplateReferenceUse.Lookup
-                        : match.Text.Length == text.Length && match.Reference.Kind != ExcelReferenceKind.Cell ? TemplateReferenceUse.List : use)));
+                    return RewriteTemplateReferences(text, rows, (match, use) => ExtendReference(match, rows, ownSheet,
+                        isPrintArea ? TemplateReferenceUse.Lookup
+                        : standsForAreas && match.Reference.Kind != ExcelReferenceKind.Cell ? TemplateReferenceUse.List : use));
+                });
             }
             if (changed) workbook.SaveRoot();
         }
