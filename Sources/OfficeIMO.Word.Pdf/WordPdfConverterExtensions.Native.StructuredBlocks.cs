@@ -511,14 +511,17 @@ namespace OfficeIMO.Word.Pdf {
                 return null;
             }
 
+            // A washed-out watermark says so in its picture effects. Without them Word draws the picture in full strength.
+            preparedBytes = ApplyNativePictureEffects(preparedBytes, default, watermark.ImageDataNode, options, source, options?.CancellationToken ?? default);
             double width = watermark.Width?.ToPoints() is double widthPoints && widthPoints > 0D ? widthPoints : 144D;
             double height = watermark.Height?.ToPoints() is double heightPoints && heightPoints > 0D ? heightPoints : 144D;
             var pdfWatermark = new PdfCore.PdfWatermarkOptions {
                 ImageBytes = preparedBytes,
                 Width = global::OfficeIMO.OfficeLength.Points(width),
                 Height = global::OfficeIMO.OfficeLength.Points(height),
-                Opacity = 0.16D,
-                Rotation = 0D
+                Opacity = 1D,
+                Rotation = 0D,
+                ImageBetweenMargins = (!watermark.OnPage.Across, !watermark.OnPage.Down)
             };
             if (watermark.RotationDegrees is double rotation) {
                 pdfWatermark.Rotation = rotation;

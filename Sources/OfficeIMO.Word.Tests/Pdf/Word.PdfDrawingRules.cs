@@ -100,4 +100,18 @@ public partial class Word {
         Assert.Matches(@"(?m)^0 0 1 (rg|RG)\s*$", commands);
         Assert.DoesNotMatch(@"(?m)^1 0 0 (rg|RG)\s*$", commands);
     }
+
+    [Theory]
+    [InlineData("<a:lum bright=\"70000\" contrast=\"-70000\"/>", 255, 217, 217)]
+    [InlineData("<a:grayscl/>", 54, 54, 54)]
+    public void SaveAsPdf_AppliesThePictureEffectsWordStores(string effect, int red, int green, int blue) {
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:r>" +
+            Regex.Replace(drawing, "(<a:blip [^>]*?)(?:/>|>.*?</a:blip>)", "$1>" + effect + "</a:blip>", RegexOptions.Singleline) + "</w:r></w:p>");
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+        OfficeColor color = page.GetPixel((72 + 30) * 4, (72 + 20) * 4);
+
+        Assert.InRange(color.R, red - 12, red + 12);
+        Assert.InRange(color.G, green - 12, green + 12);
+        Assert.InRange(color.B, blue - 12, blue + 12);
+    }
 }

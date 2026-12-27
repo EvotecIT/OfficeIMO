@@ -79,7 +79,11 @@ internal sealed class PdfImageWatermark {
         _height = source._height;
         _opacity = source._opacity;
         _rotationAngle = source._rotationAngle;
+        CenteredBetweenMargins = source.CenteredBetweenMargins;
     }
+
+    /// <summary>Whether the picture is centered between the page margins instead of the edges of the page.</summary>
+    internal (bool Across, bool Down) CenteredBetweenMargins { get; set; }
 
     /// <summary>Creates a deep copy of this watermark.</summary>
     internal PdfImageWatermark Clone() => new(this);

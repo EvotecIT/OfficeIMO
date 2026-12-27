@@ -494,11 +494,12 @@ namespace OfficeIMO.Word.Pdf {
             bytes = Array.Empty<byte>();
             crop = default;
             OfficeXmlNode blip = fill.Child(A, "blip");
-            // Recoloring changes the picture's pixels, which the group's stored copy may already show.
-            if (blip.IsNone || blip.Elements().Any(effect => !effect.Is(A, "extLst"))) return false;
+            // The group's stored copy may already show an effect that cannot be drawn here.
+            if (blip.IsNone || ReadNativePictureEffects(blip, default)?.Unsupported.Count > 0) return false;
             CancellationToken cancellation = options?.CancellationToken ?? default;
             if (!fill.TryGetRelatedImagePartBytes(blip.Attribute(WordXml.R, "embed"), NativeVmlImageMaxBytes, out byte[]? source) || source == null ||
                 !TryPrepareNativePdfImageBytes(source, out bytes, out _, cancellation)) return false;
+            bytes = ApplyNativePictureEffects(bytes, blip, default, options, "picture fill", cancellation);
             OfficeXmlNode part = fill.Child(A, "srcRect");
             double left = ReadNativeRelativeEdge(part, "l"), top = ReadNativeRelativeEdge(part, "t"),
                 right = ReadNativeRelativeEdge(part, "r"), bottom = ReadNativeRelativeEdge(part, "b");
@@ -526,7 +527,11 @@ namespace OfficeIMO.Word.Pdf {
             };
             if (clip == null) return null;
             if (++imageCount > (options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph)) throw ImageLimit(options);
-            if (!TryReadNativePictureFill(fill, options, out byte[] bytes, out OfficeImageSourceCrop crop)) return null;
+            if (!TryReadNativePictureFill(fill, options, out byte[] bytes, out OfficeImageSourceCrop crop)) {
+                if (options != null) AddNativeExportWarning(options, "native-shape-picture-fill-unsupported", "shape fill",
+                    "The picture that fills a shape was left out because the PDF engine cannot prepare it.");
+                return null;
+            }
             // The picture can end inside the shape or reach past it.
             OfficeXmlNode target = stretch.Child(A, "fillRect");
             double left = ReadNativeRelativeEdge(target, "l") * outline.Width, top = ReadNativeRelativeEdge(target, "t") * outline.Height;
