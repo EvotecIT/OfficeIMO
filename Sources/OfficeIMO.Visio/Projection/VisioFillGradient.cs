@@ -75,7 +75,7 @@ internal sealed class VisioFillGradient {
     private static VisioFillGradient? FromPattern(VisioShape shape) {
         int pattern = shape.FillPattern;
         if (pattern < 25 || pattern > 40 || !VisioHelpers.TryResolveColor(Cell(shape, "FillBkgnd") ?? Styled(shape, "FillBkgnd") ?? "0", shape.OwnerPage?.OwnerDocument, out OfficeColor back)) return null;
-        if (VisioShapeGeometry.TryParseLiteralWithoutShape(Cell(shape, "FillBkgndTrans"), out double transparency) && transparency > 0 && transparency <= 1)
+        if (VisioShapeGeometry.TryParseLiteralWithoutShape(Cell(shape, "FillBkgndTrans") ?? Styled(shape, "FillBkgndTrans"), out double transparency) && transparency > 0 && transparency <= 1)
             back = OfficeColor.FromRgba(back.R, back.G, back.B, (byte)Math.Round(back.A * (1D - transparency)));
         OfficeColor front = shape.FillColor;
         OfficeGradientStop[] stops = pattern is 26 or 29

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Xml.Linq;
+using OfficeIMO.Legacy;
 using OfficeIMO.Visio;
 using OfficeIMO.Visio.Legacy;
 using Xunit;
@@ -38,12 +39,11 @@ namespace OfficeIMO.Tests {
                 Record(0x8b, 2, 3, Numbers((1, 1), (10, 0))), Record(0x8a, 1, 3, Numbers((1, 0), (10, 0))), Record(0xd1, 7, 2, CurvePoints((1.5, 1), (2, 0.5))),
                 Record(0x48, 9, 1, ShapeHeader()), Record(0x9b, 1, 2, Frame(4, 2, 4, 0)), Record(0x9d, 2, 2, Numbers((1, 2), (10, 2), (19, 6), (28, 2))),
                 Record(0xe, 3, 2, Join(new byte[8], Encoding.Unicode.GetBytes("on the line"))));
-            var picture = new Node(0x4e, 0x50, ShapeHeader(), Leaf(0x9b, Frame(4, 4, 2, 2)), Leaf(0x98, Numbers(37, (1, 0), (10, 0), (19, 2), (28, 2)), 36, 1), Leaf(0xc, Bitmap()));
             byte[] source = Drawing(
                 // Style sheets carry a page record without sizes.
                 new Node(0x1a, 0x80, Join(Record(0x4a, 0, 1, Enumerable.Repeat((byte)0xff, 68).ToArray()), Record(0x92, 1, 2, PageSize(0, 0)))),
                 new Node(0x27, 0x50, null, new Node(0x15, 0x81, curve),
-                    new Node(0x15, 0x51, Data(12, (8, uint.MaxValue)), new Node(0x46, 0x50, new byte[4], Leaf(0x92, PageSize(8, 8))), picture)));
+                    new Node(0x15, 0x51, Data(12, (8, uint.MaxValue)), new Node(0x46, 0x50, new byte[4], Leaf(0x92, PageSize(8, 8))), Picture(Bitmap()))));
 
             using var input = new MemoryStream(source);
             VisioDocument document = VisioLegacyRoutes.LoadBinary(input).Value;
@@ -58,6 +58,23 @@ namespace OfficeIMO.Tests {
             Assert.Equal((4D, 2D), (label.AbsolutePinX, label.AbsolutePinY));
             Assert.Contains("data:image/", document.Pages[1].ToSvgText());
         }
+
+        [Fact]
+        public void PictureThatIsNoImageIsReportedAsAnObjectAndPicturesHaveABudget() {
+            byte[] PictureDrawing(byte[] content) => Drawing(new Node(0x27, 0x50, null,
+                new Node(0x15, 0x51, Data(12, (8, uint.MaxValue)), new Node(0x46, 0x50, new byte[4], Leaf(0x92, PageSize(8, 8))), Picture(content))));
+
+            using var opaque = new MemoryStream(PictureDrawing(new byte[60]));
+            Assert.True(VisioLegacyRoutes.LoadBinary(opaque).Report.InertContent.HasFlag(LegacyInertContentKinds.EmbeddedObjects));
+            using var image = new MemoryStream(PictureDrawing(Bitmap()));
+            Assert.False(VisioLegacyRoutes.LoadBinary(image).Report.InertContent.HasFlag(LegacyInertContentKinds.EmbeddedObjects));
+            var options = new VsdImportOptions();
+            options.Limits.MaxResourceBytes = 40;
+            Assert.Throws<OfficeLimitExceededException>(() => new VisioLegacyBinaryCodec(PictureDrawing(Bitmap()), options, CancellationToken.None).Read());
+        }
+
+        private static Node Picture(byte[] content) => new(0x4e, 0x50, ShapeHeader(), Leaf(0x9b, Frame(4, 4, 2, 2)),
+            Leaf(0x98, Numbers(37, (1, 0), (10, 0), (19, 2), (28, 2)), 36, 1), Leaf(0xc, content));
 
         private sealed class Node {
             internal Node(uint type, ushort format, byte[]? data, params Node[] children) { Type = type; Format = format; Data = data ?? new byte[4]; Children = children; }

@@ -52,11 +52,12 @@ namespace OfficeIMO.Visio {
             internal byte Byte(int offset) { Check(offset, 1); return Data[Offset + offset]; }
             internal uint U32(int offset) { Check(offset, 4); return VisioBinaryData.U32(Data, Offset + offset); }
             /// <summary>The identities of the rows a list holds, in drawing order. The last entries lie in the bytes after the record.</summary>
-            internal List<uint> Order() {
+            internal List<uint> Order(VisioBinaryContainer container) {
                 var order = new List<uint>();
                 if (Length < 24) return order;
                 int end = Offset + Length + _trailer;
-                uint count = U32(20);
+                int count = (int)Math.Min(U32(20), Math.Max(0, (end - Offset - 32) / 4));
+                container.CountRecords(count);
                 for (int position = Offset + 32; order.Count < count && position <= end - 4; position += 4)
                     order.Add(VisioBinaryData.U32(Data, position));
                 return order;

@@ -107,6 +107,8 @@ namespace OfficeIMO.Visio {
             if (type == null) { _embeddedObjects = true; Unmapped(chunk.Type); return false; }
             if (chunk.Length > _options.MaxDecompressedBytes - _pictureBytes)
                 throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxDecompressedBytes", _options.MaxDecompressedBytes, message: "Binary Visio cumulative decoded-byte budget exceeded.");
+            if (chunk.Length > _options.Limits.MaxResourceBytes - _pictureBytes)
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxResourceBytes", _options.Limits.MaxResourceBytes, message: "Binary Visio picture budget exceeded.");
             _pictureBytes += chunk.Length;
             int prefix = kind == 1 && chunk.Length > BitmapHeader && chunk.U32(0) == BitmapHeader ? 14 : 0;
             var bytes = new byte[prefix + chunk.Length];

@@ -115,7 +115,7 @@ namespace OfficeIMO.Visio {
                     cx,
                     cy);
             } else if (kind == "database") {
-                DrawDatabaseShape(canvas, page, shape);
+                DrawDatabaseShape(canvas, page, shape, transform);
                 if (transform.HasReflection) VisioNativeShapeTransform.ReportArtwork(shape, options.ImageDiagnostics, options.ImageDiagnosticSource);
             } else {
                 List<(double X, double Y)> local = VisioShapeGeometry.GetBuiltinClosedPath(shape, kind);
@@ -188,7 +188,7 @@ namespace OfficeIMO.Visio {
         private static bool HasVisibleLine(VisioShape shape) =>
             shape.LinePattern != 0 && shape.LineWeight > 0D && shape.LineColor.A > 0;
 
-        private static void DrawDatabaseShape(RasterCanvas canvas, VisioPage page, VisioShape shape) {
+        private static void DrawDatabaseShape(RasterCanvas canvas, VisioPage page, VisioShape shape, VisioNativeShapeTransform transform) {
             double capHeight = Math.Min(shape.HeightInches * 0.18D, shape.WidthInches * 0.16D);
             double midX = shape.WidthInches / 2D;
             (double topX, double topY) = ToRasterPoint(page, shape, midX, shape.HeightInches - capHeight, canvas.Projection);
@@ -207,6 +207,12 @@ namespace OfficeIMO.Visio {
                 ToRasterPoint(page, shape, shape.WidthInches, capHeight, canvas.Projection)
             };
 
+            // The silhouette: half an ellipse above the body and half an ellipse below it.
+            List<(double X, double Y)> silhouette = Enumerable.Range(0, 66).Select(i => {
+                double angle = Math.PI * (i < 33 ? i : i - 1) / 32D;
+                return (midX + midX * Math.Cos(angle), (i < 33 ? shape.HeightInches - capHeight : capHeight) + capHeight * Math.Sin(angle));
+            }).ToList();
+            if (FillBuiltinGradient(canvas, page, shape, transform, silhouette) != null) fill = Color.Transparent;
             canvas.FillPolygon(body, fill);
             double rasterRotation = ToRasterRotation(shape.Angle);
             canvas.DrawEllipse(bottomX, bottomY, radiusX, radiusY, fill, Color.Transparent, strokeWidth, dashStyle, rasterRotation, bottomX, bottomY);

@@ -27,6 +27,7 @@ internal sealed partial class VisioRichTextProjection {
         string characterIndex = "0", paragraphIndex = "0";
         IReadOnlyList<OfficeTextTabStop> tabStops = TabStops(tabs, "0", scale);
         XElement fallbackCharacter = new(ns + "Row");
+        bool afterReturn = false;
         foreach (XNode node in text.DescendantNodes()) {
             cancellationToken.ThrowIfCancellationRequested();
             if (node is XElement marker) {
@@ -38,7 +39,10 @@ internal sealed partial class VisioRichTextProjection {
                     paragraphIndex = VisioNativeTextStyleResolver.RowIndex((string?)marker.Attribute("IX"));
                 }
             } else if (node is XText value && value.Value.Length > 0) {
-                string normalized = value.Value.Replace("\r\n", "\n").Replace('\r', '\n');
+                // A marker can lie between the two characters of one line break.
+                string raw = afterReturn && value.Value[0] == '\n' ? value.Value.Substring(1) : value.Value;
+                afterReturn = value.Value[value.Value.Length - 1] == '\r';
+                string normalized = raw.Replace("\r\n", "\n").Replace('\r', '\n');
                 int start = 0;
                 while (start < normalized.Length) {
                     cancellationToken.ThrowIfCancellationRequested();

@@ -67,7 +67,7 @@ namespace OfficeIMO.Visio {
                 if (name.IndexOf("ObjectPool", StringComparison.OrdinalIgnoreCase) >= 0)
                     inert |= LegacyInertContentKinds.EmbeddedObjects;
             }
-            if (_unmapped.ContainsKey(0x1f) || _embeddedObjects) inert |= LegacyInertContentKinds.EmbeddedObjects;
+            if (_unmapped.ContainsKey(0x1f) || _embeddedObjects || normalization.KeepsEmbeddedObjects) inert |= LegacyInertContentKinds.EmbeddedObjects;
             if (_unmapped.ContainsKey(0xc4)) inert |= LegacyInertContentKinds.ExternalLinks;
             return new LegacyImportReport("visio-binary-v11", LegacyImportQuality.Structured, _findings, inert, _items);
         }
@@ -93,14 +93,14 @@ namespace OfficeIMO.Visio {
         }
 
         /// <summary>Rows are stored in the order they were added; the list before them has the order they are drawn in.</summary>
-        private static List<VisioBinaryChunks.Chunk> Ordered(List<VisioBinaryChunks.Chunk> chunks) {
+        private List<VisioBinaryChunks.Chunk> Ordered(List<VisioBinaryChunks.Chunk> chunks) {
             for (int index = 0; index < chunks.Count; index++) {
                 var list = chunks[index];
                 if (list.Type is not (0x65 or 0x6c or 0x69 or 0x6a) || list.Level == 0) continue;
                 int end = index + 1;
                 while (end < chunks.Count && chunks[end].Level > list.Level) end++;
                 var positions = new Dictionary<uint, int>();
-                foreach (uint id in list.Order()) if (!positions.ContainsKey(id)) positions.Add(id, positions.Count);
+                foreach (uint id in list.Order(_container)) if (!positions.ContainsKey(id)) positions.Add(id, positions.Count);
                 var rows = chunks.GetRange(index + 1, end - index - 1);
                 var ordered = rows.OrderBy(row => positions.TryGetValue(row.Id, out int position) ? position : int.MaxValue).ToList();
                 for (int row = 0; row < ordered.Count; row++) chunks[index + 1 + row] = ordered[row];

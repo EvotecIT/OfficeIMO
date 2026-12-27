@@ -12,7 +12,7 @@ internal readonly struct VisioArrowOutline {
     /// <summary>Visio's number of the arrowhead.</summary>
     internal int Kind { get; }
     /// <summary>Whether it has the shape Visio gives it; the others are drawn as a filled triangle.</summary>
-    internal bool IsNative => Kind is 1 or 2 or 4 or 5 or 13 or 20 or 22 or 39 or 41 or 42;
+    internal bool IsNative => Kind is >= 1 and <= 5 or 13 or 20 or 22 or 39 or 41 or 42;
     internal bool Filled { get; }
     internal bool AtStart { get; }
     /// <summary>Width of an outlined arrowhead's stroke, in the same coordinates as the path.</summary>
@@ -239,7 +239,7 @@ internal static class VisioLineRendering {
         segments ??= points.ConvertAll(VisioGeometrySegment.Line);
         // The last inner end from the tip, whichever end it is at.
         int near = atStart ? 0 : segments.Count - 1, step = atStart ? 1 : -1, far = atStart ? segments.Count - 1 : 0;
-        while (near != far && Length(segments[near + step].End, tip) <= distance) near += step;
+        while (near != far && Length(segments[near + step].End, tip) <= distance && !Leaves(near)) near += step;
         if (near == far) return path;
         if (atStart) {
             segments.RemoveRange(0, near);
@@ -259,6 +259,12 @@ internal static class VisioLineRendering {
         return new VisioShapeGeometryPath(points, path.NoFill, path.NoLine, path.IsClosed, segments, path.HasFlattenedCurves);
 
         (double X, double Y) Between(double t) => (inner.X + (outer.X - inner.X) * t, inner.Y + (outer.Y - inner.Y) * t);
+        // A curve can leave the arrowhead and come back into it.
+        bool Leaves(int from) {
+            VisioGeometrySegment next = segments![atStart ? from + 1 : from];
+            (double X, double Y) a = segments[from].End, d = segments[from + step].End;
+            return next.IsCubic && FirstOutside(a, atStart ? next.Control1 : next.Control2, atStart ? next.Control2 : next.Control1, d, tip, distance) != null;
+        }
     }
 
     private static void ReplaceHiddenPoints(List<(double X, double Y)> points, bool atStart, (double X, double Y) tip, double distance, (double X, double Y) cut) {
@@ -277,8 +283,8 @@ internal static class VisioLineRendering {
         (double X, double Y) from = segments[index - 1].End, control1 = segments[index].Control1, control2 = segments[index].Control2, to = segments[index].End;
         // Work from the tip, whichever end it is at.
         if (!atStart) (from, control1, control2, to) = (to, control2, control1, from);
-        if (Length(to, tip) <= distance) return path;
-        double inside = 0D, outside = 1D;
+        if (FirstOutside(from, control1, control2, to, tip, distance) is not double outside) return path;
+        double inside = Math.Max(0D, outside - CurveStep);
         for (int step = 0; step < 40; step++) {
             double middle = (inside + outside) / 2D;
             if (Length(Bezier(from, control1, control2, to, middle), tip) < distance) inside = middle; else outside = middle;
@@ -292,6 +298,16 @@ internal static class VisioLineRendering {
         } else segments[index] = VisioGeometrySegment.Cubic(end2, end1, cut);
         ReplaceHiddenPoints(points, atStart, tip, distance, cut);
         return new VisioShapeGeometryPath(points, path.NoFill, path.NoLine, path.IsClosed, segments, path.HasFlattenedCurves);
+    }
+
+    private const double CurveStep = 1D / 32D;
+
+    /// <summary>The first sampled place along a curve that is farther from the tip than the arrowhead reaches.</summary>
+    private static double? FirstOutside((double X, double Y) from, (double X, double Y) control1, (double X, double Y) control2, (double X, double Y) to,
+        (double X, double Y) tip, double distance) {
+        for (double t = CurveStep; t <= 1D; t += CurveStep)
+            if (Length(Bezier(from, control1, control2, to, t), tip) > distance) return t;
+        return null;
     }
 
     private static (double X, double Y) Along((double X, double Y) point, (double X, double Y) direction, double distance) =>

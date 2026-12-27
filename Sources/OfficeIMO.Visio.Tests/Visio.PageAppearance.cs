@@ -178,14 +178,15 @@ public sealed class VisioPageAppearanceTests {
         const string rows = "<Section N='Character'><Row IX='0'><Cell N='Size' V='0.1666666666666667'/></Row></Section><Section N='Paragraph'><Row IX='0'><Cell N='HorzAlign' V='0'/></Row></Section>";
         string words = string.Join("", Enumerable.Range(0, 40).Select(i => {
             // One of these widths holds the word but not the space behind it.
-            string width = (0.8D + i * 0.01D).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string width = (0.4D + i * 0.01D).ToString(System.Globalization.CultureInfo.InvariantCulture);
             return $"<Shape ID='{i + 1}' Type='Shape' TextStyle='9'>{Frame}{Lined}<Cell N='TxtWidth' V='{width}'/>{rows}<Text>Endpoint \nsubnet</Text></Shape>";
         }));
         XElement svg = Render(Open(words, style: "<StyleSheet ID='9' NameU='Body' LineStyle='0' FillStyle='0' TextStyle='0'><Cell N='LeftMargin' V='0'/></StyleSheet>"));
 
         double[] gaps = Enumerable.Range(1, 40).Select(id => Texts(svg, id.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList()).Where(texts => texts[0].Value.StartsWith("Endpoint", StringComparison.Ordinal))
             .Select(texts => Number(texts[texts.Count - 1], "y") - Number(texts[0], "y")).ToArray();
-        Assert.NotEmpty(gaps);
+        // The narrowest boxes break the word itself, so one of the next ones holds it without the space.
+        Assert.InRange(gaps.Length, 5, 39);
         Assert.All(gaps, gap => Assert.Equal(19.2D, gap, 1));
     }
 
@@ -215,9 +216,23 @@ public sealed class VisioPageAppearanceTests {
     [InlineData("<Cell N='FillGradientEnabled' V='1'/>", "28")]
     public void GradientFillPatternRunsFromTheForegroundToTheBackground(string enabled, string pattern) {
         XElement svg = Render(Open($"<Shape ID='1' Type='Shape' FillStyle='9'>{Frame}<Cell N='FillPattern' V='{pattern}'/>{enabled}{Outline}</Shape>",
-            style: "<StyleSheet ID='9' NameU='Shaded' LineStyle='0' FillStyle='0' TextStyle='0'><Cell N='FillForegnd' V='#112233'/><Cell N='FillBkgnd' V='#c0c0c0'/></StyleSheet>"));
+            style: "<StyleSheet ID='9' NameU='Shaded' LineStyle='0' FillStyle='0' TextStyle='0'><Cell N='FillForegnd' V='#112233'/><Cell N='FillBkgnd' V='#c0c0c0'/><Cell N='FillBkgndTrans' V='0.8'/></StyleSheet>"));
 
+        Assert.Equal("0.2", (string?)svg.Descendants(Svg + "stop").Last().Attribute("stop-opacity"));
         Assert.Equal(new[] { "#112233", "#C0C0C0" }, svg.Descendants(Svg + "stop").Select(stop => ((string?)stop.Attribute("stop-color"))!.ToUpperInvariant()));
+    }
+
+    [Fact]
+    public void DatabaseShapeHasItsGradientInImages() {
+        VisioDocument document = VisioDocument.Create();
+        var shape = new VisioShape("1") { NameU = "Database", PinXInches = 2D, PinYInches = 2D, WidthInches = 2D, HeightInches = 1D, LocPinXInches = 1D, LocPinYInches = 0.5D, FillPattern = 28, FillColor = OfficeColor.FromRgb(255, 0, 0), LinePattern = 0 };
+        shape.PreservedCellElements.Add(new XElement(XName.Get("Cell", Namespace), new XAttribute("N", "FillBkgnd"), new XAttribute("V", "#0000ff")));
+        document.AddPage("Page", OfficeLength.Inches(4), OfficeLength.Inches(4)).ShapeList.Add(shape);
+        Assert.Equal("database", VisioShapeGeometry.ResolveRenderKind(document.Pages[0].Shapes.Single()));
+
+        Assert.True(OfficePngReader.TryDecode(document.Pages[0].ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Png }).Bytes, out OfficeRasterImage? image));
+        OfficeColor[] column = Enumerable.Range(0, image!.Height).Select(y => image.GetPixel(image.Width / 2, y)).Where(color => color.G < 100).ToArray();
+        Assert.True(Math.Abs(column[0].R - column[column.Length - 1].R) > 150);
     }
 
     [Fact]
@@ -253,6 +268,22 @@ public sealed class VisioPageAppearanceTests {
             .Select(match => double.Parse(match.Value, System.Globalization.CultureInfo.InvariantCulture)).Where((_, index) => index % 2 == 0).Max();
         // The segments of a hundredth of an inch lie inside the arrowhead, whose size is 1.5 times 0.035 in plus the line weight.
         Assert.InRange(end, 288D - 8D, 288D - 3D);
+    }
+
+    [Fact]
+    public void CurveThatLeavesAHollowArrowheadAndReturnsStaysVisible() {
+        XElement svg = Render(Open($"<Shape ID='1' Type='Shape'>{Frame}<Cell N='BeginArrow' V='41'/><Section N='Geometry' IX='0'><Row T='MoveTo' IX='1'><Cell N='X' V='0'/><Cell N='Y' V='0'/></Row>" +
+            "<Row T='RelCubBezTo' IX='2'><Cell N='X' V='0.01'/><Cell N='Y' V='0'/><Cell N='A' V='0'/><Cell N='B' V='0.3'/><Cell N='C' V='0.01'/><Cell N='D' V='0.3'/></Row>" +
+            "<Row T='LineTo' IX='3'><Cell N='X' V='2'/><Cell N='Y' V='0'/></Row></Section></Shape>"));
+
+        Assert.Contains(svg.Descendants(Svg + "path"), path => path.Attribute("data-officeimo-connector-arrow") == null && ((string?)path.Attribute("d"))?.Contains('C') == true);
+    }
+
+    [Fact]
+    public void LineBreakSplitByAFormatMarkerIsOneBreak() {
+        XElement svg = Render(Open($"<Shape ID='1' Type='Shape'>{Frame}<Section N='Character'><Row IX='0'><Cell N='Size' V='0.1666666666666667'/></Row><Row IX='1'><Cell N='Size' V='0.1666666666666667'/></Row></Section><Text>A&#13;<cp IX='1'/>&#10;B</Text></Shape>"));
+
+        Assert.Equal(19.2D, Number(Texts(svg, "1").First(text => text.Value == "B"), "y") - Number(Texts(svg, "1").First(text => text.Value == "A"), "y"), 1);
     }
 
     [Fact]
@@ -330,7 +361,8 @@ public sealed class VisioPageAppearanceTests {
             void Write(string name, string xml) {
                 package.GetEntry(name)?.Delete();
                 using Stream part = package.CreateEntry(name).Open();
-                XDocument.Parse(xml, LoadOptions.PreserveWhitespace).Save(part, SaveOptions.DisableFormatting);
+                byte[] content = System.Text.Encoding.UTF8.GetBytes(xml);
+                part.Write(content, 0, content.Length);
             }
             void Change(string name, Action<XDocument> change) {
                 XDocument document;
