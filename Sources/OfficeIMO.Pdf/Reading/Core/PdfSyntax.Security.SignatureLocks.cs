@@ -1,6 +1,27 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfSyntax {
+    /// <summary>
+    /// Whether the dictionary is a signature field, by its own type or, when it holds a value, by the type of the field above it.
+    /// The name includes the names of the fields above it, as form fields are named everywhere else.
+    /// </summary>
+    private static bool TryReadSignatureField(Dictionary<int, PdfIndirectObject> objects, PdfDictionary dictionary,
+        out string? fieldName, CancellationToken cancellationToken) {
+        fieldName = null;
+        string? type = TryReadName(objects, dictionary, "FT");
+        if (type is null ? !dictionary.Items.ContainsKey("Parent") || !dictionary.Items.TryGetValue("V", out PdfObject? value) || value is not PdfReference
+            : type != "Sig") return false;
+
+        var visited = new HashSet<PdfDictionary>();
+        for (PdfDictionary? field = dictionary; field is not null && visited.Add(field);
+            field = field.Items.TryGetValue("Parent", out PdfObject? parent) ? ResolveObject(objects, parent) as PdfDictionary : null) {
+            cancellationToken.ThrowIfCancellationRequested();
+            type ??= TryReadName(objects, field, "FT");
+            if (TryReadText(objects, field, "T") is string name) fieldName = fieldName is null ? name : name + "." + fieldName;
+        }
+        return type == "Sig";
+    }
+
     private static PdfSignatureFieldLockInfo? ReadSignatureFieldLockInfo(
         Dictionary<int, PdfIndirectObject> objects,
         PdfDictionary signatureField,
@@ -70,7 +91,9 @@ internal static partial class PdfSyntax {
             return CreateFailClosedFieldLock();
         }
 
-        return new PdfSignatureFieldLockInfo(action, fields);
+        int? permission = transformParameters.Items.TryGetValue("P", out PdfObject? permissionObject) &&
+            ResolveObject(objects, permissionObject) is PdfNumber { Value: 1D or 2D or 3D } number ? (int)number.Value : null;
+        return new PdfSignatureFieldLockInfo(action, fields, permission);
     }
 
     private static bool TryReadFieldLockNames(

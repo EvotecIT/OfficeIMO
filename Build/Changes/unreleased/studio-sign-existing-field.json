@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "pr": 4985,
+  "packages": ["OfficeIMO Studio"],
+  "description": "Studio for Windows can sign an empty signature field that the PDF already has. The review before signing shows the page the field is on, the form fields it locks and the changes it still allows. The Mac, iPad and iPhone apps add a new signature field and leave the existing ones empty."
+}

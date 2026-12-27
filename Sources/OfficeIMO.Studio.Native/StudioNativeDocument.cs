@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography.X509Certificates;
 using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.Ocr;
@@ -519,7 +520,12 @@ internal sealed partial class StudioNativeDocument : IDisposable {
             using X509Certificate2 certificate = LoadSigningCertificate(request.CertificatePath, request.CertificatePassword);
             using var signer = new PdfCmsExternalSigner(OfficeSecurityProvider.Default, certificate);
             var verifier = new PdfCmsSignatureCryptographyProvider(OfficeSecurityProvider.Default);
+            // A signature field the document already has can lock values or ask for more than this form shows, so it stays empty.
+            HashSet<string> taken = FormFieldNames();
+            int number = 1;
+            while (taken.Contains("Signature" + number.ToString(CultureInfo.InvariantCulture))) number++;
             var options = new PdfExternalSignatureOptions {
+                FieldName = "Signature" + number.ToString(CultureInfo.InvariantCulture),
                 Name = certificate.GetNameInfo(X509NameType.SimpleName, forIssuer: false),
                 Reason = string.IsNullOrWhiteSpace(request.Reason) ? null : request.Reason.Trim(),
                 Location = string.IsNullOrWhiteSpace(request.Location) ? null : request.Location.Trim()

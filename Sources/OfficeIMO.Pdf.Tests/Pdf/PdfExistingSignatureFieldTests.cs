@@ -129,22 +129,7 @@ public sealed class PdfExistingSignatureFieldTests {
     public void AVisibleSignatureUsesTheChildPlaceOfAField() {
         byte[] source = PdfDocument.Create().SignatureField("Sign").ToBytes();
         PdfFormWidget place = Widget(source, "Sign", null);
-        var (objects, trailer) = PdfSyntax.ParseObjects(source);
-        KeyValuePair<int, PdfIndirectObject> widget = Assert.Single(objects, item => item.Value.Value is PdfDictionary { } dictionary && dictionary.Get<PdfName>("FT")?.Name == "Sig");
-        var child = (PdfDictionary)widget.Value.Value;
-        int parentNumber = objects.Keys.Max() + 1;
-        objects[parentNumber] = new PdfIndirectObject(parentNumber, 0, Dictionary(("FT", new PdfName("Sig")), ("T", new PdfStringObj("Sign")), ("Kids", Array(new PdfReference(widget.Key, 0)))));
-        child.Items.Remove("FT");
-        child.Items.Remove("T");
-        child.Items["Parent"] = new PdfReference(parentNumber, 0);
-        var changed = new List<int> { parentNumber, widget.Key };
-        foreach (KeyValuePair<int, PdfIndirectObject> item in objects) {
-            PdfDictionary? form = item.Value.Value is PdfDictionary dictionary ? dictionary.Get<PdfDictionary>("AcroForm") ?? dictionary : null;
-            if (form?.Get<PdfArray>("Fields") is not { } fields) continue;
-            fields.Items[0] = new PdfReference(parentNumber, 0);
-            changed.Add(item.Key);
-        }
-        source = PdfIncrementalObjectWriter.Append(source, objects, PdfSyntax.ReadDocumentSecurityInfo(source), trailer, changed);
+        source = UnderParent(source, "Sign", null, out int widget);
 
         using X509Certificate2 certificate = CreateCertificate();
         using var signer = new PdfCmsExternalSigner(OfficeSecurityProvider.Default, certificate);
@@ -154,7 +139,20 @@ public sealed class PdfExistingSignatureFieldTests {
         Assert.True(PdfSignatureValidator.Validate(signed, Provider()).MathematicalSignaturesVerified);
         PdfFormWidget signedPlace = Widget(signed, "Sign", null);
         Assert.Equal((place.X1, place.Y1, place.X2, place.Y2), (signedPlace.X1, signedPlace.Y1, signedPlace.X2, signedPlace.Y2));
-        Assert.NotNull(((PdfDictionary)PdfSyntax.ParseObjects(signed).Map[widget.Key].Value).Get<PdfDictionary>("AP"));
+        Assert.NotNull(((PdfDictionary)PdfSyntax.ParseObjects(signed).Map[widget].Value).Get<PdfDictionary>("AP"));
+    }
+
+    [Fact]
+    public void ASignedFieldInAGroupIsReportedByItsFullNameAndTheGroupIsNotAPlaceToSign() {
+        byte[] source = UnderParent(PdfDocument.Create().SignatureField("Buyer").ToBytes(), "Contract", "Buyer", out _);
+        var refused = Assert.Throws<ArgumentException>(() => PdfDocument.Load(source).Security.PrepareExternalSignature(new PdfExternalSignatureOptions { FieldName = "Contract" }));
+        Assert.Contains("not a single signature field", refused.Message, StringComparison.Ordinal);
+
+        using X509Certificate2 certificate = CreateCertificate();
+        using var signer = new PdfCmsExternalSigner(OfficeSecurityProvider.Default, certificate);
+        byte[] signed = PdfDocument.Load(source).Security.SignExternal(signer, new PdfExternalSignatureOptions { FieldName = "Contract.Buyer" }).Pdf;
+        Assert.Equal("Contract.Buyer", Assert.Single(PdfSignatureValidator.Validate(signed, Provider()).Signatures).Signature.FieldName);
+        Assert.Equal("Contract.Buyer", Assert.Single(PdfInspector.Inspect(signed).Security.Signatures).FieldName);
     }
 
     [Fact]
@@ -212,6 +210,28 @@ public sealed class PdfExistingSignatureFieldTests {
         PdfDictionary seed = Dictionary(("Type", new PdfName("SV")), (key, value));
         if (flags.HasValue) seed.Items["Ff"] = new PdfNumber(flags.Value);
         return WithEntry(PdfDocument.Create().SignatureField("Sign").ToBytes(), "SV", seed);
+    }
+
+    /// <summary>Puts the only signature field under a parent that carries its type, as an authoring tool can write it.</summary>
+    private static byte[] UnderParent(byte[] pdf, string parentName, string? childName, out int childNumber) {
+        var (objects, trailer) = PdfSyntax.ParseObjects(pdf);
+        KeyValuePair<int, PdfIndirectObject> field = Assert.Single(objects, item => item.Value.Value is PdfDictionary { } dictionary && dictionary.Get<PdfName>("FT")?.Name == "Sig");
+        var child = (PdfDictionary)field.Value.Value;
+        childNumber = field.Key;
+        int parentNumber = objects.Keys.Max() + 1;
+        objects[parentNumber] = new PdfIndirectObject(parentNumber, 0, Dictionary(("FT", new PdfName("Sig")), ("T", new PdfStringObj(parentName)), ("Kids", Array(new PdfReference(field.Key, 0)))));
+        child.Items.Remove("FT");
+        child.Items.Remove("T");
+        if (childName is not null) child.Items["T"] = new PdfStringObj(childName);
+        child.Items["Parent"] = new PdfReference(parentNumber, 0);
+        var changed = new List<int> { parentNumber, field.Key };
+        foreach (KeyValuePair<int, PdfIndirectObject> item in objects) {
+            PdfDictionary? form = item.Value.Value is PdfDictionary dictionary ? dictionary.Get<PdfDictionary>("AcroForm") ?? dictionary : null;
+            if (form?.Get<PdfArray>("Fields") is not { } fields) continue;
+            fields.Items[0] = new PdfReference(parentNumber, 0);
+            changed.Add(item.Key);
+        }
+        return PdfIncrementalObjectWriter.Append(pdf, objects, PdfSyntax.ReadDocumentSecurityInfo(pdf), trailer, changed);
     }
 
     /// <summary>Adds an entry to the only signature field, as an authoring tool would write it.</summary>

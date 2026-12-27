@@ -2586,6 +2586,18 @@
   <data name="Signing.Field" xml:space="preserve">
     <value>Signaturfeld: {0}</value>
   </data>
+  <data name="Signing.LocksAllFields" xml:space="preserve">
+    <value>Beim Signieren werden auch alle Formularfelder gesperrt</value>
+  </data>
+  <data name="Signing.LocksFields" xml:space="preserve">
+    <value>Beim Signieren werden auch diese Formularfelder gesperrt: {0}</value>
+  </data>
+  <data name="Signing.LocksOtherFields" xml:space="preserve">
+    <value>Beim Signieren werden auch alle Formularfelder gesperrt, außer: {0}</value>
+  </data>
+  <data name="Signing.LockPermission" xml:space="preserve">
+    <value>Nach dem Signieren laut Feld erlaubte Änderungen: {0}</value>
+  </data>
   <data name="Signing.Reason" xml:space="preserve">
     <value>Grund: {0}</value>
   </data>

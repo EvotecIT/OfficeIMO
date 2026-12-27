@@ -197,9 +197,8 @@ internal static partial class PdfSyntax {
                         continue;
                     }
 
-                    if (TryReadName(objects, dictionary, "FT") == "Sig") {
+                    if (TryReadSignatureField(objects, dictionary, out string? fieldName, cancellationToken)) {
                         signatureFieldObjectNumbers.Add(entry.Key);
-                        string? fieldName = TryReadText(objects, dictionary, "T");
                         if (!string.IsNullOrEmpty(fieldName) && seenFieldNames.Add(fieldName!)) {
                             signatureFieldNames.Add(fieldName!);
                         }

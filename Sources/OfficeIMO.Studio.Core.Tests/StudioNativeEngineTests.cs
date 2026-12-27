@@ -514,6 +514,13 @@ public sealed class StudioNativeEngineTests : IDisposable {
         Assert.True(signature.CryptographicResult?.IsMathematicallyValid);
         Assert.False((await document.GetInfoAsync(default)).IsDirty);
 
+        // A field the document already has isn't filled, since this form can't show what it asks for.
+        string form = Path.Combine(_root, "form.pdf"), signedForm = Path.Combine(_root, "signed-form.pdf");
+        PdfDocument.Create(created => created.Page(page => page.Content(content => content.SignatureField("Signature1")))).Save(form);
+        using (StudioNativeDocument prepared = await StudioNativeDocument.OpenAsync(form, null, default))
+            await prepared.SaveSignedCopyAsync(new StudioNativeSigningRequest(signedForm, identity, "p12 password", null, null), default);
+        Assert.Equal("Signature2", Assert.Single(PdfDocument.Load(signedForm).Inspect().Security.Signatures).FieldName);
+
         // Signed pages permit an append-only rotation even when general page organization is unavailable.
         using StudioNativeDocument reopened = await StudioNativeDocument.OpenAsync(signed, null, default);
         var facts = await reopened.GetInfoAsync(default);

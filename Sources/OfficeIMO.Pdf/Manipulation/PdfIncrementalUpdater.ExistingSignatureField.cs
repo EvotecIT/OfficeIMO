@@ -45,7 +45,7 @@ internal static partial class PdfIncrementalUpdater {
 
         string name = options.FieldName;
         (PdfDictionary field, PdfReference? reference, string? type, bool hasValue) = matches[0];
-        if (matches.Count > 1 || type != "Sig" || reference is null) {
+        if (matches.Count > 1 || type != "Sig" || reference is null || HasNamedChild(objects, field)) {
             throw new ArgumentException("PDF already contains a form field named " + name + " that is not a single signature field.", nameof(options));
         }
         if (hasValue) throw new ArgumentException("The signature field " + name + " is already signed.", nameof(options));
@@ -59,6 +59,11 @@ internal static partial class PdfIncrementalUpdater {
         existing.Lock = ReadSignatureFieldLock(objects, field, catalogReference, name);
         return existing;
     }
+
+    // A child with a name is a field of its own, so its parent is a group and not a place to sign.
+    private static bool HasNamedChild(Dictionary<int, PdfIndirectObject> objects, PdfDictionary field) =>
+        field.Items.TryGetValue("Kids", out PdfObject? kidsObject) && ResolveObject(objects, kidsObject) is PdfArray kids &&
+        kids.Items.Exists(kid => ResolveDictionary(objects, kid) is PdfDictionary child && !string.IsNullOrEmpty(TryReadText(objects, child, "T")));
 
     private static void CollectFieldsNamed(Dictionary<int, PdfIndirectObject> objects, PdfArray fields, string name, string? parentName,
         string? parentType, bool hasValue, List<(PdfDictionary, PdfReference?, string?, bool)> matches, HashSet<int> visited, PdfReadLimits limits, int depth, CancellationToken cancellationToken) {
