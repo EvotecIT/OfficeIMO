@@ -41,7 +41,9 @@ public static partial class OfficeImageReader {
             return false;
         OfficeAvifImageItem color = container!.Color;
         info = new OfficeImageInfo(OfficeImageFormat.Avif, color.Presentation.Width, color.Presentation.Height) {
-            DecodedPixels = (long)color.Width * color.Height
+            // The tiles of a grid cover the whole picture and can reach far beyond it.
+            DecodedPixels = color.Tiles == null ? (long)color.Width * color.Height
+                : (long)color.Tiles[0].Width * color.Tiles[0].Height * color.Tiles.Length
         };
         return true;
     }
