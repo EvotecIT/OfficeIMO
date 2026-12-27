@@ -1304,6 +1304,7 @@ internal static partial class PdfWriter {
                 bool completeWordOverflows = completeWordCapacity.HasValue && !completeWordFits && (startsWord || splitsAtDash) && !pendingLeadingIsTab &&
                     preserveWhitespace && trialLine.Any(IsLineTextSegment) &&
                     wordWidth <= maxWidthPts + RichTextWidthTolerance && !token.Any(IsEastAsianText);
+                bool spacesEndedLine = false;
                 if (preserveWhitespace && !pendingLeadingIsTab && pendingSpaceFragments.Count > 0 && (token.Length > 0 || hadNewline)) {
                     // Retain the originating runs, including clipped portions of literal
                     // spaces, so a later cell/column continuation can remeasure them.
@@ -1317,6 +1318,7 @@ internal static partial class PdfWriter {
                             // effectively zero width. Flow spaces cannot create capacity.
                             if (!preformattedWhitespace && CurrentMaxWidth() <= 0.001D) break;
                             StartNewLine();
+                            spacesEndedLine = true;
                             PrepareLineFrame(RunLineHeight(runLineBoxSize));
                             // Flow separators that overflow a completed line do
                             // not become indentation on its continuation.
@@ -1343,8 +1345,11 @@ internal static partial class PdfWriter {
                 double needed = lastLine.Count == 0 && !preserveWhitespace ? tokenW : pendingLeadingAdvance + tokenW;
                 double currentMaxWidth = CurrentMaxWidth();
                 if (plannedLineEnd == 0) {
-                    lineWidth -= DropEndingAutomaticGap(lastLine, token[0]);
-                    EndLineBeforeWord(lastLine);
+                    // Spaces after a full line have ended it already.
+                    if (!spacesEndedLine) {
+                        lineWidth -= DropEndingAutomaticGap(lastLine, token[0]);
+                        EndLineBeforeWord(lastLine);
+                    }
                     ResetPendingLeading();
                     oversizedWordContinuation = false;
                     resumedWordStart = wordStart;
