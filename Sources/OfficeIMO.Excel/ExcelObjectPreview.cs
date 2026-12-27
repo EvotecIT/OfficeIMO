@@ -32,6 +32,8 @@ namespace OfficeIMO.Excel {
         internal OfficeLength ToOffsetY { get; }
         internal OfficeLength Width { get; }
         internal OfficeLength Height { get; }
+        /// <summary>False where every row or column the picture covers is hidden.</summary>
+        internal bool HasVisibleSize => Width > OfficeLength.Zero && Height > OfficeLength.Zero;
         internal string ContentType => _image.ContentType;
 
         internal bool TryReadBytes(long remainingBytes, out byte[] bytes) {
@@ -74,7 +76,11 @@ namespace OfficeIMO.Excel {
                 decimal height = (decimal)offsets[2] - offsets[0], width = (decimal)offsets[3] - offsets[1];
                 for (int row = cells[0]; row < cells[2]; row++) height += geometry.GetRowLength(row + 1).ToEmus();
                 for (int column = cells[1]; column < cells[3]; column++) width += geometry.GetColumnLength(column + 1).ToEmus();
-                if (width < 1M || height < 1M || width > int.MaxValue || height > int.MaxValue) continue;
+                // Hidden rows or columns can leave no size; outputs that show them measure the cells themselves.
+                if (cells[2] == cells[0] && offsets[2] <= offsets[0] || cells[3] == cells[1] && offsets[3] <= offsets[1]) continue;
+                width = Math.Max(0M, width);
+                height = Math.Max(0M, height);
+                if (width > int.MaxValue || height > int.MaxValue) continue;
                 for (int i = 0; i < cells.Length; i++) cells[i]++;
                 previews.Add(new ExcelObjectPreview(image, element.Attribute("progId") ?? "Object", shape?.Crop ?? OfficeImageSourceCrop.None,
                     cells, offsets, ((long)width, (long)height)));

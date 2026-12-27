@@ -35,6 +35,9 @@ namespace OfficeIMO.PowerPoint {
                     ?? throw new InvalidDataException("The drawing payload and its relationships could not be copied.");
             }
             OfficeXmlNode preview = ole ? originalPayload.Child(OfficeXmlNamespaces.PresentationML, "pic") : default;
+            // A picture in the VML drawing belongs to the source's shape there, so the duplicate stores its own.
+            PowerPointImage? vmlPreview = ole && preview.IsNone ? ((PowerPointEmbeddedObject)shape).PreviewPicture : null;
+            byte[]? vmlImage = vmlPreview?.ToBytes();
             uint firstId = AllocateShapeIds(ShapeNodesToRenumber(original).Count() + (preview.Exists ? 1 : 0));
 
             OfficeXmlTree tree = original.Tree!;
@@ -67,7 +70,14 @@ namespace OfficeIMO.PowerPoint {
             parent.InsertBefore(clone, original.NextNode());
             part.MarkEdited();
             ShapeList.Insert(index + 1, duplicate);
+            if (vmlImage is { Length: > 0 } && vmlPreview!.ContentType is { } contentType && duplicate is PowerPointEmbeddedObject copy)
+                copy.SetPreview(vmlImage, contentType, Path.GetExtension(vmlPreview.GetImagePartRef().Name), vmlPreview.Crop);
             return duplicate;
+        }
+
+        internal uint AllocateOlePictureId() {
+            EnsureShapeIdsResolved();
+            return AllocateShapeIds(1);
         }
 
         private static OfficeXmlNode DrawingPayloadReference(OfficeXmlNode frame, bool chart, bool ole) {

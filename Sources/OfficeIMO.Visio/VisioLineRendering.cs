@@ -160,7 +160,7 @@ internal static class VisioLineRendering {
                 // The line ends behind the arrowhead, but the fill keeps the whole outline.
                 VisioShapeGeometryPath outline = paths[i];
                 paths[i++] = new VisioShapeGeometryPath(outline.Points, false, true, outline.IsClosed, outline.Segments, outline.HasFlattenedCurves);
-                paths.Insert(i, new VisioShapeGeometryPath(path.Points, true, false, path.IsClosed, path.Segments, path.HasFlattenedCurves));
+                paths.Insert(i, new VisioShapeGeometryPath(path.Points, true, path.NoLine, path.IsClosed, path.Segments, path.HasFlattenedCurves));
             } else paths[i] = path;
         }
         return arrows;
@@ -240,7 +240,8 @@ internal static class VisioLineRendering {
         // The last inner end from the tip, whichever end it is at.
         int near = atStart ? 0 : segments.Count - 1, step = atStart ? 1 : -1, far = atStart ? segments.Count - 1 : 0;
         while (near != far && Length(segments[near + step].End, tip) <= distance && !Leaves(near)) near += step;
-        if (near == far) return path;
+        // Nothing of the line is outside, and the hollow arrowhead would show it.
+        if (near == far) return new VisioShapeGeometryPath(path.Points, path.NoFill, true, path.IsClosed, path.Segments, path.HasFlattenedCurves);
         if (atStart) {
             segments.RemoveRange(0, near);
             segments[0] = VisioGeometrySegment.Line(segments[0].End);

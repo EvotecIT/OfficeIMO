@@ -89,7 +89,9 @@ public class PowerPointOleObjectRoundTripTests {
             Assert.Equal(100D, drawn.Projection.X, 1);
             Assert.Equal(200D, drawn.Projection.Width, 1);
 
-            Assert.IsType<PowerPointEmbeddedObject>(ole.Duplicate());
+            Assert.Equal(red, Assert.IsType<PowerPointEmbeddedObject>(ole.Duplicate()).PreviewImage);
+            Assert.Equal(2, slide.CreateVisualSnapshot().Drawing.Elements.OfType<OfficeDrawingImage>().Count());
+            Assert.All(reopened.DuplicateSlide(0).EmbeddedObjects, item => Assert.Equal(red, item.PreviewImage));
             ole.ProgId = "Excel.Sheet.12";
             Assert.Empty(reopened.ValidateWithSchema());
             reopened.Save();
@@ -97,7 +99,7 @@ public class PowerPointOleObjectRoundTripTests {
 
         stream.Position = 0;
         using PresentationDocument oracle = PresentationDocument.Open(stream, false);
-        SlidePart part = oracle.PresentationPart!.SlideParts.Single();
+        SlidePart part = (SlidePart)oracle.PresentationPart!.GetPartById(oracle.PresentationPart.Presentation.SlideIdList!.Elements<P.SlideId>().First().RelationshipId!);
         // The edited object has one description left, so no reader sees the old program.
         Assert.Single(part.Slide.Descendants<P.OleObject>(), item => item.ProgId!.Value == "Excel.Sheet.12");
         Assert.Equal(2, part.EmbeddedPackageParts.Count());

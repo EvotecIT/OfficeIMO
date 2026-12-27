@@ -288,6 +288,33 @@ public sealed class VisioPageAppearanceTests {
     }
 
     [Fact]
+    public void LineInsideAHollowArrowheadIsNotDrawn() {
+        string Connector(string end) => $"<Shape ID='1' Type='Shape'><Cell N='OneD' V='1'/><Cell N='BeginX' V='1'/><Cell N='BeginY' V='1'/><Cell N='EndX' V='{end}'/><Cell N='EndY' V='1'/><Cell N='LineWeight' V='0.01'/><Cell N='EndArrow' V='22'/><Cell N='EndArrowSize' V='2'/></Shape>";
+        int Lines(string end) => Render(Open(Connector(end))).Descendants(Svg + "path").Count(path => path.Attribute("data-officeimo-connector-arrow") == null && path.Attribute("stroke") is { Value: not "none" });
+        int Heads(string end) => Render(Open(Connector(end))).Descendants(Svg + "path").Count(path => path.Attribute("data-officeimo-connector-arrow") != null);
+
+        // The diamond is 0.2 inches long.
+        Assert.Equal((1, 1), (Lines("2"), Heads("2")));
+        Assert.Equal((0, 1), (Lines("1.1"), Heads("1.1")));
+    }
+
+    [Fact]
+    public void FillFormulaOfACopiedConnectorFollowsTheCopy() {
+        VisioDocument document = Open($"<Shape ID='1' Type='Shape'>{Frame}{Outline}</Shape><Shape ID='2' Type='Shape'><Cell N='OneD' V='1'/><Cell N='BeginX' V='1'/><Cell N='BeginY' V='1'/><Cell N='EndX' V='3'/><Cell N='EndY' V='1'/><Cell N='FillForegnd' V='#112233' F='Sheet.1!FillForegnd'/></Shape>");
+        VisioPage page = document.Pages[0];
+        VisioShape end = page.AddRectangle(OfficeLength.Inches(3), OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1), "End");
+        page.ReconnectConnectorStart(page.Connectors[0], page.Shapes.Single(shape => shape.Id == "1"));
+        page.ReconnectConnectorEnd(page.Connectors[0], end);
+        page.SelectShapes(_ => true).Duplicate();
+
+        using var saved = new ZipArchive(new MemoryStream(document.ToBytes()));
+        string[] formulas = PackageEntries.ReadXml(saved, "visio/pages/page1.xml").Descendants(XName.Get("Cell", Namespace))
+            .Where(cell => (string?)cell.Attribute("N") == "FillForegnd" && ((string?)cell.Attribute("F"))?.StartsWith("Sheet.", StringComparison.Ordinal) == true).Select(cell => (string)cell.Attribute("F")!).ToArray();
+        Assert.Equal(2, formulas.Distinct().Count());
+        Assert.Contains("Sheet.1!FillForegnd", formulas);
+    }
+
+    [Fact]
     public void CurveThatLeavesAHollowArrowheadAndReturnsStaysVisible() {
         XElement svg = Render(Open($"<Shape ID='1' Type='Shape'>{Frame}<Cell N='LineWeight' V='0.01'/><Cell N='BeginArrow' V='41'/><Cell N='BeginArrowSize' V='2'/><Section N='Geometry' IX='0'><Row T='MoveTo' IX='1'><Cell N='X' V='0'/><Cell N='Y' V='0'/></Row>" +
             "<Row T='RelCubBezTo' IX='2'><Cell N='X' V='0.01'/><Cell N='Y' V='0'/><Cell N='A' V='0'/><Cell N='B' V='0.3'/><Cell N='C' V='0.01'/><Cell N='D' V='0.3'/></Row>" +

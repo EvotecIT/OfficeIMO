@@ -34,7 +34,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         // A picture with an SVG source draws that source. Its ordinary blip is the raster fallback.
-        private PowerPointPartRef GetImagePartRef() {
+        internal PowerPointPartRef GetImagePartRef() {
             PowerPointPartRef svg = ResolveImagePart(GetSvgRelationshipId());
             return svg.IsNone ? GetFallbackImagePartRef() : svg;
         }

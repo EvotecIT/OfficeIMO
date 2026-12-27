@@ -37,16 +37,20 @@ internal static class OfficeVmlPictures {
         var pictures = new Dictionary<string, OfficeVmlPicture>(StringComparer.Ordinal);
         string? shape = null;
         OfficeVmlPicture? picture = null;
+        int shapeDepth = 0;
         try {
             using var source = new MemoryStream(part, writable: false);
             using XmlReader reader = XmlReader.Create(source, new XmlReaderSettings {
                 DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = MaximumPartBytes
             });
             while (reader.Read()) {
+                // What follows a shape, such as an oval with an anchor of its own, does not belong to it.
+                if (shape != null && reader.Depth <= shapeDepth) { shape = null; picture = null; }
                 if (reader.NodeType != XmlNodeType.Element) continue;
                 if (reader.NamespaceURI == Vml && reader.LocalName is "shape" or "rect") {
                     // A renamed shape keeps its number in o:spid.
                     shape = reader.GetAttribute("spid", Office) ?? reader.GetAttribute("id");
+                    shapeDepth = reader.Depth;
                     picture = null;
                 } else if (reader.NamespaceURI == Vml && reader.LocalName == "imagedata" && !string.IsNullOrEmpty(shape)) {
                     string? id = reader.GetAttribute("relid", Office) ?? reader.GetAttribute("id", Relationships);

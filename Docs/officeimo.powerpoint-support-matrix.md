@@ -84,7 +84,7 @@ Columns:
 | Video and audio | Yes | Yes | Yes | Yes | Embedded and linked media with playback options; `ToBytes`, `OpenRead`, `ReplaceData`, `UpdateLink`. `ReplacePosterImage` replaces a video's poster frame. |
 | Hyperlinks | Yes | Yes | Yes | Yes | External URLs and jumps to slides on shapes and text runs, with tooltips; links follow slide moves. |
 | Other click actions | Yes | Yes | Yes | Yes | `ClickAction` and `HoverAction` take `PowerPointAction`: next, previous, first, last and last viewed slide, end show, run program, run macro, a slide or a URL. Custom-show jumps and click sounds can be set. |
-| OLE objects | Yes | Yes | Yes | Yes | `AddEmbeddedObject`, `AddLinkedObject`, `EmbeddedObjects`, `GetData`, `UpdateData`, `UpdateLink`, `PreviewImage` and `PreviewImage(image, format)`. Embedded and linked objects are covered by a PPTX round trip. PDF, images and HTML draw the picture stored with an object. |
+| OLE objects | Yes | Yes | Yes | Yes | `AddEmbeddedObject`, `AddLinkedObject`, `EmbeddedObjects`, `GetData`, `UpdateData`, `UpdateLink`, `PreviewImage` and `PreviewImage(image, format)`. Embedded and linked objects are covered by a PPTX round trip. PDF, images and HTML with the `VisualReview` profile draw the picture stored with an object. |
 | Embedded fonts | Yes | Yes | Yes | Yes | `EmbedFont`, `EmbeddedFonts` and `RemoveEmbeddedFont`. Faces are written uncompressed; faces PowerPoint stored compressed or obfuscated are listed and kept, but `GetFontData` returns null for them. Fonts whose licence forbids embedding are refused. |
 
 ## Notes, review and playback

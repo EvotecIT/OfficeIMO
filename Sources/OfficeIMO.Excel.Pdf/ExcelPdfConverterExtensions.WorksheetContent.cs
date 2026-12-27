@@ -150,7 +150,7 @@ namespace OfficeIMO.Excel.Pdf {
             foreach (ExcelObjectPreview preview in workbookSheet.GetObjectPreviews()) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 string cell = ExcelA1.CellReference(preview.RowIndex, preview.ColumnIndex);
-                if (exportsAnchor?.Invoke(cell) == false) continue;
+                if (exportsAnchor?.Invoke(cell) == false || !preview.HasVisibleSize) continue;
                 byte[] prepared = Array.Empty<byte>();
                 string? reason = "it could not be read within the remaining image budget.";
                 if (!preview.TryReadBytes(budget.RemainingBytes, out byte[] bytes)

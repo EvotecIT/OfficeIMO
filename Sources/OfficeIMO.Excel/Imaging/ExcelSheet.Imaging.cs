@@ -563,7 +563,7 @@ namespace OfficeIMO.Excel {
 
             if (options.Includes(ExcelImageExportContent.Images)) {
                 foreach (ExcelObjectPreview preview in GetObjectPreviews()) {
-                    if (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) || !IsHiddenAnchor(preview.RowIndex, preview.ColumnIndex, rows, defaultRowsHidden, columns)) {
+                    if (options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) || preview.HasVisibleSize && !IsHiddenAnchor(preview.RowIndex, preview.ColumnIndex, rows, defaultRowsHidden, columns)) {
                         ExpandVisualAnchor(geometry,
                             preview.RowIndex,
                             preview.ColumnIndex,

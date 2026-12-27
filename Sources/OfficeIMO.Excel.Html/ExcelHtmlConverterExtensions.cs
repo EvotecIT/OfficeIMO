@@ -833,7 +833,7 @@ public static partial class ExcelHtmlConverterExtensions {
         bool open = false;
         long remainingBytes = ExcelImageExportOptions.DefaultMaxTotalSourceImageBytes;
         foreach (ExcelObjectPreview preview in sheet.GetObjectPreviews()) {
-            if (rowWindow is { } window && !window.ContainsRow(preview.RowIndex)
+            if (!preview.HasVisibleSize || rowWindow is { } window && !window.ContainsRow(preview.RowIndex)
                 || !preview.TryReadBytes(remainingBytes, out byte[] bytes)) continue;
             remainingBytes -= bytes.LongLength;
             if (!OfficeSvgImageRenderer.TryCreateDataUri(preview.ContentType, bytes, preview.Name, null, out string source)) continue;

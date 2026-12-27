@@ -198,7 +198,9 @@ public partial class Excel {
                 } else {
                     RewriteOmissionProbeEntry(archive, drawing, text => text.Replace("</xml>",
                         "<v:shape id=\"_x0000_s1030\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:x=\"urn:schemas-microsoft-com:office:excel\">" +
-                        "<v:imagedata o:relid=\"rIdPicture\"/><x:ClientData ObjectType=\"Pict\"><x:Anchor>1, 0, 4, 0, 3, 0, 8, 0</x:Anchor></x:ClientData></v:shape></xml>"));
+                        "<v:imagedata o:relid=\"rIdPicture\"/><x:ClientData ObjectType=\"Pict\"><x:Anchor>1, 0, 4, 0, 3, 0, 8, 0</x:Anchor></x:ClientData></v:shape>" +
+                        // The anchor of another shape says nothing about the object.
+                        "<v:oval id=\"_x0000_s1031\" xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:x=\"urn:schemas-microsoft-com:office:excel\"><x:ClientData ObjectType=\"Pict\"><x:Anchor>0, 0, 0, 0, 1, 0, 1, 0</x:Anchor></x:ClientData></v:oval></xml>"));
                     int slash = drawing.LastIndexOf('/');
                     using var writer = new StreamWriter(archive.CreateEntry(drawing.Substring(0, slash) + "/_rels" + drawing.Substring(slash) + ".rels").Open());
                     writer.Write("<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" + relation + "</Relationships>");
@@ -220,6 +222,43 @@ public partial class Excel {
         Assert.Equal(80D, drawn.Y, 0);
         Assert.Equal(80D, drawn.Height, 0);
         Assert.Contains("Embedded objects", document.ToHtml(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void OverlappingObjectPicturesKeepTheirOrderAndHiddenOnesNeedTheirRowsShown() {
+        byte[] package;
+        using (var source = CreateOmissionProbeWorkbook(sheet => sheet.Cell(12, 1).Value(1))) {
+            using var stream = new MemoryStream();
+            source.Save(stream);
+            package = stream.ToArray();
+        }
+        const string r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships", xdr = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
+        // Excel 2010 and later wrap every object on its own.
+        string Object(string name, int id, int fromRow, int toRow) =>
+            "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\"><mc:Choice Requires=\"x14\">" +
+            $"<oleObject progId=\"{name}\" shapeId=\"{id}\"><objectPr defaultSize=\"0\" r:id=\"rIdPicture\" xmlns:r=\"{r}\"><anchor>" +
+            $"<from xmlns:xdr=\"{xdr}\"><xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>{fromRow}</xdr:row><xdr:rowOff>0</xdr:rowOff></from>" +
+            $"<to xmlns:xdr=\"{xdr}\"><xdr:col>3</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>{toRow}</xdr:row><xdr:rowOff>0</xdr:rowOff></to></anchor></objectPr></oleObject>" +
+            $"</mc:Choice><mc:Fallback><oleObject progId=\"{name}\" shapeId=\"{id}\"/></mc:Fallback></mc:AlternateContent>";
+        package = RewriteOmissionProbeWorksheet(package, xml => xml.Replace("<row r=\"12\"", "<row r=\"11\" hidden=\"1\"/><row r=\"12\"")
+            .Replace("</worksheet>", "<oleObjects>" + Object("Below", 1030, 3, 6) + Object("Above", 1031, 4, 8) + Object("Hidden", 1032, 10, 11) + "</oleObjects></worksheet>"));
+        using (var stream = new MemoryStream()) {
+            stream.Write(package, 0, package.Length);
+            using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
+                using (Stream image = archive.CreateEntry("xl/media/object.png").Open()) image.Write(OmissionProbePng, 0, OmissionProbePng.Length);
+                RewriteOmissionProbeEntry(archive, "[Content_Types].xml", text => text.Contains("Extension=\"png\"") ? text
+                    : text.Replace("</Types>", "<Default Extension=\"png\" ContentType=\"image/png\"/></Types>"));
+                using var writer = new StreamWriter(archive.CreateEntry("xl/worksheets/_rels/" + archive.Entries.Single(item => item.FullName.StartsWith("xl/worksheets/sheet", StringComparison.Ordinal)).Name + ".rels").Open());
+                writer.Write("<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rIdPicture\" Type=\"" + r + "/image\" Target=\"/xl/media/object.png\"/></Relationships>");
+            }
+            package = stream.ToArray();
+        }
+
+        using var document = ExcelDocument.Load(new MemoryStream(package));
+        Assert.Equal(new[] { "Below", "Above" }, document.Sheets[0].CreateVisualSnapshot().Images.Select(image => image.Name));
+        ExcelVisualImage hidden = document.Sheets[0].CreateVisualSnapshot(new ExcelImageExportOptions { HiddenContent = ExcelHiddenContent.RowsAndColumns })
+            .Images.Single(image => image.Name == "Hidden");
+        Assert.Equal(20D, hidden.Height, 0);
     }
 
     private static void RewriteOmissionProbeEntry(ZipArchive archive, string name, Func<string, string> rewrite) {

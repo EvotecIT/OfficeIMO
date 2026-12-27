@@ -50,23 +50,22 @@ namespace OfficeIMO.Excel {
         internal static int CountFormControls(OfficeXmlNode worksheet) =>
             MarkupElements(worksheet, "control").Count() + MarkupElements(worksheet, "formControl").Count();
 
+        /// <summary>The elements with a name outside the cell grid, in document order.</summary>
         internal static IEnumerable<OfficeXmlNode> MarkupElements(OfficeXmlNode worksheet, string localName) {
             if (worksheet.IsNone) yield break;
             var pending = new Stack<(OfficeXmlNode Node, int Depth)>();
             pending.Push((worksheet, 0));
             while (pending.Count > 0) {
                 (OfficeXmlNode node, int depth) = pending.Pop();
-                foreach (OfficeXmlNode child in node.Children()) {
-                    // Objects and controls are declared outside the cell grid.
+                if (node.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
+                    // Excel writes an object in both branches of mc:AlternateContent; only the branch it reads counts.
+                    node = GetWorksheetCompatibilityBranch(node);
+                    if (node.IsNone) continue;
+                } else if (depth > 0 && string.Equals(node.LocalName, localName, StringComparison.OrdinalIgnoreCase)) yield return node;
+                if (depth > 64) continue;
+                for (OfficeXmlNode child = node.LastChild; child.Exists; child = child.PreviousSibling) {
                     if (depth == 0 && child.Is(OfficeXmlNamespaces.SpreadsheetML, "sheetData")) continue;
-                    // Excel writes an object in both branches of mc:AlternateContent; count only the branch it reads.
-                    if (child.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
-                        OfficeXmlNode branch = GetWorksheetCompatibilityBranch(child);
-                        if (branch.Exists && depth < 64) pending.Push((branch, depth + 1));
-                        continue;
-                    }
-                    if (string.Equals(child.LocalName, localName, StringComparison.OrdinalIgnoreCase)) yield return child;
-                    if (depth < 64) pending.Push((child, depth + 1));
+                    pending.Push((child, depth + 1));
                 }
             }
         }

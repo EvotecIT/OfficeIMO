@@ -711,7 +711,7 @@ namespace OfficeIMO.Excel {
             // Objects lie over the drawing layer.
             int order = int.MaxValue / 2;
             foreach (ExcelObjectPreview preview in sheet.GetObjectPreviews()) {
-                if (!options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && IsHiddenAnchorInRange(preview.RowIndex, preview.ColumnIndex, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)
+                if (!options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && (!preview.HasVisibleSize || IsHiddenAnchorInRange(preview.RowIndex, preview.ColumnIndex, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions))
                     || !TryGetImageAnchor(geometry, options, firstRow, firstColumn, rowDefinitions, defaultRowsHidden, columnDefinitions, columnsByIndex, rowsByIndex,
                         preview.ColumnIndex, preview.RowIndex, ExcelImageExportLimits.OffsetPixels(preview.OffsetX), ExcelImageExportLimits.OffsetPixels(preview.OffsetY),
                         ExcelImageExportLimits.ExtentPixels(preview.Width), ExcelImageExportLimits.ExtentPixels(preview.Height),

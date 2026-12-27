@@ -107,10 +107,13 @@ namespace OfficeIMO.Visio {
             if (type == null) { _embeddedObjects = true; Unmapped(chunk.Type); return false; }
             if (chunk.Length > _options.MaxDecompressedBytes - _pictureBytes)
                 throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxDecompressedBytes", _options.MaxDecompressedBytes, message: "Binary Visio cumulative decoded-byte budget exceeded.");
-            if (chunk.Length > _options.Limits.MaxResourceBytes - _pictureBytes)
+            // The limit covers the stored picture and the bitmap made from it.
+            int prefix = kind == 1 && chunk.Length > BitmapHeader && chunk.U32(0) == BitmapHeader ? 14 : 0;
+            long resourceBytes = 2L * chunk.Length + prefix;
+            if (resourceBytes > _options.Limits.MaxResourceBytes - _resourceBytes)
                 throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxResourceBytes", _options.Limits.MaxResourceBytes, message: "Binary Visio picture budget exceeded.");
             _pictureBytes += chunk.Length;
-            int prefix = kind == 1 && chunk.Length > BitmapHeader && chunk.U32(0) == BitmapHeader ? 14 : 0;
+            _resourceBytes += resourceBytes;
             var bytes = new byte[prefix + chunk.Length];
             Buffer.BlockCopy(chunk.Data, chunk.Offset, bytes, prefix, chunk.Length);
             if (prefix != 0) {

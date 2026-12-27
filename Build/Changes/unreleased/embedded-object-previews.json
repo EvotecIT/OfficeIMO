@@ -8,5 +8,5 @@
     "OfficeIMO.Excel.Pdf",
     "OfficeIMO.Excel.Html"
   ],
-  "description": "Objects embedded in PowerPoint and Excel files, such as Visio drawings, PDF files and workbooks, are drawn with their stored picture in PDF, images and HTML. Objects written by PowerPoint 2010 and later now appear in `EmbeddedObjects`, and slides with embedded workbooks, documents or links can be inspected and duplicated."
+  "description": "Objects embedded in PowerPoint and Excel files, such as Visio drawings, PDF files and workbooks, are drawn with their stored picture in PDF and images, in Excel HTML and in PowerPoint HTML with the `VisualReview` profile. Objects written by PowerPoint 2010 and later now appear in `EmbeddedObjects`, and slides with embedded workbooks, documents or links can be inspected and duplicated."
 }

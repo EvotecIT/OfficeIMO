@@ -89,20 +89,34 @@ namespace OfficeIMO.PowerPoint {
         internal void SetPreviewImage(byte[] image, OfficeImageFormat format) {
             ArgumentNullException.ThrowIfNull(image);
             if (image.Length == 0) throw new ArgumentException("The preview image is empty.", nameof(image));
+            SetPreview((byte[])image.Clone(), PowerPointImageContentTypes.For(format), PowerPointImageContentTypes.GetExtension(format));
+        }
+
+        /// <summary>Stores the picture beside the object, also where the file had it only in its VML drawing.</summary>
+        internal void SetPreview(byte[] image, string contentType, string extension, OfficeImageSourceCrop crop = default) {
             PowerPointPartRef part = OwnerPartRef;
             if (part.Document is not { CanEditPackage: true } document) throw new InvalidOperationException("The presentation can't be edited.");
             const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
             OfficeXmlNode picture = OleElementForEdit.Child(p, "pic");
-            if (picture.IsNone) throw new InvalidOperationException("The OLE object has no preview picture element.");
+            if (picture.IsNone) {
+                PowerPointSlide slide = OwnerSlide ?? throw new InvalidOperationException("The OLE object has no preview picture element.");
+                picture = PowerPointSlide.AppendOlePicture(OleElementForEdit, slide.AllocateOlePictureId(), Name ?? "Object",
+                    Left.ToEmus(), Top.ToEmus(), Width.ToEmus(), Height.ToEmus());
+            }
             OfficeXmlNode fill = picture.Child(p, "blipFill");
             if (fill.IsNone) fill = picture.InsertBefore(picture.CreateElement(p, "blipFill"), picture.Child(p, "spPr"));
             string? previous = fill.Child(a, "blip").Attribute(OfficeXmlNamespaces.Relationships, "embed");
-            if (!document.TryAddPackageImagePart(part.Name, (byte[])image.Clone(), PowerPointImageContentTypes.For(format), PowerPointImageContentTypes.GetExtension(format),
+            if (!document.TryAddPackageImagePart(part.Name, image, contentType, extension,
                     out string id, out _, out _, reuse: true, rootedTarget: false)) {
                 throw new InvalidOperationException("The preview image could not be added.");
             }
             foreach (OfficeXmlNode child in fill.Children().ToList()) child.Remove();
             fill.Append(fill.CreateElement(a, "blip")).SetAttribute(OfficeXmlNamespaces.Relationships, "embed", id);
+            if (crop.HasCrop) {
+                OfficeXmlNode source = fill.Append(fill.CreateElement(a, "srcRect"));
+                foreach ((string side, double value) in new[] { ("l", crop.Left), ("t", crop.Top), ("r", crop.Right), ("b", crop.Bottom) })
+                    source.SetInt32Attribute(side, (int)Math.Round(value * 100000D));
+            }
             fill.Append(fill.CreateElement(a, "stretch")).Append(fill.CreateElement(a, "fillRect"));
             if (previous != null && previous != id) part.RemoveRelationshipIfUnused(previous, default);
             part.MarkEdited();
