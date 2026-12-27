@@ -47,6 +47,7 @@ internal static partial class PdfWriter {
         text = WithoutOptionalBreaks(text);
         options?.BeginTextShapingAttempt();
         featureSettings = options?.ResolveTextFeatureSettings(featureSettings) ?? featureSettings;
+        if (!preservesPaintedGlyphs) ReportMissingFontFeatures(text, font, null, options, featureSettings);
         // A word repeats many times in a document. Once its cached run has passed this document's check, later
         // occurrences reuse the run and its command without checking or shaping the text again.
         if (options != null && !requireGlyphClusters && !options.UseFontUnitTextLayout &&
@@ -218,6 +219,7 @@ internal static partial class PdfWriter {
         text = WithoutOptionalBreaks(text);
         options?.BeginTextShapingAttempt();
         featureSettings = options?.ResolveTextFeatureSettings(featureSettings) ?? featureSettings;
+        if (!preservesPaintedGlyphs && namedFont.HasValue) ReportMissingFontFeatures(text, fallbackFont, namedFont, options, featureSettings);
         if (namedFont.HasValue &&
             options != null &&
             options.TryGetNamedFontProgram(namedFont.Value, out PdfTrueTypeFontProgram? fontProgram) &&
@@ -304,6 +306,30 @@ internal static partial class PdfWriter {
 
         return EncodeTextShowCommand(sourceText, fallbackFont, options, featureSettings, textDirection, fontMetricScale, layoutHorizontalScaling,
             preservesPaintedGlyphs, requireGlyphClusters, paragraphBidiLevels);
+    }
+
+    // Asked for features are compared with the font that draws the text, so inherited styles and fallback fonts count.
+    private static void ReportMissingFontFeatures(string text, PdfStandardFont font, PdfNamedFontFace? namedFont, PdfCreateOptions? options,
+        OfficeTextFeatureSettings? featureSettings) {
+        if (options is not { HasDiagnosticsReport: true, ReportsMissingFontFeatures: true } || featureSettings == null ||
+            !OfficeOpenTypeSubstitution.SelectsOptionalFeature(featureSettings) || string.IsNullOrWhiteSpace(text)) return;
+        PdfTrueTypeFontProgram? trueType;
+        PdfOpenTypeCffFontProgram? cff = null;
+        if (namedFont.HasValue) {
+            if (!options.TryGetNamedFontProgram(namedFont.Value, out trueType) || trueType == null)
+                options.TryGetNamedOpenTypeCffFontProgram(namedFont.Value, out cff);
+            // Without a program the text is drawn with the standard font, which is checked there.
+            if (trueType == null && cff == null) return;
+        } else if (!options.TryGetEmbeddedStandardFontProgram(font, out trueType) || trueType == null) {
+            options.TryGetEmbeddedStandardOpenTypeCffFontProgram(font, out cff);
+        }
+        PdfOpenTypeFontInfo? info = PdfTextDiagnostics.GetLayoutInfo(trueType, cff);
+        string fontName = trueType?.FontName ?? cff?.FontName ?? font.ToString();
+        foreach (System.Collections.Generic.KeyValuePair<string, int> feature in featureSettings.Features) {
+            if (feature.Value <= 0 || OfficeOpenTypeSubstitution.IsUsualFeature(feature.Key) || info != null &&
+                (info.GlyphSubstitutionFeatureTags.Contains(feature.Key) || info.GlyphPositioningFeatureTags.Contains(feature.Key))) continue;
+            options.ReportMissingFontFeature(feature.Key, fontName);
+        }
     }
 
     // The usual run has no diagnostics; the remapping (and its closure) is made only when one needs it.

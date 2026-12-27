@@ -347,6 +347,10 @@ internal static partial class PdfWriter {
                 ref hasBounds, ref boundsX, ref boundsY, ref boundsWidth, ref boundsHeight);
         }
 
+        // The grown shape keeps the top-left corner of the original, not its bottom edge.
+        double shapeHeight = shape.Height;
+        shape = OfficeShadowLayerPlanner.ApplySpread(shape);
+        bottomY += shapeHeight - shape.Height;
         OfficeShadow? shadow = PdfThemeColors.WithLiteralEffects(shape).Shadow;
         if (shadow == null || shadow.Opacity <= 0D || shadow.Color.A == 0) {
             return hasBounds;
@@ -517,6 +521,10 @@ internal static partial class PdfWriter {
     }
 
     private static void DrawHeaderFooterShapeShadowAt(StringBuilder sb, LayoutResult.Page page, OfficeShape shape, double xShape, double bottomY) {
+        // The grown shape keeps the top-left corner of the original, not its bottom edge.
+        double shapeHeight = shape.Height;
+        shape = OfficeShadowLayerPlanner.ApplySpread(shape);
+        bottomY += shapeHeight - shape.Height;
         var shadow = shape.Shadow;
         if (shadow == null || shadow.Opacity <= 0D || shadow.Color.A == 0) return;
         double coreOpacity = shadow.Opacity * shadow.Color.A / 255D;

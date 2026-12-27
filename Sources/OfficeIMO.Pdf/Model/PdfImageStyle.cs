@@ -108,6 +108,13 @@ public sealed class PdfImageStyle {
         }
     }
 
+    /// <summary>
+    /// Shadow behind the visible picture area, or null for none. Pictures inside a line of text, headers and footers draw none.
+    /// Offsets, blur and spread are in points; positive offsets move the shadow right and down, and a negative spread makes it smaller
+    /// than the picture. It takes no room in the layout and moves no page break.
+    /// </summary>
+    public OfficeIMO.Drawing.OfficeShadow? Shadow { get; set; }
+
     /// <summary>Creates a copy of this image style.</summary>
     public PdfImageStyle Clone() {
         return new PdfImageStyle {
@@ -122,7 +129,8 @@ public sealed class PdfImageStyle {
             Rotation = Rotation,
             HorizontalFlip = HorizontalFlip,
             VerticalFlip = VerticalFlip,
-            AltText = AltText
+            AltText = AltText,
+            Shadow = Shadow
         };
     }
 

@@ -616,7 +616,8 @@ internal static partial class OfficeDrawingRasterRenderer {
     }
 
     private static IReadOnlyList<OfficeDrawingShape> CreateShadowShapes(OfficeDrawingShape drawingShape) {
-        OfficeShape shape = drawingShape.Shape;
+        OfficeShape shape = OfficeShadowLayerPlanner.ApplySpread(drawingShape.Shape);
+        if (!ReferenceEquals(shape, drawingShape.Shape)) drawingShape = new OfficeDrawingShape(shape, drawingShape.X, drawingShape.Y);
         IReadOnlyList<OfficeShadowLayer> layers = CreateShadowLayers(shape);
         var shadowShapes = new List<OfficeDrawingShape>(layers.Count);
         for (int index = 0; index < layers.Count; index++) {

@@ -1359,7 +1359,7 @@ internal static partial class PdfTextDiagnostics {
         // only simplifies this run when it could start on one of the run's glyphs.
         OfficeTextFeatureSettings effectiveSettings = featureSettings ?? OfficeTextFeatureSettings.Default;
         bool usesCachedDefaultLookups = effectiveSettings.IsDefault;
-        int latinInputIndex = usesCachedDefaultLookups ? -1 : OfficeOpenTypeSubstitution.FindLatinDefaultInputIndex(text);
+        int latinInputIndex = usesCachedDefaultLookups ? -1 : OfficeOpenTypeSubstitution.FindLatinDefaultInputIndex(text, OfficeOpenTypeSubstitution.SelectsOptionalFeature(effectiveSettings));
         if (info.LatinSubstitution != null && (usesCachedDefaultLookups || latinInputIndex >= 0) &&
             !info.LatinSubstitution.CanApplyLatinDefaults(effectiveSettings, default)) {
             if (usesCachedDefaultLookups) latinInputIndex = OfficeOpenTypeSubstitution.FindLatinDefaultInputIndex(text);
@@ -1576,6 +1576,11 @@ internal static partial class PdfTextDiagnostics {
         fontData[1] == 0x54 &&
         fontData[2] == 0x54 &&
         fontData[3] == 0x4F;
+
+    /// <summary>The layout tables of a font program, or null for a standard font without one.</summary>
+    internal static PdfOpenTypeFontInfo? GetLayoutInfo(PdfTrueTypeFontProgram? trueType, PdfOpenTypeCffFontProgram? cff) =>
+        trueType != null ? GetLayoutInfo(trueType.SharedIdentity, trueType.FontDataForInspection, trueType.FontName)
+        : cff != null ? GetLayoutInfo(cff.SharedIdentity, cff.FontDataForInspection, cff.FontName) : null;
 
     private static PdfOpenTypeFontInfo? GetLayoutInfo(object identity, byte[] fontData, string fontName) {
         if (LayoutInfoCache.TryGetValue(identity, out OpenTypeFontInfoBox? cached)) return cached.Info;
