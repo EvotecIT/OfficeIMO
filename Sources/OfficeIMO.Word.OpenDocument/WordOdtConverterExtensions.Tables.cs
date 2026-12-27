@@ -103,13 +103,20 @@ public static partial class WordOdtConverterExtensions {
     // inspection or target allocation. Nested tables multiply with their parent cells.
     private static void ValidateOdtTableExpansion(OdtDocument source, OdtPageStyles pageStyles, OdtWordExportOptions options) {
         long remaining = options.MaxTableCells;
+        var blockTables = new HashSet<XElement>();
         long remainingCharacters = options.MaxTableTextCharacters;
         // A header or footer that also fills a first-page or even-page slot is written once for each slot.
-        IEnumerable<XElement> stories = pageStyles.StoriesToWrite()
-            .Where(part => options.IncludeHeadersAndFooters && part.IsDisplayed).Select(part => part.Element);
-        foreach (XElement story in stories.Prepend(source.TextBody)) foreach (OdtContentBlock block in source.EnumerateStoryBlocks(story)) {
-            if (block.Table != null) Inspect(block.Table.Element, 1, 1);
+        List<XElement> stories = pageStyles.StoriesToWrite()
+            .Where(part => options.IncludeHeadersAndFooters && part.IsDisplayed).Select(part => part.Element).Prepend(source.TextBody).ToList();
+        foreach (XElement story in stories) foreach (OdtContentBlock block in source.EnumerateStoryBlocks(story)) {
+            if (block.Table == null) continue;
+            blockTables.Add(OdtDocument.SourceOf(block.Table.Element));
+            Inspect(block.Table.Element, 1, 1);
         }
+        // Text boxes inside paragraphs keep their tables too, unless the text of the box joins its line.
+        foreach (XElement story in stories) foreach (XElement table in story.Descendants(OdfNamespaces.Table + "table"))
+            if (!blockTables.Contains(table) && !table.Ancestors(OdfNamespaces.Table + "table").Any() && !table.Ancestors(OdfNamespaces.Text + "note-body").Any() &&
+                !table.Ancestors(OdfNamespaces.Text + "tracked-changes").Any() && table.Ancestors(OdfNamespaces.Draw + "text-box").LastOrDefault()?.Parent is { } frame && CanKeepTextBox(frame)) Inspect(table, 1, 1);
         // Notes stand inside paragraphs. One in a table cell is inspected with that table.
         foreach (XElement table in source.TextBody.Descendants(OdfNamespaces.Text + "note-body").Descendants(OdfNamespaces.Table + "table")
             .Where(table => !table.Ancestors(OdfNamespaces.Table + "table").Any() && !table.Ancestors(OdfNamespaces.Text + "tracked-changes").Any()))

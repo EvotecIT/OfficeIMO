@@ -404,7 +404,7 @@ claim conformance without passing external validator evidence.
         Stream standardInput,
         long maxBytes,
         CancellationToken cancellationToken) {
-        if (path == "-") return await ReadBoundedAsync(standardInput, maxBytes, cancellationToken).ConfigureAwait(false);
+        if (path == "-") return await ToolInput.ReadBytesAsync(standardInput, maxBytes, cancellationToken).ConfigureAwait(false);
         return await ReadFileBoundedAsync(path, maxBytes, cancellationToken).ConfigureAwait(false);
     }
 
@@ -414,7 +414,7 @@ claim conformance without passing external validator evidence.
         if (!info.Exists) throw new FileNotFoundException("Input file '" + fullPath + "' does not exist.", fullPath);
         if (info.Length > maxBytes) throw new OfficeLimitExceededException("tool", "MaxInputBytes", maxBytes, message: "Input exceeds the configured byte limit.");
         using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true);
-        return await ReadBoundedAsync(stream, maxBytes, cancellationToken).ConfigureAwait(false);
+        return await ToolInput.ReadBytesAsync(stream, maxBytes, cancellationToken).ConfigureAwait(false);
     }
 
     private static Task<byte[]?> ReadOptionalFontAsync(string? path, CancellationToken cancellationToken) =>
@@ -424,17 +424,6 @@ claim conformance without passing external validator evidence.
 
     private static async Task<byte[]?> ReadOptionalFontCoreAsync(string path, CancellationToken cancellationToken) =>
         await ReadFileBoundedAsync(path, HtmlArguments.MaxFontBytes, cancellationToken).ConfigureAwait(false);
-
-    private static async Task<byte[]> ReadBoundedAsync(Stream stream, long maxBytes, CancellationToken cancellationToken) {
-        using var buffer = new MemoryStream();
-        var chunk = new byte[81920];
-        while (true) {
-            int read = await stream.ReadAsync(chunk.AsMemory(0, chunk.Length), cancellationToken).ConfigureAwait(false);
-            if (read == 0) return buffer.ToArray();
-            if (buffer.Length > maxBytes - read) throw new OfficeLimitExceededException("tool", "MaxInputBytes", maxBytes, message: "Input exceeds the configured byte limit.");
-            await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
-        }
-    }
 
     private static async Task WriteCapabilitiesAsync(Stream output, bool json, CancellationToken cancellationToken) {
         IReadOnlyList<string> validationErrors = HtmlRenderCapabilityCatalog.Validate();

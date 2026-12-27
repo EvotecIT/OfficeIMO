@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Html;
 
@@ -40,7 +41,7 @@ public sealed class HtmlCapabilityGalleryArtifact {
         using FileStream stream = File.OpenRead(path);
         using SHA256 sha = SHA256.Create();
         byte[] hash = sha.ComputeHash(stream);
-        return new HtmlCapabilityGalleryArtifact(id, kind, path, mediaType, info.Length, ToHex(hash));
+        return new HtmlCapabilityGalleryArtifact(id, kind, path, mediaType, info.Length, OfficeRuntimeCompatibility.ToLowerHexString(hash));
     }
 
     /// <summary>
@@ -102,13 +103,4 @@ public sealed class HtmlCapabilityGalleryArtifact {
         new HtmlCapabilityGalleryArtifact(Id, Kind, Path, MediaType, Length, Sha256) {
             Evidence = evidence ?? throw new ArgumentNullException(nameof(evidence))
         };
-
-    private static string ToHex(byte[] bytes) {
-        var builder = new StringBuilder(bytes.Length * 2);
-        foreach (byte value in bytes) {
-            builder.Append(value.ToString("x2"));
-        }
-
-        return builder.ToString();
-    }
 }

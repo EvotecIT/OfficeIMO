@@ -19,6 +19,11 @@ internal static class OfficeProvenanceBinary {
         return algorithm.GetHashAndReset();
     }
 
+    internal static byte[] ReadBounded(string path, long maximumBytes, CancellationToken cancellationToken = default) {
+        using var stream = File.OpenRead(path);
+        return ReadBounded(stream, maximumBytes, cancellationToken);
+    }
+
     internal static byte[] ReadBounded(Stream stream, long maximumBytes, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         if (maximumBytes <= 0 || maximumBytes > int.MaxValue) {

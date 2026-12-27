@@ -2,6 +2,7 @@ using OfficeIMO.GoogleWorkspace;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.GoogleWorkspace.Drive {
     /// <summary>Portable file-download checkpoint bound to resource, revision, destination, length, and content prefix.</summary>
@@ -162,7 +163,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
             return state;
         }
 
-        private static string HashText(string value) { using var hash = SHA256.Create(); return Hex(hash.ComputeHash(Encoding.UTF8.GetBytes(value))); }
+        private static string HashText(string value) { using var hash = SHA256.Create(); return OfficeRuntimeCompatibility.ToLowerHexString(hash.ComputeHash(Encoding.UTF8.GetBytes(value))); }
         private static void ValidateRangedDownloadResponse(HttpResponseMessage response, long start, long end, long total) {
             ContentRangeHeaderValue? range = response.Content.Headers.ContentRange;
             if (response.StatusCode != System.Net.HttpStatusCode.PartialContent
@@ -210,13 +211,12 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
         private static string ExtendContentFingerprint(string current, byte[] bytes, int count) {
             using var incremental = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             incremental.AppendData(ParseHex(current)); incremental.AppendData(bytes, 0, count);
-            return Hex(incremental.GetHashAndReset());
+            return OfficeRuntimeCompatibility.ToLowerHexString(incremental.GetHashAndReset());
         }
         private static byte[] ParseHex(string value) {
             var bytes = new byte[value.Length / 2];
             for (int index = 0; index < bytes.Length; index++) bytes[index] = Convert.ToByte(value.Substring(index * 2, 2), 16);
             return bytes;
         }
-        private static string Hex(byte[] bytes) => BitConverter.ToString(bytes).Replace("-", string.Empty).ToLowerInvariant();
     }
 }

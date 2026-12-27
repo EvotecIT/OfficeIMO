@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Word {
     /// <summary>Creates and fingerprints bounded Word package snapshots.</summary>
@@ -43,7 +44,7 @@ namespace OfficeIMO.Word {
                 hash.TransformBlock(buffer, 0, read, null, 0);
             }
             hash.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-            return BitConverter.ToString(hash.Hash ?? Array.Empty<byte>()).Replace("-", string.Empty);
+            return OfficeRuntimeCompatibility.ToHexString(hash.Hash ?? Array.Empty<byte>());
         }
     }
 }

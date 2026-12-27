@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Drawing;
 
@@ -523,17 +524,7 @@ internal sealed partial class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgr
         // The final call returns a copy of its input, which here would be the whole font.
         hash.TransformBlock(data, 0, data.Length, data, 0);
         hash.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-        return "sha256:" + ToLowerHex(hash.Hash!);
-    }
-
-    private static string ToLowerHex(byte[] bytes) {
-        const string alphabet = "0123456789abcdef";
-        var result = new char[bytes.Length * 2];
-        for (int index = 0; index < bytes.Length; index++) {
-            result[index * 2] = alphabet[bytes[index] >> 4];
-            result[index * 2 + 1] = alphabet[bytes[index] & 0x0F];
-        }
-        return new string(result);
+        return "sha256:" + OfficeRuntimeCompatibility.ToLowerHexString(hash.Hash!);
     }
 
     private readonly struct PositionedGlyph {

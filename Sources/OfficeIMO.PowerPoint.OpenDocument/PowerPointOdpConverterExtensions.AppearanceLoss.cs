@@ -167,7 +167,7 @@ public static partial class PowerPointOdpConverterExtensions {
         if (HasUnmappedOdpDirectShapeGeometry(shape)) return true;
         if (OdgPage.ReadDrawnShape(source, shape.Element) is { } drawn && (drawn.HasLosses || HasCrossingOdpOutlines(drawn))) return true;
         string? styleName = (string?)shape.Element.Attribute(OdfNamespaces.Draw + "style-name");
-        XElement? properties = styleName == null && (string?)shape.Element.Attribute(OdfNamespaces.Presentation + "style-name") is { } presentation
+        XElement? properties = (string?)shape.Element.Attribute(OdfNamespaces.Presentation + "style-name") is { } presentation
             ? EffectiveOdfStyleProperties(source, OdfStyleFamily.Presentation, presentation, OdfNamespaces.Style + "graphic-properties")
             : EffectiveOdfStyleProperties(source, OdfStyleFamily.Graphic, styleName, OdfNamespaces.Style + "graphic-properties");
         if (properties == null) return false;
@@ -249,21 +249,28 @@ public static partial class PowerPointOdpConverterExtensions {
             slide.Element.Attribute(OdfNamespaces.Presentation + "duration") != null;
     }
 
-    private static bool HasUnmappedOdpTableAppearance(OdpTable table) =>
-        table.Element.Descendants(OdfNamespaces.Table + "table-row-group").Any() ||
+    private static bool HasUnmappedOdpTableAppearance(OdpTable table) {
+        return table.Element.Descendants(OdfNamespaces.Table + "table-row-group").Any() ||
         table.Element.DescendantsAndSelf().Any(element => element.Attributes().Any(attribute =>
-            attribute.Name == OdfNamespaces.Table + "style-name" && !IsMappedOdpTableStyle(table, element, attribute.Value) ||
-                attribute.Name == OdfNamespaces.Table + "default-cell-style-name" ||
-                attribute.Name == OdfNamespaces.Table + "template-name" ||
-                attribute.Name.Namespace == OdfNamespaces.Table &&
-                attribute.Name.LocalName.StartsWith("use-", StringComparison.Ordinal) &&
-                attribute.Name.LocalName.EndsWith("-styles", StringComparison.Ordinal) &&
-                attribute.Value is "true" or "1"));
+            attribute.Name == OdfNamespaces.Table + "style-name" && element.Name != OdfNamespaces.Table + "table-cell" && !IsMappedOdpTableStyle(table, element, attribute.Value))) ||
+        // Cells take their style from themselves, their row and the template, not from their column.
+        table.Element.Descendants(OdfNamespaces.Table + "table-column").Any(static column => column.Attribute(OdfNamespaces.Table + "default-cell-style-name") != null) ||
+        table.Element.Descendants().Any(element => IsMissing((string?)element.Attribute(OdfNamespaces.Table + "default-cell-style-name")) ||
+            element.Name == OdfNamespaces.Table + "table-cell" && IsMissing((string?)element.Attribute(OdfNamespaces.Table + "style-name")) ||
+            element.Name == OdfNamespaces.Table + "table" && (string?)element.Attribute(OdfNamespaces.Table + "template-name") is { } template &&
+                table.Presentation.Styles.FindTableTemplate(template) == null) ||
+        table.Element.Descendants(OdfNamespaces.Table + "table-cell").Any(cell =>
+            OdfPresentationTableStyles.Resolve(table.Presentation.Styles, cell).Any(static style => !OdpTableCell.IsReadableStyle(style.Element)) ||
+            OdfPresentationTableStyles.TemplateStyleNames(table.Presentation.Styles, cell).Any(IsUnreadableTemplateStyle));
 
-    /// <summary>Whether a column, row or cell style holds nothing but a size, or fills and borders.</summary>
+        bool IsUnreadableTemplateStyle(string name) => table.Presentation.Styles.FindInPart(OdfStyleFamily.TableCell, name, "content.xml") is not { } style ||
+            table.Presentation.Styles.Resolve(style).Any(static part => !OdpTableCell.IsReadableStyle(part.Element));
+
+        bool IsMissing(string? name) => name != null && table.Presentation.Styles.FindInPart(OdfStyleFamily.TableCell, name, "content.xml") == null;
+    }
+
+    /// <summary>Whether a column or row style holds nothing but a size.</summary>
     private static bool IsMappedOdpTableStyle(OdpTable table, XElement element, string styleName) {
-        if (element.Name == OdfNamespaces.Table + "table-cell")
-            return table.Presentation.Styles.Find(OdfStyleFamily.TableCell, styleName)?.Element is { } cellStyle && OdpTableCell.IsReadableStyle(cellStyle);
         bool column = element.Name == OdfNamespaces.Table + "table-column";
         if (!column && element.Name != OdfNamespaces.Table + "table-row") return false;
         XElement? style = table.Presentation.Styles.Find(column ? OdfStyleFamily.TableColumn : OdfStyleFamily.TableRow, styleName)?.Element;

@@ -113,10 +113,13 @@ public static partial class WordOdtConverterExtensions {
         // The name refers to a declaration, which has the name of the font itself.
         string? font = document.Styles.ResolveFontFaceFamily(face, document.GetPartPath(source)) ?? face ?? (string?)properties?.Attribute(OdfNamespaces.Fo + "font-family");
         // The usual bullet, the way Word writes it.
-        if (bullet == "\u2022") {
+        // LibreOffice and older programs keep a round bullet at U+F095 of their symbol font.
+        if (bullet is "\u2022" or "\uF095" || bullet == "\uF0B7" && font?.IndexOf("dings", StringComparison.OrdinalIgnoreCase) is not >= 0) {
             bullet = "\uF0B7";
             font = "Symbol";
         }
+        // The square bullet of that font has a code that no other font knows.
+        if (bullet == "\uE00A") bullet = "\u25A0";
         bool symbol = bullet![0] is >= '\uE000' and <= '\uF8FF';
         if (symbol && string.IsNullOrEmpty(font)) return;
         target.LevelText = bullet;

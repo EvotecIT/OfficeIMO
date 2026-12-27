@@ -29,7 +29,8 @@ ODT-to-Word conversion also keeps text that Word stores differently:
 
 - Tables, lists and sections in headers and footers become Word tables, lists and paragraphs.
 - Tables of contents, indexes and bibliographies keep their stored entries as text that Word does not update. Numbered paragraphs become list items.
-- Shapes and text boxes anchored to a page are placed in the text where the ODT stores them. Text inside a shape, or stored under an image, gets lines of its own in the paragraph.
+- Text boxes become Word text boxes with their size, place, wrapping, fill, border and formatted content, including lists and tables. A box that holds drawings, notes, comments or another box, or is anchored to a page after the first, joins the line as text.
+- Shapes anchored to a page are placed in the text where the ODT stores them. Text inside a shape, or stored under an image, gets lines of its own in the paragraph.
 - Comments become Word comments on the whole paragraph, with their author and date. Word has no comments in headers and footers, so comments there are reported as omitted.
 - Formulas become Word equations, and ruby text becomes Word ruby text. ODT-to-PDF output shows the ruby text in parentheses after its base.
 - Lists and tables in footnotes and endnotes become lines of text, with a marker for each list item and tabs between table cells.
@@ -42,6 +43,7 @@ Both directions keep how a document looks:
 
 - Paragraph and character formatting, including the named styles a document uses, tab stops, borders, line spacing and pagination. A converted ODT uses its own default font, size and spacing in Word instead of those of Word's template.
 - Table column widths, alignment, cell borders, fills and margins, row heights and repeated heading rows. An ODT table without any formatting gets Word's plain grid.
+- The page color of the first page style, which Word has once for the whole document, and the look LibreOffice gives headings and links without a style.
 - List indents and bullets, numbers that show outer levels such as `1.2`, and numbered headings.
 - The size and position of floating pictures, their titles and descriptions, and the header and footer distance.
 

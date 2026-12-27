@@ -424,14 +424,14 @@ public static partial class PowerPointOdpConverterExtensions {
 
         string slideNumber = string.Empty;
         void CopyParagraphs(IReadOnlyList<OdpParagraph> sourceParagraphs,
-            Func<IEnumerable<string>, IReadOnlyList<PowerPointParagraph>> setParagraphs, Func<string?, string?>? readField = null, OdpShape? owner = null) =>
+            Func<IEnumerable<string>, IReadOnlyList<PowerPointParagraph>> setParagraphs, Func<string?, string?>? readField = null, OdpShape? owner = null, OdpTableCell? darkCell = null) =>
             CopyOdpParagraphsToPowerPoint(sourceParagraphs, setParagraphs, slides,
                 pendingInternalLinks, effective, textCaseCulture, ref paragraphs, ref textRuns, ref hyperlinks,
                 ref externalHyperlinks, ref unsupportedHyperlinks, ref unsupportedHyperlinkBehaviors, ref approximatedRuns,
                 ref skippedBasicFormatting, ref unsupportedWritingModes,
                 ref approximatedParagraphAlignments, ref unsupportedMeasurements,
                 ref approximatedFontFamilyLists, ref unsupportedFontFamilies,
-                readField ?? (name => name == OdpPageNumberField.ToString() ? slideNumber : null), owner);
+                readField ?? (name => name == OdpPageNumberField.ToString() ? slideNumber : null), owner, darkCell);
 
         bool AddShapeText(PowerPointSlide targetSlide, OdpShape shape, List<OdpParagraph> shapeParagraphs, Func<string?, string?>? readField = null) {
             if (!TryReadOdpTextBox(shape, out OfficeRect bounds)) {
@@ -576,8 +576,9 @@ public static partial class PowerPointOdpConverterExtensions {
                     foreach (OdpTableCell cell in cells) {
                         if (!cell.IsCovered) {
                             int targetColumn = column;
-                            if (effective.IncludeBasicFormatting) CopyOdpCellAppearance(cell, converted.GetCell(row, column), converted);
-                            CopyParagraphs(ReadOdpParagraphs(source, cell.Element), paragraphTexts => converted.GetCell(row, targetColumn).SetParagraphs(paragraphTexts));
+                            if (effective.IncludeBasicFormatting) CopyOdpCellAppearance(cell, converted.GetCell(row, column), converted, row, column);
+                            CopyParagraphs(ReadOdpParagraphs(source, cell.Element), paragraphTexts => converted.GetCell(row, targetColumn).SetParagraphs(paragraphTexts),
+                                darkCell: effective.IncludeBasicFormatting && IsDarkOdpCell(converted.GetCell(row, column)) ? cell : null);
                             if (cell.RowSpan > 1 || cell.ColumnSpan > 1)
                                 merges.Add((row, column, cell.RowSpan, cell.ColumnSpan));
                         }

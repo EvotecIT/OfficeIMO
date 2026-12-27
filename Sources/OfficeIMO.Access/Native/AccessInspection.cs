@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Access {
     /// <summary>Whether native object metadata has been decoded.</summary>
@@ -67,7 +68,7 @@ namespace OfficeIMO.Access {
                 hash.TransformBlock(bytes, offset, count, bytes, offset); offset = checked(offset + count);
             }
             hash.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-            string digest = BitConverter.ToString(hash.Hash!).Replace("-", "").ToLowerInvariant();
+            string digest = OfficeRuntimeCompatibility.ToLowerHexString(hash.Hash!);
             cancellationToken.ThrowIfCancellationRequested();
             return new AccessInspection(jet ? AccessFileFormat.Mdb : AccessFileFormat.Accdb, profile, version, bytes[21], pageSize, bytes.Length, digest);
         }

@@ -61,7 +61,7 @@ public sealed class OdtField {
         }
     }
 
-    /// <summary>True when the field has no style, offset, value override, or unrecognized property.</summary>
+    /// <summary>True when the field has no style, offset, value override, or unrecognized property. A page number may state that it is the current one.</summary>
     public bool IsBasic => IsBasicElement(_element);
 
     internal static bool IsBasicElement(XElement element) =>
@@ -69,7 +69,10 @@ public sealed class OdtField {
         element.Attributes().All(attribute => attribute.IsNamespaceDeclaration ||
             attribute.Name == OdfNamespaces.Text + "fixed" &&
             kind != OdtFieldKind.PageCount &&
-            OdfBoolean.TryParseXml(attribute.Value, out _));
+            OdfBoolean.TryParseXml(attribute.Value, out _) ||
+            // LibreOffice writes out that a page number is the one of the page it is on.
+            kind == OdtFieldKind.PageNumber && (attribute.Name == OdfNamespaces.Text + "select-page" && attribute.Value == "current" ||
+                attribute.Name == OdfNamespaces.Text + "page-adjust" && attribute.Value == "0"));
 
     internal XElement Element => _element;
 
