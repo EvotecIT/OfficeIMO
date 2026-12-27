@@ -206,6 +206,7 @@ public static partial class WordOdtConverterExtensions {
 
         int skippedFallbackImages = ApplyPageStyles(context, effective.IncludeHeadersAndFooters && sourceHeaderFooters.Length > 0, out int unsupportedPageMeasurements);
         context.UnsupportedMeasurements += unsupportedPageMeasurements;
+        ApplyPageFill(context);
         report.Add("page-layout", unsupportedPageMeasurements == 0
             ? OdfConversionMappingStatus.Converted
             : OdfConversionMappingStatus.Approximated, pageStyles.Layouts.Count,
@@ -340,7 +341,7 @@ public static partial class WordOdtConverterExtensions {
                             ref context.ApproximatedFontFamilyLists, ref context.UnsupportedFontFamilies);
                     } else if (leaf.StyleLink != null) {
                         context.UnsupportedMeasurements += ApplyOdtHyperlinkFormatting(leaf.StyleLink, source, output,
-                            ref context.ApproximatedFontFamilyLists, ref context.UnsupportedFontFamilies);
+                            ref context.ApproximatedFontFamilyLists, ref context.UnsupportedFontFamilies, plain: link != null && LinkOptions(link, context).ApplyStyle);
                     } else {
                         context.UnsupportedMeasurements += ApplyOdtParagraphTextFormatting(source, output,
                             ref context.ApproximatedFontFamilyLists, ref context.UnsupportedFontFamilies);

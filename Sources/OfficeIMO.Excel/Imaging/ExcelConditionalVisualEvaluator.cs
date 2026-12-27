@@ -26,7 +26,7 @@ namespace OfficeIMO.Excel {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                         OfficeDiagnosticSeverity.Warning,
                         ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded,
-                        $"Conditional formatting was omitted because the rendered range cannot fit one rule within the {MaxConditionalRuleCellEvaluations.ToString(CultureInfo.InvariantCulture)} rule-cell image-export work limit after reserving all evaluator passes.",
+                        $"Conditional formatting was omitted because the rendered range cannot fit one rule within the {MaxConditionalRuleCellEvaluations.ToString(CultureInfo.InvariantCulture)} rule-cell work limit after reserving all evaluator passes.",
                         sheet.Name + "!" + range));
                 }
                 return ExcelConditionalVisualState.Empty;
@@ -41,7 +41,7 @@ namespace OfficeIMO.Excel {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                     OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded,
-                    $"Conditional formatting rules beyond the {maximumRules.ToString(CultureInfo.InvariantCulture)}-rule image-export work limit were omitted.",
+                    $"Conditional formatting rules beyond the {maximumRules.ToString(CultureInfo.InvariantCulture)}-rule work limit were omitted.",
                     sheet.Name + "!" + range));
             }
 
@@ -74,6 +74,11 @@ namespace OfficeIMO.Excel {
             var retained = new List<ExcelConditionalFormat>(rules.Count);
             int remainingReferenceCells = MaxConditionalReferenceCells;
             foreach (ExcelConditionalFormat rule in rules) {
+                // These look at the drawn cell alone, so a rule for whole columns costs no more than one for a few cells.
+                if (rule.Type is ExcelConditionalFormatType.CellIs or ExcelConditionalFormatType.Expression) {
+                    retained.Add(rule);
+                    continue;
+                }
                 int inspectedCells = EnumerateReferenceCells(rule.Range, remainingReferenceCells + 1).Count();
                 if (inspectedCells <= remainingReferenceCells) {
                     remainingReferenceCells -= inspectedCells;
@@ -84,7 +89,7 @@ namespace OfficeIMO.Excel {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                     OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded,
-                    $"Conditional formatting rule was omitted because its reference exceeds the remaining aggregate {MaxConditionalReferenceCells.ToString(CultureInfo.InvariantCulture)}-cell image-export limit.",
+                    $"Conditional formatting rule was omitted because its reference exceeds the remaining aggregate {MaxConditionalReferenceCells.ToString(CultureInfo.InvariantCulture)}-cell limit.",
                     sheet.Name + "!" + rule.Range));
             }
 
@@ -219,7 +224,7 @@ namespace OfficeIMO.Excel {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                             OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.ConditionalFormulaThresholdApproximation,
-                            "Conditional formatting color-scale formula thresholds are not evaluated by image export; threshold fallback positions were used.",
+                            "Conditional formatting color-scale formula thresholds are not evaluated; threshold fallback positions were used.",
                             source));
                     }
 
@@ -239,7 +244,7 @@ namespace OfficeIMO.Excel {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                             OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.ConditionalFormulaThresholdApproximation,
-                            "Conditional formatting data-bar formula thresholds are not evaluated by image export; threshold fallback positions were used.",
+                            "Conditional formatting data-bar formula thresholds are not evaluated; threshold fallback positions were used.",
                             source));
                     }
 
@@ -252,7 +257,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     if (HasSupportedDifferentialFormat(rule) &&
-                        !CanEvaluateAnyCellIsRule(sheet, cells, rule)) {
+                        !CanEvaluateAnyCellIsRule(sheet, cells, rule) && MayLoseLook(sheet, cells, rule)) {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                             OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.ConditionalCellIsUnsupported,
@@ -269,7 +274,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     if (HasSupportedDifferentialFormat(rule) &&
-                        !CanEvaluateAnyExpressionRule(sheet, cells, rule)) {
+                        !CanEvaluateAnyExpressionRule(sheet, cells, rule) && MayLoseLook(sheet, cells, rule)) {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                             OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.ConditionalFormulaUnsupported,
@@ -312,7 +317,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     if (HasSupportedDifferentialFormat(rule) &&
-                        !CanEvaluateAboveAverageRule(sheet, cells, rule)) {
+                        !CanEvaluateAboveAverageRule(sheet, cells, rule) && MayLoseLook(sheet, cells, rule)) {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                             OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.ConditionalAboveAverageUnsupported,
@@ -360,7 +365,7 @@ namespace OfficeIMO.Excel {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                     OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ConditionalRuleUnsupported,
-                    "Conditional formatting rule type is not rendered by Excel image export yet.",
+                    "Conditional formatting rule type is not rendered yet.",
                     source));
             }
         }
@@ -435,9 +440,9 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                foreach (ExcelVisualCell cell in cells) {
+                foreach (ExcelVisualCell cell in GetRuleCells(cells, rule.Range)) {
                     string key = Key(cell.Row, cell.Column);
-                    if (cell.CoveredByMerge || stoppedCells.Contains(key) || !IsCellInReferenceList(cell.Row, cell.Column, rule.Range)) {
+                    if (stoppedCells.Contains(key)) {
                         continue;
                     }
 
@@ -696,6 +701,7 @@ namespace OfficeIMO.Excel {
             if (rule.Formulas.Count == 0 || !rule.Operator.HasValue) {
                 return false;
             }
+            if (TryReadTextOperand(rule, out string? text)) return MatchesTextOperand(cell, rule, text!);
 
             if (!TryGetCellNumericValue(sheet, cell, out double cellValue) ||
                 !TryResolveNumericOperand(sheet, cell, rule.Range, rule.Formulas[0], out double firstValue)) {
@@ -722,6 +728,7 @@ namespace OfficeIMO.Excel {
             if (rule.Formulas.Count == 0 || !rule.Operator.HasValue || !IsSupportedCellIsOperator(rule.Operator.Value.ToString())) {
                 return false;
             }
+            if (TryReadTextOperand(rule, out _)) return true;
 
             foreach (ExcelVisualCell cell in GetRuleCells(cells, rule.Range)) {
                 if (!TryGetCellNumericValue(sheet, cell, out _) ||
@@ -759,9 +766,33 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
+        /// <summary>
+        /// Whether a rule that no cell could answer can matter. Empty cells lose nothing by an average, and by a comparison only when
+        /// it holds for zero, which is what Excel reads from them. Any other expression can hold whatever the cells contain.
+        /// </summary>
+        private static bool MayLoseLook(ExcelSheet sheet, IReadOnlyList<ExcelVisualCell> cells, ExcelConditionalFormat rule) {
+            foreach (ExcelVisualCell cell in GetRuleCells(cells, rule.Range)) {
+                if (cell.RuleText.Length > 0) return true;
+                if (rule.Type == ExcelConditionalFormatType.AboveAverage) continue;
+                if (rule.Type == ExcelConditionalFormatType.Expression) {
+                    if (rule.Formulas.Count == 0 || !TryEvaluateComparisonExpression(sheet, cell, rule.Range, rule.Formulas[0], out bool holds, emptyAsZero: true) || holds) return true;
+                    continue;
+                }
+                bool range = rule.Operator is ExcelConditionalFormattingOperator.Between or ExcelConditionalFormattingOperator.NotBetween;
+                double second = 0D;
+                if (!rule.Operator.HasValue || rule.Formulas.Count < (range ? 2 : 1) ||
+                    !TryResolveNumericOperand(sheet, cell, rule.Range, rule.Formulas[0], out double first, emptyAsZero: true) ||
+                    range && !TryResolveNumericOperand(sheet, cell, rule.Range, rule.Formulas[1], out second, emptyAsZero: true)) return true;
+                if (range ? (Math.Min(first, second) <= 0D && Math.Max(first, second) >= 0D) == (rule.Operator == ExcelConditionalFormattingOperator.Between)
+                    : Compare(0D, first, rule.Operator.Value.ToString())) return true;
+            }
+            return false;
+        }
+
         private static IEnumerable<ExcelVisualCell> GetRuleCells(IReadOnlyList<ExcelVisualCell> cells, string referenceList) {
+            ExcelCellAreas areas = ExcelCellAreas.Parse(referenceList);
             foreach (ExcelVisualCell cell in cells) {
-                if (!cell.CoveredByMerge && IsCellInReferenceList(cell.Row, cell.Column, referenceList)) {
+                if (!cell.CoveredByMerge && areas.Contains(cell.Row, cell.Column)) {
                     yield return cell;
                 }
             }
@@ -778,7 +809,7 @@ namespace OfficeIMO.Excel {
                 string.Equals(op, "NotEqual", StringComparison.OrdinalIgnoreCase);
         }
 
-        private static bool TryEvaluateComparisonExpression(ExcelSheet sheet, ExcelVisualCell cell, string ruleRange, string formula, out bool result) {
+        private static bool TryEvaluateComparisonExpression(ExcelSheet sheet, ExcelVisualCell cell, string ruleRange, string formula, out bool result, bool emptyAsZero = false) {
             result = false;
             string expression = NormalizeFormula(formula);
             string[] operators = { ">=", "<=", "<>", "=", ">", "<" };
@@ -790,8 +821,8 @@ namespace OfficeIMO.Excel {
 
                 string left = expression.Substring(0, index).Trim();
                 string right = expression.Substring(index + op.Length).Trim();
-                if (TryResolveNumericOperand(sheet, cell, ruleRange, left, out double leftValue) &&
-                    TryResolveNumericOperand(sheet, cell, ruleRange, right, out double rightValue)) {
+                if (TryResolveNumericOperand(sheet, cell, ruleRange, left, out double leftValue, emptyAsZero) &&
+                    TryResolveNumericOperand(sheet, cell, ruleRange, right, out double rightValue, emptyAsZero)) {
                     result = Compare(leftValue, rightValue, op);
                     return true;
                 }
@@ -812,15 +843,18 @@ namespace OfficeIMO.Excel {
             };
         }
 
-        private static bool TryResolveNumericOperand(ExcelSheet sheet, ExcelVisualCell cell, string ruleRange, string operand, out double value) {
+        private static bool TryResolveNumericOperand(ExcelSheet sheet, ExcelVisualCell cell, string ruleRange, string operand, out double value, bool emptyAsZero = false) {
             value = 0D;
             string normalized = NormalizeFormula(operand);
             if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(normalized, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out value)) {
                 return true;
             }
 
-            return TryResolveCellReference(sheet, cell, ruleRange, normalized, out int row, out int column) &&
-                TryGetCellNumericValue(sheet, row, column, out value);
+            if (!TryResolveCellReference(sheet, cell, ruleRange, normalized, out int row, out int column)) return false;
+            if (TryGetCellNumericValue(sheet, row, column, out value)) return true;
+            if (!emptyAsZero) return false;
+            ExcelCellData data = sheet.GetCellValueSnapshot(row, column);
+            return data.Value == null && string.IsNullOrEmpty(data.CachedText);
         }
 
         private static bool TryResolveCellReference(ExcelSheet sheet, ExcelVisualCell cell, string ruleRange, string reference, out int row, out int column) {
@@ -861,8 +895,11 @@ namespace OfficeIMO.Excel {
         }
 
         private static (int Row, int Column) GetReferenceListOrigin(string referenceList) {
-            foreach (string rawToken in referenceList.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) {
-                string token = StripSheetPrefix(rawToken).Replace("$", string.Empty);
+            // Asked for every cell, while the first part nearly always answers.
+            for (int start = 0, end; start < referenceList.Length; start = end + 1) {
+                end = referenceList.IndexOf(' ', start);
+                if (end < 0) end = referenceList.Length;
+                string token = StripSheetPrefix(referenceList.Substring(start, end - start)).Replace("$", string.Empty);
                 if (ExcelA1.TryParseRange(token, out int firstRow, out int firstColumn, out _, out _)) {
                     return (firstRow, firstColumn);
                 }
@@ -904,11 +941,7 @@ namespace OfficeIMO.Excel {
 
         private static List<ConditionalNumericCell> GetNumericCandidates(ExcelSheet sheet, IReadOnlyList<ExcelVisualCell> cells, string referenceList) {
             var candidates = new List<ConditionalNumericCell>();
-            foreach (ExcelVisualCell cell in cells) {
-                if (cell.CoveredByMerge || !IsCellInReferenceList(cell.Row, cell.Column, referenceList)) {
-                    continue;
-                }
-
+            foreach (ExcelVisualCell cell in GetRuleCells(cells, referenceList)) {
                 if (TryGetCellNumericValue(sheet, cell, out double value)) {
                     candidates.Add(new ConditionalNumericCell(cell, value));
                 }
@@ -994,28 +1027,6 @@ namespace OfficeIMO.Excel {
                     yield return (singleRow, singleColumn);
                 }
             }
-        }
-
-        private static bool IsCellInReferenceList(int row, int column, string referenceList) {
-            if (string.IsNullOrWhiteSpace(referenceList)) {
-                return false;
-            }
-
-            foreach (string rawToken in referenceList.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) {
-                string token = StripSheetPrefix(rawToken).Replace("$", string.Empty);
-                if (ExcelA1.TryParseRange(token, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
-                    if (row >= firstRow && row <= lastRow && column >= firstColumn && column <= lastColumn) {
-                        return true;
-                    }
-                } else if (ExcelA1.TryParseCellReferenceFast(token, out int singleRow, out int singleColumn)) {
-                    (int Row, int Col) singleCell = (singleRow, singleColumn);
-                    if (singleCell.Row == row && singleCell.Col == column) {
-                        return true;
-                    }
-                }
-            }
-
-            return false;
         }
 
         private static string StripSheetPrefix(string reference) {

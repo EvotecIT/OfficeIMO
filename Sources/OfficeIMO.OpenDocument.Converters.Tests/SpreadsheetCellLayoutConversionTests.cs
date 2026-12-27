@@ -295,8 +295,10 @@ public sealed class SpreadsheetCellLayoutConversionTests {
 
         OdsDocument ods = OdsDocument.Create();
         OdsCell cell = ods.AddSheet("Layout").Cell(0, 0);
-        cell.Text("Direction-sensitive");
+        cell.Text("Toward the binding");
         cell.Alignment = OfficeAlignment.Start;
+        ods.GetXml("content.xml").Descendants().Attributes(OdfNamespaces.Fo + "text-align").Single().Value = "inside";
+        ods.Package.MarkXmlDirty("content.xml");
         OdfConversionResult<ExcelDocument> toExcel = ods.ConvertToExcelWithEvidence();
         using ExcelDocument target = toExcel.Value;
         Assert.Contains(toExcel.Report.Mappings, mapping => mapping.Feature == "cell-layout" &&
@@ -361,7 +363,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
     }
 
     [Fact]
-    public void OmittedAlignmentSourceDefaultsToValueTypeAndReportsLoss() {
+    public void AlignmentWithoutASourceApplies() {
         OdsDocument source = OdsDocument.Create();
         OdfStyle style = source.Styles.CreateNamed("OmittedSource", OdfStyleFamily.TableCell);
         style.TextAlign = "center";
@@ -373,13 +375,8 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
         ExcelCellStyleInfo? projected = target.Inspect().Worksheets.Single().Cells.Single().Style;
-        Assert.NotEqual("center", projected?.HorizontalAlignmentToken);
-        Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "cell-layout" &&
-            mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
-            new OdsExcelExportOptions {
-                LossPolicy = OfficeLossPolicy.Fail
-            }));
+        Assert.Equal("center", projected?.HorizontalAlignmentToken);
+        Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "cell-layout");
     }
 
     [Fact]

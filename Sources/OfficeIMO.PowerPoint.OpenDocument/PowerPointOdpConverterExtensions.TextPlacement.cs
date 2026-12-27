@@ -37,6 +37,12 @@ public static partial class PowerPointOdpConverterExtensions {
             TryReadOdpPadding(source.ReadGraphicProperty(OdfNamespaces.Fo + attribute, OdfNamespaces.Fo + "padding"), out OfficeLength margin) ? margin : null;
     }
 
+    /// <summary>Whether LibreOffice shows text without a color of its own in white in this cell.</summary>
+    private static bool IsDarkOdpCell(PowerPointTableCell cell) =>
+        cell.FillColor is { A: > 0 } fill && 0.299 * fill.R + 0.587 * fill.G + 0.114 * fill.B < 150D;
+
+    private static bool IsCellPadding(OfficeLength padding) => padding.ToPoints() is >= 0 and <= OdpTableCell.MaximumCellPadding;
+
     private static bool IsMappedOdpTextPlacement(XAttribute attribute) =>
         attribute.Name == OdfNamespaces.Draw + "textarea-vertical-align" ? attribute.Value is "top" or "middle" or "bottom"
         : attribute.Name.Namespace == OdfNamespaces.Fo && attribute.Name.LocalName is "padding" or "padding-left" or "padding-top" or "padding-right" or "padding-bottom" &&
@@ -47,8 +53,13 @@ public static partial class PowerPointOdpConverterExtensions {
         return margin.ToPoints() is >= 0 and <= 1584 && OdfLength.ParseOfficeLength(value) != null;
     }
 
-    private static void CopyOdpCellAppearance(OdpTableCell source, PowerPointTableCell target, PowerPointTable table) {
-        (OfficeColor? fill, OfficeBorderSide?[] borders) = source.ReadAppearance();
+    private static void CopyOdpCellAppearance(OdpTableCell source, PowerPointTableCell target, PowerPointTable table, int row, int column) {
+        (OfficeColor? fill, OfficeBorderSide?[] borders, OfficeLength?[] padding, string? vertical) = source.ReadAppearance(row, column);
+        if (padding[0] is { } left && IsCellPadding(left)) target.PaddingLeft = left;
+        if (padding[1] is { } top && IsCellPadding(top)) target.PaddingTop = top;
+        if (padding[2] is { } right && IsCellPadding(right)) target.PaddingRight = right;
+        if (padding[3] is { } bottom && IsCellPadding(bottom)) target.PaddingBottom = bottom;
+        if (vertical is "middle" or "bottom") target.VerticalAlignment = vertical == "middle" ? OfficeTextVerticalAlignment.Center : OfficeTextVerticalAlignment.Bottom;
         if (fill is { } color) {
             // The text of a header or band of PowerPoint's own style is not made for this fill.
             if (table.FirstRow) table.FirstRow = false;

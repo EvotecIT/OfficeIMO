@@ -248,7 +248,7 @@ namespace OfficeIMO.Word.Pdf {
                     suppressLineNumbers = ReadNativeOnOff(paragraphProperties.WChild("suppressLineNumbers")) ?? suppressLineNumbers;
                     if (paragraphProperties.WChild("shd") is { Exists: true } shading) {
                         // A derived style's automatic fill clears the inherited fill.
-                        shadingFillColorHex = NormalizeNativeShadingFill(shading.WAttr("fill"));
+                        shadingFillColorHex = WordConverterNodes.ResolveShadingFillColorHex(shading, paragraph._document);
                     }
                     borders = MergeNativeParagraphBorders(borders, paragraphProperties.WChild("pBdr"));
                 }

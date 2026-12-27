@@ -150,7 +150,8 @@ public sealed partial class WordPdfWordLayoutTests {
             return (Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "NUMBER").BoundingBox.Left, Baseline(pdf, "NUMBER"), Baseline(pdf, "FOOT"));
         }
         var plain = Footer(false);
-        Assert.Equal(plain.Number, plain.Text, 1);
+        // The frame's w:y moves it down by one twip, 0.05 points.
+        Assert.Equal(plain.Number, plain.Text, tolerance: 0.1D);
         Assert.Equal(plain, Footer(true));
     }
 }

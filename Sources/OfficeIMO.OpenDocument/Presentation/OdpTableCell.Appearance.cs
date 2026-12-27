@@ -31,28 +31,43 @@ public sealed partial class OdpTableCell {
     }
 
     /// <summary>Reads the fill, transparent for none, and the borders, in the order left, top, right, bottom. A border without a width is hidden.</summary>
-    internal (OfficeColor? Fill, OfficeBorderSide?[] Borders) ReadAppearance() {
-        XElement? style = (string?)_element.Attribute(OdfNamespaces.Table + "style-name") is { } name
-            ? _presentation.Styles.Find(OdfStyleFamily.TableCell, name)?.Element : null;
-        if (style == null) return (null, new OfficeBorderSide?[4]);
-        string? fill = null;
-        foreach (XElement graphic in style.Elements().Where(static element => element.Name.LocalName == "graphic-properties"))
-            fill ??= (string?)graphic.Attribute(OdfNamespaces.Draw + "fill") switch {
-                "none" => "transparent",
-                "solid" => (string?)graphic.Attribute(OdfNamespaces.Draw + "fill-color"),
-                _ => null
-            };
-        fill ??= (string?)style.Element(OdfNamespaces.Style + "table-cell-properties")?.Attribute(OdfNamespaces.Fo + "background-color");
+    internal (OfficeColor? Fill, OfficeBorderSide?[] Borders, OfficeLength?[] Padding, string? VerticalAlignment) ReadAppearance(int row = -1, int column = -1) {
+        XElement[] styles = OdfPresentationTableStyles.Resolve(_presentation.Styles, _element, row: row, column: column).Select(static style => style.Element).ToArray();
+        // A cell that names only a color keeps the kind of fill from its template, which is solid when nothing says otherwise.
+        // A standard background in a nearer style than any of these is the fill.
+        string? kind = Graphic(OdfNamespaces.Draw + "fill"), fill = null;
+        foreach (XElement style in styles) {
+            string? background = (string?)style.Element(OdfNamespaces.Style + "table-cell-properties")?.Attribute(OdfNamespaces.Fo + "background-color");
+            if (kind == "none" && OwnGraphic(style, OdfNamespaces.Draw + "fill") != null) fill = "transparent";
+            else fill = (kind is null or "solid" ? OwnGraphic(style, OdfNamespaces.Draw + "fill-color") : null) ?? background;
+            if (fill != null) break;
+        }
         return (fill == "transparent" ? OfficeColor.Transparent : OdfColor.TryParse(fill, out OdfColor color) ? OfficeColor.Parse(color.ToString()) : null,
-            OdfBorder.Sides.Select(side => ReadBorder(style, side)).ToArray());
+            OdfBorder.Sides.Select(side => styles.Select(style => ReadBorder(style, side)).FirstOrDefault(static border => border != null)).ToArray(),
+            OdfBorder.Sides.Select(side => OdfLength.ParseOfficeLength(Graphic(OdfNamespaces.Fo + ("padding-" + side), OdfNamespaces.Fo + "padding"))).ToArray(),
+            Graphic(OdfNamespaces.Draw + "textarea-vertical-align"));
+
+        // The nearest style that states one of the names decides.
+        string? Graphic(params XName[] names) => styles.Select(style => names.Select(name => OwnGraphic(style, name)).FirstOrDefault(static value => value != null))
+            .FirstOrDefault(static value => value != null);
     }
 
-    /// <summary>Whether a style holds nothing that <see cref="ReadAppearance"/> leaves out.</summary>
-    internal static bool IsReadableStyle(XElement style) => style.Attribute(OdfNamespaces.Style + "parent-style-name") == null && style.Elements().All(static properties =>
+    private static string? OwnGraphic(XElement style, XName name) =>
+        GraphicProperties(style).Select(properties => (string?)properties.Attribute(name)).FirstOrDefault(static value => value != null);
+
+    private static IEnumerable<XElement> GraphicProperties(XElement style) => style.Elements().Where(static element => element.Name.LocalName == "graphic-properties");
+
+    /// <summary>The largest padding, in points, that a PowerPoint cell takes.</summary>
+    internal const double MaximumCellPadding = 1584D;
+
+    /// <summary>Whether a style, without its parents, holds nothing that <see cref="ReadAppearance"/> leaves out.</summary>
+    internal static bool IsReadableStyle(XElement style) => style.Elements().All(static properties =>
         !properties.HasElements && properties.Attributes().All(attribute => attribute.IsNamespaceDeclaration ||
             properties.Name.LocalName is "table-cell-properties" or "paragraph-properties" && attribute.Name.Namespace == OdfNamespaces.Fo && attribute.Name.LocalName.StartsWith("border", StringComparison.Ordinal) && OdfBorder.Parse(attribute.Value) != null ||
             properties.Name == OdfNamespaces.Style + "table-cell-properties" && attribute.Name == OdfNamespaces.Fo + "background-color" && (attribute.Value == "transparent" || OdfColor.TryParse(attribute.Value, out _)) ||
             properties.Name.LocalName == "graphic-properties" && attribute.Name == OdfNamespaces.Draw + "fill" && attribute.Value is "none" or "solid" ||
+            properties.Name.LocalName == "graphic-properties" && (attribute.Name.Namespace == OdfNamespaces.Fo && attribute.Name.LocalName.StartsWith("padding", StringComparison.Ordinal) && OdfLength.ParseOfficeLength(attribute.Value) is { } padding && padding.ToPoints() is >= 0 and <= MaximumCellPadding ||
+                attribute.Name == OdfNamespaces.Draw + "textarea-vertical-align" && attribute.Value is "top" or "middle" or "bottom") ||
             properties.Name.LocalName == "graphic-properties" && attribute.Name == OdfNamespaces.Draw + "fill-color" && OdfColor.TryParse(attribute.Value, out _)));
 
     private static OfficeBorderSide? ReadBorder(XElement style, string side) =>
