@@ -712,7 +712,8 @@ public sealed partial class PdfReadPage {
                 AddImagePlacement(drawing, pageHeight, element.ImagePlacement!, element.Image!, cancellationToken);
                 break;
             case PdfPageDrawingElementKind.Group:
-                drawing.AddEffectDrawing(element.GroupDrawing!, element.GroupTransform);
+                if (IsPlacedSharedForm(element.GroupDrawing!)) drawing.AddDrawing(element.GroupDrawing!, 0D, 0D);
+                else drawing.AddEffectDrawing(element.GroupDrawing!, element.GroupTransform);
                 break;
         }
     }
@@ -1651,6 +1652,14 @@ public sealed partial class PdfReadPage {
                 PdfContentSource formContent = pageContentBudget.ReadForm(formStream, contentNestingDepth);
                 if (!requireSupportedType3Content && graphicsStateVisitor == null && unrenderedPatternVisitor == null &&
                     IsRepeatedFormWithoutVisiblePaint(formStream, formResources, formTransform, pageWidth, pageHeight, pageContentBudget)) continue;
+                if (!requireSupportedType3Content && graphicsStateVisitor == null && unrenderedPatternVisitor == null &&
+                    type3GroupVisitor != null && formOrderPrefix != null && scaleStrokeWidthWithTransform && outlineStrokes &&
+                    TryPlaceSharedForm(formStream, formResources, formContent, formTransform, pageWidth, pageHeight, invocation, activeForms,
+                        type3GlyphBudget, invocationTextClippingBudget, patternTextClippingBudget, contentNestingDepth, formOrderPrefix, pageContentBudget,
+                        out OfficeDrawing? placedForm)) {
+                    if (placedForm != null) type3GroupVisitor(placedForm, OfficeTransform.Identity, invocation.PaintOrder, formOrderPrefix, PdfPageDrawingEffect.Default);
+                    continue;
+                }
                 // Only a transparency group is looked at as text.
                 string decodedFormContent = formDictionary.Items.ContainsKey("Group") && pageContentBudget.TryGetDecoded(formStream, out byte[] decodedForm)
                     ? PdfEncoding.Latin1GetString(decodedForm)

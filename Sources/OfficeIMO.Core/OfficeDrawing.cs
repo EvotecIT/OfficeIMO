@@ -700,9 +700,16 @@ public sealed partial class OfficeDrawing {
     private void AddNestedShape(OfficeDrawingShape drawingShape, double offsetX, double offsetY, OfficeImageFrameTransform? frameTransform, bool allowOverflow) {
         double x = offsetX + drawingShape.X;
         double y = offsetY + drawingShape.Y;
+        bool hasFrame = frameTransform.HasValue && frameTransform.Value.HasTransform;
+        if (SharesNestedContent && allowOverflow && !hasFrame) {
+            var shared = new OfficeDrawingShape(drawingShape.Shape, x, y, useShapeSnapshot: true);
+            _shapes.Add(shared);
+            _elements.Add(shared);
+            return;
+        }
         OfficeShape shape = drawingShape.Shape.Clone();
-        if (frameTransform.HasValue && frameTransform.Value.HasTransform) {
-            OfficeTransform frame = CreateLocalFrameTransform(frameTransform.Value, x, y);
+        if (hasFrame) {
+            OfficeTransform frame = CreateLocalFrameTransform(frameTransform!.Value, x, y);
             shape.Transform = shape.Transform.HasValue ? shape.Transform.Value.Then(frame) : frame;
         }
 
@@ -882,7 +889,7 @@ public sealed partial class OfficeDrawing {
                 original.CenterX + offsetX, original.CenterY + offsetY, original.FlipHorizontal, original.FlipVertical);
         }
 
-        if (SharesNestedContent) {
+        if (SharesNestedContent || group.SharesContent) {
             _elements.Add(group.ShareAt(offsetX, offsetY, groupTransform));
         } else if (groupTransform.HasValue) {
             AddNestedGroupElement(group.InnerDrawing, offsetX + group.X, offsetY + group.Y, group.ClipPath, group.ContentOffsetX, group.ContentOffsetY, groupTransform.Value, allowOverflow, group.ActualText, offsetX + group.ActualTextAnchorX, offsetY + group.ActualTextAnchorY, group.UnfilteredGeometryBounds);

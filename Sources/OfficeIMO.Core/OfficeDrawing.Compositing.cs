@@ -30,6 +30,10 @@ public sealed partial class OfficeDrawing {
     /// </summary>
     internal bool SharesNestedContent { get; init; }
 
+    /// <summary>Adds content that other groups draw too, without copying it. Nothing may change the content or the clip afterwards.</summary>
+    internal void AddSharedDrawing(OfficeDrawing content, double x, double y, OfficeClipPath clipPath, double contentOffsetX, double contentOffsetY) =>
+        _elements.Add(OfficeDrawingGroup.CreateShared(content, x, y, clipPath, contentOffsetX, contentOffsetY));
+
     /// <summary>Drawing on the same canvas with <paramref name="count"/> of the elements, from <paramref name="start"/>, for rendering only.</summary>
     internal OfficeDrawing CreateElementRange(int start, int count) {
         var range = new OfficeDrawing(Width, Height) {
