@@ -336,9 +336,13 @@ public partial class Excel {
         sheet.Range("B1").ConditionalFormat().Formula("MOD(B1,2)=0", fillColor: OfficeColor.Blue);
         // No cell of this rule holds anything, so nothing is lost.
         sheet.Range("B2:B3").ConditionalFormat().Formula("B2>5", fillColor: OfficeColor.Blue);
-        // Excel fills these empty cells: one counts as zero, and the other rule always holds.
-        sheet.Range("B2").ConditionalFormat().Formula("B2<5", fillColor: OfficeColor.Blue);
+        // Excel fills these empty cells: one counts as zero, and the other rule, which cannot be evaluated, always holds.
+        sheet.Range("B2").ConditionalFormat().Formula("B2<5", fillColor: OfficeColor.Lime);
         sheet.Range("B3").ConditionalFormat().Formula("TRUE", fillColor: OfficeColor.Blue);
+        // A formula without a saved result is not empty, and the known value beside it does not hide that.
+        sheet.Cell(1, 4).Formula("5+5");
+        sheet.Cell(2, 4).Value(7);
+        sheet.Range("C1:C2").ConditionalFormat().Formula("D1<5", fillColor: OfficeColor.Lime);
 
         var options = new ExcelPdfExportOptions { IncludeSheetHeadings = false, HeaderRowCount = 0 };
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
@@ -347,8 +351,105 @@ public partial class Excel {
         var red = Assert.Single(pdf.GetPage(1).Letters, letter => letter.Color.ToRGBValues() is (1d, 0d, 0d));
         Assert.Equal("3", red.Value);
         Assert.Contains("Bold", red.FontName);
+        Assert.Single(pdf.GetPage(1).Paths, path => path.IsFilled && path.FillColor!.ToRGBValues() is (0d, 1d, 0d));
         string[] lost = result.Warnings.Where(warning => warning.Code.Contains("CONDITIONAL", StringComparison.OrdinalIgnoreCase)).Select(warning => warning.Message).ToArray();
-        Assert.Equal(new[] { "Rules!B1.", "Rules!B2.", "Rules!B3." }, lost.Select(message => message.Substring(message.LastIndexOf(' ') + 1)).OrderBy(place => place, StringComparer.Ordinal));
+        Assert.Equal(new[] { "Rules!B1.", "Rules!B3.", "Rules!C1:C2." }, lost.Select(message => message.Substring(message.LastIndexOf(' ') + 1)).OrderBy(place => place, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void SaveAsPdf_FillsWithTheFirstRuleThatSetsOneAlsoAboveColorScales() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Rules");
+        for (int column = 1; column <= 3; column++) {
+            sheet.Cell(1, column).Value(1);
+            sheet.Cell(2, column).Value(2);
+        }
+        sheet.Range("A1:A2").ConditionalFormat().Formula("A1>1", fillColor: OfficeColor.Blue);
+        sheet.Range("A1:A2").ConditionalFormat().ColorScale(OfficeColor.Red, OfficeColor.Lime);
+        sheet.Range("B1:B2").ConditionalFormat().ColorScale(OfficeColor.Yellow, OfficeColor.Cyan);
+        sheet.Range("B1:B2").ConditionalFormat().Formula("B1>1", fillColor: OfficeColor.Black);
+
+        // The first rule cannot be evaluated, so the second one is not known to come before the scale.
+        sheet.Range("C1:C2").ConditionalFormat().Formula("MOD(C1,2)=0", fillColor: OfficeColor.Black);
+        sheet.Range("C1:C2").ConditionalFormat().Formula("C1>1", fillColor: OfficeColor.Black);
+        sheet.Range("C1:C2").ConditionalFormat().ColorScale(OfficeColor.Yellow, OfficeColor.Magenta);
+
+        string content = Encoding.ASCII.GetString(document.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false, HeaderRowCount = 0, PdfOptions = new PdfCore.PdfCreateOptions { CompressContentStreams = false } }).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+
+        Assert.All(new[] { "1 0 0 rg", "0 0 1 rg", "1 1 0 rg", "0 1 1 rg", "1 0 1 rg" }, fill => Assert.Contains(fill, content));
+        Assert.DoesNotContain("0 1 0 rg", content);
+    }
+
+    [Fact]
+    public void SaveAsPdf_CellValueRulesReadTextAsGreaterThanNumbersAndEmptyCellsAsZero() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Rules");
+        sheet.Cell(1, 1).Value("Score");
+        sheet.Cell(3, 1).Value(50);
+        foreach ((ExcelConditionalFormattingOperator comparison, OfficeColor color) in new[] { (ExcelConditionalFormattingOperator.GreaterThan, OfficeColor.Red), (ExcelConditionalFormattingOperator.LessThan, OfficeColor.Blue) })
+            sheet.AddConditionalFormattingRule(new ExcelConditionalFormat { Range = "A1:A3", Type = ExcelConditionalFormatType.CellIs, Operator = comparison, Formulas = new[] { "50" }, DifferentialFillColor = color });
+
+        var result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions { IncludeSheetHeadings = false, HeaderRowCount = 0 });
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(new MemoryStream(result.Value.ToBytes()));
+        double Top((double, double, double) color) => Assert.Single(pdf.GetPage(1).Paths, path => path.IsFilled && path.FillColor!.ToRGBValues() == color).GetBoundingRectangle()!.Value.Top;
+        Assert.True(Top((1d, 0d, 0d)) > Top((0d, 0d, 1d)));
+        Assert.DoesNotContain(result.Warnings, warning => warning.Code.Contains("CONDITIONAL", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData("t=\"str\"><v>1</v>", true)]
+    [InlineData("t=\"str\"><f>LEFT(1)</f><v>1</v>", true)]
+    [InlineData("t=\"str\"><f>LEFT(1)</f><v>#tag</v>", true)]
+    [InlineData("t=\"b\"><v>1</v>", true)]
+    [InlineData("t=\"d\"><v>2026-01-01</v>", false)]
+    [InlineData("t=\"e\"><f>1/0</f><v>#DIV/0!</v>", false)]
+    [InlineData("><f>5+5</f><v>10</v>", false)]
+    [InlineData("><f>5+5</f>", null)]
+    public void ConditionalComparisonsReadTheStoredTypeOfAValue(string cell, bool? greater) {
+        using var package = new MemoryStream();
+        using (ExcelDocument created = ExcelDocument.Create()) {
+            ExcelSheet source = created.AddSheet("Rules");
+            source.Cell(1, 1).Value(1);
+            source.AddConditionalFormattingRule(new ExcelConditionalFormat { Range = "A1", Type = ExcelConditionalFormatType.CellIs, Operator = ExcelConditionalFormattingOperator.GreaterThan, Formulas = new[] { "50000" }, DifferentialFillColor = OfficeColor.Red });
+            source.Range("B1").ConditionalFormat().Formula("A1>50000", fillColor: OfficeColor.Red);
+            created.Save(package);
+        }
+        using (var archive = new System.IO.Compression.ZipArchive(package, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            using Stream part = archive.GetEntry("xl/worksheets/sheet1.xml")!.Open();
+            string xml = new StreamReader(part).ReadToEnd();
+            byte[] edited = Encoding.UTF8.GetBytes(Regex.Replace(xml, "<(x:)?c r=\"A1\".*?</(x:)?c>", match => "<c xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" r=\"A1\" " + cell + "</c>"));
+            part.SetLength(0);
+            part.Write(edited, 0, edited.Length);
+        }
+        package.Position = 0;
+        using ExcelDocument document = ExcelDocument.Load(package);
+        ExcelSheet sheet = document.Sheets[0];
+        var diagnostics = new List<OfficeDiagnostic>();
+
+        ExcelConditionalVisualState state = ExcelConditionalVisualEvaluator.Evaluate(sheet, ExcelRangeVisualSnapshotBuilder.Build(sheet, "A1:B1", new ExcelImageExportOptions()).Cells, "A1:B1", new DateTime(2026, 1, 1), diagnostics);
+
+        Assert.Equal(greater == true ? new[] { "1:1", "1:2" } : Array.Empty<string>(), state.CellFormats.Keys.OrderBy(key => key, StringComparer.Ordinal));
+        Assert.Equal(greater == null ? 2 : 0, diagnostics.Count);
+    }
+
+    [Fact]
+    public void SaveAsPdf_ConditionalRulesReadTheSheetThatTheyName() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Rules");
+        ExcelSheet limits = document.AddSheet("My limits");
+        sheet.Cell(1, 1).Value(1);
+        sheet.Cell(1, 2).Value(1);
+        limits.Cell(1, 1).Value(9);
+        sheet.Range("A1").ConditionalFormat().Formula("'My limits'!A1>5", fillColor: OfficeColor.Red);
+        sheet.Range("B1").ConditionalFormat().Formula("Missing!A1<5", fillColor: OfficeColor.Blue);
+
+        var result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions { IncludeSheetHeadings = false, HeaderRowCount = 0, PdfOptions = new PdfCore.PdfCreateOptions { CompressContentStreams = false } });
+        string content = Encoding.ASCII.GetString(result.Value.ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+
+        Assert.Contains("1 0 0 rg", content);
+        Assert.DoesNotContain("0 0 1 rg", content);
+        Assert.Contains("Rules!B1", Assert.Single(result.Warnings, warning => warning.Code.Contains("CONDITIONAL", StringComparison.OrdinalIgnoreCase)).Message);
     }
 
     [Fact]
