@@ -67,6 +67,10 @@ public static partial class OfficeSvgDrawingReader {
 
         internal string DefaultFontFamily { get; }
 
+        /// <summary>The font size of the outermost element and the diagonal of its view box, for lengths inside definitions.</summary>
+        internal double RootFontSize { get; set; } = 16D;
+        internal double ViewDiagonal { get; set; }
+
         /// <summary>Whether a paint names an element of this document that is not there or is no paint server.</summary>
         internal bool IsMissing(string value) =>
             TryReadLocalReference(value, requireUrl: true, out string id) && !_definitions.IsAmbiguous(id) &&

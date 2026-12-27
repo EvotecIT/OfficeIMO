@@ -44,6 +44,7 @@ public static partial class OfficeSvgDrawingReader {
         tile.Fonts.AddRange(drawing.Fonts);
         pattern = chain.FirstOrDefault(server => server.HasElements) ?? pattern;
         SvgPaintContext tileStyle = ResolveDefinitionPaintContext(pattern, paintServers, ref unsupported);
+        if ((contentViewport ?? references.PatternViewport) is { } box) tileStyle.DashPercentageReference = NormalizedSvgDiagonal(box.Width, box.Height);
         long chargedTiles = references.NestedPatternTiles;
         // Pattern x/y places the tile. Its content starts at the tile origin.
         AddSvgPatternTile(pattern, tile, tileStyle, paintServers, references, contentTransform,
@@ -129,6 +130,8 @@ public static partial class OfficeSvgDrawingReader {
                 maximumElements, maximumViewportDimension, maximumViewportPixels, depth,
                 ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
         } finally {
+            // Elements outside the pattern can show the same definitions, with percentages of another viewport.
+            references.UseContentViewport(pattern, null);
             references.PatternViewport = outerViewport;
             references.ActivePatterns.Remove(pattern);
         }

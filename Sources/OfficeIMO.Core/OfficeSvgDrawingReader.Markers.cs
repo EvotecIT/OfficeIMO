@@ -162,6 +162,9 @@ public static partial class OfficeSvgDrawingReader {
             markerStyle.ContextStroke = inheritedStyle.ContextStroke;
             markerStyle.EnterDrawing(placementTransform);
             markerStyle.Displayed = true;
+            markerStyle.DashPercentageReference = NormalizedSvgDiagonal(viewBox[2], viewBox[3]);
+            double markerOpacity = markerStyle.Opacity;
+            if (markerOpacity <= 0D) return false;
             markerStyle.Opacity = inheritedStyle.Opacity;
             markerStyle.MarkerStart = null;
             markerStyle.MarkerMid = null;
@@ -207,7 +210,7 @@ public static partial class OfficeSvgDrawingReader {
                     scene = clipped;
                 }
             }
-            layer.AddEffectDrawing(scene, placementTransform);
+            layer.AddEffectDrawing(scene, placementTransform, OfficeBlendMode.Normal, null, markerOpacity);
             return true;
         } finally {
             references.Exit(id);

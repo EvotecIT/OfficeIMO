@@ -70,6 +70,7 @@ public static partial class OfficeSvgDrawingReader {
         OfficeTransform placement = OfficeTransform.Translate(x - parentViewX, y - parentViewY).Then(inheritedTransform);
         SvgPaintContext style = ResolvePaintContext(symbol, inheritedStyle, paintServers, ref unsupported);
         style.EnterDrawing(viewportTransform.Then(placement));
+        style.DashPercentageReference = NormalizedSvgDiagonal(viewBox[2], viewBox[3]);
         OfficeTransform symbolTransform = ResolveTransform(symbol, OfficeTransform.Identity, viewBox[0], viewBox[1], ref unsupported);
         AddChildren(symbol, scene, style, paintServers, references, symbolTransform, viewBox[0], viewBox[1],
             maximumElements, maximumViewportDimension, maximumViewportPixels, depth,

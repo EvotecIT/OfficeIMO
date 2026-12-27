@@ -321,6 +321,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ViewportWidth = viewportWidth,
             ViewportHeight = viewportHeight,
             DefaultFontFamily = _options.DefaultFontFamily,
+            RootFontSize = requireAuthoredRasterSafety ? _styleResolver.CurrentLengthContext.RootFontSize : null,
             OperationSourceCache = requireAuthoredRasterSafety ? null : _options.SvgSourceCache,
             FontTextUsageObserver = _fontUsage == null ? null : _fontUsage.Observe
         };

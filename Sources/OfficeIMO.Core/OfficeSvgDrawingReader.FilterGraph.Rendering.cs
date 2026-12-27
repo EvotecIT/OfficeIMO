@@ -361,18 +361,37 @@ public static partial class OfficeSvgDrawingReader {
         return result;
     }
 
-    /// <summary>Whether paint lets what is under it show through. Pictures count as opaque.</summary>
+    /// <summary>Whether paint can let what is under it show through.</summary>
     private static bool ContainsTranslucentFilterPaint(OfficeDrawing drawing) => drawing.Elements.Any(element => element switch {
         OfficeDrawingShape { Shape: OfficeShape shape } => IsTranslucent(shape.FillColor) && shape.FillGradient == null && shape.FillRadialGradient == null
             || IsTranslucent(shape.StrokeColor) || shape.FillOpacity is > 0D and < 1D || shape.StrokeOpacity is > 0D and < 1D
             || shape.FillGradient?.Stops.Any(stop => stop.Color.A < 255) == true || shape.FillRadialGradient?.Stops.Any(stop => stop.Color.A < 255) == true,
         OfficeDrawingText text => IsTranslucent(text.Color),
         OfficeDrawingRichText text => text.Runs.Any(run => IsTranslucent(run.Color)),
+        OfficeDrawingImage image => image.Opacity is > 0D and < 1D || image.IsSoftMasked || !IsOpaqueFormat(image.EncodedBytes),
         OfficeDrawingGroup group => ContainsTranslucentFilterPaint(group.InnerDrawing),
         OfficeDrawingEffectGroup effect => effect.Opacity is > 0D and < 1D || effect.SoftMask != null || ContainsTranslucentFilterPaint(effect.InnerDrawing),
         OfficeDrawingTilingPattern pattern => ContainsTranslucentFilterPaint(pattern.InnerTile),
         _ => false
     });
+
+    /// <summary>Whether an encoded picture has no place for transparency: a JPEG, or a PNG with only gray or RGB samples.</summary>
+    private static bool IsOpaqueFormat(byte[] bytes) =>
+        bytes.Length > 2 && bytes[0] == 0xFF && bytes[1] == 0xD8 ||
+        bytes.Length > 25 && bytes[0] == 0x89 && bytes[1] == (byte)'P' && bytes[25] is 0 or 2 && !HasPngTransparency(bytes);
+
+    private static bool HasPngTransparency(byte[] bytes) {
+        // The chunk that names a transparent color comes before the samples.
+        for (long offset = 8L; offset + 8L <= bytes.Length;) {
+            int at = (int)offset;
+            uint length = (uint)(bytes[at] << 24 | bytes[at + 1] << 16 | bytes[at + 2] << 8 | bytes[at + 3]);
+            string type = System.Text.Encoding.ASCII.GetString(bytes, at + 4, 4);
+            if (type == "tRNS") return true;
+            if (type == "IDAT") return false;
+            offset += length + 12L;
+        }
+        return false;
+    }
 
     private static bool IsTranslucent(OfficeColor? color) => color is { A: > 0 and < 255 };
 
@@ -529,7 +548,7 @@ public static partial class OfficeSvgDrawingReader {
         return OfficeRasterImage.FromOwnedRgba32(width, height, bytes);
     }
 
-    private static double FilterClamp(double value) => Math.Min(1D, Math.Max(0D, value));
+    private static double FilterClamp(double value) => double.IsNaN(value) ? 0D : Math.Min(1D, Math.Max(0D, value));
     private static byte FilterByte(double value) => (byte)Math.Round(FilterClamp(value) * 255D);
     private static double FilterSrgbToLinear(double value) => value <= 0.04045D ? value / 12.92D : Math.Pow((value + 0.055D) / 1.055D, 2.4D);
     private static double FilterLinearToSrgb(double value) => value <= 0.0031308D ? value * 12.92D : 1.055D * Math.Pow(value, 1D / 2.4D) - 0.055D;

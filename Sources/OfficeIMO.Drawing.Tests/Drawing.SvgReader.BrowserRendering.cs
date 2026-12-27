@@ -71,6 +71,19 @@ public sealed class DrawingSvgBrowserRenderingTests {
     [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='height:1px;min-height:20px;background:red'></div></foreignObject>", Red, Red)]
     [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='font:6px/8px Arial'><span style='visibility:hidden'>A</span><br style='display:none'/><span style='visibility:hidden'>B</span><div style='height:8px;background:red'></div></div></foreignObject>", Red, Red)]
     [InlineData("<filter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feColorMatrix values='0 0 0 0 1e10 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0'/></filter><rect width='40' height='20' fill='blue' filter='url(#f)'/>", Red, Red)]
+    // A box in a label cuts off its content, and a column stretches the items that have no width.
+    [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='width:20px;height:20px;overflow:hidden'><div style='width:40px;height:20px;background:red'></div></div></foreignObject>", Red, None)]
+    [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='display:flex;flex-direction:column'><div style='height:20px;background:red'></div></div></foreignObject>", Red, Red)]
+    [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='display:flex;flex-direction:column;align-items:flex-start'><div style='height:20px;background:red'></div></div></foreignObject>", None, None)]
+    [InlineData("<marker id='m' opacity='0' markerUnits='userSpaceOnUse' markerWidth='40' markerHeight='20'><rect width='40' height='20' fill='red'/></marker><path d='M0 0H1' marker-start='url(#m)'/>", None, None)]
+    [InlineData("<rect width='10' height='20' fill='red' style='transform:translate(20px 0px)'/>", Red, None)]
+    [InlineData("<style>svg{font-size:32px}</style><rect width='1rem' height='20' fill='red'/>", Red, Red)]
+    // Percentages inside a pattern do not stay with an element that is shown outside it too.
+    [InlineData("<defs><pattern id='p' patternUnits='userSpaceOnUse' width='4' height='4' viewBox='0 0 4 4'><rect id='a' width='50%' height='100%' fill='red'/></pattern></defs><rect width='40' height='1' fill='url(#p)'/><use href='#a'/>", Red, None)]
+    // Filter steps inherit their color space, and results beyond the range of numbers stay defined.
+    [InlineData("<filter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feFlood flood-color='#808080'/><feColorMatrix style='color-interpolation-filters:unset' values='.5 0 0 0 0 0 .5 0 0 0 0 0 .5 0 0 0 0 0 1 0'/></filter><rect width='40' height='20' filter='url(#f)'/>", "#404040", "#404040")]
+    [InlineData("<filter id='f' x='0' y='0' width='1' height='1'><feConvolveMatrix order='2' kernelMatrix='1e308 1e308 1e308 1e308'/></filter><rect width='40' height='20' fill='red' filter='url(#f)'/>", None, None)]
+    [InlineData("<filter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feComponentTransfer><feFuncR type='gamma' amplitude='-1' exponent='-1'/></feComponentTransfer></filter><rect width='40' height='20' fill='blue' filter='url(#f)'/>", Blue, Blue)]
     public void DrawsWhatABrowserShows(string content, string left, string right) {
         OfficeRasterImage image = Render(content);
 
@@ -80,7 +93,8 @@ public sealed class DrawingSvgBrowserRenderingTests {
     [Fact]
     public void PercentagesKeepTheirSizeInAViewBoxBeyondTheLimits() {
         byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20' viewBox='0 0 200000 100000'>" +
-            "<rect width='100%' height='100%' fill='red'/><rect x='50%' width='50%' height='100000' fill='blue'/></svg>");
+            "<rect width='100%' height='100%' fill='red'/><rect x='50%' width='50%' height='100000' fill='blue'/>" +
+            "<path d='M0 90000H200000' stroke='lime' stroke-width='10%'/></svg>");
 
         Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out int unsupported));
 
@@ -88,6 +102,31 @@ public sealed class DrawingSvgBrowserRenderingTests {
         Assert.Equal(0, unsupported);
         Assert.Equal(OfficeColor.Red, image.GetPixel(image.Width / 8, image.Height / 2));
         Assert.Equal(OfficeColor.Blue, image.GetPixel(image.Width * 3 / 4, image.Height / 2));
+        Assert.Equal(OfficeColor.Lime, image.GetPixel(image.Width / 8, (int)(image.Height * 0.85D)));
+    }
+
+    [Fact]
+    public void AuthoredTextLengthsMoveFittedTextAsAWhole() {
+        OfficeDrawingText[] texts = Texts("<text y='15' font-size='4' textLength='40'><tspan textLength='20'>AB</tspan>CD</text>");
+        // The first two letters keep their 20 units, and the space around the others is equal.
+        Assert.Equal(new[] { "A", "B", "C", "D" }, texts.Select(text => text.Text));
+        Assert.Equal(20D, Right(texts[1]), 3);
+        Assert.Equal(40D, Right(texts[3]), 3);
+        Assert.Equal(texts[2].X - Right(texts[1]), texts[3].X - Right(texts[2]), 3);
+
+        // One letter has no gap to spread, and a path ignores the other coordinate.
+        Assert.Equal(Texts("<text y='15'>A</text>")[0].Width, Texts("<text y='15' textLength='30'>A</text>")[0].Width, 3);
+        const string path = "<path id='t' d='M0 15H40' fill='none'/>";
+        Assert.Equal(Color(path, ""), Color(path, " y='90'"));
+
+        static double Right(OfficeDrawingText text) => text.X + text.Width;
+        static OfficeDrawingText[] Texts(string content) {
+            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(Document(content)), null, out OfficeDrawing? drawing, out int unsupported));
+            Assert.Equal(0, unsupported);
+            return Assert.IsType<OfficeDrawingGroup>(Assert.Single(drawing!.Elements)).Drawing.Elements.OfType<OfficeDrawingText>().ToArray();
+        }
+        static byte[] Color(string path, string position) =>
+            Render(path + $"<text font-size='12'><textPath href='#t'><tspan{position}>MMM</tspan></textPath></text>").GetPixels();
     }
 
     [Theory]
@@ -206,13 +245,19 @@ public sealed class DrawingSvgBrowserRenderingTests {
             string.Concat(Enumerable.Range(1, 200).Select(index => $"<pattern id='p{index}' width='1' height='1'><rect width='40' height='20' fill='url(#p{index - 1})'/></pattern>")) +
             "<rect width='10' height='20' fill='url(#p200)'/>";
         string? color = null;
+        Exception? failure = null;
         var thread = new Thread(() => {
-            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(Document(deep)), null, out _, out _));
-            color = Color(Render(self), 5);
+            try {
+                Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(Document(deep)), null, out _, out _));
+                color = Color(Render(self), 5);
+            } catch (Exception exception) {
+                failure = exception;
+            }
         }, 256 * 1024);
         thread.Start();
         thread.Join();
 
+        Assert.Null(failure);
         Assert.Equal(Red, color);
     }
 
@@ -245,6 +290,8 @@ public sealed class DrawingSvgBrowserRenderingTests {
     [InlineData("<foreignObject width='20' height='20'><div xmlns='http://www.w3.org/1999/xhtml'><span style='border:1px solid red'>A</span></div></foreignObject>", false)]
     [InlineData("<image width='5' height='5' href='https://example.com/a.png'/>", false)]
     [InlineData("<style>rect:nth-child(2n){fill:red}</style><rect width='5' height='5'/>", false)]
+    [InlineData("<style>rect[data-label=':hover']:last-child{fill:red}</style><rect width='5' height='5' data-label=':hover'/>", false)]
+    [InlineData("<style>rect:not(.a):hover{fill:red}</style><rect width='5' height='5'/>", true)]
     [InlineData("<filter id='f'><feMadeUp/></filter><rect width='5' height='5' filter='url(#f)'/>", true)]
     // Nothing of a hidden label is missing, unless a part of it is visible again.
     [InlineData("<foreignObject width='20' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='visibility:hidden;filter:blur(1px)'>A</div></foreignObject>", true)]

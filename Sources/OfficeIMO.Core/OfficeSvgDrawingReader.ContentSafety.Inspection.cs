@@ -416,7 +416,9 @@ public static partial class OfficeSvgDrawingReader {
         var references = new SvgElementReferenceRegistry(definitions, readerOptions?.ForeignObjectRenderer);
         SvgPaintContext defaults = SvgPaintContext.CreateDefault(defaultFontFamily);
         defaults.DashPercentageReference = NormalizedSvgDiagonal(document.ViewWidth, document.ViewHeight) / document.ViewScale;
+        paintServers.ViewDiagonal = defaults.DashPercentageReference;
         SvgPaintContext rootStyle = ResolvePaintContext(root, defaults, paintServers, ref unsupported);
+        rootStyle.RootFontSize = paintServers.RootFontSize = readerOptions?.RootFontSize ?? rootStyle.FontSize;
         int beforeTransform = unsupported;
         OfficeTransform rootTransform = ResolveRootTransform(root,
             document.ViewScale == 1D ? OfficeTransform.Identity : OfficeTransform.Scale(document.ViewScale, document.ViewScale),

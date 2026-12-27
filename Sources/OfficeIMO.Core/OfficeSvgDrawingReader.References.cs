@@ -118,6 +118,9 @@ public static partial class OfficeSvgDrawingReader {
         internal int ImageDepth { get; private set; }
 
         /// <summary>Continues the work budgets of the document that shows this one as an image.</summary>
+        /// <summary>The font limits that SVG images inside this document share with it.</summary>
+        internal SvgFontBudget? FontBudget { get; set; }
+
         internal void ContinueBudgets(SvgElementReferenceRegistry outer) {
             ImageDepth = outer.ImageDepth + 1;
             CffOperationBudget = outer.CffOperationBudget;

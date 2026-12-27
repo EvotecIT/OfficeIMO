@@ -11,7 +11,8 @@ internal sealed partial class XpsSvgConverter {
         Set(gradient, "cx", (string)gradient.Attribute("fx")!); Set(gradient, "cy", (string)gradient.Attribute("fy")!);
         Set(gradient, "fx", cx); Set(gradient, "fy", cy); Set(gradient, "fr", radius);
         // Browsers paint a gradient with a radius of zero in one color, so it gets one that is tiny beside the other circle.
-        double outerRadius = XpsPackage.Number(radius);
+        // An expanded radius can pass the limit for authored coordinates.
+        double outerRadius = double.Parse(radius, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture);
         Set(gradient, "r", N(outerRadius > 0D ? outerRadius * 1E-9D : 1E-9D));
         var stops = gradient.Elements().ToArray();
         if (stops.Length == 0) { Set(target, attribute, "none"); return; }

@@ -394,6 +394,7 @@ public static partial class OfficeSvgDrawingReader {
         double sum = kernel.Sum();
         double divisor = Number(p, "divisor", 0D);
         if (divisor == 0D) divisor = sum == 0D ? 1D : sum;
+        if (!FiniteFilterNumber(divisor)) return false;
         double targetX = Number(p, "targetX", columns / 2), targetY = Number(p, "targetY", rows / 2);
         if (targetX < 0D || targetX >= columns || targetY < 0D || targetY >= rows) return false;
         node.Operation = SvgFilterOperation.Convolve;

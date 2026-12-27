@@ -5,7 +5,11 @@ public static partial class OfficeSvgDrawingReader {
     /// Adds what the picture of a filter result cannot hold: the text of the element, once per run at the start of its
     /// baseline, and its links. Text inside patterns and masks is only paint, as in a browser.
     /// </summary>
-    private static void AddFilteredSemantics(OfficeDrawing source, OfficeTransform placement, OfficeDrawing target) {
+    private static void AddFilteredSemantics(OfficeDrawing source, OfficeTransform placement, OfficeDrawing target) =>
+        AddFilteredSemantics(source, placement, target, (0D, 0D, target.Width, target.Height));
+
+    private static void AddFilteredSemantics(OfficeDrawing source, OfficeTransform placement, OfficeDrawing target,
+        (double Left, double Top, double Right, double Bottom) visible) {
         foreach (OfficeDrawingElement element in source.Elements) {
             switch (element) {
                 case OfficeDrawingText text:
@@ -19,17 +23,24 @@ public static partial class OfficeSvgDrawingReader {
                     break;
                 case OfficeDrawingGroup group: {
                     OfficeTransform inner = OfficeTransform.Translate(group.X + group.ContentOffsetX, group.Y + group.ContentOffsetY);
-                    if (group.FrameTransform.HasValue) inner = inner.Then(group.FrameTransform.Value.CreateDestinationTransform());
-                    AddFilteredSemantics(group.InnerDrawing, inner.Then(placement), target);
+                    OfficeTransform frame = OfficeTransform.Translate(group.X, group.Y);
+                    if (group.FrameTransform.HasValue) {
+                        OfficeTransform destination = group.FrameTransform.Value.CreateDestinationTransform();
+                        inner = inner.Then(destination);
+                        frame = frame.Then(destination);
+                    }
+                    var clip = frame.Then(placement).TransformRectangleBounds(0D, 0D, group.ClipPath.Width, group.ClipPath.Height);
+                    AddFilteredSemantics(group.InnerDrawing, inner.Then(placement), target,
+                        (Math.Max(visible.Left, clip.Left), Math.Max(visible.Top, clip.Top), Math.Min(visible.Right, clip.Right), Math.Min(visible.Bottom, clip.Bottom)));
                     break;
                 }
                 case OfficeDrawingEffectGroup effect:
-                    AddFilteredSemantics(effect.InnerDrawing, effect.Transform.Then(placement), target);
+                    AddFilteredSemantics(effect.InnerDrawing, effect.Transform.Then(placement), target, visible);
                     break;
                 case OfficeDrawingLink link: {
                     var bounds = placement.TransformRectangleBounds(link.X, link.Y, link.Width, link.Height);
-                    double left = Math.Max(0D, bounds.Left), top = Math.Max(0D, bounds.Top);
-                    double right = Math.Min(target.Width, bounds.Right), bottom = Math.Min(target.Height, bounds.Bottom);
+                    double left = Math.Max(visible.Left, bounds.Left), top = Math.Max(visible.Top, bounds.Top);
+                    double right = Math.Min(visible.Right, bounds.Right), bottom = Math.Min(visible.Bottom, bounds.Bottom);
                     if (right > left && bottom > top) target.AddHyperlink(link.Uri, left, top, right - left, bottom - top, link.AltText, link.AltTextTitle);
                     break;
                 }

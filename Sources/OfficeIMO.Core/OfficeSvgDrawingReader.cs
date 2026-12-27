@@ -86,17 +86,21 @@ public static partial class OfficeSvgDrawingReader {
             }
             var scene = new OfficeDrawing(viewWidth, viewHeight);
             scene.Fonts.AddRange(options?.Fonts);
-            ApplySvgStylesheets(root, scene.Fonts, ref unsupportedFeatureCount, options?.CancellationToken ?? default, mediaWidth: viewportWidth, mediaHeight: viewportHeight);
+            SvgFontBudget fontBudget = container?.References.FontBudget ?? new SvgFontBudget();
+            ApplySvgStylesheets(root, scene.Fonts, ref unsupportedFeatureCount, options?.CancellationToken ?? default, mediaWidth: viewportWidth, mediaHeight: viewportHeight, fontBudget: fontBudget, contained: container != null);
             if (viewScale != 1D) ResolveSvgViewPercentages(root, scaledViewWidth, scaledViewHeight, 0);
             bool pathCommandLimitExceeded = false;
             SvgDefinitionRegistry definitions = SvgDefinitionRegistry.Create(root, useFirstDuplicate: true);
-            var paintServers = new SvgPaintServerRegistry(definitions, defaultFontFamily, options?.UseFirstRadialIntersection == true);
+            var paintServers = new SvgPaintServerRegistry(definitions, defaultFontFamily, options?.UseFirstRadialIntersection == true) {
+                ViewDiagonal = authoredDiagonal
+            };
             references = new SvgElementReferenceRegistry(definitions, options?.ForeignObjectRenderer, options?.FontTextUsageObserver,
                 options?.CancellationToken ?? default) {
                 MaxGeometryCommands = maximumGeometryCommands,
                 RetainSourceElementIds = options?.RetainSourceElementIds == true,
                 DefaultFontFamily = defaultFontFamily,
                 CallerFonts = options?.Fonts,
+                FontBudget = fontBudget,
                 PixelScale = Math.Max(0.01D, Math.Min(viewportWidth / viewWidth, viewportHeight / viewHeight))
             };
             if (container != null) references.ContinueBudgets(container.References);
@@ -107,7 +111,9 @@ public static partial class OfficeSvgDrawingReader {
             if (!fitsRootViewport && !references.TryChargeIntermediateSurface(viewWidth, viewHeight)) return false;
             SvgPaintContext rootDefaults = SvgPaintContext.CreateDefault(defaultFontFamily);
             rootDefaults.DashPercentageReference = authoredDiagonal;
+            rootDefaults.RootFontSize = options?.RootFontSize ?? rootDefaults.RootFontSize;
             var context = ResolvePaintContext(root, rootDefaults, paintServers, ref unsupportedFeatureCount);
+            context.RootFontSize = paintServers.RootFontSize = options?.RootFontSize ?? context.FontSize;
             OfficeTransform rootTransform = ResolveRootTransform(root, viewScale == 1D ? OfficeTransform.Identity : OfficeTransform.Scale(viewScale, viewScale),
                 viewWidth, viewHeight, viewportWidth, viewportHeight, ref unsupportedFeatureCount);
             double rootOpacity = context.Opacity;
@@ -992,9 +998,9 @@ public static partial class OfficeSvgDrawingReader {
             return false;
         }
         bool css = ReadPresentationProperty(element, "transform", styleOnly: true) != null;
-        if (OfficeSvgTransformParser.TryParse(value, css, out parsed, out bool invalidUnit)) return true;
-        // Browsers ignore a transform with a missing or wrong unit.
-        if (!invalidUnit) unsupported++;
+        if (OfficeSvgTransformParser.TryParse(value, css, out parsed, out bool ignored)) return true;
+        // Browsers ignore a transform with a wrong unit or without its commas.
+        if (!ignored) unsupported++;
         return false;
     }
 
@@ -1650,7 +1656,7 @@ public static partial class OfficeSvgDrawingReader {
                 }
                 break;
             case "font-size":
-                if (!TryRelativeSvgFontSize(normalized, style.InheritedFontSize, out double fontSize) && !TrySvgFontSize(normalized, out fontSize)) unsupported++;
+                if (!TryRelativeSvgFontSize(normalized, style.InheritedFontSize, style.RootFontSize, out double fontSize) && !TrySvgFontSize(normalized, out fontSize)) unsupported++;
                 else style.FontSize = fontSize;
                 break;
             case "letter-spacing":
@@ -2095,6 +2101,8 @@ public static partial class OfficeSvgDrawingReader {
         internal IReadOnlyList<double> DashArray;
         internal double DashOffset;
         internal double DashPercentageReference;
+        /// <summary>The font size of the outermost element, which rem lengths refer to.</summary>
+        internal double RootFontSize;
         internal OfficeStrokeLineCap LineCap;
         internal OfficeStrokeLineJoin LineJoin;
         internal double MiterLimit;
@@ -2179,6 +2187,7 @@ public static partial class OfficeSvgDrawingReader {
             FontFamily = fontFamily,
             InheritedFontSize = 16D,
             FontSize = 16D,
+            RootFontSize = 16D,
             LineHeight = SvgLineHeight.Normal,
             FontStyle = OfficeFontStyle.Regular,
             FontFace = OfficeFontFaceDescriptor.Regular,

@@ -10,6 +10,8 @@ public sealed class OfficeSvgDrawingReaderOptions {
     internal bool RetainSourceElementIds { get; set; }
     /// <summary>Uses the first containing ellipse for native point-focus radial Pad fields.</summary>
     internal bool UseFirstRadialIntersection { get; set; }
+    /// <summary>The root font size of the page that contains the SVG. Without a page it is that of the outermost SVG element.</summary>
+    internal double? RootFontSize { get; set; }
     // The public read calls take the token as an argument and carry it here for the reader.
     internal System.Threading.CancellationToken CancellationToken { get; set; }
 
