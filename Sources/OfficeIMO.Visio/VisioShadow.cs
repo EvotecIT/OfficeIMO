@@ -75,7 +75,7 @@ internal sealed class VisioShadowOutlines {
 
     internal static VisioShadowOutlines? Create(VisioShape shape, double drawingToPhysical, VisioInheritedGeometryBudget budget) {
         if (shape.Shadow == null) return null;
-        if (!VisioLineRendering.TryGetOutlines(shape, drawingToPhysical, budget, out List<VisioShapeGeometryPath> paths, out List<VisioArrowOutline> arrows)) {
+        if (!VisioLineRendering.TryGetOutlines(shape, drawingToPhysical, budget, out List<VisioShapeGeometryPath> paths, out List<VisioArrowOutline> arrows, transparentLine: true)) {
             string kind = VisioShapeGeometry.ResolveRenderKind(shape);
             paths = new List<VisioShapeGeometryPath> { kind is "ellipse" or "circle"
                 ? VisioShapeGeometry.CreateBuiltinEllipsePath(shape) : VisioShapeGeometry.GetBuiltinClosedGeometry(shape, kind) };
@@ -85,8 +85,8 @@ internal sealed class VisioShadowOutlines {
     }
 
     internal static VisioShadowOutlines? Create(VisioConnector connector, List<VisioShapeGeometryPath> paths, List<VisioArrowOutline> arrows) =>
-        connector.Shadow == null ? null : Create(connector.Shadow, paths, arrows, VisioConnectorGeometry.GetFilledOutlines(connector, paths).Count > 0,
-            VisioConnectorGeometry.HasVisibleLine(connector), connector.LineWeight, connector.LinePattern);
+        connector.Shadow == null ? null : Create(connector.Shadow, paths, arrows, connector.LoadedFillPattern != 0,
+            VisioConnectorGeometry.HasLine(connector), connector.LineWeight, connector.LinePattern);
 
     private static VisioShadowOutlines? Create(VisioShadow shadow, List<VisioShapeGeometryPath> paths, List<VisioArrowOutline> arrows,
         bool fills, bool strokes, double weight, int linePattern) {
@@ -96,24 +96,39 @@ internal sealed class VisioShadowOutlines {
             : new VisioShadowOutlines(shadow, filled, stroked, strokes ? arrows : new List<VisioArrowOutline>(), weight, linePattern);
     }
 
-    /// <summary>One silhouette of the outlines, blurred, in the coordinates <paramref name="place"/> gives.</summary>
-    internal OfficeBlurredShapeEffect? Blur(Func<(double X, double Y), OfficePoint> place, double physicalDensity) {
-        double radius = Shadow.Blur * physicalDensity;
+    /// <summary>One silhouette of the outlines and arrowheads, blurred, in the coordinates <paramref name="place"/> gives.</summary>
+    internal OfficeBlurredShapeEffect? Blur(Func<(double X, double Y), OfficePoint> place, VisioRenderProjection projection) {
+        double radius = Shadow.Blur * projection.PhysicalDensity;
         if (!(radius > 0D)) return null;
-        var commands = new List<OfficePathCommand>();
-        foreach (VisioShapeGeometryPath path in Filled.Count > 0 ? Filled : Stroked)
-            commands.AddRange(VisioDrawingProjection.CreateCommands(path, (x, y) => place((x, y)), path.IsClosed || Filled.Count > 0));
-        if (commands.Count == 0) return null;
-        OfficePoint[] points = VisioDrawingProjection.CommandPoints(commands).ToArray();
+        var parts = new List<(List<OfficePathCommand> Commands, double Stroke, double[]? Dashes)>();
+        double weight = Math.Max(Weight * projection.PhysicalDensity, VisioLineRendering.HairlineWidth);
+        Add(Filled, 0D, null);
+        Add(Stroked, weight, VisioLineRendering.GetDashes(LinePattern, weight, roundCaps: true));
+        foreach (VisioArrowOutline arrow in Arrows)
+            Add(new[] { arrow.Path }, arrow.Filled ? 0D : Math.Max(arrow.StrokeWidth * projection.GeometryDensity, VisioLineRendering.HairlineWidth), null);
+        if (parts.Count == 0) return null;
+
+        OfficePoint[] points = parts.SelectMany(part => VisioDrawingProjection.CommandPoints(part.Commands)).ToArray();
         double left = points.Min(point => point.X), top = points.Min(point => point.Y);
-        OfficeShape shape = OfficeShape.Path(Math.Max(1D, points.Max(point => point.X) - left), Math.Max(1D, points.Max(point => point.Y) - top),
-            commands.Select(command => command.Translate(left, top)));
-        shape.FillRule = OfficeFillRule.EvenOdd;
-        shape.FillColor = Filled.Count > 0 ? Shadow.Color : null;
-        shape.StrokeColor = Stroked.Count > 0 ? Shadow.Color : null;
-        shape.StrokeWidth = Stroked.Count > 0 ? Math.Max(Weight * physicalDensity, VisioLineRendering.HairlineWidth) : 0D;
-        shape.StrokeLineJoin = OfficeStrokeLineJoin.Round;
-        shape.Shadow = new OfficeShadow(OfficeColor.FromRgb(Shadow.Color.R, Shadow.Color.G, Shadow.Color.B), Shadow.Color.A / 255D, left, top, radius);
-        return OfficeBlurredShapeEffect.CreateShadow(shape);
+        double width = Math.Max(1D, points.Max(point => point.X) - left), height = Math.Max(1D, points.Max(point => point.Y) - top);
+        OfficeColor color = OfficeColor.FromRgb(Shadow.Color.R, Shadow.Color.G, Shadow.Color.B);
+        return OfficeBlurredShapeEffect.CreateShadow(parts.Select(part => {
+            OfficeShape shape = OfficeShape.Path(width, height, part.Commands.Select(command => command.Translate(left, top)));
+            shape.FillRule = OfficeFillRule.EvenOdd;
+            shape.FillColor = part.Stroke > 0D ? null : color;
+            shape.StrokeColor = part.Stroke > 0D ? color : null;
+            shape.StrokeWidth = part.Stroke;
+            shape.StrokeLineCap = OfficeStrokeLineCap.Round;
+            shape.StrokeLineJoin = OfficeStrokeLineJoin.Round;
+            if (part.Dashes != null) shape.SetStrokeDashArray(part.Dashes);
+            return shape;
+        }).ToList(), new OfficeShadow(color, Shadow.Color.A / 255D, left, top, radius));
+
+        void Add(IEnumerable<VisioShapeGeometryPath> paths, double stroke, double[]? dashes) {
+            var commands = new List<OfficePathCommand>();
+            foreach (VisioShapeGeometryPath path in paths)
+                commands.AddRange(VisioDrawingProjection.CreateCommands(path, (x, y) => place((x, y)), path.IsClosed || stroke == 0D));
+            if (commands.Count > 0) parts.Add((commands, stroke, dashes));
+        }
     }
 }

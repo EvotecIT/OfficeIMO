@@ -70,6 +70,30 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ANameOrTextCountsEveryTimeItIsWritten() {
+            string shared = new('n', 100);
+            byte[] name = Join(Data(4, (0, 1)), Encoding.Unicode.GetBytes(shared + "\0"));
+            byte[] row = Data(40, (1, 7), (9, 0xfffffffe), (13, 0xfffffffe), (17, 0xfffffffe), (21, 0xfffffffe));
+            row[0] = 0xe8;
+            byte[] Page(int rows) => Join(new[] { Record(0x15, 0, 0, Data(12, (8, uint.MaxValue))), Record(0x46, 0, 1, new byte[4]), Record(0x92, 1, 2, PageSize(8, 8)),
+                Record(0x48, 5, 1, ShapeHeader()), Record(0x9b, 1, 2, Frame(4, 4, 2, 1)), Record(0x2d, 7, 2, Encoding.Unicode.GetBytes(shared + "\0")), Record(0x6d, 2, 2, new byte[4]) }
+                .Concat(Enumerable.Range(0, rows).Select(index => Record(0xb6, (uint)index, 3, row))).ToArray());
+            XDocument Read(int limit, int rows, int pages) {
+                byte[] list = Join(new[] { Data(4, (0, (uint)pages)) }.Concat(Enumerable.Range(0, pages).Select(index => Data(13, (8, (uint)index)))).ToArray());
+                var options = new VsdImportOptions();
+                options.Limits.MaxTextCharacters = limit;
+                return new VisioLegacyBinaryCodec(Drawing(new Node(0x32, 0x50, null, new Node(0x33, 0x40, name)),
+                    new Node(0x27, 0x50, null, Enumerable.Repeat(new Node(0x15, 0x81, Page(rows)), pages).Append(new Node(0xc9, 0x40, list)).ToArray())), options, CancellationToken.None).Read();
+            }
+
+            // A page has the name twice, and its shape has the text once in its strings and once for every row.
+            Assert.Equal(4, Read(700, 4, 1).Descendants(Ns + "Value").Count(value => value.Value == shared));
+            Assert.Throws<OfficeLimitExceededException>(() => Read(700, 5, 1));
+            Assert.Equal(3, Read(900, 0, 3).Descendants(Ns + "Page").Count(page => (string?)page.Attribute("Name") == shared));
+            Assert.Throws<OfficeLimitExceededException>(() => Read(700, 0, 3));
+        }
+
+        [Fact]
         public void DrawingOrderCurvesPicturesAndLineTextOfABinaryDrawingAreRead() {
             // Rows and shapes are stored in the order they were added. Lists hold the order they are drawn in.
             byte[] curve = Join(

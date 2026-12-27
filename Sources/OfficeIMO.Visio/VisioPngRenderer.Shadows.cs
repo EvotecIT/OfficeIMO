@@ -11,7 +11,7 @@ namespace OfficeIMO.Visio {
                 (double x, double y) = map(point);
                 return new OfficePoint(x, y);
             }, new OfficePoint(pin.X, pin.Y), density);
-            if (outlines.Blur(place, density) is { } blurred) {
+            if (outlines.Blur(place, canvas.Projection) is { } blurred) {
                 canvas.DrawBlurred(blurred);
                 return;
             }

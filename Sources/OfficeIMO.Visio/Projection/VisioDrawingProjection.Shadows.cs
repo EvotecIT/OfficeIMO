@@ -6,9 +6,9 @@ internal sealed partial class VisioDrawingProjection {
     private void ProjectShadow(OfficeDrawing drawing, VisioShadowOutlines? outlines, Func<double, double, OfficePoint> map, OfficePoint pin,
         VisioRenderProjection projection) {
         if (outlines == null) return;
-        foreach (VisioShapeGeometryPath path in outlines.Filled.Concat(outlines.Stroked)) ChargePoints(path.Points.Count);
+        foreach (VisioShapeGeometryPath path in outlines.Filled.Concat(outlines.Stroked).Concat(outlines.Arrows.Select(arrow => arrow.Path))) ChargePoints(path.Points.Count);
         Func<(double X, double Y), OfficePoint> place = outlines.Shadow.Place(point => map(point.X, point.Y), pin, projection.PhysicalDensity);
-        if (outlines.Blur(place, projection.PhysicalDensity) is { } blurred) {
+        if (outlines.Blur(place, projection) is { } blurred) {
             double density = blurred.ChoosePixelsPerUnit(300D / 72D, OfficeBlurredShapeEffect.MaxRasterPixels);
             OfficeRasterImage image = blurred.Render(density, _token);
             ChargeImagePixels(image);

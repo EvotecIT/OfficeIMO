@@ -6,14 +6,17 @@ namespace OfficeIMO.Visio {
         private const uint UserCellList = 0x67, ShapeDataList = 0x6d, NameTable = 0x32, NameList = 0xc9;
         private readonly Dictionary<uint, string> _names = new();
 
-        /// <summary>The names of the drawing, which name lists refer to by number.</summary>
+        /// <summary>
+        /// The names of the drawing, which name lists refer to by number. Objects and rows can share a name or a text,
+        /// so its characters count where it is written.
+        /// </summary>
         private void ReadNames(VisioBinaryContainer.Node table) {
             foreach (var entry in table.Children.Where(child => child.Type == 0x33)) {
                 _token.ThrowIfCancellationRequested();
                 // The number of uses comes first. Unused entries end there, and a name can fill its record without a zero character.
                 int start = entry.Shift + 4, end = start;
                 while (end < entry.Data.Length - 1 && VisioBinaryData.U16(entry.Data, end) != 0) end += 2;
-                if (end > start) _names[entry.Id] = Text(VisioBinaryData.Unicode(entry.Data, start, end - start));
+                if (end > start) _names[entry.Id] = VisioBinaryData.Unicode(entry.Data, start, end - start);
             }
         }
 
@@ -57,8 +60,8 @@ namespace OfficeIMO.Visio {
             return result;
         }
 
-        private static void Name(XElement element, Dictionary<uint, (string Local, string Universal)> names, uint id, string? fallback = null) {
-            if (names.TryGetValue(id, out var name)) { element.SetAttributeValue("Name", name.Local); element.SetAttributeValue("NameU", name.Universal); }
+        private void Name(XElement element, Dictionary<uint, (string Local, string Universal)> names, uint id, string? fallback = null) {
+            if (names.TryGetValue(id, out var name)) { element.SetAttributeValue("Name", Text(name.Local)); element.SetAttributeValue("NameU", Text(name.Universal)); }
             else if (fallback != null) { element.SetAttributeValue("Name", fallback); element.SetAttributeValue("NameU", fallback); }
         }
 
@@ -69,11 +72,11 @@ namespace OfficeIMO.Visio {
             int type = row.Byte(25);
             // A field without a value has a zero without a unit.
             Dictionary<byte, string> literals = ReadLiterals(row, 36, out bool hasValue);
-            if (CachedValue(row, literals, strings, type) is string value && (hasValue || row.Byte(0) != NoUnit || row.Number(1) != 0D)) result.Add(Cell("Value", value));
+            if (CachedValue(row, literals, strings, type) is string value && (hasValue || row.Byte(0) != NoUnit || row.Number(1) != 0D)) result.Add(Cell("Value", Text(value)));
             foreach (var cell in new[] { (1, "Prompt"), (2, "Label"), (3, "Format"), (4, "SortKey") })
                 // A cell with a calculated text has the number of its last result.
                 if (literals.TryGetValue((byte)cell.Item1, out string? text) || strings.TryGetValue(row.U32(5 + cell.Item1 * 4), out text))
-                    result.Add(Cell(cell.Item2, text.TrimEnd('\0')));
+                    result.Add(Cell(cell.Item2, Text(text.TrimEnd('\0'))));
             result.Add(Cell("Type", type), Cell("Invisible", row.Byte(27) == 0 ? 0 : 1), Cell("LangID", row.Byte(28) | row.Byte(29) << 8));
             return result;
         }
@@ -82,7 +85,7 @@ namespace OfficeIMO.Visio {
             if (!names.ContainsKey(row.Id) || CachedValue(row, ReadLiterals(row, 15, out _), strings, type: 2) is not string value) return null;
             var result = new XElement(Ns + "User", Id(row.Id));
             Name(result, names, row.Id);
-            result.Add(Cell("Value", value));
+            result.Add(Cell("Value", Text(value)));
             return result;
         }
 
@@ -111,7 +114,7 @@ namespace OfficeIMO.Visio {
         /// and tokens; a text token has a character count, ends with a zero character
         /// and doubles its quotes, as in a written formula.
         /// </summary>
-        private Dictionary<byte, string> ReadLiterals(VisioBinaryChunks.Chunk row, int offset, out bool hasValue) {
+        private static Dictionary<byte, string> ReadLiterals(VisioBinaryChunks.Chunk row, int offset, out bool hasValue) {
             var result = new Dictionary<byte, string>();
             hasValue = false;
             while (offset + 6 <= row.Length) {
@@ -120,7 +123,7 @@ namespace OfficeIMO.Visio {
                 byte cell = row.Byte(offset + 5);
                 hasValue |= cell == 0;
                 if (length >= 11 && row.Byte(offset + 6) == 0x60 && row.Byte(offset + 7) * 2 + 11 == length && !result.ContainsKey(cell))
-                    result.Add(cell, Text(VisioBinaryData.Unicode(row.Data, row.Offset + offset + 8, row.Byte(offset + 7) * 2).Replace("\"\"", "\"")));
+                    result.Add(cell, VisioBinaryData.Unicode(row.Data, row.Offset + offset + 8, row.Byte(offset + 7) * 2).Replace("\"\"", "\""));
                 offset += (int)length;
             }
             return result;

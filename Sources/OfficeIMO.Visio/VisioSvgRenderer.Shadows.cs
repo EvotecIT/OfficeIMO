@@ -13,7 +13,7 @@ namespace OfficeIMO.Visio {
             Color color = outlines.Shadow.Color;
             writer.WriteStartElement("g", SvgNamespace);
             writer.WriteAttributeString("data-officeimo-shadow", "true");
-            if (outlines.Blur(place, projection.PhysicalDensity) is { } blurred) {
+            if (outlines.Blur(place, projection) is { } blurred) {
                 string filter = "visio-shadow-" + page.Id.ToString(CultureInfo.InvariantCulture) + "-" + SvgId(id);
                 writer.WriteAttributeString("filter", "url(#" + filter + ")");
                 if (blurred.Opacity < 1D) writer.WriteNumberAttribute("opacity", blurred.Opacity);

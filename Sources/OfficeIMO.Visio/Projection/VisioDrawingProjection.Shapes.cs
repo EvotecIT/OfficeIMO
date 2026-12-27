@@ -198,7 +198,7 @@ internal sealed partial class VisioDrawingProjection {
     }
 
     /// <summary>The part of a convex region inside a box, in the coordinates of the box: clip paths have no negative ones.</summary>
-    private static List<OfficePoint> CutToBox(IEnumerable<OfficePoint> region, double x, double y, double width, double height) {
+    internal static List<OfficePoint> CutToBox(IEnumerable<OfficePoint> region, double x, double y, double width, double height) {
         var points = region.Select(point => new OfficePoint(point.X - x, point.Y - y)).ToList();
         foreach (Func<OfficePoint, double> inside in new Func<OfficePoint, double>[] { point => point.X, point => width - point.X, point => point.Y, point => height - point.Y }) {
             var kept = new List<OfficePoint>(points.Count + 1);
@@ -208,12 +208,13 @@ internal sealed partial class VisioDrawingProjection {
                 if (first >= 0D) kept.Add(from);
                 if (first < 0D != second < 0D) {
                     double part = first / (first - second);
-                    kept.Add(new OfficePoint(Math.Max(0D, from.X + (to.X - from.X) * part), Math.Max(0D, from.Y + (to.Y - from.Y) * part)));
+                    kept.Add(new OfficePoint(from.X + (to.X - from.X) * part, from.Y + (to.Y - from.Y) * part));
                 }
             }
             points = kept;
         }
-        return points;
+        // Rounding can leave a crossing just outside.
+        return points.ConvertAll(point => new OfficePoint(Math.Max(0D, point.X), Math.Max(0D, point.Y)));
     }
 
     private static IReadOnlyList<OfficePoint> ShapeCorners(VisioShape shape, VisioRenderProjection projection, VisioNativeShapeTransform transform) {

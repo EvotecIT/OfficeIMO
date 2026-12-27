@@ -48,11 +48,12 @@ internal static class VisioLineRendering {
         string.Equals(shape.Type ?? shape.MasterShape?.Type, "Group", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Outlines of a shape as Visio draws them, with rounded corners and arrowheads; false when it has no native outline.</summary>
-    internal static bool TryGetOutlines(VisioShape shape, double drawingToPhysical, VisioInheritedGeometryBudget budget, out List<VisioShapeGeometryPath> paths, out List<VisioArrowOutline> arrows) {
+    internal static bool TryGetOutlines(VisioShape shape, double drawingToPhysical, VisioInheritedGeometryBudget budget, out List<VisioShapeGeometryPath> paths, out List<VisioArrowOutline> arrows,
+        bool transparentLine = false) {
         arrows = new List<VisioArrowOutline>();
         if (!VisioShapeGeometry.TryGetRenderClosedPaths(shape, budget, out paths)) return false;
         Round(paths, shape.ThemeCells);
-        if (shape.LinePattern != 0 && shape.HasLineWeight && shape.LineColor.A > 0)
+        if (shape.LinePattern != 0 && shape.HasLineWeight && (transparentLine || shape.LineColor.A > 0))
             arrows = AddArrows(paths, Value("BeginArrow", shape.ThemeLook?.BeginArrow, 0), Value("EndArrow", shape.ThemeLook?.EndArrow, 0),
                 Value("BeginArrowSize", shape.ThemeLook?.BeginArrowSize, 2), Value("EndArrowSize", shape.ThemeLook?.EndArrowSize, 2),
                 shape.LineWeight, drawingToPhysical);

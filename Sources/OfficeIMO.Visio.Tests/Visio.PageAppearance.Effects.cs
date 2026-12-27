@@ -45,6 +45,38 @@ public sealed partial class VisioPageAppearanceTests {
         Assert.Equal((0D, -0.1D, 1D / 18D), (Math.Round(shadow.OffsetX, 6), Math.Round(shadow.OffsetY, 6), shadow.Blur));
     }
 
+    [Fact]
+    public void ShapesWithSimilarIdsKeepTheirOwnSoftShadow() {
+        string Shape(string id) => $"<Shape ID='{id}' Type='Shape'>{Frame}{Shadow}<Cell N='ShapeShdwBlur' V='0.1'/><Cell N='FillPattern' V='1'/><Cell N='FillForegnd' V='#112233'/>{Outline}</Shape>";
+        XElement svg = XElement.Parse(Open(Shape("a b") + Shape("a_b") + Shape("a.b")).Pages[0].ToSvgText());
+
+        string[] filters = svg.Descendants(Svg + "filter").Select(filter => (string)filter.Attribute("id")!).ToArray();
+        Assert.Equal(3, filters.Distinct().Count());
+        Assert.Equal(filters.Select(id => "url(#" + id + ")"), svg.Descendants(Svg + "g").Select(group => (string?)group.Attribute("filter")).Where(value => value != null));
+    }
+
+    [Fact]
+    public void SoftShadowHasTheDashesAndArrowheadsOfItsTransparentLine() {
+        string Line(string pattern, string arrow) => "<Shape ID='1' NameU='Dynamic connector' Type='Shape'>" + Frame + Shadow + "<Cell N='ShapeShdwBlur' V='0.02'/><Cell N='ObjType' V='2'/><Cell N='BeginX' V='1'/><Cell N='BeginY' V='2'/><Cell N='EndX' V='3'/><Cell N='EndY' V='2'/>" +
+            $"<Cell N='LineWeight' V='0.04'/><Cell N='LinePattern' V='{pattern}'/><Cell N='LineColorTrans' V='1'/><Cell N='EndArrow' V='{arrow}'/><Cell N='EndArrowSize' V='6'/><Section N='Geometry' IX='0'><Row T='MoveTo' IX='1'><Cell N='X' V='0'/><Cell N='Y' V='0'/></Row><Row T='LineTo' IX='2'><Cell N='X' V='2'/><Cell N='Y' V='0'/></Row></Section></Shape>";
+        int Dark(string line) {
+            OfficeRasterImage image = VisualBaselineTestSupport.DecodePng(Open(line).Pages[0].ToImage(new VisioImageExportOptions { Scale = 1D }).Bytes, "The page could not be read.");
+            return Enumerable.Range(0, image.Width * image.Height).Count(index => image.GetPixel(index % image.Width, index / image.Width).R < 0x80);
+        }
+
+        int plain = Dark(Line("1", "0"));
+        Assert.True(plain > 0);
+        Assert.InRange(Dark(Line("2", "0")), 1, plain * 9 / 10);
+        Assert.True(Dark(Line("1", "4")) > plain * 3 / 2);
+    }
+
+    [Fact]
+    public void ARegionCutToABoxKeepsItsCorners() {
+        List<OfficePoint> cut = VisioDrawingProjection.CutToBox(new[] { new OfficePoint(4, 1), new OfficePoint(0, 3), new OfficePoint(6, -3) }, 0D, 0D, 4D, 4D);
+
+        Assert.Equal(new[] { (0D, 3D), (3D, 0D), (4D, 0D), (4D, 1D) }, cut.Select(point => (Math.Round(point.X, 9), Math.Round(point.Y, 9))).Distinct().OrderBy(point => point));
+    }
+
     [Theory]
     [InlineData("9", 1)]
     [InlineData("22", 1)]

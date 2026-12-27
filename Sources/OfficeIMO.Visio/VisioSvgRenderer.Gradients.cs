@@ -81,9 +81,13 @@ namespace OfficeIMO.Visio {
             }
         }
 
+        /// <summary>The identity of a shape or connector as part of an SVG id. Different identities stay different.</summary>
         private static string SvgId(string value) {
             var builder = new StringBuilder(value.Length);
-            foreach (char character in value) builder.Append(char.IsLetterOrDigit(character) || character == '-' ? character : '_');
+            foreach (char character in value) {
+                if (char.IsLetterOrDigit(character)) builder.Append(character);
+                else builder.Append('_').Append(((int)character).ToString("x4", System.Globalization.CultureInfo.InvariantCulture));
+            }
             return builder.ToString();
         }
     }
