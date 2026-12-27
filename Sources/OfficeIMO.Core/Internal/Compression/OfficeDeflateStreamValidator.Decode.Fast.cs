@@ -1,8 +1,9 @@
-#if NET8_0_OR_GREATER
 using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
+#if NET8_0_OR_GREATER
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
+#endif
 
 namespace OfficeIMO.Core.Internal {
     internal static partial class OfficeDeflateStreamValidator {
@@ -67,8 +68,10 @@ namespace OfficeIMO.Core.Internal {
 
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             private static int ReverseCode(int code, int length) {
+#if NET8_0_OR_GREATER
                 if (System.Runtime.Intrinsics.Arm.ArmBase.IsSupported)
                     return (int)(System.Runtime.Intrinsics.Arm.ArmBase.ReverseElementBits((uint)code) >> (32 - length));
+#endif
                 uint value = (uint)code;
                 value = ((value & 0x5555U) << 1) | ((value >> 1) & 0x5555U);
                 value = ((value & 0x3333U) << 2) | ((value >> 2) & 0x3333U);
@@ -97,8 +100,12 @@ namespace OfficeIMO.Core.Internal {
                 int position = checked((int)_readOffset);
                 int end = checked((int)_end);
                 int symbols = 0;
+#if NET8_0_OR_GREATER
                 ref byte input = ref MemoryMarshal.GetArrayDataReference(_bytes);
                 ref byte destination = ref MemoryMarshal.GetArrayDataReference(output);
+#else
+                byte[] input = _bytes, destination = output;
+#endif
 
                 // Eight input bytes bound each refill; 56..63 counted bits retain partial-byte lookahead.
                 // A match emits at most 258 bytes; fifteen extra bytes bound the widest copy.
@@ -115,11 +122,11 @@ namespace OfficeIMO.Core.Internal {
                     available -= bits;
                     int action = entry & (3 << 24);
                     if (action == 0) {
-                        Unsafe.Add(ref destination, outputPosition++) = (byte)(entry >> 8);
+                        StoreInflated(ref destination, outputPosition++, (byte)(entry >> 8));
                         // A second direct literal needs neither a refill nor a subtable lookup.
                         int second = literalTable[(int)reservoir & literalMask];
                         if ((uint)(second - 1) < 0xffff && outputPosition < nextPublication) {
-                            Unsafe.Add(ref destination, outputPosition++) = (byte)(second >> 8);
+                            StoreInflated(ref destination, outputPosition++, (byte)(second >> 8));
                             reservoir >>= second & 15;
                             available -= second & 15;
                         }
@@ -196,19 +203,34 @@ namespace OfficeIMO.Core.Internal {
                 // Construction initialized every root slot and every subtable slot,
                 // with ordinary checked writes into this exclusively owned array.
                 // The mask and pointer both come from that completed construction.
+#if NET8_0_OR_GREATER
                 ref int first = ref MemoryMarshal.GetArrayDataReference(table);
                 int entry = Unsafe.Add(ref first, (int)reservoir & mask);
+#else
+                int entry = table[(int)reservoir & mask];
+#endif
                 if (entry < 0) {
                     int offset = (entry & int.MaxValue) >> 4;
                     int subMask = (1 << (entry & 15)) - 1;
+#if NET8_0_OR_GREATER
                     entry = Unsafe.Add(ref first, offset + ((int)(reservoir >> rootBits) & subMask));
+#else
+                    entry = table[offset + ((int)(reservoir >> rootBits) & subMask)];
+#endif
                 }
                 return entry;
             }
 
+            // The decoding loops hold the first byte of a window on current runtimes and the array itself on older ones, so
+            // these three helpers exist for both.
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
+#if NET8_0_OR_GREATER
             internal static void Refill64(ref byte source, ref int position, ref ulong reservoir, ref int available) {
                 ulong value = Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref source, position));
+#else
+            internal static void Refill64(ref byte[] source, ref int position, ref ulong reservoir, ref int available) {
+                ulong value = BitConverter.ToUInt64(source, position);
+#endif
                 if (!BitConverter.IsLittleEndian) value = BinaryPrimitives.ReverseEndianness(value);
                 reservoir |= value << available;
                 position += 7 - (available >> 3);
@@ -224,7 +246,16 @@ namespace OfficeIMO.Core.Internal {
                 _bitOffset = (int)(consumedBits & 7);
             }
 
+            /// <summary>Stores one decoded byte at a position the caller has checked.</summary>
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+#if NET8_0_OR_GREATER
+            internal static void StoreInflated(ref byte output, int position, byte value) => Unsafe.Add(ref output, position) = value;
+#else
+            internal static void StoreInflated(ref byte[] output, int position, byte value) => output[position] = value;
+#endif
+
             /// <summary>Copies established history; the caller reserves fifteen bytes beyond the logical match.</summary>
+#if NET8_0_OR_GREATER
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             internal static void CopyInflateMatch(ref byte output, int written, int length, int distance) {
                 if (distance == 1) {
@@ -254,7 +285,17 @@ namespace OfficeIMO.Core.Internal {
                     Unsafe.WriteUnaligned(ref Unsafe.Add(ref output, written + offset), value);
                 }
             }
+#else
+            internal static void CopyInflateMatch(ref byte[] output, int written, int length, int distance) {
+                byte[] history = output;
+                int source = written - distance;
+                if (length > 32 && distance >= length) {
+                    Buffer.BlockCopy(history, source, history, written, length);
+                    return;
+                }
+                for (int end = written + length; written < end;) history[written++] = history[source++];
+            }
+#endif
         }
     }
 }
-#endif

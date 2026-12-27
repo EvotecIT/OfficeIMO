@@ -35,7 +35,11 @@ public static partial class OfficeChartDrawingRenderer {
                 GetRenderableScatterSeries(snapshot).Select(item => item.Series).ToList(),
                 GetScatterXValues(snapshot.Data.Categories)).XRange, layout, horizontal: true);
             horizontal = GetValueCrossingRatio(valueAxisRange, layout.HorizontalAxisCrossingPosition, layout.HorizontalAxisCrossesAt);
-            vertical = GetValueCrossingRatio(xRange, layout.VerticalAxisCrossingPosition, layout.VerticalAxisCrossesAt);
+            // Office puts the vertical axis of a logarithmic scatter chart at 0.5 and not at 1.
+            double? crossesAt = layout.VerticalAxisCrossesAt ?? (IsOfficeChart(layout) && layout.HorizontalAxisLogBase.HasValue &&
+                layout.VerticalAxisCrossingPosition == OfficeChartAxisCrossingPosition.AutoZero
+                    ? GetPlottingTransform(layout, horizontal: true)(0.5D) : null);
+            vertical = GetValueCrossingRatio(xRange, layout.VerticalAxisCrossingPosition, crossesAt);
         } else {
             horizontal = GetValueCrossingRatio(valueAxisRange, layout.HorizontalAxisCrossingPosition, layout.HorizontalAxisCrossesAt);
             vertical = GetCategoryCrossingRatio(categoryCount, Position(layout.VerticalAxisCrossingPosition),

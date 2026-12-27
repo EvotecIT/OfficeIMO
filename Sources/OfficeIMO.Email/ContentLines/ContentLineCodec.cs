@@ -93,17 +93,26 @@ internal static class ContentLineCodec {
             if (!physicalLines.MoveNext()) yield break;
             string physical = physicalLines.Current;
             while (true) {
-                var current = new StringBuilder(physical);
+                bool hasNext = physicalLines.MoveNext();
                 int currentBytes = Encoding.UTF8.GetByteCount(physical);
+                if (!(hasNext && IsFolded(physicalLines.Current)) && !physical.EndsWith("=", StringComparison.Ordinal)) {
+                    // Most lines are neither folded nor continued.
+                    if (currentBytes > options.MaxUnfoldedLineBytes)
+                        throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxUnfoldedLineBytes", options.MaxUnfoldedLineBytes, message: "A content line exceeds the configured unfolded-line limit.");
+                    yield return physical;
+                    if (!hasNext) yield break;
+                    physical = physicalLines.Current;
+                    continue;
+                }
+                var current = new StringBuilder(physical);
                 if (currentBytes > options.MaxUnfoldedLineBytes && !EndsWithEquals(current))
                     throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxUnfoldedLineBytes", options.MaxUnfoldedLineBytes, message: "A content line exceeds the configured unfolded-line limit.");
                 bool? currentIsQuotedPrintable = null;
                 var deferredSoftBreaks = new List<int>();
                 bool reachedEnd = true;
-                while (physicalLines.MoveNext()) {
+                for (; hasNext; hasNext = physicalLines.MoveNext()) {
                     string next = physicalLines.Current;
-                    bool folded = next.Length > 0 && (next[0] == ' ' || next[0] == '\t');
-                    if (folded) {
+                    if (IsFolded(next)) {
                         if (EndsWithEquals(current)) {
                             if (currentIsQuotedPrintable == true) RemoveTrailingEquals(current, ref currentBytes);
                             else if (!currentIsQuotedPrintable.HasValue) {
@@ -143,6 +152,8 @@ internal static class ContentLineCodec {
             }
         }
     }
+
+    private static bool IsFolded(string physical) => physical.Length > 0 && (physical[0] == ' ' || physical[0] == '\t');
 
     private static IEnumerable<string> EnumeratePhysicalLines(string text) {
         bool firstPhysicalLine = true;
@@ -227,7 +238,7 @@ internal static class ContentLineCodec {
     private static ContentLineProperty ParseProperty(string line, bool decodeRfc6868Parameters) {
         int colon = FindDelimiter(line, ':');
         if (colon <= 0) throw new InvalidDataException("A content line does not contain a property/value delimiter.");
-        string[] segments = SplitDelimited(line.Substring(0, colon), ';').ToArray();
+        List<string> segments = SplitDelimited(line.Substring(0, colon), ';');
         string propertyToken = segments[0];
         string? group = null;
         int dot = propertyToken.IndexOf('.');
@@ -236,7 +247,7 @@ internal static class ContentLineCodec {
             propertyToken = propertyToken.Substring(dot + 1);
         }
         var property = new ContentLineProperty(propertyToken, line.Substring(colon + 1)) { Group = group };
-        for (int index = 1; index < segments.Length; index++) {
+        for (int index = 1; index < segments.Count; index++) {
             string segment = segments[index];
             int equals = FindDelimiter(segment, '=');
             if (equals < 0) {
@@ -310,6 +321,7 @@ internal static class ContentLineCodec {
         ContentLineSaveOptions options, ref long outputBytes,
         bool avoidQuotedPrintableSoftBreak = false) {
         var current = new StringBuilder();
+        var character = new char[2];
         int octets = 0;
         int newlineBytes = options.Encoding.GetByteCount("\r\n");
         foreach (string part in parts) {
@@ -317,8 +329,8 @@ internal static class ContentLineCodec {
             for (int index = 0; index < part.Length;) {
                 int length = char.IsHighSurrogate(part[index]) && index + 1 < part.Length &&
                     char.IsLowSurrogate(part[index + 1]) ? 2 : 1;
-                string character = part.Substring(index, length);
-                int bytes = options.Encoding.GetByteCount(character);
+                part.CopyTo(index, character, 0, length);
+                int bytes = options.Encoding.GetByteCount(character, 0, length);
                 if (current.Length == 0 && bytes > options.FoldAtOctets)
                     throw new InvalidDataException(
                         "The configured fold limit cannot accommodate an encoded character.");
@@ -349,7 +361,7 @@ internal static class ContentLineCodec {
                     }
                 }
                 EnsureOutputLimit(outputBytes + octets + bytes + newlineBytes, options);
-                current.Append(character);
+                current.Append(character, 0, length);
                 octets += bytes;
                 index += length;
             }
@@ -393,7 +405,8 @@ internal static class ContentLineCodec {
         return -1;
     }
 
-    private static IEnumerable<string> SplitDelimited(string value, char delimiter) {
+    private static List<string> SplitDelimited(string value, char delimiter) {
+        var parts = new List<string>();
         bool quoted = false;
         int start = 0;
         bool hasAmbiguousQuotes = HasNonStandardEscapedQuoteCandidate(value);
@@ -410,12 +423,13 @@ internal static class ContentLineCodec {
                 quoted = !quoted;
             }
             else if (value[index] == delimiter && !quoted) {
-                yield return value.Substring(start, index - start);
+                parts.Add(value.Substring(start, index - start));
                 start = index + 1;
             }
         }
         if (quoted) throw new InvalidDataException("A quoted content-line parameter is unterminated.");
-        yield return value.Substring(start);
+        parts.Add(value.Substring(start));
+        return parts;
     }
 
     private static string Unquote(string value) => value.Length >= 2 && value[0] == '"' && value[value.Length - 1] == '"'
@@ -467,6 +481,7 @@ internal static class ContentLineCodec {
 
     private static string DecodeParameter(string value, bool decodeLegacyQuotedBackslashes,
         bool decodeRfc6868Parameters) {
+        if (value.IndexOf('^') < 0 && value.IndexOf('\\') < 0) return value;
         var result = new StringBuilder(value.Length);
         for (int index = 0; index < value.Length; index++) {
             if (decodeLegacyQuotedBackslashes && value[index] == '\\' && index + 1 < value.Length) {
