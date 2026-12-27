@@ -1843,7 +1843,8 @@ internal static partial class TextContentParser {
                 Matrix2D spanTextMatrix = textMatrix;
                 IReadOnlyList<double>? spanCharacterAdvances = string.Equals(spanText, paintedText, StringComparison.Ordinal)
                     ? transformedCharacterAdvances
-                    : GetTrailingTrimmedAdvances(paintedText, spanText, transformedCharacterAdvances);
+                    : GetTrailingTrimmedAdvances(paintedText, spanText, transformedCharacterAdvances) ??
+                        (actualTextState is null ? PdfTextAdvanceProjection.GetCollapsedAdvances(paintedText, spanText, transformedCharacterAdvances) : null);
                 List<int> spanGlyphCharacterLengths = decodedGlyphCharacterLengths;
                 List<byte[]> spanGlyphBytes = decodedGlyphBytes;
                 List<string> spanLogicalGlyphTexts = decodedGlyphLogicalTexts;
@@ -1943,7 +1944,7 @@ internal static partial class TextContentParser {
                     span.MarkUnusedWordSpacing();
                 }
                 if (actualTextState is null && spanCharacterAdvances is null && transformedCharacterAdvances != null) {
-                    span.LeadingTrimmedCharacterBoundaries = PdfTextAdvanceProjection.GetLeadingTrimmedBoundaries(
+                    span.LeadingTrimmedCharacterBoundaries = PdfTextAdvanceProjection.GetCollapsedBoundaries(
                         paintedText, spanText, transformedCharacterAdvances, characterAdvanceDirection);
                 }
                 if (useLogicalTextFilters && (!span.CanScaleAggregateAdvance || kerningAfterByte != null)

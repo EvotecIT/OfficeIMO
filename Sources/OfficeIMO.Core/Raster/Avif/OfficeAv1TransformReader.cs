@@ -1,11 +1,11 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>Tile-owned transform-size syntax and Main-8 residual traversal geometry.</summary>
+/// <summary>Tile-owned transform-size syntax and residual traversal geometry.</summary>
 /// <remarks>For intra-block copy the caller first consumes motion syntax. Coefficient/type syntax is a later owner.
 /// Neighbor state is published by CompleteBlock only after the entire residual leaf succeeds.</remarks>
 internal sealed partial class OfficeAv1TransformReader {
     private readonly OfficeAv1TileGeometry _geometry;
-    private readonly int _mode;
+    private readonly int _mode, _subX, _subY, _maximumBlocks;
     private readonly CancellationToken _cancellation;
     // Each border cell retains transform size, preceding block dimension and inter/skip flags.
     private readonly byte[] _above, _left;
@@ -15,6 +15,9 @@ internal sealed partial class OfficeAv1TransformReader {
     private OfficeAv1BlockRegion _block;
     private OfficeAv1TransformLayout? _layout;
 
+    /// <summary>CDFs, a 32x32 leaf grid and the temporary/final arrays: 1536 residual blocks at 4:2:0, 3072 at 4:4:4.</summary>
+    internal static int FixedBytes(OfficeAv1StillFrame frame) => frame.WideChroma ? 131072 : 65536;
+
     internal OfficeAv1TransformReader(OfficeAv1StillFrame frame, OfficeAv1StillSequence sequence, OfficeAv1Tile tile,
         OfficeRasterDecodeOptions options) {
         ArgumentNullException.ThrowIfNull(sequence);
@@ -23,9 +26,9 @@ internal sealed partial class OfficeAv1TransformReader {
         _geometry=new OfficeAv1TileGeometry(frame,tile,sequence.Use128Superblock?128:64);
         _geometry.EnsurePixelBudget(options.MaxDecodedPixels);
         if ((uint)frame.TransformMode>2) throw new FormatException("Invalid AV1 transform mode.");
-        _mode=frame.TransformMode; _cancellation=options.CancellationToken;
-        // Includes CDFs, a 32x32 leaf grid and both temporary/final arrays for at most 1536 residual blocks.
-        const int fixedBytes=65536;
+        _mode=frame.TransformMode; _subX=frame.SubsamplingX; _subY=frame.SubsamplingY;
+        _maximumBlocks=(int)frame.PlaneSamples(1024,sequence.Monochrome); _cancellation=options.CancellationToken;
+        int fixedBytes=FixedBytes(frame);
         const string limit="AV1 transform context exceeds the retained-memory limit.";
         if (options.RetainedManagedBytes>OfficeRasterGuards.MaxDecodedBytes-fixedBytes) throw new FormatException(limit);
         long retained=options.RetainedManagedBytes+fixedBytes;

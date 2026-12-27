@@ -111,25 +111,33 @@ internal static class PdfTextAdvanceProjection {
         return source == painted.Length && target == logical.Length ? centers : null;
     }
 
-    /// <summary>Retains measured offsets when logical text trims leading whitespace from a painted run.</summary>
-    internal static double[]? GetLeadingTrimmedBoundaries(string painted, string text,
-        IReadOnlyList<double> advances, double direction) {
+    /// <summary>
+    /// The measured offsets of text that lost white space of its painted run. A space kept for several covers all of them,
+    /// and the first offset is where the text starts after white space at the front.
+    /// </summary>
+    internal static double[]? GetCollapsedBoundaries(string painted, string text, IReadOnlyList<double> advances, double direction) {
         if (advances.Count != painted.Length || text.Length == 0) return null;
-        int start = 0;
-        while (start < painted.Length && char.IsWhiteSpace(painted[start])) start++;
-        int end = painted.Length;
-        while (end > start && char.IsWhiteSpace(painted[end - 1])) end--;
-        if (start == 0 || end - start != text.Length ||
-            string.CompareOrdinal(painted, start, text, 0, text.Length) != 0) return null;
-
         var boundaries = new double[text.Length + 1];
         double position = 0D;
-        for (int index = 0; index < end; index++) {
-            position += advances[index] * direction;
+        int target = 0;
+        for (int source = 0; source < painted.Length; source++) {
+            position += advances[source] * direction;
             if (!IsFinite(position)) return null;
-            if (index + 1 >= start) boundaries[index + 1 - start] = position;
+            bool blank = char.IsWhiteSpace(painted[source]);
+            if (target < text.Length && (blank ? char.IsWhiteSpace(text[target]) : text[target] == painted[source])) boundaries[++target] = position;
+            else if (!blank) return null;
+            else if (target < text.Length) boundaries[target] = position;
         }
-        return boundaries[boundaries.Length - 1] > boundaries[0] ? boundaries : null;
+        return target == text.Length && boundaries[target] > boundaries[0] ? boundaries : null;
+    }
+
+    /// <summary>The advances of text that lost white space inside or at the end of its painted run.</summary>
+    internal static double[]? GetCollapsedAdvances(string painted, string text, IReadOnlyList<double>? advances) {
+        if (advances == null || text.Length == 0 || text.Length >= painted.Length || char.IsWhiteSpace(painted[0]) ||
+            GetCollapsedBoundaries(painted, text, advances, 1D) is not { } boundaries) return null;
+        var collapsed = new double[text.Length];
+        for (int index = 0; index < collapsed.Length; index++) collapsed[index] = boundaries[index + 1] - boundaries[index];
+        return collapsed;
     }
 
     private static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);

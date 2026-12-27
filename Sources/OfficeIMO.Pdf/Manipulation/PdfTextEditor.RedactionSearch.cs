@@ -96,7 +96,15 @@ internal static partial class PdfTextEditor {
             IReadOnlyList<PdfTextSpan> spans = reading.GetGlyphSpans(page.Key, search.CancellationToken);
             var visibleKeys = new HashSet<PdfContentOrderKey>(readPage.GetGlyphTextSpans(cancellationToken: search.CancellationToken)
                 .Select(static span => span.ContentOrderKey).OfType<PdfContentOrderKey>());
+            // The runs as reading saw them, so that both agree on what is a copy.
+            PdfTextSpan[] runs = readPage.GetTextSpans(search.CancellationToken, static (_, _) => { }).Where(static run => run.ContentOrderKey is not null).ToArray();
+            foreach (PdfTextSpan run in runs) run.ApplyPageFontSize();
+            var repeated = new PdfRepeatedPaint(runs, budget.Charge);
+            ILookup<PdfContentOrderKey, int> runsByKey = Enumerable.Range(0, runs.Length).ToLookup(index => runs[index].ContentOrderKey!);
+            ILookup<int, int> runsByGroup = Enumerable.Range(0, runs.Length).ToLookup(repeated.GetGroup);
+            ILookup<PdfContentOrderKey, PdfTextSpan> spansByKey = spans.Where(static span => span.ContentOrderKey is not null).ToLookup(static span => span.ContentOrderKey!);
             foreach (PdfRedactionBlockCandidate candidate in page) {
+                IncludeRepeatedPaint(candidate, runs, repeated, runsByKey, runsByGroup, spansByKey, budget);
                 // Coincident matches share a rectangle, but each layer owns its own baselines.
                 IReadOnlyList<PdfTextSpan> Owners(PdfTextSpan span) =>
                     span.ContentOrderKey is PdfContentOrderKey key && visibleKeys.Contains(key)
@@ -104,8 +112,8 @@ internal static partial class PdfTextEditor {
                 PdfTextSpan[] layer = spans.Where(span => Owners(span).Count > 0).ToArray();
                 bool Touches(PdfTextSpan span) {
                     PdfTextSpanBounds bounds = PdfTextSpanGeometry.GetRedactionBounds(span);
-                    return bounds.Right > candidate.Bounds.Left && bounds.Left < candidate.Bounds.Right &&
-                        bounds.Top > candidate.Bounds.Bottom && bounds.Bottom < candidate.Bounds.Top;
+                    PdfTextSpanBounds text = candidate.GetTextBounds(span);
+                    return bounds.Right > text.Left && bounds.Left < text.Right && bounds.Top > text.Bottom && bounds.Bottom < text.Top;
                 }
                 PdfTextSpan[] unmapped = layer.Where(span => !string.IsNullOrWhiteSpace(span.Text) && !CanSelectGlyphs(span, out _) && Touches(span) &&
                     Owners(span).Any(owner => IsOnOwnerBaseline(owner, span.X, span.Y))).ToArray();
@@ -119,11 +127,11 @@ internal static partial class PdfTextEditor {
                 foreach (PdfTextSpan span in layer) {
                     if (!CanSelectGlyphs(span, out IReadOnlyList<PdfTextGlyph> spanGlyphs)) continue;
                     PdfTextAdvanceProjection.TryGetResolvedBoundaries(span, out double[] boundaries);
+                    PdfTextSpanBounds text = candidate.GetTextBounds(span);
                     foreach (PdfTextGlyph glyph in spanGlyphs) {
                         budget.Charge(1L);
                         PdfTextSpanBounds bounds = PdfTextSpanGeometry.GetRedactionGlyphBounds(span, boundaries[glyph.TextStart], glyph.PaintedAdvance);
-                        if (bounds.Right <= candidate.Bounds.Left || bounds.Left >= candidate.Bounds.Right ||
-                            bounds.Top <= candidate.Bounds.Bottom || bounds.Bottom >= candidate.Bounds.Top ||
+                        if (bounds.Right <= text.Left || bounds.Left >= text.Right || bounds.Top <= text.Bottom || bounds.Bottom >= text.Top ||
                             !Owners(span).Any(owner => IsOnOwnerBaseline(owner, glyph.X, glyph.Y))) continue;
                         selected.Add(GlyphKey(page.Key, span, glyph));
                         glyphs.Add(new PdfRedactionSelectedGlyph(glyph.X, glyph.Y, glyph.EncodedBytes,
@@ -160,6 +168,24 @@ internal static partial class PdfTextEditor {
         areas.AddRange(rectangleAreas);
         findings = diagnostics.AsReadOnly();
         return areas.AsReadOnly();
+    }
+
+    // Reading keeps one copy of text painted again over itself, so the other copies join the block here. They can lie
+    // on the same baseline and, after several steps, outside the block. Hidden layers are searched copy by copy.
+    private static void IncludeRepeatedPaint(PdfRedactionBlockCandidate candidate, PdfTextSpan[] runs, PdfRepeatedPaint repeated,
+        ILookup<PdfContentOrderKey, int> runsByKey, ILookup<int, int> runsByGroup, ILookup<PdfContentOrderKey, PdfTextSpan> spansByKey, PdfRedactionSearchWorkBudget budget) {
+        int[] owned = candidate.VisibleOwners.Select(static owner => owner.ContentOrderKey).OfType<PdfContentOrderKey>().Distinct().SelectMany(key => runsByKey[key]).ToArray();
+        // Each text with its distance from the text of the block that it repeats.
+        var copies = new List<(PdfTextSpan Span, double X, double Y)>();
+        var included = new HashSet<PdfContentOrderKey>(owned.Select(index => runs[index].ContentOrderKey!));
+        foreach (int index in owned) {
+            foreach (int copy in runsByGroup[repeated.GetGroup(index)]) {
+                budget.Charge(1L);
+                if (!included.Add(runs[copy].ContentOrderKey!)) continue;
+                foreach (PdfTextSpan span in spansByKey[runs[copy].ContentOrderKey!]) copies.Add((span, runs[copy].X - runs[index].X, runs[copy].Y - runs[index].Y));
+            }
+        }
+        candidate.IncludeCopies(copies);
     }
 
     private static bool IsOnOwnerBaseline(PdfTextSpan owner, double x, double y) {
@@ -446,14 +472,17 @@ internal static partial class PdfTextEditor {
 internal sealed class PdfRedactionBlockCandidate {
     internal PdfRedactionBlockCandidate(int pageNumber, PdfTextSpanBounds bounds, string label, IReadOnlyList<PdfTextSpan> owners, bool isHiddenOnly = false) {
         PageNumber = pageNumber; Bounds = bounds; Label = label;
+        _textBounds = bounds;
         if (isHiddenOnly) HiddenOwners = owners;
         else VisibleOwners = owners;
     }
 
     internal int PageNumber { get; }
-    internal PdfTextSpanBounds Bounds { get; }
+    internal PdfTextSpanBounds Bounds { get; private set; }
     internal string Label { get; private set; }
     private List<string>? _labels;
+    private readonly PdfTextSpanBounds _textBounds;
+    private readonly Dictionary<PdfTextSpan, (double X, double Y)> _copyOffsets = new();
 
     internal void AddLabel(string label) => (_labels ??= new List<string> { Label }).Add(label);
 
@@ -463,6 +492,20 @@ internal sealed class PdfRedactionBlockCandidate {
     internal IReadOnlyList<PdfTextSpan> VisibleOwners { get; private set; } = Array.Empty<PdfTextSpan>();
     internal IReadOnlyList<PdfTextSpan> HiddenOwners { get; private set; } = Array.Empty<PdfTextSpan>();
     internal bool IsHiddenOnly => VisibleOwners.Count == 0;
+
+    /// <summary>Adds the copies of the block's text and widens the block once, by the largest distance of a copy.</summary>
+    internal void IncludeCopies(IReadOnlyList<(PdfTextSpan Span, double X, double Y)> copies) {
+        if (copies.Count == 0) return;
+        foreach ((PdfTextSpan span, double x, double y) in copies) _copyOffsets[span] = (x, y);
+        VisibleOwners = VisibleOwners.Concat(copies.Select(static copy => copy.Span)).ToArray();
+        Bounds = new PdfTextSpanBounds(Bounds.Left + Math.Min(0D, copies.Min(static copy => copy.X)), Bounds.Bottom + Math.Min(0D, copies.Min(static copy => copy.Y)),
+            Bounds.Right + Math.Max(0D, copies.Max(static copy => copy.X)), Bounds.Top + Math.Max(0D, copies.Max(static copy => copy.Y)));
+    }
+
+    /// <summary>The place of the block's text in this span, so a block that ends inside a run ends there in every copy.</summary>
+    internal PdfTextSpanBounds GetTextBounds(PdfTextSpan span) =>
+        !_copyOffsets.TryGetValue(span, out (double X, double Y) offset) ? _textBounds : new PdfTextSpanBounds(
+            _textBounds.Left + offset.X, _textBounds.Bottom + offset.Y, _textBounds.Right + offset.X, _textBounds.Top + offset.Y);
 
     internal void IncludeLayer(PdfRedactionBlockCandidate other) {
         if (VisibleOwners.Count == 0) VisibleOwners = other.VisibleOwners;

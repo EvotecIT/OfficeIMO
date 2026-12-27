@@ -1,9 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": [
-    "OfficeIMO.Email",
-    "OfficeIMO.Email.Html",
-    "OfficeIMO.Html"
-  ],
-  "description": "More damaged mail is read as intended: dates with a year such as `0001` or a zone without its plus sign, a page that follows its images in `multipart/related`, a body without a blank line before it, spaces inside a `Message-ID`, addresses with a no-break space, and large attachments with a few stray lines in their Base64. The safe HTML of a message, and the URL policies of all HTML conversions, now also apply to stylesheets that are imported from a `data:` address, and these stylesheets count towards the CSS size limits. Mail was compared with MimeKit and Python's email package; the [results](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.email-parser-comparison.md) list every difference."
-}

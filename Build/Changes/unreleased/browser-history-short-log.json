@@ -1,7 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": [
-    "OfficeIMO.BrowserData"
-  ],
-  "description": "Browser history and bookmarks open when the database has a write-ahead log that is shorter than its header, for example after a crash. The reader used to say that the file kept changing."
-}
