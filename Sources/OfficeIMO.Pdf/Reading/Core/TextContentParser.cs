@@ -1247,6 +1247,16 @@ internal static partial class TextContentParser {
             bool retryAsOperands = false) {
             if (!inText || bytes == null || bytes.Length == 0) return true;
             if (GetVerticalFont() is { } verticalFont) return ShowVerticalTextRun(verticalFont, bytes, paintOrder);
+            const double SeparatingCharacterSpacingEm = 1.5D;
+            if (bytes.Length > 1 && size > 0D && charSpacing > size * SeparatingCharacterSpacingEm && useLogicalTextFilters && mergeKernedTextArrays &&
+                !requireMappedText && !preserveGlyphText && kerningAfterByte is null && GetActiveActualTextState() is null && ShowsOnlyFigures(bytes)) {
+                return ShowSeparatedCodes(bytes, paintOrder);
+            }
+            return ShowCodes(bytes, paintOrder, forceCannotRestamp, kerningAfterByte, retryAsOperands);
+        }
+
+        bool ShowCodes(byte[] bytes, double paintOrder, bool forceCannotRestamp, double[]? kerningAfterByte = null,
+            bool retryAsOperands = false) {
             if (plainRuns is not null && unknownTextPosition is null && TryShowPlainRun(plainRuns, bytes, paintOrder, kerningAfterByte)) return true;
             if (onUnmappableText is null || !useLogicalTextFilters || requireMappedText) {
                 return ProcessTextRun(bytes, paintOrder, forceCannotRestamp, kerningAfterByte, retryAsOperands: false);
@@ -1267,6 +1277,41 @@ internal static partial class TextContentParser {
                 onUnmappableText(failure, CurrentContentStreamObjectNumber());
                 return true;
             }
+        }
+
+        // A spaced-out title is still one word, so only figures are taken apart.
+        bool ShowsOnlyFigures(byte[] bytes) {
+            int remaining = textOutputBudget.GetRemainingDecodedTextCharacters();
+            if (remaining == 0) return false;
+            try {
+                string text = decodeWithFontWithinLimit != null ? decodeWithFontWithinLimit(font, bytes, remaining) : decodeWithFont(font, bytes);
+                foreach (char character in text) if (!char.IsDigit(character) && !char.IsPunctuation(character)) return false;
+                return text.Length > 1;
+            } catch (PdfUnsupportedTextMappingException) {
+                return false;
+            }
+        }
+
+        // Character spacing this wide places the figures of separate columns.
+        bool ShowSeparatedCodes(byte[] bytes, double paintOrder) {
+            PdfFontResource? composite = twoByteFontForResource?.Invoke(font);
+            double spacing = charSpacing;
+            // The space after a figure is not part of its width.
+            charSpacing = 0D;
+            try {
+                for (int index = 0; index < bytes.Length;) {
+                    cancellationCheck?.Invoke();
+                    int length = composite is null ? 1 : Math.Max(1, Math.Min(composite.GetCompositeCodeLength(bytes, index), bytes.Length - index));
+                    var code = new byte[length];
+                    Buffer.BlockCopy(bytes, index, code, 0, length);
+                    index += length;
+                    ShowCodes(code, paintOrder, forceCannotRestamp: true);
+                    textMatrix = Matrix2D.Multiply(textMatrix, Matrix2D.Translation(spacing * hScale, 0D));
+                }
+            } finally {
+                charSpacing = spacing;
+            }
+            return true;
         }
 
         // Drawing places the glyphs of a column one by one. Reading text keeps a column as one run.

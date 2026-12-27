@@ -5,6 +5,7 @@ namespace OfficeIMO.Pdf;
 /// </summary>
 internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage {
     private const int MaxDepth = 64;
+    private const int MaxInterlockedRegions = 120;
 
     /// <inheritdoc />
     public IReadOnlyList<PdfUnderstandingRegion> Order(
@@ -46,11 +47,9 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
         double minimumVerticalGap = Math.Min(
             Math.Max(context.LayoutOptions.MinGutterWidth.ToPoints(), medianFontSize * 1.5D),
             Math.Max(9D, medianFontSize * 1.5D));
-        PdfReadingDirection direction = PdfTextDirectionAnalysis.Resolve(
+        PdfReadingDirection direction = PdfTextDirectionAnalysis.ResolveDominant(
             context.LayoutOptions.ReadingDirection,
-            regions.SelectMany(static region => region.Lines)
-                .OrderBy(static line => line.SourceSequence)
-                .Select(static line => line.Text));
+            regions.SelectMany(static region => region.Lines).Select(static line => line.Text));
         bool rightToLeft = direction == PdfReadingDirection.RightToLeft;
         var ordered = new List<PdfUnderstandingRegion>(regions.Count);
 
@@ -134,6 +133,7 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
         }
         WhitespaceCut? selected = SelectCut(context, boxes, horizontal, vertical);
         if (!selected.HasValue) {
+            if (!forceSingleColumn && TryAppendInterlockedColumns(context, boxes, ordered, rightToLeft)) return;
             AppendFallback(boxes, ordered, rightToLeft);
             return;
         }
@@ -278,8 +278,7 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
         context.ConsumeWork(boxes.Count);
         // Narrow cuts need prose on both sides; short labels and numeric cells
         // retain the ordinary threshold and their existing row order.
-        if (!horizontal && boxes.All(static box => box.Region.Lines.Any(static line =>
-                line.Words.Count >= 3 && line.Words.Count(static word => ContainsLetter(word.Text)) * 2 >= line.Words.Count))) {
+        if (!horizontal && IsMostlyProse(boxes)) {
             minimumGap = Math.Min(minimumGap, Math.Max(6D, Median(boxes.Select(static box => box.FontSize)) * 0.8D));
         }
         Interval[] intervals = boxes
@@ -308,6 +307,18 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
         return best;
     }
 
+    // Marks, equation numbers and page numbers among the paragraphs do not make a gutter wider.
+    private static bool IsMostlyProse(IReadOnlyList<RegionBox> boxes) {
+        long prose = 0, total = 0;
+        foreach (RegionBox box in boxes) {
+            int length = box.Region.Text.Length;
+            total += length;
+            if (box.Region.Lines.Any(static line =>
+                    line.Words.Count >= 3 && line.Words.Count(static word => ContainsLetter(word.Text)) * 2 >= line.Words.Count)) prose += length;
+        }
+        return prose * 10 >= total * 9;
+    }
+
     private static bool ContainsLetter(string text) {
         foreach (char character in text) {
             if (char.IsLetter(character)) return true;
@@ -333,6 +344,8 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
             bool beforeRemaining = remaining.All(box => (box.Bottom + box.Top) / 2D < candidateCenter);
             bool afterRemaining = remaining.All(box => (box.Bottom + box.Top) / 2D > candidateCenter);
             if (!beforeRemaining && !afterRemaining) continue;
+            // A column beside another one is not a band above or below it, even when its centre is slightly higher.
+            if (remaining.Any(box => IsBeside(candidate, box))) continue;
 
             WhitespaceCut? columnCut = FindBestCut(context, remaining, horizontal: false, minimumVerticalGap);
             bool spansColumnGap = columnCut.HasValue &&
@@ -354,6 +367,13 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
         }
 
         return false;
+    }
+
+    private static bool IsBeside(RegionBox first, RegionBox second) {
+        if (first.Left < second.Right && second.Left < first.Right) return false;
+        double overlap = Math.Min(first.Top, second.Top) - Math.Max(first.Bottom, second.Bottom);
+        return overlap > Math.Min(first.Top - first.Bottom, second.Top - second.Bottom) / 2D &&
+               overlap > Math.Max(first.FontSize, second.FontSize) * 2D;
     }
 
     // Only a box whose vertical centre is strictly above, or strictly below, every other region can
@@ -398,6 +418,76 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
             if ((boxes[index].Bottom + boxes[index].Top) / 2D == center) return false;
         }
         return true;
+    }
+
+    /// <summary>
+    /// Orders columns that no straight cut separates, as on a newspaper page whose articles interlock. A region follows
+    /// the regions above it in its own column, and a column follows the one before it unless something between them
+    /// runs across both.
+    /// </summary>
+    private static bool TryAppendInterlockedColumns(
+        PdfUnderstandingPageContext context,
+        IReadOnlyList<RegionBox> boxes,
+        List<PdfUnderstandingRegion> ordered,
+        bool rightToLeft) {
+        if (boxes.Count < 6 || boxes.Count > MaxInterlockedRegions || !IsMostlyProse(boxes)) return false;
+        RegionBox[] sorted = boxes.OrderByDescending(static box => box.Top)
+            .ThenBy(box => rightToLeft ? -box.Right : box.Left).ToArray();
+        var preceding = new List<int>[sorted.Length];
+        bool sideBySide = false;
+        for (int index = 0; index < sorted.Length; index++) {
+            preceding[index] = new List<int>();
+            for (int other = 0; other < sorted.Length; other++) {
+                context.ConsumeWork();
+                if (index == other) continue;
+                if (OverlapsAcross(sorted[index], sorted[other])) {
+                    if (Middle(sorted[other]) > Middle(sorted[index])) preceding[index].Add(other);
+                } else if (rightToLeft ? sorted[other].Left > sorted[index].Left : sorted[other].Left < sorted[index].Left) {
+                    if (!IsSeparated(sorted[index], sorted[other])) preceding[index].Add(other);
+                    sideBySide |= IsBeside(sorted[index], sorted[other]);
+                }
+            }
+        }
+        if (!sideBySide) return false;
+
+        // Depth first without recursion, so that a cycle between overlapping regions still ends.
+        var state = new byte[sorted.Length];
+        var pending = new Stack<int>();
+        for (int start = 0; start < sorted.Length; start++) {
+            pending.Push(start);
+            while (pending.Count > 0) {
+                int current = pending.Peek();
+                if (state[current] == 0) {
+                    state[current] = 1;
+                    List<int> before = preceding[current];
+                    context.ConsumeWork(before.Count + 1);
+                    for (int index = before.Count - 1; index >= 0; index--) {
+                        if (state[before[index]] == 0) pending.Push(before[index]);
+                    }
+                    continue;
+                }
+                pending.Pop();
+                if (state[current] == 2) continue;
+                state[current] = 2;
+                ordered.Add(sorted[current].Region);
+            }
+        }
+        return true;
+
+        bool IsSeparated(RegionBox first, RegionBox second) {
+            double low = Math.Min(Middle(first), Middle(second)), high = Math.Max(Middle(first), Middle(second));
+            context.ConsumeWork(sorted.Length);
+            foreach (RegionBox box in sorted) {
+                double middle = Middle(box);
+                if (middle > low && middle < high && OverlapsAcross(box, first) && OverlapsAcross(box, second)) return true;
+            }
+            return false;
+        }
+
+        static double Middle(RegionBox box) => (box.Bottom + box.Top) / 2D;
+        static bool OverlapsAcross(RegionBox first, RegionBox second) =>
+            Math.Min(first.Right, second.Right) - Math.Max(first.Left, second.Left) >
+            Math.Max(1.5D, Math.Min(first.Right - first.Left, second.Right - second.Left) * 0.05D);
     }
 
     private static void AppendFallback(

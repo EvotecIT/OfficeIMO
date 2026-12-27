@@ -187,20 +187,40 @@ internal static partial class PdfAdvancedUnderstandingStages {
         if (words.Length == 0) return string.Empty;
         var text = new System.Text.StringBuilder(words.Sum(static word => word.Text.Length) + words.Length);
         text.Append(words[0].Text);
+        double minimumSpace = GetMinimumSpaceEm(words, angle);
         for (int wordIndex = 1; wordIndex < words.Length; wordIndex++) {
             PdfUnderstandingWord previous = words[wordIndex - 1];
             PdfUnderstandingWord current = words[wordIndex];
-            if (NeedsSyntheticSpace(previous, current, angle, direction)) text.Append(' ');
+            if (NeedsSyntheticSpace(previous, current, angle, direction, minimumSpace)) text.Append(' ');
             text.Append(current.Text);
         }
         return text.ToString();
+    }
+
+    private const double MaximumSpaceEm = 0.18D;
+
+    // Tight typesetting narrows a space to about an eighth of an em. Only letter-spaced text, whose pieces are single
+    // characters with a gap between nearly all of them, needs more than that before a gap separates two words.
+    private static double GetMinimumSpaceEm(PdfUnderstandingWord[] words, double angle) {
+        if (words.Length < 2) return MaximumSpaceEm;
+        if (words.Count(static word => word.Text.Length > 1) * 2 >= words.Length) return 0.12D;
+        double radians = angle * Math.PI / 180D;
+        var gaps = new double[words.Length - 1];
+        for (int index = 0; index < gaps.Length; index++) {
+            (double leftStart, double leftEnd) = GetProjectedAlongBounds(words[index], radians);
+            (double rightStart, double rightEnd) = GetProjectedAlongBounds(words[index + 1], radians);
+            gaps[index] = Math.Max(leftStart - rightEnd, rightStart - leftEnd) / Math.Max(1D, Math.Min(words[index].FontSize, words[index + 1].FontSize));
+        }
+        Array.Sort(gaps);
+        return Math.Min(MaximumSpaceEm, 0.12D + Math.Max(0D, gaps[gaps.Length / 4]));
     }
 
     private static bool NeedsSyntheticSpace(
         PdfUnderstandingWord previous,
         PdfUnderstandingWord current,
         double angle,
-        PdfReadingDirection direction) {
+        PdfReadingDirection direction,
+        double minimumSpaceEm = MaximumSpaceEm) {
         // An ActualText replacement can start with a raised mark and have zero
         // advance. Preserve the intervening space even if the projected words
         // overlap, and only for the pair it separated in the stream.
@@ -214,7 +234,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
             current.Text, currentStart + currentEnd, direction);
         if (HasExplicitBoundarySpace(previous.SourceRuns, current.SourceRuns, readsFromRight)) return true;
         double gap = Math.Max(previousStart - currentEnd, currentStart - previousEnd);
-        double threshold = Math.Max(1D, Math.Min(previous.FontSize, current.FontSize) * 0.18D);
+        double threshold = Math.Max(minimumSpaceEm < MaximumSpaceEm ? 0.6D : 1D, Math.Min(previous.FontSize, current.FontSize) * minimumSpaceEm);
         return gap > threshold;
     }
 
@@ -369,7 +389,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     double endX = run.LogicalLayoutX + alongX * endDistance;
                     double confidence = Math.Abs(run.RotationDegrees) <= 0.5D ? 0.96D : 0.9D;
                     int sourceSequence = result.Count;
-                    string wordText = visualRun is null ? text.Substring(start, cursor - start) : visualRun.Read(start, cursor - start);
+                    string wordText = visualRun is null ? PdfTextDirectionAnalysis.NormalizeArabicForms(text.Substring(start, cursor - start)) : visualRun.Read(start, cursor - start);
                     if (start == 0 && TryJoinKernedFragment(context, result, runs, runIndex, run, wordText, startX, startY, endX, endDistance - startDistance)) continue;
                     result.Add(new PdfUnderstandingWord(
                         wordText,
@@ -508,12 +528,15 @@ internal static partial class PdfAdvancedUnderstandingStages {
         }
     }
 
-    private sealed class AdvancedPageSegmentationStage : IPdfPageSegmentationStage {
+    private sealed partial class AdvancedPageSegmentationStage : IPdfPageSegmentationStage {
         public IReadOnlyList<PdfUnderstandingRegion> Segment(PdfUnderstandingPageContext context, IReadOnlyList<PdfUnderstandingLine> lines) {
             lines = BuildSegmentationLines(context, lines);
             var remaining = new HashSet<int>(Enumerable.Range(0, lines.Count));
             var regions = new List<PdfUnderstandingRegion>();
             AddCanonicalTableRegions(context, lines, remaining, regions);
+            List<ColumnGutter> gutters = FindColumnGutters(context, lines);
+            string[] columnKeys = lines.Select(line => GetColumnKey(line, gutters)).ToArray();
+            AddAlignedRowRegions(context, lines, remaining, columnKeys, regions);
             double pageMedianFontSize = GetLowerMedianFontSize(remaining.Select(index => lines[index]));
             int[] parent = Enumerable.Range(0, lines.Count).ToArray();
             double maximumVerticalGap = lines.Count == 0 ? 0D : lines.Max(static line => line.FontSize) * 2.2D;
@@ -533,7 +556,8 @@ internal static partial class PdfAdvancedUnderstandingStages {
                     double verticalGap = lines[leftIndex].BaselineY - lines[rightIndex].BaselineY;
                     if (verticalGap > maximumVerticalGap) break;
                     context.ConsumeWork();
-                    if (AreSpatialNeighbors(lines[leftIndex], lines[rightIndex])) Union(parent, leftIndex, rightIndex);
+                    if (columnKeys[leftIndex] == columnKeys[rightIndex] &&
+                        AreSpatialNeighbors(lines[leftIndex], lines[rightIndex])) Union(parent, leftIndex, rightIndex);
                 }
             }
             foreach (IGrouping<int, int> component in candidates.GroupBy(index => Find(parent, index))) {

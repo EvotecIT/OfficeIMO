@@ -1,0 +1,104 @@
+using System.Linq;
+using System.Text;
+using OfficeIMO.Pdf;
+using Xunit;
+
+namespace OfficeIMO.Tests.Pdf;
+
+public partial class PdfUnderstandingPipelineTests {
+    private static string ReadSpans(params PdfTextSpan[] spans) {
+        PdfUnderstandingPipelineOptions options = PdfUnderstandingPipelineOptions.Structured();
+        options.GlyphDecoding = new FixedGlyphStage(spans);
+        byte[] pdf = PdfDocument.Create().Paragraph(p => p.AddText("placeholder")).ToBytes();
+        return Normalize(Read(pdf, options).Text);
+    }
+
+    private static string Normalize(string text) =>
+        string.Join(" ", text.Split(new[] { ' ', '\n', '\r', '\t' }, StringSplitOptions.RemoveEmptyEntries));
+
+    private static byte[] ContentPdf(string content, string font = "Helvetica", string page = "") => Encoding.ASCII.GetBytes(string.Join("\n", new[] {
+        "%PDF-1.4",
+        "1 0 obj", "<< /Type /Catalog /Pages 2 0 R >>", "endobj",
+        "2 0 obj", "<< /Type /Pages /Count 1 /Kids [3 0 R] >>", "endobj",
+        "3 0 obj", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] " + page + " /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>", "endobj",
+        "4 0 obj", "<< /Length " + content.Length + " >>", "stream", content, "endstream", "endobj",
+        "5 0 obj", "<< /Type /Font /Subtype /Type1 /BaseFont /" + font + " >>", "endobj",
+        "trailer", "<< /Root 1 0 R /Size 6 >>", "%%EOF"
+    }));
+
+    [Fact]
+    public void ArabicPresentationFormsReadAsLetters() {
+        // Final, medial and initial forms of "salam", painted left to right.
+        Assert.Equal("\u0633\u0644\u0627\u0645", ReadSpans(
+            new PdfTextSpan("\uFEE1", "F1", 12, 100, 700, 8), new PdfTextSpan("\uFEFC", "F1", 12, 108, 700, 8), new PdfTextSpan("\uFEB3", "F1", 12, 116, 700, 10)));
+    }
+
+    [Fact]
+    public void ColumnsSeparatedByANarrowGutterReadOneAfterTheOther() {
+        // The line pitch differs, so some baselines of the two columns meet and others do not.
+        string[] left = Enumerable.Range(1, 12).Select(row => "left column has running text " + row).ToArray();
+        string[] right = Enumerable.Range(1, 12).Select(row => "right column has other text " + row).ToArray();
+        var spans = left.Select((text, row) => new PdfTextSpan(text, "F1", 10, 50, 700 - row * 12, 240))
+            .Concat(right.Select((text, row) => new PdfTextSpan(text, "F1", 10, 298, 700 - row * 13, 240))).ToArray();
+
+        Assert.Equal(string.Join(" ", left.Concat(right)), ReadSpans(spans));
+    }
+
+    [Fact]
+    public void RaisedAndLoweredWordsStayInTheirLine() {
+        Assert.Equal("Water H2O and x2 end next line of text", ReadSpans(
+            new PdfTextSpan("Water H", "F1", 12, 50, 700, 46), new PdfTextSpan("2", "F1", 7, 96.3, 697, 4), new PdfTextSpan("O and x", "F1", 12, 100.6, 700, 44),
+            new PdfTextSpan("2", "F1", 7, 145, 705, 4), new PdfTextSpan("end", "F1", 12, 153, 700, 20),
+            new PdfTextSpan("next line of text", "F1", 12, 50, 686, 90)));
+    }
+
+    [Theory]
+    [InlineData(1.6D, "one two")]
+    [InlineData(0.5D, "onetwo")]
+    public void NarrowWordGapSeparatesWords(double gap, string expected) {
+        Assert.Equal(expected, ReadSpans(new PdfTextSpan("one", "F1", 12, 50, 700, 20), new PdfTextSpan("two", "F1", 12, 70 + gap, 700, 20)));
+    }
+
+    [Fact]
+    public void WideCharacterSpacingSeparatesFigures() {
+        // A form row placed with one string: 40 units of character spacing move each digit to its own column.
+        byte[] pdf = ContentPdf("BT /F1 10 Tf 40 Tc 50 700 Td (123) Tj ET");
+
+        Assert.Equal("1 2 3", Normalize(PdfDocument.Load(pdf).Read().Text));
+        Assert.Equal("1 2 3", Normalize(PdfDocument.Load(pdf).Pages[0].ExtractText()));
+        Assert.Equal("Title", PdfDocument.Load(ContentPdf("BT /F1 10 Tf 40 Tc 50 700 Td (Title) Tj ET")).Pages[0].ExtractText().Trim());
+    }
+
+    [Fact]
+    public void Type1DifferencesWithoutABaseEncodingKeepTheStandardEncoding() {
+        // 252 and 272 are quotation marks and 320 a dash in the standard encoding, but not in the Windows one.
+        byte[] pdf = ContentPdf("BT /F1 12 Tf 50 700 Td (\\252A\\272\\320B) Tj ET", "Garamond /Encoding << /Type /Encoding /Differences [65 /C] >>");
+
+        Assert.Equal("\u201CC\u201D\u2014B", PdfDocument.Load(pdf).Pages[0].ExtractText().Trim());
+    }
+
+    [Fact]
+    public void UprightParagraphsOnATurnedPageReadInTheirOwnDirection() {
+        string[] left = Enumerable.Range(1, 6).Select(row => "Left line " + row + " of an upright paragraph").ToArray();
+        string[] right = Enumerable.Range(1, 6).Select(row => "Right line " + row + " of an upright paragraph").ToArray();
+        string content = "BT /F1 11 Tf\n" +
+            string.Concat(left.Select((text, row) => $"1 0 0 1 50 {700 - row * 14} Tm ({text}) Tj\n")) +
+            string.Concat(right.Select((text, row) => $"1 0 0 1 320 {700 - row * 14} Tm ({text}) Tj\n")) + "ET";
+
+        Assert.Equal(string.Join(" ", left.Concat(right)), Normalize(PdfDocument.Load(ContentPdf(content, page: "/Rotate 90")).Read().Text));
+    }
+
+    [Fact]
+    public void TextAcrossADividerThatIsNotDrawnInItsRowStaysTogether() {
+        // The heading row has no inner lines, but its second run starts past the divider of the rows below it.
+        string rules = "50 640 m 350 640 l 50 670 m 350 670 l 50 700 m 350 700 l 50 730 m 350 730 l 50 640 m 50 730 l 350 640 m 350 730 l " +
+            "150 640 m 150 700 l 250 640 m 250 700 l S\n";
+        string text = "BT /F1 11 Tf 1 0 0 1 60 710 Tm (Yearly results of all) Tj 1 0 0 1 156 710 Tm (the regions) Tj " +
+            "1 0 0 1 60 680 Tm (North) Tj 1 0 0 1 160 680 Tm (12) Tj 1 0 0 1 260 680 Tm (15) Tj " +
+            "1 0 0 1 60 650 Tm (South) Tj 1 0 0 1 160 650 Tm (22) Tj 1 0 0 1 260 650 Tm (25) Tj ET";
+
+        PdfLogicalTable table = Assert.Single(Assert.Single(PdfDocument.Load(ContentPdf(rules + text)).Read().Pages).Tables);
+
+        Assert.Contains(table.Rows, row => row.Any(cell => cell == "Yearly results of all the regions"));
+    }
+}

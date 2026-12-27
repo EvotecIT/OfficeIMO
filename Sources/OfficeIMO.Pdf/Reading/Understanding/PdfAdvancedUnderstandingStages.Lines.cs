@@ -21,6 +21,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                 });
             List<BaselineGroup> groups = TryGroupIsolatedHorizontalBaselines(context, sortedWords)
                 ?? GroupIndexedBaselines(context, sortedWords);
+            AttachRaisedAndLoweredWords(context, groups);
 
             var gutterAnchors = CollectGutterAnchors(context, groups);
             var lines = new List<PdfUnderstandingLine>(groups.Count);
@@ -70,6 +71,7 @@ internal static partial class PdfAdvancedUnderstandingStages {
                             runWords.Max(static word => word.VisualBounds!.Bottom)) : null));
                 }
             }
+            SplitLinesAtGutters(context, lines);
             PdfReadingDirection pageDirection = ResolveInSourceSequenceOrder(context.LayoutOptions.ReadingDirection, words);
             PdfUnderstandingLine[] sortedLines = CopyAndSort(
                 context,

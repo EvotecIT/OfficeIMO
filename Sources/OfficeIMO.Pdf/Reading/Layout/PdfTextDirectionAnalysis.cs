@@ -73,6 +73,18 @@ internal static class PdfTextDirectionAnalysis {
         return painted.Resolve(ToReadingDirection(firstDirection));
     }
 
+    /// <summary>The direction most text of a page has. A watermark or a foreign title does not turn its columns around.</summary>
+    internal static PdfReadingDirection ResolveDominant(PdfReadingDirection requested, IEnumerable<string> texts) {
+        if (requested != PdfReadingDirection.Auto) return requested;
+        long leftToRight = 0, rightToLeft = 0;
+        foreach (string text in texts) {
+            OfficeTextDirection direction = OfficeTextElements.ResolveBaseDirection(text);
+            if (direction == OfficeTextDirection.RightToLeft) rightToLeft += text.Length;
+            else if (direction == OfficeTextDirection.LeftToRight) leftToRight += text.Length;
+        }
+        return rightToLeft > leftToRight ? PdfReadingDirection.RightToLeft : PdfReadingDirection.LeftToRight;
+    }
+
     private static void FindFirstStrongInSourceOrder(IReadOnlyList<PdfTextSpan> spans,
         ref PdfTextSpan? first, ref OfficeTextDirection firstDirection) {
         for (int index = 0; index < spans.Count; index++) {
@@ -109,7 +121,7 @@ internal static class PdfTextDirectionAnalysis {
 
     /// <summary>The logical text of a run. Only right-to-left runs painted from left to right are in another order.</summary>
     internal static string GetLogicalText(PdfTextSpan run, PdfReadingDirection? lineDirection = null) =>
-        run.VisualGlyphLengths is null ? run.Text : new VisualRunReader(run, lineDirection).Read(0, run.Text.Length);
+        run.VisualGlyphLengths is null ? NormalizeArabicForms(run.Text) : new VisualRunReader(run, lineDirection).Read(0, run.Text.Length);
 
     /// <summary>Reads parts of a run painted from left to right in logical order, each part after the previous one.</summary>
     internal sealed class VisualRunReader {
@@ -145,14 +157,15 @@ internal static class PdfTextDirectionAnalysis {
                 _offset = glyphEnd;
                 _glyph++;
             }
-            return OfficeBidiTextResolver.RestoreLogicalGlyphText(glyphs, _direction, _marksPrecedeLetters);
+            return NormalizeArabicForms(OfficeBidiTextResolver.RestoreLogicalGlyphText(glyphs, _direction, _marksPrecedeLetters));
         }
     }
 
     /// <summary>
     /// The direction of text painted glyph after glyph from left to right. Its first letter says nothing about it,
     /// because that letter ends a right-to-left line, so the direction of most words decides. With as many words of each
-    /// direction the first one does: a label before one right-to-left word reads from the left.
+    /// direction the first one does: a label before one right-to-left word reads from the left. A line that starts and ends
+    /// with words of one direction has that direction, however long the phrase between them is.
     /// </summary>
     internal struct PaintedDirection {
         private PdfTextSpan? _previous;
@@ -161,8 +174,15 @@ internal static class PdfTextDirectionAnalysis {
         private bool _isPaintedLeftToRight;
         private int _leftToRight;
         private int _rightToLeft;
+        private PdfTextSpan? _line;
+        private bool _isSeveralLines;
+        private double _left;
+        private double _right;
+        private OfficeTextDirection _leftmost;
+        private OfficeTextDirection _rightmost;
 
         internal void Add(PdfTextSpan span) {
+            FindEnds(span);
             // Glyphs placed one by one still make one word.
             if (_previous is not { } before || before.LogicalTrailingSpace || span.LogicalLeadingSpace || !Continues(before, span, 0.1D)) _word = OfficeTextDirection.Auto;
             _previous = span;
@@ -180,8 +200,33 @@ internal static class PdfTextDirectionAnalysis {
 
         internal readonly PdfReadingDirection Resolve(PdfReadingDirection sourceDirection) =>
             !_isPaintedLeftToRight ? sourceDirection
+                : !_isSeveralLines && _leftmost != OfficeTextDirection.Auto && _leftmost == _rightmost ? ToReadingDirection(_leftmost)
                 : _rightToLeft == _leftToRight ? sourceDirection
                 : _rightToLeft > _leftToRight ? PdfReadingDirection.RightToLeft : PdfReadingDirection.LeftToRight;
+
+        // Letters before the Hebrew block all run from left to right.
+        private static OfficeTextDirection GetLetterDirection(char letter) =>
+            letter >= '\u0590' && OfficeTextElements.ContainsRightToLeft(letter.ToString()) ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight;
+
+        private void FindEnds(PdfTextSpan span) {
+            if (_isSeveralLines) return;
+            _line ??= span;
+            if (Math.Abs(span.RotationDegrees) > 0.5D || Math.Abs(span.Y - _line.Y) > Math.Max(span.FontSize, _line.FontSize) * 0.5D) {
+                _isSeveralLines = true;
+                return;
+            }
+            string text = span.Text;
+            int start = 0, end = text.Length - 1;
+            while (start < text.Length && !char.IsLetter(text[start])) start++;
+            if (start == text.Length) return;
+            while (!char.IsLetter(text[end])) end--;
+            OfficeTextDirection first = GetLetterDirection(text[start]), last = GetLetterDirection(text[end]);
+            // Mixed text that is already in logical order does not tell which of its ends is painted on the left.
+            if (first != last && span.VisualGlyphLengths is null) { _isSeveralLines = true; return; }
+            double right = span.X + Math.Max(0D, span.Advance);
+            if (_leftmost == OfficeTextDirection.Auto || span.X < _left) { _leftmost = first; _left = span.X; }
+            if (_rightmost == OfficeTextDirection.Auto || right > _right) { _rightmost = last; _right = right; }
+        }
 
         private static bool Continues(PdfTextSpan previous, PdfTextSpan span, double gap) {
             double size = Math.Max(previous.FontSize, span.FontSize);
@@ -227,4 +272,27 @@ internal static class PdfTextDirectionAnalysis {
 
     private static OfficeTextDirection ToTextDirection(PdfReadingDirection direction) =>
         direction == PdfReadingDirection.RightToLeft ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight;
+
+    /// <summary>Replaces Arabic presentation forms, which name a letter's painted shape, with the letters themselves.</summary>
+    internal static string NormalizeArabicForms(string text) {
+        int first = 0;
+        while (first < text.Length && !IsArabicForm(text[first])) first++;
+        if (first == text.Length) return text;
+        var builder = new System.Text.StringBuilder(text.Length + 8);
+        builder.Append(text, 0, first);
+        for (int index = first; index < text.Length; index++) {
+            char character = text[index];
+            if (!IsArabicForm(character)) builder.Append(character);
+            else if (character >= '\uFEF5') builder.Append('\u0644').Append("\u0622\u0623\u0625\u0627"[(character - '\uFEF5') / 2]);
+            else {
+                // The compatibility mapping puts a space or tatweel before a mark that is shown on its own.
+                string letters = character.ToString().Normalize(System.Text.NormalizationForm.FormKC);
+                builder.Append(letters[0] is ' ' or '\u0640' && letters.Length > 1 ? letters.Substring(1) : letters);
+            }
+        }
+        return builder.ToString();
+    }
+
+    private static bool IsArabicForm(char character) =>
+        character is >= '\uFB50' and <= '\uFBB1' or >= '\uFBD3' and <= '\uFD3D' or >= '\uFD50' and <= '\uFDFC' or >= '\uFE70' and <= '\uFEFC';
 }

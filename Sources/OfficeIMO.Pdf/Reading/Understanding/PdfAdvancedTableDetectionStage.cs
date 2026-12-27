@@ -21,6 +21,10 @@ internal sealed class PdfAdvancedTableDetectionStage : IPdfTableDetectionStage {
         var result = new List<PdfUnderstandingTableCandidate>();
         List<TextLayoutEngine.TextLine> nativeLines = BuildNativeTableLines(context, lines);
         if (nativeLines.Count > 0) AddNativeCandidates(context, lines, nativeLines, result, probingOutsideTaggedTables);
+        if (result.Count > 0) {
+            List<PdfAdvancedUnderstandingStages.ColumnGutter> gutters = PdfAdvancedUnderstandingStages.FindColumnGutters(context, lines);
+            result.RemoveAll(table => PdfAdvancedUnderstandingStages.IsAccidentalTable(context, table, lines, gutters));
+        }
         AddOcrCandidates(context, lines, result);
         return result.Count == 0 ? Array.Empty<PdfUnderstandingTableCandidate>() : result.AsReadOnly();
     }

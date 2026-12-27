@@ -406,6 +406,43 @@ internal static partial class TableDetector {
         return result.ToArray();
     }
 
+    /// <summary>
+    /// A line of text that runs over a divider other rows have and this one does not stays in the cell it starts in,
+    /// also when the producer wrote it in several runs.
+    /// </summary>
+    private static void JoinTextAcrossUndrawnDividers(List<PdfTextSpan>?[] cells, double[] x, int rowCount,
+        List<PdfTableRuling> verticals, PdfUnderstandingPageContext context) {
+        int columnCount = x.Length - 1;
+        var rowRuns = new List<(PdfTextSpan Run, int Column)>();
+        for (int row = 0; row < rowCount; row++) {
+            rowRuns.Clear();
+            for (int column = 0; column < columnCount; column++) {
+                foreach (PdfTextSpan run in cells[row * columnCount + column] ?? Enumerable.Empty<PdfTextSpan>()) rowRuns.Add((run, column));
+            }
+            if (rowRuns.Count < 2) continue;
+            context.ConsumeWork(rowRuns.Count);
+            rowRuns.Sort(static (left, right) => {
+                int baseline = right.Run.Y.CompareTo(left.Run.Y);
+                return baseline != 0 ? baseline : left.Run.X.CompareTo(right.Run.X);
+            });
+            for (int index = 1; index < rowRuns.Count; index++) {
+                (PdfTextSpan previous, int target) = rowRuns[index - 1];
+                (PdfTextSpan run, int column) = rowRuns[index];
+                if (column <= target || Math.Abs(previous.Y - run.Y) > 0.5D ||
+                    run.X - previous.X - Math.Max(0D, previous.Advance) > run.FontSize * 0.5D) continue;
+                double middle = run.Y + Math.Max(0D, run.FontSize) * 0.3D;
+                context.ConsumeWork(verticals.Count);
+                if (verticals.Any(divider => divider.Left > x[target] + LatticeMinimumCellSize && divider.Left <= x[column] + LatticeMinimumCellSize &&
+                    middle >= divider.Bottom - LatticeTouchTolerance && middle <= divider.Top + LatticeTouchTolerance)) continue;
+                List<PdfTextSpan> source = cells[row * columnCount + column]!;
+                source.Remove(run);
+                if (source.Count == 0) cells[row * columnCount + column] = null;
+                cells[row * columnCount + target]!.Add(run);
+                rowRuns[index] = (run, target);
+            }
+        }
+    }
+
     private static PdfStructuredTable? BuildLatticeTable(List<PdfTextSpan> spans, double[] x, double[] y,
         List<PdfTableRuling> verticals, List<PdfTableRuling> horizontals, PdfUnderstandingPageContext context) {
         int columnCount = x.Length - 1, rowCount = y.Length - 1;
@@ -451,6 +488,7 @@ internal static partial class TableDetector {
             if (!TrySplitAtColumns(span, x, drawn, column, row, columnCount, cells, fragments)) return null;
         }
         if (owned == 0) return null;
+        JoinTextAcrossUndrawnDividers(cells, x, rowCount, verticals, context);
         int[]? spanAnchors = MergeVerticalSpans(cells, x, y, horizontals, context);
 
         var values = new string[rowCount][];

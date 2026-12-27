@@ -433,6 +433,7 @@ internal static partial class TextLayoutEngine {
             !PdfTextDirectionAnalysis.HasRightToLeftFragment(visualOrder, static span => span.Text, default)
             ? visualOrder
             : PdfTextDirectionAnalysis.RestoreLogicalFragmentOrder(visualOrder, static span => span.Text, direction);
+        double minimumSpaceEm = GetMinimumSpaceEm(textSpans, coordinates);
         StringBuilder text = t_lineText ?? new StringBuilder();
         t_lineText = null;
         for (int i = 0; i < textSpans.Count; i++) {
@@ -469,14 +470,10 @@ internal static partial class TextLayoutEngine {
                         bool bothAlphaLong = AllWordish(prev.Text) && AllWordish(s.Text) &&
                             PdfUnicodeScalarAnalysis.CountScalars(prev.Text) >= 2 &&
                             PdfUnicodeScalarAnalysis.CountScalars(s.Text) >= 2;
-                        if ((bothAlphaLong || ShouldRespectVisibleGap(prev.Text, s.Text)) && IsVisibleWordGap(gap, s.FontSize) && (text.Length > 0 && text[text.Length - 1] != ' ')) text.Append(' ');
+                        if ((bothAlphaLong || ShouldRespectVisibleGap(prev.Text, s.Text)) && IsVisibleWordGap(gap, s.FontSize, minimumSpaceEm) && (text.Length > 0 && text[text.Length - 1] != ' ')) text.Append(' ');
                     }
                 } else if (!explicitBoundarySpace && !isLeader) {
-                    // Guard: if both chunks look like full words (>=2 letters) and there is any visible gap, emit a space
-                    bool bothAlphaLong = AllWordish(prev.Text) && AllWordish(s.Text) &&
-                        PdfUnicodeScalarAnalysis.CountScalars(prev.Text) >= 2 &&
-                        PdfUnicodeScalarAnalysis.CountScalars(s.Text) >= 2;
-                    if ((bothAlphaLong || ShouldRespectVisibleGap(prev.Text, s.Text)) && IsVisibleWordGap(gap, s.FontSize) && (text.Length > 0 && text[text.Length - 1] != ' ')) {
+                    if (gap <= threshold && !JoinsSignToFigure(prev.Text, s.Text) && IsVisibleWordGap(gap, Math.Min(prev.FontSize, s.FontSize), minimumSpaceEm) && text.Length > 0 && text[text.Length - 1] != ' ') {
                         text.Append(' ');
                     }
                     if (gap > threshold) text.Append(' ');
@@ -664,8 +661,32 @@ internal static partial class TextLayoutEngine {
         return !string.IsNullOrEmpty(s) && PdfUnicodeScalarAnalysis.ContainsDecimalDigit(s);
     }
     private static bool AllWordish(string s) => PdfUnicodeScalarAnalysis.IsAllWordish(s);
-    private static bool IsVisibleWordGap(double gap, double fontSize) =>
-        gap > System.Math.Max(0.8, System.Math.Min(2.0, fontSize * 0.18));
+    private static bool IsVisibleWordGap(double gap, double fontSize, double minimumSpaceEm) =>
+        gap > System.Math.Max(minimumSpaceEm < MaximumSpaceEm ? 0.6 : 0.8, System.Math.Min(2.0, fontSize * minimumSpaceEm));
+
+    // A minus sign belongs to the figure that follows it, also when the producer placed the two a little apart.
+    private static bool JoinsSignToFigure(string left, string right) =>
+        left.Length > 0 && left[left.Length - 1] == '-' && right.Length > 0 && char.IsDigit(right[0]);
+
+    private const double MaximumSpaceEm = 0.18D;
+
+    // Tight typesetting narrows a space to about an eighth of an em. Only letter-spaced text, whose pieces are single
+    // characters with a gap between nearly all of them, needs more than that before a gap separates two words.
+    private static double GetMinimumSpaceEm(IReadOnlyList<PdfTextSpan> spans, PdfTextBaselineCoordinates coordinates) {
+        int longer = 0;
+        for (int index = 0; index < spans.Count; index++) if (spans[index].Text.Length > 1) longer++;
+        if (longer * 2 >= spans.Count) return 0.12D;
+        var gaps = new double[spans.Count - 1];
+        for (int index = 0; index < gaps.Length; index++) {
+            PdfTextSpan first = spans[index], second = spans[index + 1];
+            double firstStart = coordinates.Along(first), secondStart = coordinates.Along(second);
+            double gap = Math.Max(firstStart - secondStart - Math.Max(0D, second.LogicalLayoutAdvance),
+                secondStart - firstStart - Math.Max(0D, first.LogicalLayoutAdvance));
+            gaps[index] = gap / Math.Max(1D, Math.Min(first.FontSize, second.FontSize));
+        }
+        Array.Sort(gaps);
+        return Math.Min(MaximumSpaceEm, 0.12D + Math.Max(0D, gaps[gaps.Length / 4]));
+    }
     private static bool ShouldRespectVisibleGap(string left, string right) {
         if (string.IsNullOrEmpty(left) || string.IsNullOrEmpty(right)) return false;
         int a = GetLastScalar(left);
