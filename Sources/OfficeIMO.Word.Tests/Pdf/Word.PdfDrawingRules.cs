@@ -233,6 +233,17 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_UnderlinesATabThatMovesBelowAPicture() {
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:pPr><w:ind w:right=\"8100\"/></w:pPr><w:r><w:rPr><w:u w:val=\"single\"/></w:rPr>" + drawing + "<w:tab/></w:r></w:p>");
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(DrawingRuleOptions()).ToBytes());
+
+        var rules = pdf.GetPage(1).Paths.Where(path => path.IsStroked).Select(path => path.GetBoundingRectangle()!.Value).OrderByDescending(rule => rule.Bottom).ToList();
+        Assert.Equal(2, rules.Count);
+        Assert.Equal(60D, rules[0].Width, .2D);
+        Assert.Equal(36D, rules[1].Width, .2D);
+    }
+
+    [Fact]
     public void SaveAsPdf_UnderlinesAPositionalTab() {
         var rule = Assert.Single(ReadTextRules("<w:u w:val=\"single\"/>", "<w:ptab w:relativeTo=\"margin\" w:alignment=\"center\" w:leader=\"none\"/><w:t>Text</w:t>"));
 
