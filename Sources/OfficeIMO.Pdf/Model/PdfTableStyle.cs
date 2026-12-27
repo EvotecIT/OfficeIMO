@@ -83,6 +83,8 @@ public sealed partial class PdfTableStyle {
     /// </summary>
     internal bool FitRowsToPage { get; set; }
 
+    /// <summary>Paints the two lines of a double left or right table border around the column edge, as between columns.</summary>
+    internal bool CenterOuterBorderPairs { get; set; }
     /// <summary>The full height of rows that were cut to their page but run past the bottom of its text area, as Word draws them.</summary>
     internal System.Collections.Generic.IReadOnlyList<double?>? RowOverflowHeights { get; set; }
     /// <summary>What the frame around the table takes from the height that its rows have on a page.</summary>
@@ -754,6 +756,7 @@ public sealed partial class PdfTableStyle {
             PreservePartialFixedRowLines = PreservePartialFixedRowLines,
             GrowLastSpannedRow = GrowLastSpannedRow,
             FitRowsToPage = FitRowsToPage,
+            CenterOuterBorderPairs = CenterOuterBorderPairs,
             RowOverflowHeights = RowOverflowHeights,
             FramePadding = FramePadding,
             RowKeepWithNext = RowKeepWithNext,

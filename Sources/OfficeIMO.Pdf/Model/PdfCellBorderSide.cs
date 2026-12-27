@@ -38,7 +38,12 @@ public sealed class PdfCellBorderSide {
     internal double PaintRise { get; set; }
 
     internal double PaintThickness => Color.HasValue && Width.ToPoints() > 0D
-        ? Width.ToPoints() + (LineStyle == PdfCellBorderLineStyle.TwoLine ? DoubleTrackGap(Width.ToPoints()) : 0D) : 0D;
+        ? Width.ToPoints() + (LineStyle == PdfCellBorderLineStyle.TwoLine ? PairGap : 0D) : 0D;
+
+    // The least distance between the centers of two lines. Word keeps thin lines closer together than the default.
+    internal double MinimumPairGap { get; set; } = 1D;
+
+    internal double PairGap => Math.Max(Width.ToPoints() * 2D, MinimumPairGap);
 
     internal static double DoubleTrackGap(double width) => Math.Max(width * 2D, 1D);
 
@@ -49,6 +54,7 @@ public sealed class PdfCellBorderSide {
         DashStyle = DashStyle,
         LineStyle = LineStyle,
         CenteredPair = CenteredPair,
+        MinimumPairGap = MinimumPairGap,
         DashPattern = DashPattern,
         PaintRise = PaintRise
     };

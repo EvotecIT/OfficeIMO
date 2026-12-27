@@ -79,4 +79,19 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(20D, Baseline(pdf, "FIRST") - Baseline(pdf, "LAST"), 0.6D);
         Assert.Equal(20D, Baseline(pdf, "LAST") - Baseline(pdf, "END"), 0.6D);
     }
+
+    // The two lines of a double border stand around the column edge at the sides of the table as they do between columns,
+    // and thin ones keep a gap as wide as one of them.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(12)]
+    public void SaveAsPdf_DoubleBordersKeepTheColumnsOfTheTable(int size) {
+        string sides = string.Concat(new[] { "top", "left", "bottom", "right", "insideH", "insideV" }.Select(side => $"<w:{side} w:val=\"double\" w:sz=\"{size}\" w:color=\"auto\"/>"));
+        using PdfPigDocument pdf = Render(Table(300D, Row(Cell(150D, Exact("A", 20D)) + Cell(150D, Exact("B", 20D))), $"<w:tblBorders>{sides}</w:tblBorders>") + Exact("END", 20D));
+        double[] lines = pdf.GetPage(1).Paths.Select(path => path.GetBoundingRectangle()).Where(box => box is { Height: > 10D, Width: < 5D })
+            .Select(box => box!.Value.Left).Distinct().OrderBy(left => left).ToArray();
+        Assert.Equal(6, lines.Length);
+        Assert.Equal(new[] { 150D, 150D, 150D, 150D }, lines.Skip(2).Zip(lines, (right, left) => Math.Round(right - left)));
+        Assert.Equal(size / 4D, lines[1] - lines[0], 0.15D);
+    }
 }
