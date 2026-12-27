@@ -265,7 +265,7 @@ internal static class ArchiveVolumes {
     }
 
     /// <summary>Returns peeked bytes before the rest of a nonseekable stream. The inner stream is left open.</summary>
-    private sealed class PrefixedReadStream : Stream {
+    private sealed class PrefixedReadStream : OfficeForwardReadStream {
         private readonly byte[] _prefix;
         private readonly int _prefixLength;
         private readonly Stream _inner;
@@ -273,11 +273,6 @@ internal static class ArchiveVolumes {
         internal PrefixedReadStream(byte[] prefix, int prefixLength, Stream inner) {
             _prefix = prefix; _prefixLength = prefixLength; _inner = inner;
         }
-        public override bool CanRead => true;
-        public override bool CanSeek => false;
-        public override bool CanWrite => false;
-        public override long Length => throw new NotSupportedException();
-        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
         public override int Read(byte[] buffer, int offset, int count) {
             if (_offset < _prefixLength) {
                 int copied = Math.Min(count, _prefixLength - _offset);
@@ -287,9 +282,5 @@ internal static class ArchiveVolumes {
             }
             return _inner.Read(buffer, offset, count);
         }
-        public override void Flush() { }
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 }

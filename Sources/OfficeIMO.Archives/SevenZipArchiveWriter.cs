@@ -82,75 +82,33 @@ public sealed class SevenZipArchiveWriterOptions : ArchiveWriterOptions {
 /// <remarks>Members retain their input order. Names use inline UTF-16, modification times use UTC FILETIME,
 /// and each nonempty member has a CRC-32. Content is staged in temporary storage, so its size is bounded by disk space and
 /// <see cref="OfficeOutputOptions.MaxOutputBytes"/>. The writer supports up to 200,000 entries and 32 MiB of encoded names.</remarks>
-internal sealed class SevenZipArchiveWriter : ArchiveWriter {
+internal sealed class SevenZipArchiveWriter : BufferedArchiveWriter {
     private const int MaxEntries = 200_000;
     // About what the record that describes a compressed header takes, so a header this short stays as it is.
     private const int HeaderRecordBytes = 100;
     private const long MaxNameBytes = 32L * 1024 * 1024;
     private static readonly Encoding NameEncoding = new UnicodeEncoding(false, false, true);
 
-    private readonly ArchiveWriteBuffer _buffer;
+    private readonly SevenZipArchiveWriterOptions _options;
 
     /// <summary>Starts an archive at the destination's current position. Entries are collected as they are added and
     /// written by <see cref="ArchiveWriter.Complete"/> or Dispose; file content is copied when it is added.</summary>
     public SevenZipArchiveWriter(Stream destination, SevenZipArchiveWriterOptions? options = null, bool leaveOpen = false)
-        : base(ArchiveFormat.SevenZip, options) {
-        SevenZipArchiveWriterOptions settings = options ?? new SevenZipArchiveWriterOptions();
-        var encryption = new Encryption(settings.Password, settings.EncryptHeader, settings.InitializationVectorSource);
-        if (encryption.Header && encryption.Password == null)
+        : base(ArchiveFormat.SevenZip, options, destination, leaveOpen) {
+        _options = options ?? new SevenZipArchiveWriterOptions();
+        if (_options.EncryptHeader && _options.Password == null)
             throw new ArgumentException("EncryptHeader requires a Password.", nameof(options));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(settings.SolidBlockSize);
-        if (encryption.Password != null) SevenZipAes.ValidateWriterPassword(encryption.Password, nameof(options));
-        _buffer = new ArchiveWriteBuffer(destination, leaveOpen, (output, entries) =>
-            Write(output, entries, _buffer!.LargestGroup(settings.Solid ? settings.SolidBlockSize : 0), settings, settings.CompressionLevel, encryption, CancellationToken.None),
-            settings.Compression != ArchiveCompression.Stored ? null : (_, total) => {
-                // Stored content is never smaller in the archive, so it can stop before it fills temporary storage.
-                if (total > settings.MaxOutputBytes) throw ArchiveOutputStream.TooLarge(settings.MaxOutputBytes);
-            });
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(_options.SolidBlockSize);
+        if (_options.Password != null) SevenZipAes.ValidateWriterPassword(_options.Password, nameof(options));
     }
 
-    /// <inheritdoc />
-    private protected override void AddCore(ArchiveWriteEntry entry, CancellationToken cancellationToken) => _buffer.Add(entry, cancellationToken);
-
-    /// <inheritdoc />
-    internal void AddFile(string path, byte[] content, DateTimeOffset? lastWriteTime = null) {
-        ArgumentNullException.ThrowIfNull(content);
-        _buffer.Add(ArchiveWriteEntry.File(path, content, lastWriteTime), default);
+    private protected override void CheckSizes(long length, long total) {
+        // Stored content is never smaller in the archive, so it can stop before it fills temporary storage.
+        if (_options.Compression == ArchiveCompression.Stored && total > _options.MaxOutputBytes) throw ArchiveOutputStream.TooLarge(_options.MaxOutputBytes);
     }
 
-    /// <inheritdoc />
-    internal void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime = null,
-        CancellationToken cancellationToken = default) => _buffer.AddFile(path, content, lastWriteTime, cancellationToken);
-
-    /// <inheritdoc />
-    internal void AddDirectory(string path, DateTimeOffset? lastWriteTime = null) =>
-        _buffer.Add(ArchiveWriteEntry.Directory(path, lastWriteTime), default);
-
-    /// <inheritdoc />
-    private protected override void FinishCore() => _buffer.Finish();
-
-    /// <inheritdoc />
-    private protected override bool CoreFaulted => _buffer.Faulted;
-
-    /// <inheritdoc />
-    protected override void Dispose(bool disposing) {
-        if (!disposing) return;
-        try {
-            FinishOnDispose();
-        } finally {
-            _buffer.Dispose();
-        }
-    }
-
-    /// <summary>The encryption settings captured when the writer is created.</summary>
-    private readonly record struct Encryption(string? Password, bool Header, Action<byte[]>? IvSource);
-
-    private static void Write(Stream destination, IReadOnlyList<ArchiveWriteEntry> entries, long largestFolder, SevenZipArchiveWriterOptions options,
-        ArchiveCompressionLevel level, Encryption encryption, CancellationToken cancellationToken) {
-        ArgumentNullException.ThrowIfNull(destination);
-        ArgumentNullException.ThrowIfNull(entries);
-        if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
-
+    private protected override void WriteEntries(Stream destination, IReadOnlyList<ArchiveWriteEntry> entries, CancellationToken cancellationToken) {
+        SevenZipArchiveWriterOptions options = _options;
         SevenZipCompressionMethod method = options.Compression switch {
             ArchiveCompression.Stored => SevenZipCompressionMethod.Copy,
             ArchiveCompression.Lzma2 => SevenZipCompressionMethod.Lzma2,
@@ -161,9 +119,10 @@ internal sealed class SevenZipArchiveWriter : ArchiveWriter {
         if (branch != ArchiveBranchFilter.None) _ = BranchFilter.Alignment(branch);
         using var payloads = new ArchiveSpillStream(outputLimit: options.MaxOutputBytes);
         using var encoder = method != SevenZipCompressionMethod.Copy
-            ? new LzmaArchiveEncoder(level, lzma1: method == SevenZipCompressionMethod.Lzma, largestFolder) : null;
-        using SevenZipAesWriterKey? key = encryption.Password == null ? null
-            : new SevenZipAesWriterKey(encryption.Password, encryption.IvSource, cancellationToken);
+            ? new LzmaArchiveEncoder(options.CompressionLevel, lzma1: method == SevenZipCompressionMethod.Lzma,
+                LargestGroup(options.Solid ? options.SolidBlockSize : 0)) : null;
+        using SevenZipAesWriterKey? key = options.Password == null ? null
+            : new SevenZipAesWriterKey(options.Password, options.InitializationVectorSource, cancellationToken);
         using var folders = new SevenZipFolderWriter(payloads, encoder, branch, key, cancellationToken);
         List<SevenZipWriterHeader.Member> members = Stage(entries, options, folders, cancellationToken);
         using MemoryStream plainHeader = SevenZipWriterHeader.Create(members, folders.Folders, method, encoder, branch, cancellationToken);
@@ -172,7 +131,7 @@ internal sealed class SevenZipArchiveWriter : ArchiveWriter {
         using MemoryStream? codedHeader = options.CompressHeader && plainHeader.Length > HeaderRecordBytes
             ? EncodeHeader(plainHeader, out headerDictionary, cancellationToken) : null;
         SevenZipWriterHeader.Encryption? headerAes = null;
-        using MemoryStream? encryptedHeader = encryption.Header && plainHeader.Length != 0
+        using MemoryStream? encryptedHeader = options.EncryptHeader && plainHeader.Length != 0
             ? EncryptHeader(codedHeader ?? plainHeader, key!, out headerAes) : null;
         MemoryStream? storedHeader = encryptedHeader ?? codedHeader;
         using MemoryStream? encodedHeader = storedHeader == null ? null : SevenZipWriterHeader.CreateEncoded(payloads.Length,
@@ -224,7 +183,6 @@ internal sealed class SevenZipArchiveWriter : ArchiveWriter {
         token.ThrowIfCancellationRequested();
         foreach (ArchiveWriteEntry item in entries) {
             token.ThrowIfCancellationRequested();
-            ArgumentNullException.ThrowIfNull(item);
             if (item.Kind == ArchiveEntryKind.HardLink) item.ThrowIfLink("7z");
             // A symbolic link is a file whose content is the target text and whose Unix type says link, as p7zip writes it.
             ArchiveWriteEntry entry = item.Kind == ArchiveEntryKind.SymbolicLink

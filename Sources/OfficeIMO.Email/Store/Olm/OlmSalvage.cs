@@ -1282,7 +1282,7 @@ internal sealed class OlmSalvage {
     }
 
     /// <summary>Read-only view of one byte range of the shared source.</summary>
-    private sealed class SliceStream : Stream {
+    private sealed class SliceStream : OfficeForwardReadStream {
         private readonly OlmSalvage _owner;
         private readonly long _start;
         private readonly long _length;
@@ -1294,9 +1294,6 @@ internal sealed class OlmSalvage {
             _length = length;
         }
 
-        public override bool CanRead => true;
-        public override bool CanSeek => false;
-        public override bool CanWrite => false;
         public override long Length => _length;
         public override long Position { get => _position; set => throw new NotSupportedException(); }
 
@@ -1309,15 +1306,10 @@ internal sealed class OlmSalvage {
             _owner._payloadReadBudget -= read;
             return read;
         }
-
-        public override void Flush() { }
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 
     /// <summary>Counts decoded bytes and stops a damaged entry at the configured entry bound.</summary>
-    private sealed class CountingStream : Stream {
+    private sealed class CountingStream : OfficeForwardReadStream {
         private readonly Stream _inner;
         private readonly long _maximum;
 
@@ -1331,10 +1323,6 @@ internal sealed class OlmSalvage {
 
         internal long BytesRead { get; private set; }
         internal bool ReachedLimit { get; private set; }
-        public override bool CanRead => true;
-        public override bool CanSeek => false;
-        public override bool CanWrite => false;
-        public override long Length => throw new NotSupportedException();
         public override long Position { get => BytesRead; set => throw new NotSupportedException(); }
 
         public override int Read(byte[] buffer, int offset, int count) {
@@ -1347,10 +1335,6 @@ internal sealed class OlmSalvage {
             return read;
         }
 
-        public override void Flush() { }
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
         protected override void Dispose(bool disposing) {
             if (disposing) _inner.Dispose();
             base.Dispose(disposing);

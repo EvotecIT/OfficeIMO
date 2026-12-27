@@ -295,7 +295,7 @@ internal sealed class ZstandardSeekableStream : Stream {
 
     /// <summary>Receives one decoded frame into a fixed buffer and rejects anything beyond the size the table lists.
     /// Its errors carry offsets within the frame, which the caller moves to the whole stream.</summary>
-    private sealed class FrameBuffer : Stream {
+    private sealed class FrameBuffer : OfficeForwardWriteStream {
         private readonly byte[] _buffer;
         private readonly int _capacity;
 
@@ -313,14 +313,8 @@ internal sealed class ZstandardSeekableStream : Stream {
             Count += count;
         }
 
-        public override bool CanRead => false;
-        public override bool CanSeek => false;
-        public override bool CanWrite => true;
         public override long Length => Count;
         public override long Position { get => Count; set => throw new NotSupportedException(); }
         public override void Flush() { }
-        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
     }
 }

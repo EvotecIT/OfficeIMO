@@ -62,7 +62,7 @@ public static class ArchiveCodec {
             }
         } catch {
             // Disposing normally would encode everything still buffered, up to whole parts, before the failure surfaces.
-            (writer as IAbortableWriteStream)?.Abort();
+            (writer as Compression.CompressionWriteStream)?.Abort();
             writer.Dispose();
             throw;
         }

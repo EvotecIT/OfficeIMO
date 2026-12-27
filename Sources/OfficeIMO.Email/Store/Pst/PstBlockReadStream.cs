@@ -1,7 +1,9 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Forward-only stream over decoded NDB leaf blocks, retaining at most one block at a time.</summary>
-internal sealed class PstBlockReadStream : Stream {
+internal sealed class PstBlockReadStream : OfficeForwardReadStream {
     private readonly IEnumerator<byte[]> _blocks;
     private readonly EmailStoreSessionLifetime _lifetime;
     private readonly Action<int>? _bytesRead;
@@ -18,13 +20,6 @@ internal sealed class PstBlockReadStream : Stream {
     }
 
     public override bool CanRead => !_disposed;
-    public override bool CanSeek => false;
-    public override bool CanWrite => false;
-    public override long Length => throw new NotSupportedException();
-    public override long Position {
-        get => throw new NotSupportedException();
-        set => throw new NotSupportedException();
-    }
 
     public override int Read(byte[] buffer, int offset, int count) {
         ArgumentNullException.ThrowIfNull(buffer);
@@ -55,11 +50,6 @@ internal sealed class PstBlockReadStream : Stream {
         cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult(Read(buffer, offset, count));
     }
-
-    public override void Flush() { }
-    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-    public override void SetLength(long value) => throw new NotSupportedException();
-    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
 
     protected override void Dispose(bool disposing) {
         if (!_disposed) {

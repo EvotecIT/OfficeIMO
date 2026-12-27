@@ -131,28 +131,8 @@ internal static class GZipContent {
     }
 
     /// <summary>Charges every compressed byte a replay reads as work, including reads that end before any output.</summary>
-    private sealed class ChargedReadStream : Stream {
-        private readonly Stream _inner;
-        private readonly ArchiveBlockBudget _budget;
-        internal ChargedReadStream(Stream inner, ArchiveBlockBudget budget) { _inner = inner; _budget = budget; }
-        public override bool CanRead => true;
-        public override bool CanSeek => _inner.CanSeek;
-        public override bool CanWrite => false;
-        public override long Length => _inner.Length;
-        public override long Position { get => _inner.Position; set => _inner.Position = value; }
-        public override int Read(byte[] buffer, int offset, int count) {
-            int read = _inner.Read(buffer, offset, count);
-            _budget.ChargeDone(0, read);
-            return read;
-        }
-        public override void Flush() { }
-        public override long Seek(long offset, SeekOrigin origin) => _inner.Seek(offset, origin);
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-        protected override void Dispose(bool disposing) {
-            if (disposing) _inner.Dispose();
-            base.Dispose(disposing);
-        }
+    private sealed class ChargedReadStream(Stream inner, ArchiveBlockBudget budget) : ArchiveReadOnlyStream(inner) {
+        protected override void OnRead(int count) => budget.ChargeDone(0, count);
     }
 
     /// <summary>Reads one member header at the current position, leaving the stream at the first Deflate byte.</summary>
@@ -395,7 +375,6 @@ internal static class GZipContent {
         return new GZipReadResult(first!.FileName, first.ModificationTime, members, total);
     }
 
-
     private static int ReadFully(Stream source, byte[] buffer) {
         int total = 0, read;
         while (total < buffer.Length && (read = source.Read(buffer, total, buffer.Length - total)) > 0) total += read;
@@ -403,16 +382,13 @@ internal static class GZipContent {
     }
 }
 
-internal sealed class GZipWriteStream : Stream {
-    private readonly Stream _destination;
-    private readonly bool _leaveOpen;
+internal sealed class GZipWriteStream : Compression.CompressionWriteStream {
     private readonly ArchiveDeflateEncoder _encoder;
     private uint _crc = OfficeCrc32.Begin();
     private long _length;
-    private bool _closed;
 
-    internal GZipWriteStream(Stream destination, GZipWriterOptions options, bool leaveOpen) {
-        _destination = destination; _leaveOpen = leaveOpen;
+    internal GZipWriteStream(Stream destination, GZipWriterOptions options, bool leaveOpen)
+        : base("gzip", destination, leaveOpen) {
         byte[]? name = null;
         if (options.FileName != null) {
             if (options.FileName.Length == 0 || options.FileName.Any(character => character == 0 || character > 0xff))
@@ -428,35 +404,14 @@ internal sealed class GZipWriteStream : Stream {
         _encoder = new ArchiveDeflateEncoder(destination, options.CompressionLevel);
     }
 
-    public override bool CanRead => false;
-    public override bool CanSeek => false;
-    public override bool CanWrite => !_closed;
-    public override long Length => throw new NotSupportedException();
-    public override long Position { get => _length; set => throw new NotSupportedException(); }
-    public override void Flush() { }
-    public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-    public override void SetLength(long value) => throw new NotSupportedException();
-    public override void Write(byte[] buffer, int offset, int count) {
-        if (_closed) throw new ObjectDisposedException(nameof(GZipWriteStream));
-        ArgumentNullException.ThrowIfNull(buffer);
-        if (offset < 0 || count < 0 || offset > buffer.Length - count) throw new ArgumentOutOfRangeException(nameof(count));
-        if (count == 0) return;
+    protected override void WriteCore(byte[] buffer, int offset, int count) {
         _crc = OfficeCrc32.Append(_crc, buffer, offset, count);
         _length += count;
         _encoder.Write(buffer, offset, count);
     }
-    protected override void Dispose(bool disposing) {
-        if (disposing && !_closed) {
-            _closed = true;
-            try {
-                _encoder.Finish();
-                new LittleEndianWriter().UInt32(OfficeCrc32.Complete(_crc)).UInt32(unchecked((uint)_length)).WriteTo(_destination);
-                _destination.Flush();
-            } finally {
-                if (!_leaveOpen) _destination.Dispose();
-            }
-        }
-        base.Dispose(disposing);
+
+    protected override void FinishCore() {
+        _encoder.Finish();
+        new LittleEndianWriter().UInt32(OfficeCrc32.Complete(_crc)).UInt32(unchecked((uint)_length)).WriteTo(Destination);
     }
 }

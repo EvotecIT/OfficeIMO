@@ -1,7 +1,9 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Reads one indexed RFC message across linked DBX fragments without owning the database stream.</summary>
-internal sealed class DbxMessageStream : Stream {
+internal sealed class DbxMessageStream : OfficeForwardReadStream {
     private readonly DbxDatabase _database;
     private readonly EmailStoreReaderOptions _options;
     private readonly CancellationToken _cancellationToken;
@@ -21,12 +23,6 @@ internal sealed class DbxMessageStream : Stream {
         _cancellationToken = cancellationToken;
     }
 
-    public override bool CanRead => true;
-    public override bool CanSeek => false;
-    public override bool CanWrite => false;
-    public override long Length => throw new NotSupportedException();
-    public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
-
     public override int Read(byte[] buffer, int offset, int count) {
         if (buffer == null) throw new ArgumentNullException(nameof(buffer));
         if (offset < 0 || count < 0 || offset > buffer.Length - count) throw new ArgumentOutOfRangeException();
@@ -42,11 +38,6 @@ internal sealed class DbxMessageStream : Stream {
         _remaining -= read;
         return read;
     }
-
-    public override void Flush() { }
-    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-    public override void SetLength(long value) => throw new NotSupportedException();
-    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
 
     private void OpenFragment() {
         uint address = _nextFragment;

@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Puts the stored header fields and MIME parts of a note back together as an RFC message.</summary>
@@ -213,16 +215,8 @@ internal sealed class NsfMimeWriter {
         internal string FileName(byte[] bytes) => NsfText.Decode(bytes, Headers + HeadersLength, DataLength).TrimEnd('\n');
     }
 
-    private abstract class OutputStream : Stream {
-        public override bool CanRead => false;
-        public override bool CanSeek => false;
-        public override bool CanWrite => true;
-        public override long Length => throw new NotSupportedException();
-        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+    private abstract class OutputStream : OfficeForwardWriteStream {
         public override void Flush() { }
-        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
     }
 
     private sealed class LimitedOutput : OutputStream {

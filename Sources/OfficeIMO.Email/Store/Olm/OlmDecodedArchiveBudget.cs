@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Counts bytes actually produced by OLM ZIP decompression.</summary>
@@ -29,7 +31,7 @@ internal sealed class OlmDecodedArchiveBudget {
 }
 
 /// <summary>Bounds one decoded ZIP entry while charging a read-wide aggregate budget.</summary>
-internal sealed class OlmDecodedEntryStream : Stream {
+internal sealed class OlmDecodedEntryStream : OfficeForwardReadStream {
     private readonly Stream _inner;
     private readonly long _maximumBytes;
     private readonly string _limitName;
@@ -46,9 +48,6 @@ internal sealed class OlmDecodedEntryStream : Stream {
     }
 
     public override bool CanRead => _inner.CanRead;
-    public override bool CanSeek => false;
-    public override bool CanWrite => false;
-    public override long Length => throw new NotSupportedException();
     public override long Position {
         get => _decodedBytes;
         set => throw new NotSupportedException();
@@ -82,9 +81,4 @@ internal sealed class OlmDecodedEntryStream : Stream {
         _aggregateBudget.Add(bytes);
         return bytes;
     }
-
-    public override void Flush() => throw new NotSupportedException();
-    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-    public override void SetLength(long value) => throw new NotSupportedException();
-    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
 }

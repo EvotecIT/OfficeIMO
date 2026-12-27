@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -86,7 +87,7 @@ internal sealed class PackageHash {
 }
 
 /// <summary>Reads one member and checks its declared digest once the last byte was returned.</summary>
-internal sealed class PackageHashReadStream : Stream {
+internal sealed class PackageHashReadStream : OfficeForwardReadStream {
     private readonly Stream _source;
     private readonly PackageHash _expected;
     private readonly string _name;
@@ -118,15 +119,8 @@ internal sealed class PackageHashReadStream : Stream {
         if (hash != null && !_expected.Matches(hash)) throw _expected.Mismatch("The member " + _name);
     }
 
-    public override bool CanRead => true;
-    public override bool CanSeek => false;
-    public override bool CanWrite => false;
     public override long Length => _length;
     public override long Position { get => _position; set => throw new NotSupportedException(); }
-    public override void Flush() { }
-    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-    public override void SetLength(long value) => throw new NotSupportedException();
-    public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
 
     protected override void Dispose(bool disposing) {
         if (disposing) { _hash?.Dispose(); _source.Dispose(); }

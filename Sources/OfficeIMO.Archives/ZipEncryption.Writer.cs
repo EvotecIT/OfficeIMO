@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -37,7 +38,7 @@ internal static partial class ZipEncryption {
     }
 
     /// <summary>Encrypts what it is given with traditional PKWARE encryption.</summary>
-    internal sealed class ZipCryptoOutput : Stream {
+    internal sealed class ZipCryptoOutput : OfficeForwardWriteStream {
         private readonly Stream _inner;
         private readonly byte[] _buffer = new byte[65536];
         private ZipCryptoKeys _keys;
@@ -65,19 +66,11 @@ internal static partial class ZipEncryption {
             }
         }
 
-        public override bool CanRead => false;
-        public override bool CanSeek => false;
-        public override bool CanWrite => true;
-        public override long Length => throw new NotSupportedException();
-        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
         public override void Flush() => _inner.Flush();
-        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
     }
 
     /// <summary>Writes one AE-2 member as a random salt, password verifier, ciphertext and truncated HMAC.</summary>
-    internal sealed class WinZipAesOutput : Stream {
+    internal sealed class WinZipAesOutput : OfficeForwardWriteStream {
         private const int KeyLength = 32;
         private readonly Stream _inner;
         private readonly WinZipAesCounter _cipher;
@@ -130,15 +123,8 @@ internal static partial class ZipEncryption {
             }
         }
 
-        public override bool CanRead => false;
-        public override bool CanSeek => false;
         public override bool CanWrite => !_finished;
-        public override long Length => throw new NotSupportedException();
-        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
         public override void Flush() => _inner.Flush();
-        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-        public override void SetLength(long value) => throw new NotSupportedException();
         protected override void Dispose(bool disposing) {
             if (disposing) {
                 _finished = true;

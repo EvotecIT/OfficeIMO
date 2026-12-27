@@ -176,9 +176,9 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
     public void Add(ArchiveWriteEntry entry, CancellationToken cancellationToken = default) {
         CheckEntry(entry);
         ArchiveWriteEntry written = entry;
-        CountingStream? counter = null;
+        CountingReadStream? counter = null;
         if (_settings.Progress != null && entry.Kind == ArchiveEntryKind.File && entry.KnownLength == null)
-            written = entry.WithContent(() => counter = new CountingStream(entry.OpenContent()));
+            written = entry.WithContent(() => counter = new CountingReadStream(entry.OpenContent()));
         try {
             AddCore(written, cancellationToken);
             _entries++;
@@ -203,7 +203,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
                 using (Stream content = entry.OpenContent()) await content.CopyToAsync(staged, 81920, cancellationToken).ConfigureAwait(false);
                 staged.Position = 0;
                 ArchiveSpillStream ready = staged;
-                written = entry.WithContent(() => new NonClosingStream(ready));
+                written = entry.WithContent(() => new ArchiveReadOnlyStream(ready, leaveOpen: true));
             }
             ArchiveOutputStream? output = _output;
             output?.BeginBuffering();
@@ -223,7 +223,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
     }
 
     /// <summary>Completes the archive and publishes a file destination. Dispose also completes it unless an earlier call failed or was cancelled.</summary>
-    /// <param name="cancellationToken">Cancels before the remaining bytes are written.</param>
+    /// <param name="cancellationToken">Cancels the remaining work. The archive is then incomplete and can't be finished.</param>
     /// <returns>The format written, the number of entries and, for a file destination, the published files: the archive
     /// or its volumes in order. Calling it again returns the same report.</returns>
     public OfficeConversionReport Complete(CancellationToken cancellationToken = default) {
@@ -231,7 +231,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
         ThrowIfClosed();
         try {
             cancellationToken.ThrowIfCancellationRequested();
-            FinishCore();
+            FinishCore(cancellationToken);
             _output?.Flush();
         } catch {
             Faulted = true;
@@ -251,7 +251,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
             ArchiveOutputStream? output = _output;
             output?.BeginBuffering();
             try {
-                FinishCore();
+                FinishCore(cancellationToken);
             } finally {
                 output?.EndBuffering();
             }
@@ -308,7 +308,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
 
     private protected abstract void AddCore(ArchiveWriteEntry entry, CancellationToken cancellationToken);
 
-    private protected abstract void FinishCore();
+    private protected abstract void FinishCore(CancellationToken cancellationToken);
 
     /// <summary>Whether the format writer stopped after a failed write, so it must not be finished.</summary>
     private protected abstract bool CoreFaulted { get; }
@@ -353,51 +353,18 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
         specific.Validate();
         return specific;
     }
+}
 
-    private sealed class CountingStream : Stream {
-        private readonly Stream _inner;
-        internal CountingStream(Stream inner) => _inner = inner;
-        internal long Count { get; private set; }
-        public override bool CanRead => _inner.CanRead;
-        public override bool CanSeek => _inner.CanSeek;
-        public override bool CanWrite => false;
-        public override long Length => _inner.Length;
-        public override long Position { get => _inner.Position; set => _inner.Position = value; }
-        public override void Flush() { }
-        public override int Read(byte[] buffer, int offset, int count) {
-            int read = _inner.Read(buffer, offset, count);
-            Count += read;
-            return read;
-        }
-        public override long Seek(long offset, SeekOrigin origin) => _inner.Seek(offset, origin);
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-        protected override void Dispose(bool disposing) {
-            if (disposing) _inner.Dispose();
-            base.Dispose(disposing);
-        }
-    }
-
-    private sealed class NonClosingStream : Stream {
-        private readonly Stream _inner;
-        internal NonClosingStream(Stream inner) => _inner = inner;
-        public override bool CanRead => true;
-        public override bool CanSeek => _inner.CanSeek;
-        public override bool CanWrite => false;
-        public override long Length => _inner.Length;
-        public override long Position { get => _inner.Position; set => _inner.Position = value; }
-        public override void Flush() { }
-        public override int Read(byte[] buffer, int offset, int count) => _inner.Read(buffer, offset, count);
-        public override long Seek(long offset, SeekOrigin origin) => _inner.Seek(offset, origin);
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-    }
+/// <summary>The content of an entry, which counts what is read of it.</summary>
+internal sealed class CountingReadStream(Stream inner) : ArchiveReadOnlyStream(inner) {
+    internal long Count { get; private set; }
+    protected override void OnRead(int count) => Count += count;
 }
 
 /// <summary>The destination as the format writers see it. Writes pass straight through, except during an asynchronous
 /// call, when they are collected (in memory up to 8 MiB, then in a private temporary file) and then written to the real
 /// destination asynchronously.</summary>
-internal sealed class ArchiveOutputStream : Stream {
+internal sealed class ArchiveOutputStream : OfficeForwardWriteStream {
     private readonly Stream _destination;
     private readonly bool _leaveOpen;
     private ArchiveSpillStream? _pending;
@@ -423,18 +390,11 @@ internal sealed class ArchiveOutputStream : Stream {
         }
     }
 
-    public override bool CanRead => false;
-    public override bool CanSeek => false;
-    public override bool CanWrite => true;
-    public override long Length => throw new NotSupportedException();
     public override long Position { get => _position; set => throw new NotSupportedException(); }
     public override void Flush() {
         if (!_buffering) _destination.Flush();
     }
     public override Task FlushAsync(CancellationToken cancellationToken) => _destination.FlushAsync(cancellationToken);
-    public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-    public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
-    public override void SetLength(long value) => throw new NotSupportedException();
     internal static OfficeLimitExceededException TooLarge(long maximum) =>
         new(OfficeLimitOwners.Output, nameof(OfficeOutputOptions.MaxOutputBytes), maximum, null, "The output is larger than MaxOutputBytes (" +
             maximum.ToString(System.Globalization.CultureInfo.InvariantCulture) + ") allows.");
@@ -450,182 +410,5 @@ internal sealed class ArchiveOutputStream : Stream {
             if (!_leaveOpen) _destination.Dispose();
         }
         base.Dispose(disposing);
-    }
-}
-
-/// <summary>Collects entries for writers that need the whole member list before writing, then writes them at Complete.
-/// File content is copied when it is added into one shared staging store, kept in memory up to 8 MiB in total and then
-/// moved to a single private temporary file, so many added files never hold more than that in memory. An entry that
-/// fails or is cancelled while it is added faults the writer, and disposal then releases resources without writing.</summary>
-internal sealed class ArchiveWriteBuffer {
-    private readonly List<ArchiveWriteEntry> _entries = new();
-    private readonly ArchiveSpillStream _store = new();
-    private readonly Stream _destination;
-    private readonly bool _leaveOpen;
-    private readonly Action<Stream, IReadOnlyList<ArchiveWriteEntry>> _write;
-    private readonly Action<long, long>? _checkSizes;
-    private long _copiedBytes, _largestFile;
-    private byte[] _copyBuffer = Array.Empty<byte>();
-    private bool _finished, _faulted, _disposed;
-
-    /// <param name="destination">The archive destination.</param>
-    /// <param name="leaveOpen">Whether disposal leaves the destination open.</param>
-    /// <param name="write">Writes the collected entries at Complete.</param>
-    /// <param name="checkSizes">Receives the entry's copied length and the total copied so far after each block, and
-    /// throws when the format cannot hold them, so an oversized source stops copying instead of filling temporary
-    /// storage before Complete rejects it.</param>
-    internal ArchiveWriteBuffer(Stream destination, bool leaveOpen, Action<Stream, IReadOnlyList<ArchiveWriteEntry>> write,
-        Action<long, long>? checkSizes = null) {
-        ArgumentNullException.ThrowIfNull(destination);
-        if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
-        _destination = destination; _leaveOpen = leaveOpen; _write = write; _checkSizes = checkSizes;
-    }
-
-    /// <summary>Accepts an entry, copying file content now so the source can be released before Complete. A failed or
-    /// cancelled copy faults the writer, so disposal does not publish an archive without that entry.</summary>
-    internal void Add(ArchiveWriteEntry entry, CancellationToken token) {
-        ThrowIfUnavailable();
-        ArgumentNullException.ThrowIfNull(entry);
-        if (entry.Kind != ArchiveEntryKind.File) {
-            Stage(token, () => entry);
-            return;
-        }
-        if (entry.Content is { } bytes) {
-            Stage(token, () => entry.WithContent(Copy(bytes, token)));
-            return;
-        }
-        Stage(token, () => {
-            using Stream content = entry.OpenContent();
-            return entry.WithContent(Copy(entry.Path, content, token));
-        });
-    }
-
-    internal void AddFile(string path, Stream content, DateTimeOffset? lastWriteTime, CancellationToken token) {
-        ThrowIfUnavailable();
-        ArgumentNullException.ThrowIfNull(path);
-        ArgumentNullException.ThrowIfNull(content);
-        Stage(token, () => ArchiveWriteEntry.File(path, Copy(path, content, token), lastWriteTime));
-    }
-
-    private void Stage(CancellationToken token, Func<ArchiveWriteEntry> stage) {
-        try {
-            token.ThrowIfCancellationRequested();
-            _entries.Add(stage());
-        } catch {
-            _faulted = true;
-            throw;
-        }
-    }
-
-    /// <summary>The most content that groups of up to <paramref name="limit"/> bytes can hold; a larger file is a group of its own.</summary>
-    internal long LargestGroup(long limit) => Math.Min(_copiedBytes, Math.Max(limit, _largestFile));
-
-    private const int CopyBytes = 81920;
-
-    private Func<Stream> Copy(byte[] content, CancellationToken token) {
-        _checkSizes?.Invoke(content.LongLength, checked(_copiedBytes + content.LongLength));
-        long start = _store.Seek(0, SeekOrigin.End);
-        for (int offset = 0, count; offset < content.Length; offset += count) {
-            token.ThrowIfCancellationRequested();
-            count = Math.Min(CopyBytes, content.Length - offset);
-            _store.Write(content, offset, count);
-        }
-        _copiedBytes += content.LongLength;
-        return Staged(start, content.LongLength);
-    }
-
-    /// <summary>Copies content into the private store and returns a factory that reads it back.</summary>
-    private Func<Stream> Copy(string path, Stream content, CancellationToken token) {
-        if (_checkSizes != null && content.CanSeek) {
-            long remaining = content.Length - content.Position;
-            if (remaining < 0) throw new IOException("An archive member starts beyond the end of its stream: " + path);
-            _checkSizes(remaining, checked(_copiedBytes + remaining));
-        }
-        long start = _store.Seek(0, SeekOrigin.End);
-        if (_copyBuffer.Length == 0) _copyBuffer = new byte[CopyBytes];
-        byte[] buffer = _copyBuffer;
-        int read;
-        long length = 0;
-        while ((read = content.Read(buffer, 0, buffer.Length)) > 0) {
-            token.ThrowIfCancellationRequested();
-            length += read;
-            _copiedBytes += read;
-            _checkSizes?.Invoke(length, _copiedBytes);
-            _store.Write(buffer, 0, read);
-        }
-        token.ThrowIfCancellationRequested();
-        return Staged(start, length);
-    }
-
-    private Func<Stream> Staged(long start, long length) {
-        _largestFile = Math.Max(_largestFile, length);
-        return () => new StagedReadStream(_store, start, length);
-    }
-
-    internal bool Faulted => _faulted;
-
-    internal void Finish() {
-        if (_finished) return;
-        ThrowIfUnavailable();
-        try {
-            _write(_destination, _entries);
-            _destination.Flush();
-            _finished = true;
-        } catch {
-            _faulted = true;
-            throw;
-        }
-    }
-
-    /// <summary>Releases the staged content. The owning writer decides whether to finish first: an entry it refused
-    /// before staging must not be published as an archive without that entry.</summary>
-    internal void Dispose() {
-        if (_disposed) return;
-        _disposed = true;
-        try {
-            _store.Dispose();
-        } finally {
-            if (!_leaveOpen) _destination.Dispose();
-        }
-    }
-
-    private void ThrowIfUnavailable() {
-        if (_disposed) throw new ObjectDisposedException(nameof(ArchiveWriter));
-        if (_finished) throw new InvalidOperationException("The archive is already finished.");
-        if (_faulted) throw new InvalidOperationException("The archive cannot continue after a failed write.");
-    }
-
-    /// <summary>Reads one entry's range of the shared store, positioning the store before every read so entries can be
-    /// read in any order.</summary>
-    private sealed class StagedReadStream : Stream {
-        private readonly Stream _store;
-        private readonly long _start;
-        private readonly long _length;
-        private long _position;
-        internal StagedReadStream(Stream store, long start, long length) { _store = store; _start = start; _length = length; }
-        public override bool CanRead => true;
-        public override bool CanSeek => true;
-        public override bool CanWrite => false;
-        public override long Length => _length;
-        public override long Position {
-            get => _position;
-            set => _position = value >= 0 ? value : throw new ArgumentOutOfRangeException(nameof(value));
-        }
-        public override int Read(byte[] buffer, int offset, int count) {
-            long remaining = _length - _position;
-            if (remaining <= 0 || count == 0) return 0;
-            _store.Position = _start + _position;
-            int read = _store.Read(buffer, offset, (int)Math.Min(count, remaining));
-            _position += read;
-            return read;
-        }
-        public override long Seek(long offset, SeekOrigin origin) => Position = origin switch {
-            SeekOrigin.Begin => offset,
-            SeekOrigin.Current => _position + offset,
-            _ => _length + offset
-        };
-        public override void Flush() { }
-        public override void SetLength(long value) => throw new NotSupportedException();
-        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 }
