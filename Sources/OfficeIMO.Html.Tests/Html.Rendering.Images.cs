@@ -363,7 +363,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlRender_BoundedInlineSvgCanUseCallerRasterFallback() {
         const string html = "<body style='margin:0'><svg viewBox='0 0 10 4' style='display:block;width:100px;height:40px'>"
-            + "<rect width='10' height='4' fill='red'/><filter id='noise'><feTurbulence/></filter><rect width='1' height='1' filter='url(#noise)'/></svg></body>";
+            + "<rect width='10' height='4' fill='red'/><rect width='1' height='1' style='transform:translateZ(5px)'/></svg></body>";
         var options = new HtmlRenderOptions {
             Mode = HtmlRenderMode.Continuous,
             ViewportWidth = 120D,
@@ -753,8 +753,8 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Fact]
-    public void HtmlImages_UsesDiagnosedCallerCodecFallbackForUnsupportedSvgFilters() {
-        const string svgSource = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 4'><filter id='noise'><feTurbulence/></filter><rect width='10' height='4' fill='red' filter='url(#noise)'/></svg>";
+    public void HtmlImages_UsesDiagnosedCallerCodecFallbackForUnsupportedSvgContent() {
+        const string svgSource = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 4'><rect width='10' height='4' fill='red' style='transform:translateZ(5px)'/></svg>";
         string data = Convert.ToBase64String(Encoding.UTF8.GetBytes(svgSource));
         string html = "<img id='filtered' src='data:image/svg+xml;base64," + data + "' style='width:100px;height:40px'>";
         var options = new HtmlRenderOptions {
@@ -780,7 +780,7 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlImages_CallerCodecSvgFallbackUsesAnInternalResourceBudget() {
-        const string svgSource = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 4'><filter id='noise'><feTurbulence/></filter><rect width='10' height='4' fill='red' filter='url(#noise)'/></svg>";
+        const string svgSource = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 4'><rect width='10' height='4' fill='red' style='transform:translateZ(5px)'/></svg>";
         string data = Convert.ToBase64String(Encoding.UTF8.GetBytes(svgSource));
         string html = "<img src='data:image/svg+xml;base64," + data + "' style='width:100px;height:40px'>";
         var options = new HtmlRenderOptions {

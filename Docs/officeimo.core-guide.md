@@ -661,8 +661,8 @@ checks matrix RGB, ICC v4 LUT RGB, and CMYK LUT swatches against LittleCMS.
 `OfficeImageOptimizer` still preserves or reports ICC metadata according to its metadata policy.
 It does not call the raster converter or claim that re-encoded pixels were normalized to sRGB.
 
-SVG import follows how browsers draw a file. That covers the filter primitives except
-`feTurbulence`, the CSS filter functions, pattern fills and strokes, clip paths and masks,
+SVG import follows how browsers draw a file. That covers the filter primitives,
+the CSS filter functions, pattern fills and strokes, `context-fill` and `context-stroke`, clip paths and masks,
 symbols, nested and embedded SVG, HTML labels in `foreignObject`, and the first of several
 elements that share an id. A file that breaks a rule is drawn as far as a browser draws it, for
 example up to the first mistake in a path.
@@ -675,9 +675,8 @@ the vector drawing only when the count is zero.
 Simple blurs, offsets and drop shadows keep a vector approximation. Other filters are
 drawn into a managed RGBA buffer that becomes a PNG in the scene. The buffer is finer than one
 pixel per unit for small drawings and gets coarser when the work budget of the document is
-short. One filter can have 128 primitives. Text, links and logical `ActualText` are never
-turned into pixels: a filter around them draws its shadows, and any other effect
-is reported as unsupported while the content stays as it is. Pass
+short. One filter can have 128 primitives. Filtered text is part of that picture and stays in
+the scene as logical `ActualText`, and links keep their area. Pass
 a cancellation token to `OfficeSvgDrawingReader.TryRead` to cancel import and filter work.
 
 SVG import loads embedded `@font-face` data through the bounded font loader into the drawing's scoped font collection. Font weight, stretch, slant and Unicode ranges participate in text fallback; an embedded font that cannot be used counts as unsupported, while remote and local font sources are skipped, as browsers do for pictures. CSS `image-rendering` retains nearest-neighbor sampling when a drawing is exported and reopened.

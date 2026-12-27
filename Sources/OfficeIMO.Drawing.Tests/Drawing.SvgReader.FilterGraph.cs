@@ -174,16 +174,17 @@ public partial class DrawingTests {
     }
 
     [Fact]
-    public void SvgFilterGraphDoesNotRasterizeSearchableTextOrNestedLinks() {
+    public void FilteredContentKeepsItsTextAndLinks() {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30'><defs>"
             + "<filter id='f'><feColorMatrix/></filter></defs><g filter='url(#f)'>"
             + "<text x='5' y='15'>Searchable label</text><a href='https://example.test/kept'>"
             + "<rect x='60' y='2' width='5' height='5'/></a></g></svg>";
         Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
-        Assert.Equal(1, unsupported);
+        Assert.Equal(0, unsupported);
         Assert.Contains("Searchable label", OfficeDrawingSvgExporter.ToSvg(drawing!), StringComparison.Ordinal);
-        Assert.Single(FilterGraphElements(drawing!).OfType<OfficeDrawingLink>());
-        Assert.Empty(FilterGraphElements(drawing!).OfType<OfficeDrawingImage>());
+        OfficeDrawingLink link = Assert.Single(FilterGraphElements(drawing!).OfType<OfficeDrawingLink>());
+        Assert.Equal(60D, link.X, 1);
+        Assert.Single(FilterGraphElements(drawing!).OfType<OfficeDrawingImage>());
     }
 
     [Fact]

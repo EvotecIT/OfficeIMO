@@ -308,6 +308,7 @@ public static partial class OfficeSvgDrawingReader {
             if (HasUnknownLayout(name, display, css)) Unsupported++;
             if (Read(css, "position") is "absolute" or "fixed") return null;
             ApplyTextStyle(css, ref style);
+            if (HasUndrawnPaint(element, css, style)) Unsupported++;
             double fontSize = style.Paint.FontSize;
             var box = new SvgHtmlBox { Hidden = style.Hidden };
             ReadEdges(css, "margin", fontSize, available, ref box.MarginTop, ref box.MarginRight, ref box.MarginBottom, ref box.MarginLeft, out box.AutoMargins);
@@ -351,16 +352,26 @@ public static partial class OfficeSvgDrawingReader {
             name is "table" or "img" or "picture" or "svg" or "canvas" or "video" or "audio" or "iframe" or "object" or "embed" or
                 "input" or "textarea" or "select" or "button" or "progress" or "meter" or "math" or "details" or "fieldset" ||
             display.EndsWith("grid", StringComparison.Ordinal) || Read(css, "position") is "absolute" or "fixed" ||
-            Read(css, "float") is "left" or "right" || Read(css, "transform") is not ("" or "none") ||
-            HasPicture(Read(css, "background")) || HasPicture(Read(css, "background-image")) ||
-            UndrawnStyles.Any(property => Read(css, property) is not ("" or "0" or "0px" or "none" or "normal" or "initial" or "inherit" or "unset")) ||
-            Read(css, "border").Split(' ').Any(part => part is "dashed" or "dotted" or "double" or "groove" or "ridge" or "inset" or "outset") ||
-            Read(css, "border-radius") is not ("" or "0" or "0px") && (css.ContainsKey("background-color") || css.ContainsKey("border"));
+            Read(css, "float") is "left" or "right" || HasAny(css, UnknownLayoutStyles);
 
-        private static readonly string[] UndrawnStyles = {
-            "box-shadow", "text-shadow", "text-transform", "text-indent", "word-spacing", "filter", "clip-path", "mask",
-            "border-top", "border-right", "border-bottom", "border-left", "gap", "column-count"
+        /// <summary>Whether a box looks different in a way that is not drawn here. Content that stays hidden does not.</summary>
+        private static bool HasUndrawnPaint(XElement element, Dictionary<string, string> css, SvgHtmlStyle style) {
+            if (style.Transparent) return false;
+            if (!style.Invisible && (HasPicture(Read(css, "background")) || HasPicture(Read(css, "background-image")) ||
+                HasAny(css, "box-shadow") ||
+                Read(css, "border").Split(' ').Any(part => part is "dashed" or "dotted" or "double" or "groove" or "ridge" or "inset" or "outset") ||
+                Read(css, "border-radius") is not ("" or "0" or "0px") && (css.ContainsKey("background-color") || css.ContainsKey("border")))) return true;
+            // These also change the content, which can be visible inside a hidden box.
+            return HasAny(css, "transform", "text-shadow", "filter", "clip-path", "mask") && (!style.Invisible || element.Descendants().Any(child =>
+                (child.Attribute("style")?.Value ?? string.Empty).IndexOf("visibility", StringComparison.OrdinalIgnoreCase) >= 0));
+        }
+
+        private static readonly string[] UnknownLayoutStyles = {
+            "text-transform", "text-indent", "word-spacing", "border-top", "border-right", "border-bottom", "border-left", "gap", "column-count"
         };
+
+        private static bool HasAny(Dictionary<string, string> css, params string[] properties) =>
+            properties.Any(property => Read(css, property) is not ("" or "0" or "0px" or "none" or "normal" or "initial" or "inherit" or "unset"));
 
         private static bool TryReadBackground(Dictionary<string, string> css, SvgHtmlStyle style, out OfficeColor fill) {
             fill = style.Paint.Color;
@@ -538,6 +549,7 @@ public static partial class OfficeSvgDrawingReader {
             SvgHtmlStyle style = inherited;
             ApplyElementDefaults(element, name, ref style, css);
             ApplyTextStyle(css, ref style);
+            if (HasUndrawnPaint(element, css, style)) Unsupported++;
             if (css.TryGetValue("border", out string? border)) {
                 // Borders are drawn around boxes, not around parts of a line.
                 var edge = new SvgHtmlBox();

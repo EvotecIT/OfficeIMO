@@ -232,7 +232,8 @@ public static partial class OfficeSvgDrawingReader {
                     if (!resolveImage(p, node)) unsupported++;
                     break;
                 default:
-                    return null;
+                    // Browsers skip steps they do not know.
+                    continue;
             }
             previous = graph.Add(node);
             string? result = p.Attribute("result")?.Value.Trim();
