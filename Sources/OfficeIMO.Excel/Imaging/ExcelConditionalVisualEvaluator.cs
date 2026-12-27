@@ -856,9 +856,8 @@ namespace OfficeIMO.Excel {
             }
             if (!TryResolveCellReference(cell, ruleRange, normalized, out int row, out int column)) return false;
             if (TryGetCellNumericValue(sheet, row, column, out value)) return true;
-            // Excel reads zero from an empty cell.
-            ExcelCellData data = sheet.GetCellValueSnapshot(row, column);
-            return data.Value == null && string.IsNullOrEmpty(data.CachedText);
+            // Excel reads zero from an empty cell. The result of a formula without a saved one is not known.
+            return sheet.GetCellValueSnapshot(row, column).IsBlank;
         }
 
         private static bool TryResolveCellReference(ExcelVisualCell cell, string ruleRange, string reference, out int row, out int column) {

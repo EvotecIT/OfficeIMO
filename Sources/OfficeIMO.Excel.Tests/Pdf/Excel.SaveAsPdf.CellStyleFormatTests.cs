@@ -339,6 +339,9 @@ public partial class Excel {
         // Excel fills these empty cells: one counts as zero, and the other rule, which cannot be evaluated, always holds.
         sheet.Range("B2").ConditionalFormat().Formula("B2<5", fillColor: OfficeColor.Lime);
         sheet.Range("B3").ConditionalFormat().Formula("TRUE", fillColor: OfficeColor.Blue);
+        // A formula without a saved result is not empty.
+        sheet.Cell(1, 4).Formula("5+5");
+        sheet.Range("C1").ConditionalFormat().Formula("D1<5", fillColor: OfficeColor.Lime);
 
         var options = new ExcelPdfExportOptions { IncludeSheetHeadings = false, HeaderRowCount = 0 };
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
@@ -349,7 +352,7 @@ public partial class Excel {
         Assert.Contains("Bold", red.FontName);
         Assert.Single(pdf.GetPage(1).Paths, path => path.IsFilled && path.FillColor!.ToRGBValues() is (0d, 1d, 0d));
         string[] lost = result.Warnings.Where(warning => warning.Code.Contains("CONDITIONAL", StringComparison.OrdinalIgnoreCase)).Select(warning => warning.Message).ToArray();
-        Assert.Equal(new[] { "Rules!B1.", "Rules!B3." }, lost.Select(message => message.Substring(message.LastIndexOf(' ') + 1)).OrderBy(place => place, StringComparer.Ordinal));
+        Assert.Equal(new[] { "Rules!B1.", "Rules!B3.", "Rules!C1." }, lost.Select(message => message.Substring(message.LastIndexOf(' ') + 1)).OrderBy(place => place, StringComparer.Ordinal));
     }
 
     [Fact]
