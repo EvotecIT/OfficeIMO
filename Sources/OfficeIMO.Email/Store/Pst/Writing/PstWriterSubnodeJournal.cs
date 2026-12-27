@@ -17,9 +17,9 @@ internal sealed class PstWriterSubnodeJournal : IDisposable {
         if (_records.Length > 0 && value.Nid <= _lastNid) {
             throw new InvalidDataException("PST subnode journal entries must have unique ascending NIDs.");
         }
-        PstBinary.WriteUInt32(_record, 0, value.Nid);
-        PstBinary.WriteUInt64(_record, 4, value.DataBid);
-        PstBinary.WriteUInt64(_record, 12, value.SubnodeBid);
+        EmailBinary.WriteUInt32(_record, 0, value.Nid);
+        EmailBinary.WriteUInt64(_record, 4, value.DataBid);
+        EmailBinary.WriteUInt64(_record, 12, value.SubnodeBid);
         _records.WriteRecord(_records.Length, _record);
         _lastNid = value.Nid;
     }
@@ -27,8 +27,8 @@ internal sealed class PstWriterSubnodeJournal : IDisposable {
     internal IEnumerable<PstWriterSubnode> ReadAll() {
         for (long offset = 0; offset < _records.Length; offset += RecordLength) {
             _records.ReadRecord(offset, _record);
-            yield return new PstWriterSubnode(PstBinary.UInt32(_record, 0),
-                PstBinary.UInt64(_record, 4), PstBinary.UInt64(_record, 12));
+            yield return new PstWriterSubnode(EmailBinary.ReadUInt32(_record, 0),
+                EmailBinary.ReadUInt64(_record, 4), EmailBinary.ReadUInt64(_record, 12));
         }
     }
 

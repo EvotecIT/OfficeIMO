@@ -125,8 +125,8 @@ public sealed class EmailTnefTests {
     [InlineData(2, -1, true)]
     public void ReadsTheAttachmentRenditionPositionOrReportsItsOmission(int length, int position, bool omitted) {
         byte[] rendition = new byte[14];
-        MsgBinary.WriteUInt16(rendition, 0, 1);
-        MsgBinary.WriteUInt32(rendition, 2, 42);
+        EmailBinary.WriteUInt16(rendition, 0, 1);
+        EmailBinary.WriteUInt32(rendition, 2, 42);
         using var stream = new MemoryStream();
         using (var wire = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true)) {
             wire.Write(TnefConstants.Signature);
@@ -248,7 +248,7 @@ public sealed class EmailTnefTests {
     [Fact]
     public void RejectsMalformedMapiAttributesBeforeRetainingRawPayload() {
         byte[] malformedProperties = new byte[4096];
-        MsgBinary.WriteUInt32(malformedProperties, 0, 1);
+        EmailBinary.WriteUInt32(malformedProperties, 0, 1);
         using var stream = new MemoryStream();
         using (var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true)) {
             writer.Write(TnefConstants.Signature);
@@ -468,7 +468,7 @@ public sealed class EmailTnefTests {
     [Fact]
     public void DecodesTopLevelTnefAttributesUsingTheNumericCodePage() {
         byte[] codePage = new byte[8];
-        MsgBinary.WriteUInt32(codePage, 0, 932);
+        EmailBinary.WriteUInt32(codePage, 0, 932);
         byte[] subject = MsgValueWriter.EncodeString8("日本\0", 932);
         using var stream = new MemoryStream();
         using (var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true)) {
@@ -551,7 +551,7 @@ public sealed class EmailTnefTests {
 
     private static byte[] CreateTnefWithMapiAttachment(byte[] payload) {
         byte[] rendition = new byte[14];
-        MsgBinary.WriteUInt16(rendition, 0, 1);
+        EmailBinary.WriteUInt16(rendition, 0, 1);
         byte[] properties = TnefMapiCodec.WriteProperties(new[] {
             new MapiProperty(0x3701, MapiPropertyType.Binary, payload),
             new MapiProperty(0x3705, MapiPropertyType.Integer32, 1)

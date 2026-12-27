@@ -222,11 +222,6 @@ public sealed partial class OutlookRecurrence {
         _dirty = false;
     }
 
-    internal void ResetDecodedValues() {
-        _deletedOccurrenceDates.ClearWithoutTracking();
-        _exceptions.ClearWithoutTracking();
-    }
-
     /// <summary>Copies the pattern as it is defined now, without the original state and changed or deleted occurrences.</summary>
     internal OutlookRecurrence CloneWithoutExceptions() => new OutlookRecurrence {
         Frequency = Frequency, PatternKind = PatternKind, Interval = Interval, Start = Start, Duration = Duration, DaysOfWeek = DaysOfWeek,

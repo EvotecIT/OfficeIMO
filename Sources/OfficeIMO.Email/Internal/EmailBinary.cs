@@ -2,7 +2,8 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Email;
 
-internal static class MsgBinary {
+/// <summary>Reads and writes the little-endian values of the Outlook formats.</summary>
+internal static class EmailBinary {
     internal static ushort ReadUInt16(byte[] bytes, int offset) {
         Ensure(bytes, offset, 2);
         return (ushort)(bytes[offset] | (bytes[offset + 1] << 8));
@@ -49,7 +50,7 @@ internal static class MsgBinary {
         return OfficeCompoundFileReader.ReadUtf16(bytes, 0, length);
     }
 
-    internal static void WriteUInt16(byte[] bytes, int offset, ushort value) {
+    internal static void WriteUInt16(byte[] bytes, int offset, int value) {
         Ensure(bytes, offset, 2);
         bytes[offset] = (byte)value;
         bytes[offset + 1] = (byte)(value >> 8);
@@ -68,11 +69,21 @@ internal static class MsgBinary {
         WriteUInt32(bytes, offset + 4, unchecked((uint)(value >> 32)));
     }
 
+    internal static void WriteUInt16(Stream output, int value) {
+        output.WriteByte((byte)value);
+        output.WriteByte((byte)(value >> 8));
+    }
+
+    internal static void WriteUInt32(Stream output, uint value) {
+        WriteUInt16(output, unchecked((ushort)value));
+        WriteUInt16(output, unchecked((ushort)(value >> 16)));
+    }
+
     internal static string CombinePath(string prefix, string name) {
         return string.IsNullOrEmpty(prefix) ? name : string.Concat(prefix, "/", name);
     }
 
     private static void Ensure(byte[] bytes, int offset, int count) {
-        if (offset < 0 || count < 0 || offset > bytes.Length - count) throw new InvalidDataException("Unexpected end of MSG data.");
+        if (offset < 0 || count < 0 || offset > bytes.Length - count) throw new InvalidDataException("A structure ends before its last field.");
     }
 }

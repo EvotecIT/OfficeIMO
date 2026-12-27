@@ -125,7 +125,7 @@ internal sealed partial class PstNdbReader {
             int level;
             try {
                 if (_header.Variant == PstVariant.Unicode4K) {
-                    count = PstBinary.UInt16(page, metadataOffset);
+                    count = EmailBinary.ReadUInt16(page, metadataOffset);
                     entrySize = page[metadataOffset + 4];
                     level = page[metadataOffset + 5];
                 } else {
@@ -165,11 +165,11 @@ internal sealed partial class PstNdbReader {
                 for (int index = 0; index < count; index++) {
                     int entryOffset = checked(index * entrySize);
                     ulong childBid = _header.IsUnicode
-                        ? PstBinary.UInt64(page, entryOffset + keySize)
-                        : PstBinary.UInt32(page, entryOffset + keySize);
+                        ? EmailBinary.ReadUInt64(page, entryOffset + keySize)
+                        : EmailBinary.ReadUInt32(page, entryOffset + keySize);
                     ulong rawChildOffset = _header.IsUnicode
-                        ? PstBinary.UInt64(page, entryOffset + keySize + bidSize)
-                        : PstBinary.UInt32(page, entryOffset + keySize + bidSize);
+                        ? EmailBinary.ReadUInt64(page, entryOffset + keySize + bidSize)
+                        : EmailBinary.ReadUInt32(page, entryOffset + keySize + bidSize);
                     if (rawChildOffset > long.MaxValue) {
                         AddPageDiagnostic("EMAIL_STORE_PST_PAGE_CHILD_OFFSET",
                             "A PST B-tree child offset is outside the supported stream range.", offset);
@@ -213,17 +213,17 @@ internal sealed partial class PstNdbReader {
                     "A PST page has an unexpected or non-repeated page type.", offset);
                 valid = false;
             }
-            ushort actualSignature = PstBinary.UInt16(page, trailerOffset + 2);
+            ushort actualSignature = EmailBinary.ReadUInt16(page, trailerOffset + 2);
             int crcOffset = _header.Variant == PstVariant.Ansi
                 ? trailerOffset + 8
                 : trailerOffset + 4;
             int bidOffset = _header.Variant == PstVariant.Ansi
                 ? trailerOffset + 4
                 : trailerOffset + 8;
-            uint actualCrc = PstBinary.UInt32(page, crcOffset);
+            uint actualCrc = EmailBinary.ReadUInt32(page, crcOffset);
             ulong actualBid = _header.IsUnicode
-                ? PstBinary.UInt64(page, bidOffset)
-                : PstBinary.UInt32(page, bidOffset);
+                ? EmailBinary.ReadUInt64(page, bidOffset)
+                : EmailBinary.ReadUInt32(page, bidOffset);
             uint expectedCrc = PstCrc32.Compute(page, trailerOffset);
             if (actualCrc != expectedCrc) {
                 AddPageDiagnostic("EMAIL_STORE_PST_PAGE_CRC",
@@ -250,8 +250,8 @@ internal sealed partial class PstNdbReader {
             for (int index = 0; index < count; index++) {
                 int entryOffset = index * entrySize;
                 ulong key = keySize == 8
-                    ? PstBinary.UInt64(page, entryOffset)
-                    : PstBinary.UInt32(page, entryOffset);
+                    ? EmailBinary.ReadUInt64(page, entryOffset)
+                    : EmailBinary.ReadUInt32(page, entryOffset);
                 if (isBlockTree) key = PstBinary.NormalizeBid(key);
                 if (index > 0 && key <= previous) {
                     AddPageDiagnostic("EMAIL_STORE_PST_PAGE_KEY_ORDER",
@@ -269,15 +269,15 @@ internal sealed partial class PstNdbReader {
                 throw new InvalidDataException("A PST BBT leaf entry is truncated.");
             }
             ulong bid = _header.IsUnicode
-                ? PstBinary.UInt64(page, offset)
-                : PstBinary.UInt32(page, offset);
+                ? EmailBinary.ReadUInt64(page, offset)
+                : EmailBinary.ReadUInt32(page, offset);
             long blockOffset = _header.IsUnicode
-                ? checked((long)PstBinary.UInt64(page, offset + 8))
-                : PstBinary.UInt32(page, offset + 4);
-            int storedLength = PstBinary.UInt16(
+                ? checked((long)EmailBinary.ReadUInt64(page, offset + 8))
+                : EmailBinary.ReadUInt32(page, offset + 4);
+            int storedLength = EmailBinary.ReadUInt16(
                 page, offset + (_header.IsUnicode ? 16 : 8));
             int decodedLength = _header.Variant == PstVariant.Unicode4K
-                ? PstBinary.UInt16(page, offset + 18)
+                ? EmailBinary.ReadUInt16(page, offset + 18)
                 : storedLength;
             if (decodedLength <= 0) decodedLength = storedLength;
             return new PstBlockReference(bid, blockOffset, storedLength, decodedLength);
@@ -302,19 +302,19 @@ internal sealed partial class PstNdbReader {
                 long trailerPosition = checked(block.Offset + allocationLength - _header.BlockTrailerSize);
                 byte[] trailer = PstBinary.ReadAt(
                     _stream, trailerPosition, _header.BlockTrailerSize);
-                int storedLength = PstBinary.UInt16(trailer, 0);
-                ushort actualSignature = PstBinary.UInt16(trailer, 2);
-                uint actualCrc = PstBinary.UInt32(trailer, 4);
+                int storedLength = EmailBinary.ReadUInt16(trailer, 0);
+                ushort actualSignature = EmailBinary.ReadUInt16(trailer, 2);
+                uint actualCrc = EmailBinary.ReadUInt32(trailer, 4);
                 ulong actualBid = _header.IsUnicode
-                    ? PstBinary.UInt64(trailer, 8)
-                    : PstBinary.UInt32(trailer, 8);
+                    ? EmailBinary.ReadUInt64(trailer, 8)
+                    : EmailBinary.ReadUInt32(trailer, 8);
                 if (storedLength != block.DataLength) {
                     AddBlockDiagnostic("EMAIL_STORE_PST_BLOCK_LENGTH",
                         "A PST block trailer length does not match its BBT entry.", location);
                     invalid = true;
                 }
                 if (_header.Variant == PstVariant.Unicode4K &&
-                    PstBinary.UInt16(trailer, 18) != block.DecodedLength) {
+                    EmailBinary.ReadUInt16(trailer, 18) != block.DecodedLength) {
                     AddBlockDiagnostic("EMAIL_STORE_PST_BLOCK_DECODED_LENGTH",
                         "A 4K OST block trailer decoded length does not match its BBT entry.", location);
                     invalid = true;

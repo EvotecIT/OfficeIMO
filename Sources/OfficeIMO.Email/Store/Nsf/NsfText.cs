@@ -46,8 +46,8 @@ internal static class NsfText {
     internal static DateTimeOffset? DecodeTime(byte[] bytes, int offset, out bool isDamaged) {
         isDamaged = false;
         if (offset > bytes.Length - 8) return null;
-        uint time = NsfSource.UInt32(bytes, offset);
-        uint date = NsfSource.UInt32(bytes, offset + 4);
+        uint time = EmailBinary.ReadUInt32(bytes, offset);
+        uint date = EmailBinary.ReadUInt32(bytes, offset + 4);
         long day = date & 0xFFFFFF;
         if (date == uint.MaxValue || day == 0xFFFFFF || day == 0) return null;
         if (time == uint.MaxValue) time = 0;

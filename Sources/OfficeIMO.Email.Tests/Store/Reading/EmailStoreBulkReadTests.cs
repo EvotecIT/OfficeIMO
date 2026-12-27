@@ -178,7 +178,7 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
             writer.Complete();
         }
         byte[] pst = File.ReadAllBytes(path);
-        Assert.True(PstMigrationCompletionTests.EditNbtLeafEntry(pst, checked((int)PstBinary.UInt64(pst, 224)), orphan, otherFolder));
+        Assert.True(PstMigrationCompletionTests.EditNbtLeafEntry(pst, checked((int)EmailBinary.ReadUInt64(pst, 224)), orphan, otherFolder));
         return pst;
 
         static uint Node(string id) => uint.Parse(id.Substring(4), System.Globalization.NumberStyles.HexNumber,

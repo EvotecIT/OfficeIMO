@@ -124,10 +124,10 @@ public static partial class ArchiveRecovery {
         if (length - offset < LocalHeaderBytes) return "A local header is truncated.";
         ArchiveLimits.Add(ref metadata, LocalHeaderBytes, limits.Metadata, nameof(ArchiveExtractionOptions.MaxMetadataBytes));
         Read(data, offset, header);
-        ushort flags = U16(header, 6), method = U16(header, 8);
-        uint crc = U32(header, 14);
-        long packed = U32(header, 18), plain = U32(header, 22);
-        int nameLength = U16(header, 26), extraLength = U16(header, 28);
+        ushort flags = ArchiveLittleEndian.Read16(header, 6), method = ArchiveLittleEndian.Read16(header, 8);
+        uint crc = ArchiveLittleEndian.Read32(header, 14);
+        long packed = ArchiveLittleEndian.Read32(header, 18), plain = ArchiveLittleEndian.Read32(header, 22);
+        int nameLength = ArchiveLittleEndian.Read16(header, 26), extraLength = ArchiveLittleEndian.Read16(header, 28);
         long payload = offset + LocalHeaderBytes + nameLength + extraLength;
         if (payload > length) return "A local header's name or extra field is truncated.";
         // Avoid interpreting random signature hits as variable-length metadata. Only
@@ -153,7 +153,7 @@ public static partial class ArchiveRecovery {
         string normalized = sink.Normalize(directory ? path.Substring(0, path.Length - 1) : path);
         sink.AdmitZipRecord();
         member = new Member {
-            Path = normalized, IsDirectory = directory, Time = DosTime(U16(header, 12), U16(header, 10)),
+            Path = normalized, IsDirectory = directory, Time = DosTime(ArchiveLittleEndian.Read16(header, 12), ArchiveLittleEndian.Read16(header, 10)),
             Payload = payload, Packed = packed, Plain = plain, Method = method, Descriptor = descriptor, Encrypted = (flags & 1) != 0, Crc = crc
         };
         return null;
@@ -249,22 +249,22 @@ public static partial class ArchiveRecovery {
             Read(data, payload + offset, buffer, read);
             int hashed = 0;
             for (int i = 0; i < count; i++) {
-                if (buffer[i] != 0x50 || U32(buffer, i) != DescriptorSignature) continue;
+                if (buffer[i] != 0x50 || ArchiveLittleEndian.Read32(buffer, i) != DescriptorSignature) continue;
                 long size = offset + i;
-                if (U32(buffer, i + 8) != unchecked((uint)size)) continue;
-                bool classic = U32(buffer, i + 12) == size && Boundary(i + 16);
-                bool wide = available - i >= 24 && U64(buffer, i + 8) == (ulong)size &&
-                    U64(buffer, i + 16) == (ulong)size && Boundary(i + 24);
+                if (ArchiveLittleEndian.Read32(buffer, i + 8) != unchecked((uint)size)) continue;
+                bool classic = ArchiveLittleEndian.Read32(buffer, i + 12) == size && Boundary(i + 16);
+                bool wide = available - i >= 24 && ArchiveLittleEndian.Read64(buffer, i + 8) == (ulong)size &&
+                    ArchiveLittleEndian.Read64(buffer, i + 16) == (ulong)size && Boundary(i + 24);
                 if (!classic && !wide) continue;
                 crc = OfficeCrc32.Append(crc, buffer, hashed, i - hashed);
                 hashed = i;
                 checksum = OfficeCrc32.Complete(crc);
-                if (U32(buffer, i + 4) == checksum) return size;
+                if (ArchiveLittleEndian.Read32(buffer, i + 4) == checksum) return size;
             }
             crc = OfficeCrc32.Append(crc, buffer, hashed, count - hashed);
 
             bool Boundary(int end) => end == available ||
-                (end <= read - 4 && IsRecord(U32(buffer, end)));
+                (end <= read - 4 && IsRecord(ArchiveLittleEndian.Read32(buffer, end)));
         }
         return -1;
     }
@@ -297,14 +297,14 @@ public static partial class ArchiveRecovery {
         if (available < 12) return false;
         Read(data, offset, bytes, available);
         foreach (int start in new[] { 4, 0 }) {
-            if (start == 4 && (available < 16 || U32(bytes, 0) != DescriptorSignature)) continue;
-            if (start + 4 > available || U32(bytes, start) != crc) continue;
+            if (start == 4 && (available < 16 || ArchiveLittleEndian.Read32(bytes, 0) != DescriptorSignature)) continue;
+            if (start + 4 > available || ArchiveLittleEndian.Read32(bytes, start) != crc) continue;
             // A ZIP64 descriptor of a small member also matches as a classic one, so try the wider form first.
-            if (start + 20 <= available && U64(bytes, start + 4) == (ulong)packed && U64(bytes, start + 12) == (ulong)plain) {
+            if (start + 20 <= available && ArchiveLittleEndian.Read64(bytes, start + 4) == (ulong)packed && ArchiveLittleEndian.Read64(bytes, start + 12) == (ulong)plain) {
                 end = offset + start + 20;
                 return true;
             }
-            if (start + 12 <= available && U32(bytes, start + 4) == packed && U32(bytes, start + 8) == plain) {
+            if (start + 12 <= available && ArchiveLittleEndian.Read32(bytes, start + 4) == packed && ArchiveLittleEndian.Read32(bytes, start + 8) == plain) {
                 end = offset + start + 12;
                 return true;
             }
@@ -314,12 +314,12 @@ public static partial class ArchiveRecovery {
 
     private static bool TryZip64Sizes(byte[] extra, bool plainInExtra, bool packedInExtra, ref long plain, ref long packed) {
         for (int index = 0; index + 4 <= extra.Length;) {
-            int id = U16(extra, index), size = U16(extra, index + 2);
+            int id = ArchiveLittleEndian.Read16(extra, index), size = ArchiveLittleEndian.Read16(extra, index + 2);
             if (index + 4 + size > extra.Length) return false;
             if (id == 1) {
                 int field = index + 4, end = field + size;
-                if (plainInExtra) { if (field + 8 > end) return false; plain = (long)U64(extra, field); field += 8; }
-                if (packedInExtra) { if (field + 8 > end) return false; packed = (long)U64(extra, field); }
+                if (plainInExtra) { if (field + 8 > end) return false; plain = (long)ArchiveLittleEndian.Read64(extra, field); field += 8; }
+                if (packedInExtra) { if (field + 8 > end) return false; packed = (long)ArchiveLittleEndian.Read64(extra, field); }
                 return plain >= 0 && packed >= 0;
             }
             index += 4 + size;
@@ -338,7 +338,7 @@ public static partial class ArchiveRecovery {
         if (data.Length - offset >= 4) {
             var signature = new byte[4];
             Read(data, offset, signature);
-            uint value = U32(signature, 0);
+            uint value = ArchiveLittleEndian.Read32(signature, 0);
             if (value is 0x02014b50 or 0x06054b50 or 0x06064b50 or 0x07064b50 or 0x05054b50) return "The original central directory.";
         }
         return "The bytes contain no local header.";
@@ -364,7 +364,7 @@ public static partial class ArchiveRecovery {
                 }
                 int index = (int)(position - _start), last = _count - 4;
                 for (; index <= last; index++)
-                    if (_buffer[index] == 0x50 && _buffer[index + 1] == 0x4b && U32(_buffer, index) == LocalHeaderSignature)
+                    if (_buffer[index] == 0x50 && _buffer[index + 1] == 0x4b && ArchiveLittleEndian.Read32(_buffer, index) == LocalHeaderSignature)
                         return _start + index;
                 position = _start + index; // the first offset whose signature does not fit in this window
             }
@@ -378,8 +378,4 @@ public static partial class ArchiveRecovery {
         while (total < wanted && (read = data.Read(buffer, total, wanted - total)) > 0) total += read;
         if (total != wanted) throw ArchiveCorruption.Create("The ZIP input ended unexpectedly.");
     }
-
-    private static ushort U16(byte[] bytes, int offset) => (ushort)(bytes[offset] | bytes[offset + 1] << 8);
-    private static uint U32(byte[] bytes, int offset) => (uint)(bytes[offset] | bytes[offset + 1] << 8 | bytes[offset + 2] << 16 | bytes[offset + 3] << 24);
-    private static ulong U64(byte[] bytes, int offset) => U32(bytes, offset) | (ulong)U32(bytes, offset + 4) << 32;
 }

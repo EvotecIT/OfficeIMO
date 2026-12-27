@@ -28,7 +28,7 @@ internal sealed class PstHeader {
 
     internal static PstHeader Read(Stream stream, EmailStoreFormat expectedFormat) {
         byte[] bytes = PstBinary.ReadAt(stream, 0, checked((int)Math.Min(stream.Length, 564)));
-        if (bytes.Length < 512 || PstBinary.UInt32(bytes, 0) != 0x4E444221) {
+        if (bytes.Length < 512 || EmailBinary.ReadUInt32(bytes, 0) != 0x4E444221) {
             throw new InvalidDataException("The PST/OST header signature is invalid.");
         }
         bool isOst = bytes[8] == 0x53 && bytes[9] == 0x4F;
@@ -38,7 +38,7 @@ internal sealed class PstHeader {
             throw new InvalidDataException("The detected store kind does not match the NDB client signature.");
         }
 
-        int version = PstBinary.UInt16(bytes, 10);
+        int version = EmailBinary.ReadUInt16(bytes, 10);
         var header = new PstHeader { Version = version };
         if (version == 14 || version == 15) {
             header.Variant = PstVariant.Ansi;
@@ -47,10 +47,10 @@ internal sealed class PstHeader {
             header.BlockTrailerSize = 12;
             header.BlockAlignment = 64;
             header.BTreeMetadataSize = 4;
-            header.NbtRootBid = PstBinary.UInt32(bytes, 184);
-            header.NbtRootOffset = PstBinary.UInt32(bytes, 188);
-            header.BbtRootBid = PstBinary.UInt32(bytes, 192);
-            header.BbtRootOffset = PstBinary.UInt32(bytes, 196);
+            header.NbtRootBid = EmailBinary.ReadUInt32(bytes, 184);
+            header.NbtRootOffset = EmailBinary.ReadUInt32(bytes, 188);
+            header.BbtRootBid = EmailBinary.ReadUInt32(bytes, 192);
+            header.BbtRootOffset = EmailBinary.ReadUInt32(bytes, 196);
             header.CryptMethod = bytes[461];
         } else if ((version == 21 || version == 23 || version == 36) && bytes.Length < 514) {
             throw new InvalidDataException("The Unicode PST/OST header is truncated.");
@@ -61,12 +61,12 @@ internal sealed class PstHeader {
             header.BlockTrailerSize = 16;
             header.BlockAlignment = 64;
             header.BTreeMetadataSize = 8;
-            header.NbtRootBid = PstBinary.UInt64(bytes, 216);
+            header.NbtRootBid = EmailBinary.ReadUInt64(bytes, 216);
             header.NbtRootOffset = ReadOffset(bytes, 224);
-            header.BbtRootBid = PstBinary.UInt64(bytes, 232);
+            header.BbtRootBid = EmailBinary.ReadUInt64(bytes, 232);
             header.BbtRootOffset = ReadOffset(bytes, 240);
             header.CryptMethod = bytes[513];
-            if (isPst) header.DeclaredUnicodePstLength = PstBinary.UInt64(bytes, 184);
+            if (isPst) header.DeclaredUnicodePstLength = EmailBinary.ReadUInt64(bytes, 184);
         } else if (version == 36) {
             header.Variant = PstVariant.Unicode4K;
             header.PageSize = 4096;
@@ -74,9 +74,9 @@ internal sealed class PstHeader {
             header.BlockTrailerSize = 24;
             header.BlockAlignment = 512;
             header.BTreeMetadataSize = 16;
-            header.NbtRootBid = PstBinary.UInt64(bytes, 216);
+            header.NbtRootBid = EmailBinary.ReadUInt64(bytes, 216);
             header.NbtRootOffset = ReadOffset(bytes, 224);
-            header.BbtRootBid = PstBinary.UInt64(bytes, 232);
+            header.BbtRootBid = EmailBinary.ReadUInt64(bytes, 232);
             header.BbtRootOffset = ReadOffset(bytes, 240);
             header.CryptMethod = bytes[513];
         } else {
@@ -97,7 +97,7 @@ internal sealed class PstHeader {
     }
 
     private static long ReadOffset(byte[] bytes, int offset) {
-        ulong value = PstBinary.UInt64(bytes, offset);
+        ulong value = EmailBinary.ReadUInt64(bytes, offset);
         if (value > long.MaxValue) throw new InvalidDataException("A PST/OST root B-tree offset is out of range.");
         return (long)value;
     }

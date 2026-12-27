@@ -25,10 +25,10 @@ internal sealed class PstWriterBlockJournal : IDisposable {
     internal long Count => _records.Length / RecordLength;
 
     internal void Add(PstWriterBlock block) {
-        PstBinary.WriteUInt64(_record, 0, block.Bid);
-        PstBinary.WriteUInt64(_record, 8, unchecked((ulong)block.Offset));
-        PstBinary.WriteUInt32(_record, 16, unchecked((uint)block.Length));
-        PstBinary.WriteUInt32(_record, ReferenceCountOffset, unchecked((uint)block.ReferenceCount));
+        EmailBinary.WriteUInt64(_record, 0, block.Bid);
+        EmailBinary.WriteUInt64(_record, 8, unchecked((ulong)block.Offset));
+        EmailBinary.WriteUInt32(_record, 16, unchecked((uint)block.Length));
+        EmailBinary.WriteUInt32(_record, ReferenceCountOffset, unchecked((uint)block.ReferenceCount));
         _records.WriteRecord(_records.Length, _record);
     }
 
@@ -43,12 +43,12 @@ internal sealed class PstWriterBlockJournal : IDisposable {
             throw new InvalidDataException("The PST block reference does not identify a written block.");
         }
         _records.ReadRecord(offset, _referenceCount);
-        int count = checked(PstBinary.Int32(_referenceCount, 0) + change);
+        int count = checked(EmailBinary.ReadInt32(_referenceCount, 0) + change);
         // Every written block keeps the reference it was created with.
         if (count < 1 || (change > 0 && count < 2)) {
             throw new InvalidDataException("The PST block journal contains an invalid reference count.");
         }
-        PstBinary.WriteUInt32(_referenceCount, 0, unchecked((uint)count));
+        EmailBinary.WriteUInt32(_referenceCount, 0, unchecked((uint)count));
         _records.WriteRecord(offset, _referenceCount);
     }
 
@@ -83,7 +83,7 @@ internal sealed class PstWriterBlockJournal : IDisposable {
                 marker.Flush(flushToDisk: true);
             }
         }
-        PstBinary.WriteUInt32(_referenceCount, 0, 1);
+        EmailBinary.WriteUInt32(_referenceCount, 0, 1);
         for (long index = 0; index < Count; index++) {
             _records.WriteRecord(checked(index * RecordLength + ReferenceCountOffset), _referenceCount);
         }
@@ -118,8 +118,8 @@ internal sealed class PstWriterBlockJournal : IDisposable {
                 if (read == 0) throw new InvalidDataException("The PST block journal is truncated.");
                 total += read;
             }
-            yield return new PstWriterBlock(PstBinary.UInt64(record, 0), PstBinary.Int64(record, 8),
-                PstBinary.Int32(record, 16), PstBinary.Int32(record, ReferenceCountOffset));
+            yield return new PstWriterBlock(EmailBinary.ReadUInt64(record, 0), EmailBinary.ReadInt64(record, 8),
+                EmailBinary.ReadInt32(record, 16), EmailBinary.ReadInt32(record, ReferenceCountOffset));
         }
     }
 

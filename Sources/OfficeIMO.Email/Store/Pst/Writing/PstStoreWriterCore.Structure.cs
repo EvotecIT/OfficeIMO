@@ -165,7 +165,7 @@ internal sealed partial class PstStoreWriterCore {
         ulong emptyQueue = _file.WriteDataTree(Array.Empty<byte>());
         _nodes.Add(new PstWriterNode(0x1E1, 0, emptyQueue));
         var searchActivity = new byte[4];
-        PstBinary.WriteUInt32(searchActivity, 0, SpamSearchFolderNid);
+        EmailBinary.WriteUInt32(searchActivity, 0, SpamSearchFolderNid);
         _nodes.Add(new PstWriterNode(0x201, 0, _file.WriteDataTree(searchActivity)));
         _nodes.Add(new PstWriterNode(0xEC1, 0, emptyQueue));
     }
@@ -304,14 +304,14 @@ internal sealed partial class PstStoreWriterCore {
         for (int index = 0; index < entries.Length; index++) {
             int offset = index * 20;
             Buffer.BlockCopy(entries[index].Key, 0, records, offset, 16);
-            PstBinary.WriteUInt32(records, offset + 16, entries[index].Nid);
+            EmailBinary.WriteUInt32(records, offset + 16, entries[index].Nid);
         }
         var heap = new PstWriterHeap(0x9C);
         var rootPointer = new byte[4];
         uint rootPointerHid = heap.Add(rootPointer);
         var header = new byte[8];
         uint headerHid = heap.Add(header);
-        PstBinary.WriteUInt32(rootPointer, 0, headerHid);
+        EmailBinary.WriteUInt32(rootPointer, 0, headerHid);
         PstWriterBth.Complete(heap, header, 16, 4, records);
         ulong dataBid = _file.WriteDataTreeBlocks(heap.Build(rootPointerHid));
         _nodes.Add(new PstWriterNode(0xC01, 0, dataBid));
@@ -319,23 +319,23 @@ internal sealed partial class PstStoreWriterCore {
 
     private byte[] CreateReplicaId(uint nid) {
         byte[] value = _providerUid.ToByteArray();
-        PstBinary.WriteUInt32(value, 0,
-            PstBinary.UInt32(value, 0) ^ nid ^ 0xA5A55A5AU);
+        EmailBinary.WriteUInt32(value, 0,
+            EmailBinary.ReadUInt32(value, 0) ^ nid ^ 0xA5A55A5AU);
         return value;
     }
 
     private byte[] CreateReplVersionHistory() {
         var value = new byte[24];
-        PstBinary.WriteUInt32(value, 0, 1);
+        EmailBinary.WriteUInt32(value, 0, 1);
         Buffer.BlockCopy(_providerUid.ToByteArray(), 0, value, 4, 16);
-        PstBinary.WriteUInt32(value, 20, 1);
+        EmailBinary.WriteUInt32(value, 20, 1);
         return value;
     }
 
     private byte[] CreateEntryId(uint nid) {
         var bytes = new byte[24];
         Buffer.BlockCopy(_providerUid.ToByteArray(), 0, bytes, 4, 16);
-        PstBinary.WriteUInt32(bytes, 20, nid);
+        EmailBinary.WriteUInt32(bytes, 20, nid);
         return bytes;
     }
 

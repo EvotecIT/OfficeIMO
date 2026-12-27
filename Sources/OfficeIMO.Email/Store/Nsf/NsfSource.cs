@@ -50,10 +50,6 @@ internal sealed class NsfSource {
         if (_indexingBytes != long.MaxValue && (_indexingBytes -= count) < 0)
             throw Invalid("The note index refers to the same data too often.");
     }
-
-    internal static ushort UInt16(byte[] bytes, int offset) => BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(offset, 2));
-    internal static uint UInt32(byte[] bytes, int offset) => BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(offset, 4));
-
     internal static InvalidDataException Invalid(string detail) =>
         new InvalidDataException("The NSF database cannot be read. " + detail);
 

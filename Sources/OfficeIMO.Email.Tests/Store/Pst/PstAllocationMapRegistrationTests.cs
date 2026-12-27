@@ -169,9 +169,9 @@ public sealed class PstAllocationMapRegistrationTests {
                 Assert.All(map.Take(496), value => Assert.Equal(0xFF, value));
                 Assert.Equal(0x82, map[496]);
                 Assert.Equal(0x82, map[497]);
-                Assert.Equal(0, PstBinary.UInt16(map, 498));
-                Assert.Equal(PstCrc32.Compute(map, 0, 496), PstBinary.UInt32(map, 500));
-                Assert.Equal((ulong)FirstFmapOffset, PstBinary.UInt64(map, 504));
+                Assert.Equal(0, EmailBinary.ReadUInt16(map, 498));
+                Assert.Equal(PstCrc32.Compute(map, 0, 496), EmailBinary.ReadUInt32(map, 500));
+                Assert.Equal((ulong)FirstFmapOffset, EmailBinary.ReadUInt64(map, 504));
             }
 
             var validation = new EmailStoreValidationOptions {

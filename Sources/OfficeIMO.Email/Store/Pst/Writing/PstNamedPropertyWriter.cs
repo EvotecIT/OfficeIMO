@@ -180,9 +180,9 @@ internal sealed class PstNamedPropertyWriter {
 
     private static void WriteNameId(byte[] bytes, int offset, uint identifier,
         ushort guidAndKind, ushort propertyIndex) {
-        PstBinary.WriteUInt32(bytes, offset, identifier);
-        PstBinary.WriteUInt16(bytes, offset + 4, guidAndKind);
-        PstBinary.WriteUInt16(bytes, offset + 6, propertyIndex);
+        EmailBinary.WriteUInt32(bytes, offset, identifier);
+        EmailBinary.WriteUInt16(bytes, offset + 4, guidAndKind);
+        EmailBinary.WriteUInt16(bytes, offset + 6, propertyIndex);
     }
 
     private static void AddUInt32(ICollection<byte> bytes, uint value) {

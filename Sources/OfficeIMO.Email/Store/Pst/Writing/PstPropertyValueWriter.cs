@@ -130,10 +130,10 @@ internal static class PstPropertyValueWriter {
         int headerLength = checked(4 + encoded.Length * 4);
         int length = encoded.Aggregate(headerLength, (current, item) => checked(current + item.Length));
         var result = new byte[length];
-        PstBinary.WriteUInt32(result, 0, checked((uint)encoded.Length));
+        EmailBinary.WriteUInt32(result, 0, checked((uint)encoded.Length));
         int cursor = headerLength;
         for (int index = 0; index < encoded.Length; index++) {
-            PstBinary.WriteUInt32(result, 4 + index * 4, checked((uint)cursor));
+            EmailBinary.WriteUInt32(result, 4 + index * 4, checked((uint)cursor));
             Buffer.BlockCopy(encoded[index], 0, result, cursor, encoded[index].Length);
             cursor += encoded[index].Length;
         }

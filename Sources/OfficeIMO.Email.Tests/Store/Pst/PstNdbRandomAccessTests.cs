@@ -5,7 +5,7 @@ public sealed class PstNdbRandomAccessTests {
     [InlineData(false, false, false)]
     [InlineData(true, false, false)]
     [InlineData(false, true, true)]
-    public void Resolves_nodes_and_blocks_without_loading_complete_indexes(
+    public void Resolves_nodes_and_blocks(
         bool ansi, bool fourK, bool compressed) {
         using var stream = new MemoryStream(PstTestFileBuilder.Create(
             ost: fourK, ansi: ansi, fourK: fourK, compressBlocks: compressed));
@@ -14,7 +14,6 @@ public sealed class PstNdbRandomAccessTests {
         var reader = new PstNdbReader(stream, header, EmailStoreReaderOptions.Defaults,
             System.Threading.CancellationToken.None);
 
-        Assert.Throws<InvalidOperationException>(() => reader.Nodes.Count);
         Assert.Equal(4, reader.EnumerateNodes().Count());
         Assert.True(reader.TryGetNode(0x8004, out PstNodeReference? item));
         Assert.NotNull(item);

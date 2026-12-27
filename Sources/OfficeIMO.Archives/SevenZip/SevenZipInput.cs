@@ -24,9 +24,6 @@ internal sealed class SevenZipInput {
         _origin = origin;
     }
 
-    internal static uint UInt32At(byte[] data, int offset) =>
-        data[offset] | ((uint)data[offset + 1] << 8) | ((uint)data[offset + 2] << 16) | ((uint)data[offset + 3] << 24);
-
     internal int Remaining => _end - _offset;
 
     internal byte Byte() {
@@ -60,14 +57,14 @@ internal sealed class SevenZipInput {
 
     internal uint U32() {
         Need(4);
-        uint value = UInt32At(_data, _offset);
+        uint value = ArchiveLittleEndian.Read32(_data, _offset);
         _offset += 4;
         return value;
     }
 
     internal long I64() {
         Need(8);
-        long value = unchecked((long)(UInt32At(_data, _offset) | ((ulong)UInt32At(_data, _offset + 4) << 32)));
+        long value = unchecked((long)(ArchiveLittleEndian.Read32(_data, _offset) | ((ulong)ArchiveLittleEndian.Read32(_data, _offset + 4) << 32)));
         _offset += 8;
         return value;
     }

@@ -30,8 +30,8 @@ public sealed class PstWriterOutlookCompatibilityTests {
             using var stream = File.OpenRead(path);
             PstHeader header = PstHeader.Read(stream, EmailStoreFormat.Pst);
             var ndb = new PstNdbReader(stream, header, EmailStoreReaderOptions.Defaults, default);
-            ndb.LoadIndexes();
-            PstNodeReference message = Assert.Single(ndb.Nodes.Values, node => node.Type == 0x04);
+            Dictionary<uint, PstNodeReference> nodes = ndb.EnumerateNodes().ToDictionary(node => node.Nid);
+            PstNodeReference message = Assert.Single(nodes.Values, node => node.Type == 0x04);
             PstSubnodeReference[] attachments = ndb.ReadSubnodes(message.SubnodeBid).Values
                 .Where(node => node.Type == 0x05).OrderBy(node => node.Nid).ToArray();
             Assert.Equal(2, attachments.Length);
@@ -76,8 +76,8 @@ public sealed class PstWriterOutlookCompatibilityTests {
             PstHeader header = PstHeader.Read(stream, EmailStoreFormat.Pst);
             var ndb = new PstNdbReader(stream, header, EmailStoreReaderOptions.Defaults,
                 CancellationToken.None);
-            ndb.LoadIndexes();
-            PstNodeReference message = Assert.Single(ndb.Nodes.Values,
+            Dictionary<uint, PstNodeReference> nodes = ndb.EnumerateNodes().ToDictionary(node => node.Nid);
+            PstNodeReference message = Assert.Single(nodes.Values,
                 node => node.Type == 0x04);
             IReadOnlyList<MapiProperty> messageProperties = ReadPropertyContext(ndb,
                 message.DataBid, message.SubnodeBid);
@@ -101,7 +101,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
                 PstPropertyValueWriter.GetLogicalValueSize(property, 65001));
             Assert.Equal(attachmentLogicalSize, attachmentSize);
 
-            PstNodeReference contents = Assert.Single(ndb.Nodes.Values,
+            PstNodeReference contents = Assert.Single(nodes.Values,
                 node => node.Type == 0x0E && ReadTableRows(ndb, node).Count == 1);
             IReadOnlyList<uint> columns = ReadTableColumns(ndb, contents);
             Assert.Contains(0x0E300003U, columns);
@@ -266,8 +266,8 @@ public sealed class PstWriterOutlookCompatibilityTests {
             PstHeader header = PstHeader.Read(stream, EmailStoreFormat.Pst);
             var ndb = new PstNdbReader(stream, header, EmailStoreReaderOptions.Defaults,
                 CancellationToken.None);
-            ndb.LoadIndexes();
-            IReadOnlyList<IReadOnlyList<MapiProperty>> messages = ndb.Nodes.Values
+            Dictionary<uint, PstNodeReference> nodes = ndb.EnumerateNodes().ToDictionary(node => node.Nid);
+            IReadOnlyList<IReadOnlyList<MapiProperty>> messages = nodes.Values
                 .Where(node => node.Type == 0x04)
                 .Select(node => ReadPropertyContext(ndb, node.DataBid, node.SubnodeBid)).ToArray();
             IReadOnlyList<MapiProperty> retainedProperties = Assert.Single(messages,
@@ -284,7 +284,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
             Assert.True(Assert.Single(trackedProperties, property =>
                 property.PropertyId == 0x3016).Value is true);
 
-            PstNodeReference contents = Assert.Single(ndb.Nodes.Values,
+            PstNodeReference contents = Assert.Single(nodes.Values,
                 node => node.Type == 0x0E && ReadTableRows(ndb, node).Count == 2);
             IReadOnlyList<IReadOnlyList<MapiProperty>> rows = ReadTableRows(ndb, contents);
             IReadOnlyList<MapiProperty> retainedRow = Assert.Single(rows,
@@ -338,20 +338,20 @@ public sealed class PstWriterOutlookCompatibilityTests {
                 var payload = new byte[record.Length];
                 working.Position = record.Offset;
                 Assert.Equal(payload.Length, working.Read(payload, 0, payload.Length));
-                int count = PstBinary.UInt16(payload, 2);
+                int count = EmailBinary.ReadUInt16(payload, 2);
                 if (payload[0] == 0x01) {
                     for (int index = 0; index < count; index++) {
-                        AddExpectedReference(expected, PstBinary.UInt64(payload, 8 + index * 8));
+                        AddExpectedReference(expected, EmailBinary.ReadUInt64(payload, 8 + index * 8));
                     }
                 } else if (payload[0] == 0x02 && payload[1] == 0) {
                     for (int index = 0; index < count; index++) {
                         int offset = 8 + index * 24;
-                        AddExpectedReference(expected, PstBinary.UInt64(payload, offset + 8));
-                        AddExpectedReference(expected, PstBinary.UInt64(payload, offset + 16));
+                        AddExpectedReference(expected, EmailBinary.ReadUInt64(payload, offset + 8));
+                        AddExpectedReference(expected, EmailBinary.ReadUInt64(payload, offset + 16));
                     }
                 } else if (payload[0] == 0x02 && payload[1] == 1) {
                     for (int index = 0; index < count; index++) {
-                        AddExpectedReference(expected, PstBinary.UInt64(payload, 16 + index * 16));
+                        AddExpectedReference(expected, EmailBinary.ReadUInt64(payload, 16 + index * 16));
                     }
                 }
             }
@@ -394,7 +394,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
         byte[] info = heap.GetAllocation(heap.UserRoot);
         int count = info[1];
         return Enumerable.Range(0, count).Select(index =>
-            PstBinary.UInt32(info, 22 + index * 8)).ToArray();
+            EmailBinary.ReadUInt32(info, 22 + index * 8)).ToArray();
     }
 
     private static long GetContextDataLength(PstNdbReader ndb,

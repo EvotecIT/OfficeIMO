@@ -112,7 +112,7 @@ internal sealed class EmailMailboxReader {
             int end = envelope.BodyEnd >= 0 ? envelope.BodyEnd
                 : MboxFraming.TrimSeparatingLine(data, envelope.MessageStart,
                     index + 1 < envelopes.Count ? envelopes[index + 1].LineStart : data.Length);
-            byte[] messageBytes = MsgBinary.Slice(data, envelope.MessageStart, end - envelope.MessageStart);
+            byte[] messageBytes = EmailBinary.Slice(data, envelope.MessageStart, end - envelope.MessageStart);
             MboxVariant variant = MboxFraming.ResolveVariant(_options.MboxVariant, messageBytes,
                 envelope.BodyEnd >= 0 && envelope.HasUnescapedSeparator, cancellationToken);
             messageBytes = UnescapeOwnedMessage(messageBytes, variant, cancellationToken);
@@ -284,7 +284,7 @@ internal sealed class EmailMailboxReader {
             headerStart = SkipLineEnding(messageBytes, headerStart);
         }
         EmailReadResult result = reader.ReadDocument(headerStart == 0 ? messageBytes :
-            MsgBinary.Slice(messageBytes, headerStart, messageBytes.Length - headerStart), cancellationToken);
+            EmailBinary.Slice(messageBytes, headerStart, messageBytes.Length - headerStart), cancellationToken);
         if (!RequiresHeaderlessFallback(result)) {
             MboxReceivedTime.ApplyFromHeaders(result.Document);
             if (headerStart == 0) return result;
@@ -333,7 +333,7 @@ internal sealed class EmailMailboxReader {
         }
         // A calendar or contact file starts with a line that otherwise reads as a header.
         return start == 0 || MboxFraming.IsHeaderField(message, start, length) &&
-            EmailDocumentReader.DetectFormat(MsgBinary.Slice(message, start, length - start)) == EmailFileFormat.Eml ? start : 0;
+            EmailDocumentReader.DetectFormat(EmailBinary.Slice(message, start, length - start)) == EmailFileFormat.Eml ? start : 0;
     }
 
     private static bool HasUtf8Bom(byte[] data) => data.Length >= 3 &&

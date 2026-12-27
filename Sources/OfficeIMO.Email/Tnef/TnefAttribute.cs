@@ -38,7 +38,7 @@ public sealed class TnefAttribute {
     /// <summary>Combined TNEF attribute identifier and type.</summary>
     public uint Tag { get; }
     /// <summary>Attribute payload.</summary>
-    public byte[] Data => MsgBinary.Slice(_data, _offset, _count);
+    public byte[] Data => EmailBinary.Slice(_data, _offset, _count);
     /// <summary>Whether the stored checksum matched the payload.</summary>
     public bool ChecksumIsValid { get; }
 }

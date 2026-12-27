@@ -42,11 +42,11 @@ internal sealed class PstWriterItemJournal : IDisposable {
         if (payloadLength > int.MaxValue) throw new NotSupportedException("One PST table row payload is too large.");
         uint flags = associated ? 1U : 0U;
         if (IsUnread(properties)) flags |= 2U;
-        PstBinary.WriteUInt32(_record, 0, folderNid);
-        PstBinary.WriteUInt32(_record, 4, nid);
-        PstBinary.WriteUInt32(_record, 8, flags);
-        PstBinary.WriteUInt64(_record, 16, checked((ulong)payloadOffset));
-        PstBinary.WriteUInt32(_record, 24, (uint)payloadLength);
+        EmailBinary.WriteUInt32(_record, 0, folderNid);
+        EmailBinary.WriteUInt32(_record, 4, nid);
+        EmailBinary.WriteUInt32(_record, 8, flags);
+        EmailBinary.WriteUInt64(_record, 16, checked((ulong)payloadOffset));
+        EmailBinary.WriteUInt32(_record, 24, (uint)payloadLength);
         _index.WriteRecord(_index.Length, _record);
     }
 
@@ -86,8 +86,8 @@ internal sealed class PstWriterItemJournal : IDisposable {
         var record = new byte[RecordLength];
         for (long offset = 0; offset < _index.Length; offset += RecordLength) {
             _index.ReadRecord(offset, record);
-            yield return new ItemRecord(PstBinary.UInt32(record, 0), PstBinary.UInt32(record, 4),
-                PstBinary.UInt32(record, 8), PstBinary.Int64(record, 16), PstBinary.Int32(record, 24));
+            yield return new ItemRecord(EmailBinary.ReadUInt32(record, 0), EmailBinary.ReadUInt32(record, 4),
+                EmailBinary.ReadUInt32(record, 8), EmailBinary.ReadInt64(record, 16), EmailBinary.ReadInt32(record, 24));
         }
     }
 

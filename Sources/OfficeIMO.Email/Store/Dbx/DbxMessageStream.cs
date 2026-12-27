@@ -56,8 +56,8 @@ internal sealed class DbxMessageStream : Stream {
         if (!_seen.Add(address)) throw DbxDatabase.Invalid("A message fragment chain contains a cycle.");
 
         _database.ReadObject(address, _header, _cancellationToken);
-        uint allocated = DbxDatabase.UInt32(_header, 4);
-        uint used = DbxDatabase.UInt32(_header, 8);
+        uint allocated = EmailBinary.ReadUInt32(_header, 4);
+        uint used = EmailBinary.ReadUInt32(_header, 8);
         if (used == 0 || used > allocated || used > int.MaxValue)
             throw DbxDatabase.Invalid("A message fragment declares an invalid payload length.");
         _payloadOffset = (long)address + _header.Length;
@@ -67,6 +67,6 @@ internal sealed class DbxMessageStream : Stream {
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxMessageBytes),
                 _messageLength, _options.MaxMessageBytes);
         _remaining = (int)used;
-        _nextFragment = DbxDatabase.UInt32(_header, 12);
+        _nextFragment = EmailBinary.ReadUInt32(_header, 12);
     }
 }

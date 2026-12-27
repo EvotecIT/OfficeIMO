@@ -107,11 +107,6 @@ internal sealed class MimeParserState {
         TotalAttachmentBytes = checked(TotalAttachmentBytes + length);
     }
 
-    internal void EnsureAttachmentWithinLimits(long length) {
-        ThrowIfCancellationRequested();
-        Budget.EnsureAttachmentBytes(length);
-    }
-
     /// <summary>Whether a diagnostic added after the first <paramref name="start"/> matches.</summary>
     internal bool HasDiagnosticSince(int start, Func<EmailDiagnostic, bool> predicate) {
         for (int index = start; index < Diagnostics.Count; index++) {

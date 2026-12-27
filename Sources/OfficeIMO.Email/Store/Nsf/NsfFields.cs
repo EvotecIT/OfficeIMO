@@ -193,7 +193,7 @@ internal sealed class NsfFields {
                 ReportDamagedValue();
                 continue;
             }
-            double number = BitConverter.Int64BitsToDouble((long)((ulong)NsfSource.UInt32(value.Bytes, start + 4) << 32 | NsfSource.UInt32(value.Bytes, start)));
+            double number = BitConverter.Int64BitsToDouble((long)((ulong)EmailBinary.ReadUInt32(value.Bytes, start + 4) << 32 | EmailBinary.ReadUInt32(value.Bytes, start)));
             return number >= int.MinValue && number <= int.MaxValue ? (int)number : null;
         }
         return null;
@@ -204,8 +204,8 @@ internal sealed class NsfFields {
     /// them, so a list with ranges is reported.
     /// </summary>
     private int? ReadListLength(NsfValue value, int size) {
-        int count = value.Length < ListHeaderLength ? 0 : NsfSource.UInt16(value.Bytes, value.Start);
-        if (value.Length < ListHeaderLength + (long)size * count || NsfSource.UInt16(value.Bytes, value.Start + 2) != 0) {
+        int count = value.Length < ListHeaderLength ? 0 : EmailBinary.ReadUInt16(value.Bytes, value.Start);
+        if (value.Length < ListHeaderLength + (long)size * count || EmailBinary.ReadUInt16(value.Bytes, value.Start + 2) != 0) {
             ReportDamagedValue();
             return null;
         }
@@ -219,10 +219,10 @@ internal sealed class NsfFields {
         if (value.Type != NsfItemType.Rfc822Text || value.Length < Rfc822HeaderLength) return false;
         byte[] bytes = value.Bytes;
         int start = value.Start;
-        int headerLength = NsfSource.UInt16(bytes, start);
-        uint flags = NsfSource.UInt32(bytes, start + 2);
-        int valueLength = NsfSource.UInt16(bytes, start + 6);
-        int originalLength = NsfSource.UInt16(bytes, start + 8) + NsfSource.UInt16(bytes, start + 10) + NsfSource.UInt16(bytes, start + 12);
+        int headerLength = EmailBinary.ReadUInt16(bytes, start);
+        uint flags = EmailBinary.ReadUInt32(bytes, start + 2);
+        int valueLength = EmailBinary.ReadUInt16(bytes, start + 6);
+        int originalLength = EmailBinary.ReadUInt16(bytes, start + 8) + EmailBinary.ReadUInt16(bytes, start + 10) + EmailBinary.ReadUInt16(bytes, start + 12);
         if (headerLength < Rfc822HeaderLength || (long)headerLength + valueLength + originalLength > value.Length) return false;
         field = new NsfHeaderField((int)(flags & Rfc822KindMask), (flags & Rfc822List) != 0,
             start + headerLength, valueLength, originalLength);
@@ -231,7 +231,7 @@ internal sealed class NsfFields {
 
     private void AddList(byte[] bytes, int start, int length, List<string> result) {
         if (length == 0) return;
-        int count = length < 2 ? 0 : NsfSource.UInt16(bytes, start);
+        int count = length < 2 ? 0 : EmailBinary.ReadUInt16(bytes, start);
         long offset = start + 2L + 2L * count;
         int end = start + length;
         if (offset > end) {
@@ -240,7 +240,7 @@ internal sealed class NsfFields {
         }
         if ((_listValues += count) > MaximumListValues) throw NsfSource.Invalid("A message has too many list values.");
         for (int index = 0; index < count; index++) {
-            int size = NsfSource.UInt16(bytes, start + 2 + 2 * index);
+            int size = EmailBinary.ReadUInt16(bytes, start + 2 + 2 * index);
             if (offset + size > end) {
                 ReportDamagedValue();
                 return;

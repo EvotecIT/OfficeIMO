@@ -3,8 +3,6 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 internal sealed class MsgNamedPropertyMap {
-    internal static readonly Guid PsMapi = new Guid("00020328-0000-0000-C000-000000000046");
-    internal static readonly Guid PsPublicStrings = new Guid("00020329-0000-0000-C000-000000000046");
     private readonly Dictionary<ushort, MapiNamedProperty> _properties = new Dictionary<ushort, MapiNamedProperty>();
 
     internal MapiNamedProperty? Get(ushort propertyId) {
@@ -32,9 +30,9 @@ internal sealed class MsgNamedPropertyMap {
         for (int index = 0; index < count; index++) {
             state.ThrowIfCancellationRequested();
             int offset = index * 8;
-            uint identifier = MsgBinary.ReadUInt32(entries, offset);
-            ushort guidAndKind = MsgBinary.ReadUInt16(entries, offset + 4);
-            ushort propertyIndex = MsgBinary.ReadUInt16(entries, offset + 6);
+            uint identifier = EmailBinary.ReadUInt32(entries, offset);
+            ushort guidAndKind = EmailBinary.ReadUInt16(entries, offset + 4);
+            ushort propertyIndex = EmailBinary.ReadUInt16(entries, offset + 6);
             if (propertyIndex > 0x7FFF) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_NAMEID_PROPERTY_INDEX_INVALID",
                     string.Concat("Named-property index ", propertyIndex.ToString(CultureInfo.InvariantCulture),
@@ -75,18 +73,18 @@ internal sealed class MsgNamedPropertyMap {
     }
 
     private static Guid? ResolveGuid(int guidIndex, byte[] bytes) {
-        if (guidIndex == 1) return PsMapi;
-        if (guidIndex == 2) return PsPublicStrings;
+        if (guidIndex == 1) return MapiPropertySets.Mapi;
+        if (guidIndex == 2) return MapiPropertySets.PublicStrings;
         int offset = checked((guidIndex - 3) * 16);
         if (guidIndex < 3 || offset < 0 || offset + 16 > bytes.Length) return null;
-        return new Guid(MsgBinary.Slice(bytes, offset, 16));
+        return new Guid(EmailBinary.Slice(bytes, offset, 16));
     }
 
     private static string? ReadName(byte[] bytes, uint rawOffset, ref long remainingBytes) {
         if (rawOffset > int.MaxValue) return null;
         int offset = (int)rawOffset;
         if (offset < 0 || offset + 4 > bytes.Length) return null;
-        uint rawLength = MsgBinary.ReadUInt32(bytes, offset);
+        uint rawLength = EmailBinary.ReadUInt32(bytes, offset);
         if (rawLength > int.MaxValue || offset + 4 > bytes.Length - (int)rawLength || rawLength > remainingBytes) return null;
         remainingBytes -= rawLength;
         return Encoding.Unicode.GetString(bytes, offset + 4, (int)rawLength);

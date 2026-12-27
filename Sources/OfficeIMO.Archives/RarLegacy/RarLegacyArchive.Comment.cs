@@ -15,12 +15,12 @@ internal sealed partial class RarLegacyArchive {
 
     /// <summary>Reads the text of a CMT service record. The rest of the record is only metadata, so its data is skipped by size.</summary>
     private void RememberComment(byte[] header, Stream source, CancellationToken token) {
-        int flags = U16(header, 3);
+        int flags = ArchiveLittleEndian.Read16(header, 3);
         if (_commentSeen || header.Length < 35 || (flags & (LargeSizes | SplitBefore | SplitAfter | SolidFile)) != 0
-            || U16(header, 26) != 3 || header[32] != 'C' || header[33] != 'M' || header[34] != 'T') return;
+            || ArchiveLittleEndian.Read16(header, 26) != 3 || header[32] != 'C' || header[33] != 'M' || header[34] != 'T') return;
         _commentSeen = true;
-        long packed = U32(header, 7), length = U32(header, 11);
-        uint crc = U32(header, 16), encoding = U32(header, 28);
+        long packed = ArchiveLittleEndian.Read32(header, 7), length = ArchiveLittleEndian.Read32(header, 11);
+        uint crc = ArchiveLittleEndian.Read32(header, 16), encoding = ArchiveLittleEndian.Read32(header, 28);
         byte version = header[24], method = header[25];
         // With encrypted headers the comment data has its own salted encryption, like a member.
         byte[]? salt = null;
@@ -78,9 +78,9 @@ internal sealed partial class RarLegacyArchive {
         if (_commentSeen) return;
         _commentSeen = true;
         int start = offset + 13, length = header.Length - start;
-        if (header[offset + 10] == Stored && length != 0 && U16(header, offset + 7) == length
-            && (Checksum(header, offset + 2, 11) & 0xffff) == U16(header, offset)
-            && (Checksum(header, start, length) & 0xffff) == U16(header, offset + 11)) Comment = Ascii(header, start, length);
+        if (header[offset + 10] == Stored && length != 0 && ArchiveLittleEndian.Read16(header, offset + 7) == length
+            && (Checksum(header, offset + 2, 11) & 0xffff) == ArchiveLittleEndian.Read16(header, offset)
+            && (Checksum(header, start, length) & 0xffff) == ArchiveLittleEndian.Read16(header, offset + 11)) Comment = Ascii(header, start, length);
     }
 
     private static string? Ascii(byte[] bytes, int start, int length) {

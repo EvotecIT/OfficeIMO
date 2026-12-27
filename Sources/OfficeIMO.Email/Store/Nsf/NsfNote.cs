@@ -64,21 +64,21 @@ internal sealed class NsfNote {
     /// <summary>Identity that the note keeps in every copy of the database, as Notes shows it. A note without one gets its identifier.</summary>
     internal string UniversalId {
         get {
-            uint[] parts = { NsfSource.UInt32(_header, 14), NsfSource.UInt32(_header, 10), NsfSource.UInt32(_header, 22), NsfSource.UInt32(_header, 18) };
+            uint[] parts = { EmailBinary.ReadUInt32(_header, 14), EmailBinary.ReadUInt32(_header, 10), EmailBinary.ReadUInt32(_header, 22), EmailBinary.ReadUInt32(_header, 18) };
             return parts.All(part => part == 0) ? Identifier.ToString("X8", CultureInfo.InvariantCulture)
                 : string.Concat(parts.Select(part => part.ToString("X8", CultureInfo.InvariantCulture)));
         }
     }
 
-    internal bool IsDocument => (NsfSource.UInt16(_header, 40) & DocumentClass) != 0;
+    internal bool IsDocument => (EmailBinary.ReadUInt16(_header, 40) & DocumentClass) != 0;
     /// <summary>True for the design note of a view or folder.</summary>
-    internal bool IsView => !IsDocument && (NsfSource.UInt16(_header, 40) & ViewClass) != 0;
+    internal bool IsView => !IsDocument && (EmailBinary.ReadUInt16(_header, 40) & ViewClass) != 0;
     internal bool IsDeleted => (Status & (StatusDeleted | StatusInTrash)) != 0;
     internal bool IsInTrash => (Status & StatusInTrash) != 0;
     internal bool IsHidden => (Status & StatusHidden) != 0;
     internal bool IsTruncated => (Status & StatusTruncated) != 0;
     internal IReadOnlyList<NsfItemEntry> Items => _items ?? throw new InvalidOperationException("The item table is not loaded.");
-    private int Status => NsfSource.UInt16(_header, 38);
+    private int Status => EmailBinary.ReadUInt16(_header, 38);
 
     internal DateTimeOffset? ReadModified(out bool isDamaged) => NsfText.DecodeTime(_header, 42, out isDamaged);
 
@@ -88,8 +88,8 @@ internal sealed class NsfNote {
         if (record == null) return null;
         byte[] start = record.Read(0, 10, cancellationToken);
         if (record.IsInFile && (start[0] == 0x07 || start[0] == 0x1B) && start[1] == 0) return null;
-        uint length = NsfSource.UInt32(start, 2);
-        if (start[0] != 4 || start[1] != 0 || length > record.Length || NsfSource.UInt32(start, 6) != identifier)
+        uint length = EmailBinary.ReadUInt32(start, 2);
+        if (start[0] != 4 || start[1] != 0 || length > record.Length || EmailBinary.ReadUInt32(start, 6) != identifier)
             throw NsfSource.Invalid("A note record does not match its index entry.");
         return length < HeaderLength ? null
             : new NsfNote(database, record, identifier, record.Read(0, HeaderLength, cancellationToken), length);
@@ -98,7 +98,7 @@ internal sealed class NsfNote {
     /// <summary>Reads the item table and checks that it accounts for the stored sizes.</summary>
     internal void LoadItems(CancellationToken cancellationToken) {
         if (_items != null) return;
-        int count = NsfSource.UInt16(_header, 50);
+        int count = EmailBinary.ReadUInt16(_header, 50);
         long tableEnd = HeaderLength + (long)count * ItemEntryLength;
         if (tableEnd > _length) throw NsfSource.Invalid("A note ends inside its item table.");
         byte[] table = _record.Read(HeaderLength, count * ItemEntryLength, cancellationToken);
@@ -107,18 +107,18 @@ internal sealed class NsfNote {
         long nonSummaryOffset = 0;
         for (int index = 0; index < count; index++) {
             int entry = index * ItemEntryLength;
-            int field = NsfSource.UInt16(table, entry);
+            int field = EmailBinary.ReadUInt16(table, entry);
             if (field >= _database.Fields.Count) throw NsfSource.Invalid("A note uses an unknown field.");
-            int flags = NsfSource.UInt16(table, entry + 2);
-            int length = NsfSource.UInt16(table, entry + 4);
+            int flags = EmailBinary.ReadUInt16(table, entry + 2);
+            int length = EmailBinary.ReadUInt16(table, entry + 4);
             bool isSummary = (flags & FlagSummary) != 0;
             items.Add(new NsfItemEntry(index, _database.Fields[field], flags, length, isSummary ? summaryOffset : nonSummaryOffset));
             if (isSummary) summaryOffset += length;
             else nonSummaryOffset += length;
         }
-        summaryOffset += (long)NsfSource.UInt16(_header, 54) * ResponseEntryLength;
-        uint location = NsfSource.UInt32(_header, 56);
-        uint declared = NsfSource.UInt32(_header, 60);
+        summaryOffset += (long)EmailBinary.ReadUInt16(_header, 54) * ResponseEntryLength;
+        uint location = EmailBinary.ReadUInt32(_header, 56);
+        uint declared = EmailBinary.ReadUInt32(_header, 60);
         // The location is an offset in the note or the page of a separate object. A small page number can look like
         // an offset, so the declared size decides: only a separate object counts its own header. Some objects have unused
         // space for a second header behind the values.
@@ -146,7 +146,7 @@ internal sealed class NsfNote {
     internal int ReadType(NsfItemEntry item, CancellationToken cancellationToken) {
         if ((item.Flags & FlagTypeImplied) != 0 || item.Length < 2) return item.Field.Type;
         byte[] type = item.IsSummary ? _record.Read(item.Offset, 2, cancellationToken) : ReadNonSummary(item.Offset, 2, 0, cancellationToken);
-        return NsfSource.UInt16(type, 0);
+        return EmailBinary.ReadUInt16(type, 0);
     }
 
     /// <summary>Reads one value.</summary>
@@ -165,13 +165,13 @@ internal sealed class NsfNote {
         int type = item.Field.Type;
         int start = 0;
         if ((item.Flags & FlagTypeImplied) == 0 && bytes.Length >= 2) {
-            type = NsfSource.UInt16(bytes, 0);
+            type = EmailBinary.ReadUInt16(bytes, 0);
             start = 2;
         }
         if (isCompressed) {
             if (bytes.Length - start < 4) throw NsfSource.Invalid("A compressed value is truncated.");
             // The declared size counts the type word as well.
-            long size = NsfSource.UInt32(bytes, start) - (long)start;
+            long size = EmailBinary.ReadUInt32(bytes, start) - (long)start;
             if (size < 0) throw NsfSource.Invalid("A compressed value has an invalid size.");
             CountDecoded(item, size, maximumDecodedBytes);
             bytes = NsfCompression.DecodeCx(bytes, start + 4, bytes.Length - start - 4, (int)Math.Min(size, int.MaxValue));
@@ -221,15 +221,15 @@ internal sealed class NsfNote {
     }
 
     private NsfRecord OpenNonSummary(CancellationToken cancellationToken) {
-        uint location = NsfSource.UInt32(_header, 56);
+        uint location = EmailBinary.ReadUInt32(_header, 56);
         if (_isNonSummaryInline) {
             _nonSummaryStart = location;
             return _record;
         }
         NsfRecord record = _database.OpenNonSummary(location, cancellationToken);
         byte[] header = record.Read(0, NonSummaryHeaderLength, cancellationToken);
-        if (header[0] != 0x10 || header[1] != 0 || NsfSource.UInt32(header, 6) != Identifier ||
-            NsfSource.UInt32(header, 2) != NsfSource.UInt32(_header, 60))
+        if (header[0] != 0x10 || header[1] != 0 || EmailBinary.ReadUInt32(header, 6) != Identifier ||
+            EmailBinary.ReadUInt32(header, 2) != EmailBinary.ReadUInt32(_header, 60))
             throw NsfSource.Invalid("The message content does not match its note.");
         _nonSummaryStart = NonSummaryHeaderLength;
         return record;

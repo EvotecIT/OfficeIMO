@@ -49,7 +49,7 @@ internal sealed class DbxDatabase {
 
         if (!folderDatabase) ValidateLocalMessageDatabase(header, cancellationToken);
 
-        uint expectedCount = UInt32(header, folderDatabase ? 0xcc : 0xc4);
+        uint expectedCount = EmailBinary.ReadUInt32(header, folderDatabase ? 0xcc : 0xc4);
         int maximumCount = folderDatabase ? _options.MaxFolders : _options.MaxItems;
         string limitName = folderDatabase
             ? nameof(EmailStoreReaderOptions.MaxFolders)
@@ -58,7 +58,7 @@ internal sealed class DbxDatabase {
         if (totalCount > maximumCount)
             throw EmailStoreLimit.Exceeded(limitName, totalCount, maximumCount);
 
-        uint root = UInt32(header, folderDatabase ? 0xec : 0xe4);
+        uint root = EmailBinary.ReadUInt32(header, folderDatabase ? 0xec : 0xe4);
         var records = new List<uint>();
         if (root != 0) {
             ReadTree(root, parent: 0, depth: 1, expectedCount, records, new HashSet<uint>(),
@@ -70,13 +70,13 @@ internal sealed class DbxDatabase {
     }
 
     private void ValidateLocalMessageDatabase(byte[] header, CancellationToken cancellationToken) {
-        uint length = UInt32(header, 0x1c);
+        uint length = EmailBinary.ReadUInt32(header, 0x1c);
         var fileInfo = new byte[5];
         if (length < fileInfo.Length)
             throw Invalid("The message database is missing its file information.");
         ValidateRange(FileHeaderLength, length);
         ReadAt(FileHeaderLength, fileInfo, 0, fileInfo.Length, cancellationToken);
-        if (UInt32(fileInfo, 0) != 1 || fileInfo[4] != 3)
+        if (EmailBinary.ReadUInt32(fileInfo, 0) != 1 || fileInfo[4] != 3)
             throw Invalid("The message database is outside the local mail profile.");
     }
 
@@ -87,7 +87,7 @@ internal sealed class DbxDatabase {
         if (propertyCount > _options.MaxPropertiesPerItem)
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem),
                 propertyCount, _options.MaxPropertiesPerItem);
-        uint bodyLength = UInt32(header, 4);
+        uint bodyLength = EmailBinary.ReadUInt32(header, 4);
         if (bodyLength > _options.MaxDecodedPropertyBytes)
             throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytes),
                 bodyLength, _options.MaxDecodedPropertyBytes);
@@ -106,7 +106,7 @@ internal sealed class DbxDatabase {
     internal void ReadObject(uint address, byte[] buffer, CancellationToken cancellationToken) {
         if (address < FileHeaderLength) throw Invalid("A record points into the database header.");
         ReadAt(address, buffer, 0, buffer.Length, cancellationToken);
-        if (UInt32(buffer, 0) != address) throw Invalid("A record marker does not match its address.");
+        if (EmailBinary.ReadUInt32(buffer, 0) != address) throw Invalid("A record marker does not match its address.");
     }
 
     internal void ReadAt(long offset, byte[] buffer, int start, int count,
@@ -128,9 +128,6 @@ internal sealed class DbxDatabase {
             throw Invalid("A declared range lies outside the source.");
     }
 
-    internal static uint UInt32(byte[] bytes, int offset) =>
-        BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(offset, 4));
-
     internal static InvalidDataException Invalid(string message) =>
         new InvalidDataException("Invalid Outlook Express DBX. " + message);
 
@@ -147,25 +144,25 @@ internal sealed class DbxDatabase {
 
         var node = new byte[TreeNodeLength];
         ReadObject(address, node, cancellationToken);
-        if (UInt32(node, 12) != parent) throw Invalid("A tree node has an invalid parent.");
+        if (EmailBinary.ReadUInt32(node, 12) != parent) throw Invalid("A tree node has an invalid parent.");
         int entryCount = node[17];
         if (entryCount > (TreeNodeLength - TreeNodeHeaderLength) / TreeEntryLength)
             throw Invalid("A tree node contains too many entries.");
 
-        uint firstChild = UInt32(node, 8);
+        uint firstChild = EmailBinary.ReadUInt32(node, 8);
         if (firstChild != 0)
             ReadTree(firstChild, address, depth + 1, expectedCount, records, nodesSeen, recordsSeen, cancellationToken);
         for (int entry = 0; entry < entryCount; entry++) {
             cancellationToken.ThrowIfCancellationRequested();
             int offset = TreeNodeHeaderLength + entry * TreeEntryLength;
-            uint record = UInt32(node, offset);
+            uint record = EmailBinary.ReadUInt32(node, offset);
             if (record < FileHeaderLength || !recordsSeen.Add(record))
                 throw Invalid("The active index contains an invalid or repeated record address.");
             ValidateRange(record, IndexedHeaderLength);
             if (records.Count >= expectedCount) throw Invalid("The active index exceeds its declared record count.");
             records.Add(record);
 
-            uint child = UInt32(node, offset + 4);
+            uint child = EmailBinary.ReadUInt32(node, offset + 4);
             if (child != 0)
                 ReadTree(child, address, depth + 1, expectedCount, records, nodesSeen, recordsSeen, cancellationToken);
         }

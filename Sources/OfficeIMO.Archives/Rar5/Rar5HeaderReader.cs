@@ -56,7 +56,7 @@ internal sealed class Rar5HeaderReader {
 
     internal byte Byte() => _bytes[Take(1)];
 
-    internal uint UInt32() => UInt32At(_bytes, Take(4));
+    internal uint UInt32() => ArchiveLittleEndian.Read32(_bytes, Take(4));
 
     internal Rar5HeaderReader Slice(long size) {
         int start = Take(size);
@@ -88,9 +88,6 @@ internal sealed class Rar5HeaderReader {
         _offset += (int)count;
         return start;
     }
-
-    internal static uint UInt32At(byte[] bytes, int offset) =>
-        bytes[offset] | ((uint)bytes[offset + 1] << 8) | ((uint)bytes[offset + 2] << 16) | ((uint)bytes[offset + 3] << 24);
 
     internal static void Fill(Stream source, byte[] destination, int count, CancellationToken token, int start = 0) {
         int total = 0;

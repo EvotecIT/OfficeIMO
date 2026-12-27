@@ -137,7 +137,7 @@ internal sealed class OlmSalvage {
             // every entry is recovered from its own local header instead.
             if (record.LocalHeaderOffset < 0 ||
                 ReadAvailable(record.LocalHeaderOffset, header, LocalHeaderLength) < LocalHeaderLength ||
-                UInt32(header, 0) != LocalHeaderSignature || !LocalNameMatches(record, UInt16(header, 26))) {
+                EmailBinary.ReadUInt32(header, 0) != LocalHeaderSignature || !LocalNameMatches(record, EmailBinary.ReadUInt16(header, 26))) {
                 Add("EMAIL_STORE_OLM_SALVAGE_DIRECTORY_INCONSISTENT",
                     "The central directory points at a missing or different local entry header. Entries are recovered from their local headers.",
                     OfficeDiagnosticSeverity.Warning, record.LocalHeaderOffset);
@@ -245,7 +245,7 @@ internal sealed class OlmSalvage {
         while (position + LocalHeaderLength <= _length) {
             _cancellationToken.ThrowIfCancellationRequested();
             ReadAvailable(position, header, LocalHeaderLength);
-            uint signature = UInt32(header, 0);
+            uint signature = EmailBinary.ReadUInt32(header, 0);
             if (signature == CentralHeaderSignature || signature == EndOfCentralDirectorySignature ||
                 signature == Zip64EndOfCentralDirectorySignature) {
                 reachedEnd = true;
@@ -272,13 +272,13 @@ internal sealed class OlmSalvage {
                     nameof(EmailStoreReaderOptions.MaxArchiveEntries) + ".", OfficeDiagnosticSeverity.Warning, position);
                 break;
             }
-            ushort flags = UInt16(header, 6);
-            ushort method = UInt16(header, 8);
-            uint crc = UInt32(header, 14);
-            long compressed = UInt32(header, 18);
-            long expanded = UInt32(header, 22);
-            int nameLength = UInt16(header, 26);
-            int extraLength = UInt16(header, 28);
+            ushort flags = EmailBinary.ReadUInt16(header, 6);
+            ushort method = EmailBinary.ReadUInt16(header, 8);
+            uint crc = EmailBinary.ReadUInt32(header, 14);
+            long compressed = EmailBinary.ReadUInt32(header, 18);
+            long expanded = EmailBinary.ReadUInt32(header, 22);
+            int nameLength = EmailBinary.ReadUInt16(header, 26);
+            int extraLength = EmailBinary.ReadUInt16(header, 28);
             long dataOffset = position + LocalHeaderLength + nameLength + extraLength;
             if (dataOffset > _length) {
                 Add("EMAIL_STORE_OLM_SALVAGE_ENTRY_TRUNCATED", "The file ends inside a local entry header.",
@@ -364,7 +364,7 @@ internal sealed class OlmSalvage {
         if (end < 0 || end + 4 > _length) return false;
         var bytes = new byte[4];
         ReadAvailable(end, bytes, 4);
-        uint signature = UInt32(bytes, 0);
+        uint signature = EmailBinary.ReadUInt32(bytes, 0);
         if (signature == LocalHeaderSignature || signature == CentralHeaderSignature ||
             signature == EndOfCentralDirectorySignature || signature == Zip64EndOfCentralDirectorySignature ||
             signature == DataDescriptorSignature) return true;
@@ -374,7 +374,7 @@ internal sealed class OlmSalvage {
             if (end + length == _length) return true;
             if (end + length + 4 <= _length) {
                 ReadAvailable(end + length, bytes, 4);
-                uint following = UInt32(bytes, 0);
+                uint following = EmailBinary.ReadUInt32(bytes, 0);
                 if (following == LocalHeaderSignature || following == CentralHeaderSignature ||
                     following == EndOfCentralDirectorySignature) return true;
             }
@@ -969,9 +969,9 @@ internal sealed class OlmSalvage {
         if (entry.DataOffset.HasValue) return entry.DataOffset.Value;
         var header = new byte[LocalHeaderLength];
         if (entry.LocalHeaderOffset < 0 || ReadAvailable(entry.LocalHeaderOffset, header, LocalHeaderLength) < LocalHeaderLength ||
-            UInt32(header, 0) != LocalHeaderSignature)
+            EmailBinary.ReadUInt32(header, 0) != LocalHeaderSignature)
             throw new InvalidDataException("The central directory points at a missing or damaged local entry header.");
-        return entry.LocalHeaderOffset + LocalHeaderLength + UInt16(header, 26) + UInt16(header, 28);
+        return entry.LocalHeaderOffset + LocalHeaderLength + EmailBinary.ReadUInt16(header, 26) + EmailBinary.ReadUInt16(header, 28);
     }
 
     private Stream OpenPayload(ZipEntry entry, long dataOffset, bool tolerateTruncation = false) {
@@ -1061,7 +1061,7 @@ internal sealed class OlmSalvage {
                 int length = wide ? 24 : 16;
                 if (read < length || ReadSize(descriptor, 8, wide) != distance) continue;
                 ChargeDescriptorSearch(limit - dataOffset + candidate + 4 - dataOffset);
-                crc = UInt32(descriptor, 4);
+                crc = EmailBinary.ReadUInt32(descriptor, 4);
                 compressed = distance;
                 expanded = ReadSize(descriptor, wide ? 16 : 12, wide);
                 end = candidate + length;
@@ -1094,9 +1094,9 @@ internal sealed class OlmSalvage {
                 long start = end - length;
                 if (start < dataOffset || ReadAvailable(start, bytes, length) < length) continue;
                 int field = signed ? 4 : 0;
-                if (signed && UInt32(bytes, 0) != DataDescriptorSignature) continue;
+                if (signed && EmailBinary.ReadUInt32(bytes, 0) != DataDescriptorSignature) continue;
                 if (ReadSize(bytes, field + 4, wide) != start - dataOffset) continue;
-                crc = UInt32(bytes, field);
+                crc = EmailBinary.ReadUInt32(bytes, field);
                 compressed = start - dataOffset;
                 expanded = ReadSize(bytes, field + (wide ? 12 : 8), wide);
                 return true;
@@ -1108,7 +1108,7 @@ internal sealed class OlmSalvage {
     }
 
     private static long ReadSize(byte[] bytes, int offset, bool wide) =>
-        wide ? (long)BinaryPrimitives.ReadUInt64LittleEndian(bytes.AsSpan(offset, 8)) : UInt32(bytes, offset);
+        wide ? (long)BinaryPrimitives.ReadUInt64LittleEndian(bytes.AsSpan(offset, 8)) : EmailBinary.ReadUInt32(bytes, offset);
 
     private long FindHeader(long start, long limit) {
         var buffer = new byte[SearchBufferLength];
@@ -1117,7 +1117,7 @@ internal sealed class OlmSalvage {
             _cancellationToken.ThrowIfCancellationRequested();
             int read = ReadFull(position, buffer, limit);
             for (int index = 0; index + 4 <= read; index++) {
-                uint value = UInt32(buffer, index);
+                uint value = EmailBinary.ReadUInt32(buffer, index);
                 if (value == LocalHeaderSignature || value == CentralHeaderSignature ||
                     value == EndOfCentralDirectorySignature) return position + index;
             }
@@ -1144,7 +1144,7 @@ internal sealed class OlmSalvage {
             _cancellationToken.ThrowIfCancellationRequested();
             int read = ReadFull(position, buffer, limit);
             for (int index = 0; index + 4 <= read; index++)
-                if (UInt32(buffer, index) == signature) return position + index;
+                if (EmailBinary.ReadUInt32(buffer, index) == signature) return position + index;
             if (position + read >= limit) break;
             position += read - 3;
         }
@@ -1200,12 +1200,6 @@ internal sealed class OlmSalvage {
             location ?? (offset.HasValue ? "offset 0x" + offset.Value.ToString("x", CultureInfo.InvariantCulture) : null),
             severity == OfficeDiagnosticSeverity.Error ? OfficeConversionLossKind.Omission : OfficeConversionLossKind.Approximation,
             operation: "salvage", byteOffset: offset));
-
-    private static uint UInt32(byte[] bytes, int offset) =>
-        BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(offset, 4));
-
-    private static ushort UInt16(byte[] bytes, int offset) =>
-        BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(offset, 2));
 
     private sealed class ZipEntry {
         internal ZipEntry(string name, ushort flags, ushort method, uint crc, long compressedSize, long expandedSize,

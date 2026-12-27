@@ -87,7 +87,7 @@ internal static class ArchiveVolumes {
         }
         long length = first.Length;
         first.Position = 0;
-        return read == header.Length && (uint)(header[8] | header[9] << 8 | header[10] << 16 | header[11] << 24) > length;
+        return read == header.Length && ArchiveLittleEndian.Read32(header, 8) > length;
     }
 
     /// <summary>Checks that every volume is readable, then moves each seekable volume to its beginning. Returns the

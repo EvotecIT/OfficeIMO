@@ -789,7 +789,7 @@ public sealed class PstWriterTests {
             int length = PstBinary.Align(payloadBytes + 16, 64);
             byte[] block = pstReader.ReadBytes(length);
             Assert.Equal(length, block.Length);
-            PstBinary.WriteUInt16(block, length - 14, PstSignature.Compute(offset, bid));
+            EmailBinary.WriteUInt16(block, length - 14, PstSignature.Compute(offset, bid));
             pst.Position = offset;
             pst.Write(block, 0, block.Length);
             journal.Position = offsetField;

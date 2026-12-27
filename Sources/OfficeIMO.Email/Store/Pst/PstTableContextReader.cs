@@ -37,11 +37,11 @@ internal sealed class PstTableContextReader {
         if (info.Length < 22 || info[0] != 0x7C) throw new InvalidDataException("The PST TCINFO header is invalid.");
 
         int columnCount = info[1];
-        int rowSize = PstBinary.UInt16(info, 8);
+        int rowSize = EmailBinary.ReadUInt16(info, 8);
         int existenceBytes = checked((columnCount + 7) / 8);
         int existenceOffset = rowSize - existenceBytes;
-        uint rowIndexHid = PstBinary.UInt32(info, 10);
-        uint rowsHnid = PstBinary.UInt32(info, 14);
+        uint rowIndexHid = EmailBinary.ReadUInt32(info, 10);
+        uint rowsHnid = EmailBinary.ReadUInt32(info, 14);
         if (rowSize <= 0 || existenceOffset < 0 || existenceOffset > rowSize ||
             22 + checked(columnCount * 8) > info.Length) {
             throw new InvalidDataException("The PST TCINFO row layout is invalid.");
@@ -50,8 +50,8 @@ internal sealed class PstTableContextReader {
         var columns = new List<PstTableColumn>(columnCount);
         for (int index = 0; index < columnCount; index++) {
             int offset = 22 + index * 8;
-            uint tag = PstBinary.UInt32(info, offset);
-            int dataOffset = PstBinary.UInt16(info, offset + 4);
+            uint tag = EmailBinary.ReadUInt32(info, offset);
+            int dataOffset = EmailBinary.ReadUInt16(info, offset + 4);
             int dataSize = info[offset + 6];
             int bitIndex = info[offset + 7];
             if (bitIndex >= columnCount || dataOffset < 0 || dataSize < 0 ||
@@ -133,10 +133,10 @@ internal sealed class PstTableContextReader {
             throw new InvalidDataException("The PST Table Context row-index BTH is invalid.");
         }
         int levels = header[3];
-        uint root = PstBinary.UInt32(header, 4);
+        uint root = EmailBinary.ReadUInt32(header, 4);
         var indexes = new List<int>();
         foreach (ArraySegment<byte> record in _heap.EnumerateBthLeafRecords(root, 4, valueSize, levels)) {
-            int index = _isUnicode ? PstBinary.Int32(record.Array!, record.Offset + 4) : PstBinary.UInt16(record.Array!, record.Offset + 4);
+            int index = _isUnicode ? EmailBinary.ReadInt32(record.Array!, record.Offset + 4) : EmailBinary.ReadUInt16(record.Array!, record.Offset + 4);
             if (index < 0) throw new InvalidDataException("A PST table row index is negative.");
             indexes.Add(index);
         }
@@ -152,37 +152,37 @@ internal sealed class PstTableContextReader {
         int offset = row.Offset + column.DataOffset;
         switch (type) {
             case MapiPropertyType.Integer16:
-                value = PstBinary.Int16(row.Bytes, offset);
+                value = EmailBinary.ReadInt16(row.Bytes, offset);
                 break;
             case MapiPropertyType.Integer32:
             case MapiPropertyType.ErrorCode:
-                value = PstBinary.Int32(row.Bytes, offset);
+                value = EmailBinary.ReadInt32(row.Bytes, offset);
                 break;
             case MapiPropertyType.Floating32:
-                value = BitConverter.ToSingle(BitConverter.GetBytes(PstBinary.Int32(row.Bytes, offset)), 0);
+                value = BitConverter.ToSingle(BitConverter.GetBytes(EmailBinary.ReadInt32(row.Bytes, offset)), 0);
                 break;
             case MapiPropertyType.Boolean:
                 value = row.Bytes[offset] != 0;
                 break;
             case MapiPropertyType.Currency:
-                value = PstBinary.Int64(row.Bytes, offset) / 10000m;
+                value = EmailBinary.ReadInt64(row.Bytes, offset) / 10000m;
                 break;
             case MapiPropertyType.Integer64:
-                value = PstBinary.Int64(row.Bytes, offset);
+                value = EmailBinary.ReadInt64(row.Bytes, offset);
                 break;
             case MapiPropertyType.Floating64:
             case MapiPropertyType.FloatingTime:
-                value = BitConverter.Int64BitsToDouble(PstBinary.Int64(row.Bytes, offset));
+                value = BitConverter.Int64BitsToDouble(EmailBinary.ReadInt64(row.Bytes, offset));
                 break;
             case MapiPropertyType.Time:
                 try {
-                    value = new DateTimeOffset(DateTime.FromFileTimeUtc(PstBinary.Int64(row.Bytes, offset)));
+                    value = new DateTimeOffset(DateTime.FromFileTimeUtc(EmailBinary.ReadInt64(row.Bytes, offset)));
                 } catch (ArgumentOutOfRangeException) {
                     value = null;
                 }
                 break;
             default:
-                uint hnid = PstBinary.UInt32(row.Bytes, offset);
+                uint hnid = EmailBinary.ReadUInt32(row.Bytes, offset);
                 try {
                     rawData = _heap.ResolveHnid(hnid, _maximumDecodedPropertyBytes, _propertyLimitName);
                 } catch (InvalidDataException exception) {

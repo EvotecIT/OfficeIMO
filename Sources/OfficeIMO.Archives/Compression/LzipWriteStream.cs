@@ -80,8 +80,8 @@ internal sealed class LzipWriteStream : Stream, IAbortableWriteStream {
             _encoder!.Finish(_destination, endMarker: true);
             var trailer = new byte[TrailerBytes];
             ArchiveLittleEndian.Write32(trailer, 0, OfficeCrc32.Complete(_crc));
-            WriteUInt64(trailer, 4, (ulong)_plainBytes);
-            WriteUInt64(trailer, 12, (ulong)checked(_destination.Written + TrailerBytes));
+            ArchiveLittleEndian.Write64(trailer, 4, (ulong)_plainBytes);
+            ArchiveLittleEndian.Write64(trailer, 12, (ulong)checked(_destination.Written + TrailerBytes));
             _destination.Write(trailer, 0, trailer.Length);
             _destination.Flush();
             _finished = true;
@@ -126,11 +126,6 @@ internal sealed class LzipWriteStream : Stream, IAbortableWriteStream {
         if (_disposed) throw new ObjectDisposedException(nameof(LzipWriteStream));
         if (_faulted) throw new InvalidOperationException("The lzip writer failed and cannot accept more data.");
         if (_finished) throw new InvalidOperationException("The lzip member is already finished.");
-    }
-
-    private static void WriteUInt64(byte[] buffer, int offset, ulong value) {
-        ArchiveLittleEndian.Write32(buffer, offset, (uint)value);
-        ArchiveLittleEndian.Write32(buffer, offset + 4, (uint)(value >> 32));
     }
 
     /// <summary>Counts the bytes passed to the destination, for the member size in the trailer.</summary>

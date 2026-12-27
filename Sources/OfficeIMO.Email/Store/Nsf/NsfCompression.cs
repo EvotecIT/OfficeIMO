@@ -22,7 +22,7 @@ internal static class NsfCompression {
         int written = 0;
         while (written < expectedLength) {
             if (end - offset < 4) throw NsfSource.Invalid("A compressed structure ends early.");
-            uint header = NsfSource.UInt32(source, offset);
+            uint header = EmailBinary.ReadUInt32(source, offset);
             offset += 4;
             uint length = header & 0x7FFFFFFF;
             if (length == 0 || length > end - offset) throw NsfSource.Invalid("A compressed segment has an invalid size.");

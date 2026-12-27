@@ -373,8 +373,8 @@ internal static class GZipContent {
             long trailerOffset = start + consumed;
             var trailer = new byte[8];
             if (ReadFully(source, trailer) != 8) throw ArchiveCorruption.At(trailerOffset, "The gzip trailer is truncated.");
-            uint storedCrc = (uint)(trailer[0] | trailer[1] << 8 | trailer[2] << 16 | trailer[3] << 24);
-            uint storedSize = (uint)(trailer[4] | trailer[5] << 8 | trailer[6] << 16 | trailer[7] << 24);
+            uint storedCrc = ArchiveLittleEndian.Read32(trailer, 0);
+            uint storedSize = ArchiveLittleEndian.Read32(trailer, 4);
             if (storedCrc != OfficeCrc32.Complete(crc)) throw ArchiveCorruption.At(trailerOffset, "The gzip member checksum does not match.");
             if (storedSize != unchecked((uint)produced)) throw ArchiveCorruption.At(trailerOffset + 4, "The gzip member length does not match its trailer.");
             total += produced;
