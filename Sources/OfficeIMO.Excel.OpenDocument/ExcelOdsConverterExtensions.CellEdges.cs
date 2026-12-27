@@ -127,16 +127,22 @@ public static partial class ExcelOdsConverterExtensions {
         bool IsChosen(string side) => side switch { "left" => left, "right" => right, "top" => top, _ => bottom };
     }
 
-    /// <summary>Draws the outline of a merged area on the cells along its edges, as Excel keeps it.</summary>
-    private static void ApplyMergedEdges(ExcelSheet sheet, int row, int column, int lastRow, int lastColumn, string styleName, OdsCellEdges edges,
-        Dictionary<(uint BaseStyle, string Key), uint> cache) {
-        if (edges.Sides.Count == 0) return;
-        long cells = 2L * (lastRow - row + 1) + 2L * (lastColumn - column + 1);
-        if (cells > MaximumMergedOutlineCells) return;
+    /// <summary>
+    /// Draws the outline of a merged area on the cells along its edges, as Excel keeps it. These cells count against
+    /// <paramref name="available"/>. The result is how many there are, or null when they do not fit.
+    /// </summary>
+    private static int? ApplyMergedEdges(ExcelSheet sheet, int row, int column, int lastRow, int lastColumn, string styleName, OdsCellEdges edges,
+        Dictionary<(uint BaseStyle, string Key), uint> cache, long available) {
+        if (edges.Sides.Count == 0) return 0;
+        long rows = lastRow - row + 1L, columns = lastColumn - column + 1L;
+        // The first cell of the area is there already.
+        long cells = (rows == 1 || columns == 1 ? rows * columns : 2L * (rows + columns) - 4L) - 1L;
+        if (cells > Math.Min(MaximumMergedOutlineCells, available)) return null;
         for (int y = row; y <= lastRow; y++)
             for (int x = column; x <= lastColumn; x = x < lastColumn && y > row && y < lastRow ? lastColumn : x + 1)
                 if (y != row || x != column)
                     ApplyCellEdges(sheet, y, x, styleName, edges, x == column, x == lastColumn, y == row, y == lastRow, own: false, cache);
+        return (int)cells;
     }
 
     /// <summary>Reads the differently formatted parts of a text cell, or null when the text has one format.</summary>

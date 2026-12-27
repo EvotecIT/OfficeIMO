@@ -13,8 +13,10 @@ public static partial class WordOdtConverterExtensions {
     /// Whether a text box can stay one in Word. Word has no notes and no other boxes inside, so the text of such a box
     /// joins the line that it is anchored to.
     /// </summary>
-    private static bool KeepsTextBox(XElement frame, OdtImportContext context) =>
-        context.Story != null && frame.Name == OdfNamespaces.Draw + "frame" && frame.Element(OdfNamespaces.Draw + "text-box") is { } box &&
+    private static bool KeepsTextBox(XElement frame, OdtImportContext context) => context.Story != null && CanKeepTextBox(frame);
+
+    private static bool CanKeepTextBox(XElement frame) =>
+        frame.Name == OdfNamespaces.Draw + "frame" && frame.Element(OdfNamespaces.Draw + "text-box") is { } box &&
         !frame.Ancestors(OdfNamespaces.Draw + "text-box").Any() && frame.Parent?.Name.Namespace != OdfNamespaces.Draw &&
         (ReadPoints((string?)frame.Attribute(OdfNamespaces.Svg + "width")) is > 0D || box.Attribute(OdfNamespaces.Fo + "min-width") != null) &&
         ((string?)frame.Attribute(OdfNamespaces.Text + "anchor-page-number") is null or "0" or "1") &&

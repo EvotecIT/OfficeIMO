@@ -57,13 +57,16 @@ public sealed partial class OdpTableCell {
 
     private static IEnumerable<XElement> GraphicProperties(XElement style) => style.Elements().Where(static element => element.Name.LocalName == "graphic-properties");
 
+    /// <summary>The largest padding, in points, that a PowerPoint cell takes.</summary>
+    internal const double MaximumCellPadding = 1584D;
+
     /// <summary>Whether a style, without its parents, holds nothing that <see cref="ReadAppearance"/> leaves out.</summary>
     internal static bool IsReadableStyle(XElement style) => style.Elements().All(static properties =>
         !properties.HasElements && properties.Attributes().All(attribute => attribute.IsNamespaceDeclaration ||
             properties.Name.LocalName is "table-cell-properties" or "paragraph-properties" && attribute.Name.Namespace == OdfNamespaces.Fo && attribute.Name.LocalName.StartsWith("border", StringComparison.Ordinal) && OdfBorder.Parse(attribute.Value) != null ||
             properties.Name == OdfNamespaces.Style + "table-cell-properties" && attribute.Name == OdfNamespaces.Fo + "background-color" && (attribute.Value == "transparent" || OdfColor.TryParse(attribute.Value, out _)) ||
             properties.Name.LocalName == "graphic-properties" && attribute.Name == OdfNamespaces.Draw + "fill" && attribute.Value is "none" or "solid" ||
-            properties.Name.LocalName == "graphic-properties" && (attribute.Name.Namespace == OdfNamespaces.Fo && attribute.Name.LocalName.StartsWith("padding", StringComparison.Ordinal) && OdfLength.ParseOfficeLength(attribute.Value) != null ||
+            properties.Name.LocalName == "graphic-properties" && (attribute.Name.Namespace == OdfNamespaces.Fo && attribute.Name.LocalName.StartsWith("padding", StringComparison.Ordinal) && OdfLength.ParseOfficeLength(attribute.Value) is { } padding && padding.ToPoints() is >= 0 and <= MaximumCellPadding ||
                 attribute.Name == OdfNamespaces.Draw + "textarea-vertical-align" && attribute.Value is "top" or "middle" or "bottom") ||
             properties.Name.LocalName == "graphic-properties" && attribute.Name == OdfNamespaces.Draw + "fill-color" && OdfColor.TryParse(attribute.Value, out _)));
 

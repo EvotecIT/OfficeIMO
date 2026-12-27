@@ -148,4 +148,116 @@ public sealed class OpenDocumentImportedLookTests {
         Assert.Equal(OfficeColor.FromRgb(0, 0, 128), item.Runs[0].Color);
         Assert.Null(item.BulletSizePercent);
     }
+
+    [Fact]
+    public void StyleConditionsOutsideTheSheetConditionsStay() {
+        OdsDocument source = OdsDocument.Create();
+        source.AddSheet("Data");
+        Fill(source, "styles.xml", "styles", """
+            <style:style style:name="Struck" style:family="table-cell"><style:text-properties style:text-line-through-style="dotted"/></style:style>
+            <style:style style:name="Alarm" style:family="table-cell" style:parent-style-name="Struck"><style:table-cell-properties fo:background-color="#FF0000"/><style:text-properties style:text-line-through-style="solid"/></style:style>
+            """);
+        Fill(source, "content.xml", "automatic-styles", """
+            <style:style style:name="Mapped" style:family="table-cell"><style:map style:condition="cell-content()&gt;3" style:apply-style-name="Alarm" style:base-cell-address="Data.A1"/></style:style>
+            """);
+        Fill(source, "content.xml", "spreadsheet", """
+            <table:table table:name="Data"><table:table-column/>
+            <table:table-row><table:table-cell table:style-name="Mapped" office:value-type="float" office:value="5"><text:p>5</text:p></table:table-cell></table:table-row>
+            <table:table-row><table:table-cell table:style-name="Mapped" office:value-type="float" office:value="5"><text:p>5</text:p></table:table-cell></table:table-row></table:table>
+            """);
+        XNamespace calc = "urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0";
+        source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table").Single().Add(new XElement(calc + "conditional-formats",
+            new XElement(calc + "conditional-format", new XAttribute(calc + "target-range-address", "Data.A1:Data.A1"),
+                new XElement(calc + "condition", new XAttribute(calc + "apply-style-name", "Alarm"), new XAttribute(calc + "value", ">4"), new XAttribute(calc + "base-cell-address", "Data.A1")),
+                // Nothing closes this one.
+                new XElement(calc + "condition", new XAttribute(calc + "apply-style-name", "Alarm"), new XAttribute(calc + "value", "formula-is("), new XAttribute(calc + "base-cell-address", "Data.A1")))));
+        source.Package.MarkXmlDirty("content.xml");
+
+        using ExcelDocument workbook = source.ConvertToExcelWithEvidence().Value;
+        byte[] saved = workbook.ToBytes();
+
+        XElement[] rules = XElement.Parse(PartText(saved, "xl/worksheets/sheet1.xml")).Descendants().Where(element => element.Name.LocalName == "cfRule").ToArray();
+        Assert.Equal("4", Assert.Single(rules, rule => ((string)rule.Parent!.Attribute("sqref")!).StartsWith("A1", StringComparison.Ordinal)).Value);
+        Assert.Single(rules, rule => ((string)rule.Parent!.Attribute("sqref")!).StartsWith("A2", StringComparison.Ordinal));
+        Assert.All(XElement.Parse(PartText(saved, "xl/styles.xml")).Descendants().Where(element => element.Name.LocalName == "dxf"),
+            look => Assert.Contains(look.Descendants(), element => element.Name.LocalName == "strike"));
+    }
+
+    [Theory]
+    [InlineData(3, true)]
+    [InlineData(4, false)]
+    public void OutlinesOfMergedCellsCountAgainstTheCellLimit(int maximum, bool limited) {
+        OdsDocument source = OdsDocument.Create();
+        source.AddSheet("Data");
+        Fill(source, "content.xml", "automatic-styles", """<style:style style:name="Framed" style:family="table-cell"><style:table-cell-properties fo:border="1pt solid #FF0000"/></style:style>""");
+        Fill(source, "content.xml", "spreadsheet", """
+            <table:table table:name="Data"><table:table-column/><table:table-row>
+            <table:table-cell table:style-name="Framed" table:number-columns-spanned="4" office:value-type="string"><text:p>Merged</text:p></table:table-cell><table:covered-table-cell table:number-columns-repeated="3"/>
+            </table:table-row></table:table>
+            """);
+
+        var result = source.ConvertToExcelWithEvidence(new OdsExcelExportOptions { MaxCells = maximum });
+        using ExcelDocument workbook = result.Value;
+
+        Assert.Equal(limited, result.Report.ForFeature("expansion-limits").Any());
+    }
+
+    [Fact]
+    public void HeadingsLinksAndTextOnFillsOfADarkPageKeepTheirOwnColors() {
+        OdtDocument source = Text("""
+            <style:style style:name="Box" style:family="graphic"><style:graphic-properties draw:fill="solid" draw:fill-color="#FFFF00" style:wrap="none" style:vertical-pos="from-top" style:horizontal-pos="from-left" style:vertical-rel="paragraph" style:horizontal-rel="paragraph"/></style:style>
+            """, """
+            <text:h text:outline-level="1">Unstyled</text:h><text:h text:style-name="Own" text:outline-level="1">Styled</text:h>
+            <text:p><draw:frame draw:style-name="Box" text:anchor-type="paragraph" svg:x="1cm" svg:y="1cm" svg:width="8cm" svg:height="3cm"><draw:text-box><text:p>Boxed</text:p></draw:text-box></draw:frame>Beside <text:a xlink:href="https://example.org/">link</text:a></text:p>
+            """);
+        Fill(source, "styles.xml", "styles", """
+            <style:style style:name="Own" style:family="paragraph"><style:text-properties fo:font-size="31pt"/></style:style>
+            <style:style style:name="Green" style:family="text"><style:text-properties fo:color="#00AA00"/></style:style>
+            <style:style style:name="Internet_20_link" style:family="text" style:parent-style-name="Green"/>
+            """);
+        Fill(source, "styles.xml", "automatic-styles", """<style:page-layout style:name="Night"><style:page-layout-properties fo:page-width="21cm" fo:page-height="29.7cm" fo:margin="2cm" draw:fill="solid" draw:fill-color="#000000" fo:background-color="#000000"/></style:page-layout>""");
+        Fill(source, "styles.xml", "master-styles", """<style:master-page style:name="Standard" style:page-layout-name="Night"/>""");
+
+        using WordDocument word = source.ConvertToWordWithEvidence().Value;
+        byte[] saved = word.ToBytes();
+        XElement body = XElement.Parse(PartText(saved, "word/document.xml"));
+
+        Assert.Equal("auto", ColorOf("Boxed"));
+        Assert.Null(ColorOf("Beside "));
+        Assert.Equal("00AA00", ColorOf("link"));
+        XElement[] styles = XElement.Parse(PartText(saved, "word/styles.xml")).Elements().Where(element => element.Name.LocalName == "style").ToArray();
+        XElement shared = Assert.Single(styles, style => Value(style, "styleId") == "Heading1");
+        Assert.DoesNotContain(shared.Descendants(), element => element.Name.LocalName is "sz" or "rFonts");
+
+        string? ColorOf(string text) => body.Descendants().Where(element => element.Name.LocalName == "r" && element.Value == text).Descendants()
+            .FirstOrDefault(element => element.Name.LocalName == "color") is { } color ? Value(color, "val") : null;
+        static string? Value(XElement element, string name) => element.Attributes().FirstOrDefault(attribute => attribute.Name.LocalName == name)?.Value;
+    }
+
+    [Theory]
+    [InlineData("Missing", true)]
+    [InlineData("Body", false)]
+    public void PresentationTableTemplatesReportStylesThatAreNotThere(string body, bool lost) {
+        OdpDocument source = OdpDocument.Create();
+        source.AddSlide("One");
+        source.GetXml("content.xml").Descendants(OdfNamespaces.Draw + "page").Single().Remove();
+        Fill(source, "styles.xml", "styles", $"""
+            <style:default-style style:family="paragraph"><style:text-properties fo:color="#FF0000"/></style:default-style>
+            <style:style style:name="Head" style:family="table-cell"><loext:graphic-properties draw:fill="solid" draw:fill-color="#003366"/></style:style>
+            <style:style style:name="Body" style:family="table-cell"><loext:graphic-properties draw:fill="solid" draw:fill-color="#EEEEEE"/></style:style>
+            <table:table-template table:name="plain"><table:first-row table:style-name="Head"/><table:body table:style-name="{body}"/></table:table-template>
+            """);
+        Fill(source, "content.xml", "automatic-styles", """<style:style style:name="Bold" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style>""");
+        // One element is the head and the row under it.
+        Fill(source, "content.xml", "presentation", """
+            <draw:page draw:name="One"><draw:frame svg:x="1cm" svg:y="1cm" svg:width="8cm" svg:height="3cm"><table:table table:template-name="plain" table:use-first-row-styles="true"><table:table-column/>
+            <table:table-row table:number-rows-repeated="2"><table:table-cell><text:p><text:span text:style-name="Bold">Head</text:span></text:p></table:table-cell></table:table-row></table:table></draw:frame></draw:page>
+            """);
+
+        var result = source.ConvertToPowerPointWithEvidence();
+        using PowerPointDocument deck = result.Value;
+
+        Assert.Equal(lost, result.Report.ForFeature("table-appearance").Any(mapping => mapping.Status == OdfConversionMappingStatus.Unsupported));
+        Assert.Equal(OfficeColor.Red, Assert.Single(deck.Slides[0].Tables).GetCell(0, 0).Paragraphs[0].Runs.Single().Color);
+    }
 }

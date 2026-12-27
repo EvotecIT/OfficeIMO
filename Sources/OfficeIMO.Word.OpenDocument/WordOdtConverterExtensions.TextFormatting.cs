@@ -36,7 +36,8 @@ public static partial class WordOdtConverterExtensions {
         if (plain && underlined == null) target.UnderlineToken = WordUnderlineStyle.Single;
         OdfColor? color = source.Color ?? (plain ? null : paragraph.Color);
         if (color.HasValue) target.RunColorValue = color.Value.ToString();
-        else if (plain) target.RunColorValue = paragraph.Document.Styles.FindInPart(OdfStyleFamily.Text, "Internet_20_link", "styles.xml")?.Color?.ToString() ?? "#000080";
+        else if (plain) target.RunColorValue = (paragraph.Document.Styles.FindInPart(OdfStyleFamily.Text, "Internet_20_link", "styles.xml") is { } link
+            ? paragraph.Document.Styles.Resolve(link).Select(static style => style.Color).FirstOrDefault(static value => value.HasValue) : null)?.ToString() ?? "#000080";
         ApplyOdfTextBackground(source.HasTextBackgroundOverride
             ? source.BackgroundColor : paragraph.TextBackgroundColor, target);
         return unsupported;
@@ -73,7 +74,7 @@ public static partial class WordOdtConverterExtensions {
             if (source.Color is { } color) WordXmlEdits.ReplaceChild(mark, "color", WRPrView.Order, OfficeColor.FromRgb(color.R, color.G, color.B).ToRgbHex());
         }
         if (size > 0D) WordXmlEdits.ReplaceChild(mark, "sz", WRPrView.Order).SetAttribute(WordXml.W, "val",
-            ((int)Math.Round(size * 2D)).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            ((int)Math.Round(size * 2D, MidpointRounding.AwayFromZero)).ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 
     /// <summary>Applies weight and slant. Text that states none takes that of its heading when the heading has no style.</summary>

@@ -41,7 +41,7 @@ public static partial class PowerPointOdpConverterExtensions {
     private static bool IsDarkOdpCell(PowerPointTableCell cell) =>
         cell.FillColor is { A: > 0 } fill && 0.299 * fill.R + 0.587 * fill.G + 0.114 * fill.B < 150D;
 
-    private static bool IsCellPadding(OfficeLength padding) => padding.ToPoints() is >= 0 and <= 1584;
+    private static bool IsCellPadding(OfficeLength padding) => padding.ToPoints() is >= 0 and <= OdpTableCell.MaximumCellPadding;
 
     private static bool IsMappedOdpTextPlacement(XAttribute attribute) =>
         attribute.Name == OdfNamespaces.Draw + "textarea-vertical-align" ? attribute.Value is "top" or "middle" or "bottom"

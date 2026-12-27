@@ -16,6 +16,21 @@ internal static class OdfPresentationTableStyles {
         }
     }
 
+    /// <summary>The names of the template styles that a cell has at the places it stands for, which differ for a repeated row or cell.</summary>
+    internal static IEnumerable<string> TemplateStyleNames(OdfStyleRepository styles, XElement cell) {
+        XElement? owner = cell.Parent, table = owner?.Ancestors(OdfNamespaces.Table + "table").FirstOrDefault();
+        if (table?.Attribute(OdfNamespaces.Table + "template-name") == null) return Array.Empty<string>();
+        long row = styles.FindTablePosition(table, owner!, static container => OdfTableRowElements.Enumerate(container), "number-rows-repeated").Index;
+        long column = styles.FindTablePosition(owner!, cell, static container => container.Elements().Where(IsCell), "number-columns-repeated").Index;
+        return (from y in Places(row, OdsRepeatModel.Read(owner!, OdfNamespaces.Table + "number-rows-repeated"))
+                from x in Places(column, OdsRepeatModel.Read(cell, OdfNamespaces.Table + "number-columns-repeated"))
+                select FindTemplateStyle(styles, cell, owner, y, x)).OfType<string>().Distinct();
+
+        // The first two after the start show both bands, and only the ends can have a style of their own.
+        static IEnumerable<int> Places(long start, long count) =>
+            new[] { 0L, 1L, 2L, count - 1L }.Where(offset => offset < count).Distinct().Select(offset => (int)Math.Min(int.MaxValue, start + offset));
+    }
+
     private static string? FindTemplateStyle(OdfStyleRepository styles, XElement cell, XElement? owner, int row, int column) {
         XElement? table = owner?.Ancestors(OdfNamespaces.Table + "table").FirstOrDefault();
         if (table == null || (string?)table.Attribute(OdfNamespaces.Table + "template-name") is not { } name || styles.FindTableTemplate(name) is not { } template) return null;

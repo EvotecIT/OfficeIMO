@@ -41,12 +41,14 @@ public static partial class ExcelOdsConverterExtensions {
 
     private static void CollectOdsConditionalTarget(OdsDocument source, string styleName,
         int row, int column, Dictionary<string, IReadOnlyList<OdsConditionalStylePlan>?> plans,
-        Dictionary<string, List<string>> targets, HashSet<string> limits) {
+        Dictionary<string, List<string>> targets, HashSet<string> limits, IReadOnlyList<SpreadsheetRangeReference> sheetConditionRanges) {
         if (!plans.TryGetValue(styleName, out IReadOnlyList<OdsConditionalStylePlan>? stylePlans)) {
             stylePlans = CreateOdsConditionalStylePlans(source, styleName);
             plans.Add(styleName, stylePlans);
         }
         if (stylePlans == null || limits.Contains(styleName)) return;
+        // The conditions of the sheet itself cover this cell, and its style repeats them.
+        if (sheetConditionRanges.Any(range => Covers(range, row, column))) return;
         if (!targets.TryGetValue(styleName, out List<string>? references)) {
             references = new List<string>();
             targets.Add(styleName, references);
@@ -108,7 +110,8 @@ public static partial class ExcelOdsConverterExtensions {
         bool? italic = Read(static style => style.Italic);
         bool? underline = Read(static style => style.Underline);
         bool? strike = Read(static style => style.Strikethrough);
-        if (strike == true && chain.Any(static style => style.UsesNonSolidLineThroughStyle == true || style.NativeLineThroughType == OdfTextDecorationType.Double)) strike = null;
+        if (strike == true && (Read(static style => style.UsesNonSolidLineThroughStyle) == true ||
+                Read(static style => style.NativeLineThroughType) == OdfTextDecorationType.Double)) strike = null;
         string? fontName = OdfFontFamilySyntax.TryParse(chain.Select(static style => style.FontFamily).FirstOrDefault(static family => family != null),
             out OdfFontFamilySyntax? syntax) && !syntax!.HasFallbacks ? syntax.PrimaryFamily : null;
         double? fontSizePoints = null;

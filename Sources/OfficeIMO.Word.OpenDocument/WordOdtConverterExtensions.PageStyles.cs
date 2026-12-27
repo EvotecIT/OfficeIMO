@@ -200,7 +200,19 @@ public static partial class WordOdtConverterExtensions {
         if (0.299D * color.R + 0.587D * color.G + 0.114D * color.B >= 80D) return;
         OfficeXmlNode run = WordRunFormatting.GetStylesRoot(context.Target).WChild("docDefaults").WChild("rPrDefault").WChild("rPr");
         if (run.Exists && !run.WChild("color").Exists) WordXmlEdits.ReplaceChild(run, "color", WRPrView.Order, "FFFFFF");
+        // Text that stands on another fill takes its color from that one.
+        foreach (OfficeXmlNode story in context.Target.HeaderFooterRootNodes().Prepend(context.Target.BodyNode()))
+            foreach (OfficeXmlNode textRun in story.Descendants(WordXml.W, "r").ToList())
+                if (!textRun.WChild("rPr").WChild("color").Exists && StandsOnFill(textRun))
+                    WordXmlEdits.ReplaceChild(textRun.GetOrPrependChild(WordXml.W, "rPr"), "color", WRPrView.Order, "auto");
     }
+
+    private static bool StandsOnFill(OfficeXmlNode run) => run.Ancestors().Any(ancestor =>
+        ancestor.IsW("p") ? HasFill(ancestor.WChild("pPr").WChild("shd")) :
+        ancestor.IsW("tc") ? HasFill(ancestor.WChild("tcPr").WChild("shd")) :
+        ancestor.Is(WordXml.Wps, "wsp") && ancestor.Child(WordXml.Wps, "spPr").Child(WordXml.A, "solidFill").Exists);
+
+    private static bool HasFill(OfficeXmlNode shading) => shading.WAttr("fill") is { } fill && fill != "auto";
 
     /// <summary>Draws the lines around a header or footer area at its first and last paragraph or table row, as Word has no such area.</summary>
     private static void ApplyStoryBorders(OdtPageStyles.Story story, WordHeaderFooter target, OdtImportContext context) {

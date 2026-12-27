@@ -8,7 +8,7 @@ public sealed partial class OdfStyleRepository {
     private readonly Dictionary<XElement, Dictionary<string, XElement>> _dataStyles = new();
     private int _dataStylesVersion = -1;
     private readonly Dictionary<XElement, (Dictionary<XElement, long> Starts, long Count)> _tablePositions = new();
-    private (int Content, int External) _tablePositionsVersion = (-1, -1);
+    private int _tablePositionsVersion = -1;
     private HashSet<string>? _allocatedNames;
     private int _allocatedNamesVersion = -1;
     private readonly Dictionary<string, int> _nextAutomaticIndex = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -247,7 +247,8 @@ public sealed partial class OdfStyleRepository {
     /// </summary>
     internal (long Index, long Count) FindTablePosition(XElement container, XElement element, Func<XElement, IEnumerable<XElement>> read, string repeat) {
         lock (_indexLock) {
-            (int, int) version = (_document.Package.ContentEditVersion, _document.Package.ExternalXmlEditVersion);
+            // Tables of master pages are in styles.xml. This version counts the changes of both parts.
+            int version = _document.Package.StyleLookupVersion;
             if (_tablePositionsVersion != version) {
                 _tablePositions.Clear();
                 _tablePositionsVersion = version;

@@ -148,11 +148,24 @@ public static partial class WordOdtConverterExtensions {
             int level = WordBuiltInStyleNames.GetHeadingLevel(id);
             named = context.Styles.HeadingStyle(level);
             if (named == null) {
-                if (context.WordStyles.ContainsValue(id)) return;
-                context.WordStyles.Add("\nheading " + id, id);
-                OfficeXmlNode heading = FindWordStyle(context, id, null);
-                FillStyle(heading, null, context);
-                WriteDefaultHeading(heading, level);
+                if (!context.WordStyles.ContainsValue(id)) {
+                    context.WordStyles.Add("\nheading " + id, id);
+                    OfficeXmlNode heading = FindWordStyle(context, id, null);
+                    FillStyle(heading, null, context);
+                    if (!context.HasSeveralHeadingStyles(level)) WriteDefaultHeading(heading, level);
+                }
+                if (!context.HasSeveralHeadingStyles(level)) return;
+                // Other headings of the level have a style of their own and must not take on this look.
+                string key = "\nplain " + id;
+                if (!context.WordStyles.TryGetValue(key, out string? plain)) {
+                    string name = "Heading " + level.ToString(CultureInfo.InvariantCulture) + " Default";
+                    context.WordStyles.Add(key, plain = UniqueStyleId(name, context));
+                    OfficeXmlNode style = FindWordStyle(context, plain, name);
+                    style.SetAttribute(WordXml.W, "customStyle", "1");
+                    WordXmlEdits.ReplaceChild(style, "basedOn", WStyleView.Order, id);
+                    WriteDefaultHeading(style, level);
+                }
+                SetStyleId(target, plain);
                 return;
             }
         }

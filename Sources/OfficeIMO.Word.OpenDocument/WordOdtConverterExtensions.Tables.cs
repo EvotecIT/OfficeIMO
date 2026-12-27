@@ -113,10 +113,10 @@ public static partial class WordOdtConverterExtensions {
             blockTables.Add(OdtDocument.SourceOf(block.Table.Element));
             Inspect(block.Table.Element, 1, 1);
         }
-        // Text boxes inside paragraphs keep their tables too.
+        // Text boxes inside paragraphs keep their tables too, unless the text of the box joins its line.
         foreach (XElement story in stories) foreach (XElement table in story.Descendants(OdfNamespaces.Table + "table"))
             if (!blockTables.Contains(table) && !table.Ancestors(OdfNamespaces.Table + "table").Any() && !table.Ancestors(OdfNamespaces.Text + "note-body").Any() &&
-                !table.Ancestors(OdfNamespaces.Text + "tracked-changes").Any() && table.Ancestors(OdfNamespaces.Draw + "text-box").Any()) Inspect(table, 1, 1);
+                !table.Ancestors(OdfNamespaces.Text + "tracked-changes").Any() && table.Ancestors(OdfNamespaces.Draw + "text-box").LastOrDefault()?.Parent is { } frame && CanKeepTextBox(frame)) Inspect(table, 1, 1);
         // Notes stand inside paragraphs. One in a table cell is inspected with that table.
         foreach (XElement table in source.TextBody.Descendants(OdfNamespaces.Text + "note-body").Descendants(OdfNamespaces.Table + "table")
             .Where(table => !table.Ancestors(OdfNamespaces.Table + "table").Any() && !table.Ancestors(OdfNamespaces.Text + "tracked-changes").Any()))

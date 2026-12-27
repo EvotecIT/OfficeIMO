@@ -12,6 +12,20 @@ public static partial class ExcelOdsConverterExtensions {
     private static bool HasSheetConditionalFormats(OdsSheet sheet) =>
         sheet.Element.Element(OdfNamespaces.CalcExt + "conditional-formats")?.HasElements == true;
 
+    private static IReadOnlyList<SpreadsheetRangeReference> ReadSheetConditionRanges(OdsSheet sheet) {
+        var ranges = new List<SpreadsheetRangeReference>();
+        foreach (XElement format in sheet.Element.Elements(OdfNamespaces.CalcExt + "conditional-formats").Elements(OdfNamespaces.CalcExt + "conditional-format"))
+            foreach (string token in SplitOdfAddressList((string?)format.Attribute(OdfNamespaces.CalcExt + "target-range-address") ?? string.Empty))
+                if (SpreadsheetRangeReference.TryParse(token, SpreadsheetAddressDialect.OpenDocument, out SpreadsheetRangeReference? range) && range is { Start.IsCell: true })
+                    ranges.Add(range);
+        return ranges;
+    }
+
+    private static bool Covers(SpreadsheetRangeReference range, int row, int column) {
+        SpreadsheetCellReference end = range.End ?? range.Start;
+        return row >= range.Start.Row && column >= range.Start.Column && row <= (end.Row ?? long.MaxValue) && column <= (end.Column ?? int.MaxValue);
+    }
+
     private static void ApplySheetConditionalFormats(OdsDocument source, OdsSheet odsSheet, ExcelSheet sheet, OdsExcelExportOptions options,
         IReadOnlyDictionary<string, string> sheetNames, HashSet<string> convertedStyles, ref int converted, ref int unsupported) {
         int seen = 0, unsupportedBefore = unsupported;
@@ -94,7 +108,7 @@ public static partial class ExcelOdsConverterExtensions {
                 second = Translate(arguments[1]);
                 if (first == null || second == null) return null;
                 break;
-            case "formula-is" when open > 0:
+            case "formula-is" when value.Length > open + 2 && value[value.Length - 1] == ')':
                 type = ExcelConditionalFormatType.Expression;
                 first = Translate(value.Substring(open + 1, value.Length - open - 2));
                 if (first == null) return null;

@@ -48,8 +48,8 @@ internal static class OdfTextStyleResolver {
         XElement? paragraph = element.AncestorsAndSelf().TakeWhile(e => !ReferenceEquals(e, graphic)).FirstOrDefault(OdfTextTraversal.IsParagraph);
         if (paragraph != null) foreach (OdfStyle style in Referenced(styles, paragraph, OdfNamespaces.Text + "style-name", OdfStyleFamily.Paragraph, part)) yield return style;
         foreach (OdfStyle style in ResolveShape(styles, element, graphic, part)) yield return style;
-        OdfStyle? familyDefault = styles.FindDefault(hasTextStyle ? OdfStyleFamily.Text : OdfStyleFamily.Paragraph);
-        if (familyDefault != null) yield return familyDefault;
+        if (hasTextStyle && styles.FindDefault(OdfStyleFamily.Text) is { } textDefault) yield return textDefault;
+        if (styles.FindDefault(OdfStyleFamily.Paragraph) is { } paragraphDefault) yield return paragraphDefault;
         OdfStyle? graphicDefault = styles.FindDefault(OdfStyleFamily.Graphic);
         if (graphicDefault != null) yield return graphicDefault;
     }

@@ -342,15 +342,10 @@ namespace OfficeIMO.Word.Pdf {
                 ? null
                 : color;
 
-        private static string? NormalizeNativeShadingFill(string? color) =>
-            string.IsNullOrWhiteSpace(color) || string.Equals(color, "auto", StringComparison.OrdinalIgnoreCase)
-                ? null
-                : color;
-
         // A direct shading declaration, including an automatic fill, replaces the style fill.
         private static string? GetNativeEffectiveParagraphShadingFill(WordParagraph paragraph) =>
             paragraph.ParagraphPropertiesNode().WChild("shd") is { Exists: true } shading
-                ? NormalizeNativeShadingFill(shading.WAttr("fill"))
+                ? WordConverterNodes.ResolveShadingFillColorHex(shading, paragraph._document)
                 : GetNativeParagraphStyleDefaults(paragraph).ShadingFillColorHex;
 
         private static NativeParagraphBorders GetNativeEffectiveParagraphBorders(WordParagraph paragraph) =>

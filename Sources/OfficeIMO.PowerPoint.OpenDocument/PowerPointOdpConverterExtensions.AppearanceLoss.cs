@@ -260,7 +260,11 @@ public static partial class PowerPointOdpConverterExtensions {
             element.Name == OdfNamespaces.Table + "table" && (string?)element.Attribute(OdfNamespaces.Table + "template-name") is { } template &&
                 table.Presentation.Styles.FindTableTemplate(template) == null) ||
         table.Element.Descendants(OdfNamespaces.Table + "table-cell").Any(cell =>
-            OdfPresentationTableStyles.Resolve(table.Presentation.Styles, cell).Any(static style => !OdpTableCell.IsReadableStyle(style.Element)));
+            OdfPresentationTableStyles.Resolve(table.Presentation.Styles, cell).Any(static style => !OdpTableCell.IsReadableStyle(style.Element)) ||
+            OdfPresentationTableStyles.TemplateStyleNames(table.Presentation.Styles, cell).Any(IsUnreadableTemplateStyle));
+
+        bool IsUnreadableTemplateStyle(string name) => table.Presentation.Styles.FindInPart(OdfStyleFamily.TableCell, name, "content.xml") is not { } style ||
+            table.Presentation.Styles.Resolve(style).Any(static part => !OdpTableCell.IsReadableStyle(part.Element));
 
         bool IsMissing(string? name) => name != null && table.Presentation.Styles.FindInPart(OdfStyleFamily.TableCell, name, "content.xml") == null;
     }
