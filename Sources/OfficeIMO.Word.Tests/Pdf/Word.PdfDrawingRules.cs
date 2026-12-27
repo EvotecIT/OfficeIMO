@@ -182,4 +182,33 @@ public partial class Word {
 
         Assert.InRange(FindColor(RenderDrawingRulePage(document), IsRed).Left / 4D, 95.5D, 96.5D);
     }
+
+    /// <summary>The rules under or through the text of a one-line document, from top to bottom.</summary>
+    private static (double Top, double Bottom, double Left)[] ReadTextRules(string properties, string content = "<w:t>Text</w:t>") {
+        using WordDocument document = LoadReviewMarkupDocument("<w:p><w:r><w:rPr>" + properties + "<w:sz w:val=\"40\"/></w:rPr>" + content + "</w:r></w:p>");
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(DrawingRuleOptions()).ToBytes());
+        return pdf.GetPage(1).Paths.Where(path => path.IsStroked).Select(path => (Box: path.GetBoundingRectangle()!.Value, Width: (double)path.LineWidth))
+            .Select(rule => (Math.Round(792D - rule.Box.Bottom - rule.Width / 2D, 2), Math.Round(792D - rule.Box.Bottom + rule.Width / 2D, 2), rule.Box.Left))
+            .OrderBy(rule => rule.Item1).ToArray();
+    }
+
+    // Word splits a double underline into two thinner lines, and sets the lines of a double strike around the single one.
+    [Fact]
+    public void SaveAsPdf_DrawsDoubleTextLinesLikeWord() {
+        var underline = Assert.Single(ReadTextRules("<w:u w:val=\"single\"/>"));
+        var underlines = ReadTextRules("<w:u w:val=\"double\"/>");
+        var strike = Assert.Single(ReadTextRules("<w:strike/>"));
+        var strikes = ReadTextRules("<w:dstrike/>");
+        double Thickness((double Top, double Bottom, double Left) rule) => rule.Bottom - rule.Top;
+
+        Assert.Equal(2, underlines.Length);
+        Assert.All(underlines, rule => Assert.InRange(Thickness(rule), Thickness(underline) / 2D - .02D, Thickness(underline) / 2D + .14D));
+        Assert.InRange(underlines[1].Top - underlines[0].Bottom, .94D, 1.7D);
+        Assert.True(underlines[0].Top < underline.Top && underlines[1].Bottom >= underline.Bottom - .02D);
+
+        Assert.Equal(2, strikes.Length);
+        Assert.All(strikes, rule => Assert.Equal(Thickness(strike), Thickness(rule), .02D));
+        Assert.Equal(strike.Top, strikes[0].Bottom, .02D);
+        Assert.Equal(strike.Bottom, strikes[1].Top, .02D);
+    }
 }
