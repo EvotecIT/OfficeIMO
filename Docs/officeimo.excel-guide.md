@@ -2529,7 +2529,8 @@ document["Orders"].ApplyTemplateRows(2, new[] {
   and defined names get a list of the repeated cells. `SUMIF`, `COUNTIF`,
   `VLOOKUP` and similar functions, print areas and filters cover everything
   from the first to the last copy, headings and totals included. A formula that
-  would need more than Excel's 255 arguments or 8,192 characters is rejected before the sheet changes.
+  would need more than Excel's 255 arguments or 8,192 characters, or 255 characters
+  in a data validation, is rejected before the sheet changes.
 - Whatever takes a single range, such as `SUMPRODUCT`, `AGGREGATE` with
   function 14 to 19, chart data, sparklines and pivot sources, has to cover all
   rows of a block. With only some of them, `ApplyTemplateRows` throws before it

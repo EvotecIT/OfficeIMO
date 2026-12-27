@@ -77,8 +77,10 @@ namespace OfficeIMO.Excel {
             for (int templateRow = rows.FirstRow; templateRow <= rows.LastRow; templateRow++) {
                 foreach (ExcelGridCell cell in GetOrCreateSheetData().FindRow(templateRow)?.Cells() ?? Array.Empty<ExcelGridCell>()) {
                     if (readFormula(cell) is not { Length: > 0 } text) continue;
-                    // In a single row that repeats, no copy gets a longer formula than the last one.
-                    for (int item = rows.RowCount == 1 ? rows.ItemCount - 1 : 0; item < rows.ItemCount; item++) RewriteRepeatedFormula(text, rows, item, templateRow, line: 0);
+                    // Row numbers only grow, so the last line of an item has its longest formula, and in a single row the last item.
+                    for (int item = rows.RowCount == 1 ? rows.ItemCount - 1 : 0; item < rows.ItemCount; item++) {
+                        RewriteRepeatedFormula(text, rows, item, templateRow, rows.Lines(item, templateRow) - 1);
+                    }
                 }
             }
         }
@@ -114,9 +116,9 @@ namespace OfficeIMO.Excel {
         /// Rewrites a formula outside the repeated rows. A range follows all copies of the rows it covers. A single cell
         /// does so only as an argument that a function reads as a range, such as <c>SUM(B2)</c>; <c>B2*2</c> keeps the first copy.
         /// </summary>
-        private string ExtendFormula(string formula, TemplateRepetition rows, bool ownSheet, bool onlyFixedRows = false) =>
+        private string ExtendFormula(string formula, TemplateRepetition rows, bool ownSheet, bool onlyFixedRows = false, int maximumLength = MaximumTemplateFormulaLength) =>
             RewriteTemplateReferences(formula, rows, (match, use) =>
-                onlyFixedRows && !HasFixedRows(match.Reference) ? match.Text : ExtendReference(match, rows, ownSheet, use));
+                onlyFixedRows && !HasFixedRows(match.Reference) ? match.Text : ExtendReference(match, rows, ownSheet, use), maximumLength);
 
         private string ExtendReference(ExcelFormulaReferenceCandidate match, TemplateRepetition rows, bool ownSheet, TemplateReferenceUse use) {
             if (match.Reference.Kind == ExcelReferenceKind.Cell && use == TemplateReferenceUse.Value) return match.Text;
@@ -247,7 +249,22 @@ namespace OfficeIMO.Excel {
         /// Rewrites the references of a formula, telling for each how its function uses it. Before the rows are inserted, it
         /// returns the formula as it is and rejects one that would become more than Excel accepts.
         /// </summary>
-        private string RewriteTemplateReferences(string formula, TemplateRepetition rows, Func<ExcelFormulaReferenceCandidate, TemplateReferenceUse, string> rewrite) {
+        private string RewriteTemplateReferences(string formula, TemplateRepetition rows, Func<ExcelFormulaReferenceCandidate, TemplateReferenceUse, string> rewrite,
+            int maximumLength = MaximumTemplateFormulaLength) {
+            string rewritten = BuildTemplateFormula(formula, rows, rewrite);
+            if (rows.Inserted) return rewritten;
+            ValidateTemplateFormulaLength(formula, rewritten, maximumLength);
+            return formula;
+        }
+
+        private static void ValidateTemplateFormulaLength(string formula, string rewritten, int maximumLength) {
+            if (rewritten.Length > maximumLength && rewritten.Length > formula.Length) {
+                throw new InvalidOperationException(
+                    $"A formula that refers to the repeated rows would become longer than the {maximumLength} characters Excel accepts there: '{formula.Substring(0, Math.Min(formula.Length, 80))}'.");
+            }
+        }
+
+        private string BuildTemplateFormula(string formula, TemplateRepetition rows, Func<ExcelFormulaReferenceCandidate, TemplateReferenceUse, string> rewrite) {
             if (string.IsNullOrEmpty(formula)) return formula;
             var output = new StringBuilder(formula.Length);
             var calls = new Stack<(string? Function, int Argument, int Start, int Added)>();
@@ -286,12 +303,7 @@ namespace OfficeIMO.Excel {
                 }
                 position += text.Length;
             }
-            if (rows.Inserted) return output.ToString();
-            if (output.Length > MaximumTemplateFormulaLength && output.Length > formula.Length) {
-                throw new InvalidOperationException(
-                    $"A formula that refers to the repeated rows would become longer than the {MaximumTemplateFormulaLength} characters Excel accepts: '{formula.Substring(0, Math.Min(formula.Length, 80))}'.");
-            }
-            return formula;
+            return output.ToString();
 
             void ReadCalls(string text) {
                 for (int index = 0; index < text.Length; index++) {
@@ -498,8 +510,8 @@ namespace OfficeIMO.Excel {
             foreach (OfficeXmlNode validation in worksheet.Child(spreadsheet, "dataValidations").Children(spreadsheet, "dataValidation").ToList()) {
                 string references = validation.Attribute("sqref") ?? string.Empty;
                 bool repeated = ExtendAreaAttribute(validation, "sqref", rows, TemplateReferenceUse.List);
-                ExtendRuleFormula(validation.Child(spreadsheet, "formula1"), repeated);
-                ExtendRuleFormula(validation.Child(spreadsheet, "formula2"), repeated);
+                ExtendRuleFormula(validation.Child(spreadsheet, "formula1"), repeated, MaxDataValidationFormulaLength);
+                ExtendRuleFormula(validation.Child(spreadsheet, "formula2"), repeated, MaxDataValidationFormulaLength);
                 if (repeated) SplitRepeatedValidation(validation, references, rows, extended: false);
             }
             foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(Validation2010Extension, "dataValidations")) {
@@ -507,8 +519,8 @@ namespace OfficeIMO.Excel {
                     if (!validation.Is(Spreadsheet2010Namespace, "dataValidation")) continue;
                     string references = validation.Child(ExcelFormulaNamespace, "sqref").InnerText;
                     bool repeated = ExtendAreaText(validation.Child(ExcelFormulaNamespace, "sqref"), rows);
-                    ExtendRuleFormula(validation.Child(Spreadsheet2010Namespace, "formula1").Child(ExcelFormulaNamespace, "f"), repeated);
-                    ExtendRuleFormula(validation.Child(Spreadsheet2010Namespace, "formula2").Child(ExcelFormulaNamespace, "f"), repeated);
+                    ExtendRuleFormula(validation.Child(Spreadsheet2010Namespace, "formula1").Child(ExcelFormulaNamespace, "f"), repeated, MaxDataValidationFormulaLength);
+                    ExtendRuleFormula(validation.Child(Spreadsheet2010Namespace, "formula2").Child(ExcelFormulaNamespace, "f"), repeated, MaxDataValidationFormulaLength);
                     if (repeated) SplitRepeatedValidation(validation, references, rows, extended: true);
                 }
             }
@@ -521,8 +533,8 @@ namespace OfficeIMO.Excel {
 
             // Relative references of a rule on the repeated rows count from its first cell. They fit every copy unless the
             // rule is split because its copies have different numbers of lines.
-            void ExtendRuleFormula(OfficeXmlNode formula, bool repeated) =>
-                RewriteTemplateReferenceText(formula, text => ExtendFormula(text, rows, ownSheet: true, onlyFixedRows: repeated));
+            void ExtendRuleFormula(OfficeXmlNode formula, bool repeated, int maximumLength = MaximumTemplateFormulaLength) =>
+                RewriteTemplateReferenceText(formula, text => ExtendFormula(text, rows, ownSheet: true, onlyFixedRows: repeated, maximumLength));
         }
 
         private bool ExtendAreaAttribute(OfficeXmlNode node, string attribute, TemplateRepetition rows, TemplateReferenceUse use) {

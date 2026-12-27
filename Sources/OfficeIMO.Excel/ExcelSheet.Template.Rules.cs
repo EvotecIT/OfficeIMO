@@ -12,7 +12,7 @@ namespace OfficeIMO.Excel {
             var split = new List<OfficeXmlNode>();
             OfficeXmlNode previous = owner;
             for (int index = 0; index < rules.Count; index++) {
-                List<TemplateRuleCopy> copies = FindRuleCopies(references, ReadRuleFormulas(rules[index]), rows);
+                List<TemplateRuleCopy> copies = FindRuleCopies(references, ReadRuleFormulas(rules[index]), rows, MaximumTemplateFormulaLength);
                 if (copies.Count == 0) continue;
                 split.Add(rules[index]);
                 for (int copy = 0; copy < copies.Count; copy++) {
@@ -39,7 +39,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Splits a data validation in the same way as a conditional format.</summary>
         private void SplitRepeatedValidation(OfficeXmlNode validation, string references, TemplateRepetition rows, bool extended) {
-            List<TemplateRuleCopy> copies = FindRuleCopies(references, ReadValidationFormulas(validation), rows);
+            List<TemplateRuleCopy> copies = FindRuleCopies(references, ReadValidationFormulas(validation), rows, MaxDataValidationFormulaLength);
             if (copies.Count == 0) return;
             OfficeXmlNode previous = validation;
             foreach (TemplateRuleCopy copy in copies) {
@@ -69,7 +69,7 @@ namespace OfficeIMO.Excel {
         /// count from the first cell of the given areas, which are those from before they were extended to all copies. Before
         /// the rows are inserted, this gives none and only rejects formulas that cannot cover their copies.
         /// </summary>
-        private List<TemplateRuleCopy> FindRuleCopies(string references, List<OfficeXmlNode> nodes, TemplateRepetition rows) {
+        private List<TemplateRuleCopy> FindRuleCopies(string references, List<OfficeXmlNode> nodes, TemplateRepetition rows, int maximumLength) {
             var copies = new List<TemplateRuleCopy>();
             if (rows.RowCount == 1 || nodes.Count == 0 || !TryGetReferenceListAnchorRow(references, out int anchor)) return copies;
             string[] formulas = nodes.Select(static node => node.InnerText).ToArray();
@@ -116,7 +116,9 @@ namespace OfficeIMO.Excel {
                 if (!found.TryGetValue(key, out TemplateRuleCopy? copy)) {
                     // An area in another column becomes the first one of its rule, so relative columns count from there.
                     int columns = firstColumn - anchorColumn!.Value;
-                    copy = new TemplateRuleCopy(columns == 0 ? own : own.Select(formula => TranslateSharedFormula(formula, 0, columns)).ToArray());
+                    if (columns != 0) own = own.Select(formula => TranslateSharedFormula(formula, 0, columns)).ToArray();
+                    if (!rows.Inserted) for (int index = 0; index < own.Length; index++) ValidateTemplateFormulaLength(formulas[index], own[index], maximumLength);
+                    copy = new TemplateRuleCopy(own);
                     found.Add(key, copy);
                     copies.Add(copy);
                 }
@@ -142,9 +144,10 @@ namespace OfficeIMO.Excel {
         private string RewriteRuleFormula(string formula, TemplateRepetition rows, int anchor, int anchorTemplate, int row,
             int item, int templateRow, int line, StringBuilder distances) {
             int ownGroup = templateRow == 0 ? -1 : rows.GroupOf(templateRow);
-            return RewriteTemplateReferences(formula, rows, (match, use) => {
+            return BuildTemplateFormula(formula, rows, (match, use) => {
                 ExcelReference reference = match.Reference;
-                if (HasFixedRows(reference)) return match.Text;
+                // Fixed rows were extended for all copies; the check before that has to count them too.
+                if (HasFixedRows(reference)) return rows.Inserted ? match.Text : ExtendReference(match, rows, ownSheet: true, use);
                 bool isCell = reference.Kind == ExcelReferenceKind.Cell;
                 bool reversed = reference.Start.Row > reference.End.Row;
                 ExcelReferencePoint low = reversed ? reference.End : reference.Start;

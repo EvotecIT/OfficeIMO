@@ -459,6 +459,39 @@ namespace OfficeIMO.Tests {
             InspectTemplateOutput(document, (_, cell) => Assert.Equal(formula, cell("Invoice", "B3").CellFormula!.Text));
         }
 
+        [Fact]
+        public void Test_ExcelTemplate_RejectsFormulasThatWouldGetTooLongInALaterLine() {
+            string formula = string.Join("+", Enumerable.Repeat("C2", 1700));
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = document.AddSheet("Orders");
+            sheet.Cell(2, 1).Value("{{Lines.Amount}}");
+            sheet.Cell(2, 2).Formula(formula);
+
+            Assert.Throws<InvalidOperationException>(() => sheet.ApplyTemplateRows(2, new[] {
+                new TemplateOrder("A", Enumerable.Range(1, 100).Select(amount => new TemplateOrderLine("Item", amount)).ToList())
+            }));
+
+            Assert.Equal("{{Lines.Amount}}", sheet.Cell(2, 1).GetValue<string>());
+        }
+
+        [Theory]
+        [InlineData("D1", 1, "SUM(B2)", 31)]
+        [InlineData("A2", 2, "SUM($B$2)", 24)]
+        [InlineData("A3", 2, "(SUM($B$2)+SUM(B2))", 6)]
+        public void Test_ExcelTemplate_ValidationsKeepTheirOwnLengthLimit(string range, int rowsPerItem, string term, int terms) {
+            string formula = string.Join("+", Enumerable.Repeat(term, terms));
+            void Apply(bool validation) {
+                using var document = ExcelDocument.Create(new MemoryStream());
+                ExcelSheet sheet = AddAmountTemplate(document);
+                if (validation) sheet.Range(range).Validation().CustomFormula(formula);
+                else sheet.Range(range).ConditionalFormat().Formula(formula);
+                sheet.ApplyTemplateRows(2, TemplateAmounts(Enumerable.Range(1, 10).ToArray()), new ExcelTemplateOptions { RowsPerItem = rowsPerItem });
+            }
+
+            Apply(validation: false);
+            Assert.Contains("255", Assert.Throws<InvalidOperationException>(() => Apply(validation: true)).Message);
+        }
+
         private const int ExcelTemplateLastRow = 1_048_574;
 
         [Fact]
