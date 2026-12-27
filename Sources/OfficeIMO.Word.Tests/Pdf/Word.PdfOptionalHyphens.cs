@@ -20,4 +20,16 @@ public partial class Word {
             .Select(line => string.Concat(line.Select(letter => letter.Value)).Replace("\u00AD", "-")).ToArray();
         Assert.Equal(new[] { "Plainwordsthenextra-", "ordinarycircumstances" }, lines);
     }
+
+    // The large hyphen would pass the end of the line of 44 points, but the small letters and the hyphen after them stay before it.
+    [Fact]
+    public void SaveAsPdf_LineEndsBehindAnOptionalHyphenThatHasNoRoomToShow() {
+        static string Run(int size, string content) => $"<w:r><w:rPr><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\"/><w:sz w:val=\"{size}\"/></w:rPr>{content}</w:r>";
+        using PdfPigDocument pdf = RenderTextFlow($"<w:p><w:pPr><w:ind w:right=\"{9026 - 44 * 20}\"/></w:pPr>{Run(20, "<w:t xml:space=\"preserve\">xx </w:t>")}" +
+            $"{Run(40, "<w:t>AA</w:t><w:softHyphen/>")}{Run(8, "<w:t>ii-rest</w:t>")}</w:p>", string.Format(TextFlowDefaults, string.Empty));
+        double Baseline(string text) => pdf.GetPage(1).Letters.First(letter => letter.Value == text).StartBaseLine.Y;
+        Assert.Equal(Baseline("x"), Baseline("A"), 1);
+        Assert.Equal(Baseline("x"), Baseline("i"), 1);
+        Assert.True(Baseline("r") < Baseline("i") - 1D);
+    }
 }

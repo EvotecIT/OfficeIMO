@@ -217,7 +217,7 @@ internal static partial class PdfWriter {
                 y = PositionTableY(position, Math.Min(maxContentHeight, tableContentHeight));
                 // Word keeps such a frame on the page, moving it up rather than past the edge.
                 if (unboundedFloat) y = Math.Max(y, Math.Min(tableContentHeight, currentOpts.PageHeight.ToPoints()));
-                else if (PlaceSplitWordTable(position, rowHeights, rowGapPx, flowYBeforeTable, FootnoteBodyBottom, MeasureSplitRow,
+                else if (PlaceSplitWordTable(position, style, rowHeights, rowGapPx, flowYBeforeTable, FootnoteBodyBottom, MeasureSplitRow,
                     GetRequiredSegmentHeight(0, 0, !GetTableRowAllowBreakAcrossPages(style, 0))) is { } fragmentEnd) {
                     fragmentBottom = fragmentEnd;
                     // A row that does not fit above this place still has all of the next page's text area.

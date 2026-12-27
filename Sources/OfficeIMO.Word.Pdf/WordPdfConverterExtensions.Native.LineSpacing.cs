@@ -115,7 +115,8 @@ namespace OfficeIMO.Word.Pdf {
             foreach (WordParagraph run in GetNativeRuns(paragraph)) {
                 string text = run.IsImage || IsNativeHiddenTextRun(run, paragraph) ? string.Empty : run.Text ?? string.Empty;
                 if (running) text = text.Replace('\u2028', '\n');
-                if (run.IsImage || !IsNativeTrailingSpacingOnly(text)) endsWithLineBreak = EndsWithNativeLineBreak(text);
+                // A picture after the break shares its line with the paragraph mark, and a hidden one takes no part.
+                if (!IsNativeTrailingSpacingOnly(text)) endsWithLineBreak = EndsWithNativeLineBreak(text);
                 if (text.IndexOf('\n') < 0 && !IsNativeParagraphMetricBearingRun(run, paragraph, nativeDefaults.NoteContentSection != null)) continue;
                 double size = ResolveNativeTextRunStyle(run, paragraph, tableRunStyleDefaults, nativeDefaults).FontSize ?? nativeDefaults.FontSize;
                 if (size > 0D) minimum = minimum.HasValue ? Math.Min(minimum.Value, size) : size;

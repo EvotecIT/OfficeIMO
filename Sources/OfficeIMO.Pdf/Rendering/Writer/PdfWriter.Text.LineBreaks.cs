@@ -255,11 +255,20 @@ internal static partial class PdfWriter {
                     part.FeatureSettings, part.HorizontalTextScaling, part.CharacterSpacing, part.TextDirection);
                 start += part.Text.Length;
             }
-            if (width > available) break;
+            if (width > available) {
+                // Text after an optional hyphen can still fit where only the hyphen shown there does not.
+                if (candidate.Value && width - (position <= token.Length ? measureToken(hyphen) : MeasureHyphenAt(position)) <= available) continue;
+                break;
+            }
             found = position;
             foundWidth = width;
         }
         return (found, foundWidth);
+
+        double MeasureHyphenAt(int position) {
+            int end = token.Length;
+            return MeasureHyphen(parts.First(part => (end += part.Text.Length) >= position), options);
+        }
     }
 
     // The wide spaces at the end of a line take no room, whatever runs they are in. An underline or another decoration covers

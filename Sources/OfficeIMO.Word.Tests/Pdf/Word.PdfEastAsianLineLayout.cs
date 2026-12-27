@@ -304,6 +304,17 @@ public sealed class WordPdfEastAsianLineLayoutTests {
             .Select(line => string.Concat(line.OrderBy(letter => letter.StartBaseLine.X).Select(letter => letter.Value)))));
     }
 
+    // The space after a line that the ideographs fill to its end takes no line of its own.
+    [Fact]
+    public void SpaceAfterAFullLineLeavesNoEmptyLine() {
+        Assert.Equal(Below("\u6F22\u6F22\u6F22\u6F22"), Below("\u6F22\u6F22 \u6F22\u6F22"), 1);
+
+        static double Below(string text) {
+            var letters = Letters(text, true, null, justified: (40, false, false), modern: true, left: true);
+            return letters.Max(letter => letter.StartBaseLine.Y) - letters.Min(letter => letter.StartBaseLine.Y);
+        }
+    }
+
     // Balanced documents space Latin words apart with wide spaces where two stand together, and a justified line shares its room among them.
     [Theory]
     [InlineData("A  A  A  AAAAAAA", true)]

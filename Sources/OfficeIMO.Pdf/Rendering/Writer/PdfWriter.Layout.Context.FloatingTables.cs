@@ -178,14 +178,16 @@ internal static partial class PdfWriter {
         /// area go to the next page, apart from the first row or its first lines. Returns the lowest place the
         /// rows on this page may reach, or null when the page holds none of them.
         /// </summary>
-        private double? PlaceSplitWordTable(PdfTablePosition position, double[] rowHeights, double rowGap, double flowTop, double bodyBottom,
+        private double? PlaceSplitWordTable(PdfTablePosition position, PdfTableStyle style, double[] rowHeights, double rowGap, double flowTop, double bodyBottom,
             Func<int, double, double> measureSplitRow, double firstUnitHeight) {
             if (!position.UsesWordOutsideEdges || position.VerticalAnchor == PdfTableAnchor.Flow || isRunningContent) return null;
             double room = flowTop - bodyBottom - position.BorderOutsets.Bottom, height = 0D;
-            int row = 0;
-            for (; row < rowHeights.Length && height + rowHeights[row] <= room + .001D; row++)
-                height += rowHeights[row] + GetTableRowGapAfter(row, rowHeights.Length, rowGap);
-            bool whole = row == rowHeights.Length;
+            // Rows from a page break on stand on the next page and move nothing here.
+            int row = 0, rows = 1;
+            while (rows < rowHeights.Length && !GetTableRowPageBreakBefore(style, rows)) rows++;
+            for (; row < rows && height + rowHeights[row] <= room + .001D; row++)
+                height += rowHeights[row] + GetTableRowGapAfter(row, rows, rowGap);
+            bool whole = row >= rows;
             if (!whole) height += measureSplitRow(row, room - height);
             // Where not even the first row fits below the text, it stays on the page alone.
             if (height <= 0D) {
