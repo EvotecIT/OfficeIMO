@@ -81,7 +81,7 @@ def encode(source, layout, depth, options, superres=0, lossless=False):
     return result
 
 
-def encode_gray(samples, depth, full):
+def encode_gray(samples, depth, full, crf=8):
     h, w = samples.shape
     frame = av.VideoFrame(w, h, 'gray' if depth == 8 else f'gray{depth}le')
     plane = frame.planes[0]
@@ -91,7 +91,7 @@ def encode_gray(samples, depth, full):
     encoder = av.CodecContext.create('libaom-av1', 'w')
     encoder.width, encoder.height, encoder.pix_fmt, encoder.framerate = w, h, frame.format.name, 1
     encoder.color_range = frame.color_range = 2 if full else 1
-    encoder.options = {'still-picture': '1', 'cpu-used': '4', 'crf': '8', 'usage': 'allintra'}
+    encoder.options = {'still-picture': '1', 'cpu-used': '4', 'crf': str(crf), 'usage': 'allintra'}
     return b''.join(bytes(p) for p in encoder.encode(frame) + encoder.encode(None))
 
 

@@ -11,11 +11,23 @@ namespace OfficeIMO.Excel.OpenXml {
     internal readonly partial struct ExcelPartRef : IEquatable<ExcelPartRef> {
         private readonly ExcelPackagePart? _part;
         private readonly ExcelSheet? _worksheet;
+        // The content to read in place of the part's own, for a chart of another format.
+        private readonly IOfficeChartPart? _chart;
 
         internal ExcelPartRef(ExcelPackagePart? part, ExcelSheet? worksheet = null) {
             _part = part is { Deleted: true } ? null : part;
             _worksheet = worksheet;
+            _chart = null;
         }
+
+        private ExcelPartRef(ExcelPackagePart? part, IOfficeChartPart chart) {
+            _part = part;
+            _worksheet = null;
+            _chart = chart;
+        }
+
+        /// <summary>This part with the content of <paramref name="chart"/>, to be read as a classic chart part.</summary>
+        internal ExcelPartRef WithChart(IOfficeChartPart chart) => new(_part, chart);
 
         internal static ExcelPartRef None => default;
 
@@ -105,6 +117,7 @@ namespace OfficeIMO.Excel.OpenXml {
         internal OfficeXmlNode Root {
             get {
                 if (_part == null) return default;
+                if (_chart != null) return _chart.ChartSpace;
                 OfficeXmlTree? tree = _part.Package.Tree(_part);
                 if (tree == null) return default;
                 if (Kind == ExcelPartKind.Chart) OfficeOpenXmlChartTextReader.AttachChartPart(tree, new ExcelOwnedChartPart(this));
@@ -614,7 +627,7 @@ namespace OfficeIMO.Excel.OpenXml {
 
         /// <summary>This chart part as the shared chart reader and writer take it.</summary>
         internal IOfficeChartPart AsChartPart() =>
-            Kind == ExcelPartKind.Chart ? new ExcelOwnedChartPart(this) : throw new InvalidOperationException("The part is not a chart part.");
+            _chart ?? (Kind == ExcelPartKind.Chart ? new ExcelOwnedChartPart(this) : throw new InvalidOperationException("The part is not a chart part."));
 
         /// <summary>The column and row geometry of a worksheet part; the default geometry for none.</summary>
         internal static Utilities.ExcelWorksheetGeometryIndex CreateGeometryIndex(ExcelPartRef worksheet, double? maximumDigitWidth = null) {

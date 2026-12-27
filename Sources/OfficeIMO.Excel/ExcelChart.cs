@@ -279,6 +279,7 @@ namespace OfficeIMO.Excel {
             out string? unsupportedReason) {
             unsupportedReason = null;
             if (_chartEx != null) {
+                if (IsDrawn) return new ExcelChart(this, _chartEx).TryGetSnapshotCore(geometry, fidelity, out snapshot, out unsupportedReason);
                 snapshot = null!;
                 unsupportedReason = "Excel 2016 charts are not drawn by the shared chart renderer.";
                 return false;
