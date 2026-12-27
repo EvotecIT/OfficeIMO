@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word", "OfficeIMO.Word.Pdf"],
+  "description": "Word lists that take their levels from a numbering style show that style's numbers and bullets when they are converted."
+}

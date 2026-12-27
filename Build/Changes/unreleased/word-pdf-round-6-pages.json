@@ -1,5 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf", "OfficeIMO.Word"],
-  "description": "Word to PDF export keeps symbols, non-breaking hyphens and line ends in headers and footers with page numbers, makes room for text shadows, takes the complex-script font from styles, draws missing fonts with the fonts Word picks, and draws check boxes with an empty stored result. In a justified line, the spaces before the first word keep their width. A run that has several property elements now takes all of them."
-}
