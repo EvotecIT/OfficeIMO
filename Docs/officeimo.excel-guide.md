@@ -2529,7 +2529,7 @@ document["Orders"].ApplyTemplateRows(2, new[] {
   and defined names get a list of the repeated cells. `SUMIF`, `COUNTIF`,
   `VLOOKUP` and similar functions, print areas and filters cover everything
   from the first to the last copy, headings and totals included. A formula that
-  would need more than Excel's 255 arguments is rejected before the sheet changes.
+  would need more than Excel's 255 arguments or 8,192 characters is rejected before the sheet changes.
 - Whatever takes a single range, such as `SUMPRODUCT`, `AGGREGATE` with
   function 14 to 19, chart data, sparklines and pivot sources, has to cover all
   rows of a block. With only some of them, `ApplyTemplateRows` throws before it
@@ -2537,7 +2537,9 @@ document["Orders"].ApplyTemplateRows(2, new[] {
 - These keep the first copy: other references to one cell, such as `B2*2` or
   `=B2`, names for one cell, series names, chart titles, and chart data that
   runs along a row.
-- Formulas in the repeated rows use the cells of their own copy.
+- Formulas in the repeated rows use the cells of their own copy. A conditional
+  format or validation is split where items with different numbers of lines need
+  different formulas; otherwise one rule covers all copies.
 - Without items, one copy of the rows stays with its marker cells empty, so
   totals give 0. A list without entries does the same inside its block.
   An item that has no such property at all follows `MissingValueBehavior`.

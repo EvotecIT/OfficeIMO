@@ -68,14 +68,13 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Rejects references that would lose copies, before any row is inserted.</summary>
         private void ValidateTemplateReferenceAreas(TemplateRepetition rows) {
-            // References to a whole block stay one range; only a part of it becomes several areas.
-            if (rows.RowCount == 1) return;
             ExtendReferencesToRepeatedRows(rows);
             Func<ExcelGridCell, string?> readFormula = CreateTemplateFormulaReader();
             for (int templateRow = rows.FirstRow; templateRow <= rows.LastRow; templateRow++) {
                 foreach (ExcelGridCell cell in GetOrCreateSheetData().FindRow(templateRow)?.Cells() ?? Array.Empty<ExcelGridCell>()) {
                     if (readFormula(cell) is not { Length: > 0 } text) continue;
-                    for (int item = 0; item < rows.ItemCount; item++) RewriteRepeatedFormula(text, rows, item, templateRow, line: 0);
+                    // In a single row that repeats, no copy gets a longer formula than the last one.
+                    for (int item = rows.RowCount == 1 ? rows.ItemCount - 1 : 0; item < rows.ItemCount; item++) RewriteRepeatedFormula(text, rows, item, templateRow, line: 0);
                 }
             }
         }
@@ -284,7 +283,10 @@ namespace OfficeIMO.Excel {
                 position += text.Length;
             }
             if (rows.Inserted) return output.ToString();
-            if (output.Length > MaximumTemplateFormulaLength && output.Length > formula.Length) ThrowTooManyTemplateAreas(formula);
+            if (output.Length > MaximumTemplateFormulaLength && output.Length > formula.Length) {
+                throw new InvalidOperationException(
+                    $"A formula that refers to the repeated rows would become longer than the {MaximumTemplateFormulaLength} characters Excel accepts: '{formula.Substring(0, Math.Min(formula.Length, 80))}'.");
+            }
             return formula;
 
             void ReadCalls(string text) {
@@ -459,7 +461,9 @@ namespace OfficeIMO.Excel {
         private void ExtendWorksheetAreas(TemplateRepetition rows) {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             OfficeXmlNode worksheet = WorksheetMetadataRoot;
-            foreach (OfficeXmlNode formatting in SelectedWorksheetMetadataChildren(worksheet, "conditionalFormatting")) {
+            bool split = false;
+            foreach (OfficeXmlNode formatting in SelectedWorksheetMetadataChildren(worksheet, "conditionalFormatting").ToList()) {
+                string references = formatting.Attribute("sqref") ?? string.Empty;
                 bool repeated = ExtendAreaAttribute(formatting, "sqref", rows, TemplateReferenceUse.List);
                 foreach (OfficeXmlNode formula in ReadConditionalFormattingFormulas(formatting)) ExtendRuleFormula(formula, repeated);
                 foreach (OfficeXmlNode threshold in ReadConditionalFormattingFormulaThresholds(formatting)) {
@@ -467,26 +471,34 @@ namespace OfficeIMO.Excel {
                     string updated = ExtendFormula(value, rows, ownSheet: true, onlyFixedRows: repeated);
                     if (!string.Equals(value, updated, StringComparison.Ordinal)) threshold.SetAttribute("val", updated);
                 }
+                if (repeated) split |= SplitRepeatedConditionalFormatting(formatting, references, rows, extended: false);
             }
             foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(Office2010ConditionalFormattingExtensionUri, "conditionalFormattings")) {
                 foreach (OfficeXmlNode formatting in group.Children().ToList()) {
                     if (!formatting.Is(Spreadsheet2010Namespace, "conditionalFormatting")) continue;
+                    string references = formatting.Child(ExcelFormulaNamespace, "sqref").InnerText;
                     bool repeated = ExtendAreaText(formatting.Child(ExcelFormulaNamespace, "sqref"), rows);
                     foreach (OfficeXmlNode formula in ReadOffice2010ConditionalFormattingFormulas(formatting)) ExtendRuleFormula(formula, repeated);
+                    if (repeated) split |= SplitRepeatedConditionalFormatting(formatting, references, rows, extended: true);
                 }
             }
+            if (split) RepairConditionalFormattingPriorities();
 
-            foreach (OfficeXmlNode validation in worksheet.Child(spreadsheet, "dataValidations").Children(spreadsheet, "dataValidation")) {
+            foreach (OfficeXmlNode validation in worksheet.Child(spreadsheet, "dataValidations").Children(spreadsheet, "dataValidation").ToList()) {
+                string references = validation.Attribute("sqref") ?? string.Empty;
                 bool repeated = ExtendAreaAttribute(validation, "sqref", rows, TemplateReferenceUse.List);
                 ExtendRuleFormula(validation.Child(spreadsheet, "formula1"), repeated);
                 ExtendRuleFormula(validation.Child(spreadsheet, "formula2"), repeated);
+                if (repeated) SplitRepeatedValidation(validation, references, rows, extended: false);
             }
             foreach (OfficeXmlNode group in ReadWorksheetExtensionGroups(Validation2010Extension, "dataValidations")) {
                 foreach (OfficeXmlNode validation in group.Children().ToList()) {
                     if (!validation.Is(Spreadsheet2010Namespace, "dataValidation")) continue;
+                    string references = validation.Child(ExcelFormulaNamespace, "sqref").InnerText;
                     bool repeated = ExtendAreaText(validation.Child(ExcelFormulaNamespace, "sqref"), rows);
                     ExtendRuleFormula(validation.Child(Spreadsheet2010Namespace, "formula1").Child(ExcelFormulaNamespace, "f"), repeated);
                     ExtendRuleFormula(validation.Child(Spreadsheet2010Namespace, "formula2").Child(ExcelFormulaNamespace, "f"), repeated);
+                    if (repeated) SplitRepeatedValidation(validation, references, rows, extended: true);
                 }
             }
 
@@ -496,7 +508,8 @@ namespace OfficeIMO.Excel {
             foreach (OfficeXmlNode ignored in worksheet.Child(spreadsheet, "ignoredErrors").Children(spreadsheet, "ignoredError"))
                 ExtendAreaAttribute(ignored, "sqref", rows, TemplateReferenceUse.List);
 
-            // Relative references of a rule count from its first cell, so in a rule on the repeated rows they already fit every copy.
+            // Relative references of a rule on the repeated rows count from its first cell. They fit every copy unless the
+            // rule is split because its copies have different numbers of lines.
             void ExtendRuleFormula(OfficeXmlNode formula, bool repeated) =>
                 RewriteTemplateReferenceText(formula, text => ExtendFormula(text, rows, ownSheet: true, onlyFixedRows: repeated));
         }

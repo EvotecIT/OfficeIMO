@@ -157,7 +157,8 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// Finds the Excel number format that shows the same text as a .NET format string does with this provider. Only the
-        /// decimal and group separators follow the region of whoever opens the workbook. Anything else keeps the formatted text.
+        /// decimal and group separators and the size of the digit groups follow the region of whoever opens the workbook, as in
+        /// any Excel format. Anything else keeps the formatted text.
         /// </summary>
         private static bool TryGetTemplateNumberFormat(object value, string format, IFormatProvider? provider, out string? numberFormat) {
             numberFormat = null;

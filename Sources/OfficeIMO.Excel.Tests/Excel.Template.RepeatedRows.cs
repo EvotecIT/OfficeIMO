@@ -295,6 +295,54 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Last", sheet.Cell(ExcelTemplateLastRow, 1).GetValue<string>());
         }
 
+        [Theory]
+        [InlineData(new[] { 2, 1, 2 }, new[] { "A2 A9", "A6" }, new[] { "B5>0", "B8>0" }, new[] { "SUM(B3:B4)>0", "SUM(B7)>0" })]
+        [InlineData(new[] { 2, 2 }, new[] { "A2 A6" }, new[] { "B5>0" }, new[] { "SUM(B3:B4)>0" })]
+        [InlineData(new[] { 1, 1 }, new[] { "A2 A5" }, new[] { "B4>0" }, new[] { "SUM(B3)>0" })]
+        public void Test_ExcelTemplate_RulesFollowTheirOwnItem(int[] lineCounts, string[] areas, string[] formats, string[] validations) {
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = document.AddSheet("Orders");
+            sheet.Cell(2, 1).Value("{{Number}}");
+            sheet.Cell(3, 1).Value("{{Lines.Product}}");
+            sheet.Cell(3, 2).Value("{{Lines.Amount}}");
+            sheet.Cell(4, 2).Formula("SUM(B3)");
+            sheet.Range("A2:B4").ConditionalFormat().Formula("$B2>5");
+            sheet.Range("A2").ConditionalFormat().Formula("B4>0");
+            sheet.Range("A2").Validation().CustomFormula("SUM(B3)>0");
+
+            sheet.ApplyTemplateRows(2, lineCounts.Select((count, index) => new TemplateOrder("Order " + index,
+                Enumerable.Range(1, count).Select(line => new TemplateOrderLine("Line " + line, line)).ToList())).ToArray(),
+                new ExcelTemplateOptions { RowsPerItem = 3 });
+
+            InspectTemplateOutput(document, (workbook, _) => {
+                Worksheet worksheet = workbook.WorksheetParts.Single().Worksheet!;
+                ConditionalFormatting[] rules = worksheet.Elements<ConditionalFormatting>().ToArray();
+                ConditionalFormatting whole = rules.Single(rule => rule.Descendants<Formula>().Single().Text == "$B2>5");
+                Assert.Equal("A2:B" + (1 + lineCounts.Sum(count => count + 2)), whole.SequenceOfReferences!.InnerText);
+                ConditionalFormatting[] headers = rules.Where(rule => rule != whole).ToArray();
+                Assert.Equal(areas, headers.Select(rule => rule.SequenceOfReferences!.InnerText));
+                Assert.Equal(formats, headers.Select(rule => rule.Descendants<Formula>().Single().Text));
+                Assert.Equal(rules.Length, rules.Select(rule => rule.Elements<ConditionalFormattingRule>().Single().Priority!.Value).Distinct().Count());
+                DataValidations checks = worksheet.Elements<DataValidations>().Single();
+                Assert.Equal((uint)areas.Length, checks.Count!.Value);
+                Assert.Equal(areas, checks.Elements<DataValidation>().Select(rule => rule.SequenceOfReferences!.InnerText));
+                Assert.Equal(validations, checks.Elements<DataValidation>().Select(rule => rule.Formula1!.Text));
+            });
+        }
+
+        [Fact]
+        public void Test_ExcelTemplate_RejectsFormulasThatWouldGetTooLongForOneRepeatedRow() {
+            string formula = string.Join("+", Enumerable.Repeat("SUM(B2)", 1000));
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = AddAmountTemplate(document);
+            sheet.Cell(3, 2).Formula(formula);
+
+            Assert.Throws<InvalidOperationException>(() => sheet.ApplyTemplateRows(2, TemplateAmounts(Enumerable.Range(1, 100).ToArray())));
+
+            Assert.Equal("{{Amount}}", sheet.Cell(2, 2).GetValue<string>());
+            InspectTemplateOutput(document, (_, cell) => Assert.Equal(formula, cell("Invoice", "B3").CellFormula!.Text));
+        }
+
         private const int ExcelTemplateLastRow = 1_048_574;
 
         [Fact]
