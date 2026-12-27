@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf;
 internal sealed partial class PdfUnderstandingPipeline {
     /// <summary>
     /// Leaves out copies of text painted again over itself, which producers do for a bolder look, a shadow or an outline.
-    /// A copy has the same text, size and direction and lies closer than repeated letters or lines can.
+    /// A copy has the same text, size, width and direction and lies closer than repeated letters or lines can.
     /// Like undecodable runs, copies stay in the raw evidence for inspection and redaction.
     /// </summary>
     private static IReadOnlyList<PdfTextSpan> FilterRepeatedPaint(PdfUnderstandingPageContext context, IReadOnlyList<PdfTextSpan> runs) {
@@ -32,14 +32,16 @@ internal sealed partial class PdfUnderstandingPipeline {
         return runs.Where((_, index) => !copies.Contains(index)).ToList().AsReadOnly();
 
         (List<int> Cell, int Position)? FindOriginal(PdfTextSpan run, string text, long cellX, long cellY) {
-            double reach = Math.Min(CellSize, Math.Min(run.FontSize * 0.2D, Math.Abs(run.Advance) * 0.5D));
+            double advance = Math.Abs(run.Advance), reach = Math.Min(CellSize, run.FontSize * 0.2D);
             for (long x = cellX - 1; x <= cellX + 1; x++) {
                 for (long y = cellY - 1; y <= cellY + 1; y++) {
                     if (!cells.TryGetValue((text, x, y), out List<int>? cell)) continue;
                     context.ConsumeWork(cell.Count);
                     for (int position = 0; position < cell.Count; position++) {
                         PdfTextSpan other = runs[cell[position]];
-                        if (Math.Abs(other.X - run.X) <= reach && Math.Abs(other.Y - run.Y) <= reach &&
+                        double otherAdvance = Math.Abs(other.Advance), near = Math.Min(reach, Math.Min(advance, otherAdvance) * 0.5D);
+                        if (Math.Abs(other.X - run.X) <= near && Math.Abs(other.Y - run.Y) <= near &&
+                            Math.Abs(otherAdvance - advance) <= Math.Max(otherAdvance, advance) * 0.1D &&
                             Math.Abs(other.FontSize - run.FontSize) <= run.FontSize * 0.05D &&
                             Math.Abs(other.RotationDegrees - run.RotationDegrees) <= 1D) return (cell, position);
                     }

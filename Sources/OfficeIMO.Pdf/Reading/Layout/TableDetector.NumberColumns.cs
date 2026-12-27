@@ -47,7 +47,11 @@ internal static partial class TableDetector {
                 // Rows of marks only show what they are once the columns below them are known.
                 int start = index;
                 while (start > tableEnd && rows[start - 1].HasOnlyMarks &&
-                    rows[start - 1].Line.Y - rows[start].Line.Y <= rows[start].FontSize * 2.8D && columns.TryAddMarks(rows[start - 1], start - 1)) start--;
+                    rows[start - 1].Line.Y - rows[start].Line.Y <= rows[start].FontSize * 2.8D) {
+                    consumeWork?.Invoke(1L + rows[start - 1].Pieces.Count);
+                    if (!columns.TryAddMarks(rows[start - 1], start - 1)) break;
+                    start--;
+                }
                 if (BuildNumberTable(rows, start, end, columns, consumeWork) is PdfStructuredTable table) {
                     ReplaceWithNumberTable(tables, table, consumeWork);
                     tableEnd = end;

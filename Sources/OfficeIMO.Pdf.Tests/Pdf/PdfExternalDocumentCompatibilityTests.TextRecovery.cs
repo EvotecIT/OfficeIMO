@@ -249,9 +249,10 @@ public partial class PdfExternalDocumentCompatibilityTests {
         AssertReadByColumn(columns: 3, lines: 14, columnWidth: 180, Line);
     }
 
-    [Fact]
-    public void ATableOfNumberedPlacesIsNotAnIndexPage() {
-        string[] rows = Enumerable.Range(1, 7).Select(static row => $"Building {row}|Station {row + 3}").ToArray();
+    [Theory]
+    [InlineData("Building 1|Station 4", "Building 2|Station 5", "Building 3|Station 6", "Building 4|Station 7", "Building 5|Station 8")]
+    [InlineData("Model|Serial", "Printer 123|Device 456", "Printer 124|Device 457", "Printer 125|Device 458", "Printer 126|Device 459", "Printer 127|Device 460")]
+    public void ATableOfNumberedLabelsIsNotAnIndexPage(params string[] rows) {
         string[] glyphs = string.Concat(rows).Where(static character => character != '|').Distinct().Select(static character => character.ToString()).ToArray();
         using var loaded = PdfDocument.Load(BuildMappedPdf(glyphs, string.Concat(rows.SelectMany((row, index) =>
             row.Split('|').Select((cell, column) => ShowText(glyphs, 72 + column * 160, 700 - index * 14, cell))))));
@@ -270,6 +271,14 @@ public partial class PdfExternalDocumentCompatibilityTests {
         int[] positions = Enumerable.Range(0, columns).SelectMany(column => Enumerable.Range(0, lines).Select(row => text.IndexOf(line(column, row).Substring(0, 3), StringComparison.Ordinal))).ToArray();
         Assert.DoesNotContain(-1, positions);
         Assert.Equal(positions.OrderBy(static position => position), positions);
+    }
+
+    [Fact]
+    public void ANarrowDigitBeforeTheSameDigitIsNotACopy() {
+        // The first digit is squeezed to a fifth of its width, so the second one starts close behind it.
+        using var loaded = PdfDocument.Load(BuildMappedPdf(new[] { "1" },
+            "BT 20 Tz /F13 1 Tf 10 0 0 10 72 700 Tm <0001> Tj ET\nBT 100 Tz /F13 1 Tf 10 0 0 10 73.2 700 Tm <0001> Tj ET\n"));
+        Assert.Equal("11", loaded.Read().Text.Trim());
     }
 
     [Fact]
