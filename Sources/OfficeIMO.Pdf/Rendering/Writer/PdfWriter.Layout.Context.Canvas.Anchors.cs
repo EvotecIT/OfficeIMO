@@ -78,6 +78,7 @@ internal static partial class PdfWriter {
         private void RenderBehindTextCanvas(PdfCanvasBehindTextItem item) {
             int start = sb.Length;
             RenderCanvasItems(item.Items);
+            CompleteTableShadows(start);
             string content = sb.ToString(start, sb.Length - start);
             sb.Length = start;
             behindTextCanvases.Add((item.ZOrder, content));
@@ -86,6 +87,7 @@ internal static partial class PdfWriter {
         private void RenderInFrontOfTextCanvas(PdfCanvasInFrontOfTextItem item) {
             int start = sb.Length;
             RenderCanvasItems(item.Items);
+            CompleteTableShadows(start);
             string content = sb.ToString(start, sb.Length - start);
             sb.Length = start;
             inFrontOfTextCanvases.Add((item.ZOrder, content));
@@ -116,6 +118,8 @@ internal static partial class PdfWriter {
         /// <paramref name="orderWithForegroundImages"/> moves the in-front paint into the page's foreground layer.
         /// </summary>
         private void ApplyDeferredTextLayers(bool orderWithForegroundImages = false) {
+            // Before the layers, because a shadow can become one of them.
+            CompleteTableShadows();
             if (behindTextCanvases.Count > 0) {
                 var behind = new System.Text.StringBuilder();
                 foreach (var canvas in behindTextCanvases.OrderBy(item => item.ZOrder)) behind.Append(canvas.Content);

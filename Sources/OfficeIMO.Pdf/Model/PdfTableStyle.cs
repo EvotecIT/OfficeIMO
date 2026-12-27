@@ -744,6 +744,13 @@ public sealed partial class PdfTableStyle {
     /// </summary>
     internal System.Func<int, int, PdfTableCellDiagnosticAddress?>? DiagnosticCellAddress { get; set; }
 
+    /// <summary>
+    /// Shadow behind the table rows, or null for none. It never shows through the table, and the edges where a page or column break cuts the table cast none.
+    /// Offsets, blur and spread are in points; positive offsets move the shadow right and down, and a negative spread makes it smaller
+    /// than the table. It takes no room in the layout and moves no page break.
+    /// </summary>
+    public OfficeIMO.Drawing.OfficeShadow? Shadow { get; set; }
+
     /// <summary>Creates a deep copy of this style.</summary>
     public PdfTableStyle Clone() {
         var clone = new PdfTableStyle {
@@ -764,6 +771,7 @@ public sealed partial class PdfTableStyle {
             Position = Position,
             BorderWidth = BorderWidth,
             CornerRadius = CornerRadius,
+            Shadow = Shadow,
             HeaderFill = HeaderFill,
             FooterFill = FooterFill,
             BandedRowFill = BandedRowFill,

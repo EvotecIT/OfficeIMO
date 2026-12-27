@@ -404,11 +404,12 @@ internal static partial class PdfWriter {
             story.ProcessBlocks(blocks);
             // Nothing but content that is skipped here: its first occurrence is recorded and the page stays empty.
             if (height <= 0D && !hasNonFlowTablePaint) return;
+            // Adds the pictures of table shadows, which are shared and counted like any other.
+            story.ApplyDeferredTextLayers();
             for (int index = firstImage; index < currentPage.Images.Count; index++)
                 runningAssets.Share(currentPage.Images[index], cancellationToken);
             if (story.y < start - height - .001D)
                 throw new InvalidOperationException("Running PDF content exceeded its measured frame.");
-            story.ApplyDeferredTextLayers();
             usedBold |= story.usedBold;
             usedItalic |= story.usedItalic;
             usedBoldItalic |= story.usedBoldItalic;

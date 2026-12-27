@@ -47,7 +47,8 @@ internal static partial class PdfWriter {
         double innerWidth,
         double topY,
         System.Action<PageImage>? onImageAdded = null,
-        TableCellContentFrame? clipFrame = null) {
+        TableCellContentFrame? clipFrame = null,
+        System.Action<PageImage, OfficeShadow?>? drawShadow = null) {
         double yCursor = topY;
         int objectCount = 0;
         for (int index = 0; index < cell.Images.Count; index++) {
@@ -78,6 +79,7 @@ internal static partial class PdfWriter {
                     && imageTop > clipFrame.Value.Top - clipFrame.Value.Height && imageBottom < clipFrame.Value.Top;
             }
             if (visible) {
+                drawShadow?.Invoke(pageImage, imageStyle.Shadow);
                 page.Images.Add(pageImage);
                 onImageAdded?.Invoke(pageImage);
                 AddImageLinkAnnotation(page.Annotations, pageImage, image.LinkUri, image.LinkContents, clipFrame);

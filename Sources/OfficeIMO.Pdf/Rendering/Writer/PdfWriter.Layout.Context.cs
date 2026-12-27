@@ -307,6 +307,7 @@ internal static partial class PdfWriter {
             if (currentPage == null) return;
             RecordBodyExtent(y);
             FlushPageFootnotes();
+            CompleteTableShadows();
             if (!force && !pageDirty && !HasCurrentPageNonContentObjects()) {
                 currentPage = null;
                 sb.Clear();

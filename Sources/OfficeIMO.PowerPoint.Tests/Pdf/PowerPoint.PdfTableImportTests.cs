@@ -423,6 +423,57 @@ public class PowerPointPdfTableImportTests {
         }
     }
 
+    [Theory]
+    [InlineData(0, "", 60, 111, 224, 15)]
+    [InlineData(90, "", 486, 60, 15, 224)]
+    [InlineData(270, "", 111, 328, 15, 224)]
+    [InlineData(0, "0 1 -1 0 612 0 cm", 111, 328, 15, 224)]
+    [InlineData(90, "0 1 -1 0 612 0 cm", 60, 111, 224, 15)]
+    [InlineData(0, "0 -1 1 0 0 612 cm", 486, 60, 15, 224)]
+    [InlineData(180, "-1 0 0 -1 612 612 cm", 60, 111, 224, 15)]
+    [InlineData(90, "", 486, 60, 15, 224, true)]
+    [InlineData(270, "", 111, 328, 15, 224, true)]
+    [InlineData(0, "0 1 -1 0 612 0 cm", 111, 328, 15, 224, true)]
+    [InlineData(90, "0 1 -1 0 612 0 cm", 60, 111, 224, 15, true)]
+    [InlineData(180, "-1 0 0 -1 612 612 cm", 60, 111, 224, 15, true)]
+    public void HybridPagesPlaceTheRowsOfATableWhereATurnedPageShowsThem(int rotation, string turn, double left, double top, double width, double height, bool rightToLeft = false) {
+        PdfPowerPointExportOptions options = PdfPowerPointExportOptions.CreateHybrid();
+        options.MaxRowsPerSlide = 2;
+        options.IncludeColumnHeaderRows = false;
+
+        using OfficeIMO.PowerPoint.PowerPointDocument presentation =
+            PdfCore.PdfDocument.Load(PdfTurnedPageFixture.Create(rotation, turn, rightToLeft)).ConvertToPowerPointWithEvidence(options).Value;
+
+        // The last slide holds the last row only. The bounds of a table follow its text, not its frame.
+        OfficeIMO.PowerPoint.PowerPointTable table = Assert.Single(presentation.Slides[presentation.Slides.Count - 1].Tables);
+        if (rightToLeft) {
+            // The names stand on the left and are the last column.
+            Assert.Equal("12", table.GetCell(0, 0).Text);
+            Assert.Equal(4, table.GetCell(0, 2).Text.Length);
+        } else {
+            Assert.Equal("East", table.GetCell(0, 0).Text);
+        }
+        double scale = Math.Min(presentation.SlideSize.Width.ToPoints(), presentation.SlideSize.Height.ToPoints()) / 612D;
+        double offsetX = (presentation.SlideSize.Width.ToPoints() - 612D * scale) / 2D, offsetY = (presentation.SlideSize.Height.ToPoints() - 612D * scale) / 2D;
+        Assert.Equal(left, (table.Left.ToPoints() - offsetX) / scale, 0);
+        Assert.Equal(top, (table.Top.ToPoints() - offsetY) / scale, 0);
+        Assert.Equal(width, table.Width.ToPoints() / scale, 0);
+        Assert.Equal(height, table.Height.ToPoints() / scale, 0);
+    }
+
+    [Theory]
+    [MemberData(nameof(PdfTurnedPageFixture.Pages), MemberType = typeof(PdfTurnedPageFixture))]
+    public void EditablePagesDoNotRepeatTheTextOfATableOnATurnedPage(int rotation, string turn) {
+        var options = new PdfPowerPointExportOptions { Mode = PowerPointPdfImportMode.EditableContent };
+
+        using OfficeIMO.PowerPoint.PowerPointDocument presentation =
+            PdfCore.PdfDocument.Load(PdfTurnedPageFixture.Create(rotation, turn)).ConvertToPowerPointWithEvidence(options).Value;
+
+        OfficeIMO.PowerPoint.PowerPointSlide slide = Assert.Single(presentation.Slides);
+        Assert.Equal("North", Assert.Single(slide.Tables).GetCell(1, 0).Text);
+        Assert.DoesNotContain(slide.TextBoxes, box => box.Text.Contains("North"));
+    }
+
     [Fact]
     public void PdfDocument_ToPowerPointDocument_HybridKeepsVisualPageAndEditableTableOverlay() {
         byte[] pdf = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {

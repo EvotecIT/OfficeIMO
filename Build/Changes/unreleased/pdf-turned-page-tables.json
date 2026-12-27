@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4997,
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Pdf.PowerPoint", "OfficeIMO.Pdf.Word", "OfficeIMO.Pdf.Excel", "OfficeIMO.Reader.Pdf", "OfficeIMO.Tool", "PSWriteOffice"],
+  "description": "Tables on turned PDF pages and in sideways text keep their cell colours, font styles and header row when they are read or converted. Conversions no longer report the text of such a table as left out, PDF to PowerPoint places the editable table over the one on the page, and the PDF reader returns the table's region with its real height."
+}

@@ -218,7 +218,12 @@
     {
       "Path": ".agents/plugins/officeimo-document-tools/README.md",
       "Project": "OfficeIMO.Tool",
-      "Pattern": "(?m)(?<=^dotnet dnx OfficeIMO\\.Tool@)\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?"
+      "Pattern": "(?m)(?<=^dotnet dnx OfficeIMO\\.Tool@)\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?= help\\b)"
+    },
+    {
+      "Path": ".agents/plugins/officeimo-document-tools/README.md",
+      "Project": "OfficeIMO.Tool",
+      "Pattern": "(?m)(?<=^dotnet dnx OfficeIMO\\.Tool@)\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?(?= mcp\\b)"
     },
     {
       "Path": ".agents/plugins/officeimo-document-tools/README.md",

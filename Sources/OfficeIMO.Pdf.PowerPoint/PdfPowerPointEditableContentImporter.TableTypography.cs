@@ -46,7 +46,7 @@ public static partial class PdfPowerPointConverterExtensions {
         var sizes = new List<double>();
         for (int blockIndex = 0; blockIndex < page.TextBlocks.Count; blockIndex++) {
             PdfCore.PdfLogicalTextBlock block = page.TextBlocks[blockIndex];
-            if (block.FontSize > 0D && IsTextInsideTableBounds(block, table)) {
+            if (block.FontSize > 0D && IsTextInsideTableBounds(block, page, table)) {
                 sizes.Add(block.FontSize);
             }
         }
@@ -60,6 +60,7 @@ public static partial class PdfPowerPointConverterExtensions {
 
     private static bool IsTextInsideTableBounds(
         PdfCore.PdfLogicalTextBlock block,
+        PdfCore.PdfLogicalPage page,
         PdfCore.PdfLogicalTable table) {
         if (block.VisualBounds is PdfCore.PdfLogicalVisualBounds blockBounds &&
             table.VisualBounds is PdfCore.PdfLogicalVisualBounds tableBounds) {
@@ -68,11 +69,8 @@ public static partial class PdfPowerPointConverterExtensions {
             return centerX >= tableBounds.Left && centerX <= tableBounds.Right &&
                 centerY >= tableBounds.Top && centerY <= tableBounds.Bottom;
         }
-        if (table.Columns.Count == 0 ||
-            block.BaselineY < table.YBottom ||
-            block.BaselineY > table.YTop) return false;
-        double left = table.Columns.Min(static column => column.From);
-        double right = table.Columns.Max(static column => column.To);
-        return block.XEnd >= left && block.XStart <= right;
+        if (table.Columns.Count == 0) return false;
+        (double left, double bottom, double right, double top) = table.GetUserBounds(page);
+        return block.BaselineY >= bottom && block.BaselineY <= top && block.XEnd >= left && block.XStart <= right;
     }
 }

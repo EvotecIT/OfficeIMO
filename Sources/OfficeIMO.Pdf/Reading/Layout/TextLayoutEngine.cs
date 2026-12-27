@@ -675,11 +675,16 @@ internal static partial class TextLayoutEngine {
     internal static bool TouchesEastAsianText(string left, string right) =>
         left.Length > 0 && PdfWriter.IsEastAsianText(left[left.Length - (left.Length > 1 && char.IsLowSurrogate(left[left.Length - 1]) ? 2 : 1)]) || right.Length > 0 && PdfWriter.IsEastAsianText(right[0]);
 
+    // Letter-spaced words come in single characters. Mathematical letters are symbols of their own, not pieces of a word;
+    // the digits that follow them in Unicode make up numbers.
+    internal static bool IsPieceOfSpacedWord(string text) => PdfUnicodeScalarAnalysis.CountScalars(text) <= 1 &&
+        !(text.Length > 1 && PdfUnicodeScalarAnalysis.ScalarAt(text, 0) is >= 0x1D400 and <= 0x1D7CB);
+
     // Tight typesetting narrows a space to about an eighth of an em. Only letter-spaced text, whose pieces are single
     // characters with a gap between nearly all of them, needs more than that before a gap separates two words.
     private static double GetMinimumSpaceEm(IReadOnlyList<PdfTextSpan> spans, PdfTextBaselineCoordinates coordinates) {
         int longer = 0;
-        for (int index = 0; index < spans.Count; index++) if (PdfUnicodeScalarAnalysis.CountScalars(spans[index].Text) > 1) longer++;
+        for (int index = 0; index < spans.Count; index++) if (!IsPieceOfSpacedWord(spans[index].Text)) longer++;
         if (longer * 2 >= spans.Count) return 0.12D;
         var gaps = new double[spans.Count - 1];
         for (int index = 0; index < gaps.Length; index++) {

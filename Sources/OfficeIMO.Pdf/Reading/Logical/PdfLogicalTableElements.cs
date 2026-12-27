@@ -120,6 +120,21 @@ public sealed class PdfLogicalTable : IPdfLogicalElement {
     /// <summary>Per-row, per-column visible cell styling read from the source page, when it was analyzed.</summary>
     internal IReadOnlyList<IReadOnlyList<PdfLogicalTableCellStyle?>>? CellStyles { get; set; }
 
+    /// <summary>
+    /// The table's bounds in user space, where the positions of words and text blocks are, whatever
+    /// <see cref="CoordinateSpace"/> the table itself uses.
+    /// </summary>
+    internal (double Left, double Bottom, double Right, double Top) GetUserBounds(PdfLogicalPage page) {
+        double left = Columns.Count == 0 ? 0D : Columns.Min(static column => Math.Min(column.From, column.To));
+        double right = Columns.Count == 0 ? 0D : Columns.Max(static column => Math.Max(column.From, column.To));
+        double low = Math.Min(YTop, YBottom), high = Math.Max(YTop, YBottom);
+        if (CoordinateSpace == PdfTableCoordinateSpace.PdfUserSpace) return (left, low, right, high);
+        PdfVisualBounds user = VisualBounds is PdfLogicalVisualBounds visual
+            ? page.TransformVisualBoundsToUser(visual.Left, visual.Top, visual.Right, visual.Bottom)
+            : page.TransformVisualBoundsToUser(left, low, right, high);
+        return (user.Left, Math.Min(user.Top, user.Bottom), user.Right, Math.Max(user.Top, user.Bottom));
+    }
+
     internal static PdfLogicalTable From(int pageNumber, PdfStructuredTable table) {
         var columns = new List<PdfLogicalTableColumn>(table.Columns.Count);
         for (int i = 0; i < table.Columns.Count; i++) {

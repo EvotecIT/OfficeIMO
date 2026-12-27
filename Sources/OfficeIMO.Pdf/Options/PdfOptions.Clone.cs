@@ -38,6 +38,7 @@ public sealed partial class PdfCreateOptions {
             BreaksBetweenIdeographs = BreaksBetweenIdeographs,
             TextPlacement = TextPlacement,
             SubstituteUncoveredText = SubstituteUncoveredText,
+            ReportsMissingFontFeatures = ReportsMissingFontFeatures,
             _textWhitespaceMode = _textWhitespaceMode,
             _hasExplicitTextWhitespaceConfiguration = _hasExplicitTextWhitespaceConfiguration,
             ObjectSerializationMode = ObjectSerializationMode,

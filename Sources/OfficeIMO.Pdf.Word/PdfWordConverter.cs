@@ -266,7 +266,7 @@ namespace OfficeIMO.Pdf.Word {
                     // Dot-leader rows (tables of contents, price lists) are also projected as paragraphs, which
                     // become tabbed leader lines. A second, table copy of the same lines would duplicate them.
                     if (options.ImportParagraphs && IsLeaderTableProjectedAsText(page, table)) continue;
-                    items.Add(ImportItem.ForTable(table, table.Table.YTop, sequence++, GetReadingOrder(readingOrder, PdfCore.PdfLogicalReadingOrderKind.Table, i)));
+                    items.Add(ImportItem.ForTable(table, table.Table.GetUserBounds(page).Top, sequence++, GetReadingOrder(readingOrder, PdfCore.PdfLogicalReadingOrderKind.Table, i)));
                 }
             }
 
