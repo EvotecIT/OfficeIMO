@@ -49,8 +49,8 @@ public static partial class OfficeSvgDrawingReader {
         var parts = new List<SvgTextFontRun>();
         foreach (OfficeBidiTextRun bidi in OfficeBidiTextResolver.ResolveRuns(text, baseDirection, references.CancellationToken)) {
             parts.AddRange(ResolveSvgTextFontRuns(bidi.Text, fontSize, style, fonts, bidi.Direction, visualOrder: false, references.CancellationToken));
-            // Text that changes direction this often stays in one piece.
-            if (runs.Count + parts.Count > MaximumTextRuns) return false;
+            // Text that changes direction this often stays in one piece, which leaves room for the text after it.
+            if (runs.Count + parts.Count > (separate ? MaximumTextRuns : MaximumTextRuns / 2)) return false;
         }
         // Repeated text with many directions would multiply its pieces, so the rest of the document keeps it whole.
         if (!separate && !references.TryChargeTextPieces(parts.Count - 1)) return false;
@@ -60,7 +60,8 @@ public static partial class OfficeSvgDrawingReader {
             OfficePreparedTextShaping? shaping = ShapeSvgText(part, style, references, ref unsupported);
             double width = shaping?.Measure(fontSize) ?? part.Width;
             IReadOnlyList<SvgShapedLetter> letters = separate
-                ? SplitShapedSvgLetters(part.Text, shaping, fontSize, style, fonts, MaximumTextRuns - runs.Count + 1, references.CancellationToken)
+                ? SplitPlacedSvgLetters(SplitShapedSvgLetters(part.Text, shaping, fontSize, style, fonts, MaximumTextRuns - runs.Count + 1, references.CancellationToken),
+                    positioning, fontSize, style, fonts, references.CancellationToken)
                 : new[] { new SvgShapedLetter(part.Text, CountSvgCharacters(part.Text), width, part.Program, shaping) };
             foreach (SvgShapedLetter letter in letters) {
                 if (runs.Count >= MaximumTextRuns) {
@@ -87,6 +88,21 @@ public static partial class OfficeSvgDrawingReader {
             }
         }
         return true;
+    }
+
+    /// <summary>Takes joined letters apart where a letter inside the shape has its own x or y, as browsers do.</summary>
+    private static IReadOnlyList<SvgShapedLetter> SplitPlacedSvgLetters(IReadOnlyList<SvgShapedLetter> letters, SvgTextPositioning? positioning,
+        double fontSize, in SvgPaintContext style, OfficeFontFaceCollection fonts, CancellationToken cancellationToken) {
+        if (positioning == null) return letters;
+        var placed = new List<SvgShapedLetter>(letters.Count);
+        int offset = 0;
+        foreach (SvgShapedLetter letter in letters) {
+            if (positioning.PlacesInside(offset, letter.Characters))
+                placed.AddRange(SplitShapedSvgLetters(letter.Text, null, fontSize, style, fonts, int.MaxValue, cancellationToken));
+            else placed.Add(letter);
+            offset += letter.Characters;
+        }
+        return placed;
     }
 
     /// <summary>Counts the characters that take their own value from x, y, dx, dy and rotate, combining marks included.</summary>
@@ -157,12 +173,34 @@ public static partial class OfficeSvgDrawingReader {
         return letters;
     }
 
+    private static OfficeTextDirection ResolveSvgLineDirection(in SvgPaintContext style, string text) =>
+        style.PlaintextBidi || style.AncestorPlaintextBidi || style.TextDirection == OfficeTextDirection.Auto
+            ? OfficeTextElements.ResolveBaseDirection(text)
+            : style.TextDirection;
+
     /// <summary>Puts the runs of one line in the order they are seen. Every run keeps the distance its dx moved it.</summary>
     private static void ReorderSvgTextRuns(IReadOnlyList<SvgTextRun> runs, string logicalText, OfficeTextDirection direction) {
-        if (runs.Count < 2 || direction != OfficeTextDirection.RightToLeft && !OfficeUnicodeBidi.ContainsRightToLeft(logicalText)) return;
+        if (ResolveSvgVisualOrder(runs, logicalText, direction, out int[] levels) is not { } order) return;
+        double pen = runs[0].X - runs[0].InlineShift;
+        foreach (int index in order) {
+            SvgTextRun run = runs[index];
+            if ((levels[index] & 1) != 0) {
+                run.TextDirection = OfficeTextDirection.RightToLeft;
+                // Word spacing belongs to the space, which lies left of its word here. Browsers keep letter spacing on the right.
+                if (run.Text.EndsWith(" ", StringComparison.Ordinal)) run.LeadingSpace = run.InlineAdvance - run.Width;
+            }
+            run.MoveHorizontally(pen + run.LeadingSpace + run.InlineShift - run.X);
+            pen += run.InlineAdvance;
+        }
+    }
+
+    /// <summary>Returns the runs from left to right, or null when that is their reading order.</summary>
+    private static int[]? ResolveSvgVisualOrder(IReadOnlyList<SvgTextRun> runs, string logicalText, OfficeTextDirection direction, out int[] runLevels) {
+        runLevels = Array.Empty<int>();
+        if (runs.Count < 2 || direction != OfficeTextDirection.RightToLeft && !OfficeUnicodeBidi.ContainsRightToLeft(logicalText)) return null;
         int[] scalars = OfficeUnicodeBidi.ToScalars(logicalText, out int[] starts);
         byte[] levels = OfficeUnicodeBidi.Resolve(scalars, direction == OfficeTextDirection.RightToLeft ? 1 : 0).GetLineLevels(0, scalars.Length);
-        var runLevels = new int[runs.Count];
+        runLevels = new int[runs.Count];
         int scalar = 0, end = 0;
         for (int index = 0; index < runs.Count; index++) {
             end += runs[index].Text.Length;
@@ -170,16 +208,6 @@ public static partial class OfficeSvgDrawingReader {
             for (; scalar < scalars.Length && starts[scalar] < end; scalar++) level = Math.Min(level, levels[scalar]);
             runLevels[index] = level == int.MaxValue ? 0 : level;
         }
-        double pen = runs[0].X - runs[0].InlineShift;
-        SvgTextRun? previous = null;
-        foreach (int index in OfficeUnicodeBidi.ReorderItems(runLevels)) {
-            SvgTextRun run = runs[index];
-            // Gaps of textLength lie between the letters as they are seen, not after each one in reading order. Only the last
-            // letter in reading order has none of its own.
-            if (previous?.SpreadGroup != null && previous.SpreadGroup == run.SpreadGroup) pen += previous.SpreadGap != 0D ? previous.SpreadGap : run.SpreadGap;
-            run.MoveHorizontally(pen + run.InlineShift - run.X);
-            pen += run.InlineAdvance - run.SpreadGap;
-            previous = run;
-        }
+        return OfficeUnicodeBidi.ReorderItems(runLevels).ToArray();
     }
 }

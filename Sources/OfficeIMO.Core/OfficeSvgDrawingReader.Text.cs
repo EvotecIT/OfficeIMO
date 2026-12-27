@@ -472,7 +472,6 @@ public static partial class OfficeSvgDrawingReader {
             run.Width *= scale;
             run.InlineAdvance *= scale;
             run.InlineShift *= scale;
-            run.SpreadGap *= scale;
             run.GlyphScale *= scale;
             run.HasExplicitAdvance = true;
         }
@@ -563,15 +562,12 @@ public static partial class OfficeSvgDrawingReader {
             SvgTextRun[] horizontalRuns = chunk.ToArray();
             string logicalText = string.Concat(horizontalRuns.Select(run => run.Text));
             string physicalAnchor = first.Anchor;
-            OfficeTextDirection direction = first.Style.PlaintextBidi || first.Style.AncestorPlaintextBidi ||
-                first.Style.TextDirection == OfficeTextDirection.Auto
-                ? OfficeTextElements.ResolveBaseDirection(logicalText)
-                : first.Style.TextDirection;
+            OfficeTextDirection direction = ResolveSvgLineDirection(first.Style, logicalText);
             // SVG text children stay in logical source order until here. Their advances and authored
             // distances stay the same when the line is put into the order it is seen in.
             ReorderSvgTextRuns(horizontalRuns, logicalText, direction);
-            double left = horizontalRuns.Min(run => run.X);
-            double right = horizontalRuns.Max(run => run.X + run.InlineAdvance);
+            double left = horizontalRuns.Min(run => run.X - run.LeadingSpace);
+            double right = horizontalRuns.Max(run => run.X - run.LeadingSpace + run.InlineAdvance);
             if (direction == OfficeTextDirection.RightToLeft) {
                 if (physicalAnchor == "start") physicalAnchor = "end";
                 else if (physicalAnchor == "end") physicalAnchor = "start";
@@ -714,10 +710,8 @@ public static partial class OfficeSvgDrawingReader {
         internal OfficeTextDirection? ResolvedDirection { get; set; }
         /// <summary>The joined letters and placed marks of the run.</summary>
         internal OfficePreparedTextShaping? Shaping { get; set; }
-        /// <summary>The letters that one textLength spread evenly, or null.</summary>
-        internal object? SpreadGroup { get; set; }
-        /// <summary>The gap that textLength put after the letter. The advance contains it.</summary>
-        internal double SpreadGap { get; set; }
+        /// <summary>The word spacing after a word that reads from right to left. It lies on the left, before the letters.</summary>
+        internal double LeadingSpace { get; set; }
         /// <summary>How far dx moved the run from the place its line gives it.</summary>
         internal double InlineShift { get; set; }
 

@@ -87,6 +87,10 @@ public static partial class OfficeSvgDrawingReader {
             return TryResolveRotation(out double rotation) ? rotation : 0D;
         }
 
+        /// <summary>Whether a character after the first of these has its own x or y.</summary>
+        internal bool PlacesInside(int offset, int count) =>
+            count > 1 && (Math.Max(_x?.Count ?? 0, _y?.Count ?? 0) > _index + offset + 1 || _parent?.PlacesInside(offset, count) == true);
+
         internal void Advance(int count) {
             _index += Math.Max(0, count);
             _parent?.Advance(count);

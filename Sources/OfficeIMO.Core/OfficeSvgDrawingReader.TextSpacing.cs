@@ -243,16 +243,16 @@ public static partial class OfficeSvgDrawingReader {
             if (path.FirstRun >= firstRun) textPaths[index] = new SvgTextPathLayout(path.Element, firstLetters[path.FirstRun - firstRun], firstLetters[path.EndRun - firstRun]);
         }
         while (runs.Count > firstRun) runs.RemoveAt(runs.Count - 1);
-        // Text that a child fitted keeps its place after the letters before it.
-        object? group = letters.Exists(letter => letter.LengthOwner != null) ? null : new object();
         for (int index = 0; index < letters.Count; index++) {
             letters[index].MoveHorizontally(shift * gaps[index]);
-            letters[index].SpreadGroup = group;
-            if (index > 0) {
-                letters[index - 1].InlineAdvance += shift * (gaps[index] - gaps[index - 1]);
-                if (group != null) letters[index - 1].SpreadGap = shift;
-            }
             runs.Add(letters[index]);
+        }
+        // The gaps lie between the letters as they are seen, so only the last one on the right has none after it.
+        string text = string.Concat(letters.Select(letter => letter.Text));
+        int[]? order = ResolveSvgVisualOrder(letters, text, ResolveSvgLineDirection(letters[0].Style, text), out _);
+        for (int index = 1; index < letters.Count; index++) {
+            int before = order?[index - 1] ?? index - 1;
+            if (gaps[before] != gaps[order?[index] ?? index]) letters[before].InlineAdvance += shift;
         }
         cursor.X = origin + authoredLength;
         return true;

@@ -142,16 +142,44 @@ public sealed class DrawingSvgBrowserRenderingTests {
         const string path = "<path id='t' d='M0 15H40' fill='none'/>";
         Assert.Equal(Color(path, ""), Color(path, " y='90'"));
 
-        static double Right(OfficeDrawingText text) => text.X + text.Width;
-        static OfficeDrawingText[] Texts(string content) {
-            var options = new OfficeSvgDrawingReaderOptions();
-            options.Fonts.Add("Arabic", File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "NotoSansArabic-Regular.ttf")));
-            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(Document(content)), options, out OfficeDrawing? drawing, out int unsupported));
-            Assert.Equal(0, unsupported);
-            return Assert.IsType<OfficeDrawingGroup>(Assert.Single(drawing!.Elements)).Drawing.Elements.OfType<OfficeDrawingText>().ToArray();
-        }
         static byte[] Color(string path, string position) =>
             Render(path + $"<text font-size='12'><textPath href='#t'><tspan{position}>MMM</tspan></textPath></text>").GetPixels();
+    }
+
+    [Fact]
+    public void SpacingLiesBetweenLettersAndWordsAsTheyAreSeen() {
+        const string words = "\u05D0\u05D1 \u05D2\u05D3", letters = "\u05D0\u05D1\u05D2", mixed = "\u05D01\u05D1";
+        double plain = Texts($"<text y='15' font-size='4'>{words}</text>").Max(Right);
+
+        // The space of the first word is on its left, so the text still ends at its last letter.
+        OfficeDrawingText[] spaced = Texts($"<text y='15' font-size='4' word-spacing='5'>{words}</text>").OrderBy(text => text.X).ToArray();
+        Assert.Equal(plain + 5D, spaced.Max(Right), 3);
+        Assert.Equal(5D, spaced[1].X - Right(spaced[0]), 3);
+        Assert.Equal(OfficeTextDirection.RightToLeft, spaced[1].TextDirection);
+        Assert.Equal(40D, Texts($"<text x='40' y='15' font-size='4' direction='rtl' word-spacing='5'>{words}</text>").Max(Right), 3);
+
+        // Letter spacing stays on the right of every letter, and the gaps of textLength leave none at either end.
+        Assert.Equal(35D, Texts($"<text x='40' y='15' font-size='4' direction='rtl' letter-spacing='5'>{letters}</text>").Max(Right), 3);
+        foreach (string text in new[] { letters, mixed }) {
+            foreach (string place in new[] { "", " x='40' text-anchor='end'", " x='40' direction='rtl'" }) {
+                OfficeDrawingText[] fitted = Texts($"<text y='15' font-size='4' textLength='40'{place}>{text}</text>").OrderBy(letter => letter.X).ToArray();
+                Assert.Equal((0D, 40D), (Math.Round(fitted[0].X, 3), Math.Round(Right(fitted[2]), 3)));
+                Assert.Equal(fitted[1].X - Right(fitted[0]), fitted[2].X - Right(fitted[1]), 3);
+            }
+        }
+
+        // A letter inside a joined shape can have its own x, while dx leaves the shape whole.
+        Assert.Equal(new[] { 5D, 30D }, Texts("<text x='5 30' y='15' font-size='4' font-family='Arabic'>\u0644\u0627</text>").Select(text => text.X));
+        Assert.Single(Texts("<text x='5' dx='0 9' y='15' font-size='4' font-family='Arabic'>\u0644\u0627</text>"));
+    }
+
+    private static double Right(OfficeDrawingText text) => text.X + text.Width;
+    private static OfficeDrawingText[] Texts(string content) {
+        var options = new OfficeSvgDrawingReaderOptions();
+        options.Fonts.Add("Arabic", File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "NotoSansArabic-Regular.ttf")));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(Document(content)), options, out OfficeDrawing? drawing, out int unsupported));
+        Assert.Equal(0, unsupported);
+        return Assert.IsType<OfficeDrawingGroup>(Assert.Single(drawing!.Elements)).Drawing.Elements.OfType<OfficeDrawingText>().ToArray();
     }
 
     [Theory]
