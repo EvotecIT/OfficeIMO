@@ -550,6 +550,9 @@ internal static partial class PdfWriter {
         return GetTableCellLayoutCache(table, columnCount).MaxRowSpan;
     }
 
+    private static bool AnchorsDrawings(PdfTableCell cell) => cell.Paragraphs.Any(paragraph => paragraph.AnchoredCanvas != null) ||
+        cell.Blocks.Any(block => block is RichParagraphBlock { Style.AnchoredCanvas: not null });
+
     private static System.Collections.Generic.List<TableCellLayout>[] GetTableCellLayoutsByRow(TableBlock table, int columnCount) {
         var layouts = new System.Collections.Generic.List<TableCellLayout>[table.Cells.Count];
         var activeRowSpans = new int[columnCount];
@@ -575,7 +578,8 @@ internal static partial class PdfWriter {
                 var paragraphs = ProjectTableCellInlineImageParagraphs(cell.Paragraphs, cell.TextRotation);
                 rowLayouts.Add(new TableCellLayout(rightToLeft ? columnCount - column - columnSpan : column, columnSpan, rowSpan, cell.Text, runs, paragraphs, cell.LinkUri, cell.LinkDestinationName, cell.LinkContents, cell.NamedDestinationName, cell.CheckBoxes, cell.FormFields, cell.Images, cell.NoWrap, cell.Viewport, cell.TextRotation) {
                     OrientedRowTextHeight = cell.OrientedRowTextHeight, ShrinkTextToFit = cell.ShrinkTextToFit,
-                    Blocks = cell.Blocks, SuppressEmptyLine = cell.SuppressEmptyLine, IsGridFiller = cell.IsGridFiller
+                    Blocks = cell.Blocks, SuppressEmptyLine = cell.SuppressEmptyLine, IsGridFiller = cell.IsGridFiller,
+                    AnchorOutsets = AnchorsDrawings(cell) ? GetTableCellAnchorOutsets(table.Style, currentRow, rightToLeft ? columnCount - column - columnSpan : column) : default
                 });
                 for (int c = column; c < column + columnSpan; c++) {
                     activeRowSpans[c] = System.Math.Max(activeRowSpans[c], rowSpan);

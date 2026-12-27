@@ -391,6 +391,7 @@ internal static partial class PdfWriter {
                 sharedPageContents: pageContents, isRunningContent: true,
                 drawingPatternAnnotations: drawingPatternAnnotations, pictureAnchors: pictureAnchors, svgForms: svgForms);
             story.currentPage = currentPage;
+            story.rendersRunningContent = true;
             story.width = width;
             story.yStart = start;
             story.y = start;

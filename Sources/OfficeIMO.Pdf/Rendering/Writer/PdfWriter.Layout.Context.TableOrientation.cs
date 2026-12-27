@@ -67,6 +67,8 @@ internal static partial class PdfWriter {
             new ContentStreamBuilder(sb).SaveState().Rectangle(inkClip.Left, inkClip.Top - inkClip.Height, inkClip.Width, inkClip.Height).ClipPath().EndPath();
             try {
                 RenderOpaqueEffectGroupInline(transform, () => {
+                    double contentTop = frame.Width - top - offset;
+                    RenderTableCellParagraphShading(layout, 0, count, left, width, contentTop, new TableCellContentFrame(clipX, clipBottom + inkClip.Width, inkClip.Height, inkClip.Width));
                     WriteClippedRichParagraph(sb, paragraph, lines, heights, currentOpts, firstBaseline, fontSize, leading,
                         currentPage!.Annotations, 0D, 0D, frame.Height, frame.Width, left, width,
                         structureType: structureType, markedContentId: markedContentId, structurePage: currentPage,
@@ -74,6 +76,7 @@ internal static partial class PdfWriter {
                         lineXOffsets: offsets,
                         lineWidths: widths, baselineFont: font,
                         barClipFrame: new TableCellContentFrame(clipX, clipBottom + inkClip.Width, inkClip.Height, inkClip.Width), suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
+                    RenderTableCellParagraphBorders(layout, 0, count, left, width, contentTop, null);
                     if (includeCellObjects && objectsHeight > 0D)
                         RenderTableCellObjects(currentPage!, cell, MapCellAlignment(paragraph.Alignment), left, width,
                             frame.Width - top - offset - (string.IsNullOrEmpty(cell.Text) ? 0D : textHeight + TableCellCheckBoxGap),

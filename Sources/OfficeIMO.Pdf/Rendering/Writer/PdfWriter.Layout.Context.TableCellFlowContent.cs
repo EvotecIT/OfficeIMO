@@ -74,6 +74,10 @@ internal static partial class PdfWriter {
                 AddTableCellNamedDestinationName(cell.NamedDestinationName, cellTop);
             }
 
+            if (cell.TextRotation == 0)
+                RenderTableCellParagraphShading(lines, sourceStartLine, visibleLineCount, contentFrame.Left + cellPadLeft, innerW, textFrame.ContentTop,
+                    GetTableCellShadingClip(style, GetTableCellInkClipFrame(style, rowIndex, c, cellX, cellTop, cellWidth, cellHeight)));
+
             int? cellLinkStructElementIndex = null, textStructElementIndex = null;
             if (visibleLineCount > 0) {
                 // A cell painted whole reads its laid-out lists as they are; only dropping viewport lines needs copies.
@@ -148,10 +152,13 @@ internal static partial class PdfWriter {
             // Unlike form fields, a picture comes back with every repeat of a header row.
             if (sourceStartLine == 0)
                 RenderTableCellAnchoredImages(cell, contentFrame.Left + cellPadLeft, textFrame.ContentTop, textStructElementIndex);
-            if (cell.TextRotation == 0)
-                RenderTableCellParagraphDrawings(lines, sourceStartLine, visibleLineCount, contentFrame.Left + cellPadLeft, innerW, textFrame.ContentTop,
-                    // A row of a fixed height cuts its text, and with it the border below the text.
+            if (cell.TextRotation == 0) {
+                // A row of a fixed height cuts its text, and with it the border below the text.
+                RenderTableCellParagraphBorders(lines, sourceStartLine, visibleLineCount, contentFrame.Left + cellPadLeft, innerW, textFrame.ContentTop,
                     style.PreservesPartialLinesInRow(rowIndex) ? GetTableCellInkClipFrame(style, rowIndex, c, cellX, cellTop, cellWidth, cellHeight) : null);
+                RenderTableCellParagraphDrawings(lines, sourceStartLine, visibleLineCount, contentFrame.Left + cellPadLeft, textFrame.ContentTop, cellTop,
+                    GetTableCellAnchorArea(cell, innerW));
+            }
 
             if (HasCellLinkTarget(linkUri, linkDestinationName) && (cell.TextRotation == 0 || sourceStartLine == 0)) {
                 if (visibleLineCount == 0 && emitGeneratedStructure && currentPage != null) {

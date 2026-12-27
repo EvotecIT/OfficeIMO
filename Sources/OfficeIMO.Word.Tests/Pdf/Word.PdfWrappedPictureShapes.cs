@@ -89,8 +89,8 @@ public sealed class PdfWrappedPictureShapeTests {
             DW.Anchor anchor = p.Descendants<DW.Anchor>().Single();
             anchor.DistanceFromLeft = anchor.DistanceFromRight = anchor.DistanceFromTop = anchor.DistanceFromBottom = 0U;
         });
-        // A 63pt column: the notch's tip leaves 43pt beside it, the polygon's full width none.
-        document.Paragraphs[0].IndentEnd = OfficeLength.Points(405D);
+        // A 68pt column: the notch's tip leaves 48pt beside it, the polygon's full width none.
+        document.Paragraphs[0].IndentEnd = OfficeLength.Points(400D);
         using (document) {
             byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
             using var pdf = PdfPigDocument.Open(bytes);
@@ -98,7 +98,7 @@ public sealed class PdfWrappedPictureShapeTests {
             var beside = pdf.GetPage(1).GetWords().Where(word => word.BoundingBox.Bottom > 792D - Margin - 100D).ToList();
             var first = Assert.Single(beside);
             Assert.Equal("word1", first.Text);
-            Assert.InRange(first.BoundingBox.Right, 134D, 135.5D);
+            Assert.InRange(first.BoundingBox.Right, 136D, 137.6D);
             // The tip is 50pt below the paragraph top; the row straddles it.
             Assert.InRange(first.BoundingBox.Bottom, 792D - Margin - 50D - 14D, 792D - Margin - 50D + 14D);
         }

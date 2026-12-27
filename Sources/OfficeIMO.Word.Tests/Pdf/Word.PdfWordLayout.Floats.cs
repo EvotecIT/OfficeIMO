@@ -335,4 +335,81 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(Baseline(without, "CELL"), Baseline(with, "CELL"), 2);
         Assert.Equal(Baseline(without, "END"), Baseline(with, "END"), 2);
     }
+
+    // A box that leaves this much of the text's width free on its left. Its own paragraph starts at the top of the page.
+    private static string BoxBesideGap(double gap, double height, double textWidth = 523.3D) => AnchoredShape("rect", textWidth - gap, height)
+        .Replace($"<wp:positionH relativeFrom=\"page\"><wp:posOffset>{Emus(100D)}", $"<wp:positionH relativeFrom=\"column\"><wp:posOffset>{Emus(gap)}")
+        .Replace($"<wp:positionV relativeFrom=\"page\"><wp:posOffset>{Emus(150D)}", "<wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0")
+        .Replace("<wp:wrapNone/>", "<wp:wrapSquare wrapText=\"bothSides\"/>");
+
+    // A line that a wrap outline leaves no room for moves down in steps of its own height. A plain box lets it start right below.
+    [Theory]
+    [InlineData(true, 20D)]
+    [InlineData(true, 40D)]
+    [InlineData(false, 40D)]
+    public void SaveAsPdf_LineStepsDownAWrapOutline(bool outline, double height) {
+        string box = BoxBesideGap(0D, height);
+        if (outline) box = box.Replace("<wp:wrapSquare wrapText=\"bothSides\"/>", "<wp:wrapThrough wrapText=\"bothSides\"><wp:wrapPolygon edited=\"0\"><wp:start x=\"0\" y=\"0\"/>" +
+            "<wp:lineTo x=\"0\" y=\"21600\"/><wp:lineTo x=\"21600\" y=\"21600\"/><wp:lineTo x=\"21600\" y=\"0\"/><wp:lineTo x=\"0\" y=\"0\"/></wp:wrapPolygon></wp:wrapThrough>");
+        using PdfPigDocument plain = Render(Paragraph("FIRST", 240) + Paragraph("SECOND", 240));
+        using PdfPigDocument pdf = Render(Paragraph("FIRST", 240, box) + Paragraph("SECOND", 240));
+        double line = Baseline(plain, "FIRST") - Baseline(plain, "SECOND");
+        Assert.Equal(outline ? Math.Ceiling(height / line) * line : height, Baseline(plain, "FIRST") - Baseline(pdf, "FIRST"), 0.1D);
+    }
+
+    // An empty paragraph keeps its line beside the drawing it anchors, like a word does, where a quarter of an inch is free.
+    [Theory]
+    [InlineData(17.5D, false)]
+    [InlineData(18.5D, true)]
+    [InlineData(60D, true)]
+    public void SaveAsPdf_EmptyLineNeedsAQuarterInchBesideItsDrawing(double gap, bool used) {
+        using PdfPigDocument plain = Render(Paragraph("FIRST", 240) + Paragraph("INCOMPREHENSIBLE", 240));
+        using PdfPigDocument pdf = Render(Paragraph(null, 240, BoxBesideGap(gap, 50D)) + Paragraph("INCOMPREHENSIBLE", 240));
+        double line = Baseline(plain, "FIRST") - Baseline(plain, "INCOMPREHENSIBLE");
+        Assert.Equal(used ? 50D : 50D + line, Baseline(plain, "FIRST") - Baseline(pdf, "INCOMPREHENSIBLE"), 0.1D);
+    }
+
+    // In the only room beside a drawing, documents of Word 2010 and before break a word that is wider than the room. Later ones
+    // start it below the drawing. Between two rooms a line of the older ones moves down in steps of its own height.
+    [Theory]
+    [InlineData(WordCompatibilityMode.Word2010, false, "WIDE", 0D)]
+    [InlineData(WordCompatibilityMode.Word2010, false, "a WIDE", 0D)]
+    [InlineData(WordCompatibilityMode.Word2010, true, "WIDE", 0D)]
+    [InlineData(WordCompatibilityMode.Word2013, false, "WIDE", 50D)]
+    [InlineData(WordCompatibilityMode.Word2013, true, "WIDE", 50D)]
+    public void SaveAsPdf_OlderDocumentsBreakWordsBesideADrawing(WordCompatibilityMode mode, bool inCell, string text, double down) {
+        const string wide = "INCOMPREHENSIBILITIES";
+        // The content of the cell is 189.2 points wide.
+        string box = BoxBesideGap(40D, 50D, inCell ? 189.2D : 523.3D);
+        using PdfPigDocument pdf = RenderIn(mode, inCell ? ShapeInCell(Paragraph(text.Replace("WIDE", wide), 240, box)) : Paragraph(text.Replace("WIDE", wide), 240, box));
+        using PdfPigDocument plain = RenderIn(mode, inCell ? ShapeInCell(Paragraph("FIRST", 240) + Paragraph("SECOND", 240)) : Paragraph("FIRST", 240) + Paragraph("SECOND", 240));
+        double first = Baseline(plain, "FIRST"), line = first - Baseline(plain, "SECOND");
+        var letters = pdf.GetPage(1).Letters.Where(letter => letter.Value == "I" && letter.StartBaseLine.X > (inCell ? 130D : 0D)).ToList();
+        Assert.Equal(first - down - (text.StartsWith("a", StringComparison.Ordinal) ? line : 0D), letters.Max(letter => letter.StartBaseLine.Y), 0.1D);
+        Assert.Equal(down > 0D, pdf.GetPage(1).GetWords().Any(word => word.Text == wide));
+    }
+
+    [Theory]
+    [InlineData(WordCompatibilityMode.Word2010, true)]
+    [InlineData(WordCompatibilityMode.Word2013, false)]
+    public void SaveAsPdf_OlderLinesStepDownBetweenTwoRooms(WordCompatibilityMode mode, bool steps) {
+        string box = BoxBesideGap(40D, 50D, 483.3D);
+        using PdfPigDocument pdf = RenderIn(mode, Paragraph("INCOMPREHENSIBILITIES", 240, box));
+        using PdfPigDocument plain = RenderIn(mode, Paragraph("FIRST", 240) + Paragraph("SECOND", 240));
+        double line = Baseline(plain, "FIRST") - Baseline(plain, "SECOND");
+        Assert.Equal(steps ? Math.Ceiling(50D / line) * line : 50D, Baseline(plain, "FIRST") - Baseline(pdf, "INCOMPREHENSIBILITIES"), 0.1D);
+    }
+
+    // Some producers write measurements with decimals. Word uses their whole part.
+    [Fact]
+    public void SaveAsPdf_ReadsIndentsAndSpacingWithDecimals() {
+        static string Indented(string left, string before) => Paragraph("TEXT", 240)
+            .Replace("w:before=\"0\"", $"w:before=\"{before}\"").Replace("</w:pPr>", $"<w:ind w:left=\"{left}\" w:firstLine=\"{left}\"/></w:pPr>");
+        using PdfPigDocument whole = Render(Paragraph("FIRST", 240) + Indented("400", "200"));
+        using PdfPigDocument decimals = Render(Paragraph("FIRST", 240) + Indented("400.99998474121094", "200.5"));
+        Assert.Equal(Baseline(whole, "TEXT"), Baseline(decimals, "TEXT"), 0.01D);
+        double Left(PdfPigDocument pdf) => pdf.GetPage(1).GetWords().Single(word => word.Text == "TEXT").Letters[0].StartBaseLine.X;
+        Assert.Equal(76D, Left(whole), 0.1D);
+        Assert.Equal(Left(whole), Left(decimals), 0.01D);
+    }
 }

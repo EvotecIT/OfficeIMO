@@ -212,6 +212,10 @@ namespace OfficeIMO.Word.Pdf {
             internal OfficeXmlNode GetMarkupRun(OfficeXmlNode source) =>
                 _markupRuns.TryGetValue(source, out OfficeXmlNode markupRun) ? markupRun : default;
 
+            /// <summary>The run in the document whose marked copy this is, or none.</summary>
+            internal OfficeXmlNode GetRevisionSource(OfficeXmlNode markupRun) =>
+                _revisionRuns.TryGetValue(markupRun, out OfficeXmlNode source) ? source : default;
+
             /// <summary>Whether a run is inserted and not deleted again.</summary>
             internal bool IsInserted(OfficeXmlNode runNode) {
                 OfficeXmlNode source = _revisionRuns.TryGetValue(runNode, out OfficeXmlNode original) ? original : runNode;

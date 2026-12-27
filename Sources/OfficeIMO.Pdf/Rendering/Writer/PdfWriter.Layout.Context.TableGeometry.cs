@@ -43,6 +43,7 @@ internal static partial class PdfWriter {
         private PreparedTableGeometry PrepareTableGeometry(TableBlock table, PdfTableStyle style,
             double frameWidth, bool logicalTopBoundary = true, bool logicalBottomBoundary = true) {
             cancellationToken.ThrowIfCancellationRequested();
+            MeasureCellDrawings(table);
             style = FitSetRowHeightsToPage(table, ResolveContainedTableWidth(style, frameWidth));
             int columns = GetTableColumnCount(table);
             ValidateFlowTable(table, style, columns);

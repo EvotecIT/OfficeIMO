@@ -794,7 +794,7 @@ namespace OfficeIMO.Word.Pdf {
         /// </summary>
         private static PdfCore.PdfTableCellImageAnchor? ResolveNativeTableCellImageAnchor(WordTableCell cell, OfficeXmlNode drawing, double rotation) {
             // A picture inside a text box is anchored to a paragraph of that box, not of the cell.
-            OfficeXmlNode paragraph = drawing.Ancestor(WordXml.W, "p");
+            OfficeXmlNode paragraph = GetNativeDrawingOwner(drawing, "p");
             OfficeXmlNode anchor = drawing.Child(WordXml.Wp, "anchor");
             if (anchor.IsNone || anchor.Attr("layoutInCell") is "0" or "false" || GetNativeCellTextRotation(cell.TextDirection) != 0 ||
                 paragraph.IsNone || paragraph != cell.Node().Elements().FirstOrDefault(element => element.IsW("p") || element.IsW("tbl") || element.IsW("sdt")) ||

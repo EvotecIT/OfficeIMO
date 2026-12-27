@@ -9,10 +9,10 @@ internal static partial class PdfWriter {
             var frame = GetParagraphTextFrame(style, frameX, frameWidth);
             // The lines of a cell that does not wrap are still placed in the width of the cell.
             var wrapFrame = orderedCellNoWrapWidth is { } noWrapWidth ? GetParagraphTextFrame(style, frameX, noWrapWidth) : frame;
-            double lineDepth = 0D;
+            double lineDepth = 0D, drawingRise = 0D;
             if (orderedCellFloats is { } floats) {
                 lineDepth = floats.MeasureDepth(units) + GetParagraphSpacingBefore(style);
-                floats.Exclusions.Add(style?.AnchoredCanvas, GetParagraphSpacingBefore(style), floats.Index++, lineDepth);
+                drawingRise = floats.Exclusions.Add(style?.AnchoredCanvas, GetParagraphSpacingBefore(style), floats.Index++, lineDepth);
             }
             var wrapped = WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, wrapFrame.Width, size, ChooseNormal(currentOpts.DefaultFont), leading,
                 wrapFrame.FirstLineWidth, wrapFrame.Width - wrapFrame.FirstLineWidth, GetParagraphTabStopWidth(style), currentOpts,
@@ -33,7 +33,7 @@ internal static partial class PdfWriter {
                 units.Add(new FootnoteUnit {
                     Block = captured, Line = wrapped.Lines[index],
                     Advance = advance,
-                    Before = index == 0 ? GetParagraphSpacingBefore(style) : 0D,
+                    Before = index == 0 ? GetParagraphSpacingBefore(style) : 0D, DrawingRise = drawingRise,
                     After = index == wrapped.Lines.Count - 1 ? GetParagraphSpacingAfter(style, leading) : 0D,
                     Size = size, Leading = leading, X = index == 0 ? frame.FirstLineX : frame.X,
                     Width = index == 0 ? frame.FirstLineWidth : frame.Width, BodyX = frame.X, BodyWidth = frame.Width,
@@ -62,8 +62,10 @@ internal static partial class PdfWriter {
                 advance += units[index].Advance;
             }
             if (first.ParagraphLine == 0 && orderedCellCanvases != null && EffectiveParagraphStyle(paragraph)?.AnchoredCanvas is { } canvas)
-                orderedCellCanvases.Add((canvas, (originX ?? currentOpts.MarginLeft.ToPoints()) + first.FrameX, top - first.Before, first.Before, lines, heights));
+                orderedCellCanvases.Add((canvas, (originX ?? currentOpts.MarginLeft.ToPoints()) + first.FrameX, top - first.Before, first.Before, first.DrawingRise, lines, heights));
             top -= first.Before;
+            PdfParagraphStyle? framed = paragraph.Style is { CellFrame: not null } ? paragraph.Style : null;
+            if (framed != null) PaintCellParagraphShading(CreateCellParagraphFrameBox(framed.CellFrame!, first, last, framed, originX, top, top - advance), null);
             int? markedContentId = RegisterTextStructureElement(structureType, structureParent);
             if (first.List != null && first.ListItem != null && first.ParagraphLine == 0) PaintFootnoteListMarker(first, top, originX);
             MarkRichFonts(paragraph.Runs);
@@ -78,9 +80,12 @@ internal static partial class PdfWriter {
                 paragraphSpacingBefore: first.Before, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers,
                 paragraphBidiLevels: first.ParagraphBidiLevels == null ? (IReadOnlyList<BidiParagraphLine?>?)null : new ArraySegment<BidiParagraphLine?>(first.ParagraphBidiLevels, first.ParagraphLine, count));
             pageDirty = true;
-            if (last.ParagraphLine + 1 == last.ParagraphLines && paragraph.Style is { CellBottomRule: { } rule } ruled)
-                RenderTableCellParagraphRule(rule, (originX ?? currentOpts.MarginLeft.ToPoints()) + first.FrameX, first.FrameWidth,
-                    ruled.IndentStart, ruled.FirstLineIndent, ruled.IndentEnd, ruled.IndentsFromRight, top - advance);
+            if (framed != null) {
+                // Side borders can lie outside the cell, so they are painted after its clip ends.
+                CellParagraphFrameBox box = CreateCellParagraphFrameBox(framed.CellFrame!, first, last, framed, originX, top, top - advance);
+                if (orderedCellBorders != null) orderedCellBorders.Add(box);
+                else PaintCellParagraphBorders(box);
+            }
             top -= advance + last.After;
         }
     }

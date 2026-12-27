@@ -5,7 +5,8 @@ namespace OfficeIMO.Word.Pdf;
 
 
 public static partial class WordPdfConverterExtensions {
-    private readonly record struct NativeAnchoredImagePlacement(double X, double Y, bool MarginX, bool ParagraphY, bool FirstLineY, int LineCharacter);
+    private readonly record struct NativeAnchoredImagePlacement(double X, double Y, bool MarginX, bool ParagraphY, bool FirstLineY, int LineCharacter, bool FollowsLine,
+        PdfCore.PdfVerticalMarginAnchor? VerticalMargins = null);
 
     /// <summary>Shares supported picture-anchor geometry between running-story admission and emission.</summary>
     private static bool TryResolveNativeAnchoredImagePlacement(WordDocument document, OfficeXmlNode drawing,
@@ -38,7 +39,7 @@ public static partial class WordPdfConverterExtensions {
         if ((marginX || marginY || layout.HorizontalRelativeFrom is "leftMargin" or "rightMargin" ||
             layout.VerticalRelativeFrom is "topMargin" or "bottomMargin") && section == null) return false;
         // A flowing multi-column position needs the actual column chosen by pagination. In a table the cell is the column.
-        if (layout.HorizontalRelativeFrom == "column" && drawing.Ancestor(WordXml.W, "tc").IsNone && section?.Node().WChild("cols") is { IsNone: false } columns &&
+        if (layout.HorizontalRelativeFrom == "column" && GetNativeDrawingOwner(drawing, "tc").IsNone && section?.Node().WChild("cols") is { IsNone: false } columns &&
             (WordXml.ParseInt16(columns.WAttr("num")) > 1 || columns.Elements().Count() > 1)) return false;
         string? horizontal = marginX ? "margin" : layout.HorizontalRelativeFrom;
         string? vertical = paragraphY ? "paragraph" : layout.VerticalRelativeFrom;
@@ -47,9 +48,40 @@ public static partial class WordPdfConverterExtensions {
             !TryGetNativeGroupAxis(vertical, layout.VerticalOffsetPoints, layout.VerticalAlignment,
                 pageSize.Height.ToPoints(), margins.Top.ToPoints(), margins.Bottom.ToPoints(), height, true, out double y)) return false;
         placement = new NativeAnchoredImagePlacement(x, y, marginX, paragraphY, layout.VerticalRelativeFrom == "line",
-            layout.VerticalRelativeFrom == "line" ? GetNativeAnchorLineCharacter(document, drawing) : 0);
+            layout.VerticalRelativeFrom == "line" ? GetNativeAnchorLineCharacter(document, drawing) : 0, FollowsNativeLine(document, drawing, layout),
+            CreateNativeVerticalMarginAnchor(vertical, layout.VerticalOffsetPoints.HasValue ? null : layout.VerticalAlignment, margins));
         return true;
     }
+
+    /// <summary>
+    /// A drawing placed from the top or bottom margin, or between them, follows the margins that a tall header or footer
+    /// leaves on its page.
+    /// </summary>
+    private static PdfCore.PdfVerticalMarginAnchor? CreateNativeVerticalMarginAnchor(string? reference, string? alignment, global::OfficeIMO.OfficeInsets margins) {
+        (double Top, double Bottom) shares = (reference, alignment) switch {
+            ("margin", "center") => (.5D, -.5D),
+            ("margin", "bottom") => (0D, -1D),
+            ("margin", _) => (1D, 0D),
+            ("topMargin", "center") => (.5D, 0D),
+            ("topMargin", "bottom") => (1D, 0D),
+            ("bottomMargin", "center") => (0D, -.5D),
+            ("bottomMargin", "bottom") => (0D, 0D),
+            ("bottomMargin", _) => (0D, -1D),
+            _ => (0D, 0D)
+        };
+        return shares == (0D, 0D) ? null : new(shares.Top, shares.Bottom, margins.Top.ToPoints(), margins.Bottom.ToPoints());
+    }
+
+    private static IReadOnlyList<PdfCore.PdfCanvasItem> FollowNativeVerticalMargins(IReadOnlyList<PdfCore.PdfCanvasItem> items, PdfCore.PdfVerticalMarginAnchor? anchor) =>
+        anchor == null ? items : new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasVerticalMarginAnchorItem(items, anchor) };
+
+    /// <summary>
+    /// Up to Word 2010 layout the column of a drawing starts where the line holding its anchor does, beside the drawings
+    /// before it. That is only known for an anchor on the first line of its paragraph.
+    /// </summary>
+    private static bool FollowsNativeLine(WordDocument document, OfficeXmlNode drawing, WordDrawingLayoutInfo layout) =>
+        layout.HorizontalRelativeFrom == "column" && !UsesModernNativeWordLayout(document) && GetNativeDrawingOwner(drawing, "tc").IsNone &&
+        !HasNativeLineContentBefore(document, drawing);
 
     /// <summary>
     /// True when anything that takes up line space comes before the anchor in its paragraph: text, tabs, symbols,
@@ -198,8 +230,8 @@ public static partial class WordPdfConverterExtensions {
                 content.ForegroundImage(bytes, 0D, 0D, width, height,
                     zOrder: layout.RelativeHeight, style: imageStyle, linkUri: linkUri, linkContents: linkContents);
         });
-        IReadOnlyList<PdfCore.PdfCanvasItem> items = imageCanvas.Items;
-        if (placement.MarginX) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasMarginAnchorItem(items, margins.Left.ToPoints()) };
+        IReadOnlyList<PdfCore.PdfCanvasItem> items = FollowNativeVerticalMargins(imageCanvas.Items, placement.VerticalMargins);
+        if (placement.MarginX) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasMarginAnchorItem(items, margins.Left.ToPoints()) { FollowsLine = placement.FollowsLine } };
         if (placement.ParagraphY) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasParagraphAnchorItem(items, placement.FirstLineY, placement.LineCharacter) };
         if (behindText) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasBehindTextItem(items, layout.RelativeHeight) };
         else if (storyLayer) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasInFrontOfTextItem(items, layout.RelativeHeight) };
