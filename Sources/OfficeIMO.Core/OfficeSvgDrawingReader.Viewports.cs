@@ -184,13 +184,18 @@ public static partial class OfficeSvgDrawingReader {
         string? clipValue = ReadPresentationProperty(element, "clip-path");
         if (!string.IsNullOrWhiteSpace(clipValue) && !clipValue!.Trim().Equals("none", StringComparison.OrdinalIgnoreCase)) {
             if (TryApplySvgClip(scene, clipValue!, references, paintServers, childTransform, childViewX, childViewY,
-                    maximumElements, ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported,
+                    maximumElements, maximumViewportDimension, maximumViewportPixels, depth, ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported,
                     out OfficeDrawing? clippedScene)) scene = clippedScene!;
             else unsupported++;
         }
 
         OfficeTransform viewportTransform = ResolveViewportTransform(
             childViewWidth, childViewHeight, width, height, alignment, slice);
+        if (!hasEffects && viewportOpacity >= 1D && IsSvgOverflowVisible(element)) {
+            AddOverflowingSvgScene(drawing, scene, viewportTransform.Then(OfficeTransform.Translate(x, y)).Then(transform),
+                references, maximumViewportDimension, maximumViewportPixels, ref unsupported);
+            return true;
+        }
         OfficeDrawing viewport = FitSvgViewport(scene, width, height, viewportTransform,
             maximumViewportDimension, maximumViewportPixels, ref unsupported, out double additionalSurfacePixels);
         if (!references.TryChargeNestedViewportExpansion(additionalSurfacePixels)) {

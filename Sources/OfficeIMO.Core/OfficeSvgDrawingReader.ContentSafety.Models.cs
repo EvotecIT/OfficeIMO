@@ -91,7 +91,7 @@ public static partial class OfficeSvgDrawingReader {
         internal double Right => _right;
         internal double Bottom => _bottom;
         internal double MaximumEffectiveFontSize { get; private set; }
-        internal bool UsesEstimatedFontMetrics { get; private set; }
+        internal bool UsesEstimatedFontMetrics { get; set; }
 
         internal void Include(SvgTextRun run) {
             if (run.FontProgram == null) UsesEstimatedFontMetrics = true;
@@ -156,9 +156,13 @@ public static partial class OfficeSvgDrawingReader {
         private readonly IReadOnlyDictionary<XText, SvgContentSafetyCandidate> _byText;
         private readonly Dictionary<SvgTextRun, SvgContentSafetyCandidate> _byRun =
             new Dictionary<SvgTextRun, SvgContentSafetyCandidate>();
+        private readonly OfficeFontFaceCollection _fonts;
+        private readonly CancellationToken _cancellationToken;
 
-        internal SvgContentSafetyTextObserver(IReadOnlyDictionary<XText, SvgContentSafetyCandidate> byText) {
+        internal SvgContentSafetyTextObserver(IReadOnlyDictionary<XText, SvgContentSafetyCandidate> byText, OfficeFontFaceCollection fonts, CancellationToken cancellationToken) {
             _byText = byText;
+            _fonts = fonts;
+            _cancellationToken = cancellationToken;
         }
 
         internal void Associate(
@@ -170,9 +174,15 @@ public static partial class OfficeSvgDrawingReader {
             candidate.Style = style;
             candidate.HasStyle = true;
             for (int index = firstRun; index < runs.Count; index++) _byRun[runs[index]] = candidate;
+            if (style.AuthoredFontFamily == null || runs.Count == firstRun) return;
+            // Text drawn in the default font of a browser has other widths where another default is set.
+            SvgPaintContext authored = style;
+            authored.FontFamily = style.AuthoredFontFamily;
+            MeasureSvgText(runs[firstRun].Text, 16D, authored, _fonts, out IOfficeFontProgram? program, _cancellationToken);
+            if (program == null) candidate.UsesEstimatedFontMetrics = true;
         }
 
-        internal void AssociateSubtree(XElement element, SvgPaintContext style) {
+        internal void AssociateSubtree(XElement element, in SvgPaintContext style) {
             foreach (XText text in element.DescendantNodes().OfType<XText>()) {
                 if (!_byText.TryGetValue(text, out SvgContentSafetyCandidate? candidate)) continue;
                 candidate.Style = style;

@@ -90,6 +90,8 @@ internal static partial class OfficeSvgFormatting {
         double endX = elliptical ? 0D : gradient.EndX;
         double endY = elliptical ? 0D : gradient.EndY;
         double endRadius = elliptical ? 1D : gradient.EndRadius;
+        // Browsers paint a gradient with a radius of zero in one color.
+        if (endRadius == 0D) endRadius = 1E-9D;
         double startX = elliptical ? (gradient.StartX - gradient.EndX) / gradient.EndRadiusX : gradient.StartX;
         double startY = elliptical ? (gradient.StartY - gradient.EndY) / gradient.EndRadiusY : gradient.StartY;
         double startRadius = elliptical ? gradient.StartRadiusX / gradient.EndRadiusX : gradient.StartRadius;

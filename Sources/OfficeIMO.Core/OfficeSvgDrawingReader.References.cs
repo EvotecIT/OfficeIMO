@@ -35,6 +35,8 @@ public static partial class OfficeSvgDrawingReader {
         }
 
         try {
+            style.ContextFill = style.Fill;
+            style.ContextStroke = style.Stroke;
             string targetName = target!.Name.LocalName.ToLowerInvariant();
             if (targetName is "defs" or "lineargradient" or "radialgradient" or "stop") {
                 unsupported++;
@@ -47,7 +49,7 @@ public static partial class OfficeSvgDrawingReader {
                     ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
                 return;
             }
-            if (!TryOptionalUseLength(use, "x", out double x) || !TryOptionalUseLength(use, "y", out double y)) {
+            if (!TryOptionalUseLength(use, "x", drawing.Width, out double x) || !TryOptionalUseLength(use, "y", drawing.Height, out double y)) {
                 unsupported++;
                 return;
             }
@@ -61,13 +63,13 @@ public static partial class OfficeSvgDrawingReader {
         }
     }
 
-    private static bool TryOptionalUseLength(XElement use, string name, out double value) {
+    private static bool TryOptionalUseLength(XElement use, string name, double reference, out double value) {
         string? text = use.Attribute(name)?.Value;
         if (string.IsNullOrWhiteSpace(text)) {
             value = 0D;
             return true;
         }
-        return TrySvgLength(text, out value);
+        return TryViewportLength(text, reference, out value, out _);
     }
 
     private sealed class SvgElementReferenceRegistry {
@@ -84,6 +86,9 @@ public static partial class OfficeSvgDrawingReader {
         internal const double MaximumIntermediateSurfacePixels = 64_000_000D;
         private double _intermediateSurfacePixels;
         private double _filterPixelWork;
+        // Finer filter grids improve the picture but are not needed for it, so they draw on their own allowance.
+        private const double MaximumFilterRefinementWork = 512_000_000D;
+        private double _filterRefinementWork;
         private const long MaximumEmbeddedRasterBytes = 64L * 1024L * 1024L;
         private long _embeddedRasterBytes;
         private readonly Dictionary<XAttribute, (byte[] Bytes, string ContentType, OfficeImageInfo Info)> _embeddedRasters =
@@ -100,7 +105,34 @@ public static partial class OfficeSvgDrawingReader {
         private readonly Dictionary<(XElement Element, double Width, double Height), (OfficeDrawing Drawing, int Elements, double NestedPixels)> _foreignObjects =
             new Dictionary<(XElement Element, double Width, double Height), (OfficeDrawing Drawing, int Elements, double NestedPixels)>();
         private readonly Dictionary<XElement, bool> _foreignObjectHasContent = new Dictionary<XElement, bool>();
+        /// <summary>Fallback families by requested family, face and character; null when the requested family has the glyph.</summary>
+        internal Dictionary<(string Family, OfficeFontFaceDescriptor Face, string Element), string?> FontCoverage { get; } =
+            new Dictionary<(string Family, OfficeFontFaceDescriptor Face, string Element), string?>();
         internal OfficeCffOperationBudget CffOperationBudget { get; } = new OfficeCffOperationBudget();
+        /// <summary>How many SVG images contain this document.</summary>
+        internal int ImageDepth { get; private set; }
+
+        /// <summary>Continues the work budgets of the document that shows this one as an image.</summary>
+        internal void ContinueBudgets(SvgElementReferenceRegistry outer) {
+            ImageDepth = outer.ImageDepth + 1;
+            CopyBudgets(outer);
+        }
+
+        /// <summary>Takes back the budgets after an embedded image used them.</summary>
+        internal void CopyBudgets(SvgElementReferenceRegistry other) {
+            _expandedTextCharacters = other._expandedTextCharacters;
+            _patternStrokeOperations = other._patternStrokeOperations;
+            _nestedPatternTiles = other._nestedPatternTiles;
+            _intermediateSurfacePixels = other._intermediateSurfacePixels;
+            _filterPixelWork = other._filterPixelWork;
+            _filterRefinementWork = other._filterRefinementWork;
+            _embeddedRasterBytes = other._embeddedRasterBytes;
+            _foreignObjectRenderCalls = other._foreignObjectRenderCalls;
+            _foreignObjectSourceCharacters = other._foreignObjectSourceCharacters;
+            _foreignObjectSerializedCharacters = other._foreignObjectSerializedCharacters;
+            _foreignObjectPixels = other._foreignObjectPixels;
+            _markerScenePixels = other._markerScenePixels;
+        }
 
         internal SvgElementReferenceRegistry(
             SvgDefinitionRegistry definitions,
@@ -177,14 +209,21 @@ public static partial class OfficeSvgDrawingReader {
 
         // Float RGBA buffers use four times the bytes of an ordinary RGBA surface.
         // Charge every result and temporary before allocation, and repeated filter work
-        // cumulatively across the same SVG document.
-        internal bool TryChargeFilterGraph(double pixels, int surfaces, double work) {
+        // cumulatively across the same SVG document. A finer grid may take only a part of what remains.
+        internal bool TryChargeFilterGraph(double pixels, int surfaces, int retainedSurfaces, double work, bool refined) {
             if (double.IsNaN(work) || double.IsInfinity(work) || work < 0D ||
-                work > MaximumIntermediateSurfacePixels - _filterPixelWork ||
+                (refined ? pixels * surfaces * 2D > MaximumIntermediateSurfacePixels - _intermediateSurfacePixels || work * 4D > MaximumFilterRefinementWork - _filterRefinementWork
+                    : work > MaximumIntermediateSurfacePixels - _filterPixelWork) ||
                 !TryChargeIntermediatePixels(pixels * surfaces)) return false;
-            _filterPixelWork += work;
+            // The steps release their buffers before the next filter; only the finished picture stays.
+            _intermediateSurfacePixels -= pixels * (surfaces - retainedSurfaces);
+            if (refined) _filterRefinementWork += work;
+            else _filterPixelWork += work;
             return true;
         }
+
+        /// <summary>Pixels of the picture at its own size per unit of the drawing.</summary>
+        internal double PixelScale { get; set; } = 1D;
 
         internal bool TryChargeEffectSurfaces(double width, double height, bool hasSoftMask) =>
             TryChargeIntermediateSurface(width, height, hasSoftMask ? 4 : 1);
@@ -312,6 +351,12 @@ public static partial class OfficeSvgDrawingReader {
             _nestedPatternTiles = budget.NestedPatternTiles;
         }
 
+        /// <summary>The patterns whose tiles are being drawn.</summary>
+        internal HashSet<XElement> ActivePatterns { get; } = new HashSet<XElement>();
+
+        /// <summary>True when an element blends with what lies behind it.</summary>
+        internal bool UsesBlending { get; set; }
+
         internal bool TryEnter(XElement use, out string id, out XElement? target) {
             return TryEnterDetailed(use, out id, out target) == SvgElementReferenceEntryResult.Entered;
         }
@@ -331,7 +376,9 @@ public static partial class OfficeSvgDrawingReader {
                 .Where(attribute => attribute.Name.LocalName.Equals("href", StringComparison.Ordinal) &&
                     (attribute.Name.NamespaceName.Length == 0 ||
                      attribute.Name.NamespaceName.Equals("http://www.w3.org/1999/xlink", StringComparison.Ordinal)))
-                .Take(2)
+                // The plain attribute wins over the older one of XLink.
+                .OrderBy(attribute => attribute.Name.NamespaceName.Length)
+                .Take(1)
                 .ToArray();
             if (hrefAttributes.Length != 1
                 || !TryReadLocalElementReference(hrefAttributes[0].Value, out id)
@@ -353,6 +400,11 @@ public static partial class OfficeSvgDrawingReader {
         internal bool TryEnterLocal(string? value, out string id, out XElement? target) {
             return TryEnterLocalDetailed(value, out id, out target) == SvgElementReferenceEntryResult.Entered;
         }
+
+        /// <summary>Whether a value names an element of this document that is not there or is of another kind.</summary>
+        internal bool IsMissingLocal(string? value, string expectedTargetName) =>
+            TryReadLocalUrlReference(value, out string id) && !_definitions.IsAmbiguous(id)
+            && (!_definitions.TryGetUnique(id, out XElement? target) || !target!.Name.LocalName.Equals(expectedTargetName, StringComparison.Ordinal));
 
         internal SvgElementReferenceEntryResult TryEnterLocalDetailed(string? value, out string id, out XElement? target) {
             return TryEnterLocalDetailed(value, expectedTargetName: null, out id, out target);

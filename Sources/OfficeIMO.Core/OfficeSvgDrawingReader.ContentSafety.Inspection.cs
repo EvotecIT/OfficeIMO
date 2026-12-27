@@ -30,7 +30,7 @@ public static partial class OfficeSvgDrawingReader {
             document.MaxElements);
         PopulateSvgLogicalInstructionSignals(candidates, options);
         var byComputedText = candidates.ToDictionary(item => item.ComputedText, item => item);
-        var observer = new SvgContentSafetyTextObserver(byComputedText);
+        var observer = new SvgContentSafetyTextObserver(byComputedText, fonts, readerOptions?.CancellationToken ?? default);
         CollectSvgContentSafetyTextRuns(computedRoot, document, readerOptions, fonts, observer, ref unsupported);
         ISet<string> reusableTextIds = CollectSvgReusableTextReferencedIds(document.Root);
         bool hasDynamicRendering = HasSvgDynamicRendering(document.Root);
@@ -426,7 +426,7 @@ public static partial class OfficeSvgDrawingReader {
 
     private static void CollectSvgContentSafetyTextElements(
         XElement parent,
-        SvgPaintContext inheritedStyle,
+        in SvgPaintContext inheritedStyle,
         OfficeTransform inheritedTransform,
         SvgPaintServerRegistry paintServers,
         SvgElementReferenceRegistry references,
@@ -469,7 +469,7 @@ public static partial class OfficeSvgDrawingReader {
             if (child.Name.LocalName.Equals("text", StringComparison.OrdinalIgnoreCase)) {
                 var runs = new List<SvgTextRun>();
                 var paths = new List<SvgTextPathLayout>();
-                var cursor = new SvgTextCursor { Chunk = -1 };
+                var cursor = new SvgTextCursor { Chunk = -1, X = -viewX, Baseline = -viewY, LineY = -viewY };
                 bool preserve = ResolveAncestorSvgTextSpace(child, ref unsupported);
                 AddTextElementRuns(
                     child,
@@ -774,7 +774,7 @@ public static partial class OfficeSvgDrawingReader {
         return false;
     }
 
-    private static bool HasVisibleSvgTextPaint(SvgPaintContext style) {
+    private static bool HasVisibleSvgTextPaint(in SvgPaintContext style) {
         double opacity = Math.Max(0D, Math.Min(1D, style.Opacity));
         bool hasFillPaint = style.Fill.HasValue || style.FillGradient != null || style.FillRadialGradient != null ||
             style.FillDeferredGradient != null || style.FillPattern != null;

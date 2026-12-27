@@ -27,21 +27,14 @@ internal static class OfficeSvgTransformParser {
                 || !TryCreateTransform(name, arguments, out OfficeTransform current)) return false;
             transform = current.Then(transform);
             index = close + 1;
-            int separatorStart = index;
-            bool hasWhitespace = false;
-            while (index < value.Length && IsSvgWhitespace(value[index])) {
-                hasWhitespace = true;
-                index++;
-            }
+            // Functions may follow each other directly: "translate(5 5)scale(2)".
+            SkipWhitespace(value, ref index);
             if (index >= value.Length) return true;
             if (value[index] == ',') {
                 index++;
-                while (index < value.Length && IsSvgWhitespace(value[index])) index++;
+                SkipWhitespace(value, ref index);
                 if (index >= value.Length || value[index] == ',') return false;
-            } else if (!hasWhitespace) {
-                return false;
             }
-            if (index == separatorStart) return false;
         }
         return true;
     }
@@ -119,7 +112,8 @@ internal static class OfficeSvgTransformParser {
             if (length > 128
                 || !OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value.Substring(start, length), NumberStyles.Float, CultureInfo.InvariantCulture, out double number)
                 || !IsFinite(number)) return false;
-            result.Add(number);
+            if (!TryReadUnit(value, endIndex, ref index, out double unit)) return false;
+            result.Add(number * unit);
             bool hasWhitespace = false;
             while (index < endIndex && IsSvgWhitespace(value[index])) {
                 hasWhitespace = true;
@@ -130,11 +124,30 @@ internal static class OfficeSvgTransformParser {
                 index++;
                 while (index < endIndex && IsSvgWhitespace(value[index])) index++;
                 if (index >= endIndex || value[index] == ',') return false;
-            } else if (!hasWhitespace) {
+            } else if (!hasWhitespace && value[index] is not ('-' or '+' or '.')) {
                 return false;
             }
         }
         return result.Count > 0;
+    }
+
+    /// <summary>Reads the unit a transform in a style sheet carries, such as px or deg.</summary>
+    private static bool TryReadUnit(string value, int endIndex, ref int index, out double scale) {
+        int start = index;
+        while (index < endIndex && IsAsciiLetter(value[index])) index++;
+        scale = value.Substring(start, index - start).ToLowerInvariant() switch {
+            "" or "px" or "deg" => 1D,
+            "pt" => 96D / 72D,
+            "pc" => 16D,
+            "in" => 96D,
+            "cm" => 96D / 2.54D,
+            "mm" => 96D / 25.4D,
+            "rad" => 180D / Math.PI,
+            "grad" => 0.9D,
+            "turn" => 360D,
+            _ => double.NaN
+        };
+        return !double.IsNaN(scale);
     }
 
     private static void SkipWhitespace(string value, ref int index) {

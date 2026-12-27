@@ -219,15 +219,16 @@ public partial class DrawingTests {
 
     [Fact]
     public void DrawingRasterRenderer_UsesImportedAuthoredDirectionForPositionedText() {
-        const string value = "abc אבג";
+        // Marks have no direction of their own, so only the authored one can make them run to the left.
+        const string value = "!?";
         const string family = "Direction Contract";
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 60'>"
             + "<text x='300' y='30' font-family='Direction Contract' font-size='18' fill='black' "
-            + "direction='rtl' text-anchor='start'>abc אבג</text></svg>";
+            + "direction='rtl' text-anchor='start'>!?</text></svg>";
         Assert.True(OfficeSvgDrawingReader.TryRead(
             System.Text.Encoding.UTF8.GetBytes(svg), options: null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(0, unsupported);
-        drawing!.AddFont(family, ManagedTextShapingTestAssets.CreateFont('a', 'b', 'c', ' ', 0x05D0, 0x05D1, 0x05D2));
+        drawing!.AddFont(family, ManagedTextShapingTestAssets.CreateFont('!', '?'));
         var provider = new RasterMappingTextShapingProvider(
             new OfficeTextShapingResult(
                 new[] { new OfficeShapedGlyph(1, value, 0, advanceWidth: 700) },

@@ -44,27 +44,20 @@ public static partial class OfficeSvgDrawingReader {
         ref int pathCommands,
         ref bool pathCommandLimitExceeded,
         ref int unsupported) {
-        if (!references.TryEnterLocal(ReadPresentationProperty(element, "mask"), out string maskId, out XElement? mask)) {
-            unsupported++;
+        string? reference = ReadPresentationProperty(element, "mask");
+        if (!references.TryEnterLocal(reference, out string maskId, out XElement? mask)) {
+            if (!references.IsMissingLocal(reference, "mask")) unsupported++;
             return null;
         }
         try {
             if (mask == null || !mask.Name.LocalName.Equals("mask", StringComparison.OrdinalIgnoreCase)) {
-                unsupported++;
                 return null;
             }
             bool objectRegion = IsObjectUnit(mask, "maskUnits", true), objectContent = IsObjectUnit(mask, "maskContentUnits", false);
             SvgInteractiveBounds bounds = default;
             if (objectRegion || objectContent) {
-                if (content == null || !TryGetSvgFilterGeometryBounds(content.Elements, out SvgInteractiveBounds drawn)) return null;
-                // The box of turned or skewed content is not the turned box of the object.
-                bool aligned = Math.Abs(transform.M12) < 0.000001D && Math.Abs(transform.M21) < 0.000001D
-                    || Math.Abs(transform.M11) < 0.000001D && Math.Abs(transform.M22) < 0.000001D;
-                if (!aligned || !transform.TryInvert(out OfficeTransform inverse)) {
-                    unsupported++;
-                    return null;
-                }
-                bounds = drawn.Transform(inverse);
+                if (content == null || !transform.TryInvert(out OfficeTransform inverse)
+                    || !TryGetSvgFilterGeometryBounds(content.Elements, out bounds, inverse)) return null;
             }
 
             double regionX, regionY, regionWidth, regionHeight;
@@ -83,12 +76,16 @@ public static partial class OfficeSvgDrawingReader {
                     .Then(OfficeTransform.Translate(bounds.Left, bounds.Top)).Then(transform)
                 : transform;
             double originX = objectContent ? 0D : viewX, originY = objectContent ? 0D : viewY;
-            OfficeTransform maskTransform = ResolveTransform(mask, units, originX, originY, ref unsupported);
-            AddChildren(objectContent ? references.GetObjectUnitContent(mask) : mask, maskContent, maskStyle, paintServers, references, maskTransform, originX, originY,
+            AddChildren(objectContent ? references.GetObjectUnitContent(mask) : mask, maskContent, maskStyle, paintServers, references, units, originX, originY,
                 maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
                 ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
             OfficeDrawing maskDrawing = ClipMaskToRegion(maskContent, regionX, regionY, regionWidth, regionHeight, transform);
-            OfficeSoftMaskMode mode = ReadPresentationProperty(mask, "mask-type")?.Trim().Equals("alpha", StringComparison.OrdinalIgnoreCase) == true
+            string[]? maskModes = ReadPresentationProperty(element, "mask-mode", styleOnly: true)?.Split(',').Select(value => value.Trim().ToLowerInvariant()).ToArray();
+            string? maskMode = maskModes?.All(value => value is "alpha" or "luminance" or "match-source") == true ? maskModes[0] : null;
+            if (maskMode is null or "match-source") {
+                maskMode = ReadPresentationProperty(mask, "mask-type")?.Trim();
+            }
+            OfficeSoftMaskMode mode = maskMode?.Equals("alpha", StringComparison.OrdinalIgnoreCase) == true
                 ? OfficeSoftMaskMode.Alpha
                 : OfficeSoftMaskMode.Luminosity;
             return new OfficeDrawingSoftMask(maskDrawing, mode);

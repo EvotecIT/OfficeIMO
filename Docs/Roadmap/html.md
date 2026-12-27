@@ -39,7 +39,7 @@ OfficeIMO renders HTML, MHTML and site bundles to PDF, images and Office formats
 - **Conic gradients**: Match browsers at the wrap angle and near the center of conic gradients, in SVG and PDF viewers at normal reading size, without exceeding the bounded drawing size.
 - **Responsive background images**: Pick the `image-set()` image that suits the output resolution instead of the first one, and report unsupported functions such as `paint()`.
 - **AVIF images**: Check AVIF pictures in the test pages against native decoders for color and transparency, within the memory and time limits on each platform. Check wider color profiles and image sequences separately.
-- **SVG filters**: Draw more SVG filter effects, color spaces and filter regions where documents use them, and size symbols without a `viewBox` from the containing drawing.
+- **SVG effects**: Draw `feTurbulence`, and apply filters to text while keeping it searchable. Paint shapes and text that take a gradient or pattern from the element that uses them.
 - **Newer CSS where documents need it**: Support the remaining CSS color forms, relational selectors, multilevel subgrid, floats that cross blocks and floats that meet footnotes when real documents use them, without a second general CSS engine.
 - **MathML layout**: Draw more [MathML](../officeimo.core-guide.md#structured-math) constructions, operators, attributes and variable math fonts with font metrics, aligned with the text beside them. Match browsers in placing ruby text above lines.
 

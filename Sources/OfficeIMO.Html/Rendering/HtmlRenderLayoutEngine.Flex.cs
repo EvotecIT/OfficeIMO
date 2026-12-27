@@ -538,7 +538,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private void ResolveFlexMainOffsets(IReadOnlyList<FlexItem> items, HtmlRenderBoxStyle style, double availableMainSize, double gap, bool reverse, bool vertical, string source) {
         if (items.Count == 0) return;
         double used = items.Sum(item => item.MainSize) + gap * Math.Max(0, items.Count - 1);
-        double remaining = Math.Max(0D, availableMainSize - used);
+        double free = availableMainSize - used;
+        double remaining = Math.Max(0D, free);
         int autoMarginCount = items.Sum(item => CountFlexMainAutoMargins(item.Style, vertical));
         if (autoMarginCount > 0 && remaining > 0D) {
             double autoMargin = remaining / autoMarginCount;
@@ -553,7 +554,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return;
         }
 
-        ResolveJustification(vertical ? style.JustifyContent : ResolveRowJustification(style), items.Count, remaining, gap, reverse, source, out double start, out double between);
+        ResolveJustification(vertical ? style.JustifyContent : ResolveRowJustification(style), items.Count, free, gap, reverse, source, out double start, out double between);
         double cursor = start;
         foreach (FlexItem item in items) {
             item.MainOffset = reverse ? availableMainSize - cursor - item.MainSize : cursor;
@@ -575,8 +576,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return reverse ? style.MarginLeftAuto : style.MarginRightAuto;
     }
 
-    private void ResolveJustification(string value, int itemCount, double remaining, double gap, bool reverse, string source, out double start, out double between) {
+    private void ResolveJustification(string value, int itemCount, double free, double gap, bool reverse, string source, out double start, out double between) {
         string normalized = value == "normal" ? "flex-start" : value;
+        // Items larger than their container overflow it on both sides of a centre and before an end. Spacing never gets smaller.
+        double remaining = normalized.StartsWith("space-", StringComparison.Ordinal) ? Math.Max(0D, free) : free;
         start = 0D;
         between = gap;
         switch (normalized) {
@@ -619,8 +622,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private double ResolveFlexCrossOffset(FlexItem item, HtmlRenderBoxStyle containerStyle, double crossSize) {
         string alignment = ResolveFlexAlignment(item.Style.AlignSelf, containerStyle.AlignItems);
-        double remaining = Math.Max(0D, crossSize - item.Block!.Height);
+        double remaining = crossSize - item.Block!.Height;
         if (item.Style.MarginTopAuto || item.Style.MarginBottomAuto) {
+            remaining = Math.Max(0D, remaining);
             if (item.Style.MarginTopAuto && item.Style.MarginBottomAuto) return remaining / 2D;
             return item.Style.MarginTopAuto ? remaining : 0D;
         }

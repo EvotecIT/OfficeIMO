@@ -43,7 +43,7 @@ public sealed class DrawingSvgTextResourceLimitTests {
     [InlineData("nested")]
     [InlineData("symbol")]
     public void FittedViewportsChargeExpansionOfEveryRetainedEffect(string kind) {
-        string groups = string.Concat(Enumerable.Repeat("<g mix-blend-mode='multiply'><rect x='-1' y='1' width='2' height='2'/></g>", 10));
+        string groups = string.Concat(Enumerable.Repeat("<g style='mix-blend-mode:multiply'><rect x='-1' y='1' width='2' height='2'/></g>", 10));
         string content = kind == "root" ? groups : kind == "nested"
             ? "<svg width='4096' height='2048' viewBox='0 0 2048 2048'>" + groups + "</svg>"
             : "<defs><symbol id='s' viewBox='0 0 2048 2048'>" + groups + "</symbol></defs><use href='#s' width='4096' height='2048'/>";

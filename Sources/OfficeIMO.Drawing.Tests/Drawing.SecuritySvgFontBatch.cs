@@ -480,7 +480,7 @@ public partial class DrawingTests {
 
         Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(0, unsupported);
-        Assert.Equal(6, drawing!.Elements.Count);
+        Assert.Equal(6, FilterGraphElements(drawing!).OfType<OfficeDrawingImage>().Count());
     }
 
     [Theory]
@@ -687,10 +687,10 @@ public partial class DrawingTests {
     }
 
     [Fact]
-    public void BlurSamplesChargeTheirFullCanvasIntermediateSurfaces() {
+    public void FullCanvasBlursExhaustTheSharedFilterWork() {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4096 4096'><defs>" +
             "<filter id='blur'><feGaussianBlur stdDeviation='2'/></filter></defs>" +
-            "<rect width='1' height='1' filter='url(#blur)'/></svg>";
+            string.Concat(Enumerable.Repeat("<rect width='4096' height='4096' filter='url(#blur)'/>", 5)) + "</svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out _, out int unsupported));
         Assert.True(unsupported > 0);

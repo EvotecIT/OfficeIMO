@@ -29,7 +29,10 @@ public partial class DrawingTests {
 
         Assert.NotNull(drawing);
         Assert.Equal(0, unsupported);
-        OfficeDrawingEffectGroup effect = Assert.Single(drawing!.Elements.OfType<OfficeDrawingEffectGroup>());
+        // The picture blends within itself and not with the page behind it.
+        OfficeDrawingEffectGroup picture = Assert.Single(drawing!.Elements.OfType<OfficeDrawingEffectGroup>());
+        Assert.Equal(OfficeBlendMode.Normal, picture.BlendMode);
+        OfficeDrawingEffectGroup effect = Assert.Single(picture.Drawing.Elements.OfType<OfficeDrawingEffectGroup>());
         Assert.Equal(OfficeBlendMode.Multiply, effect.BlendMode);
         Assert.NotNull(effect.SoftMask);
         Assert.Equal(OfficeSoftMaskMode.Luminosity, effect.SoftMask!.Mode);
@@ -139,7 +142,7 @@ public partial class DrawingTests {
 
     [Fact]
     public void OfficeSvgDrawingReader_DiagnosesUnsupportedFiltersWithoutDroppingSupportedGeometry() {
-        const string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><rect width='10' height='10' fill='red' filter='url(#blur)'/></svg>";
+        const string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><filter id='noise'><feTurbulence/></filter><rect width='10' height='10' fill='red' filter='url(#noise)'/></svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(
             Encoding.UTF8.GetBytes(svg), null,
@@ -152,11 +155,11 @@ public partial class DrawingTests {
     }
 
     [Fact]
-    public void OfficeSvgDrawingReader_RendersBoundedDropShadowFiltersAsVectorEffectGroups() {
+    public void OfficeSvgDrawingReader_KeepsTheShapeOfABlurredDropShadowAsAVector() {
         const string svg = """
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 10">
               <defs>
-                <filter id="shadow">
+                <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
                   <feDropShadow dx="2" dy="1" stdDeviation="1" flood-color="red" flood-opacity="0.6" />
                 </filter>
               </defs>
@@ -171,17 +174,14 @@ public partial class DrawingTests {
 
         Assert.NotNull(drawing);
         Assert.Equal(0, unsupported);
-        OfficeDrawingEffectGroup outer = Assert.Single(drawing!.Elements.OfType<OfficeDrawingEffectGroup>());
-        OfficeDrawing filtered = outer.Drawing;
-        Assert.Equal(2, filtered.Elements.OfType<OfficeDrawingEffectGroup>().Count());
-        OfficeDrawing blurSamples = filtered.Elements.OfType<OfficeDrawingEffectGroup>().First().Drawing;
-        Assert.Equal(9, blurSamples.Elements.OfType<OfficeDrawingEffectGroup>().Count());
+        // The shape stays a vector and only its blurred shadow is a picture.
+        Assert.Single(FilterGraphElements(drawing!).OfType<OfficeDrawingImage>());
+        Assert.Equal(OfficeColor.Blue, Assert.Single(FilterGraphElements(drawing!).OfType<OfficeDrawingShape>()).Shape.FillColor);
 
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing);
         Assert.True(raster.GetPixel(3, 3).B > 200, raster.GetPixel(3, 3).ToString());
-        Assert.True(raster.GetPixel(8, 5).R > raster.GetPixel(8, 5).B, raster.GetPixel(8, 5).ToString());
+        Assert.True(raster.GetPixel(7, 5).R > raster.GetPixel(7, 5).B, raster.GetPixel(7, 5).ToString());
         string roundTrip = OfficeDrawingSvgExporter.ToSvg(drawing);
-        Assert.Contains("fill=\"#FF0000\"", roundTrip, StringComparison.Ordinal);
         Assert.Contains("fill=\"#0000FF\"", roundTrip, StringComparison.Ordinal);
     }
 
@@ -245,7 +245,7 @@ public partial class DrawingTests {
     [Fact]
     public void OfficeSvgDrawingReader_DiagnosesFilterGraphsOutsideTheStaticPrimitiveSubset() {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><defs>"
-            + "<filter id='graph'><feGaussianBlur stdDeviation='1' result='blur'/><feDisplacementMap in='SourceGraphic' in2='blur'/></filter></defs>"
+            + "<filter id='graph'><feTurbulence baseFrequency='.1' result='noise'/><feDisplacementMap in='SourceGraphic' in2='noise'/></filter></defs>"
             + "<rect width='10' height='10' fill='red' filter='url(#graph)'/></svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(

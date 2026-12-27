@@ -8,9 +8,9 @@ public static partial class OfficeSvgDrawingReader {
         // A managed graph already has its own filter-region clip. An identity
         // effect surface would prematurely clip it to the SVG viewport before
         // an enclosing graph can sample or translate the outside paint.
-        if (filter?.Graph != null && blend == OfficeBlendMode.Normal && mask == null && opacity >= 1D) {
+        if (filter?.UsedGraph == true && blend == OfficeBlendMode.Normal && mask == null && opacity >= 1D) {
             drawing.AddDrawingForClippedRendering(filtered, 0D, 0D, null);
-        } else if (filter?.Graph != null && filtered.Elements.Count == 1 && filtered.Elements[0] is OfficeDrawingGroup region) {
+        } else if (filter?.UsedGraph == true && filtered.Elements.Count == 1 && filtered.Elements[0] is OfficeDrawingGroup region) {
             if (region.ClipPath.Kind == OfficeClipPathKind.Empty) {
                 drawing.AddDrawingForClippedRendering(filtered, 0D, 0D, null);
                 return;
@@ -36,7 +36,7 @@ public static partial class OfficeSvgDrawingReader {
         double width,
         double height,
         OfficeFontFaceCollection fonts,
-        SvgPaintContext inheritedStyle,
+        in SvgPaintContext inheritedStyle,
         SvgPaintServerRegistry paintServers,
         SvgElementReferenceRegistry references,
         OfficeTransform transform,
@@ -59,24 +59,34 @@ public static partial class OfficeSvgDrawingReader {
         objectMask = false;
         filterEffect = null;
         bool hasEffects = false;
+        if (inheritedStyle.ClipContent) return false;
 
-        string? blendValue = ReadPresentationProperty(element, "mix-blend-mode");
+        string? blendValue = ReadPresentationProperty(element, "mix-blend-mode", styleOnly: true);
         if (!string.IsNullOrWhiteSpace(blendValue)) {
             if (!TryParseBlendMode(blendValue!, out blendMode)) {
                 hasEffects = true;
                 unsupported++;
             } else if (blendMode != OfficeBlendMode.Normal) {
                 hasEffects = true;
+                references.UsesBlending = true;
             }
         }
+        hasEffects |= ReadPresentationProperty(element, "isolation", styleOnly: true)?.Trim().Equals("isolate", StringComparison.OrdinalIgnoreCase) == true;
 
         string? filterValue = ReadPresentationProperty(element, "filter");
         if (!string.IsNullOrWhiteSpace(filterValue)
             && !filterValue!.Trim().Equals("none", StringComparison.OrdinalIgnoreCase)) {
-            if (TryResolveSvgFilter(filterValue, references, out filterEffect)) {
-                if (filterEffect?.Graph != null) {
-                    filterEffect.Graph.ViewX = viewX;
-                    filterEffect.Graph.ViewY = viewY;
+            int missing = 0, elements = visited, commands = pathCommands;
+            bool exceeded = pathCommandLimitExceeded;
+            bool resolved = TryResolveSvgFilter(filterValue!, references, inheritedStyle, ResolveImage, ref missing, out filterEffect);
+            visited = elements;
+            pathCommands = commands;
+            pathCommandLimitExceeded = exceeded;
+            unsupported += missing;
+            if (resolved) {
+                foreach (SvgFilterGraph graph in filterEffect?.Graphs ?? Array.Empty<SvgFilterGraph>()) {
+                    graph.ViewX = viewX;
+                    graph.ViewY = viewY;
                 }
                 // A zero-alpha shadow leaves the source unchanged. Omitting it
                 // avoids retaining sample and wrapper scenes that never render.
@@ -85,8 +95,30 @@ public static partial class OfficeSvgDrawingReader {
                 } else {
                     hasEffects = true;
                 }
-            } else {
+            } else if (!references.IsMissingLocal(filterValue, "filter")) {
                 unsupported++;
+            }
+
+            // An image step shows a picture of its own or an element of the document as a use element would.
+            bool ResolveImage(XElement image, SvgFilterNode node) {
+                string? href = (image.Attribute("href") ?? image.Attributes().FirstOrDefault(attribute => attribute.Name.LocalName == "href"))?.Value.Trim();
+                if (string.IsNullOrEmpty(href)) return true;
+                if (href![0] == '#') {
+                    var content = new OfficeDrawing(width, height);
+                    content.Fonts.AddRange(fonts);
+                    var use = new XElement(image.Name.Namespace + "use", new XAttribute("href", href));
+                    int before = missing;
+                    AddElement(use, content, SvgPaintContext.CreateDefault(paintServers.DefaultFontFamily), paintServers, references, transform, viewX, viewY,
+                        maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
+                        ref elements, ref commands, ref exceeded, ref missing);
+                    node.Content = content;
+                    return true;
+                }
+                if (!TryDecodeEmbeddedRasterImage(href, out byte[] bytes, out string contentType, out OfficeImageInfo info) || info.Width <= 0 || info.Height <= 0 ||
+                    !references.TryChargeEmbeddedImage(1D, 1D, info.Width, info.Height, 1D)) return false;
+                node.Image = new OfficeDrawing(info.Width, info.Height);
+                node.Image.AddImage(bytes, contentType, new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, info.Width, info.Height)));
+                return true;
             }
         }
 
@@ -110,55 +142,80 @@ public static partial class OfficeSvgDrawingReader {
     private static bool TryResolveSvgFilter(
         string filterValue,
         SvgElementReferenceRegistry references,
+        in SvgPaintContext style,
+        Func<XElement, SvgFilterNode, bool> resolveImage,
+        ref int unsupported,
         out SvgFilterEffect? effect) {
         effect = null;
-        if (!references.TryEnterLocal(filterValue, out string filterId, out XElement? filterElement)) return false;
-        try {
-            if (filterElement == null
-                || !filterElement.Name.LocalName.Equals("filter", StringComparison.OrdinalIgnoreCase)) return false;
-            List<XElement> primitives = filterElement.Elements().ToList();
-            if (TryParseSvgFilterGraph(filterElement, primitives, out SvgFilterGraph? graph)) {
-                effect = new SvgFilterEffect(graph!);
-                return true;
-            }
-            if (primitives.Count == 1
-                && primitives[0].Name.LocalName.Equals("feDropShadow", StringComparison.OrdinalIgnoreCase)) {
-                return TryParseDropShadowFilter(primitives[0], out effect);
-            }
-            if (primitives.Count == 0 || primitives.Count > 2) return false;
-            if (primitives.Any(HasUnsupportedFilterRouting)) return false;
-
-            double blur = 0D;
-            double offsetX = 0D;
-            double offsetY = 0D;
-            bool hasBlur = false;
-            bool hasOffset = false;
-            foreach (XElement primitive in primitives) {
-                string name = primitive.Name.LocalName;
-                if (name.Equals("feGaussianBlur", StringComparison.OrdinalIgnoreCase)) {
-                    if (hasBlur || hasOffset || !TryParseStdDeviation(primitive.Attribute("stdDeviation")?.Value, out blur)) return false;
-                    hasBlur = true;
-                } else if (name.Equals("feOffset", StringComparison.OrdinalIgnoreCase)) {
-                    if (hasOffset
-                        || !TryParseFiniteNumber(primitive.Attribute("dx")?.Value, 0D, out offsetX)
-                        || !TryParseFiniteNumber(primitive.Attribute("dy")?.Value, 0D, out offsetY)) return false;
-                    hasOffset = true;
-                } else {
-                    return false;
+        if (!TrySplitSvgFilterFunctions(filterValue, out List<(string Name, string Arguments)> functions)) return false;
+        var graphs = new List<SvgFilterGraph>();
+        foreach ((string name, string arguments) in functions) {
+            SvgFilterGraph? graph;
+            if (name != "url") {
+                graph = ParseSvgFilterFunction(name, arguments, style);
+            } else {
+                if (!references.TryEnterLocal("url(" + arguments + ")", out string filterId, out XElement? filterElement)) {
+                    // A missing filter leaves out its step of the list.
+                    if (functions.Count == 1) return false;
+                    unsupported++;
+                    continue;
+                }
+                try {
+                    if (filterElement == null || filterElement.Name.LocalName != "filter") return false;
+                    graph = ParseSvgFilterGraph(filterElement, style, resolveImage, ref unsupported);
+                    if (functions.Count == 1) TryParseVectorFilter(filterElement, out effect);
+                } finally {
+                    references.Exit(filterId);
                 }
             }
-            if (!hasBlur && !hasOffset) return false;
-            effect = new SvgFilterEffect(
-                hasBlur ? SvgFilterEffectKind.GaussianBlur : SvgFilterEffectKind.Offset,
-                offsetX,
-                offsetY,
-                blur,
-                OfficeColor.Black,
-                1D);
-            return true;
-        } finally {
-            references.Exit(filterId);
+            if (graph == null) return false;
+            graphs.Add(graph);
         }
+        // Several filters follow each other, so only the last one can leave the element as it is.
+        effect ??= new SvgFilterEffect();
+        effect.Graphs = graphs;
+        return true;
+    }
+
+    /// <summary>
+    /// A filter that only moves the element or adds a shadow without blur stays vector paint. With blur, copies of the
+    /// element stand in for it when its text or links keep it from becoming a picture.
+    /// </summary>
+    private static bool TryParseVectorFilter(XElement filterElement, out SvgFilterEffect? effect) {
+        effect = null;
+        List<XElement> primitives = filterElement.Elements().Where(child => child.Name.LocalName.StartsWith("fe", StringComparison.Ordinal)).ToList();
+        if (primitives.Count is 0 or > 2 || primitives.Any(HasUnsupportedFilterRouting)
+            || primitives.Any(primitive => FilterLength(primitive, "x") != null || FilterLength(primitive, "y") != null
+                || FilterLength(primitive, "width") != null || FilterLength(primitive, "height") != null)
+            || filterElement.Attribute("primitiveUnits")?.Value.Trim() == "objectBoundingBox") return false;
+        if (primitives.Count == 1 && primitives[0].Name.LocalName == "feDropShadow") return TryParseDropShadowFilter(primitives[0], out effect);
+        double blur = 0D;
+        double offsetX = 0D;
+        double offsetY = 0D;
+        bool hasBlur = false;
+        bool hasOffset = false;
+        foreach (XElement primitive in primitives) {
+            string name = primitive.Name.LocalName;
+            if (name == "feGaussianBlur") {
+                if (hasBlur || hasOffset || !TryParseStdDeviation(primitive.Attribute("stdDeviation")?.Value, out blur)) return false;
+                hasBlur = true;
+            } else if (name == "feOffset") {
+                if (hasOffset
+                    || !TryParseFiniteNumber(primitive.Attribute("dx")?.Value, 0D, out offsetX)
+                    || !TryParseFiniteNumber(primitive.Attribute("dy")?.Value, 0D, out offsetY)) return false;
+                hasOffset = true;
+            } else {
+                return false;
+            }
+        }
+        effect = new SvgFilterEffect(
+            hasBlur ? SvgFilterEffectKind.GaussianBlur : SvgFilterEffectKind.Offset,
+            offsetX,
+            offsetY,
+            blur,
+            OfficeColor.Black,
+            1D);
+        return true;
     }
 
     private static bool TryParseDropShadowFilter(XElement primitive, out SvgFilterEffect? effect) {
@@ -220,11 +277,18 @@ public static partial class OfficeSvgDrawingReader {
         out OfficeDrawing result) {
         result = source;
         if (effect == null) return true;
-        if (effect.Graph != null) {
-            if (TryApplySvgFilterGraph(source, effect.Graph, references, transform, out result)) return true;
-            unsupported++;
+        effect.UsedGraph = false;
+        bool vector = effect.Kind != SvgFilterEffectKind.Graph;
+        if (!vector || effect.BlurRadius > 0D) {
+            if (TryApplySvgFilterGraphs(source, effect.Graphs, references, transform, out result)) {
+                effect.UsedGraph = true;
+                return true;
+            }
             result = source;
-            return false;
+            if (!vector) {
+                unsupported++;
+                return false;
+            }
         }
         if (effect.Kind == SvgFilterEffectKind.DropShadow && ContainsUntintableFilterPaint(source)) {
             unsupported++;
@@ -295,6 +359,15 @@ public static partial class OfficeSvgDrawingReader {
         return true;
     }
 
+    private static bool TryApplySvgFilterGraphs(OfficeDrawing source, IReadOnlyList<SvgFilterGraph> graphs,
+        SvgElementReferenceRegistry references, OfficeTransform transform, out OfficeDrawing result) {
+        result = source;
+        foreach (SvgFilterGraph graph in graphs) {
+            if (!TryApplySvgFilterGraph(result, graph, references, transform, out result)) return false;
+        }
+        return true;
+    }
+
     private static OfficePoint TransformSvgEffectVector(OfficeTransform transform, double x, double y) =>
         new OfficePoint(
             transform.M11 * x + transform.M21 * y,
@@ -355,10 +428,7 @@ public static partial class OfficeSvgDrawingReader {
     }
 
     private sealed class SvgFilterEffect {
-        internal SvgFilterEffect(SvgFilterGraph graph) {
-            Kind = SvgFilterEffectKind.Graph;
-            Graph = graph;
-        }
+        internal SvgFilterEffect() => Kind = SvgFilterEffectKind.Graph;
 
         internal SvgFilterEffect(
             SvgFilterEffectKind kind,
@@ -376,7 +446,10 @@ public static partial class OfficeSvgDrawingReader {
         }
 
         internal SvgFilterEffectKind Kind { get; }
-        internal SvgFilterGraph? Graph { get; }
+        /// <summary>The filters of the list in their order.</summary>
+        internal IReadOnlyList<SvgFilterGraph> Graphs { get; set; } = Array.Empty<SvgFilterGraph>();
+        /// <summary>Whether the last use painted the pixel graph rather than the vector stand-in.</summary>
+        internal bool UsedGraph { get; set; }
         internal double OffsetX { get; }
         internal double OffsetY { get; }
         internal double BlurRadius { get; }
@@ -440,8 +513,9 @@ public static partial class OfficeSvgDrawingReader {
         return clipped;
     }
 
-    private static string? ReadPresentationProperty(XElement element, string propertyName) {
-        string? value = element.Attribute(propertyName)?.Value;
+    private static string? ReadPresentationProperty(XElement element, string propertyName, bool styleOnly = false) {
+        // Some properties work only in a style, not as an attribute of their own.
+        string? value = styleOnly ? null : element.Attribute(propertyName)?.Value;
         if (value != null && !HasSvgCssCommentInsideUnquotedUrl(value)) value = RemoveSvgCssComments(value);
         string? style = element.Attribute("style")?.Value;
         if (string.IsNullOrWhiteSpace(style)) return value;

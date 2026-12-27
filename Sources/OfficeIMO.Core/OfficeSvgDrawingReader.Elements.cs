@@ -7,7 +7,7 @@ public static partial class OfficeSvgDrawingReader {
     private static void AddChildren(
         XElement parent,
         OfficeDrawing drawing,
-        SvgPaintContext inherited,
+        in SvgPaintContext inherited,
         SvgPaintServerRegistry paintServers,
         SvgElementReferenceRegistry references,
         OfficeTransform inheritedTransform,
@@ -21,7 +21,7 @@ public static partial class OfficeSvgDrawingReader {
         ref int pathCommands,
         ref bool pathCommandLimitExceeded,
         ref int unsupported) {
-        if (depth > MaximumSvgNestingDepth) {
+        if (depth > MaximumSvgNestingDepth || !HasStackForSvgLevel()) {
             unsupported++;
             return;
         }
@@ -34,10 +34,24 @@ public static partial class OfficeSvgDrawingReader {
         }
     }
 
+    /// <summary>The nesting limit suits an ordinary stack. A caller on a small or nearly full one gets fewer levels.</summary>
+    private static bool HasStackForSvgLevel() {
+#if NET
+        return System.Runtime.CompilerServices.RuntimeHelpers.TryEnsureSufficientExecutionStack();
+#else
+        try {
+            System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
+            return true;
+        } catch (InsufficientExecutionStackException) {
+            return false;
+        }
+#endif
+    }
+
     private static void AddElement(
         XElement element,
         OfficeDrawing drawing,
-        SvgPaintContext inherited,
+        in SvgPaintContext inherited,
         SvgPaintServerRegistry paintServers,
         SvgElementReferenceRegistry references,
         OfficeTransform inheritedTransform,
@@ -70,7 +84,7 @@ public static partial class OfficeSvgDrawingReader {
     private static void AddElementPaint(
         XElement element,
         OfficeDrawing drawing,
-        SvgPaintContext inherited,
+        in SvgPaintContext inherited,
         SvgPaintServerRegistry paintServers,
         SvgElementReferenceRegistry references,
         OfficeTransform inheritedTransform,
@@ -87,13 +101,11 @@ public static partial class OfficeSvgDrawingReader {
         bool suppressElementClip = false) {
         visited++;
         if (visited > maximumElements) return;
-        if (!IsNativeSvgElement(element, references.NativeNamespace)) {
-            unsupported++;
-            return;
-        }
+        // Browsers draw no elements they do not know, such as editor metadata, and no definitions where they stand.
+        if (!IsNativeSvgElement(element, references.NativeNamespace)) return;
         string name = element.Name.LocalName;
-        if (name is "title" or "desc" or "metadata" or "style" or "linearGradient" or "radialGradient" or "pattern" or "stop") return;
-        if (name == "defs") return;
+        if (name is not ("svg" or "g" or "a" or "switch" or "use" or "text" or "image" or "foreignObject" or
+            "path" or "rect" or "circle" or "ellipse" or "line" or "polyline" or "polygon")) return;
 
         string? clipValue = ReadPresentationProperty(element, "clip-path");
         if (name != "svg" && !suppressElementClip && !string.IsNullOrWhiteSpace(clipValue) &&
@@ -104,8 +116,9 @@ public static partial class OfficeSvgDrawingReader {
             return;
         }
 
-        inherited.DashPercentageReference = NormalizedSvgDiagonal(drawing.Width, drawing.Height);
-        SvgPaintContext style = ResolvePaintContext(element, inherited, paintServers, ref unsupported);
+        SvgPaintContext basis = inherited;
+        basis.DashPercentageReference = NormalizedSvgDiagonal(drawing.Width, drawing.Height);
+        SvgPaintContext style = ResolvePaintContext(element, basis, paintServers, ref unsupported);
         if (!style.Displayed || style.Opacity <= 0D) return;
         if (!style.VisibilityVisible && name is not "g" and not "a" and not "switch" and not "svg" and not "use" and not "text") return;
         OfficeTransform transform = ResolveTransform(element, inheritedTransform, viewX, viewY, ref unsupported);
@@ -124,7 +137,8 @@ public static partial class OfficeSvgDrawingReader {
             return;
         }
         if (name == "image") {
-            if (!TryAddEmbeddedSvgImage(element, drawing, style, references, transform, viewX, viewY)) unsupported++;
+            if (!TryAddEmbeddedSvgImage(element, drawing, style, references, transform, viewX, viewY,
+                    maximumElements, maximumViewportDimension, maximumViewportPixels, ref visited, ref pathCommands, ref unsupported)) unsupported++;
             return;
         }
         if (name == "svg") {
@@ -179,10 +193,12 @@ public static partial class OfficeSvgDrawingReader {
             maximumElements, maximumViewportDimension, maximumViewportPixels, depth,
             ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported, suppressElementClip: true);
         OfficeTransform clipTransform = ResolveTransform(element, inheritedTransform, viewX, viewY, ref unsupported);
-        if (name == "use" && TryOptionalUseLength(element, "x", out double clipX) && TryOptionalUseLength(element, "y", out double clipY))
+        if (name == "use" && TryOptionalUseLength(element, "x", drawing.Width, out double clipX) && TryOptionalUseLength(element, "y", drawing.Height, out double clipY))
             clipTransform = OfficeTransform.Translate(clipX, clipY).Then(clipTransform);
-        if (!TryApplySvgClip(content, clipValue!, references, paintServers, clipTransform, viewX, viewY,
-                maximumElements, ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported, out OfficeDrawing? clipped)) {
+        OfficeDrawing? clipped = null;
+        // Browsers ignore a clip path that does not exist.
+        if (!references.IsMissingLocal(clipValue, "clipPath") && !TryApplySvgClip(content, clipValue!, references, paintServers, clipTransform, viewX, viewY,
+                maximumElements, maximumViewportDimension, maximumViewportPixels, depth, ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported, out clipped)) {
             unsupported++;
         }
         drawing.AddDrawingForClippedRendering(clipped ?? content, 0D, 0D, null);
@@ -375,27 +391,26 @@ public static partial class OfficeSvgDrawingReader {
         ref int unsupported) {
         double shapeOpacity = style.Opacity;
         style.Opacity = 1D;
+        XElement geometry = ResolveRelativeShapeLengths(element, style, drawing.Width, drawing.Height);
         OfficeDrawingShape? shape = name switch {
-            "rect" => CreateRectangle(element, style, viewX, viewY, drawing.Width, drawing.Height, ref unsupported),
-            "circle" => CreateCircle(element, style, viewX, viewY, drawing.Width, drawing.Height),
-            "ellipse" => CreateEllipse(element, style, viewX, viewY, drawing.Width, drawing.Height),
-            "line" => CreateLine(element, style, viewX, viewY, drawing.Width, drawing.Height),
+            "rect" => CreateRectangle(geometry, style, viewX, viewY, drawing.Width, drawing.Height, ref unsupported),
+            "circle" => CreateCircle(geometry, style, viewX, viewY, drawing.Width, drawing.Height),
+            "ellipse" => CreateEllipse(geometry, style, viewX, viewY, drawing.Width, drawing.Height),
+            "line" => CreateLine(geometry, style, viewX, viewY, drawing.Width, drawing.Height),
             "polygon" => CreatePolygon(element, style, viewX, viewY, close: true, ref pathCommands, ref pathCommandLimitExceeded, references.MaxGeometryCommands),
             "polyline" => CreatePolygon(element, style, viewX, viewY, close: false, ref pathCommands, ref pathCommandLimitExceeded, references.MaxGeometryCommands),
             "path" => CreatePath(element, style, viewX, viewY, ref pathCommands, ref pathCommandLimitExceeded, references.MaxGeometryCommands),
             _ => null
         };
         if (shape == null) {
-            // Space glyphs can legitimately export an empty path. It has no paint;
-            // an authored filter may still generate paint and keeps the ordinary fallback.
-            if (name == "path" && string.IsNullOrWhiteSpace(element.Attribute("d")?.Value)) {
-                string? filter = ReadPresentationProperty(element, "filter");
-                if (string.IsNullOrWhiteSpace(filter) || string.Equals(filter, "none", StringComparison.OrdinalIgnoreCase)) return;
-            }
-            unsupported++;
+            // A shape without geometry has no paint, but an authored filter may still generate some.
+            if (ReadPresentationProperty(element, "filter")?.IndexOf("url(", StringComparison.OrdinalIgnoreCase) >= 0 || pathCommandLimitExceeded ||
+                !IsUnpaintedSvgGeometry(geometry, name, style, drawing.Width, drawing.Height)) unsupported++;
             return;
         }
 
+        ReplaceBoxPaintOnFlatShape(shape.Shape, ref style, paintServers);
+        ScaleDashesToPathLength(element, shape.Shape);
         ApplyDeferredPaint(shape.Shape, style, shape.X, shape.Y, drawing.Width, drawing.Height, viewX, viewY, ref unsupported);
 
         ApplyTransform(shape, transform);
@@ -446,6 +461,7 @@ public static partial class OfficeSvgDrawingReader {
                 out OfficeDrawing? strokePatternLayer);
             if (!hasStrokePattern) references.RestoreSurfaceBudget(featureBudget);
             bool hasMarkers = TryAddSvgMarkers(
+                element,
                 shape,
                 drawing,
                 style,
@@ -489,20 +505,14 @@ public static partial class OfficeSvgDrawingReader {
                 out bool objectMask,
                 out SvgFilterEffect? filterEffect);
             hasEffects |= shapeOpacity < 1D;
-            if (hasEffects || hasPattern || hasStrokePattern || hasMarkers) {
+            if (hasEffects || hasPattern || hasStrokePattern || hasMarkers || style.PaintOrder != null) {
                 if (!references.TryChargeEffectSurfaces(drawing.Width, drawing.Height, softMask != null || objectMask)) {
                     references.RestoreSurfaceBudget(shapeBudget);
                     unsupported++;
                     return;
                 }
                 var target = new OfficeDrawing(drawing.Width, drawing.Height);
-                if (patternLayer != null) target.AddEffectDrawing(patternLayer, OfficeTransform.Identity);
-                target.AddShapeForClippedRendering(shape.Shape, shape.X, shape.Y);
-                if (strokePatternLayer != null) target.AddEffectDrawing(strokePatternLayer, OfficeTransform.Identity);
-                if (markerLayer != null) {
-                    target.AddEffectDrawing(markerLayer, OfficeTransform.Identity);
-                    ((OfficeDrawingEffectGroup)target.Elements[target.Elements.Count - 1]).IsSvgMarkerPaint = true;
-                }
+                AddOrderedSvgPaint(target, shape, patternLayer, strokePatternLayer, markerLayer, style.PaintOrder);
                 if (objectMask) softMask = ResolveSvgMask(element, target, drawing.Width, drawing.Height, drawing.Fonts, paintServers, references,
                     transform, viewX, viewY, maximumElements, maximumViewportDimension, maximumViewportPixels, depth,
                     ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
@@ -520,7 +530,7 @@ public static partial class OfficeSvgDrawingReader {
     private static void AddFirstSupportedSwitchChild(
         XElement element,
         OfficeDrawing drawing,
-        SvgPaintContext inherited,
+        in SvgPaintContext inherited,
         SvgPaintServerRegistry paintServers,
         SvgElementReferenceRegistry references,
         OfficeTransform inheritedTransform,
@@ -540,7 +550,10 @@ public static partial class OfficeSvgDrawingReader {
                 or "linearGradient" or "radialGradient" or "pattern" or "stop") {
                 continue;
             }
-            if (child.Attribute("requiredExtensions") != null || child.Attribute("requiredFeatures") != null) {
+            // Browsers no longer test requiredFeatures. No extension is supported, and pictures use the English text.
+            string? languages = child.Attribute("systemLanguage")?.Value;
+            if (child.Attribute("requiredExtensions") != null || languages != null &&
+                !languages.Split(',').Any(language => language.Trim().StartsWith("en", StringComparison.OrdinalIgnoreCase))) {
                 continue;
             }
             if (!IsSupportedSwitchElement(childName)) continue;

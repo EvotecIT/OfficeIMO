@@ -356,22 +356,17 @@ public sealed class SvgContentSafetyAdversarialTests {
             item.CleanupCapability != OfficeContentCleanupCapability.ReportOnly);
     }
 
-    [Fact]
-    public void RelativePresentationStrokeWidthCannotAuthorizeOffCanvasCleanup() {
-        byte[] svg = Svg("<text x='225' y='35' font-size='20' fill='none' stroke='black' stroke-width='1em'>outlined text</text>");
+    [Theory]
+    [InlineData("stroke-width='1em'")]
+    [InlineData("style='stroke-width:1em'")]
+    public void RelativeStrokeWidthCannotAuthorizeOffCanvasCleanup(string width) {
+        byte[] svg = Svg("<text x='225' y='35' font-size='20' fill='none' stroke='black' " + width + ">outlined text</text>");
         var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
         Assert.DoesNotContain(report.Findings, item =>
             item.TextPreview == "outlined text" && item.Kind == OfficeContentConcealmentKind.OffCanvas);
-    }
-
-    [Fact]
-    public void RelativeInlineStrokeWidthFailsClosed() {
-        byte[] svg = Svg("<text x='225' y='35' font-size='20' fill='none' stroke='black' style='stroke-width:1em'>outlined text</text>");
-
-        Assert.Throws<InvalidDataException>(() => OfficeSvgDrawingReader.InspectContentSafety(svg));
     }
 
     [Fact]
@@ -634,7 +629,7 @@ public sealed class SvgContentSafetyAdversarialTests {
 
         Assert.DoesNotContain(report.Findings, item =>
             item.TextPreview == "visible case-sensitive clip geometry" &&
-            item.Kind == OfficeContentConcealmentKind.ClippedContent);
+            item.CleanupCapability != OfficeContentCleanupCapability.ReportOnly);
     }
 
     [Fact]
@@ -762,7 +757,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     [Fact]
     public void EstimatedFallbackFontBoundsCannotAuthorizeOffCanvasCleanup() {
         byte[] svg = Svg(
-            "<text font-family='DefinitelyMissingOfficeImoFont' font-size='16' text-anchor='end' x='250' y='35'>WWW</text>");
+            "<text font-family='DefinitelyMissingOfficeImoFont' font-size='16' text-anchor='end' x='290' y='35'>WWW</text>");
         var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(

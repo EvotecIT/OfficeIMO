@@ -9,7 +9,7 @@ public static partial class OfficeSvgDrawingReader {
         XElement? pattern,
         OfficeDrawingShape shape,
         OfficeDrawing drawing,
-        SvgPaintContext style,
+        in SvgPaintContext style,
         SvgPaintServerRegistry paintServers,
         SvgElementReferenceRegistry references,
         OfficeTransform elementTransform,
@@ -30,9 +30,10 @@ public static partial class OfficeSvgDrawingReader {
             ClearShapeFill(shape.Shape);
             return false;
         }
-        if (!TryResolveSvgPatternGeometry(pattern, shape, drawing.Width, drawing.Height, viewX, viewY,
+        IReadOnlyList<XElement> chain = paintServers.GetReferenceChain(pattern);
+        if (!TryResolveSvgPatternGeometry(chain, shape, drawing.Width, drawing.Height, viewX, viewY,
                 out double originX, out double originY, out double tileWidth, out double tileHeight,
-                out OfficeTransform patternTransform, out bool objectBoundingBoxContent)) {
+                out OfficeTransform patternTransform, out OfficeTransform contentTransform)) {
             unsupported++;
             ClearShapeFill(shape.Shape);
             return false;
@@ -40,13 +41,11 @@ public static partial class OfficeSvgDrawingReader {
 
         var tile = new OfficeDrawing(tileWidth, tileHeight);
         tile.Fonts.AddRange(drawing.Fonts);
+        pattern = chain.FirstOrDefault(server => server.HasElements) ?? pattern;
         SvgPaintContext tileStyle = ResolveDefinitionPaintContext(pattern, paintServers, ref unsupported);
-        OfficeTransform contentTransform = objectBoundingBoxContent
-            ? OfficeTransform.Scale(shape.Shape.Width, shape.Shape.Height)
-            : OfficeTransform.Identity;
         long chargedTiles = references.NestedPatternTiles;
         // Pattern x/y places the tile. Its content starts at the tile origin.
-        AddChildren(pattern, tile, tileStyle, paintServers, references, contentTransform, 0D, 0D,
+        AddSvgPatternTile(pattern, tile, tileStyle, paintServers, references, contentTransform,
             maximumElements, maximumViewportDimension, maximumViewportPixels, depth + 1,
             ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
         if (tile.Elements.Count == 0) {
@@ -97,6 +96,32 @@ public static partial class OfficeSvgDrawingReader {
             Math.Max(0D, Math.Min(1D, style.FillOpacity * style.Opacity)));
         ClearShapeFill(shape.Shape);
         return true;
+    }
+
+    /// <summary>Draws the content of a pattern. A pattern that needs itself has no paint inside its own tile.</summary>
+    private static void AddSvgPatternTile(
+        XElement pattern,
+        OfficeDrawing tile,
+        in SvgPaintContext tileStyle,
+        SvgPaintServerRegistry paintServers,
+        SvgElementReferenceRegistry references,
+        OfficeTransform contentTransform,
+        int maximumElements,
+        double maximumViewportDimension,
+        double maximumViewportPixels,
+        int depth,
+        ref int visited,
+        ref int pathCommands,
+        ref bool pathCommandLimitExceeded,
+        ref int unsupported) {
+        if (!references.ActivePatterns.Add(pattern)) return;
+        try {
+            AddChildren(pattern, tile, tileStyle, paintServers, references, contentTransform, 0D, 0D,
+                maximumElements, maximumViewportDimension, maximumViewportPixels, depth,
+                ref visited, ref pathCommands, ref pathCommandLimitExceeded, ref unsupported);
+        } finally {
+            references.ActivePatterns.Remove(pattern);
+        }
     }
 
     private static void AddPatternTiles(OfficeDrawing repeated, OfficeDrawing tile, OfficeImagePlacement area,
@@ -186,7 +211,7 @@ public static partial class OfficeSvgDrawingReader {
 
 
     private static bool TryResolveSvgPatternGeometry(
-        XElement pattern,
+        IReadOnlyList<XElement> chain,
         OfficeDrawingShape shape,
         double viewportWidth,
         double viewportHeight,
@@ -197,36 +222,40 @@ public static partial class OfficeSvgDrawingReader {
         out double width,
         out double height,
         out OfficeTransform transform,
-        out bool objectBoundingBoxContent) {
+        out OfficeTransform contentTransform) {
         x = y = width = height = 0D;
-        transform = OfficeTransform.Identity;
-        objectBoundingBoxContent = false;
-        if (pattern.Attribute("viewBox") != null || pattern.Attribute("preserveAspectRatio") != null) return false;
-        string units = pattern.Attribute("patternUnits")?.Value.Trim() ?? "objectBoundingBox";
-        bool userSpace = units.Equals("userSpaceOnUse", StringComparison.OrdinalIgnoreCase);
-        if (!userSpace && !units.Equals("objectBoundingBox", StringComparison.OrdinalIgnoreCase)) return false;
-        string contentUnits = pattern.Attribute("patternContentUnits")?.Value.Trim() ?? "userSpaceOnUse";
-        objectBoundingBoxContent = contentUnits.Equals("objectBoundingBox", StringComparison.OrdinalIgnoreCase);
-        if (!objectBoundingBoxContent && !contentUnits.Equals("userSpaceOnUse", StringComparison.OrdinalIgnoreCase)) return false;
+        transform = contentTransform = OfficeTransform.Identity;
+        // Browsers use the default for units they do not know.
+        bool userSpace = "userSpaceOnUse".Equals(FindSvgAttribute(chain, "patternUnits")?.Trim(), StringComparison.OrdinalIgnoreCase);
+        bool objectBoundingBoxContent = "objectBoundingBox".Equals(FindSvgAttribute(chain, "patternContentUnits")?.Trim(), StringComparison.OrdinalIgnoreCase);
 
         if (userSpace) {
-            if (!TryPatternUserLength(pattern.Attribute("x")?.Value, viewportWidth, viewX, 0D, out x)
-                || !TryPatternUserLength(pattern.Attribute("y")?.Value, viewportHeight, viewY, 0D, out y)
-                || !TryPatternUserLength(pattern.Attribute("width")?.Value, viewportWidth, 0D, double.NaN, out width)
-                || !TryPatternUserLength(pattern.Attribute("height")?.Value, viewportHeight, 0D, double.NaN, out height)) return false;
+            if (!TryPatternUserLength(FindSvgAttribute(chain, "x"), viewportWidth, viewX, 0D, out x)
+                || !TryPatternUserLength(FindSvgAttribute(chain, "y"), viewportHeight, viewY, 0D, out y)
+                || !TryPatternUserLength(FindSvgAttribute(chain, "width"), viewportWidth, 0D, double.NaN, out width)
+                || !TryPatternUserLength(FindSvgAttribute(chain, "height"), viewportHeight, 0D, double.NaN, out height)) return false;
         } else {
-            if (!TryPatternBoxFraction(pattern.Attribute("x")?.Value, 0D, out double xFraction)
-                || !TryPatternBoxFraction(pattern.Attribute("y")?.Value, 0D, out double yFraction)
-                || !TryPatternBoxFraction(pattern.Attribute("width")?.Value, double.NaN, out double widthFraction)
-                || !TryPatternBoxFraction(pattern.Attribute("height")?.Value, double.NaN, out double heightFraction)) return false;
+            if (!TryPatternBoxFraction(FindSvgAttribute(chain, "x"), 0D, out double xFraction)
+                || !TryPatternBoxFraction(FindSvgAttribute(chain, "y"), 0D, out double yFraction)
+                || !TryPatternBoxFraction(FindSvgAttribute(chain, "width"), double.NaN, out double widthFraction)
+                || !TryPatternBoxFraction(FindSvgAttribute(chain, "height"), double.NaN, out double heightFraction)) return false;
             x = viewX + shape.X + (xFraction * shape.Shape.Width);
             y = viewY + shape.Y + (yFraction * shape.Shape.Height);
             width = widthFraction * shape.Shape.Width;
             height = heightFraction * shape.Shape.Height;
         }
         if (width <= 0D || height <= 0D || width > viewportWidth * 4D || height > viewportHeight * 4D) return false;
-        string? transformText = pattern.Attribute("patternTransform")?.Value;
-        return string.IsNullOrWhiteSpace(transformText) || OfficeSvgTransformParser.TryParse(transformText, out transform);
+        string? viewBoxText = FindSvgAttribute(chain, "viewBox");
+        if (viewBoxText != null && TryParseNumberList(viewBoxText, out IReadOnlyList<double> viewBox) && viewBox.Count == 4) {
+            if (viewBox[2] <= 0D || viewBox[3] <= 0D
+                || !TryParsePreserveAspectRatio(FindSvgAttribute(chain, "preserveAspectRatio"), out SvgAspectAlignment alignment, out bool slice)) return false;
+            contentTransform = OfficeTransform.Translate(-viewBox[0], -viewBox[1])
+                .Then(ResolveViewportTransform(viewBox[2], viewBox[3], width, height, alignment, slice));
+        } else if (objectBoundingBoxContent) {
+            contentTransform = OfficeTransform.Scale(shape.Shape.Width, shape.Shape.Height);
+        }
+        transform = SvgPaintServerRegistry.ResolveServerTransform(chain, "patternTransform");
+        return true;
     }
 
     private static bool TryPatternUserLength(string? text, double extent, double origin, double defaultValue, out double value) {

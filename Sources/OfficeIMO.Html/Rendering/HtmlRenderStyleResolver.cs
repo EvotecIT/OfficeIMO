@@ -1795,10 +1795,10 @@ internal sealed partial class HtmlRenderStyleResolver {
         style.FlexDirection = NormalizeCssValue(computed.GetValue("flex-direction"), "row");
         style.FlexWrap = NormalizeCssValue(computed.GetValue("flex-wrap"), "nowrap");
         ApplyFlexFlow(computed.GetValue("flex-flow"), style);
-        style.JustifyContent = NormalizeCssValue(computed.GetValue("justify-content"), "normal");
-        style.AlignItems = NormalizeCssValue(computed.GetValue("align-items"), "normal");
-        style.AlignContent = NormalizeCssValue(computed.GetValue("align-content"), "normal");
-        style.AlignSelf = NormalizeCssValue(computed.GetValue("align-self"), "auto");
+        style.JustifyContent = NormalizeAlignment(computed.GetValue("justify-content"), "normal");
+        style.AlignItems = NormalizeAlignment(computed.GetValue("align-items"), "normal");
+        style.AlignContent = NormalizeAlignment(computed.GetValue("align-content"), "normal");
+        style.AlignSelf = NormalizeAlignment(computed.GetValue("align-self"), "auto");
         ApplyFlexShorthand(computed.GetValue("flex"), style);
         if (computed.ShouldOverride("flex-grow", "flex")
             && TryNonNegativeNumber(computed.GetValue("flex-grow"), out double grow)) style.FlexGrow = grow;
@@ -1933,8 +1933,8 @@ internal sealed partial class HtmlRenderStyleResolver {
         style.GridAutoColumns = NormalizeCssValue(computed.GetValue("grid-auto-columns"), "auto");
         style.GridAutoRows = NormalizeCssValue(computed.GetValue("grid-auto-rows"), "auto");
         style.GridAutoFlow = NormalizeCssValue(computed.GetValue("grid-auto-flow"), "row");
-        style.JustifyItems = NormalizeCssValue(computed.GetValue("justify-items"), "normal");
-        style.JustifySelf = NormalizeCssValue(computed.GetValue("justify-self"), "auto");
+        style.JustifyItems = NormalizeAlignment(computed.GetValue("justify-items"), "normal");
+        style.JustifySelf = NormalizeAlignment(computed.GetValue("justify-self"), "auto");
         style.GridColumnStart = NormalizeCssValue(computed.GetValue("grid-column-start"), "auto");
         style.GridColumnEnd = NormalizeCssValue(computed.GetValue("grid-column-end"), "auto");
         style.GridRowStart = NormalizeCssValue(computed.GetValue("grid-row-start"), "auto");
@@ -2007,6 +2007,12 @@ internal sealed partial class HtmlRenderStyleResolver {
 
     private static string NormalizeCssValue(string value, string fallback) =>
         string.IsNullOrWhiteSpace(value) ? fallback : value.Trim().ToLowerInvariant();
+
+    // An unsafe position may overflow, which is how positions without a keyword are laid out here.
+    private static string NormalizeAlignment(string value, string fallback) {
+        string normalized = NormalizeCssValue(value, fallback);
+        return normalized.StartsWith("unsafe ", StringComparison.Ordinal) ? normalized.Substring(7).TrimStart() : normalized;
+    }
 
     private static string? ResolvePageName(string value) {
         string normalized = value.Trim();

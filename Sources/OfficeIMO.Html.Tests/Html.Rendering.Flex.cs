@@ -1608,6 +1608,20 @@ public sealed partial class HtmlRenderingTests {
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.FlexLayoutPending);
     }
 
+    [Theory]
+    [InlineData("center", 35D)]
+    [InlineData("unsafe center", 35D)]
+    [InlineData("flex-end", 20D)]
+    public void HtmlFlexRow_LargerItemsOverflowTheContainerFromTheirAlignment(string alignment, double expected) {
+        string html = "<div style='display:flex;margin:50px;width:10px;height:10px;align-items:" + alignment + ";justify-content:" + alignment + "'>"
+            + "<div id='item' style='flex:none;width:40px;height:40px;background:#ff0000'></div></div>";
+
+        HtmlRenderShape item = FindFlexShape(RenderFlex(html, 200D), "div#item");
+
+        Assert.Equal(expected, item.X, 3);
+        Assert.Equal(expected, item.Y, 3);
+    }
+
     [Fact]
     public void HtmlFlexRow_FlowsThroughPngSvgAndSearchablePdf() {
         const string html = """

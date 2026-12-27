@@ -9,7 +9,9 @@ internal sealed partial class XpsSvgConverter {
         string id = (string)gradient.Attribute("id")!;
         string cx = (string)gradient.Attribute("cx")!, cy = (string)gradient.Attribute("cy")!, radius = (string)gradient.Attribute("r")!;
         Set(gradient, "cx", (string)gradient.Attribute("fx")!); Set(gradient, "cy", (string)gradient.Attribute("fy")!);
-        Set(gradient, "fx", cx); Set(gradient, "fy", cy); Set(gradient, "fr", radius); Set(gradient, "r", "0");
+        Set(gradient, "fx", cx); Set(gradient, "fy", cy); Set(gradient, "fr", radius);
+        // Browsers paint a gradient with a radius of zero in one color.
+        Set(gradient, "r", N(1E-9D));
         var stops = gradient.Elements().ToArray();
         if (stops.Length == 0) { Set(target, attribute, "none"); return; }
         // Match SVG's monotonic clamping before reversal, including duplicate stops.
