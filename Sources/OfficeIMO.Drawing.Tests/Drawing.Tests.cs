@@ -2544,6 +2544,15 @@ public partial class DrawingTests {
         }
     }
 
+    [Theory]
+    [InlineData("chevron")]
+    [InlineData("upArrow")]
+    [InlineData("round2SameRect")]
+    public void OfficeShapePresetWithAnInfiniteSizeIsNotDrawn(string preset) {
+        Assert.False(OfficeShapePresets.TryCreate(preset, double.PositiveInfinity, 40D, out _));
+        Assert.False(OfficeShapePresets.TryCreate(preset, 40D, double.PositiveInfinity, null, out _));
+    }
+
     [Fact]
     public void OfficeShapePresetsUseStoredChevronAndDownArrowAdjustments() {
         Assert.True(OfficeShapePresets.TryCreate("downArrow", 100, 50, new Dictionary<string, long> { ["adj1"] = 70000 }, out OfficeShape? arrow));

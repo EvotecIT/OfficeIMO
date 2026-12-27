@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Drawing", "OfficeIMO.Excel", "OfficeIMO.PowerPoint", "OfficeIMO.Word.Pdf"],
+  "description": "Block arrows, chevrons and rectangles with two rounded corners that store no adjustments are drawn with Office's default proportions in PDF and images: heads and tips are half as long as the shorter side of the shape.",
+  "pr": 4948
+}

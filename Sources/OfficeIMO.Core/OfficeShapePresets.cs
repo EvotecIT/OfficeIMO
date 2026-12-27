@@ -216,7 +216,8 @@ internal static partial class OfficeShapePresets {
             case "downarrow":
             case "round2samerect":
                 // Their outline follows adjustments, which have defaults of their own.
-                return HasArea(width, height) && TryCreate(normalized, width, height, null, out shape, horizontalFlip: horizontalFlip, verticalFlip: verticalFlip);
+                return HasArea(width, height) && IsFiniteNonNegative(width) && IsFiniteNonNegative(height) &&
+                    TryCreate(normalized, width, height, null, out shape, horizontalFlip: horizontalFlip, verticalFlip: verticalFlip);
             case "leftrightarrow":
                 shape = Polygon(width, height, horizontalFlip, verticalFlip, (0D, 0.5D), (0.25D, 0D), (0.25D, 0.25D), (0.75D, 0.25D), (0.75D, 0D), (1D, 0.5D), (0.75D, 1D), (0.75D, 0.75D), (0.25D, 0.75D), (0.25D, 1D));
                 return shape != null;
