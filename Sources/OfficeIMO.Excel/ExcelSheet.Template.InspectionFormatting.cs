@@ -131,6 +131,15 @@ namespace OfficeIMO.Excel {
                 || type == typeof(decimal);
         }
 
+        /// <summary>Whether a cell can hold the value only as text, which no number format changes.</summary>
+        private bool WritesTemplateValueAsText(object? value) => value switch {
+            DateTimeOffset => WritesDateTimeOffsetAsText,
+            decimal number => !ExcelExactNumber.FitsNumberCell(number),
+            long number => !ExcelExactNumber.FitsNumberCell(number),
+            ulong number => !ExcelExactNumber.FitsNumberCell(number),
+            _ => false
+        };
+
         /// <summary>Whether a value that fills a whole cell is written as a number, date, time or boolean instead of text.</summary>
         private static bool IsTypedTemplateValue(object? value) => value switch {
             null => false,
@@ -154,13 +163,19 @@ namespace OfficeIMO.Excel {
             numberFormat = null;
             if (value is bool) return true;
             if (IsNumericTemplateValue(value.GetType())) {
-                if (format.All(static character => character is '0' or '#' or ',' or '.' or '%') && format.Any(static character => character is '0' or '#')) {
+                if (IsSharedNumberPattern(format)) {
                     numberFormat = format;
                     return true;
                 }
-                int decimals = 2;
+                char kind = char.ToUpperInvariant(format[0]);
+                NumberFormatInfo culture = NumberFormatInfo.GetInstance(provider);
+                int decimals = kind switch {
+                    'P' => culture.PercentDecimalDigits,
+                    'C' => culture.CurrencyDecimalDigits,
+                    _ => culture.NumberDecimalDigits
+                };
                 if (format.Length > 2 || format.Length == 2 && !int.TryParse(format.Substring(1), NumberStyles.None, CultureInfo.InvariantCulture, out decimals)) return false;
-                numberFormat = char.ToUpperInvariant(format[0]) switch {
+                numberFormat = kind switch {
                     'N' => ExcelNumberFormats.Get(ExcelNumberPreset.Decimal, decimals),
                     'F' => decimals == 0 ? "0" : "0." + new string('0', decimals),
                     'P' => ExcelNumberFormats.Get(ExcelNumberPreset.Percent, decimals),
@@ -170,10 +185,56 @@ namespace OfficeIMO.Excel {
                 return numberFormat != null;
             }
 
-            if (value is TimeSpan || format.Length < 2 || format.IndexOf("MMM", StringComparison.Ordinal) >= 0 || format.IndexOf("ddd", StringComparison.Ordinal) >= 0
-                || !format.All(static character => character is 'y' or 'M' or 'd' or 'H' or 'm' or 's' or '-' or '/' or ':' or '.' or ' ')) return false;
-            numberFormat = format.ToLowerInvariant();
+            if (value is TimeSpan || !IsSharedDatePattern(format)) return false;
+            // .NET puts the separators of the culture in place of these two characters.
+            DateTimeFormatInfo separators = DateTimeFormatInfo.GetInstance(provider);
+            if (!IsPlainSeparator(separators.DateSeparator) || !IsPlainSeparator(separators.TimeSeparator)) return false;
+            numberFormat = string.Concat(format.Select(character => character switch {
+                '/' => separators.DateSeparator,
+                ':' => separators.TimeSeparator,
+                _ => char.ToLowerInvariant(character).ToString()
+            }));
             return true;
+
+            static bool IsPlainSeparator(string separator) =>
+                separator.Length > 0 && separator.All(static character => character is '-' or '/' or ':' or '.' or ' ');
+        }
+
+        /// <summary>Whether a digit pattern such as <c>#,##0.00</c> or <c>0%</c> is valid in both .NET and Excel.</summary>
+        private static bool IsSharedNumberPattern(string format) {
+            string digits = format.Trim('%');
+            if (format.Length - digits.Length > 1) return false;
+            int point = digits.IndexOf('.');
+            string whole = point < 0 ? digits : digits.Substring(0, point);
+            string fraction = point < 0 ? "0" : digits.Substring(point + 1);
+            return (whole.Length > 0 ? whole[0] is '0' or '#' : point == 0)
+                && whole.All(static character => character is '0' or '#' or ',')
+                && fraction.Length > 0 && fraction.All(static character => character is '0' or '#');
+        }
+
+        /// <summary>
+        /// Whether a date pattern shows the same in .NET and Excel. Excel has one letter for months and minutes: after hours
+        /// or before seconds it means minutes, anywhere else months.
+        /// </summary>
+        private static bool IsSharedDatePattern(string format) {
+            if (format.Length < 2) return false;
+            var parts = new List<string>();
+            for (int index = 0; index < format.Length;) {
+                char character = format[index];
+                int start = index;
+                while (index < format.Length && format[index] == character) index++;
+                int length = index - start;
+                if (character is '-' or '/' or ':' or '.' or ' ') continue;
+                if (character is not ('y' or 'M' or 'd' or 'H' or 'm' or 's')) return false;
+                if (character == 'y' ? length is not (2 or 4) : length > 2) return false;
+                parts.Add(format.Substring(start, length));
+            }
+            for (int index = 0; index < parts.Count; index++) {
+                if (parts[index][0] is not ('M' or 'm')) continue;
+                bool isMinute = index > 0 && parts[index - 1][0] == 'H' || index + 1 < parts.Count && parts[index + 1][0] == 's';
+                if (isMinute != (parts[index][0] == 'm')) return false;
+            }
+            return parts.Count > 0;
         }
 
         private static string FormatTemplateValue(object? value, string? format, ExcelTemplateOptions options) {

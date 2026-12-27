@@ -123,15 +123,27 @@ namespace OfficeIMO.Excel {
 
         private static readonly Dictionary<int, int> NoRowMap = new();
 
-        /// <summary>Inserts the extra lines of the first item where they belong, then the rows of all other items below it.</summary>
+        /// <summary>
+        /// Inserts the extra lines of the first item where they belong, then the rows of all other items below it. All of
+        /// these steps are checked before the first one changes the sheet.
+        /// </summary>
         private void InsertRepeatedRows(TemplateRepetition rows) {
+            var linesAdded = new List<(int FirstRow, int Count)>();
             for (int row = rows.LastRow; row >= rows.FirstRow; row--) {
                 int groupRows = rows.GroupRowCount(row);
                 if (groupRows == 0) continue;
                 int lines = rows.Lines(0, row);
-                if (lines > 1) ShiftRowsDown(row + 1, (lines - 1) * groupRows);
+                if (lines > 1) linesAdded.Add((row + 1, (lines - 1) * groupRows));
                 row = rows.GroupFirstRow(row);
             }
+            foreach ((int firstRow, int count) in linesAdded) PreflightRowInsertion(firstRow, count);
+            if (rows.Grows) {
+                // What lies below the block moves by all steps together.
+                PreflightPendingDirectCellsForRowInsertion(rows.LastRow + 1, rows.End - rows.LastRow);
+                PreflightRowInsertion(rows.LastRow + 1, rows.End - rows.LastRow);
+            }
+
+            foreach ((int firstRow, int count) in linesAdded) ShiftRowsDown(firstRow, count);
             if (rows.End > rows.FirstItemEnd) ShiftRowsDown(rows.FirstItemEnd + 1, rows.End - rows.FirstItemEnd);
             rows.Inserted = true;
         }
@@ -316,8 +328,9 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
 
+                    bool writesText = WritesTemplateValueAsText(replacement);
                     string? numberFormat = ResolveTemplateNumberFormatAlias(format, options.FormatProvider);
-                    if (numberFormat == null && IsTypedTemplateValue(replacement) && reference.Row > 0 && reference.Col > 0
+                    if (numberFormat == null && !writesText && IsTypedTemplateValue(replacement) && reference.Row > 0 && reference.Col > 0
                         && (string.IsNullOrWhiteSpace(format)
                             || !options.Formatters.ContainsKey(format!.Trim()) && TryGetTemplateNumberFormat(replacement!, format!.Trim(), options.FormatProvider, out numberFormat))) {
                         CellValueCore(reference.Row, reference.Col, replacement);
@@ -326,7 +339,7 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
 
-                    if (numberFormat != null && replacement != null && reference.Row > 0 && reference.Col > 0) {
+                    if (numberFormat != null && !writesText && replacement != null && reference.Row > 0 && reference.Col > 0) {
                         CellValueCore(reference.Row, reference.Col, replacement);
                         FormatCellCore(GetCell(reference.Row, reference.Col), reference.Row, reference.Col, numberFormat);
                         replacements++;

@@ -2566,13 +2566,18 @@ Describe 'Excel DSL surface' {
             }
         }
 
-        # The second order has a single line, which is no list.
+        if (-not ('PSWriteOfficeTemplateLine' -as [type])) {
+            Add-Type -TypeDefinition 'public sealed class PSWriteOfficeTemplateLine { public string Product { get { return "Shelf"; } } public int Amount { get { return 90; } } }'
+        }
+
+        # The second and third order have a single line, which is no list.
         $orders = @(
             @{ Number = 'A'; Lines = @([pscustomobject]@{ Product = 'Desk'; Amount = 420 }, @{ Product = 'Lamp'; Amount = 60 }) }
             [pscustomobject]@{ Number = 'B'; Lines = [pscustomobject]@{ Product = 'Chair'; Amount = 180 } }
+            @{ Number = 'C'; Lines = [PSWriteOfficeTemplateLine]::new() }
         )
         Open-OfficeExcel -Path $path {
-            Invoke-OfficeExcelTemplate -Sheet Orders -TemplateRow 2 -RowCount 3 -InputObject $orders -MissingValueBehavior Throw -PassThru | Should -Be 8
+            Invoke-OfficeExcelTemplate -Sheet Orders -TemplateRow 2 -RowCount 3 -InputObject $orders -MissingValueBehavior Throw -PassThru | Should -Be 11
             Invoke-OfficeExcelTemplate -Sheet Empty -TemplateRow 2 -InputObject @() -PassThru | Should -Be 0
         }
 
@@ -2581,7 +2586,8 @@ Describe 'Excel DSL surface' {
         $worksheetXml | Should -Match '<c r="B7"[^>]*><v>180</v>'
         $worksheetXml | Should -Match 'SUM\(B3:B4\)'
         $worksheetXml | Should -Match 'SUM\(B7\)'
-        (Read-XlsxEntryText -Path $path -Entry 'xl/worksheets/sheet2.xml') | Should -Not -Match '\{\{'
+        $worksheetXml | Should -Match '<c r="B10"[^>]*><v>90</v>'
+        (Read-XlsxEntryText -Path $path -Entry 'xl/worksheets/sheet2.xml') | Should -Not -Match '<c r="B2"[^>]*><(v|is)>'
     }
 
     It 'expands named Excel template row arrays' {

@@ -2483,7 +2483,10 @@ document.Save("invoice.xlsx");
 
 A marker that fills a whole cell writes its value: numbers, dates, times and
 booleans stay what they are and take the number format of the template cell.
-A marker inside other text writes text.
+A marker inside other text writes text. So does a whole-cell marker when a
+cell cannot show the value the same way: a format without a match in Excel, such
+as `{{Date:MMMM yyyy}}`, a number with more than 15 digits, or a
+`DateTimeOffset` while `DateTimeOffsetWriteMode` is `Text`.
 
 `ApplyTemplateRows` repeats a row for each item. With `{{Name}}` and
 `{{Amount}}` in row 2 and the formula `SUM(B2)` in B3, the total covers every
@@ -2523,7 +2526,8 @@ document["Orders"].ApplyTemplateRows(2, new[] {
 - When a reference covers only some rows of a block, functions such as `SUM`
   and defined names get a list of the repeated cells. `SUMIF`, `COUNTIF`,
   `VLOOKUP` and similar functions, print areas and filters cover everything
-  from the first to the last copy, headings and totals included.
+  from the first to the last copy, headings and totals included. A formula that
+  would need more than Excel's 255 arguments is rejected before the sheet changes.
 - Whatever takes a single range, such as `SUMPRODUCT`, `AGGREGATE` with
   function 14 to 19, chart data, sparklines and pivot sources, has to cover all
   rows of a block. With only some of them, `ApplyTemplateRows` throws before it

@@ -45,17 +45,20 @@ internal static class ExcelTemplateValueService
         {
             foreach (var key in values.Keys.ToArray())
             {
-                if (values[key] is not (IDictionary or PSObject))
+                var value = values[key];
+                var isRecord = value is IDictionary or PSObject;
+                if (lists.Contains(key) && (isRecord || value is not (null or string or byte[] or object?[] or ValueType)))
+                {
+                    values[key] = new object?[] { ConvertEntry(value) };
+                    continue;
+                }
+
+                if (!isRecord)
                 {
                     continue;
                 }
 
-                var entry = (IDictionary<string, object?>)ConvertEntry(values[key])!;
-                if (lists.Contains(key))
-                {
-                    values[key] = new object?[] { entry };
-                    continue;
-                }
+                var entry = (IDictionary<string, object?>)ConvertEntry(value)!;
 
                 foreach (var pair in entry)
                 {

@@ -158,6 +158,101 @@ namespace OfficeIMO.Tests {
             Assert.Equal("007", sheet.Cell(7, 1).GetValue<string>());
         }
 
+        [Theory]
+        [InlineData("When", "HH:mm dd/MM/yy", "hh:mm dd/mm/yy")]
+        [InlineData("When", "mm", null)]
+        [InlineData("When", "MM:ss", null)]
+        [InlineData("When", "HH MM", null)]
+        [InlineData("Amount", "N", "#,##0.0000")]
+        [InlineData("Amount", "0.0.0", null)]
+        [InlineData("Offset", "yyyy-MM-dd", null)]
+        [InlineData("Offset", "date", null)]
+        [InlineData("Wide", "N2", null)]
+        [InlineData("Wide", "currency", null)]
+        public void Test_ExcelTemplate_FormatWithoutTheSameMeaningInExcelStaysText(string marker, string format, string? expected) {
+            var culture = (System.Globalization.CultureInfo)System.Globalization.CultureInfo.InvariantCulture.Clone();
+            culture.NumberFormat.NumberDecimalDigits = 4;
+            var values = new Dictionary<string, object?> {
+                ["When"] = new DateTime(2026, 5, 21, 14, 37, 8),
+                ["Offset"] = new DateTimeOffset(2026, 5, 21, 14, 37, 8, TimeSpan.FromHours(2)),
+                ["Amount"] = 12.5m,
+                ["Wide"] = 1234567890123456m
+            };
+            string text = format switch {
+                "date" => "2026-05-21",
+                "currency" => ((decimal)values["Wide"]!).ToString("C2", culture),
+                _ => ((IFormattable)values[marker]!).ToString(format, culture)
+            };
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = document.AddSheet("Values");
+            sheet.Cell(1, 1).Value("{{" + marker + ":" + format + "}}");
+
+            sheet.ApplyTemplate(values, culture);
+
+            if (expected == null) Assert.Equal(text, sheet.Cell(1, 1).GetValue<string>());
+            InspectTemplateOutput(document, (workbook, cell) => {
+                Assert.Equal(expected == null, cell("Values", "A1").DataType?.Value == CellValues.SharedString || cell("Values", "A1").DataType?.Value == CellValues.InlineString);
+                Assert.Equal(expected, workbook.WorkbookStylesPart?.Stylesheet?.NumberingFormats?.Elements<NumberingFormat>().Last().FormatCode?.Value);
+            });
+        }
+
+        [Theory]
+        [InlineData("TEXTJOIN(B2,C2,B2)", "_xlfn.TEXTJOIN(B2,C2,B2,B4)")]
+        [InlineData("AGGREGATE(9.0,6,B2)", "_xlfn.AGGREGATE(9.0,6,B2,B4)")]
+        [InlineData("MATCH(1,A1:A3,B2)", "MATCH(1,A1:A5,B2)")]
+        [InlineData("VLOOKUP(1,A1:B3,2,B2)", "VLOOKUP(1,A1:B5,2,B2)")]
+        [InlineData("XLOOKUP(1,A2,B2,C2,D2)", "_xlfn.XLOOKUP(1,A2:A4,B2:B4,C2,D2)")]
+        [InlineData("RANK(1,B2:B3,C2)", "RANK(1,B2:B5,C2)")]
+        [InlineData("NPV(C2,B2)", "NPV(C2,B2,B4)")]
+        public void Test_ExcelTemplate_ArgumentsThatControlAFunctionKeepTheFirstCopy(string formula, string expected) {
+            using var document = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = AddAmountTemplate(document);
+            sheet.Cell(4, 2).Formula(formula);
+
+            sheet.ApplyTemplateRows(2, TemplateAmounts(1, 2), new ExcelTemplateOptions { RowsPerItem = 2 });
+
+            InspectTemplateOutput(document, (_, cell) => Assert.Equal(expected, cell("Invoice", "B6").CellFormula!.Text));
+        }
+
+        [Fact]
+        public void Test_ExcelTemplate_ChecksSharedFormulasAndRoomBelowBeforeChangingTheSheet() {
+            using var stream = new MemoryStream();
+            using (var document = ExcelDocument.Create(new MemoryStream())) {
+                ExcelSheet template = AddAmountTemplate(document);
+                template.Cell(6, 3).Formula("SUMPRODUCT(B1)");
+                template.Cell(7, 3).Formula("SUMPRODUCT(B2)");
+                template.Cell(ExcelTemplateLastRow, 1).Value("Last");
+                document.Save(stream);
+            }
+            using (SpreadsheetDocument package = SpreadsheetDocument.Open(stream, true)) {
+                Worksheet worksheet = GetWorksheetPartByNameForTemplateTests(package, "Invoice").Worksheet!;
+                Cell Find(string address) => worksheet.Descendants<Cell>().Single(cell => cell.CellReference == address);
+                Find("C6").CellFormula = new CellFormula("SUMPRODUCT(B1)") { FormulaType = CellFormulaValues.Shared, SharedIndex = 0U, Reference = "C6:C7" };
+                Find("C7").CellFormula = new CellFormula { FormulaType = CellFormulaValues.Shared, SharedIndex = 0U };
+                worksheet.Save();
+            }
+            using var loaded = ExcelDocument.Load(stream);
+            ExcelSheet sheet = loaded["Invoice"];
+
+            InvalidOperationException split = Assert.Throws<InvalidOperationException>(() =>
+                sheet.ApplyTemplateRows(2, TemplateAmounts(1, 2), new ExcelTemplateOptions { RowsPerItem = 2 }));
+            Assert.Contains("'B2'", split.Message);
+
+            // The first order's extra line would still fit; both orders together do not.
+            sheet.Cell(3, 1).Value("{{Lines.Product}}");
+            sheet.Cell(7, 3).Formula("1");
+            var lines = new[] { new TemplateOrderLine("Pen", 1), new TemplateOrderLine("Ink", 2) }.ToList();
+            Assert.Throws<InvalidOperationException>(() => sheet.ApplyTemplateRows(2, new[] {
+                new TemplateOrder("A", lines), new TemplateOrder("B", lines)
+            }, new ExcelTemplateOptions { RowsPerItem = 2 }));
+
+            Assert.Equal("{{Lines.Product}}", sheet.Cell(3, 1).GetValue<string>());
+            Assert.Null(sheet.Cell(4, 1).GetValue<string>());
+            Assert.Equal("Last", sheet.Cell(ExcelTemplateLastRow, 1).GetValue<string>());
+        }
+
+        private const int ExcelTemplateLastRow = 1_048_574;
+
         [Fact]
         public void Test_ExcelTemplate_EmptyListLeavesOneBlankRow() {
             using var document = ExcelDocument.Create(new MemoryStream());
@@ -259,6 +354,8 @@ namespace OfficeIMO.Tests {
 
         [Theory]
         [InlineData("SUM(B2)", 300)]
+        [InlineData("SUM(B2,C2)", 128)]
+        [InlineData("SUBTOTAL(9,B2,C2)+1", 128)]
         [InlineData("SUMPRODUCT(B2,C2)", 2)]
         [InlineData("SUM(B2:B2*C2:C2)", 2)]
         [InlineData("_xlfn.AGGREGATE(14,6,B2,1)", 2)]
