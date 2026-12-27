@@ -34,7 +34,7 @@ internal static partial class PowerPointSlideImageRenderer {
             return;
         }
 
-        if (!OfficeShapePresets.TryCreate(presetName, width, height, (shape as PowerPointAutoShape)?.AdjustmentValues, out OfficeShape? drawingShape,
+        if (!TryCreatePresetForExport(shape, presetName, width, height, out OfficeShape? drawingShape,
                 mapping.MapHorizontalLength(1D), mapping.MapVerticalLength(1D))
             || drawingShape == null) {
             AddUnsupportedShapeDiagnostic(diagnostics, shape, "Skipped a PowerPoint auto shape geometry that is not yet projected through OfficeIMO.Drawing.");
@@ -44,6 +44,17 @@ internal static partial class PowerPointSlideImageRenderer {
         ApplyShapeStyle(drawingShape, shape, colorScheme, mapping, diagnostics);
         ApplyShapeTransform(drawingShape, shape, width, height);
         drawing.AddShape(drawingShape, left, top);
+    }
+
+    /// <summary>Creates a preset outline with the adjustments stored in the shape, such as the radius of rounded corners.</summary>
+    internal static bool TryCreatePresetForExport(PowerPointShape source, string? presetName, double width, double height, out OfficeShape? shape,
+        double scaleX = 1D, double scaleY = 1D) {
+        IReadOnlyDictionary<string, long> adjustments = PowerPointAutoShape.ReadAdjustmentValues(GetShapePropertiesElement(source).Child(D, "prstGeom").Child(D, "avLst"));
+        if (presetName == "roundRect" && width > 0D && height > 0D && adjustments.TryGetValue("adj", out long corner)) {
+            shape = OfficeShape.RoundedRectangle(width, height, Math.Min(width, height) * Math.Min(50000L, Math.Max(0L, corner)) / 100000D);
+            return true;
+        }
+        return OfficeShapePresets.TryCreate(presetName, width, height, adjustments, out shape, scaleX, scaleY);
     }
 
     private static string? GetAutoShapePresetName(PowerPointShape shape) {

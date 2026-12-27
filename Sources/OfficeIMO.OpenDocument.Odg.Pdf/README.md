@@ -61,7 +61,7 @@ The built-in Helvetica, Times and Courier faces measure vertical ink from Adobe'
 
 Conversion uses the [supported Draw scene profile](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.opendocument-guide.md#create-and-edit-draw-documents).
 Supported master artwork is painted beneath page content, following the same style and visibility contract as `ToDrawing`.
-Literal enhanced paths and full ellipses follow the [enhanced geometry profile](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.opendocument-guide.md#draw-enhanced-geometry).
+Enhanced paths and full ellipses follow the [enhanced geometry profile](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.opendocument-guide.md#draw-enhanced-geometry).
 Backgrounds outside the [solid, native gradient and stretched bitmap profile](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.opendocument-guide.md#draw-page-backgrounds), enhanced geometry outside that profile, embedded objects, advanced styles and effects,
 source metadata and hyperlink targets outside the supported URI profile are not reproduced. Basic geometry
 is still classified as an approximation. Native font metrics, arbitrary typography

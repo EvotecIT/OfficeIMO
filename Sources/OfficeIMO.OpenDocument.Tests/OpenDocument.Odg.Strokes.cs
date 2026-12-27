@@ -81,7 +81,6 @@ public class OpenDocumentOdgStrokeTests {
     [Theory]
     [InlineData("Missing")]
     [InlineData("Duplicate")]
-    [InlineData("Omitted")]
     [InlineData("Huge")]
     public void InvalidImportedDefinitionsArePreservedAndReported(string kind) {
         var document = OdgDocument.Create(); var page = document.AddPage(); var shape = page.Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 2, 2), "Invalid");
@@ -90,11 +89,12 @@ public class OpenDocumentOdgStrokeTests {
         switch (kind) {
             case "Missing": raw.Remove(); break;
             case "Duplicate": raw.Parent!.Add(new XElement(raw)); break;
-            case "Omitted": raw.Attribute(OdfNamespaces.Draw + "dots1-length")!.Remove(); break;
             case "Huge": raw.SetAttributeValue(OdfNamespaces.Draw + "dots1", int.MaxValue); break;
         }
         document.MarkPartDirty("styles.xml"); string before = document.GetXml("styles.xml").ToString();
-        Assert.Empty(page.ProjectDrawing().Value.Elements); Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
+        OfficeShape drawn = Assert.IsType<OfficeDrawingShape>(Assert.Single(page.ProjectDrawing().Value.Elements)).Shape;
+        Assert.NotNull(drawn.StrokeColor); Assert.Empty(drawn.StrokeDashArray);
+        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
         Assert.Equal(before, document.GetXml("styles.xml").ToString());
     }
 

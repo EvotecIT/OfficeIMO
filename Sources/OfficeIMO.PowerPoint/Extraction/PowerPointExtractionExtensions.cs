@@ -240,7 +240,7 @@ public static class PowerPointExtractionExtensions {
 
     private static void AppendTextBoxMarkdown(StringBuilder markdown, PowerPointShapeContent textBox) {
         bool isTitle = textBox.IsTitle;
-        var numberingState = new Dictionary<int, int>();
+        var numberingState = new Dictionary<int, (int Number, int? StartAt, PowerPointNumberingScheme? Scheme)>();
         var listContentIndents = new Dictionary<int, int>();
         bool appended = false;
         ParagraphMarkdownKind? previousKind = null;
@@ -289,7 +289,7 @@ public static class PowerPointExtractionExtensions {
                 }
                 int indent = ResolveListIndent(level, listContentIndents);
                 if (kind == ParagraphMarkdownKind.NumberedList) {
-                    int number = ResolveNumberingValue(paragraph, level, numberingState);
+                    int number = PowerPointParagraphNumberingState.Next(numberingState, level, paragraph.NumberingStartAt, paragraph.NumberingScheme);
                     string markdownMarker = number.ToString(CultureInfo.InvariantCulture) + ".";
                     string powerPointMarker = PowerPointNumberingFormatter.FormatMarker(
                         number, paragraph.NumberingScheme);
@@ -330,15 +330,7 @@ public static class PowerPointExtractionExtensions {
         }
     }
 
-    private static int ResolveNumberingValue(PowerPointParagraphContent paragraph, int level,
-        IDictionary<int, int> numberingState) {
-        int number = paragraph.NumberingStartAt
-            ?? (numberingState.TryGetValue(level, out int previous) ? previous + 1 : 1);
-        numberingState[level] = number;
-        return number;
-    }
-
-    private static void RemoveListState(IDictionary<int, int> state,
+    private static void RemoveListState<T>(IDictionary<int, T> state,
         int level, bool includeLevel) {
         foreach (int key in state.Keys.Where(key => includeLevel
                      ? key >= level

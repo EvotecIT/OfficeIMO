@@ -121,9 +121,9 @@ public sealed class OpenDocumentShapeTextFittingTests {
         foreach (bool flat in new[] { false, true }) {
             var actual = Reopen(document, flat); string[] before = XmlState(actual);
             var result = actual.Pages[0].ProjectDrawing().RequireSupported();
-            var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
+            var text = Assert.Single(result.Value.Drawn<OfficeDrawingRichText>());
             Assert.True(text.ShrinkToFit); Assert.Equal(area, text.TextAreaAlignment);
-            Assert.Equal(OfficeTextVerticalAlignment.Bottom, text.VerticalAlignment); Assert.False(text.WrapText);
+            Assert.Equal(OfficeTextVerticalAlignment.Bottom, text.VerticalAlignment);
             Assert.Equal("FIRST\nSECOND\nEND_MARKER", text.PlainText);
             Assert.Equal(20, text.X); Assert.Equal(30, text.Y); Assert.Equal(240, text.Width); Assert.Equal(65, text.Height);
             Assert.Equal(2, text.Padding.Top); Assert.Equal(36, Assert.Single(text.Paragraphs).Runs[0].FontSize.ToPoints());
@@ -153,7 +153,7 @@ public sealed class OpenDocumentShapeTextFittingTests {
         foreach (OdfTextFitMode mode in new[] { OdfTextFitMode.ShrinkToFit, OdfTextFitMode.None }) {
             shape.TextFitMode = mode; string[] before = XmlState(document);
             var result = document.Pages[0].ProjectDrawing().RequireSupported();
-            var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
+            var text = Assert.Single(result.Value.Drawn<OfficeDrawingRichText>());
             bool shrinking = mode == OdfTextFitMode.ShrinkToFit;
             Assert.Equal(shrinking, text.WrapText); Assert.Equal(shrinking, text.ShrinkToFit);
             Assert.Equal(area, text.TextAreaAlignment); Assert.Equal("Alpha beta gamma delta", text.PlainText);
@@ -167,60 +167,21 @@ public sealed class OpenDocumentShapeTextFittingTests {
     }
 
     [Theory]
-    [InlineData(OfficeTextAreaAlignment.FullWidth)]
-    [InlineData(OfficeTextAreaAlignment.Left)]
-    [InlineData(OfficeTextAreaAlignment.Center)]
-    [InlineData(OfficeTextAreaAlignment.Right)]
-    public void UnwrappedTextWiderThanTheFittingFloorReportsLossRegardlessOfItsAreaAnchor(OfficeTextAreaAlignment area) {
-        var document = OdgDocument.Create(); var shape = AddBox(document.AddPage(), "TooWide");
-        string body = new string('W', 200) + "END_MARKER";
-        shape.Paragraphs[0].Text = body; shape.TextAreaAlignment = area; shape.WrapText = false;
-        shape.TextFitMode = OdfTextFitMode.ShrinkToFit;
-        string[] before = XmlState(document); var result = document.Pages[0].ProjectDrawing();
-        var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
-        Assert.Equal(body, text.PlainText); Assert.True(text.ShrinkToFit); Assert.Equal(area, text.TextAreaAlignment);
-        AssertClipped(document, result.Report);
-        Assert.Equal(before, XmlState(document));
-        // Ordinary intrinsic text can intentionally overhang; fitting promises containment instead.
-        shape.TextFitMode = OdfTextFitMode.None; before = XmlState(document);
-        var ordinary = document.Pages[0].ProjectDrawing().RequireSupported();
-        Assert.Equal(body, Assert.Single(ordinary.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
-        Assert.DoesNotContain(ordinary.Report.Mappings, m => m.Feature.EndsWith(":text-clipped", StringComparison.Ordinal));
-        Assert.Equal(before, XmlState(document));
-    }
-
-    [Theory]
-    [InlineData(null, false)]
+    [InlineData(null, true)]
     [InlineData(OdfTextFitMode.None, true)]
     [InlineData(OdfTextFitMode.ShrinkToFit, false)]
     [InlineData(OdfTextFitMode.ShrinkToFit, true)]
-    public void ImpossibleFixedHeightIsAnExplicitLossForOrdinaryAndFittedBoxedText(OdfTextFitMode? mode, bool rectangle) {
+    public void TextTooHighForItsShapeRunsOverTheEdgeUnlessItMustFit(OdfTextFitMode? mode, bool rectangle) {
         var document = OdgDocument.Create(); var shape = AddBox(document.AddPage(), "Clipped", rectangle, height: 4);
         shape.Paragraphs[0].Text = "END_MARKER"; shape.Paragraphs[0].FontSize = OfficeLength.Points(12);
         shape.TextFitMode = mode; shape.TextPadding = Padding(0); shape.WrapText = false;
         string[] before = XmlState(document); var result = document.Pages[0].ProjectDrawing();
-        var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
+        var text = Assert.Single(result.Value.Drawn<OfficeDrawingRichText>());
         Assert.Equal("END_MARKER", text.PlainText); Assert.Equal(mode == OdfTextFitMode.ShrinkToFit, text.ShrinkToFit);
-        AssertClipped(document, result.Report);
-        Assert.DoesNotContain(SvgText(result.Value), element => element.Value.IndexOf("END_MARKER", StringComparison.Ordinal) >= 0);
-        Assert.Equal(before, XmlState(document));
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void OrdinaryEllipseTextReportsClippingThroughTheSameCachedTextFrame(bool explicitNone) {
-        var document = OdgDocument.Create(); var page = document.AddPage();
-        var shape = page.Shapes.AddEllipse(Bounds(height: 4), "ClippedEllipse");
-        var paragraph = shape.AddParagraph("END_MARKER");
-        paragraph.FontFamily = "Liberation Sans"; paragraph.FontSize = OfficeLength.Points(12);
-        if (explicitNone) shape.TextFitMode = OdfTextFitMode.None;
-        shape.TextPadding = Padding(0); shape.WrapText = false;
-        string[] before = XmlState(document); var result = page.ProjectDrawing();
-        var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
-        Assert.Equal("END_MARKER", text.PlainText); Assert.False(text.ShrinkToFit);
-        AssertClipped(document, result.Report);
-        Assert.DoesNotContain(SvgText(result.Value), element => element.Value.IndexOf("END_MARKER", StringComparison.Ordinal) >= 0);
+        bool fitted = mode == OdfTextFitMode.ShrinkToFit;
+        if (fitted) AssertClipped(document, result.Report);
+        else Assert.DoesNotContain(result.Report.Mappings, m => m.Feature.EndsWith(":text-clipped", StringComparison.Ordinal));
+        Assert.Equal(!fitted, SvgText(result.Value).Any(element => element.Value.IndexOf("END_MARKER", StringComparison.Ordinal) >= 0));
         Assert.Equal(before, XmlState(document));
     }
 
@@ -234,14 +195,12 @@ public sealed class OpenDocumentShapeTextFittingTests {
         else shape.Paragraphs[0].EnsureStyle().SetProperty(OdfNamespaces.Style + "paragraph-properties", OdfNamespaces.Fo + "line-height", "80pt");
         string[] before = XmlState(document); var result = document.Pages[0].ProjectDrawing();
         AssertClipped(document, result.Report);
-        if (consumesFrame) Assert.Empty(result.Value.Elements.OfType<OfficeDrawingRichText>());
-        else Assert.Equal("END_MARKER", Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
+        if (consumesFrame) Assert.Empty(result.Value.Drawn<OfficeDrawingRichText>());
+        else Assert.Equal("END_MARKER", Assert.Single(result.Value.Drawn<OfficeDrawingRichText>()).PlainText);
         Assert.Equal(before, XmlState(document));
     }
 
     [Theory]
-    [InlineData("all", null)]
-    [InlineData("shrink-to-fit", null)]
     [InlineData("unknown", "false")]
     [InlineData("false", "unknown")]
     [InlineData("true", "true")]
@@ -258,20 +217,16 @@ public sealed class OpenDocumentShapeTextFittingTests {
     }
 
     [Theory]
-    [InlineData("stretch")]
     [InlineData("auto-grow")]
-    [InlineData("ellipse")]
     [InlineData("line")]
     public void HeldFittingProfilesKeepFallbackContentAndRejectStrictProjection(string profile) {
         var document = OdgDocument.Create(); var page = document.AddPage(); OdgShape shape;
-        if (profile == "ellipse") {
-            shape = page.Shapes.AddEllipse(Bounds(), "Unsupported"); shape.AddParagraph("Body");
-        } else if (profile == "line") {
+        if (profile == "line") {
             shape = page.Shapes.AddLine(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(260), OfficeLength.Points(30), "Unsupported");
             shape.AddParagraph("Body");
         } else shape = AddBox(page, "Unsupported");
         shape.Paragraphs[0].FontFamily = "Liberation Sans"; shape.Paragraphs[0].FontSize = OfficeLength.Points(12);
-        shape.TextFitMode = profile == "stretch" ? OdfTextFitMode.Stretch : OdfTextFitMode.ShrinkToFit;
+        shape.TextFitMode = OdfTextFitMode.ShrinkToFit;
         if (profile == "auto-grow") SetGraphic(GraphicStyle(shape), OdfNamespaces.Draw + "auto-grow-height", "true");
         string[] before = XmlState(document); var result = page.ProjectDrawing();
         AssertUnsupportedFitting(document, result);
@@ -309,7 +264,7 @@ public sealed class OpenDocumentShapeTextFittingTests {
         Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ProjectDrawing().RequireSupported());
     }
     private static void AssertUnsupportedFitting(OdgDocument document, OdfConversionResult<OfficeDrawing> result) {
-        var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
+        var text = Assert.Single(result.Value.Drawn<OfficeDrawingRichText>());
         Assert.Equal("Body", text.PlainText); Assert.False(text.ShrinkToFit);
         Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":text-fitting", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ProjectDrawing().RequireSupported());

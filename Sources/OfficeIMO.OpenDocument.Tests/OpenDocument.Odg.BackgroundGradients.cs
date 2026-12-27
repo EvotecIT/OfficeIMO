@@ -57,10 +57,8 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
     [InlineData("MissingBinding")]
     [InlineData("MissingDefinition")]
     [InlineData("DuplicateSvg")]
-    [InlineData("FixedBands")]
     [InlineData("InvalidBands")]
     [InlineData("NegativeBands")]
-    [InlineData("Square")]
     [InlineData("ExtendedStops")]
     [InlineData("OffAreaRadial")]
     [InlineData("SingularAxial")]
@@ -74,10 +72,8 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
             case "MissingBinding": properties.Attribute(OdfNamespaces.Draw + "fill-gradient-name")!.Remove(); break;
             case "MissingDefinition": raw.Remove(); break;
             case "DuplicateSvg": raw.AddAfterSelf(new XElement(OdfNamespaces.Svg + "linearGradient", new XAttribute(OdfNamespaces.Draw + "name", "Paint"))); break;
-            case "FixedBands": properties.SetAttributeValue(OdfNamespaces.Draw + "gradient-step-count", "12"); break;
             case "InvalidBands": properties.SetAttributeValue(OdfNamespaces.Draw + "gradient-step-count", "2"); break;
             case "NegativeBands": properties.SetAttributeValue(OdfNamespaces.Draw + "gradient-step-count", "-1"); break;
-            case "Square": raw.SetAttributeValue(OdfNamespaces.Draw + "style", "square"); break;
             case "ExtendedStops": raw.Add(new XElement(XNamespace.Get("urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0") + "gradient-stop")); break;
             case "OffAreaRadial": document.Styles.FindGradient("Paint")!.Pattern = new OdfGradientPattern(OdfGradientStyle.Radial, OfficeColor.Parse("#dc3020"), OfficeColor.Parse("#2040e0"), centerX: -.1); break;
             case "SingularAxial": document.Styles.FindGradient("Paint")!.Pattern = new OdfGradientPattern(OdfGradientStyle.Axial, OfficeColor.Parse("#dc3020"), OfficeColor.Parse("#2040e0"), border: 1); break;

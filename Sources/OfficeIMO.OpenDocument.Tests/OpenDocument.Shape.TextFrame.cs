@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Xml.Linq;
 using OfficeIMO.Drawing;
 using Xunit;
@@ -32,7 +33,8 @@ public sealed class OpenDocumentShapeTextFrameTests {
             string[] before = XmlState(reopened);
             var drawing = reopened.Pages[0].ProjectDrawing().RequireSupported();
             var text = Assert.Single(drawing.Value.Elements.OfType<OfficeDrawingRichText>());
-            Assert.Equal(area, text.TextAreaAlignment); Assert.Equal(wrap, text.WrapText);
+            Assert.Equal(area, text.TextAreaAlignment); Assert.True(text.WrapText);
+            Assert.Equal(!wrap, drawing.Report.Mappings.Any(mapping => mapping.Feature.EndsWith(":text-wrapping", StringComparison.Ordinal)));
             Assert.Equal(vertical switch {
                 OdfTextAreaVerticalAlignment.Middle => OfficeTextVerticalAlignment.Center,
                 OdfTextAreaVerticalAlignment.Bottom => OfficeTextVerticalAlignment.Bottom,
@@ -385,6 +387,31 @@ public sealed class OpenDocumentShapeTextFrameTests {
             mapping.Message != null && mapping.Message.IndexOf("vertical alignment", StringComparison.Ordinal) >= 0);
         Assert.Throws<OdfConversionLossException>(() => reopened.Pages[0].ProjectDrawing().RequireSupported());
         Assert.Equal(before, XmlState(reopened));
+    }
+
+    [Fact]
+    public void UnwrappedTextIsCenteredUnlessAShapeOfFixedHeightAlignsIt() {
+        Assert.Equal(Left(OfficeTextAreaAlignment.Center), Left(OfficeTextAreaAlignment.FullWidth), 0);
+        Assert.Equal(Left(OfficeTextAreaAlignment.Left), Left(OfficeTextAreaAlignment.FullWidth, "false"), 0);
+        Assert.Equal(Left(OfficeTextAreaAlignment.Right), Left(OfficeTextAreaAlignment.FullWidth, "false", OfficeAlignment.Right), 0);
+        Assert.True(Left(OfficeTextAreaAlignment.Center) < Left(OfficeTextAreaAlignment.Left) - 20D);
+
+        static double Left(OfficeTextAreaAlignment area, string? growHeight = null, OfficeAlignment? textStyle = null) {
+            var page = OdgDocument.Create().AddPage();
+            var shape = page.Shapes.AddRectangle(new OfficeRect(OfficeLength.Points(200), OfficeLength.Points(30), OfficeLength.Points(40), OfficeLength.Points(20)), "Label");
+            shape.Element.Name = OdfNamespaces.Draw + "custom-shape";
+            shape.Element.Add(new XElement(OdfNamespaces.Draw + "enhanced-geometry", new XAttribute(OdfNamespaces.Svg + "viewBox", "0 0 1 1"), new XAttribute(OdfNamespaces.Draw + "enhanced-path", "M0 0 L1 0 1 1 0 1 Z N")));
+            shape.AddParagraph("A label that is wider than its shape"); shape.TextAreaAlignment = area; shape.WrapText = false;
+            SetGraphic(GraphicStyle(shape), OdfNamespaces.Draw + "auto-grow-height", growHeight);
+            if (textStyle != null) {
+                OdfStyle style = shape.Document.Styles.CreateAutomatic(OdfStyleFamily.Paragraph);
+                style.SetProperty(OdfNamespaces.Style + "paragraph-properties", OdfNamespaces.Fo + "text-align", textStyle.Value.ToString().ToLowerInvariant());
+                shape.Element.SetAttributeValue(OdfNamespaces.Draw + "text-style-name", style.Name);
+            }
+            string svg = OfficeDrawingSvgExporter.ToSvg(page.ProjectDrawing().Value), start = "<text x=\"";
+            int at = svg.IndexOf(start, StringComparison.Ordinal) + start.Length;
+            return double.Parse(svg.Substring(at, svg.IndexOf('"', at) - at), CultureInfo.InvariantCulture);
+        }
     }
 
     private static OdgShape AddTextBox(OdgPage page, string name) {

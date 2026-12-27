@@ -69,7 +69,6 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
             Assert.Equal((1 * 72D / 2.54D), background.Projection.Placement.X, 6);
             Assert.Equal((19 * 72D / 2.54D), background.Projection.Placement.Width, 6);
             Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "page-background" && mapping.Status == OdfConversionMappingStatus.Converted);
-            Assert.Contains(result.Report.Mappings, mapping => mapping.Status == OdfConversionMappingStatus.Skipped && mapping.Message!.Contains("custom-shape"));
         }
     }
 
