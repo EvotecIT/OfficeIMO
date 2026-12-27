@@ -66,7 +66,7 @@ internal static partial class OfficeRasterImageEncoder {
         CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(budget);
         using var guarded = new OfficeImageExportEncodingStream(destination, budget, cancellationToken);
-        EncodeToCore(image, format, guarded, options, cancellationToken, checkpointObserver: null);
+        EncodeToCore(image, format, guarded, options, budget, cancellationToken, checkpointObserver: null);
         cancellationToken.ThrowIfCancellationRequested();
     }
 
@@ -81,7 +81,7 @@ internal static partial class OfficeRasterImageEncoder {
         ArgumentNullException.ThrowIfNull(checkpointObserver);
         var budget = new OfficeImageExportEncodingBudget(maxEncodedBytes);
         using var guarded = new OfficeImageExportEncodingStream(destination, budget, cancellationToken);
-        EncodeToCore(image, format, guarded, options, cancellationToken, checkpointObserver);
+        EncodeToCore(image, format, guarded, options, budget, cancellationToken, checkpointObserver);
         cancellationToken.ThrowIfCancellationRequested();
     }
 
@@ -90,6 +90,7 @@ internal static partial class OfficeRasterImageEncoder {
         OfficeImageExportFormat format,
         Stream destination,
         OfficeRasterEncodingOptions? options,
+        OfficeImageExportEncodingBudget budget,
         CancellationToken cancellationToken,
         Action<OfficeRasterEncodingCheckpoint>? checkpointObserver = null) {
         ArgumentNullException.ThrowIfNull(image);
@@ -148,7 +149,17 @@ internal static partial class OfficeRasterImageEncoder {
                 OfficeGifWriter.EncodeTo(image, destination, effective.Gif, cancellationToken);
                 break;
             case OfficeImageExportFormat.Avif:
-                byte[] avif = OfficeAvifWriter.Encode(image, effective.Avif, cancellationToken);
+                long remaining = budget.RemainingBytes;
+                byte[] avif;
+                try {
+                    avif = OfficeAvifWriter.Encode(image, effective.Avif, remaining, cancellationToken);
+                } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.ImageExportBatch) {
+                    // A tile or alpha plane may also have an allowance smaller than the remaining batch.
+                    long used = budget.MaxBytes - (exception.Limit ?? remaining);
+                    long attempted = exception.Actual ?? remaining;
+                    throw OfficeImageBatchLimit.Exceeded(nameof(OfficeImageExportOptions.MaxOutputBytes),
+                        used > long.MaxValue - attempted ? long.MaxValue : used + attempted, budget.MaxBytes);
+                }
                 destination.Write(avif, 0, avif.Length);
                 break;
             case OfficeImageExportFormat.Icon:

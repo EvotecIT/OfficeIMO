@@ -5,11 +5,33 @@ namespace OfficeIMO.Html;
 internal sealed partial class HtmlRenderLayoutEngine {
     // An untrusted page can nest and repeat effects, so both one raster and the sum of all rasters stay bounded.
     private const double MaximumEffectRasterPixels = 4_000_000D;
-    private const double MaximumEffectDocumentPixels = 64_000_000D;
+    internal const double MaximumEffectDocumentPixels = 64_000_000D;
     // Recolouring keeps the resolution of a picture, so photos larger than a drawn effect are allowed.
     private const double MaximumMappedImagePixels = 16_000_000D;
     private const double EffectRasterScale = 2D;
     private double _effectPixels;
+    // Mask transforms depend only on the source pixels and the static mask function, never the box size.
+    private readonly Dictionary<(byte[] Bytes, Func<OfficeColor, OfficeColor> Map), (byte[] Png, double Pixels)> _maskImages = new();
+    private double _cachedMaskPixels;
+
+    private byte[]? MapMaskPixels(byte[] bytes, Func<OfficeColor, OfficeColor> map, string source) {
+        CheckCancellation();
+        if (_maskImages.TryGetValue((bytes, map), out var cached)) {
+            // Reuse the work, but charge each placement against the current layout just as on a cache miss.
+            if (TryReserveEffectPixels(cached.Pixels, reused: true)) return cached.Png;
+            ReportUndrawnEffect("A CSS mask exceeded the layout pixel allowance and was used unchanged.", source, "image");
+            return null;
+        }
+
+        double before = _effectPixels;
+        byte[]? png = MapImagePixels(bytes, map, source);
+        double pixels = _effectPixels - before;
+        if (png != null && _cachedMaskPixels + pixels <= MaximumEffectDocumentPixels) {
+            _maskImages.Add((bytes, map), (png, pixels));
+            _cachedMaskPixels += pixels;
+        }
+        return png;
+    }
 
     private static readonly byte[] MeasuredEffectImage = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(1, 1), OfficeImageExportFormat.Png);
     // Set while only the bounds of effects are needed.
@@ -20,8 +42,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
     // The image is null while effects are only measured.
     private readonly record struct PaintRaster(OfficeRasterImage? Image, int PixelWidth, int PixelHeight, double X, double Y, double Scale);
 
-    private bool TryReserveEffectPixels(double pixels) {
+    private bool TryReserveEffectPixels(double pixels, bool reused = false) {
         if (_effectPixels + pixels > MaximumEffectDocumentPixels) return false;
+        if (!reused && !_measuresEffects && !_operationBudget.TryReserveEffectWork(pixels)) return false;
         _effectPixels += pixels;
         return true;
     }
@@ -84,7 +107,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private byte[]? MapImagePixels(byte[] bytes, Func<OfficeColor, OfficeColor> map, string source) {
         CheckCancellation();
         // What is left of the document's allowance is checked before the pixels are decoded.
-        long allowance = (long)Math.Min(_options.MaxRasterPixels, Math.Min(MaximumMappedImagePixels, MaximumEffectDocumentPixels - _effectPixels));
+        double remaining = MaximumEffectDocumentPixels - _effectPixels;
+        if (!_measuresEffects) remaining = Math.Min(remaining, _operationBudget.RemainingEffectPixels);
+        long allowance = (long)Math.Min(_options.MaxRasterPixels, Math.Min(MaximumMappedImagePixels, remaining));
         var options = new OfficeRasterDecodeOptions { ImageCodec = _options.ImageCodec, MaxDecodedPixels = Math.Max(1L, allowance) };
         if (allowance < 1L || !OfficeRasterImageDecoder.TryDecode(bytes, out OfficeRasterImage? image, options, _cancellationToken) || image == null
             || !TryReserveEffectPixels((double)image.Width * image.Height)) {

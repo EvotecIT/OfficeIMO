@@ -15,6 +15,7 @@ public sealed partial class ExcelChart {
         private readonly Dictionary<OfficeXmlNode, OfficeChartSourceFormats?> _sources = new();
         private readonly Dictionary<ExcelSheet, SourceLinkedSheetStyles?> _sheets = new();
         private int _remainingStyleRecords = 100_000;
+        private int _remainingFormatCells = 100_000;
         private string?[]? _numberFormats;
         private bool _hasNumberFormats;
 
@@ -70,6 +71,9 @@ public sealed partial class ExcelChart {
 
         private OfficeChartSourceFormats? Resolve(OfficeXmlNode source) {
             if (GetAddress(source, out string sheetName) is not { } address) return null;
+            int cells = (address.End.Row - address.Start.Row + 1) * (address.End.Column - address.Start.Column + 1);
+            if (cells > _remainingFormatCells) return null;
+            _remainingFormatCells -= cells;
             if (!_hasNumberFormats) {
                 _numberFormats = _chart.ReadBoundedSourceLinkedStyles();
                 _hasNumberFormats = true;

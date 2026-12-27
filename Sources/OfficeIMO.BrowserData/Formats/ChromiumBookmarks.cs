@@ -83,8 +83,8 @@ internal static class ChromiumBookmarkReader {
         var state = new ChromiumFileState();
         foreach (JsonMembers.Member member in JsonMembers.Read(json)) {
             switch (member.Name) {
-                case "roots": roots = JsonMembers.Parse(member.Text); break;
-                case "checksum": checksum = JsonMembers.Parse(member.Text) is { Kind: JsonDataKind.String } value ? value.GetString() : null; break;
+                case "roots": roots = JsonMembers.ParseBookmarks(member.Text, building); break;
+                case "checksum": checksum = !member.IsObject && !member.IsArray && JsonMembers.Parse(member.Text) is { Kind: JsonDataKind.String } value ? value.GetString() : null; break;
                 case "checksum_sha256": state.HasSha256 = true; break;
                 case "version": break;
                 case ChromiumFormat.SyncData: building.Bookmarks.HasSyncData = true; break;

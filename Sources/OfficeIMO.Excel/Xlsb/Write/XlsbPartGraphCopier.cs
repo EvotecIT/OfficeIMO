@@ -34,8 +34,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         }
 
         /// <summary>Copies <paramref name="part"/> with everything it relates to and returns its name in the generated package.</summary>
-        internal string Copy(ExcelPartRef part) {
+        internal string Copy(ExcelPartRef part) => Copy(part, 0);
+
+        private string Copy(ExcelPartRef part, int depth) {
             if (_copied.TryGetValue(part, out string? existing)) return existing;
+            if (depth >= 128) throw new InvalidDataException("XLSB part relationships exceed 128 levels.");
             string partName = string.Empty;
             // A part the package was loaded with keeps its name, and whatever it already relates to stays valid.
             bool loaded = _parts.Source?.TryGetSourceName(part, out partName) == true;
@@ -53,7 +56,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                     throw new NotSupportedException($"Native XLSB generation does not support {_content} content related as '{child.RelationshipType}'{_location}.");
                 }
                 generated.Relationships.Add(new XlsbPackageRelationship(relationshipId, childType,
-                    XlsbWorksheetPackageParts.RelativeTarget(partName, Copy(child)), isExternal: false));
+                    XlsbWorksheetPackageParts.RelativeTarget(partName, Copy(child, depth + 1)), isExternal: false));
             }
             foreach (var (relationshipId, type, target, external) in part.ReferenceRelationships()) {
                 if (!external && !loaded) {

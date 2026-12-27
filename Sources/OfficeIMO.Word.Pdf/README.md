@@ -331,6 +331,8 @@ Ordinary inline nested tables retain inner columns, borders, shading and the sou
 
 Nested tables use the resolved cell frame in both legacy and modern compatibility modes. Their percentage widths include their own separate-border spacing. When fully authored cell widths exceed a nested percentage frame, the grid compresses while retaining physical cell margins and borders, including when automatic table layout is selected. Automatic columns retain their content sizing.
 
+Before layout, PDF export checks the body, headers, footers and notes, including unused stories. Each story can contain up to 512 nested XML elements and up to 128 nested content controls. Deeper markup raises `InvalidDataException`.
+
 Tables can be nested up to 48 levels deep, and deeper nesting is refused. Nested tables work in text columns, merged cells, rows of exact height, headers and footers. A floating nested table takes its place in the cell, and the text of the cell runs beside or below it. A containing table keeps the flattened fallback and reports `NativeNestedTableLayoutApproximated` when it holds a page-note reference, when a cell with a nested table has turned text, or when the export options shrink its text or add a caption. Unsupported note profiles use the note-placement diagnostics described below.
 
 For unspaced tables, a physical exact row box includes Word's largest effective bottom cell margin. Each row of a vertically merged cell contributes the margins and horizontal borders of its own cell. Direct cell values override conditional table-style padding, including an explicit zero that clears an inherited margin.

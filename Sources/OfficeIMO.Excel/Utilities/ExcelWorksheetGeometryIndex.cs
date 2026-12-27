@@ -113,6 +113,26 @@ namespace OfficeIMO.Excel.Utilities {
             columnIndex > 0 && columnIndex < _columnIndexes.Length ? _columns[_columnIndexes[columnIndex]] : default;
 
         /// <summary>Resolves the font-dependent Excel column metric as a physical image-anchor length.</summary>
+        private readonly List<long> _columnStarts = new() { 0 };
+        private readonly List<long> _rowStarts = new() { 0 };
+
+        // Index only as far as the furthest drawing. Hidden cells share a start, so take the last match.
+        internal (int Index, long OffsetEmu) MarkerAt(long distance, bool horizontal) {
+            List<long> starts = horizontal ? _columnStarts : _rowStarts;
+            int limit = horizontal ? ExcelA1.MaxColumns : ExcelA1.MaxRows;
+            while (starts.Count < limit && starts[starts.Count - 1] <= distance) {
+                long length = (horizontal ? GetColumnLength(starts.Count) : GetRowLength(starts.Count)).ToEmus();
+                starts.Add(checked(starts[starts.Count - 1] + length));
+            }
+            int low = 0, high = starts.Count;
+            while (low + 1 < high) {
+                int middle = (low + high) / 2;
+                if (starts[middle] <= distance) low = middle;
+                else high = middle;
+            }
+            return (low, distance - starts[low]);
+        }
+
         internal OfficeLength GetColumnLength(int columnIndex) => OfficeLength.Pixels(GetSimpleColumnWidthPixels(columnIndex));
 
         /// <summary>Retains native point-based row geometry as whole EMUs for image anchoring.</summary>

@@ -35,6 +35,9 @@ public sealed partial class OfficeFontFaceCollection {
                 out _,
                 out error));
         if (useOwnedDataSnapshot) openTypeData = data;
+        // A decoded web font costs work even when axis selection or outline parsing rejects it.
+        if (decoded && applyDescriptorAxes && !useOwnedDataSnapshot) decodedBytes = openTypeData.Length;
+        bool chargedProvider = false;
         IReadOnlyDictionary<string, float>? variationValues = null;
         if (decoded && (FontVariationResolver != null || applyDescriptorAxes)) {
             try {
@@ -131,6 +134,7 @@ public sealed partial class OfficeFontFaceCollection {
                 parsed = providerResult.Program;
                 acceptedData = staticData ?? (byte[])data.Clone();
                 decodedBytes = checked((int)retainedBytes);
+                chargedProvider = true;
                 canEmbedAsStaticPdfFont = staticData != null && !HasTrueTypeCollectionSignature(staticData);
             } else {
                 parsed = builtInProgram;
@@ -142,7 +146,7 @@ public sealed partial class OfficeFontFaceCollection {
             if (decoded && string.IsNullOrWhiteSpace(error)) error = "Decoded font data does not contain a supported outline program.";
             return false;
         }
-        if (!useOwnedDataSnapshot && decodedBytes == 0 && maximumDecodedBytes.HasValue) {
+        if (!useOwnedDataSnapshot && !chargedProvider && maximumDecodedBytes.HasValue) {
             // The face owns one independent embedding snapshot. The built-in TrueType program
             // retains the decoded sfnt buffer, while CFF retains that reader buffer plus its
             // independent shaping snapshot.

@@ -194,9 +194,8 @@ internal static class WordListNumberingResolver {
 
     private static StyleCatalog GetUnscopedStyleCatalog(WordDocument document) {
         OfficeXmlNode numbering = document.GetNumberingNode(create: false);
-        if (document._ownedModel is not { } model) return new StyleCatalog(document, numbering);
-
-        WordOwnedStyles styles = model.Styles;
+        // Paragraphs can outlive their document. The detached numbering tree still has a revision.
+        WordOwnedStyles? styles = document._ownedModel?.Styles;
         int revision = numbering.Tree?.Version ?? 0;
         CachedStyleCatalog cached = StyleCatalogs.GetValue(document, _ => new CachedStyleCatalog());
         lock (cached) {

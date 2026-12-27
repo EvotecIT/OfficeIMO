@@ -33,6 +33,8 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         private readonly XlsbRecordTree _tree;
         private readonly ExcelDateSystem _dates;
 
+        private XlsbCellReadBudget? _definitionItems;
+
         private XlsbPivotCacheCodec(XlsbRecordTree tree, ExcelDateSystem dates) {
             _tree = tree;
             _dates = dates;
@@ -213,7 +215,9 @@ namespace OfficeIMO.Excel.Xlsb.Biff12 {
         private void Items(OfficeXmlNode owner) {
             if (_tree.Reading) {
                 while (_tree.NextType is int type && (IsItem(type) || type == BrtBeginPCDIRun)) {
+                    _definitionItems ??= new XlsbCellReadBudget(_tree.Options!.MaxCells);
                     foreach (Item item in ReadItems(_tree.Take(), _tree.Options!)) {
+                        _definitionItems.Consume();
                         OfficeXmlNode node = XlsbWorksheetMarkup.Append(owner, item.Name);
                         if (item.Value != null) node.SetAttribute("v", item.Name == "s" ? ExcelSanitizer.EncodeAttributeXString(item.Value) : item.Value);
                         if (item.Unused) node.SetAttribute("u", "1");

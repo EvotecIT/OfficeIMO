@@ -10,6 +10,13 @@ namespace OfficeIMO.Visio {
 
         internal VisioInheritedGeometryBudget(int limit = DefaultLimit) => _limit = limit;
 
+        internal void ChargeRounding(int corners) {
+            // Each rounded corner replaces one point with a tangent and eight curve samples.
+            if (corners > (_limit - _rows) / 8)
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, "MaxGeometryPoints", _limit);
+            _rows += corners * 8;
+        }
+
         internal void Charge(VisioShape master) {
             foreach (XElement section in master.PreservedGeometrySections)
                 foreach (XElement row in section.Elements()) {

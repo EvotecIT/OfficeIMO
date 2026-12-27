@@ -219,7 +219,12 @@ internal sealed class NsfCalendarProjection {
         if (_zone != null) calendar.Components.Add(_zone.Component);
         if (occurrences.Count == 1) AddSingle(calendar, occurrences[0]);
         else AddSeries(calendar, occurrences);
-        return document.ToIcs(new ContentLineSaveOptions { MaxOutputBytes = int.MaxValue });
+        try {
+            return document.ToIcs(new ContentLineSaveOptions { MaxOutputBytes = (int)Math.Min(int.MaxValue, _maximumLength) });
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email &&
+            exception.LimitName == nameof(ContentLineSaveOptions.MaxOutputBytes)) {
+            throw EmailStoreLimit.Exceeded(nameof(EmailStoreReaderOptions.MaxMessageBytes), exception.Actual, _maximumLength);
+        }
     }
 
     private void AddSingle(ContentLineComponent calendar, Occurrence occurrence) {

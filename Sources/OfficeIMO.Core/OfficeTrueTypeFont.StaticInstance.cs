@@ -22,7 +22,7 @@ public sealed partial class OfficeTrueTypeFont {
     private byte[]? _staticData;
     private bool _staticDataUnavailable;
 
-    bool IOfficeGlyphRunFontProgram.TryGetStaticFontData(out byte[] data) {
+    bool IOfficeGlyphRunFontProgram.TryGetStaticFontData(out byte[] data, OfficeTrueTypeVariations.WorkBudget? work, CancellationToken cancellationToken) {
         if (!_variationModel.IsVariable && _collectionIndex == null) {
             data = _data;
             return true;
@@ -30,10 +30,11 @@ public sealed partial class OfficeTrueTypeFont {
         lock (_staticDataSync) {
             if (_staticData == null && !_staticDataUnavailable) {
                 try {
-                    _staticData = _variationModel.IsVariable ? BuildInstance(glyphIds: null) : CopyCollectionFace();
+                    _staticData = _variationModel.IsVariable ? BuildInstance(null, work, cancellationToken) : CopyCollectionFace();
                     if (_variationModel.IsVariable) StaticFontSources.Add(_staticData, this);
                 } catch (Exception exception) when (IsUnsupportedOutline(exception)) {
-                    _staticDataUnavailable = true;
+                    // A caller's remaining work allowance is local to this conversion.
+                    _staticDataUnavailable = work == null;
                 }
             }
             data = _staticData ?? Array.Empty<byte>();
@@ -49,15 +50,17 @@ public sealed partial class OfficeTrueTypeFont {
     /// Tells whether <see cref="BuildInstanceWithGlyphs"/> can write this glyph. Expanded composites of a valid font can
     /// exceed the coordinates of a simple glyph.
     /// </summary>
-    internal bool CanEmbedGlyph(int glyph) => !_variationModel.IsVariable || GetInstanceGlyph(0) != null && GetInstanceGlyph(glyph) != null;
+    internal bool CanEmbedGlyph(int glyph, OfficeTrueTypeVariations.WorkBudget? work = null, CancellationToken cancellationToken = default) =>
+        !_variationModel.IsVariable || GetInstanceGlyph(0, work, cancellationToken) != null && GetInstanceGlyph(glyph, work, cancellationToken) != null;
 
-    private InstanceGlyph? GetInstanceGlyph(int glyph) => _instanceGlyphs.GetOrAdd(glyph, id => {
+    private InstanceGlyph? GetInstanceGlyph(int glyph, OfficeTrueTypeVariations.WorkBudget? work = null, CancellationToken cancellationToken = default) {
         try {
-            return EncodeInstanceGlyph((ushort)id);
+            return _instanceGlyphs.GetOrAdd(glyph, id => EncodeInstanceGlyph((ushort)id, work, cancellationToken));
         } catch (Exception exception) when (IsUnsupportedOutline(exception)) {
+            // An exhausted document budget must not disable the glyph for later documents.
             return null;
         }
-    });
+    }
 
     private static bool IsUnsupportedOutline(Exception exception) => exception is InvalidDataException or OverflowException
         or ArgumentException or IndexOutOfRangeException or OfficeLimitExceededException;
@@ -71,7 +74,8 @@ public sealed partial class OfficeTrueTypeFont {
         return WriteFontFile(tables);
     }
 
-    private byte[] BuildInstance(SortedSet<int>? glyphIds) {
+    private byte[] BuildInstance(SortedSet<int>? glyphIds, OfficeTrueTypeVariations.WorkBudget? work = null, CancellationToken cancellationToken = default) {
+        work ??= _variations?.CreateWorkBudget();
         var tables = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
         foreach (string tag in new[] { "OS/2", "cmap", "head", "hhea", "maxp", "name", "post" }) {
             if (_fixedGlyphTables.Offsets.ContainsKey(tag)) tables[tag] = CopyTable(tag);
@@ -79,8 +83,9 @@ public sealed partial class OfficeTrueTypeFont {
 
         byte[] metrics = new byte[_numGlyphs * 4];
         for (int glyph = 0; glyph < _numGlyphs; glyph++) {
+            if ((glyph & 255) == 0) cancellationToken.ThrowIfCancellationRequested();
             int advance = Math.Max(0, Math.Min(ushort.MaxValue,
-                AdvanceWidth((ushort)glyph, _variations?.CreateWorkBudget(), CancellationToken.None)));
+                AdvanceWidth((ushort)glyph, work, cancellationToken)));
             PutUInt16(metrics, glyph * 4, advance);
         }
 
@@ -88,6 +93,7 @@ public sealed partial class OfficeTrueTypeFont {
         int maximumPoints = 0, maximumContours = 0;
         using var outlines = new MemoryStream();
         for (int glyph = 0; glyph < _numGlyphs; glyph++) {
+            if ((glyph & 255) == 0) cancellationToken.ThrowIfCancellationRequested();
             PutInt32(locations, glyph * 4, checked((int)outlines.Length));
             if (glyphIds?.Contains(glyph) != true) continue;
             InstanceGlyph outline = GetInstanceGlyph(glyph) ?? throw new InvalidDataException("A glyph of the variable font cannot be written as a simple glyph.");
@@ -147,11 +153,11 @@ public sealed partial class OfficeTrueTypeFont {
         internal int ContourCount { get; }
     }
 
-    private InstanceGlyph EncodeInstanceGlyph(ushort glyph) {
+    private InstanceGlyph EncodeInstanceGlyph(ushort glyph, OfficeTrueTypeVariations.WorkBudget? work, CancellationToken cancellationToken) {
         var contours = new List<List<OfficePoint>>();
         int expanded = 0, visits = 0;
-        ReadGlyphContoursCore(contours, glyph, new FontTransform(1D, 0D, 0D, 1D, 0D, 0D), 0, _variations?.CreateWorkBudget(),
-            MaximumInstanceGlyphPoints, ref expanded, ref visits, CancellationToken.None, attachmentPoints: null, keepCurves: true);
+        ReadGlyphContoursCore(contours, glyph, new FontTransform(1D, 0D, 0D, 1D, 0D, 0D), 0, work ?? _variations?.CreateWorkBudget(),
+            MaximumInstanceGlyphPoints, ref expanded, ref visits, cancellationToken, attachmentPoints: null, keepCurves: true);
 
         var xs = new List<int>();
         var ys = new List<int>();

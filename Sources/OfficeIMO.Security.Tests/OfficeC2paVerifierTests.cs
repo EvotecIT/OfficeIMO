@@ -97,6 +97,16 @@ public sealed partial class OfficeC2paVerifierTests : IDisposable {
     }
 
     [Fact]
+    public void Verify_AllowedCertificate_StillRequiresSigningUsage() {
+        C2paTestSigner server = Stranger.CreateSigner(usage: "1.3.6.1.5.5.7.3.1");
+        string path = Path.Combine(_directory, "server.png");
+        File.WriteAllBytes(path, new C2paTestCredential(server).SignPng());
+
+        AssertResult(OfficeProvenanceVerificationStatus.Invalid, "signingCredential.invalid", new OfficeC2paVerifier().Verify(path,
+            new OfficeProvenanceVerificationOptions { AllowedListPath = C2paTestAuthority.WritePem(_directory, server.Certificate) }));
+    }
+
+    [Fact]
     public void Verify_ExpiredCertificate_NeedsTrustedTimestamp() {
         DateTime signedAt = DateTime.UtcNow.AddYears(-2);
         C2paTestSigner signer = Authority.CreateSigner(notBefore: signedAt.AddDays(-10), notAfter: signedAt.AddDays(10));

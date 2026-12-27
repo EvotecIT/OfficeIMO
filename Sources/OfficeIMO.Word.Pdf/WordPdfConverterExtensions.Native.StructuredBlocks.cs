@@ -123,11 +123,21 @@ namespace OfficeIMO.Word.Pdf {
 
         private static int DeepestNativeTable(OfficeXmlNode story) {
             int deepest = 0;
-            var depths = new Dictionary<OfficeXmlNode, int>();
-            foreach (OfficeXmlNode table in story.Descendants(WordXml.W, "tbl")) {
-                depths.TryGetValue(table.Parent.AncestorOrSelf(WordXml.W, "tbl"), out int containing);
-                depths[table] = containing + 1;
-                deepest = Math.Max(deepest, containing + 1);
+            // Validate before review markup, equation inspection and font discovery walk the same stories.
+            const int maximumStoryDepth = 512;
+            var path = new Stack<(OfficeXmlNode Node, int Tables, int Controls)>();
+            foreach (OfficeXmlNode node in story.DescendantElements()) {
+                OfficeXmlNode parent = node.Parent;
+                while (path.Count != 0 && path.Peek().Node != parent) path.Pop();
+                if (path.Count >= maximumStoryDepth)
+                    throw new InvalidDataException($"Word story nesting exceeds the PDF limit of {maximumStoryDepth} levels.");
+                var enclosing = path.Count == 0 ? default : path.Peek();
+                int tables = enclosing.Tables + (node.IsW("tbl") ? 1 : 0);
+                int controls = enclosing.Controls + (node.IsW("sdt") ? 1 : 0);
+                if (controls > MaximumNativeStructuredDocumentTagDepth)
+                    throw new InvalidDataException($"Structured document tag nesting exceeds the supported limit of {MaximumNativeStructuredDocumentTagDepth} levels.");
+                path.Push((node, tables, controls));
+                deepest = Math.Max(deepest, tables);
             }
             return deepest;
         }

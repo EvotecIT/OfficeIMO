@@ -18,7 +18,6 @@ internal sealed class EmlxStoreSessionBackend : IEmailStoreBulkReadBackend, IEma
         _options = options;
         _resources = new EmailStoreReadResources(options);
         SourceLength = stream.Length;
-        _resources.SourceBytes = SourceLength;
         _sourceGuard = new EmailStoreSourceGuard(stream, SourceLength, options.MaxInputBytes, _resources.Dispose, cancellationToken, isSnapshot);
         EmailStoreReadResult index = new EmlxStoreReader(options, includeAttachmentContent: false,
             includeEmbeddedMessages: false).Read(stream, sourceName, cancellationToken);

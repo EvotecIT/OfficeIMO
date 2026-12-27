@@ -13,9 +13,7 @@ internal sealed class OdfEnhancedFormulas {
 
     internal OdfEnhancedFormulas(XElement geometry, Dictionary<string, double> constants) {
         _constants = constants;
-        _modifiers = ((string?)geometry.Attribute(OdfNamespaces.Draw + "modifiers") ?? string.Empty)
-            .Split(new[] { ' ', ',', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Take(MaximumEquations)
-            .Select(static value => double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) ? number : 0D).ToArray();
+        _modifiers = ReadModifiers((string?)geometry.Attribute(OdfNamespaces.Draw + "modifiers") ?? string.Empty);
         foreach (XElement equation in geometry.Elements(OdfNamespaces.Draw + "equation")) {
             string? name = (string?)equation.Attribute(OdfNamespaces.Draw + "name");
             if (name == null) continue;
@@ -23,6 +21,21 @@ internal sealed class OdfEnhancedFormulas {
             _formulas[name] = (string?)equation.Attribute(OdfNamespaces.Draw + "formula") ?? "0";
             _hyphenatedNames |= name.IndexOf('-') >= 0;
         }
+    }
+
+    private static double[] ReadModifiers(string text) {
+        static bool Separator(char c) => c is ' ' or ',' or '\t' or '\r' or '\n';
+        var values = new List<double>();
+        int i = 0;
+        while (i < text.Length && values.Count < MaximumEquations) {
+            if (Separator(text[i])) { i++; continue; }
+            int start = i;
+            while (i < text.Length && !Separator(text[i])) {
+                if (++i - start > MaximumFormulaLength) throw new InvalidDataException("Enhanced geometry modifier is too long.");
+            }
+            values.Add(double.TryParse(text.Substring(start, i - start), NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ? value : 0D);
+        }
+        return values.ToArray();
     }
 
     /// <summary>Reads one parameter of a path, text area or glue point: a number, <c>?equation</c>, <c>$modifier</c> or named value.</summary>

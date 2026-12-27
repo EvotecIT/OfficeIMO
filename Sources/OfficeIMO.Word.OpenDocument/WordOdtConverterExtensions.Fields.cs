@@ -82,7 +82,8 @@ public static partial class WordOdtConverterExtensions {
                 if (child.LocalName == "fldChar") {
                     string? type = child.WAttr("fldCharType");
                     if (type == "begin") {
-                        foreach (OpenField outer in open) outer.HasOtherContent = true;
+                        // A field with a nested field is already marked when its first child opens.
+                        if (open.Count != 0) open.Peek().HasOtherContent = true;
                         open.Push(new OpenField(child.WAttr("fldLock") is "1" or "true" or "on"));
                     } else if (open.Count > 0 && type == "separate") open.Peek().ShowsResult = true;
                     else if (open.Count > 0 && type == "end") open.Pop();
@@ -91,16 +92,16 @@ public static partial class WordOdtConverterExtensions {
                 } else if (open.Count > 0 && open.Peek().ShowsResult && child.LocalName == "t") shown = open.Peek();
                 else if (child.LocalName is not ("rPr" or "lastRenderedPageBreak")) {
                     other = true;
-                    foreach (OpenField field in open) field.HasOtherContent = true;
+                    if (open.Count != 0) open.Peek().HasOtherContent = true;
                 }
             }
-            if (open.Count > 0 && run.Ancestor(WordXml.W, "fldSimple").Exists) foreach (OpenField field in open) field.HasOtherContent = true;
+            if (open.Count > 0 && run.Ancestor(WordXml.W, "fldSimple").Exists) open.Peek().HasOtherContent = true;
             if (shown == null) continue;
             if (other) shown.HasOtherContent = true;
             results[run] = shown;
         }
         // The rest of the result is in another paragraph.
-        foreach (OpenField field in open) field.HasOtherContent = true;
+        if (open.Count != 0) open.Peek().HasOtherContent = true;
         for (int index = 0; index < paragraph.Runs.Count; index++) {
             WordRunInfo run = paragraph.Runs[index];
             if (run.Source == null || !results.TryGetValue(run.Source.RunNode(), out OpenField? field)) continue;

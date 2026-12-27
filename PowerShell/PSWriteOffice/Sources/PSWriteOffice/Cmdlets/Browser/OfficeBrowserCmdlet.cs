@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Management.Automation;
 using System.Threading;
 using OfficeIMO;
@@ -18,6 +19,8 @@ internal static class OfficeBrowserSupport {
     internal static void WriteFindings(this Cmdlet cmdlet, IEnumerable<OfficeDiagnostic> diagnostics, string? source = null) {
         foreach (OfficeDiagnostic diagnostic in diagnostics) {
             string message = (source == null ? string.Empty : source + ": ") + diagnostic.Message;
+            if (message.Any(char.IsControl))
+                message = new string(message.Select(c => char.IsControl(c) ? ' ' : c).ToArray());
             if (diagnostic.Severity == OfficeDiagnosticSeverity.Information) cmdlet.WriteVerbose(message);
             else cmdlet.WriteWarning(message);
         }

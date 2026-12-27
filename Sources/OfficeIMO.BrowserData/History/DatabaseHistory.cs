@@ -51,8 +51,18 @@ internal abstract class DatabaseHistory : HistorySource {
     }
 
     /// <summary>The address of the page of an earlier visit, or null when the browser no longer knows it.</summary>
-    private protected string? Source(HistoryFilter filter, SqliteTable visits, long visit, Func<SqliteRow, HistoryPage?> page) =>
-        Database.Find(visits, visit) is { } row ? page(row)?.Address(filter) : null;
+    private readonly Dictionary<long, HistoryPage?> _sources = new();
+
+    private protected string? Source(HistoryFilter filter, SqliteTable visits, long visit, Func<SqliteRow, HistoryPage?> page) {
+        lock (_sources) {
+            if (!_sources.TryGetValue(visit, out HistoryPage? source)) {
+                if (_sources.Count >= 4096) _sources.Clear();
+                source = Database.Find(visits, visit) is { } row ? page(row) : null;
+                _sources.Add(visit, source);
+            }
+            return source?.Address(filter);
+        }
+    }
 
     public override void Dispose() => Database.Dispose();
 }

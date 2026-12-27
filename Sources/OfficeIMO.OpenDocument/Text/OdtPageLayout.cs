@@ -76,14 +76,20 @@ public sealed class OdtPageLayout {
     internal string? FollowingMasterPageName => (string?)_master.Attribute(OdfNamespaces.Style + "next-style-name");
 
     /// <summary>Finds the page style with a name, without changing the document.</summary>
-    internal static OdtPageLayout? Find(OdtDocument document, string masterPageName) {
+    internal static IReadOnlyDictionary<string, OdtPageLayout> Index(OdtDocument document) {
         XElement? root = document.GetExistingXml("styles.xml")?.Root;
-        XElement? master = root?.Element(OdfNamespaces.Office + "master-styles")?.Elements(OdfNamespaces.Style + "master-page")
-            .FirstOrDefault(item => (string?)item.Attribute(OdfNamespaces.Style + "name") == masterPageName);
-        string? layoutName = (string?)master?.Attribute(OdfNamespaces.Style + "page-layout-name");
-        XElement? layout = layoutName == null ? null : root!.Element(OdfNamespaces.Office + "automatic-styles")?.Elements(OdfNamespaces.Style + "page-layout")
-            .FirstOrDefault(item => (string?)item.Attribute(OdfNamespaces.Style + "name") == layoutName);
-        return layout?.Element(OdfNamespaces.Style + "page-layout-properties") is { } properties ? new OdtPageLayout(document, layout, properties, master!) : null;
+        var layouts = new Dictionary<string, XElement>(StringComparer.Ordinal);
+        foreach (XElement layout in root?.Element(OdfNamespaces.Office + "automatic-styles")?.Elements(OdfNamespaces.Style + "page-layout") ?? Enumerable.Empty<XElement>())
+            if ((string?)layout.Attribute(OdfNamespaces.Style + "name") is string name && !layouts.ContainsKey(name))
+                layouts.Add(name, layout);
+        var result = new Dictionary<string, OdtPageLayout>(StringComparer.Ordinal);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (XElement master in root?.Element(OdfNamespaces.Office + "master-styles")?.Elements(OdfNamespaces.Style + "master-page") ?? Enumerable.Empty<XElement>())
+            if ((string?)master.Attribute(OdfNamespaces.Style + "name") is string name && seen.Add(name) &&
+                (string?)master.Attribute(OdfNamespaces.Style + "page-layout-name") is string key && layouts.TryGetValue(key, out XElement? layout) &&
+                layout.Element(OdfNamespaces.Style + "page-layout-properties") is { } properties)
+                result.Add(name, new OdtPageLayout(document, layout, properties, master));
+        return result;
     }
 
     internal static OdtPageLayout GetOrCreate(OdtDocument document) {

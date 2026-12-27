@@ -346,6 +346,8 @@ internal sealed class HtmlRenderFontFaceLoader {
                     continue;
                 }
 
+                // A failed descriptor still spent work decoding this source.
+                resources.AcceptDecodedFontBytes(Math.Min(maximumDecodedBytes, Math.Max(bytes.Length, acceptedDecodedBytes)));
                 bool decodedLimitExceeded = fontError?.IndexOf("limit", StringComparison.OrdinalIgnoreCase) >= 0;
                 Report(decodedLimitExceeded
                         ? HtmlRenderDiagnosticCodes.TotalResourceByteLimitExceeded

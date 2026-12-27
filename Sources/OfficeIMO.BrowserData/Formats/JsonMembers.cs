@@ -34,6 +34,44 @@ internal static class JsonMembers {
         }
     }
 
+    // Bound the tree before JsonData allocates it. Allow metadata and the browser's fixed root folders.
+    internal static JsonData ParseBookmarks(string json, BookmarkBuilder building) {
+        int depth = 0, items = 0, values = 0;
+        var children = new Stack<int>();
+        for (int i = 0; i < json.Length; i++) {
+            if ((i & 4095) == 0) building.CancellationToken.ThrowIfCancellationRequested();
+            switch (json[i]) {
+                case '"':
+                    int end = AfterString(json, i);
+                    int colon = Space(json, end);
+                    if (colon < json.Length && json[colon] == ':' && end - i <= 50 &&
+                        Parse(json.Substring(i, end - i)).GetString() == "children") {
+                        int array = Space(json, colon + 1);
+                        if (array < json.Length && json[array] == '[') children.Push(depth + 1);
+                    }
+                    i = end - 1;
+                    break;
+                case '{':
+                    if (children.Count > 0 && children.Peek() == depth && ++items > 16)
+                        building.CheckPendingNodes(items - 16);
+                    goto case '[';
+                case '[':
+                    if (++depth > 2 * building.MaxDepth + 16)
+                        throw new OfficeLimitExceededException(BrowserBookmarks.LimitOwner, nameof(BrowserBookmarksLoadOptions.MaxDepth), building.MaxDepth);
+                    goto case ',';
+                case ',':
+                    if (++values > building.MaxValues)
+                        throw new OfficeLimitExceededException(BrowserBookmarks.LimitOwner, nameof(BrowserBookmarksLoadOptions.MaxNodes), building.MaxNodes);
+                    break;
+                case '}': case ']':
+                    if (children.Count > 0 && children.Peek() == depth) children.Pop();
+                    depth--;
+                    break;
+            }
+        }
+        return Parse(json);
+    }
+
     internal static IEnumerable<Member> Read(string json, int start = 0) {
         int position = Space(json, start);
         if (position >= json.Length || json[position] != '{') throw Damaged();

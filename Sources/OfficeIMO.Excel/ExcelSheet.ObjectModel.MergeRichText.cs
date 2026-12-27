@@ -198,7 +198,12 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Reads rich text runs from an inline-string or shared-string cell.
         /// </summary>
-        internal IReadOnlyList<ExcelRichTextRun> GetRichText(int row, int column, bool includeSharedStrings = true) {
+        internal IReadOnlyList<ExcelRichTextRun> GetRichText(int row, int column, bool includeSharedStrings = true) =>
+            GetRichText(row, column, includeSharedStrings, null, 0, out _);
+
+        private IReadOnlyList<ExcelRichTextRun> GetRichText(int row, int column, bool includeSharedStrings,
+            Dictionary<(int Index, int Font), IReadOnlyList<ExcelRichTextRun>>? cache, int font, out int sharedIndex) {
+            sharedIndex = -1;
             using Locking.ReadScope read = EnterCellReadLock();
             // A compact cell is read where it is, so a read leaves the row as compact and fast to search as it was.
             ExcelGridCell? cell = ProbeCell(row, column, out ExcelGridRow? storedRow, out ExcelStoredCell stored);
@@ -217,6 +222,11 @@ namespace OfficeIMO.Excel {
                 return Array.Empty<ExcelRichTextRun>();
             }
 
+            if (cache != null && cache.TryGetValue((sharedStringIndex, font), out var cached)) {
+                sharedIndex = -2;
+                return cached;
+            }
+            sharedIndex = sharedStringIndex;
             OfficeXmlNode table = ExcelPartRef.Workbook(_excelDocument).WorkbookSharedStrings.Root;
             OfficeXmlNode item = _excelDocument.SharedStringItemAt(table, sharedStringIndex);
             if (item.Exists) return ReadInlineRichText(item, ExcelPartRef.Workbook(_excelDocument), decode: true);
@@ -227,8 +237,15 @@ namespace OfficeIMO.Excel {
         /// Reads the runs of a cell as an export shows them inside a cell with <paramref name="cellStyle"/>: colors are
         /// resolved to literals, and what a run doesn't specify is taken from the cell.
         /// </summary>
-        internal IReadOnlyList<ExcelRichTextRun> GetDisplayRichText(int row, int column, ExcelCellStyleInfo cellStyle, bool includeSharedStrings = true) {
-            IReadOnlyList<ExcelRichTextRun> runs = GetRichText(row, column, includeSharedStrings);
+        internal IReadOnlyList<ExcelRichTextRun> GetDisplayRichText(int row, int column, ExcelCellStyleInfo cellStyle, bool includeSharedStrings = true,
+            Dictionary<(int Index, int Font), IReadOnlyList<ExcelRichTextRun>>? cache = null) {
+            // Only the six resets in ApplyOverCellFont affect a run. Reuse it even across unrelated cell styles.
+            int font = (cellStyle.Bold ? 1 : 0) | (cellStyle.Italic ? 2 : 0) | (cellStyle.Underline ? 4 : 0)
+                | (cellStyle.Strikethrough ? 8 : 0) | (cellStyle.Baseline is not (null or OfficeTextBaseline.Normal) ? 16 : 0)
+                | (ExcelColor.TryFromArgb(cellStyle.FontColorArgb) is OfficeColor colorValue && colorValue != OfficeColor.Black ? 32 : 0);
+            IReadOnlyList<ExcelRichTextRun> runs = GetRichText(row, column, includeSharedStrings, cache, font, out int index);
+            if (index == -2) return runs;
+            if (cache != null && index >= 0) cache[(index, font)] = runs;
             ExcelRichTextRun? previous = null;
             foreach (ExcelRichTextRun run in runs) {
                 // A run of an .xls file may start inside a CR LF pair, which is one line break and stays in one run.

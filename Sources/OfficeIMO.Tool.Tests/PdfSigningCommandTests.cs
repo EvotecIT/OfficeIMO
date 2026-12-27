@@ -44,6 +44,18 @@ public sealed class PdfSigningCommandTests : IDisposable {
     }
 
     [Fact]
+    public async Task SigningChecksTheCertificateSizeBeforeOpeningItsKeys() {
+        var service = new OfficeImoAgentService(new AgentPathPolicy([_root]), pdfPasswordEnvironmentVariables: [_password]);
+        string output = File("oversize.pdf");
+        var settings = new PdfWorkflowSettings { MaxInputBytes = new FileInfo(_certificate).Length - 1 };
+        var signing = new PdfSigningSettings { Certificate = _certificate, CertificatePasswordEnvironmentVariable = _password };
+        AgentUsageException error = await Assert.ThrowsAsync<AgentUsageException>(() => service.SignPdfAsync(_source, output, signing, settings));
+        Assert.Contains("certificate", error.Message);
+        Assert.Contains("maxInputBytes", error.Message);
+        Assert.False(System.IO.File.Exists(output));
+    }
+
+    [Fact]
     public async Task EverySignerCanShowASignatureAndEarlierOnesStayValid() {
         using var authority = new TimestampAuthority();
         string first = File("first.pdf"), second = File("second.pdf"), third = File("third.pdf"), picture = File("picture.png");

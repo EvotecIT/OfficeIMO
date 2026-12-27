@@ -11,36 +11,42 @@ public static partial class WordPdfConverterExtensions {
 
     private static HashSet<OfficeXmlNode> FindNativeTableOfContentsLinks(WordDocument document) {
         var links = new HashSet<OfficeXmlNode>();
-        var openFields = new Stack<(string Code, bool ShowsContents)>();
+        var openFields = new Stack<(System.Text.StringBuilder? Code, OfficeXmlNode? Context)>();
         // The text boxes that hold the open tables of contents, or no node for one in the text.
-        var openContents = new Stack<OfficeXmlNode>();
+        var openContents = new Dictionary<OfficeXmlNode, int>();
         foreach (OfficeXmlNode element in document.BodyNode().DescendantElements()) {
             if (element.NamespaceId != WordXml.W) continue;
             switch (element.LocalName) {
                 case "fldChar":
                     switch (element.WAttr("fldCharType")) {
                         case "begin":
-                            openFields.Push((string.Empty, false));
+                            openFields.Push((new System.Text.StringBuilder(), null));
                             break;
                         case "separate" when openFields.Count > 0: {
-                            string code = openFields.Pop().Code.Trim();
+                            if (openFields.Peek().Code is not { } instruction) break;
+                            openFields.Pop();
+                            string code = instruction.ToString().Trim();
                             bool contents = code.StartsWith("TOC", StringComparison.OrdinalIgnoreCase) &&
                                 (code.Length == 3 || char.IsWhiteSpace(code[3]));
-                            openFields.Push((code, contents));
-                            if (contents) openContents.Push(element.Ancestor(WordXml.W, "txbxContent"));
+                            OfficeXmlNode? context = contents ? element.Ancestor(WordXml.W, "txbxContent") : null;
+                            openFields.Push((null, context));
+                            if (context is { } key) {
+                                openContents.TryGetValue(key, out int count);
+                                openContents[key] = count + 1;
+                            }
                             break;
                         }
                         case "end" when openFields.Count > 0:
-                            if (openFields.Pop().ShowsContents) openContents.Pop();
+                            if (openFields.Pop().Context is { } closed && --openContents[closed] == 0)
+                                openContents.Remove(closed);
                             break;
                     }
                     break;
                 case "instrText" when openFields.Count > 0: {
-                    (string code, bool contents) = openFields.Pop();
-                    openFields.Push((contents ? code : code + element.InnerText, contents));
+                    openFields.Peek().Code?.Append(element.InnerText);
                     break;
                 }
-                case "hyperlink" when openContents.Count > 0 && openContents.Contains(element.Ancestor(WordXml.W, "txbxContent")):
+                case "hyperlink" when openContents.Count > 0 && openContents.ContainsKey(element.Ancestor(WordXml.W, "txbxContent")):
                     links.Add(element);
                     break;
             }
