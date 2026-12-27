@@ -476,7 +476,7 @@ internal static partial class TextContentParser {
         Action? cancellationCheck = null,
         PdfTextStateSnapshot? initialTextState = null,
         Action<int>? onTextSpan = null,
-        Func<string, byte[], bool>? isEmptyPaintedGlyphForResource = null,
+        Func<string, byte[], bool?>? isEmptyPaintedGlyphForResource = null,
         Func<string, byte[], string?>? visualEncodingForResource = null,
         double initialStrokeWidth = 1D, int initialStrokeLineJoin = 0, double initialMiterLimit = 10D,
         bool initialFillColorResolved = true, bool initialStrokeColorResolved = true, string initialStrokeDashIdentity = "[]:0",
@@ -1298,6 +1298,8 @@ internal static partial class TextContentParser {
             if (textRenderingMode != 0 || !markedContentKeepsText || !fillColorResolved || fillColorSpace.SuppressesPaint ||
                 !reader.TryRead(font, bytes, kerningAfterByte, textOutputBudget.GetRemainingDecodedTextCharacters(), size, charSpacing,
                     wordSpacing, hScale, cancellationCheck, out string text, out double advance)) return false;
+            // The order of right-to-left letters needs the glyphs they came from.
+            if (text.Length > 1 && OfficeTextElements.ContainsRightToLeft(text)) return false;
             textOutputBudget.ChargeDecodedText(reader.Length);
             (double originX, double originY) = textMatrix.Transform(0, textRise);
             (double x, double y) = ctm.Transform(originX, originY);
@@ -1472,7 +1474,12 @@ internal static partial class TextContentParser {
             int decodedGlyphCharacters = 0;
             int decodedGlyphCount = 0;
             bool eachDecodedGlyphIsOneTextElement = true;
+            // The text of right-to-left letters depends on the order their glyphs are painted in.
+            List<string>? rightToLeftGlyphs = wholeDecoded.Length > 1 && OfficeTextElements.ContainsRightToLeft(wholeDecoded)
+                ? new List<string>(wholeDecoded.Length) : null;
             bool usedWholeDecodedText = false;
+            // Glyphs without any text, each with the number of decoded glyphs before it.
+            List<(int Position, byte[] Code)>? undecodedGlyphs = null;
             bool usedVisualEncoding = false;
             // Word spacing moves only single-byte code 32, so a run without one paints its glyphs where they would be
             // without it. Its spans are still drawn and restamped as spaced text.
@@ -1541,6 +1548,7 @@ internal static partial class TextContentParser {
                     + (kerningAfterByte != null ? kerningAfterByte[idx + step - 1] : 0D)) * hScale;
                 if (ch != '\0') {
                     decodedGlyphCount++;
+                    rightToLeftGlyphs?.Add(t);
                     eachDecodedGlyphIsOneTextElement &= t.Length == 1 || OfficeTextElements.Count(t) == 1;
                     if (!glyphTextDiffers && (t.Length > wholeDecoded.Length - appendedCharacters ||
                         (t.Length == 1
@@ -1562,6 +1570,7 @@ internal static partial class TextContentParser {
                     }
                 } else {
                     hasUndecodableGlyph = true;
+                    if (retainGlyphAndPaintEvidence) (undecodedGlyphs ??= new()).Add((decodedGlyphBytes.Count, g));
                 }
                 advTotal += advGlyph;
                 idx += step;
@@ -1704,10 +1713,50 @@ internal static partial class TextContentParser {
                     paintedRun.Length == 0 || !string.IsNullOrWhiteSpace(paintedRun)) return false;
                 if (isEmptyPaintedGlyphForResource == null) return true;
                 for (int index = 0; index < decodedGlyphBytes.Count; index++) {
-                    if (!isEmptyPaintedGlyphForResource(font, decodedGlyphBytes[index])) return false;
+                    if (isEmptyPaintedGlyphForResource(font, decodedGlyphBytes[index]) == false) return false;
                 }
                 return true;
             }
+
+            // The run with a space for each blank glyph no map names, and U+FFFD for each other one.
+            // Null when nothing in the run has text of its own.
+            PdfPartlyMappedText? GetPartlyMappedText() {
+                if (decodingEvidenceForResource == null || decodedGlyphBytes.Count == 0 ||
+                    decodedGlyphBytes.Count != decodedGlyphCharacterLengths.Count) return null;
+                var glyphs = new List<string>(decodedGlyphBytes.Count + 1);
+                bool hasMappedText = false;
+                int offset = 0, undecoded = 0;
+                for (int index = 0; index <= decodedGlyphBytes.Count; index++) {
+                    for (; undecodedGlyphs != null && undecoded < undecodedGlyphs.Count && undecodedGlyphs[undecoded].Position == index; undecoded++) {
+                        AddUnmapped(undecodedGlyphs[undecoded].Code);
+                    }
+                    if (index == decodedGlyphBytes.Count) break;
+                    byte[] code = decodedGlyphBytes[index];
+                    int length = decodedGlyphCharacterLengths[index];
+                    if (offset + length > paintedRun.Length) return null;
+                    if (decodingEvidenceForResource(font, code).FailureCode is null) {
+                        string mapped = paintedRun.Substring(offset, length);
+                        hasMappedText |= !string.IsNullOrWhiteSpace(mapped);
+                        glyphs.Add(mapped);
+                    } else if (length > 0) {
+                        AddUnmapped(code);
+                    }
+                    offset += length;
+                }
+                if (!hasMappedText) return null;
+                // Blank glyphs become spaces first, so only those are trimmed off the edges.
+                string text = NormalizeShatteredSpan(string.Concat(glyphs));
+                return new PdfPartlyMappedText(text, PaintsRightToLeftGlyphsFromTheLeft() ? GetVisualGlyphLengths(glyphs, text) : null);
+
+                void AddUnmapped(byte[] code) {
+                    if (decodingEvidenceForResource(font, code).FailureCode is null) return;
+                    bool blank = code.Length == 1 && code[0] == 0x20 || isEmptyPaintedGlyphForResource?.Invoke(font, code) == true;
+                    glyphs.Add(blank ? " " : "\uFFFD");
+                }
+            }
+
+            bool PaintsRightToLeftGlyphsFromTheLeft() => rightToLeftGlyphs is not null && actualTextState is null &&
+                !usedWholeDecodedText && advTotal > 0D && unitDeterminant > 0D;
 
             void AddTextSpan(string rawText) {
                 bool logicalLeadingSpace = char.IsWhiteSpace(rawText[0]);
@@ -1837,6 +1886,7 @@ internal static partial class TextContentParser {
                     adoptEvidenceArrays: true,
                     drawingFontSource: drawingFontForResource?.Invoke(font));
                 span.HorizontalScale = hScale;
+                if (PaintsRightToLeftGlyphsFromTheLeft()) span.VisualGlyphLengths = GetVisualGlyphLengths(rightToLeftGlyphs!, spanText);
                 if (!wordSpacingApplied && Math.Abs(wordSpacing) > 0.000001D && Math.Abs(charSpacing) <= 0.000001D) {
                     span.MarkUnusedWordSpacing();
                 }
@@ -1855,6 +1905,8 @@ internal static partial class TextContentParser {
                         wholeRunMappingFailure.EncodingName, wholeRunMappingFailure.HasDeclaredToUnicode)
                     : decodingEvidenceForResource?.Invoke(font, bytes) ?? PdfTextDecodingEvidence.Unknown;
                 span.SetDecodingEvidence(actualTextState is not null ? decodingEvidence.WithActualText() : decodingEvidence);
+                if (actualTextState is null && !usedWholeDecodedText && decodingEvidence.UnmappedCodeBytes > 0 &&
+                    wholeRunMappingFailure is null) span.PartlyMappedText = GetPartlyMappedText();
                 if (actualTextState is not null) span.SetSourceActualText(rawText);
                 else if (ignoreActualText && GetActiveActualTextState() is { ActualTextEmitted: false } unread) {
                     span.SetSourceActualText(unread.ReadAndChargeActualText(textOutputBudget));
@@ -2349,7 +2401,7 @@ internal static partial class TextContentParser {
         }
 
         static string TrimUnpaintedEdgeWhitespace(string painted, IReadOnlyList<int> glyphLengths,
-            IReadOnlyList<byte[]> glyphBytes, string fontResource, Func<string, byte[], bool>? isEmptyGlyph,
+            IReadOnlyList<byte[]> glyphBytes, string fontResource, Func<string, byte[], bool?>? isEmptyGlyph,
             out int leadingCharacters) {
             if (glyphBytes.Count != glyphLengths.Count || glyphLengths.Sum(static length => (long)length) != painted.Length) {
                 leadingCharacters = 0;
@@ -2390,6 +2442,24 @@ internal static partial class TextContentParser {
             if (string.IsNullOrEmpty(s)) return s;
             string collapsed = TextLayoutEngine.CollapseWhitespace(s);
             return collapsed.Length == 0 ? " " : collapsed;
+        }
+
+        // Text loses edge and repeated white space, so the glyphs are matched to what is left of it.
+        static IReadOnlyList<int>? GetVisualGlyphLengths(List<string> glyphs, string text) {
+            var lengths = new List<int>(glyphs.Count);
+            int offset = 0;
+            foreach (string glyph in glyphs) {
+                int start = offset;
+                foreach (char character in glyph) {
+                    if (char.IsWhiteSpace(character)) {
+                        // Any white space stands for the space kept in its place.
+                        if (offset < text.Length && char.IsWhiteSpace(text[offset])) offset++;
+                    } else if (offset < text.Length && text[offset] == character) offset++;
+                    else return null;
+                }
+                if (offset > start) lengths.Add(offset - start);
+            }
+            return offset == text.Length && lengths.Count > 1 ? lengths : null;
         }
 
         static IReadOnlyList<int>? GetEmbeddedLineBreakCounts(string source, int normalizedLength) {

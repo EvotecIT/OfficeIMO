@@ -24,11 +24,13 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 
 - **Faster structured reading**: Reduce time and memory for structured reading, page selection, merging, splitting, saving, repeated region edits and rendering on independent files, with equal accuracy and limits. Bring long documents closer to plain extraction, and keep a 70-page CCITT scan within the default work limit.
 - **Markup on very dense pages**: Return the text under highlights, underlines, squiggly lines and strikeouts from `PdfLogicalPage.GetMarkupText` on pages with more than 100,000 text elements, by collecting only text inside the annotations. The limit stops it today.
-- **Right-to-left text**: Improve word boundaries on justified lines, order on tagged and mixed-direction lines with Unicode bidirectional ordering, and copying of bracketed text. Check results with Poppler, MuPDF, pdf.js and Acrobat.
+- **Right-to-left text**: Improve word boundaries on justified lines, order on mixed-direction lines, column order on right-to-left pages, marks placed as separate runs, and copying of bracketed text. Check results with Poppler, MuPDF, pdf.js and Acrobat.
 - **Rotated, vertical and OCR text**: Use OCR baselines, arbitrary quadrilaterals, paragraph direction and vertical writing when reading. Prefer tags and the OCR provider's order, with geometry as the fallback.
 - **Tagged tables**: Check spanning cells, multi-row headers and tables across pages against independently written cell positions, also in exported DOCX and XLSX. A label spanning several columns names only the first of them today.
 - **Footnotes in Markdown**: Carry tagged PDF footnotes, their references and continuations over to Markdown, as the Word import does, and keep paragraph grouping.
 - **Hyphenated words**: Check how words are joined at soft hyphens and hard line breaks against native Publisher text, including compounds whose hyphen belongs to the source.
+- **Text painted twice**: Read text drawn twice with a small offset for a bold or shadow effect once in structured reading. Its words alternate today.
+- **Tables without lines on scanned pages**: Join the recognized words of scanned number tables into rows and columns when the text layer is uneven.
 - **Independent reading test set**: Score text, order, headings, captions, tables and failures on labeled files from many producers, languages, layouts, scans, forms and damaged files. The [current file list](../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/Corpus/pdf-corpus-extended.json) lacks Hebrew, vertical CJK, Chrome output, pdf.js cases and structure labels.
 - **Pictures and captions**: Score the matching of pictures to captions on labeled files, including untagged, multi-part, decorative, clipped, transparent and OCR cases, without relying on caption words in particular languages.
 - **Real OCR measurements**: Measure speed and accuracy with real OCR engines instead of simulated response times.

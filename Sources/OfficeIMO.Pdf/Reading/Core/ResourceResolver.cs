@@ -548,7 +548,8 @@ internal static partial class ResourceResolver {
                 byte[]? data = toUnicodeDecoder == null
                     ? Filters.StreamDecoder.Decode(s, objects)
                     : toUnicodeDecoder(s);
-                if (data == null || !ToUnicodeCMap.TryParse(data, out cmap)) cmap = null;
+                // A map without a single entry says nothing about the codes, so the font's encoding decides.
+                if (data == null || !ToUnicodeCMap.TryParse(data, out cmap) || cmap!.MappingCount == 0) cmap = null;
             }
         }
 

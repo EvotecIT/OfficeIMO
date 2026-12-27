@@ -43,6 +43,8 @@ public sealed partial class PdfTextSpan {
         internal string? SourceActualText;
         internal string? LogicalDrawingText;
         internal IReadOnlyList<string>? LogicalGlyphTexts;
+        internal IReadOnlyList<int>? VisualGlyphLengths;
+        internal PdfPartlyMappedText? PartlyMappedText;
         internal double[]? LeadingTrimmedCharacterBoundaries;
         internal double[]? SpacedPaintedGlyphCenters;
         internal double RotationDegrees;
@@ -241,6 +243,40 @@ public sealed partial class PdfTextSpan {
     internal IReadOnlyList<string>? LogicalGlyphTexts {
         get => _rare?.LogicalGlyphTexts;
         private set { if (value != null || _rare != null) Rare.LogicalGlyphTexts = value; }
+    }
+    /// <summary>
+    /// The number of characters each painted glyph gives to <see cref="Text"/>, for a run with right-to-left letters
+    /// whose glyphs follow one another from left to right. Its text is then in visual order.
+    /// </summary>
+    internal IReadOnlyList<int>? VisualGlyphLengths {
+        get => _rare?.VisualGlyphLengths;
+        set { if (value != null || _rare != null) Rare.VisualGlyphLengths = value; }
+    }
+    /// <summary>The text of a run whose font names only some of its glyphs, with the others marked.</summary>
+    internal PdfPartlyMappedText? PartlyMappedText {
+        get => _rare?.PartlyMappedText;
+        set { if (value != null || _rare != null) Rare.PartlyMappedText = value; }
+    }
+    /// <summary>
+    /// Whether the run has a space on its right or left side. Replacement text of right-to-left words is in reading
+    /// order, so it starts on the right; other runs keep the spaces of the sides they were painted on.
+    /// </summary>
+    internal bool HasSpaceOnSide(bool right) =>
+        right != (HasActualText && OfficeTextElements.ResolveBaseDirection(Text) == OfficeTextDirection.RightToLeft)
+            ? LogicalTrailingSpace || Text.Length > 0 && char.IsWhiteSpace(Text[Text.Length - 1])
+            : LogicalLeadingSpace || Text.Length > 0 && char.IsWhiteSpace(Text[0]);
+    /// <summary>The painted glyph lengths of a part of <see cref="Text"/>, or null when the run or the part has no order to restore.</summary>
+    internal IReadOnlyList<int>? SliceVisualGlyphLengths(int start, int length) {
+        if (VisualGlyphLengths is not { } glyphs) return null;
+        var slice = new List<int>();
+        int offset = 0;
+        for (int glyph = 0; glyph < glyphs.Count && offset < start + length; glyph++) {
+            int from = Math.Max(start, offset);
+            offset += glyphs[glyph];
+            int to = Math.Min(start + length, offset);
+            if (to > from) slice.Add(to - from);
+        }
+        return slice.Count > 1 ? slice : null;
     }
     internal void SetLogicalGlyphTexts(IReadOnlyList<string> texts) => LogicalGlyphTexts = texts;
     internal void MarkPaintedGlyphProjection() => IsPaintedGlyphProjection = true;
@@ -593,7 +629,7 @@ public sealed partial class PdfTextSpan {
     internal PdfTextSpan WithOffset(double deltaX, double deltaY) => new PdfTextSpan(
         Text, FontResource, FontSize, X + deltaX, Y + deltaY, Advance, Color, IsVisible, RotationDegrees, BaseFont, ClipPath,
         PaintOrder, null, LogicalLineBreaksBefore, LogicalLeadingSpace, LogicalTrailingSpace,
-        ContentOrderKey, CharacterAdvances, TextRenderingMode, CanRestamp, RestampFontSize, RestampText, CanScaleAggregateAdvance, MarkedContentId, ContentStreamObjectNumber, TextObjectOrderKey, TextToPageTransform, VisualPaintIdentity, GlyphCharacterLengths, GlyphBytes, GlyphPaintedAdvances, CharacterAdvanceDirection, HasActualText, IsType3Font, GlyphSequenceProgressesLeftToRight, IsArtifactContent, FontWeight, FontDescriptorFlags, EmbeddedLineBreakCounts, adoptEvidenceArrays: true, styleSource: this) { HasUnusedWordSpacing = HasUnusedWordSpacing, DecodingEvidence = DecodingEvidence, CompleteTextProjectionSuppressed = this.CompleteTextProjectionSuppressed, StoredLogicalLayoutAdvance = this.StoredLogicalLayoutAdvance, StoredLogicalLayoutBaselineOffset = this.StoredLogicalLayoutBaselineOffset, LogicalDrawingText = LogicalDrawingText, LogicalGlyphTexts = LogicalGlyphTexts, LeadingTrimmedCharacterBoundaries = LeadingTrimmedCharacterBoundaries, SpacedPaintedGlyphCenters = SpacedPaintedGlyphCenters, HasUnresolvedPaint = HasUnresolvedPaint, HasAdditionalVisiblePaint = HasAdditionalVisiblePaint, VisibleStrokePadding = VisibleStrokePadding, OutlineStroke = OutlineStroke, IsPaintedGlyphProjection = IsPaintedGlyphProjection, SourceActualText = SourceActualText, ExactActualTextGlyphMappingMarked = ExactActualTextGlyphMappingMarked };
+        ContentOrderKey, CharacterAdvances, TextRenderingMode, CanRestamp, RestampFontSize, RestampText, CanScaleAggregateAdvance, MarkedContentId, ContentStreamObjectNumber, TextObjectOrderKey, TextToPageTransform, VisualPaintIdentity, GlyphCharacterLengths, GlyphBytes, GlyphPaintedAdvances, CharacterAdvanceDirection, HasActualText, IsType3Font, GlyphSequenceProgressesLeftToRight, IsArtifactContent, FontWeight, FontDescriptorFlags, EmbeddedLineBreakCounts, adoptEvidenceArrays: true, styleSource: this) { HasUnusedWordSpacing = HasUnusedWordSpacing, DecodingEvidence = DecodingEvidence, CompleteTextProjectionSuppressed = this.CompleteTextProjectionSuppressed, StoredLogicalLayoutAdvance = this.StoredLogicalLayoutAdvance, StoredLogicalLayoutBaselineOffset = this.StoredLogicalLayoutBaselineOffset, LogicalDrawingText = LogicalDrawingText, VisualGlyphLengths = VisualGlyphLengths, LogicalGlyphTexts = LogicalGlyphTexts, LeadingTrimmedCharacterBoundaries = LeadingTrimmedCharacterBoundaries, SpacedPaintedGlyphCenters = SpacedPaintedGlyphCenters, HasUnresolvedPaint = HasUnresolvedPaint, HasAdditionalVisiblePaint = HasAdditionalVisiblePaint, VisibleStrokePadding = VisibleStrokePadding, OutlineStroke = OutlineStroke, IsPaintedGlyphProjection = IsPaintedGlyphProjection, SourceActualText = SourceActualText, ExactActualTextGlyphMappingMarked = ExactActualTextGlyphMappingMarked };
 
     internal PdfTextSpan WithVisualFontSize(double fontSize) {
         PdfTextSpan copy = CloneSharingGlyphEvidence();
@@ -717,7 +753,7 @@ public sealed partial class PdfTextSpan {
         StoredLogicalLayoutAdvance = StoredLogicalLayoutAdvance,
         StoredLogicalLayoutBaselineOffset = StoredLogicalLayoutBaselineOffset,
         LogicalDrawingText = LogicalDrawingText,
-        LogicalGlyphTexts = LogicalGlyphTexts,
+        VisualGlyphLengths = VisualGlyphLengths, LogicalGlyphTexts = LogicalGlyphTexts,
         LeadingTrimmedCharacterBoundaries = LeadingTrimmedCharacterBoundaries, SpacedPaintedGlyphCenters = SpacedPaintedGlyphCenters,
         HasUnresolvedPaint = HasUnresolvedPaint, HasAdditionalVisiblePaint = HasAdditionalVisiblePaint, VisibleStrokePadding = VisibleStrokePadding, OutlineStroke = OutlineStroke, IsPaintedGlyphProjection = IsPaintedGlyphProjection,
         SourceActualText = SourceActualText, ExactActualTextGlyphMappingMarked = ExactActualTextGlyphMappingMarked
@@ -791,3 +827,6 @@ public sealed partial class PdfTextSpan {
             bounds.Bottom < boundary.Top - tolerance;
     }
 }
+
+/// <summary>The text of a run whose font names only some of its glyphs, with the glyph lengths when it is in visual order.</summary>
+internal sealed record PdfPartlyMappedText(string Text, IReadOnlyList<int>? VisualGlyphLengths);
