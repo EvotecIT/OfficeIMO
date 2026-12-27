@@ -382,7 +382,6 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             if (panelStyle != null) {
-                paragraphStyle = JoinNativeAdjacentParagraphShading(nextParagraph, paragraphStyle, panelStyle, nativeDefaults);
                 double? markerColumnWidth = inlineListMarker
                     ? ResolveNativeInlineListMarkerColumnWidth(paragraph, marker!.Value.Marker, paragraphStyle, nativeDefaults, nativeFontMap)
                     : null;
@@ -1303,6 +1302,7 @@ namespace OfficeIMO.Word.Pdf {
                 ApplySpacingBeforeAtTop = style.ApplySpacingBeforeAtTop,
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(style.GetSpacingAfter(style.GetLeading(style.GetFontSize(level)))),
                 ClipSpacingAfterAtFrameEnd = true,
+                JoinsPrevious = HasNativeMatchingBorderNeighbor(paragraph, borders, next: false),
                 KeepWithNext = style.KeepWithNext
             };
             style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
@@ -1446,7 +1446,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (IsNativeHiddenTextRun(run, paragraphStyleFallback)) return;
                 foreach (OfficeXmlNode child in run.EffectiveRunContentNodes()) {
                     if (child.IsW("ptab")) {
-                        builder.AddRuns(new[] { CreateNativePositionalTab(child, paragraphStyleFallback, nativeDefaults) });
+                        builder.AddRuns(new[] { CreateNativePositionalTab(child, run, paragraphStyleFallback, nativeDefaults, nativeFontMap) });
                     } else {
                         WordParagraph view = CreateNativeRunContentView(run, new[] { child });
                         AddNativeRun(builder, view.GetTextWithNonTextBreakReplacement('\n'), view, paragraphStyleFallback, tabStops, ref tabIndex,

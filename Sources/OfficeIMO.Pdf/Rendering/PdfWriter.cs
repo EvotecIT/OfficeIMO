@@ -2259,6 +2259,8 @@ internal static partial class PdfWriter {
     private static void AddImageWatermark(LayoutResult.Page page, PdfCreateOptions options, PdfImageWatermark watermark) {
         double x = (options.PageWidth.ToPoints() - watermark.Width.ToPoints()) / 2D;
         double y = (options.PageHeight.ToPoints() - watermark.Height.ToPoints()) / 2D;
+        if (watermark.CenteredBetweenMargins.Across) x += (options.MarginLeft.ToPoints() - options.MarginRight.ToPoints()) / 2D;
+        if (watermark.CenteredBetweenMargins.Down) y += (options.MarginBottom.ToPoints() - options.MarginTop.ToPoints()) / 2D;
         bool flatten = options.WritesOpaqueArtwork && watermark.ImageInfo.Format != OfficeImageFormat.Svg;
         string? stateName = watermark.Opacity < 1D && !flatten
             ? EnsureHeaderFooterGraphicsState(page, watermark.Opacity, watermark.Opacity)

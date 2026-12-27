@@ -87,6 +87,11 @@ namespace OfficeIMO.Word.Pdf {
         private static void MapNativeRevisionMarkupRun(OfficeXmlNode source, OfficeXmlNode markupRun, bool reuse) =>
             CurrentNativeReviewMarkup?.MapRevisionRun(source, markupRun, reuse);
 
+        /// <summary>Whether a run drawn as markup was deleted or moved away.</summary>
+        private static bool IsNativeDeletedRevisionRun(OfficeXmlNode markupRun) =>
+            CurrentNativeReviewMarkup?.GetRevisionSource(markupRun) is { Exists: true } source &&
+            source.Ancestors().TakeWhile(ancestor => !ancestor.IsW("p")).Any(ancestor => ancestor.IsW("del") || ancestor.IsW("moveFrom"));
+
         /// <summary>Installs the page overlay when the view draws change bars or the markup pane.</summary>
         private static void ConfigureNativeReviewMarkupOverlay(PdfCore.PdfCreateOptions options) {
             NativeReviewMarkup? markup = CurrentNativeReviewMarkup;
@@ -126,7 +131,6 @@ namespace OfficeIMO.Word.Pdf {
             // Balloon and connector details both Words draw alike; NativeMarkupPaneLayout has the rest.
             private const double BalloonCornerRadius = 4D;
             private const double BalloonBorderWidth = 0.48D;
-            private const double ConnectorWidth = 0.24D;
             private const double ConnectorReach = 4.4D;
             private const double ConnectorBalloonDrop = 6D;
             private const double ChangeBarWidth = 0.72D;
@@ -975,20 +979,21 @@ namespace OfficeIMO.Word.Pdf {
                 return placed;
             }
 
-            private static void Bracket(PdfCore.PdfPageCanvas canvas, double x, double top, double bottom, OfficeColor color, double scale) {
+            private void Bracket(PdfCore.PdfPageCanvas canvas, double x, double top, double bottom, OfficeColor color, double scale) {
                 if (bottom - top <= 0.01D) return;
                 OfficeShape line = OfficeShape.Line(0D, 0D, 0D, bottom - top);
                 line.StrokeColor = color;
-                line.StrokeWidth = scale * ConnectorWidth;
+                line.StrokeWidth = _layout.GetConnectorWidth(scale);
                 canvas.Shape(line, OfficeLength.Points(x), OfficeLength.Points(top));
             }
 
-            private static void Connector(PdfCore.PdfPageCanvas canvas, double x1, double y1, double x2, double y2, OfficeColor color, double scale) {
+            private void Connector(PdfCore.PdfPageCanvas canvas, double x1, double y1, double x2, double y2, OfficeColor color, double scale) {
                 if (Math.Abs(x2 - x1) < 0.01D && Math.Abs(y2 - y1) < 0.01D) return;
                 OfficeShape line = OfficeShape.Line(x1, y1, x2, y2);
                 line.StrokeColor = color;
-                line.StrokeWidth = scale * ConnectorWidth;
-                line.StrokeDashStyle = OfficeStrokeDashStyle.Dot;
+                line.StrokeWidth = _layout.GetConnectorWidth(scale);
+                double dash = line.StrokeWidth * _layout.ConnectorDash;
+                line.SetStrokeDashArray(new[] { dash, dash });
                 canvas.Shape(line, OfficeLength.Points(Math.Min(x1, x2)), OfficeLength.Points(Math.Min(y1, y2)));
             }
 

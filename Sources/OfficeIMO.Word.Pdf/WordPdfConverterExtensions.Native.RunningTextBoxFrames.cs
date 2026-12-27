@@ -112,7 +112,7 @@ public static partial class WordPdfConverterExtensions {
         }
         // The anchor paragraph keeps its own shading, borders and bottom rule, as on the ordinary route.
         if (CreateNativeParagraphPanelStyle(paragraph, style) is { } panelStyle) {
-            style = JoinNativeAdjacentParagraphShading(nextParagraph, style, panelStyle, defaults).Clone();
+            style = style.Clone();
             style.IndentStart -= panelStyle.LeftInset;
             style.IndentEnd -= panelStyle.RightInset;
             pdf.PanelParagraph(builder => {

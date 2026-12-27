@@ -15,9 +15,7 @@ internal static partial class PdfWriter {
 
     private static void DrawRowRect(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, double x, double y, double w, double h, bool artifact = false, PaintGrid? grid = null) {
         if (grid != null) {
-            AppendArtifactBegin(sb, artifact);
-            grid.Value.FillFrame(sb, color, widthStroke, x, y, w, h);
-            AppendArtifactEnd(sb, artifact);
+            grid.Value.FillFrame(sb, color, widthStroke, x, y, w, h, artifact);
             return;
         }
         AppendArtifactBegin(sb, artifact);
@@ -801,12 +799,11 @@ internal static partial class PdfWriter {
     }
 
     private static void DrawVLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, double x, double yTop, double yBottom, bool artifact = false, PaintGrid? grid = null) {
-        AppendArtifactBegin(sb, artifact);
         if (grid is { } device) {
-            device.FillLine(sb, color, widthStroke, x, yTop, x, yBottom);
-            AppendArtifactEnd(sb, artifact);
+            device.FillLine(sb, color, widthStroke, x, yTop, x, yBottom, artifact);
             return;
         }
+        AppendArtifactBegin(sb, artifact);
         new ContentStreamBuilder(sb)
             .SaveState()
             .StrokeColor(color)
@@ -819,12 +816,11 @@ internal static partial class PdfWriter {
     }
 
     private static void DrawHLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, double x1, double x2, double y, bool artifact = false, PaintGrid? grid = null) {
-        AppendArtifactBegin(sb, artifact);
         if (grid is { } device) {
-            device.FillLine(sb, color, widthStroke, x1, y, x2, y);
-            AppendArtifactEnd(sb, artifact);
+            device.FillLine(sb, color, widthStroke, x1, y, x2, y, artifact);
             return;
         }
+        AppendArtifactBegin(sb, artifact);
         new ContentStreamBuilder(sb)
             .SaveState()
             .StrokeColor(color)
@@ -1011,12 +1007,12 @@ internal static partial class PdfWriter {
     }
 
     private static void DrawStyledHLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, OfficeIMO.Drawing.OfficeStrokeDashStyle dashStyle, double x1, double x2, double y, bool artifact = false, double[]? dashPattern = null, PaintGrid? grid = null) {
-        AppendArtifactBegin(sb, artifact);
         if (grid is { } device && dashPattern == null && dashStyle == OfficeIMO.Drawing.OfficeStrokeDashStyle.Solid) {
-            device.FillLine(sb, color, widthStroke, x1, y, x2, y);
-            AppendArtifactEnd(sb, artifact);
+            device.FillLine(sb, color, widthStroke, x1, y, x2, y, artifact);
             return;
         }
+        if (grid?.Lines?.AddDashed(color, widthStroke, dashStyle, dashPattern, x1, y, x2, y) == false) return;
+        AppendArtifactBegin(sb, artifact);
         ContentStreamBuilder content = new ContentStreamBuilder(sb)
             .SaveState()
             .StrokeColor(color)
@@ -1047,12 +1043,12 @@ internal static partial class PdfWriter {
     }
 
     private static void DrawStyledVLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, OfficeIMO.Drawing.OfficeStrokeDashStyle dashStyle, double x, double yTop, double yBottom, bool artifact = false, double[]? dashPattern = null, PaintGrid? grid = null) {
-        AppendArtifactBegin(sb, artifact);
         if (grid is { } device && dashPattern == null && dashStyle == OfficeIMO.Drawing.OfficeStrokeDashStyle.Solid) {
-            device.FillLine(sb, color, widthStroke, x, yTop, x, yBottom);
-            AppendArtifactEnd(sb, artifact);
+            device.FillLine(sb, color, widthStroke, x, yTop, x, yBottom, artifact);
             return;
         }
+        if (grid?.Lines?.AddDashed(color, widthStroke, dashStyle, dashPattern, x, yTop, x, yBottom) == false) return;
+        AppendArtifactBegin(sb, artifact);
         ContentStreamBuilder content = new ContentStreamBuilder(sb)
             .SaveState()
             .StrokeColor(color)

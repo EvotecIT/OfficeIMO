@@ -209,7 +209,8 @@ namespace OfficeIMO.Word {
             return includeUnnamed && wordArt && style.Contains("z-index:-") && style.Contains("mso-position-horizontal:center") && style.Contains("mso-position-vertical:center");
         }
 
-        private string? ImageId => Shape.Child(WordXml.V, "imagedata").Attribute(WordXml.R, "id");
+        private string? ImageId => ImageDataNode.Attribute(WordXml.R, "id");
+        internal OfficeXmlNode ImageDataNode => Shape.Child(WordXml.V, "imagedata");
         internal bool HasImage => !string.IsNullOrWhiteSpace(ImageId);
 
         internal bool TryGetImageBytes(out byte[] bytes, out string? unsupportedReason, CancellationToken cancellationToken = default) {

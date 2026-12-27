@@ -5,7 +5,7 @@ internal static partial class PdfWriter {
     /// The device grid of one page, which borders and shading share with the text. Positions across the page count from
     /// <paramref name="OriginX"/>, the left margin.
     /// </summary>
-    private readonly record struct PaintGrid(PdfTextPlacement Placement, double PageWidth, double PageHeight, double OriginX) {
+    private readonly record struct PaintGrid(PdfTextPlacement Placement, double PageWidth, double PageHeight, double OriginX, TableLinePaint? Lines = null) {
         internal static PaintGrid? For(PdfCreateOptions options) =>
             options.TextPlacement is { } placement ? new PaintGrid(placement, options.PageWidth.ToPoints(), options.PageHeight.ToPoints(), options.MarginLeft.ToPoints()) : null;
 
@@ -35,43 +35,50 @@ internal static partial class PdfWriter {
             y = bottom;
         }
 
+        internal void AppendRectangle(ContentStreamBuilder content, double left, double top, double right, double bottom) =>
+            content.Rectangle(X(left), Y(bottom), X(right) - X(left), Y(top) - Y(bottom));
+
         /// <summary>Fills a solid straight line as a rectangle of whole steps, at least one step thick.</summary>
-        internal void FillLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double strokeWidth, double x1, double y1, double x2, double y2) {
-            double thickness = Steps(strokeWidth), left, right, top, bottom;
-            if (y1 == y2) {
-                left = Column(Math.Min(x1, x2));
-                right = Column(Math.Max(x1, x2));
-                top = Row(y1 + strokeWidth / 2D);
-                bottom = top + thickness;
-            } else {
-                left = RuleColumn(x1, strokeWidth);
-                right = left + thickness;
-                top = Row(Math.Max(y1, y2));
-                bottom = Row(Math.Min(y1, y2));
+        internal void FillLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double strokeWidth, double x1, double y1, double x2, double y2, bool artifact) {
+            double thickness = Steps(strokeWidth);
+            bool horizontal = y1 == y2;
+            double edge = horizontal ? Row(y1 + strokeWidth / 2D) : RuleColumn(x1, strokeWidth);
+            double start = horizontal ? Column(Math.Min(x1, x2)) : Row(Math.Max(y1, y2));
+            double end = horizontal ? Column(Math.Max(x1, x2)) : Row(Math.Min(y1, y2));
+            if (Lines != null) {
+                Lines.Add(color, horizontal, edge, thickness, start, end, artifact);
+                return;
             }
-            new ContentStreamBuilder(sb)
-                .SaveState()
-                .FillColor(color)
-                .Rectangle(X(left), Y(bottom), X(right) - X(left), Y(top) - Y(bottom))
-                .FillPath()
-                .RestoreState();
+            AppendArtifactBegin(sb, artifact);
+            ContentStreamBuilder content = new ContentStreamBuilder(sb).SaveState().FillColor(color);
+            if (horizontal) AppendRectangle(content, start, edge, end, edge + thickness);
+            else AppendRectangle(content, edge, start, edge + thickness, end);
+            content.FillPath().RestoreState();
+            AppendArtifactEnd(sb, artifact);
         }
 
         /// <summary>Fills the outline of a rectangle as four such lines, whose ends meet in full corners.</summary>
-        internal void FillFrame(StringBuilder sb, global::OfficeIMO.OfficeColor color, double strokeWidth, double x, double y, double width, double height) {
+        internal void FillFrame(StringBuilder sb, global::OfficeIMO.OfficeColor color, double strokeWidth, double x, double y, double width, double height, bool artifact) {
             double thickness = Steps(strokeWidth), half = strokeWidth / 2D;
-            double leftLine = RuleColumn(x, strokeWidth), rightLine = RuleColumn(x + width, strokeWidth), topLine = Row(y + height + half), bottomLine = Row(y + half);
-            double left = X(leftLine), innerLeft = X(leftLine + thickness), innerRight = X(rightLine), right = X(rightLine + thickness);
-            double top = Y(topLine), innerTop = Y(topLine + thickness), innerBottom = Y(bottomLine), bottom = Y(bottomLine + thickness);
-            new ContentStreamBuilder(sb)
-                .SaveState()
-                .FillColor(color)
-                .Rectangle(left, innerTop, right - left, top - innerTop).PathSeparator()
-                .Rectangle(innerRight, bottom, right - innerRight, top - bottom).PathSeparator()
-                .Rectangle(left, bottom, right - left, innerBottom - bottom).PathSeparator()
-                .Rectangle(left, bottom, innerLeft - left, top - bottom)
-                .FillPath()
-                .RestoreState();
+            double left = RuleColumn(x, strokeWidth), right = RuleColumn(x + width, strokeWidth), top = Row(y + height + half), bottom = Row(y + half);
+            if (Lines != null) {
+                Lines.Add(color, true, top, thickness, left, right + thickness, artifact);
+                Lines.Add(color, false, right, thickness, top, bottom + thickness, artifact);
+                Lines.Add(color, true, bottom, thickness, left, right + thickness, artifact);
+                Lines.Add(color, false, left, thickness, top, bottom + thickness, artifact);
+                return;
+            }
+            AppendArtifactBegin(sb, artifact);
+            ContentStreamBuilder content = new ContentStreamBuilder(sb).SaveState().FillColor(color);
+            AppendRectangle(content, left, top, right + thickness, top + thickness);
+            content.PathSeparator();
+            AppendRectangle(content, right, top, right + thickness, bottom + thickness);
+            content.PathSeparator();
+            AppendRectangle(content, left, bottom, right + thickness, bottom + thickness);
+            content.PathSeparator();
+            AppendRectangle(content, left, top, left + thickness, bottom + thickness);
+            content.FillPath().RestoreState();
+            AppendArtifactEnd(sb, artifact);
         }
     }
 
@@ -88,26 +95,29 @@ internal static partial class PdfWriter {
         private void DrawHLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, double x1, double x2, double y, bool artifact = false) =>
             PdfWriter.DrawHLine(sb, color, widthStroke, x1, x2, y, artifact, Grid);
 
+        private void DrawTableVerticalLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, double x, double yTop, double yBottom, bool artifact = false) =>
+            PdfWriter.DrawVLine(sb, color, widthStroke, x, yTop, yBottom, artifact, TableGrid);
+
         private bool DrawPanelBorder(StringBuilder sb, PdfPanelStyle style, double x, double y, double w, double h, bool artifact = false, bool drawTop = true, bool drawBottom = true) =>
             PdfWriter.DrawPanelBorder(sb, style, x, y, w, h, artifact, drawTop, drawBottom, Grid);
 
         private void DrawCellBorder(StringBuilder sb, PdfCellBorder border, double x, double y, double w, double h, bool artifact = false, double[]? rowSegmentHeights = null, double[]? columnSegmentWidths = null, TableCellContentFrame? diagonalFrame = null, CollapsedTableBorders? collapsedBorders = null) =>
-            PdfWriter.DrawCellBorder(sb, border, x, y, w, h, artifact, rowSegmentHeights, columnSegmentWidths, diagonalFrame, collapsedBorders, Grid);
+            PdfWriter.DrawCellBorder(sb, border, x, y, w, h, artifact, rowSegmentHeights, columnSegmentWidths, diagonalFrame, collapsedBorders, TableGrid);
 
         private void DrawRoundedRowFill(StringBuilder sb, global::OfficeIMO.OfficeColor color, double x, double y, double w, double h, double radius, bool tl, bool tr, bool br, bool bl, bool artifact = false) =>
             PdfWriter.DrawRoundedRowFill(sb, color, x, y, w, h, radius, tl, tr, br, bl, artifact, Grid);
 
         private void DrawRoundedCellBorder(StringBuilder sb, PdfCellBorder border, double x, double y, double w, double h, double radius, double outerBorderWidth, bool tl, bool tr, bool br, bool bl, bool artifact = false, TableCellContentFrame? diagonalFrame = null, CollapsedTableBorders? collapsedBorders = null) =>
-            PdfWriter.DrawRoundedCellBorder(sb, border, x, y, w, h, radius, outerBorderWidth, tl, tr, br, bl, artifact, diagonalFrame, collapsedBorders, Grid);
+            PdfWriter.DrawRoundedCellBorder(sb, border, x, y, w, h, radius, outerBorderWidth, tl, tr, br, bl, artifact, diagonalFrame, collapsedBorders, TableGrid);
 
         private void DrawTableHorizontalLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double width, double xOrigin, double[] columnWidths, double columnGap, double y, bool[] skipColumns, bool artifact = false) =>
-            PdfWriter.DrawTableHorizontalLine(sb, color, width, xOrigin, columnWidths, columnGap, y, skipColumns, artifact, Grid);
+            PdfWriter.DrawTableHorizontalLine(sb, color, width, xOrigin, columnWidths, columnGap, y, skipColumns, artifact, TableGrid);
 
         private void DrawTableRowFill(StringBuilder sb, global::OfficeIMO.OfficeColor color, double xOrigin, double[] columnWidths, double columnGap, double y, double height, bool[] skipColumns, bool artifact = false) =>
             PdfWriter.DrawTableRowFill(sb, color, xOrigin, columnWidths, columnGap, y, height, skipColumns, artifact, Grid);
 
         private void DrawPlainRowBorders(StringBuilder sb, TableBlock table, global::OfficeIMO.OfficeColor color, double widthStroke, int rowIndex, int columns, IReadOnlyList<double> columnWidths, double columnGap, double x, double y, double width, double height, bool artifact) =>
-            PdfWriter.DrawPlainRowBorders(sb, table, color, widthStroke, rowIndex, columns, columnWidths, columnGap, x, y, width, height, artifact, Grid);
+            PdfWriter.DrawPlainRowBorders(sb, table, color, widthStroke, rowIndex, columns, columnWidths, columnGap, x, y, width, height, artifact, TableGrid);
 
         private void DrawRoundedRowRect(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, double x, double y, double w, double h, double radius, bool tl, bool tr, bool br, bool bl, bool artifact = false) =>
             PdfWriter.DrawRoundedRowRect(sb, color, widthStroke, x, y, w, h, radius, tl, tr, br, bl, artifact, Grid);

@@ -16,10 +16,12 @@ public static partial class WordPdfConverterExtensions {
 
         // Current image style mapping has no VML crop/effect or floating-frame
         // projection. Such sources retain their established bounded fallback.
-        // The picture shape type is unfilled, so a fill colour alone paints nothing.
-        if (shape.Attributes().Any(attribute => attribute.LocalName is not ("id" or "spid" or "type" or "style" or "alt" or "ole" or "fillcolor") &&
+        // The picture shape type is unfilled, so a fill colour alone paints nothing. Neither do border colours without
+        // a border, and the address of a linked picture says only where the stored one came from.
+        if (shape.Attributes().Any(attribute => attribute.LocalName is not ("id" or "spid" or "type" or "style" or "alt" or "ole" or "fillcolor" or
+                "bordertopcolor" or "borderleftcolor" or "borderbottomcolor" or "borderrightcolor") &&
                 !(attribute.LocalName == "stroked" && attribute.Value is "f" or "false")) ||
-            shape.Child(V, "imagedata").Attributes().Any(attribute => attribute.LocalName is not ("id" or "title"))) return false;
+            shape.Child(V, "imagedata").Attributes().Any(attribute => attribute.LocalName is not ("id" or "title" or "href"))) return false;
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (string declaration in (shape.Attr("style") ?? string.Empty).Split(';')) {
             if (string.IsNullOrWhiteSpace(declaration)) continue;

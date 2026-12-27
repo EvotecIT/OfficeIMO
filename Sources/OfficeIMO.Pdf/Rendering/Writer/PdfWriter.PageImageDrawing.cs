@@ -73,6 +73,7 @@ internal static partial class PdfWriter {
                 .RestoreState();
         }
 
+        if (img.Outline != null) AppendPageImageOutline(sb, img, img.Outline);
         sb.Append(img.SearchableTextContent);
         if (hasAlternativeText || !img.SuppressAccessibilityWrapper && img.IsDecorativeArtifact) {
             sb.Append("EMC\n");
@@ -82,6 +83,31 @@ internal static partial class PdfWriter {
             new ContentStreamBuilder(sb)
                 .RestoreState();
         }
+    }
+
+    /// <summary>The part of a page the picture shows, before it is turned: a crop leaves out what it cuts off.</summary>
+    private static (double Left, double Bottom, double Right, double Top) GetShownImageArea(PageImage image) {
+        OfficeImageSourceCrop crop = image.SourceCrop;
+        return (image.X + image.W * (image.HorizontalFlip ? crop.Right : crop.Left),
+            image.Y + image.H * (image.VerticalFlip ? crop.Top : crop.Bottom),
+            image.X + image.W * (1D - (image.HorizontalFlip ? crop.Left : crop.Right)),
+            image.Y + image.H * (1D - (image.VerticalFlip ? crop.Bottom : crop.Top)));
+    }
+
+    private static void AppendPageImageOutline(StringBuilder sb, PageImage image, PdfImageOutline outline) {
+        (double left, double bottom, double right, double top) = GetShownImageArea(image);
+        double half = outline.Width / 2D;
+        OfficeTransform transform = image.RotationAngle == 0D ? OfficeTransform.Identity
+            : OfficeTransform.RotateDegrees(image.RotationAngle, image.RotationCenterX ?? left, image.RotationCenterY ?? bottom);
+        if (image.IsForeground) transform = transform.Then(image.ForegroundTransform);
+        ContentStreamBuilder content = new ContentStreamBuilder(sb).SaveState();
+        if (!string.IsNullOrEmpty(image.GraphicsStateName)) content.GraphicsState(image.GraphicsStateName!);
+        if (transform != OfficeTransform.Identity) content.TransformMatrix(transform);
+        content.StrokeColor(outline.Color).LineWidth(outline.Width).LineJoin(outline.Mitered ? 0 : 1);
+        if (outline.DashStyle != OfficeStrokeDashStyle.Solid) ApplyStrokeDashStyle(content, outline.DashStyle, outline.Width, hasExplicitLineCap: false);
+        content.Rectangle(left - half, bottom - half, right - left + outline.Width, top - bottom + outline.Width)
+            .StrokePath()
+            .RestoreState();
     }
 
 }

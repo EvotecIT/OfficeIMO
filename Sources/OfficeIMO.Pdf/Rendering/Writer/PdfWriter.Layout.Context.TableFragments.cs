@@ -267,6 +267,7 @@ internal static partial class PdfWriter {
             StringBuilder? paired = null;
             top -= plan.Before;
             var collapsedBorders = style.CollapseHorizontalCellBorders ? new CollapsedTableBorders() : null;
+            using TableLineScope lines = CollectTableLines();
             foreach (TableRowSlice slice in plan.Slices) {
                 cancellationToken.ThrowIfCancellationRequested();
                 TableSpanFlow spans = slice.IsRepeatedHeader ? headerSpans! : bodySpans;

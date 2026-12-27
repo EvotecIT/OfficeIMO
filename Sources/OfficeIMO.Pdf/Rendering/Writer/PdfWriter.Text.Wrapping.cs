@@ -1069,7 +1069,7 @@ internal static partial class PdfWriter {
                     (pendingLeadingTabStop is { } stop ? stop.Position.ToPoints() - CurrentLineOriginOffset()
                         : lineWidth + CalculateDefaultTabAdvance(lineWidth, 0D, tabStopWidth, DefaultTabCursor())) > CurrentMaxWidth() + RichTextWidthTolerance) {
                     StartNewLine();
-                    ResetPendingLeading();
+                    ResolvePendingLeadingTabForCurrentLine(0D, 0D, string.Empty, fontForRun, runFontSize, baseline);
                     currentRunContributesDescent = true;
                     GetRichRunLineMetrics(fontForRun, currentRunNamedFont, runLineBoxSize, baseline, options, lineSpacing,
                         out currentRunAscent, out currentRunDescent);

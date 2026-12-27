@@ -20,8 +20,9 @@ namespace OfficeIMO.Word.Pdf {
             bool ordinaryStoryParagraph = !paragraphNode.IsNone &&
                 paragraphNode.Ancestor(WordXml.W, "tc").IsNone &&
                 paragraphNode.Ancestor(WordXml.W, "txbxContent").IsNone;
-            bool allowFrameOverflow = ordinaryStoryParagraph && paragraphNode.Ancestors().Any(story =>
-                story.IsW("body") || story.IsW("footnote") || story.IsW("endnote"));
+            // The part of a paragraph beside a page or column break is a copy that stands in no story yet.
+            bool allowFrameOverflow = ordinaryStoryParagraph && (paragraphNode.Parent.IsNone || paragraphNode.Ancestors().Any(story =>
+                story.IsW("body") || story.IsW("footnote") || story.IsW("endnote")));
             bool clipToParagraphFragment = ordinaryStoryParagraph && paragraphNode.Ancestors().Any(story =>
                 story.IsW("hdr") || story.IsW("ftr"));
             if (!allowFrameOverflow && !runs.Any(run => IsNativeRenderableTextRun(run, paragraph))) {

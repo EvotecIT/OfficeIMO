@@ -37,6 +37,35 @@ public sealed class PdfCellBorderSide {
     // How far above the edge between two rows a horizontal side is painted, where a thicker one shares that edge.
     internal double PaintRise { get; set; }
 
+    // Where the source line style stands among the styles that can meet on a shared edge, see Outranks.
+    internal int? StyleRank { get; set; }
+
+    internal const int DottedRank = 1, DashedRank = 2, SingleRank = 3, ThickRank = 4, DoubleRank = 5;
+
+    private int EffectiveStyleRank => StyleRank ?? (LineStyle == PdfCellBorderLineStyle.TwoLine ? DoubleRank : DashStyle switch {
+        OfficeIMO.Drawing.OfficeStrokeDashStyle.Dot => DottedRank,
+        OfficeIMO.Drawing.OfficeStrokeDashStyle.Dash => DashedRank,
+        _ => SingleRank
+    });
+
+    /// <summary>
+    /// Whether this side is the one shown where two cells ask for different lines on their shared edge. A compound
+    /// line wins over a single one of any width, a single over a dashed and a dashed over a dotted one. Otherwise the
+    /// wider line wins, then the later style, then the darker color.
+    /// </summary>
+    internal bool Outranks(PdfCellBorderSide other) {
+        int rank = EffectiveStyleRank, otherRank = other.EffectiveStyleRank;
+        int low = Math.Min(rank, otherRank), high = Math.Max(rank, otherRank);
+        if (low != high && (low < SingleRank || low == SingleRank && high > ThickRank)) return rank > otherRank;
+        double difference = Width.ToPoints() - other.Width.ToPoints();
+        if (Math.Abs(difference) > .001D) return difference > 0D;
+        if (rank != otherRank) return rank > otherRank;
+        if (Color is not { } color || other.Color is not { } otherColor) return false;
+        int brightness = color.R + color.B + 2 * color.G, otherBrightness = otherColor.R + otherColor.B + 2 * otherColor.G;
+        if (brightness != otherBrightness) return brightness < otherBrightness;
+        return color.B + 2 * color.G < otherColor.B + 2 * otherColor.G;
+    }
+
     internal double PaintThickness => Color.HasValue && Width.ToPoints() > 0D
         ? Width.ToPoints() + (LineStyle == PdfCellBorderLineStyle.TwoLine ? PairGap : 0D) : 0D;
 
@@ -56,6 +85,7 @@ public sealed class PdfCellBorderSide {
         CenteredPair = CenteredPair,
         MinimumPairGap = MinimumPairGap,
         DashPattern = DashPattern,
-        PaintRise = PaintRise
+        PaintRise = PaintRise,
+        StyleRank = StyleRank
     };
 }

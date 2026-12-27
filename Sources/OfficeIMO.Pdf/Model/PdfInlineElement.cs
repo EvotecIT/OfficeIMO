@@ -51,6 +51,16 @@ public abstract class PdfInlineElement {
     }
 }
 
+/// <summary>How the strike of a run crosses a picture in it.</summary>
+internal enum PdfInlineImageStrike {
+    /// <summary>Where it crosses the text beside the picture.</summary>
+    Text,
+    /// <summary>Through the middle of the picture.</summary>
+    Middle,
+    /// <summary>Where it crosses the text, with a bar through the middle of the picture.</summary>
+    TextAndBar
+}
+
 /// <summary>
 /// Raster image that flows between text runs as one indivisible inline element.
 /// </summary>
@@ -69,6 +79,13 @@ public sealed class PdfInlineImage : PdfInlineElement {
     internal PdfInlineEquation? EquationSource { get; init; }
     /// <summary>White space at the end of the frame, in points, that may hang past the end of the line.</summary>
     internal double HangingSpace { get; init; }
+    /// <summary>How the strike of the run crosses the picture.</summary>
+    internal PdfInlineImageStrike StrikePlacement { get; private init; }
+
+    /// <summary>Returns the picture with another way to take the strike of its run.</summary>
+    internal PdfInlineImage WithStrike(PdfInlineImageStrike placement) =>
+        placement == StrikePlacement ? this : new(this, Width, Height) { FrameMargin = FrameMargin, StrikePlacement = placement };
+
     /// <summary>Space the frame keeps around the picture, in points, as part of its advance and height.</summary>
     internal (double Left, double Top, double Right, double Bottom) FrameMargin { get; private init; }
 
@@ -94,6 +111,7 @@ public sealed class PdfInlineImage : PdfInlineElement {
         HangingSpace = source.HangingSpace;
         SpaceAbove = source.SpaceAbove;
         LeadingBelow = source.LeadingBelow;
+        StrikePlacement = source.StrikePlacement;
     }
 
     /// <summary>Projects the inline frame onto turned text axes without decoding or changing the image payload.</summary>
@@ -114,6 +132,7 @@ public sealed class PdfInlineImage : PdfInlineElement {
         HangingSpace = source.HangingSpace;
         SpaceAbove = source.SpaceAbove;
         LeadingBelow = source.LeadingBelow;
+        StrikePlacement = source.StrikePlacement;
     }
 
     /// <summary>Image fitting mode inside the requested inline frame.</summary>

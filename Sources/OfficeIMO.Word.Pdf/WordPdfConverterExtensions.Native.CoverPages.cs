@@ -206,6 +206,7 @@ namespace OfficeIMO.Word.Pdf {
                 !TryPrepareNativePdfImageBytes(imageBytes, out byte[] preparedBytes, out _, cancellationToken)) {
                 return false;
             }
+            preparedBytes = ApplyNativePictureEffects(preparedBytes, default, imageData, null, "VML image", cancellationToken);
 
             double rotation = GetNativeVmlRotationDegrees(element) ?? 0D;
             bool horizontalFlip = false;

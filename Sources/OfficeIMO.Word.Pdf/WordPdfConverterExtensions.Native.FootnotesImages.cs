@@ -298,6 +298,8 @@ namespace OfficeIMO.Word.Pdf {
                 foreach (byte[] candidate in image.GetRenderingImageCandidates(cancellationToken)) {
                     string? svgReason = unsupportedReason;
                     if (TryPrepareNativePdfImageBytes(candidate, out bytes, out unsupportedReason, cancellationToken)) {
+                        bytes = ApplyNativePictureEffects(bytes, image.ImageBlipNode, image.VmlShapeNode().Child(WordXml.V, "imagedata"),
+                            svgFallbackReport, source, cancellationToken);
                         // A later SVG part that draws keeps the picture vector; only a raster result is a fallback.
                         if (svgFailed && svgFallbackReport != null && !PdfCore.PdfDocument.IsSvgImage(bytes, out _) &&
                             svgFallbackReport.DiagnosedSvgFallbackImages.Add(image.OccurrenceNode()))

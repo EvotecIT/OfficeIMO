@@ -311,7 +311,11 @@ namespace OfficeIMO.Word.Pdf {
         private static bool IsNativeVmlFinite(double value) =>
             !double.IsNaN(value) && !double.IsInfinity(value);
 
-        private static double? ParseNativeVmlOpacity(string? value) {
+        private static double? ParseNativeVmlOpacity(string? value) =>
+            ParseNativeVmlFraction(value) is double fraction ? Math.Max(0D, Math.Min(1D, fraction)) : null;
+
+        /// <summary>Reads a VML number that may be a percentage or a multiple of 1/65536 ("f").</summary>
+        private static double? ParseNativeVmlFraction(string? value) {
             if (string.IsNullOrWhiteSpace(value)) {
                 return null;
             }
@@ -332,11 +336,7 @@ namespace OfficeIMO.Word.Pdf {
                 parsed = ParseNativeVmlDouble(normalized);
             }
 
-            if (!parsed.HasValue) {
-                return null;
-            }
-
-            return Math.Max(0D, Math.Min(1D, parsed.Value));
+            return parsed;
         }
 
         private static bool IsNativeVmlBoxInsidePage(NativeVmlBox box, double pageWidth, double pageHeight) =>
