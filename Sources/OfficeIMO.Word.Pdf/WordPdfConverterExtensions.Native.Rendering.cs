@@ -1445,7 +1445,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (IsNativeHiddenTextRun(run, paragraphStyleFallback)) return;
                 foreach (OfficeXmlNode child in run.EffectiveRunContentNodes()) {
                     if (child.IsW("ptab")) {
-                        builder.AddRuns(new[] { CreateNativePositionalTab(child, paragraphStyleFallback, nativeDefaults) });
+                        builder.AddRuns(new[] { CreateNativePositionalTab(child, run, paragraphStyleFallback, nativeDefaults, nativeFontMap) });
                     } else {
                         WordParagraph view = CreateNativeRunContentView(run, new[] { child });
                         AddNativeRun(builder, view.GetTextWithNonTextBreakReplacement('\n'), view, paragraphStyleFallback, tabStops, ref tabIndex,

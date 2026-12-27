@@ -751,7 +751,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (IsNativeHiddenTextRun(run)) return;
                 foreach (OfficeXmlNode child in run.EffectiveRunContentNodes()) {
                     if (child.IsW("ptab")) {
-                        target.Add(CreateNativePositionalTab(child, run, nativeDefaults, tableStyleDefaults));
+                        target.Add(CreateNativePositionalTab(child, run, run, nativeDefaults, nativeFontMap, tableStyleDefaults));
                     } else {
                         WordParagraph view = CreateNativeRunContentView(run, new[] { child });
                         AddNativeCellRun(target, view.GetTextWithNonTextBreakReplacement('\n'), view, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex);

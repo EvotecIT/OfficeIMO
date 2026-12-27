@@ -231,4 +231,11 @@ public partial class Word {
         Assert.Equal(strike.Top, strikes[0].Bottom, .02D);
         Assert.Equal(strike.Bottom, strikes[1].Top, .02D);
     }
+
+    [Fact]
+    public void SaveAsPdf_UnderlinesAPositionalTab() {
+        var rule = Assert.Single(ReadTextRules("<w:u w:val=\"single\"/>", "<w:ptab w:relativeTo=\"margin\" w:alignment=\"center\" w:leader=\"none\"/><w:t>Text</w:t>"));
+
+        Assert.Equal(72D, rule.Left, .2D);
+    }
 }
