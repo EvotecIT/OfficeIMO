@@ -831,10 +831,12 @@ public static partial class ExcelHtmlConverterExtensions {
     // Objects are not marked as image layers, so importing the page does not turn them into pictures.
     private static void AppendObjectInventory(StringBuilder body, ExcelSheet sheet, ExportedRowWindow? rowWindow) {
         bool open = false;
+        long remainingBytes = ExcelImageExportOptions.DefaultMaxTotalSourceImageBytes;
         foreach (ExcelObjectPreview preview in sheet.GetObjectPreviews()) {
             if (rowWindow is { } window && !window.ContainsRow(preview.RowIndex)
-                || !preview.TryReadBytes(ExcelImageExportOptions.DefaultMaxTotalSourceImageBytes, out byte[] bytes)
-                || !OfficeSvgImageRenderer.TryCreateDataUri(preview.ContentType, bytes, preview.Name, null, out string source)) continue;
+                || !preview.TryReadBytes(remainingBytes, out byte[] bytes)) continue;
+            remainingBytes -= bytes.LongLength;
+            if (!OfficeSvgImageRenderer.TryCreateDataUri(preview.ContentType, bytes, preview.Name, null, out string source)) continue;
             if (!open) body.Append("<section class=\"officeimo-feature officeimo-objects\"><h3>Embedded objects</h3><ul class=\"officeimo-feature-list\">");
             open = true;
             body.Append("<li class=\"officeimo-feature-item\"><span class=\"officeimo-feature-label\">").Append(OfficeHtmlText.Escape(preview.Name))
