@@ -376,6 +376,25 @@ namespace OfficeIMO.Tests.Pdf {
         }
 
         [Theory]
+        [InlineData(0D, 2D)]
+        [InlineData(2D, 0D)]
+        [InlineData(0D, 4D, 2D)]
+        [InlineData(0D, 2D, 4D, 6D, 8D, 10D, 12D)]
+        public void WholeBlockSearchTakesEveryCopyShiftedAlongTheLine(params double[] offsets) {
+            // The narrow letters of a shifted copy end behind the block that reading keeps.
+            byte[] bytes = BuildTextContentRedactionSource(string.Concat(offsets.Select(static offset =>
+                FormattableString.Invariant($"BT /F1 12 Tf 20 Tz {72 + offset} 720 Td (secret) Tj ET "))) + "BT /F1 12 Tf 100 Tz 72 690 Td (Kept) Tj ET");
+            PdfDocument source = PdfDocument.Load(bytes);
+            Assert.Equal(new[] { "secret", "Kept" }, source.Read().Pages[0].TextBlocks.Select(static block => block.Text));
+            PdfRedactionPlan plan = source.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("secret"));
+            Assert.True(plan.IsReviewable, DescribeFindings(plan));
+
+            PdfDocument output = source.Redactions.Apply(plan).ToDocument();
+
+            Assert.Equal("Kept", output.ExtractText().Trim());
+        }
+
+        [Theory]
         [InlineData("(hidden secret words)")]
         [InlineData("<FEFF00730065006300720065007400>")]
         public void WholeBlockSearchClearsMarkedContentActualText(string value) {

@@ -96,8 +96,11 @@ internal static partial class PdfTextEditor {
             IReadOnlyList<PdfTextSpan> spans = reading.GetGlyphSpans(page.Key, search.CancellationToken);
             var visibleKeys = new HashSet<PdfContentOrderKey>(readPage.GetGlyphTextSpans(cancellationToken: search.CancellationToken)
                 .Select(static span => span.ContentOrderKey).OfType<PdfContentOrderKey>());
+            ILookup<(bool Visible, string Text), PdfTextSpan> spansByText = spans.Where(static span => !string.IsNullOrWhiteSpace(span.Text))
+                .ToLookup(span => (span.ContentOrderKey is PdfContentOrderKey key && visibleKeys.Contains(key), span.Text.Trim()));
+            ILookup<PdfContentOrderKey, PdfTextSpan> spansByKey = spans.Where(static span => span.ContentOrderKey is not null).ToLookup(static span => span.ContentOrderKey!);
             foreach (PdfRedactionBlockCandidate candidate in page) {
-                IncludeRepeatedPaint(candidate, spans, visibleKeys, budget);
+                IncludeRepeatedPaint(candidate, spansByText, spansByKey, budget);
                 // Coincident matches share a rectangle, but each layer owns its own baselines.
                 IReadOnlyList<PdfTextSpan> Owners(PdfTextSpan span) =>
                     span.ContentOrderKey is PdfContentOrderKey key && visibleKeys.Contains(key)
@@ -163,30 +166,26 @@ internal static partial class PdfTextEditor {
         return areas.AsReadOnly();
     }
 
-    // Reading keeps one copy of text painted again over itself, so the other copies join the block here.
-    private static void IncludeRepeatedPaint(PdfRedactionBlockCandidate candidate, IReadOnlyList<PdfTextSpan> spans,
-        HashSet<PdfContentOrderKey> visibleKeys, PdfRedactionSearchWorkBudget budget) {
+    // Reading keeps one copy of text painted again over itself, so the other copies join the block here. They can lie
+    // on the same baseline and, after several steps, outside the block, so only their text and distance count.
+    private static void IncludeRepeatedPaint(PdfRedactionBlockCandidate candidate, ILookup<(bool Visible, string Text), PdfTextSpan> spansByText,
+        ILookup<PdfContentOrderKey, PdfTextSpan> spansByKey, PdfRedactionSearchWorkBudget budget) {
         foreach (bool visible in new[] { true, false }) {
-            IReadOnlyList<PdfTextSpan> owners = visible ? candidate.VisibleOwners : candidate.HiddenOwners;
-            if (owners.Count == 0) continue;
-            // Each text with its distance from the owned text it repeats.
+            // Each text with its distance from the text of the block that it repeats.
             var painted = new List<(PdfTextSpan Span, double X, double Y)>();
-            var others = new List<PdfTextSpan>();
-            foreach (PdfTextSpan span in spans) {
-                if ((span.ContentOrderKey is PdfContentOrderKey key && visibleKeys.Contains(key)) != visible || string.IsNullOrWhiteSpace(span.Text)) continue;
-                PdfTextSpanBounds bounds = PdfTextSpanGeometry.GetRedactionBounds(span);
-                if (bounds.Right <= candidate.Bounds.Left || bounds.Left >= candidate.Bounds.Right ||
-                    bounds.Top <= candidate.Bounds.Bottom || bounds.Bottom >= candidate.Bounds.Top) continue;
-                budget.Charge(owners.Count);
-                bool owned = owners.Any(owner => IsOnOwnerBaseline(owner, span.X, span.Y) || IsOnOwnerBaseline(span, owner.X, owner.Y));
-                if (owned) painted.Add((span, 0D, 0D));
-                else others.Add(span);
+            var included = new HashSet<PdfTextSpan>();
+            foreach (PdfTextSpan owner in visible ? candidate.VisibleOwners : candidate.HiddenOwners) {
+                budget.Charge(1L);
+                if (owner.ContentOrderKey is not PdfContentOrderKey key) continue;
+                foreach (PdfTextSpan span in spansByKey[key]) {
+                    if (included.Add(span)) painted.Add((span, 0D, 0D));
+                }
             }
-            for (int index = 0; index < painted.Count && others.Count > 0; index++) {
-                budget.Charge(others.Count);
+            for (int index = 0; index < painted.Count; index++) {
                 (PdfTextSpan source, double offsetX, double offsetY) = painted[index];
-                foreach (PdfTextSpan copy in others.Where(other => PdfUnderstandingPipeline.IsRepeatedPaint(source, other)).ToArray()) {
-                    others.Remove(copy);
+                foreach (PdfTextSpan copy in spansByText[(visible, source.Text.Trim())]) {
+                    budget.Charge(1L);
+                    if (!PdfUnderstandingPipeline.IsRepeatedPaint(source, copy) || !included.Add(copy)) continue;
                     painted.Add((copy, offsetX + copy.X - source.X, offsetY + copy.Y - source.Y));
                 }
             }
