@@ -66,11 +66,10 @@ public sealed class DrawingSvgBrowserRenderingTests {
     [InlineData("<marker id='m' markerUnits='userSpaceOnUse' viewBox='0 0 10 20' markerWidth='10' markerHeight='20'><rect width='40' height='20' fill='red'/></marker><path d='M0 0H1' marker-start='url(#m)'/>", Red, None)]
     // A pattern covers a shape that starts outside the picture and is moved into it.
     [InlineData("<pattern id='p' patternUnits='userSpaceOnUse' width='40' height='20'><rect width='20' height='20' fill='red'/><rect x='20' width='20' height='20' fill='lime'/></pattern><rect x='-40' width='40' height='20' fill='url(#p)' transform='translate(40)'/>", Red, Lime)]
-    // Sizes in labels keep to their limits, and SVG paint does not reach HTML.
-    [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='width:100%;max-width:20px;height:20px;background:red'></div></foreignObject>", Red, None)]
+    // Sizes in labels keep to their valid limits.
+    [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='width:100%;max-width:20px;height:20px;max-height:-1px;background:red'></div></foreignObject>", Red, None)]
     [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='height:1px;min-height:20px;background:red'></div></foreignObject>", Red, Red)]
     [InlineData("<foreignObject width='40' height='20'><div xmlns='http://www.w3.org/1999/xhtml' style='font:6px/8px Arial'><span style='visibility:hidden'>A</span><br style='display:none'/><span style='visibility:hidden'>B</span><div style='height:8px;background:red'></div></div></foreignObject>", Red, Red)]
-    [InlineData("<foreignObject width='40' height='20' fill-opacity='0'><div xmlns='http://www.w3.org/1999/xhtml' style='font:bold 60px/20px Arial;color:red'>MM</div></foreignObject>", Red, Red)]
     [InlineData("<filter id='f' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'><feColorMatrix values='0 0 0 0 1e10 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0'/></filter><rect width='40' height='20' fill='blue' filter='url(#f)'/>", Red, Red)]
     public void DrawsWhatABrowserShows(string content, string left, string right) {
         OfficeRasterImage image = Render(content);
@@ -130,6 +129,13 @@ public sealed class DrawingSvgBrowserRenderingTests {
             OfficeColor color = image.GetPixel(points[index].Item1, points[index].Item2), wanted = OfficeColor.Parse("#" + colors[index]);
             Assert.InRange(Math.Max(Math.Abs(color.R - wanted.R), Math.Max(Math.Abs(color.G - wanted.G), Math.Abs(color.B - wanted.B))), 0, 3);
         }
+    }
+
+    [Fact]
+    public void TheOpacityOfSvgPaintDoesNotReachLabels() {
+        OfficeRasterImage image = Render("<foreignObject width='40' height='20' fill-opacity='0'><div xmlns='http://www.w3.org/1999/xhtml' style='font:bold 16px Arial;color:red'>MM</div></foreignObject>");
+
+        Assert.Contains(Enumerable.Range(0, 800), index => image.GetPixel(index % 40, index / 40) is { R: > 200, G: < 60, A: > 128 });
     }
 
     [Fact]

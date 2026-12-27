@@ -347,7 +347,7 @@ public static partial class OfficeSvgDrawingReader {
                 box.Height = Math.Max(0D, borderBox ? height - box.PadTop - box.PadBottom : height);
             }
             double edges = borderBox ? box.PadTop + box.PadBottom : 0D;
-            if (TryHtmlLength(Read(css, "max-height"), fontSize, 0D, out double most) && !Read(css, "max-height").EndsWith("%", StringComparison.Ordinal)) {
+            if (TryHtmlLength(Read(css, "max-height"), fontSize, 0D, out double most) && most >= 0D && !Read(css, "max-height").EndsWith("%", StringComparison.Ordinal)) {
                 box.Height = Math.Min(box.Height, Math.Max(0D, most - edges));
             }
             if (TryHtmlLength(Read(css, "min-height"), fontSize, 0D, out double minimum)) box.Height = Math.Max(box.Height, minimum - edges);
