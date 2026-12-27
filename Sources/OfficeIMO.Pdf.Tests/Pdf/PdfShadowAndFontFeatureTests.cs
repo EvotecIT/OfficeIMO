@@ -19,7 +19,7 @@ public class PdfShadowAndFontFeatureTests {
         var images = page.GetImages().ToArray();
 
         Assert.Equal(3, images.Length);
-        Assert.Single(Encoding.GetEncoding("ISO-8859-1").GetString(document.ToBytes()).Split("/SMask ").Skip(1));
+        Assert.Single(Encoding.GetEncoding("ISO-8859-1").GetString(document.ToBytes()).Split(new[] { "/SMask " }, StringSplitOptions.None).Skip(1));
         Assert.All(images, image => Assert.True(image.BoundingBox.Width > page.Width - 144D));
         Assert.Equal(3, page.GetMarkedContents().Count(content => content.IsArtifact && content.Images.Count == 1));
         Assert.Equal(3, page.GetWords().Count(word => word.Text == "Card"));
