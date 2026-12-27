@@ -109,7 +109,7 @@ public partial class WordChart {
                     BubbleSizeMode = bubbleMode,
                     RadialLayout = OfficeOpenXmlChartRadialLayout.Read(chart)
                 };
-                if (chartEx != null) result = result.WithData(OfficeChartType.Waterfall, officeData);
+                if (chartEx != null) result = OfficeOpenXmlChartExReader.AsWaterfall(result, chartEx.Root);
                 if (OfficeChartDrawingRenderer.HasUnsupportedAxisUnitBudget(result)) {
                     result = null!;
                     return Fail("The axis units produce more ticks than the shared chart renderer draws.", out failure);

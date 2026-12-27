@@ -25,6 +25,8 @@ public sealed partial class ExcelChart {
     /// <summary>The worksheet cells of a chart formula, which Excel writes as a hidden workbook name; the inner names of nested categories.</summary>
     private string? ResolveCells(string formula, bool inRows) {
         string? cells = ExcelChartUtils.TryParseSheetQualifiedRange(formula, out _, out _) ? formula : _document.GetNamedRangeText(formula, HostWorksheet);
+        // A name of the sheet itself comes without the sheet.
+        if (cells != null && HostWorksheet != null && cells.IndexOf('!') < 0) cells = ExcelChartUtils.BuildSheetQualifiedRange(HostWorksheet.Name, cells);
         if (!ExcelChartUtils.TryParseSheetQualifiedRange(cells, out string sheet, out string range) ||
             !ExcelReference.TryParse(range, out ExcelReference? address) || address is not { Start: { Row: > 0, Column: > 0 } start, End: { Row: > 0, Column: > 0 } end }) return null;
         int row = inRows ? end.Row : start.Row, column = inRows ? start.Column : end.Column;

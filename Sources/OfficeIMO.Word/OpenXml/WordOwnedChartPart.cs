@@ -106,7 +106,7 @@ internal sealed class WordOwnedChartPart : IOfficeChartPart {
         .Child(WordXml.A, "themeElements");
 
     private OfficeXmlNode MainPartRoot(string relationshipType, int namespaceId, string localName) =>
-        WordPackageView.For(_document).Main?.FirstPart(relationshipType)?.RootNamed(namespaceId, localName) ?? default;
+        _part.Package.Main?.FirstPart(relationshipType)?.RootNamed(namespaceId, localName) ?? default;
 
     public IReadOnlyList<IOfficeChartEmbeddedPackage> EmbeddedPackages(int limit) {
         var packages = new List<IOfficeChartEmbeddedPackage>();

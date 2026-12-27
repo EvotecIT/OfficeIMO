@@ -472,4 +472,20 @@ public sealed class DrawingChartPlotDetailsTests {
         OfficeDrawingText[] texts = drawing.Elements.OfType<OfficeDrawingText>().ToArray();
         Assert.Equal(above, texts.Single(text => text.Text == "C1").Y < texts.Single(text => text.Text == "0").Y);
     }
+
+    // A waterfall keeps its own columns whatever a layout asks for blanks and point colours, and explicit colours stay.
+    [Fact]
+    public void WaterfallKeepsItsColumnsAndExplicitColours() {
+        OfficeColor plum = OfficeColor.Parse("#8E4585");
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Waterfall,
+            new OfficeChartData(new[] { "A", "B", "C" }, new[] { new OfficeSeries("S", new[] { 10D, double.NaN, 5D }) { PointColors = new OfficeColor?[] { plum, null, null } } })) {
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout { ShowLegend = false, BlankDisplay = OfficeChartBlankDisplay.Zero, VaryColorsByPoint = true }
+        });
+
+        OfficeDrawingShape[] columns = drawing.Elements.OfType<OfficeDrawingShape>().Where(shape => shape.Shape.Kind == OfficeShapeKind.Rectangle).ToArray();
+        OfficeDrawingShape first = Assert.Single(columns, column => column.Shape.FillColor == plum);
+        Assert.Contains(columns, column => Math.Abs(column.Y + column.Shape.Height - first.Y) < 0.01D && Math.Abs(column.Shape.Height - first.Shape.Height / 2D) < 0.01D);
+    }
 }

@@ -294,6 +294,7 @@ public sealed class WordChartFamilyTests {
     // Word stores a picture of the chart for older versions, which stays for the kinds that are not drawn.
     [Theory]
     [InlineData(OfficeChartType.Waterfall, true)]
+    [InlineData(OfficeChartType.Waterfall, false)] // its values are not stored
     [InlineData(OfficeChartType.Funnel, false)]
     public void ChartExChart_IsDrawnInsteadOfItsFallbackWhenItIsAWaterfall(OfficeChartType kind, bool drawn) {
         using WordDocument document = WordDocument.Create();
@@ -301,6 +302,8 @@ public sealed class WordChartFamilyTests {
         byte[] saved = PackageEntries.RewriteXml(document.ToBytes(), "word/document.xml", root =>
             root.Descendants().Single(element => element.Name.LocalName == "Fallback").Add(
                 new System.Xml.Linq.XElement(root.Name.Namespace + "t", "Fallback")));
+        if (!drawn) saved = PackageEntries.RewriteXml(saved, "word/charts/chartEx1.xml", root =>
+            root.Descendants().Single(element => element.Name.LocalName == "numDim").Elements().Single(element => element.Name.LocalName == "lvl").Remove());
         using WordDocument reopened = WordDocument.Load(new MemoryStream(saved));
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(reopened.ToPdf().ToBytes());
         string text = pdf.GetPage(1).Text;

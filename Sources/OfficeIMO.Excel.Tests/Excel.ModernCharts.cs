@@ -159,6 +159,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeChartType.Waterfall, snapshot.ChartType);
             Assert.Equal(new[] { "Start", "Costs" }, snapshot.Data.Categories);
             Assert.Equal(new[] { 90D, -40D }, snapshot.Data.Series.Single().Values);
+            Assert.Equal("Amount", snapshot.Data.Series.Single().Name);
             Assert.DoesNotContain(chart.ToImage(new OfficeChartImageExportOptions()).Diagnostics, diagnostic => diagnostic.Code is OfficeDiagnosticCodes.ChartApproximation or OfficeDiagnosticCodes.UnsupportedChart);
         }
 

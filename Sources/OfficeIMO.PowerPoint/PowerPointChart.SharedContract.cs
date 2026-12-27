@@ -89,7 +89,7 @@ namespace OfficeIMO.PowerPoint {
             snapshot = PowerPointChartSnapshotMapper.ToOfficeSnapshot(powerPointSnapshot,
                 width ?? powerPointSnapshot.Width.ToPoints(), height ?? powerPointSnapshot.Height.ToPoints());
 
-            if (IsExtended) snapshot = snapshot.WithData(OfficeChartType.Waterfall, snapshot.Data);
+            if (IsExtended) snapshot = OfficeOpenXmlChartExReader.AsWaterfall(snapshot, ChartSpaceNode);
             if (!IsExtended && HasUnprojectedNativeAxisUnits(snapshot.Layout) ||
                 OfficeChartDrawingRenderer.HasUnsupportedAxisUnitBudget(snapshot)) {
                 snapshot = null!;

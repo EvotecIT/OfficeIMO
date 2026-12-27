@@ -114,6 +114,7 @@ public static partial class OfficeChartDrawingRenderer {
         var positive = new double[categoryCount];
         var negative = new double[categoryCount];
         for (int index = 0; index < stack.Count; index++) {
+            if (waterfall?.HasLines(index) == false) continue;
             OfficeSeries series = stack[index];
             double? previous = null;
             int previousCategory = 0;

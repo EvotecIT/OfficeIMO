@@ -158,6 +158,7 @@ public class PowerPointExtendedCharts {
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         Assert.Empty(snapshot.Data.Series.Single().Name);
         Assert.Equal(PowerPointImportedChartSupport.EditableAndRenderable, chart.InspectImportedContent().Support);
+        chart.UpdateData(snapshot.Data);
 
         var funnel = deck.AddSlide().AddChart(OfficeChartType.Funnel, data);
         Assert.Equal(PowerPointImportedChartSupport.EditableWithoutRendering, funnel.InspectImportedContent().Support);

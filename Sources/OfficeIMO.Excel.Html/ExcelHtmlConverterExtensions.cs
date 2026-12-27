@@ -598,7 +598,7 @@ public static partial class ExcelHtmlConverterExtensions {
             if (hasSnapshot) {
                 // A rendered chart keeps its data available without competing with the picture.
                 if (renderedChart) body.Append("<details class=\"officeimo-chart-details\"><summary>Chart data</summary>");
-                AppendChartDataTable(body, snapshot, options.Culture);
+                AppendChartDataTable(body, snapshot, chart.ChartType == OfficeChartType.Waterfall, options.Culture);
                 if (renderedChart) body.Append("</details>");
             } else {
                 diagnostics.Add(new HtmlDiagnostic(
@@ -660,7 +660,7 @@ public static partial class ExcelHtmlConverterExtensions {
         return end < 0 ? trimmed : trimmed.Substring(end + 2).TrimStart();
     }
 
-    private static void AppendChartDataTable(StringBuilder body, ExcelChartInfo snapshot, CultureInfo? culture) {
+    private static void AppendChartDataTable(StringBuilder body, ExcelChartInfo snapshot, bool waterfall, CultureInfo? culture) {
         ExcelChartData data = snapshot.SourceData;
         OfficeChartType defaultChartType = snapshot.ChartType;
         body.Append("<table class=\"officeimo-chart-data\"");
@@ -675,7 +675,8 @@ public static partial class ExcelHtmlConverterExtensions {
 
         body.Append("</tr></thead><tbody>");
         foreach (ExcelChartSeries series in data.Series) {
-            OfficeChartType chartType = series.ChartType ?? defaultChartType;
+            // A waterfall is drawn as stacked columns, but stays a waterfall in the data.
+            OfficeChartType chartType = waterfall ? OfficeChartType.Waterfall : series.ChartType ?? defaultChartType;
             body.Append("<tr");
             body.Append(" data-officeimo-chart-type=\"")
                 .Append(OfficeHtmlText.EscapeAttribute(OfficeIMO.Internal.OfficeChartTypeName.Format(chartType)))

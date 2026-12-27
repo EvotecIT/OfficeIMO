@@ -12,7 +12,8 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeChartWaterfall? stored = snapshot.Layout.PlotDetails?.Waterfall;
         if (snapshot.ChartType != OfficeChartType.Waterfall && stored == null) return snapshot;
         OfficeChartWaterfall waterfall = stored ?? new OfficeChartWaterfall();
-        OfficeChartLayout layout = snapshot.Layout;
+        // A missing value changes nothing, and the kind of a column decides its colour.
+        OfficeChartLayout layout = snapshot.Layout with { BlankDisplay = OfficeChartBlankDisplay.Gap, VaryColorsByPoint = false };
         if (HasScale(layout, horizontal: false)) {
             ReportRenderApproximation(snapshot.Name, "The value axis of a waterfall chart is drawn linear and from the bottom to the top.");
             layout = layout with { VerticalAxisLogBase = null, ReverseVerticalValueAxis = false };
@@ -36,8 +37,8 @@ public static partial class OfficeChartDrawingRenderer {
                 starts[point] = total ? 0D : level;
                 // An empty cell changes nothing. Sums that no axis can show stay finite.
                 if (!double.IsNaN(value) && !double.IsInfinity(value)) level = Math.Max(-1E300D, Math.Min(1E300D, starts[point] + value));
-                styles[point] = OfficeChartPointStyle.Inherit(GetPointStyle(current.PointStyles, point),
-                    GetWaterfallStyle(waterfall, snapshot.Style, total ? 2 : value < 0D ? 1 : 0));
+                styles[point] = OfficeChartPointStyle.Inherit(stored == null ? GetPointStyle(current, point) : GetPointStyle(current.PointStyles, point),
+                    GetWaterfallStyle(waterfall, snapshot.Style, index, total ? 2 : value < 0D ? 1 : 0));
             }
             series.Add(current.WithStackedSteps(current.Values, starts, current.Values, OfficeChartType.ColumnStacked) with { SeriesStyle = null, PointStyles = styles });
         }
@@ -49,13 +50,13 @@ public static partial class OfficeChartDrawingRenderer {
     // The axis of a waterfall always holds zero, where its first column starts.
     private static bool MayLeaveOutZero(OfficeChartLayout layout) => IsOfficeChart(layout) && layout.PlotDetails?.Waterfall == null;
 
-    private static OfficeChartPointStyle GetWaterfallStyle(OfficeChartWaterfall waterfall, OfficeChartStyle style, int kind) =>
-        waterfall.Styles?[kind] ?? new OfficeChartPointStyle(GetSeriesColor(style, kind));
+    private static OfficeChartPointStyle GetWaterfallStyle(OfficeChartWaterfall waterfall, OfficeChartStyle style, int series, int kind) =>
+        waterfall.Styles is { } styles && series * 3 + kind < styles.Count ? styles[series * 3 + kind] : new OfficeChartPointStyle(GetSeriesColor(style, kind));
 
     /// <summary>The legend of a waterfall chart names the kinds of its columns, also those it does not have.</summary>
     private static IReadOnlyList<OfficeSeries>? GetWaterfallLegend(OfficeChartSnapshot snapshot) =>
         snapshot.Layout.PlotDetails?.Waterfall is not { } waterfall ? null : WaterfallLegendNames.Select((name, kind) => {
-            OfficeChartPointStyle style = GetWaterfallStyle(waterfall, snapshot.Style, kind);
+            OfficeChartPointStyle style = GetWaterfallStyle(waterfall, snapshot.Style, 0, kind);
             return new OfficeSeries(name, new[] { 0D }) {
                 Color = style.FillColor, SeriesStyle = style, ShowInLegend = true, ChartType = OfficeChartType.ColumnClustered
             };

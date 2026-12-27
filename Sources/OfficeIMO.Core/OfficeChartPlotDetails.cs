@@ -191,8 +191,11 @@ internal sealed record OfficeChartSecondPlot(bool Bars, OfficeChartSecondPlotSpl
 internal sealed record OfficeChartUpDownBars(int GapWidthPercent, OfficeChartPointStyle Up, OfficeChartPointStyle Down);
 
 /// <summary>The columns of a waterfall chart: which points are totals, for each series, and the look of increases, decreases and totals.</summary>
-internal sealed record OfficeChartWaterfall(IReadOnlyList<IReadOnlyCollection<int>>? Totals = null, IReadOnlyList<OfficeChartPointStyle>? Styles = null) {
+internal sealed record OfficeChartWaterfall(IReadOnlyList<IReadOnlyCollection<int>>? Totals = null, IReadOnlyList<OfficeChartPointStyle>? Styles = null, IReadOnlyList<bool>? Lines = null) {
     internal bool IsTotal(int series, int point) => Totals != null && series < Totals.Count && Totals[series].Contains(point);
+
+    /// <summary>Whether a series has connector lines.</summary>
+    internal bool HasLines(int series) => Lines == null || series >= Lines.Count || Lines[series];
 }
 
 /// <summary>Chart-wide native plot details that only the readers set and only the static renderer draws.</summary>
