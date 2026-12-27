@@ -102,12 +102,12 @@ public sealed partial class VisioRichTextBulletTests {
     }
 
     [Fact]
-    public void LabelAndBodyShrinkTogetherInsideASmallNativeFrame() {
-        var page = Synthetic(false, "<Bullet>1</Bullet><BulletStr>*</BulletStr><BulletFontSize>0.5</BulletFontSize>", height: .3, body: "FIRST").Pages[0];
+    public void LabelAndBodyKeepTheirSizesInsideASmallNativeFrame() {
+        var page = Synthetic(false, "<Bullet>1</Bullet><BulletStr>*</BulletStr><BulletFontSize>0.25</BulletFontSize>", height: .3, body: "FIRST").Pages[0];
         var text = PaintedText(page);
         Assert.Equal(new[] { "*", "FIRST" }, text.Select(t => t.Value));
-        Assert.InRange(Number(text[0], "font-size"), 4, 24);
-        Assert.InRange(Number(text[0], "font-size") / Number(text[1], "font-size"), 2.99, 3.01);
+        Assert.Equal(24, Number(text[0], "font-size"), 3);
+        Assert.InRange(Number(text[0], "font-size") / Number(text[1], "font-size"), 1.49, 1.51);
         Assert.InRange(Number(text[1], "x") - Number(text[0], "x"), 23.99, 24.01);
     }
 

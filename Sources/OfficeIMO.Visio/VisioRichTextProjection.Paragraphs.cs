@@ -41,7 +41,7 @@ internal sealed partial class VisioRichTextProjection {
                     cancellationToken.ThrowIfCancellationRequested();
                     int end = normalized.IndexOf('\n', start);
                     int length = (end < 0 ? normalized.Length : end) - start;
-                    if (length > 0 && !AddRun(normalized.Substring(start, length))) return null;
+                    foreach (string part in SplitAfterHyphens(normalized.Substring(start, length))) if (!AddRun(part)) return null;
                     if (end < 0) break;
                     if (!FinishParagraph()) return null;
                     start = end + 1;
@@ -56,7 +56,7 @@ internal sealed partial class VisioRichTextProjection {
             if (runs.Count >= OfficeTextLayoutEngine.MaximumLayoutTextRuns) return false;
             XElement row = fallbackCharacter;
             if (characters.Count > 0 && !characters.TryGetValue(characterIndex, out row!)) return false;
-            OfficeRichTextRun run = CreateRun(value, row, document, style, scale, defaultSize);
+            OfficeRichTextRun run = CreateRun(value.Replace('\u2028', '\n'), row, document, style, scale, defaultSize);
             if (run.Text.Length > OfficeTextLayoutEngine.MaximumLayoutTextCharacters - projectedCharacters) return false;
             projectedCharacters += run.Text.Length;
             runs.Add(run); paragraphRuns.Add(run);
@@ -78,6 +78,17 @@ internal sealed partial class VisioRichTextProjection {
             paragraphs.Add(paragraph); paragraphRuns.Clear();
             return true;
         }
+    }
+
+    /// <summary>A line can break after a hyphen inside a word, and the shared layout breaks words where a run ends.</summary>
+    private static IEnumerable<string> SplitAfterHyphens(string text) {
+        int start = 0;
+        for (int i = 1; i + 1 < text.Length; i++) {
+            if (text[i] != '-' || !char.IsLetter(text[i - 1]) || !char.IsLetter(text[i + 1])) continue;
+            yield return text.Substring(start, i + 1 - start);
+            start = i + 1;
+        }
+        if (start < text.Length) yield return text.Substring(start);
     }
 
     private static OfficeRichTextParagraph? CreateParagraph(IReadOnlyList<OfficeRichTextRun> runs,
@@ -107,10 +118,18 @@ internal sealed partial class VisioRichTextProjection {
         if (!TryParagraphLabel(row, runs[0], document, scale, left + first, remainingCharacters, out OfficeTextParagraphLabel? label)) return null;
         OfficeLineSpacing? lineSpacing = height is double exact ? OfficeLineSpacing.Exact(OfficeLength.Points(exact))
             : factor is double multiple ? OfficeLineSpacing.Multiple(multiple) : null;
-        if (label == null) return new OfficeRichTextParagraph(runs, alignment, lineSpacing, margins, indent);
+        if (label == null) return KeepSpaces(new OfficeRichTextParagraph(runs, alignment, lineSpacing, margins, indent) { KeepsStyledWords = true }, scale);
         if (runs.Count >= OfficeTextLayoutEngine.MaximumLayoutTextRuns) return null;
-        return new OfficeRichTextParagraph(runs, label, alignment, lineSpacing, margins, indent);
+        return KeepSpaces(new OfficeRichTextParagraph(runs, label, alignment, lineSpacing, margins, indent) { KeepsStyledWords = true }, scale);
     }
+
+    /// <summary>
+    /// Spaces at the start of a line indent it in Visio, and tabs advance to stops half an inch apart. The shared layout
+    /// drops the former and expands the latter unless a paragraph has tab stops.
+    /// </summary>
+    private static OfficeRichTextParagraph KeepSpaces(OfficeRichTextParagraph paragraph, double scale) =>
+        paragraph.Runs.Any(run => run.Text.Length > 0 && (run.Text[0] == ' ' || run.Text.IndexOf('\t') >= 0 || run.Text.IndexOf("\n ", StringComparison.Ordinal) >= 0))
+            ? paragraph.WithTabStops(new OfficeTextTabStops(Array.Empty<OfficeTextTabStop>(), .5D * scale).WithParagraphAlignment()) : paragraph;
 
     private static double ParagraphLength(XElement row, string name, double scale) =>
         TryParagraphNumber(row, name, out double value) ? value * scale : 0D;

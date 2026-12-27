@@ -32,6 +32,7 @@ namespace OfficeIMO.Visio {
             VisioFontWireCodec? fontWire = documentXml.Root == null ? null : VisioFontWireCodec.ReadDocument(documentXml.Root);
             if (documentXml.Root != null) fontWire!.DecodeCells(documentXml.Root, VisioNativeCellMetadata.Read(documentXml.Root.Elements()));
             var textBackgroundColors = ReadTextBackgroundPalette(documentXml.Root?.Element(XName.Get("Colors", VisioNamespace))?.Elements() ?? Enumerable.Empty<XElement>());
+            var inheritedGeometry = new VisioInheritedGeometryBudget();
             var paintStyles = new VisioNativePaintStyleResolver(documentXml.Root);
             if (documentXml.Root is XElement documentRoot) {
                 PreserveDocumentMetadata(document, documentRoot, faceNamesById, cancellationToken);
@@ -664,7 +665,7 @@ namespace OfficeIMO.Visio {
                     // preserved native XML instead of silently discarding its target.
                     if (ids.fromId != null && !shapeMap.TryGetValue(ids.fromId, out fromShape) ||
                         ids.toId != null && !shapeMap.TryGetValue(ids.toId, out toShape)) continue;
-                    VisioConnector? connector = LoadConnector(connectorElement, vNs, masters, faceNamesById, page, fromShape, toShape, ids.fromCell, ids.toCell, textBackgroundColors, paintStyles);
+                    VisioConnector? connector = LoadConnector(connectorElement, vNs, masters, faceNamesById, page, fromShape, toShape, ids.fromCell, ids.toCell, textBackgroundColors, inheritedGeometry, paintStyles);
                     if (connector == null) continue;
                     theme.Apply(connector);
                     connector.NativeCellMetadata = VisioNativeCellMetadata.Bind(connectorElement, VisioNativeCellMetadata.PageScope(pageId), nativeCells);

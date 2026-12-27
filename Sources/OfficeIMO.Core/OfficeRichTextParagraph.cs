@@ -12,6 +12,8 @@ public sealed class OfficeRichTextParagraph {
     internal bool KeepsFractionalAdvances { get; set; }
     // Native source layout uses the first setting in each qualified font/line context.
     internal bool UsesPublisherKerningContext { get; set; }
+    // A style change inside a word is not a place to wrap, unless the run before it ends with a hyphen.
+    internal bool KeepsStyledWords { get; set; }
     // A native region has already selected these exclusive source endpoints.
     // Reflowing its shortened last word could change that selection.
     internal OfficeRichTextFlowPlan? NativeFlowPlan { get; set; }
@@ -118,6 +120,7 @@ public sealed class OfficeRichTextParagraph {
         copy.UsesPublisherFontMetrics = UsesPublisherFontMetrics;
         copy.KeepsFractionalAdvances = KeepsFractionalAdvances;
         copy.UsesPublisherKerningContext = UsesPublisherKerningContext;
+        copy.KeepsStyledWords = KeepsStyledWords;
         copy.NativeFlowPlan = ReferenceEquals(tabStops, TabStops) ? NativeFlowPlan : null;
         return copy;
     }
