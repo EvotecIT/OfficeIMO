@@ -272,11 +272,13 @@ public sealed class VisioPageAppearanceTests {
 
     [Fact]
     public void CurveThatLeavesAHollowArrowheadAndReturnsStaysVisible() {
-        XElement svg = Render(Open($"<Shape ID='1' Type='Shape'>{Frame}<Cell N='BeginArrow' V='41'/><Section N='Geometry' IX='0'><Row T='MoveTo' IX='1'><Cell N='X' V='0'/><Cell N='Y' V='0'/></Row>" +
+        XElement svg = Render(Open($"<Shape ID='1' Type='Shape'>{Frame}<Cell N='LineWeight' V='0.01'/><Cell N='BeginArrow' V='41'/><Cell N='BeginArrowSize' V='2'/><Section N='Geometry' IX='0'><Row T='MoveTo' IX='1'><Cell N='X' V='0'/><Cell N='Y' V='0'/></Row>" +
             "<Row T='RelCubBezTo' IX='2'><Cell N='X' V='0.01'/><Cell N='Y' V='0'/><Cell N='A' V='0'/><Cell N='B' V='0.3'/><Cell N='C' V='0.01'/><Cell N='D' V='0.3'/></Row>" +
             "<Row T='LineTo' IX='3'><Cell N='X' V='2'/><Cell N='Y' V='0'/></Row></Section></Shape>"));
 
-        Assert.Contains(svg.Descendants(Svg + "path"), path => path.Attribute("data-officeimo-connector-arrow") == null && ((string?)path.Attribute("d"))?.Contains('C') == true);
+        // The line comes before its arrowhead, which is a circle.
+        XElement line = svg.Descendants(Svg + "path").First(path => path.Attribute("stroke") is { Value: not "none" });
+        Assert.Contains("C", (string)line.Attribute("d")!, StringComparison.Ordinal);
     }
 
     [Fact]
