@@ -277,7 +277,7 @@ namespace OfficeIMO.Visio {
         private static void DrawConnector(RasterCanvas canvas, VisioPage page, VisioConnector connector, VisioRasterRenderSettings options, VisioRenderLabelLayout? labelLayout, VisioNativeTextStyleResolver textStyles) {
             List<(double X, double Y)> pagePoints = GetConnectorPoints(connector);
             bool visibleLine = VisioConnectorGeometry.HasVisibleLine(connector);
-            List<VisioShapeGeometryPath> outlines = VisioLineRendering.GetOutlines(connector, canvas.Projection.DrawingToPhysical, out List<VisioArrowOutline> arrows, out _);
+            List<VisioShapeGeometryPath> outlines = VisioLineRendering.GetOutlines(connector, canvas.Projection.DrawingToPhysical, options.InheritedGeometry, out List<VisioArrowOutline> arrows, out _);
             (double X, double Y) Map((double X, double Y) point) => ToRaster(page, point.X, point.Y, canvas.Projection);
             if (VisioShadowOutlines.Create(connector, outlines, arrows) is { } shadow)
                 DrawShadow(canvas, shadow, Map, VisioLineRendering.Center(outlines) is { } center ? Map(center) : default);

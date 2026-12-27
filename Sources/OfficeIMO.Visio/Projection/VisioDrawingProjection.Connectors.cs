@@ -36,7 +36,7 @@ internal sealed partial class VisioDrawingProjection {
 
     private void ProjectConnectorOutlines(OfficeDrawing drawing, VisioConnector connector, VisioRenderProjection projection,
         double weight, string location) {
-        List<VisioShapeGeometryPath> paths = VisioLineRendering.GetOutlines(connector, projection.DrawingToPhysical, out List<VisioArrowOutline> arrows, out bool native);
+        List<VisioShapeGeometryPath> paths = VisioLineRendering.GetOutlines(connector, projection.DrawingToPhysical, _inheritedGeometry, out List<VisioArrowOutline> arrows, out bool native);
         if (!native && connector.NativeGeometry?.AppliesTo(connector) == true)
             _report.Add("VISIO_DRAWING_CONNECTOR_GEOMETRY", "Cached endpoints replace native connector geometry that the shared geometry owner cannot project.", OfficeConversionLossKind.Approximation, location);
         if (paths.Any(path => path.HasFlattenedCurves))
