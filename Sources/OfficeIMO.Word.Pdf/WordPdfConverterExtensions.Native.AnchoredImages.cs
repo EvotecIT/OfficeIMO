@@ -90,6 +90,34 @@ public static partial class WordPdfConverterExtensions {
         }
     }
 
+    /// <summary>
+    /// The same content with its text. A header or footer with page fields draws their values for the page and not the stored
+    /// results, and holds what its projection keeps.
+    /// </summary>
+    private static IEnumerable<(OfficeXmlNode Element, string Text, bool AfterAnchor)> EnumerateNativeAnchorLineContent(WordDocument document, OfficeXmlNode drawing) {
+        OfficeXmlNode paragraph = drawing.Ancestor(WordXml.W, "p");
+        var projected = new List<(OfficeXmlNode Run, string Text, bool IsField, OfficeXmlNode SourceChild, PdfCore.PdfPageNumberStyle? FieldStyle)>();
+        if (NativeRunningContentScope.Value is { } context && paragraph.Exists &&
+            TryBuildNativeHeaderFooterParagraphText(document.ParagraphView(paragraph), out _, out _, projected)) {
+            bool after = false;
+            foreach (var item in projected) {
+                OfficeXmlNode child = item.SourceChild;
+                if (item.IsField) yield return (child, FormatNativeRunningPageTokens(item.Text, context, item.FieldStyle), after);
+                else if (child.IsW("t") || child.IsW("tab") || child.IsW("ptab")) yield return (child, item.Text, after);
+                else if (child.IsW("br")) {
+                    if (IsNativeLineBreak(child)) yield return (child, string.Empty, after);
+                } else if (child == drawing || drawing.Ancestors().Contains(child)) after = true;
+                else if (child.HasDescendant(WordXml.Wp, "inline")) yield return (child, string.Empty, after);
+            }
+            yield break;
+        }
+        foreach ((OfficeXmlNode element, bool afterAnchor) in EnumerateNativeLineContent(document, drawing)) {
+            string text = element.IsW("t") || element.IsW("delText") ? element.InnerText : string.Empty;
+            if (element.IsW("sym")) TryMapNativeSymbol(element, out text);
+            yield return (element, text, afterAnchor);
+        }
+    }
+
     private static bool IsNativeLineBreak(OfficeXmlNode element) =>
         element.IsW("cr") || element.IsW("br") && element.WAttr("type") is null or "textWrapping";
 
@@ -101,9 +129,7 @@ public static partial class WordPdfConverterExtensions {
     private static int GetNativeAnchorLineCharacter(WordDocument document, OfficeXmlNode drawing) {
         int character = 0;
         bool separated = false, startsLine = false;
-        foreach ((OfficeXmlNode element, bool afterAnchor) in EnumerateNativeLineContent(document, drawing)) {
-            string text = element.IsW("t") || element.IsW("delText") ? element.InnerText : string.Empty;
-            if (element.IsW("sym")) TryMapNativeSymbol(element, out text);
+        foreach ((OfficeXmlNode element, string text, bool afterAnchor) in EnumerateNativeAnchorLineContent(document, drawing)) {
             bool space = element.IsW("tab") || element.IsW("ptab");
             if (afterAnchor) return startsLine || separated && !space && !(text.Length > 0 && char.IsWhiteSpace(text[0])) ? character + 1 : character;
             if (space) separated = true;

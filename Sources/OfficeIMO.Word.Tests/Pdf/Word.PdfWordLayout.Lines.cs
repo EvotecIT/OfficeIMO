@@ -512,6 +512,19 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.InRange(RedPath(pdf).GetBoundingRectangle()!.Value.Top - Baseline(pdf, beside), 5D, 19D);
     }
 
+    // The anchor in a header comes after the page number the page shows, whose stored result has another length.
+    [Theory]
+    [InlineData("1")]
+    [InlineData("99999999")]
+    public void SaveAsPdf_LineRelativeShapeInAHeaderStandsBesideItsLineAfterAPageField(string stored) {
+        string header = "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"400\" w:lineRule=\"exact\"/></w:pPr>" +
+            "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText>PAGE</w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>" +
+            "<w:r><w:t>" + stored + "</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>" +
+            "<w:r><w:t>A</w:t>" + LineRelativeRectangle() + "</w:r><w:r><w:br/><w:t>NEXT</w:t></w:r></w:p>";
+        using PdfPigDocument pdf = Render("<w:p/>", header, "<w:p/>");
+        Assert.InRange(RedPath(pdf).GetBoundingRectangle()!.Value.Top - Baseline(pdf, "1A"), 5D, 19D);
+    }
+
     // An optional hyphen inside a line takes no room there, so the picture after it still stands on the first line.
     [Fact]
     public void SaveAsPdf_WrappedPictureAfterAnOptionalHyphenStaysOnTheFirstLine() {
