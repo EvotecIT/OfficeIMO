@@ -14,9 +14,12 @@ internal static class OfficeSvgTransformParser {
     /// <summary>Reads a transform attribute, whose numbers have no units.</summary>
     internal static bool TryParse(string? value, out OfficeTransform transform) => TryParse(value, css: false, out transform, out _);
 
-    /// <summary>Reads a transform attribute, or the CSS property, whose lengths and angles need a unit unless they are zero.</summary>
-    internal static bool TryParse(string? value, bool css, out OfficeTransform transform, out bool invalidUnit) {
-        invalidUnit = false;
+    /// <summary>
+    /// Reads a transform attribute, or the CSS property, whose lengths and angles need a unit unless they are zero and
+    /// whose arguments need commas. Browsers ignore a transform that breaks these rules.
+    /// </summary>
+    internal static bool TryParse(string? value, bool css, out OfficeTransform transform, out bool ignored) {
+        ignored = false;
         transform = OfficeTransform.Identity;
         if (string.IsNullOrWhiteSpace(value)) return true;
         int index = 0;
@@ -34,9 +37,9 @@ internal static class OfficeSvgTransformParser {
             int argumentsStart = index;
             int close = value.IndexOf(')', index);
             if (close < 0) return false;
-            if (!TryParseNumbers(value, argumentsStart, close, 6, out IReadOnlyList<double> arguments, out IReadOnlyList<Unit> units)) return false;
-            if (!HasValidUnits(name, arguments, units, css)) {
-                invalidUnit = true;
+            if (!TryParseNumbers(value, argumentsStart, close, 6, out IReadOnlyList<double> arguments, out IReadOnlyList<Unit> units, out bool commas)) return false;
+            if (!HasValidUnits(name, arguments, units, css) || css && !commas) {
+                ignored = true;
                 transform = OfficeTransform.Identity;
                 return false;
             }
@@ -121,7 +124,8 @@ internal static class OfficeSvgTransformParser {
     }
 
     private static bool TryParseNumbers(string value, int startIndex, int endIndex, int maximumNumbers,
-        out IReadOnlyList<double> numbers, out IReadOnlyList<Unit> units) {
+        out IReadOnlyList<double> numbers, out IReadOnlyList<Unit> units, out bool commas) {
+        commas = true;
         var result = new List<double>(maximumNumbers);
         numbers = result;
         var kinds = new List<Unit>(maximumNumbers);
@@ -172,6 +176,8 @@ internal static class OfficeSvgTransformParser {
                 if (index >= endIndex || value[index] == ',') return false;
             } else if (!hasWhitespace && value[index] is not ('-' or '+' or '.')) {
                 return false;
+            } else {
+                commas = false;
             }
         }
         return result.Count > 0;

@@ -76,6 +76,10 @@ public static partial class OfficeSvgDrawingReader {
         if (shape.Shape.Kind == OfficeShapeKind.Path)
             path = OfficeClipPath.Path(CloseSvgClipContours(shape.Shape.PathCommands), shape.Shape.FillRule);
         else if (!TryCreateShapeClipPath(shape.Shape, out path)) return false;
+        return TryTransformSvgClip(ref path, ref x, ref y, transform);
+    }
+
+    private static bool TryTransformSvgClip(ref OfficeClipPath? path, ref double x, ref double y, OfficeTransform transform) {
         if (transform == OfficeTransform.Identity) return true;
         IEnumerable<OfficePathCommand> source;
         if (path!.Kind == OfficeClipPathKind.Path) source = path.Commands;
@@ -85,7 +89,7 @@ public static partial class OfficeSvgDrawingReader {
             source = points.Select((point, index) => index == 0 ? OfficePathCommand.MoveTo(point) : OfficePathCommand.LineTo(point))
                 .Concat(new[] { OfficePathCommand.Close() });
         }
-        OfficeTransform coordinates = OfficeTransform.Translate(shape.X, shape.Y).Then(transform);
+        OfficeTransform coordinates = OfficeTransform.Translate(x, y).Then(transform);
         var commands = new List<OfficePathCommand>();
         double left = double.PositiveInfinity, top = double.PositiveInfinity;
         double right = double.NegativeInfinity, bottom = double.NegativeInfinity;
@@ -106,7 +110,7 @@ public static partial class OfficeSvgDrawingReader {
         if (double.IsNaN(left) || double.IsInfinity(left) || double.IsNaN(top) || double.IsInfinity(top) ||
             right <= left || bottom <= top) return false;
         for (int index = 0; index < commands.Count; index++) commands[index] = commands[index].Translate(left, top);
-        path = OfficeClipPath.Path(commands, shape.Shape.FillRule);
+        path = OfficeClipPath.Path(commands, path.FillRule);
         x = left;
         y = top;
         return true;

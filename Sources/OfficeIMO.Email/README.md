@@ -27,6 +27,9 @@ $message.Subject
 $message | Save-OfficeEmail -Path .\message.eml
 ```
 
+Coming from MimeKit, MsgReader or XstReader? The [switching guide](https://officeimo.com/comparisons/officeimo-email-vs-mimekit/)
+maps the common calls. The support matrix starts with the [known gaps](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.email-support-matrix.md#known-gaps).
+
 ## Common tasks
 
 - [Open a message](#open-a-message) or [a file of any kind](#open-a-file-of-any-kind)

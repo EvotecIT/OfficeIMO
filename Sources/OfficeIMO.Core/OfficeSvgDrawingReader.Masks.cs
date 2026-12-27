@@ -92,6 +92,7 @@ public static partial class OfficeSvgDrawingReader {
                 : OfficeSoftMaskMode.Luminosity;
             return new OfficeDrawingSoftMask(maskDrawing, mode);
         } finally {
+            if (mask != null) references.UseContentViewport(mask, null);
             references.Exit(maskId);
         }
     }

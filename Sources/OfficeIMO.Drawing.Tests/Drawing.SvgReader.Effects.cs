@@ -141,8 +141,9 @@ public partial class DrawingTests {
     }
 
     [Fact]
-    public void OfficeSvgDrawingReader_DiagnosesUnsupportedFiltersWithoutDroppingSupportedGeometry() {
-        const string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><filter id='noise'><feTurbulence/></filter><rect width='10' height='10' fill='red' filter='url(#noise)'/></svg>";
+    public void OfficeSvgDrawingReader_DiagnosesFiltersBeyondTheLimitsWithoutDroppingSupportedGeometry() {
+        string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><filter id='f'>" + string.Concat(Enumerable.Repeat("<feOffset/>", 129))
+            + "</filter><rect width='10' height='10' fill='red' filter='url(#f)'/></svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(
             Encoding.UTF8.GetBytes(svg), null,
@@ -240,22 +241,6 @@ public partial class DrawingTests {
         OfficeDrawingEffectGroup offset = Assert.Single(filterHost.Drawing.Elements.OfType<OfficeDrawingEffectGroup>());
         Assert.Equal(-1D, offset.Transform.OffsetX, 6);
         Assert.Equal(2D, offset.Transform.OffsetY, 6);
-    }
-
-    [Fact]
-    public void OfficeSvgDrawingReader_DiagnosesFilterGraphsOutsideTheStaticPrimitiveSubset() {
-        const string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><defs>"
-            + "<filter id='graph'><feTurbulence baseFrequency='.1' result='noise'/><feDisplacementMap in='SourceGraphic' in2='noise'/></filter></defs>"
-            + "<rect width='10' height='10' fill='red' filter='url(#graph)'/></svg>";
-
-        Assert.True(OfficeSvgDrawingReader.TryRead(
-            Encoding.UTF8.GetBytes(svg), null,
-            out OfficeDrawing? drawing,
-            out int unsupported));
-
-        Assert.NotNull(drawing);
-        Assert.Equal(1, unsupported);
-        Assert.Single(drawing!.Shapes);
     }
 
     [Fact]

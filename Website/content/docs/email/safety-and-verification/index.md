@@ -17,14 +17,14 @@ search_terms:
   - email migration check
 related:
   - /docs/email/mailbox-stores/
-verified: 2026-11-14
+verified: 2026-12-27
 ---
 
 Treat saved email as untrusted input. `EmailLoadOptions` sets limits before decoded content is kept, and every read returns structured diagnostics for malformed input, exceeded limits, and conversions that would lose data.
 
 ## Set input limits and read diagnostics
 
-Reader options cover source and header sizes, MIME part count and depth, attachment sizes, embedded-message depth, compound-file entries, MAPI property counts, and TNEF attributes. Set `includeAttachmentContent: false` when only metadata is needed.
+Reader options cover source and header sizes, MIME part count and depth, attachment sizes, embedded-message depth, compound-file entries, MAPI property counts, and TNEF attributes. Set `IncludeAttachmentContent = false` when only metadata is needed.
 
 ### C#
 
@@ -83,6 +83,8 @@ The default `Migration` profile ignores store identity and serialization details
 The reader detects clear-signed and opaque S/MIME and signed or encrypted OpenPGP/MIME. An unchanged protected message can be saved in its source format from its original bytes. Editing it, or converting it to another format, is blocked by default because regenerating it would break the signature.
 
 S/MIME signing, encryption, verification, and decryption need explicit certificate, trust, revocation, and recipient choices through a security provider you supply. Verification and decryption do not change the original document; processed content is returned separately.
+
+OpenPGP messages can be verified and decrypted with keys you supply, but not signed or encrypted. DKIM and ARC signatures can be verified over the original bytes, with the public keys you look up in DNS; they cannot be created. The [known gaps](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.email-support-matrix.md#known-gaps) list what is missing or untested.
 
 ## Verify a store migration
 

@@ -71,8 +71,8 @@ public static partial class OfficeSvgDrawingReader {
         }
 
         internal double Apply(ref SvgTextCursor cursor, double viewX, double viewY) {
-            bool hasX = TryResolve(_x, static current => current._x, out double x);
-            bool hasY = TryResolve(_y, static current => current._y, out double y);
+            bool hasX = TryResolve(_x, static current => current._x, out double x) && !cursor.IgnoresX;
+            bool hasY = TryResolve(_y, static current => current._y, out double y) && !cursor.IgnoresY;
             if (hasX || hasY) {
                 if (cursor.HasText) cursor.Chunk++;
             }
