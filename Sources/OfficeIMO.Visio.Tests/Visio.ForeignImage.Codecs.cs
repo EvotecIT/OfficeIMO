@@ -57,6 +57,33 @@ public partial class VisioForeignImageRenderingTests {
         Assert.DoesNotContain(result.Diagnostics, d => d.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
     }
 
+    [Fact]
+    public void MetafilePreviewOfAnEmbeddedObjectIsDrawnAsVectors() {
+        // A red rectangle on a 100 by 50 canvas.
+        short[] records = {
+            1, 9, 0x0300, 35, 0, 1, 7, 0, 0,
+            5, 0, 0x020C, 50, 100,
+            7, 0, 0x02FC, 0, 0x00FF, 0, 0,
+            4, 0, 0x012D, 0,
+            7, 0, 0x041B, 40, 90, 10, 10,
+            3, 0, 0
+        };
+        byte[] wmf = records.SelectMany(BitConverter.GetBytes).ToArray();
+        var document = WithImage(wmf, "Metafile");
+        var shape = document.Pages[0].AllShapes().Single(candidate => candidate.ForeignResources.Count == 1);
+        var picture = shape.ForeignResources[0];
+        shape.PreservedShapeChildren.Select(entry => entry.RawElement).Single(element => element?.Name.LocalName == "ForeignData")!.SetAttributeValue("ForeignType", "Object");
+        shape.ForeignResources[0] = new VisioForeignResource {
+            RelationshipId = picture.RelationshipId, Bytes = new byte[] { 0x50, 0x4B, 5, 6 }, Extension = ".xlsx", Preview = picture,
+            RelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/package"
+        };
+
+        var result = document.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg, Content = VisioImageContent.All & ~VisioImageContent.ShapeText });
+
+        Assert.DoesNotContain(result.Diagnostics, d => d.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
+        Assert.Contains("data:image/svg+xml", System.Text.Encoding.UTF8.GetString(result.Bytes));
+    }
+
     private static OfficeIMO.Visio.VisioDocument WithImage(byte[] bytes, string type = "Bitmap") {
         using var input = Fixture(); var xml = XDocument.Load(input);
         var foreign = xml.Descendants(Ns + "ForeignData").Single();

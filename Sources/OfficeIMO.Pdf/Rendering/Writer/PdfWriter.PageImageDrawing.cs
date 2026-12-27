@@ -60,8 +60,9 @@ internal static partial class PdfWriter {
             if (img.SvgForm != null) {
                 content.XObject(img.SvgForm.ResourceName);
             } else {
-                sb.Append(img.SvgContent);
-                if (img.SvgContent!.Length > 0 && img.SvgContent[img.SvgContent.Length - 1] != '\n') sb.Append('\n');
+                string svgContent = img.SvgImages == null ? img.SvgContent! : ReplaceInlineImageDrawTokens(img.SvgContent!, img.SvgImages);
+                sb.Append(svgContent);
+                if (svgContent.Length > 0 && svgContent[svgContent.Length - 1] != '\n') sb.Append('\n');
             }
             content.RestoreState();
         } else {

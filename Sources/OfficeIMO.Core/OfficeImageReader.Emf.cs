@@ -5,7 +5,6 @@ namespace OfficeIMO;
 public static partial class OfficeImageReader {
     private const int EmfHeaderMinimumSizeBytes = 88;
     private const int EmfRecordHeaderSizeBytes = 8;
-    private const int EmfEofMinimumSizeBytes = 20;
 
     private static bool TryReadEmf(byte[] data, out OfficeImageInfo info) {
         info = new OfficeImageInfo(OfficeImageFormat.Unknown, 0, 0);
@@ -16,16 +15,12 @@ public static partial class OfficeImageReader {
         int recordType = ReadInt32LittleEndian(data, 0);
         int headerSize = ReadInt32LittleEndian(data, 4);
         int signature = ReadInt32LittleEndian(data, 40);
-        uint declaredBytes = ReadUInt32LittleEndian(data, 48);
-        uint declaredRecords = ReadUInt32LittleEndian(data, 52);
         if (recordType != 1 ||
             headerSize < EmfHeaderMinimumSizeBytes ||
             (headerSize & 3) != 0 ||
             headerSize > data.Length ||
             signature != 0x464D4520 ||
-            declaredBytes != data.LongLength ||
-            declaredRecords < 2 ||
-            !HasValidEmfRecordStream(data, headerSize, declaredRecords)) {
+            !HasEmfRecord(data, headerSize)) {
             return false;
         }
 
@@ -62,39 +57,11 @@ public static partial class OfficeImageReader {
         return width > 0 && height > 0;
     }
 
-    private static bool HasValidEmfRecordStream(byte[] data, int headerSize, uint declaredRecords) {
-        int recordOffset = headerSize;
-        uint recordCount = 1;
-        while (recordOffset < data.Length) {
-            if (data.Length - recordOffset < EmfRecordHeaderSizeBytes) {
-                return false;
-            }
-
-            int recordType = ReadInt32LittleEndian(data, recordOffset);
-            uint recordSize = ReadUInt32LittleEndian(data, recordOffset + 4);
-            long recordEnd = (long)recordOffset + recordSize;
-            if (recordType <= 0 ||
-                recordSize < EmfRecordHeaderSizeBytes ||
-                (recordSize & 3) != 0 ||
-                recordEnd > data.LongLength) {
-                return false;
-            }
-
-            recordCount++;
-            if (recordType == 14) {
-                return recordSize >= EmfEofMinimumSizeBytes &&
-                    ReadUInt32LittleEndian(data, (int)recordEnd - 4) == recordSize &&
-                    recordEnd == data.LongLength &&
-                    recordCount == declaredRecords;
-            }
-
-            if (recordCount >= declaredRecords) {
-                return false;
-            }
-
-            recordOffset = (int)recordEnd;
-        }
-
-        return false;
+    // Files written by real applications often give a wrong record count or file size, or are cut short.
+    // Like other programs, the reader relies on the signature and on the first record after the header.
+    private static bool HasEmfRecord(byte[] data, int offset) {
+        if (data.Length - offset < EmfRecordHeaderSizeBytes) return false;
+        uint size = ReadUInt32LittleEndian(data, offset + 4);
+        return ReadInt32LittleEndian(data, offset) > 0 && size >= EmfRecordHeaderSizeBytes && (size & 3) == 0 && size <= data.Length - offset;
     }
 }

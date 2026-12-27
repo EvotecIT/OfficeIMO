@@ -198,11 +198,10 @@ public class PdfDocumentImageOptimizationTests {
         PdfDocument.Create(new PdfCreateOptions().ReportDiagnosticsTo(report))
             .Image(insideSvg ? System.Text.Encoding.UTF8.GetBytes(
                 "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\"><image width=\"40\" height=\"40\" href=\"data:image/avif;base64," +
-                Convert.ToBase64String(avif) + "\"/></svg>") : avif, 40, 40).ToBytes(new PdfSaveOptions { LossPolicy = insideSvg ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail });
+                Convert.ToBase64String(avif) + "\"/></svg>") : avif, 40, 40).ToBytes();
         Assert.Equal(expected, report.Warnings.Count(warning =>
             warning.Code == OfficeDiagnosticCodes.ContentApproximated && warning.Message.Contains("HDR")));
-        // Drawing the SVG as pixels is a loss of its own.
-        Assert.Equal(insideSvg, report.HasLoss);
+        Assert.False(report.HasLoss);
     }
 
     private static byte[] CreateJpeg(int width, int height) {

@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Word"
+  ],
+  "description": "EMF and WMF files with a wrong checksum, record count or file size in their header are recognized, and a WMF without a size header gets its size from its content. `.doc` files with such pictures open instead of failing.",
+  "pr": 4958
+}
