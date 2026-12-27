@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Core.Internal {
     /// <summary>Publishes pre-serialized artifacts through storage-provider streams with read-back verification.</summary>
@@ -30,7 +31,7 @@ namespace OfficeIMO.Core.Internal {
                 }
             }
             string outputFingerprint;
-            using (SHA256 hash = SHA256.Create()) outputFingerprint = ToHex(hash.ComputeHash(bytes));
+            using (SHA256 hash = SHA256.Create()) outputFingerprint = OfficeRuntimeCompatibility.ToHexString(hash.ComputeHash(bytes));
             cancellationToken.ThrowIfCancellationRequested();
             try {
                 using (Stream destination = await openWrite(cancellationToken).ConfigureAwait(false)) {
@@ -75,7 +76,7 @@ namespace OfficeIMO.Core.Internal {
                 }
                 cancellationToken.ThrowIfCancellationRequested();
                 hash.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
-                return ToHex(hash.Hash!);
+                return OfficeRuntimeCompatibility.ToHexString(hash.Hash!);
             }
         }
 
@@ -87,7 +88,5 @@ namespace OfficeIMO.Core.Internal {
                 throw new IOException("The input changed while the workflow was running. No output was published.");
             }
         }
-
-        private static string ToHex(byte[] bytes) => BitConverter.ToString(bytes).Replace("-", string.Empty);
     }
 }

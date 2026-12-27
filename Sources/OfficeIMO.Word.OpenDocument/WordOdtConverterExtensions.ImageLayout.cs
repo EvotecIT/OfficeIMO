@@ -44,38 +44,49 @@ public static partial class WordOdtConverterExtensions {
             ? new XAttribute(OdfNamespaces.Fo + ("margin-" + name), Points(emus / 12700D)) : null;
     }
 
-    /// <summary>Lets a Word picture float where the ODT frame floats. A frame that states no position stays in the line.</summary>
-    private static void ApplyImageLayout(OdtImage source, WordImage target, OdtImportContext context) {
+    /// <summary>The parts of a Word picture or text box that say where it is.</summary>
+    private sealed record OdtFrameTarget(Action<WordTextWrapping> Wrap, Action<WordHorizontalRelativePosition> HorizontalFrom, Action<WordVerticalRelativePosition> VerticalFrom,
+        Action<OfficeLength> Left, Action<OfficeLength> Top, Func<bool, OfficeXmlNode> Position);
+
+    private static void ApplyImageLayout(OdtImage source, WordImage target, OdtImportContext context) =>
+        ApplyFrameLayout(source.Element, new OdtFrameTarget(value => target.WrapText = value, value => target.HorizontalPositionRelativeFrom = value,
+            value => target.VerticalPositionRelativeFrom = value, value => target.HorizontalPositionOffset = value, value => target.VerticalPositionOffset = value,
+            horizontal => target.PositionNode(horizontal, required: true)), context);
+
+    /// <summary>Lets a Word picture or text box float where the ODT frame floats. A frame that states no position stays in the line.</summary>
+    private static void ApplyFrameLayout(XElement frame, OdtFrameTarget target, OdtImportContext context) {
         XNamespace style = OdfNamespaces.Style, svg = OdfNamespaces.Svg;
-        XElement frame = source.Element;
         string? kind = (string?)frame.Attribute(OdfNamespaces.Text + "anchor-type");
         string? x = Read("horizontal-pos"), y = Read("vertical-pos");
         if (kind is null or "as-char" || frame.Parent?.Name.Namespace == OdfNamespaces.Draw || x == null && y == null && frame.Attribute(svg + "x") == null) return;
         string? wrap = Read("wrap");
-        target.WrapText = wrap switch {
+        target.Wrap(wrap switch {
             "run-through" => Read("run-through") == "background" ? WordTextWrapping.BehindText : WordTextWrapping.InFrontOfText,
             null or "none" => WordTextWrapping.TopAndBottom,
             _ => WordTextWrapping.Square
-        };
-        target.HorizontalPositionRelativeFrom = Read("horizontal-rel") switch {
+        });
+        target.HorizontalFrom(Read("horizontal-rel") switch {
+            _ when kind == "page" => WordHorizontalRelativePosition.Page,
             "page" => WordHorizontalRelativePosition.Page,
             "page-content" => WordHorizontalRelativePosition.Margin,
             "page-start-margin" => WordHorizontalRelativePosition.LeftMargin,
             "page-end-margin" => WordHorizontalRelativePosition.RightMargin,
             "char" => WordHorizontalRelativePosition.Character,
             _ => WordHorizontalRelativePosition.Column
-        };
-        target.VerticalPositionRelativeFrom = Read("vertical-rel") switch {
+        });
+        WordVerticalRelativePosition verticalFrom = Read("vertical-rel") switch {
+            _ when kind == "page" => WordVerticalRelativePosition.Page,
             "page" => WordVerticalRelativePosition.Page,
             "page-content" => WordVerticalRelativePosition.Margin,
             "line" => WordVerticalRelativePosition.Line,
             _ => WordVerticalRelativePosition.Paragraph
         };
+        target.VerticalFrom(verticalFrom);
         Place(horizontal: true, x switch { "left" or "center" or "right" or "inside" or "outside" => x, _ => null }, svg + "x");
-        // Word cannot place a picture at the middle or end of a paragraph.
-        bool page = target.VerticalPositionRelativeFrom is WordVerticalRelativePosition.Page or WordVerticalRelativePosition.Margin;
-        Place(horizontal: false, y switch { "top" => "top", "middle" when page => "center", "bottom" when page => "bottom", _ => null }, svg + "y");
-        OfficeXmlNode anchor = target.PositionNode(horizontal: true, required: true).Parent;
+        // Word knows no top, middle or end of a paragraph; no distance is its top.
+        bool page = verticalFrom is WordVerticalRelativePosition.Page or WordVerticalRelativePosition.Margin;
+        Place(horizontal: false, y switch { "top" when page => "top", "middle" when page => "center", "bottom" when page => "bottom", _ => null }, svg + "y");
+        OfficeXmlNode anchor = target.Position(true).Parent;
         // The picture keeps its own size and not a share of the page.
         foreach (OfficeXmlNode child in anchor.Children().ToList()) if (child.LocalName is "sizeRelH" or "sizeRelV") child.Remove();
         foreach ((string side, string distance) in new[] { ("left", "distL"), ("right", "distR"), ("top", "distT"), ("bottom", "distB") }) {
@@ -86,10 +97,11 @@ public static partial class WordOdtConverterExtensions {
         string? Read(string name) => context.Styles.Read(frame, OdfStyleFamily.Graphic, style + name);
 
         void Place(bool horizontal, string? alignment, XName offset) {
-            OfficeLength distance = OfficeLength.Points(ReadPoints((string?)frame.Attribute(offset)) ?? 0D);
-            if (horizontal) target.HorizontalPositionOffset = distance; else target.VerticalPositionOffset = distance;
+            bool stated = horizontal || y is null or "from-top" or "middle" or "bottom" or "below";
+            OfficeLength distance = OfficeLength.Points((stated ? ReadPoints((string?)frame.Attribute(offset)) : null) ?? 0D);
+            if (horizontal) target.Left(distance); else target.Top(distance);
             if (alignment == null) return;
-            OfficeXmlNode position = target.PositionNode(horizontal, required: true);
+            OfficeXmlNode position = target.Position(horizontal);
             position.RemoveChildren(WordXml.Wp, "posOffset");
             position.Append(position.CreateElement(WordXml.Wp, "align")).SetInnerText(alignment);
         }

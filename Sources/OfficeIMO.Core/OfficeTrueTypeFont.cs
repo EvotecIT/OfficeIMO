@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Drawing;
 
@@ -137,20 +138,10 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
     private static string ComputeFingerprint(byte[] data, int? collectionIndex) {
         using HashAlgorithm hash = SHA256.Create();
         byte[] digest = hash.ComputeHash(data);
-        return "sha256:" + ToLowerHex(digest) + ":face="
+        return "sha256:" + OfficeRuntimeCompatibility.ToLowerHexString(digest) + ":face="
             + (collectionIndex.HasValue
                 ? collectionIndex.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 : "auto");
-    }
-
-    private static string ToLowerHex(byte[] bytes) {
-        const string alphabet = "0123456789abcdef";
-        var result = new char[bytes.Length * 2];
-        for (int index = 0; index < bytes.Length; index++) {
-            result[index * 2] = alphabet[bytes[index] >> 4];
-            result[index * 2 + 1] = alphabet[bytes[index] & 0x0F];
-        }
-        return new string(result);
     }
 
     /// <summary>Full path of the font file this face was loaded from, or null when it was decoded from bytes.</summary>

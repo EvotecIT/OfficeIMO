@@ -32,19 +32,20 @@ public static partial class ExcelOdsConverterExtensions {
                 continue;
             }
             // Empty paragraphs are not listed as text, but they are lines of the shape too.
-            var lines = new List<string>();
+            var lines = new List<(XElement? Paragraph, string Text)>();
             foreach (OdfOutsideText item in items) {
                 lines.AddRange(ReadEmptyLines(item.Source.ElementsBeforeSelf().Reverse()));
-                lines.Add(item.Text);
+                lines.Add((item.Source, item.Text));
             }
             lines.AddRange(ReadEmptyLines(items[items.Count - 1].Source.ElementsAfterSelf()));
             OfficeLength x = ReadPosition(shape, "x"), y = ReadPosition(shape, "y");
             var settings = new ExcelShapeOptions {
-                TextBox = true, Text = string.Join("\n", lines), Name = (string?)shape.Attribute(OdfNamespaces.Draw + "name"),
+                TextBox = true, Text = string.Join("\n", lines.Select(static line => line.Text)), Name = (string?)shape.Attribute(OdfNamespaces.Draw + "name"),
                 Width = ReadExtent(shape, "width"), Height = ReadExtent(shape, "height"),
                 // The position of a shape in a cell is measured from the corner of that cell.
                 OffsetX = row >= 0 ? x : OfficeLength.Zero, OffsetY = row >= 0 ? y : OfficeLength.Zero
             };
+            ApplyShapeAppearance(source, shape, lines, settings);
             if (row >= 0) sheet.AddShape(checked((int)row + 1), checked((int)column + 1), settings);
             else sheet.AddShape(x, y, settings);
             shapes++;
@@ -94,8 +95,8 @@ public static partial class ExcelOdsConverterExtensions {
         }
     }
 
-    private static IEnumerable<string> ReadEmptyLines(IEnumerable<XElement> elements) => elements
-        .TakeWhile(static element => OdfTextTraversal.IsParagraph(element) && string.IsNullOrWhiteSpace(OdfTextCodec.Read(element))).Select(static _ => string.Empty);
+    private static IEnumerable<(XElement? Paragraph, string Text)> ReadEmptyLines(IEnumerable<XElement> elements) => elements
+        .TakeWhile(static element => OdfTextTraversal.IsParagraph(element) && string.IsNullOrWhiteSpace(OdfTextCodec.Read(element))).Select(static element => ((XElement?)element, string.Empty));
 
     /// <summary>Reads the text formats that add words of their own. An empty code means that Excel cannot hold the format.</summary>
     private static IReadOnlyDictionary<string, string> ReadOdsTextFormats(OdsDocument source) {

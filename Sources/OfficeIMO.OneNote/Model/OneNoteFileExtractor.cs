@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.OneNote;
 
@@ -158,7 +159,7 @@ public static class OneNoteFileExtractor {
             return null;
         }
         length = bytes.LongLength;
-        using (SHA256 sha = SHA256.Create()) hash = ToHex(sha.ComputeHash(bytes));
+        using (SHA256 sha = SHA256.Create()) hash = OfficeRuntimeCompatibility.ToLowerHexString(sha.ComputeHash(bytes));
         string name = hash + Extension(element);
         string path = Path.Combine(folder, name);
         if (!File.Exists(path)) {
@@ -177,11 +178,5 @@ public static class OneNoteFileExtractor {
         return candidate.Length <= 16 && candidate.Skip(1).All(character => char.IsLetterOrDigit(character) && character < 128)
             ? candidate.ToLowerInvariant()
             : string.Empty;
-    }
-
-    private static string ToHex(byte[] bytes) {
-        var builder = new System.Text.StringBuilder(bytes.Length * 2);
-        foreach (byte value in bytes) builder.Append(value.ToString("x2", System.Globalization.CultureInfo.InvariantCulture));
-        return builder.ToString();
     }
 }

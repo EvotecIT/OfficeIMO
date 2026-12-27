@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Html;
 
@@ -465,7 +466,7 @@ public sealed class HtmlResourceSessionEntry {
     private static string ComputeSha256(byte[] bytes) {
         byte[] digest;
         using (SHA256 sha = SHA256.Create()) digest = sha.ComputeHash(bytes);
-        return BitConverter.ToString(digest).Replace("-", string.Empty).ToLowerInvariant();
+        return OfficeRuntimeCompatibility.ToLowerHexString(digest);
     }
 }
 
@@ -870,5 +871,4 @@ internal static partial class HtmlRenderResourceLoader {
 
     private static string GetSeenKey(HtmlResourceKind kind, string resolvedSource) =>
         string.Concat(((int)kind).ToString(System.Globalization.CultureInfo.InvariantCulture), "\n", resolvedSource);
-
 }

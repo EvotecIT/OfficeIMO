@@ -362,7 +362,8 @@ namespace OfficeIMO.Word.Pdf {
                     justification.JustificationMode, justification.JustifyExplicitLineBreaks, justification.JustifyLastLine, justification.UseWordJustificationSpacing,
                     fitText: cell.FitText) { AlignJustifiedRemainderRight = justification.AlignJustifiedRemainderRight, IndentsFromRight = justification.IndentsFromRight, CompressJustifiedWordSpaces = justification.CompressJustifiedWordSpaces,
                         AnchoredCanvas = drawings != null && drawings.TryGetValue(paragraph.Node(), out NativeCellDrawings? floating)
-                            ? new PdfCore.PdfCanvasBlock(floating.Canvas.Items) { SpaceAbove = collapsedSpacing } : null, BottomRule = bottomRule };
+                            ? new PdfCore.PdfCanvasBlock(floating.Canvas.Items) { SpaceAbove = collapsedSpacing } : null, BottomRule = bottomRule,
+                        Background = ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)) is { } fill ? new PdfCore.PdfTableCellParagraphFill(fill) : null };
                 paragraphs.Add(cellParagraph);
                 if (blocks != null && !IsNativeNestedTableCellEndCarrier(cellElements, i, lastIndex, paragraph, getMarker, pagination))
                     blocks.Add(cellParagraph.ToBlock());
@@ -596,6 +597,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private static List<PdfCore.PdfTextRun> CreateNativeCellParagraphRuns(WordParagraph paragraph, NativeNoteNumbering? footnoteNumbersById, NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap = null, IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages = null, bool hideEmptyCellMark = false,
             Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = null) {
+            using NativePaintedPanelScope painted = EnterNativePaintedPanel(paragraph, ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)));
             var result = new List<PdfCore.PdfTextRun>();
             var offGrid = new NativeOffGridRuns();
             var emittedNoteTokens = new HashSet<int>();

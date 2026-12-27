@@ -52,9 +52,18 @@ public static partial class WordOdtConverterExtensions {
             return style == null ? null : document.Styles.Resolve(style).FirstOrDefault(candidate => candidate.Element.Parent?.Name == OdfNamespaces.Office + "styles");
         }
 
+        /// <summary>The style that the document itself has for headings of a level.</summary>
+        internal OdfStyle? HeadingStyle(int level) =>
+            document.Styles.FindInPart(OdfStyleFamily.Paragraph, "Heading_20_" + level.ToString(CultureInfo.InvariantCulture), "styles.xml");
+
+        /// <summary>Whether the spaces between two paragraphs add up. Only the larger one counts otherwise.</summary>
+        internal bool AddsParagraphSpacing => ReadSetting("AddParaTableSpacing") != "false";
+
+        private string? ReadSetting(string name) => document.GetExistingXml("settings.xml")?.Descendants(OdfNamespaces.Config + "config-item")
+            .FirstOrDefault(item => (string?)item.Attribute(OdfNamespaces.Config + "name") == name)?.Value;
+
         /// <summary>Whether tab stops count from the paragraph's indent. Programs that follow Word store that they do not.</summary>
-        internal bool TabsFromIndent => _tabsFromIndent ??= document.GetExistingXml("settings.xml")?.Descendants(OdfNamespaces.Config + "config-item")
-            .FirstOrDefault(item => (string?)item.Attribute(OdfNamespaces.Config + "name") == "TabsRelativeToIndent")?.Value != "false";
+        internal bool TabsFromIndent => _tabsFromIndent ??= ReadSetting("TabsRelativeToIndent") != "false";
     }
 
     /// <summary>A link that states no style looks the way programs show links; another one looks as it states.</summary>
@@ -78,20 +87,54 @@ public static partial class WordOdtConverterExtensions {
         WordXmlEdits.RemoveChild(defaults.WChild("pPrDefault").WChild("pPr"), "spacing");
         OfficeXmlNode run = defaults.WChild("rPrDefault").WChild("rPr");
         WordXmlEdits.RemoveChild(run, "color");
+        DescribeFonts(context.Document, target);
+        // ODF programs add up the space below a paragraph and that above the next one unless the file says otherwise.
+        if (context.Styles.AddsParagraphSpacing) WordSettingsXml.EnsureChild(
+            WordSettingsXml.EnsureChild(target.GetSettingsRoot(), "compat", WordSettingsXml.SettingsOrder), "doNotUseHTMLParagraphAutoSpacing", WordSettingsXml.CompatibilityOrder);
         OdfStyle? stated = context.Document.Styles.FindDefault(OdfStyleFamily.Paragraph);
-        if (run.IsNone || stated == null) return;
+        if (run.IsNone) return;
         int lists = 0, malformed = 0;
-        if (SelectOdfFontFamily(stated.FontFamily, ref lists, ref malformed) is { } family) {
+        // Without a stated font, ODF programs take a serif one and not that of new Word documents.
+        if ((SelectOdfFontFamily(stated?.FontFamily, ref lists, ref malformed) ?? "Times New Roman") is { } family) {
             OfficeXmlNode fonts = WordXmlEdits.ReplaceChild(run, "rFonts", WRPrView.Order);
             foreach (string script in new[] { "ascii", "hAnsi", "eastAsia", "cs" }) fonts.SetAttribute(WordXml.W, script, family);
         }
-        XElement? text = stated.Element.Element(OdfNamespaces.Style + "text-properties");
-        double? size = ReadPoints((string?)text?.Attribute(OdfNamespaces.Fo + "font-size"));
+        XElement? text = stated?.Element.Element(OdfNamespaces.Style + "text-properties");
+        double? size = ReadPoints((string?)text?.Attribute(OdfNamespaces.Fo + "font-size")) ?? 12D;
         double? complex = ReadPoints((string?)text?.Attribute(OdfNamespaces.Style + "font-size-complex")) ?? size;
         if (size > 0D) WordXmlEdits.ReplaceChild(run, "sz", WRPrView.Order, Math.Round(size.Value * 2D).ToString(CultureInfo.InvariantCulture));
         if (complex > 0D) WordXmlEdits.ReplaceChild(run, "szCs", WRPrView.Order, Math.Round(complex.Value * 2D).ToString(CultureInfo.InvariantCulture));
-        double? tab = ReadPoints((string?)stated.Element.Element(OdfNamespaces.Style + "paragraph-properties")?.Attribute(OdfNamespaces.Style + "tab-stop-distance"));
+        double? tab = ReadPoints((string?)stated?.Element.Element(OdfNamespaces.Style + "paragraph-properties")?.Attribute(OdfNamespaces.Style + "tab-stop-distance"));
         if (tab > 0D) target.Settings.DefaultTabStop = OfficeLength.Points(tab.Value);
+    }
+
+    // The fonts that ODF programs bring along have the letter widths of these. A generic name stands for any font of its kind.
+    private static readonly Dictionary<string, (string Alternate, string Family)> SimilarFonts = new(StringComparer.OrdinalIgnoreCase) {
+        ["Liberation Serif"] = ("Times New Roman", "roman"), ["Liberation Sans"] = ("Arial", "swiss"), ["Liberation Mono"] = ("Courier New", "modern"),
+        ["Liberation Sans Narrow"] = ("Arial Narrow", "swiss"), ["Carlito"] = ("Calibri", "swiss"), ["Caladea"] = ("Cambria", "roman"),
+        ["Nimbus Roman No9 L"] = ("Times New Roman", "roman"), ["Nimbus Sans L"] = ("Arial", "swiss"), ["Thorndale"] = ("Times New Roman", "roman"), ["Albany"] = ("Arial", "swiss"),
+        ["serif"] = ("Times New Roman", "roman"), ["sans-serif"] = ("Arial", "swiss"), ["monospace"] = ("Courier New", "modern")
+    };
+
+    /// <summary>Describes the fonts of the ODT in Word's font table. Word draws an unknown font it knows nothing about with any other.</summary>
+    private static void DescribeFonts(OdtDocument source, WordDocument target) {
+        foreach (string part in new[] { "content.xml", "styles.xml" }) {
+            foreach (XElement face in source.GetExistingXml(part)?.Root?.Element(OdfNamespaces.Office + "font-face-decls")?.Elements(OdfNamespaces.Style + "font-face").Take(1024)
+                ?? Enumerable.Empty<XElement>()) {
+                if ((string?)face.Attribute(OdfNamespaces.Style + "font-charset") == "x-symbol" ||
+                    !OdfFontFamilySyntax.TryParse((string?)face.Attribute(OdfNamespaces.Svg + "font-family"), out OdfFontFamilySyntax? names)) continue;
+                string? family = (string?)face.Attribute(OdfNamespaces.Style + "font-family-generic") switch {
+                    "roman" => "roman", "swiss" or "system" => "swiss", "modern" => "modern", "script" => "script", "decorative" => "decorative", _ => null
+                };
+                bool known = SimilarFonts.TryGetValue(names!.PrimaryFamily, out (string Alternate, string Family) similar);
+                target.DescribeFont(names.PrimaryFamily, known ? similar.Alternate : null, known ? similar.Family : family,
+                    (string?)face.Attribute(OdfNamespaces.Style + "font-pitch") switch { "fixed" => "fixed", "variable" => "variable", _ => null });
+            }
+        }
+        // Styles may name these without declaring them.
+        foreach (KeyValuePair<string, (string Alternate, string Family)> font in SimilarFonts.Where(static font => font.Key.StartsWith("Liberation ", StringComparison.Ordinal)))
+            if (source.Styles.Named.Concat(source.Styles.Automatic).Any(style => OdfFontFamilySyntax.TryParse(style.FontFamily, out OdfFontFamilySyntax? used) &&
+                string.Equals(used!.PrimaryFamily, font.Key, StringComparison.OrdinalIgnoreCase))) target.DescribeFont(font.Key, font.Value.Alternate, font.Value.Family, null);
     }
 
     /// <summary>
@@ -100,6 +143,32 @@ public static partial class WordOdtConverterExtensions {
     /// </summary>
     private static void ApplyNamedStyle(OdtParagraph source, WordParagraph target, bool listItem, OdtImportContext context) {
         OdfStyle? named = context.Styles.NamedStyleOf(source);
+        if (named == null && source.IsHeading && context.Styles.StyleOf(source) == null) {
+            string id = target.StyleId!;
+            int level = WordBuiltInStyleNames.GetHeadingLevel(id);
+            named = context.Styles.HeadingStyle(level);
+            if (named == null) {
+                if (!context.WordStyles.ContainsValue(id)) {
+                    context.WordStyles.Add("\nheading " + id, id);
+                    OfficeXmlNode heading = FindWordStyle(context, id, null);
+                    FillStyle(heading, null, context);
+                    if (!context.HasSeveralHeadingStyles(level)) WriteDefaultHeading(heading, level);
+                }
+                if (!context.HasSeveralHeadingStyles(level)) return;
+                // Other headings of the level have a style of their own and must not take on this look.
+                string key = "\nplain " + id;
+                if (!context.WordStyles.TryGetValue(key, out string? plain)) {
+                    string name = "Heading " + level.ToString(CultureInfo.InvariantCulture) + " Default";
+                    context.WordStyles.Add(key, plain = UniqueStyleId(name, context));
+                    OfficeXmlNode style = FindWordStyle(context, plain, name);
+                    style.SetAttribute(WordXml.W, "customStyle", "1");
+                    WordXmlEdits.ReplaceChild(style, "basedOn", WStyleView.Order, id);
+                    WriteDefaultHeading(style, level);
+                }
+                SetStyleId(target, plain);
+                return;
+            }
+        }
         if (named == null) {
             // Text without a style looks like the document's defaults and not like Word's list style.
             if (listItem && context.Styles.StyleOf(source) != null) SetStyleId(target, null);
@@ -138,6 +207,21 @@ public static partial class WordOdtConverterExtensions {
             context.WordStyles.Add((string?)named.Element.Attribute(OdfNamespaces.Style + "display-name") ?? named.Name, styleId);
         }
         SetStyleId(target, styleId);
+    }
+
+    /// <summary>A heading that has no style, in a document without styles for headings, looks as LibreOffice draws it.</summary>
+    private static void WriteDefaultHeading(OfficeXmlNode style, int level) {
+        (double size, double before, double after) = level switch { 1 => (18D, 12D, 6D), 2 => (16D, 10D, 6D), 3 => (14D, 7D, 6D), 4 => (13.5D, 6D, 6D), 5 => (12D, 6D, 3D), _ => (12D, 3D, 3D) };
+        OfficeXmlNode paragraph = style.GetOrAddChild(WordXml.W, "pPr", WStyleView.Order), run = style.GetOrAddChild(WordXml.W, "rPr", WStyleView.Order);
+        WordXmlEdits.ReplaceChild(paragraph, "keepNext", WPPrView.Order);
+        OfficeXmlNode spacing = WordXmlEdits.ReplaceChild(paragraph, "spacing", WPPrView.Order);
+        spacing.SetAttribute(WordXml.W, "before", Twips(before));
+        spacing.SetAttribute(WordXml.W, "after", Twips(after));
+        OfficeXmlNode fonts = WordXmlEdits.ReplaceChild(run, "rFonts", WRPrView.Order);
+        foreach (string script in new[] { "ascii", "hAnsi", "eastAsia", "cs" }) fonts.SetAttribute(WordXml.W, script, "Arial");
+        WordXmlEdits.ReplaceChild(run, "b", WRPrView.Order);
+        if (level is 4 or 6) WordXmlEdits.ReplaceChild(run, "i", WRPrView.Order);
+        WordXmlEdits.ReplaceChild(run, "sz", WRPrView.Order, ((int)(size * 2D)).ToString(CultureInfo.InvariantCulture));
     }
 
     private static string UniqueStyleId(string display, OdtImportContext context) {

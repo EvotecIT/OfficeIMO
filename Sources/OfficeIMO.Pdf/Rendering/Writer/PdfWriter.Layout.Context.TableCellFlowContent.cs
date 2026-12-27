@@ -124,6 +124,9 @@ internal static partial class PdfWriter {
                     OmitInvisibleTableCellViewportLines(visibleLines, visibleHeights, visibleAlignments, visibleXOffsets, visibleWidths,
                         paragraph.Alignment, firstBaseline, contentFrame.Left + cellPadLeft, innerW,
                         inkClip.Left, inkClip.Top - inkClip.Height, inkClip.Width, inkClip.Height, rowLeading, rowSize, currentOpts, cellFont);
+                if (cell.TextRotation == 0)
+                    RenderTableCellParagraphBackgrounds(lines, sourceStartLine, visibleLineCount, contentFrame.Left + cellPadLeft, innerW, textFrame.ContentTop,
+                        style.PreservesPartialLinesInRow(rowIndex) ? inkClip : null);
                 if (cell.TextRotation != 0)
                     RenderOrientedTableCellContent(cell, style, rowIndex, c, contentFrame, cellX, cellTop, cellWidth, cellHeight, cellFont, rowSize, rowLeading, runFontSizeScale, paragraph, markedStructureType, markedContentId, includeCellObjects: !suppressCellObjects);
                 else if (CanWriteRichLinesDirectly(paragraph, visibleLines, markedContentId))

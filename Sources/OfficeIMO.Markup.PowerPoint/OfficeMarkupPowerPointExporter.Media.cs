@@ -88,7 +88,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
             path = Path.GetFullPath(candidate);
             if (hasBaseDirectory
                 && !(options?.IncludeImagesOutsideBaseDirectory ?? false)
-                && !IsPathWithinDirectory(path, Path.GetFullPath(options!.BaseDirectory!))) {
+                && !OfficeFile.IsSameOrInside(path, options!.BaseDirectory!)) {
                 return false;
             }
 
@@ -96,13 +96,6 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         } catch (Exception) when (!Debugger.IsAttached) {
             return false;
         }
-    }
-
-    private static bool IsPathWithinDirectory(string path, string directory) {
-        string normalizedDirectory = directory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
-            + Path.DirectorySeparatorChar;
-        string normalizedPath = path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        return normalizedPath.StartsWith(normalizedDirectory, StringComparison.OrdinalIgnoreCase);
     }
 
     private static void AddTable(PowerPointSlide slide, OfficeMarkupTableBlock table, LayoutCursor cursor) {

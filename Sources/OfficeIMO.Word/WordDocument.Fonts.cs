@@ -40,6 +40,18 @@ namespace OfficeIMO.Word {
             WordXmlEdits.ReplaceChild(font, "embedRegular", FontChildOrder).SetAttribute(WordXml.R, "id", relationshipId);
         }
 
+        /// <summary>Describes a font in the font table, so that programs without it choose a similar one. An existing entry stays as it is.</summary>
+        internal void DescribeFont(string name, string? alternate, string? family, string? pitch) {
+            if (string.IsNullOrWhiteSpace(name) || WordPackageView.For(this).Main is not { } main) return;
+            OfficeXmlNode root = main.EnsureFontTablePart().RootNamed(WordXml.W, "fonts");
+            if (root.IsNone || root.ModelChildren("font").Any(font => string.Equals(font.WAttr("name"), name, StringComparison.OrdinalIgnoreCase))) return;
+            OfficeXmlNode entry = root.Append(root.CreateElement(WordXml.W, "font"));
+            entry.SetAttribute(WordXml.W, "name", name);
+            if (alternate != null) WordXmlEdits.ReplaceChild(entry, "altName", FontChildOrder, alternate);
+            if (family != null) WordXmlEdits.ReplaceChild(entry, "family", FontChildOrder, family);
+            if (pitch != null) WordXmlEdits.ReplaceChild(entry, "pitch", FontChildOrder, pitch);
+        }
+
         /// <summary>
         /// Embeds a font and adds a paragraph style to this document that uses it.
         /// </summary>

@@ -68,23 +68,25 @@ public static partial class ExcelOdsConverterExtensions {
         range = null;
         string[] addresses = references.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
         if (addresses.Length == 0) return false;
-        var cells = new HashSet<(long Row, int Column)>();
+        // The areas come from different cells, so they never overlap.
+        long cells = 0;
         long minRow = long.MaxValue, maxRow = 0;
         int minColumn = int.MaxValue, maxColumn = 0;
         foreach (string address in addresses) {
             if (!SpreadsheetRangeReference.TryParse(address, SpreadsheetAddressDialect.ExcelA1,
                     out SpreadsheetRangeReference? parsed)
-                || parsed!.End != null || !parsed.Start.IsCell || parsed.Start.SheetName != null) return false;
+                || !parsed!.Start.IsCell || parsed.Start.SheetName != null || parsed.End is { IsCell: false }) return false;
+            SpreadsheetCellReference end = parsed.End ?? parsed.Start;
             long row = parsed.Start.Row!.Value;
             int column = parsed.Start.Column!.Value;
-            if (!cells.Add((row, column))) return false;
+            cells += (end.Row!.Value - row + 1L) * (end.Column!.Value - column + 1L);
             minRow = Math.Min(minRow, row);
-            maxRow = Math.Max(maxRow, row);
+            maxRow = Math.Max(maxRow, end.Row.Value);
             minColumn = Math.Min(minColumn, column);
-            maxColumn = Math.Max(maxColumn, column);
+            maxColumn = Math.Max(maxColumn, end.Column.Value);
         }
         if (baseCell.Row != minRow || baseCell.Column != minColumn
-            || (maxRow - minRow + 1L) * (maxColumn - minColumn + 1L) != cells.Count) return false;
+            || (maxRow - minRow + 1L) * (maxColumn - minColumn + 1L) != cells) return false;
         string first = SpreadsheetAddressConverter.ToA1(checked((int)minRow), minColumn);
         string last = SpreadsheetAddressConverter.ToA1(checked((int)maxRow), maxColumn);
         range = first == last ? first : first + ":" + last;

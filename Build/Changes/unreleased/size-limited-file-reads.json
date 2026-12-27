@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "pr": 4993,
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "`OfficeFile.ReadAllBytes` and `ReadAllBytesAsync` read a file or stream up to a size you set and throw `OfficeLimitExceededException` when it is larger, also when the file grows while it is read or the stream has no length."
+}
