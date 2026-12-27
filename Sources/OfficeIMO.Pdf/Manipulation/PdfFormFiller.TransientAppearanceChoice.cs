@@ -16,7 +16,7 @@ internal static partial class PdfFormFiller {
         IReadOnlyList<int> selected = data.Selected;
         double fontSize = ResolveRowFontSize(ReadWidgetAppearanceFontSize(defaultAppearance), height);
         string visibleText = data.VisibleText(height, fontSize, cancellationToken);
-        if (!TryPrepareTransientTextFont(objects, defaultAppearance, fontResources, new[] { visibleText }, drawsCells: false, out _,
+        if (!TryPrepareTransientTextFont(objects, defaultAppearance, fontResources, new[] { visibleText }, canDraw: null, out _,
                 out string fontName, out TextAppearanceFontPlan? plan, out resources, maximumDecodedBytes, cancellationToken)) return false;
         content = PdfAcroFormDictionaryBuilder.BuildChoiceListAppearanceContent(width, height, labels.Count, data.GetTopIndex(height, fontSize),
             selected, fontSize, style, (builder, index, baseline, textStyle) => {

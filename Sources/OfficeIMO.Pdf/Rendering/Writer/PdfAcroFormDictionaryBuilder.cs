@@ -504,14 +504,11 @@ internal static partial class PdfAcroFormDictionaryBuilder {
 
     internal static bool DrawsCells(PdfFormFieldStyle style) => style.IsComb && style.MaxLength.HasValue && !style.IsMultiline;
 
-    /// <summary>The text with a line break between its characters, as a comb field draws each in a cell of its own.</summary>
-    internal static string SeparateCharacters(string text) {
-        var separated = new StringBuilder(text.Length * 2);
+    internal static bool EncodesEachCharacter(string text, Func<string, string?> encode) {
         for (int index = 0; index < text.Length; index += GetScalarLength(text, index)) {
-            if (index > 0) separated.Append('\n');
-            separated.Append(text, index, GetScalarLength(text, index));
+            if (text[index] is not ('\r' or '\n') && encode(text.Substring(index, GetScalarLength(text, index))) == null) return false;
         }
-        return separated.ToString();
+        return true;
     }
 
     private static int GetScalarLength(string value, int index) =>

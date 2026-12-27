@@ -74,15 +74,39 @@ public class PdfFormFieldAppearanceLayoutTests {
     [InlineData("f", "/Joined", "/Helv", "66", "/FT /Ch /Opt [(f) (i)]")]            // nor does a code for both rows write one of them
     [InlineData("fi", "/Ligature", "/Helv", "66", "/Ff 16777216 /MaxLen 4")]         // a comb field draws each character in its own cell
     [InlineData("fi", "/Ligature", "/Ligature", "0001")]
-    public void DisplayAndFillingChooseTheSameTextAndFont(string value, string font, string expectedFont, string codes, string entries = "") {
+    [InlineData("fi", "/Ligature", "/Ligature", "0001", "/Ff 4096")]
+    [InlineData("fifi", "/Ligature", "/Helv", "66", "/Ff 4096", 9)]                    // the box has room for one letter a line
+    public void DisplayAndFillingChooseTheSameTextAndFont(string value, string font, string expectedFont, string codes, string entries = "", double width = 100D) {
         string Composite(string name, int map) => name + " << /Type /Font /Subtype /Type0 /BaseFont /Composite /Encoding /Identity-H /ToUnicode " + map +
             " 0 R /DescendantFonts [<< /Type /Font /Subtype /CIDFontType2 /BaseFont /Composite /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /DW 500 >>] >>";
         entries += " /DR << /Font << " + Composite("/Ligature", 11) + Composite(" /Spaced", 12) + Composite(" /Joined", 13) + " >> >> /DA (" + font + " 10 Tf 0 g)";
-        string shown = Draw("display", value, entries, 100D, 40D);
+        string shown = Draw("display", value, entries, width, 40D);
         Assert.Contains(expectedFont + " 10 Tf", shown, StringComparison.Ordinal);
         Assert.Contains("<" + codes + "> Tj", shown, StringComparison.Ordinal);
-        Assert.Equal(shown, Draw("fill", value, entries, 100D, 40D));
-        Assert.Equal(shown, Draw("append", value, entries, 100D, 40D));
+        Assert.Equal(shown, Draw("fill", value, entries, width, 40D));
+        Assert.Equal(shown, Draw("append", value, entries, width, 40D));
+    }
+
+    [Theory]
+    [InlineData("/Missing")]
+    [InlineData("/CourierNew")]
+    public void SavedFieldsShareAnIndirectStandardFont(string font) {
+        const string second = "<< /Type /Annot /Subtype /Widget /P 3 0 R /FT /Tx /T (Second) /Rect [10 50 110 70] /DA (";
+        byte[] source = Build(string.Empty, "/DA (" + font + " 10 Tf 0 g)", 100D, 20D, second + font + " 10 Tf 0 g) >>");
+        var values = new Dictionary<string, string> { ["Name"] = "A", ["Second"] = "B" };
+        foreach (byte[] saved in new[] {
+            PdfFormFiller.FillFields(source, values),
+            PdfIncrementalUpdater.UpdateFormFields(source, values, new PdfIncrementalFormFieldUpdateOptions { GenerateAppearanceStreams = true })
+        }) {
+            Dictionary<int, PdfIndirectObject> objects = Read(saved);
+            int[] fonts = objects.Values.Select(static item => item.Value).OfType<PdfDictionary>()
+                .Where(static item => item.Get<PdfName>("Subtype")?.Name == "Widget")
+                .Select(widget => (PdfStream)objects[((PdfReference)((PdfDictionary)widget.Items["AP"]).Items["N"]).ObjectNumber].Value)
+                .Select(static drawn => Assert.Single(((PdfDictionary)((PdfDictionary)drawn.Dictionary.Items["Resources"]).Items["Font"]).Items).Value)
+                .Select(static item => Assert.IsType<PdfReference>(item).ObjectNumber).ToArray();
+            Assert.Equal(2, fonts.Length);
+            Assert.Equal(fonts[0], fonts[1]);
+        }
     }
 
     [Fact]
@@ -213,14 +237,14 @@ public class PdfFormFieldAppearanceLayoutTests {
         return "<< /Length " + map.Length + " >>\nstream\n" + map + "\nendstream";
     }
 
-    private static byte[] Build(string value, string entries, double width, double height) {
+    private static byte[] Build(string value, string entries, double width, double height, string? second = null) {
         string hex = string.Concat(Encoding.BigEndianUnicode.GetBytes(value).Select(static item => item.ToString("X2", CultureInfo.InvariantCulture)));
         string[] objects = {
             "<< /Type /Catalog /Pages 2 0 R /AcroForm 5 0 R >>",
             "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /Annots [4 0 R] >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> /Annots [4 0 R" + (second == null ? string.Empty : " 14 0 R") + "] >>",
             FormattableString.Invariant($"<< /Type /Annot /Subtype /Widget /P 3 0 R {(entries.Contains("/FT ") ? string.Empty : "/FT /Tx")} /T (Name) /V <FEFF{hex}> /Rect [10 10 {10 + width} {10 + height}] {entries} >>"),
-            "<< /Fields [4 0 R] /DR << /Font << /Form 6 0 R >> >> >>",
+            (second == null ? "<< /Fields [4 0 R]" : "<< /Fields [4 0 R 14 0 R]") + " /DR << /Font << /Form 6 0 R >> >> >>",
             Font,
             MapStream("<0001> <0030>"),
             MapStream("<0002> <0030>"),
@@ -228,7 +252,8 @@ public class PdfFormFieldAppearanceLayoutTests {
             "<< /Type /XObject /Subtype /Form /BBox [0 0 20 20] /Length 0 >>\nstream\n\nendstream",
             MapStream("<0001> <00660069>"),
             MapStream("<0001> <0030>", "<0002> <0020>"),
-            MapStream("<0001> <0066000A0069>")
+            MapStream("<0001> <0066000A0069>"),
+            second ?? "null"
         };
         var pdf = new StringBuilder("%PDF-1.7\n");
         var offsets = new int[objects.Length];

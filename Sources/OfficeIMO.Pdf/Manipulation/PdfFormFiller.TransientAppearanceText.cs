@@ -7,7 +7,8 @@ internal static partial class PdfFormFiller {
         int maximumDecodedBytes, int maximumMeasurementCharacters, CancellationToken cancellationToken) {
         content = string.Empty;
         string[] candidates = GetDisplayValueCandidates(text, style);
-        if (!TryPrepareTransientTextFont(objects, defaultAppearance, fontResources, candidates, PdfAcroFormDictionaryBuilder.DrawsCells(style), out string displayValue,
+        if (!TryPrepareTransientTextFont(objects, defaultAppearance, fontResources, candidates,
+                CreateSplitTextCheck(width, height, ReadWidgetAppearanceFontSize(defaultAppearance), style, maximumMeasurementCharacters, cancellationToken), out string displayValue,
                 out string fontName, out TextAppearanceFontPlan? plan, out resources, maximumDecodedBytes, cancellationToken)) return false;
         if (displayValue != candidates[0]) text = displayValue;
         double fontSize = ReadWidgetAppearanceFontSize(defaultAppearance);
@@ -19,12 +20,12 @@ internal static partial class PdfFormFiller {
     }
 
     private static bool TryPrepareTransientTextFont(Dictionary<int, PdfIndirectObject> objects,
-        string? defaultAppearance, PdfDictionary?[] fontResources, string[] candidates, bool drawsCells, out string displayValue,
+        string? defaultAppearance, PdfDictionary?[] fontResources, string[] candidates, Func<TextAppearanceFontPlan, string, bool>? canDraw, out string displayValue,
         out string fontName, out TextAppearanceFontPlan? plan, out PdfDictionary? resources,
         int maximumDecodedBytes, CancellationToken cancellationToken) {
         int unusedObjectNumber = 0;
         bool found = TryCreateFormFontPlan(objects, defaultAppearance, candidates, out displayValue, out plan, addsObjects: false,
-            ref unusedObjectNumber, maximumDecodedBytes, compositeOnly: false, drawsCells, cancellationToken, fontResources);
+            ref unusedObjectNumber, maximumDecodedBytes, compositeOnly: false, canDraw, cancellationToken, fontResources);
         fontName = plan?.FontResourceName ?? "Helv";
         resources = plan?.Resources ?? CreateAppearanceResources();
         return found || PdfWinAnsiEncoding.CanEncodeLayoutText(displayValue);

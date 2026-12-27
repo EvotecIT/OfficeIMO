@@ -43,7 +43,7 @@ internal static partial class PdfFormFiller {
         }
 
         foreach (PdfDictionary resources in EnumerateCandidateTextAppearanceResources(defaultResources, widgetAppearanceResources, widgetPageResources)) {
-            if (TryCreateInheritedTextAppearanceFontPlan(objects, resources, displayValue, out fontPlan, maximumDecodedBytes, cancellationToken)) {
+            if (TryCreateInheritedTextAppearanceFontPlan(objects, resources, displayValue, out fontPlan, maximumDecodedBytes, canDraw: null, cancellationToken)) {
                 return true;
             }
         }
@@ -56,7 +56,7 @@ internal static partial class PdfFormFiller {
         PdfDictionary? defaultResources,
         string displayValue,
         out TextAppearanceFontPlan? fontPlan, int maximumDecodedBytes = PdfReadLimits.DefaultMaxDecodedStreamBytes,
-        CancellationToken cancellationToken = default) {
+        Func<TextAppearanceFontPlan, string, bool>? canDraw = null, CancellationToken cancellationToken = default) {
         fontPlan = null;
         if (string.IsNullOrEmpty(displayValue) || defaultResources is null) {
             return false;
@@ -68,14 +68,14 @@ internal static partial class PdfFormFiller {
         }
 
         if (fonts.Items.TryGetValue(DefaultAppearanceFontName, out PdfObject? defaultFontResourceObject) &&
-            TryCreateInheritedTextAppearanceFontPlan(objects, DefaultAppearanceFontName, defaultFontResourceObject, displayValue, out fontPlan, maximumDecodedBytes, cancellationToken)) {
+            TryCreateInheritedTextAppearanceFontPlan(objects, DefaultAppearanceFontName, defaultFontResourceObject, displayValue, out fontPlan, maximumDecodedBytes, canDraw, cancellationToken)) {
             return true;
         }
 
         foreach (string fontResourceName in fonts.Items.Keys
             .Where(name => !string.Equals(name, DefaultAppearanceFontName, StringComparison.Ordinal))
             .OrderBy(name => name, StringComparer.Ordinal)) {
-            if (TryCreateInheritedTextAppearanceFontPlan(objects, fontResourceName, fonts.Items[fontResourceName], displayValue, out fontPlan, maximumDecodedBytes, cancellationToken)) {
+            if (TryCreateInheritedTextAppearanceFontPlan(objects, fontResourceName, fonts.Items[fontResourceName], displayValue, out fontPlan, maximumDecodedBytes, canDraw, cancellationToken)) {
                 return true;
             }
         }
@@ -145,7 +145,7 @@ internal static partial class PdfFormFiller {
         PdfObject fontResourceObject,
         string displayValue,
         out TextAppearanceFontPlan? fontPlan, int maximumDecodedBytes = 256 * 1024 * 1024,
-        CancellationToken cancellationToken = default) {
+        Func<TextAppearanceFontPlan, string, bool>? canDraw = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         fontPlan = null;
         if (ResolveDictionary(objects, fontResourceObject) is not PdfDictionary font ||
@@ -169,7 +169,9 @@ internal static partial class PdfFormFiller {
         resources.Items["Font"] = appearanceFonts;
         if (!TryCreateInheritedType0TextMeasure(objects, resources, fontResourceName, cmap,
             out Func<string, double, double>? measureTextSegmentWidth, maximumDecodedBytes, cancellationToken)) return false;
-        fontPlan = new TextAppearanceFontPlan(fontResourceName, resources, mappedHex, segmentEncoder, measureTextSegmentWidth, encodeTextSegments: null, materialize: null);
+        var plan = new TextAppearanceFontPlan(fontResourceName, resources, mappedHex, segmentEncoder, measureTextSegmentWidth, encodeTextSegments: null, materialize: null);
+        if (canDraw?.Invoke(plan, displayValue) == false) return false;
+        fontPlan = plan;
         return true;
     }
 

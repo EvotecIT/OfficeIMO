@@ -19,32 +19,50 @@ internal static partial class PdfFormFiller {
     /// <summary>
     /// Chooses a font the form brings, in the same order for display, filling and appended updates: the one the field names,
     /// then any composite font that can write the text. <paramref name="displayValue"/> is the text the plan was made for.
-    /// With <paramref name="drawsCells"/> the font has to write each character on its own.
+    /// <paramref name="canDraw"/> checks a composite font for fields that split their text.
     /// </summary>
     private static bool TryCreateFormFontPlan(Dictionary<int, PdfIndirectObject> objects, string? defaultAppearance, string[] candidates,
         out string displayValue, out TextAppearanceFontPlan? fontPlan, bool addsObjects, ref int nextObjectNumber, int maximumDecodedBytes,
-        bool compositeOnly, bool drawsCells, CancellationToken cancellationToken, params PdfDictionary?[] resources) {
+        bool compositeOnly, Func<TextAppearanceFontPlan, string, bool>? canDraw, CancellationToken cancellationToken, params PdfDictionary?[] resources) {
         foreach (string candidate in candidates) {
             displayValue = candidate;
-            if (TryCreateSelectedFontPlan(objects, defaultAppearance, Drawn(candidate), out fontPlan, addsObjects, ref nextObjectNumber,
-                    maximumDecodedBytes, compositeOnly, cancellationToken, resources)) return true;
+            if (TryCreateSelectedFontPlan(objects, defaultAppearance, candidate, out fontPlan, addsObjects, ref nextObjectNumber,
+                    maximumDecodedBytes, compositeOnly, canDraw, cancellationToken, resources)) return true;
         }
         foreach (string candidate in candidates) {
             displayValue = candidate;
             foreach (PdfDictionary source in EnumerateCandidateTextAppearanceResources(resources)) {
-                if (TryCreateInheritedTextAppearanceFontPlan(objects, source, Drawn(candidate), out fontPlan, maximumDecodedBytes, cancellationToken)) return true;
+                if (TryCreateInheritedTextAppearanceFontPlan(objects, source, candidate, out fontPlan, maximumDecodedBytes, canDraw, cancellationToken)) return true;
             }
         }
         displayValue = candidates[0];
         fontPlan = null;
         return false;
+    }
 
-        string Drawn(string text) => drawsCells ? PdfAcroFormDictionaryBuilder.SeparateCharacters(text) : text;
+    /// <summary>
+    /// Wrapped text breaks inside long words and comb cells hold one character, while a font can have a glyph for "fi" and
+    /// none for "f". The check lays the text out when the font cannot write every character; it is null for other fields.
+    /// </summary>
+    private static Func<TextAppearanceFontPlan, string, bool>? CreateSplitTextCheck(double width, double height, double fontSize, PdfFormFieldStyle style,
+        int maximumMeasurementCharacters, CancellationToken cancellationToken) {
+        if (!style.IsMultiline && !PdfAcroFormDictionaryBuilder.DrawsCells(style)) return null;
+        return (plan, text) => {
+            if (PdfAcroFormDictionaryBuilder.EncodesEachCharacter(text, plan.EncodeTextSegmentHex!)) return true;
+            try {
+                PdfAcroFormDictionaryBuilder.BuildTextFieldAppearanceContent(width, height, text, fontSize, style, fontResourceName: plan.FontResourceName,
+                    encodeTextSegmentHex: plan.EncodeTextSegmentHex, measureTextSegmentWidth: plan.MeasureTextSegmentWidth,
+                    maximumMeasurementCharacters: maximumMeasurementCharacters, cancellationToken: cancellationToken);
+                return true;
+            } catch (Exception exception) when (exception is InvalidOperationException or ArgumentException) {
+                return false;
+            }
+        };
     }
 
     /// <summary>Uses the font a default appearance names, with its own codes and widths, when it can write the text.</summary>
     private static bool TryCreateSelectedFontPlan(Dictionary<int, PdfIndirectObject> objects, string? defaultAppearance, string displayValue,
-        out TextAppearanceFontPlan? fontPlan, bool addsObjects, ref int nextObjectNumber, int maximumDecodedBytes, bool compositeOnly, CancellationToken cancellationToken, params PdfDictionary?[] resourceCandidates) {
+        out TextAppearanceFontPlan? fontPlan, bool addsObjects, ref int nextObjectNumber, int maximumDecodedBytes, bool compositeOnly, Func<TextAppearanceFontPlan, string, bool>? canDraw, CancellationToken cancellationToken, params PdfDictionary?[] resourceCandidates) {
         fontPlan = null;
         if (!PdfDefaultAppearanceParser.TryReadFontResourceName(defaultAppearance, out string name)) return false;
         PdfObject? fontObject = null;
@@ -53,7 +71,7 @@ internal static partial class PdfFormFiller {
                 fonts.Items.TryGetValue(name, out fontObject)) break;
         }
         if (ResolveDictionary(objects, fontObject)?.Get<PdfName>("Subtype")?.Name == "Type0") {
-            return TryCreateInheritedTextAppearanceFontPlan(objects, name, fontObject!, displayValue, out fontPlan, maximumDecodedBytes, cancellationToken);
+            return TryCreateInheritedTextAppearanceFontPlan(objects, name, fontObject!, displayValue, out fontPlan, maximumDecodedBytes, canDraw, cancellationToken);
         }
         if (compositeOnly) return false;
         bool storesFont = addsObjects && fontObject == null;
@@ -72,9 +90,7 @@ internal static partial class PdfFormFiller {
             if (character is not ('\r' or '\n') && !codes.Contains(character)) return false;
         }
         if (storesFont) {
-            int fontObjectNumber = nextObjectNumber++;
-            objects[fontObjectNumber] = new PdfIndirectObject(fontObjectNumber, 0, font);
-            appearanceFonts.Items[name] = new PdfReference(fontObjectNumber, 0);
+            appearanceFonts.Items[name] = StoreStandardFont(objects, name, font, ref nextObjectNumber);
         }
         fontPlan = new TextAppearanceFontPlan(name, appearanceResources, null, codes.Encode, codes.Measure, encodeTextSegments: null, materialize: null);
         return true;

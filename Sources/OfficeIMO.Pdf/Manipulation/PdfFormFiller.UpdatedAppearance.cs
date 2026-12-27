@@ -10,5 +10,5 @@ internal static partial class PdfFormFiller {
         CreateTextAppearanceStream(objects, resources, widgetAppearanceResources, widgetPageResources, value, width, height, style, defaultAppearance,
             fontSize, appearanceOptions, null, ref nextObjectNumber, choiceAppearance: choiceAppearance,
             maximumDecodedBytes: maximumDecodedBytes, maximumMeasurementCharacters: maximumMeasurementCharacters,
-            cancellationToken: cancellationToken, addsObjects: false);
+            cancellationToken: cancellationToken, usesInstalledFonts: false);
 }
