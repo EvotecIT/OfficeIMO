@@ -2,5 +2,5 @@
   "kind": "fixed",
   "packages": ["OfficeIMO.Pdf"],
   "description": "Latin phrases in brackets or quotes inside Arabic or Hebrew text are painted in their own word order in written PDFs, instead of \"(World Hello)\". Reading a PDF also keeps the order of such phrases, of nested brackets and of list labels.",
-  "pr": 0
+  "pr": 5043
 }

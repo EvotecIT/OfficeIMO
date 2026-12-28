@@ -2,5 +2,5 @@
   "kind": "fixed",
   "packages": ["OfficeIMO.Pdf"],
   "description": "`PdfLogicalPage.GetMarkupText` returns the text under highlights, underlines and strikeouts on pages with more than 100,000 text elements.",
-  "pr": 0
+  "pr": 5043
 }
