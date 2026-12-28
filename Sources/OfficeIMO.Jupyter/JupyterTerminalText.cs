@@ -65,12 +65,12 @@ internal static class JupyterTerminalText {
                     else if (command == 'G') cursor = Math.Min(Math.Max(argument, 1) - 1, Math.Max(line.Count, MaxColumns));
                     break;
                 case '\t':
-                    int stop = (cursor / 8 + 1) * 8;
                     // Over existing text a tab only moves.
-                    if (cursor >= line.Count) {
-                        Write('\t');
-                        while (line.Count < stop) line.Add(TabFill);
-                    }
+                    bool extends = cursor >= line.Count;
+                    if (extends) Write('\t');
+                    // Writing moves the cursor back once the padding is used up, so the stop is found afterwards.
+                    int stop = (cursor / 8 + 1) * 8;
+                    while (extends && line.Count < stop) line.Add(TabFill);
                     cursor = stop;
                     index++;
                     break;

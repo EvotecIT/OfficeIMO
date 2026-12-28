@@ -165,7 +165,9 @@ public sealed class JupyterExportFidelityTests {
         // Erasing a long line leaves no long gap before the next text.
         Assert.Equal(241, Terminal(new string('x', 5000) + "\u001b[2KX").Length);
         // Padding is limited for the output as a whole.
-        Assert.InRange(Terminal(string.Concat(Enumerable.Repeat("\u001b[240GX\n", 10_000))).Length, 1024 * 1024, 1024 * 1024 + 20_000);
+        foreach (string written in new[] { "X", "\t" }) {
+            Assert.InRange(Terminal(string.Concat(Enumerable.Repeat("\u001b[240G" + written + "\n", 10_000))).Length, 1024 * 1024, 1024 * 1024 + 20_000);
+        }
 
         static string Terminal(string written) {
             using JupyterDocument notebook = JupyterDocument.Create();

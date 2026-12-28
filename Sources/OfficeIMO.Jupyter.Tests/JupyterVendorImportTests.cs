@@ -132,7 +132,8 @@ public sealed class JupyterVendorImportTests {
 
     [Fact]
     public async Task ZeppelinInputMustBeValidUtf8EvenWhereItIsNotUsed() {
-        byte[] input = System.Text.Encoding.UTF8.GetBytes("""{"name":"n","unused":"~","paragraphs":[]}""");
+        byte[] input = System.Text.Encoding.UTF8.GetBytes("""{"id":"i","name":"n","unused":"~","paragraphs":[]}""");
+        JupyterImporter.Load(new MemoryStream(input), JupyterImportFormat.Zeppelin).Dispose();
         input[Array.IndexOf(input, (byte)'~')] = 0xFF;
         Assert.Throws<OfficeInvalidFileException>(() => JupyterImporter.Load(new MemoryStream(input), JupyterImportFormat.Zeppelin));
         await Assert.ThrowsAsync<OfficeInvalidFileException>(() => JupyterImporter.LoadAsync(new MemoryStream(input), JupyterImportFormat.Zeppelin));
