@@ -163,6 +163,7 @@ namespace OfficeIMO.Excel {
                     AddEdit(edit);
                 }
             }
+            buffer.Release();
         }
 
         private void AddEdit(in ExcelDeferredCellEdit edit) {
