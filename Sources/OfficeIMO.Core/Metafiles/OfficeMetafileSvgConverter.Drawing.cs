@@ -25,6 +25,14 @@ internal static partial class OfficeMetafileSvgConverter {
         return close > start ? head.Substring(start, close - start) : null;
     }
 
+    /// <summary>Names the records that <paramref name="source"/> misses in an SVG made from it as well.</summary>
+    internal static byte[] CopyOmitted(byte[] source, byte[] svg) {
+        if (ReadOmitted(source) is not { } omitted) return svg;
+        string text = System.Text.Encoding.UTF8.GetString(svg);
+        int at = text.IndexOf("<svg", StringComparison.Ordinal) + 4;
+        return System.Text.Encoding.UTF8.GetBytes(text.Insert(at, " " + OmittedAttribute + omitted + "\""));
+    }
+
     /// <summary>Reads EMF or WMF bytes as a vector drawing.</summary>
     /// <param name="data">The metafile bytes.</param>
     /// <param name="drawing">The drawing, or <c>null</c> when the bytes are not a metafile that draws something.</param>

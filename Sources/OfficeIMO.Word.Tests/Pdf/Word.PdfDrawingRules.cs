@@ -14,11 +14,12 @@ public partial class Word {
     private const string DrawingRuleSpacing = "<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/>";
 
     /// <summary>Loads a document whose body holds a red picture of 60 by 40 points wherever the body asks for its drawing.</summary>
-    private static WordDocument LoadPictureRuleDocument(Func<string, string> body, WordCompatibilityMode? mode = null, OfficeRasterImage? image = null) {
+    private static WordDocument LoadPictureRuleDocument(Func<string, string> body, WordCompatibilityMode? mode = null, OfficeRasterImage? image = null, Stream? vector = null) {
         var package = new MemoryStream();
         using (WordDocument source = WordDocument.Create()) {
             using var picture = new MemoryStream(OfficeRasterImageEncoder.Encode(image ?? new OfficeRasterImage(6, 4, OfficeColor.Red), OfficeImageExportFormat.Png));
-            source.AddParagraph().AddImage(picture, OfficeLength.Points(60D), OfficeLength.Points(40D), new WordImageOptions { FileName = "red.png" });
+            source.AddParagraph().AddImage(vector ?? picture, OfficeLength.Points(60D), OfficeLength.Points(40D),
+                new WordImageOptions { FileName = vector == null ? "red.png" : "red.svg" });
             if (mode is { } value) source.CompatibilitySettings.CompatibilityMode = value;
             source.Save(package);
         }
@@ -118,6 +119,57 @@ public partial class Word {
         Assert.InRange(color.R, red - 12, red + 12);
         Assert.InRange(color.G, green - 12, green + 12);
         Assert.InRange(color.B, blue - 12, blue + 12);
+    }
+
+    // Word changes a color before every other effect, also when it is stored after them. The new color brings its own transparency
+    // and replaces the old one only where that is equally opaque; without the alpha it replaces it everywhere, and the pixels keep theirs.
+    [Theory]
+    [InlineData("<a:clrChange>", 127, 127, 255, 127, 255, 127)]
+    [InlineData("<a:clrChange useA=\"0\">", 127, 255, 127, 0, 255, 0)]
+    [InlineData("<a:grayscl/><a:clrChange useA=\"0\">", 218, 218, 218, 182, 182, 182)]
+    public void SaveAsPdf_ChangesAPictureColorAsWord(string start, params int[] expected) {
+        var image = new OfficeRasterImage(6, 4, OfficeColor.Blue);
+        for (int y = 0; y < 4; y++)
+            for (int x = 0; x < 3; x++) image.SetPixel(x, y, OfficeColor.FromRgba(0, 0, 255, 128));
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:r>" +
+            Regex.Replace(drawing, "(<a:blip [^>]*?)(?:/>|>.*?</a:blip>)", "$1>" + start + "<a:clrFrom><a:srgbClr val=\"0000FF\"/></a:clrFrom>" +
+                "<a:clrTo><a:srgbClr val=\"00FF00\"><a:alpha val=\"50196\"/></a:srgbClr></a:clrTo></a:clrChange></a:blip>", RegexOptions.Singleline) + "</w:r></w:p>", image: image);
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+        OfficeColor faint = page.GetPixel((72 + 10) * 4, (72 + 20) * 4), solid = page.GetPixel((72 + 50) * 4, (72 + 20) * 4);
+        int[] drawn = { faint.R, faint.G, faint.B, solid.R, solid.G, solid.B };
+
+        Assert.All(expected.Zip(drawn, (word, own) => Math.Abs(word - own)), difference => Assert.InRange(difference, 0, 3));
+    }
+
+    // The right half of the red picture is covered with blue. Fading it does not show the red below, and a cleared blue shows the page.
+    [Theory]
+    [InlineData("blip", "<a:lum bright=\"70000\" contrast=\"-70000\"/>", 255, 205, 205, 205, 205, 255)]
+    [InlineData("blip", "<a:alphaModFix amt=\"50196\"/>", 255, 127, 127, 127, 127, 255)]
+    [InlineData("blip", "<a:clrChange><a:clrFrom><a:srgbClr val=\"0000FF\"/></a:clrFrom><a:clrTo><a:srgbClr val=\"0000FF\"><a:alpha val=\"0\"/></a:srgbClr></a:clrTo></a:clrChange>", 255, 0, 0, 255, 255, 255)]
+    [InlineData("imagedata", "gain=\"19661f\" blacklevel=\"22938f\"", 255, 205, 205, 205, 205, 255)]
+    public void SaveAsPdf_AppliesPictureEffectsToVectorPictures(string kind, string effect, params int[] expected) {
+        using var source = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"40\" viewBox=\"0 0 60 40\">" +
+            "<rect width=\"60\" height=\"40\" fill=\"#FF0000\"/><rect x=\"30\" width=\"30\" height=\"40\" fill=\"#0000FF\"/></svg>"));
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:r>" + (kind == "blip"
+            ? Regex.Replace(drawing, "(<a:blip [^>]*?)>", "$1>" + effect)
+            : DrawingRuleVmlPicture(Regex.Match(drawing, "<asvg:svgBlip[^>]*>").Value).Replace("<v:imagedata", "<v:imagedata " + effect)) + "</w:r></w:p>", vector: source);
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+        OfficeColor left = page.GetPixel((72 + 10) * 4, (72 + 20) * 4), right = page.GetPixel((72 + 50) * 4, (72 + 20) * 4);
+        int[] drawn = { left.R, left.G, left.B, right.R, right.G, right.B };
+
+        Assert.All(expected.Zip(drawn, (word, own) => Math.Abs(word - own)), difference => Assert.InRange(difference, 0, 3));
+    }
+
+    // Groups with opacity need more pixels to look for paint outside the line than one picture may take. The vectors themselves need none.
+    [Fact]
+    public void SaveAsPdf_DrawsAVectorPictureWhosePaintIsTooLargeToInspect() {
+        using var source = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"3000\" height=\"2000\" viewBox=\"0 0 3000 2000\">" +
+            "<g opacity=\"0.9\"><g opacity=\"0.9\"><rect width=\"3000\" height=\"2000\" fill=\"#FF0000\"/><rect width=\"3000\" height=\"2000\" fill=\"#FF0000\"/></g><rect width=\"9\" height=\"9\"/></g></svg>"));
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:r>" + drawing + "</w:r></w:p>", vector: source);
+
+        OfficeColor color = RenderDrawingRulePage(document).GetPixel((72 + 30) * 4, (72 + 20) * 4);
+
+        Assert.True(color.R > 230 && color.G < 70 && color.B < 70, color.ToString());
     }
 
     // The effects of a picture together may read as many pixels as eight pictures of the largest size have.

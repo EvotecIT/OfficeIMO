@@ -189,11 +189,12 @@ internal static partial class PdfWriter {
             try {
                 ProcessBlocks(contentBlocks, container);
                 // Word marks all of the space after a changed paragraph, also where the page ends before it does.
-                AddLineSpace(y, y - style.BottomPadding - style.SpacingAfter.ToPoints(), aboveLine: false);
-                if (!style.RepeatFragmentDecoration && !style.AllowTrailingPaddingOverflow &&
+                AddLineSpace(scope.TextBottom ?? y, (scope.TextBottom ?? y) - style.BottomPadding - style.SpacingAfter.ToPoints(), aboveLine: false);
+                bool paddingMayOverflow = style.AllowTrailingPaddingOverflow || scope.TextBottom.HasValue;
+                if (!style.RepeatFragmentDecoration && !paddingMayOverflow &&
                     style.BottomPadding > y - scope.ParentOptions.MarginBottom.ToPoints() + .001D)
                     throw new ArgumentException("Element closing padding cannot fit within the available page height.");
-                double bottomPadding = style.AllowTrailingPaddingOverflow ? style.BottomPadding :
+                double bottomPadding = paddingMayOverflow ? style.BottomPadding :
                     Math.Min(style.BottomPadding, Math.Max(0D, y - scope.ParentOptions.MarginBottom.ToPoints()));
                 y -= bottomPadding;
                 scope.ConsumedClosingPadding = bottomPadding;
@@ -299,6 +300,7 @@ internal static partial class PdfWriter {
             scope.FragmentTop = scope.Style.JoinsPrevious && !scope.IsContinuation ? JoinPreviousPanel(scope, top) : top;
             scope.InsertionIndex = sb.Length;
             scope.TableContentBottom = null;
+            scope.TextBottom = null;
             if (scope.Container?.FrameTable is { } table) tableFrameScopes[table] = scope;
             return top - Math.Min(scope.Style.GetFragmentTopPadding(scope.IsContinuation), Math.Max(0D, top - currentOpts.MarginBottom.ToPoints()));
         }
@@ -309,6 +311,8 @@ internal static partial class PdfWriter {
 
         private void FinalizeContainerFragment(ContainerRenderScope scope, double bottom, bool continues = false) {
             if (scope.Container?.FrameTable is { } table) tableFrameScopes.Remove(table);
+            if (scope.TextBottom is { } textBottom)
+                bottom = textBottom - (continues ? scope.Style.GetFragmentBottomPadding(continues: true) : scope.ConsumedClosingPadding);
             bottom = ResolveContainerTableFrameBottom(scope, bottom, continues);
             if (!continues && scope.MoveTrailingSeparatorToNextFrame) bottom += scope.ConsumedClosingPadding;
             double fragmentHeight = scope.FragmentTop - bottom;
@@ -369,6 +373,8 @@ internal static partial class PdfWriter {
         private sealed class ContainerRenderScope {
             private readonly List<(PdfCreateOptions Options, double Left, double Width, double FontSize, double X, double OuterWidth)>? tableFrames;
             public double? TableContentBottom;
+            /// <summary>Where the last line ends when the rest of the page stays empty below it.</summary>
+            public double? TextBottom { get; set; }
             public double ConsumedClosingPadding { get; set; }
             public bool MoveTrailingSeparatorToNextFrame { get; set; }
             public ContainerRenderScope(PdfPanelStyle style, double outerX, double outerWidth, PdfCreateOptions pageOptions,

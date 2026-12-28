@@ -41,6 +41,16 @@ internal static partial class PdfWriter {
 
         private bool HasPicturePastTextArea(PdfCanvasBlock? canvas) => GetDepthOfPicturesPastTextArea(canvas, y) > 0D;
 
+        /// <summary>Ends the page below the line of a picture that runs past the text area. The panels around the line close at it.</summary>
+        private void EndPageBelowPictureLine() {
+            double bottom = y;
+            for (int index = activeContainerScopes.Count - 1; index >= 0; index--) {
+                activeContainerScopes[index].TextBottom = bottom;
+                bottom -= activeContainerScopes[index].Style.BottomPadding;
+            }
+            y = Math.Min(y, FootnoteBodyBottom);
+        }
+
         /// <summary>Whether a column of the page can hold the pictures. Word looks no further on the page when none can.</summary>
         private bool FitsPictureColumn(PdfCanvasBlock? canvas) => activeColumnFlow == null ||
             GetDepthOfPicturesPastTextArea(canvas, y) <= GetMaximumBlockContinuationHeight() + .001D;
