@@ -151,14 +151,15 @@ internal static partial class PdfWriter {
             double MeasureReservedLines() =>
                 MeasureParagraphFirstLinesFrameFitHeight(wrap.Lines, wrap.LineHeights, leading, linesToReserve,
                     closingSpace, GetParagraphSpacingAfter(paragraphStyle, leading));
-            double height = Math.Max(MeasureReservedLines(), GetDepthOfPicturesPastTextArea(paragraphStyle?.AnchoredCanvas,
-                y - (suppressSpacingBefore ? 0D : ResolveTopLevelSpacingBefore(spacingBefore))));
+            double height = MeasureReservedLines();
             // The renderer yields unavoidable widow constraints on a fresh frame.
             // Its preflight must not reject a breakable paragraph before that fallback.
             while (!keepAllLines && linesToReserve > 1 && height > GetMaximumBlockContinuationHeight() + .001D) {
                 linesToReserve--;
                 height = MeasureReservedLines();
             }
+            (height, overflow) = ReserveAnchoredPictures(paragraphStyle?.AnchoredCanvas, height, spacingBefore,
+                y - (suppressSpacingBefore ? 0D : ResolveTopLevelSpacingBefore(spacingBefore)), overflow);
             if (CanOverflowImportedPictureLine(wrap.Lines[0])) {
                 double admissionHeight = Math.Max(0D, GetMaximumBlockContinuationHeight() -
                     imageMeasurementReservedHeight - closingSpace.Padding);
@@ -497,7 +498,7 @@ internal static partial class PdfWriter {
         private double MeasureNextBlockFirstVisualHeight(IPdfBlock block, double frameX, double frameWidth, double fontSize,
             bool allowTableFragments = false, bool suppressParagraphSpacingBefore = false,
             ContainerClosingSpace closingSpace = default) {
-            if (block is TableOfContentsBlock or SemanticBlock or LayerBlock or SectionBlock or ContainerBlock or MultiColumnBlock or RichParagraphBlock or PdfListBlock ||
+            if (block is TableOfContentsBlock or SemanticBlock or LayerBlock or SectionBlock or ContainerBlock or MultiColumnBlock or RichParagraphBlock or HeadingBlock or PdfListBlock ||
                 IsStaticFlow(block)) {
                 return MeasureFirstVisualAdmission(block, frameX, frameWidth, fontSize, allowTableFragments, suppressParagraphSpacingBefore, closingSpace).Height;
             }
@@ -590,29 +591,49 @@ internal static partial class PdfWriter {
                 return MeasureListFirstVisual(list, frameWidth, fontSize, closingSpace);
             }
 
+            if (block is HeadingBlock heading) return MeasureHeadingFirstVisual(heading, frameX, frameWidth, closingSpace);
             return (MeasureLeafFirstVisualHeight(block, frameX, frameWidth, fontSize, allowTableFragments, closingSpace), reject);
+        }
+
+        private (double Height, PdfKeepTogetherOverflowBehavior Overflow) MeasureHeadingFirstVisual(HeadingBlock heading,
+            double frameX, double frameWidth, ContainerClosingSpace closingSpace) {
+            PdfHeadingStyle? headingStyle = ResolveHeadingStyle(heading, currentOpts);
+            double headingSize = GetHeadingFontSize(heading, headingStyle);
+            double headingLeading = GetHeadingLeading(headingStyle, headingSize);
+            double spacingBefore = y < GetCurrentFramePageStartY() - 0.001D || headingStyle?.ApplySpacingBeforeAtTop == true
+                ? (headingStyle?.SpacingBefore.GetValueOrDefault().ToPoints()) ?? 0D
+                : 0D;
+            if (!closingSpace.RequiresFullAdvance && !HasAnchoredPictures(headingStyle?.AnchoredCanvas) && !HasPictureExclusions &&
+                !(headingStyle?.LayoutLineSpacing?.FontLineBoxMultiplier != null && headingStyle.LayoutLineSpacing.Rule == OfficeLineSpacingRule.Multiple))
+                return (spacingBefore + headingLeading, PdfKeepTogetherOverflowBehavior.Reject);
+            var runs = CreateHeadingTextRuns(heading, headingStyle, heading.Color ?? headingStyle?.Color);
+            var wrap = WrapHeadingForFrame(heading, runs, headingStyle, frameX, frameWidth,
+                headingSize, headingLeading, y - spacingBefore);
+            if (wrap.Lines.Count == 0) return (spacingBefore, PdfKeepTogetherOverflowBehavior.Reject);
+            double height = (wrap.Lines.Count == 1 ? closingSpace : default).GetTextHeight(wrap.Lines[0], wrap.LineHeights[0],
+                GetHeadingSpacingAfter(headingStyle, headingLeading));
+            PdfKeepTogetherOverflowBehavior overflow = PdfKeepTogetherOverflowBehavior.Reject;
+            if (CanOverflowImportedPictureLine(wrap.Lines[0])) (height, overflow) = AdmitTallPicture(height, spacingBefore, overflow);
+            (height, overflow) = ReserveAnchoredPictures(headingStyle?.AnchoredCanvas, height, spacingBefore, y - spacingBefore, overflow);
+            return (spacingBefore + height, overflow);
+        }
+
+        /// <summary>Adds the room that the wrapped pictures of a line need below its top to the height of the line.</summary>
+        private (double Height, PdfKeepTogetherOverflowBehavior Overflow) ReserveAnchoredPictures(PdfCanvasBlock? canvas, double height,
+            double spacingBefore, double lineTop, PdfKeepTogetherOverflowBehavior overflow) {
+            double depth = GetDepthOfPicturesPastTextArea(canvas, lineTop);
+            return depth <= height ? (height, overflow) : AdmitTallPicture(depth, spacingBefore, overflow);
+        }
+
+        /// <summary>A picture taller than the text area starts on a fresh page and runs past its end, so it needs a whole page and no more.</summary>
+        private (double Height, PdfKeepTogetherOverflowBehavior Overflow) AdmitTallPicture(double height, double spacingBefore,
+            PdfKeepTogetherOverflowBehavior overflow) {
+            double room = Math.Max(0D, GetMaximumBlockContinuationHeight() - imageMeasurementReservedHeight - spacingBefore);
+            return height > room + .001D ? (room, PdfKeepTogetherOverflowBehavior.SplitAcrossPages) : (height, overflow);
         }
 
         private double MeasureLeafFirstVisualHeight(IPdfBlock block, double frameX, double frameWidth, double fontSize,
             bool allowTableFragments, ContainerClosingSpace closingSpace) {
-            if (block is HeadingBlock heading) {
-                PdfHeadingStyle? headingStyle = ResolveHeadingStyle(heading, currentOpts);
-                double headingSize = GetHeadingFontSize(heading, headingStyle);
-                double headingLeading = GetHeadingLeading(headingStyle, headingSize);
-                double spacingBefore = y < GetCurrentFramePageStartY() - 0.001D || headingStyle?.ApplySpacingBeforeAtTop == true
-                    ? (headingStyle?.SpacingBefore.GetValueOrDefault().ToPoints()) ?? 0D
-                    : 0D;
-                if (closingSpace.RequiresFullAdvance || HasAnchoredPictures(headingStyle?.AnchoredCanvas) || HasPictureExclusions ||
-                    headingStyle?.LayoutLineSpacing?.FontLineBoxMultiplier != null && headingStyle.LayoutLineSpacing.Rule == OfficeLineSpacingRule.Multiple) {
-                    var runs = CreateHeadingTextRuns(heading, headingStyle, heading.Color ?? headingStyle?.Color);
-                    var wrap = WrapHeadingForFrame(heading, runs, headingStyle, frameX, frameWidth,
-                        headingSize, headingLeading, y - spacingBefore);
-                    return spacingBefore + (wrap.Lines.Count == 0 ? 0D :
-                        (wrap.Lines.Count == 1 ? closingSpace : default).GetTextHeight(wrap.Lines[0], wrap.LineHeights[0],
-                            GetHeadingSpacingAfter(headingStyle, headingLeading)));
-                }
-                return spacingBefore + headingLeading;
-            }
 
             if (block is SpacerBlock spacer) {
                 return spacer.Height;

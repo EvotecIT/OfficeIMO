@@ -96,7 +96,8 @@ internal static partial class PdfWriter {
                 NewHeadingFrame();
                 spacingBefore = headingStyle?.ApplySpacingBeforeAtTop == true ? headingStyle.SpacingBefore.GetValueOrDefault().ToPoints() : 0D;
             }
-            while (lineHeights.Count > 0 && spacingBefore + GetRichLineFrameFitHeight(lines[0], lineHeights[0], lineGaps[0]) > frameStart - FootnoteBodyBottom + 0.001) {
+            while (lineHeights.Count > 0 && !CanOverflowImportedPictureLine(lines[0]) &&
+                spacingBefore + GetRichLineFrameFitHeight(lines[0], lineHeights[0], lineGaps[0]) > frameStart - FootnoteBodyBottom + 0.001) {
                 if (!TryAdvanceForRunningContent(ref runningAdmission,
                     spacingBefore + GetRichLineFrameFitHeight(lines[0], lineHeights[0], lineGaps[0]),
                     preserve => NewHeadingFrame(preserve)))
@@ -120,6 +121,11 @@ internal static partial class PdfWriter {
                     if (heightSum + GetTextLineFitHeight(lines[index], lineHeight, index == lines.Count - 1, lineGaps[index]) + closingPadding > available + 0.001) break;
                     heightSum += lineHeight;
                     take++;
+                }
+                // A picture in a line of its own is painted past the end of a page that is too short for it.
+                if (take == 0 && y >= frameStart - spacingBefore - .001D && CanOverflowImportedPictureLine(lines[lineIndex])) {
+                    take = 1;
+                    heightSum = lineHeights[lineIndex];
                 }
                 bool noteSliceFits = ConstrainFootnoteSlice(lines, lineHeights, lineIndex,
                     headingStyle?.LinePagination is { } split ? ResolveMinimumOrphanLines(split) : 1,
@@ -207,7 +213,7 @@ internal static partial class PdfWriter {
                 if (lineIndex < lines.Count && (endsPage || !admittedNewFootnote || y - GetRichLineFrameFitHeight(lines[lineIndex], lineHeights[lineIndex], lineGaps[lineIndex]) < FootnoteBodyBottom - .001D)) NewHeadingFrame();
             }
             y -= spacingAfter;
-            if (endsPage) y = Math.Min(y, FootnoteBodyBottom);
+            if (endsPage) EndPageBelowPictureLine();
         }
 
     }

@@ -25,6 +25,50 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(height, drawn.Height, .2D);
     }
 
+    // The panel of a shaded or bordered paragraph opens on the page of the picture and closes below the line, 24 points down with a border.
+    [Theory]
+    [InlineData("", false, 760D)]
+    [InlineData("", false, 800D)]
+    [InlineData("", true, 760D)]
+    [InlineData("", true, 800D)]
+    [InlineData("<w:pStyle w:val=\"Heading1\"/>", false, 800D)]
+    [InlineData("<w:pStyle w:val=\"Heading1\"/>", true, 800D)]
+    [InlineData("<w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr>", false, 800D)]
+    public void SaveAsPdf_PanelWithATallWrappedPictureClosesBelowItsLine(string style, bool border, double height) {
+        string picture = $"<w:r>{AnchoredPicture(100D, height, 0D, 0D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0)}</w:r>";
+        string borders = border ? "<w:pBdr>" + string.Concat(new[] { "top", "left", "bottom", "right" }.Select(side =>
+            $"<w:{side} w:val=\"single\" w:sz=\"8\" w:space=\"1\" w:color=\"000000\"/>")) + "</w:pBdr>" : "";
+        using PdfPigDocument pdf = RenderIn(WordCompatibilityMode.Word2013, Exact("TOP", 600D) + "<w:p><w:pPr>" + style + borders +
+            "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FFFF00\"/><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"400\" w:lineRule=\"exact\"/></w:pPr>" +
+            picture + "<w:r><w:t>ANCHOR</w:t></w:r></w:p>" + Exact("NEXT", 20D));
+        Assert.Equal((2, height > 770D ? 3 : 2), (PageOf(pdf, "ANCHOR"), PageOf(pdf, "NEXT")));
+        Assert.Empty(Painted(pdf, 1, 1D, 1D, 0D));
+        Assert.Equal(border ? 24D : 20D, Painted(pdf, 2, 1D, 1D, 0D).Sum(area => area.Height), .5D);
+    }
+
+    // The picture counts for a paragraph of several lines too, so no strip of its panel is left on the page before.
+    [Fact]
+    public void SaveAsPdf_PanelOfSeveralLinesOpensOnThePageOfItsTallPicture() {
+        string picture = $"<w:r>{AnchoredPicture(100D, 800D, 0D, 0D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0)}</w:r>";
+        using PdfPigDocument pdf = RenderIn(WordCompatibilityMode.Word2013, Exact("TOP", 600D) +
+            "<w:p><w:pPr><w:pBdr><w:top w:val=\"single\" w:sz=\"8\" w:space=\"4\" w:color=\"000000\"/></w:pBdr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FFFF00\"/>" +
+            "<w:spacing w:before=\"0\" w:after=\"0\"/></w:pPr>" + picture + "<w:r><w:t>ANCHOR</w:t><w:br/><w:t>SECOND</w:t></w:r></w:p>");
+        Assert.Equal((2, 3), (PageOf(pdf, "ANCHOR"), PageOf(pdf, "SECOND")));
+        Assert.Empty(Painted(pdf, 1, 1D, 1D, 0D));
+    }
+
+    // A heading whose line holds a picture taller than the page has a page of its own, as another paragraph has.
+    [Theory]
+    [InlineData("")]
+    [InlineData("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FFFF00\"/>")]
+    public void SaveAsPdf_HeadingWithAPictureTallerThanThePageHasItsOwnPage(string shade) {
+        string picture = InlinePicture(0D).Replace($"cy=\"{Emus(BoxHeight)}\"", $"cy=\"{Emus(800D)}\"");
+        using PdfPigDocument pdf = RenderIn(WordCompatibilityMode.Word2013, Exact("TOP", 600D) + "<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/>" + shade +
+            "<w:spacing w:before=\"0\" w:after=\"0\"/></w:pPr><w:r>" + picture + "</w:r><w:r><w:t>ANCHOR</w:t></w:r></w:p>" + Exact("NEXT", 20D));
+        Assert.Equal((2, 3), (PageOf(pdf, "ANCHOR"), PageOf(pdf, "NEXT")));
+        Assert.Equal(36D, PageHeight - Assert.Single(pdf.GetPage(2).GetImages()).BoundingBox.Top, .2D);
+    }
+
     // The first line shares its page with the picture only. The rest of its paragraph and the next one go on together on the page after it.
     [Theory]
     [InlineData("")]
