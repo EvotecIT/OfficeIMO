@@ -125,6 +125,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
             ValidateFileSource(file, stream, cancellationToken);
             EmailDocument document;
             byte[]? original;
+            bool isOutlookItem = !file.IsEmlx && EmailDocumentReader.HasOutlookSignature(stream);
             if (file.IsEmlx) {
                 EmailStoreReadResult result = new EmlxStoreReader(_options, includeAttachmentContent, options.MaxDecodedPropertyBytes,
                     includeEmbeddedMessages, _resources, options.PreferStreamingAttachmentContent,
@@ -137,10 +138,16 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
                 original = item.OriginalMessage;
             } else {
                 using EmailReadResult result = EmailStoreMessageReader.Read(stream, _options, cancellationToken,
-                    options.KeepsOriginal, out original, includeAttachmentContent, options.MaxDecodedPropertyBytes, includeEmbeddedMessages, options.PreferStreamingAttachmentContent);
+                    options.KeepsOriginal && !isOutlookItem, out original, includeAttachmentContent, options.MaxDecodedPropertyBytes, includeEmbeddedMessages, options.PreferStreamingAttachmentContent,
+                    file.Path);
                 CopyDiagnostics(result.Diagnostics, file.RelativePath);
                 document = result.Document;
                 ValidateFileSource(file, stream, cancellationToken);
+                // An Outlook file has no original message to fall back on, so an export would write an empty message for a damaged one.
+                if ((isOutlookItem || HasOutlookName(file.Path)) && document.Format is EmailFileFormat.Unknown or EmailFileFormat.Mbox) {
+                    throw new InvalidDataException(string.Concat("The Outlook item '", file.RelativePath, "' could not be read. ",
+                        result.Diagnostics.LastOrDefault(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)?.Message));
+                }
                 _resources.Adopt(result);
             }
             ApplyDirectoryProperties(document, file.Id, file.FolderId, file.RelativePath);
@@ -149,7 +156,8 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
             // copy that did not keep it, so the time the last server recorded in the message goes first.
             RefreshReceivedTime(file);
             if (file.ReceivedTime.IsExact) document.ReceivedDate = file.ReceivedTime.Value;
-            else document.ReceivedDate ??= file.ReceivedTime.Value;
+            // An Outlook item without a received time, such as a draft or a contact, was never received.
+            else if (!isOutlookItem) document.ReceivedDate ??= file.ReceivedTime.Value;
             EmailStoreItemReadParts loadedParts = EmailStoreItemReadParts.All;
             if (!includeAttachmentContent) loadedParts &= ~EmailStoreItemReadParts.AttachmentContent;
             if (!includeEmbeddedMessages) loadedParts &= ~EmailStoreItemReadParts.EmbeddedItems;
@@ -169,11 +177,13 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
             reference.IsAssociated || reference.IsOrphaned) throw new KeyNotFoundException("The item reference does not belong to this mailbox-directory session.");
         using FileStream stream = OpenRegularMailboxFile(file.Path);
         ValidateFileSource(file, stream, cancellationToken);
+        if (!file.IsEmlx && EmailDocumentReader.HasOutlookSignature(stream)) return null;
         stream.Position = 0;
         byte[]? message = file.IsEmlx
             ? EmlxStoreReader.ReadOriginalMessage(stream, Path.GetFileName(file.Path), _options, cancellationToken)
             : EmailByteReader.ReadAll(stream, _options.MaxMessageBytes, cancellationToken);
         ValidateFileSource(file, stream, cancellationToken);
+        if (HasOutlookName(file.Path) && EmailDocumentReader.DetectFormat(message!) != EmailFileFormat.Eml) return null;
         return message;
     }
 

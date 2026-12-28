@@ -175,6 +175,20 @@ internal sealed partial class EmailDocumentReader {
         }
     }
 
+    /// <summary>Whether a file starts like an MSG, OFT or TNEF file, which hold fields and no internet message.</summary>
+    internal static bool HasOutlookSignature(Stream stream) {
+        long position = stream.Position;
+        try {
+            stream.Position = 0;
+            var signature = new byte[CompoundSignature.Length];
+            int count = 0;
+            for (int read; count < signature.Length && (read = stream.Read(signature, count, signature.Length - count)) > 0;) count += read;
+            return StartsWith(signature, CompoundSignature) || StartsWith(signature, TnefSignature);
+        } finally {
+            stream.Position = position;
+        }
+    }
+
     /// <summary>Detects the artifact format from content rather than the filename.</summary>
     public static EmailFileFormat DetectFormat(byte[] data) {
         ArgumentNullException.ThrowIfNull(data);

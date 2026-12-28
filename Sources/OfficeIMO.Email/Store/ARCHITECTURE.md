@@ -49,7 +49,7 @@ This design keeps memory related to the active parser structures and selected it
 size. It does not promise that one unbounded message or attachment can fit in memory; those operations remain
 guarded by the configured per-item limits.
 
-Mailbox-directory sessions index bounded file metadata and open only selected EML/EMLX files. Mbox sessions stream
+Mailbox-directory sessions index bounded file metadata and open only selected EML/EMLX/MSG files. Mbox sessions stream
 the owning `OfficeIMO.Email` aggregate model through the common store surface. Reparse points are skipped. OLM is
 bounded but currently materialized during open because one XML archive entry can contain multiple logical items;
 making OLM item payloads lazy would require a durable XML item-location index.

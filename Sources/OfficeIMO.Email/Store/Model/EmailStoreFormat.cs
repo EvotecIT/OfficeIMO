@@ -12,7 +12,7 @@ public enum EmailStoreFormat {
     Olm = 3,
     /// <summary>Apple Mail EMLX item.</summary>
     Emlx = 4,
-    /// <summary>Apple Mail, Maildir, or RFC message directory tree.</summary>
+    /// <summary>Directory tree of EML, MSG and OFT files, Apple Mail or Maildir messages.</summary>
     MailboxDirectory = 5,
     /// <summary>Unix mbox mailbox archive.</summary>
     Mbox = 6,

@@ -83,6 +83,20 @@ Only `Content` is null, so load the message again without the option before you 
 Large attachments then take about half the memory, and less time.
 [Email performance](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.email-performance.md#listing-messages-without-attachment-content) has the numbers.
 
+To search, export or convert a whole folder, open it as a mailbox. Subfolders become its folders, and EML, MSG, OFT and
+EMLX files can be mixed:
+
+```csharp
+using OfficeIMO.Email.Store;
+
+using EmailStore store = EmailStore.Open("saved-messages");
+
+foreach (EmailStoreSearchResult result in store.Search(new EmailStoreQuery { Terms = { "invoice" } }).Results)
+    Console.WriteLine($"{result.Summary.SentAt:g} {result.Summary.Subject}");
+
+store.SaveAsPst("saved-messages.pst");
+```
+
 ### Open a file of any kind
 
 `EmailDataArtifact.Open` finds out what a file or folder is and opens it with the right class. Use it when users pick the
@@ -164,7 +178,7 @@ foreach (EmailDiagnostic diagnostic in report.NativeDiagnostics)
 ### Open, search and export a mailbox
 
 `EmailStore.Open` reads PST, OST, mbox, Notes NSF, Outlook for Mac OLM, Outlook Express DBX, Zimbra TGZ, Maildir and
-Apple Mail folders. The file is not changed:
+Apple Mail folders, and folders of EML and MSG files. The file is not changed:
 
 ```csharp
 using OfficeIMO.Email.Store;
