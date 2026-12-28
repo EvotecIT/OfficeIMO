@@ -200,7 +200,14 @@ public sealed class SpreadsheetConditionalFormatRoundTripTests {
         source.Package.MarkXmlDirty("content.xml");
 
         using ExcelDocument excel = source.ToExcel();
-        Assert.Contains(excel.Sheets.Single().GetConditionalFormattingRules(), rule => rule.Type == ExcelConditionalFormatType.CellIs);
+        IReadOnlyList<ExcelConditionalFormat> rules = excel.Sheets.Single().GetConditionalFormattingRules();
+        Assert.Contains(rules, rule => rule.Type == ExcelConditionalFormatType.CellIs);
+        ExcelConditionalFormat[] bars = rules.Where(rule => rule.Type == ExcelConditionalFormatType.DataBar).ToArray();
+        Assert.Equal(2, bars.Length);
+        Assert.All(bars, rule => Assert.Equal((20U, 70U), (rule.DataBarMinimumLength, rule.DataBarMaximumLength)));
+        // Without a color of their own, negative values keep the color of the bar.
+        Assert.Contains(bars, rule => rule.DataBarNegativeColorSameAsPositive == true && rule.DataBarNegativeColor == null);
+        Assert.Equal("#00ff00", (string?)Assert.Single(excel.ToOds().Package.GetXml("content.xml").Descendants(CalcExt + "data-bar")).Attribute(CalcExt + "negative-color"));
 
         using ExcelDocument ordinary = ExcelDocument.Create();
         ordinary.AddSheet("Data").AddConditionalFormattingRule(new ExcelConditionalFormat {

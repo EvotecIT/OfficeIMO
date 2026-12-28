@@ -41,6 +41,8 @@ namespace OfficeIMO.Excel {
                 Priority = definition.Priority,
                 DataBarColor = definition.DataBarColor,
                 DataBarShowValue = definition.DataBarShowValue,
+                DataBarMinimumLength = definition.DataBarMinimumLength,
+                DataBarMaximumLength = definition.DataBarMaximumLength,
                 DataBarThresholds = definition.DataBarThresholds.Select(static threshold => new ExcelConditionalFormatThreshold {
                     Type = threshold.Type switch {
                         ExcelConditionalFormatThresholdType.AutoMinimum => ExcelConditionalFormatThresholdType.Minimum,

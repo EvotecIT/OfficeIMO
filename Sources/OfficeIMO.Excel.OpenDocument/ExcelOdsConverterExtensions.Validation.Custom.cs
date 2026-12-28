@@ -1,6 +1,7 @@
 using OfficeIMO.Excel;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Spreadsheet;
+using System.Globalization;
 
 namespace OfficeIMO.Excel.OpenDocument;
 
@@ -12,7 +13,18 @@ public static partial class ExcelOdsConverterExtensions {
         if (!translation.IsSuccessful) return null;
         string expression = translation.Formula.Substring(translation.Formula.IndexOf('=') + 1);
         return (validation.Ranges.Count == 1 || expression.IndexOf('[') < 0 || !HasRelativeReference(expression))
-            && OdsFormulaGrammar.IsExpression(expression) ? expression : null;
+            && !HasShortYear(expression) && OdsFormulaGrammar.IsExpression(expression) ? expression : null;
+    }
+
+    /// <summary>Whether a formula has a date with a constant year before 1900, to which Excel adds 1900 and OpenDocument does not.</summary>
+    private static bool HasShortYear(string expression) {
+        return expression.IndexOf("DATE", StringComparison.OrdinalIgnoreCase) >= 0
+            && IsShort(SpreadsheetFormulaSyntaxTree.Parse("of:=" + expression, SpreadsheetFormulaDialect.OpenFormula).Root);
+
+        static bool IsShort(SpreadsheetFormulaSyntaxNode node) =>
+            string.Equals(node.Name, "DATE", StringComparison.OrdinalIgnoreCase)
+                && decimal.TryParse(node.Text.Substring(node.Text.IndexOf('(') + 1).Split(';')[0], NumberStyles.Float, CultureInfo.InvariantCulture, out decimal year) && year < 1900M
+            || node.Children.Any(IsShort);
     }
 
     private static bool HasRelativeReference(string expression) {
@@ -80,7 +92,7 @@ public static partial class ExcelOdsConverterExtensions {
         }, comparison, formula1, formula2, validation.AllowEmptyCell);
         return true;
 
-        string? Translate(string expression) => TranslateConditionalFormula(expression, finishFormula) is { Length: <= ExcelSheet.MaxDataValidationFormulaLength } formula ? formula : null;
+        string? Translate(string expression) => !HasShortYear(expression) && TranslateConditionalFormula(expression, finishFormula) is { Length: <= ExcelSheet.MaxDataValidationFormulaLength } formula ? formula : null;
     }
 
     // A constant that the kind cannot hold is no formula either.

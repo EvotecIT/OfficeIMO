@@ -127,6 +127,7 @@ public sealed class SpreadsheetCustomValidationConversionTests {
     [InlineData("C5>")]
     [InlineData("SUM(C5 1)>0")]
     [InlineData("SUM(Table1[Amount])>0")]
+    [InlineData("AND(C5>0,C5> DATE(99,1,1))")]
     public void CustomFormulaWithoutOdfFormRemainsExplicitLoss(string formula) {
         using ExcelDocument source = ExcelDocument.Create();
         source.AddSheet("Data").Range("C5").Validation().CustomFormula(formula);
@@ -146,6 +147,8 @@ public sealed class SpreadsheetCustomValidationConversionTests {
             "of:cell-content-is-date() and cell-content-is-between(DATE(2024;1;1),[.$A$1])",
             // The two formats read a year of two digits differently.
             "of:cell-content-is-date() and cell-content-is-between(DATE (99;1;1),[.$A$1])",
+            "of:cell-content-is-date() and cell-content()>DATE(99;1;1)+[.$A$1]",
+            "of:is-true-formula([.$B$1]>DATE(99;1;1))",
             "of:cell-content-is-decimal-number() and cell-content-is-between([$'Limits)'.$A$1],10)"
         };
         for (int index = 0; index < conditions.Length; index++) {
@@ -157,8 +160,8 @@ public sealed class SpreadsheetCustomValidationConversionTests {
 
         OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
         using ExcelDocument excel = result.Value;
-        Assert.Contains(result.Report.Mappings, mapping => mapping is { Feature: "validations", Status: OdfConversionMappingStatus.Unsupported, Count: 1 });
-        Assert.Equal(new[] { "B1|DATE(2024,1,1)|$A$1", "B3|'Limits)'!$A$1|10" }, excel["Data"].GetDataValidations()
+        Assert.Contains(result.Report.Mappings, mapping => mapping is { Feature: "validations", Status: OdfConversionMappingStatus.Unsupported, Count: 3 });
+        Assert.Equal(new[] { "B1|DATE(2024,1,1)|$A$1", "B5|'Limits)'!$A$1|10" }, excel["Data"].GetDataValidations()
             .Select(rule => string.Join("|", rule.Range, rule.Formula1?.TrimStart('='), rule.Formula2?.TrimStart('='))).OrderBy(text => text, StringComparer.Ordinal));
     }
 

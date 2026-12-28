@@ -214,10 +214,11 @@ public static partial class ExcelOdsConverterExtensions {
     private static ExcelConditionalFormat? CreateSheetDataBar(XElement bar, string range, Func<string, string> finishFormula) {
         List<ExcelConditionalFormatThreshold>? thresholds = ReadConditionalEntries(bar, "formatting-entry", finishFormula);
         if (thresholds?.Count != 2 || ReadConditionalColor(bar, "positive-color") is not { } color) return null;
+        OfficeColor? negative = ReadConditionalColor(bar, "negative-color");
         uint least = ReadLength("min-length", 0U), most = ReadLength("max-length", 100U);
         return new ExcelConditionalFormat {
             Range = range, Type = ExcelConditionalFormatType.DataBar, DataBarThresholds = thresholds, DataBarColor = color,
-            DataBarNegativeColor = ReadConditionalColor(bar, "negative-color") ?? OfficeColor.Red,
+            DataBarNegativeColor = negative, DataBarNegativeColorSameAsPositive = negative == null ? true : null,
             DataBarAxisColor = ReadConditionalColor(bar, "axis-color") ?? OfficeColor.Black,
             DataBarAxisPosition = (string?)bar.Attribute(OdfNamespaces.CalcExt + "axis-position") switch {
                 "middle" => ExcelDataBarAxisPosition.Middle,
