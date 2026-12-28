@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Markdown"
+  ],
+  "description": "With `MarkdownLoadOptions.Math`, a bare `\\begin{equation}` block becomes display math, as in Jupyter. The same applies to `align`, `gather`, `multline` and similar environments."
+}

@@ -84,7 +84,7 @@ internal static class OneNoteWriteRoundTripValidator {
             OfficeMathExpression actualExpression = actualExpressions.Length == 1
                 ? actualExpressions[0]
                 : OfficeMath.Row(actualExpressions);
-            if (!expectedExpression.Equals(actualExpression)) Fail(path + " math expression");
+            if (!OneNoteMathNativeCodec.SameNativeStructure(expectedExpression, actualExpression)) Fail(path + " math expression");
             return;
         }
         if (expected.Kind != actual.Kind) Fail(path + " kind");
@@ -143,7 +143,7 @@ internal static class OneNoteWriteRoundTripValidator {
         if (expected is OneNoteMath expectedMath && actual is OneNoteMath actualMath) {
             OfficeIMO.Drawing.OfficeMathExpression expectedExpression = expectedMath.GetExpression();
             OfficeIMO.Drawing.OfficeMathExpression actualExpression = actualMath.GetExpression();
-            if (!expectedExpression.Equals(actualExpression)) Fail(path + " math expression");
+            if (!OneNoteMathNativeCodec.SameNativeStructure(expectedExpression, actualExpression)) Fail(path + " math expression");
             ValidatePayload(expectedMath.RawBytes, actualMath.RawBytes, path + " math payload");
             return;
         }
@@ -164,7 +164,7 @@ internal static class OneNoteWriteRoundTripValidator {
                 (expectedRun?.HyperlinkProtected ?? false) != actualRun.HyperlinkProtected) {
                 Fail(path + "/run[" + index + "]");
             }
-            if (!Equals(expectedRun?.MathExpression, actualRun.MathExpression)) {
+            if (!OneNoteMathNativeCodec.SameNativeStructure(expectedRun?.MathExpression, actualRun.MathExpression)) {
                 Fail(path + "/run[" + index + "] math expression");
             }
             if (expectedRun != null) ValidateTextStyle(expectedRun.Style, actualRun.Style, path + "/run[" + index + "] style");

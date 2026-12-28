@@ -24,7 +24,7 @@ internal static class JupyterHtmlMath {
         cancellationToken.ThrowIfCancellationRequested();
         if (tex.Length <= MaxExpressionCharacters) {
             try {
-                return OfficeMathMarkup.ToBrowserMathMl(OfficeMathMarkup.FromLatexStrict(tex), display);
+                return OfficeMathMarkup.ToBrowserMathMl(OfficeMathMarkup.FromLatex(tex), display);
             } catch (Exception ex) when (ex is FormatException or ArgumentException or NotSupportedException) {
                 // Unsupported math remains visible without executable HTML or a remote renderer.
             }

@@ -77,7 +77,7 @@ internal static partial class MarkdownReader {
             case MarkdownBlockStart.CodeFence:
                 return first is '`' or '~';
             case MarkdownBlockStart.MathFence:
-                return first == '$';
+                return first is '$' or '\\';
             case MarkdownBlockStart.Image:
                 return first is '!' or '[';
             case MarkdownBlockStart.ThematicBreak:

@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Pdf"
+  ],
+  "description": "Word to PDF export keeps an equation in a paragraph whose only other content is an empty text run, as in documents converted from Markdown."
+}

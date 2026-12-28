@@ -190,6 +190,52 @@ public class DrawingMathTests {
         Assert.Equal(cases, OfficeMathMarkup.FromLatex(OfficeMathMarkup.ToLatex(cases)));
     }
 
+    [Theory]
+    [InlineData(@"\displaystyle a \cdot b \ne \pm c", "a⋅b≠±c")]
+    [InlineData(@"\Gamma \not= \varepsilon \in \mathbb{R}", "Γ≠ε∈ℝ")]
+    [InlineData(@"\lfloor x \rfloor \mid \lVert w \rVert", "⌊x⌋∣‖w‖")]
+    [InlineData(@"\mathcal{L} \mathbf{A} \boldsymbol{\mu} \mathfrak{g} \textbf{x}", "ℒ𝐀𝝁𝔤𝐱")]
+    [InlineData(@"x'' \ldots \cdots \xrightarrow{f}", "x^(″)…⋯→^(f)")]
+    [InlineData(@"\hbar\ \{1\} \Rightarrow \langle u \rangle", "ℏ\u00A0{1}⇒⟨u⟩")]
+    public void LatexCommandsReadAsTheSymbolTheyName(string latex, string expected) {
+        OfficeMathExpression expression = OfficeMathMarkup.FromLatex(latex);
+
+        Assert.Equal(expected, expression.ToPlainText());
+        Assert.Equal(expression, OfficeMathMarkup.FromLatex(OfficeMathMarkup.ToLatex(expression)));
+        Assert.Equal(expression, OfficeMathMarkup.FromMathMl(OfficeMathMarkup.ToMathMl(expression)));
+    }
+
+    [Theory]
+    [InlineData(@"\binom{n}{k} + \dfrac{a}{b} \tfrac12 {a \over b}")]
+    [InlineData(@"\hat{y} \vec{v} \bar{x} \widehat{xyz} \overline{x} \underbrace{a+b}_{n} \overbrace{c}^{\text{two}}")]
+    [InlineData(@"\sin^2\theta \lim_{x\to0}\frac{\sin x}{x} \operatorname*{arg\,min}_{\theta} 2\cos\left(x\right)")]
+    [InlineData(@"\int_0^\infty e^{-x^2}\,dx \sum_{i=1}^{n} x_i \int\limits_a^b")]
+    [InlineData(@"\begin{align}a&=b\\[4pt]c&=d\end{align}")]
+    [InlineData(@"\begin{equation*}\begin{array}{lr}a&b\\c&d\end{array}\end{equation*}")]
+    [InlineData(@"\begin{gather}a\\b\end{gather}")]
+    [InlineData(@"\begin{cases}1&x>0\\0&\text{if $x\le 0$}\end{cases}")]
+    [InlineData(@"\left[\begin{matrix}1 & 0\\0 & 1\end{matrix}\right] \big( x \big)^2")]
+    [InlineData(@"\left\{x \middle| x > 0\right\} 17 \equiv 2 \pmod 5, a \bmod b")]
+    [InlineData(@"\color{red}{x} \textcolor[HTML]{0000FF}{\frac{a}{b}} \boxed{x} \substack{a\\b}")]
+    [InlineData(@"\stackrel{d}{=} \underset{x}{\operatorname{argmin}} \hspace{1cm} x=1 \tag{1}")]
+    public void LatexStructuresSurviveLatexAndMathMl(string latex) {
+        OfficeMathExpression expression = OfficeMathMarkup.FromLatex(latex);
+
+        Assert.Equal(expression, OfficeMathMarkup.FromLatex(OfficeMathMarkup.ToLatex(expression)));
+        Assert.Equal(expression, OfficeMathMarkup.FromMathMl(OfficeMathMarkup.ToMathMl(expression)));
+    }
+
+    [Theory]
+    [InlineData(@"\cancel{x}")]
+    [InlineData(@"x + \unknowncommand")]
+    [InlineData(@"\begin{unknownenv}x\end{unknownenv}")]
+    [InlineData(@"\begin{array}{c|c}a&b\end{array}")]
+    [InlineData(@"\frac{a}")]
+    [InlineData(@"\left( x")]
+    public void LatexThatCannotBeReadIsRefused(string latex) {
+        Assert.Throws<FormatException>(() => OfficeMathMarkup.FromLatex(latex));
+    }
+
     [Fact]
     public void LatexParserAcceptsLegacyOfficeImoKindCommands() {
         OfficeMathExpression expression = OfficeMathMarkup.FromLatex(
@@ -308,7 +354,7 @@ public class DrawingMathTests {
     public void LatexAdvancedStructuresUseStandardRenderableConstructs() {
         OfficeMathExpression[] expressions = {
             OfficeMath.DelimiterList("[", "]", ";", OfficeMath.Identifier("a"), OfficeMath.Identifier("b")),
-            OfficeMath.Accent(OfficeMath.Identifier("x"), "custom accent"),
+            OfficeMath.Accent(OfficeMath.Identifier("x"), "★"),
             OfficeMath.StretchStack(OfficeMath.Identifier("x"), OfficeMath.Identifier("y")),
             OfficeMath.SlashedFraction(OfficeMath.Identifier("a"), OfficeMath.Identifier("b")),
             OfficeMath.LeftSubSuperscript(OfficeMath.Identifier("T"), OfficeMath.Identifier("i"), OfficeMath.Identifier("j")),
@@ -362,8 +408,8 @@ public class DrawingMathTests {
     }
 
     [Fact]
-    public void LatexParserCountsNestingInUnbracedFunctionArguments() {
-        string latex = string.Concat(Enumerable.Repeat(@"\sin ", 16)) + "x";
+    public void LatexParserCountsNestingInUnbracedOperands() {
+        string latex = string.Concat(Enumerable.Repeat(@"\sum ", 16)) + "x";
 
         OfficeMathParseException error = Assert.Throws<OfficeMathParseException>(() => OfficeMathMarkup.FromLatex(latex, 8));
 

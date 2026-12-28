@@ -15,6 +15,10 @@ public static partial class OfficeMathMarkup {
         internal MathMlParser(Action<XElement, OfficeMathExpression>? tokenParsed = null) => _tokenParsed = tokenParsed;
         internal OfficeMathExpression ParseMathMlElement(XElement element) {
             OfficeMathExpression expression = ParseElementCore(element);
+            // The HTML adapter resolves colors itself.
+            if (_tokenParsed == null && (string?)element.Attribute("mathcolor") is { } value && OfficeColor.TryParse(value, OfficeColorSyntax.Css, out OfficeColor color)) {
+                expression = expression.WithColor(color);
+            }
             if (element.Name.LocalName is "mi" or "mtext" or "mn" or "mo")
                 _tokenParsed?.Invoke(element, expression);
             return expression;
@@ -37,19 +41,31 @@ public static partial class OfficeMathMarkup {
                     if (TryParseNaryRow(parsedChildren, out OfficeMathExpression? nary)) return nary!;
                     return CollapseRow(parsedChildren);
                 case "mtext": return OfficeMath.Text(element.Value);
-                case "mi": return OfficeMath.Identifier(element.Value);
+                case "mi":
+                    OfficeMathExpression identifier = OfficeMath.Identifier(element.Value);
+                    return (string?)element.Attribute("mathvariant") == "normal" ? identifier.WithLayoutHint(OfficeMathLayoutHint.Upright) : identifier;
                 case "mn": return OfficeMath.Number(element.Value);
+                case "mo" when (string?)element.Attribute(KindAttribute) == "unspaced":
+                    return OfficeMath.Create(OfficeMathKind.Operator, text: element.Value, stretchy: OperatorBoolean(element, "stretchy"))
+                        .WithLayoutHint(OfficeMathLayoutHint.Unspaced);
                 case "mo": return OfficeMath.Create(OfficeMathKind.Operator, text: element.Value,
                     stretchy: OperatorBoolean(element, "stretchy"), largeOperator: OperatorBoolean(element, "largeop"),
                     operatorForm: OfficeMathOperatorSpacing.NormalizeForm((string?)element.Attribute("form")),
                     operatorLeftSpace: OfficeMathOperatorSpacing.NormalizeLength((string?)element.Attribute("lspace")),
                     operatorRightSpace: OfficeMathOperatorSpacing.NormalizeLength((string?)element.Attribute("rspace")));
                 case "mfrac":
+                    if ((string?)element.Attribute("linethickness") is "0" or "0px" or "0pt" or "0em") {
+                        return OfficeMath.Fraction(ParseRequired(children, 0, name), ParseRequired(children, 1, name)).WithLayoutHint(OfficeMathLayoutHint.NoBar);
+                    }
                     return string.Equals((string?)element.Attribute("bevelled"), "true", StringComparison.OrdinalIgnoreCase)
                         ? OfficeMath.SlashedFraction(ParseRequired(children, 0, name), ParseRequired(children, 1, name))
                         : OfficeMath.Fraction(ParseRequired(children, 0, name), ParseRequired(children, 1, name));
                 case "msqrt": return OfficeMath.Radical(CollapseRow(children.Select(ParseMathMlElement)));
                 case "mroot": return OfficeMath.Radical(ParseRequired(children, 0, name), ParseRequired(children, 1, name));
+                case "msup" or "msub" or "msubsup" when (string?)element.Attribute(KindAttribute) == "nary":
+                    return OfficeMath.Nary(ParseRequired(children, 0, name).Text ?? string.Empty, OfficeMath.Text(string.Empty),
+                        name == "msup" ? null : ParseRequired(children, 1, name),
+                        name == "msub" ? null : ParseRequired(children, children.Count - 1, name)).WithLayoutHint(OfficeMathLayoutHint.SideLimits);
                 case "msup": return OfficeMath.Superscript(ParseRequired(children, 0, name), ParseRequired(children, 1, name));
                 case "msub": return OfficeMath.Subscript(ParseRequired(children, 0, name), ParseRequired(children, 1, name));
                 case "msubsup": return OfficeMath.SubSuperscript(ParseRequired(children, 0, name), ParseRequired(children, 1, name), ParseRequired(children, 2, name));
@@ -59,7 +75,7 @@ public static partial class OfficeMathMarkup {
                     string close = (string?)element.Attribute("close") ?? ")";
                     OfficeMathExpression fencedContent = CollapseRow(children.Select(ParseMathMlElement));
                     if (children.Count == 1 && children[0].Name.LocalName == "mtable" && open == "[" && close == "]" &&
-                        fencedContent.Kind == OfficeMathKind.EquationArray) {
+                        fencedContent.Kind == OfficeMathKind.EquationArray && fencedContent.LayoutHint == OfficeMathLayoutHint.None) {
                         return OfficeMath.Create(OfficeMathKind.Matrix, children: fencedContent.Children,
                             rowCount: fencedContent.RowCount, columnCount: fencedContent.ColumnCount);
                     }
@@ -101,19 +117,19 @@ public static partial class OfficeMathMarkup {
             if (children.Count != 2) return false;
             OfficeMathExpression head = children[0];
             OfficeMathExpression content = children[1];
-            if (head.Kind == OfficeMathKind.Operator && !head.HasOperatorSpacingOverrides && head.LargeOperator != false && IsNarySymbol(head.Text)) {
+            if (head.Kind == OfficeMathKind.Operator && !head.HasOperatorSpacingOverrides && head.LargeOperator != false && OfficeMathSymbols.IsLargeOperator(head.Text)) {
                 expression = OfficeMath.Nary(head.Text!, content);
                 return true;
             }
             if (head.Kind != OfficeMathKind.Nary || head.Children.Count == 0 || head.Children[0].ToPlainText().Length != 0) return false;
-            expression = OfficeMath.Nary(head.Character ?? "∑", content, head.NaryLowerLimit, head.NaryUpperLimit);
+            expression = OfficeMath.Nary(head.Character ?? "∑", content, head.NaryLowerLimit, head.NaryUpperLimit).WithLayoutHint(head.LayoutHint);
             return true;
         }
 
         private OfficeMathExpression ParseOverUnder(List<XElement> children, bool over, bool both, XElement source) {
             OfficeMathExpression basis = ParseRequired(children, 0, source.Name.LocalName);
             OfficeMathExpression first = ParseRequired(children, 1, source.Name.LocalName);
-            if (basis.Kind == OfficeMathKind.Operator && !basis.HasOperatorSpacingOverrides && basis.LargeOperator != false && IsNarySymbol(basis.Text)) {
+            if (basis.Kind == OfficeMathKind.Operator && !basis.HasOperatorSpacingOverrides && basis.LargeOperator != false && OfficeMathSymbols.IsLargeOperator(basis.Text)) {
                 OfficeMathExpression content = OfficeMath.Text(string.Empty);
                 return both
                     ? OfficeMath.Nary(basis.Text!, content, first, ParseRequired(children, 2, source.Name.LocalName))
@@ -129,10 +145,10 @@ public static partial class OfficeMathMarkup {
             if (bar) return OfficeMath.Create(over ? OfficeMathKind.Overbar : OfficeMathKind.Underbar,
                 children: new[] { basis }, operatorForm: first.OperatorForm,
                 operatorLeftSpace: first.OperatorLeftSpace, operatorRightSpace: first.OperatorRightSpace);
-            if (accent && over) {
-                OfficeMathExpression accented = OfficeMath.Create(OfficeMathKind.Accent, children: new[] { basis },
+            if (accent && (over || first.ToPlainText() is "\u23DF" or "\u23B5" or "\u23DD")) {
+                OfficeMathExpression accented = OfficeMath.SetAccentSide(OfficeMath.Create(OfficeMathKind.Accent, children: new[] { basis },
                     character: first.ToPlainText(), stretchy: first.Stretchy, operatorForm: first.OperatorForm,
-                    operatorLeftSpace: first.OperatorLeftSpace, operatorRightSpace: first.OperatorRightSpace);
+                    operatorLeftSpace: first.OperatorLeftSpace, operatorRightSpace: first.OperatorRightSpace));
                 _tokenParsed?.Invoke(children[1], accented);
                 return accented;
             }
@@ -179,7 +195,7 @@ public static partial class OfficeMathMarkup {
 
         private OfficeMathExpression ParseMathMlTable(XElement table) {
             List<XElement> rows = table.Elements().Where(item => item.Name.LocalName == "mtr" || item.Name.LocalName == "mlabeledtr").ToList();
-            if (rows.Count == 0) return OfficeMath.EquationArray(1, 1, OfficeMath.Text(string.Empty));
+            if (rows.Count == 0) return OfficeMath.Create(OfficeMathKind.EquationArray, children: new[] { OfficeMath.Text(string.Empty) }, rowCount: 1, columnCount: 1);
             int columns = Math.Max(1, rows.Max(row => row.Elements().Count(item => item.Name.LocalName == "mtd")));
             var cells = new List<OfficeMathExpression>(rows.Count * columns);
             foreach (XElement row in rows) {
@@ -190,13 +206,21 @@ public static partial class OfficeMathMarkup {
                         : OfficeMath.Text(string.Empty));
                 }
             }
-            string? kind = (string?)table.Attribute("data-officeimo-kind");
+            string? kind = (string?)table.Attribute(KindAttribute);
             if (kind == "stack" || kind == "stretch-stack") {
                 OfficeMathExpression[] stackRows = rows.Select(row => CollapseRow(
                     row.Elements().Where(item => item.Name.LocalName == "mtd").SelectMany(cell => cell.Elements()).Select(ParseMathMlElement))).ToArray();
                 return kind == "stretch-stack" ? OfficeMath.StretchStack(stackRows) : OfficeMath.Stack(stackRows);
             }
-            return OfficeMath.EquationArray(rows.Count, columns, cells.ToArray());
+            if (kind == "matrix") {
+                string[] alignment = ((string?)table.Attribute("columnalign") ?? string.Empty).Split(' ');
+                return Grid(rows.Count, columns, string.Concat(Enumerable.Range(0, columns).Select(column =>
+                    column >= alignment.Length ? 'c' : alignment[column] == "left" ? 'l' : alignment[column] == "right" ? 'r' : 'c')), cells);
+            }
+            return kind == "aligned"
+                ? OfficeMath.EquationArray(rows.Count, columns, cells.ToArray())
+                // A table that doesn't say more is a grid of centered cells.
+                : OfficeMath.Create(OfficeMathKind.EquationArray, children: cells, rowCount: rows.Count, columnCount: columns);
         }
 
         private OfficeMathExpression ParseRequired(IReadOnlyList<XElement> children, int index, string owner) {

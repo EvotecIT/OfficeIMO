@@ -370,8 +370,9 @@ public sealed class MarkdownLoadOptions {
     public bool CustomContainers { get; set; } = false;
     /// <summary>
     /// Enable TeX math: inline <c>$...$</c>, inline display <c>$$...$$</c>, display blocks whose
-    /// <c>$$</c> delimiters sit on their own lines, and <c>```math</c> fences.
-    /// Inline math yields <see cref="MathInline"/>, <c>$$</c> blocks yield <see cref="MathBlock"/> and <c>math</c> fences
+    /// <c>$$</c> delimiters sit on their own lines, TeX display environments such as <c>\begin{align}</c> that start a
+    /// line without delimiters, and <c>```math</c> fences.
+    /// Inline math yields <see cref="MathInline"/>, <c>$$</c> blocks and bare environments yield <see cref="MathBlock"/> and <c>math</c> fences
     /// yield a <see cref="SemanticFencedBlock"/> whose <see cref="SemanticFencedBlock.SemanticKind"/> is <c>math</c>.
     /// An opening <c>$</c> must be followed by a non-space character, and a closing <c>$</c> must follow a non-space
     /// character and must not be followed by a digit, so prices such as <c>$5 and $10</c> stay text. Escape a literal

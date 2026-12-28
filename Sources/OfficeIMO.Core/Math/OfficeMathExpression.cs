@@ -70,7 +70,15 @@ internal enum OfficeMathLayoutHint {
     /// <summary>The columns of an equation array meet at alignment points: they alternate right and left with no gap.</summary>
     AlignedColumns = 2,
     /// <summary>The row ends before this column. An empty cell without this hint comes after an alignment point.</summary>
-    MissingCell = 3
+    MissingCell = 3,
+    /// <summary>The letters of an identifier stand upright, as in the name of a function, instead of in math italic.</summary>
+    Upright = 4,
+    /// <summary>The operator takes no space of its own, like the sign of a number or the bar of an absolute value.</summary>
+    Unspaced = 5,
+    /// <summary>The limits of a large operator stand beside it rather than below and above.</summary>
+    SideLimits = 6,
+    /// <summary>The fraction has no bar, as in a binomial coefficient.</summary>
+    NoBar = 7
 }
 
 /// <summary>An immutable node in a reusable mathematical expression tree.</summary>
@@ -123,10 +131,14 @@ public sealed class OfficeMathExpression : IEquatable<OfficeMathExpression> {
     internal string? OperatorForm { get; }
     internal string? OperatorLeftSpace { get; }
     internal string? OperatorRightSpace { get; }
-    /// <summary>How a format adapter wants the node set, when the node kind alone doesn't say. It never changes the node's text.</summary>
+    /// <summary>How a format adapter wants the node set, when the node kind alone doesn't say.</summary>
     internal OfficeMathLayoutHint LayoutHint { get; init; }
     /// <summary>The glyph text a token is painted with, such as math italic letters; <see cref="Text"/> stays the readable text.</summary>
     internal string? PaintText { get; init; }
+    /// <summary>The alignment of each column, as the letters l, c and r, of a matrix that stands without brackets; null for a matrix in brackets.</summary>
+    internal string? ColumnAlignment { get; init; }
+    /// <summary>The color of this part of an expression, or null for the color of what surrounds it.</summary>
+    internal OfficeColor? Color { get; init; }
     internal bool HasOperatorSpacingOverrides => OperatorForm != null || OperatorLeftSpace != null || OperatorRightSpace != null;
 
     /// <summary>Primary delimiter, accent, or n-ary operator character.</summary>
@@ -165,6 +177,8 @@ public sealed class OfficeMathExpression : IEquatable<OfficeMathExpression> {
                 return Text ?? string.Empty;
             case OfficeMathKind.Row:
                 return string.Concat(_children.Select(child => child.ToPlainText()));
+            case OfficeMathKind.Fraction when LayoutHint == OfficeMathLayoutHint.NoBar:
+                return _children[0].ToPlainText() + "; " + _children[1].ToPlainText();
             case OfficeMathKind.Fraction:
                 return "(" + _children[0].ToPlainText() + ")/(" + _children[1].ToPlainText() + ")";
             case OfficeMathKind.Radical:
@@ -272,16 +286,28 @@ public sealed class OfficeMathExpression : IEquatable<OfficeMathExpression> {
             expression.LargeOperator,
             expression.OperatorForm,
             expression.OperatorLeftSpace,
-            expression.OperatorRightSpace) { LayoutHint = expression.LayoutHint };
+            expression.OperatorRightSpace) { LayoutHint = expression.LayoutHint, ColumnAlignment = expression.ColumnAlignment, Color = expression.Color };
     }
 
-    internal OfficeMathExpression WithPaintText(string paintText) => Copy(Text, paintText, LayoutHint);
+    internal OfficeMathExpression WithPaintText(string paintText) => Copy(Text, paintText, LayoutHint, Color);
 
-    internal OfficeMathExpression WithLayoutHint(OfficeMathLayoutHint hint) => Copy(Text, PaintText, hint);
+    internal OfficeMathExpression WithLayoutHint(OfficeMathLayoutHint hint) => Copy(Text, PaintText, hint, Color);
 
-    private OfficeMathExpression WithText(string text) => Copy(text, null, LayoutHint);
+    internal OfficeMathExpression WithColumnAlignment(string? alignment) => new OfficeMathExpression(
+        Kind, Text, _children, Character, SecondaryCharacter, RowCount, ColumnCount, SeparatorCharacter, _naryUpperOnly) {
+        LayoutHint = LayoutHint, ColumnAlignment = alignment, Color = Color
+    };
 
-    private OfficeMathExpression Copy(string? text, string? paintText, OfficeMathLayoutHint hint) => new OfficeMathExpression(
+    internal OfficeMathExpression WithColor(OfficeColor? color) => Copy(Text, PaintText, LayoutHint, color);
+
+    /// <summary>The node with other children, the hint and none of its stretching overrides.</summary>
+    internal OfficeMathExpression WithStructure(IEnumerable<OfficeMathExpression> children, OfficeMathLayoutHint hint) => new OfficeMathExpression(
+        Kind, Text, children, Character, SecondaryCharacter, RowCount, ColumnCount, SeparatorCharacter, _naryUpperOnly, null, LargeOperator,
+        OperatorForm, OperatorLeftSpace, OperatorRightSpace) { LayoutHint = hint, Color = Color };
+
+    private OfficeMathExpression WithText(string text) => Copy(text, null, LayoutHint, Color);
+
+    private OfficeMathExpression Copy(string? text, string? paintText, OfficeMathLayoutHint hint, OfficeColor? color) => new OfficeMathExpression(
         Kind,
         text,
         _children,
@@ -295,7 +321,7 @@ public sealed class OfficeMathExpression : IEquatable<OfficeMathExpression> {
         LargeOperator,
         OperatorForm,
         OperatorLeftSpace,
-        OperatorRightSpace) { LayoutHint = hint, PaintText = paintText };
+        OperatorRightSpace) { LayoutHint = hint, PaintText = paintText, ColumnAlignment = ColumnAlignment, Color = color };
 
     /// <inheritdoc />
     public bool Equals(OfficeMathExpression? other) {
@@ -305,6 +331,7 @@ public sealed class OfficeMathExpression : IEquatable<OfficeMathExpression> {
             LargeOperator != other.LargeOperator || OperatorForm != other.OperatorForm ||
             OperatorLeftSpace != other.OperatorLeftSpace || OperatorRightSpace != other.OperatorRightSpace ||
             LayoutHint != other.LayoutHint || PaintText != other.PaintText ||
+            ColumnAlignment != other.ColumnAlignment || Color != other.Color ||
             _children.Count != other._children.Count) return false;
         for (int index = 0; index < _children.Count; index++) {
             if (!_children[index].Equals(other._children[index])) return false;

@@ -81,6 +81,18 @@ public class Markdown_Math_Tests {
         Assert.Equal(@"x\ {}", Assert.Single(((ParagraphBlock)reparsed.Blocks[0]).Inlines.Nodes.OfType<MathInline>()).Source);
     }
 
+    [Fact]
+    public void Math_Environments_Without_Dollars_Are_Display_Math() {
+        const string source = "Text\n\n\\begin{equation}\nE = mc^2\n\\end{equation}\n\n\\begin{align*}a&=b\\\\c&=d\\end{align*}\n\n\\begin{itemize}\nx\n\\end{itemize}";
+        var document = MarkdownDocument.Parse(source, new MarkdownLoadOptions { Math = true });
+
+        MathBlock[] math = document.Blocks.OfType<MathBlock>().ToArray();
+        Assert.Equal(new[] { "\\begin{equation}\nE = mc^2\n\\end{equation}", "\\begin{align*}a&=b\\\\c&=d\\end{align*}" },
+            math.Select(block => block.Content.Replace("\r\n", "\n")));
+        Assert.StartsWith(source.Substring(0, source.IndexOf("\\begin{itemize}", StringComparison.Ordinal)), document.ToMarkdown().Replace("\r\n", "\n"), StringComparison.Ordinal);
+        Assert.DoesNotContain(MarkdownDocument.Parse(source).Blocks, block => block is MathBlock);
+    }
+
     [Theory]
     [InlineData("Pay $5 and $10 today.")]
     [InlineData("A lone $ sign.")]

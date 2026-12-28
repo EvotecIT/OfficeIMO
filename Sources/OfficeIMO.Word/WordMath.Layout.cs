@@ -410,7 +410,7 @@ namespace OfficeIMO.Word {
                         ? Expr.Overbar(LayoutChild(element, "e", context)) : Expr.Underbar(LayoutChild(element, "e", context));
                 case "groupChr":
                     OfficeMathExpression grouped = Expr.Accent(LayoutChild(element, "e", context), ReadCharacterOrDefault(element, "chr", "\u23df"));
-                    return ReadCharacter(element, "pos").Value == "top" ? grouped : grouped.WithLayoutHint(OfficeMathLayoutHint.AccentBelow);
+                    return grouped.WithLayoutHint(ReadCharacter(element, "pos").Value == "top" ? OfficeMathLayoutHint.None : OfficeMathLayoutHint.AccentBelow);
                 case "d":
                     return LayoutDelimited(element, context);
                 case "m":
@@ -467,7 +467,8 @@ namespace OfficeIMO.Word {
             List<List<OfficeMathExpression>> rows = FindChildren(element, "mr")
                 .Select(row => FindChildren(row, "e").Select(cell => Collapse(LayoutItems(cell, context.Inline))).ToList()).ToList();
             // The shared matrix always draws brackets; Word's matrix has only the fence its delimiter object gives it.
-            return Grid(rows);
+            OfficeMathExpression grid = Grid(rows);
+            return grid.WithColumnAlignment(ReadColumnAlignment(element, grid.ColumnCount));
         }
 
         private static OfficeMathExpression LayoutEquationArray(OfficeXmlNode element, LayoutContext context) {
@@ -497,7 +498,7 @@ namespace OfficeIMO.Word {
                     : Expr.Text(string.Empty).WithLayoutHint(OfficeMathLayoutHint.MissingCell));
             }
             if (cells.Count == 0) cells.Add(Expr.Text(string.Empty));
-            return Expr.EquationArray(cells.Count / columns, columns, cells.ToArray());
+            return Expr.Create(OfficeMathKind.EquationArray, children: cells, rowCount: cells.Count / columns, columnCount: columns);
         }
     }
 }

@@ -23,7 +23,8 @@ public partial class MarkdownPdfTests {
             return;
         }
 
-        Assert.Single(result.Warnings, warning => warning.Code == "math-unsupported");
+        PdfCore.PdfConversionWarning unsupported = Assert.Single(result.Warnings, warning => warning.Code == "math-unsupported");
+        Assert.NotEqual(OfficeConversionLossKind.None, unsupported.LossKind);
         Assert.DoesNotContain("\\frac", text, StringComparison.Ordinal);
         Assert.DoesNotContain("mc^2", text, StringComparison.Ordinal);
     }

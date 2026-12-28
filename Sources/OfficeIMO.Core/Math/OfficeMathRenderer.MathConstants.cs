@@ -36,7 +36,14 @@ public static partial class OfficeMathRenderer {
             return box;
         }
 
-        private LayoutBox FontScripts(LayoutBox basis, LayoutBox? sub, LayoutBox? sup, double scale, bool left) {
+        /// <summary>
+        /// Math fonts draw a prime already raised, so a script prime only moves up until its top meets the top of a full-size one.
+        /// </summary>
+        private double? PrimeShift(OfficeMathExpression? script, double scale) =>
+            WordLayout || script?.Kind != OfficeMathKind.Operator && script?.Kind != OfficeMathKind.Identifier || script!.Text is not ("′" or "″" or "‴" or "⁗") ? null
+                : Text(script.Text, scale, tightInk: true).Baseline - Text(script.Text, ScriptScale(scale), tightInk: true).Baseline;
+
+        private LayoutBox FontScripts(LayoutBox basis, LayoutBox? sub, LayoutBox? sup, double scale, bool left, double? shift = null) {
             // Word keeps the ordinary shifts until the base is taller than the font, so the scripts of x², (a+b)² and a small ∑ match.
             bool plain = WordLayout && (basis.LargeOperator ? basis.Height : basis.Baseline) <= FontSize(scale);
             double subShift = sub == null ? 0D : Math.Max(MathValue(OfficeMathConstant.SubscriptShiftDown, scale),
@@ -47,6 +54,7 @@ public static partial class OfficeMathRenderer {
             double superShift = sup == null ? 0D : Math.Max(MathValue(_cramped
                     ? OfficeMathConstant.SuperscriptShiftUpCramped : OfficeMathConstant.SuperscriptShiftUp, scale),
                 Math.Max(MathValue(OfficeMathConstant.SuperscriptBottomMin, scale) + sup.Height - sup.Baseline, drop));
+            superShift = shift ?? superShift;
             if (sub != null && sup != null) {
                 double gap = subShift - sub.Baseline + superShift - (sup.Height - sup.Baseline);
                 double missing = MathValue(OfficeMathConstant.SubSuperscriptGapMin, scale) - gap;

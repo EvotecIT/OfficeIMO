@@ -43,6 +43,7 @@ internal static class OneNoteMathNativeCodec {
     }
 
     internal static OfficeMathExpression CanonicalizeLosslessly(OfficeMathExpression expression) {
+        expression = NativeStructure(expression);
         OfficeMathExpression canonical = Canonicalize(expression);
         if (!expression.Equals(canonical)) {
             throw new OneNoteFormatException(
@@ -50,6 +51,26 @@ internal static class OneNoteMathNativeCodec {
                 "The structured expression cannot be represented by native OneNote math without changing its semantic tree.");
         }
         return canonical;
+    }
+
+    internal static bool SameNativeStructure(OfficeMathExpression? expected, OfficeMathExpression? actual) =>
+        expected == null || actual == null ? expected == actual : NativeStructure(expected).Equals(NativeStructure(actual));
+
+    /// <summary>The expression without the details of its setting, such as upright names or limits beside a sign, that OneNote decides itself.</summary>
+    private static OfficeMathExpression NativeStructure(OfficeMathExpression expression) {
+        OfficeMathExpression[] children = expression.Children.Select(NativeStructure).ToArray();
+        switch (expression.Kind) {
+            case OfficeMathKind.EquationArray:
+            case OfficeMathKind.Matrix when expression.ColumnAlignment != null:
+                return OfficeMath.EquationArray(expression.RowCount, expression.ColumnCount, children).WithColor(expression.Color);
+            case OfficeMathKind.Row:
+                // Native math has no nested rows.
+                children = children.SelectMany(child => child.Kind == OfficeMathKind.Row && child.Color == null ? child.Children : new[] { child }).ToArray();
+                break;
+        }
+        OfficeMathLayoutHint hint = expression.LayoutHint is OfficeMathLayoutHint.NoBar or OfficeMathLayoutHint.AccentBelow
+            ? expression.LayoutHint : OfficeMathLayoutHint.None;
+        return expression.WithStructure(children, hint);
     }
 
     internal static OfficeMathExpression Decode(

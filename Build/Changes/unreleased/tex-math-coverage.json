@@ -1,0 +1,13 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Word",
+    "OfficeIMO.OneNote",
+    "OfficeIMO.Markdown.Pdf",
+    "OfficeIMO.Word.Markdown",
+    "OfficeIMO.Jupyter.Html",
+    "OfficeIMO.Jupyter.Pdf"
+  ],
+  "description": "TeX formulas in Markdown and notebooks use a much larger set of LaTeX and amsmath commands: letter styles, accents, binomials, braces, arrows with labels, colors, tags, and matrix, `cases`, `align` and `gather` environments. A command OfficeIMO doesn't know shows the TeX source and is reported as loss instead of becoming a wrong symbol, and `OfficeMathMarkup.FromLatex` raises a `FormatException` for it."
+}

@@ -99,11 +99,15 @@ public static class OfficeMath {
 
     /// <summary>Creates an aligned equation array from row-major cells.</summary>
     public static OfficeMathExpression EquationArray(int rows, int columns, params OfficeMathExpression[] cells) =>
-        Create(OfficeMathKind.EquationArray, children: cells, rowCount: rows, columnCount: columns);
+        Create(OfficeMathKind.EquationArray, children: cells, rowCount: rows, columnCount: columns).WithLayoutHint(OfficeMathLayoutHint.AlignedColumns);
 
     /// <summary>Creates accented content.</summary>
     public static OfficeMathExpression Accent(OfficeMathExpression content, string character) =>
-        Create(OfficeMathKind.Accent, character: character, children: Required(content));
+        SetAccentSide(Create(OfficeMathKind.Accent, character: character, children: Required(content)));
+
+    /// <summary>Puts the bottom brace, bracket and parenthesis below what they span, where their shapes belong.</summary>
+    internal static OfficeMathExpression SetAccentSide(OfficeMathExpression accent) =>
+        accent.Character is "\u23DF" or "\u23B5" or "\u23DD" ? accent.WithLayoutHint(OfficeMathLayoutHint.AccentBelow) : accent;
 
     /// <summary>Creates content with an overbar.</summary>
     public static OfficeMathExpression Overbar(OfficeMathExpression content) => Create(OfficeMathKind.Overbar, children: Required(content));

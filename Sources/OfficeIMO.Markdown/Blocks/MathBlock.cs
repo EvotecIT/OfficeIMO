@@ -1,11 +1,12 @@
 namespace OfficeIMO.Markdown;
 
 /// <summary>
-/// Display math block delimited by <c>$$</c> when <see cref="MarkdownLoadOptions.Math"/> is enabled.
+/// Display math block when <see cref="MarkdownLoadOptions.Math"/> is enabled: TeX delimited by <c>$$</c>, or a TeX display
+/// environment such as <c>align</c> that stands without delimiters.
 /// </summary>
 /// <remarks>
 /// The block carries TeX source only. Converters lay it out through their own math engines, and HTML output keeps
-/// <c>\[...\]</c> delimiters for client-side renderers such as KaTeX or MathJax. Display math from
+/// <c>\[...\]</c> delimiters, or the bare environment, for client-side renderers such as KaTeX or MathJax. Display math from
 /// <c>```math</c> fences and from LaTeX or AsciiDoc projections uses <see cref="SemanticFencedBlock"/> with the
 /// <c>math</c> semantic kind.
 /// </remarks>
@@ -19,7 +20,7 @@ public sealed class MathBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdownBl
         Content = (content ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n');
     }
 
-    /// <summary>TeX source without the <c>$$</c> delimiters.</summary>
+    /// <summary>TeX source without the <c>$$</c> delimiters. A bare environment includes its <c>\begin</c> and <c>\end</c>.</summary>
     public string Content { get; }
 
     /// <summary>Source span for the TeX source when parsed from Markdown.</summary>
@@ -34,15 +35,21 @@ public sealed class MathBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdownBl
     /// <summary>Whether both delimiters and the source share one line (<c>$$x$$</c>).</summary>
     internal bool IsSingleLine { get; set; }
 
+    /// <summary>Whether the source is a display environment written without <c>$$</c> delimiters.</summary>
+    internal bool IsEnvironment { get; set; }
+
     internal int IndentColumns { get; set; }
 
     string IMarkdownBlock.RenderMarkdown() =>
-        IsSingleLine && Content.IndexOf('\n') < 0
+        IsEnvironment ? Content
+            : IsSingleLine && Content.IndexOf('\n') < 0
             ? "$$" + Content + "$$"
             : "$$\n" + Content + "\n$$";
 
     string IMarkdownBlock.RenderHtml() =>
-        "<div class=\"math math-display\">\\[" + HtmlTextEncoder.Encode(Content, HtmlRenderContext.Options) + "\\]</div>";
+        // The environment starts display math itself; inside other delimiters TeX rejects it.
+        "<div class=\"math math-display\">" + (IsEnvironment ? string.Empty : "\\[") +
+        HtmlTextEncoder.Encode(Content, HtmlRenderContext.Options) + (IsEnvironment ? string.Empty : "\\]") + "</div>";
 
     MarkdownSyntaxNode ISyntaxMarkdownBlock.BuildSyntaxNode(MarkdownSourceSpan? span) {
         ComputeSourceSpans(span);
@@ -68,7 +75,7 @@ public sealed class MathBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdownBl
         }
 
         MarkdownSourceSpan value = span.Value;
-        if (!value.StartColumn.HasValue) {
+        if (IsEnvironment || !value.StartColumn.HasValue) {
             ContentSourceSpan = value;
             return;
         }

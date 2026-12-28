@@ -288,15 +288,31 @@ namespace OfficeIMO.Tests {
         [Theory]
         [InlineData(false)]
         [InlineData(true)]
-        public void SharedStackNodesFailClosedWhenWordHasNoLosslessOmmlMapping(bool stretch) {
+        public void SharedStackNodesRoundTripThroughEquationArrays(bool stretch) {
             OfficeMathExpression expression = stretch
                 ? SharedMath.StretchStack(SharedMath.Identifier("a"), SharedMath.Identifier("b"))
                 : SharedMath.Stack(SharedMath.Identifier("a"), SharedMath.Identifier("b"));
 
-            NotSupportedException error = Assert.Throws<NotSupportedException>(() => WordMathMarkup.ToOmml(expression));
+            string omml = WordMathMarkup.ToOmml(expression);
 
-            Assert.Contains(expression.Kind.ToString(), error.Message, StringComparison.Ordinal);
-            Assert.Contains("equation array", error.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("<m:eqArr", omml, StringComparison.Ordinal);
+            Assert.Equal(expression, WordMathMarkup.FromOmml(omml));
+        }
+
+        [Fact]
+        public void TexStructuresBecomeTheirOfficeMathCounterparts() {
+            OfficeMathExpression expression = OfficeMathMarkup.FromLatex(
+                @"\binom{n}{k}+\underbrace{a+b}_{n}+\textcolor{red}{x}+\left[\begin{matrix}1&0\\0&1\end{matrix}\right]+\int_0^1 f");
+            using WordDocument document = WordDocument.Create();
+            document.AddEquation(expression);
+            string omml = WordMathMarkup.ToOmml(expression);
+
+            Assert.Contains("<m:type m:val=\"noBar\"", omml, StringComparison.Ordinal);
+            Assert.Contains("<m:groupChr>", omml, StringComparison.Ordinal);
+            Assert.Contains("w:val=\"FF0000\"", omml, StringComparison.Ordinal);
+            Assert.Contains("<m:m>", omml, StringComparison.Ordinal);
+            Assert.Contains("<m:limLoc m:val=\"subSup\"", omml, StringComparison.Ordinal);
+            Assert.Empty(document.ValidateDocument());
         }
 
         [Fact]

@@ -8,7 +8,9 @@ public static partial class OfficeMathRenderer {
             AddOperatorSpace(Layout(expression, scale), expression, "infix", scale);
 
         private LayoutBox AddOperatorSpace(LayoutBox box, OfficeMathExpression expression, string inferredForm, double scale) {
-            if (expression.Kind != OfficeMathKind.Operator) return box;
+            // A relation keeps its space when it carries a limit.
+            while (expression.Kind is OfficeMathKind.UpperLimit or OfficeMathKind.LowerLimit) expression = expression.Children[0];
+            if (expression.Kind != OfficeMathKind.Operator || expression.LayoutHint == OfficeMathLayoutHint.Unspaced) return box;
             string form = expression.OperatorForm ?? inferredForm;
             bool known = TryOperatorDictionary(expression.Text, form, out double leftEm, out double rightEm);
             if (!known && expression.OperatorForm == null) {
@@ -64,15 +66,24 @@ public static partial class OfficeMathRenderer {
                 switch (text) {
                     case "+": case "-": case "−": case "±": case "!":
                     case "(": case "[": case "{": case "|": case "‖": case "⟨": return true;
-                    case "∑": case "∏": case "∫": case "⋂": case "⋃": left = right = 1D / 6D; return true;
                 }
             } else if (form == "postfix") {
                 switch (text) {
-                    case "!": case "'": case "′": case "\"": case "″": case "%":
+                    case "!": case "'": case "′": case "\"": case "″": case "‴": case "⁗": case "%":
                     case ")": case "]": case "}": case "|": case "‖": case "⟩": return true;
                 }
             }
-            return false;
+            // The other listed signs take the space of their class; relations are what an unknown operator is taken for.
+            if (!OfficeMathSymbols.TryGetValue(text, out _, out OfficeMathSymbolClass kind)) return false;
+            if (kind == OfficeMathSymbolClass.Binary && form == "infix") {
+                left = right = 2D / 9D;
+                return true;
+            }
+            if (kind == OfficeMathSymbolClass.Large && form == "prefix") {
+                left = right = 1D / 6D;
+                return true;
+            }
+            return kind is OfficeMathSymbolClass.Opening or OfficeMathSymbolClass.Closing or OfficeMathSymbolClass.Fence && text != "|";
         }
     }
 }

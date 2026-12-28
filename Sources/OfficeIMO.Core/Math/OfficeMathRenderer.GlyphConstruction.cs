@@ -53,12 +53,19 @@ public static partial class OfficeMathRenderer {
                 result.ItalicCorrection = construction.ItalicCorrection * unit;
                 // Assembly outlines no longer correspond to one glyph's per-corner kern table.
                 result.GlyphData = null;
+                // An assembled accent is centred; the attachment point belongs to the small glyph.
+                result.AccentAttachment = null;
                 return result;
             }
             if (construction.Variants.Length == 0) return Text(text, scale, tightInk: tightInk);
             var last = construction.Variants[construction.Variants.Length - 1];
             return OutlineBox(font, data, last.Glyph, text, size, GlyphContours(font, last.Glyph, text, size), tightInk: tightInk);
         }
+
+        /// <summary>A combining mark at its own size, framed by its ink: it has no advance, and its ink lies left of the origin.</summary>
+        private LayoutBox? CombiningMark(string text, double scale) =>
+            _options.PreferFontMathMetrics && IsCombiningMark(text) && TryGlyph(text, scale, out var font, out var data, out int glyph)
+                ? OutlineBox(font!, data!, glyph, text, FontSize(scale), GlyphContours(font!, glyph, text, FontSize(scale)), tightInk: true) : null;
 
         private bool TryGlyph(string text, double scale, out IOfficeFontProgram? font,
             out OfficeMathGlyphData? data, out int glyph) {
