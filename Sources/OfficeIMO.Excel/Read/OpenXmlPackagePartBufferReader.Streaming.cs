@@ -51,7 +51,7 @@ namespace OfficeIMO.Excel {
                 _buffer = buffer;
                 Length = length;
                 Progress = new WorksheetInflationProgress();
-                _producer = Task.Run(() => {
+                _producer = ExcelBackgroundWork.StartRequired(() => {
                     try {
                         // Disposal stops inflation at the next published chunk instead of waiting for the
                         // rest of the worksheet. The caller's token keeps the uncancellable copy path.
@@ -67,7 +67,7 @@ namespace OfficeIMO.Excel {
                         Progress.Abort();
                         input.Dispose();
                     }
-                }, CancellationToken.None);
+                });
             }
 
             internal byte[] Buffer => _buffer ?? throw new ObjectDisposedException(nameof(StreamedWorksheetPart));

@@ -326,6 +326,11 @@ namespace OfficeIMO.Excel {
             }
 
             ref ExcelStoredCell stored = ref storedRow.CompactCellAt(index);
+            if (TryDeriveBufferedStyle(apply, state, stored.HasStyle ? stored.Style : 0U, out uint derived)) {
+                stored = stored.WithStyle(derived, hasStyle: true);
+                return true;
+            }
+
             ExcelGridCell scratch = StyleScratchCell(stored.Style);
             if (!stored.HasStyle) scratch.StyleIndex = null;
             apply(this, scratch, state);

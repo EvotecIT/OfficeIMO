@@ -35,7 +35,9 @@ namespace OfficeIMO.Excel {
         /// Building the table reads every item, so building it per cell made reading a sheet quadratic.
         /// </summary>
         internal SharedStringCache EditableSharedStringSnapshot(ExcelPartRef workbook) {
-            ExcelPartRef part = workbook.FindWorkbookPart(ExcelReadWorkbookParts.SharedStrings);
+            // Reading cell by cell asks for this per cell, so a part that is already known is not looked up again.
+            ExcelPartRef known = _sharedStringPart;
+            ExcelPartRef part = known.Exists ? known : workbook.FindWorkbookPart(ExcelReadWorkbookParts.SharedStrings);
             OfficeXmlTree? tree = part.IsNone ? null : part.Root.Tree;
             EditableSharedStrings? current = Volatile.Read(ref _editableSharedStrings);
             if (current != null && current.Tree == tree && current.Workbook == workbook && (tree == null || current.Version == tree.Version)) {
@@ -143,8 +145,10 @@ namespace OfficeIMO.Excel {
 
         private void SaveSharedStringsPreservingLineEndings() {
             if (_sharedStringPart.IsNone || _sharedStringPart.Root is not { Exists: true } table) return;
-            ExcelPartRef part = _sharedStringPart;
-            ExcelXmlPartWriter.SavePreservingLineEndings((_, _) => part.OpenWrite(), writer => ExcelPartRef.WriteMarkup(table, writer));
+            const int itemMarkupLength = 24; // <si><t></t></si> and a few escaped characters
+            long expectedLength = 256;
+            foreach (string text in _sharedStringCache.Keys) expectedLength += text.Length + itemMarkupLength;
+            _sharedStringPart.SavePartMarkup(table, expectedLength);
         }
 
         internal int GetSharedStringIndex(string text, bool validateNewString) {
@@ -341,48 +345,37 @@ namespace OfficeIMO.Excel {
             return text.IndexOf('\n') >= 0 || text.IndexOf('\r') >= 0;
         }
 
-        internal Dictionary<string, int> GetSharedStringIndices(IEnumerable<string> texts, bool assumeDistinct = false) {
-            ArgumentNullException.ThrowIfNull(texts);
-
-            int capacity = texts is ICollection<string> collection ? collection.Count : 0;
-            if (capacity == 0 && texts is ICollection<string>) {
-                return new Dictionary<string, int>(0, StringComparer.Ordinal);
-            }
-
+        /// <summary>
+        /// Replaces the text of every shared string cell with its index in the workbook's table, adding new texts in the
+        /// order they first occur. The caller holds the document write lock.
+        /// </summary>
+        internal void ReplaceTextsWithSharedStringIndexes((int Row, int Col, string Val, ExcelCellValueType Type)[] prepared) {
             lock (_sharedStringLock) {
-                OfficeXmlNode sharedStringTable = SharedStringRoot;
-                int tableCount = EnsureSharedStringCacheAndCount(sharedStringTable);
-
-                var result = capacity > 0
-                    ? new Dictionary<string, int>(capacity, StringComparer.Ordinal)
-                    : new Dictionary<string, int>(StringComparer.Ordinal);
+                OfficeXmlNode sharedStringTable = default;
                 bool changed = false;
-
-                foreach (string text in texts) {
-                    if (!assumeDistinct && result.ContainsKey(text)) {
-                        continue;
+                for (int i = 0; i < prepared.Length; i++) {
+                    ref var cell = ref prepared[i];
+                    if (cell.Type != ExcelCellValueType.SharedString) continue;
+                    if (sharedStringTable.IsNone) {
+                        sharedStringTable = SharedStringRoot;
+                        EnsureSharedStringCacheAndCount(sharedStringTable);
                     }
 
-                    if (_sharedStringCache.TryGetValue(text, out int existingIndex)) {
-                        result[text] = existingIndex;
-                        continue;
+                    if (!_sharedStringCache.TryGetValue(cell.Val, out int index)) {
+                        index = _sharedStringTableCount;
+                        AppendSharedStringItem(sharedStringTable, cell.Val);
+                        _sharedStringCache[cell.Val] = index;
+                        _sharedStringTableCount = index + 1;
+                        changed = true;
                     }
 
-                    int newIndex = tableCount++;
-                    AppendSharedStringItem(sharedStringTable, text);
-                    _sharedStringCache[text] = newIndex;
-                    result[text] = newIndex;
-                    changed = true;
+                    cell.Val = SharedStringIndexText.Get(index);
                 }
-
-                _sharedStringTableCount = tableCount;
 
                 if (changed) {
                     _sharedStringTableDirty = true;
                     MarkPackageDirty();
                 }
-
-                return result;
             }
         }
 

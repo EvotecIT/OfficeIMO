@@ -2180,12 +2180,112 @@ internal static partial class TextContentParser {
             }
             // Glyph-exact reads (redaction and editing evidence) keep one run per encoded string.
             if (hasPositioningAdjustment && mergeKernedTextArrays && useLogicalTextFilters && adjustKerningFromTJ &&
-                !requireMappedText && !preserveGlyphText && TryShowKernedTextArray(list, paintOrder)) return;
+                !requireMappedText && !preserveGlyphText && (TryShowWordsBetweenSpacedLetters(list, paintOrder) || TryShowKernedTextArray(list, paintOrder))) return;
             for (int j = 0; j < list.Count; j++) {
                 if (list.IsString(j)) { ShowTextRun((byte[])list[j], paintOrder, hasPositioningAdjustment); }
                 else if (adjustKerningFromTJ && list.TryGetNumber(j, out double num)) {
                     MoveByTextArrayAdjustment(num);
                 }
+            }
+        }
+
+        // Some producers justify a line with character spacing as wide as a space and take it back between the letters
+        // of a word: "(t)234(o)0(b)234(e)" with a spacing of 0.234 em reads "to be". What is left of the spacing is the
+        // space. Letter-spaced text takes nothing back, and text with space characters marks its own words.
+        bool TryShowWordsBetweenSpacedLetters(PdfContentOperands list, double paintOrder) {
+            const double SpaceToGlyphWidth = 0.25D;
+            // Text that clips adds one path for each run, so its words stay together.
+            if (AddsTextToClippingPath(textRenderingMode)) return false;
+            if (!(charSpacing > 0D) || size <= 0D || unknownTextPosition is not null || GetActiveActualTextState() is not null || GetVerticalFont() is not null) return false;
+            int takenBack = 0, totalBytes = 0;
+            for (int index = 0; index < list.Count; index++) {
+                if (list.IsString(index)) totalBytes = checked(totalBytes + list.StringLength(index));
+                else if (!list.TryGetNumber(index, out double number)) return false;
+                else if (Math.Abs(charSpacing - number / 1000D * size) <= charSpacing * 0.25D) takenBack++;
+            }
+            if (takenBack < 2) return false;
+
+            PdfFontResource? composite = twoByteFontForResource?.Invoke(font);
+            var bytes = new byte[totalBytes];
+            var codeEnds = new List<int>();
+            var gaps = new List<double>();
+            int offset = 0;
+            double leading = 0D, width = 0D;
+            for (int index = 0; index < list.Count; index++) {
+                if (list.TryGetNumber(index, out double number)) {
+                    double move = -number / 1000D * size;
+                    if (gaps.Count == 0) leading += move;
+                    else gaps[gaps.Count - 1] += move;
+                    continue;
+                }
+                int end = offset + list.StringLength(index);
+                list.CopyStringTo(index, bytes, offset);
+                while (offset < end) {
+                    cancellationCheck?.Invoke();
+                    int length = composite is null ? 1 : Math.Max(1, composite.GetCompositeCodeLength(bytes, offset));
+                    if (offset + length > end || length == 1 && bytes[offset] == 0x20) return false;
+                    var code = new byte[length];
+                    Buffer.BlockCopy(bytes, offset, code, 0, length);
+                    try {
+                        width += GetGlyphWidth1000(code) / 1000D * size;
+                    } catch (PdfUnsupportedTextMappingException) {
+                        // Showing the array as it is written reports or skips the code.
+                        return false;
+                    }
+                    offset += length;
+                    codeEnds.Add(offset);
+                    gaps.Add(charSpacing);
+                }
+            }
+            int positions = codeEnds.Count - 1;
+            double space = codeEnds.Count == 0 ? 0D : width / codeEnds.Count * SpaceToGlyphWidth;
+            if (positions < 2 || charSpacing < space) return false;
+            takenBack = 0;
+            for (int index = 0; index < positions; index++) {
+                if (gaps[index] < -charSpacing) return false;
+                if (Math.Abs(gaps[index]) <= charSpacing * 0.25D) takenBack++;
+            }
+            if (takenBack < 2 || takenBack * 3 < positions || !ReadsAsSpacedWords(bytes, codeEnds.Count)) return false;
+
+            double spacing = charSpacing;
+            charSpacing = 0D;
+            try {
+                textMatrix = Matrix2D.Multiply(textMatrix, Matrix2D.Translation(leading * hScale, 0D));
+                int firstCode = 0;
+                for (int index = 0; index <= positions; index++) {
+                    if (index < positions && gaps[index] < Math.Max(space, spacing * 0.25D)) continue;
+                    int start = firstCode == 0 ? 0 : codeEnds[firstCode - 1];
+                    var word = new byte[codeEnds[index] - start];
+                    Buffer.BlockCopy(bytes, start, word, 0, word.Length);
+                    var kerning = new double[word.Length];
+                    for (int code = firstCode; code < index; code++) kerning[codeEnds[code] - start - 1] = gaps[code];
+                    ShowCodes(word, paintOrder, forceCannotRestamp: true, kerning);
+                    textMatrix = Matrix2D.Multiply(textMatrix, Matrix2D.Translation(gaps[index] * hScale, 0D));
+                    firstCode = index + 1;
+                }
+            } finally {
+                charSpacing = spacing;
+            }
+            return true;
+        }
+
+        // Figures and dot leaders are spaced to fill a column. Chinese and Japanese have no spaces to find, and the letters
+        // of right-to-left words are placed one by one.
+        bool ReadsAsSpacedWords(byte[] bytes, int codes) {
+            int remaining = textOutputBudget.GetRemainingDecodedTextCharacters();
+            if (remaining == 0) return false;
+            try {
+                string text = decodeWithFontWithinLimit != null ? decodeWithFontWithinLimit(font, bytes, remaining) : decodeWithFont(font, bytes);
+                // A code mapped to nothing would take no room as a word of its own.
+                if (text.Length < codes) return false;
+                int letters = 0;
+                foreach (char character in text) {
+                    if (char.IsWhiteSpace(character) || PdfWriter.IsEastAsianText(character)) return false;
+                    if (char.IsLetter(character)) letters++;
+                }
+                return letters * 2 >= text.Length && !OfficeTextElements.ContainsRightToLeft(text);
+            } catch (PdfUnsupportedTextMappingException) {
+                return false;
             }
         }
 

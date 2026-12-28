@@ -65,6 +65,13 @@ namespace OfficeIMO.Excel {
                 return _owner!.ResolveFormulaDependency(_sheet!, _top + row, _left + column);
             }
 
+            /// <summary>The index of a row or column whose values the pass keeps.</summary>
+            internal bool TryGetValueIndex(FormulaCalculationContext context, out FormulaValueIndex index) {
+                index = null!;
+                return _values != null && !_constant && (Columns == 1 || Rows == 1)
+                    && context.TryGetValueIndex(_values, _offset, Columns == 1 ? _stride : 1, _storedRows * Columns, out index);
+            }
+
             internal FormulaLookupSource Column(int column) => Slice(0, column, Rows, 1);
             internal FormulaLookupSource Row(int row) => Slice(row, 0, 1, Columns);
             internal FormulaLookupSource Slice(int row, int column, int rows, int columns) {

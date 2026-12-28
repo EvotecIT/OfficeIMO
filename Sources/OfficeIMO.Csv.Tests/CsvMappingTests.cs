@@ -23,9 +23,9 @@ public class CsvMappingTests
             parallelOptions: new ParallelRowMappingOptions { MaxDegreeOfParallelism = 1, BatchSize = 2 })
             .GetEnumerator();
 
-        // The existing AVX2 producer delivers valid prefixes. Other backends fill
-        // scalar batches before invoking factories; preserve both failure boundaries.
-        bool deliversPrefix = System.Runtime.Intrinsics.X86.Avx2.IsSupported;
+        // The vector scanners on x64 and ARM64 deliver the rows before the failure.
+        // The scalar producer fills a whole batch before invoking factories.
+        bool deliversPrefix = System.Runtime.Intrinsics.X86.Avx2.IsSupported || System.Runtime.Intrinsics.Arm.AdvSimd.IsSupported;
         if (deliversPrefix) {
             Assert.True(rows.MoveNext());
             Assert.Equal(1, rows.Current);

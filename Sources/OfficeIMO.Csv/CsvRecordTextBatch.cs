@@ -86,7 +86,7 @@ internal sealed partial class CsvRecordTextBatch : IDisposable
         {
             bool missing = source.IsMissing(ordinal);
             ReadOnlySpan<char> value = source.GetSpan(ordinal, out string? materialized);
-            bool isNull = !missing && nullValue is not null && value.SequenceEqual(nullValue.AsSpan());
+            bool isNull = !missing && source.IsNull(ordinal, nullValue);
             CaptureField(offset + ordinal, value, materialized, (byte)((missing ? 1 : 0) | (isNull ? 2 : 0)));
         }
         Count++;

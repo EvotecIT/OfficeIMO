@@ -45,6 +45,34 @@ internal static class CsvBackslashEscapes
         return builder.ToString();
     }
 
+    /// <summary>Decodes UTF-8 text into a destination at least as long and returns the number of bytes written.</summary>
+    internal static int Decode(ReadOnlySpan<byte> value, Span<byte> destination)
+    {
+        int written = 0;
+        while (true)
+        {
+            int backslash = value.IndexOf((byte)'\\');
+            if (backslash < 0 || backslash + 1 == value.Length)
+            {
+                value.CopyTo(destination.Slice(written));
+                return written + value.Length;
+            }
+
+            value.Slice(0, backslash).CopyTo(destination.Slice(written));
+            written += backslash;
+            byte decoded = value[backslash + 1] switch
+            {
+                (byte)'t' => (byte)'\t',
+                (byte)'n' => (byte)'\n',
+                (byte)'r' => (byte)'\r',
+                (byte)'\\' => (byte)'\\',
+                _ => 0
+            };
+            destination[written++] = decoded == 0 ? (byte)'\\' : decoded;
+            value = value.Slice(backslash + (decoded == 0 ? 1 : 2));
+        }
+    }
+
     internal static int IndexOfEncoded(string value) => value.IndexOfAny(EncodedCharacters);
 
     internal static string Encode(string value)

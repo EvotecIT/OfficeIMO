@@ -442,18 +442,10 @@ public partial class CsvDataReader : DbDataReader, IDataReaderMappingMetadata, I
             return utf8Decimal;
         }
 
-        if (TryGetDirectTextSpan(ordinal, out var directText))
+        if (TryGetDirectTextSpan(ordinal, out var directText) &&
+            CsvDataProjectionConverter.TryParseDecimal(directText, _culture, out var directDecimal))
         {
-            if (ReferenceEquals(_culture, CultureInfo.InvariantCulture) &&
-                CsvDataProjectionConverter.TryParseInvariantDecimal(directText, out var directDecimal))
-            {
-                return directDecimal;
-            }
-
-            if (decimal.TryParse(directText, NumberStyles.Any, _culture, out directDecimal))
-            {
-                return directDecimal;
-            }
+            return directDecimal;
         }
 #endif
         var value = GetValue(ordinal);
@@ -489,7 +481,7 @@ public partial class CsvDataReader : DbDataReader, IDataReaderMappingMetadata, I
         }
 
         if (TryGetDirectTextSpan(ordinal, out var directText) &&
-            OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(directText, NumberStyles.Any, _culture, out double directDouble))
+            CsvDataProjectionConverter.TryParseDouble(directText, _culture, out double directDouble))
         {
             return directDouble;
         }
@@ -621,18 +613,10 @@ public partial class CsvDataReader : DbDataReader, IDataReaderMappingMetadata, I
             return utf8Int32;
         }
 
-        if (TryGetDirectTextSpan(ordinal, out var directText))
+        if (TryGetDirectTextSpan(ordinal, out var directText) &&
+            CsvDataProjectionConverter.TryParseInt32(directText, _culture, out var directInt32))
         {
-            if (ReferenceEquals(_culture, CultureInfo.InvariantCulture) &&
-                CsvDataProjectionConverter.TryParseInvariantInt32(directText, out var directInt32))
-            {
-                return directInt32;
-            }
-
-            if (int.TryParse(directText, NumberStyles.Any, _culture, out directInt32))
-            {
-                return directInt32;
-            }
+            return directInt32;
         }
 #endif
         var value = GetValue(ordinal);
@@ -668,7 +652,7 @@ public partial class CsvDataReader : DbDataReader, IDataReaderMappingMetadata, I
         }
 
         if (TryGetDirectTextSpan(ordinal, out var directText) &&
-            long.TryParse(directText, NumberStyles.Any, _culture, out var directInt64))
+            CsvDataProjectionConverter.TryParseInt64(directText, _culture, out var directInt64))
         {
             return directInt64;
         }
@@ -1335,7 +1319,7 @@ public partial class CsvDataReader : DbDataReader, IDataReaderMappingMetadata, I
                 }
 
                 var value = _currentStringRow[ordinal];
-                return _stringNullValue is not null && string.Equals(value, _stringNullValue, StringComparison.Ordinal)
+                return _stringNullValue is not null && _stringRowOptions!.IsNullMarker(value)
                     ? DBNull.Value
                     : value;
             }
@@ -1394,8 +1378,7 @@ public partial class CsvDataReader : DbDataReader, IDataReaderMappingMetadata, I
             }
 
             var value = _currentStringRow[ordinal];
-            return _stringNullValue is not null &&
-                string.Equals(value, _stringNullValue, StringComparison.Ordinal)
+            return _stringNullValue is not null && _stringRowOptions!.IsNullMarker(value)
                     ? null
                     : value;
         }
@@ -1422,7 +1405,7 @@ public partial class CsvDataReader : DbDataReader, IDataReaderMappingMetadata, I
             for (var i = 0; i < rowValueCount; i++)
             {
                 var value = row[i];
-                values[i] = string.Equals(value, _stringNullValue, StringComparison.Ordinal)
+                values[i] = _stringRowOptions!.IsNullMarker(value)
                     ? DBNull.Value
                     : value;
             }
@@ -1449,7 +1432,7 @@ public partial class CsvDataReader : DbDataReader, IDataReaderMappingMetadata, I
         for (var i = 0; i < rowValueCount; i++)
         {
             var value = row[i];
-            values[i] = _stringNullValue is not null && string.Equals(value, _stringNullValue, StringComparison.Ordinal)
+            values[i] = _stringNullValue is not null && _stringRowOptions!.IsNullMarker(value)
                 ? ConvertDirectStringValue(i, null)
                 : ConvertDirectStringValue(i, value);
         }
@@ -1510,6 +1493,10 @@ public partial class CsvDataReader : DbDataReader, IDataReaderMappingMetadata, I
     }
 
 #if NET8_0_OR_GREATER
+    /// <summary>The text of a present field of an untyped reader, valid until the next field is read.</summary>
+    internal ReadOnlySpan<char> GetTextSpan(int ordinal) =>
+        _textRowSource is not null ? _textRowSource.GetSpan(ordinal) : GetString(ordinal).AsSpan();
+
     private object ConvertDirectTextSourceValue(int ordinal)
     {
         var source = _textRowSource!;
@@ -1529,15 +1516,18 @@ public partial class CsvDataReader : DbDataReader, IDataReaderMappingMetadata, I
             return number;
         }
 
+        if (column.ConversionKind == CsvDataConversionKind.String)
+        {
+            string value = source.GetString(ordinal);
+            return value.Length == 0 && column.SchemaColumn?.IsRequired == true
+                ? CsvDataProjectionConverter.GetDirectMissingValue(column, _rowIndex)
+                : value;
+        }
+
         var text = source.GetSpan(ordinal);
         if (text.Length == 0 && column.SchemaColumn?.IsRequired == true)
         {
             return CsvDataProjectionConverter.GetDirectMissingValue(column, _rowIndex);
-        }
-
-        if (column.ConversionKind == CsvDataConversionKind.String)
-        {
-            return source.GetString(ordinal);
         }
 
         return CsvDataProjectionConverter.ConvertTextSpan(

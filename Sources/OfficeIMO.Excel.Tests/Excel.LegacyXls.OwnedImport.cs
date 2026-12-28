@@ -80,4 +80,28 @@ public partial class Excel {
         Assert.True(reopened.Sheets[0].TryGetCellText(1, 1, out string? text));
         Assert.Equal("73", text);
     }
+
+    [Fact]
+    public void LegacyXls_OpeningKeepsPlainAndStyledBlankCellsCompact() {
+        using var seed = ExcelDocument.Create();
+        ExcelSheet data = seed.AddSheet("Data");
+        for (int row = 1; row <= 50; row++) {
+            data.Cell(row, 1).Value("Text " + row);
+            data.Cell(row, 2).Value(row * 1.5D);
+            data.Cell(row, 3).SetFillColor(OfficeColor.FromRgb(255, 0, 0));
+        }
+
+        using var document = ExcelDocument.Load(new MemoryStream(seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+        Assert.All(document.Sheets[0].GetOrCreateSheetData().Rows, row => {
+            Assert.Equal(3, row.CompactCount);
+            Assert.False(row.HasMarkupCellsOrFormulas);
+        });
+        document.Sheets[0].Cell(7, 2).Value(8D);
+        using var saved = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
+        for (int row = 1; row <= 50; row++) {
+            Assert.Equal("Text " + row, saved.Sheets[0].Cell(row, 1).GetValue<string>());
+            Assert.Equal(row == 7 ? 8D : row * 1.5D, saved.Sheets[0].Cell(row, 2).GetValue<double>());
+            Assert.Equal("FFFF0000", saved.Sheets[0].Cell(row, 3).GetStyle().FillColorArgb);
+        }
+    }
 }
