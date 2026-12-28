@@ -45,6 +45,7 @@ internal static class MboxStatusFlags {
             }
         }
         if (value == null) return;
+        document.HasFlagsFromHeader = true;
         document.Properties[AnsweredProperty] = value.IndexOf('A') >= 0;
         document.Properties[FlaggedProperty] = value.IndexOf('F') >= 0;
         document.Properties[DeletedProperty] = value.IndexOf('D') >= 0;
@@ -78,7 +79,7 @@ internal static class MboxStatusFlags {
         return headers;
     }
 
-    /// <summary>Names the flags in the header of a message that is no longer marked so. A property that is missing beside the others was removed.</summary>
+    /// <summary>Names the flags in the header of a message that is no longer marked so.</summary>
     internal static IEnumerable<string> FindClearedInHeader(EmailDocument document) => !IsStateKnown(document) ? Array.Empty<string>()
         : HeaderState.Where(flag => IsInHeader(document, flag) && !(flag switch {
             "Answered" => IsAnswered(document),
@@ -86,8 +87,8 @@ internal static class MboxStatusFlags {
             _ => IsSet(document, DeletedProperty)
         }));
 
-    // A message whose header nobody looked at has none of the properties.
-    private static bool IsStateKnown(EmailDocument document) => IsAnswered(document) || IsFlagged(document) ||
+    // A header that nobody read, such as one the caller added, stays as it is.
+    private static bool IsStateKnown(EmailDocument document) => document.HasFlagsFromHeader || IsAnswered(document) || IsFlagged(document) ||
         document.Properties.ContainsKey(AnsweredProperty) || document.Properties.ContainsKey(FlaggedProperty) ||
         document.Properties.ContainsKey(DeletedProperty);
 

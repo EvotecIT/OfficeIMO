@@ -141,6 +141,9 @@ public sealed partial class EmailDocument {
     /// </summary>
     internal IReadOnlyCollection<string>? MailboxStateHeldByTarget { get; set; }
 
+    /// <summary>Whether the mailbox flags were read from an <c>X-Status</c> header, so that a missing flag property means no flag.</summary>
+    internal bool HasFlagsFromHeader { get; set; }
+
     /// <summary>Whether the header of <see cref="StoredSource"/> differs from the original in a field that a DKIM or ARC signature covers.</summary>
     internal bool StoredSourceBreaksTransportSignatures { get; set; }
 

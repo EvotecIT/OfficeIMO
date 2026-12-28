@@ -199,8 +199,8 @@ internal static class PstMailboxMetadata {
         int? status = properties.Properties.GetNullableMapiValue(MapiKnownProperties.PidTag.FlagStatus);
         int? verb = properties.Properties.GetNullableMapiValue(MboxStatusFlags.LastVerbExecuted);
         return flag => flag switch {
-            // A completed follow-up says that the message was flagged and is done.
-            "Flagged" => status is (int)OutlookFollowUpStatus.Flagged or (int)OutlookFollowUpStatus.Complete,
+            // A completed follow-up does not read back as flagged.
+            "Flagged" => status == (int)OutlookFollowUpStatus.Flagged,
             "Answered" => verb is MboxStatusFlags.RepliedVerb or MboxStatusFlags.RepliedToAllVerb,
             "Forwarded" => verb == MboxStatusFlags.ForwardedVerb,
             _ => IsProtectionKept(document, flag)

@@ -130,10 +130,29 @@ public sealed class EmailStoreMessageFlagExportTests {
         EmailSaveReport report = saved.Save(output, Options(null));
 
         if (!isAttached) Assert.Equal(source, output.ToArray());
-        else if (isCopied) Assert.Contains(Encoding.ASCII.GetString(source), Encoding.ASCII.GetString(output.ToArray()), StringComparison.Ordinal);
+        else {
+            EmailDocument attached = Assert.Single(EmailDocument.Load(output.ToArray()).Attachments).EmbeddedDocument!;
+            Assert.Equal("AF", Assert.Single(attached.Headers, header => header.Name == MboxStatusFlags.HeaderName).Value);
+        }
+        if (isAttached && isCopied) Assert.Contains(Encoding.ASCII.GetString(source), Encoding.ASCII.GetString(output.ToArray()), StringComparison.Ordinal);
         Assert.EndsWith(": Deleted, Flagged.", Assert.Single(report.Diagnostics, diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None).Message, StringComparison.Ordinal);
         Assert.True(report.HasLoss);
         Assert.Throws<OfficeConversionException>(() => saved.Save(new MemoryStream(), Options(OfficeLossPolicy.Fail)));
+    }
+
+    [Fact]
+    public void RemovingEveryFlagClearsTheHeaderThatWasRead() {
+        EmailDocument document = EmailDocument.Load(Encoding.ASCII.GetBytes("X-Status: F\r\nFrom: a@example.com\r\nSubject: Cleared\r\n\r\nBody\r\n"),
+            new EmailLoadOptions { PreserveRawSource = true });
+        foreach (string flag in new[] { MboxStatusFlags.AnsweredProperty, MboxStatusFlags.FlaggedProperty, MboxStatusFlags.DeletedProperty }) document.Properties.Remove(flag);
+        EmailDocument added = EmailDocument.Create().Subject("Added by the caller");
+        added.AddHeader(MboxStatusFlags.HeaderName, "F");
+
+        EmailSaveReport copied = document.Save(new MemoryStream(), new EmailSaveOptions { PreserveRawSource = true });
+
+        Assert.EndsWith(": Flagged.", Assert.Single(copied.Diagnostics).Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(MboxStatusFlags.HeaderName, Encoding.ASCII.GetString(new EmailDocumentWriter().ToBytes(document)), StringComparison.Ordinal);
+        Assert.Contains("X-Status: F\r\n", Encoding.ASCII.GetString(new EmailDocumentWriter().ToBytes(added)), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -149,21 +168,22 @@ public sealed class EmailStoreMessageFlagExportTests {
     }
 
     [Theory]
-    [InlineData(true, OutlookFollowUpStatus.Flagged)]
-    [InlineData(false, null)]
-    public void APropertyTheCallerSetsLastDecidesWhetherTheFlagIsLost(bool sets, OutlookFollowUpStatus? expected) {
+    [InlineData(OutlookFollowUpStatus.Flagged)]
+    [InlineData(OutlookFollowUpStatus.Complete)]
+    [InlineData(null)]
+    public void APropertyTheCallerSetsLastDecidesWhetherTheFlagIsLost(OutlookFollowUpStatus? status) {
         EmailDocument document = EmailDocument.Create().Subject("Patched");
         document.Properties[MboxStatusFlags.FlaggedProperty] = true;
-        if (sets) {
+        if (status.HasValue) {
             document.MessageMetadata.FollowUp.Status = OutlookFollowUpStatus.None;
-            document.MapiWritePatch.Set(MapiKnownProperties.PidTag.FlagStatus, (int)OutlookFollowUpStatus.Flagged);
+            document.MapiWritePatch.Set(MapiKnownProperties.PidTag.FlagStatus, (int)status.Value);
         } else document.MapiWritePatch.Remove(MapiKnownProperties.PidTag.FlagStatus);
         using var output = new MemoryStream();
 
         EmailSaveReport report = document.Save(output, new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg });
 
-        Assert.Equal(sets ? 0 : 1, report.Diagnostics.Count(diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_FLAGS_NOT_WRITTEN"));
-        Assert.Equal(expected, EmailDocument.Load(output.ToArray()).MessageMetadata.FollowUp.Status);
+        Assert.Equal(status == OutlookFollowUpStatus.Flagged ? 0 : 1, report.Diagnostics.Count(diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_FLAGS_NOT_WRITTEN"));
+        Assert.Equal(status, EmailDocument.Load(output.ToArray()).MessageMetadata.FollowUp.Status);
     }
 
     [Fact]
