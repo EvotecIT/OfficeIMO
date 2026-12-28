@@ -59,30 +59,18 @@ namespace OfficeIMO.Excel.Pdf {
                 return null;
             }
 
+            Dictionary<int, ExcelRowInfo> definedRows = IndexRowDefinitions(rowDefinitions);
             var minHeights = new List<double?>(rowCount);
             bool hasCustomHeight = false;
             for (int rowOffset = 0; rowOffset < rowCount; rowOffset++) {
                 int sourceRowOffset = visibility?.RowOffsets[rowOffset] ?? rowOffset;
                 int absoluteRow = firstRow + sourceRowOffset;
-                double? height = GetWorksheetRowHeight(rowDefinitions, absoluteRow);
+                double? height = definedRows.TryGetValue(absoluteRow, out ExcelRowInfo? definition) && definition.CustomHeight && definition.StoredHeight > 0D ? definition.StoredHeight : null;
                 minHeights.Add(height);
                 hasCustomHeight |= height.HasValue;
             }
 
             return hasCustomHeight ? new RowLayoutData(minHeights) : null;
-        }
-
-        private static double? GetWorksheetRowHeight(IReadOnlyList<ExcelRowInfo> rowDefinitions, int rowIndex) {
-            for (int i = rowDefinitions.Count - 1; i >= 0; i--) {
-                ExcelRowInfo definition = rowDefinitions[i];
-                if (definition.Index == rowIndex) {
-                    return definition.CustomHeight && definition.StoredHeight.HasValue && definition.StoredHeight.Value > 0D
-                        ? definition.StoredHeight.Value
-                        : null;
-                }
-            }
-
-            return null;
         }
 
         private static MergeLayoutData? ReadMergeLayoutData(ExcelSheet? workbookSheet, string normalizedRange, int rowCount, int columnCount, bool enabled, VisibilityLayoutData? visibility = null) {
