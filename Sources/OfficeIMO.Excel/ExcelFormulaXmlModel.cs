@@ -13,56 +13,74 @@ namespace OfficeIMO.Excel {
     }
 
     /// <summary>
-    /// What the worksheet XML says about one cell, with the changes recorded since applied. A sheet model keeps these in
-    /// one array, so reading a sheet allocates no object per cell; a cell asked for by handle gets a
-    /// <see cref="ExcelXmlFormulaCellRecord"/> that reads and writes its entry.
+    /// What the worksheet XML says about one cell, with the changes recorded since applied: its value, type, style and
+    /// column in 24 bytes. A sheet model keeps these in one array, in document order, so reading a sheet allocates no
+    /// object per plain cell. A formula, and anything else beyond a plain value, is kept by the cell's
+    /// <see cref="ExcelXmlFormulaCellRecord"/>, which takes the place of the value text.
     /// </summary>
     internal struct ExcelXmlFormulaCellData {
-        private const ushort NumberFlag = 1, StyleFlag = 2, ValueMetaFlag = 4, CellMetaFlag = 8, CellMetaPresentFlag = 16,
-            InlineFlag = 32, FormulaFlag = 64, ChildrenFlag = 128, SharedFlag = 256, TypeFlag = 512, CalculateFlag = 1024,
-            CalculateValueFlag = 2048;
+        private const uint ColumnMask = 0x3FFF, NumberFlag = 1U << 14, StyleFlag = 1U << 15, TypeFlag = 1U << 16;
+        private const int TypeShift = 17;
+        private const uint TypeMask = 7U << TypeShift;
 
-        internal int Row;
-        internal int Column;
         // A number whose text is its invariant spelling is kept as the number and spelled when asked for.
         private double _number;
-        private string? _value;
-        private string? _inlineValue;
-        internal string? FormulaValue;
-        internal string? FormulaRange;
-        private uint _style, _valueMeta, _cellMeta, _shared;
-        private ushort _flags;
-        private ExcelCellValueType _type;
-        internal ExcelFormulaKind Kind;
+        // The value text, or the record that holds it.
+        private object? _content;
+        private uint _style;
+        private uint _packed;
+
+        internal ExcelXmlFormulaCellData(int column) {
+            _number = 0D;
+            _content = null;
+            _style = 0U;
+            _packed = (uint)(column - 1);
+        }
+
+        internal readonly int Column => (int)(_packed & ColumnMask) + 1;
+
+        /// <summary>The cell's record, or null while it is a plain value nothing asked a handle for.</summary>
+        internal readonly ExcelXmlFormulaCellRecord? Record => _content as ExcelXmlFormulaCellRecord;
 
         internal string? Value {
-            get => Has(NumberFlag) ? InvariantNumberText.Get(_number) : _value;
+            readonly get {
+                if (Has(NumberFlag)) return InvariantNumberText.Get(_number);
+                object? content = _content;
+                return content is ExcelXmlFormulaCellRecord record ? record.StoredText : (string?)content;
+            }
             set {
                 Set(NumberFlag, false);
-                _value = value;
+                if (_content is ExcelXmlFormulaCellRecord record) record.StoredText = value;
+                else _content = value;
             }
         }
-        internal bool HasValue => Has(NumberFlag) || _value != null;
-        internal bool CellMetaPresent { get => Has(CellMetaPresentFlag); set => Set(CellMetaPresentFlag, value); }
-        internal bool Inline { get => Has(InlineFlag); set => Set(InlineFlag, value); }
-        internal bool Formula { get => Has(FormulaFlag); set => Set(FormulaFlag, value); }
-        internal bool Children { get => Has(ChildrenFlag); set => Set(ChildrenFlag, value); }
-        internal string InlineValue { get => _inlineValue ?? string.Empty; set => _inlineValue = value; }
-        internal uint? Style { get => Has(StyleFlag) ? _style : null; set => _style = Store(StyleFlag, value); }
-        internal uint? ValueMeta { get => Has(ValueMetaFlag) ? _valueMeta : null; set => _valueMeta = Store(ValueMetaFlag, value); }
-        internal uint? CellMeta { get => Has(CellMetaFlag) ? _cellMeta : null; set => _cellMeta = Store(CellMetaFlag, value); }
-        internal uint? Shared { get => Has(SharedFlag) ? _shared : null; set => _shared = Store(SharedFlag, value); }
+
+        internal readonly bool HasValue {
+            get {
+                if (Has(NumberFlag)) return true;
+                object? content = _content;
+                return content is ExcelXmlFormulaCellRecord record ? record.StoredText != null : content != null;
+            }
+        }
+
+        internal uint? Style {
+            readonly get => Has(StyleFlag) ? _style : null;
+            set {
+                Set(StyleFlag, value.HasValue);
+                _style = value.GetValueOrDefault();
+            }
+        }
 
         internal ExcelCellValueType? Type {
-            get => Has(TypeFlag) ? _type : null;
+            readonly get => Has(TypeFlag) ? (ExcelCellValueType)((_packed & TypeMask) >> TypeShift) : null;
             set {
                 Set(TypeFlag, value.HasValue);
-                _type = value.GetValueOrDefault();
+                _packed = _packed & ~TypeMask | (uint)value.GetValueOrDefault() << TypeShift;
             }
         }
 
         /// <summary>Gets the number behind <see cref="Value"/> when the value is kept as one.</summary>
-        internal bool TryGetNumber(out double number) {
+        internal readonly bool TryGetNumber(out double number) {
             number = _number;
             return Has(NumberFlag);
         }
@@ -73,85 +91,86 @@ namespace OfficeIMO.Excel {
                 Value = number.ToString("R", CultureInfo.InvariantCulture);
                 return;
             }
-            Set(NumberFlag, true);
+            Value = null;
             _number = number;
-            _value = null;
+            Set(NumberFlag, true);
         }
 
-        internal bool? Calculate {
-            get => Has(CalculateFlag) ? Has(CalculateValueFlag) : null;
-            set {
-                Set(CalculateFlag, value.HasValue);
-                Set(CalculateValueFlag, value == true);
-            }
+        /// <summary>The cell's one record, made on the first request. Readers on several threads get the same one.</summary>
+        internal ExcelXmlFormulaCellRecord GetOrAddRecord(ExcelXmlFormulaSheetModel model, int index, int row) {
+            object? content = _content;
+            if (content is ExcelXmlFormulaCellRecord existing) return existing;
+            var record = new ExcelXmlFormulaCellRecord(model, index, row) { StoredText = (string?)content };
+            return Interlocked.CompareExchange(ref _content, record, content) as ExcelXmlFormulaCellRecord ?? record;
         }
 
-        private bool Has(ushort flag) => (_flags & flag) != 0;
+        private readonly bool Has(uint flag) => (_packed & flag) != 0;
 
-        private void Set(ushort flag, bool value) => _flags = (ushort)(value ? _flags | flag : _flags & ~flag);
-
-        private uint Store(ushort flag, uint? value) {
-            Set(flag, value.HasValue);
-            return value.GetValueOrDefault();
-        }
+        private void Set(uint flag, bool value) => _packed = value ? _packed | flag : _packed & ~flag;
     }
 
     /// <summary>
     /// A cell read from the worksheet XML the workbook loaded, with the changes recorded since applied. Its writes are
     /// recorded as changes too, so the owned save writes them and a later package opening replays them. The cell's
-    /// data lives in its sheet model; a model gives one handle per cell, so handles of one cell are the same object.
+    /// value lives in its sheet model; a model gives one handle per cell, so handles of one cell are the same object.
     /// </summary>
     internal sealed class ExcelXmlFormulaCellRecord : ExcelFormulaCellRecord {
+        /// <summary>What only some cells have.</summary>
+        internal sealed class Details {
+            internal string? FormulaText, FormulaRange, InlineText, ShapeFormula, Shape;
+            internal uint? Shared, ValueMeta, CellMeta;
+            internal bool Formula, Inline, Children, CellMetaPresent;
+            internal bool? Calculate;
+            internal ExcelFormulaKind Kind;
+        }
+
         private readonly ExcelXmlFormulaSheetModel _model;
         private readonly int _index;
         // Every cell the model reads has the canonical reference of its position.
         private string? _reference;
-        private string? _shapeFormula, _shape;
+        private Details? _details;
 
-        internal ExcelXmlFormulaCellRecord(ExcelXmlFormulaSheetModel model, int index) {
+        internal ExcelXmlFormulaCellRecord(ExcelXmlFormulaSheetModel model, int index, int row) {
             _model = model;
             _index = index;
+            Row = row;
         }
+
+        /// <summary>The value text while the value is not kept as a number.</summary>
+        internal string? StoredText { get; set; }
+
+        /// <summary>The parts of the cell beyond a plain value, added when the cell has any.</summary>
+        internal Details More => _details ??= new Details();
 
         private ref ExcelXmlFormulaCellData Data => ref _model.CellData(_index);
 
-        internal int Row => Data.Row;
+        internal int Row { get; }
         internal int Column => Data.Column;
-        internal bool? Calculate => Data.Calculate;
+        internal bool? Calculate { get => _details?.Calculate; set { if (value != Calculate) More.Calculate = value; } }
         internal string? Value => Data.Value;
         internal ExcelCellValueType? Type => Data.Type;
 
         internal override object Identity => this;
-        internal override bool HasFormula => Data.Formula;
-        internal override string? FormulaText => Data.FormulaValue;
-        internal override ExcelFormulaKind FormulaKind => Data.Kind;
-        internal override uint? SharedIndex => Data.Shared;
-        internal override string? FormulaReference => Data.FormulaRange;
-        internal override bool? CalculateCell => Data.Calculate;
-        internal override string? Reference {
-            get {
-                ref ExcelXmlFormulaCellData data = ref Data;
-                return _reference ??= ExcelA1.CellReference(data.Row, data.Column);
-            }
-        }
+        internal override bool HasFormula => _details is { Formula: true };
+        internal override string? FormulaText => _details?.FormulaText;
+        internal override ExcelFormulaKind FormulaKind => _details?.Kind ?? ExcelFormulaKind.Normal;
+        internal override uint? SharedIndex => _details?.Shared;
+        internal override string? FormulaReference => _details?.FormulaRange;
+        internal override bool? CalculateCell => _details?.Calculate;
+        internal override string? Reference => _reference ??= ExcelA1.CellReference(Row, Column);
         internal override string? ValueText => Data.Value;
         internal override bool HasValue => Data.HasValue;
         internal override ExcelCellValueType? ValueType => Data.Type;
-        internal override uint? ValueMetaIndex => Data.ValueMeta;
-        internal override uint? CellMetaIndex => Data.CellMeta;
-        internal override bool HasCellMetaIndex => Data.CellMetaPresent;
+        internal override uint? ValueMetaIndex => _details?.ValueMeta;
+        internal override uint? CellMetaIndex => _details?.CellMeta;
+        internal override bool HasCellMetaIndex => _details is { CellMetaPresent: true };
         internal override uint? StyleIndex => Data.Style;
-        internal override bool HasInlineString => Data.Inline;
-        internal override string InlineText => Data.Inline ? Data.InlineValue : string.Empty;
-        internal override bool HasChildren {
-            get {
-                ref ExcelXmlFormulaCellData data = ref Data;
-                return data.Children || data.Formula || data.HasValue || data.Inline;
-            }
-        }
+        internal override bool HasInlineString => _details is { Inline: true };
+        internal override string InlineText => _details is { Inline: true, InlineText: { } text } ? text : string.Empty;
+        internal override bool HasChildren => _details is { } details && (details.Children || details.Formula || details.Inline) || Data.HasValue;
 
         internal override bool TryGetPosition(out int row, out int column) {
-            row = Data.Row;
+            row = Row;
             column = Data.Column;
             return true;
         }
@@ -159,9 +178,16 @@ namespace OfficeIMO.Excel {
         // A workbook read from its XML has no cell metadata, so it has no rich values.
         internal override string? ResolveRichValueError(string? fallback) => fallback;
 
+        /// <summary>Sets or removes the inline string without recording a change.</summary>
+        internal void StoreInlineText(string? text) {
+            if (text == null && _details == null) return;
+            More.Inline = text != null;
+            More.InlineText = text;
+        }
+
         internal override void SetCalculateCell(bool? calculate) {
-            if (Data.Calculate == calculate) return;
-            Data.Calculate = calculate;
+            if (Calculate == calculate) return;
+            Calculate = calculate;
             _model.Record(this, ExcelXmlFormulaChange.Calculate);
         }
 
@@ -193,23 +219,22 @@ namespace OfficeIMO.Excel {
 
         /// <summary>The relative shape of the cell's formula, encoded once: the cell keeps its place while the record lives.</summary>
         internal string GetShape(ExcelFormulaSyntaxCache syntaxCache, string formula, int row, int column) {
-            if (ReferenceEquals(_shapeFormula, formula)) return _shape!;
-            _shape = syntaxCache.GetShape(formula, row, column);
-            _shapeFormula = formula;
-            return _shape;
+            Details details = More;
+            if (ReferenceEquals(details.ShapeFormula, formula)) return details.Shape!;
+            details.Shape = syntaxCache.GetShape(formula, row, column);
+            details.ShapeFormula = formula;
+            return details.Shape;
         }
 
         internal override void ClearInlineString() {
-            ref ExcelXmlFormulaCellData data = ref Data;
-            if (!data.Inline) return;
-            data.Inline = false;
-            data.InlineValue = string.Empty;
+            if (!HasInlineString) return;
+            StoreInlineText(null);
             _model.Record(this, ExcelXmlFormulaChange.InlineString);
         }
 
         internal override void ClearValueMetaIndex() {
-            if (Data.ValueMeta == null) return;
-            Data.ValueMeta = null;
+            if (ValueMetaIndex == null) return;
+            More.ValueMeta = null;
             _model.Record(this, ExcelXmlFormulaChange.ValueMetadata);
         }
 
@@ -224,16 +249,22 @@ namespace OfficeIMO.Excel {
     /// A worksheet read with the owned XML reader from the package the workbook loaded, with the workbook's recorded
     /// changes applied in order. It reads the part once; later changes apply on top as they are recorded.
     /// </summary>
-    internal sealed class ExcelXmlFormulaSheetModel : ExcelFormulaSheetModel {
+    internal sealed partial class ExcelXmlFormulaSheetModel : ExcelFormulaSheetModel {
         private readonly ExcelDocument _document;
         private readonly ExcelSheet _sheet;
         private readonly ExcelDeferredSheet _entry;
         private readonly ExcelXmlFormulaWorkbookModel _workbook;
-        // The cells in document order; the index finds a cell's entry by position, and a handle is made when asked for.
+        // The cells in document order, then the ones added since. Each stored row knows its first cell, so a cell is found
+        // through its row; the dictionary finds the added cells, and every cell of a sheet that is not in order.
         private ExcelXmlFormulaCellData[] _data = Array.Empty<ExcelXmlFormulaCellData>();
-        private ExcelXmlFormulaCellRecord?[] _handles = Array.Empty<ExcelXmlFormulaCellRecord?>();
         private int _count;
-        private Dictionary<long, int> _cells = new();
+        private int[] _rowNumbers = Array.Empty<int>();
+        private int[] _rowStarts = Array.Empty<int>();
+        private int _rowCount;
+        private int _storedCount;
+        private bool _inOrder = true;
+        private Dictionary<long, int>? _cells;
+        private readonly List<int> _addedRows = new();
         private readonly List<int> _formulas = new();
         private readonly List<string> _merged = new();
         private Dictionary<ExcelFormulaCell, (int Row, int Column)>? _coordinates;
@@ -296,15 +327,14 @@ namespace OfficeIMO.Excel {
 
         private void Apply(in ExcelDeferredCellEdit edit) {
             if (edit.Kind == ExcelDeferredCellKind.Style) return;
-            ref ExcelXmlFormulaCellData cell = ref CellData(GetOrCreateIndex(edit.Row, edit.Column));
-            cell.Inline = false;
-            cell.InlineValue = string.Empty;
+            int index = GetOrCreateIndex(edit.Row, edit.Column);
+            ref ExcelXmlFormulaCellData cell = ref CellData(index);
+            cell.Record?.StoreInlineText(null);
             switch (edit.Kind) {
                 case ExcelDeferredCellKind.Text:
                     cell.Type = ExcelCellValueType.InlineString;
                     cell.Value = null;
-                    cell.Inline = true;
-                    cell.InlineValue = edit.Text;
+                    cell.GetOrAddRecord(this, index, edit.Row).StoreInlineText(edit.Text ?? string.Empty);
                     break;
                 case ExcelDeferredCellKind.Number:
                     cell.Type = ExcelCellValueType.Number;
@@ -330,27 +360,98 @@ namespace OfficeIMO.Excel {
                 case ExcelDeferredCellKind.FormulaResult:
                     cell.Type = edit.FormulaResultType;
                     cell.Value = edit.FormulaResultText;
-                    cell.Calculate = edit.FormulaResultCalculate;
+                    if (cell.Record is { } record) record.Calculate = edit.FormulaResultCalculate;
+                    else if (edit.FormulaResultCalculate != null) cell.GetOrAddRecord(this, index, edit.Row).Calculate = edit.FormulaResultCalculate;
                     break;
             }
         }
 
-        private ExcelXmlFormulaCellRecord GetOrCreateRecord(int row, int column) => Handle(GetOrCreateIndex(row, column));
+        private ExcelXmlFormulaCellRecord GetOrCreateRecord(int row, int column) => Handle(GetOrCreateIndex(row, column), row);
 
         private int GetOrCreateIndex(int row, int column) {
-            long key = Key(row, column);
-            if (!_cells.TryGetValue(key, out int index)) {
-                index = AddCell(new ExcelXmlFormulaCellData { Row = row, Column = column });
-                _cells.Add(key, index);
+            int index = FindIndex(row, column);
+            if (index < 0) {
+                index = AddCell(new ExcelXmlFormulaCellData(column));
+                (_cells ??= new Dictionary<long, int>()).Add(Key(row, column), index);
+                _addedRows.Add(row);
                 _coordinates = null;
             }
             return index;
         }
 
+        /// <summary>The entry of the cell at the position, or -1.</summary>
+        private int FindIndex(int row, int column) {
+            if (_inOrder) {
+                int position = FindRow(row);
+                if (position >= 0) {
+                    int low = _rowStarts[position];
+                    // Columns are distinct and ascending, so a cell is at most as far along as its column.
+                    int high = Math.Min(EndOfRow(position) - 1, low + column - _data[low].Column);
+                    while (low <= high) {
+                        // The last candidate is the cell itself in a row without gaps.
+                        int found = _data[high].Column;
+                        if (found == column) return high;
+                        if (found < column) break;
+                        int middle = low + (high - low) / 2;
+                        if (_data[middle].Column > column) high = middle - 1;
+                        else {
+                            low = middle;
+                            high--;
+                        }
+                    }
+                }
+            }
+            return _cells != null && _cells.TryGetValue(Key(row, column), out int index) ? index : -1;
+        }
+
+        private int FindRow(int row) {
+            if (_rowCount == 0 || row < _rowNumbers[0]) return -1;
+            int position = Math.Min(_rowCount - 1, row - _rowNumbers[0]);
+            if (_rowNumbers[position] == row) return position;
+            return Array.BinarySearch(_rowNumbers, 0, position + 1, row);
+        }
+
+        /// <summary>Finishes the stored cells; a last row without cells is left out like the others.</summary>
+        private void EndRows() {
+            _storedCount = _count;
+            if (_rowCount > 0 && _rowStarts[_rowCount - 1] == _count) _rowCount--;
+        }
+
+        private int EndOfRow(int position) => position + 1 < _rowCount ? _rowStarts[position + 1] : _storedCount;
+
+        /// <summary>The row of the cell at <paramref name="index"/>, looked for from the stored row at <paramref name="position"/> on.</summary>
+        private int RowOf(int index, ref int position) {
+            if (index >= _storedCount) return _addedRows[index - _storedCount];
+            while (EndOfRow(position) <= index) position++;
+            return _rowNumbers[position];
+        }
+
+        /// <summary>Starts a stored row; rows without cells are left out.</summary>
+        private void StartRow(int row) {
+            if (_rowCount > 0 && _rowStarts[_rowCount - 1] == _count) _rowCount--;
+            if (_rowCount == _rowNumbers.Length) {
+                int capacity = Math.Max(16, _rowCount * 2);
+                Array.Resize(ref _rowNumbers, capacity);
+                Array.Resize(ref _rowStarts, capacity);
+            }
+            _rowNumbers[_rowCount] = row;
+            _rowStarts[_rowCount++] = _count;
+        }
+
+        /// <summary>Finds the cells through a dictionary from here on, because a row or a cell is out of order.</summary>
+        private void LeaveOrder() {
+            if (!_inOrder) return;
+            _inOrder = false;
+            _storedCount = _count;
+            _cells = new Dictionary<long, int>(Math.Max(16, _count));
+            int position = 0;
+            for (int index = 0; index < _count; index++) _cells.Add(Key(RowOf(index, ref position), _data[index].Column), index);
+        }
+
         /// <summary>The entry of the cell at <paramref name="index"/>; a reference to it lasts until the next cell is added.</summary>
         internal ref ExcelXmlFormulaCellData CellData(int index) => ref _data[index];
 
-        private ExcelXmlFormulaCellRecord Handle(int index) => _handles[index] ??= new ExcelXmlFormulaCellRecord(this, index);
+        private ExcelXmlFormulaCellRecord Handle(int index, int row) => _data[index].GetOrAddRecord(this, index, row);
 
         private int AddCell(in ExcelXmlFormulaCellData cell) {
             if (_count == _data.Length) Reserve(Math.Max(16, _count * 2));
@@ -359,14 +460,12 @@ namespace OfficeIMO.Excel {
         }
 
         private void Reserve(int capacity) {
-            if (capacity <= _data.Length) return;
-            Array.Resize(ref _data, capacity);
-            Array.Resize(ref _handles, capacity);
+            if (capacity > _data.Length) Array.Resize(ref _data, capacity);
         }
 
         /// <summary>Records a write for the owned save, or sends it to the model when the workbook has opened one.</summary>
         internal void Record(ExcelXmlFormulaCellRecord cell, ExcelXmlFormulaChange change) {
-            if (_document.RecordDeferredFormulaResult(_sheet, _entry, cell, out ExcelDeferredCellStore store, out int before, out int after)) {
+            if (_document.RecordDeferredFormulaResult(_sheet, _entry, cell, change, out ExcelDeferredCellStore store, out int before, out int after)) {
                 // The change is in the store already applied to this record. The cursor moves past it only when every
                 // change ahead of it was applied, so a change recorded meanwhile by another writer is still applied.
                 if ((ReferenceEquals(store, _appliedStore) && _applied == before) || (_appliedStore == null && before == 0)) {
@@ -394,8 +493,10 @@ namespace OfficeIMO.Excel {
             return sheet.FormulaModel.GetOrCreate(cell.Row, cell.Column);
         }
 
-        internal override ExcelFormulaCellRecord? Find(int row, int column) =>
-            _cells.TryGetValue(Key(row, column), out int index) ? Handle(index) : null;
+        internal override ExcelFormulaCellRecord? Find(int row, int column) {
+            int index = FindIndex(row, column);
+            return index >= 0 ? Handle(index, row) : null;
+        }
 
         internal override ExcelFormulaCellRecord GetOrCreate(int row, int column) => GetOrCreateRecord(row, column);
 
@@ -404,18 +505,20 @@ namespace OfficeIMO.Excel {
         }
 
         internal override IEnumerable<ExcelFormulaCellRecord> FormulaCells() {
-            foreach (int index in _formulas) yield return Handle(index);
+            foreach (int index in _formulas) yield return _data[index].Record!;
         }
 
         internal override IEnumerable<ExcelFormulaCellRecord> Cells() {
-            for (int index = 0; index < _count; index++) yield return Handle(index);
+            int position = 0;
+            for (int index = 0; index < _count; index++) yield return Handle(index, RowOf(index, ref position));
         }
 
         internal override IReadOnlyDictionary<ExcelFormulaCell, (int Row, int Column)> EffectiveCoordinates() {
             Dictionary<ExcelFormulaCell, (int Row, int Column)>? coordinates = _coordinates;
             if (coordinates != null) return coordinates;
             coordinates = new Dictionary<ExcelFormulaCell, (int Row, int Column)>(_count);
-            for (int index = 0; index < _count; index++) coordinates[new ExcelFormulaCell(Handle(index))] = (_data[index].Row, _data[index].Column);
+            foreach (ExcelFormulaCellRecord record in Cells())
+                if (record.TryGetPosition(out int row, out int column)) coordinates[new ExcelFormulaCell(record)] = (row, column);
             return _coordinates = coordinates;
         }
 
@@ -427,14 +530,32 @@ namespace OfficeIMO.Excel {
 
         internal override bool IsTableHeader(int top, int left, int bottom, int right) => ExcelFormulaTables.HeaderIntersects(Tables(), top, left, bottom, right);
 
+        // Every operand a formula reads asks whether it is a formula first, so a plain cell gets no handle for that.
+        internal override ExcelFormulaCellRecord? FindFormula(int row, int column) {
+            int index = FindIndex(row, column);
+            return index >= 0 && _data[index].Record is { HasFormula: true } record ? record : null;
+        }
+
+        internal override (int Rows, int Columns) MeasureContent() {
+            int rows = 0, columns = 0, position = 0;
+            for (int index = 0; index < _count; index++) {
+                ref ExcelXmlFormulaCellData cell = ref _data[index];
+                if (!cell.HasValue && (cell.Record is not { } record || !new ExcelFormulaCell(record).HasContent)) continue;
+                rows = Math.Max(rows, RowOf(index, ref position));
+                columns = Math.Max(columns, cell.Column);
+            }
+            return (rows, columns);
+        }
+
         internal override ExcelCellData ReadValue(int row, int column) =>
             ExcelFormulaValues.Read(Find(row, column), _workbook.SharedString);
 
         internal override bool TryReadPlainValue(int row, int column, out ExcelSheet.FormulaArgumentValue value) {
             value = default;
-            if (!_cells.TryGetValue(Key(row, column), out int cellIndex)) return false;
+            int cellIndex = FindIndex(row, column);
+            if (cellIndex < 0) return false;
             ref ExcelXmlFormulaCellData cell = ref _data[cellIndex];
-            if (cell.Formula || cell.Inline) return false;
+            if (cell.Record is { } record && (record.HasFormula || record.HasInlineString)) return false;
             if (cell.Type is null or ExcelCellValueType.Number) {
                 if (cell.TryGetNumber(out double number)) {
                     value = ExcelSheet.FormulaArgumentValue.FromNumber(number, sourceCellKind: ExcelCellDataKind.Number);
@@ -445,8 +566,13 @@ namespace OfficeIMO.Excel {
                 value = new ExcelSheet.FormulaArgumentValue(parsed, text, sourceCellKind: ExcelCellDataKind.Number);
                 return true;
             }
-            if (cell.Type != ExcelCellValueType.SharedString || cell.Value is not { Length: > 0 } shared
-                || !int.TryParse(shared, NumberStyles.None, CultureInfo.InvariantCulture, out int index)) return false;
+            if (cell.Type != ExcelCellValueType.SharedString) return false;
+            int index;
+            if (cell.TryGetNumber(out double stored)) {
+                if (!(stored >= 0D && stored <= int.MaxValue) || stored != Math.Floor(stored)) return false;
+                index = (int)stored;
+            } else if (cell.Value is not { Length: > 0 } shared
+                || !int.TryParse(shared, NumberStyles.None, CultureInfo.InvariantCulture, out index)) return false;
             value = new ExcelSheet.FormulaArgumentValue(null, _workbook.SharedString(index) ?? string.Empty, sourceCellKind: ExcelCellDataKind.Text);
             return true;
         }
@@ -458,7 +584,11 @@ namespace OfficeIMO.Excel {
                 using OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true);
                 if (!package.PartExists(_entry.PartName)) return false;
                 OfficeXmlPullReader reader = package.OpenXml(_entry.PartName, out content, processMarkupCompatibility: false);
-                using (content) return Parse(reader, content.Length);
+                using (content) {
+                    if (!Parse(reader, content.Length)) return false;
+                }
+                EndRows();
+                return true;
             } catch (Exception exception) when (exception is InvalidDataException or System.Xml.XmlException or IOException
                 or FormatException or OverflowException) {
                 return false;
@@ -477,14 +607,11 @@ namespace OfficeIMO.Excel {
                 }
                 if (reader.Depth != 2 || reader.NamespaceId != OfficeXmlNamespaces.SpreadsheetML) continue;
                 if (reader.LocalNameEquals("dimension")) {
-                    // The dimension sizes the cell index; a sparse sheet's wide dimension is capped by its size.
+                    // The dimension sizes the cell array; a sparse sheet's wide dimension is capped by its size.
                     if (reader.TryGetAttribute(OfficeXmlNamespaces.None, "ref", out string dimension)
                         && ExcelA1.TryParseRange(dimension, out int top, out int left, out int bottom, out int right)) {
                         long cells = Math.Min((long)(bottom - top + 1) * (right - left + 1), Math.Min(length / 24, 1 << 20));
-                        if (cells > 16 && _cells.Count == 0) {
-                            _cells = new Dictionary<long, int>((int)cells);
-                            Reserve((int)cells);
-                        }
+                        if (cells > 16 && _count == 0) Reserve((int)cells);
                     }
                 } else if (reader.LocalNameEquals("sheetCalcPr")) {
                     SheetRequestsFullCalculation = reader.TryGetAttribute(OfficeXmlNamespaces.None, "fullCalcOnLoad", out string full)
@@ -498,18 +625,12 @@ namespace OfficeIMO.Excel {
                             reader.SkipElement();
                             continue;
                         }
-                        int rowNumber = previousRow + 1;
-                        if (reader.TryGetAttribute(OfficeXmlNamespaces.None, "r", out string rowText)
-                            && uint.TryParse(rowText, NumberStyles.None, CultureInfo.InvariantCulture, out uint parsedRow) && parsedRow > 0U) {
-                            if (parsedRow > ExcelA1.MaxRows) return false;
-                            rowNumber = (int)parsedRow;
-                        } else {
-                            // The model places an unnumbered row by its cells and writes results into the elements it
-                            // finds; such a sheet calculates through the model.
-                            return false;
-                        }
+                        // The model places an unnumbered row by its cells and writes results into the elements it
+                        // finds; such a sheet calculates through the model.
+                        if (!TryReadRowNumber(reader, out int rowNumber)) return false;
+                        if (rowNumber <= previousRow) LeaveOrder();
                         previousRow = rowNumber;
-                        if (rowNumber > ExcelA1.MaxRows) return false;
+                        StartRow(rowNumber);
                         if (!reader.IsEmptyElement && !ParseRow(reader, rowNumber)) return false;
                     }
                 } else if (reader.LocalNameEquals("mergeCells")) {
@@ -528,7 +649,11 @@ namespace OfficeIMO.Excel {
 
         private bool ParseRow(OfficeXmlPullReader reader, int rowNumber) {
             int previousColumn = 0;
-            while (reader.Read()) {
+            // An unprefixed cell or value then has the row's namespace.
+            bool unprefixed = reader.ElementPrefix.Length == 0;
+            while (true) {
+                if (unprefixed && _inOrder) ReadPlainCells(reader, rowNumber, ref previousColumn);
+                if (!reader.Read()) break;
                 if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == 3) return true;
                 if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != 4) continue;
                 if (!reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "c")) {
@@ -574,30 +699,36 @@ namespace OfficeIMO.Excel {
                 }
                 // A cell without a reference is placed by its position, which the model finds differently.
                 if (!canonical || row != rowNumber) return false;
+                if (column <= previousColumn) LeaveOrder();
                 previousColumn = column;
-                if (column > ExcelA1.MaxColumns || row > ExcelA1.MaxRows) return false;
-                // A later cell at the same position replaces an earlier one, as a lookup by reference finds the first.
-                long key = Key(row, column);
-                if (_cells.ContainsKey(key)) {
+                // A lookup by reference finds the first of several cells at one position.
+                if (!_inOrder && _cells!.ContainsKey(Key(row, column))) {
                     reader.SkipElement();
                     continue;
                 }
-                int cellIndex = AddCell(new ExcelXmlFormulaCellData {
-                    Row = row, Column = column,
-                    Style = style, Type = type,
-                    CellMeta = cellMeta, CellMetaPresent = cellMetaPresent, ValueMeta = valueMeta
-                });
-                if (!reader.IsEmptyElement) ParseCellChildren(reader, ref _data[cellIndex]);
-                _cells.Add(key, cellIndex);
-                if (_data[cellIndex].Formula) _formulas.Add(cellIndex);
+                int cellIndex = AddCell(new ExcelXmlFormulaCellData(column) { Style = style, Type = type });
+                if (cellMetaPresent || valueMeta != null) {
+                    ExcelXmlFormulaCellRecord.Details details = Handle(cellIndex, row).More;
+                    details.CellMetaPresent = cellMetaPresent;
+                    details.CellMeta = cellMeta;
+                    details.ValueMeta = valueMeta;
+                }
+                if (!reader.IsEmptyElement) ParseCellChildren(reader, cellIndex, row);
+                if (!_inOrder) _cells!.Add(Key(row, column), cellIndex);
+                if (_data[cellIndex].Record is { HasFormula: true }) _formulas.Add(cellIndex);
             }
             return false;
         }
 
-        private void ParseCellChildren(OfficeXmlPullReader reader, ref ExcelXmlFormulaCellData cell) {
+        private void ParseCellChildren(OfficeXmlPullReader reader, int cellIndex, int row) {
             while (reader.Read()) {
                 if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == 4) return;
                 if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != 5) continue;
+                if (reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "v")) {
+                    ReadValue(reader, ref _data[cellIndex]);
+                    continue;
+                }
+                ExcelXmlFormulaCellRecord.Details cell = Handle(cellIndex, row).More;
                 if (reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "f")) {
                     if (cell.Formula) {
                         reader.SkipElement();
@@ -616,12 +747,10 @@ namespace OfficeIMO.Excel {
                         && uint.TryParse(shared, NumberStyles.None, CultureInfo.InvariantCulture, out uint sharedIndex)) cell.Shared = sharedIndex;
                     if (reader.TryGetAttribute(OfficeXmlNamespaces.None, "ref", out string range)) cell.FormulaRange = range;
                     if (reader.TryGetAttribute(OfficeXmlNamespaces.None, "ca", out string calculate)) cell.Calculate = ParseBoolean(calculate);
-                    cell.FormulaValue = ReadElementText(reader);
-                } else if (reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "v")) {
-                    ReadValue(reader, ref cell);
+                    cell.FormulaText = ReadElementText(reader);
                 } else if (reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "is")) {
                     cell.Inline = true;
-                    cell.InlineValue = ReadInlineText(reader);
+                    cell.InlineText = ReadInlineText(reader);
                 } else {
                     cell.Children = true;
                     reader.SkipElement();
