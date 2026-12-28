@@ -471,6 +471,27 @@ public sealed class EmailLenientReadingTests {
         Assert.Empty(Reported(EmailFileFormat.OutlookMsg));
     }
 
+    [Theory]
+    [InlineData("plain", true, "text")]
+    [InlineData("plain", false, "text")]
+    [InlineData("html", true, "html")]
+    [InlineData("html", false, "html")]
+    public void AnUndecodedPartInsideOneFormIsReportedUntilTheBodyIsReplaced(string type, bool damagedFirst, string kind) {
+        string[] parts = { "--y\r\nContent-Type: text/" + type + "\r\nContent-Transfer-Encoding: base64\r\n\r\nS*GVsbG8*gd2*9ybG*QS*GVsbG8*gd2*9ybG*Q=\r\n",
+            "--y\r\nContent-Type: text/" + type + "\r\n\r\nReadable\r\n" };
+        using EmailDocument document = Load("Content-Type: multipart/alternative; boundary=x\r\n\r\n--x\r\nContent-Type: multipart/mixed; boundary=y\r\n\r\n" +
+            (damagedFirst ? parts[0] + parts[1] : parts[1] + parts[0]) + "--y--\r\n--x--\r\n", out _);
+        IEnumerable<string?> Reported() => document.AnalyzeConversion(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg })
+            .Diagnostics.Where(item => item.Code == "EMAIL_BODY_CONTENT_NOT_DECODED").Select(item => item.Location);
+
+        Assert.Equal(new[] { "body/" + kind }, Reported());
+        Assert.Contains("EMAIL_BODY_CONTENT_NOT_DECODED", document.CreateHtmlShareCopy().BodyDiagnosticCodes);
+
+        if (kind == "text") document.Body.Text = "Readable";
+        else document.Body.Html = "Readable";
+        Assert.Empty(Reported());
+    }
+
     [Fact]
     public void RichTextOfAJoinedBodyIsReportedWhenItsFormattingIsLost() {
         using EmailDocument document = Load("Content-Type: multipart/mixed; boundary=x\r\n\r\n--x\r\nContent-Type: text/rtf\r\n\r\n{\\rtf1 {\\b Bold}}\r\n" +

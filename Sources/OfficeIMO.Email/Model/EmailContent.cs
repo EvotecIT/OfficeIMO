@@ -58,13 +58,17 @@ public sealed class EmailBody {
     internal MimeUndecodedBody? UndecodedHtml => UndecodedHtmlSource?.IfUnchanged(Html);
     internal MimeUndecodedBody? UndecodedRtf => UndecodedRtfSource?.IfUnchanged(Rtf);
 
+    // One form joined from several parts, of which at least one could not be decoded.
+    internal string? JoinedUndecodedText { private get; set; }
+    internal string? JoinedUndecodedHtml { private get; set; }
+
     /// <summary>Whether the text is or contains the encoded source of a part that could not be decoded.</summary>
-    internal bool HasUndecodedText => UndecodedText != null || Text != null && Sequence?.Blocks.Any(block => block.Body.SuppliesUndecodedText) == true;
-    internal bool HasUndecodedHtml => UndecodedHtml != null || Html != null && Sequence?.Blocks.Any(block =>
-        block.Body.Html != null ? block.Body.UndecodedHtml != null : block.Body.SuppliesUndecodedText) == true;
+    internal bool HasUndecodedText => UndecodedText != null || Text != null && Text == JoinedUndecodedText || Text != null && Sequence?.Blocks.Any(block => block.Body.SuppliesUndecodedText) == true;
+    internal bool HasUndecodedHtml => UndecodedHtml != null || Html != null && Html == JoinedUndecodedHtml || Html != null && Sequence?.Blocks.Any(block =>
+        block.Body.Html != null ? block.Body.HasUndecodedHtml : block.Body.SuppliesUndecodedText) == true;
 
     // A joined body takes the text of a part that has none from its HTML or rich text.
-    private bool SuppliesUndecodedText => Text != null ? UndecodedText != null : UndecodedHtml != null || UndecodedRtf != null;
+    private bool SuppliesUndecodedText => Text != null ? HasUndecodedText : HasUndecodedHtml || UndecodedRtf != null;
 
     /// <summary>
     /// Copies the bodies into a new message. The retained part headers and source bytes of the HTML part describe the
@@ -82,6 +86,8 @@ public sealed class EmailBody {
         target.UndecodedTextSource = UndecodedTextSource;
         target.UndecodedHtmlSource = UndecodedHtmlSource;
         target.UndecodedRtfSource = UndecodedRtfSource;
+        target.JoinedUndecodedText = JoinedUndecodedText;
+        target.JoinedUndecodedHtml = JoinedUndecodedHtml;
         target.SequenceSource = SequenceSource;
         foreach (KeyValuePair<string, string> parameter in _relatedContentTypeParameters)
             target._relatedContentTypeParameters[parameter.Key] = parameter.Value;

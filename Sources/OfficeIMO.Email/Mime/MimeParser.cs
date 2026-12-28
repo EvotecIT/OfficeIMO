@@ -377,7 +377,7 @@ internal static partial class MimeParser {
                 body.UndecodedRtfSource = undecodedSource;
             } else if (string.Equals(contentType.Value, "text/html", StringComparison.OrdinalIgnoreCase)) {
                 if (!bodyBlock.Start(MimeBodyAssembler.Html)) {
-                    bodyBlock.AddHtml(MimeBodySequence.WrapHtml(text));
+                    bodyBlock.AddHtml(MimeBodySequence.WrapHtml(text), undecodedSource != null);
                     return;
                 }
                 body.Html = text;
@@ -392,9 +392,9 @@ internal static partial class MimeParser {
                 body.HtmlMimeTransferDecodingWasAmbiguous = state.HasDiagnosticSince(payloadDiagnosticStart, IsAmbiguousMimeTransferDecodingDiagnostic);
                 CopyHeaders(headers, body.HtmlMimeHeaders);
             } else if (joinsHtml) {
-                bodyBlock.AddHtml(MimeBodySequence.TextToHtml(text));
+                bodyBlock.AddHtml(MimeBodySequence.TextToHtml(text), undecodedSource != null);
             } else if (!bodyBlock.Start(MimeBodyAssembler.PlainText)) {
-                bodyBlock.AddText(text);
+                bodyBlock.AddText(text, undecodedSource != null);
             } else {
                 body.Text = text;
                 body.UndecodedTextSource = undecodedSource;

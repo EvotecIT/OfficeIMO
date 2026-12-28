@@ -164,6 +164,8 @@ internal sealed class MimeBodySequence {
 internal sealed class MimeBodyBlock {
     private List<string>? _moreText;
     private List<string>? _moreHtml;
+    private bool _moreTextIsUndecoded;
+    private bool _moreHtmlIsUndecoded;
     private readonly HashSet<string> _forms = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
     internal MimeBodyBlock(EmailBody body, int attachmentsBefore) {
@@ -186,15 +188,28 @@ internal sealed class MimeBodyBlock {
     /// <summary>Returns true for the first part of a form. Later ones continue it.</summary>
     internal bool Start(string contentType) => _forms.Add(contentType);
 
-    internal void AddText(string text) => (_moreText ??= new List<string>()).Add(text);
-    internal void AddHtml(string html) => (_moreHtml ??= new List<string>()).Add(html);
+    internal void AddText(string text, bool isUndecoded) {
+        (_moreText ??= new List<string>()).Add(text);
+        _moreTextIsUndecoded |= isUndecoded;
+    }
+
+    internal void AddHtml(string html, bool isUndecoded) {
+        (_moreHtml ??= new List<string>()).Add(html);
+        _moreHtmlIsUndecoded |= isUndecoded;
+    }
 
     /// <summary>Joins the parts of each form. Returns false when every form was a single part.</summary>
     internal bool Complete() {
         if (_moreText == null && _moreHtml == null) return false;
-        if (_moreText != null) Body.Text = MimeBodySequence.JoinText(new[] { Body.Text! }.Concat(_moreText));
+        if (_moreText != null) {
+            bool undecoded = _moreTextIsUndecoded || Body.UndecodedText != null;
+            Body.Text = MimeBodySequence.JoinText(new[] { Body.Text! }.Concat(_moreText));
+            if (undecoded) Body.JoinedUndecodedText = Body.Text;
+        }
         if (_moreHtml != null) {
+            bool undecoded = _moreHtmlIsUndecoded || Body.UndecodedHtml != null;
             Body.Html = MimeBodySequence.JoinHtml(Body.Html!, Array.Empty<string>(), _moreHtml);
+            if (undecoded) Body.JoinedUndecodedHtml = Body.Html;
             Body.HtmlDecodedBytes = null;
         }
         _moreText = _moreHtml = null;
