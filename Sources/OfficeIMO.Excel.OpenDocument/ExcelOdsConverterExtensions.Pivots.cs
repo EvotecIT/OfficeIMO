@@ -7,6 +7,7 @@ namespace OfficeIMO.Excel.OpenDocument;
 public static partial class ExcelOdsConverterExtensions {
     private const string PivotRangeReason =
         "Pivots whose source or output range is outside the conversion limits, was not completely converted or lies over merged cells are not translated.";
+    private const string PivotLimitReason = "Pivots beyond the limit of 1,000,000 source cells and group items in one conversion are not translated.";
     private const string PivotHeaderReason =
         "Pivots whose fields do not each match exactly one header cell of the source range are not translated.";
     private const string PivotNameReason = "Pivots without a name, or with a name that an earlier pivot of the workbook already uses, are not translated.";
@@ -97,6 +98,7 @@ public static partial class ExcelOdsConverterExtensions {
             omittedCellsBySheet.Add(worksheet.Name, omittedCells);
             headersBySheet.Add(worksheet.Name, headerRows);
         }
+        long remainingGroupItems = 1_000_000;
         var sourceColumns = new Dictionary<(string Sheet, long FirstRow, long LastRow, long Column), PivotSourceColumn>();
         var rowRuns = new Dictionary<string, IReadOnlyList<OdsRowRun>>(StringComparer.Ordinal);
         foreach ((ExcelPivotTableInfo pivot, ExcelPivotFootprint ranges) in plans) {
@@ -123,7 +125,7 @@ public static partial class ExcelOdsConverterExtensions {
             }
             // Every field is planned first, so a pivot that cannot be completed leaves nothing behind.
             var fields = new List<(string Name, string Orientation, string? Function, OdsDataPilotFieldSettings? Settings)>();
-            reason = PlanPivotFields(pivot, headers!, ReadColumn, fields);
+            reason = PlanPivotFields(pivot, headers!, ReadColumn, fields, ref remainingGroupItems);
             if (reason != null) {
                 Omit(reason);
                 continue;
@@ -149,6 +151,8 @@ public static partial class ExcelOdsConverterExtensions {
             || pivot.RowSourceFields.Concat(pivot.ColumnSourceFields).Concat(pivot.PageFields)
                 .Distinct(StringComparer.OrdinalIgnoreCase).Count() != axisFields + pivot.PageFields.Count) return PivotFieldReason;
         if (pivot.DataFields.Count == 0) return "Pivots without values are not translated.";
+        if (pivot.DataFields.Any(field => field.HasNewerShowDataAs))
+            return "Pivots that show a value as a share of its parent, a rank or a running percentage are not translated.";
         if (pivot.Filters.Count != 0) return "Pivots with label, value or date filters on a field are not translated.";
         if (pivot.DataFields.Any(field => pivot.CalculatedFields.Any(calculated =>
             string.Equals(calculated.Name, field.FieldName, StringComparison.OrdinalIgnoreCase))))
@@ -159,7 +163,7 @@ public static partial class ExcelOdsConverterExtensions {
 
     /// <summary>Plans the ODF fields of a pivot; returns why the pivot cannot be translated, or null.</summary>
     private static string? PlanPivotFields(ExcelPivotTableInfo pivot, Dictionary<string, int> headers, Func<int, PivotSourceColumn> readColumn,
-        List<(string Name, string Orientation, string? Function, OdsDataPilotFieldSettings? Settings)> fields) {
+        List<(string Name, string Orientation, string? Function, OdsDataPilotFieldSettings? Settings)> fields, ref long remainingGroupItems) {
         var infos = new Dictionary<string, ExcelPivotFieldInfo>(StringComparer.OrdinalIgnoreCase);
         foreach (ExcelPivotFieldInfo info in pivot.Fields) if (!infos.ContainsKey(info.FieldName)) infos.Add(info.FieldName, info);
         foreach ((IReadOnlyList<string> names, string orientation) in new[] {
@@ -167,7 +171,7 @@ public static partial class ExcelOdsConverterExtensions {
             int first = fields.Count;
             foreach (string name in names) {
                 infos.TryGetValue(name, out ExcelPivotFieldInfo? info);
-                string? reason = PlanPivotAxisField(pivot, name, info, headers, readColumn, out OdsDataPilotFieldSettings? settings);
+                string? reason = PlanPivotAxisField(pivot, name, info, headers, readColumn, ref remainingGroupItems, out OdsDataPilotFieldSettings? settings);
                 if (reason != null) return reason;
                 fields.Add((name, orientation, null, settings));
             }
@@ -189,7 +193,7 @@ public static partial class ExcelOdsConverterExtensions {
     }
 
     private static string? PlanPivotAxisField(ExcelPivotTableInfo pivot, string name, ExcelPivotFieldInfo? info,
-        Dictionary<string, int> headers, Func<int, PivotSourceColumn> readColumn, out OdsDataPilotFieldSettings? settings) {
+        Dictionary<string, int> headers, Func<int, PivotSourceColumn> readColumn, ref long remainingGroupItems, out OdsDataPilotFieldSettings? settings) {
         settings = null;
         ExcelPivotGroupingInfo? grouping = pivot.Groupings.FirstOrDefault(item =>
             string.Equals(item.FieldName, name, StringComparison.OrdinalIgnoreCase));
@@ -199,10 +203,14 @@ public static partial class ExcelOdsConverterExtensions {
             if (!filtered) return null;
             PivotSourceColumn values = readColumn(column);
             // A hidden item that the data no longer has hides nothing.
-            List<string> hidden = info!.HiddenItems.Select(values.FindText).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+            var hidden = new List<string>();
+            foreach (string item in info!.HiddenItems.Distinct(StringComparer.Ordinal)) {
+                if (!values.TryFindText(item, out string? text)) return PivotAmbiguousItemReason;
+                if (text != null) hidden.Add(text);
+            }
             string? selected = null;
             if (info.SelectedItem != null) {
-                selected = values.FindText(info.SelectedItem);
+                if (!values.TryFindText(info.SelectedItem, out selected)) return PivotAmbiguousItemReason;
                 if (selected == null) return "Pivots whose page filter selects an item that the source data does not contain are not translated.";
                 // ODF selects no item by an empty name, so a filter for blank cells hides all the others.
                 if (selected.Length == 0) hidden = values.ValuesByText.Keys.ToList();
@@ -223,17 +231,27 @@ public static partial class ExcelOdsConverterExtensions {
         PivotGroupRange? range = PivotGroupRange.Create(groupBy, source, grouping.StartNumber, grouping.EndNumber, grouping.Interval,
             grouping.StartDate, grouping.EndDate);
         if (range == null) return groupReason;
-        IReadOnlyList<string>? labels = grouping.GroupItems.Count == range.Count ? grouping.GroupItems : range.GetNames(name);
-        if (labels == null || labels.Count != range.Count) return groupReason;
+        int groupCount = range.Count;
+        if (groupCount > remainingGroupItems) return PivotLimitReason;
+        remainingGroupItems -= groupCount;
+        IReadOnlyList<string>? labels = grouping.GroupItems.Count == groupCount ? grouping.GroupItems : range.GetNames(name);
+        if (labels == null || labels.Count != groupCount) return groupReason;
+        if (filtered) {
+            var known = new HashSet<string>(labels, StringComparer.Ordinal);
+            if (info!.SelectedItem != null && (info.SelectedItem.Length == 0 || !known.Contains(info.SelectedItem))
+                || info.HiddenItems.Any(item => !known.Contains(item))) return groupReason;
+        }
         var members = new SortedDictionary<int, List<string>>();
-        foreach (KeyValuePair<string, OdsCellValue> value in source.ValuesByText) {
-            int position = range.IndexOf(value.Value);
-            if (position < 0) continue;
-            if (!members.TryGetValue(position, out List<string>? names)) members.Add(position, names = new List<string>());
-            names.Add(value.Key);
+        foreach (KeyValuePair<string, List<OdsCellValue>> values in source.ValuesByText) {
+            // Values that look alike can belong to different groups.
+            foreach (int position in values.Value.Select(range.IndexOf).Distinct()) {
+                if (position < 0) continue;
+                if (!members.TryGetValue(position, out List<string>? names)) members.Add(position, names = new List<string>());
+                names.Add(values.Key);
+            }
         }
         settings = new OdsDataPilotFieldSettings {
-            SelectedPage = string.IsNullOrEmpty(info?.SelectedItem) ? null : info!.SelectedItem,
+            SelectedPage = info?.SelectedItem,
             HiddenMembers = info?.HiddenItems.Distinct(StringComparer.Ordinal).ToList() ?? (IReadOnlyList<string>)Array.Empty<string>(),
             Groups = new OdsDataPilotFieldGroups(baseName) {
                 HasBounds = true,
@@ -317,7 +335,9 @@ public static partial class ExcelOdsConverterExtensions {
                 lastRow += filterRows;
             }
             // ODF has no compact layout: every row field takes a column of its own.
-            lastRow = Math.Min(options.MaxRows, Math.Max(lastRow, firstRow + filterRows + 1));
+            // Filters that Excel puts next to each other take a row each as well.
+            long stackedFilterRows = pivot.PageFields.Count == 0 ? 0 : pivot.PageFields.Count + 1L;
+            lastRow = Math.Min(options.MaxRows, Math.Max(lastRow, firstRow + Math.Max(filterRows, stackedFilterRows) + 1));
             long lastColumn = Math.Min(options.MaxColumns, Math.Max(result.LastColumn, result.FirstColumn - 1 + Math.Max(
                 pivot.PageFields.Count > 0 ? 2 : 1, pivot.RowSourceFields.Count + pivot.ColumnSourceFields.Count + pivot.DataFields.Count)));
             if (!string.Equals(sourceSheet, pivot.SheetName, StringComparison.Ordinal)

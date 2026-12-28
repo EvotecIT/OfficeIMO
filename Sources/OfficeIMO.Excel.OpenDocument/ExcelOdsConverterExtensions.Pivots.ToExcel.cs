@@ -115,7 +115,7 @@ public static partial class ExcelOdsConverterExtensions {
                     values.Add(column, read);
                 }
                 return read;
-            }, pivotOptions);
+            }, pivotOptions, ref remainingPivotScanCells);
             if (reason != null) {
                 Omit(reason);
                 continue;
@@ -194,7 +194,7 @@ public static partial class ExcelOdsConverterExtensions {
 
     /// <summary>Plans the Excel pivot of a data pilot; returns why it cannot be translated, or null.</summary>
     private static string? PlanExcelPivot(OdsDataPilotTable pivot, Dictionary<string, int> headers, Func<int, PivotSourceColumn> readColumn,
-        ExcelPivotTableOptions result) {
+        ExcelPivotTableOptions result, ref long remainingItems) {
         var rows = new List<string>();
         var columns = new List<string>();
         var pages = new List<string>();
@@ -225,9 +225,7 @@ public static partial class ExcelOdsConverterExtensions {
             if (axis == null || item.Function is not (null or "auto")) return PivotSettingsReason;
             string name = item.SourceFieldName;
             PivotSourceColumn? values = null;
-            string? FindItem(string member) => values!.ValuesByText.TryGetValue(member, out OdsCellValue value)
-                ? PivotSourceColumn.GetExcelItem(value) : member.Length == 0 && values.HasBlanks ? string.Empty : null;
-            Func<string, string?> findItem = FindItem;
+            Func<string, (bool IsClear, string? Item)> findItem = member => (values!.TryFindExcelItem(member, out string? item), item);
             if (settings.Groups is OdsDataPilotFieldGroups grouped) {
                 if (!headers.TryGetValue(grouped.SourceFieldName, out int column)) return PivotHeaderReason;
                 ExcelPivotGroupBy level;
@@ -239,8 +237,12 @@ public static partial class ExcelOdsConverterExtensions {
                     default: return "Data pilots with named groups, or with dates grouped by days or parts of a day, are not translated.";
                 }
                 values = readColumn(column);
-                if (!TryReadPivotGroups(level, grouped, values, out ExcelPivotGrouping? bounds, out PivotGroupRange? range)
-                    || range!.GetNames(name) is not IReadOnlyList<string> labels) return PivotGroupReason;
+                if (!TryReadPivotGroups(level, grouped, values, out ExcelPivotGrouping? bounds, out PivotGroupRange? range))
+                    return PivotGroupReason;
+                int groupCount = range!.Count;
+                if (groupCount > remainingItems) return PivotLimitReason;
+                remainingItems -= groupCount;
+                if (range.GetNames(name) is not IReadOnlyList<string> labels) return PivotGroupReason;
                 if (!groups.TryGetValue(grouped.SourceFieldName, out List<(ExcelPivotGroupBy Level, OdsDataPilotFieldGroups Groups)>? levels)) {
                     levels = new List<(ExcelPivotGroupBy Level, OdsDataPilotFieldGroups Groups)>();
                     groups.Add(grouped.SourceFieldName, levels);
@@ -252,17 +254,16 @@ public static partial class ExcelOdsConverterExtensions {
                 if (level == ExcelPivotGroupBy.Range) result.Groupings.Add(bounds!);
                 name = level == ExcelPivotGroupBy.Range ? grouped.SourceFieldName : grouped.SourceFieldName + " " + level;
                 if (name != grouped.SourceFieldName && headers.Keys.Contains(name, StringComparer.OrdinalIgnoreCase)) return PivotGroupReason;
-                // The groups can have names in any language; their first member tells which one is meant.
+                // The groups can have names in any language; a member that belongs to one group only tells which one is meant.
                 findItem = member => {
-                    foreach (KeyValuePair<string, IReadOnlyList<string>> group in grouped.Members) {
-                        if (group.Key != member) continue;
-                        foreach (string value in group.Value) {
-                            if (!values!.ValuesByText.TryGetValue(value, out OdsCellValue cell)) continue;
-                            int position = range.IndexOf(cell);
-                            return position >= 0 && position < labels.Count ? labels[position] : null;
-                        }
+                    bool hasData = false;
+                    foreach (string value in grouped.Members.Where(group => group.Key == member).SelectMany(group => group.Value)) {
+                        if (values!.FindMember(value) is not string text) continue;
+                        hasData = true;
+                        List<int> positions = values.ValuesByText[text].Select(range.IndexOf).Distinct().Take(2).ToList();
+                        if (positions.Count == 1 && positions[0] >= 0 && positions[0] < labels.Count) return (true, labels[positions[0]]);
                     }
-                    return labels.Contains(member) ? member : null;
+                    return labels.Contains(member) ? (true, member) : (!hasData, null);
                 };
             } else {
                 if (!headers.ContainsKey(name)) return PivotHeaderReason;
@@ -273,11 +274,14 @@ public static partial class ExcelOdsConverterExtensions {
             values ??= readColumn(headers[name]);
             string? selected = null;
             if (settings.SelectedPage != null) {
-                selected = findItem(settings.SelectedPage);
+                (bool isClear, selected) = findItem(settings.SelectedPage);
+                if (!isClear) return PivotAmbiguousItemReason;
                 if (selected == null) return "Data pilots whose filter selects an item that the source data does not contain are not translated.";
             }
             // A hidden item that the data no longer has hides nothing.
-            List<string> hidden = settings.HiddenMembers.Select(findItem).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            List<(bool IsClear, string? Item)> found = settings.HiddenMembers.Select(findItem).ToList();
+            if (found.Any(item => !item.IsClear)) return PivotAmbiguousItemReason;
+            List<string> hidden = found.Select(item => item.Item).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             result.FieldOptions.Add(new ExcelPivotFieldOptions(name, hiddenItems: hidden, selectedItem: selected,
                 multipleItemSelectionAllowed: axis == pages && hidden.Count > 0 ? true : null));
         }

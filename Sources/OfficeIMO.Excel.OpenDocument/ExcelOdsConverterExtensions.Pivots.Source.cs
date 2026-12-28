@@ -5,16 +5,32 @@ using OfficeIMO.Spreadsheet;
 namespace OfficeIMO.Excel.OpenDocument;
 
 public static partial class ExcelOdsConverterExtensions {
-    /// <summary>The distinct values of one pivot source column. ODF names an item by the text of its cell, Excel by its value.</summary>
+    private const string PivotAmbiguousItemReason =
+        "Pivots that select or hide an item which shares its value or its name with another one, or which the other format cannot name, are not translated.";
+
+    /// <summary>
+    /// The distinct values of one pivot source column. ODF names an item by the text of its cell, Excel by its value without regard to case,
+    /// so an item can be selected or hidden in both only when one text stands for one value.
+    /// </summary>
     private sealed class PivotSourceColumn {
-        private readonly Dictionary<string, string> _textsByKey = new(StringComparer.OrdinalIgnoreCase);
-        private readonly Dictionary<string, OdsCellValue> _valuesByText = new(StringComparer.Ordinal);
+        private sealed class Item {
+            internal Item(string text, int kind) { Text = text; Kind = kind; }
+            internal string Text { get; }
+            internal int Kind { get; }
+            internal bool IsShared { get; set; }
+        }
+
+        private readonly Dictionary<string, Item> _items = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, List<OdsCellValue>> _valuesByText = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, string?> _itemsByText = new(StringComparer.Ordinal);
+        private bool _hasUnnamedItems;
 
         internal bool HasBlanks { get; private set; }
-        internal IReadOnlyDictionary<string, OdsCellValue> ValuesByText => _valuesByText;
+        internal IReadOnlyDictionary<string, List<OdsCellValue>> ValuesByText => _valuesByText;
 
         internal static PivotSourceColumn Read(IReadOnlyList<OdsRowRun> rows, SpreadsheetRangeReference source, long column) {
             var result = new PivotSourceColumn();
+            var seen = new HashSet<(string Text, OdsCellValueKind Kind, string Value)>();
             long firstRow = source.Start.Row!.Value, lastRow = source.End!.Row!.Value - 1, filled = 0;
             foreach (OdsRowRun row in rows) {
                 if (row.StartRow > lastRow) break;
@@ -27,24 +43,75 @@ public static partial class ExcelOdsConverterExtensions {
                     string text = value.ToString();
                     if (value.Kind == OdsCellValueKind.Empty || text.Length == 0) continue;
                     filled += last - first + 1;
-                    if (!result._valuesByText.ContainsKey(text)) result._valuesByText.Add(text, value);
-                    if (GetExcelItem(value) is string key && !result._textsByKey.ContainsKey(key)) result._textsByKey.Add(key, text);
+                    if (seen.Add((text, value.Kind, value.LexicalValue))) result.Add(text, value);
                 }
             }
             result.HasBlanks = filled < lastRow - firstRow + 1;
             return result;
         }
 
-        /// <summary>The text of the cells that an Excel pivot item stands for, or null when no cell has its value any more.</summary>
-        internal string? FindText(string excelItem) {
-            if (excelItem.Length == 0) return HasBlanks ? string.Empty : null;
-            if (_textsByKey.TryGetValue(excelItem, out string? text)) return text;
-            if (bool.TryParse(excelItem, out bool boolean)) return _textsByKey.TryGetValue(boolean ? "1" : "0", out text) ? text : null;
-            if (double.TryParse(excelItem, NumberStyles.Float, CultureInfo.InvariantCulture, out double number))
-                return _textsByKey.TryGetValue(InvariantNumberText.Get(number), out text) ? text : null;
-            return DateTime.TryParse(excelItem, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime date)
-                && _textsByKey.TryGetValue(FormatDateItem(date), out text) ? text : null;
+        private void Add(string text, OdsCellValue value) {
+            if (!_valuesByText.TryGetValue(text, out List<OdsCellValue>? values)) _valuesByText.Add(text, values = new List<OdsCellValue>());
+            values.Add(value);
+            string? key = GetExcelItem(value);
+            if (key == null) {
+                _hasUnnamedItems = true;
+            } else {
+                int kind = value.Kind switch {
+                    OdsCellValueKind.String => 0, OdsCellValueKind.Boolean => 1, OdsCellValueKind.Date => 2, _ => 3
+                };
+                if (!_items.TryGetValue(key, out Item? item)) _items.Add(key, item = new Item(text, kind));
+                else if (item.Kind != kind || item.Text != text) item.IsShared = true;
+            }
+            if (values.Count == 1) {
+                _itemsByText.Add(text, key);
+            } else if (!string.Equals(_itemsByText[text], key, StringComparison.OrdinalIgnoreCase)) {
+                if (_itemsByText[text] is string other) _items[other].IsShared = true;
+                if (key != null) _items[key].IsShared = true;
+                _itemsByText[text] = null;
+            }
         }
+
+        /// <summary>
+        /// Finds the text of the cells that an Excel pivot item stands for, or null when no cell has its value any more.
+        /// Returns false when the text would not name that item alone.
+        /// </summary>
+        internal bool TryFindText(string excelItem, out string? text) {
+            text = null;
+            if (excelItem.Length == 0) {
+                if (HasBlanks) text = string.Empty;
+                return true;
+            }
+            if (!_items.TryGetValue(excelItem, out Item? item)) {
+                string? key = bool.TryParse(excelItem, out bool boolean) ? boolean ? "1" : "0"
+                    : double.TryParse(excelItem, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) ? InvariantNumberText.Get(number)
+                    : DateTime.TryParse(excelItem, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime date) ? FormatDateItem(date)
+                    : null;
+                if (key == null || !_items.TryGetValue(key, out item)) return !_hasUnnamedItems;
+            }
+            if (item.IsShared) return false;
+            text = item.Text;
+            return true;
+        }
+
+        /// <summary>
+        /// Finds the Excel item of an ODF member, or null when no cell has its text or value any more.
+        /// Returns false when Excel would not name that member alone.
+        /// </summary>
+        internal bool TryFindExcelItem(string member, out string? excelItem) {
+            excelItem = null;
+            if (FindMember(member) is not string text) {
+                if (member.Length == 0 && HasBlanks) excelItem = string.Empty;
+                return true;
+            }
+            if (_itemsByText[text] is not string key || _items[key].IsShared) return false;
+            excelItem = key;
+            return true;
+        }
+
+        /// <summary>The text of the cells that an ODF member names by their text or, for numbers and dates, by their value.</summary>
+        internal string? FindMember(string member) => _valuesByText.ContainsKey(member) ? member
+            : _items.TryGetValue(member, out Item? item) && item.Kind >= 2 ? item.Text : null;
 
         /// <summary>The name that a new Excel pivot gives the item of a cell value; null when it cannot be told in advance.</summary>
         internal static string? GetExcelItem(OdsCellValue value) {
@@ -62,8 +129,10 @@ public static partial class ExcelOdsConverterExtensions {
             }
         }
 
+        // Excel keeps times to the millisecond.
         private static string FormatDateItem(DateTime date) =>
-            DateTime.SpecifyKind(date, DateTimeKind.Unspecified).ToString("O", CultureInfo.InvariantCulture);
+            new DateTime(Math.Min(date.Ticks + TimeSpan.TicksPerMillisecond / 2, DateTime.MaxValue.Ticks) / TimeSpan.TicksPerMillisecond
+                * TimeSpan.TicksPerMillisecond, DateTimeKind.Unspecified).ToString("O", CultureInfo.InvariantCulture);
     }
 
     private static bool TryGetPivotDate(OdsCellValue value, out DateTime date) {
@@ -111,18 +180,18 @@ public static partial class ExcelOdsConverterExtensions {
             DateTime? startDate, DateTime? endDate) {
             if (groupBy == ExcelPivotGroupBy.Range) {
                 double low = double.MaxValue, high = double.MinValue;
-                foreach (OdsCellValue value in column.ValuesByText.Values) {
+                foreach (OdsCellValue value in column.ValuesByText.Values.SelectMany(values => values)) {
                     if (!TryGetPivotNumber(value, out double number)) continue;
                     low = Math.Min(low, number);
                     high = Math.Max(high, number);
                 }
                 double step = interval ?? 1;
-                if (low > high || !(step > 0) || step > 9_000_000_000_000_000d || (decimal)step == 0) return null;
+                if (low > high || !(step > 0) || step > 9_000_000_000_000_000d || step < 1e-28) return null;
                 double from = start ?? low, to = end ?? Math.Max(high, from + step);
                 return Math.Abs(from) <= 9_000_000_000_000_000d && Math.Abs(to) <= 9_000_000_000_000_000d && to > from && (to - from) / step <= 100_000 ? new PivotGroupRange(groupBy, from, to, step, default, default) : null;
             }
             DateTime first = DateTime.MaxValue, last = DateTime.MinValue;
-            foreach (OdsCellValue value in column.ValuesByText.Values) {
+            foreach (OdsCellValue value in column.ValuesByText.Values.SelectMany(values => values)) {
                 if (!TryGetPivotDate(value, out DateTime date)) continue;
                 if (date < first) first = date;
                 if (date > last) last = date;
@@ -153,9 +222,7 @@ public static partial class ExcelOdsConverterExtensions {
         internal int IndexOf(OdsCellValue value) {
             if (_groupBy == ExcelPivotGroupBy.Range) {
                 if (!TryGetPivotNumber(value, out double number)) return -1;
-                return number < _start ? 0 : number > _end ? Count - 1
-                    : Math.Min((ExcelSheet.IsIntegerNumericGroup(_start, _end, _interval) ? (int)Math.Floor((number - _start) / _interval)
-                        : (int)decimal.Floor(((decimal)number - (decimal)_start) / (decimal)_interval)) + 1, Count - 2);
+                return ExcelSheet.GetNumericGroupIndex(_start, _end, _interval, Count, number);
             }
             if (!TryGetPivotDate(value, out DateTime date)) return -1;
             if (date < _startDate) return 0;

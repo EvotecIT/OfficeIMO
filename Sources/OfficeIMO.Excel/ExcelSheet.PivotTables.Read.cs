@@ -296,9 +296,18 @@ namespace OfficeIMO.Excel {
                     PivotValue<ExcelPivotDataFunction>(field, "subtotal", ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue) ?? ExcelPivotDataFunction.Sum,
                     field.Attribute("name"), format, ResolveNumberFormatCode(format, numberFormatCodes),
                     PivotValue<ExcelPivotShowDataAs>(field, "showDataAs", ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue),
-                    field.Int32Attribute("baseField"), field.UInt32Attribute("baseItem")));
+                    field.Int32Attribute("baseField"), field.UInt32Attribute("baseItem")) { HasNewerShowDataAs = HasNewerShowDataAs(field) });
             }
             return list;
+        }
+
+        private static bool HasNewerShowDataAs(OfficeXmlNode field) {
+            foreach (OfficeXmlNode extension in field.Child(WorksheetMarkup, "extLst").Children(WorksheetMarkup, "ext")) {
+                foreach (OfficeXmlNode content in extension.Children()) {
+                    if (content.LocalName == "dataField" && content.HasAttribute("pivotShowAs")) return true;
+                }
+            }
+            return false;
         }
 
         private static List<ExcelPivotFilterInfo> ResolvePivotFilterInfos(OfficeXmlNode.ChildList filters,

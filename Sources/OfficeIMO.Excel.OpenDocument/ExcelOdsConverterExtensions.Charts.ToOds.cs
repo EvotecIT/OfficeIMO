@@ -71,8 +71,14 @@ public static partial class ExcelOdsConverterExtensions {
                         || snapshot.RowIndex > options.MaxRows || snapshot.ColumnIndex > options.MaxColumns
                         || snapshot.OffsetX.ToPixels() < 0 || snapshot.OffsetY.ToPixels() < 0
                         || snapshot.Width.ToPixels() < 1 || snapshot.Height.ToPixels() < 1
-                        || snapshot.Width.ToPixels() > 2000 || snapshot.Height.ToPixels() > 2000
-                        || targetSheet.Cell(snapshot.RowIndex - 1L, snapshot.ColumnIndex - 1L).IsCovered) { Omit(ChartPlacementReason); continue; }
+                        || snapshot.Width.ToPixels() > 2000 || snapshot.Height.ToPixels() > 2000) { Omit(ChartPlacementReason); continue; }
+                    // Looking at the anchor creates its cell, so the limit comes first.
+                    var coordinate = (snapshot.RowIndex, snapshot.ColumnIndex);
+                    if (!anchorCells.Contains(coordinate) && materializedCells >= options.MaxCells) {
+                        truncated = true;
+                        continue;
+                    }
+                    if (targetSheet.Cell(snapshot.RowIndex - 1L, snapshot.ColumnIndex - 1L).IsCovered) { Omit(ChartPlacementReason); continue; }
                     if (snapshot.Title?.Length > 32767) { Omit(ChartUnreadableReason); continue; }
                     if (!HasAllChartSourceCells(range, dataCells, dataSheet, snapshot.SourceData, type == OfficeChartType.Scatter)) {
                         Omit(ChartSourceReason);
@@ -100,11 +106,6 @@ public static partial class ExcelOdsConverterExtensions {
                     string categories = SpreadsheetAddressConverter.ExcelRangeToOpenAddress(
                         range.CategoriesRangeA1, dataSourceSheet.Name);
                     if (categories.Length == 0) { Omit(ChartSourceReason); continue; }
-                    var coordinate = (snapshot.RowIndex, snapshot.ColumnIndex);
-                    if (!anchorCells.Contains(coordinate) && materializedCells >= options.MaxCells) {
-                        truncated = true;
-                        continue;
-                    }
                     string? title = OfficeIMO.Core.Internal.OfficeXmlCharacters.ReplaceOrNull(snapshot.Title);
                     string? name = OfficeIMO.Core.Internal.OfficeXmlCharacters.ReplaceOrNull(snapshot.Name);
                     targetSheet.AddChart(plotType, categories, series,

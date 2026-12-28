@@ -927,6 +927,78 @@ public sealed class ExcelOdsDataPilotConversionTests {
     }
 
     [Theory]
+    [InlineData("text", false)]
+    [InlineData("case", true)]
+    [InlineData("rounded", true)]
+    [InlineData("time", true)]
+    [InlineData("boolean", true)]
+    public void HiddenPivotItemsThatExcelCannotNameAloneAreReported(string kind, bool reported) {
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Data");
+        sheet.Cell(0, 0).Text("Item");
+        sheet.Cell(0, 1).Text("Sales");
+        for (int row = 1; row <= 3; row++) sheet.Cell(row, 1).Number(row * 10);
+        sheet.Cell(1, 0).Text("West");
+        sheet.Cell(2, 0).Text("North");
+        sheet.Cell(3, 0).Text(kind == "case" ? "north" : "South");
+        string hidden = "North";
+        if (kind == "rounded") {
+            sheet.Cell(1, 0).Number(1.1);
+            sheet.Cell(2, 0).Number(1.4);
+            ShowNumbersRounded(source);
+            hidden = "1";
+        } else if (kind == "time") {
+            sheet.Cell(2, 0).Time(TimeSpan.FromHours(8));
+            hidden = sheet.Cell(2, 0).Value.ToString();
+        } else if (kind == "boolean") {
+            sheet.Cell(1, 0).Number(1);
+            sheet.Cell(2, 0).Boolean(true);
+            hidden = "1";
+        }
+        OdsDataPilotTable pivot = source.AddDataPilotTable("Sales", "Data.A1:Data.B4", "Data.D1:Data.E5");
+        pivot.AppendField("Item", "row", null, new OdsDataPilotFieldSettings { HiddenMembers = new[] { hidden } });
+        pivot.AppendField("Sales", "data", "sum");
+
+        OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
+        using ExcelDocument result = conversion.Value;
+        Assert.Equal(reported, conversion.Report.ForFeature("pivot-tables").Any(mapping => mapping.Status == OdfConversionMappingStatus.Unsupported));
+        if (reported) Assert.Empty(result["Data"].GetPivotTables());
+        else Assert.Equal(new[] { "North" }, Assert.Single(result["Data"].GetPivotTables()).Fields.Single(field => field.FieldName == "Item").HiddenItems);
+    }
+
+    private static void ShowNumbersRounded(OdsDocument document) {
+        foreach (XElement cell in document.Package.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-cell")) {
+            if ((string?)cell.Attribute(OdfNamespaces.Office + "value") is string value && value.Contains('.'))
+                cell.Element(OdfNamespaces.Text + "p")!.Value = "1";
+        }
+        document.MarkPartDirty("content.xml");
+    }
+
+    [Fact]
+    public void PivotGroupBoundsUseTheValuesBehindRoundedText() {
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Data");
+        sheet.Cell(0, 0).Text("Size");
+        sheet.Cell(0, 1).Text("Sales");
+        double[] sizes = { 1.1, 1.4, 1.2 };
+        for (int row = 1; row <= 3; row++) {
+            sheet.Cell(row, 0).Number(sizes[row - 1]);
+            sheet.Cell(row, 1).Number(row);
+        }
+        ShowNumbersRounded(source);
+        OdsDataPilotTable pivot = source.AddDataPilotTable("Sizes", "Data.A1:Data.B4", "Data.D1:Data.E5");
+        pivot.AppendField("Size", "row", null, new OdsDataPilotFieldSettings {
+            Groups = new OdsDataPilotFieldGroups("Size") { HasBounds = true, Step = 0.1 }
+        });
+        pivot.AppendField("Sales", "data", "sum");
+
+        using ExcelDocument result = source.ToExcel();
+        ExcelPivotGroupingInfo group = Assert.Single(Assert.Single(result["Data"].GetPivotTables()).Groupings);
+        Assert.Equal(1.1, group.StartNumber);
+        Assert.Equal(1.4, group.EndNumber);
+    }
+
+    [Theory]
     [InlineData("pivot-filter-label")]
     [InlineData("manual-group")]
     public void PivotFiltersAndHandPickedGroupsAreReported(string name) {
