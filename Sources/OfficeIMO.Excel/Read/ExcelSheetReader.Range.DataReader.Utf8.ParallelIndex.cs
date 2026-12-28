@@ -466,6 +466,9 @@ namespace OfficeIMO.Excel {
                         return true;
                     } finally {
                         shadow.ReturnImplicitCellTagCache();
+#if NET8_0_OR_GREATER
+                        shadow.ReturnExplicitCellTagCache();
+#endif
                     }
                 }
 

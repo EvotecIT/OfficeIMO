@@ -1035,7 +1035,7 @@ not a total memory budget: the framework XML parser can buffer an individual
 CDATA or attribute node before it is charged. It also does not bound objects
 created by a custom converter.
 
-For shared-string tables in the usual layout, string-cache pages are allocated as values are requested.
+For shared-string tables in the usual layout, string-cache pages are allocated as values are requested. A table of 4,096 or more strings whose declared count shows that few of them repeat is not cached: each read decodes the string again.
 After disposal, one cleared offset/length index can remain available for later readers, capped at 2 MiB of entry payload plus fixed object overhead.
 The retained index contains no workbook text or references to package bytes; it trades idle managed memory for lower allocation on repeated opens.
 

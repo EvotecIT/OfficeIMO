@@ -548,6 +548,8 @@ namespace OfficeIMO.Excel {
                 while (position < length && IsAsciiNameCharacter(bytes[position])) position++;
                 if (!Consume(bytes, length, ref position, ":")) return false;
                 prefixLength = position - prefixStart;
+                // Names starting with "xml" are reserved; the XML reader reports a table that binds one.
+                if (prefixLength > 3 && bytes[prefixStart] == 'x' && bytes[prefixStart + 1] == 'm' && bytes[prefixStart + 2] == 'l') return false;
                 if (!Consume(bytes, length, ref position, "sst xmlns:")
                     || !ConsumeBytes(bytes, length, ref position, prefixStart, prefixLength - 1)
                     || !Consume(bytes, length, ref position, "=\"")) return false;

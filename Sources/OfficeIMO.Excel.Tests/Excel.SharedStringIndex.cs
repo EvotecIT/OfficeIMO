@@ -127,6 +127,14 @@ public sealed partial class SharedStringIndexTests {
     }
 
     [Fact]
+    public void IndexedTable_RejectsPrefixReservedByXml() {
+        using OpenXmlPooledPartStream stream = CreateStream("<xml:si><xml:t>ą</xml:t></xml:si>", declaredCount: "1", prefix: "xml:");
+        using SharedStringCache cache = SharedStringCache.Build(() => stream, new ExcelReaderOptions());
+
+        Assert.Throws<XlsxTabularFastPathNotSupportedException>(() => cache.Get(0));
+    }
+
+    [Fact]
     public void IndexedTable_CountsCharactersNotBytesForLimits() {
         using OpenXmlPooledPartStream stream = CreateStream("<si><t>żółw</t></si><si><t>客户名称</t></si>");
         using SharedStringCache cache = SharedStringCache.Build(() => stream,
@@ -261,11 +269,11 @@ public sealed partial class SharedStringIndexTests {
         return CreateStream(items.ToString(), declaredCount ?? values.Length.ToString(CultureInfo.InvariantCulture));
     }
 
-    private static OpenXmlPooledPartStream CreateStream(string items, string declaredCount = "2") {
+    private static OpenXmlPooledPartStream CreateStream(string items, string declaredCount = "2", string prefix = "") {
         byte[] bytes = Encoding.UTF8.GetBytes(
             "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" +
-            "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"" + declaredCount +
-            "\" uniqueCount=\"" + declaredCount + "\">" + items + "</sst>");
+            "<" + prefix + "sst xmlns" + (prefix.Length == 0 ? "" : ":" + prefix.TrimEnd(':')) + "=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"" + declaredCount +
+            "\" uniqueCount=\"" + declaredCount + "\">" + items + "</" + prefix + "sst>");
         byte[] buffer = ArrayPool<byte>.Shared.Rent(bytes.Length);
         Buffer.BlockCopy(bytes, 0, buffer, 0, bytes.Length);
         return new OpenXmlPooledPartStream(buffer, bytes.Length);
