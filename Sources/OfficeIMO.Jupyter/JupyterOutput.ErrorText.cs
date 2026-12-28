@@ -30,8 +30,10 @@ public sealed partial class JupyterOutput {
     }
 
     private bool ContainsErrorSummary(string traceback, int maxChars, CancellationToken cancellationToken) {
-        // The traceback is no longer than the limit, so it can't hold a name or message that is.
-        if (ErrorName?.Length > maxChars || ErrorValue?.Length > maxChars) return false;
+        // The traceback is no longer than the limit. Colors and trailing spaces, which are removed, can make a name or message
+        // longer than that, but one far beyond the limit isn't read at all.
+        long maxLength = Math.Max(1024, maxChars * 8L);
+        if (ErrorName?.Length > maxLength || ErrorValue?.Length > maxLength) return false;
         string name = JupyterTerminalText.Render(ErrorName ?? string.Empty).Trim();
         string value = JupyterTerminalText.Render(ErrorValue ?? string.Empty).TrimEnd();
         if (!Find(traceback.ToUpperInvariant(), name.ToUpperInvariant(), static (_, _) => true, cancellationToken)) return false;
