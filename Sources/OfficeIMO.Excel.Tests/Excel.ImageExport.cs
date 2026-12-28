@@ -873,7 +873,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 1).Value(2D);
             using ExcelDocument edited = ImageExportEditWorksheet(document, sheet.Name, worksheet => {
                 var all = new ConditionalFormatting { SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A100000" } };
-                for (int priority = 1; priority <= 499; priority++) all.Append(new ConditionalFormattingRule { Type = ConditionalFormatValues.DataBar, Priority = priority });
+                for (int priority = 1; priority <= 499; priority++) all.Append(new ConditionalFormattingRule { Type = ConditionalFormatValues.ColorScale, Priority = priority });
                 worksheet.InsertAfter(all, worksheet.GetFirstChild<SheetData>());
             });
             sheet = edited.Sheets[0];

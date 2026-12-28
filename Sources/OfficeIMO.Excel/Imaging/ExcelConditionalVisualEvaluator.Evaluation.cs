@@ -6,8 +6,8 @@ namespace OfficeIMO.Excel {
         private sealed class Evaluation {
             private const byte NotRead = 0, NoNumber = 1, HasNumber = 2;
 
-            private readonly Dictionary<(ExcelConditionalCellFormat? Format, ExcelConditionalFormat Rule), ExcelConditionalCellFormat> _combined = new();
-            private readonly Dictionary<(ExcelConditionalCellFormat? Format, string Fill), ExcelConditionalCellFormat> _filled = new();
+            // What the current rule makes of a format, with the fill when a color scale sets one.
+            private readonly Dictionary<(ExcelConditionalCellFormat? Format, string? Fill), ExcelConditionalCellFormat> _changed = new();
             private double[]? _numbers;
             private byte[]? _numberStates;
             private bool[]? _stopped;
@@ -72,6 +72,8 @@ namespace OfficeIMO.Excel {
                 ExcelConditionalFormatType.IconSet or ExcelConditionalFormatType.Top10 or ExcelConditionalFormatType.AboveAverage or
                 ExcelConditionalFormatType.DuplicateValues or ExcelConditionalFormatType.UniqueValues;
 
+            internal void StartRule() => _changed.Clear();
+
             internal bool IsStopped(int index) => _stopped != null && _stopped[index];
 
             /// <summary>The cells of a rule that no rule before it ended.</summary>
@@ -116,7 +118,7 @@ namespace OfficeIMO.Excel {
 
             internal void Apply(ExcelConditionalFormat rule, int index) {
                 ExcelConditionalCellFormat? current = Formats[index];
-                if (!_combined.TryGetValue((current, rule), out ExcelConditionalCellFormat? format)) _combined.Add((current, rule), format = Combine(current, rule));
+                if (!_changed.TryGetValue((current, null), out ExcelConditionalCellFormat? format)) _changed.Add((current, null), format = Combine(current, rule));
                 Formats[index] = format;
                 if (!rule.StopIfTrue) return;
                 (_stopped ??= new bool[Cells.Count])[index] = true;
@@ -129,10 +131,10 @@ namespace OfficeIMO.Excel {
                 ExcelConditionalCellFormat? current = Formats[index];
                 if (!string.IsNullOrWhiteSpace(current?.FillColorArgb)) return;
                 string fill = "FF" + scale.GetRgbHex(value);
-                if (!_filled.TryGetValue((current, fill), out ExcelConditionalCellFormat? format)) {
+                if (!_changed.TryGetValue((current, fill), out ExcelConditionalCellFormat? format)) {
                     format = current?.Copy() ?? new ExcelConditionalCellFormat();
                     format.FillColorArgb = fill;
-                    _filled.Add((current, fill), format);
+                    _changed.Add((current, fill), format);
                 }
                 Formats[index] = format;
             }

@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel {
             DateTime conditionalFormattingDate,
             List<OfficeDiagnostic> diagnostics) {
             if (cells.Count == 0) return ExcelConditionalVisualState.Empty;
-            Evaluation? evaluation = EvaluateRules(sheet, ExcelConditionalCells.From(cells), range, conditionalFormattingDate, diagnostics);
+            Evaluation? evaluation = EvaluateRules(sheet, ExcelConditionalCells.From(cells), sheet.GetConditionalFormattingRules(range), conditionalFormattingDate, diagnostics);
             return evaluation == null
                 ? ExcelConditionalVisualState.Empty
                 : new ExcelConditionalVisualState(evaluation.Formats, BuildConditionalDataBars(evaluation, cells), BuildConditionalIcons(evaluation, cells, diagnostics));
@@ -27,10 +27,11 @@ namespace OfficeIMO.Excel {
             ExcelConditionalCells cells,
             string range,
             DateTime conditionalFormattingDate,
-            List<OfficeDiagnostic> diagnostics) => EvaluateRules(sheet, cells, range, conditionalFormattingDate, diagnostics)?.Formats;
+            List<OfficeDiagnostic> diagnostics) => EvaluateRules(sheet, cells,
+                sheet.GetConditionalFormattingRules(range).Where(static rule => rule.Type is not (ExcelConditionalFormatType.DataBar or ExcelConditionalFormatType.IconSet)).ToArray(),
+                conditionalFormattingDate, diagnostics)?.Formats;
 
-        private static Evaluation? EvaluateRules(ExcelSheet sheet, ExcelConditionalCells cells, string range, DateTime date, List<OfficeDiagnostic> diagnostics) {
-            IReadOnlyList<ExcelConditionalFormat> rules = sheet.GetConditionalFormattingRules(range);
+        private static Evaluation? EvaluateRules(ExcelSheet sheet, ExcelConditionalCells cells, IReadOnlyList<ExcelConditionalFormat> rules, DateTime date, List<OfficeDiagnostic> diagnostics) {
             if (rules.Count == 0) return null;
             var evaluation = new Evaluation(sheet, cells);
             evaluation.SetRules(rules, diagnostics);
@@ -256,6 +257,7 @@ namespace OfficeIMO.Excel {
 
         private static void BuildConditionalCellFormats(Evaluation evaluation, DateTime conditionalFormattingDate) {
             foreach (ExcelConditionalFormat rule in evaluation.OrderedRules) {
+                evaluation.StartRule();
                 switch (rule.Type) {
                     case ExcelConditionalFormatType.ColorScale:
                         ApplyColorScaleFill(evaluation, rule);
