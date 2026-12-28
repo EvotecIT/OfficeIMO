@@ -71,7 +71,7 @@ public sealed class JupyterHtmlExportTests {
 
     [Fact]
     public void PreservesUnrecognizedLatexSourceAndReportsFidelityLoss() {
-        const string source = @"\left(\cancel{y}<x\right)";
+        const string source = @"\left(\cancelto{0}{y}<x\right)";
         using JupyterDocument notebook = JupyterDocument.Create();
         notebook.AddMarkdownCell(@"A supported $\frac{1}{2}$" + " and an unsupported $" + source + "$ formula.");
 

@@ -38,12 +38,18 @@ public static partial class OfficeMathMarkup {
             foreach (KeyValuePair<string, string> arrow in Arrows) {
                 if (arrow.Value == command) return ParseArrow(arrow.Key);
             }
+            if (command == "smash" && ReadOptionSource() is { } side) {
+                command = side.Trim() switch {
+                    "" or "tb" or "bt" => command, "t" => "smash[t]", "b" => "smash[b]", _ => throw Error("Unsupported option '" + side + "' of \\smash.")
+                };
+            }
+            if (OfficeMathForms.FromLatexCommand(command, ParseArgument) is { } form) return form;
             switch (command) {
                 case "frac":
                 case "dfrac":
                 case "tfrac": return OfficeMath.Fraction(ParseArgument(), ParseArgument());
                 case "cfrac":
-                    if (ReadOptionSource() is { } side && side.Trim() is not ("" or "c")) throw Error("Unsupported position '" + side + "' of a numerator.");
+                    if (ReadOptionSource() is { } place && place.Trim() is not ("" or "c")) throw Error("Unsupported position '" + place + "' of a numerator.");
                     return OfficeMath.Fraction(ParseArgument(), ParseArgument());
                 case "sfrac":
                 case "nicefrac": return OfficeMath.SlashedFraction(ParseArgument(), ParseArgument());
@@ -61,7 +67,6 @@ public static partial class OfficeMathMarkup {
                 case "boxed":
                 case "fbox":
                     return OfficeMath.Box(command == "fbox" ? ParseText() : ParseArgument());
-                case "phantom": return OfficeMath.Phantom(ParseArgument());
                 case "text":
                 case "textrm":
                 case "textnormal":

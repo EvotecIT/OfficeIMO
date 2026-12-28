@@ -1,0 +1,11 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Word",
+    "OfficeIMO.OneNote",
+    "OfficeIMO.Html",
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "Formulas can cross out a part with `\\cancel`, `\\bcancel` and `\\xcancel`, and keep or drop its space with `\\hphantom`, `\\vphantom` and `\\smash`. They are drawn, and read and written as TeX, MathML, Word and OneNote equations. HTML to Word keeps boxed, crossed out and invisible parts of MathML, which were plain visible text before."
+}

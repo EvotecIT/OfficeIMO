@@ -18,6 +18,9 @@ internal static class OneNoteMathNativeCodec {
     // list, from one, of the alignment that all columns share.
     private const byte GridAlignment = 1;
     private const string SharedColumnAlignments = "clr";
+    // The alignment byte of a boxed formula and of a phantom holds the flags of the Text Object Model.
+    private const byte BoxHidesFrame = 0x0F, BoxOtherStrikes = 0x30, BoxFallingStrike = 0x40, BoxRisingStrike = 0x80;
+    private const byte PhantomShows = 1, PhantomZeroWidth = 2, PhantomZeroAscent = 4, PhantomZeroDescent = 8;
 
     internal sealed class EncodedRun {
         internal EncodedRun(string text, OneNoteMathInlineDescriptor descriptor) { Text = text; Descriptor = descriptor; }
@@ -73,7 +76,7 @@ internal static class OneNoteMathNativeCodec {
             // Native math has no nested rows.
             children = children.SelectMany(child => child.Kind == OfficeMathKind.Row && child.Color == null ? child.Children : new[] { child }).ToArray();
         }
-        OfficeMathLayoutHint hint = expression.LayoutHint is OfficeMathLayoutHint.NoBar or OfficeMathLayoutHint.AccentBelow or OfficeMathLayoutHint.AlignedColumns
+        OfficeMathLayoutHint hint = expression.Kind is OfficeMathKind.Box or OfficeMathKind.Phantom || expression.LayoutHint is OfficeMathLayoutHint.NoBar or OfficeMathLayoutHint.AccentBelow or OfficeMathLayoutHint.AlignedColumns
             ? expression.LayoutHint : OfficeMathLayoutHint.None;
         return expression.WithStructure(children, hint);
     }
@@ -161,6 +164,15 @@ internal static class OneNoteMathNativeCodec {
         descriptor.Character1 = NativeCharacter(secondary, "secondary");
         descriptor.Character2 = NativeCharacter(tertiary, "separator");
         if (expression.Kind == OfficeMathKind.Accent) descriptor.Alignment = StretchMarker(expression);
+        if (expression.LayoutHint != OfficeMathLayoutHint.None && expression.Kind == OfficeMathKind.Box) {
+            (bool rising, bool falling) = OfficeMathForms.BoxStrikes(expression.LayoutHint);
+            descriptor.Alignment = (byte)(BoxHidesFrame | (rising ? BoxRisingStrike : 0) | (falling ? BoxFallingStrike : 0));
+        }
+        if (expression.LayoutHint != OfficeMathLayoutHint.None && expression.Kind == OfficeMathKind.Phantom) {
+            OfficeMathPhantomForm form = OfficeMathForms.PhantomForm(expression);
+            descriptor.Alignment = (byte)((form.Visible ? PhantomShows : 0) | (form.ZeroWidth ? PhantomZeroWidth : 0) |
+                (form.ZeroAscent ? PhantomZeroAscent : 0) | (form.ZeroDescent ? PhantomZeroDescent : 0));
+        }
         if (expression.Kind == OfficeMathKind.Matrix || expression.Kind == OfficeMathKind.EquationArray) {
             descriptor.Column = (byte)Math.Min(byte.MaxValue, expression.ColumnCount);
             descriptor.Alignment = (byte)(GridAlignment | SharedAlignmentIndex(expression) << 4);
@@ -301,9 +313,12 @@ internal static class OneNoteMathNativeCodec {
             OfficeMathExpression Empty() => OfficeMath.Text(string.Empty);
             OfficeMathExpression Child(int index) => index < children.Count ? children[index] : Empty();
             string character = descriptor.Character.HasValue ? ((char)descriptor.Character.Value).ToString() : string.Empty;
+            int flags = descriptor.Alignment ?? 0;
             switch (descriptor.Type) {
                 case 10: return OfficeMath.Accent(Child(0), string.IsNullOrEmpty(character) ? "^" : character).WithStretchy(Stretchy(descriptor));
-                case 11: return OfficeMath.Box(Child(0));
+                case 11:
+                    return OfficeMathForms.Box(Child(0), (flags & BoxHidesFrame) != BoxHidesFrame || (flags & BoxOtherStrikes) != 0,
+                        (flags & BoxRisingStrike) != 0, (flags & BoxFallingStrike) != 0);
                 case 12:
                     OfficeMathExpression grouped = Collapse(children);
                     string groupedText = grouped.ToPlainText();
@@ -352,7 +367,9 @@ internal static class OneNoteMathNativeCodec {
                     return OfficeMath.Nary(string.IsNullOrEmpty(character) ? "∑" : character, Child(0));
                 case 22: return OfficeMath.Operator(string.IsNullOrEmpty(character) ? Child(0).ToPlainText() : character);
                 case 23: return OfficeMath.Overbar(Child(0));
-                case 24: return OfficeMath.Phantom(Child(0));
+                case 24:
+                    return OfficeMathForms.Phantom(Child(0), new OfficeMathPhantomForm((flags & PhantomShows) != 0, (flags & PhantomZeroWidth) != 0,
+                        (flags & PhantomZeroAscent) != 0, (flags & PhantomZeroDescent) != 0));
                 case 25: return children.Count > 1 ? OfficeMath.Radical(Child(1), Child(0)) : OfficeMath.Radical(Child(0));
                 case 27: return OfficeMath.Stack(children.ToArray());
                 case 28: return OfficeMath.StretchStack(children.ToArray());

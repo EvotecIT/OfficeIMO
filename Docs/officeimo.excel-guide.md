@@ -2164,10 +2164,14 @@ Locale prefixes such as `[$-409]` and `[$-en-US]` are accepted.
 `YEAR`, `MONTH`, `DAY`, `HOUR`, `MINUTE`, `SECOND`, `WEEKDAY`, `WEEKNUM`, `ISOWEEKNUM`, `EDATE`, `EOMONTH`
 and `DAYS` return `#NUM!` for a serial number below zero or after the year 9999.
 
-`IFS`, `SWITCH`, `REPLACE` and the date functions calculate every element of an
-array argument. `EDATE`, `EOMONTH`, `WEEKNUM`, `YEARFRAC`, `WORKDAY` and
-`NETWORKDAYS` came from an add-in and return `#VALUE!` for a range of several
-cells in such a formula, as in Excel; `EDATE(A1:A9+0,1)` calculates every cell.
+`IFS`, `SWITCH`, `REPLACE` and the date, financial, distribution and engineering
+functions calculate every element of an array argument, as in
+`NORM.S.INV(A1:A9)` or `NETWORKDAYS.INTL(A1,B1,{1,11})`. Functions that came from
+an add-in, such as `EDATE`, `EOMONTH`, `WEEKNUM`, `YEARFRAC`, `WORKDAY`,
+`NETWORKDAYS`, `CONVERT`, `EFFECT`, `DISC` and the `IM` functions, return `#VALUE!` for
+a range of several cells in such a formula, as in Excel; `EDATE(A1:A9+0,1)`
+calculates every cell. The bond functions, `QUOTIENT`, `COMBINA` and a few others
+keep the stored value for such a range, because the result in Excel isn't confirmed.
 `LAMBDA` takes optional parameters, as in `LAMBDA(a,[b],...)`, and the functions
 that call a lambda also take a function name, as in `BYROW(A1:C9,SUM)`.
 
