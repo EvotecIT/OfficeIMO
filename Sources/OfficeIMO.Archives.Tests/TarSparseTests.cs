@@ -142,7 +142,8 @@ public sealed class TarSparseTests {
     [Fact]
     public void SmallStoredExtentCannotBypassLogicalEntryLimit() {
         using var source = File.OpenRead(Fixture("hand-0.0-logical-size-limit.tar"));
-        Assert.Throws<OfficeLimitExceededException>(() => ArchiveFormatReader.ListTar(source, new() { MaxEntryBytes = 1024 }));
+        using (var limited = ArchiveReader.Open(source, new() { MaxEntryBytes = 1024, MaxExpandedBytes = long.MaxValue }))
+            Assert.Throws<OfficeLimitExceededException>(() => limited.OpenRead(0));
         source.Position = 0;
         var entries = ArchiveFormatReader.ListTar(source, new() { MaxEntryBytes = 3L * 1024 * 1024 * 1024 });
         Assert.Equal(2147483649L, entries[0].Length);

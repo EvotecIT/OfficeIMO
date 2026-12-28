@@ -44,7 +44,6 @@ internal static class CodecLanes {
     private static ArchiveDecompressionOptions OfficeReadOptions(ArchiveCompression method) => new() {
         Method = method,
         MaxInputBytes = 512L * 1024 * 1024,
-        MaxEntryBytes = 512L * 1024 * 1024,
         MaxExpandedBytes = 512L * 1024 * 1024
     };
 

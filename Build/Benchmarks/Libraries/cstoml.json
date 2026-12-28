@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "CsToml",
+  "packages": [{ "id": "CsToml", "version": "1.8.6" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://licenses.nuget.org/MIT"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT.",
+  "about": "TOML reader and writer",
+  "link": "https://github.com/prozolic/CsToml"
+}

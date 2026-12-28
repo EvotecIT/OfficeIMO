@@ -1,0 +1,46 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelgeneratedread",
+  "title": "Generated four-column workbook reading and object mapping",
+  "page": {
+    "title": "Read 50,000 Excel rows as values or objects",
+    "task": "read",
+    "work": "Opens a workbook with 50,000 rows and 4 columns and reads every value.",
+    "values": {
+      "Format": { "Xlsx": "XLSX", "Xlsb": "XLSB", "Xls": "XLS" },
+      "EscapedNames": { "False": "plain names", "True": "names with special characters" },
+      "Case": { "Read": "read values", "Parse": "turn rows into objects" }
+    }
+  },
+  "libraries": ["OfficeIMO", "Sylvan.Data.Excel", "ExcelDataReader", "ExcelReader.NET"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelReaderGeneratedBenchmarks.*",
+  "suite": "OfficeIMO.Excel.GeneratedRead",
+  "frameworks": ["net10.0"],
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO_Read"],
+      "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "RowCount": ["50000"], "EscapedNames": ["False", "True"] }
+    },
+    {
+      "methods": ["Sylvan_Read"],
+      "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "RowCount": ["50000"], "EscapedNames": ["False", "True"] }
+    },
+    {
+      "methods": ["ExcelDataReader_Read"],
+      "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "RowCount": ["50000"], "EscapedNames": ["False", "True"] }
+    },
+    {
+      "methods": ["ExcelReaderNet_Read"],
+      "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "RowCount": ["50000"], "EscapedNames": ["False", "True"] }
+    },
+    {
+      "methods": ["OfficeIMO_Parse"],
+      "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "RowCount": ["50000"], "EscapedNames": ["False", "True"] }
+    },
+    {
+      "methods": ["ExcelReaderNet_Parse"],
+      "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "RowCount": ["50000"], "EscapedNames": ["False", "True"] }
+    }
+  ]
+}

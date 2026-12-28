@@ -22,7 +22,7 @@ size and the validation result. The process exits with 1 when validation fails.
 A pair that a library cannot run prints `not applicable`.
 
 EPPlus is a restricted library in
-[`Build/benchmark-libraries.json`](../../../Build/benchmark-libraries.json). Its
+[`Build/Benchmarks/Libraries`](../../../Build/Benchmarks/Libraries). Its
 lanes run only when `OFFICEIMO_BENCHMARK_ENABLED_LIBRARIES` lists `epplus` after
 you have reviewed and accepted its licence; otherwise they print `skipped` and
 exit 0. EPPlus also reads your own licence declaration from `EPPlusLicense`.

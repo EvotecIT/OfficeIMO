@@ -38,7 +38,7 @@ namespace OfficeIMO.Archives {
                             outcomes.Add(ordinal, new ArchiveMemberVerification(entry, status, issue.Code, issue.Message));
                             continue;
                         }
-                        if (_sevenZip != null || _rarLegacy != null) _limits.CheckEntry(entry.Length);
+                        _limits.CheckEntry(entry.Length);
                         int groupOrdinal = _rar5?.ReadGroup(ordinal) ?? _rarLegacy?.ReadGroup(ordinal)
                             ?? (Kind == ArchiveFormatKind.Zip || HasIndependentMembers ? ordinal : entry.FolderOrdinal ?? -ordinal - 1);
                         var key = (entry.CabinetName, groupOrdinal);
@@ -75,13 +75,9 @@ namespace OfficeIMO.Archives {
                                     outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Invalid,
                                         "ARCHIVE_INTEGRITY", error.Message, errorOffset: (error as OfficeInvalidFileException)?.Offset));
                             }
-                        } catch (NotSupportedException error) when (error is BZip2RandomizedBlockException or XzUnsupportedProfileException
-                            or RarLegacy.Rar29Decoder.UnsupportedProfileException) {
-                            string code = error switch {
-                                XzUnsupportedProfileException => XzUnsupportedProfileException.DiagnosticCode,
-                                RarLegacy.Rar29Decoder.UnsupportedProfileException => RarLegacy.RarLegacyArchive.CompressionDiagnostic,
-                                _ => BZip2RandomizedBlockException.DiagnosticCode
-                            };
+                        } catch (NotSupportedException error) when (ArchiveUnsupported.Code(error) != null
+                            || error is RarLegacy.Rar29Decoder.UnsupportedProfileException) {
+                            string code = ArchiveUnsupported.Code(error) ?? RarLegacy.RarLegacyArchive.CompressionDiagnostic;
                             foreach (var entry in group) {
                                 if (!outcomes.ContainsKey(entry.Ordinal))
                                     outcomes.Add(entry.Ordinal, new ArchiveMemberVerification(entry, ArchiveVerificationStatus.Unsupported, code, error.Message));

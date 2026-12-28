@@ -6,7 +6,7 @@ namespace OfficeIMO.Yaml.Benchmarks.Workloads;
 /// <summary>
 /// Leaves out the SharpYaml save lanes whose output no other reader accepts. SharpYaml writes %TAG directives before
 /// each later document without the "..." end marker YAML requires there, so its multi-document output for these
-/// workloads fails setup validation; Build/LibraryComparisonDefinitions.ps1 leaves the same cases out.
+/// workloads fails setup validation; the files in Build/Benchmarks/Comparisons/yaml leave the same cases out.
 /// It also leaves out VYaml's ManySmallFiles load: VYaml resolves the plain scalar 'infinity' in one corpus file as a
 /// float, so its loaded values differ from the other loaders and the comparison declares no cell for it.
 /// </summary>

@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelnativebinarywrite",
+  "title": "XLS and XLSB native writing",
+  "page": {
+    "title": "Write XLS and XLSB workbooks",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only native binary writer profile; not a library comparison.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.OfficeNativeBinaryWriteBenchmarks.*",
+  "suite": "OfficeIMO.Excel.NativeBinaryWrite",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO_ValidatedNativeBinaryWrite"],
+      "parameters": { "RowCount": ["2500", "25000"], "Format": ["Xls", "Xlsb"] }
+    }
+  ]
+}

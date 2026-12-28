@@ -3,7 +3,7 @@ using System;
 namespace OfficeIMO.Benchmarks;
 
 /// <summary>
-/// Restricted comparison libraries (see <c>Build/benchmark-libraries.json</c>) run only when the caller enabled them.
+/// Restricted comparison libraries (see <c>Build/Benchmarks/Libraries</c>) run only when the caller enabled them.
 /// The benchmark runners list the enabled library ids in <see cref="EnabledLibrariesVariable"/>; a benchmark run
 /// without it leaves every restricted library out. Nothing here declares a licence: an enabled library still reads
 /// its own key or setting from the caller.
@@ -31,5 +31,5 @@ internal static class BenchmarkLibrarySelection {
     }
 
     internal static string SkippedMessage(string libraryId) =>
-        $"{libraryId} skipped: it is a restricted library in Build/benchmark-libraries.json. Enable it with the runner's -IncludeLibrary or -AcceptLibraryLicense, or list it in {EnabledLibrariesVariable}.";
+        $"{libraryId} skipped: it is a restricted library in Build/Benchmarks/Libraries. Enable it with the runner's -IncludeLibrary or -AcceptLibraryLicense, or list it in {EnabledLibrariesVariable}.";
 }

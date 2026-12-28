@@ -1,0 +1,12 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "Chromium",
+  "packages": [{ "id": "HtmlTinkerX", "version": "3.0.5" }],
+  "license": {
+    "expression": "BSD-3-Clause",
+    "url": "https://chromium.googlesource.com/chromium/src/+/main/LICENSE"
+  },
+  "licenseSource": "runtime",
+  "restriction": "open",
+  "reason": "Reference renderer driven through HtmlTinkerX (MIT); Chromium is BSD-3-Clause."
+}

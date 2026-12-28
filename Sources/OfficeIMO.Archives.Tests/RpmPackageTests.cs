@@ -157,7 +157,6 @@ public sealed class RpmPackageTests {
             Assert.Equal(limit, Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(new MemoryStream(package), options)).LimitName);
         Exceeds(nameof(ArchiveReaderOptions.MaxMetadataBytes), new() { MaxMetadataBytes = 1024 });
         Exceeds(nameof(ArchiveReaderOptions.MaxEntryCount), new() { MaxEntryCount = 3 });
-        Exceeds(nameof(ArchiveReaderOptions.MaxEntryBytes), new() { MaxEntryBytes = 15 });
         Exceeds(nameof(ArchiveReaderOptions.MaxExpandedBytes), new() { MaxExpandedBytes = 20 });
         Exceeds(nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), new() { MaxDecompressionWorkBytes = 200 });
         using var source = new CancellationTokenSource();

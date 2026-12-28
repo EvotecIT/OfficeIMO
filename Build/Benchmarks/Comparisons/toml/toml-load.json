@@ -1,0 +1,33 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "tomlload",
+  "title": "TOML load to model",
+  "page": {
+    "title": "Load a TOML document",
+    "task": "read",
+    "work": "Loads real configuration files into each library's document model and reads every value.",
+    "other": { "LazyValues": "without reading the values" },
+    "values": {
+      "Workload": {
+        "SmallConfig": "7 KB project file",
+        "CargoWorkspace": "25 KB workspace file",
+        "LockFile": "352 KB lock file",
+        "Corpus": "14 real files, 466 KB"
+      }
+    }
+  },
+  "libraries": ["OfficeIMO", "Tomlyn", "Tomlet", "CsToml", "Meziantou.Framework.Toml"],
+  "project": "Sources/OfficeIMO.Toml.Benchmarks/OfficeIMO.Toml.Benchmarks.csproj",
+  "filter": "*TomlLoadBenchmarks*",
+  "suite": "OfficeIMO.Toml.Load",
+  "methods": {
+    "OfficeIMOToml": { "library": "OfficeIMO", "case": "LazyValues" },
+    "OfficeIMOTomlWithValues": { "library": "OfficeIMO", "case": "Default" }
+  },
+  "expectedCases": [
+    {
+      "methods": ["Tomlyn", "Tomlet", "CsToml", "OfficeIMOToml", "OfficeIMOTomlWithValues", "Meziantou"],
+      "parameters": { "Workload": ["SmallConfig", "CargoWorkspace", "LockFile", "Corpus"] }
+    }
+  ]
+}

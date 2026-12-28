@@ -82,8 +82,6 @@ OfficeIMO.Archives.ArchiveDecompressionOptions
 OfficeIMO.Archives.ArchiveDecompressionOptions.ArchiveDecompressionOptions() -> void
 OfficeIMO.Archives.ArchiveDecompressionOptions.MaxDecompressionWorkBytes.get -> long
 OfficeIMO.Archives.ArchiveDecompressionOptions.MaxDecompressionWorkBytes.set -> void
-OfficeIMO.Archives.ArchiveDecompressionOptions.MaxEntryBytes.get -> long
-OfficeIMO.Archives.ArchiveDecompressionOptions.MaxEntryBytes.set -> void
 OfficeIMO.Archives.ArchiveDecompressionOptions.MaxExpandedBytes.get -> long
 OfficeIMO.Archives.ArchiveDecompressionOptions.MaxExpandedBytes.set -> void
 OfficeIMO.Archives.ArchiveDecompressionOptions.MaxInputBytes.get -> long
@@ -310,8 +308,6 @@ OfficeIMO.Archives.ArchiveReader.Verify(System.Collections.Generic.IReadOnlyList
 OfficeIMO.Archives.ArchiveReader.VolumeCount.get -> int
 OfficeIMO.Archives.ArchiveReaderOptions
 OfficeIMO.Archives.ArchiveReaderOptions.ArchiveReaderOptions() -> void
-OfficeIMO.Archives.ArchiveReaderOptions.DeferSizeLimitsUntilRead.get -> bool
-OfficeIMO.Archives.ArchiveReaderOptions.DeferSizeLimitsUntilRead.set -> void
 OfficeIMO.Archives.ArchiveReaderOptions.MaxCabinetCount.get -> int
 OfficeIMO.Archives.ArchiveReaderOptions.MaxCabinetCount.set -> void
 OfficeIMO.Archives.ArchiveReaderOptions.MaxCompressionRatio.get -> double?
@@ -684,7 +680,6 @@ static OfficeIMO.Archives.ArchiveCompressionOptionsFluent.Progress(this OfficeIM
 static OfficeIMO.Archives.ArchiveCompressionOptionsFluent.ZstandardDictionary(this OfficeIMO.Archives.ArchiveCompressionOptions! archiveCompressionOptions, OfficeIMO.Archives.ZstandardDictionary? value) -> OfficeIMO.Archives.ArchiveCompressionOptions!
 static OfficeIMO.Archives.ArchiveCompressionOptionsFluent.ZstandardSeekTable(this OfficeIMO.Archives.ArchiveCompressionOptions! archiveCompressionOptions, bool value = true) -> OfficeIMO.Archives.ArchiveCompressionOptions!
 static OfficeIMO.Archives.ArchiveDecompressionOptionsFluent.MaxDecompressionWorkBytes(this OfficeIMO.Archives.ArchiveDecompressionOptions! archiveDecompressionOptions, long value) -> OfficeIMO.Archives.ArchiveDecompressionOptions!
-static OfficeIMO.Archives.ArchiveDecompressionOptionsFluent.MaxEntryBytes(this OfficeIMO.Archives.ArchiveDecompressionOptions! archiveDecompressionOptions, long value) -> OfficeIMO.Archives.ArchiveDecompressionOptions!
 static OfficeIMO.Archives.ArchiveDecompressionOptionsFluent.MaxExpandedBytes(this OfficeIMO.Archives.ArchiveDecompressionOptions! archiveDecompressionOptions, long value) -> OfficeIMO.Archives.ArchiveDecompressionOptions!
 static OfficeIMO.Archives.ArchiveDecompressionOptionsFluent.MaxInputBytes(this OfficeIMO.Archives.ArchiveDecompressionOptions! archiveDecompressionOptions, long value) -> OfficeIMO.Archives.ArchiveDecompressionOptions!
 static OfficeIMO.Archives.ArchiveDecompressionOptionsFluent.MaxWindowBytes(this OfficeIMO.Archives.ArchiveDecompressionOptions! archiveDecompressionOptions, long value) -> OfficeIMO.Archives.ArchiveDecompressionOptions!
@@ -758,7 +753,6 @@ static OfficeIMO.Archives.ArchiveReader.ReadLinuxPackageInfo(string! path, Offic
 static OfficeIMO.Archives.ArchiveReader.ReadLinuxPackageInfo(System.IO.Stream! stream, OfficeIMO.Archives.ArchiveReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.LinuxPackageInfo!
 static OfficeIMO.Archives.ArchiveReader.ReadMsiPackageInfo(string! path, OfficeIMO.Archives.ArchiveReaderOptions? options = null, bool includeSummary = true, bool includeCustomActions = true, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.MsiPackageInfo!
 static OfficeIMO.Archives.ArchiveReader.ReadMsiPackageInfo(System.IO.Stream! stream, OfficeIMO.Archives.ArchiveReaderOptions? options = null, bool includeSummary = true, bool includeCustomActions = true, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.MsiPackageInfo!
-static OfficeIMO.Archives.ArchiveReaderOptionsFluent.DeferSizeLimitsUntilRead<TSelf>(this TSelf! archiveReaderOptions, bool value = true) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxCabinetCount<TSelf>(this TSelf! archiveReaderOptions, int value) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxCompressionRatio<TSelf>(this TSelf! archiveReaderOptions, double? value) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxDecompressionWorkBytes<TSelf>(this TSelf! archiveReaderOptions, long value) -> TSelf!

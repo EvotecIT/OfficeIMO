@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "iText",
+  "packages": [{ "id": "itext", "version": "9.7.0" }],
+  "license": {
+    "expression": "AGPL-3.0-only",
+    "url": "https://www.gnu.org/licenses/agpl.html"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "AGPL-3.0 or an iText commercial licence. Running and publishing comparison results is allowed; benchmark binaries are not distributed.",
+  "about": "Creates and edits PDF documents",
+  "link": "https://itextpdf.com/"
+}

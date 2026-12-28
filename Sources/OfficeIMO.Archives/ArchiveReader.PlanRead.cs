@@ -46,15 +46,14 @@ namespace OfficeIMO.Archives {
                     if (entry.Diagnostic is { Code: ZipArchiveContent.PasswordRequired } password)
                         throw new OfficePasswordException(OfficeLimitOwners.Archives, OfficePasswordFailureReason.Required, password.Message, item: entry.RawName);
                     if (entry.Diagnostic != null) throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
+                    _limits.CheckEntry(entry.Length);
                     entries[index] = entry;
                     selected = checked(selected + entry.Length);
                     if (Kind == ArchiveFormatKind.Zip) {
-                        _limits.CheckEntry(entry.Length);
                         decoded = checked(decoded + entry.Length);
                         compressed = checked(compressed + entry.CompressedLength!.Value);
                         work = checked(work + ZipArchiveContent.Work(_zipRecords![ordinal]));
                     } else if (_tar != null) {
-                        if (_limits.DeferSizeLimitsUntilRead) _limits.CheckEntry(entry.Length);
                         decoded = checked(decoded + TarDecodedBytes(entry));
                         compressed = checked(compressed + (entry.CompressedLength ?? 0));
                         work = checked(work + entry.Length);
@@ -65,13 +64,11 @@ namespace OfficeIMO.Archives {
                     } else if (_rar5 != null || _rarLegacy?.HasSolidGroups == true) {
                         continue;
                     } else if (_rarLegacy != null) {
-                        _limits.CheckEntry(entry.Length);
                         decoded = checked(decoded + entry.Length);
                         compressed = checked(compressed + entry.CompressedLength!.Value);
                         work = checked(work + _rarLegacy.MemberWork(ordinal) + _rarLegacy.KeyWork(ordinal, plannedLegacyKeys ??= new()));
                         if (index == 0) work = checked(work + _rarLegacy.PendingFooterWork);
                     } else if (_sevenZip != null) {
-                        _limits.CheckEntry(entry.Length);
                         if (entry.FolderOrdinal is int folder && folders.Add((string.Empty, folder))) {
                             var sourceFolder = _sevenZip.Folder(folder);
                             decoded = checked(decoded + sourceFolder.Size);

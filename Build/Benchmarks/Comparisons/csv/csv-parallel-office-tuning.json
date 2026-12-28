@@ -1,0 +1,21 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvparallelofficetuning",
+  "title": "CSV parallel batch-size tuning",
+  "page": {
+    "title": "Batch sizes for a large CSV on several threads",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only tuning sweep; not a library comparison.",
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvParallelOfficeTuningBenchmarks*",
+  "suite": "OfficeIMO.CSV.ParallelOfficeTuning",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMORecordParallel"],
+      "parameters": { "BatchSize": ["1024", "2048", "4096", "8192"], "DegreeOfParallelism": ["8", "16"] }
+    }
+  ]
+}

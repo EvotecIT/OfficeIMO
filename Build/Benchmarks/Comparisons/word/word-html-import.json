@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "wordhtmlimport",
+  "title": "HTML to DOCX conversion",
+  "page": {
+    "title": "Convert HTML to Word",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only scaling measurement; not a library comparison.",
+  "project": "Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj",
+  "filter": "*WordHtmlImportBenchmarks*",
+  "suite": "OfficeIMO.Word.HtmlImport",
+  "expectedCases": [
+    {
+      "methods": ["HtmlToWord"],
+      "parameters": { "Shape": ["Containers", "Tables", "Lists"], "BlockCount": ["100", "400"] }
+    }
+  ]
+}

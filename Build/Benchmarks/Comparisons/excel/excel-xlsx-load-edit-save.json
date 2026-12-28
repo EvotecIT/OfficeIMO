@@ -1,0 +1,23 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelroundtrip",
+  "title": "XLSX load, edit and save",
+  "page": {
+    "title": "Open, change and save an Excel file",
+    "task": "edit",
+    "work": "Loads a workbook with 8 columns, adds a column with 100 values and saves it.",
+    "values": {
+      "RowCount": { "*": "{0} rows" }
+    }
+  },
+  "libraries": ["OfficeIMO", "ClosedXML"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelRoundTripBenchmarks.*",
+  "suite": "OfficeIMO.Excel.LoadEditSave",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO_Load_Edit_Save", "ClosedXML_Load_Edit_Save"],
+      "parameters": { "RowCount": ["250", "2500", "25000"] }
+    }
+  ]
+}

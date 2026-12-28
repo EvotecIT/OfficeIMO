@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelpublicparallelread",
+  "title": "65K workbook sequential and ordered parallel reading",
+  "page": {
+    "title": "Read a sheet on one or several threads",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only sequential and parallel read variants; not a library comparison.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelPublicParallelReadBenchmarks.*",
+  "suite": "OfficeIMO.Excel.PublicParallelRead",
+  "expectedCases": [
+    {
+      "methods": ["Sequential", "OrderedParallel"],
+      "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"] }
+    }
+  ]
+}

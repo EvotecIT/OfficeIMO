@@ -219,7 +219,8 @@ public sealed class XarTests {
         Exceeds(archive, nameof(ArchiveReaderOptions.MaxEntryCount), new() { MaxEntryCount = 2 });
         Exceeds(archive, nameof(ArchiveReaderOptions.MaxPathDepth), new() { MaxPathDepth = 2 });
         Exceeds(archive, nameof(ArchiveReaderOptions.MaxPathLength), new() { MaxPathLength = 4 });
-        Exceeds(archive, nameof(ArchiveReaderOptions.MaxEntryBytes), new() { MaxEntryBytes = 299 });
+        using (var listed = ArchiveReader.Open(new MemoryStream(archive), new ArchiveReaderOptions { MaxEntryBytes = 299 }))
+            Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes), Assert.Throws<OfficeLimitExceededException>(() => listed.OpenRead(2)).LimitName);
         Exceeds(archive, nameof(ArchiveReaderOptions.MaxExpandedBytes), new() { MaxExpandedBytes = 299 });
         Exceeds(package, nameof(ArchiveReaderOptions.MaxExpandedBytes), new() { OpenPackagesAsInstalledFiles = true, MaxExpandedBytes = 1 << 20, MaxEntryCount = 10 });
         Exceeds(package, nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), new() { OpenPackagesAsInstalledFiles = true, MaxDecompressionWorkBytes = 1 << 20 });

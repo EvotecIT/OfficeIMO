@@ -1,0 +1,11 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Archives"
+  ],
+  "description": "Files extracted from ZIP, CAB and old RAR archives get the right date and time, and ZIP files written with file times show the right time in other programs. `OverwriteIfNewer` no longer replaces a file that may be newer, and editing a TAR keeps fractions of a second.",
+  "breaking": [
+    "archives/archive-local-times",
+    "archives/archive-overwrite-if-newer"
+  ]
+}

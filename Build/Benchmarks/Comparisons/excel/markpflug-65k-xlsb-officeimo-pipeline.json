@@ -1,0 +1,15 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelxlsbpipeline",
+  "title": "XLSB 65K public reader and worksheet reader",
+  "page": {
+    "title": "Read XLSB at two levels of the library",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only diagnostic of the public XLSB reader against its worksheet reader; not a library comparison.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.XlsbOfficeIMOPipelineBenchmarks.*",
+  "suite": "OfficeIMO.Excel.Xlsb.MarkPflug65KPipeline",
+  "expectedCases": [{ "methods": ["PublicApi", "DirectWorksheetReader"] }]
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelrowstreaming",
+  "title": "XLSX streaming write of a million generated rows",
+  "page": {
+    "title": "Write a million rows to XLSX",
+    "task": "write",
+    "work": "Generates 1,000,000 rows with 4 columns and writes them as an XLSX file. The output is discarded, so disk speed plays no part.",
+    "values": {
+      "Case": { "WriteRowsGenerated": "normal calls", "WriteRowsAsyncGenerated": "async calls" }
+    }
+  },
+  "libraries": ["OfficeIMO", "ExcelReader.NET"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelGeneratedRowStreamingBenchmarks.*",
+  "suite": "OfficeIMO.Excel.GeneratedRowStreaming",
+  "methods": {
+    "WriteRowsGenerated": { "library": "OfficeIMO", "case": "WriteRowsGenerated" },
+    "WriteRowsAsyncGenerated": { "library": "OfficeIMO", "case": "WriteRowsAsyncGenerated" }
+  },
+  "expectedCases": [
+    {
+      "methods": [
+        "WriteRowsGenerated",
+        "ExcelReaderNetWriteRowsGenerated",
+        "WriteRowsAsyncGenerated",
+        "ExcelReaderNetWriteRowsAsyncGenerated"
+      ],
+      "parameters": { "RowCount": ["1000000"] }
+    }
+  ]
+}

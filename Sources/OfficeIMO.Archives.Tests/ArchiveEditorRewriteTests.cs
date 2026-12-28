@@ -41,6 +41,21 @@ public sealed class ArchiveEditorRewriteTests {
     }
 
     [Fact]
+    public void TarEditsKeepFractionsOfASecond() {
+        using var fixture = new ArchiveFixtures();
+        string path = Path.Combine(fixture.Root, "edit.tar");
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentTar", "gnu-pax.tar"), path);
+        DateTimeOffset?[] times;
+        using (ArchiveReader before = ArchiveReader.Open(path)) times = before.Entries.Select(entry => entry.LastWriteTime).ToArray();
+        Assert.Contains(times, time => time!.Value.Ticks % TimeSpan.TicksPerSecond != 0);
+
+        ArchiveEditor.Update(path, edits => edits.Add(ArchiveWriteEntry.File("added.txt", new byte[] { 1 })));
+
+        using ArchiveReader after = ArchiveReader.Open(path);
+        Assert.Equal(times, after.Entries.Take(times.Length).Select(entry => entry.LastWriteTime));
+    }
+
+    [Fact]
     public void AnEditWithNoChangesLeavesTheFileUntouchedAndOtherFormatsAreRefused() {
         using var fixture = new ArchiveFixtures();
         string path = Path.Combine(fixture.Root, "same.tar");

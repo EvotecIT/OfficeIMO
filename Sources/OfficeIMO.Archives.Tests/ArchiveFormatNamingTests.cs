@@ -11,12 +11,14 @@ public sealed class ArchiveFormatNamingTests {
     [InlineData("install.wim", "Wim")]
     [InlineData("tools.pkg", "Xar")]
     [InlineData("notes.lzma", "LzmaAlone")]
+    [InlineData("report.docx", "Zip")]
+    [InlineData("OfficeIMO.4.1.0.nupkg", "Zip")]
     public void FileNamesMapToTheFormatTheirExtensionNames(string fileName, string expected) =>
         Assert.Equal(ArchiveFormat.Parse(expected), ArchiveFormat.FromFileName(fileName));
 
     [Theory]
     [InlineData("volume.z01")]
-    [InlineData("report.docx")]
+    [InlineData("report.pdf")]
     [InlineData("archive")]
     public void OtherNamesHaveNoFormat(string fileName) => Assert.Null(ArchiveFormat.FromFileName(fileName));
 

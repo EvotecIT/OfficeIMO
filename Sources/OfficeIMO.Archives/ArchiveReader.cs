@@ -38,7 +38,7 @@ public sealed partial class ArchiveReader : IDisposable {
         try {
             var budget = new OfficeCabinetDirectoryBudget(directoryRecords);
             if (Kind == ArchiveFormatKind.Cab) {
-                var cabinet = OfficeCabinetArchiveReader.Inspect(input, limits.Expanded, limits.Entry, limits.Entries, budget, token);
+                var cabinet = OfficeCabinetArchiveReader.Inspect(input, limits.Expanded, int.MaxValue, limits.Entries, budget, token);
                 Entries = AddCabinetInventory(cabinet, token);
             } else Entries = ReadMsiInventory(input, budget, directoryRecords, token);
             token.ThrowIfCancellationRequested();
@@ -54,7 +54,7 @@ public sealed partial class ArchiveReader : IDisposable {
         StorageStreams = Array.Empty<ArchiveStorageStream>();
         var budget = new OfficeCabinetDirectoryBudget(directoryRecords);
         try {
-            var cabinet = OfficeCabinetArchiveReader.InspectSet(volumes, limits.Expanded, limits.Entry, limits.Entries, budget, token);
+            var cabinet = OfficeCabinetArchiveReader.InspectSet(volumes, limits.Expanded, int.MaxValue, limits.Entries, budget, token);
             Entries = AddCabinetInventory(cabinet, token);
             token.ThrowIfCancellationRequested();
         } catch (OfficeCabinetException exception) { Dispose(); throw _limits.Translate(exception, directoryMaximum: _directoryRecords); }
@@ -130,7 +130,7 @@ public sealed partial class ArchiveReader : IDisposable {
                 _tar = TarSource.OpenContent(snapshot, limits, token,
                     format is ArchiveFormatKind.LzmaAlone or ArchiveFormatKind.Brotli or ArchiveFormatKind.TarBrotli
                         ? StreamCodecs.Of(format) : StreamCodec.None,
-                    namedBrotliTar: format == ArchiveFormatKind.TarBrotli, seekable: true);
+                    namedBrotliTar: format == ArchiveFormatKind.TarBrotli, inventory: true);
                 _tarWorkBytes = _tar.DecodeWork;
                 _seekableWork = _tar.SeekableWork;
                 StreamCodec codec = _tar.Codec;
@@ -232,6 +232,7 @@ public sealed partial class ArchiveReader : IDisposable {
         string key = entry.CabinetName == null ? string.Empty : entry.CabinetName.Substring(1);
         var cabinet = _cabinets[key];
         long bytes = entry.FolderExpandedBytes!.Value;
+        _limits.CheckEntry(entry.Length);
         remaining = _limits.Expanded - _readBytes;
         if (bytes > remaining) throw ArchiveLimits.Exceeded("MaxExpandedBytes", _limits.Expanded);
         _limits.Operation.Select(selectedBytes ?? entry.Length);
@@ -300,6 +301,7 @@ public sealed partial class ArchiveReader : IDisposable {
             "The declared ZIP member or CAB folder compression or its parameters are unsupported.");
         return new ArchiveEntry(ordinal, member.Name, rawFileName, path, member.Length, cabinet,
             member.Ordinal, sequence, compression, member.Compression, member.FolderOrdinal,
-            member.FolderCompressedBytes, member.FolderExpandedBytes, member.FolderFrameCount, member.FolderChecksumFrameCount, diagnostic);
+            member.FolderCompressedBytes, member.FolderExpandedBytes, member.FolderFrameCount, member.FolderChecksumFrameCount, diagnostic,
+            lastWriteTime: ArchiveTimestamp.ReadCabinet(member.Timestamp).Value);
     }
 }

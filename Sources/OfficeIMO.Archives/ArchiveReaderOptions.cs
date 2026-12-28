@@ -12,8 +12,10 @@ public class ArchiveReaderOptions {
     public IProgress<ArchiveProgress>? Progress { get; set; }
     /// <summary>Optional cumulative budget shared with related and nested archive operations.</summary>
     public ArchiveOperationBudget? OperationBudget { get; set; }
-    /// <summary>Explicit code page for unflagged non-ASCII ZIP and legacy RAR names. Null retains strict ASCII/UTF-8 admission;
-    /// the UTF-8 flag always takes precedence. No host-locale inference occurs.</summary>
+    /// <summary>Code page for non-ASCII ZIP and legacy RAR names that do not say how they are encoded. A ZIP name marked as
+    /// UTF-8 is always read as UTF-8. Null, the default, reads an unmarked ZIP name as UTF-8 when it is valid UTF-8. Otherwise
+    /// the archive is still listed, with the name shown in code page 437 and a <see cref="ArchiveEntry.Diagnostic"/>, and
+    /// reading or extracting that member asks for this setting. The machine's own code page is never used.</summary>
     public int? ZipLegacyCodePage { get; set; }
     /// <summary>Code page for TAR member names and link targets that are not valid UTF-8, such as 28591 (Latin-1). Null, the
     /// default, refuses such names, because TAR does not record their encoding. Valid UTF-8 names are never affected.</summary>
@@ -22,11 +24,6 @@ public class ArchiveReaderOptions {
     /// Null means no password was supplied and encrypted members raise <see cref="OfficePasswordException"/> when read;
     /// an empty string is a supplied password.</summary>
     public string? Password { get; set; }
-    /// <summary>Apply size limits to the members you read instead of to every member when the archive is opened. By default an
-    /// archive with one member over <see cref="MaxEntryBytes"/>, or a ZIP whose declared sizes together exceed
-    /// <see cref="MaxExpandedBytes"/>, is refused. Input size and entry count limits always apply on opening, and so does the
-    /// declared total, except for ZIP, 7z and legacy RAR, which check it when members are read. A shared 7z folder or RAR solid group counts in full towards the expansion and work limits.</summary>
-    public bool DeferSizeLimitsUntilRead { get; set; }
     /// <summary>Open a Debian binary package (.deb) as <see cref="ArchiveFormat.Deb"/> and a flat macOS installer package (.pkg) as
     /// <see cref="ArchiveFormat.Pkg"/>, listing the files they install. By default they open as the ar and XAR archives they are, with
     /// their control data and payloads as members. The files of a .deb are checked against its MD5 digests. The files of a macOS product
@@ -62,7 +59,9 @@ public class ArchiveReaderOptions {
     public int MaxEntryCount { get; set; } = 200000;
     /// <summary>Maximum distinct embedded cabinets, including cabinets without mapped files.</summary>
     public int MaxCabinetCount { get; set; } = 256;
-    /// <summary>Maximum declared size of a file member or bytes returned by one storage-stream read. Members of ar, ISO 9660,
+    /// <summary>Maximum declared size of a file member or bytes returned by one storage-stream read. It is checked when a member is
+    /// read or extracted, so an archive with a larger member can still be listed. Opening a compressed single file decodes it
+    /// within <see cref="MaxExpandedBytes"/>. Members of ar, ISO 9660,
     /// UDF, cpio without checksums and uncompressed TAR other than sparse members are read in place from the snapshot, so their size is bounded only by
     /// this limit, not by memory or <see cref="MaxTemporaryBytes"/>.</summary>
     public long MaxEntryBytes { get; set; } = 256L * 1024 * 1024;
@@ -74,8 +73,8 @@ public class ArchiveReaderOptions {
     public long MaxTemporaryBytes { get; set; } = DefaultMaxTemporaryBytes;
 
     internal const long DefaultMaxTemporaryBytes = 256L * 1024 * 1024;
-    /// <summary>Maximum declared aggregate CAB folder/file expansion at inventory time, and cumulative
-    /// decoded folder, RAR5 predecessor or raw storage-stream bytes across subsequent reads. A grouped read charges
+    /// <summary>Maximum cumulative decoded folder, RAR5 predecessor or raw storage-stream bytes across the reads of one
+    /// reader. The declared total is also checked when the archive is opened, except for ZIP, 7z and legacy RAR. A grouped read charges
     /// each selected folder or required RAR5 prefix once. Separate calls charge for their own decoding.</summary>
     public long MaxExpandedBytes { get; set; } = 1024L * 1024 * 1024;
     /// <summary>Maximum cumulative decompression and verification work. Defaults to 2 GiB and uses the same decoder charges as extraction.</summary>

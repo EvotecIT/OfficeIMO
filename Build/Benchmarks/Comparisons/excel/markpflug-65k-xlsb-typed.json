@@ -1,0 +1,37 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "xlsb",
+  "title": "XLSB 65K typed reading",
+  "page": {
+    "title": "Read a 65,000-row XLSB file into typed values",
+    "task": "read",
+    "work": "Opens a public sales workbook with 65,535 rows and 14 columns and reads every value as text, number or date.",
+    "values": {
+      "Case": { "Default": "" }
+    },
+    "modes": {
+      "Prefetch": "background decompression",
+      "SinglePass": "checks the file while reading",
+      "TypedStyles": "converts by cell format"
+    }
+  },
+  "libraries": ["OfficeIMO", "ExcelReader.NET", "Sylvan.Data.Excel", "ExcelDataReader", "Excel-PRIME", "OneDocument.Spreadsheets"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*MarkPflug65KXlsbBenchmarks*",
+  "suite": "OfficeIMO.Excel.Xlsb.MarkPflug65K",
+  "expectedCases": [
+    {
+      "methods": [
+        "OfficeIMO",
+        "ExcelReaderNet",
+        "Sylvan",
+        "ExcelDataReader",
+        "OfficeIMO_SinglePass",
+        "ExcelPrime",
+        "ExcelPrime_TypedStyles",
+        "ExcelReaderNet_Prefetch",
+        "OneDocument"
+      ]
+    }
+  ]
+}

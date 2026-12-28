@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "MimeKit",
+  "packages": [{ "id": "MimeKit", "version": "5.2.0" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://licenses.nuget.org/MIT"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT.",
+  "about": "Creates and reads email messages",
+  "link": "https://www.mimekit.net/"
+}

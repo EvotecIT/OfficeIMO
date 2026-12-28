@@ -1,0 +1,15 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "pdfinvoiceworkflow",
+  "title": "Typed invoice PDF workflow",
+  "page": {
+    "title": "Create invoice PDFs from typed data",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only workflow; excluded from public library comparisons.",
+  "project": "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj",
+  "filter": "*PdfTypedInvoiceWorkflowBenchmarks*",
+  "suite": "OfficeIMO.Pdf.TypedInvoiceWorkflow",
+  "expectedCases": [{ "methods": ["TypedElectronicInvoicePdf"] }]
+}

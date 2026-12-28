@@ -66,6 +66,10 @@ public sealed class ZipArchiveWriterTests {
             ArchiveWriteEntry.File("newer.txt", new byte[] { 2 }, newer),
             ArchiveWriteEntry.File("unknown.txt", new byte[] { 3 })
         }, new ZipArchiveWriterOptions { Timestamp = epoch, ClampToTimestamp = true });
+        // The earliest time has no clock reading at this offset, and ZIP stores it as its own earliest date.
+        byte[] earliest = Write(new[] { ArchiveWriteEntry.File("a.txt", new byte[] { 1 }, DateTimeOffset.MinValue) },
+            new ZipArchiveWriterOptions { Timestamp = epoch.ToOffset(TimeSpan.FromHours(-5)), ClampToTimestamp = true });
+        Assert.Equal((ushort)0x21, BitConverter.ToUInt16(earliest, 12));
 
         using var runtime = new ZipArchive(new MemoryStream(zip), ZipArchiveMode.Read);
         Assert.Equal(older.DateTime, runtime.GetEntry("older.txt")!.LastWriteTime.DateTime);
@@ -172,7 +176,8 @@ public sealed class ZipArchiveWriterTests {
         string preserved = Path.Combine(fixture.Root, "preserved.zip");
         TestArchives.Write(ArchiveFormat.Zip, preserved, ArchiveWriteEntry.FromDirectory(source, preserveFileTimes: true));
         using var withTimes = new ZipArchive(File.OpenRead(preserved), ZipArchiveMode.Read);
-        Assert.Equal(new DateTime(2020, 5, 6, 7, 8, 10), withTimes.GetEntry("a/one.txt")!.LastWriteTime.DateTime);
+        // .NET reads the DOS time as local time, as most ZIP tools do.
+        Assert.Equal(new DateTime(2020, 5, 6, 7, 8, 10), withTimes.GetEntry("a/one.txt")!.LastWriteTime.UtcDateTime);
     }
 
     internal static byte[] Write(IEnumerable<ArchiveWriteEntry> entries, ZipArchiveWriterOptions? options = null) {

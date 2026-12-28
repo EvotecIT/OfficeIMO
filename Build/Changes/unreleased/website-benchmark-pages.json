@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "packages": [
+    "Website"
+  ],
+  "description": "The benchmark pages say for each format, job and library where OfficeIMO is faster, about even or slower. Charts and filters replace the long tables, and the exact numbers stay one click away.",
+  "pr": 5011
+}

@@ -72,8 +72,7 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
         byte[]? extensions = null) {
         ThrowIfUnavailable();
         ArgumentNullException.ThrowIfNull(path);
-        string normalized = path.Replace('\\', '/').TrimEnd('/');
-        _paths.AddDirectory(normalized);
+        string normalized = _paths.AddDirectory(path.TrimEnd('/', '\\'));
         Guard(() => WriteHeader(normalized + "/", '5', 0, lastWriteTime, mode, extensions: extensions));
     }
 
@@ -124,24 +123,24 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
     /// <summary>Adds one described entry.</summary>
     private protected override void AddCore(ArchiveWriteEntry entry, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(entry);
-        if (entry.IsDirectory) { AddDirectory(entry.Path, entry.LastWriteTime, entry.Mode, entry.TarExtensions); return; }
+        if (entry.IsDirectory) { AddDirectory(entry.Path, entry.LastWriteTime, entry.Mode, PaxRecords(entry)); return; }
         ThrowIfUnavailable();
         string path = ValidateFile(entry.Path);
         if (entry.Kind == ArchiveEntryKind.SymbolicLink) {
-            Guard(() => WriteHeader(path, '2', 0, entry.LastWriteTime, entry.Mode, entry.LinkTarget, entry.TarExtensions));
+            Guard(() => WriteHeader(path, '2', 0, entry.LastWriteTime, entry.Mode, entry.LinkTarget, PaxRecords(entry)));
             return;
         }
         if (entry.Kind == ArchiveEntryKind.HardLink) {
             string target = entry.LinkTarget!.Replace('\\', '/');
             if (!_files.Contains(target)) throw new ArgumentException("A hard link must name a file added earlier to the archive: " + target, nameof(entry));
-            Guard(() => WriteHeader(path, '1', 0, entry.LastWriteTime, entry.Mode, target, entry.TarExtensions));
+            Guard(() => WriteHeader(path, '1', 0, entry.LastWriteTime, entry.Mode, target, PaxRecords(entry)));
             return;
         }
         Guard(() => {
             cancellationToken.ThrowIfCancellationRequested();
             if (entry.Content is { } bytes) {
                 _files.Add(path);
-                WriteHeader(path, '0', bytes.Length, entry.LastWriteTime, entry.Mode, extensions: entry.TarExtensions);
+                WriteHeader(path, '0', bytes.Length, entry.LastWriteTime, entry.Mode, extensions: PaxRecords(entry));
                 for (int offset = 0, count; offset < bytes.Length; offset += count) {
                     cancellationToken.ThrowIfCancellationRequested();
                     count = Math.Min(CopyBytes, bytes.Length - offset);
@@ -151,7 +150,7 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
                 return;
             }
             using Stream content = entry.OpenContent();
-            WriteFile(path, content, entry.LastWriteTime, cancellationToken, entry.Mode, entry.TarExtensions);
+            WriteFile(path, content, entry.LastWriteTime, cancellationToken, entry.Mode, PaxRecords(entry));
         });
     }
 
@@ -199,6 +198,10 @@ internal sealed class TarArchiveWriter : ArchiveWriter {
         long seconds = (_options.Resolve(lastWriteTime) ?? DateTimeOffset.FromUnixTimeSeconds(0)).ToUnixTimeSeconds();
         _written += OfficeTarFormat.WriteHeader(_output, _header, name, type, size, seconds, mode, linkName, extensions);
     }
+
+    private byte[]? PaxRecords(ArchiveWriteEntry entry) =>
+        entry.IsKeptTarMember && _options.Resolve(entry.LastWriteTime) is { } time && time.UtcTicks % TimeSpan.TicksPerSecond != 0
+            ? OfficeTarFormat.AppendTime(entry.TarExtensions, time) : entry.TarExtensions;
 
     private long Copy(Stream source, long length, CancellationToken token) {
         byte[] buffer = CopyBuffer(length);

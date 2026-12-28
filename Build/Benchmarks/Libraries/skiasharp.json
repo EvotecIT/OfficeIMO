@@ -1,0 +1,15 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "SkiaSharp",
+  "packages": [{ "id": "SkiaSharp", "version": "3.119.2" }, { "id": "SkiaSharp", "version": "4.151.1" }],
+  "declare": [{ "id": "SkiaSharp", "package": "SkiaSharp", "version": "4.151.1" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://licenses.nuget.org/MIT"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT.",
+  "about": ".NET graphics library based on Google's Skia",
+  "link": "https://github.com/mono/SkiaSharp"
+}

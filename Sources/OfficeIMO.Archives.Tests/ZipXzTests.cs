@@ -52,7 +52,6 @@ public sealed class ZipXzTests {
     [InlineData("bad-xz-footer-crc")]
     [InlineData("bad-xz-header-crc")]
     [InlineData("concatenated-streams")]
-    [InlineData("empty-xz-stream")]
     [InlineData("inter-stream-padding")]
     [InlineData("local-method14")]
     [InlineData("trailing-nonzero")]
@@ -63,6 +62,13 @@ public sealed class ZipXzTests {
         using var source = new MemoryStream(Fixture("control-" + control + ".zip"), writable: false);
         using var inspection = ArchiveReader.Open(source);
         Assert.Equal(ArchiveVerificationStatus.Invalid, Assert.Single(inspection.Verify().Members).Status);
+    }
+
+    [Fact]
+    public void AnEmptyMemberStoredAsAnEmptyXzStreamIsRead() {
+        using var inspection = ArchiveReader.Open(new MemoryStream(Fixture("control-empty-xz-stream.zip"), writable: false));
+        Assert.Equal(ArchiveVerificationStatus.Verified, Assert.Single(inspection.Verify().Members).Status);
+        Assert.Empty(Assert.Single(inspection.ReadFiles()).Bytes.ToArray());
     }
 
     [Fact]

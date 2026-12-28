@@ -41,6 +41,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 $repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
+$null = & (Join-Path $repositoryRoot 'Build/Build-BenchmarkData.ps1')
 $CatalogPath = (Resolve-Path -LiteralPath $CatalogPath).ProviderPath
 & (Join-Path $repositoryRoot 'Build/Initialize-BenchmarkPowerForge.ps1') -PowerForgeRoot $PowerForgeRoot | Out-Null
 

@@ -1,0 +1,16 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "invoicing",
+  "title": "Electronic invoice operations",
+  "page": {
+    "title": "Write and read electronic invoices",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only invoice operations; not a library comparison.",
+  "project": "Sources/OfficeIMO.Invoicing.Benchmarks/OfficeIMO.Invoicing.Benchmarks.csproj",
+  "filter": "*Invoice*Benchmarks*",
+  "suite": "OfficeIMO.Invoicing.Operations",
+  "runnerArguments": ["--anyCategories", "xml-write", "xml-read", "pdf-generation", "--buildTimeout", "600"],
+  "expectedCases": [{ "methods": ["WriteXml", "ReadXml", "GeneratePdf"] }]
+}

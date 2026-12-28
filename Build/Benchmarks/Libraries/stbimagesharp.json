@@ -1,0 +1,12 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "StbImageSharp",
+  "packages": [{ "id": "StbImageSharp", "version": "2.30.16" }],
+  "license": {
+    "expression": "Unlicense OR MIT",
+    "url": "https://licenses.nuget.org/Unlicense%20OR%20MIT"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "Unlicense or MIT."
+}

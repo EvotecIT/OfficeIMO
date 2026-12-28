@@ -1,0 +1,23 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelwrite",
+  "title": "XLSX sales report writing",
+  "page": {
+    "title": "Write a styled sales report",
+    "task": "write",
+    "work": "Writes 8 columns as a styled Excel table with columns sized to fit their content.",
+    "values": {
+      "RowCount": { "*": "{0} rows" }
+    }
+  },
+  "libraries": ["OfficeIMO", "ClosedXML"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelWriteBenchmarks.*",
+  "suite": "OfficeIMO.Excel.SalesReportWrite",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO_Write_Report", "ClosedXML_Write_Report"],
+      "parameters": { "RowCount": ["250", "2500", "25000", "100000"] }
+    }
+  ]
+}

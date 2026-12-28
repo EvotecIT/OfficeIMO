@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "VYaml",
+  "packages": [{ "id": "VYaml", "version": "1.6.1" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://licenses.nuget.org/MIT"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT.",
+  "about": "YAML library",
+  "link": "https://github.com/hadashiA/VYaml"
+}

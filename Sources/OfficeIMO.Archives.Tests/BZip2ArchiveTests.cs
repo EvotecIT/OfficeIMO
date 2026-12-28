@@ -46,7 +46,7 @@ public sealed class BZip2ArchiveTests {
     [Fact]
     public void ValidLegacyRandomizationReportsAnUnsupportedProfile() {
         using var source = File.OpenRead(Fixture("legacy-randomized.bz2"));
-        Assert.ThrowsAny<NotSupportedException>(() => BZip2Archive.Decompress(source, Stream.Null));
+        Assert.Throws<NotSupportedException>(() => BZip2Archive.Decompress(source, Stream.Null));
     }
 
     [Theory]
@@ -57,6 +57,7 @@ public sealed class BZip2ArchiveTests {
         ArchiveMemberVerification result = Assert.Single(archive.Verify().Members);
         Assert.Equal(ArchiveVerificationStatus.Unsupported, result.Status);
         Assert.Equal("BZIP2_RANDOMIZED", result.Code);
+        Assert.Throws<NotSupportedException>(() => archive.OpenRead(0));
     }
 
     [Fact]
@@ -66,8 +67,8 @@ public sealed class BZip2ArchiveTests {
         Assert.Equal(nameof(limits.MaxWindowBytes), Assert.Throws<OfficeLimitExceededException>(
             () => BZip2Archive.Decompress(source, Stream.Null, limits)).LimitName);
         source.Position = 0;
-        limits = new ArchiveDecompressionOptions { MaxEntryBytes = 5179999 };
-        Assert.Equal(nameof(limits.MaxEntryBytes), Assert.Throws<OfficeLimitExceededException>(
+        limits = new ArchiveDecompressionOptions { MaxExpandedBytes = 5179999 };
+        Assert.Equal(nameof(limits.MaxExpandedBytes), Assert.Throws<OfficeLimitExceededException>(
             () => BZip2Archive.Decompress(source, Stream.Null, limits)).LimitName);
         source.Position = 0;
         limits = new ArchiveDecompressionOptions { MaxDecompressionWorkBytes = 20 };

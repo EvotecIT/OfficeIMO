@@ -1,0 +1,31 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "tomlloadsave",
+  "title": "TOML unchanged load and save",
+  "page": {
+    "title": "Open and save a TOML file unchanged",
+    "task": "edit",
+    "work": "Loads real configuration files and saves them. Both libraries return exactly the original text.",
+    "values": {
+      "Workload": {
+        "SmallConfig": "7 KB project file",
+        "CargoWorkspace": "25 KB workspace file",
+        "LockFile": "352 KB lock file",
+        "Corpus": "14 real files, 466 KB"
+      }
+    }
+  },
+  "libraries": ["OfficeIMO", "Tomlyn"],
+  "project": "Sources/OfficeIMO.Toml.Benchmarks/OfficeIMO.Toml.Benchmarks.csproj",
+  "filter": "*TomlLoadAndSaveBenchmarks*",
+  "suite": "OfficeIMO.Toml.LoadAndSave",
+  "methods": {
+    "TomlynSyntax": { "library": "Tomlyn", "case": "Default" }
+  },
+  "expectedCases": [
+    {
+      "methods": ["TomlynSyntax", "OfficeIMOToml"],
+      "parameters": { "Workload": ["SmallConfig", "CargoWorkspace", "LockFile", "Corpus"] }
+    }
+  ]
+}

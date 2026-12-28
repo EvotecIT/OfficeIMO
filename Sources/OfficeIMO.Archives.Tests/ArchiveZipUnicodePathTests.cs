@@ -55,7 +55,8 @@ public sealed class ArchiveZipUnicodePathTests {
         byte[] otherName = Encoding.ASCII.GetBytes("old.txt");
         byte[] zip = StoredZip(ShiftJisName, UnicodePath(otherName, "古い.txt"));
 
-        Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(new MemoryStream(zip)));
+        using var inspection = ArchiveReader.Open(new MemoryStream(zip));
+        Assert.Throws<NotSupportedException>(() => inspection.OpenRead(0));
     }
 
     [Fact]
@@ -90,14 +91,26 @@ public sealed class ArchiveZipUnicodePathTests {
         return field;
     }
 
-    private static byte[] StoredZip(byte[] name, byte[] extra) {
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(3, false)]
+    [InlineData(4, true)] // A whole field header is a field, so it has to be complete and well formed.
+    public void ZipalignPaddingInTheLocalExtraFieldIsRead(int padding, bool nonzero) {
+        var extra = new byte[padding];
+        if (nonzero) extra[2] = 9;
+        using var inspection = ArchiveReader.Open(new MemoryStream(StoredZip(Encoding.ASCII.GetBytes("res.arsc"), Array.Empty<byte>(), extra)));
+        Assert.Equal(nonzero ? ArchiveVerificationStatus.Invalid : ArchiveVerificationStatus.Verified, Assert.Single(inspection.Verify().Members).Status);
+    }
+
+    internal static byte[] StoredZip(byte[] name, byte[] extra, byte[]? localExtra = null) {
+        localExtra ??= extra;
         uint crc = OfficeCrc32.Compute(Payload, 0, Payload.Length);
         using var stream = new MemoryStream();
         using var writer = new BinaryWriter(stream);
         writer.Write(0x04034b50u); writer.Write((ushort)20); writer.Write((ushort)0); writer.Write((ushort)0);
         writer.Write((ushort)0); writer.Write((ushort)0x21); writer.Write(crc);
         writer.Write((uint)Payload.Length); writer.Write((uint)Payload.Length);
-        writer.Write((ushort)name.Length); writer.Write((ushort)extra.Length); writer.Write(name); writer.Write(extra);
+        writer.Write((ushort)name.Length); writer.Write((ushort)localExtra.Length); writer.Write(name); writer.Write(localExtra);
         writer.Write(Payload);
         long central = stream.Position;
         writer.Write(0x02014b50u); writer.Write((ushort)20); writer.Write((ushort)20); writer.Write((ushort)0);

@@ -55,7 +55,7 @@ internal sealed partial class Rar5Archive {
             Member member = _members[step.Ordinal];
             if (member.Kind != ArchiveEntryKind.Directory) CheckReadable(member);
             if (buffered && step.Selected)
-                ArchiveLimits.Check(member.Fields.Size, int.MaxValue, nameof(ArchiveDecompressionOptions.MaxEntryBytes));
+                ArchiveLimits.Check(member.Fields.Size, int.MaxValue, nameof(ArchiveReaderOptions.MaxEntryBytes));
         }
         ArchiveLimits.Check(plan.Expanded, _limits.Expanded - Expanded, nameof(ArchiveDecompressionOptions.MaxExpandedBytes));
         ArchiveLimits.Check(plan.MinimumWork, _limits.DecompressionWork.MaxBytes - Work,

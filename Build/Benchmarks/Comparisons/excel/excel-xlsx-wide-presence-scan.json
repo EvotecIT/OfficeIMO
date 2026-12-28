@@ -1,0 +1,15 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelwideloadedread",
+  "title": "XLSX wide-sheet presence scan, 10,000 x 150",
+  "page": {
+    "title": "Find filled cells in a very wide sheet",
+    "why": "check"
+  },
+  "libraries": ["OfficeIMO", "Open XML SDK"],
+  "notPublishable": "Supplemental scan outside the published read shapes; each lane is checked only by its count of non-empty cells, not by the values.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelWideLoadedReadBenchmarks.*",
+  "suite": "OfficeIMO.Excel.WidePresenceScan",
+  "expectedCases": [{ "methods": ["OfficeIMO", "OpenXml"] }]
+}
