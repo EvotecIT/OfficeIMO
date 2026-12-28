@@ -147,6 +147,32 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(hidden, Next("<w:hideMark/>") - Next(string.Empty), 0.1D);
     }
 
+    // The last paragraph of a cell decides, also when it stands in a content control.
+    [Theory]
+    [InlineData(true, 0D)]
+    [InlineData(false, 30D)]
+    public void SaveAsPdf_HiddenEndMarkInAContentControlFollowsItsOwnParagraph(bool lastHasBorder, double hidden) {
+        static string Bordered(bool border, string? text, double height) => Line((border ? "<w:pBdr><w:left w:val=\"nil\"/></w:pBdr>" : null) +
+            $"<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"{Twips(height)}\" w:lineRule=\"exact\"/>", text);
+        double Next(string? properties) {
+            using PdfPigDocument pdf = Render(Table(200D, Row(Cell(200D, Bordered(!lastHasBorder, "CELL", 20D) +
+                "<w:sdt><w:sdtContent>" + Bordered(lastHasBorder, null, 30D) + "</w:sdtContent></w:sdt>", properties))) + Exact("AFTER", 20D));
+            return Baseline(pdf, "AFTER");
+        }
+        Assert.Equal(hidden, Next("<w:hideMark/>") - Next(null), 0.1D);
+    }
+
+    // A row with turned text is as high as the line of its first paragraph, also when that stands in a content control.
+    [Fact]
+    public void SaveAsPdf_TurnedTextInAContentControlKeepsTheHeightOfItsRow() {
+        static double After(string start, string end) {
+            string text = Line("<w:rPr><w:sz w:val=\"60\"/></w:rPr>", "X");
+            using PdfPigDocument pdf = Render(Table(200D, Row(Cell(200D, start + text + end, "<w:textDirection w:val=\"btLr\"/>"))) + Exact("AFTER", 20D));
+            return Baseline(pdf, "AFTER");
+        }
+        Assert.Equal(After("", ""), After("<w:sdt><w:sdtContent>", "</w:sdtContent></w:sdt>"), 0.1D);
+    }
+
     // A content control bound to a property shows its tracked text as typed, not the value of the property.
     [Theory]
     [InlineData("ins", "t")]

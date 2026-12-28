@@ -7,6 +7,8 @@ internal static partial class PdfWriter {
             PreparedFlowTableRows rows, int columns, double[] columnWidths, double columnGap,
             int rowIndex, int startLine, int lineCount, bool suppressCellObjects, bool refreshHeight = false) {
             if (!refreshHeight && startLine == 0 && lineCount == rows.LineCounts[rowIndex]) return rows.Heights[rowIndex];
+            // A whole row keeps an exact height, however tall its content is.
+            if (refreshHeight && GetTableRowFixedHeight(style, rowIndex) is { } fixedHeight) return fixedHeight;
             double leading = rows.Leadings[rowIndex];
             double height = GetTableRowInitialTextHeight(table, rowIndex, columns, leading) + GetTableRowMaxPaddingTop(table, style, rowIndex, columns) +
                 GetTableRowMaxPaddingBottom(table, style, rowIndex, columns);

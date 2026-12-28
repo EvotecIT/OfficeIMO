@@ -25,10 +25,10 @@ public sealed partial class WordPdfWordLayoutTests {
         return widths.ToArray();
     }
 
-    private static OfficeRasterImage DrawPage(string body, int page = 1, string? header = null) {
+    private static OfficeRasterImage DrawPage(string body, int page = 1, string? header = null, bool? exact = null) {
         using WordDocument document = Load(body, header);
         return OfficeRasterImageDecoder.Decode(PdfPageImageRenderer.RenderPageAsPng(
-            document.ToPdf(new() { IncludePageNumbers = false }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }), page, 4D));
+            document.ToPdf(new() { IncludePageNumbers = false, UseExactPlacement = exact }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }), page, 4D));
     }
 
     // Word names the lines of a border from the left and from the top on every side. A gap is as wide as the thin line.
@@ -50,6 +50,36 @@ public sealed partial class WordPdfWordLayoutTests {
                 Assert.Equal(strokes.Length, found.Length);
                 for (int index = 0; index < strokes.Length; index++) Assert.InRange(found[index], strokes[index] - .26D, strokes[index] + .26D);
             }
+        }
+    }
+
+    // The corner of a table belongs to the horizontal line. Where a horizontal line ends at a side that goes on, the side shows,
+    // unless the line is as thick and darker. Where two lines cross, the thicker one shows, otherwise the horizontal one.
+    [Theory]
+    [InlineData("FF0000 48", "0000FF 48", "FF0000 48", "0000FF 48", "FF0000", "FF0000", "FF0000")]
+    [InlineData("000000 48", "000000 48", "BFBFBF 48", "000000 48", "000000", "000000", "BFBFBF")]
+    [InlineData("BFBFBF 48", "BFBFBF 48", "000000 48", "BFBFBF 48", "BFBFBF", "000000", "000000")]
+    [InlineData("BFBFBF 24", "BFBFBF 24", "000000 48", "BFBFBF 24", "BFBFBF", "BFBFBF", "000000")]
+    [InlineData("00AA00 24", "00AA00 24", "BFBFBF 16", "000000 48", "00AA00", "00AA00", "000000")]
+    public void SaveAsPdf_TableLinesOfDifferentColorsMeetAsInWord(string ends, string sides, string insideRows, string insideColumns, string corner, string side, string crossing) {
+        static string Line(string name, string line) => $"<w:{name} w:val=\"single\" w:sz=\"{line.Substring(7)}\" w:space=\"0\" w:color=\"{line.Substring(0, 6)}\"/>";
+        string row = Row(Cell(100D, Exact("", 30D)) + Cell(100D, Exact("", 30D)));
+        OfficeRasterImage page = DrawPage(Table(200D, row + row, "<w:tblBorders>" + Line("top", ends) + Line("left", sides) + Line("bottom", ends) +
+            Line("right", sides) + Line("insideH", insideRows) + Line("insideV", insideColumns) + "</w:tblBorders>"), exact: false);
+        // The middles of the lines met on a way across the first row and on one down the first column.
+        int[] columns = Middles(page.Width, step => page.GetPixel(step, 55 * 4)), rows = Middles(page.Height, step => page.GetPixel(80 * 4, step));
+        Assert.Equal(3, columns.Length);
+        Assert.Equal(3, rows.Length);
+        Assert.Equal((corner, side, crossing), (Color(0, 0), Color(0, 1), Color(1, 1)));
+
+        string Color(int column, int line) {
+            OfficeColor color = page.GetPixel(columns[column], rows[line]);
+            return $"{color.R:X2}{color.G:X2}{color.B:X2}";
+        }
+        static int[] Middles(int length, Func<int, OfficeColor> pixel) {
+            int[] painted = Enumerable.Range(0, length).Where(step => pixel(step).G < 200 || pixel(step).R < 200).ToArray();
+            int[] starts = painted.Where(step => !painted.Contains(step - 1)).ToArray(), last = painted.Where(step => !painted.Contains(step + 1)).ToArray();
+            return starts.Zip(last, (from, to) => (from + to) / 2).ToArray();
         }
     }
 

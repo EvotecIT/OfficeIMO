@@ -8,7 +8,7 @@ namespace OfficeIMO.Word.Pdf {
         // and distance is the same as no border.
         private static bool HasNativeHiddenCellMark(WordTableCell cell) =>
             cell.Node().WChild("tcPr").WChild("hideMark") is { Exists: true } mark && mark.IsOn() &&
-            (cell.Paragraphs.LastOrDefault() is not { } paragraph || !HasNativeParagraphBorderProperty(GetNativeEffectiveParagraphBorders(paragraph)));
+            (EnumerateNativeTableCellElements(cell).OfType<WordParagraph>().LastOrDefault() is not { } paragraph || !HasNativeParagraphBorderProperty(GetNativeEffectiveParagraphBorders(paragraph)));
 
         private static bool HasNativeParagraphBorderProperty(NativeParagraphBorders borders) {
             return IsSet(borders.Top) || IsSet(borders.Right) || IsSet(borders.Bottom) || IsSet(borders.Left) || IsSet(borders.Between);
