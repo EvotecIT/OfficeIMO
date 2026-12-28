@@ -13,7 +13,7 @@ internal sealed partial class JupyterMarkdownProjection {
             case JupyterOutputKind.Error:
                 string error = output.GetErrorText(MaxCellTextCharacters, out bool errorTruncated, _cancellationToken);
                 if (errorTruncated) AddUnsupported("notebook-output-text-limit", location, "Error output text was truncated to the conversion limit.");
-                AddLiteralOutput(error, "Error");
+                AddOutputText(error, "Error");
                 break;
             case JupyterOutputKind.ExecuteResult:
             case JupyterOutputKind.DisplayData:

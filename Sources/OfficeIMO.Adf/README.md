@@ -79,7 +79,7 @@ Native `content`, `marks` and `attrs` properties retain explicit empty values th
 
 ## Project visible content with fidelity evidence
 
-Mentions, emoji, status/date nodes, cards, media, expand/panel/decision containers, nested tasks, and rich table cells have visible projections where the target model can carry them. The library uses local labels and metadata and does not fetch card, media, or mention resources.
+Mentions, emoji, status/date nodes, cards, media, expand/panel/decision containers, nested tasks, and rich table cells have visible projections where the target model can carry them. Merged table cells (`colspan`, `rowspan`) and several header rows are kept in the Markdown model and in HTML in both directions; Markdown text has neither, so it leaves the covered cells empty. A cell merged down from the first header row is shortened and reported. The library uses local labels and metadata and does not fetch card, media, or mention resources.
 
 Known nodes also report attributes, marks, and extension properties omitted or approximated by projection. Inspect the report's `Diagnostics` through `OnReport`, or set `LossPolicy = OfficeLossPolicy.Fail` to reject a lossy result. HTML conversions pass through the Markdown model and always report an approximation, so `Fail` rejects them. Retaining data in native JSON does not make a Markdown or HTML projection lossless.
 

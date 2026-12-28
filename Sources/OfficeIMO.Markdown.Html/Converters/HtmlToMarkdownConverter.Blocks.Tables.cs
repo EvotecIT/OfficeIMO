@@ -28,16 +28,17 @@ internal sealed partial class HtmlToMarkdownConverter {
         foreach (var row in EnumerateTableRows(element, context)) {
             cells.Clear();
             bool allHeaderCells = CollectRowCells(row, context, cells);
-            if (cells.Count == 0) {
-                continue;
-            }
-
             if (!ReferenceEquals(row.ParentElement, rowGroup)) {
                 EndRowGroup(groupRows, activeRowSpans);
                 rowGroup = row.ParentElement;
             }
 
-            bool isHeaderRow = !headerWritten && allHeaderCells;
+            // A row without cells of its own shows nothing, but it still takes its place under the merged cells that reach into it.
+            if (cells.Count == 0 && !activeRowSpans.Exists(static remaining => remaining > 0)) {
+                continue;
+            }
+
+            bool isHeaderRow = !headerWritten && allHeaderCells && cells.Count > 0;
             var structuredCells = new List<TableCell>(cells.Count);
             int logicalColumn = 0;
             for (int cellIndex = 0; cellIndex < cells.Count; cellIndex++) {

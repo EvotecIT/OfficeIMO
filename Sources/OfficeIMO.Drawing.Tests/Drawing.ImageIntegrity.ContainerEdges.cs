@@ -64,18 +64,22 @@ public partial class DrawingTests {
     }
 
     [Fact]
-    public void CompleteContentValidationRejectsGif87aControlExtensions() {
+    public void CompleteContentValidationReadsExtensionsOfGif87aFiles() {
         byte[] gif = Convert.FromBase64String("R0lGODlhAQABAJAAAAAAAP///ywAAAAAAQABAAACAkwBADs=");
         gif[4] = (byte)'7';
         int imageDescriptor = Array.IndexOf(gif, (byte)0x2C, 13);
         var withControl = new List<byte>(gif.Length + 8);
         withControl.AddRange(gif.Take(imageDescriptor));
+        withControl.AddRange(new byte[] { 0x21, 0xFE, 0x02, (byte)'O', (byte)'K', 0 });
         withControl.AddRange(new byte[] { 0x21, 0xF9, 0x04, 0, 0, 0, 0, 0 });
         withControl.AddRange(gif.Skip(imageDescriptor));
+        byte[] reservedBits = withControl.ToArray();
+        reservedBits[imageDescriptor + 9] = 0xE0;
 
         Assert.True(OfficeImageReader.TryIdentifyByContent(withControl.ToArray(), "gif87a.gif", out _));
-        Assert.False(OfficeImageReader.TryValidateContent(withControl.ToArray(), "gif87a.gif", out _));
-        Assert.False(OfficeRasterContainerInspector.TryInspect(withControl.ToArray(), out _));
+        Assert.True(OfficeImageReader.TryValidateContent(withControl.ToArray(), "gif87a.gif", out _));
+        Assert.True(OfficeRasterContainerInspector.TryInspect(withControl.ToArray(), out _));
+        Assert.False(OfficeImageReader.TryValidateContent(reservedBits, "gif87a.gif", out _));
     }
 
     [Fact]

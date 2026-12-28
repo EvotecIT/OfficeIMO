@@ -480,7 +480,7 @@ public sealed partial class ReaderMediaAdapterTests {
         Assert.Contains("```python", result.Markdown, StringComparison.Ordinal);
         Assert.Contains("print('ok')", result.Markdown, StringComparison.Ordinal);
         Assert.Contains("**done**", result.Markdown, StringComparison.Ordinal);
-        Assert.Contains("first\nsecond", result.Markdown, StringComparison.Ordinal);
+        Assert.Contains("RuntimeError: failed\nfirst\nsecond", result.Markdown, StringComparison.Ordinal);
         Assert.Contains(result.Metadata, item => item.Name == "NbFormat" && item.Value == "4");
         Assert.Contains(OfficeDocumentReaderBuilderJupyterExtensions.HandlerId, result.CapabilitiesUsed);
     }
@@ -698,7 +698,7 @@ public sealed partial class ReaderMediaAdapterTests {
 
     [Theory]
     [InlineData("""{ "output_type": "stream", "name": "stdout", "text": "😀output" }""")]
-    [InlineData("""{ "output_type": "error", "ename": "HiddenError", "evalue": "hidden", "traceback": ["😀output", "omitted"] }""")]
+    [InlineData("""{ "output_type": "error", "ename": "😀output", "evalue": "source", "traceback": ["at output()"] }""")]
     public void NotebookAdapter_TruncatesSourceAndOutputAtCompleteUnicodeScalars(string output) {
         string notebook = $$"""
             {
@@ -734,6 +734,35 @@ public sealed partial class ReaderMediaAdapterTests {
         });
         Assert.Equal("😀", result.Chunks[1].Text);
         Assert.Contains(result.Chunks[1].Warnings!, warning => warning.Contains("MaxOutputCharactersPerCell", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void NotebookAdapter_ComparesTheVisibleErrorMessageWithTheLimit() {
+        const string notebook = """
+            {"cells":[{"cell_type":"code","source":"","outputs":[{"output_type":"error","ename":"ValueError","evalue":"\u001b[31mbad input\u001b[0m                                ","traceback":["at x","ValueError: bad input"]}]}],"metadata":{},"nbformat":4,"nbformat_minor":0}
+            """;
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
+            .AddJupyterHandler(new ReaderJupyterOptions { MaxOutputCharactersPerCell = 32 })
+            .Build();
+
+        ReaderChunk chunk = Assert.Single(reader.ReadDocument(Encoding.UTF8.GetBytes(notebook), "colored.ipynb").Chunks);
+
+        Assert.Equal("at x\nValueError: bad input", chunk.Text);
+    }
+
+    [Fact]
+    public void NotebookAdapter_ReportsATracebackThatTheLimitHidesCompletely() {
+        const string notebook = """
+            {"cells":[{"cell_type":"code","source":"","outputs":[{"output_type":"error","ename":"E","evalue":"","traceback":["\u001b[31mat main()"]}]}],"metadata":{},"nbformat":4,"nbformat_minor":0}
+            """;
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
+            .AddJupyterHandler(new ReaderJupyterOptions { MaxOutputCharactersPerCell = 5 })
+            .Build();
+
+        ReaderChunk chunk = Assert.Single(reader.ReadDocument(Encoding.UTF8.GetBytes(notebook), "hidden.ipynb").Chunks);
+
+        Assert.Equal("E", chunk.Text);
+        Assert.Contains(chunk.Warnings!, warning => warning.Contains("MaxOutputCharactersPerCell", StringComparison.Ordinal));
     }
 
     [Fact]
