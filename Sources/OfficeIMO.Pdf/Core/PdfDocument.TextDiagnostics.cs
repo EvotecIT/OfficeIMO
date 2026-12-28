@@ -247,6 +247,9 @@ public sealed partial class PdfDocument {
             case PdfCanvasBlock canvas:
                 AnalyzeCanvasItems(canvas.Items, options, defaultFont, diagnostics, location, cancellationToken);
                 break;
+            case PagedFlowBlock pagedFlow:
+                AnalyzeCanvasItems(pagedFlow.Flow.PreflightItems, options, defaultFont, diagnostics, location, cancellationToken);
+                break;
             case RowBlock row:
                 for (int columnIndex = 0; columnIndex < row.Columns.Count; columnIndex++) {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -256,6 +259,10 @@ public sealed partial class PdfDocument {
             case PageBlock page:
                 AnalyzeOptionsText(page.Options, diagnostics, location, cancellationToken);
                 AnalyzeBlocks(page.Blocks, page.Options, diagnostics, location, cancellationToken);
+                break;
+            default:
+                foreach (PagedFlowBlock nested in PdfFootnoteTraversal.Descendants(block).OfType<PagedFlowBlock>())
+                    AnalyzeBlock(nested, options, diagnostics, location, cancellationToken);
                 break;
         }
     }

@@ -214,7 +214,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     // Browser print resolves viewport lengths in the page area. The sheet
     // still owns background paint, margin boxes and media query dimensions.
     private bool UsesPageAreaViewport => _options.Mode == HtmlRenderMode.Paged
-        && _options.UserAgentStyles == HtmlRenderUserAgentStyleMode.Browser;
+        && (_options.UserAgentStyles == HtmlRenderUserAgentStyleMode.Browser || _options.FlowPlacement != null);
     private double CssViewportWidth => UsesPageAreaViewport ? _activePageGeometry.ContentWidth : ActiveSurfaceWidth;
     private double CssViewportHeight => UsesPageAreaViewport ? _activePageGeometry.ContentHeight
         : _options.Mode == HtmlRenderMode.Paged ? _activePageGeometry.Height : _options.ViewportHeight ?? 1056D;
@@ -983,6 +983,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private List<HtmlRenderVisual> CreatePageVisuals(double width, double height, HtmlCssPageGeometry? pageGeometry = null) {
+        if (_options.FlowPlacement != null) return new List<HtmlRenderVisual>();
         var visuals = new List<HtmlRenderVisual> { CreatePageBackground(width, height) };
         OfficeColor? pageBackgroundColor = pageGeometry?.BackgroundColor;
         double backgroundInset = pageGeometry?.PrintProduction?.MarkArea ?? 0D;
@@ -1000,22 +1001,30 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 int.MinValue + 1,
                 source: "@page background"));
         }
+        visuals.AddRange(CreateRootBackground(backgroundInset, backgroundInset, backgroundWidth, backgroundHeight,
+            int.MinValue + (paintsPageBackground ? 2 : 1)));
+        return visuals;
+    }
+
+    /// <summary>Paints the background that the document root spreads over its canvas.</summary>
+    private List<HtmlRenderVisual> CreateRootBackground(double x, double y, double width, double height, int firstPaintOrder) {
+        var visuals = new List<HtmlRenderVisual>();
         if (_surfaceRootElement == null || _surfaceRootStyle == null || !_surfaceRootStyle.PaintVisible || _surfaceRootStyle.Display == "none") return visuals;
 
         var rootBackground = new List<HtmlRenderVisual>();
         AddBoxBackground(
             rootBackground,
             _surfaceRootStyle,
-            backgroundInset,
-            backgroundInset,
-            backgroundWidth,
-            backgroundHeight,
+            x,
+            y,
+            width,
+            height,
             default,
             _surfaceRootElement,
             HtmlRenderStyleResolver.DescribeSource(_surfaceRootElement),
             "render-root-background");
         for (int index = 0; index < rootBackground.Count; index++) {
-            visuals.Add(rootBackground[index].Translate(0D, 0D, int.MinValue + (paintsPageBackground ? 2 : 1) + index));
+            visuals.Add(rootBackground[index].Translate(0D, 0D, firstPaintOrder + index));
         }
 
         return visuals;
@@ -1048,6 +1057,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         ref HtmlCssPageGeometry geometry,
         string? pageName) {
         if (target != HtmlPageBreakTarget.Left && target != HtmlPageBreakTarget.Right) return;
+        // The host decides which side its pages are on.
+        if (_options.FlowPlacement != null) return;
         int nextPageNumber = pages.Count + 1 + _options.PageNumberOffset;
         bool nextIsRight = nextPageNumber % 2 != 0;
         bool targetIsRight = target == HtmlPageBreakTarget.Right;

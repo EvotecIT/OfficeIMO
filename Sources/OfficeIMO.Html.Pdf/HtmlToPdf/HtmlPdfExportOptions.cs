@@ -164,6 +164,8 @@ public sealed class HtmlPdfExportOptions : HtmlRenderOptions, IHtmlPrintRenderOp
         if (_maxOutlinedTextPathCommands <= 0) {
             throw new ArgumentOutOfRangeException(nameof(MaxOutlinedTextPathCommands), "MaxOutlinedTextPathCommands must be positive.");
         }
+        // Content placed in a document works with that document's own settings.
+        if (FlowPlacement != null) return;
         if (PdfOptions.HasExplicitPageSize || PdfOptions.HasExplicitMargins) {
             throw new ArgumentException("HTML-to-PDF pages use the PageSize and Margins of the HTML options; PdfOptions page size and margins are not supported.", nameof(PdfOptions));
         }

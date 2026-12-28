@@ -39,7 +39,7 @@ public sealed partial class PdfPageCanvas {
         AddOutline(title, level, y.ToPoints(), state, documentOrder: null);
 
     /// <summary>Adds an adapter-owned outline entry whose logical order may differ from its destination-page order.</summary>
-    internal PdfPageCanvas Outline(string title, int level, double y, PdfOutlineState state, int documentOrder, string? structureElementKey = null) {
+    internal PdfPageCanvas Outline(string title, int level, double y, PdfOutlineState state, int? documentOrder, string? structureElementKey = null) {
         if (documentOrder < 0) {
             throw new ArgumentOutOfRangeException(nameof(documentOrder), "Canvas outline document order cannot be negative.");
         }

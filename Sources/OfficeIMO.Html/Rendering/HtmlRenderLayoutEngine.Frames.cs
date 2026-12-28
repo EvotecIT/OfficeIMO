@@ -169,11 +169,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<HtmlRenderVisual> content = ReplaceDescendantFormFieldsForPaintEffect(
             rendered.Pages.SelectMany(page => page.Scene).ToArray(),
             "iframe-content");
-        return frameFonts.ChangesNames ? RenameFrameFonts(content, frameFonts) : content;
+        return frameFonts.ChangesNames ? RenameFrameFonts(content, frameFonts, _cancellationToken) : content;
     }
 
-    private IReadOnlyList<HtmlRenderVisual> RenameFrameFonts(IReadOnlyList<HtmlRenderVisual> visuals, HtmlRenderFrameFonts fonts) {
-        CheckCancellation();
+    private static IReadOnlyList<HtmlRenderVisual> RenameFrameFonts(IReadOnlyList<HtmlRenderVisual> visuals, HtmlRenderFrameFonts fonts,
+        CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
         var renamed = new HtmlRenderVisual[visuals.Count];
         bool changed = false;
         for (int index = 0; index < renamed.Length; index++) {
@@ -183,12 +184,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 string family = fonts.RenameRequest(text.Font.FamilyName);
                 if (!string.Equals(family, text.Font.FamilyName, StringComparison.Ordinal)) renamed[index] = text.WithFontFamily(family);
             } else if (visual is HtmlRenderDrawing drawing) {
-                renamed[index] = fonts.Rename(drawing, _cancellationToken);
+                renamed[index] = fonts.Rename(drawing, cancellationToken);
             } else if (GetGroupChildren(visual) is { } children) {
-                IReadOnlyList<HtmlRenderVisual> renamedChildren = RenameFrameFonts(children, fonts);
+                IReadOnlyList<HtmlRenderVisual> renamedChildren = RenameFrameFonts(children, fonts, cancellationToken);
                 if (!ReferenceEquals(renamedChildren, children)) renamed[index] = CloneGroupWithChildren(visual, renamedChildren);
                 if (renamed[index] is HtmlRenderEffectGroup { Effects: { Mask: { } mask } effects } group
-                    && RenameFrameFonts(mask, fonts) is { } renamedMask && !ReferenceEquals(renamedMask, mask)) {
+                    && RenameFrameFonts(mask, fonts, cancellationToken) is { } renamedMask && !ReferenceEquals(renamedMask, mask)) {
                     renamed[index] = group.CopyStackingContextTo(new HtmlRenderEffectGroup(group.X, group.Y, group.Width, group.Height, group.Transform,
                         group.Opacity, renamedChildren, group.PaintOrder, group.Source, group.LayoutY, effects with { Mask = renamedMask }).WithTransformedBox(group.TransformedBox));
                 }

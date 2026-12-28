@@ -222,6 +222,7 @@ public static class HtmlRenderEngine {
             operationBudget: operationBudget,
             cancellationToken: cancellationToken, fontUsage: fontUsage), diagnostics, document, resolved, limits,
             current => fontFaces.LoadAdditionalStyles(document, current, pageRules, cancellationToken));
+        if (resolved.FlowPlacement != null) rendered = HtmlRenderLayoutEngine.NameDeclaredFonts(rendered, fontUsage, cancellationToken);
         return CompleteRender(rendered.WithSourceAccessibilityEvidence(imagesMissingNames), resolved);
     }
 

@@ -27,6 +27,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ? ResolveTransformedContainingBlock(container, parentStyle)
             : null;
         if (authoredFixed && fixedContainingBlock == null) {
+            if (_options.FlowPlacement != null) {
+                ReportOmittedFromFlowPlacement(element, HtmlRenderDiagnosticCodes.PositioningModeUnsupported, "Fixed-position content");
+                return;
+            }
             _fixedPositionedElements.Add(new PositionedElementRequest(
                 element,
                 container,
@@ -262,7 +266,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double contentHeight) {
         if (includeRoot) {
             for (int index = 0; index < _rootPositionedElements.Count; index++) {
-                _rootPositionedElements[index].Resolve(this, contentWidth, contentHeight);
+                _rootPositionedElements[index].Resolve(this, contentWidth,
+                    Math.Max(1D, contentHeight - (_options.FlowPlacement?.StartOffset ?? 0D)));
             }
         }
         for (int index = 0; index < _fixedPositionedElements.Count; index++) {
@@ -301,12 +306,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double contentHeight) {
         var placements = new List<PositionedRequestPlacement>();
         if (includeRoot) {
+            double startOffset = _options.FlowPlacement?.StartOffset ?? 0D;
             placements.AddRange(_rootPositionedElements.Select(request => new PositionedRequestPlacement(
                 request,
                 contentWidth,
-                contentHeight,
+                Math.Max(1D, contentHeight - startOffset),
                 ActiveMargins.Left,
-                ActiveMargins.Top)));
+                ActiveMargins.Top + startOffset)));
         }
         placements.AddRange(_fixedPositionedElements.Select(request =>
             CreateFixedPositionedPlacement(request, surfaceWidth, surfaceHeight)));

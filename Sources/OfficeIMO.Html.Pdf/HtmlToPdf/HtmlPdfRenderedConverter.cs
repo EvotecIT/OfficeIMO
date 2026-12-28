@@ -5,7 +5,7 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Html.Pdf;
 
 internal static partial class HtmlPdfRenderedConverter {
-    private const double PointsPerCssPixel = 72D / HtmlRenderOptions.CssPixelsPerInch;
+    internal const double PointsPerCssPixel = 72D / HtmlRenderOptions.CssPixelsPerInch;
     private const int MaximumSystemFontFamilyCandidates = 512;
     private const int MaximumLoadedSystemFontFamilies = 32;
     private const int MaximumCssFontFamilyCandidates = 32;
@@ -342,7 +342,7 @@ internal static partial class HtmlPdfRenderedConverter {
         var reservedFontSlots = new HashSet<PdfCore.PdfStandardFont>();
         if (configuredFontFamily != null) reservedFontSlots.Add(PdfCore.PdfStandardFont.Helvetica);
         RegisteredWebFonts webFonts = RegisterWebFonts(
-            pdf,
+            pdf.Options,
             rendered,
             diagnostics,
             options.MaxOutlinedTextCharactersPerRun,
@@ -359,12 +359,12 @@ internal static partial class HtmlPdfRenderedConverter {
         PdfCore.PdfTextFallbackFeatures activeTextFallbacks = ResolveTextFallbackFeatures(rendered, options.TextFallbacks);
         if (options.ResourcePolicy.AllowSystemFontEmbedding) {
             if (options.ResourcePolicy.AllowDocumentFontEmbedding) {
-                RegisterUsedSystemFontFamilies(pdf, rendered, activeWebFontFamilies,
+                RegisterUsedSystemFontFamilies(pdf.Options, rendered, activeWebFontFamilies,
                     reservedFontSlots, cancellationToken);
             } else if ((activeTextFallbacks != PdfCore.PdfTextFallbackFeatures.None
                     || options.LibrarySelectedDefaultFontFamily != null) && configuredFontFamily == null) {
                 RegisterLibrarySelectedDefaultSystemFontFamily(
-                    pdf,
+                    pdf.Options,
                     rendered,
                     activeWebFontFamilies,
                     reservedFontSlots,
