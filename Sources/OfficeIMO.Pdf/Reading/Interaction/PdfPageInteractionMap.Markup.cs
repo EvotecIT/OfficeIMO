@@ -4,15 +4,22 @@ public sealed partial class PdfPageInteractionMap {
     // Text-markup annotations commonly cover an OCR text layer, so painted-invisible OCR text counts as covered text.
     private static readonly PdfPageInteractionOptions MarkupTextOptions = new PdfPageInteractionOptions { IncludeTextRenderingMode3 = true };
 
-    /// <summary>Builds the selectable text elements of a page, in extraction order, for text-markup coverage.</summary>
+    /// <summary>Builds the text elements that the page's text-markup annotations cover, in extraction order.</summary>
     /// <remarks>Runs whose font encoding cannot be mapped to Unicode are left out rather than failing the page, so
     /// covered text degrades to the decodable runs, as inspection recovery does for the logical read.</remarks>
-    internal static IReadOnlyList<PdfPageInteractionRegion> CreateMarkupTextRegions(PdfReadPage page, CancellationToken cancellationToken) {
+    internal static IReadOnlyList<PdfPageInteractionRegion> CreateMarkupTextRegions(
+        PdfReadPage page, IReadOnlyList<PdfAnnotation> annotations, CancellationToken cancellationToken) {
+        var quads = new List<PdfSelectionQuad>();
+        foreach (PdfAnnotation annotation in annotations) {
+            if (annotation.IsTextMarkup) quads.AddRange(GetMarkupQuads(page, annotation));
+        }
+        if (quads.Count == 0) return Array.Empty<PdfPageInteractionRegion>();
         (double Width, double Height) size = page.GetInteractionPageSize();
         IReadOnlyList<PdfTextSpan> spans = page.GetInteractionTextSpans(int.MaxValue, int.MaxValue, cancellationToken,
             onUnmappableText: static (_, _) => { });
         var regions = new List<PdfPageInteractionRegion>();
-        AddTextRegions(page, size.Width, size.Height, MarkupTextOptions, regions, static _ => null, spans, cancellationToken);
+        AddTextRegions(page, size.Width, size.Height, MarkupTextOptions, regions, static _ => null, spans,
+            glyph => IsCovered(glyph, quads), cancellationToken);
         return regions.AsReadOnly();
     }
 
@@ -25,18 +32,19 @@ public sealed partial class PdfPageInteractionMap {
         var selected = new List<PdfPageInteractionRegion>();
         for (int i = 0; i < textRegions.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
-            PdfSelectionQuad glyph = textRegions[i].Quad;
-            double x = (glyph.TopLeft.X + glyph.TopRight.X + glyph.BottomRight.X + glyph.BottomLeft.X) / 4D;
-            double y = (glyph.TopLeft.Y + glyph.TopRight.Y + glyph.BottomRight.Y + glyph.BottomLeft.Y) / 4D;
-            for (int q = 0; q < quads.Count; q++) {
-                if (quads[q].Contains(x, y)) {
-                    selected.Add(textRegions[i]);
-                    break;
-                }
-            }
+            if (IsCovered(textRegions[i].Quad, quads)) selected.Add(textRegions[i]);
         }
 
         return JoinSelectedText(selected).Trim();
+    }
+
+    private static bool IsCovered(PdfSelectionQuad glyph, List<PdfSelectionQuad> quads) {
+        double x = (glyph.TopLeft.X + glyph.TopRight.X + glyph.BottomRight.X + glyph.BottomLeft.X) / 4D;
+        double y = (glyph.TopLeft.Y + glyph.TopRight.Y + glyph.BottomRight.Y + glyph.BottomLeft.Y) / 4D;
+        for (int q = 0; q < quads.Count; q++) {
+            if (quads[q].Contains(x, y)) return true;
+        }
+        return false;
     }
 
     private static List<PdfSelectionQuad> GetMarkupQuads(PdfReadPage page, PdfAnnotation annotation) {

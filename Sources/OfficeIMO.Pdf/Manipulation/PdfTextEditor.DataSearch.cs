@@ -50,7 +50,8 @@ internal static partial class PdfTextEditor {
             PdfReadPage page = document.Pages[pageNumber - 1];
             if ((options.Sources & PdfTextSearchSources.AnnotationText) != 0) {
                 IReadOnlyList<PdfPageInteractionRegion>? regions = null;
-                foreach (PdfAnnotation annotation in page.GetAnnotations(cancellationToken)) {
+                IReadOnlyList<PdfAnnotation> annotations = page.GetAnnotations(cancellationToken);
+                foreach (PdfAnnotation annotation in annotations) {
                     // A field's widget is covered by its value, and a pop-up only shows the note it belongs to.
                     if (annotation.Subtype is "Widget" or "Popup") continue;
                     IEnumerable<string> spellings = PdfDocumentDataText.GetAnnotationTexts(annotation);
@@ -59,7 +60,7 @@ internal static partial class PdfTextEditor {
                 }
 
                 IEnumerable<string> GetCoveredText(PdfAnnotation annotation) {
-                    regions ??= PdfPageInteractionMap.CreateMarkupTextRegions(page, cancellationToken);
+                    regions ??= PdfPageInteractionMap.CreateMarkupTextRegions(page, annotations, cancellationToken);
                     yield return PdfPageInteractionMap.GetMarkupText(page, regions, annotation, cancellationToken);
                 }
             }
