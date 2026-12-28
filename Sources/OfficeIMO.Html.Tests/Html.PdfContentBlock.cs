@@ -136,10 +136,12 @@ public sealed class HtmlPdfContentBlockTests {
 
     [Fact]
     public void ALossInTheActualPlaceIsLeftToTheSaveWhenTheHtmlRefusesLoss() {
+        const string Html = "<div style='width:500px;height:20px;background:red'></div>";
         var options = new HtmlPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail };
         PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content => content.Row(row => {
-            row.Column(PdfColumnWidth.Relative(1), left => left.Html("<div style='width:500px;height:20px;background:red'></div>", options));
-            row.Column(PdfColumnWidth.Relative(1), right => right.Paragraph("Right"));
+            // The same finding in HTML that permits loss doesn't hide the one that counts.
+            row.Column(PdfColumnWidth.Relative(1), left => left.Html(Html));
+            row.Column(PdfColumnWidth.Relative(1), right => right.Html(Html, options));
         })));
 
         Assert.ThrowsAny<OfficeConversionException>(() => document.ToBytes());

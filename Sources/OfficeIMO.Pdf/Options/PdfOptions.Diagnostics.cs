@@ -45,11 +45,11 @@ public sealed partial class PdfCreateOptions {
             OfficeDiagnosticSeverity.Information, OfficeConversionLossKind.None));
     }
 
-    /// <summary>Reports a finding about content that another engine laid out, once for each output.</summary>
+    /// <summary>Reports a finding about content that another engine laid out, once for each output and loss kind.</summary>
     internal void AddContentDiagnostic(PdfConversionWarning warning) {
         if (DiagnosticsReport == null) return;
         if (PdfLayoutDiagnosticBuffer.TryCapture(DiagnosticsReport, () => AddContentDiagnostic(warning))) return;
-        if (!PdfOutputDiagnosticScope.Admit("content|" + warning.Code + "|" + warning.Source + "|" + warning.Message, ref _reportedLayoutDiagnostics)) return;
+        if (!PdfOutputDiagnosticScope.Admit("content|" + warning.LossKind + "|" + warning.Code + "|" + warning.Source + "|" + warning.Message, ref _reportedLayoutDiagnostics)) return;
         DiagnosticsReport.Add(warning);
     }
 
