@@ -659,7 +659,8 @@ namespace OfficeIMO.Word {
                 for (OfficeXmlNode next = entry.ContentControl.NextSibling; next.Exists; next = next.NextSibling) {
                     if (!next.Is(W, "p")) continue;
                     OfficeXmlNode anchor = RestorationAnchor(targetForSourceParagraph(next), block: true);
-                    if (anchor.Exists && anchor.IsAttached && BlockContainer(anchor) is { } container && container.Is(W, "body")) {
+                    if (anchor.Exists && anchor.IsAttached && BlockContainer(anchor) is { } container &&
+                        (container.Is(W, "body") || container.Is(W, "hdr") || container.Is(W, "ftr"))) {
                         return InsertRedlineCopy(container, deletedControl, TopLevelChild(container, anchor));
                     }
                 }
@@ -870,6 +871,11 @@ namespace OfficeIMO.Word {
             WordPartView? mainPart = targetDocument.Main;
             if (mainPart == null) {
                 return default;
+            }
+
+            // The two documents can keep the same header or footer in parts of different names.
+            if (entry.LocationKind is WordFieldLocationKind.Header or WordFieldLocationKind.Footer) {
+                return RedlineStories.Active?.PairedRunningStory(RootElement(entry.ContentControl)) ?? default;
             }
 
             foreach (WordFieldInventory.NodeFieldRoot root in WordFieldInventory.EnumerateFieldRoots(mainPart)) {

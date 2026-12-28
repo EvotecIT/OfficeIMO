@@ -6,15 +6,27 @@ namespace OfficeIMO.Word {
     // pictures, so this one runs last and compares what the redline shows once every change is rejected with the source.
     public static partial class WordDocumentComparer {
         /// <summary>
-        /// Tracks the body's shapes as Word's compare does: one only the target has is inserted, and one only the source
-        /// has is a deleted copy in the paragraph that stands for the one it was in.
+        /// Tracks shapes as Word's compare does, in the body and in each header and footer the comparison paired: one only
+        /// the target has is inserted, and one only the source has is a deleted copy in the paragraph that stands for the
+        /// one it was in.
         /// </summary>
         private static void TrackShapes(WordPackageView source, WordPackageView target, WordComparisonOptions options,
             HashSet<OfficeXmlNode> targetOwnRemovals, Dictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphCopies,
-            Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) {
+            Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph, RedlineStories stories) {
             if (!TracksShapes(options) || source.Main is not { } sourceMain || target.Main is not { } targetMain) return;
-            List<OfficeXmlNode> originals = GetRedlineShapes(BodyOf(sourceMain));
-            List<OfficeXmlNode> rejected = GetRedlineShapes(BodyOf(targetMain))
+            TrackShapes(sourceMain, BodyOf(sourceMain), new RedlineImageContainer(0, BodyPartKey, targetMain, BodyOf(targetMain), BodyPartOrderBase),
+                target, options, targetOwnRemovals, deletedParagraphCopies, targetForSourceParagraph);
+            foreach ((string key, WordPartView sourcePart, OfficeXmlNode sourceRoot, WordPartView targetPart, OfficeXmlNode targetRoot) in stories.PairedRunningStories()) {
+                TrackShapes(sourcePart, sourceRoot, new RedlineImageContainer(0, key, targetPart, targetRoot, HeaderPartOrderBase),
+                    target, options, targetOwnRemovals, deletedParagraphCopies, targetForSourceParagraph);
+            }
+        }
+
+        private static void TrackShapes(WordPartView sourcePart, OfficeXmlNode sourceRoot, RedlineImageContainer container, WordPackageView target,
+            WordComparisonOptions options, HashSet<OfficeXmlNode> targetOwnRemovals, Dictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphCopies,
+            Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph) {
+            List<OfficeXmlNode> originals = GetRedlineShapes(sourceRoot);
+            List<OfficeXmlNode> rejected = GetRedlineShapes(container.Container)
                 .Where(shape => RedlineImageEntry.SurvivesRejection(shape) && !IsInOwnRemoval(shape)).ToList();
             if (originals.Count == 0 && rejected.Count == 0) return;
 
@@ -35,13 +47,12 @@ namespace OfficeIMO.Word {
                 run.Tree!.MoveWithLeadingMarkup(run.Node, inserted.Node, OfficeXmlTree.NoNode);
             }
 
-            var container = new RedlineImageContainer(0, BodyPartKey, targetMain, BodyOf(targetMain), BodyPartOrderBase);
             var placed = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
             foreach (OfficeXmlNode shape in originals) {
                 OfficeXmlNode refilled = RefilledParagraph(AncestorW(shape, "p"), out bool inRemovedControl);
                 if (restored.Contains(shape) || !TryGetBoxCopies(shape, inRemovedControl, deletedParagraphCopies, targetForSourceParagraph, out List<OfficeXmlNode> boxCopies)) continue;
-                var entry = new RedlineImageEntry(0, 0, BodyPartKey, 0, sourceMain, BodyOf(sourceMain), shape.Parent, shape);
-                OfficeXmlNode run = CloneImageRunForPart(container.Container, entry, targetMain, target);
+                var entry = new RedlineImageEntry(0, 0, container.PartKey, 0, sourcePart, sourceRoot, shape.Parent, shape);
+                OfficeXmlNode run = CloneImageRunForPart(container.Container, entry, container.Part, target);
                 if (run.IsNone) continue;
                 // Without a paragraph of its own in the redline, the box stands where its text was.
                 OfficeXmlNode paragraph = inRemovedControl ? refilled : targetForSourceParagraph(AncestorW(shape, "p"));
@@ -54,7 +65,9 @@ namespace OfficeIMO.Word {
                 foreach (OfficeXmlNode marker in run.DescendantElements(excludeUnknownContent: false).Where(IsBoxMarker).ToList()) marker.Remove();
                 OfficeXmlNode deleted = WrapRunAsDeleted(container.Container, run, options);
                 if (!paragraph.Exists || !RedlineImageEntry.SurvivesRejection(paragraph) || IsInTextOnlyContentControl(paragraph)) {
-                    TryInsertDeletedImageAtSourceParagraphGap(entry, container, deleted, placed, options);
+                    if (!TryInsertInOwnDeletedParagraph(target, entry, deleted, targetForSourceParagraph, deletedParagraphCopies, options)) {
+                        TryInsertDeletedImageAtSourceParagraphGap(entry, container, deleted, placed, options);
+                    }
                 } else if (HasTextBeforeImage(entry)) {
                     paragraph.Append(deleted);
                 } else if (placed.TryGetValue(paragraph, out OfficeXmlNode previous) && previous.IsAttached) {

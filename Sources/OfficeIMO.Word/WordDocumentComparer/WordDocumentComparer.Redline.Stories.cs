@@ -311,6 +311,22 @@ namespace OfficeIMO.Word {
                 }
             }
 
+            /// <summary>The headers and footers the comparison read together, as long as the redline still has the target's part.</summary>
+            internal IEnumerable<(string Key, WordPartView SourcePart, OfficeXmlNode SourceRoot, WordPartView TargetPart, OfficeXmlNode TargetRoot)> PairedRunningStories() {
+                foreach (KeyValuePair<RunningStoryKind, (RunningStoryKeys Source, RunningStoryKeys Target)> kind in _keys) {
+                    foreach (KeyValuePair<string, WordPartView> read in kind.Value.Source.KeyedParts) {
+                        if (!kind.Value.Target.KeyedParts.TryGetValue(read.Key, out WordPartView? targetPart)) continue;
+                        OfficeXmlNode sourceRoot = read.Value.RootNamed(W, kind.Key.RootName);
+                        OfficeXmlNode targetRoot = targetPart.RootNamed(W, kind.Key.RootName);
+                        if (sourceRoot.Exists && targetRoot.Exists && targetRoot.IsAttached) yield return (read.Key, read.Value, sourceRoot, targetPart, targetRoot);
+                    }
+                }
+            }
+
+            /// <summary>The target's header or footer the comparison read together with the source's <paramref name="sourceRoot"/>.</summary>
+            internal OfficeXmlNode PairedRunningStory(OfficeXmlNode sourceRoot) =>
+                PairedRunningStories().FirstOrDefault(story => story.SourceRoot == sourceRoot).TargetRoot;
+
             /// <summary>
             /// Places a deleted image separately only if its containing block did not restore it.
             /// </summary>

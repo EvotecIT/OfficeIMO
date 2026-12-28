@@ -135,6 +135,113 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Theory]
+        [InlineData("Closing words")]
+        [InlineData(null)]
+        public void CompareKeepsTheParagraphOfARemovedPicture(string? closing) {
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_object_picture_");
+            string sourcePath = prefix + "source.docx", targetPath = prefix + "target.docx", output = prefix + "output.docx";
+            Write(sourcePath, pictured: true);
+            Write(targetPath, pictured: false);
+            WordDocumentComparer.Compare(sourcePath, targetPath, output);
+
+            Assert.Equal(Paragraphs(targetPath), Paragraphs(ResolveRedline(output, output, accept: true)));
+            Assert.Equal(Paragraphs(sourcePath), Paragraphs(ResolveRedline(output, output, accept: false)));
+
+            void Write(string path, bool pictured) {
+                using WordDocument document = WordDocument.Create(path);
+                document.AddParagraph("Opening words");
+                if (pictured) document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+                if (closing != null) document.AddParagraph(closing);
+                document.Save();
+            }
+
+            static string Paragraphs(string path) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+                return string.Join("|", package.MainDocumentPart!.Document.Body!.Elements<Paragraph>()
+                    .Select(paragraph => paragraph.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any() ? "picture" : paragraph.InnerText));
+            }
+        }
+
+        [Fact]
+        public void CompareTracksHeaderAndFooterContentKeptInPartsOfOtherNames() {
+            const string control = "<w:sdt><w:sdtPr><w:id w:val=\"51\"/></w:sdtPr><w:sdtContent><w:p><w:r><w:t>Page one</w:t></w:r></w:p></w:sdtContent></w:sdt>";
+            const string shape = "<w:p><w:r><w:pict><v:rect id=\"line\" style=\"width:100pt;height:2pt\"/></w:pict></w:r></w:p>";
+            string prefix = Path.Combine(_directoryWithFiles, "compare_redline_object_stories_");
+            string sourcePath = prefix + "source.docx", targetPath = prefix + "target.docx", output = prefix + "output.docx";
+            Write(sourcePath, "<w:p/>", control + "<w:p/>", footerFirst: false);
+            Write(targetPath, shape, "<w:p/>", footerFirst: true);
+            WordDocumentComparer.Compare(sourcePath, targetPath, output);
+
+            Assert.Equal(("|1", ""), Stories(ResolveRedline(output, output, accept: true)));
+            Assert.Equal(("|0", "Page one"), Stories(ResolveRedline(output, output, accept: false)));
+
+            static void Write(string path, string header, string footer, bool footerFirst) {
+                using WordprocessingDocument package = WordprocessingDocument.Create(path, WordprocessingDocumentType.Document);
+                MainDocumentPart main = package.AddMainDocumentPart();
+                const string names = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:v=\"urn:schemas-microsoft-com:vml\"";
+                if (footerFirst) main.AddNewPart<FooterPart>().Footer = new Footer($"<w:ftr {names}><w:p><w:r><w:t>First page</w:t></w:r></w:p></w:ftr>");
+                FooterPart footerPart = main.AddNewPart<FooterPart>();
+                footerPart.Footer = new Footer($"<w:ftr {names}>{footer}</w:ftr>");
+                HeaderPart headerPart = main.AddNewPart<HeaderPart>();
+                headerPart.Header = new Header($"<w:hdr {names}>{header}</w:hdr>");
+                main.Document = new Document(new Body(new Paragraph(new Run(new Text("Body text"))), new SectionProperties(
+                    new HeaderReference { Type = HeaderFooterValues.Default, Id = main.GetIdOfPart(headerPart) },
+                    new FooterReference { Type = HeaderFooterValues.Default, Id = main.GetIdOfPart(footerPart) })));
+            }
+
+            static (string Header, string Footer) Stories(string path) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+                MainDocumentPart main = package.MainDocumentPart!;
+                SectionProperties section = main.Document.Descendants<SectionProperties>().Single();
+                Header header = ((HeaderPart)main.GetPartById(section.Elements<HeaderReference>().Single().Id!.Value!)).Header!;
+                Footer footer = ((FooterPart)main.GetPartById(section.Elements<FooterReference>().Single().Id!.Value!)).Footer!;
+                return ($"{header.InnerText}|{header.Descendants<DocumentFormat.OpenXml.Vml.Rectangle>().Count()}", footer.InnerText);
+            }
+        }
+
+        // Each story lists its paragraphs, blank ones too, with # for a table.
+        [Theory]
+        [InlineData("One day|Two days", "One day||Two days")]
+        [InlineData("Quarterly results||||#|", "Quarterly results||#|")]
+        [InlineData("Alpha beta gamma||Second original line|Third original line|Last original line", "New opening text|Other words entirely|Budget plan|Closing remark")]
+        [InlineData("The world is big|", "Text||Quite different")]
+        [InlineData("|Dickens wrote this line", "Achensee|Bergbahn|Wanderweg am See|Zuletzt")]
+        public void CompareRestoresBlankParagraphsAroundReplacedText(string source, string target) {
+            string output = CompareObjectBodies(Body(source), Body(target), "blanks", out string sourcePath, out string targetPath);
+
+            Assert.Equal(BodyLines(targetPath, out _), BodyLines(ResolveRedline(output, output, accept: true), out _));
+            Assert.Equal(BodyLines(sourcePath, out _), BodyLines(ResolveRedline(output, output, accept: false), out _));
+
+            static string Body(string lines) => string.Concat(lines.Split('|').Select(line => line == "#"
+                ? "<w:tbl><w:tblPr/><w:tblGrid><w:gridCol/></w:tblGrid><w:tr><w:tc><w:tcPr/><w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
+                : line.Length == 0 ? "<w:p/>" : $"<w:p><w:r><w:t>{line}</w:t></w:r></w:p>"));
+        }
+
+        [Fact]
+        public void CompareKeepsAPageNumberBesideChangedBlanks() {
+            static string Line(string number, string after) => "<w:p><w:r><w:t>Page </w:t></w:r><w:fldSimple w:instr=\"PAGE\"><w:r><w:t xml:space=\"preserve\">" + number +
+                "</w:t></w:r></w:fldSimple><w:r><w:t xml:space=\"preserve\">" + after + "</w:t></w:r></w:p>";
+            string output = CompareObjectBodies(Line("1", " of ten"), Line("1   ", "of ten"), "number", out string sourcePath, out string targetPath);
+
+            Assert.Equal(FieldResult(targetPath), FieldResult(ResolveRedline(output, output, accept: true)));
+            Assert.Equal(FieldResult(sourcePath), FieldResult(ResolveRedline(output, output, accept: false)));
+
+            static string FieldResult(string path) {
+                using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+                return package.MainDocumentPart!.Document.Body!.InnerText.Replace("PAGE", string.Empty);
+            }
+        }
+
+        [Fact]
+        public void CompareRemovesARejectedTableWithABookmarkAroundItsRows() {
+            const string table = "<w:tbl><w:tblPr/><w:tblGrid><w:gridCol/></w:tblGrid><w:bookmarkStart w:id=\"7\" w:name=\"cells\"/><w:tr><w:tc><w:tcPr/><w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr><w:bookmarkEnd w:id=\"7\"/></w:tbl>";
+            string output = CompareObjectBodies("<w:p><w:r><w:t>Text</w:t></w:r></w:p><w:p/>", "<w:p><w:r><w:t>Text</w:t></w:r></w:p>" + table + "<w:p/>", "table", out _, out _);
+
+            using WordprocessingDocument package = WordprocessingDocument.Open(ResolveRedline(output, output, accept: false), false);
+            Assert.Empty(package.MainDocumentPart!.Document.Descendants<Table>());
+        }
+
         private string CompareObjectBodies(string source, string target, string name, out string sourcePath, out string targetPath) {
             string prefix = Path.Combine(_directoryWithFiles, $"compare_redline_object_{name}_");
             Write(sourcePath = prefix + "source.docx", source);

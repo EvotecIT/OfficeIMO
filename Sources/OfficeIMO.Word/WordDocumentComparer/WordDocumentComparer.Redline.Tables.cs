@@ -75,6 +75,8 @@ namespace OfficeIMO.Word {
                         TrackInsertedRows(TableRows(table), options);
                     } else {
                         RewriteTableWithTrackedText(table, trackInserted: true, options);
+                        // The rows are marked too, so rejecting removes the table rather than leaving it empty.
+                        foreach (OfficeXmlNode row in TableRows(table)) MarkRowRevision(row, "ins", options);
                     }
                     RemoveEmptyWordColorAttributes(table);
                 } else {

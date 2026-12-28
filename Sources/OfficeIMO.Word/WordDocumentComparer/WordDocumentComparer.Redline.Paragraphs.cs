@@ -52,7 +52,7 @@ namespace OfficeIMO.Word {
             // Read before any paragraph is rewritten, so where a deleted paragraph goes doesn't depend on the order of the findings.
             DeletedParagraphPlaces? deletedParagraphPlaces = result.Findings.Any(finding =>
                 finding.Scope == WordComparisonScope.Paragraph && finding.ChangeKind == WordComparisonChangeKind.Deleted) ||
-                unrelated.Count > 0 || sourceParagraphs.Any(IsEmptyBodyParagraph)
+                unrelated.Count > 0 || sourceParagraphs.Any(IsEmptyBodyParagraph) || targetParagraphs.Any(IsEmptyBodyParagraph)
                 ? new DeletedParagraphPlaces(sourceParagraphs, targetParagraphs, result, unrelated, PairedBodyTables(sourceDocument, targetDocument, result))
                 : null;
             IReadOnlyList<RedlineParagraphEntry> targetEntries = targetParagraphs;
@@ -1967,7 +1967,10 @@ namespace OfficeIMO.Word {
                         if (target == _targetCount - 1) continue;
                         if (!Anchored(index, target, -1) && !Anchored(index, target, 1)) dropped.Add(index);
                     }
-                    foreach (int index in dropped) _matchedTarget[index] = -1;
+                    foreach (int index in dropped) {
+                        sourceOfTarget[_matchedTarget[index]] = -1;
+                        _matchedTarget[index] = -1;
+                    }
 
                     // Stories that both end with an empty paragraph keep those two paired, as neither mark can be tracked.
                     // Removed paragraphs before it then go before the target's last paragraph instead of ending the story.

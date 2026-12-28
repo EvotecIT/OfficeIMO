@@ -299,7 +299,7 @@ namespace OfficeIMO.Word {
             stories.Write(TargetForSourceParagraph);
             AddStoryTrackedHyperlinks(stories, sourceHyperlinks, targetHyperlinkRoots, result, options, trackedHyperlinks);
             WriteChangedLinksAsFields(target);
-            TrackShapes(source, target, options, targetOwnRemovals, deletedParagraphCopies, TargetForSourceParagraph);
+            TrackShapes(source, target, options, targetOwnRemovals, deletedParagraphCopies, TargetForSourceParagraph, stories);
             AddReportOnlyFindingsLimitation(result, trackedHyperlinks, options);
             FinishCarryingComments(target);
             RemoveUnpairedCarriedBookmarks(target.Main, options, TargetForSourceParagraph);
@@ -317,6 +317,9 @@ namespace OfficeIMO.Word {
                 ReleaseLooseMerges(container);
                 TrackAddedPictureParagraphs(container, options);
                 KeepEditedStoryEnd(container, mergedParagraphs, options);
+                JoinNewTextWithRemovedParagraphs(container, mergedParagraphs);
+                string partKey = targetParagraphs.First(entry => entry.Container == container).PartKey;
+                TrackAddedStoryEnd(container, sourceParagraphs.LastOrDefault(entry => entry.PartKey == partKey)?.Paragraph ?? default, options);
                 OrderReplacedParagraphs(container, options);
             }
             var editedStyleIds = new HashSet<string>(target.Main is { } main ? StyleIds(StylesOf(main)) : Array.Empty<string>(), StringComparer.Ordinal);

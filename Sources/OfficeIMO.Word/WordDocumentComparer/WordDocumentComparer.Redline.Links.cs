@@ -187,7 +187,7 @@ namespace OfficeIMO.Word {
                 if (Spans.Count == 0) return;
                 for (int index = 0; index < keys.Length; index++) {
                     if (_tokenSpans[index] < 0) continue;
-                    if (Tokens[index].Text != null && Spans[_tokenSpans[index]].IsPageNumber) keys[index] = "pageNumber";
+                    if (!string.IsNullOrWhiteSpace(Tokens[index].Text) && Spans[_tokenSpans[index]].IsPageNumber) keys[index] = "pageNumber";
                     keys[index] += SpanKeySeparator + Spans[_tokenSpans[index]].KeySuffix;
                 }
             }
