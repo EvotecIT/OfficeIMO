@@ -224,7 +224,8 @@ internal static partial class PdfWriter {
         PaintGrid? grid = PaintGrid.For(options);
         foreach (TextRule rule in rules) {
             AppendArtifactBegin(sb, artifact);
-            AppendPageTextDecorationLine(sb, grid?.SnapX(rule.X1) ?? rule.X1, grid?.SnapX(rule.X2) ?? rule.X2, rule.Y, rule.Thickness, rule.Color, rule.Style);
+            (double center, double thickness) = grid?.SnapRule(rule.Y, rule.Thickness) ?? (rule.Y, rule.Thickness);
+            AppendPageTextDecorationLine(sb, grid?.SnapX(rule.X1) ?? rule.X1, grid?.SnapX(rule.X2) ?? rule.X2, center, thickness, rule.Color, rule.Style);
             AppendArtifactEnd(sb, artifact);
         }
     }

@@ -26,6 +26,12 @@ internal static partial class PdfWriter {
 
         internal double SnapX(double x) => X(Column(x));
 
+        /// <summary>Writes both edges of a rule under or through text on rows. It keeps its distance to the baseline, which is on one already.</summary>
+        internal (double Center, double Thickness) SnapRule(double center, double thickness) {
+            double row = Placement.GetWrittenGridLine(center + thickness / 2D, PageHeight), top = Y(row), bottom = Y(row + Steps(thickness));
+            return ((top + bottom) / 2D, top - bottom);
+        }
+
         /// <summary>Moves a filled area's edges onto the grid.</summary>
         internal void Align(ref double x, ref double y, ref double width, ref double height) {
             double left = SnapX(x), bottom = Y(Row(y));

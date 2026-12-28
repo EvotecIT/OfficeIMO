@@ -1057,18 +1057,19 @@ internal static partial class PdfWriter {
                     ? ReplaceInlineEffectGroupTokens(ReplaceInlineImageDrawTokens(layout.ReadContent(overlayHandle), page.Images),
                         page.EffectGroups, page.EffectGroups.Count, effectIndexes)
                     : null;
+                if (overlayContent != null) {
+                    if (contentStr.Length > 0 && contentStr[contentStr.Length - 1] != '\n') contentStr += "\n";
+                    contentStr += overlayContent;
+                }
                 if (page.ContentTransform is { } contentTransform) {
-                    // The page's own content is scaled into place; the overlay is drawn at paper size over it.
-                    var scaled = new StringBuilder(contentStr.Length + 64 + (overlayContent?.Length ?? 0));
+                    // The page and the overlay drawn over it are scaled into place together.
+                    var scaled = new StringBuilder(contentStr.Length + 64);
                     ContentStreamBuilder.AppendGraphicsSave(scaled);
                     ContentStreamBuilder.AppendGraphicsTransform(scaled, contentTransform);
                     scaled.Append(contentStr);
                     if (contentStr.Length > 0 && contentStr[contentStr.Length - 1] != '\n') scaled.Append('\n');
                     ContentStreamBuilder.AppendGraphicsRestore(scaled);
-                    if (overlayContent != null) scaled.Append(overlayContent);
                     contentStr = scaled.ToString();
-                } else if (overlayContent != null) {
-                    contentStr += overlayContent;
                 }
                 if (flattenVisualAnnotations) {
                     contentStr += BuildFlattenedVisualAnnotationContent(
