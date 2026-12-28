@@ -40,13 +40,38 @@ public sealed class PowerPointSlideAppearanceTests {
     [InlineData(12, "compound line")]
     [InlineData(17, "'reflection'")]
     [InlineData(19, "bevel")]
-    [InlineData(20, "outline, gradient, shadow")]
+    [InlineData(20, "gradient, pattern or picture")]
     [InlineData(20, "curved or stretched")]
     [InlineData(22, "'duotone'")]
     public void WhatStaysApproximatedIsReported(int number, string part) {
         using PowerPointDocument presentation = PowerPointDocument.Load(Fixture);
         Assert.Single(presentation.Slides[number - 1].ToImage().Diagnostics, diagnostic => diagnostic.Message.IndexOf(part, StringComparison.Ordinal) >= 0
             && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+    }
+
+    [Fact]
+    public void LettersHaveTheirShadowGlowAndOutlineAndStayText() {
+        using PowerPointDocument presentation = PowerPointDocument.Load(Fixture);
+        foreach (int index in Enumerable.Range(0, presentation.Slides.Count).Where(index => index != 19).Reverse()) presentation.RemoveSlide(index);
+        byte[] pdf = presentation.ToPdf().ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+        foreach (byte[] png in new[] { presentation.Slides[0].ToImage().Bytes, PdfDocument.Load(new MemoryStream(pdf)).ToImages()[0].Bytes }) {
+            Assert.True(OfficePngReader.TryDecode(png, out OfficeRasterImage? raster));
+            Assert.True(Count(raster!, 60, color => color.R < 130 && Math.Abs(color.R - color.G) < 12 && Math.Abs(color.G - color.B) < 12) > 50, "shadow");
+            Assert.True(Count(raster!, 280, color => color.R > 240 && color.G is > 190 and < 230 && color.B < 140) > 50, "glow");
+            Assert.True(Count(raster!, 505, color => color.R > 170 && color.G < 60 && color.B < 60) > 50, "outline");
+        }
+        string text = PdfReadDocument.Open(pdf).ExtractText();
+        Assert.Equal(8, text.Split(new[] { "Large text" }, StringSplitOptions.None).Length - 1);
+
+        // Counts pixels in the box of one text, 180 points wide.
+        static int Count(OfficeRasterImage raster, int left, Func<OfficeColor, bool> matches) {
+            double scale = raster.Width / 960D;
+            int count = 0;
+            for (int y = (int)(130 * scale); y < 200 * scale; y++)
+                for (int x = (int)(left * scale); x < (left + 180) * scale; x++)
+                    if (matches(raster.GetPixel(x, y))) count++;
+            return count;
+        }
     }
 
     [Fact]

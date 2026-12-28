@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.Pdf"
+  ],
+  "description": "Slides in images and PDF show the outlines, shadows, inner shadows and glows of letters. The text can still be selected and searched. These effects were left out and reported before."
+}

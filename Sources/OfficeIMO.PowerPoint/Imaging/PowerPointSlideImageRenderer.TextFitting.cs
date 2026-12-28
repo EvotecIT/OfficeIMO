@@ -37,7 +37,8 @@ namespace OfficeIMO.PowerPoint {
         private static OfficeDrawing CreateFittedTextBoxDrawing(PowerPointTextBox textBox, double width, double height,
             List<OfficeDiagnostic> diagnostics, OfficeXmlNode colors,
             Func<string?, double, string?, OfficeFontStyle, double> measure, string? defaultFontFamily,
-            CancellationToken cancellationToken = default, double scaleX = 1D, double scaleY = 1D) {
+            CancellationToken cancellationToken = default, double scaleX = 1D, double scaleY = 1D, PowerPointShapePaintContext? context = null,
+            OfficeFontFaceCollection? fonts = null) {
             cancellationToken.ThrowIfCancellationRequested();
             if (string.IsNullOrEmpty(ResolvePowerPointDisplayText(textBox))) return new OfficeDrawing(width, height);
 
@@ -45,7 +46,7 @@ namespace OfficeIMO.PowerPoint {
             AddSmallCapsApproximationDiagnosticIfNeeded(textBox, diagnostics);
             AddWavyDoubleUnderlineApproximationDiagnosticIfNeeded(textBox, diagnostics);
             AddBaselineApproximationDiagnosticIfNeeded(textBox, diagnostics);
-            ReportTextEffects(textBox, diagnostics);
+            ReportTextWarp(textBox, diagnostics);
 
             double marginLeft = TextInset(textBox, "lIns", PowerPointTextDefaults.DefaultHorizontalInsetPoints);
             double marginRight = TextInset(textBox, "rIns", PowerPointTextDefaults.DefaultHorizontalInsetPoints);
@@ -150,9 +151,8 @@ namespace OfficeIMO.PowerPoint {
                     DescribeShape(textBox), OfficeConversionLossKind.Omission));
             }
 
-            var drawing = new OfficeDrawing(width, height);
             // Text that is too tall keeps its anchor, so centered text grows past both edges.
-            double currentY = marginTop + TextAnchor(textBox) switch {
+            double firstY = marginTop + TextAnchor(textBox) switch {
                 OfficeTextVerticalAlignment.Center => (textHeight - flowHeight) / 2D,
                 OfficeTextVerticalAlignment.Bottom => textHeight - flowHeight,
                 _ => 0D
@@ -160,34 +160,46 @@ namespace OfficeIMO.PowerPoint {
             double centerX = width / 2D, centerY = height / 2D;
             var frameTransform = new OfficeImageFrameTransform(textBox.Rotation ?? 0D, centerX, centerY,
                 textBox.HorizontalFlip == true != mirrored, textBox.VerticalFlip == true);
-            foreach (PowerPointParagraphDrawing paragraph in measured) {
-                cancellationToken.ThrowIfCancellationRequested();
-                currentY += paragraph.SpaceBefore;
-                if (paragraph.HasContent) {
-                    // Leading advances the next origin. It must not clip the current glyphs.
-                    double renderHeight = Math.Max(paragraph.Height, paragraph.PaintedHeight) + 0.01D;
-                    double renderWidth = (wrap ? Math.Max(textWidth, paragraph.MeasuredWidth) : textWidth) + 0.000001D;
-                    var content = new OfficeDrawing(renderWidth, renderHeight);
-                    if (paragraph.LineSpacing is OfficeLineSpacing lineSpacing) {
-                        // Keep the measured leading across every visual line.
-                        // Unwrapped text may overhang its authored alignment anchor.
-                        content.AddRichTextParagraphs(new[] { CreateRenderedParagraph(paragraph.RichRuns, paragraph.Label,
-                            paragraph.Alignment, lineSpacing, paragraph.Indent) },
-                            0D, 0D, renderWidth, renderHeight, wrapText: wrap);
-                    } else if (paragraph.RichRuns.Count > 0) {
-                        content.AddRichText(paragraph.RichRuns, 0D, 0D, renderWidth, renderHeight, paragraph.Alignment,
-                            paragraph.LineHeight, paragraphIndent: paragraph.Indent);
-                    } else {
-                        content.AddText(paragraph.Text, 0D, 0D, renderWidth, renderHeight, paragraph.Font,
-                            paragraph.Color, paragraph.Alignment, paragraph.LineHeight, wrapText: true, paragraphIndent: paragraph.Indent);
+            return AddTextPaint(LayOut, measured.SelectMany(paragraph => paragraph.RichRuns), textBox, width, height, frameTransform,
+                context ?? new PowerPointShapePaintContext(diagnostics, _ => null) { ScaleX = scaleX, ScaleY = scaleY, CancellationToken = cancellationToken });
+
+            // Places the text with other colors for its runs, or without the paint of its runs when they have none.
+            OfficeDrawing LayOut(Func<OfficeRichTextRun, OfficeColor?>? recolor, OfficeImageFrameTransform? transform) {
+                var drawing = new OfficeDrawing(width, height);
+                if (fonts != null) drawing.Fonts.AddRange(fonts);
+                double currentY = firstY;
+                foreach (PowerPointParagraphDrawing paragraph in measured) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    currentY += paragraph.SpaceBefore;
+                    if (paragraph.HasContent) {
+                        IReadOnlyList<OfficeRichTextRun> runs = recolor == null ? paragraph.RichRuns : paragraph.RichRuns.Select(run => WithTextColor(run, recolor(run))).ToList();
+                        OfficeTextParagraphLabel? label = recolor == null || paragraph.Label == null ? paragraph.Label
+                            : paragraph.Label.WithRun(WithTextColor(paragraph.Label.Run, recolor(paragraph.Label.Run)));
+                        // Leading advances the next origin. It must not clip the current glyphs.
+                        double renderHeight = Math.Max(paragraph.Height, paragraph.PaintedHeight) + 0.01D;
+                        double renderWidth = (wrap ? Math.Max(textWidth, paragraph.MeasuredWidth) : textWidth) + 0.000001D;
+                        var content = new OfficeDrawing(renderWidth, renderHeight);
+                        if (paragraph.LineSpacing is OfficeLineSpacing lineSpacing) {
+                            // Keep the measured leading across every visual line.
+                            // Unwrapped text may overhang its authored alignment anchor.
+                            content.AddRichTextParagraphs(new[] { CreateRenderedParagraph(runs, label,
+                                paragraph.Alignment, lineSpacing, paragraph.Indent) },
+                                0D, 0D, renderWidth, renderHeight, wrapText: wrap);
+                        } else if (paragraph.RichRuns.Count > 0) {
+                            content.AddRichText(runs, 0D, 0D, renderWidth, renderHeight, paragraph.Alignment,
+                                paragraph.LineHeight, paragraphIndent: paragraph.Indent);
+                        } else if (recolor == null || recolor(new OfficeRichTextRun(paragraph.Text, OfficeLength.Points(paragraph.Font.Size), paragraph.Color)) != null) {
+                            content.AddText(paragraph.Text, 0D, 0D, renderWidth, renderHeight, paragraph.Font,
+                                paragraph.Color, paragraph.Alignment, paragraph.LineHeight, wrapText: true, paragraphIndent: paragraph.Indent);
+                        }
+                        // Flatten rather than wrap in a shape-sized clip; overflow stays visible on the slide.
+                        drawing.AddDrawingForClippedRendering(content, marginLeft, currentY,
+                            transform);
                     }
-                    // Flatten rather than wrap in a shape-sized clip; overflow stays visible on the slide.
-                    drawing.AddDrawingForClippedRendering(content, marginLeft, currentY,
-                        frameTransform);
+                    currentY += paragraph.Height + paragraph.SpaceAfter;
                 }
-                currentY += paragraph.Height + paragraph.SpaceAfter;
+                return drawing;
             }
-            return drawing;
         }
 
         private static bool IsMirrored(PowerPointShape shape) {
@@ -234,7 +246,7 @@ namespace OfficeIMO.PowerPoint {
                 scaled.Add(new OfficeRichTextRun(run.Text, OfficeLength.Points(run.FontSize.ToPoints() * scale), run.Color, run.Bold, run.Italic,
                     run.Underline, run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle,
                     run.StrikethroughStyle, run.Baseline, run.ParagraphIndent) {
-                    LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName
+                    LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName, Paint = run.Paint
                 });
             }
             return scaled;

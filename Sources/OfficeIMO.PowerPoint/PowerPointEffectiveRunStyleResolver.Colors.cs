@@ -33,15 +33,17 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        /// Whether text has a gradient, picture or pattern as its color, or an outline, shadow or other effect, from its own
-        /// properties, its shape or the layout and master. Exports draw it in one color without them.
+        /// The fill, line and effects of the letters from their own properties, their shape or the layout and master. Returns false
+        /// for text that is only one color.
         /// </summary>
-        internal static bool HasTextEffectsForExport(PowerPointTextRun run, PowerPointParagraph paragraph, PowerPointTextBox textBox) {
+        internal static bool TryResolveTextPaintForExport(PowerPointTextRun run, PowerPointParagraph paragraph, PowerPointTextBox textBox,
+            out OfficeXmlNode fill, out OfficeXmlNode line, out OfficeXmlNode effects, out OfficeXmlNode placeholder) {
             OfficeXmlNode[] shapes = EnumerateTextColorShapes(textBox).ToArray();
             List<OfficeXmlNode> sources = RunPropertySources(run, paragraph, textBox, shapes, ParagraphLevel(paragraph.PropertiesElement));
-            OfficeXmlNode fill = sources.Select(source => FirstOf(source, "solidFill", "noFill", "gradFill", "blipFill", "pattFill")).FirstOrDefault(child => child.Exists);
-            OfficeXmlNode line = sources.Select(source => source.Child(Drawing, "ln")).FirstOrDefault(child => child.Exists);
-            OfficeXmlNode effects = sources.Select(source => source.Child(Drawing, "effectLst")).FirstOrDefault(child => child.Exists);
+            placeholder = FirstFontReference(shapes);
+            fill = sources.Select(source => FirstOf(source, "solidFill", "noFill", "gradFill", "blipFill", "pattFill")).FirstOrDefault(child => child.Exists);
+            line = sources.Select(source => source.Child(Drawing, "ln")).FirstOrDefault(child => child.Exists);
+            effects = sources.Select(source => source.Child(Drawing, "effectLst")).FirstOrDefault(child => child.Exists);
             return fill.Exists && fill.LocalName is not ("solidFill" or "noFill")
                 || FirstOf(line, "solidFill", "gradFill", "pattFill").Exists
                 || effects.Exists && effects.FirstChild.Exists;
