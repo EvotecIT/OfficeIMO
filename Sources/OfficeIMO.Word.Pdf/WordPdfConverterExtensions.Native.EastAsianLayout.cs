@@ -55,7 +55,26 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>Adds the space of autoSpaceDE (letters) and autoSpaceDN (digits) where East Asian and Latin text meet.</summary>
         private static List<PdfCore.PdfTextRun> ApplyNativeEastAsianSpacing(WordParagraph paragraph, List<PdfCore.PdfTextRun> runs,
-            NativeDocumentDefaults nativeDefaults, NativeTableStyleDefaults? table = null) {
+            NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap, NativeTableStyleDefaults? table = null) =>
+            WidenNativeSyntheticBold(SpaceNativeEastAsianText(paragraph, runs, nativeDefaults, nativeFontMap, table), nativeFontMap);
+
+        /// <summary>
+        /// Without a bold face Windows thickens the letters of the regular one, and each becomes a font unit wider. That shows in
+        /// East Asian fonts whose square has only 256 units.
+        /// </summary>
+        private static List<PdfCore.PdfTextRun> WidenNativeSyntheticBold(List<PdfCore.PdfTextRun> runs, NativeFontMap? fonts) {
+            if (fonts == null) return runs;
+            List<PdfCore.PdfTextRun>? widened = null;
+            for (int index = 0; index < runs.Count; index++) {
+                PdfCore.PdfTextRun run = runs[index];
+                if (!run.Bold || run.InlineElement != null || string.IsNullOrEmpty(run.Text) || fonts.MeasureSyntheticBoldAdvance(run) is not (> 0D and var advance)) continue;
+                (widened ??= new List<PdfCore.PdfTextRun>(runs))[index] = run.WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() + advance));
+            }
+            return widened ?? runs;
+        }
+
+        private static List<PdfCore.PdfTextRun> SpaceNativeEastAsianText(WordParagraph paragraph, List<PdfCore.PdfTextRun> runs,
+            NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap, NativeTableStyleDefaults? table) {
             runs = WidenNativeBalancedSpaces(runs, nativeDefaults);
             if (!runs.Any(run => run.InlineElement == null && ContainsNativeIdeograph(run.Text)) ||
                 !UsesNativeEastAsianLayout(paragraph._document)) return runs;

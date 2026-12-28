@@ -206,6 +206,10 @@ namespace OfficeIMO.Word.Pdf {
             public double? MeasureText(PdfCore.PdfTextRun run) => _resolvedOptions == null
                 ? null : PdfCore.PdfWriter.MeasurePositionedText(run, _resolvedOptions);
 
+            /// <summary>What each character of a bold run gains when its font has no bold face.</summary>
+            public double MeasureSyntheticBoldAdvance(PdfCore.PdfTextRun run) => _resolvedOptions == null
+                ? 0D : PdfCore.PdfWriter.MeasureSyntheticBoldAdvance(run, _resolvedOptions);
+
             public PdfCore.PdfWriter.PositionedTextBoxMeasurement? MeasureTextBox(PdfCore.PdfTextRun run) => _resolvedOptions == null
                 ? null : PdfCore.PdfWriter.MeasurePositionedTextBox(run, _resolvedOptions);
 
