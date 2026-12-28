@@ -88,8 +88,14 @@ internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double 
     }
 
     /// <summary>Returns the horizontal grid line that <see cref="GetY"/> wrote at a position.</summary>
-    internal double GetWrittenGridLine(double y, double pageHeight) => WrittenUnit > 0D
-        ? GetGridLine((((pageHeight - y) * PageScale + PageTop) / GetStretch(pageHeight) - PageTop) / PageScale) : GetGridLine(pageHeight - y);
+    internal double GetWrittenGridLine(double y, double pageHeight) {
+        if (WrittenUnit <= 0D) return GetGridLine(pageHeight - y);
+        double line = GetGridLine((((pageHeight - y) * PageScale + PageTop) / GetStretch(pageHeight) - PageTop) / PageScale);
+        // The rounding of a written position can reach past the middle between two lines of a shrunk page.
+        double distance = Math.Abs(GetY(line, pageHeight) - y);
+        if (Math.Abs(GetY(line - 1D, pageHeight) - y) < distance) return line - 1D;
+        return Math.Abs(GetY(line + 1D, pageHeight) - y) < distance ? line + 1D : line;
+    }
 
     private double GetStretch(double pageExtent) => 1D + WrittenStretch / GetDeviceSize(pageExtent);
 
