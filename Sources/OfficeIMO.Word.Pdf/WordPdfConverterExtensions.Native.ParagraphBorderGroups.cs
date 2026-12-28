@@ -4,7 +4,44 @@ namespace OfficeIMO.Word.Pdf;
 
 
 public static partial class WordPdfConverterExtensions {
-    /// <summary>Matching adjacent paragraphs share the outer border and one optional separator.</summary>
+    /// <summary>The parts of the paragraph that page and column breaks are splitting now, with the paragraph they come from.</summary>
+    private static readonly System.Threading.AsyncLocal<NativeBrokenParagraph?> CurrentNativeBrokenParagraph = new();
+
+    private sealed class NativeBrokenParagraph : IDisposable {
+        private readonly NativeBrokenParagraph? _previous = CurrentNativeBrokenParagraph.Value;
+
+        internal NativeBrokenParagraph(OfficeXmlNode source) {
+            Source = source;
+            CurrentNativeBrokenParagraph.Value = this;
+        }
+
+        internal OfficeXmlNode Source { get; }
+        internal OfficeXmlNode Part { get; private set; }
+        internal bool FollowsPart { get; private set; }
+        internal bool PrecedesPart { get; private set; }
+
+        internal void Draw(WordParagraph part, bool followsPart, bool precedesPart) =>
+            (Part, FollowsPart, PrecedesPart) = (part.Node(), followsPart, precedesPart);
+
+        public void Dispose() => CurrentNativeBrokenParagraph.Value = _previous;
+    }
+
+    // What borders a paragraph on one side: the element beside it, or for a part of a broken paragraph the part beyond the break.
+    private static OfficeXmlNode GetNativeBorderNeighbor(OfficeXmlNode paragraph, bool next, out bool sameParagraph) {
+        sameParagraph = false;
+        if (CurrentNativeBrokenParagraph.Value is { } broken && broken.Part.Exists && broken.Part == paragraph) {
+            paragraph = broken.Source;
+            sameParagraph = next ? broken.PrecedesPart : broken.FollowsPart;
+            if (sameParagraph) return paragraph;
+        }
+        return next ? paragraph.NextSibling : paragraph.PreviousSibling;
+    }
+
+    private static WordParagraph GetNativeBrokenSource(WordParagraph paragraph) =>
+        CurrentNativeBrokenParagraph.Value is { } broken && broken.Part.Exists && broken.Part == paragraph.Node()
+            ? paragraph._document.ParagraphView(broken.Source) : paragraph;
+
+    /// <summary>Matching adjacent paragraphs share the outer border and one optional separator, also across page and column breaks.</summary>
     private static void JoinNativeParagraphBorderGroup(WordParagraph paragraph, NativeParagraphBorders borders,
         PdfCore.PdfPanelStyle style) {
         if (!HasNativeParagraphBorder(borders)) return;
@@ -15,11 +52,11 @@ public static partial class WordPdfConverterExtensions {
         // a top or bottom edge that the shared frame deliberately suppresses.
         style.BorderColor = null;
         style.BorderWidth = global::OfficeIMO.OfficeLength.Points(0D);
-        double separatorWidth = HasNativeBorder(borders.Between.Style) ? (borders.Between.Size ?? 4U) / 8D : 0D;
         if (previous) {
             style.TopBorder = null;
-            OfficeXmlNode previousSource = paragraph.Node().PreviousSibling;
-            NativeParagraphBorderSide previousSeparator = GetNativeEffectiveParagraphBorders(paragraph._document.ParagraphView(previousSource)).Between;
+            OfficeXmlNode previousSource = GetNativeBorderNeighbor(paragraph.Node(), next: false, out bool sameParagraph);
+            NativeParagraphBorderSide previousSeparator = sameParagraph ? default
+                : GetNativeEffectiveParagraphBorders(paragraph._document.ParagraphView(previousSource)).Between;
             double previousWidth = HasNativeBorder(previousSeparator.Style) ? (previousSeparator.Size ?? 4U) / 8D : 0D;
             double previousSpace = HasNativeBorder(previousSeparator.Style)
                 ? Math.Min(previousSeparator.Space ?? 0D, MaxNativeParagraphBorderSpacingPoints) : 0D;
@@ -32,12 +69,15 @@ public static partial class WordPdfConverterExtensions {
             if (!next) style.AllowTrailingPaddingOverflow = false;
         }
         if (next) {
-            OfficeXmlNode nextSource = paragraph.Node().NextSibling;
-            NativeParagraphBorderSide nextSeparator = GetNativeEffectiveParagraphBorders(paragraph._document.ParagraphView(nextSource)).Between;
+            OfficeXmlNode nextSource = GetNativeBorderNeighbor(paragraph.Node(), next: true, out bool sameParagraph);
+            NativeParagraphBorderSide separatorSide = sameParagraph ? default : borders.Between;
+            double separatorWidth = HasNativeBorder(separatorSide.Style) ? (separatorSide.Size ?? 4U) / 8D : 0D;
+            NativeParagraphBorderSide nextSeparator = sameParagraph ? default
+                : GetNativeEffectiveParagraphBorders(paragraph._document.ParagraphView(nextSource)).Between;
             double nextSpace = HasNativeBorder(nextSeparator.Style)
                 ? Math.Min(nextSeparator.Space ?? 0D, MaxNativeParagraphBorderSpacingPoints) : 0D;
             style.BorderContinuesWithNext = true;
-            style.BottomBorder = CreateNativePanelBorder(borders.Between);
+            style.BottomBorder = CreateNativePanelBorder(separatorSide);
             if (style.BottomBorder is { } separator) separator.Offset = global::OfficeIMO.OfficeLength.Points(0D);
             // The preceding paragraph supplies the stroke; the following
             // paragraph supplies the space above that stroke. The preceding
@@ -53,14 +93,15 @@ public static partial class WordPdfConverterExtensions {
     private static bool HasNativeMatchingBorderNeighbor(WordParagraph paragraph, NativeParagraphBorders borders, bool next) {
         OfficeXmlNode source = paragraph.Node();
         if (source.IsNone || !HasNativeParagraphBorder(borders) || !CanJoinNativeParagraphBorderGroup(paragraph)) return false;
-        OfficeXmlNode neighborSource = next ? source.NextSibling : source.PreviousSibling;
+        OfficeXmlNode neighborSource = GetNativeBorderNeighbor(source, next, out bool sameParagraph);
+        if (sameParagraph) return true;
         if (!neighborSource.IsW("p")) return false;
+        paragraph = GetNativeBrokenSource(paragraph);
         WordParagraph neighbor = paragraph._document.ParagraphView(neighborSource);
         WordParagraph first = next ? paragraph : neighbor;
         WordParagraph second = next ? neighbor : paragraph;
         if (!CanJoinNativeParagraphBorderGroup(neighbor) || HasNativePageBreakBefore(second) ||
-            first.Node().WChild("pPr").WChild("sectPr").Exists ||
-            HasNativeParagraphBorderFlowBreak(first) || HasNativeParagraphBorderFlowBreak(second)) return false;
+            first.Node().WChild("pPr").WChild("sectPr").Exists) return false;
         NativeParagraphBorders other = GetNativeEffectiveParagraphBorders(neighbor);
         if (!HasNativeParagraphBorder(other)) return false;
         if (!NativeParagraphBordersMatch(borders.Top, other.Top) || !NativeParagraphBordersMatch(borders.Right, other.Right) ||

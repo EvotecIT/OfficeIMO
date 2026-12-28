@@ -187,6 +187,16 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(10D, pdf.GetPage(1).Letters.First(letter => letter.Value == "\u00E9").Width, 1);
     }
 
+    // Paragraphs with the same frame share it, and a page break in one of them does not end the frame.
+    [Fact]
+    public void SaveAsPdf_PageBreakLeavesAParagraphInItsBorderGroup() {
+        static string Framed(string text, string ending) => "<w:p><w:pPr><w:pBdr><w:top w:val=\"single\" w:sz=\"8\" w:space=\"6\"/><w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"6\"/></w:pBdr>" +
+            $"<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"300\" w:lineRule=\"exact\"/></w:pPr><w:r><w:t>{text}</w:t>{ending}</w:r></w:p>";
+        using PdfPigDocument pdf = Render(Framed("AAA", string.Empty) + Framed("BBB", "<w:br w:type=\"page\"/><w:t>CCC</w:t>") + Framed("DDD", string.Empty));
+        Assert.Equal(15D, Baseline(pdf, "AAA") - Baseline(pdf, "BBB"), 1);
+        Assert.Equal(15D, Baseline(pdf.GetPage(2), "CCC") - Baseline(pdf.GetPage(2), "DDD"), 1);
+    }
+
     // A joiner makes one emoji of several characters. When editing split it into two runs, its font is that of the first one.
     [Fact]
     public void SaveAsPdf_EmojiSplitIntoRunsKeepsTheFontOfItsFirstCharacter() {
