@@ -6,7 +6,7 @@ Changes from OfficeIMO 4.1.0 for `OfficeIMO.Csv`. [All 4.2 changes](README.md)
 
 ## The null marker is compared before backslash escapes are decoded
 
-With `CsvEscapeMode.Backslash`, `NullValue` now matches the text in the file, so `\N` is null and `\\N` is the text `\N`. Writers put the marker in the file unescaped and refuse one that contains the delimiter, a line break or an escape such as `\t`. OfficeIMO.Csv 4.1 and earlier wrote null as `\\N` with these options. Read those files with `NullValue = @"\\N"`, or write them again. In them the text `\N` looks the same as null.
+With `CsvEscapeMode.Backslash`, `NullValue` now matches the text in the file, so `\N` is null and `\\N` is the text `\N`. Writers put the marker in the file unescaped and refuse one that contains the delimiter, a line break or an escape such as `\t`. OfficeIMO.Csv 4.1 and earlier wrote null as `\\N` with these options. Read those files with `NullValue = @"\\N"`, or write them again. In them the text `\N` looks the same as null. Write such a file again before appending to it, because one file cannot hold both spellings of null.
 
 ```csharp
 // Before

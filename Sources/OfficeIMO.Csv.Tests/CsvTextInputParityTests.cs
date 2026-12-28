@@ -264,6 +264,10 @@ public class CsvTextInputParityTests {
         options.NullValue = "\\t"; // also the escaped form of a tab
         Assert.Throws<ArgumentException>(() => CsvDocument.CreateWriter(output, options));
 
+        options.DelimiterText = "a\\a";
+        options.NullValue = "a\\"; // the delimiter after it would be found one character early
+        Assert.Throws<ArgumentException>(() => CsvDocument.CreateWriter(output, options));
+
         CsvLoadOptions tabs = CsvProfiles.CreateLoadOptions(CsvProfile.Tsv);
         var save = new CsvSaveOptions { QuoteMode = CsvQuoteMode.Never, EscapeMode = CsvEscapeMode.Backslash, NullValue = "a,b", NewLine = "\n" };
         Assert.Equal("A\nx\n", CsvDocument.Parse("A\nx\n", tabs).ToCsv(save));
@@ -282,6 +286,13 @@ public class CsvTextInputParityTests {
             using CsvDataReader reader = CsvDocument.OpenReader(new MemoryStream(content), options);
             while (reader.Read()) { }
         });
+
+        // A marker that UTF-8 cannot hold matches nothing and does not stop the read.
+        options.NullValue = LoneSurrogate;
+        using (CsvDataReader reader = CsvDocument.OpenReader(new MemoryStream(Encoding.UTF8.GetBytes("A\n1\n")), options)) {
+            Assert.True(reader.Read());
+            Assert.Equal("1", reader.GetString(0));
+        }
 
         // A quote in a comment takes another path.
         content = new byte[] { (byte)'#', (byte)'"', 0xFF, (byte)'"', (byte)'\n', (byte)'A', (byte)'\n', (byte)'1', (byte)'\n' };

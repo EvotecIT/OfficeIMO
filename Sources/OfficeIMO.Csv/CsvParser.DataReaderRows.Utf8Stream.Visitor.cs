@@ -69,7 +69,8 @@ internal static partial class CsvParser
             _encoding = encoding;
             _quotesAreData = quotesAreData;
             _decodesBackslash = decodesBackslash;
-            _rawNullMarker = decodesBackslash && nullMarker is not null ? encoding.GetBytes(nullMarker) : null;
+            // Encoding.UTF8 replaces what it cannot encode, so a marker never stops a strict read.
+            _rawNullMarker = decodesBackslash && nullMarker is not null ? Encoding.UTF8.GetBytes(nullMarker) : null;
             _fields = new Field[32];
             FieldCount = 0;
             SourceColumnCount = 0;

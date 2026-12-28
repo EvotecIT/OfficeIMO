@@ -254,9 +254,16 @@ public partial class CsvSaveOptions : OfficeOutputOptions
         // The null marker is written without escapes, so refuse one that no field can hold, or that
         // stands for other text such as \t, before writing any row.
         if (ResolvedQuoteMode == CsvWriter.BackslashEscapedQuoteMode && NullValue is { } marker &&
-            (marker.IndexOfAny(new[] { '\r', '\n' }) >= 0 || marker.IndexOf(CsvWriter.GetDelimiterText(this), StringComparison.Ordinal) >= 0 ||
+            (marker.IndexOfAny(new[] { '\r', '\n' }) >= 0 || DelimiterStartsInside(marker) ||
              CsvBackslashEscapes.Decode(marker) != marker))
             throw new ArgumentException("With backslash escapes, NullValue cannot contain the delimiter, a line break or an escape such as \\t.", nameof(NullValue));
+    }
+
+    /// <summary>Whether a delimiter is found inside the marker, also one that the delimiter after the field completes.</summary>
+    private bool DelimiterStartsInside(string marker)
+    {
+        string delimiter = CsvWriter.GetDelimiterText(this);
+        return (marker + delimiter).IndexOf(delimiter, StringComparison.Ordinal) < marker.Length;
     }
 
     /// <summary>The validated copy one save or writer works on.</summary>
