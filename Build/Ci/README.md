@@ -8,6 +8,8 @@ fixtures, build configuration and unknown paths select all managed contracts.
 Linked source and resource inputs also select their consumers. A directly
 changed test project without a declared executable route fails selection so a
 new project cannot silently receive a passing aggregate without running tests.
+`test_selection.py` also checks that every listed test project has a test command in
+the job that selects it.
 
 The Ubuntu `Cross-platform build` job is where the libraries are analyzed: it runs
 whenever a project is affected and compiles every affected library in the solution.

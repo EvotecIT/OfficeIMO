@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using OfficeIMO.Provenance;
 using OfficeIMO.Security;
 using static OfficeIMO.Tests.C2paTestCredential;
@@ -328,16 +327,7 @@ public sealed partial class OfficeC2paVerifierTests : IDisposable {
         for (int pass = 0; pass < 2; pass++) {
             store = Box("c2pa", "c2pa", credential.CreateManifest("urn:c2pa:zip", ("c2pa.hash.collection.data", Map(("alg", "sha256"),
                 ("uris", new object[] { Map(("uri", name), ("hash", fileHash)) }), ("zip_central_directory_hash", directoryHash)))));
-            using var output = new MemoryStream();
-            using (var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true)) {
-                foreach ((string entryName, byte[] data) in new[] { (name, content), ("META-INF/content_credential.c2pa", store) }) {
-                    ZipArchiveEntry entry = archive.CreateEntry(entryName, CompressionLevel.NoCompression);
-                    entry.LastWriteTime = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-                    using Stream stream = entry.Open();
-                    stream.Write(data, 0, data.Length);
-                }
-            }
-            zip = output.ToArray();
+            zip = StoredZip((name, content), ("META-INF/content_credential.c2pa", store));
             int second = Find(zip, 0x04034B50, 1), directory = Find(zip, 0x02014B50, 0), storeHeader = Find(zip, 0x02014B50, directory + 1);
             fileHash = Sha256(zip.Take(second).ToArray());
             directoryHash = Sha256(Join(zip.Skip(directory).Take(storeHeader + 16 - directory).ToArray(), zip.Skip(storeHeader + 20).ToArray()));
@@ -345,5 +335,50 @@ public sealed partial class OfficeC2paVerifierTests : IDisposable {
         return zip;
 
         static int Find(byte[] data, uint signature, int start) => Enumerable.Range(start, data.Length - 4 - start).First(offset => BitConverter.ToUInt32(data, offset) == signature);
+    }
+
+    // A credential has to be stored. ZipArchive on .NET Framework writes a deflate stream even without compression.
+    private static byte[] StoredZip(params (string Name, byte[] Data)[] entries) {
+        using var output = new MemoryStream();
+        using var directory = new MemoryStream();
+        using var writer = new BinaryWriter(output);
+        using var directoryWriter = new BinaryWriter(directory);
+        foreach ((string name, byte[] data) in entries) {
+            int local = (int)output.Position;
+            writer.Write(0x04034B50u);
+            WriteFields(writer);
+            writer.Write((ushort)0); // Extra field length.
+            writer.Write(Encoding.ASCII.GetBytes(name));
+            writer.Write(data);
+
+            directoryWriter.Write(0x02014B50u);
+            directoryWriter.Write((ushort)20);
+            WriteFields(directoryWriter);
+            directoryWriter.Write(new byte[12]); // Extra field, comment, disk and attributes.
+            directoryWriter.Write(local);
+            directoryWriter.Write(Encoding.ASCII.GetBytes(name));
+
+            void WriteFields(BinaryWriter target) {
+                target.Write((ushort)20);
+                target.Write((ushort)0); // Flags.
+                target.Write((ushort)0); // Stored.
+                target.Write((ushort)0); // Midnight, 1 January 2026.
+                target.Write((ushort)((2026 - 1980) << 9 | 1 << 5 | 1));
+                target.Write(OfficeIMO.Drawing.OfficeCrc32.Compute(data, 0, data.Length));
+                target.Write(data.Length);
+                target.Write(data.Length);
+                target.Write((ushort)name.Length);
+            }
+        }
+        int start = (int)output.Position;
+        writer.Write(directory.ToArray());
+        writer.Write(0x06054B50u);
+        writer.Write(0); // Disk numbers.
+        writer.Write((ushort)entries.Length);
+        writer.Write((ushort)entries.Length);
+        writer.Write((int)directory.Length);
+        writer.Write(start);
+        writer.Write((ushort)0);
+        return output.ToArray();
     }
 }
