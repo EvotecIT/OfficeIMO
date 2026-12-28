@@ -44,14 +44,14 @@ namespace OfficeIMO.Excel {
         internal static long ToColumnOffset(OfficeXmlNode anchor) => ParseMarkerOffset(anchor.Child(Xdr, "to").ChildText(Xdr, "colOff"));
         internal static long ToRowOffset(OfficeXmlNode anchor) => ParseMarkerOffset(anchor.Child(Xdr, "to").ChildText(Xdr, "rowOff"));
 
-        internal static long GetExtentCx(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart)
-            => GetExtent(anchor, transform, drawingsPart, horizontal: true);
+        internal static long GetExtentCx(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart, ExcelWorksheetGeometryIndex? geometry = null)
+            => GetExtent(anchor, transform, drawingsPart, horizontal: true, geometry);
 
-        internal static long GetExtentCy(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart)
-            => GetExtent(anchor, transform, drawingsPart, horizontal: false);
+        internal static long GetExtentCy(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart, ExcelWorksheetGeometryIndex? geometry = null)
+            => GetExtent(anchor, transform, drawingsPart, horizontal: false, geometry);
 
-        private static long GetExtent(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart, bool horizontal) {
-            if (TryGetTwoCellAnchorSizeEmu(anchor, drawingsPart, horizontal, out long twoCellEmu)) {
+        private static long GetExtent(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingsPart, bool horizontal, ExcelWorksheetGeometryIndex? geometry) {
+            if (TryGetTwoCellAnchorSizeEmu(anchor, drawingsPart, horizontal, geometry, out long twoCellEmu)) {
                 return twoCellEmu;
             }
 
@@ -292,7 +292,7 @@ namespace OfficeIMO.Excel {
             return (index, checked((long)remaining));
         }
 
-        private static bool TryGetTwoCellAnchorSizeEmu(OfficeXmlNode anchor, ExcelPartRef drawingsPart, bool horizontal, out long emu) {
+        private static bool TryGetTwoCellAnchorSizeEmu(OfficeXmlNode anchor, ExcelPartRef drawingsPart, bool horizontal, ExcelWorksheetGeometryIndex? geometry, out long emu) {
             emu = 0;
             if (!anchor.Is(Xdr, "twoCellAnchor")) {
                 return false;
@@ -319,7 +319,7 @@ namespace OfficeIMO.Excel {
 
             long fromOffset = ParseMarkerOffset(fromMarker.ChildText(Xdr, offsetName));
             long toOffset = ParseMarkerOffset(toMarker.ChildText(Xdr, offsetName));
-            ExcelWorksheetGeometryIndex geometry = drawingsPart.ParentWorksheet.CreateWorksheetGeometry();
+            geometry ??= drawingsPart.ParentWorksheet.CreateWorksheetGeometry();
             decimal sizeEmu = 0M;
             for (int index = from; index < to; index++) {
                 sizeEmu += horizontal
@@ -337,8 +337,8 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal static (long X, long Y, long Width, long Height) GetAbsoluteBoundsEmu(OfficeXmlNode anchor, OfficeXmlNode transform,
             ExcelPartRef drawingsPart, ExcelWorksheetGeometryIndex geometry) {
-            long width = GetExtentCx(anchor, transform, drawingsPart);
-            long height = GetExtentCy(anchor, transform, drawingsPart);
+            long width = GetExtentCx(anchor, transform, drawingsPart, geometry);
+            long height = GetExtentCy(anchor, transform, drawingsPart, geometry);
             if (anchor.Is(Xdr, "absoluteAnchor")) {
                 OfficeXmlNode position = anchor.Child(Xdr, "pos");
                 return (position.Int64Attribute("x") ?? 0L, position.Int64Attribute("y") ?? 0L, width, height);

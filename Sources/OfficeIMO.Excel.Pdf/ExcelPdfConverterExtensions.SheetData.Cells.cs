@@ -19,9 +19,10 @@ namespace OfficeIMO.Excel.Pdf {
                 return null;
             }
 
+            Dictionary<int, ExcelRowInfo> definedRows = IndexRowDefinitions(rowDefinitions);
             var rowOffsets = new List<int>(rowCount);
             for (int row = 0; row < rowCount; row++) {
-                if (!IsWorksheetRowHidden(rowDefinitions, firstRow + row, defaultRowsHidden)) {
+                if (!(definedRows.TryGetValue(firstRow + row, out ExcelRowInfo? definition) ? definition.Hidden : defaultRowsHidden)) {
                     rowOffsets.Add(row);
                 }
             }
@@ -73,15 +74,11 @@ namespace OfficeIMO.Excel.Pdf {
             return result;
         }
 
-        private static bool IsWorksheetRowHidden(IReadOnlyList<ExcelRowInfo> rowDefinitions, int rowIndex, bool defaultRowsHidden) {
-            for (int i = rowDefinitions.Count - 1; i >= 0; i--) {
-                ExcelRowInfo definition = rowDefinitions[i];
-                if (definition.Index == rowIndex) {
-                    return definition.Hidden;
-                }
-            }
-
-            return defaultRowsHidden;
+        /// <summary>The rows a sheet defines by their number. Of two definitions of a row the last one counts.</summary>
+        private static Dictionary<int, ExcelRowInfo> IndexRowDefinitions(IReadOnlyList<ExcelRowInfo> rowDefinitions) {
+            var rows = new Dictionary<int, ExcelRowInfo>(rowDefinitions.Count);
+            foreach (ExcelRowInfo definition in rowDefinitions) rows[definition.Index] = definition;
+            return rows;
         }
 
         private static bool IsWorksheetColumnHidden(IReadOnlyList<ExcelColumnInfo> columnDefinitions, int columnIndex) {

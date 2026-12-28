@@ -94,6 +94,9 @@ namespace OfficeIMO.Excel.Utilities {
             return geometry;
         }
 
+        /// <summary>Whether rows that the sheet does not define have no height, as output that leaves out hidden cells needs. Set it before measuring.</summary>
+        internal bool HidesUndefinedRows { get; set; }
+
         internal int GetSimpleColumnWidthPixels(int columnIndex) =>
             GetColumnWidthPixels(columnIndex, _maximumDigitWidth);
 
@@ -161,7 +164,7 @@ namespace OfficeIMO.Excel.Utilities {
 
         private double GetRowHeightPoints(int rowIndex) {
             double height = _rows.TryGetValue(rowIndex, out double indexed) ? indexed : GetOverflowRowHeight(rowIndex);
-            return height < 0D ? 0D : height > 0D ? height : _defaultRowHeightPoints;
+            return height < 0D || HidesUndefinedRows && double.IsNaN(height) ? 0D : height > 0D ? height : _defaultRowHeightPoints;
         }
 
         private static double ReadRowHeight(OfficeXmlNode row) {

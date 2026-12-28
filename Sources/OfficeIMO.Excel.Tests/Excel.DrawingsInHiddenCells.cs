@@ -122,6 +122,34 @@ public class ExcelDrawingsInHiddenCellsTests {
     }
 
     [Fact]
+    public void GroupsLieTheSameOverRowsHiddenByDefaultAndByThemselves() {
+        using ExcelDocument byDefault = CreateGroups(true), byThemselves = CreateGroups(false);
+        (double, double, double, double)[] expected = Boxes(byThemselves);
+        Assert.Equal(4, expected.Length);
+        Assert.Equal(expected, Boxes(byDefault));
+
+        static ExcelDocument CreateGroups(bool hiddenByDefault) {
+            ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            foreach (int row in new[] { 1, 2, 6, 8, 9 }) {
+                sheet.Cell(row, 1).Value("Row" + row);
+                sheet.RowHeight(row, OfficeLength.Points(15));
+            }
+            // One group starts in a hidden row; the other only has one between its ends.
+            foreach ((string upper, string lower) in new[] { ("B3:B6", "C8:C9"), ("E6:E6", "F8:F8") })
+                sheet.GroupShapes(new ExcelDrawingObject[] {
+                    sheet.AddShape(upper, new ExcelShapeOptions { Text = "Upper" }), sheet.AddShape(lower, new ExcelShapeOptions { Text = "Lower" })
+                });
+            if (!hiddenByDefault) foreach (int row in new[] { 3, 4, 5, 7 }) sheet.RowHidden(row, true);
+            sheet.DefaultRowHeight(OfficeLength.Points(15), hidden: hiddenByDefault);
+            return document;
+        }
+
+        static (double, double, double, double)[] Boxes(ExcelDocument document) => document.Sheets[0].Range("A1:G9").CreateVisualSnapshot().DrawingObjects
+            .Select(item => (Math.Round(item.X), Math.Round(item.Y), Math.Round(item.Width), Math.Round(item.Height))).ToArray();
+    }
+
+    [Fact]
     public void DrawingFromHiddenRowsContinuesOverPageBreaksAndTheEdgeOfARange() {
         using ExcelDocument fromHidden = CreatePagedWorkbook(3), fromVisible = CreatePagedWorkbook(6);
         ExcelVisualImage below = Assert.Single(fromHidden.Sheets[0].Range("A8:D12").CreateVisualSnapshot().Images);

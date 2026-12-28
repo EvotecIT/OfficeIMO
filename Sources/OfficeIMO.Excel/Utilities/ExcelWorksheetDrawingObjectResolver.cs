@@ -25,6 +25,8 @@ namespace OfficeIMO.Excel.Utilities {
             ExcelWorksheetGeometryIndex geometry = CreateGeometry(sheet);
             var objects = new List<ExcelWorksheetDrawingObjectInfo>();
             bool defaultRowsHidden = leavesOutHidden && sheet.DefaultRowsHidden;
+            // Groups are laid out over the rows that the output shows.
+            geometry.HidesUndefinedRows = defaultRowsHidden;
             int order = 0;
             // Excel keeps newer drawings and equations in mc:AlternateContent, with a version every reader draws.
             foreach (OfficeXmlNode anchor in ExcelDrawingMarkup.Children(worksheetDrawing)) {
