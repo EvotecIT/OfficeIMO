@@ -9,7 +9,8 @@
     "values": {
       "Scale": { "Small": "one 4 KB attachment", "Normal": "four 32 KB attachments" }
     },
-    "note": "The files were written with Meziantou.Framework.Email, so OfficeIMO doesn't read its own output."
+    "note": "The files were written with Meziantou.Framework.Email, so OfficeIMO doesn't read its own output.",
+    "why": "waiting"
   },
   "libraries": ["OfficeIMO", "OneMail", "Meziantou.Framework.Email", "MsgReader"],
   "project": "Sources/OfficeIMO.Email.Benchmarks.Comparisons/OfficeIMO.Email.Benchmarks.Comparisons.csproj",

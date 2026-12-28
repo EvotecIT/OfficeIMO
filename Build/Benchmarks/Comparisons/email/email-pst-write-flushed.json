@@ -6,7 +6,8 @@
     "title": "Write an Outlook PST mailbox",
     "task": "write",
     "work": "Writes 250 prepared messages with text, HTML and a 4 KB attachment to a new PST file and flushes it to the disk.",
-    "note": "The time depends on the disk too. OneMail and Meziantou.Framework.Email start from messages already converted to Outlook's properties, while OfficeIMO does that conversion during the timed call."
+    "note": "The time depends on the disk too. OneMail and Meziantou.Framework.Email start from messages already converted to Outlook's properties, while OfficeIMO does that conversion during the timed call.",
+    "why": "waiting"
   },
   "libraries": ["OfficeIMO", "OneMail", "Meziantou.Framework.Email"],
   "project": "Sources/OfficeIMO.Email.Benchmarks.Comparisons/OfficeIMO.Email.Benchmarks.Comparisons.csproj",
