@@ -1,5 +1,6 @@
 using OfficeIMO.Pdf;
 using UglyToad.PdfPig.Content;
+using UglyToad.PdfPig.Core;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 
@@ -79,6 +80,22 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.True(Below(page, "B4") < 150D);
         Assert.All(Enumerable.Range(1, 8).Select(line => Below(page, "B" + line)), y => Assert.True(y < 150D || y > 317D, $"Text at {y} is on the box."));
         Assert.True(Below(page, "B8") > 317D);
+    }
+
+    // The picture that fills a box takes the height of the text with the box, higher or lower than stored.
+    [Theory]
+    [InlineData(40D, 5, 0, false)]
+    [InlineData(200D, 2, 0, true)]
+    [InlineData(40D, 5, 90, false)]
+    public void SaveAsPdf_PictureOfABoxGrowsAndShrinksWithItsText(double stored, int lines, int turn, bool wrapped) {
+        string box = PictureFill(AnchoredShape(1, turn, stored, "339382", string.Concat(Enumerable.Range(1, lines).Select(line => Exact("L" + line, 20D))), "t"), "339382")
+            .Replace("<a:noAutofit/>", "<a:spAutoFit/>");
+        if (wrapped) box = box.Replace("<wp:wrapNone/>", "<wp:wrapSquare wrapText=\"bothSides\"/>");
+        using PdfPigDocument pdf = Render(Exact("BODY", 20D, content: $"<w:r>{box}</w:r>"));
+        PdfRectangle picture = PictureBox(pdf);
+        // The insets of the box are 3.6 points above and below its text.
+        Assert.Equal(lines * 20D + 7.2D, picture.Height, 0.1D);
+        if (turn == 0) Assert.Equal(PageHeight - 150D, picture.Top, 0.1D);
     }
 
     // Word makes a box that resizes to its text lower than it was stored, in a header as in the text, and the lines go on right below it.

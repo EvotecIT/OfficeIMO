@@ -78,9 +78,14 @@ internal static partial class PdfWriter {
                 OfficeShape painted = background.Clone();
                 painted.Width = item.ClipWidth;
                 painted.Height = clipHeight;
-                RenderCanvasShape(new PdfCanvasShapeItem(
-                    PdfDocument.CreateShapeBlock(painted, OfficeAlignment.Left, spacingBefore: 0D, spacingAfter: 0D, null, null, null),
-                    clipX, clipY, 0D));
+                if (item.GrowingBackgroundScene is { } scene)
+                    RenderCanvasDrawing(new PdfCanvasDrawingItem(
+                        PdfDocument.CreateDrawingBlock(scene(painted), OfficeAlignment.Left, spacingBefore: 0D, spacingAfter: 0D),
+                        clipX, clipY, painted.Width, painted.Height, 0D));
+                else
+                    RenderCanvasShape(new PdfCanvasShapeItem(
+                        PdfDocument.CreateShapeBlock(painted, OfficeAlignment.Left, spacingBefore: 0D, spacingAfter: 0D, null, null, null),
+                        clipX, clipY, 0D));
             }
             frame.PageHeight = OfficeLength.Points(virtualHeight);
 

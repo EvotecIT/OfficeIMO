@@ -516,18 +516,16 @@ namespace OfficeIMO.Word.Pdf {
         /// The drawing of a shape that a stretched picture fills: the picture inside the shape's outline, then the outline.
         /// Null for a shape with any other fill. The picture counts against the paragraph's limit.
         /// </summary>
-        private static OfficeDrawing? CreateNativePictureFilledShape(WordShape shape, OfficeShape outline, WordPdfExportOptions? options, ref int imageCount) {
+        private static OfficeDrawing? CreateNativePictureFilledShape(WordShape shape, OfficeShape outline, WordPdfExportOptions? options, ref int imageCount) =>
+            PrepareNativePictureFilledShape(shape, outline, options, ref imageCount)?.Invoke(outline);
+
+        /// <summary>Reads the picture that fills a shape once and returns what draws it inside the outline, which may have another size by then.</summary>
+        private static Func<OfficeShape, OfficeDrawing>? PrepareNativePictureFilledShape(WordShape shape, OfficeShape outline, WordPdfExportOptions? options, ref int imageCount) {
             OfficeXmlNode properties = GetNativeWpsShapeProperties(shape.WpsShapeNode());
             OfficeXmlNode fill = properties.IsNone ? default : properties.Child(A, "blipFill");
             OfficeXmlNode stretch = fill.IsNone ? default : fill.Child(A, "stretch");
-            if (stretch.IsNone || outline.Width <= 0D || outline.Height <= 0D) return null;
-            OfficeClipPath? clip = outline.Kind switch {
-                OfficeShapeKind.Rectangle => OfficeClipPath.Rectangle(outline.Width, outline.Height),
-                OfficeShapeKind.RoundedRectangle => OfficeClipPath.RoundedRectangle(outline.Width, outline.Height, outline.CornerRadius),
-                OfficeShapeKind.Path => OfficeClipPath.Path(outline.Width, outline.Height, outline.PathCommands),
-                _ => null
-            };
-            if (clip == null) return null;
+            if (stretch.IsNone || outline.Width <= 0D || outline.Height <= 0D ||
+                outline.Kind is not (OfficeShapeKind.Rectangle or OfficeShapeKind.RoundedRectangle or OfficeShapeKind.Path)) return null;
             if (++imageCount > (options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph)) throw ImageLimit(options);
             if (!TryReadNativePictureFill(fill, options, out byte[] bytes, out OfficeImageSourceCrop crop)) {
                 if (options != null) AddNativeExportWarning(options, "native-shape-picture-fill-unsupported", "shape fill",
@@ -536,22 +534,32 @@ namespace OfficeIMO.Word.Pdf {
             }
             // The picture can end inside the shape or reach past it.
             OfficeXmlNode target = stretch.Child(A, "fillRect");
-            double left = ReadNativeRelativeEdge(target, "l") * outline.Width, top = ReadNativeRelativeEdge(target, "t") * outline.Height;
-            double width = outline.Width - left - ReadNativeRelativeEdge(target, "r") * outline.Width;
-            double height = outline.Height - top - ReadNativeRelativeEdge(target, "b") * outline.Height;
+            double left = ReadNativeRelativeEdge(target, "l"), top = ReadNativeRelativeEdge(target, "t");
+            double width = 1D - left - ReadNativeRelativeEdge(target, "r"), height = 1D - top - ReadNativeRelativeEdge(target, "b");
             if (width <= 0D || height <= 0D) return null;
             OfficeXmlNode transform = properties.Child(A, "xfrm");
-            var scene = new OfficeDrawing(outline.Width, outline.Height);
+            bool flipHorizontal = ParseBoolean(transform.Attr("flipH")) == true, flipVertical = ParseBoolean(transform.Attr("flipV")) == true;
             // The shadow lies behind the picture. A shape with neither fill nor outline paints only its shadow.
             OfficeShape shadow = outline.Clone();
             shadow.FillColor = shadow.StrokeColor = null;
             ApplyNativeDrawingShadow(shadow, properties, GetNativeDrawingThemeColors(GetNativeShapeSourcePart(shape)));
             outline.Shadow = null;
-            if (shadow.Shadow != null) scene.AddShape(shadow, 0D, 0D);
-            scene.AddImage(bytes, null, new OfficeImageProjection(new OfficeImagePlacement(left, top, width, height), crop,
-                    flipHorizontal: ParseBoolean(transform.Attr("flipH")) == true, flipVertical: ParseBoolean(transform.Attr("flipV")) == true),
-                new OfficeDrawingImageOptions { ClipPath = clip });
-            return scene.AddShape(outline, 0D, 0D);
+            return frame => {
+                var scene = new OfficeDrawing(frame.Width, frame.Height);
+                if (shadow.Shadow != null) {
+                    shadow.Width = frame.Width;
+                    shadow.Height = frame.Height;
+                    scene.AddShape(shadow, 0D, 0D);
+                }
+                OfficeClipPath clip = frame.Kind switch {
+                    OfficeShapeKind.RoundedRectangle => OfficeClipPath.RoundedRectangle(frame.Width, frame.Height, frame.CornerRadius),
+                    OfficeShapeKind.Path => OfficeClipPath.Path(frame.Width, frame.Height, frame.PathCommands),
+                    _ => OfficeClipPath.Rectangle(frame.Width, frame.Height)
+                };
+                scene.AddImage(bytes, null, new OfficeImageProjection(new OfficeImagePlacement(left * frame.Width, top * frame.Height, width * frame.Width, height * frame.Height),
+                    crop, flipHorizontal: flipHorizontal, flipVertical: flipVertical), new OfficeDrawingImageOptions { ClipPath = clip });
+                return scene.AddShape(frame, 0D, 0D);
+            };
         }
 
         /// <summary>Draws a group from its own markup and counts its pictures against the paragraph's limit.</summary>

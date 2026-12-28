@@ -234,10 +234,8 @@ public static partial class WordPdfConverterExtensions {
             var content = new PdfCore.PdfPageCanvas(allowOutOfPageCoordinates: true);
             OfficeShape? decoration = CreateNativePlacedTextBoxDecoration(box, frame);
             double outline = GetNativePlacedTextBoxOutlineInset(decoration);
-            if (CreateNativeTextBoxPicture(box, frame, options, ref fillPictures) is { } picture) {
-                content.Drawing(picture, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(picture.Width), OfficeLength.Points(picture.Height));
-                decoration = null;
-            }
+            Func<OfficeShape, OfficeDrawing>? pictureFill = PrepareNativeTextBoxPicture(box, frame, options, ref fillPictures, out OfficeShape? pictureOutline);
+            if (pictureFill != null) decoration = pictureOutline;
             double contentWidth = frame.Width - frame.LeftInset - frame.RightInset - 2D * outline;
             double contentHeight = frame.Height - frame.TopInset - frame.BottomInset - 2D * outline;
             // A box that resizes to fit its text keeps the side its position aligns, or its top, and takes its fill and outline along.
@@ -259,9 +257,12 @@ public static partial class WordPdfConverterExtensions {
                 content.PlacedFlow(blocks, frame.LeftInset + outline, frame.TopInset + outline, contentWidth, contentHeight,
                     0D, 0D, frame.Width, clipHeight, decoration, frame.BottomInset + outline,
                     unwrappedAnchor: GetNativeUnwrappedTextBoxAnchor(box), growingFrameTurn: frame.Rotation, storedFrameHeight: frame.Height,
-                    heightAnchor: frame.VerticalAlignment switch { "center" => .5D, "bottom" => 1D, _ => 0D });
+                    heightAnchor: frame.VerticalAlignment switch { "center" => .5D, "bottom" => 1D, _ => 0D },
+                    growingBackgroundScene: pictureFill);
             } else {
-                if (decoration != null)
+                if (pictureFill != null)
+                    content.Drawing(pictureFill(decoration!), OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(decoration!.Width), OfficeLength.Points(decoration.Height));
+                else if (decoration != null)
                     content.Shape(decoration, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D));
                 if (blocks.Count > 0)
                     content.PlacedFlow(blocks, frame.LeftInset + outline, frame.TopInset + outline, contentWidth, contentHeight,
@@ -750,11 +751,14 @@ public static partial class WordPdfConverterExtensions {
         CreateNativeTextBoxShape(box, width, height, cornerRadius, out _) is { } shape &&
         (shape.FillColor != null || shape.FillGradient != null || shape.StrokeColor != null && shape.StrokeWidth > 0D) ? shape : null;
 
-    /// <summary>The picture that fills a box, with the box's outline, or null for a box with any other fill.</summary>
-    private static OfficeDrawing? CreateNativeTextBoxPicture(WordTextBox box, NativePlacedTextBoxFrame frame, WordPdfExportOptions? options, ref int imageCount) =>
-        box.ShapePropertiesNode() is { Exists: true } properties && properties.Child(WordXml.A, "blipFill").Exists &&
-        CreateNativeTextBoxShape(box, frame.Width, frame.Height, frame.CornerRadius, out WordShape? source) is { } outline
-            ? CreateNativePictureFilledShape(source!, outline, options, ref imageCount) : null;
+    /// <summary>What draws the picture that fills a box inside an outline of any size, with the box's own outline, or null for a box with any other fill.</summary>
+    private static Func<OfficeShape, OfficeDrawing>? PrepareNativeTextBoxPicture(WordTextBox box, NativePlacedTextBoxFrame frame,
+        WordPdfExportOptions? options, ref int imageCount, out OfficeShape? outline) {
+        outline = null;
+        if (box.ShapePropertiesNode() is not { Exists: true } properties || properties.Child(WordXml.A, "blipFill").IsNone) return null;
+        outline = CreateNativeTextBoxShape(box, frame.Width, frame.Height, frame.CornerRadius, out WordShape? source);
+        return outline == null ? null : PrepareNativePictureFilledShape(source!, outline, options, ref imageCount);
+    }
 
     private static OfficeShape? CreateNativeTextBoxShape(WordTextBox box, double width, double height, double cornerRadius, out WordShape? wordShape) {
         wordShape = null;

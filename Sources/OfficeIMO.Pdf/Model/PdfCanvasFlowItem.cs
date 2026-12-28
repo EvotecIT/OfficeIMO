@@ -31,6 +31,9 @@ internal sealed class PdfCanvasFlowItem : PdfCanvasItem {
     /// </summary>
     internal OfficeIMO.Drawing.OfficeShape? GrowingBackground { get; init; }
 
+    /// <summary>Draws the growing background at its final size, for one that a picture fills. Without it the shape itself is painted.</summary>
+    internal Func<OfficeIMO.Drawing.OfficeShape, OfficeIMO.Drawing.OfficeDrawing>? GrowingBackgroundScene { get; init; }
+
     /// <summary>The space the growing background keeps below the content.</summary>
     internal double GrowingBackgroundBottomInset { get; init; }
 
@@ -77,7 +80,7 @@ internal sealed class PdfCanvasFlowItem : PdfCanvasItem {
         double change = width - Width;
         double shift = -change * (UnwrappedAnchor ?? 0D);
         return new PdfCanvasFlowItem(Blocks, X + shift, Y, width, Height, ClipX + shift, ClipY, ClipWidth + change, ClipHeight) {
-            GrowingBackground = GrowingBackground, GrowingBackgroundBottomInset = GrowingBackgroundBottomInset, ContentAlignment = ContentAlignment, ContentRunsOver = ContentRunsOver,
+            GrowingBackground = GrowingBackground, GrowingBackgroundScene = GrowingBackgroundScene, GrowingBackgroundBottomInset = GrowingBackgroundBottomInset, ContentAlignment = ContentAlignment, ContentRunsOver = ContentRunsOver,
             GrowingFrameTurn = GrowingFrameTurn, StoredFrameHeight = StoredFrameHeight, HeightAnchor = HeightAnchor
         };
     }
@@ -92,7 +95,8 @@ public sealed partial class PdfPageCanvas {
         double clipX, double clipY, double clipWidth, double clipHeight,
         OfficeIMO.Drawing.OfficeShape? growingBackground = null, double growingBackgroundBottomInset = 0D,
         double contentAlignment = 0D, double? unwrappedAnchor = null, double growingFrameTurn = 0D, double storedFrameHeight = 0D,
-        double heightAnchor = 0D, bool contentRunsOver = false) {
+        double heightAnchor = 0D, bool contentRunsOver = false,
+        Func<OfficeIMO.Drawing.OfficeShape, OfficeIMO.Drawing.OfficeDrawing>? growingBackgroundScene = null) {
         Guard.NotNull(blocks, nameof(blocks));
         if (!IsFinite(x) || !IsFinite(y) || !IsFinite(clipX) || !IsFinite(clipY) ||
             !(width > 0D) || !(height > 0D) || !(clipWidth > 0D) || !(clipHeight > 0D) ||
@@ -100,6 +104,7 @@ public sealed partial class PdfPageCanvas {
             throw new ArgumentOutOfRangeException(nameof(width), "A placed flow needs finite, positive rectangles.");
         _items.Add(new PdfCanvasFlowItem(blocks, x, y, width, height, clipX, clipY, clipWidth, clipHeight) {
             GrowingBackground = growingBackground,
+            GrowingBackgroundScene = growingBackgroundScene,
             GrowingBackgroundBottomInset = IsFinite(growingBackgroundBottomInset) ? Math.Max(0D, growingBackgroundBottomInset) : 0D,
             ContentAlignment = IsFinite(contentAlignment) ? Math.Min(1D, Math.Max(0D, contentAlignment)) : 0D,
             ContentRunsOver = contentRunsOver,
