@@ -160,6 +160,7 @@ namespace OfficeIMO.Excel {
             private const int FirstChunkSize = 256;
             // Chunks come from the shared pool; Release returns them once nothing can read the buffer any more.
             private T[][] _chunks = new T[8][];
+            private int _firstChunkLength;
 
             internal int Count { get; private set; }
 
@@ -168,9 +169,17 @@ namespace OfficeIMO.Excel {
                 set => _chunks[index >> ChunkBits][index & ChunkMask] = value;
             }
 
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
             internal void Add(T value) {
-                int chunkIndex = Count >> ChunkBits;
-                if ((Count & ChunkMask) == 0) {
+                int count = Count;
+                if ((count & ChunkMask) == 0 || count == _firstChunkLength) MakeRoom(count);
+                _chunks[count >> ChunkBits][count & ChunkMask] = value;
+                Count = count + 1;
+            }
+
+            private void MakeRoom(int count) {
+                int chunkIndex = count >> ChunkBits;
+                if ((count & ChunkMask) == 0) {
                     if (chunkIndex == _chunks.Length) {
                         Array.Resize(ref _chunks, _chunks.Length * 2);
                     }
@@ -178,15 +187,14 @@ namespace OfficeIMO.Excel {
                     // The first chunk starts small and doubles, so a buffer of a few cells, as on each sheet that
                     // takes its rows as a block, stays small.
                     _chunks[chunkIndex] = ArrayPool<T>.Shared.Rent(chunkIndex == 0 ? FirstChunkSize : ChunkSize);
-                } else if (chunkIndex == 0 && Count == _chunks[0].Length) {
-                    T[] first = _chunks[0], larger = ArrayPool<T>.Shared.Rent(Math.Min(Count * 2, ChunkSize));
-                    Array.Copy(first, larger, Count);
-                    Return(first, Count);
+                    if (chunkIndex == 0) _firstChunkLength = _chunks[0].Length;
+                } else if (chunkIndex == 0) {
+                    T[] first = _chunks[0], larger = ArrayPool<T>.Shared.Rent(Math.Min(count * 2, ChunkSize));
+                    Array.Copy(first, larger, count);
+                    Return(first, count);
                     _chunks[0] = larger;
+                    _firstChunkLength = larger.Length;
                 }
-
-                _chunks[chunkIndex][Count & ChunkMask] = value;
-                Count++;
             }
 
             internal void Release() {
@@ -399,6 +407,9 @@ namespace OfficeIMO.Excel {
 
         // Styles sit beside the cells in chunks made on first use, so a large unstyled range
         // costs nothing and an index can reach every format a workbook may hold.
+#if NETCOREAPP3_0_OR_GREATER
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+#endif
         internal void SetStyle(int cellIndex, uint styleIndex) {
             if (_late != null && cellIndex >= _headers.Count) {
                 Version++;
@@ -549,6 +560,27 @@ namespace OfficeIMO.Excel {
             if (index >= 0 || _late == null) return index;
             index = _late.FindCell(row, column);
             return index < 0 ? -1 : index + _headers.Count;
+        }
+
+        /// <summary>
+        /// Finds the cells of a row from <paramref name="firstColumn"/> on, up to the first column the row leaves out.
+        /// None are found while cells are late or the last rows are a block, whose cells may still move.
+        /// </summary>
+#if NETCOREAPP3_0_OR_GREATER
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+#endif
+        internal int FindAdjacentCells(int row, int firstColumn, int lastColumn, out int count) {
+            count = 0;
+            if (_late != null || _block != null) return -1;
+            int writtenRow = FindWrittenRow(row);
+            if (writtenRow < 0) return -1;
+            int first = GetFirstCellIndex(writtenRow), end = GetEndCellIndex(writtenRow);
+            // Most rows start at the first column and leave none out, so the cell is where its column says.
+            int cell = first + firstColumn - 1;
+            if (cell >= end || (_headers[cell] & ColumnMask) != firstColumn) cell = FindOrderedCell(row, firstColumn);
+            if (cell < 0) return -1;
+            while (cell + count < end && firstColumn + count <= lastColumn && (_headers[cell + count] & ColumnMask) == firstColumn + count) count++;
+            return cell;
         }
 
         private int FindOrderedCell(int row, int column) {
