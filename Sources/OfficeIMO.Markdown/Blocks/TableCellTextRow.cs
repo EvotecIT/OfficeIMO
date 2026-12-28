@@ -10,15 +10,19 @@ namespace OfficeIMO.Markdown;
 internal sealed class TableCellTextRow : IReadOnlyList<string> {
     private static long s_lastContentId;
 
-    private readonly IReadOnlyList<TableCell> _cells;
+    // Let go once the texts are written, so a row that is kept does not hold the document of its cells.
+    private IReadOnlyList<TableCell>? _cells;
     private string[]? _texts;
 
-    internal TableCellTextRow(IReadOnlyList<TableCell> cells) => _cells = cells;
+    internal TableCellTextRow(IReadOnlyList<TableCell> cells) {
+        _cells = cells;
+        Count = cells.Count;
+    }
 
     /// <summary>Stands for the text in <see cref="TableBlock.ComputeContentSignature"/>: a row never changes its text.</summary>
     internal ulong ContentId { get; } = unchecked((ulong)Interlocked.Increment(ref s_lastContentId));
 
-    public int Count => _cells.Count;
+    public int Count { get; }
 
     public string this[int index] => Texts[index];
 
@@ -29,14 +33,24 @@ internal sealed class TableCellTextRow : IReadOnlyList<string> {
     /// <summary>Writes the text now, for cells that are about to change.</summary>
     internal void Keep() => _ = Texts;
 
-    private string[] Texts => _texts ??= WriteTexts();
+    private string[] Texts {
+        get {
+            // Several threads may read the row: the texts are in place before the cells are gone.
+            IReadOnlyList<TableCell>? cells = Volatile.Read(ref _cells);
+            if (cells == null) return _texts!;
+            string[] texts = WriteTexts(cells);
+            _texts = texts;
+            Volatile.Write(ref _cells, null);
+            return texts;
+        }
+    }
 
-    private string[] WriteTexts() {
+    private static string[] WriteTexts(IReadOnlyList<TableCell> cells) {
         // The text does not depend on the options of a document that is being written meanwhile.
         using var scope = MarkdownRenderContext.Suspend();
-        var texts = new string[_cells.Count];
+        var texts = new string[cells.Count];
         for (int i = 0; i < texts.Length; i++) {
-            texts[i] = _cells[i].Markdown.Replace("  \n", "<br>");
+            texts[i] = cells[i].Markdown.Replace("  \n", "<br>");
         }
 
         return texts;

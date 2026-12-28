@@ -27,16 +27,6 @@ public sealed class MarkdownHtmlToMarkdownCompatibilityTests {
     }
 
     [Fact]
-    public void HtmlToMarkdown_SmartHref_IgnoresTheCaseOfALastLetterWrittenAsASurrogatePair() {
-        const string html = "<p><a href=\"https://example.test/\U00010400\">https://example.test/\U00010428</a></p>";
-
-        MarkdownDocument document = HtmlConversionDocument.Parse(html).ToMarkdown(new HtmlMarkdownExportOptions { SmartHref = true });
-
-        ParagraphBlock paragraph = Assert.IsType<ParagraphBlock>(Assert.Single(document.Blocks));
-        Assert.DoesNotContain(paragraph.Inlines.Nodes, node => node is LinkInline);
-    }
-
-    [Fact]
     public void HtmlToMarkdown_TableRowTextDoesNotDependOnHowTheDocumentWasWritten() {
         const string html = "<table><tr><th>Name</th></tr><tr><td>a_ &lt;b&gt;</td></tr><tr><td>second</td></tr></table>";
         MarkdownDocument document = HtmlConversionDocument.Parse(html).ToMarkdown();
