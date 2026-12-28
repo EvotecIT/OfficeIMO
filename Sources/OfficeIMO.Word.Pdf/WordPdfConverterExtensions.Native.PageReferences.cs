@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Word.Pdf;
@@ -12,48 +11,72 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>
     /// Reads the page references whose number is brought up to date while the pages are laid out, as Word does, and gives each number a
-    /// run of its own. A field without a bookmark, with a switch that asks for something else or with a result in several pieces keeps
-    /// what it stores, as does one whose text was moved away.
+    /// run of its own. The number replaces the whole result, however many pieces it has. A field without a bookmark, without a drawn
+    /// result or with a switch that asks for something else keeps what it stores, as does one whose text was moved away.
     /// </summary>
     private static List<NativePageReference> ReadNativePageReferences(WordDocument document, CancellationToken cancellationToken) {
-        var fields = new List<(string Bookmark, string Code, OfficeXmlNode Result)>();
-        var bookmarks = new Dictionary<string, OfficeXmlNode>(StringComparer.OrdinalIgnoreCase);
-        // The fields that enclose the current text, with their code and the texts of their result.
-        var open = new Stack<(StringBuilder Code, List<OfficeXmlNode> Result, bool Separated)>();
-        foreach (OfficeXmlNode node in document.BodyNode().DescendantElements()) {
-            if (node.IsW("p")) {
-                cancellationToken.ThrowIfCancellationRequested();
-                open.Clear();
-            } else if (node.IsW("bookmarkStart")) {
-                if (node.WAttr("name") is { Length: > 0 } name && !bookmarks.ContainsKey(name)) bookmarks.Add(name, node);
-            } else if (node.IsW("fldSimple")) {
-                Add(node.WAttr("instr") ?? string.Empty, node.WElements("r").SelectMany(run => run.WElements("t")).ToList());
-            } else if (node.IsW("instrText") && open.Count > 0 && !open.Peek().Separated) {
-                open.Peek().Code.Append(node.InnerText);
-            } else if (node.IsW("t") && open.Count > 0 && open.Peek().Separated) {
-                open.Peek().Result.Add(node);
-            } else if (node.IsW("fldChar")) {
-                string? type = node.WAttr("fldCharType");
-                if (type == "begin") open.Push((new StringBuilder(), new List<OfficeXmlNode>(), false));
-                else if (open.Count > 0) {
-                    (StringBuilder code, List<OfficeXmlNode> result, _) = open.Pop();
-                    if (type == "separate") open.Push((code, result, true));
-                    else Add(code.ToString(), result);
-                }
-            }
-        }
         var references = new List<NativePageReference>();
-        foreach ((string bookmark, string code, OfficeXmlNode result) in fields) {
-            if (!bookmarks.TryGetValue(bookmark, out OfficeXmlNode target)) continue;
-            SeparateNativeRunText(result);
+        Dictionary<string, OfficeXmlNode>? bookmarks = null;
+        // The fields that show a number, and those that were in the result it replaced.
+        var replaced = new HashSet<NativeField>();
+        foreach (NativeField field in ReadNativeFields(document.BodyNode(), cancellationToken)) {
+            if (field.Parent != null && replaced.Contains(field.Parent)) {
+                replaced.Add(field);
+                continue;
+            }
+            string code = field.Code.ToString();
+            if (!field.IsShown || !field.InResult || NativePageFieldCode.Match(code) is not { Success: true } match || !TryMapNativePageNumberFieldStyle(code, out _)) continue;
+            bookmarks ??= ReadNativeBookmarks(document.BodyNode());
+            if (!bookmarks.TryGetValue(match.Groups["name"].Value, out OfficeXmlNode target)) continue;
+            OfficeXmlNode result = JoinNativeFieldResult(document, field);
+            if (result.IsNone) continue;
+            replaced.Add(field);
             references.Add(new NativePageReference(target, code, result));
         }
         return references;
+    }
 
-        void Add(string code, List<OfficeXmlNode> result) {
-            if (result.Count == 1 && result[0].Parent.IsW("r") && result[0].Ancestor(WordXml.W, "moveFrom").IsNone &&
-                NativePageFieldCode.Match(code) is { Success: true } match && TryMapNativePageNumberFieldStyle(code, out _) && WordXml.VisibleText(result[0]).Length > 0)
-                fields.Add((match.Groups["name"].Value, code, result[0]));
+    private static Dictionary<string, OfficeXmlNode> ReadNativeBookmarks(OfficeXmlNode root) {
+        var bookmarks = new Dictionary<string, OfficeXmlNode>(StringComparer.OrdinalIgnoreCase);
+        var stories = new Queue<OfficeXmlNode>();
+        stories.Enqueue(root);
+        while (stories.Count > 0) {
+            foreach (OfficeXmlNode node in EnumerateNativeStoryContent(stories.Dequeue(), removed: true)) {
+                if (node.IsW("txbxContent")) stories.Enqueue(node);
+                else if (node.IsW("bookmarkStart") && node.WAttr("name") is { Length: > 0 } name && !bookmarks.ContainsKey(name)) bookmarks.Add(name, node);
+            }
+        }
+        return bookmarks;
+    }
+
+    /// <summary>
+    /// Puts the text of a field's result in its first drawn text element, in a run of its own, and takes the rest out, fields and
+    /// pictures included. Returns that element, or none when the result draws no text.
+    /// </summary>
+    private static OfficeXmlNode JoinNativeFieldResult(WordDocument document, NativeField field) {
+        List<OfficeXmlNode> content = field.EnumerateResult().Where(node => IsRunContent(node) && !node.IsW("rPr") && !node.Ancestors().Any(IsNativeRemovedContent)).ToList();
+        List<OfficeXmlNode> drawn = content.Where(node => node.IsW("t") && node.Ancestor(WordXml.W, "ruby").IsNone && WordXml.VisibleText(node).Length > 0 && !IsNativeHiddenRunContent(document, node)).ToList();
+        if (drawn.Count == 0) return default;
+        OfficeXmlNode result = drawn[0];
+        // A text in an alternative goes to the run itself.
+        while (!result.Parent.IsW("r")) {
+            OfficeXmlNode alternative = result.Parent;
+            result.Remove();
+            alternative.Parent.InsertBefore(result, alternative);
+        }
+        if (content.Count > 1) {
+            result.SetInnerText(string.Concat(drawn.Select(text => WordXml.VisibleText(text))));
+            result.SetAttribute(WordXml.Xml, "space", "preserve");
+            foreach (OfficeXmlNode node in content)
+                if (node != result) node.Remove();
+        }
+        SeparateNativeRunText(result);
+        return result;
+
+        static bool IsRunContent(OfficeXmlNode node) {
+            OfficeXmlNode parent = node.Parent;
+            while (parent.NamespaceId == WordXml.Mc) parent = parent.Parent;
+            return parent.IsW("r");
         }
     }
 
