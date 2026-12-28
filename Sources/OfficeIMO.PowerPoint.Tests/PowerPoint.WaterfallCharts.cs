@@ -38,7 +38,7 @@ public sealed class PowerPointWaterfallChartTests {
     // The picture stands for everything in the choice, so it stays when one of the charts is not drawn.
     [Theory]
     [InlineData("waterfall", 2)]
-    [InlineData("treemap", 0)]
+    [InlineData("regionMap", 0)]
     public void AllChartsOfAChoiceAreDrawnOrNone(string secondLayout, int charts) {
         byte[] deck = PackageEntries.RewriteXml(File.ReadAllBytes(Fixture), "ppt/charts/chart2.xml", root =>
             root.Descendants().Single(element => element.Name.LocalName == "series").SetAttributeValue("layoutId", secondLayout));

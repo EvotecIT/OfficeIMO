@@ -38,6 +38,35 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
     }
 
     [Theory]
+    [InlineData(OfficeChartType.Treemap)]
+    [InlineData(OfficeChartType.Sunburst)]
+    public void NestedNamesTakeTheColourOfTheirSeries(OfficeChartType kind) {
+        OfficeColor red = OfficeColor.Parse("#C00000");
+        OfficeDrawing drawing = Render(kind, new[] { "North", "South" }, new OfficeSeries("Sales", new[] { 2d, 1d }) { Color = red });
+
+        Assert.True(drawing.Shapes.Count(shape => shape.Shape.FillColor == red) >= 2);
+        Assert.DoesNotContain(drawing.Shapes, shape => shape.Shape.FillColor == OfficeChartDrawingRenderer.GetSeriesColor(1));
+    }
+
+    [Theory]
+    [InlineData(false, false)] // on a white label box
+    [InlineData(true, false)] // on a tile without a fill
+    [InlineData(true, true)] // on a chart without a background
+    public void NestedNamesStayReadableOnWhatLiesBelowThem(bool noFill, bool transparent) {
+        var series = new OfficeSeries("Sales", new[] { 2d, 1d }) {
+            Color = OfficeColor.Parse("#1F3864"), SeriesStyle = noFill ? new OfficeChartPointStyle(noFill: true) : null
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Treemap,
+            new OfficeChartData(new[] { "North", "South" }, new[] { series })) {
+            Style = new OfficeChartStyle { DataLabelFillColor = noFill ? null : OfficeColor.White, BackgroundColor = transparent ? OfficeColor.Transparent : OfficeColor.White },
+            Layout = new OfficeChartLayout { ShowDataLabels = true, ShowDataLabelCategoryNames = true, ShowLegend = false }
+        }, null, null);
+
+        OfficeDrawingText label = drawing.Elements.OfType<OfficeDrawingText>().First(text => text.Text.Contains("North"));
+        Assert.True(label.Color!.Value.R < 128, $"The label is drawn in {label.Color} on white.");
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void SingleCategoryAreaDrawsOnlyItsExplicitMarker(bool showMarkers) {
@@ -99,6 +128,8 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
     [Theory]
     [InlineData(OfficeChartType.Histogram)]
     [InlineData(OfficeChartType.Pareto)]
+    [InlineData(OfficeChartType.Treemap)]
+    [InlineData(OfficeChartType.Sunburst)]
     public void SeriesThatAreNotDrawnAreReported(OfficeChartType kind) {
         var diagnostics = new List<OfficeDiagnostic>();
         OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("One", new[] { 1D, 2D }), new OfficeSeries("Two", new[] { 100D, 200D }) })), null, diagnostics);

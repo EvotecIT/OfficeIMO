@@ -334,6 +334,13 @@ public sealed partial record OfficeSeries {
         }
     };
 
+    /// <summary>Returns a copy with a value for each node of a hierarchy, in the format of the point at its place.</summary>
+    internal OfficeSeries WithNodeValues(IReadOnlyList<double> values, IReadOnlyList<int> places) => WithCalculatedValues(values, keepFormat: false) with {
+        _pointColors = null,
+        _pointStyles = null,
+        LineDetails = LineDetails == null ? null : LineDetails with { ValueFormats = LineDetails.ValueFormats?.Select(places) }
+    };
+
     private static T[]? Fit<T>(IReadOnlyList<T>? items, int count) => items == null ? null
         : Enumerable.Range(0, count).Select(index => index < items.Count ? items[index] : default!).ToArray();
 

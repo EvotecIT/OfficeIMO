@@ -375,6 +375,7 @@ namespace OfficeIMO.Excel {
         /// <param name="data">The new values. A series without its own chart type keeps the type it has in the chart.</param>
         /// <param name="dataRange">The cells the chart refers to, or null for the chart's current cells. It needs a sheet, start cell and size.</param>
         /// <param name="writeToSheet">Whether the values are also written to those cells.</param>
+        /// <exception cref="NotSupportedException">A classic chart cannot mark totals, and an Excel 2016 chart keeps its data on its own sheet.</exception>
         public ExcelChart UpdateData(OfficeChartData data, ExcelChartDataRange? dataRange = null, bool writeToSheet = true) {
             ArgumentNullException.ThrowIfNull(data);
             dataRange?.RequireCells(nameof(dataRange));
@@ -384,6 +385,8 @@ namespace OfficeIMO.Excel {
                 _chartEx.UpdateData(data);
                 return this;
             }
+            if (data.Series.Any(series => series.Totals is { Count: > 0 }))
+                throw new NotSupportedException("A classic chart has no columns marked as totals. Leave out Totals, or create an Excel 2016 waterfall chart.");
             return UpdateData(DataContextSheet(null).ToExcelChartData(data, ChartType, keepChartType: true), dataRange, writeToSheet);
         }
 
