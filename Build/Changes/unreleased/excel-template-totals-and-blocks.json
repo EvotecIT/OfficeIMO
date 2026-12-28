@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "pr": 5005,
+  "packages": ["OfficeIMO.Excel", "PSWriteOffice"],
+  "description": "Totals over repeated Excel template rows are right. `ApplyTemplate` and `ApplyTemplateRows` write numbers, dates and booleans as values instead of text when a marker fills the whole cell, and formulas such as `SUM(B2)`, names, charts, conditional formats, validations and print areas cover every copy of a repeated row. `ExcelTemplateOptions.RowsPerItem`, or `-RowCount` in `Invoke-OfficeExcelTemplate`, repeats several rows together, such as an order with its lines and total. Without items, the template row stays with its marker cells empty instead of showing the markers."
+}
