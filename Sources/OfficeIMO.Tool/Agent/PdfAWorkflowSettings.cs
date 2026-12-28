@@ -98,16 +98,18 @@ internal sealed class PdfAWorkflowSettings {
 
     private static byte[] ReadFont(FileStream file) {
         using FileStream stream = file;
-        if (stream.Length > MaximumFontBytes) throw new InvalidDataException($"Font input is {stream.Length} bytes and exceeds the {MaximumFontBytes} byte limit.");
-        byte[] font = new byte[stream.Length];
+        long length = stream.Length;
+        if (length > MaximumFontBytes) throw new InvalidDataException($"Font input is {length} bytes and exceeds the {MaximumFontBytes} byte limit.");
+        byte[] font = new byte[length];
         stream.ReadExactly(font);
         return font;
     }
 
     private static byte[] ReadIccProfile(FileStream file) {
         using FileStream stream = file;
-        if (stream.Length is <= 0 or > MaximumIccProfileBytes) throw new AgentUsageException("The ICC profile must contain 1 byte through 4 MiB.");
-        byte[] profile = new byte[stream.Length];
+        long length = stream.Length;
+        if (length is <= 0 or > MaximumIccProfileBytes) throw new AgentUsageException("The ICC profile must contain 1 byte through 4 MiB.");
+        byte[] profile = new byte[length];
         stream.ReadExactly(profile);
         return profile;
     }

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace OfficeIMO.Reader;
@@ -17,14 +16,8 @@ public static class ReaderInputLimits {
 
     internal static bool IsSnapshotStream(Stream stream) {
         return stream is ReaderSnapshotStream
-            || stream is ReaderSnapshotFileStream
-            || stream is FileStream && InPlaceFiles.TryGetValue(stream, out _);
+            || stream is ReaderSnapshotFileStream;
     }
-
-    private static readonly ConditionalWeakTable<Stream, object> InPlaceFiles = new();
-
-    /// <summary>Lets a file that the host opened be read in place, without the copy that other streams get.</summary>
-    internal static void ReadInPlace(FileStream file) => InPlaceFiles.Add(file, file.Name);
 
     /// <summary>
     /// Transfers the exact input window of an internal Reader snapshot to a trusted format adapter.
@@ -129,12 +122,13 @@ public static class ReaderInputLimits {
         MarkSnapshotExposed(EnsureSeekableReadStream(
             stream, maxInputBytes, inputLimitProbe: null, cancellationToken, out ownsStream));
 
+    // An opened file is read in place, like a path: the adapter decides whether it needs a copy.
     internal static Stream EnsureSeekableReadStream(Stream stream, long? maxInputBytes, ReaderInputLimitProbe? inputLimitProbe,
-        CancellationToken cancellationToken, out bool ownsStream) {
+        CancellationToken cancellationToken, out bool ownsStream, bool readInPlace = false) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
 
-        if (IsSnapshotStream(stream)) {
+        if (readInPlace || IsSnapshotStream(stream)) {
             long snapshotOriginalPosition = stream.Position;
             try {
                 stream.Position = 0;
@@ -235,12 +229,13 @@ public static class ReaderInputLimits {
         Stream stream,
         long? maxInputBytes,
         ReaderInputLimitProbe? inputLimitProbe,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default,
+        bool readInPlace = false) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
 
         cancellationToken.ThrowIfCancellationRequested();
-        if (IsSnapshotStream(stream)) {
+        if (readInPlace || IsSnapshotStream(stream)) {
             long snapshotOriginalPosition = stream.Position;
             try {
                 stream.Position = 0;
