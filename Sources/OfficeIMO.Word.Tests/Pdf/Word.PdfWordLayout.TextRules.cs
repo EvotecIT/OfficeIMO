@@ -174,6 +174,7 @@ public sealed partial class WordPdfWordLayoutTests {
     [InlineData("", "<w:r><w:t>1</w:t><w:noBreakHyphen/><w:t>9</w:t></w:r>")]
     [InlineData("", "<w:r><w:t>1</w:t></w:r><w:fldSimple w:instr=\"PAGEREF target\"><w:r><w:t>9</w:t></w:r></w:fldSimple>")]
     [InlineData("", "<w:hyperlink w:anchor=\"target\"><w:r><w:t>9</w:t></w:r></w:hyperlink>")]
+    [InlineData("", "<w:r><mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:zz=\"urn:unknown\"><mc:Choice Requires=\"zz\"><w:t>8</w:t></mc:Choice><mc:Fallback><w:t>1</w:t><w:t>9</w:t></mc:Fallback></mc:AlternateContent></w:r>")]
     [InlineData("<w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" type=\"#_x0000_t202\" style=\"position:absolute;margin-left:200pt;margin-top:0;width:80pt;height:30pt;z-index:1\"><v:textbox><w:txbxContent>" +
         "<w:p><w:r><w:t>BOX</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r>", "<w:r><w:t>9</w:t></w:r>")]
     public void SaveAsPdf_PageReferenceReplacesItsWholeResult(string code, string result) {
@@ -186,6 +187,15 @@ public sealed partial class WordPdfWordLayoutTests {
                 "<w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/><w:r><w:t>TEXT</w:t></w:r></w:p>");
             Assert.Equal(new[] { "SEE", "2", "END" }, pdf.GetPage(1).GetWords().Select(word => word.Text).Where(word => word != "BOX"));
         }
+    }
+
+    // Of alternatives around runs or a field only the selected one is drawn.
+    [Fact]
+    public void SaveAsPdf_AlternativeAroundRunsIsDrawn() {
+        string paragraph = "<w:p><w:r><w:t xml:space=\"preserve\">A </w:t></w:r><mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:zz=\"urn:unknown\"><mc:Choice Requires=\"zz\"><w:r><w:t>OTHER</w:t></w:r></mc:Choice>" +
+            "<mc:Fallback><w:r><w:t xml:space=\"preserve\">DRAWN </w:t></w:r>" + FieldRuns("PAGE", "9") + "</mc:Fallback></mc:AlternateContent><w:r><w:t xml:space=\"preserve\"> E</w:t></w:r></w:p>";
+        using PdfPigDocument pdf = Render(paragraph.Replace(" PAGE ", " QUOTE 9 ") + Table(200D, Row(Cell(200D, paragraph.Replace(" PAGE ", " QUOTE 9 ")))) + "<w:p/>", paragraph);
+        Assert.Equal("A DRAWN 1 E A DRAWN 9 E A DRAWN 9 E", string.Join(" ", pdf.GetPage(1).GetWords().Select(word => word.Text)));
     }
 
     // A page reference in a tracked change shows the page of its bookmark too. A deleted one, or one that was moved away, keeps the number it had.
