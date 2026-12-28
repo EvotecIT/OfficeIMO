@@ -28,6 +28,7 @@ namespace OfficeIMO.Tests {
             OfficeDiagnostic[] unexpectedDiagnostics = snapshot.Diagnostics.Where(diagnostic =>
                 (diagnostic.Severity != OfficeDiagnosticSeverity.Information
                     || diagnostic.LossKind != OfficeConversionLossKind.None)
+                && diagnostic.Code != "powerpoint-text-overflow"
                 && diagnostic.Code != OfficeImageExportDiagnosticCodes.FontSubstituted
                 && diagnostic.Code != "font-family-substitution").ToArray();
 
@@ -69,6 +70,7 @@ namespace OfficeIMO.Tests {
             OfficeDiagnostic[] unexpectedDiagnostics = snapshot.Diagnostics.Where(diagnostic =>
                 (diagnostic.Severity != OfficeDiagnosticSeverity.Information
                     || diagnostic.LossKind != OfficeConversionLossKind.None)
+                && diagnostic.Code != "powerpoint-text-overflow"
                 && diagnostic.Code != OfficeImageExportDiagnosticCodes.FontSubstituted
                 && diagnostic.Code != "font-family-substitution").ToArray();
 

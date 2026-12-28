@@ -266,6 +266,28 @@ public partial class DrawingTests {
     }
 
     [Fact]
+    public void SpreadHalo_GrowsRoundByItsReachAndKeepsTheOpacityOfItsContent() {
+        var content = new OfficeDrawing(200D, 100D);
+        foreach ((double x, byte alpha) in new[] { (30D, (byte)255), (130D, (byte)128) }) {
+            OfficeShape box = OfficeShape.Rectangle(40D, 40D);
+            box.FillColor = OfficeColor.FromRgba(0, 0, 255, alpha);
+            box.StrokeWidth = 0D;
+            content.AddShape(box, x, 30D);
+        }
+        var target = new OfficeDrawing(200D, 100D);
+        OfficeDrawingEffects.AddHalo(target, content, OfficeTransform.Identity, 20D, 0D, OfficeColor.Red, 1D);
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(target);
+
+        foreach ((int left, int alpha) in new[] { (30, 255), (130, 128) }) {
+            foreach ((int x, int y) in new[] { (20, 20), (-18, 20), (20, -18), (57, 20), (-13, -13), (52, 52) })
+                Assert.InRange(raster.GetPixel(left + x, 30 + y).A, alpha - 1, alpha + 1);
+            // Twenty units from a corner are fourteen along each side.
+            foreach ((int x, int y) in new[] { (-22, 20), (20, -22), (-16, -16), (55, 55) })
+                Assert.Equal(0, raster.GetPixel(left + x, 30 + y).A);
+        }
+    }
+
+    [Fact]
     public void SpreadShadow_OfAShapeWithoutPaintStaysFilled() {
         OfficeShape triangle = OfficeShape.Polygon(new OfficePoint(0D, 0D), new OfficePoint(100D, 0D), new OfficePoint(50D, 100D));
         triangle.StrokeWidth = 0D;

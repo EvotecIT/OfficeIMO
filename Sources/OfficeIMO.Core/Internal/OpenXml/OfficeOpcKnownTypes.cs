@@ -34,6 +34,7 @@ internal static class OfficeOpcRelationshipTypes {
     internal const string VbaProject = Office2006Prefix + "vbaProject";
     internal const string Media = Office2007Prefix + "media";
     internal const string ChartStyle = "http://schemas.microsoft.com/office/2011/relationships/chartStyle";
+    internal const string ChartColorStyle = "http://schemas.microsoft.com/office/2011/relationships/chartColorStyle";
 }
 
 /// <summary>Content types shared by more than one format, spelled once.</summary>

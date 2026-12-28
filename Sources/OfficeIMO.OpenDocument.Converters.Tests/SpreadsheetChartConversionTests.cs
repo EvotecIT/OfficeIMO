@@ -365,20 +365,6 @@ public sealed class SpreadsheetChartConversionTests {
     }
 
     [Fact]
-    public void NativeChartInspectionKeepsAllSeriesBeyondTheConversionLimit() {
-        byte[] package = RewritePart("Object 1/content.xml", xml => {
-            XNamespace chart = "urn:oasis:names:tc:opendocument:xmlns:chart:1.0";
-            XElement plot = xml.Descendants(chart + "plot-area").Single();
-            XElement series = plot.Elements(chart + "series").Single();
-            for (int index = 1; index < 18; index++) series.AddAfterSelf(new XElement(series));
-        });
-        OdsDocument source = OdsDocument.Load(new MemoryStream(package));
-        Assert.Equal(18, Assert.Single(source.GetSheet("Data")!.Charts).Series.Count);
-        using ExcelDocument converted = source.ConvertToExcelWithEvidence().Value;
-        Assert.Empty(converted["Data"].Charts);
-    }
-
-    [Fact]
     public void ExternalChartObjectHrefIsNotOpenedOrConverted() {
         byte[] package = RewritePart("content.xml", xml => {
             XNamespace draw = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";

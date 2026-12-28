@@ -149,7 +149,8 @@ public sealed class PowerPointGroupedTextLayoutTests {
         using var after = UglyToad.PdfPig.PdfDocument.Open(bytes);
         var letters = after.GetPage(1).Letters;
         Assert.Equal("TRANSFORM", string.Concat(letters.Select(letter => letter.Value)));
-        var matrix = new OfficeImageFrameTransform(rotation, 140, 80, horizontalFlip, verticalFlip).CreateDestinationTransform();
+        // A group that is mirrored downwards turns its text upside down. Text is never mirrored itself.
+        var matrix = new OfficeImageFrameTransform(rotation, 140, 80, verticalFlip, verticalFlip).CreateDestinationTransform();
         OfficePoint expected = matrix.TransformPoint(new OfficePoint(original.StartBaseLine.X, 220 - original.StartBaseLine.Y));
         Assert.InRange(Math.Abs(expected.X - letters[0].StartBaseLine.X), 0D, 0.1D);
         Assert.InRange(Math.Abs(expected.Y - (220 - letters[0].StartBaseLine.Y)), 0D, 0.1D);

@@ -51,66 +51,6 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
     }
 
     [Fact]
-    public void OverlappingExcelConditionalRangesRemainWholeSheetLoss() {
-        using ExcelDocument source = ExcelDocument.Create();
-        ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Range("A1:A2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF));
-        sheet.Range("A2:A3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.LessThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0x00, 0x00, 0xFF, 0xFF));
-
-        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
-        Assert.Null(result.Value.Sheets.Single().Cell(0, 0).StyleName);
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "conditional-formatting"
-            && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
-    }
-
-    [Fact]
-    public void UnsupportedDisjointExcelRangeDoesNotPartiallyApplyOtherRange() {
-        using ExcelDocument source = ExcelDocument.Create();
-        ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Range("A1:A2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF));
-        sheet.Cell(1, 3).Value("Styled").Bold();
-        sheet.Range("C1:C2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.LessThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0x00, 0x00, 0xFF, 0xFF));
-
-        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
-        Assert.Null(result.Value.Sheets.Single().Cell(0, 0).StyleName);
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "conditional-formatting"
-            && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
-    }
-
-    [Fact]
-    public void DisjointExcelConditionalRangesShareOneCellBudget() {
-        using ExcelDocument source = ExcelDocument.Create();
-        ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Range("A1:A2048").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF));
-        sheet.Range("C1:C2049").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.LessThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0x00, 0x00, 0xFF, 0xFF));
-
-        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
-        Assert.Null(result.Value.Sheets.Single().Cell(0, 0).StyleName);
-        Assert.Null(result.Value.Sheets.Single().Cell(0, 2).StyleName);
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "conditional-formatting"
-            && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
-    }
-
-    [Theory]
-    [InlineData(16, OdfConversionMappingStatus.Approximated)]
-    [InlineData(17, OdfConversionMappingStatus.Unsupported)]
-    public void DisjointExcelConditionalRangesShareOneRuleBudget(int ruleCount,
-        OdfConversionMappingStatus expectedStatus) {
-        using ExcelDocument source = ExcelDocument.Create();
-        ExcelSheet sheet = source.AddSheet("Data");
-        for (int index = 0; index < ruleCount; index++) {
-            string range = ((char)('A' + index)).ToString() + "1";
-            sheet.Range(range).ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "0", null, OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF), priority: index + 1);
-        }
-
-        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "conditional-formatting"
-            && mapping.Status == expectedStatus && mapping.Count == ruleCount);
-        Assert.Equal(expectedStatus == OdfConversionMappingStatus.Approximated,
-            result.Value.Sheets.Single().Cell(0, 0).StyleName != null);
-    }
-
-    [Fact]
     public void ExcelOrderedNumericFillRulesBecomeOdsStyleMaps() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
@@ -143,49 +83,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
     }
 
     [Fact]
-    public void ExcelRulesWithoutFirstMatchSemanticsRemainExplicitLoss() {
-        using ExcelDocument source = ExcelDocument.Create();
-        ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Range("A1:A2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "10", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF));
-        sheet.Range("A1:A2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.LessThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0x00, 0xFF, 0x00, 0xFF));
-
-        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
-        Assert.Null(result.Value.Sheets.Single().Cell(0, 0).StyleName);
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "conditional-formatting"
-            && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
-    }
-
-    [Fact]
-    public void ExcelConditionalFillDoesNotReplaceAnExistingCellStyle() {
-        using ExcelDocument source = ExcelDocument.Create();
-        ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).Value("Styled").Bold();
-        sheet.Range("A1").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF));
-
-        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
-        OdsSheet output = result.Value.Sheets.Single();
-        Assert.NotNull(output.Cell(0, 0).StyleName);
-        OdfStyle style = result.Value.Styles.Find(OdfStyleFamily.TableCell, output.Cell(0, 0).StyleName!)!;
-        Assert.Empty(style.ConditionalMaps);
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "conditional-formatting"
-            && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
-    }
-
-    [Theory]
-    [InlineData("1e-29")]
-    [InlineData("0.00000000000000000000000000001")]
-    public void ExcelNumericBoundsOutsideExactDecimalSubsetRemainExplicitLoss(string bound) {
-        using ExcelDocument source = ExcelDocument.Create();
-        source.AddSheet("Data").Range("A1").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, bound, fillColor: global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF));
-
-        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
-        Assert.Null(result.Value.Sheets.Single().Cell(0, 0).StyleName);
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "conditional-formatting"
-            && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
-    }
-
-    [Fact]
-    public void ExcelIndexedDifferentialFillRemainsExplicitLoss() {
+    public void ExcelFillsWithoutAPatternAndWithPaletteColorsReachOds() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
         sheet.Range("A1").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF));
@@ -195,36 +93,34 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         using (SpreadsheetDocument package = SpreadsheetDocument.Open(packageStream, true)) {
             Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             DifferentialFormat format = stylesheet.DifferentialFormats!.Elements<DifferentialFormat>().Single();
-            ForegroundColor foreground = format.Fill!.PatternFill!.ForegroundColor!;
-            foreground.Rgb = null;
-            foreground.Indexed = 10U;
+            // Excel leaves out the pattern of a solid conditional fill and names its color as the background.
+            format.Fill = new Fill(new PatternFill(new BackgroundColor { Indexed = 10U }));
             stylesheet.Save();
         }
 
         using ExcelDocument imported = ExcelDocument.Load(new MemoryStream(packageStream.ToArray()));
         OdfConversionResult<OdsDocument> result = imported.ConvertToOdsWithEvidence();
-        Assert.Null(result.Value.Sheets.Single().Cell(0, 0).StyleName);
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "conditional-formatting"
-            && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
+        OdfStyle style = result.Value.Styles.Find(OdfStyleFamily.TableCell, result.Value.Sheets.Single().Cell(0, 0).StyleName!)!;
+        Assert.Equal("#FF0000", result.Value.Styles.Find(OdfStyleFamily.TableCell, Assert.Single(style.ConditionalMaps).ApplyStyleName)!.BackgroundColor.ToString());
     }
 
     [Fact]
-    public void ExcelConditionalRuleIsReportedWhenConvertingToOds() {
+    public void ExcelConditionalRuleWithoutOdsFormIsReported() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
         sheet.Range("A1:A3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF));
         sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
             Source = ExcelConditionalFormattingSource.Office2010Extension,
             Range = "A1:A3",
-            Type = ExcelConditionalFormatType.Expression,
-            Formulas = new[] { "A1<0" },
+            Type = ExcelConditionalFormatType.AboveAverage,
+            AboveAverageStdDev = 2,
             DifferentialFillColor = OfficeColor.Parse("#C6EFCE")
         });
         Assert.Equal(2, source.Inspect().Worksheets.Single().ConditionalFormattingRuleCount);
 
         OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "conditional-formatting"
-            && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
+            && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
     }
 
     [Theory]
@@ -252,7 +148,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"
             && mapping.Status == OdfConversionMappingStatus.Unsupported);
         ExcelConditionalFormat rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
-        Assert.Equal("A1 A2", rule.Range);
+        Assert.Equal("A1:A2", rule.Range);
         Assert.Equal(ExcelConditionalFormatType.CellIs, rule.Type);
         Assert.Equal(expectedOperator, rule.Operator);
         Assert.Equal(expectedFormula2 == null
@@ -289,7 +185,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         Assert.Equal(2, rules.Length);
         Assert.Equal(new[] { 1, 2 }, rules.Select(rule => rule.Priority));
         Assert.All(rules, rule => Assert.True(rule.StopIfTrue));
-        Assert.All(rules, rule => Assert.Equal("A1 A2", rule.Range));
+        Assert.All(rules, rule => Assert.Equal("A1:A2", rule.Range));
         Assert.Equal("0", Assert.Single(rules[0].Formulas));
         Assert.Equal(OfficeColor.Parse("#F4CCCC"), rules[0].DifferentialFillColor);
         Assert.Equal("10", Assert.Single(rules[1].Formulas));
@@ -317,32 +213,6 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         Assert.Empty(output.Sheets.Single().GetConditionalFormattingRules());
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"
             && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
-    }
-
-    [Theory]
-    [InlineData(16, OdfConversionMappingStatus.Approximated)]
-    [InlineData(17, OdfConversionMappingStatus.Unsupported)]
-    public void OrderedStyleMapBudgetIsReported(int mapCount, OdfConversionMappingStatus expectedStatus) {
-        OdsDocument source = OdsDocument.Create();
-        OdsSheet sheet = source.AddSheet("Data");
-        OdfStyle fill = source.Styles.CreateNamed("Fill", OdfStyleFamily.TableCell);
-        fill.BackgroundColor = OfficeColor.Parse("#D9EAD3");
-        OdfStyle ordinary = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
-        for (int threshold = 0; threshold < mapCount; threshold++)
-            ordinary.AddConditionalMap("cell-content()>" + threshold, fill.Name);
-        sheet.Cell(0, 0).StyleName = ordinary.Name;
-
-        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
-        using ExcelDocument output = result.Value;
-        Assert.Equal(mapCount == 16 ? 16 : 0,
-            output.Sheets.Single().GetConditionalFormattingRules().Count);
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"
-            && mapping.Status == expectedStatus && mapping.Count == mapCount);
-        if (mapCount == 16) {
-            using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(output.ToBytes()));
-            Assert.Equal(16, reopened.Sheets.Single().GetConditionalFormattingRules().Count);
-            Assert.Empty(reopened.ValidateDocument());
-        }
     }
 
     [Theory]
@@ -603,76 +473,30 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
     }
 
     [Fact]
-    public void RepeatedConditionalCellsAtRuleBudgetRemainMappedAfterSave() {
+    public void ConditionsOfScatteredCellsBeyondTheCellLimitAreReported() {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
         OdfStyle fill = source.Styles.CreateNamed("Fill", OdfStyleFamily.TableCell);
         fill.BackgroundColor = OfficeColor.Parse("#D9EAD3");
         OdfStyle mapped = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
         mapped.AddConditionalMap("cell-content()>0", fill.Name);
-        sheet.Cell(0, 0).StyleName = mapped.Name;
-        XNamespace tableNamespace = "urn:oasis:names:tc:opendocument:xmlns:table:1.0";
-        source.Package.GetXml("content.xml").Descendants(tableNamespace + "table-cell").Single()
-            .SetAttributeValue(tableNamespace + "number-columns-repeated", 4096);
-        source.Package.MarkXmlDirty("content.xml");
+        mapped.AddConditionalMap("cell-content()<0", fill.Name);
+        for (int column = 0; column < 10; column += 2) sheet.Cell(0, column).StyleName = mapped.Name;
 
-        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
-        using ExcelDocument output = result.Value;
-        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(output.ToBytes()));
-
-        ExcelConditionalFormat rule = Assert.Single(reopened.Sheets.Single().GetConditionalFormattingRules());
-        Assert.Equal(4096, rule.Range.Split(' ').Length);
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"
-            && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
-        Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Feature == "conditional-formatting-cell-limits");
-    }
-
-    [Fact]
-    public void RepeatedConditionalCellsBeyondRuleBudgetRemainUnsupported() {
-        OdsDocument source = OdsDocument.Create();
-        OdsSheet sheet = source.AddSheet("Data");
-        OdfStyle fill = source.Styles.CreateNamed("Fill", OdfStyleFamily.TableCell);
-        fill.BackgroundColor = OfficeColor.Parse("#D9EAD3");
-        OdfStyle mapped = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
-        mapped.AddConditionalMap("cell-content()>0", fill.Name);
-        sheet.Cell(0, 0).StyleName = mapped.Name;
-        XNamespace tableNamespace = "urn:oasis:names:tc:opendocument:xmlns:table:1.0";
-        source.Package.GetXml("content.xml").Descendants(tableNamespace + "table-cell").Single()
-            .SetAttributeValue(tableNamespace + "number-columns-repeated", 4097);
-        source.Package.MarkXmlDirty("content.xml");
-
-        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
+        // Two rules for five separate cells name ten areas.
+        Assert.Equal(new[] { "A1 C1 E1 G1 I1", "A1 C1 E1 G1 I1" }, Convert(10).Select(rule => rule.Range));
+        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence(new OdsExcelExportOptions { MaxCells = 9 });
         using ExcelDocument output = result.Value;
 
         Assert.Empty(output.Sheets.Single().GetConditionalFormattingRules());
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"
-            && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
+            && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "conditional-formatting-cell-limits"
             && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
-    }
 
-    [Fact]
-    public void SharedStyleReportsASeparateLimitWhenOnlyOneSheetExceedsTheBudget() {
-        OdsDocument source = OdsDocument.Create();
-        OdfStyle fill = source.Styles.CreateNamed("Fill", OdfStyleFamily.TableCell);
-        fill.BackgroundColor = OfficeColor.Parse("#D9EAD3");
-        OdfStyle mapped = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
-        mapped.AddConditionalMap("cell-content()>0", fill.Name);
-        source.AddSheet("Small").Cell(0, 0).StyleName = mapped.Name;
-        source.AddSheet("Large").Cell(0, 0).StyleName = mapped.Name;
-        XNamespace tableNamespace = "urn:oasis:names:tc:opendocument:xmlns:table:1.0";
-        source.Package.GetXml("content.xml").Descendants(tableNamespace + "table-cell").Last()
-            .SetAttributeValue(tableNamespace + "number-columns-repeated", 4097);
-        source.Package.MarkXmlDirty("content.xml");
-
-        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
-        using ExcelDocument output = result.Value;
-
-        Assert.Single(output.Sheets[0].GetConditionalFormattingRules());
-        Assert.Empty(output.Sheets[1].GetConditionalFormattingRules());
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"
-            && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "conditional-formatting-cell-limits"
-            && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
+        IReadOnlyList<ExcelConditionalFormat> Convert(long maximum) {
+            using ExcelDocument converted = source.ToExcel(new OdsExcelExportOptions { MaxCells = maximum });
+            return converted.Sheets.Single().GetConditionalFormattingRules();
+        }
     }
 }

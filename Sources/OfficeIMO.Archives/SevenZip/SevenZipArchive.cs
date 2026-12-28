@@ -86,6 +86,8 @@ internal sealed partial class SevenZipArchive : IDisposable {
                 throw new NotSupportedException("Deflate-coded 7z headers are unsupported.");
             if (encoded[0].Method == SevenZipFolder.Ppmd)
                 throw new NotSupportedException("PPMd-coded 7z headers are unsupported.");
+            if (encoded[0].Method == SevenZipFolder.Zstandard)
+                throw new NotSupportedException("Zstandard-coded 7z headers are unsupported.");
             if (encoded[0].BranchFilter.HasValue)
                 throw new NotSupportedException("Branch-filtered 7z headers are unsupported.");
             const string headerSubject = "7z encoded header";

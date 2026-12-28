@@ -184,8 +184,10 @@ internal static partial class PdfWriter {
                             }
                         } else if (segment.InlineElement == null && !segment.IsLineBoxStrut) {
                             PdfTextShowCommand? bidiCommand = bidi?.Commands?[partIndex];
-                            if (summarizing && positiveDiagonal) ProveSegmentGlyphLoss(segment, segment.Text, x, runY, inspection.ProveGlyphLossCallback, bidiCommand);
-                            foreach (var glyph in DiagnosticGlyphContours(segment, segment.Text, x, runY, inspection.ContainsGlyphCallback, bidiCommand)) Paint(glyph.Contours, nominalGlyphBounds: glyph.NominalBounds);
+                            // Text whose ink lies inside every clip has nothing to prove or paint, which settles nearly all of it.
+                            bool settled = IsSegmentInkContained(segment, segment.Text, x, runY, inspection.ContainsGlyphCallback, bidiCommand);
+                            if (!settled && summarizing && positiveDiagonal) ProveSegmentGlyphLoss(segment, segment.Text, x, runY, inspection.ProveGlyphLossCallback, bidiCommand);
+                            if (!settled) foreach (var glyph in DiagnosticGlyphContours(segment, segment.Text, x, runY, inspection.ContainsGlyphCallback, bidiCommand)) Paint(glyph.Contours, nominalGlyphBounds: glyph.NominalBounds);
                             if (segment.Underline) {
                                 if (segment.UnderlineStyle == OfficeTextDecorationStyle.Words) {
                                     PdfTextShowCommand command = bidiCommand ?? EncodeRichSegmentText(segment, currentOpts, null, null);

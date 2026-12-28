@@ -67,11 +67,11 @@ public sealed class OdsValidationConditionSyntax {
     public OdsValidationValueKind ValueKind { get; }
     /// <summary>Comparison operation, or null for a list or custom-formula condition.</summary>
     public OdsValidationComparison? Comparison { get; }
-    /// <summary>First authored scalar/formula operand.</summary>
+    /// <summary>First authored scalar/formula operand, or for a list the cell range, name or formula that supplies its values.</summary>
     public string? FirstOperand { get; }
     /// <summary>Second authored scalar/formula operand for between conditions.</summary>
     public string? SecondOperand { get; }
-    /// <summary>Decoded list values for a list condition.</summary>
+    /// <summary>Decoded list values for a list condition. Empty when <see cref="FirstOperand"/> supplies them.</summary>
     public IReadOnlyList<string> ListValues => _listValues;
 
     /// <summary>Creates a scalar validation condition.</summary>
@@ -100,16 +100,16 @@ public sealed class OdsValidationConditionSyntax {
             OdsValidationValueKind.List, null, null, null, new ReadOnlyCollection<string>(list));
     }
 
-    /// <summary>Creates a portable OpenFormula local-cell comparison or supported Boolean combination whose expression must evaluate to true.</summary>
+    internal static OdsValidationConditionSyntax CreateListFrom(string expression) =>
+        new OdsValidationConditionSyntax(OdsValidationValueKind.List, null, expression.Trim(), null, null);
+
+    /// <summary>Creates a condition from an OpenFormula expression that must evaluate to true.</summary>
     public static OdsValidationConditionSyntax CreateFormula(string expression) {
         ArgumentException.ThrowIfNullOrWhiteSpace(expression);
         if (expression.Length > MaximumPortableFormulaLength)
             throw new ArgumentOutOfRangeException(nameof(expression), "Portable validation formulas are limited to 4096 characters.");
         string value = expression.Trim();
-        if (!OdsPortableValidationFormula.IsSupported(
-                SpreadsheetFormulaSyntaxTree.Parse("of:=" + value, SpreadsheetFormulaDialect.OpenFormula))) {
-            throw new ArgumentException("The expression is not a supported local-cell comparison.", nameof(expression));
-        }
+        if (!IsFormula(value)) throw new ArgumentException("The expression is not a valid OpenFormula expression.", nameof(expression));
         return new OdsValidationConditionSyntax(OdsValidationValueKind.CustomFormula, null, value, null, null);
     }
 
@@ -131,18 +131,15 @@ public sealed class OdsValidationConditionSyntax {
         const string listPrefix = "cell-content-is-in-list(";
         if (StartsWith(value, listPrefix) && value.EndsWith(")", StringComparison.Ordinal)) {
             string body = value.Substring(listPrefix.Length, value.Length - listPrefix.Length - 1);
-            if (!TryParseStringList(body, out IReadOnlyList<string>? values)) return false;
-            condition = CreateList(values!);
-            return true;
+            if (TryParseStringList(body, out IReadOnlyList<string>? values)) condition = CreateList(values!);
+            else if (IsFormula(body)) condition = CreateListFrom(body);
+            return condition != null;
         }
 
         const string formulaPrefix = "is-true-formula(";
         if (StartsWith(value, formulaPrefix) && value.EndsWith(")", StringComparison.Ordinal)) {
-            if (value.Length - formulaPrefix.Length - 1 > MaximumPortableFormulaLength) return false;
             string expression = value.Substring(formulaPrefix.Length, value.Length - formulaPrefix.Length - 1);
-            if (string.IsNullOrWhiteSpace(expression)
-                || !OdsPortableValidationFormula.IsSupported(
-                    SpreadsheetFormulaSyntaxTree.Parse("of:=" + expression, SpreadsheetFormulaDialect.OpenFormula))) return false;
+            if (!IsFormula(expression)) return false;
             condition = new OdsValidationConditionSyntax(OdsValidationValueKind.CustomFormula,
                 null, expression.Trim(), null, null);
             return true;
@@ -163,7 +160,7 @@ public sealed class OdsValidationConditionSyntax {
     /// <inheritdoc />
     public override string ToString() {
         if (ValueKind == OdsValidationValueKind.List) {
-            return "of:cell-content-is-in-list(" + string.Join(";", ListValues.Select(Quote)) + ")";
+            return "of:cell-content-is-in-list(" + FirstOperand + string.Join(";", ListValues.Select(Quote)) + ")";
         }
         if (ValueKind == OdsValidationValueKind.CustomFormula) return "of:is-true-formula(" + FirstOperand + ")";
 
@@ -237,17 +234,18 @@ public sealed class OdsValidationConditionSyntax {
         first = null;
         second = null;
         int depth = 0;
-        bool quoted = false;
+        // The mark that ends a text or a quoted sheet name, which doubles it to hold one.
+        char quote = '\0';
         for (int index = 0; index < value.Length; index++) {
             char current = value[index];
-            if (quoted) {
-                if (current == '"') {
-                    if (index + 1 < value.Length && value[index + 1] == '"') { index++; continue; }
-                    quoted = false;
+            if (quote != '\0') {
+                if (current == quote) {
+                    if (index + 1 < value.Length && value[index + 1] == quote) { index++; continue; }
+                    quote = '\0';
                 }
                 continue;
             }
-            if (current == '"') { quoted = true; continue; }
+            if (current is '"' or '\'') { quote = current; continue; }
             if (current == '(' || current == '[') { depth++; continue; }
             if (current == ')' || current == ']') { if (depth == 0) return false; depth--; continue; }
             if (depth == 0 && current == ',') {
@@ -257,7 +255,7 @@ public sealed class OdsValidationConditionSyntax {
                 break;
             }
         }
-        return !quoted && depth == 0 && !string.IsNullOrWhiteSpace(first) && !string.IsNullOrWhiteSpace(second);
+        return quote == '\0' && depth == 0 && !string.IsNullOrWhiteSpace(first) && !string.IsNullOrWhiteSpace(second);
     }
 
     private static bool TryParseStringList(string value, out IReadOnlyList<string>? values) {
@@ -289,6 +287,8 @@ public sealed class OdsValidationConditionSyntax {
         values = result.Count == 0 ? null : new ReadOnlyCollection<string>(result);
         return values != null;
     }
+
+    private static bool IsFormula(string expression) => expression.Length <= MaximumPortableFormulaLength && OdsFormulaGrammar.IsExpression(expression);
 
     private static bool StartsWith(string value, string prefix) => value.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
     private static string Quote(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";

@@ -110,9 +110,18 @@ internal static class OfficeOpenXmlThemeColorResolver {
         OfficeXmlNode colorScheme,
         OfficeXmlNode placeholderColor = default,
         OfficeXmlNode colorMap = default) {
-        OfficeXmlNode colorElement = FindColorElement(container);
-        return ResolveColorElement(colorElement, colorScheme,
-            FindColorElement(placeholderColor), colorMap);
+        OfficeXmlNode colorElement = FindColorElement(container), placeholder = FindColorElement(placeholderColor);
+        // Office maps the text and background colours of everything in a chart, so no reader has to ask for it.
+        if (colorMap.IsNone) colorMap = FindChartColorMap(IsPlaceholderScheme(colorElement.Attribute("val")) ? placeholder : colorElement);
+        return ResolveColorElement(colorElement, colorScheme, placeholder, colorMap);
+    }
+
+    /// <summary>The colour map of the chart part that holds a text or background colour, or none.</summary>
+    private static OfficeXmlNode FindChartColorMap(OfficeXmlNode colorElement) {
+        if (!colorElement.Is(NsA, "schemeClr")) return default;
+        OfficeXmlNode root = colorElement;
+        while (root.Parent.Exists) root = root.Parent;
+        return OfficeOpenXmlChartTextReader.ChartPartOfSpace(root) is { } part ? ResolveChartColorMap(part) : default;
     }
 
     internal static bool HasUnsupportedTransforms(OfficeXmlNode container) {

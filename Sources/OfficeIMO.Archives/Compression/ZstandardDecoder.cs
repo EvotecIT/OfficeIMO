@@ -144,9 +144,21 @@ internal sealed partial class ZstandardDecoder {
         Charge(0, Math.Max(4096, size + 8));
         // The payload is not read, but its last byte is, so a source that shrank since admission is still caught.
         if (size > 0) {
-            _source.Position += size - 1;
+            if (_source.CanSeek) _source.Position += size - 1;
+            else Discard(size - 1);
             _offset += size - 1;
             ReadExact(_small, 0, 1, _offset, "the last byte of the skippable frame data");
+        }
+    }
+
+    // Decrypted data can only be read forward.
+    private void Discard(long count) {
+        var buffer = new byte[(int)Math.Min(count, 8192)];
+        while (count > 0) {
+            int read = _source.Read(buffer, 0, (int)Math.Min(count, buffer.Length));
+            _settings.CancellationToken.ThrowIfCancellationRequested();
+            if (read <= 0) throw Corrupt(_offset, $"{count} more bytes of skippable frame data");
+            count -= read;
         }
     }
 
@@ -341,7 +353,7 @@ internal sealed partial class ZstandardDecoder {
     /// reports a limit in place of the cancellation.</summary>
     private void Charge(long expanded, long work) {
         _settings.CancellationToken.ThrowIfCancellationRequested();
-        _settings.Budget.Charge(expanded, work);
+        _settings.Budget.Charge(_settings.ChargeExpansion ? expanded : 0, work);
     }
 
     private void Publish(int start) {
@@ -629,7 +641,8 @@ internal sealed partial class ZstandardDecoder {
 
 internal sealed class ZstandardDecoderSettings {
     internal ZstandardDecoderSettings(long maximumOutput, string outputLimitName, long maximumWindow, ArchiveBlockBudget budget,
-        Action<long>? select, ZstandardDictionaryData? dictionary, CancellationToken cancellationToken) {
+        Action<long>? select, ZstandardDictionaryData? dictionary, CancellationToken cancellationToken, bool chargeExpansion = true) {
+        ChargeExpansion = chargeExpansion;
         MaximumOutput = maximumOutput;
         OutputLimitName = outputLimitName;
         MaximumWindow = maximumWindow;
@@ -639,6 +652,8 @@ internal sealed class ZstandardDecoderSettings {
         CancellationToken = cancellationToken;
     }
 
+    /// <summary>False when the caller has already charged the declared output.</summary>
+    internal bool ChargeExpansion { get; }
     internal long MaximumOutput { get; }
     internal string OutputLimitName { get; }
     internal long MaximumWindow { get; }

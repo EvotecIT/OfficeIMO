@@ -357,7 +357,7 @@ namespace OfficeIMO.Excel.Pdf {
         private static double GetWorksheetRowHeightPoints(WorksheetGeometryData geometry, int sourceRow) {
             return geometry.RowsByIndex.TryGetValue(sourceRow, out ExcelRowInfo? definition)
                 ? GetWorksheetDefinedRowHeightPoints(geometry, definition)
-                : GetWorksheetAutomaticRowHeightPoints(geometry, sourceRow);
+                : geometry.HidesUndefinedRows ? 0D : GetWorksheetAutomaticRowHeightPoints(geometry, sourceRow);
         }
 
         private static double[] GetExportedRowHeightPrefix(WorksheetPdfExportPlan plan) {
@@ -391,14 +391,15 @@ namespace OfficeIMO.Excel.Pdf {
 
         private static double GetWorksheetRowHeightRangePoints(WorksheetGeometryData geometry, int firstRow, int endRow) {
             if (endRow <= firstRow) return 0D;
-            double total = (endRow - firstRow) * geometry.DefaultRowHeight;
+            double undefinedHeight = geometry.HidesUndefinedRows ? 0D : geometry.DefaultRowHeight;
+            double total = (endRow - firstRow) * undefinedHeight;
             var seen = new HashSet<int>();
             for (int index = geometry.Rows.Count - 1; index >= 0; index--) {
                 ExcelRowInfo definition = geometry.Rows[index];
                 if (definition.Index < firstRow || definition.Index >= endRow || !seen.Add(definition.Index)) continue;
-                total += GetWorksheetDefinedRowHeightPoints(geometry, definition) - geometry.DefaultRowHeight;
+                total += GetWorksheetDefinedRowHeightPoints(geometry, definition) - undefinedHeight;
             }
-            if (geometry.AutoRowHeights != null) {
+            if (geometry.AutoRowHeights != null && !geometry.HidesUndefinedRows) {
                 foreach (var automatic in geometry.AutoRowHeights) {
                     if (automatic.Key >= firstRow && automatic.Key < endRow && !geometry.RowsByIndex.ContainsKey(automatic.Key))
                         total += automatic.Value - geometry.DefaultRowHeight;

@@ -56,7 +56,7 @@ public sealed class SpreadsheetTemporalValidationConversionTests {
     }
 
     [Fact]
-    public void DynamicAndFractionalExcelDateTimeFormulasReportUnsupported() {
+    public void EarlyAndFractionalExcelDateTimeFormulasReportUnsupported() {
         byte[] package;
         using (ExcelDocument authored = ExcelDocument.Create()) {
             ExcelSheet sheet = authored.AddSheet("Data");
@@ -74,7 +74,7 @@ public sealed class SpreadsheetTemporalValidationConversionTests {
                 foreach (DataValidation validation in worksheet.Descendants<DataValidation>()) {
                     string address = validation.SequenceOfReferences?.InnerText
                         ?? throw new InvalidDataException("The regression validation has no target range.");
-                    if (address == "A1") validation.Formula1 = new Formula1("DATE(YEAR(TODAY()),1,1)");
+                    if (address == "A1") validation.Formula1 = new Formula1("DATE(1900,1,1)");
                     else if (address == "B1") validation.Formula1 = new Formula1("TIME(8,30,0.5)");
                 }
                 worksheet.Save();
@@ -216,17 +216,7 @@ public sealed class SpreadsheetTemporalValidationConversionTests {
     }
 
     [Fact]
-    public void DynamicDateRuleAndFractionalTimeRemainExplicitLosses() {
-        OdsDocument ods = OdsDocument.Create();
-        OdsValidation date = ods.AddValidation("DynamicDate", OdsValidationConditionSyntax.Create(
-            OdsValidationValueKind.Date, OdsValidationComparison.GreaterThan, "TODAY()"));
-        ods.AddSheet("Data").Cell(0, 0).ValidationName = date.Name;
-        OdfConversionResult<ExcelDocument> toExcel = ods.ConvertToExcelWithEvidence();
-        using ExcelDocument target = toExcel.Value;
-        Assert.Empty(target.Sheets.Single().GetDataValidations());
-        Assert.Contains(toExcel.Report.Mappings, mapping => mapping.Feature == "validations"
-            && mapping.Status == OdfConversionMappingStatus.Unsupported);
-
+    public void FractionalTimeRemainsExplicitLoss() {
         using ExcelDocument excel = ExcelDocument.Create();
         excel.AddSheet("Data").Range("A1").Validation().Time(ExcelDataValidationOperator.Equal, TimeSpan.FromMilliseconds(500));
         OdfConversionResult<OdsDocument> toOds = excel.ConvertToOdsWithEvidence();

@@ -158,6 +158,17 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public bool HasAbsoluteAnchor => AnchorNode.Is(Xdr, "absoluteAnchor");
 
+        /// <summary>The cells the picture covers. With <paramref name="hiddenCells"/> hidden rows and columns take no space.</summary>
+        internal ExcelVisibleDrawingAnchor ReadCellAnchor(Utilities.ExcelWorksheetGeometryIndex? hiddenCells, bool defaultRowsHidden = false) =>
+            ExcelVisibleDrawingAnchor.Read(AnchorNode, Transform, DrawingsPartRef,
+                OutlineLength(horizontal: true), OutlineLength(horizontal: false), hiddenCells, defaultRowsHidden);
+
+        // The extent of the cell anchor, which surrounds the turned outline after a quarter turn.
+        private OfficeLength OutlineLength(bool horizontal) {
+            try { return horizontal != IsQuarterTurned ? Width : Height; }
+            catch (OverflowException) { return OfficeLength.Pixels(ExcelImageExportLimits.MaximumAnchorExtentPixels); }
+        }
+
         internal ExcelDrawingPlacement Placement => ExcelDrawingAnchorGeometry.GetPlacement(AnchorNode);
 
         /// <summary>
