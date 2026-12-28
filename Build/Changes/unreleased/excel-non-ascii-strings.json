@@ -4,5 +4,5 @@
     "OfficeIMO.Excel"
   ],
   "description": "XLSX sheets full of text open and read in about 40% less time when any of the text has accented or non-Latin letters, `&`, line breaks, or phonetic guides. Worksheets whose elements have a namespace prefix, as ClosedXML and the Open XML SDK write them, now read about as fast as other worksheets.",
-  "pr": 0
+  "pr": 5083
 }
