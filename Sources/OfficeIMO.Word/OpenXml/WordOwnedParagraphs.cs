@@ -248,9 +248,7 @@ internal static class WordOwnedParagraphs {
         tree.InsertBefore(body, paragraph, boundary);
         WordRevisionRecorder.RecordInsertedParagraph(document, new OfficeXmlNode(tree, paragraph));
         model.MarkChanged();
-        WordParagraph result = WordParagraph.CreateOwned(document, tree, paragraph, run);
-        result._wrapsParagraph = withRun;
-        return result;
+        return WordParagraph.CreateOwned(document, tree, paragraph, run);
     }
 
 }

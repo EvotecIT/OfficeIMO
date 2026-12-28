@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
             const string logo = "data:image/png;base64,", dot = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
             const string webp = "data:image/webp;base64,UklGRjwAAABXRUJQVlA4IDAAAADQAQCdASoQABAAAUAmJaACdLoB+AADsAD+8ut//NgVzXPv9//S4P0uD9Lg/9KQAAA=";
             string zero = Convert.ToBase64String(File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Assets", "OfficeIMO.png")));
-            string html = $"<p><img src='{logo}{zero}' alt='Zero'><img src='{logo}{dot}' alt='One'><a href='https://example.com'>link</a> and <img src='{webp}' alt='Two'><a href='https://example.org'>next</a></p>";
+            string html = $"<p><img src='{logo}{zero}' alt='Zero' title='z'><img src='{logo}{dot}' alt='One' title='o'><a href='https://example.com'>link</a> and <img src='{webp}' alt='Two' title='t'><a href='https://example.org'>next</a><img src='{logo}{dot}' alt='Again' title='a'></p>";
 
             using WordDocument document = HtmlConversionDocument.Parse(html).ToWord();
 
@@ -38,10 +38,10 @@ namespace OfficeIMO.Tests {
             using WordprocessingDocument package = WordprocessingDocument.Open(saved, false);
             IEnumerable<string?> content = package.MainDocumentPart!.Document!.Body!.Descendants().Select(static node => node switch {
                 DocumentFormat.OpenXml.Wordprocessing.Text text => text.Text,
-                DocumentFormat.OpenXml.Drawing.Wordprocessing.DocProperties properties => "[" + properties.Description + "]",
+                DocumentFormat.OpenXml.Drawing.Wordprocessing.DocProperties properties => "[" + properties.Description + " " + properties.Title + "]",
                 _ => null
             });
-            Assert.Equal("[Zero][One]link and [Two]next", string.Concat(content));
+            Assert.Equal("[Zero z][One o]link and [Two t]next[Again a]", string.Concat(content));
         }
 
         [Fact]

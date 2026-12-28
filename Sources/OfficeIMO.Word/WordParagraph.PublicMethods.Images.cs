@@ -69,25 +69,21 @@ public partial class WordParagraph {
         return options.Apply(image);
     }
 
+    /// <summary>
+    /// The view through which a converter adds its next picture at the end of the paragraph, in a run of its own. An empty last
+    /// run is used first. Adding pictures through one view puts them all in the run of the first one, before later text.
+    /// </summary>
+    internal WordParagraph ForNextImage() {
+        OfficeXmlNode run = InlineRunNode;
+        if (run.IsNone || run.NextSibling.IsNone && !run.Elements().Any(static child => !child.Is(W, "rPr"))) return this;
+        return CreateOwned(_document, _ownedTree!, _ownedParagraphNode);
+    }
+
     internal OfficeXmlNode AppendInlineDrawing(OfficeXmlNode content) {
-        if (_wrapsParagraph && !InlineRunNode.IsNone && !IsAtParagraphEnd(InlineRunNode)) _ownedRunNode = NoNode;
         EnsureInlineRun();
         OfficeXmlNode run = InlineRunNode;
         MarkInlineEdit(run);
         return InsertBeforeTerminalExtension(run, content);
-    }
-
-    // A drawing added to the paragraph gets a run of its own at the end, after the pictures, text and links added before it.
-    // A paragraph that was given its text through this run keeps the drawing beside that text.
-    private static bool IsAtParagraphEnd(OfficeXmlNode run) {
-        bool hasContent = false;
-        foreach (OfficeXmlNode child in run.Elements()) {
-            bool isText = child.Is(W, "t");
-            if (isText && child.InnerText.Length > 0) return true;
-            hasContent |= !isText && !child.Is(W, "rPr");
-        }
-        OfficeXmlNode next = run.NextSibling;
-        return !hasContent && (next.IsNone || next.LocalName == "extLst");
     }
 
     internal WordParagraph AddTrustedExternalImage(Uri uri, double width, double height,

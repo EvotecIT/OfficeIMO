@@ -20,8 +20,6 @@ namespace OfficeIMO.Word {
         // initializers, which would run in every constructor.
         internal int _ownedParagraphNode;
         internal int _ownedRunNode;
-        // Whether the run was made for the whole paragraph, so that the paragraph rather than one of its runs is wrapped.
-        internal bool _wrapsParagraph;
         internal int _ownedBookmarkNode;
 
         /// <summary>
@@ -45,7 +43,6 @@ namespace OfficeIMO.Word {
                 _ownedTree = tree;
                 _ownedParagraphNode = paragraph;
                 _ownedRunNode = run;
-                _wrapsParagraph = newRun;
                 _ownedBookmarkNode = NoNode;
                 model.ParagraphsHandedOut = true;
             }
@@ -168,7 +165,6 @@ namespace OfficeIMO.Word {
                 int run = tree.CreateElement(W, "r");
                 InsertBeforeTerminalExtension(new OfficeXmlNode(tree, _ownedParagraphNode), new OfficeXmlNode(tree, run));
                 _ownedRunNode = run;
-                _wrapsParagraph = true;
             }
             return _ownedRunNode;
         }

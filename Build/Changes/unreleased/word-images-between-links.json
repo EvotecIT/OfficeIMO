@@ -1,7 +1,10 @@
 {
   "kind": "fixed",
   "packages": [
-    "OfficeIMO.Word"
+    "OfficeIMO.Word.Markdown",
+    "OfficeIMO.Word.Html",
+    "OfficeIMO.Word.Rtf",
+    "OfficeIMO.Word.OpenDocument"
   ],
-  "description": "Pictures added to a Word paragraph that already has text or links after its first picture are placed at the end of the paragraph, so inline pictures in Markdown and HTML keep their position beside links."
+  "description": "Inline pictures keep their position between links and text when Markdown, HTML, RTF and OpenDocument text is converted to Word."
 }
