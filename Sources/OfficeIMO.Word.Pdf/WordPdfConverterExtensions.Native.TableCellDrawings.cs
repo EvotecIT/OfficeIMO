@@ -62,7 +62,7 @@ public static partial class WordPdfConverterExtensions {
     /// </summary>
     private static bool TryReadNativeDrawingLayout(WordDocument document, OfficeXmlNode drawing, out WordDrawingLayoutInfo layout, out PdfCore.PdfCellAnchor? anchor) {
         anchor = null;
-        if (!(drawing.Is(WordXml.V, "shape") ? TryReadNativeFloatingPictureLayout(drawing, out layout) : WordConverterNodes.TryReadDrawingLayout(drawing, out layout)))
+        if (!(drawing.Is(WordXml.V, "shape") || IsNativeVmlBasicShape(drawing) ? TryReadNativeFloatingPictureLayout(drawing, out layout) : WordConverterNodes.TryReadDrawingLayout(drawing, out layout)))
             return false;
         OfficeXmlNode paragraph = GetNativeDrawingOwner(drawing, "p");
         // A content control or custom XML around the paragraph changes nothing.

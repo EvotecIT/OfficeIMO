@@ -29,10 +29,22 @@ public static partial class WordPdfConverterExtensions {
             !style.ContainsKey("rotation") && !style.ContainsKey("flip");
     }
 
-    /// <summary>Reads where a floating picture is placed, from its anchor or from its legacy style.</summary>
+    /// <summary>A legacy rectangle or ellipse that is positioned freely instead of standing in the text.</summary>
+    private static bool IsNativeFloatingVmlShape(OfficeXmlNode shape) {
+        if (shape.IsNone || !IsNativeVmlBasicShape(shape) || !shape.Parent.IsW("pict") ||
+            shape.Ancestor(WordXml.Mc, "AlternateContent").Exists || shape.Ancestor(WordXml.W, "txbxContent").Exists) return false;
+        Dictionary<string, string> style = ParseNativeVmlStyle(shape.Attr("style"));
+        return style.TryGetValue("position", out string? position) && position == "absolute" &&
+            !style.ContainsKey("rotation") && !style.ContainsKey("flip");
+    }
+
+    private static bool IsNativeVmlBasicShape(OfficeXmlNode node) =>
+        node.Is(WordXml.V, "rect") || node.Is(WordXml.V, "roundrect") || node.Is(WordXml.V, "oval");
+
+    /// <summary>Reads where a floating picture or shape is placed, from its anchor or from its legacy style.</summary>
     private static bool TryReadNativeFloatingPictureLayout(OfficeXmlNode source, out WordDrawingLayoutInfo layout, WordDocument? document = null) {
         if (document != null) return TryReadNativeDrawingLayout(document, source, out layout);
-        if (!source.Is(WordXml.V, "shape")) return WordConverterNodes.TryReadDrawingLayout(source, out layout);
+        if (!source.Is(WordXml.V, "shape") && !IsNativeVmlBasicShape(source)) return WordConverterNodes.TryReadDrawingLayout(source, out layout);
         layout = null!;
         Dictionary<string, string> style = ParseNativeVmlStyle(source.Attr("style"));
         string? Value(string name) => style.TryGetValue(name, out string? value) ? value.ToLowerInvariant() : null;

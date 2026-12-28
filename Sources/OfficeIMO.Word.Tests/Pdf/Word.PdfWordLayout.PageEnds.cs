@@ -366,4 +366,21 @@ public sealed partial class WordPdfWordLayoutTests {
             "<w:p><w:pPr><w:jc w:val=\"right\"/></w:pPr><w:del w:id=\"1\" w:author=\"A\"><w:r><w:delText>OLD</w:delText></w:r></w:del></w:p>");
         Assert.Equal(new[] { "BODY", "OLD" }, pdf.GetPage(1).GetWords().Select(word => word.Text).OrderBy(text => text));
     }
+
+    // A legacy rectangle, rounded rectangle or ellipse that is positioned freely takes no room in the text.
+    [Theory]
+    [InlineData("rect")]
+    [InlineData("roundrect")]
+    [InlineData("oval")]
+    public void SaveAsPdf_FloatingLegacyShapeLeavesTheTextInPlace(string element) {
+        string shape = $"<w:r><w:pict><v:{element} xmlns:v=\"urn:schemas-microsoft-com:vml\" id=\"s1\" style=\"position:absolute;margin-left:200pt;margin-top:150pt;" +
+            "width:120pt;height:300pt;z-index:1;mso-position-horizontal-relative:page;mso-position-vertical-relative:page\" fillcolor=\"#339382\" stroked=\"f\"/></w:pict></w:r>";
+        using PdfPigDocument pdf = Render(Exact("FIRST", 20D, content: shape) + Exact("NEXT", 20D));
+        Page page = pdf.GetPage(1);
+        Assert.Equal(20D, Below(page, "NEXT") - Below(page, "FIRST"), 0.1D);
+        var fill = Assert.Single(page.Paths, path => path.IsFilled).GetBoundingRectangle()!.Value;
+        Assert.Equal(200D, fill.Left, 0.2D);
+        Assert.Equal(PageHeight - 150D, fill.Top, 0.2D);
+        Assert.Equal(300D, fill.Height, 0.2D);
+    }
 }
