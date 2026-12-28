@@ -33,7 +33,7 @@ public static partial class OfficeMathMarkup {
             case OfficeMathKind.Number:
                 string number = expression.Text ?? string.Empty;
                 if (IsSafeLatexNumber(number)) builder.Append(number);
-                else if (!TryAppendAlphabet(builder, number)) AppendStyledLatexToken(builder, "mathrm", number);
+                else if (!TryAppendAlphabet(builder, number, digits: true)) AppendStyledLatexToken(builder, "mathrm", number);
                 break;
             case OfficeMathKind.Operator: AppendLatexOperator(builder, expression); break;
             case OfficeMathKind.Row:
@@ -61,8 +61,12 @@ public static partial class OfficeMathMarkup {
             case OfficeMathKind.Subscript:
                 AppendLatexBase(builder, children[0]); builder.Append('_'); AppendLatexGroup(builder, children[1]); break;
             case OfficeMathKind.SubSuperscript:
+                // Scripts without a base would become the left scripts of what follows them.
+                bool bare = children[0].Kind == OfficeMathKind.Text && children[0].Text!.Length == 0;
+                if (bare) builder.Append('{');
                 AppendLatexBase(builder, children[0]); builder.Append('_'); AppendLatexGroup(builder, children[1]);
                 AppendLatexSuperscript(builder, children[2]);
+                if (bare) builder.Append('}');
                 break;
             case OfficeMathKind.LeftSubSuperscript:
                 builder.Append("{}_"); AppendLatexGroup(builder, children[1]); builder.Append('^'); AppendLatexGroup(builder, children[2]); AppendLatexGroup(builder, children[0]); break;
@@ -76,7 +80,10 @@ public static partial class OfficeMathMarkup {
             case OfficeMathKind.DelimiterList:
                 builder.Append("\\left").Append(DelimiterToLatex(expression.Character ?? "("));
                 for (int index = 0; index < children.Count; index++) {
-                    if (index > 0) AppendStyledLatexToken(builder, "mathpunct", expression.SeparatorCharacter ?? ",");
+                    string separator = expression.SeparatorCharacter ?? ",";
+                    if (index > 0 && LatexParser.IsDelimiter(separator)) builder.Append("\\middle").Append(DelimiterToLatex(separator));
+                    else if (index > 0 && separator.Length > 0) AppendStyledLatexToken(builder, "mathpunct", separator);
+                    else if (index > 0) builder.Append(' ');
                     AppendLatex(builder, children[index]);
                 }
                 builder.Append("\\right").Append(DelimiterToLatex(expression.SecondaryCharacter ?? ")"));
@@ -115,7 +122,7 @@ public static partial class OfficeMathMarkup {
                 if (command != null) AppendLatexCommand(builder, "\\" + command, children[0]);
                 else {
                     // \mathord tells the accent from text that stands over a base.
-                    builder.Append("\\stackrel{");
+                    builder.Append(expression.LayoutHint == OfficeMathLayoutHint.AccentBelow ? "\\underset{" : "\\stackrel{");
                     AppendStyledLatexToken(builder, "mathord", accent);
                     builder.Append('}');
                     AppendLatexGroup(builder, children[0]);
@@ -192,7 +199,7 @@ public static partial class OfficeMathMarkup {
             builder.Append(text);
         } else if (latin) {
             builder.Append("\\mathit{").Append(text).Append('}');
-        } else if (!TryAppendAlphabet(builder, text)) {
+        } else if (!TryAppendAlphabet(builder, text, digits: false)) {
             AppendStyledLatexToken(builder, "mathit", text);
         }
     }
@@ -270,7 +277,7 @@ public static partial class OfficeMathMarkup {
 
     private static void AppendLatexText(StringBuilder builder, string text) {
         string? space = text switch {
-            "\u00A0" => "\\ ", "\u2009" => "\\,", "\u205F" => "\\:", "\u2004" => "\\;", "\u2002" => "\\enspace", "\u2003" => "\\quad", "\u2003\u2003" => "\\qquad", _ => null
+            " " or "\u00A0" => "\\ ", "\u2009" => "\\,", "\u205F" => "\\:", "\u2004" => "\\;", "\u2002" => "\\enspace", "\u2003" => "\\quad", "\u2003\u2003" => "\\qquad", _ => null
         };
         if (space != null) builder.Append(space);
         else builder.Append("\\text{").Append(EscapeLatexText(text)).Append('}');
@@ -304,12 +311,13 @@ public static partial class OfficeMathMarkup {
         return latex.Length > 2 ? latex + " " : latex;
     }
 
-    private static bool TryAppendAlphabet(StringBuilder builder, string text) {
+    // Digits read back as a number and letters as an identifier, so other text needs its exact form.
+    private static bool TryAppendAlphabet(StringBuilder builder, string text, bool digits) {
         string? command = null;
         var letters = new StringBuilder();
         for (int index = 0; index < text.Length; index++) {
             string letter = char.IsHighSurrogate(text[index]) && index + 1 < text.Length ? text.Substring(index++, 2) : text[index].ToString(CultureInfo.InvariantCulture);
-            if (!LatexAlphabets.TryGetValue(letter, out (string Command, char Letter) entry) || command != null && command != entry.Command) return false;
+            if (!LatexAlphabets.TryGetValue(letter, out (string Command, char Letter) entry) || char.IsDigit(entry.Letter) != digits || command != null && command != entry.Command) return false;
             command = entry.Command;
             letters.Append(entry.Letter > '\u007F' ? SymbolToLatex(entry.Letter.ToString()) : entry.Letter.ToString());
             // A Greek letter is a command, and so an atom of its own.

@@ -115,7 +115,8 @@ public class Markdown_Math_Tests {
 
     [Fact]
     public void Math_Environment_Source_Span_Excludes_The_White_Space_Around_It() {
-        const string source = "  \\begin{equation}\n  x\n  \\end{equation}  \n";
+        // The space that ends the second line belongs to the command before it.
+        const string source = "  \\begin{equation}\n  x\\ \n  \\end{equation}  \n";
         var document = MarkdownReader.ParseWithSyntaxTree(source, new MarkdownLoadOptions { Math = true }).Document;
 
         MarkdownSourceSpan span = Assert.IsType<MathBlock>(Assert.Single(document.Blocks)).ContentSourceSpan!.Value;

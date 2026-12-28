@@ -89,18 +89,13 @@ namespace OfficeIMO.Word {
         public string? FieldInstruction => _field?.Field;
 
         /// <summary>Projects the equation to LaTeX. Field-backed equations fall back to their cached display text.</summary>
-        public string ToLatex() => !MathNode.IsNone ? WordMath.ToLatex(MathNode) : Text;
+        public string ToLatex() => !MathNode.IsNone ? OfficeMathMarkup.ToLatex(ToExpression()) : Text;
 
         /// <summary>Projects the equation to MathML. Field-backed equations use a safe <c>mtext</c> fallback.</summary>
         public string ToMathMl() => ToMathMl(long.MaxValue);
 
-        internal string ToMathMl(long maxCharacters) => !MathNode.IsNone
-            ? WordMath.ToMathMl(MathNode, maxCharacters)
-            : WordMath.ToMathMlText(Text, maxCharacters);
-
-        internal string ToMathMl(long maxCharacters, int maxDepth) => !MathNode.IsNone
-            ? WordMath.ToMathMl(MathNode, maxCharacters, maxDepth)
-            : WordMath.ToMathMlText(Text, maxCharacters);
+        internal string ToMathMl(long maxCharacters, int maxDepth = OfficeMathText.DefaultMaximumProjectionDepth) =>
+            WordMath.ToMathMl(!MathNode.IsNone ? WordMath.ToExpression(MathNode, maxDepth) : ToExpression(), maxCharacters);
 
         /// <summary>Projects this equation into the reusable OfficeIMO math expression tree.</summary>
         public OfficeMathExpression ToExpression() => !MathNode.IsNone

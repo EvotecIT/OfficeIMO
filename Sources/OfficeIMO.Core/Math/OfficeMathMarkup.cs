@@ -11,6 +11,8 @@ public static partial class OfficeMathMarkup {
     // Tells apart the nodes that share one MathML element, so that they read back as they were.
     private const string KindAttribute = "data-officeimo-kind";
 
+    private const int MaximumEnvironmentCells = 32 * 1024;
+
     /// <summary>Default maximum nested structure depth accepted by portable math parsers.</summary>
     public static int DefaultMaxParseDepth => 128;
 
@@ -145,7 +147,7 @@ public static partial class OfficeMathMarkup {
 
     private static XElement ToMathMlElement(OfficeMathExpression expression) {
         XElement element = ToUncoloredMathMl(expression);
-        if (expression.Color is { } color) element.SetAttributeValue("mathcolor", "#" + color.ToRgbHex());
+        if (expression.Color is { } color) element.SetAttributeValue("mathcolor", "#" + (color.A == 255 ? color.ToRgbHex() : color.ToHex()));
         return element;
     }
 

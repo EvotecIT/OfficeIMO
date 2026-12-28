@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.Word;
 using System.Globalization;
 using Xunit;
 
@@ -220,6 +221,7 @@ public class DrawingMathTests {
     [InlineData(@"\color{red}{x} \textcolor[HTML]{0000FF}{\frac{a}{b}} \boxed{x} \substack{a\\b}")]
     [InlineData(@"\textcolor{red}{\left(x\right)} \textcolor{blue}{\left[\begin{matrix}1&0\end{matrix}\right]}")]
     [InlineData(@"\textcolor{red}{\sum}x")]
+    [InlineData(@"\sum = x")]
     [InlineData(@"\stackrel{d}{=} \underset{x}{\operatorname{argmin}} \hspace{1cm} x=1 \tag{1}")]
     public void LatexStructuresSurviveLatexAndMathMl(string latex) {
         OfficeMathExpression expression = OfficeMathMarkup.FromLatex(latex);
@@ -234,8 +236,15 @@ public class DrawingMathTests {
         Assert.Equal(OfficeMath.Row(OfficeMath.Identifier("x"), red), OfficeMathMarkup.FromLatex(@"x\color{red}y\color{blue}"));
         Assert.Equal(OfficeMath.Fraction(OfficeMath.Row(OfficeMath.Identifier("x"), red), OfficeMath.Identifier("z")),
             OfficeMathMarkup.FromLatex(@"x\color{red}y \over z"));
+        Assert.Equal(OfficeMath.Row(OfficeMath.Nary("∑", red), red), OfficeMathMarkup.FromLatex(@"\sum \color{red} y y"));
+        Assert.Equal(OfficeMath.Superscript(red, OfficeMath.Number("2")), OfficeMathMarkup.FromLatex(@"\color{red}{y}^2"));
+        // Each color ends the one before it, however many there are.
+        OfficeMathExpression many = OfficeMathMarkup.FromLatex(string.Concat(Enumerable.Repeat(@"\color{red}x\color{blue}y", 3000)));
+        Assert.Equal(6000, many.Children.Count);
+        Assert.Equal(many, OfficeMathMarkup.FromLatex(OfficeMathMarkup.ToLatex(many)));
 
         Assert.Equal(red, OfficeMathMarkup.FromMathMl("<math mathcolor='blue'><mrow><mi mathcolor='red'>y</mi></mrow></math>"));
+        Assert.Contains("mathcolor=\"#FF000080\"", OfficeMathMarkup.ToMathMl(OfficeMathMarkup.FromMathMl("<math><mi mathcolor='#FF000080'>y</mi></math>")), StringComparison.Ordinal);
         OfficeMathExpression limits = OfficeMathMarkup.FromMathMl("<math><munderover><mo mathcolor='red'>∑</mo><mi>i</mi><mi>n</mi></munderover></math>");
         Assert.Null(limits.Color);
         Assert.Equal(OfficeColor.Red, limits.Children[0].Children[0].Color);
@@ -244,8 +253,47 @@ public class DrawingMathTests {
         Assert.Contains("<mrow mathcolor=\"#FF0000\"><mo", browser, StringComparison.Ordinal);
     }
 
+    // Formulas of every node kind in every other catch what a table of examples misses.
+    [Fact]
+    public void GeneratedFormulasSurviveMarkupAndAreLaidOutOnce() {
+        var generator = new MathExpressionGenerator(5017);
+        OfficeMathRenderOptions options = DrawingMathGlyphConstructionTests.Options();
+        int painted = 0;
+        options.TokenPaintText = _ => { painted++; return null; };
+        for (int index = 0; index < 400; index++) {
+            OfficeMathExpression expression = generator.Next(4);
+            string latex = OfficeMathMarkup.ToLatex(expression), mathMl = OfficeMathMarkup.ToMathMl(expression);
+            Assert.True(Flat(expression).Equals(Flat(OfficeMathMarkup.FromLatex(latex))), index + ": " + latex);
+            Assert.True(Flat(expression).Equals(Flat(OfficeMathMarkup.FromMathMl(mathMl))), index + ": " + mathMl);
+
+            // Office Math has no empty limits and roots, but keeps everything else a formula says.
+            OfficeMathExpression office = WordMathMarkup.FromOmml(WordMathMarkup.ToOmml(expression));
+            Assert.True(HasEmptyText(expression) || expression.ToPlainText() == office.ToPlainText(), index + ": " + office.ToPlainText() + " " + latex);
+
+            painted = 0;
+            OfficeMathRenderer.Render(expression, options);
+            Assert.True(painted <= CountNodes(expression), index + ": " + painted + " " + latex);
+        }
+        // The rule of this root ends exactly at the edge of the drawing.
+        OfficeMathRenderer.Render(OfficeMathMarkup.FromLatex(@"] ) \sqrt[3]{\operatorname{abc}}"), options);
+
+        // The place in a row doesn't change what a nested row says.
+        static OfficeMathExpression Flat(OfficeMathExpression expression) {
+            OfficeMathExpression[] children = expression.Children.Select(Flat).ToArray();
+            if (expression.Kind != OfficeMathKind.Row) return expression.WithStructure(children, expression.LayoutHint);
+            children = children.SelectMany(child => child.Kind == OfficeMathKind.Row && child.Color == null ? child.Children : new[] { child }).ToArray();
+            return children.Length == 1 && expression.Color == null ? children[0] : expression.WithStructure(children, expression.LayoutHint);
+        }
+        static bool HasEmptyText(OfficeMathExpression expression) => expression.Text?.Length == 0 || expression.Children.Any(HasEmptyText);
+        // The separators of a list are signs without a node.
+        static int CountNodes(OfficeMathExpression expression) =>
+            (expression.Kind == OfficeMathKind.DelimiterList ? expression.Children.Count : 1) + expression.Children.Sum(CountNodes);
+    }
+
     [Theory]
     [InlineData(@"\cancel{x}")]
+    [InlineData(@"\vphantom{x}")]
+    [InlineData(@"\color[HTML]{FF000080}{x}")]
     [InlineData(@"x + \unknowncommand")]
     [InlineData(@"\begin{unknownenv}x\end{unknownenv}")]
     [InlineData(@"\begin{array}{c|c}a&b\end{array}")]
@@ -430,11 +478,20 @@ public class DrawingMathTests {
 
     [Fact]
     public void LatexParserCountsNestingInUnbracedOperands() {
-        string latex = string.Concat(Enumerable.Repeat(@"\sum ", 16)) + "x";
+        foreach (string command in new[] { @"\sum ", @"\not " }) {
+            string latex = string.Concat(Enumerable.Repeat(command, 16)) + "x";
+            OfficeMathParseException error = Assert.Throws<OfficeMathParseException>(() => OfficeMathMarkup.FromLatex(latex, 8));
+            Assert.Equal("DRAWING_MATH_DEPTH", error.Code);
+        }
+    }
 
-        OfficeMathParseException error = Assert.Throws<OfficeMathParseException>(() => OfficeMathMarkup.FromLatex(latex, 8));
+    // Work that doubles with every level would not end here.
+    [Fact]
+    public void NestedListsAndStacksAreReadOnce() {
+        OfficeMathExpression expression = OfficeMath.Identifier("x");
+        for (int level = 0; level < 25; level++) expression = OfficeMath.Stack(OfficeMath.DelimiterList("(", ")", ",", expression, OfficeMath.Identifier("y")));
 
-        Assert.Equal("DRAWING_MATH_DEPTH", error.Code);
+        Assert.Equal(expression, OfficeMathMarkup.FromMathMl(OfficeMathMarkup.ToMathMl(expression)));
     }
 
     [Fact]

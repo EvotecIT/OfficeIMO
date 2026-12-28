@@ -140,7 +140,7 @@ public static partial class OfficeMathMarkup {
         }
 
         private sealed class EnvironmentExpansionBudget {
-            private int _remainingCells = 32 * 1024;
+            private int _remainingCells = MaximumEnvironmentCells;
 
             internal int ReserveCells(int rows, int columns) {
                 long cellCount = (long)rows * columns;

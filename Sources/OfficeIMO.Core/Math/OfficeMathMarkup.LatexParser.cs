@@ -92,6 +92,8 @@ public static partial class OfficeMathMarkup {
         private int _depth;
         private int _position;
         private Letters _letters;
+        // The color a \color command gave the rest of its group; null leaves the color of what surrounds the formula.
+        private OfficeColor? _color;
         // Set with every atom that is read: how it is spaced, and whether its scripts are limits below and above it.
         private Atom _atom;
         private bool _takesLimits;
@@ -158,32 +160,25 @@ public static partial class OfficeMathMarkup {
         private OfficeMathExpression ParseSequence(char terminator) {
             EnterDepth();
             Letters letters = _letters;
+            OfficeColor? outer = _color;
             try {
                 var items = new List<OfficeMathExpression>();
-                // Where a \color command changed the color of the rest of the group.
-                var colors = new List<(int Start, OfficeColor Color)>();
+                // The first item of every run of items that share a color.
+                var colors = new List<(int Start, OfficeColor? Color)> { (0, outer) };
                 Atom previous = Atom.Opening;
                 while (true) {
                     SkipWhitespace();
                     if (_position >= _text.Length || (terminator != '\0' && _text[_position] == terminator)) break;
-                    if (TryReadCommand("color")) {
-                        OfficeColor color = ReadColor();
-                        SkipWhitespace();
-                        // Older renderers take the colored part as an argument, and authors who write one mean only that part.
-                        if (Peek('{')) {
-                            items.Add(Colored(ParseGroup(), color));
-                            previous = Atom.Ordinary;
-                        } else {
-                            colors.Add((items.Count, color));
-                        }
-                        continue;
-                    }
+                    OfficeColor? color = _color;
                     if (TryReadInfix(out string infix)) {
                         // A color that starts the group covers the whole fraction.
-                        ApplyColors(items, colors, 1);
-                        OfficeMathExpression above = CollapseRow(items);
+                        bool whole = items.Count == 0 || colors.Count == 1 && colors[0].Color == color;
+                        OfficeMathExpression above = whole ? CollapseRow(items) : ColorItems(items, colors, outer);
+                        _color = whole ? color : outer;
                         items.Clear();
                         items.Add(Infix(infix, above, ParseSequence(terminator)));
+                        colors.Clear();
+                        colors.Add((0, _color));
                         break;
                     }
                     bool group = Peek('{');
@@ -200,41 +195,43 @@ public static partial class OfficeMathMarkup {
                         previous is not (Atom.Ordinary or Atom.Closing)) {
                         item = item.WithLayoutHint(OfficeMathLayoutHint.Unspaced);
                     }
+                    if (color != colors[colors.Count - 1].Color) {
+                        if (colors[colors.Count - 1].Start == items.Count) colors.RemoveAt(colors.Count - 1);
+                        colors.Add((items.Count, color));
+                    }
                     // Only braces keep a row of its own.
                     if (group) items.Add(item);
                     else items.AddRange(Unwrap(item));
                     if (current != Atom.Space) previous = current;
                     else if (previous == Atom.Function) previous = Atom.Large;
                 }
-                ApplyColors(items, colors, 0);
                 _atom = Atom.Ordinary;
                 _takesLimits = _isLargeOperator = false;
-                return CollapseRow(items);
+                return ColorItems(items, colors, outer);
             } finally {
-                _letters = letters;
+                (_letters, _color) = (letters, outer);
                 _depth--;
             }
         }
 
-        /// <summary>Colors the items after each color command from <paramref name="first"/> on; a command with nothing after it has no effect.</summary>
-        private static void ApplyColors(List<OfficeMathExpression> items, List<(int Start, OfficeColor Color)> colors, int first) {
-            for (int index = colors.Count - 1; index >= 0 && colors[index].Start >= first; index--) {
-                (int start, OfficeColor color) = colors[index];
-                colors.RemoveAt(index);
-                int count = items.Count - start;
-                if (count == 0) continue;
-                OfficeMathExpression colored = Colored(CollapseRow(items.GetRange(start, count)), color);
-                items.RemoveRange(start, count);
-                items.Add(colored);
+        /// <summary>The row of a group, in which every run of items stands in the color it was written in, side by side.</summary>
+        private static OfficeMathExpression ColorItems(List<OfficeMathExpression> items, List<(int Start, OfficeColor? Color)> colors, OfficeColor? outer) {
+            var row = new List<OfficeMathExpression>(items.Count);
+            for (int index = 0; index < colors.Count; index++) {
+                (int start, OfficeColor? color) = colors[index];
+                List<OfficeMathExpression> run = items.GetRange(start, (index + 1 < colors.Count ? colors[index + 1].Start : items.Count) - start);
+                if (color == outer) row.AddRange(run);
+                else if (run.Count > 0) row.Add(Colored(CollapseRow(run), color, outer));
             }
+            return CollapseRow(row);
         }
 
         private static IReadOnlyList<OfficeMathExpression> Unwrap(OfficeMathExpression expression) =>
             expression.Kind == OfficeMathKind.Row && !expression.Color.HasValue ? expression.Children : new[] { expression };
 
-        // The innermost color wins.
-        private static OfficeMathExpression Colored(OfficeMathExpression expression, OfficeColor color) =>
-            expression.Color.HasValue ? expression : expression.WithColor(color);
+        // The innermost color wins, and the color of the surroundings needs no mention.
+        private static OfficeMathExpression Colored(OfficeMathExpression expression, OfficeColor? color, OfficeColor? outer = null) =>
+            expression.Color.HasValue || color == outer ? expression : expression.WithColor(color);
 
         // TeX separates the name of a function from the values beside it, but not from a fence that holds its argument.
         private static bool NeedsThinSpace(Atom previous, Atom current, OfficeMathExpression item) =>
@@ -267,7 +264,7 @@ public static partial class OfficeMathMarkup {
             if (prime != null) superscript = superscript == null ? prime : OfficeMath.Row(prime, superscript);
 
             if (large) {
-                OfficeMathExpression content = StartsOperand(terminator) ? ParseOperand(terminator) : OfficeMath.Text(string.Empty);
+                OfficeMathExpression content = ParseOperand(terminator, scripts: true);
                 atom = OfficeMath.Nary(atom.Text!, content, subscript, superscript);
                 if (subscript != null || superscript != null) atom = atom.WithLayoutHint(limits ? OfficeMathLayoutHint.None : OfficeMathLayoutHint.SideLimits);
             } else if (limits) {
@@ -276,9 +273,8 @@ public static partial class OfficeMathMarkup {
             } else if (subscript != null && superscript != null) {
                 bool leading = atom.Kind == OfficeMathKind.Text && atom.Text!.Length == 0;
                 if (leading && StartsOperand(terminator)) {
-                    OfficeMathExpression? basis = ParseAtom();
+                    atom = OfficeMath.LeftSubSuperscript(ParseOperand(terminator, scripts: false), subscript, superscript);
                     kind = _atom;
-                    atom = OfficeMath.LeftSubSuperscript(basis ?? atom, subscript, superscript);
                 } else {
                     atom = OfficeMath.SubSuperscript(atom, subscript, superscript);
                 }
@@ -299,12 +295,15 @@ public static partial class OfficeMathMarkup {
             return "=<>+-,;.:)]|&".IndexOf(_text[_position]) < 0;
         }
 
-        private OfficeMathExpression ParseOperand(char terminator) {
+        /// <summary>The item, or without <paramref name="scripts"/> the bare atom, that follows; empty when there is none.</summary>
+        private OfficeMathExpression ParseOperand(char terminator, bool scripts) {
             EnterDepth();
+            OfficeColor? outer = _color;
             try {
                 while (StartsOperand(terminator)) {
-                    OfficeMathExpression? operand = ParseItem(terminator);
-                    if (operand != null) return operand;
+                    OfficeColor? color = _color;
+                    OfficeMathExpression? operand = scripts ? ParseItem(terminator) : ParseAtom();
+                    if (operand != null) return Colored(operand, color, outer);
                 }
                 return OfficeMath.Text(string.Empty);
             } finally {
@@ -426,8 +425,10 @@ public static partial class OfficeMathMarkup {
             if (_position >= _text.Length) throw Error("An operand is missing.");
             if (Peek('{')) return ParseGroup();
             EnterDepth();
+            OfficeColor? color = _color;
             try {
                 OfficeMathExpression? argument = char.IsDigit(_text[_position]) ? Digits(_text[_position++].ToString()) : ParseAtom(single: true);
+                if (_color != color) throw Error("The formula that \\color applies to needs braces here.");
                 return argument ?? OfficeMath.Text(string.Empty);
             } finally {
                 (_atom, _takesLimits, _isLargeOperator) = (Atom.Ordinary, false, false);

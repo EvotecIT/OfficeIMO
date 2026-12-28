@@ -1,0 +1,9 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.Word.Html",
+    "OfficeIMO.Word.Markdown"
+  ],
+  "description": "`WordEquation.ToLatex()` and `ToMathMl()` write numbers, names and operators as what they are instead of plain text, and keep the place of limits, hidden limits and column alignment. Function arguments that are already in parentheses no longer get a second pair, also in `Text` and `ToEquationFieldInstruction()`."
+}

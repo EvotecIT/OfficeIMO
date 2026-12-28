@@ -4,8 +4,11 @@ public static partial class OfficeMathRenderer {
     private sealed partial class LayoutEngine {
         // A root token is inside the math element's implicit row. Nested rows apply
         // their own spacing; a child's raw Layout deliberately excludes outside space.
-        internal LayoutBox LayoutRoot(OfficeMathExpression expression, double scale) =>
-            AddOperatorSpace(Layout(expression, scale), expression, "infix", scale);
+        internal LayoutBox LayoutRoot(OfficeMathExpression expression, double scale) {
+            LayoutBox box = AddOperatorSpace(Layout(expression, scale), expression, "infix", scale);
+            box.AllowRounding();
+            return box;
+        }
 
         private LayoutBox AddOperatorSpace(LayoutBox box, OfficeMathExpression expression, string inferredForm, double scale) {
             // A relation keeps its space when it carries a limit.

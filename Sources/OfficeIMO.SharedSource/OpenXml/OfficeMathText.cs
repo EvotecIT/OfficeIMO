@@ -102,7 +102,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 case "func":
                     int functionStart = builder.Length;
                     AppendChildText(builder, element, "fName");
-                    if (builder.Length > functionStart) {
+                    if (builder.Length > functionStart && !IsInParentheses(FindFirstChild(element, "e"))) {
                         builder.Append('(');
                         AppendChildText(builder, element, "e");
                         builder.Append(')');
@@ -143,6 +143,13 @@ namespace OfficeIMO.OpenXml.Internal {
             foreach (OfficeXmlNode child in MathChildren(element)) {
                 AppendText(builder, child);
             }
+        }
+
+        /// <summary>Whether the argument of a function is a single pair of parentheses.</summary>
+        internal static bool IsInParentheses(OfficeXmlNode argument) {
+            List<OfficeXmlNode> content = MathChildren(argument).Where(child => !IsMathProperties(child)).ToList();
+            return content.Count == 1 && content[0].Is(MathNamespaceId, "d") &&
+                ReadCharacterOrDefault(content[0], "begChr", "(") == "(" && ReadCharacterOrDefault(content[0], "endChr", ")") == ")";
         }
 
         internal static void AppendFractionText(BoundedStringBuilder builder, OfficeXmlNode element) {
@@ -486,8 +493,6 @@ namespace OfficeIMO.OpenXml.Internal {
             }
 
             internal int Length => _builder.Length;
-
-            internal long RemainingCharacters => Math.Max(0, _maxCharacters - _builder.Length);
 
             internal BoundedStringBuilder Append(string? value) {
                 if (string.IsNullOrEmpty(value)) return this;

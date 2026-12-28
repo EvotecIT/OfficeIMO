@@ -12,9 +12,14 @@ namespace OfficeIMO.Word {
         private const string OfficeImoMathPrefix = "oim";
         private const string OfficeImoTokenKindAttribute = "kind";
 
-        internal static OfficeMathExpression ToExpression(OfficeXmlNode element) {
-            EnsureMaximumProjectionDepth(element, DefaultMaximumProjectionDepth);
+        internal static OfficeMathExpression ToExpression(OfficeXmlNode element, int maxDepth = DefaultMaximumProjectionDepth) {
+            EnsureMaximumProjectionDepth(element, maxDepth);
             return ProjectExpression(element);
+        }
+
+        internal static string ToMathMl(OfficeMathExpression expression, long maxCharacters) {
+            string mathMl = OfficeMathMarkup.ToBrowserMathMl(expression, display: false);
+            return mathMl.Length <= maxCharacters ? mathMl : throw new OfficeMathOutputLimitExceededException(mathMl.Length, maxCharacters);
         }
 
         private static OfficeMathExpression ProjectExpression(OfficeXmlNode element) {
@@ -26,13 +31,14 @@ namespace OfficeIMO.Word {
                     OfficeMathExpression denominator = ExpressionFromChild(element, "den");
                     return ReadFractionType(element) switch {
                         MathFractionType.Skewed => OfficeIMO.Drawing.OfficeMath.SlashedFraction(numerator, denominator),
+                        MathFractionType.Linear => OfficeIMO.Drawing.OfficeMath.Row(numerator, OfficeIMO.Drawing.OfficeMath.Operator("/"), denominator),
                         MathFractionType.NoBar => OfficeIMO.Drawing.OfficeMath.Fraction(numerator, denominator).WithLayoutHint(OfficeMathLayoutHint.NoBar),
                         _ => OfficeIMO.Drawing.OfficeMath.Fraction(numerator, denominator)
                     };
                 case "rad":
                     OfficeMathExpression radicand = ExpressionFromChild(element, "e");
                     OfficeMathExpression degree = ExpressionFromChild(element, "deg");
-                    return degree.ToPlainText().Length == 0
+                    return IsHidden(element, "degHide") || degree.ToPlainText().Length == 0
                         ? OfficeIMO.Drawing.OfficeMath.Radical(radicand)
                         : OfficeIMO.Drawing.OfficeMath.Radical(radicand, degree);
                 case "sSup":
@@ -56,19 +62,27 @@ namespace OfficeIMO.Word {
                     string functionName = ReadChildText(element, "fName");
                     OfficeMathExpression argument = ExpressionFromChild(element, "e");
                     if (string.IsNullOrWhiteSpace(functionName)) return argument;
+                    // A name with a structure of its own, such as a limit, can't be the text of a function.
+                    OfficeMathExpression name = ExpressionFromChild(element, "fName");
+                    if (!IsPlain(name)) {
+                        return argument.Kind is OfficeMathKind.Delimited or OfficeMathKind.DelimiterList
+                            ? OfficeIMO.Drawing.OfficeMath.Row(name, argument)
+                            : OfficeIMO.Drawing.OfficeMath.Row(name, OfficeIMO.Drawing.OfficeMath.Text("\u2009"), argument);
+                    }
                     // The shared function draws the parentheses of its argument itself.
                     return OfficeIMO.Drawing.OfficeMath.Function(functionName,
                         argument.Kind == OfficeMathKind.Delimited && argument.Character == "(" && argument.SecondaryCharacter == ")" ? argument.Children[0] : argument);
                 case "acc":
-                    return OfficeIMO.Drawing.OfficeMath.Accent(ExpressionFromChild(element, "e"), ReadCharacterOrDefault(element, "chr", "\u0302"));
+                    return OfficeIMO.Drawing.OfficeMath.Accent(ExpressionFromChild(element, "e"), ReadCharacterOrDefault(element, "chr", "\u0302")).WithLayoutHint(OfficeMathLayoutHint.None);
                 case "bar":
-                    return string.Equals(ReadCharacter(element, "pos").Value, "bot", StringComparison.OrdinalIgnoreCase)
-                        ? OfficeIMO.Drawing.OfficeMath.Underbar(ExpressionFromChild(element, "e"))
-                        : OfficeIMO.Drawing.OfficeMath.Overbar(ExpressionFromChild(element, "e"));
+                    return ReadCharacter(element, "pos").Value == "top"
+                        ? OfficeIMO.Drawing.OfficeMath.Overbar(ExpressionFromChild(element, "e"))
+                        : OfficeIMO.Drawing.OfficeMath.Underbar(ExpressionFromChild(element, "e"));
                 case "d":
                     return DelimitedExpression(element);
                 case "groupChr":
-                    return OfficeIMO.Drawing.OfficeMath.Accent(ExpressionFromChild(element, "e"), ReadCharacterOrDefault(element, "chr", "\u23df"));
+                    return OfficeIMO.Drawing.OfficeMath.Accent(ExpressionFromChild(element, "e"), ReadCharacterOrDefault(element, "chr", "\u23df"))
+                        .WithLayoutHint(ReadCharacter(element, "pos").Value == "top" ? OfficeMathLayoutHint.None : OfficeMathLayoutHint.AccentBelow);
                 case "m":
                     return MatrixExpression(element);
                 case "eqArr":
@@ -233,9 +247,10 @@ namespace OfficeIMO.Word {
                 case OfficeMathKind.EquationArray:
                     AppendEquationArrayOmml(parent, expression);
                     return;
-                case OfficeMathKind.Accent when expression.Character is { Length: 1 } character && character[0] is >= '\u23B4' and <= '\u23DF':
+                case OfficeMathKind.Accent when expression.LayoutHint == OfficeMathLayoutHint.AccentBelow ||
+                    expression.Character is { Length: 1 } character && character[0] is >= '\u23B4' and <= '\u23DF':
                     bool below = expression.LayoutHint == OfficeMathLayoutHint.AccentBelow;
-                    parent.Add(Composite("groupChr", new XElement(OmmlNamespace + "groupChrPr", CharacterValue("chr", character),
+                    parent.Add(Composite("groupChr", new XElement(OmmlNamespace + "groupChrPr", CharacterValue("chr", expression.Character ?? "\u23DF"),
                         CharacterValue("pos", below ? "bot" : "top"), CharacterValue("vertJc", below ? "top" : "bot")), Container("e", expression.Children[0])));
                     return;
                 case OfficeMathKind.Accent:
@@ -345,13 +360,15 @@ namespace OfficeIMO.Word {
         private static OfficeMathExpression NaryExpression(OfficeXmlNode element) {
             string character = ReadCharacterOrDefault(element, "chr", "∫");
             OfficeMathExpression content = ExpressionFromChild(element, "e");
+            // An operator that names no character shows nothing.
+            if (character.Length == 0) return content;
             OfficeMathExpression lower = ExpressionFromChild(element, "sub");
             OfficeMathExpression upper = ExpressionFromChild(element, "sup");
             OfficeMathExpression nary = OfficeIMO.Drawing.OfficeMath.Nary(
                 character,
                 content,
-                lower.ToPlainText().Length == 0 ? null : lower,
-                upper.ToPlainText().Length == 0 ? null : upper);
+                IsHidden(element, "subHide") || lower.ToPlainText().Length == 0 ? null : lower,
+                IsHidden(element, "supHide") || upper.ToPlainText().Length == 0 ? null : upper);
             return ReadMathValue(FindFirstChild(FindFirstChild(element, "naryPr"), "limLoc")) switch {
                 "subSup" => nary.WithLayoutHint(OfficeMathLayoutHint.SideLimits),
                 "undOvr" => nary.WithLayoutHint(OfficeMathLayoutHint.None),
@@ -362,7 +379,7 @@ namespace OfficeIMO.Word {
         private static OfficeMathExpression DelimitedExpression(OfficeXmlNode element) {
             MathCharacter begin = ReadCharacter(element, "begChr");
             MathCharacter end = ReadCharacter(element, "endChr");
-            string separator = ReadDelimiterSeparator(element);
+            string separator = ReadCharacterOrDefault(element, "sepChr", "|");
             OfficeMathExpression[] content = FindChildren(element, "e").Select(ProjectExpression).ToArray();
             if (content.Length > 1) {
                 return OfficeIMO.Drawing.OfficeMath.DelimiterList(
@@ -371,7 +388,7 @@ namespace OfficeIMO.Word {
                     separator,
                     content);
             }
-            if (content.Length == 1 && content[0].Kind == OfficeMathKind.Matrix && begin.Value == "[" && end.Value == "]" && content[0].ColumnAlignment!.All(letter => letter == 'c')) {
+            if (content.Length == 1 && content[0].Kind == OfficeMathKind.Matrix && begin.Value == "[" && end.Value == "]" && content[0].ColumnAlignment?.All(letter => letter == 'c') == true) {
                 return OfficeIMO.Drawing.OfficeMath.Matrix(content[0].RowCount, content[0].ColumnCount, content[0].Children.ToArray());
             }
             return OfficeIMO.Drawing.OfficeMath.Delimited(
@@ -381,12 +398,15 @@ namespace OfficeIMO.Word {
         }
 
         private static OfficeMathExpression MatrixExpression(OfficeXmlNode element) {
-            List<OfficeXmlNode> rows = FindChildren(element, "mr").ToList();
-            int columns = rows.Count == 0 ? 1 : Math.Max(1, rows.Max(row => FindChildren(row, "e").Count()));
+            List<List<OfficeXmlNode>> rows = FindChildren(element, "mr").Select(row => FindChildren(row, "e").ToList()).ToList();
+            int columns = CountArrayColumns(rows);
             var cells = new List<OfficeMathExpression>(Math.Max(1, rows.Count) * columns);
             if (rows.Count == 0) cells.Add(OfficeIMO.Drawing.OfficeMath.Text(string.Empty));
-            foreach (OfficeXmlNode row in rows) {
-                List<OfficeXmlNode> rowCells = FindChildren(row, "e").ToList();
+            foreach (List<OfficeXmlNode> rowCells in rows) {
+                if (columns == 1) {
+                    cells.Add(CollapseExpressions(rowCells.Select(ProjectExpression)));
+                    continue;
+                }
                 for (int column = 0; column < columns; column++) {
                     cells.Add(column < rowCells.Count ? ProjectExpression(rowCells[column]) : OfficeIMO.Drawing.OfficeMath.Text(string.Empty));
                 }
@@ -437,7 +457,8 @@ namespace OfficeIMO.Word {
         }
 
         private static OfficeMathExpression CollapseExpressions(IEnumerable<OfficeMathExpression> expressions) {
-            OfficeMathExpression[] values = expressions.ToArray();
+            // An operator is spaced by its neighbors, so the tokens of several runs stand in one row.
+            OfficeMathExpression[] values = expressions.SelectMany(expression => expression.Kind == OfficeMathKind.Row ? expression.Children : new[] { expression }).ToArray();
             if (values.Length == 0) return OfficeIMO.Drawing.OfficeMath.Text(string.Empty);
             return values.Length == 1 ? values[0] : OfficeIMO.Drawing.OfficeMath.Row(values);
         }
@@ -454,7 +475,9 @@ namespace OfficeIMO.Word {
                     case OfficeMathKind.Operator: return OfficeIMO.Drawing.OfficeMath.Operator(value);
                 }
             }
-            return ClassifyToken(value);
+            OfficeXmlNode run = element.Parent;
+            if (value.Length == 0 || IsNormalTextRun(run)) return OfficeIMO.Drawing.OfficeMath.Text(value);
+            return CollapseExpressions(ReadTokens(value, ReadMathValue(FindFirstChild(FindFirstChild(run, "rPr"), "sty")) == "p"));
         }
 
         // The node kind that ToOmml writes on an element whose own name doesn't tell it.
@@ -462,12 +485,39 @@ namespace OfficeIMO.Word {
             .FirstOrDefault(attribute => attribute.LocalName == OfficeImoTokenKindAttribute &&
                 attribute.NamespaceUri == OfficeImoMathNamespace.NamespaceName).Value;
 
-        private static OfficeMathExpression ClassifyToken(string value) {
-            if (value.Length > 0 && OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double _)) return OfficeIMO.Drawing.OfficeMath.Number(value);
-            if (value.Length > 0 && char.IsLetter(value[0]) && value.Skip(1).All(character => char.IsLetterOrDigit(character))) return OfficeIMO.Drawing.OfficeMath.Identifier(value);
-            if (value.Length > 0 && value.All(character => "+-−=*/×÷±∑∏∫≤≥≠→∞,.;:|()[]{}⟨⟩".IndexOf(character) >= 0)) return OfficeIMO.Drawing.OfficeMath.Operator(value);
-            return OfficeIMO.Drawing.OfficeMath.Text(value);
+        /// <summary>The numbers, names, signs and spaces of a run, which a document may write as one text.</summary>
+        private static IEnumerable<OfficeMathExpression> ReadTokens(string text, bool upright) {
+            for (int start = 0, end; start < text.Length; start = end) {
+                end = start + 1;
+                if (IsAsciiDigit(text[start])) {
+                    while (end < text.Length && (IsAsciiDigit(text[end]) || text[end] == '.' && end + 1 < text.Length && IsAsciiDigit(text[end + 1]))) end++;
+                    yield return OfficeIMO.Drawing.OfficeMath.Number(text.Substring(start, end - start));
+                } else if (char.IsWhiteSpace(text[start])) {
+                    while (end < text.Length && char.IsWhiteSpace(text[end])) end++;
+                    yield return OfficeIMO.Drawing.OfficeMath.Text(text.Substring(start, end - start));
+                } else if (IsNameCharacter(text[start])) {
+                    while (end < text.Length && IsNameCharacter(text[end])) end++;
+                    OfficeMathExpression name = OfficeIMO.Drawing.OfficeMath.Identifier(text.Substring(start, end - start));
+                    yield return upright ? name.WithLayoutHint(OfficeMathLayoutHint.Upright) : name;
+                } else {
+                    string sign = text.Substring(start, 1);
+                    bool known = OfficeMathSymbols.TryGetValue(sign, out _, out OfficeMathSymbolClass kind);
+                    yield return kind is OfficeMathSymbolClass.Ordinary or OfficeMathSymbolClass.Upright && known && sign != "/"
+                        ? OfficeIMO.Drawing.OfficeMath.Identifier(sign)
+                        // The fences of a run keep their size.
+                        : kind is OfficeMathSymbolClass.Opening or OfficeMathSymbolClass.Closing or OfficeMathSymbolClass.Fence
+                            ? OfficeIMO.Drawing.OfficeMath.Create(OfficeMathKind.Operator, text: sign, stretchy: false)
+                        : known || sign is "<" or ">" || sign[0] > '\u007F' ? OfficeIMO.Drawing.OfficeMath.Operator(sign)
+                        : OfficeIMO.Drawing.OfficeMath.Text(sign);
+                }
+            }
         }
+
+        private static bool IsNameCharacter(char value) => char.IsLetter(value) || char.IsSurrogate(value) || IsCombining(value);
+
+        private static bool IsPlain(OfficeMathExpression expression) =>
+            expression.Kind is OfficeMathKind.Text or OfficeMathKind.Identifier or OfficeMathKind.Number or OfficeMathKind.Operator ||
+            expression.Kind == OfficeMathKind.Row && expression.Children.All(IsPlain);
 
         private static XElement Container(string name, OfficeMathExpression expression) {
             var container = new XElement(OmmlNamespace + name);

@@ -217,8 +217,8 @@ namespace OfficeIMO.Tests {
                 WordEquation equation = document.AddParagraph().AddEquation(omml);
                 const string text = "eqarray(a=b c=d;R&D=eqarray(xy))";
                 Assert.Equal(text, equation.Text);
-                Assert.Equal("\\begin{aligned}a & =b & c & =d \\\\ R\\&D & =\\begin{aligned}x & y\\end{aligned}\\end{aligned}", equation.ToLatex());
-                Assert.Contains("<mtd><mtext>a</mtext></mtd><mtd><mtext>=b</mtext></mtd><mtd><mtext>c</mtext></mtd><mtd><mtext>=d</mtext></mtd>", equation.ToMathMl(), StringComparison.Ordinal);
+                Assert.Equal("\\begin{aligned}a&= b&c&= d\\\\\\text{R\\&D}&= \\begin{aligned}x&y\\end{aligned}&\\text{}&\\text{}\\end{aligned}", equation.ToLatex());
+                Assert.Contains("<mrow><mo>=</mo><mi>b</mi></mrow></mtd>", equation.ToMathMl(), StringComparison.Ordinal);
                 Assert.Contains("columnalign=\"right left right left\"", equation.ToMathMl(), StringComparison.Ordinal);
                 const string field = "\\a\\co4(a,=b,c,=d,R&D,=\\a\\co2(x,y),,)";
                 Assert.Contains(field, equation.ToEquationFieldInstruction(), StringComparison.Ordinal);
@@ -330,6 +330,31 @@ namespace OfficeIMO.Tests {
             // Word sets the limits of an integral beside the sign when nothing is said.
             OfficeMathExpression unstated = WordMathMarkup.FromOmml(System.Text.RegularExpressions.Regex.Replace(omml, "<m:limLoc[^>]*>", string.Empty));
             Assert.Equal(OfficeMathMarkup.FromLatex(latex.Replace("\\limits", string.Empty).Replace("\\nolimits", string.Empty)), unstated);
+        }
+
+        // The LaTeX and MathML of an equation say what Word shows, whoever wrote the equation.
+        [Theory]
+        [InlineData("<m:func><m:fName><m:r><m:t>sin</m:t></m:r></m:fName><m:e><m:d><m:e><m:r><m:t>x</m:t></m:r></m:e></m:d></m:e></m:func>",
+            "\\sin\\left(x\\right)", "<mi>sin</mi><mo>\u2061</mo><mrow><mo fence=\"true\" stretchy=\"true\" form=\"prefix\">(</mo><mi>x</mi>", "sin(x)", " EQ sin\\b\\lc\\(\\rc\\)(x) ")]
+        [InlineData("<m:func><m:fName><m:limLow><m:e><m:r><m:rPr><m:sty m:val=\"p\"/></m:rPr><m:t>lim</m:t></m:r></m:e><m:lim><m:r><m:t>n</m:t></m:r></m:lim></m:limLow></m:fName><m:e><m:r><m:t>x</m:t></m:r></m:e></m:func>",
+            "\\underset{n}{\\mathrm{lim}} \\, x", "<munder><mi mathvariant=\"normal\">lim</mi><mi>n</mi></munder>", "lim_(n)(x)", null)]
+        [InlineData("<m:nary><m:naryPr><m:limLoc m:val=\"undOvr\"/><m:supHide m:val=\"1\"/></m:naryPr><m:sub><m:r><m:t>D</m:t></m:r></m:sub><m:sup><m:r><m:t>q</m:t></m:r></m:sup><m:e><m:r><m:t>x</m:t></m:r></m:e></m:nary>",
+            "\\int\\limits_{D} {x}", "<munder><mo>∫</mo><mi>D</mi></munder>", "int_(D)(x)", null)]
+        [InlineData("<m:nary><m:naryPr><m:chr m:val=\"\"/></m:naryPr><m:sub/><m:sup/><m:e><m:r><m:t>x</m:t></m:r></m:e></m:nary>", "x", "<mi>x</mi>", "(x)", null)]
+        [InlineData("<m:m><m:mPr><m:mcs><m:mc><m:mcPr><m:count m:val=\"2\"/><m:mcJc m:val=\"right\"/></m:mcPr></m:mc></m:mcs></m:mPr><m:mr><m:e><m:r><m:t>1</m:t></m:r></m:e><m:e><m:r><m:t>2</m:t></m:r></m:e></m:mr></m:m>",
+            "\\begin{array}{rr}1&2\\end{array}", "columnalign=\"right right\"", "matrix(1,2)", null)]
+        [InlineData("<m:f><m:num><m:r><m:t>2x+</m:t></m:r><m:r><m:t>y₀</m:t></m:r></m:num><m:den><m:r><m:t>𝑛</m:t></m:r></m:den></m:f>",
+            "\\frac{2 x + y ₀}{\\mathit{\\text{𝑛}}}", "<mfrac><mrow><mn>2</mn><mi>x</mi><mo>+</mo><mi>y</mi>", "(2x+y₀)/(𝑛)", null)]
+        [InlineData("<m:d><m:dPr><m:begChr m:val=\"[\"/><m:endChr m:val=\"]\"/></m:dPr><m:e><m:d><m:dPr><m:begChr m:val=\"[\"/><m:endChr m:val=\"]\"/></m:dPr><m:e><m:m><m:mr><m:e><m:r><m:t>1</m:t></m:r></m:e></m:mr></m:m></m:e></m:d></m:e></m:d>",
+            "\\left[\\begin{bmatrix}1\\end{bmatrix}\\right]", "<mn>1</mn>", "[[matrix(1)]]", null)]
+        public void EquationIsExportedAsWordShowsIt(string omml, string latex, string mathMl, string text, string? field) {
+            using WordDocument document = WordDocument.Create();
+            WordEquation equation = document.AddParagraph().AddEquation("<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\">" + omml + "</m:oMath>");
+
+            Assert.Equal(latex, equation.ToLatex());
+            Assert.Contains(mathMl, equation.ToMathMl(), StringComparison.Ordinal);
+            Assert.Equal(text, equation.Text);
+            if (field != null) Assert.Contains(field, equation.ToEquationFieldInstruction(), StringComparison.Ordinal);
         }
 
         [Fact]
@@ -446,15 +471,15 @@ namespace OfficeIMO.Tests {
             Assert.Equal("(a)/(b)c/dstack(e,f)g⁄h", equation.Text);
             string latex = equation.ToLatex();
             Assert.Contains("\\frac{a}{b}", latex, StringComparison.Ordinal);
-            Assert.Contains("{c}/{d}", latex, StringComparison.Ordinal);
+            Assert.Contains("c / d", latex, StringComparison.Ordinal);
             Assert.Contains("\\genfrac{}{}{0pt}{}{e}{f}", latex, StringComparison.Ordinal);
-            Assert.Contains("{}^{g}\\! / \\!{}_{h}", latex, StringComparison.Ordinal);
+            Assert.Contains("\\left.g\\middle/h\\right.", latex, StringComparison.Ordinal);
 
             string mathMl = equation.ToMathMl();
-            Assert.Contains("<mfrac><mtext>a</mtext><mtext>b</mtext></mfrac>", mathMl, StringComparison.Ordinal);
-            Assert.Contains("<mrow><mtext>c</mtext><mo>/</mo><mtext>d</mtext></mrow>", mathMl, StringComparison.Ordinal);
-            Assert.Contains("<mfrac linethickness=\"0\"><mtext>e</mtext><mtext>f</mtext></mfrac>", mathMl, StringComparison.Ordinal);
-            Assert.Contains("<mfrac bevelled=\"true\"><mtext>g</mtext><mtext>h</mtext></mfrac>", mathMl, StringComparison.Ordinal);
+            Assert.Contains("<mfrac><mi>a</mi><mi>b</mi></mfrac>", mathMl, StringComparison.Ordinal);
+            Assert.Contains("<mi>c</mi><mo>/</mo><mi>d</mi>", mathMl, StringComparison.Ordinal);
+            Assert.Contains("<mfrac linethickness=\"0\"><mi>e</mi><mi>f</mi></mfrac>", mathMl, StringComparison.Ordinal);
+            Assert.Contains("<mfrac bevelled=\"true\"><mi>g</mi><mi>h</mi></mfrac>", mathMl, StringComparison.Ordinal);
 
             string field = equation.ToEquationFieldInstruction();
             Assert.Contains("\\f(a,b)", field, StringComparison.Ordinal);
@@ -497,8 +522,8 @@ namespace OfficeIMO.Tests {
             Assert.Contains("\\f(a\\),b)", equation.ToEquationFieldInstruction(), StringComparison.Ordinal);
             Assert.Contains("\\underline{x}", equation.ToLatex(), StringComparison.Ordinal);
             string mathMl = equation.ToMathMl();
-            Assert.Contains("<munder accentunder=\"true\"><mtext>x</mtext><mo>¯</mo></munder>", mathMl, StringComparison.Ordinal);
-            Assert.Contains("<munder accentunder=\"true\"><mtext>y</mtext><mo>⏟</mo></munder>", mathMl, StringComparison.Ordinal);
+            Assert.Contains("<munder accentunder=\"true\"><mi>x</mi><mo>_</mo></munder>", mathMl, StringComparison.Ordinal);
+            Assert.Contains("<munder accentunder=\"true\"><mi>y</mi><mo>⏟</mo></munder>", mathMl, StringComparison.Ordinal);
         }
 
         [Fact]
@@ -518,19 +543,18 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal("hat(x)underbrace(y)int_(i)^(n)(z)(a|b)(c│d)(ef)", equation.Text);
             string latex = equation.ToLatex();
-            Assert.Contains("\\hat{x}", latex, StringComparison.Ordinal);
+            Assert.Contains("\\widehat{x}", latex, StringComparison.Ordinal);
             Assert.Contains("\\underbrace{y}", latex, StringComparison.Ordinal);
-            Assert.Contains("\\int_{i}^{n} z", latex, StringComparison.Ordinal);
+            Assert.Contains("\\int_{i}^{n} {z}", latex, StringComparison.Ordinal);
             Assert.Contains("\\left(a\\middle|b\\right)", latex, StringComparison.Ordinal);
             Assert.Contains("\\left(c\\middle|d\\right)", latex, StringComparison.Ordinal);
-            Assert.Contains("\\left(ef\\right)", latex, StringComparison.Ordinal);
+            Assert.Contains("\\left(e f\\right)", latex, StringComparison.Ordinal);
 
             string mathMl = equation.ToMathMl();
-            Assert.Contains("<mover accent=\"true\"><mtext>x</mtext><mo>̂</mo></mover>", mathMl, StringComparison.Ordinal);
-            Assert.Contains("<munder accentunder=\"true\"><mtext>y</mtext><mo>⏟</mo></munder>", mathMl, StringComparison.Ordinal);
+            Assert.Contains("<mover accent=\"true\"><mi>x</mi><mo>^</mo></mover>", mathMl, StringComparison.Ordinal);
+            Assert.Contains("<munder accentunder=\"true\"><mi>y</mi><mo>⏟</mo></munder>", mathMl, StringComparison.Ordinal);
             Assert.Contains("<mo>∫</mo>", mathMl, StringComparison.Ordinal);
-            Assert.Contains("<mo>|</mo>", mathMl, StringComparison.Ordinal);
-            Assert.Contains("<mo>│</mo>", mathMl, StringComparison.Ordinal);
+            Assert.Contains("<mo separator=\"true\">|</mo>", mathMl, StringComparison.Ordinal);
 
             string field = equation.ToEquationFieldInstruction();
             Assert.Contains("\\o(x,̂)", field, StringComparison.Ordinal);

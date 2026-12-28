@@ -56,17 +56,18 @@ internal static partial class MarkdownReader {
             int lineLimit = lines.Length - (state.HasSyntheticTerminalLine ? 1 : 0);
             var content = new System.Text.StringBuilder();
             for (int j = i; j < lineLimit && !lines.IsBlank(j); j++) {
-                string text = StripLeadingIndentColumns(lines[j], indent).TrimEnd();
+                string text = StripLeadingIndentColumns(lines[j], indent);
                 if (j > i) {
                     // These environments don't nest, so the next one means that this one has no end. No line is scanned twice for one name.
                     if (string.CompareOrdinal(text, CountMathIndent(text), opening, 0, opening.Length) == 0) return false;
                     content.Append('\n');
                 }
-                content.Append(text);
                 int end = text.IndexOf(closing, StringComparison.Ordinal);
+                // The space at the end of a line may belong to the command before it, as in "\ ".
+                content.Append(end < 0 ? text : text.TrimEnd());
                 if (end < 0) continue;
                 // Text after the environment makes the lines a paragraph.
-                if (end + closing.Length != text.Length) return false;
+                if (end + closing.Length != text.TrimEnd().Length) return false;
                 doc.Add(new MathBlock(content.ToString()) {
                     IsEnvironment = true, IndentColumns = indent, TrailingCharacters = lines[j].Length - lines[j].TrimEnd().Length
                 });

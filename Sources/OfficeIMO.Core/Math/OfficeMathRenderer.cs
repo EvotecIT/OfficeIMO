@@ -206,9 +206,10 @@ public static partial class OfficeMathRenderer {
                 case OfficeMathKind.Row: return Row(expression.Children, scale);
                 case OfficeMathKind.Fraction: return Fraction(expression, scale);
                 case OfficeMathKind.Radical: return Radical(expression, scale);
-                case OfficeMathKind.Superscript: return Scripts(expression, scale, false, true);
-                case OfficeMathKind.Subscript: return Scripts(expression, scale, true, false);
-                case OfficeMathKind.SubSuperscript: return Scripts(expression, scale, true, true);
+                case OfficeMathKind.Superscript:
+                case OfficeMathKind.Subscript:
+                case OfficeMathKind.SubSuperscript:
+                    return Scripts(expression, scale, Layout(expression.Children[0], scale), ScriptBoxes(expression, scale));
                 case OfficeMathKind.LeftSubSuperscript: return LeftScripts(expression, scale);
                 case OfficeMathKind.LowerLimit: return Limit(expression, scale, over: false);
                 case OfficeMathKind.UpperLimit: return Limit(expression, scale, over: true);
@@ -246,10 +247,20 @@ public static partial class OfficeMathRenderer {
         private LayoutBox Row(IReadOnlyList<OfficeMathExpression> children, double scale) {
             if (children.Count == 0) return Text(string.Empty, scale);
             var boxes = new List<LayoutBox>(children.Count);
+            // A fence grows with its row when it carries scripts too, which then keep their boxes.
+            var scriptedFences = new Dictionary<int, (LayoutBox Basis, (LayoutBox? Sub, LayoutBox? Sup) Scripts)>();
             double baseline = 0D;
             double descent = 0D;
             for (int index = 0; index < children.Count; index++) {
-                LayoutBox child = Layout(children[index], scale);
+                LayoutBox child;
+                if (_mathConstants != null && !WordLayout && children[index].Kind is OfficeMathKind.Subscript or OfficeMathKind.Superscript or OfficeMathKind.SubSuperscript &&
+                    IsStretchyFence(children[index].Children[0])) {
+                    var parts = (Basis: Layout(children[index].Children[0], scale), Scripts: ScriptBoxes(children[index], scale));
+                    scriptedFences.Add(index, parts);
+                    child = Paint(Scripts(children[index], scale, parts.Basis, parts.Scripts), children[index]);
+                } else {
+                    child = Layout(children[index], scale);
+                }
                 boxes.Add(child);
                 baseline = Math.Max(baseline, child.Baseline);
                 descent = Math.Max(descent, child.Height - child.Baseline);
@@ -258,24 +269,22 @@ public static partial class OfficeMathRenderer {
                 double axis = MathAxis(scale);
                 double target = 2D * Math.Max(baseline - axis, descent + axis);
                 for (int i = 0; i < children.Count; i++) {
-                    // A fence grows with its row when it carries scripts too.
-                    bool scripted = !WordLayout && children[i].Kind is OfficeMathKind.Subscript or OfficeMathKind.Superscript or OfficeMathKind.SubSuperscript;
+                    bool scripted = scriptedFences.TryGetValue(i, out var parts);
                     OfficeMathExpression fence = scripted ? children[i].Children[0] : children[i];
-                    if (fence.Kind != OfficeMathKind.Operator || fence.Stretchy == false || !IsVerticalFence(fence.Text)) continue;
+                    if (!IsStretchyFence(fence)) continue;
+                    LayoutBox plain = scripted ? parts.Basis : boxes[i];
                     // Layout already applied the caller's token presentation callback.
                     // Reuse that result so a second pass does not invoke the callback twice.
-                    string? painted = boxes[i].Commands.Count == 1 || scripted && boxes[i].Commands.Count > 0 ? boxes[i].Commands[0].Text : null;
+                    string? painted = plain.Commands.Count == 1 ? plain.Commands[0].Text : null;
                     if (painted == null || painted != fence.Text) continue;
                     LayoutBox? stretched = StretchGlyph(painted, scale, target);
                     if (stretched == null) continue;
                     var aligned = new LayoutBox(stretched.Width, stretched.Height, stretched.Height / 2D + axis);
                     aligned.Add(stretched, 0D, 0D);
                     aligned.ItalicCorrection = stretched.ItalicCorrection;
-                    OfficeColor? fenceColor = boxes[i].Commands[0].Color;
+                    OfficeColor? fenceColor = plain.Commands[0].Color;
                     aligned.Commands.ForEach(command => command.Color = fenceColor);
-                    boxes[i] = scripted ? Scripts(children[i], scale, children[i].Kind != OfficeMathKind.Superscript,
-                        children[i].Kind != OfficeMathKind.Subscript, aligned) : aligned;
-                    if (children[i].Color is { } color) boxes[i].Commands.ForEach(command => command.Color ??= color);
+                    boxes[i] = scripted ? Paint(Scripts(children[i], scale, aligned, parts.Scripts), children[i]) : aligned;
                 }
                 baseline = boxes.Max(b => b.Baseline);
                 descent = Math.Max(0D, boxes.Max(b => b.Height - b.Baseline));
@@ -300,8 +309,8 @@ public static partial class OfficeMathRenderer {
             return result;
         }
 
-        private static bool IsVerticalFence(string? text) =>
-            text is "(" or ")" or "[" or "]" or "{" or "}" or "|" or "‖" or "⟨" or "⟩";
+        private static bool IsStretchyFence(OfficeMathExpression expression) =>
+            expression.Kind == OfficeMathKind.Operator && expression.Stretchy != false && expression.Text is "(" or ")" or "[" or "]" or "{" or "}" or "|" or "‖" or "⟨" or "⟩";
 
         private double MathAxis(double scale) => _mathConstants != null ? MathValue(OfficeMathConstant.AxisHeight, scale) :
             _options.Fonts.TryResolveFaceForText("x", _options.Font.FamilyName, out _, _options.Font.Face,
@@ -371,13 +380,13 @@ public static partial class OfficeMathRenderer {
             return box;
         }
 
-        private LayoutBox Scripts(OfficeMathExpression expression, double scale, bool hasSubscript, bool hasSuperscript, LayoutBox? basis = null) {
-            basis ??= Layout(expression.Children[0], scale);
-            int subIndex = hasSubscript ? 1 : -1;
-            int superIndex = hasSuperscript ? (hasSubscript ? 2 : 1) : -1;
-            LayoutBox? sub = subIndex >= 0 ? CompactLayout(expression.Children[subIndex], ScriptScale(scale), script: true, cramped: true) : null;
-            LayoutBox? sup = superIndex >= 0 ? CompactLayout(expression.Children[superIndex], ScriptScale(scale), script: true) : null;
-            if (_mathConstants != null) return FontScripts(basis, sub, sup, scale, left: false, PrimeShift(superIndex < 0 ? null : expression.Children[superIndex], scale));
+        private (LayoutBox? Sub, LayoutBox? Sup) ScriptBoxes(OfficeMathExpression expression, double scale) => (
+            expression.Kind == OfficeMathKind.Superscript ? null : CompactLayout(expression.Children[1], ScriptScale(scale), script: true, cramped: true),
+            expression.Kind == OfficeMathKind.Subscript ? null : CompactLayout(expression.Children[expression.Children.Count - 1], ScriptScale(scale), script: true));
+
+        private LayoutBox Scripts(OfficeMathExpression expression, double scale, LayoutBox basis, (LayoutBox? Sub, LayoutBox? Sup) scripts) {
+            (LayoutBox? sub, LayoutBox? sup) = scripts;
+            if (_mathConstants != null) return FontScripts(basis, sub, sup, scale, left: false, PrimeShift(sup == null ? null : expression.Children[expression.Children.Count - 1], scale));
             double scriptWidth = Math.Max(sub?.Width ?? 0D, sup?.Width ?? 0D);
             double supHeight = sup?.Height ?? 0D;
             double baseline = Math.Max(basis.Baseline, sup == null ? 0D : sup.Baseline + FontSize(scale) * 0.48D);
@@ -669,6 +678,9 @@ public static partial class OfficeMathRenderer {
         internal bool LargeOperator { get; set; }
         internal double? LimitCenter { get; set; }
         internal List<LayoutCommand> Commands { get; } = new List<LayoutCommand>();
+
+        /// <summary>Leaves room for the last digit that moves when a rule or glyph at the edge is placed on a canvas of this size.</summary>
+        internal void AllowRounding() => (Width, Height) = (Width * (1D + 1E-12D), Height * (1D + 1E-12D));
         internal void Add(LayoutBox child, double x, double y) {
             for (int index = 0; index < child.Commands.Count; index++) {
                 LayoutCommand command = child.Commands[index].Translate(x, y);

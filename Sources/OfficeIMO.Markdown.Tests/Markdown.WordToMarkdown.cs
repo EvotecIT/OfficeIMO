@@ -388,9 +388,9 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains("- Formula:", markdown, StringComparison.Ordinal);
             Assert.Contains("```math", markdown, StringComparison.Ordinal);
-            Assert.Contains("x=1", markdown, StringComparison.Ordinal);
+            Assert.Contains("x = 1", markdown, StringComparison.Ordinal);
             int prefix = markdown.IndexOf("Formula:", StringComparison.Ordinal);
-            int equation = markdown.IndexOf("x=1", StringComparison.Ordinal);
+            int equation = markdown.IndexOf("x = 1", StringComparison.Ordinal);
             int suffix = markdown.IndexOf("after", StringComparison.Ordinal);
             Assert.True(prefix >= 0 && prefix < equation && equation < suffix, markdown);
             Assert.DoesNotContain("Unsupported Word content: equation", markdown, StringComparison.Ordinal);

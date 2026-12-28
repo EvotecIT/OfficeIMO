@@ -61,11 +61,7 @@ public static partial class OfficeMathMarkup {
                 case "boxed":
                 case "fbox":
                     return OfficeMath.Box(command == "fbox" ? ParseText() : ParseArgument());
-                case "phantom":
-                case "hphantom": return OfficeMath.Phantom(ParseArgument());
-                case "vphantom":
-                    ParseArgument();
-                    return null;
+                case "phantom": return OfficeMath.Phantom(ParseArgument());
                 case "smash":
                     ReadOptionSource();
                     return ParseArgument();
@@ -124,6 +120,13 @@ public static partial class OfficeMathMarkup {
                 case "mspace":
                 case "mskip":
                 case "mkern": return ParseSpacing(command);
+                case "color":
+                    OfficeColor declared = ReadColor();
+                    SkipWhitespace();
+                    // Older renderers take the colored part as an argument, and authors who write one mean only that part.
+                    if (Peek('{')) return Colored(ParseGroup(), declared);
+                    _color = declared;
+                    return null;
                 case "textcolor":
                     OfficeColor color = ReadColor();
                     return Colored(ParseGroup(), color);
@@ -143,18 +146,17 @@ public static partial class OfficeMathMarkup {
                     return OfficeMath.LeftSubSuperscript(ParseArgument(), leftSub, leftSup);
                 case "underset":
                 case "overset":
-                    OfficeMathExpression limit = ParseArgument();
-                    return WithLimit(ParseArgument(), limit, command == "overset");
                 case "stackrel":
                     bool accentToken = StartsWith("{\\mathord{\\text{");
-                    OfficeMathExpression above = ParseArgument();
+                    OfficeMathExpression limit = ParseArgument();
                     OfficeMathExpression basis = ParseArgument();
                     // The form ToLatex gives an accent without a TeX command.
-                    if (accentToken && above.Kind == OfficeMathKind.Text) {
-                        return OfficeMath.Accent(basis, above.Text!);
+                    if (accentToken && command != "overset" && limit.Kind == OfficeMathKind.Text) {
+                        return OfficeMath.Create(OfficeMathKind.Accent, children: new[] { basis }, character: limit.Text!)
+                            .WithLayoutHint(command == "underset" ? OfficeMathLayoutHint.AccentBelow : OfficeMathLayoutHint.None);
                     }
-                    basis = WithLimit(basis, above, true);
-                    _atom = Atom.Relation;
+                    basis = WithLimit(basis, limit, command != "underset");
+                    if (command == "stackrel") _atom = Atom.Relation;
                     return basis;
                 case "substack": return ParseSubstack();
                 case "vcenter":
@@ -309,7 +311,9 @@ public static partial class OfficeMathMarkup {
 
         private OfficeMathExpression ParseNegation() {
             SkipWhitespace();
+            EnterDepth();
             OfficeMathExpression? relation = _position < _text.Length ? ParseAtom() : null;
+            _depth--;
             string? negated = relation?.Kind is OfficeMathKind.Operator or OfficeMathKind.Identifier ? OfficeMathSymbols.Negate(relation.Text!) : null;
             if (negated == null) throw Error("\\not is supported only before a relation that has a negated form.");
             return Symbol(negated, OfficeMathSymbolClass.Relation);
@@ -381,7 +385,8 @@ public static partial class OfficeMathMarkup {
                 }
                 if (known) color = OfficeColor.FromRgb(channels[0], channels[1], channels[2]);
             }
-            return known ? color : throw Error("Unsupported color '" + value + "'.");
+            // TeX has no transparent colors.
+            return known && color.A == 255 ? color : throw Error("Unsupported color '" + value + "'.");
         }
 
         private OfficeMathExpression ParseText(Letters letters = default) {

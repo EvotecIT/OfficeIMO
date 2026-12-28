@@ -38,7 +38,8 @@ public static partial class OfficeMathMarkup {
                 case "mrow":
                     if (TryParseFunctionRow(children, out OfficeMathExpression? function)) return function!;
                     OfficeMathExpression[] parsedChildren = children.Select(ParseMathMlElement).ToArray();
-                    if (TryParseNaryRow(parsedChildren, out OfficeMathExpression? nary)) return nary!;
+                    // An operator in a row of its own, such as the sum in "∑ = x", has said what it applies to.
+                    if (children.Count == 2 && children[0].Name.LocalName != "mrow" && TryParseNaryRow(parsedChildren, out OfficeMathExpression? nary)) return nary!;
                     return CollapseRow(parsedChildren);
                 case "mtext": return OfficeMath.Text(element.Value);
                 case "mi":
@@ -73,15 +74,15 @@ public static partial class OfficeMathMarkup {
                 case "mfenced":
                     string open = (string?)element.Attribute("open") ?? "(";
                     string close = (string?)element.Attribute("close") ?? ")";
-                    OfficeMathExpression fencedContent = CollapseRow(children.Select(ParseMathMlElement));
+                    OfficeMathExpression[] fencedItems = children.Select(ParseMathMlElement).ToArray();
+                    OfficeMathExpression fencedContent = CollapseRow(fencedItems);
                     if (children.Count == 1 && children[0].Name.LocalName == "mtable" && open == "[" && close == "]" &&
                         fencedContent.Kind == OfficeMathKind.EquationArray && fencedContent.LayoutHint == OfficeMathLayoutHint.None && fencedContent.Color == null) {
                         return OfficeMath.Create(OfficeMathKind.Matrix, children: fencedContent.Children,
                             rowCount: fencedContent.RowCount, columnCount: fencedContent.ColumnCount);
                     }
-                    if (children.Count > 1 || element.Attribute("separators") != null) {
-                        return OfficeMath.DelimiterList(open, close, (string?)element.Attribute("separators") ?? ",",
-                            children.Select(ParseMathMlElement).ToArray());
+                    if (children.Count > 1 || children.Count == 1 && element.Attribute("separators") != null) {
+                        return OfficeMath.DelimiterList(open, close, (string?)element.Attribute("separators") ?? ",", fencedItems);
                     }
                     return OfficeMath.Delimited(fencedContent, open, close);
                 case "mtable": return ParseMathMlTable(element);
@@ -131,7 +132,8 @@ public static partial class OfficeMathMarkup {
         private OfficeMathExpression ParseOverUnder(List<XElement> children, bool over, bool both, XElement source) {
             OfficeMathExpression basis = ParseRequired(children, 0, source.Name.LocalName);
             OfficeMathExpression first = ParseRequired(children, 1, source.Name.LocalName);
-            if (basis.Kind == OfficeMathKind.Operator && basis.Color == null && !basis.HasOperatorSpacingOverrides && basis.LargeOperator != false && OfficeMathSymbols.IsLargeOperator(basis.Text)) {
+            bool accent = !both && string.Equals((string?)source.Attribute(over ? "accent" : "accentunder"), "true", StringComparison.OrdinalIgnoreCase);
+            if (!accent && basis.Kind == OfficeMathKind.Operator && basis.Color == null && !basis.HasOperatorSpacingOverrides && basis.LargeOperator != false && OfficeMathSymbols.IsLargeOperator(basis.Text)) {
                 OfficeMathExpression content = OfficeMath.Text(string.Empty);
                 OfficeMathExpression nary = both
                     ? OfficeMath.Nary(basis.Text!, content, first, ParseRequired(children, 2, source.Name.LocalName))
@@ -140,7 +142,6 @@ public static partial class OfficeMathMarkup {
             }
             if (both && basis.Color != null) return OfficeMath.UpperLimit(OfficeMath.LowerLimit(basis, first), ParseRequired(children, 2, source.Name.LocalName));
             if (both) return OfficeMath.SubSuperscript(basis, first, ParseRequired(children, 2, source.Name.LocalName));
-            bool accent = string.Equals((string?)source.Attribute(over ? "accent" : "accentunder"), "true", StringComparison.OrdinalIgnoreCase);
             bool bar = accent && first.Stretchy != false && first.ToPlainText() == (over ? "¯" : "_");
             if ((bar || (accent && over)) && first.Kind != OfficeMathKind.Operator && ContainsOperatorSpacing(first)) {
                 throw new OfficeMathParseException("DRAWING_MATH_OPERATOR_PRESENTATION",
@@ -149,10 +150,11 @@ public static partial class OfficeMathMarkup {
             if (bar) return OfficeMath.Create(over ? OfficeMathKind.Overbar : OfficeMathKind.Underbar,
                 children: new[] { basis }, operatorForm: first.OperatorForm,
                 operatorLeftSpace: first.OperatorLeftSpace, operatorRightSpace: first.OperatorRightSpace);
-            if (accent && (over || first.ToPlainText() is "\u23DF" or "\u23B5" or "\u23DD")) {
-                OfficeMathExpression accented = OfficeMath.SetAccentSide(OfficeMath.Create(OfficeMathKind.Accent, children: new[] { basis },
+            if (accent && (over || first.Kind == OfficeMathKind.Operator)) {
+                OfficeMathExpression accented = OfficeMath.Create(OfficeMathKind.Accent, children: new[] { basis },
                     character: first.ToPlainText(), stretchy: first.Stretchy, operatorForm: first.OperatorForm,
-                    operatorLeftSpace: first.OperatorLeftSpace, operatorRightSpace: first.OperatorRightSpace));
+                    operatorLeftSpace: first.OperatorLeftSpace, operatorRightSpace: first.OperatorRightSpace)
+                    .WithLayoutHint(over ? OfficeMathLayoutHint.None : OfficeMathLayoutHint.AccentBelow);
                 _tokenParsed?.Invoke(children[1], accented);
                 return accented;
             }
@@ -200,7 +202,18 @@ public static partial class OfficeMathMarkup {
         private OfficeMathExpression ParseMathMlTable(XElement table) {
             List<XElement> rows = table.Elements().Where(item => item.Name.LocalName == "mtr" || item.Name.LocalName == "mlabeledtr").ToList();
             if (rows.Count == 0) return OfficeMath.Create(OfficeMathKind.EquationArray, children: new[] { OfficeMath.Text(string.Empty) }, rowCount: 1, columnCount: 1);
-            int columns = Math.Max(1, rows.Max(row => row.Elements().Count(item => item.Name.LocalName == "mtd")));
+            string? kind = (string?)table.Attribute(KindAttribute);
+            if (kind == "stack" || kind == "stretch-stack") {
+                OfficeMathExpression[] stackRows = rows.Select(row => CollapseRow(
+                    row.Elements().Where(item => item.Name.LocalName == "mtd").SelectMany(cell => cell.Elements()).Select(ParseMathMlElement))).ToArray();
+                return kind == "stretch-stack" ? OfficeMath.StretchStack(stackRows) : OfficeMath.Stack(stackRows);
+            }
+            int[] counts = rows.Select(row => row.Elements().Count(item => item.Name.LocalName == "mtd")).ToArray();
+            int columns = Math.Max(1, counts.Max());
+            // Rows of very different lengths would fill the grid with empty cells.
+            if (counts.Sum(count => (long)columns - count) > MaximumEnvironmentCells) {
+                throw new OfficeMathParseException("DRAWING_MATH_ENVIRONMENT_CELLS", "The mathematical environment cell limit was exceeded.");
+            }
             var cells = new List<OfficeMathExpression>(rows.Count * columns);
             foreach (XElement row in rows) {
                 List<XElement> rowCells = row.Elements().Where(item => item.Name.LocalName == "mtd").ToList();
@@ -209,12 +222,6 @@ public static partial class OfficeMathMarkup {
                         ? CollapseRow(rowCells[column].Elements().Select(ParseMathMlElement))
                         : OfficeMath.Text(string.Empty));
                 }
-            }
-            string? kind = (string?)table.Attribute(KindAttribute);
-            if (kind == "stack" || kind == "stretch-stack") {
-                OfficeMathExpression[] stackRows = rows.Select(row => CollapseRow(
-                    row.Elements().Where(item => item.Name.LocalName == "mtd").SelectMany(cell => cell.Elements()).Select(ParseMathMlElement))).ToArray();
-                return kind == "stretch-stack" ? OfficeMath.StretchStack(stackRows) : OfficeMath.Stack(stackRows);
             }
             if (kind == "matrix") {
                 string[] alignment = ((string?)table.Attribute("columnalign") ?? string.Empty).Split(' ');
