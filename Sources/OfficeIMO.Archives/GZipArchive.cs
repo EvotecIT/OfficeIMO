@@ -201,32 +201,40 @@ internal static class GZipContent {
         if (size <= 0 || size > remaining || size > target.Capacity || payload + size > limits.DecompressionWork.MaxBytes)
             return false;
 
-        byte[] packed = System.Buffers.ArrayPool<byte>.Shared.Rent((int)payload);
+        byte[] output = segment.Array!;
         bool complete = false;
         try {
-            if (source.Read(packed, 0, (int)payload) != payload) return false;
-            target.SetLength(size);
-            byte[] output = segment.Array!;
             // The exact decoder does not report partial progress. Reserve its bounded
             // input and output work even if the member scanner has to start over.
             budget.Charge(0, payload + size);
-            if (!OfficeDeflateStreamValidator.TryInflateExact(packed, 0, (int)payload, output, size, null, token))
-                return false;
+            var inflater = new WholeBufferInflater(start, (int)payload, output, size, token);
+            ((MemoryStream)source).WriteTo(inflater);
+            if (!inflater.Completed) return false;
             budget.Charge(size, 0, size);
             source.Position = start + payload + 8;
             if (OfficeCrc32.Compute(output, 0, size) != ArchiveLittleEndian.Read32(trailer, 0))
                 throw ArchiveCorruption.At(start + payload, "The gzip member checksum does not match.");
-            target.Position = size;
+            // The content is in place already, so this only moves the stream's length and position past it.
+            target.Write(output, 0, size);
             complete = true;
             return true;
         } finally {
-            Array.Clear(packed, 0, (int)payload);
-            System.Buffers.ArrayPool<byte>.Shared.Return(packed);
             if (!complete) {
-                target.SetLength(0);
+                Array.Clear(output, 0, size);
                 source.Position = start;
             }
         }
+    }
+
+    /// <summary>Decodes a Deflate stream out of the buffer that a memory stream passes when it writes itself out, so that the
+    /// compressed bytes are not copied even when the stream keeps its buffer to itself.</summary>
+    private sealed class WholeBufferInflater(long start, int packed, byte[] output, int size, CancellationToken token) : OfficeForwardWriteStream {
+        internal bool Completed { get; private set; }
+
+        public override void Write(byte[] buffer, int offset, int count) => Completed = start + packed <= count
+            && OfficeDeflateStreamValidator.TryInflateExact(buffer, offset + (int)start, packed, output, size, null, token);
+
+        public override void Flush() { }
     }
 
     /// <summary>Decodes one gzip member that fills the source from its current position, in a single pass sized by the

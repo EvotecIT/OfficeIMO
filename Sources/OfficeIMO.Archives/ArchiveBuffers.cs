@@ -8,11 +8,14 @@ namespace OfficeIMO.Archives;
 
 internal static class ArchiveBuffers {
     /// <summary>A buffer that the caller fills before anything reads it, so it needn't be cleared first.</summary>
-    internal static byte[] Allocate(int length) {
+    internal static byte[] Allocate(int length) => Allocate<byte>(length);
+
+    /// <inheritdoc cref="Allocate(int)"/>
+    internal static T[] Allocate<T>(int length) {
 #if NET8_0_OR_GREATER
-        return length == 0 ? Array.Empty<byte>() : GC.AllocateUninitializedArray<byte>(length);
+        return length == 0 ? Array.Empty<T>() : GC.AllocateUninitializedArray<T>(length);
 #else
-        return length == 0 ? Array.Empty<byte>() : new byte[length];
+        return length == 0 ? Array.Empty<T>() : new T[length];
 #endif
     }
 

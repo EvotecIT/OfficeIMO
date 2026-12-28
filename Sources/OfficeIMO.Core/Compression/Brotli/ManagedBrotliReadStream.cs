@@ -5,6 +5,8 @@ namespace OfficeIMO.Compression;
 /// <summary>Forward-only RFC 7932 decoder with a bounded history and no meta-block output buffer.</summary>
 internal sealed class ManagedBrotliReadStream : Stream {
     internal const string OutputLimitName = "MaxOutputBytes";
+    // A command can be empty, so commands count as work of their own.
+    private const int CommandsPerCharge = 256;
     private readonly Stream _source;
     private readonly bool _leaveOpen;
     private readonly long _maxOutput, _maxWindow;
@@ -87,7 +89,7 @@ internal sealed class ManagedBrotliReadStream : Stream {
 
     private int ReadCore(byte[] output, int offset, int count) {
         if (_window == 0) ReadWindow();
-        int start = offset, end = offset + count;
+        int start = offset, end = offset + count, charged = offset, commands = 0;
         while (offset != end && !_finished) {
             if (_remaining == 0) {
                 if (_lastBlock) {
@@ -99,47 +101,53 @@ internal sealed class ManagedBrotliReadStream : Stream {
                 continue;
             }
 
+            // A meta-block has exactly the size that it declares, so its part of this read is charged at once, before any of it
+            // is decoded. A charge for every match would cost more than the match.
+            if (offset == charged) {
+                int part = Math.Min(end - offset, _remaining);
+                _chargeOutput?.Invoke(part);
+                charged += part;
+            }
+
             if (_block == null) {
                 int read = _input.NextAligned(Math.Min(_remaining, end - offset));
-                _chargeOutput?.Invoke(read);
                 _input.ReadAligned(output, offset, read);
-                Remember(output, offset, read);
+                Advance(output, offset, read);
                 offset += read;
             } else if (_pending != 0) {
                 int take = Math.Min(end - offset, _pending);
-                _chargeOutput?.Invoke(take);
                 if (_copyDistance == 0) {
                     Buffer.BlockCopy(_word, _wordOffset, output, offset, take);
                     _wordOffset += take;
                 } else {
-                    CopyHistory(output, offset, take);
+                    CopyHistory(output, start, offset, take);
                 }
-                Remember(output, offset, take);
+                Advance(output, offset, take);
                 offset += take;
                 _pending -= take;
             } else {
                 if (_literals == 0 && _copyLength == 0) {
                     CheckCancellation();
-                    _chargeWork?.Invoke(1);
+                    if (++commands == CommandsPerCharge) {
+                        _chargeWork?.Invoke(commands);
+                        commands = 0;
+                    }
                     _command = _block.ReadCommand(_input, out _literals, out _copyLength);
                     if (_literals > _remaining) throw _input.Invalid("insert length within the meta-block");
                 }
 
                 int literals = Math.Min(end - offset, _literals);
-                if (literals != 0) _chargeOutput?.Invoke(literals);
-                for (int i = 0; i < literals; i++) {
-                    byte value = _block.ReadLiteral(_input, _last, _previous);
-                    output[offset++] = value;
-                    _history![(int)_total & _mask] = value;
-                    _total++;
-                    _previous = _last;
-                    _last = value;
+                if (literals != 0) {
+                    _block.ReadLiterals(_input, output, offset, literals, _last, _previous);
+                    Advance(output, offset, literals);
+                    offset += literals;
                 }
-                _remaining -= literals;
                 _literals -= literals;
                 if (_literals == 0 && _remaining != 0) ReadCopy(_block);
             }
         }
+        if (commands != 0) _chargeWork?.Invoke(commands);
+        if (offset != start) Remember(output, start, offset - start);
         return offset - start;
     }
 
@@ -235,31 +243,42 @@ internal sealed class ManagedBrotliReadStream : Stream {
         if (_pending > _remaining) throw _input.Invalid("copy length within the meta-block");
     }
 
-    private void CopyHistory(byte[] output, int offset, int count) {
-        int seed = Math.Min(count, _copyDistance);
-        int source = (int)(_total - _copyDistance) & _mask;
-        int first = Math.Min(seed, _history!.Length - source);
-        Buffer.BlockCopy(_history, source, output, offset, first);
-        if (first < seed) Buffer.BlockCopy(_history, 0, output, offset + first, seed - first);
+    /// <summary>Copies a match. The history ends where this read's output starts, and what follows is still in the output.</summary>
+    private void CopyHistory(byte[] output, int start, int offset, int count) {
+        int older = _copyDistance - (offset - start);
+        if (older > 0) {
+            older = Math.Min(older, count);
+            int source = (int)(_total - _copyDistance) & _mask;
+            int first = Math.Min(older, _history!.Length - source);
+            Buffer.BlockCopy(_history, source, output, offset, first);
+            if (first < older) Buffer.BlockCopy(_history, 0, output, offset + first, older - first);
+            offset += older;
+            count -= older;
+        }
         // An overlapping match repeats the same prefix at its backward distance.
-        for (int copied = seed; copied < count; ) {
-            int take = Math.Min(copied, count - copied);
-            Buffer.BlockCopy(output, offset, output, offset + copied, take);
-            copied += take;
+        for (int from = offset - _copyDistance; count > 0; ) {
+            int take = Math.Min(offset - from, count);
+            Buffer.BlockCopy(output, from, output, offset, take);
+            offset += take;
+            count -= take;
         }
     }
 
-    private void Remember(byte[] output, int offset, int count) {
-        int keep = Math.Min(count, _history!.Length);
-        int start = (int)(_total + count - keep) & _mask;
-        int first = Math.Min(keep, _history.Length - start);
-        int source = offset + count - keep;
-        Buffer.BlockCopy(output, source, _history, start, first);
-        if (first < keep) Buffer.BlockCopy(output, source + first, _history, 0, keep - first);
+    private void Advance(byte[] output, int offset, int count) {
         _previous = count == 1 ? _last : output[offset + count - 2];
         _last = output[offset + count - 1];
         _total += count;
         _remaining -= count;
+    }
+
+    /// <summary>Keeps the end of this read's output for matches in later reads.</summary>
+    private void Remember(byte[] output, int offset, int count) {
+        int keep = Math.Min(count, _history!.Length);
+        int start = (int)(_total - keep) & _mask;
+        int first = Math.Min(keep, _history.Length - start);
+        int source = offset + count - keep;
+        Buffer.BlockCopy(output, source, _history, start, first);
+        if (first < keep) Buffer.BlockCopy(output, source + first, _history, 0, keep - first);
     }
 
     protected override void Dispose(bool disposing) {

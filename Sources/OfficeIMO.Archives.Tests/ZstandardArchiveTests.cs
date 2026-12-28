@@ -153,6 +153,7 @@ public sealed class ZstandardArchiveTests {
         foreach (int length in TruncationLengths(source.Length)) {
             var output = new MemoryStream();
             Exception? error = Record.Exception(() => Decode(new MemoryStream(source, 0, length, writable: false), output, dictionary));
+            CheckDecodingInPlace(source, length, output, error, dictionary, new ArchiveDecompressionOptions { MaxWindowBytes = 128L * 1024 * 1024 });
             if (error == null) {
                 // Only a cut between complete frames of a concatenated stream is itself a valid stream: after the first
                 // frame, or after the 13-byte skippable frame that follows it, either way holding the first frame's text.
@@ -188,8 +189,9 @@ public sealed class ZstandardArchiveTests {
             int position = trial < Math.Min(64, damaged.Length) ? trial : random.Next(damaged.Length);
             damaged[position] ^= (byte)(1 << random.Next(8));
             var output = new MemoryStream();
-            Exception? error = Record.Exception(() => Decode(new MemoryStream(damaged, writable: false), output, dictionary,
-                new ArchiveDecompressionOptions { MaxExpandedBytes = 1024 * 1024, MaxWindowBytes = 128L * 1024 * 1024 }));
+            var options = new ArchiveDecompressionOptions { MaxExpandedBytes = 1024 * 1024, MaxWindowBytes = 128L * 1024 * 1024 };
+            Exception? error = Record.Exception(() => Decode(new MemoryStream(damaged, writable: false), output, dictionary, options));
+            CheckDecodingInPlace(damaged, damaged.Length, output, error, dictionary, options);
             // Header bits the format leaves unused, a skippable frame's payload, or a larger declared window may decode
             // unchanged; the content checksum catches every other change, and the failure must be a typed corruption or
             // limit error.
@@ -203,6 +205,19 @@ public sealed class ZstandardArchiveTests {
             if (error is OfficeInvalidFileException corruption) Assert.InRange(corruption.Offset ?? -1, 0, damaged.Length);
         }
     }
+
+    /// <summary>Memory that already has room for the content is decoded into directly. It must end up with the same complete
+    /// blocks and the same kind of error as any other destination, and with nothing of a failed block behind them.</summary>
+    private static void CheckDecodingInPlace(byte[] source, int length, MemoryStream expected, Exception? expectedError,
+        ZstandardDictionary? dictionary, ArchiveDecompressionOptions options) {
+        var output = new MemoryStream(Zeros.Length);
+        Exception? error = Record.Exception(() => Decode(new MemoryStream(source, 0, length, writable: false), output, dictionary, options));
+        Assert.Equal(expectedError?.GetType(), error?.GetType());
+        Assert.Equal(expected.ToArray(), output.ToArray());
+        if (error != null) Assert.True(output.GetBuffer().AsSpan((int)output.Length).SequenceEqual(Zeros.AsSpan((int)output.Length)));
+    }
+
+    private static readonly byte[] Zeros = new byte[1024 * 1024];
 
     private static ZstandardReadResult Decode(Stream source, Stream output, ZstandardDictionary? dictionary, ArchiveDecompressionOptions? options = null) {
         options ??= new ArchiveDecompressionOptions { MaxWindowBytes = 128L * 1024 * 1024 };
