@@ -194,6 +194,9 @@ internal static partial class PdfDocumentSemanticEnricher {
     // How far the left side of running text can differ between pages, as a part of the page width.
     private const double MaximumPageEdgeShift = 0.08D;
 
+    // Headers and footers settle in one to three rounds. Each round reads all the text at the page edges.
+    private const int MaximumOutermostRounds = 8;
+
     private static void ApplyRepeatedPageEdgeEvidence(
         PdfReadDocument document,
         int[] pageNumbers,
@@ -262,7 +265,7 @@ internal static partial class PdfDocumentSemanticEnricher {
 
         int uniquePageCount = pageNumbers.Distinct().Count();
         int minimumPages = Math.Max(2, (int)Math.Ceiling(uniquePageCount * 0.5D));
-        bool[] outermost = FindOutermostPageEdgeCandidates(candidates, workBudget);
+        bool[] outermost = FindOutermostPageEdgeCandidates(candidates, minimumPages, workBudget);
         bool[] repeated = FindRepeatedPageEdgeCandidates(candidates,
             candidates.Select((candidate, index) => outermost[index] && candidate.CanRun).ToArray(), minimumPages, workBudget);
         for (int candidateIndex = 0; candidateIndex < candidates.Count; candidateIndex++) {
@@ -287,13 +290,17 @@ internal static partial class PdfDocumentSemanticEnricher {
     /// Finds the text with nothing but running text between it and the edge of its page. Text that appears once there,
     /// such as the heading a page starts with, is body content, and what lies on the inner side of it is too.
     /// </summary>
-    private static bool[] FindOutermostPageEdgeCandidates(IReadOnlyList<PageEdgeCandidate> candidates, PdfUnderstandingWorkBudget workBudget) {
+    private static bool[] FindOutermostPageEdgeCandidates(IReadOnlyList<PageEdgeCandidate> candidates, int minimumPages, PdfUnderstandingWorkBudget workBudget) {
         bool[] outermost = Enumerable.Repeat(true, candidates.Count).ToArray();
         var body = new Dictionary<(int PageIndex, PageEdge Edge), double>();
-        for (bool changed = true; changed;) {
+        bool changed = true;
+        for (int round = 1; changed && round <= MaximumOutermostRounds; round++) {
             changed = false;
             // Two pages are enough here: a chapter name does not run over most pages, but it is no body content either.
-            bool[] repeated = FindRepeatedPageEdgeCandidates(candidates, outermost, 2, workBudget);
+            // Text that is still undecided in the last round is body content unless it runs over most pages.
+            bool[] repeated = FindRepeatedPageEdgeCandidates(candidates,
+                candidates.Select((candidate, index) => outermost[index] && candidate.CanRun).ToArray(),
+                round < MaximumOutermostRounds ? 2 : minimumPages, workBudget);
             for (int index = 0; index < candidates.Count; index++) {
                 if (repeated[index]) continue;
                 PageEdgeCandidate candidate = candidates[index];

@@ -2443,6 +2443,25 @@ public partial class PdfUnderstandingPipelineTests {
     }
 
     [Fact]
+    public void StructuredRead_KeepsRunningHeadersAboveCaptionsWithTheSameWording() {
+        byte[] pdf = PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("one")).PageBreak()
+            .Paragraph(paragraph => paragraph.AddText("two")).ToBytes();
+        var pipeline = PdfUnderstandingPipelineOptions.Structured();
+        pipeline.GlyphDecoding = new PageGlyphStage(static page => new List<PdfTextSpan> {
+            new($"Figure {page}", "F1", 9D, 72D, 830D, 45D),
+            new("Annual report", "F1", 9D, 72D, 800D, 60D),
+            new($"Figure {page + 100}", "F1", 9D, 72D, 760D, 50D),
+            new("Plain body text in the middle.", "F1", 10D, 72D, 420D, 150D)
+        });
+        pipeline.SemanticClassification = new HighFigureNumberCaptionStage();
+
+        PdfDocumentReadResult result = Read(pdf, pipeline);
+
+        Assert.Equal(2, result.Pages.Count);
+        Assert.All(result.Pages, page => Assert.Equal(new[] { $"Figure {page.PageNumber}", "Annual report" }, page.Headers.Select(static block => block.Text)));
+    }
+
+    [Fact]
     public void StructuredRead_KeepsNumberedBodyTextBetweenRunningHeadersAndFooters() {
         const int pageCount = 12;
         PdfDocument document = PdfDocument.Create();
@@ -3534,6 +3553,12 @@ public partial class PdfUnderstandingPipelineTests {
                 .Select(static region => new PdfUnderstandingSemanticElement(region, PdfUnderstandingSemanticKind.Paragraph))
                 .ToArray();
         }
+    }
+
+    private sealed class HighFigureNumberCaptionStage : IPdfSemanticClassificationStage {
+        public IReadOnlyList<PdfUnderstandingSemanticElement> Classify(PdfUnderstandingPageContext context, IReadOnlyList<PdfUnderstandingRegion> orderedRegions) =>
+            orderedRegions.Select(static region => new PdfUnderstandingSemanticElement(region, region.Text.StartsWith("Figure 10", StringComparison.Ordinal)
+                ? PdfUnderstandingSemanticKind.Caption : PdfUnderstandingSemanticKind.Paragraph)).ToArray();
     }
 
     private sealed class HeadingClassificationStage : IPdfSemanticClassificationStage {
