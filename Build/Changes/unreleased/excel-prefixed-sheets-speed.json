@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Large workbooks written by ClosedXML or the Open XML SDK, which prefix the elements of their worksheets, recalculate and save faster after changes.",
+  "pr": 5079
+}

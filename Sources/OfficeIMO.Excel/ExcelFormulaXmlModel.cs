@@ -653,10 +653,9 @@ namespace OfficeIMO.Excel {
 
         private bool ParseRow(OfficeXmlPullReader reader, int rowNumber) {
             int previousColumn = 0;
-            // An unprefixed cell or value then has the row's namespace.
-            bool unprefixed = reader.ElementPrefix.Length == 0;
+            string prefix = reader.ElementPrefix;
             while (true) {
-                if (unprefixed && _inOrder) ReadPlainCells(reader, rowNumber, ref previousColumn);
+                if (_inOrder) ReadPlainCells(reader, prefix, rowNumber, ref previousColumn);
                 if (!reader.Read()) break;
                 if (reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == 3) return true;
                 if (reader.NodeKind != OfficeXmlNodeKind.StartElement || reader.Depth != 4) continue;
