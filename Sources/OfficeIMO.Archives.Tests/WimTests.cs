@@ -238,7 +238,8 @@ public sealed class WimTests {
     public void ResourceSizesAreHeldToTheReaderLimits() {
         byte[] wim = Small();
         Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(new MemoryStream(wim), new ArchiveReaderOptions { MaxMetadataBytes = 300 }));
-        Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(new MemoryStream(wim), new ArchiveReaderOptions { MaxEntryBytes = 10 }));
+        using (var listed = ArchiveReader.Open(new MemoryStream(wim), new ArchiveReaderOptions { MaxEntryBytes = 10 }))
+            Assert.Throws<OfficeLimitExceededException>(() => listed.ReadFiles());
         Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(new MemoryStream(wim), new ArchiveReaderOptions { MaxPathLength = 3 }));
     }
 

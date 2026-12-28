@@ -41,9 +41,10 @@ internal static partial class OfficeArchiveSafety {
         bool zip64Compressed = ReadZipUInt32(header, 20) == uint.MaxValue;
         bool zip64Uncompressed = ReadZipUInt32(header, 24) == uint.MaxValue;
         ushort flags = ReadZipUInt16(header, 8);
-        // Only WinZip AES members and unflagged names that may take an Info-ZIP Unicode Path need their extra field
-        // after the directory scan. The fallback name can be ASCII (cafe.txt for café.txt), so the field decides.
-        bool keepExtra = method == 99 || ((flags & 0x0800) == 0 &&
+        // Only WinZip AES members, UTC times and unflagged names that may take an Info-ZIP Unicode Path need their extra
+        // field after the directory scan. The fallback name can be ASCII (cafe.txt for café.txt), so the field decides.
+        bool keepExtra = method == 99 || OfficeZipUnicodeExtraFields.HasField(extra, OfficeZipUnicodeExtraFields.ExtendedTimestampId)
+            || OfficeZipUnicodeExtraFields.HasField(extra, OfficeZipUnicodeExtraFields.NtfsId) || ((flags & 0x0800) == 0 &&
             (HasNonAsciiByte(name) || OfficeZipUnicodeExtraFields.HasField(extra, OfficeZipUnicodeExtraFields.UnicodePathId)));
         return new ZipCentralDirectoryRecord(flags, method, ReadZipUInt32(header, 16),
             (long)coordinates.Compressed, (long)coordinates.Expanded, name, localOffset, memberBound, coordinates.Zip64,
@@ -88,7 +89,8 @@ internal static partial class OfficeArchiveSafety {
         zip64Offset = -1; zip64Length = 0;
         int end = offset + length;
         while (offset < end) {
-            if (offset > end - 4) return false;
+            // zipalign and similar tools pad an extra field with fewer zero bytes than another field header takes.
+            if (offset > end - 4) return IsZipExtraPadding(extra, offset, end);
             ushort id = ReadZipUInt16(extra, offset), size = ReadZipUInt16(extra, offset + 2);
             offset += 4;
             if (size > end - offset) return false;
@@ -98,6 +100,13 @@ internal static partial class OfficeArchiveSafety {
             }
             offset += size;
         }
+        return true;
+    }
+
+    /// <summary>Whether an extra field ends at <paramref name="offset"/>, followed at most by one to three zero bytes.</summary>
+    internal static bool IsZipExtraPadding(byte[] extra, int offset, int end) {
+        if (offset < end - 3) return false;
+        for (; offset < end; offset++) if (extra[offset] != 0) return false;
         return true;
     }
 
@@ -194,6 +203,15 @@ internal static partial class OfficeArchiveSafety {
         ReadExactlyAt(source, offset + 30, name, name.Length);
         if (!name.AsSpan().SequenceEqual(record.NameBytes)) throw new InvalidDataException("ZIP local and central names disagree.");
         return offset + headerLength;
+    }
+
+    /// <summary>Reads the local extra field of a member whose local header has been validated.</summary>
+    internal static byte[] ReadZipLocalExtra(Stream source, ZipCentralDirectoryRecord record) {
+        var lengths = new byte[4];
+        ReadExactlyAt(source, record.LocalHeaderOffset + 26, lengths, lengths.Length);
+        byte[] extra = NewBytes(ReadZipUInt16(lengths, 2));
+        ReadExactlyAt(source, record.LocalHeaderOffset + 30 + ReadZipUInt16(lengths, 0), extra, extra.Length);
+        return extra;
     }
 
     private static bool IsAsciiName(byte[] name) {

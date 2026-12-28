@@ -90,13 +90,15 @@ namespace OfficeIMO.Word {
 
         /// <summary>Whether a <c>w:drawing</c> shows an Office 2016 chart that image, PDF and HTML export draw.</summary>
         internal static bool IsDrawnChartEx(OfficeXmlNode drawing) {
-            if (FindChartExPart(drawing) is not { } part || !OfficeOpenXmlChartExReader.IsWaterfall(part.Root)) return false;
+            if (FindChartExPart(drawing) is not { } part || !OfficeOpenXmlChartExReader.IsDrawnType(part.Root)) return false;
             OfficeXmlNode choice = drawing.Parent;
             return !choice.Is(NsMc, "Choice") || WordAlternateContentResolver.SelectBranch(choice.Parent).Node == choice.Node;
         }
 
         /// <summary>Whether the Office 2016 chart of a <c>w:drawing</c> can be drawn, read from its package alone.</summary>
-        internal static bool CanProject(OfficeXmlNode drawing) => new WordChart(null!, null!, drawing).TryGetOfficeSnapshot(out _);
+        /// <remarks>PDF export draws no more points, and the choice of the picture stored with a chart is the same for every export.</remarks>
+        internal static bool CanProject(OfficeXmlNode drawing) =>
+            new WordChart(null!, null!, drawing).TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot) && snapshot.Data.Categories.Count <= 4096;
 
         internal static WordPartView? FindChartExPart(OfficeXmlNode drawing) {
             if (drawing.Tree == null) return null;
@@ -117,6 +119,7 @@ namespace OfficeIMO.Word {
                 throw new NotSupportedException("A ChartEx chart can only take data for another ChartEx chart type.");
             ValidateChartExData(kind, data);
             string? title = ChartExTitle(part);
+            if (kind == OfficeChartType.Waterfall) data = KeepTotals(part, data);
             byte[] workbook = OfficeOpenXmlChartWriter.BuildWorkbook(data, kind);
             string? workbookId = part.Relationships.Where(relationship =>
                 relationship.Type == OfficeOpcRelationshipTypes.Package).Select(relationship => relationship.Id).FirstOrDefault();
@@ -132,6 +135,13 @@ namespace OfficeIMO.Word {
             part.ReplaceContent(ChartExMarkup(_document, kind, data, title, workbookId));
             _document._ownedModel?.MarkChanged();
             return true;
+        }
+
+        // A series that names no totals keeps those of the chart whose values still exist.
+        private static OfficeChartData KeepTotals(WordPartView part, OfficeChartData data) {
+            IReadOnlyList<IReadOnlyList<int>> stored = OfficeOpenXmlChartExReader.ReadStoredTotals(part.Root);
+            return new OfficeChartData(data.Categories, data.Series.Select((series, index) => series.Totals != null || index >= stored.Count ? series
+                : series with { Totals = stored[index].Where(point => point < series.Values.Count).ToArray() }));
         }
 
         private static string? ChartExTitle(WordPartView part) {
@@ -164,7 +174,7 @@ namespace OfficeIMO.Word {
                 workbookId);
             string markup = OfficeOpenXmlChartExWriter.BuildChartSpace(kind, data.Categories,
                 data.Series.Select(series => (series.Name, series.Values)).ToList(), title, source,
-                index => data.Series[index].Color is OfficeColor color ? color.Resolve(document.EffectiveCreationTheme).ToRgbHex() : null);
+                index => data.Series[index].Color is OfficeColor color ? color.Resolve(document.EffectiveCreationTheme).ToRgbHex() : null, index => data.Series[index].Totals);
             return Encoding.UTF8.GetBytes(markup);
         }
 

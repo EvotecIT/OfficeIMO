@@ -1,0 +1,65 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "xlsx",
+  "title": "XLSX 65K typed reading",
+  "page": {
+    "title": "Read a 65,000-row XLSX file into typed values",
+    "task": "read",
+    "work": "Opens a public sales workbook with 65,535 rows and 14 columns and reads every value as text, number or date. ClosedXML and XLibur load the whole workbook for editing first; the others read it as a stream.",
+    "values": {
+      "Case": { "Default": "from a file", "Prefetch": "from a file, background decompression", "Memory": "from memory" }
+    },
+    "other": {
+      "DefaultNumbers": "numbers as doubles",
+      "DefaultNumbers_Prefetch": "numbers as doubles, background decompression",
+      "SinglePass": "checks the file while reading",
+      "InternStrings": "repeated text stored once",
+      "TypedStyles": "converts by cell format",
+      "Loaded": "editable workbook"
+    }
+  },
+  "libraries": [
+    "OfficeIMO",
+    "ExcelReader.NET",
+    "Sylvan.Data.Excel",
+    "ExcelDataReader",
+    "ClosedXML",
+    "EPPlus",
+    "MiniExcel",
+    "Excel-PRIME",
+    "HypeLab.IO.Excel",
+    "XLibur",
+    "OneDocument.Spreadsheets"
+  ],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*MarkPflug65KXlsxBenchmarks*",
+  "suite": "OfficeIMO.Excel.Xlsx.MarkPflug65K",
+  "expectedCases": [
+    {
+      "methods": [
+        "OfficeIMO",
+        "OfficeIMO_Prefetch",
+        "ExcelReaderNet",
+        "ExcelReaderNet_Prefetch",
+        "Sylvan",
+        "ExcelDataReader",
+        "ClosedXML",
+        "EPPlus",
+        "MiniExcel",
+        "OfficeIMO_DefaultNumbers",
+        "OfficeIMO_DefaultNumbers_Prefetch",
+        "OfficeIMO_Loaded",
+        "OfficeIMO_SinglePass",
+        "OfficeIMO_Memory",
+        "ExcelReaderNet_Memory",
+        "ExcelReaderNet_InternStrings",
+        "OneDocument",
+        "ExcelPrime",
+        "ExcelPrime_TypedStyles",
+        "HypeLab",
+        "XLibur"
+      ]
+    }
+  ],
+  "remarks": "EPPlus is restricted by the library policy: published and default runs drop its case, and a run that enables it requires the case to succeed."
+}

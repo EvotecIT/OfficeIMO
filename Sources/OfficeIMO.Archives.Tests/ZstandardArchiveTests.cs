@@ -62,8 +62,8 @@ public sealed class ZstandardArchiveTests {
     [Fact]
     public void OutputBeyondTheEntryLimitIsRefused() {
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
-            ZstandardArchive.Decompress(Open("mixed-blocks.zst"), new MemoryStream(), new ArchiveDecompressionOptions { MaxEntryBytes = 64 * 1024 }));
-        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxEntryBytes), error.LimitName);
+            ZstandardArchive.Decompress(Open("mixed-blocks.zst"), new MemoryStream(), new ArchiveDecompressionOptions { MaxExpandedBytes = 64 * 1024 }));
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxExpandedBytes), error.LimitName);
     }
 
     [Fact]
@@ -189,7 +189,7 @@ public sealed class ZstandardArchiveTests {
             damaged[position] ^= (byte)(1 << random.Next(8));
             var output = new MemoryStream();
             Exception? error = Record.Exception(() => Decode(new MemoryStream(damaged, writable: false), output, dictionary,
-                new ArchiveDecompressionOptions { MaxEntryBytes = 1024 * 1024, MaxWindowBytes = 128L * 1024 * 1024 }));
+                new ArchiveDecompressionOptions { MaxExpandedBytes = 1024 * 1024, MaxWindowBytes = 128L * 1024 * 1024 }));
             // Header bits the format leaves unused, a skippable frame's payload, or a larger declared window may decode
             // unchanged; the content checksum catches every other change, and the failure must be a typed corruption or
             // limit error.
@@ -484,7 +484,7 @@ public sealed class ZstandardArchiveTests {
         byte[] source = { 0x28, 0xB5, 0x2F, 0xFD, 0xE0, 0, 0, 0, 0, 0, 0, 0, 0x80 };
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
             ZstandardArchive.Decompress(new MemoryStream(source), new MemoryStream()));
-        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxEntryBytes), error.LimitName);
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxExpandedBytes), error.LimitName);
     }
 
     [Fact]

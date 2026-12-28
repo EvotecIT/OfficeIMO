@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "MiniExcel",
+  "packages": [{ "id": "MiniExcel", "version": "1.46.0" }],
+  "license": {
+    "expression": "Apache-2.0",
+    "url": "https://licenses.nuget.org/Apache-2.0"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "Apache-2.0.",
+  "about": "Imports and exports spreadsheets",
+  "link": "https://github.com/mini-software/MiniExcel"
+}

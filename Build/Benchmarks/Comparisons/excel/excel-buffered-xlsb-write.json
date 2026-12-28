@@ -1,0 +1,21 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelbufferedxlsbwrite",
+  "title": "XLSB buffered writing",
+  "page": {
+    "title": "Write XLSB files",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only XLSB writer profile; not a library comparison.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelBufferedXlsbWriteBenchmarks.*",
+  "suite": "OfficeIMO.Excel.BufferedXlsbWrite",
+  "frameworks": ["net10.0"],
+  "expectedCases": [
+    {
+      "methods": ["Write"],
+      "parameters": { "RowCount": ["50000"] }
+    }
+  ]
+}

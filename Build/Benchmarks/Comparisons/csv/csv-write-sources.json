@@ -1,0 +1,63 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvwritecompare",
+  "title": "CSV writing from objects, tables and data readers",
+  "page": {
+    "title": "Write objects, tables and database rows to CSV",
+    "task": "write",
+    "work": "Writes the same data to CSV in memory from three kinds of source. Every library's output is byte for byte the same.",
+    "values": {
+      "Shape": {
+        "QuotedText": "50,000 rows of text needing quotes",
+        "Numbers": "50,000 rows of numbers",
+        "Dates": "50,000 rows of dates",
+        "Wide": "10,000 rows with 31 columns"
+      },
+      "Case": {
+        "DataReaderText": "data reader to text",
+        "DataReaderUtf8": "data reader to UTF-8 bytes",
+        "DataTableText": "DataTable to text",
+        "DataTableUtf8": "DataTable to UTF-8 bytes",
+        "ObjectsText": "objects to text",
+        "ObjectsUtf8": "objects to UTF-8 bytes"
+      }
+    }
+  },
+  "libraries": ["OfficeIMO", "CsvHelper", "Sep", "Sylvan.Data.Csv", "ExcelReader.NET"],
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvWriteComparisonBenchmarks*",
+  "suite": "OfficeIMO.CSV.WriteSources",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "expectedCases": [
+    {
+      "methods": [
+        "CsvHelper_DataReaderText",
+        "CsvHelper_DataReaderUtf8",
+        "CsvHelper_DataTableText",
+        "CsvHelper_DataTableUtf8",
+        "CsvHelper_ObjectsText",
+        "CsvHelper_ObjectsUtf8",
+        "OfficeIMO_DataReaderText",
+        "OfficeIMO_DataReaderUtf8",
+        "OfficeIMO_DataTableText",
+        "OfficeIMO_DataTableUtf8",
+        "OfficeIMO_ObjectsText",
+        "OfficeIMO_ObjectsUtf8",
+        "Sep_DataReaderText",
+        "Sep_DataReaderUtf8",
+        "Sep_DataTableText",
+        "Sep_DataTableUtf8",
+        "Sylvan_DataReaderText",
+        "Sylvan_DataReaderUtf8",
+        "Sylvan_DataTableText",
+        "Sylvan_DataTableUtf8",
+        "ExcelReaderNet_DataReaderUtf8",
+        "ExcelReaderNet_DataTableUtf8",
+        "ExcelReaderNet_ObjectsUtf8",
+        "Sep_ObjectsText",
+        "Sep_ObjectsUtf8"
+      ],
+      "parameters": { "Shape": ["QuotedText", "Numbers", "Dates", "Wide"] }
+    }
+  ]
+}

@@ -196,22 +196,23 @@ public sealed class ArchiveLifecycleTests {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ZipUpdatePreservesTheDeclaredArchiveCommentAndRefusesTrailingBytes(bool trailingBytes) {
+    [InlineData("")]
+    [InlineData("\r\n\0")]
+    [InlineData("extra")]
+    public void ZipUpdatePreservesTheDeclaredArchiveCommentAndDropsOnlyPadding(string trailing) {
         byte[] zip = ZipArchiveWriterTests.Write(new[] { ArchiveWriteEntry.File("original.txt", new byte[] { 65 }) });
         byte[] comment = Encoding.ASCII.GetBytes("archive comment");
         BitConverter.GetBytes((ushort)comment.Length).CopyTo(zip, zip.Length - 2);
-        byte[] original = zip.Concat(comment).Concat(trailingBytes ? new byte[] { 10 } : Array.Empty<byte>()).ToArray();
+        byte[] original = zip.Concat(comment).Concat(Encoding.ASCII.GetBytes(trailing)).ToArray();
         using var fixture = new ArchiveFixtures();
         string path = fixture.Package(original);
 
         using (var inventory = ArchiveReader.Open(path))
             Assert.Equal("original.txt", Assert.Single(inventory.Entries).RawName);
 
-        if (trailingBytes) {
+        if (trailing == "extra") {
             var error = Assert.Throws<NotSupportedException>(() => ArchiveEditor.Update(path, edits => edits.Rename(0, "renamed.txt")));
-            Assert.Contains("bytes after", error.Message);
+            Assert.Contains("after its end record", error.Message);
             Assert.Equal(original, File.ReadAllBytes(path));
             Assert.Single(Directory.GetFiles(fixture.Root));
         } else {

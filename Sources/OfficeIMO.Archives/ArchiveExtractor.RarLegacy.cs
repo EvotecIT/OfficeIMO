@@ -53,17 +53,17 @@ internal static partial class ArchiveExtractor {
         foreach (int ordinal in selected) {
             var member = archive.Members[ordinal];
             if (member.Kind == ArchiveEntryKind.SymbolicLink) continue;
-            Record(files, new ExtractedArchiveFile(targets[ordinal]!, member.Length), limits);
+            Record(files, new ExtractedArchiveFile(targets[ordinal]!, member.Length, member.LastWriteTime), limits);
             total = checked(total + member.Length);
         }
         archive.EnsureFooterChecks(token);
+        var directories = new List<(string Path, DateTimeOffset? LastWriteTime)>();
         for (int ordinal = 0; ordinal < targets.Length; ordinal++) {
             token.ThrowIfCancellationRequested();
             if (!archive.Members[ordinal].IsDirectory || targets[ordinal] is not { } path) continue;
-            string target = StagingPath(staging, path);
-            Directory.CreateDirectory(target);
-            ArchivePaths.RejectLinks(target, staging);
+            directories.Add((path, archive.Members[ordinal].LastWriteTime.Value));
         }
+        PublishDirectories(staging, directories, token);
         return total;
 
         void WriteMember(int ordinal, Action<Stream> copy) {
@@ -74,10 +74,7 @@ internal static partial class ArchiveExtractor {
             }
             using FileStream output = OpenStagedArchiveFile(staging, targets[ordinal]!, limits);
             copy(output);
-            // The DOS modification time keeps the time in the low word and the date in the high word.
-            uint dos = member.Identity.Time;
-            ApplyFileMetadata(output, staging, targets[ordinal]!, ArchiveTimestamp.ReadZipDos((ushort)(dos >> 16), (ushort)dos),
-                member.UnixMode, limits);
+            ApplyFileMetadata(output, staging, targets[ordinal]!, member.LastWriteTime.Value, member.UnixMode, limits);
         }
     }
 }

@@ -3,7 +3,7 @@
 Checks that the library: and case: BenchmarkDotNet categories in benchmark code match the declarations.
 .DESCRIPTION
 The evidence importer takes a row's library and case from its [BenchmarkCategory("library:<id>", "case:<name>")]
-categories before the runner's method maps, so a category that disagrees with Build/benchmark-declarations.json would
+categories before the runner's method maps, so a category that disagrees with Build/Benchmarks/Comparisons would
 publish a row under another identity. For every declared workload, this reads the benchmark classes its filter selects
 and requires each tagged method to name the library and case the declaration derives for it. It also requires the
 method its definition expects to exist. A method may give only its library (as restricted libraries do for the

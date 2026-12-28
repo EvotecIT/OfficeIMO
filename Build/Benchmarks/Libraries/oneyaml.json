@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "OneYaml",
+  "packages": [{ "id": "OneYaml", "version": "1.2.1" }],
+  "license": {
+    "expression": "MIT OR Apache-2.0",
+    "url": "https://licenses.nuget.org/MIT%20OR%20Apache-2.0"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT or Apache-2.0.",
+  "about": "YAML reader, writer and editor",
+  "link": "https://github.com/recursive-ai-oss/oneyaml-csharp"
+}

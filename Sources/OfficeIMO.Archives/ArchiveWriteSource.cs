@@ -19,7 +19,7 @@ internal static class ArchiveWriteSource {
             prefix = archiveDirectory.Replace('\\', '/').Trim('/');
             if (prefix.Length == 0) throw new ArgumentException("The archive directory must name a folder.", nameof(archiveDirectory));
             entries.Add((prefix + "/", ArchiveWriteEntry.Directory(prefix,
-                preserveFileTimes ? new DateTimeOffset(Directory.GetLastWriteTimeUtc(root), TimeSpan.Zero) : null,
+                preserveFileTimes ? LocalTime(Directory.GetLastWriteTimeUtc(root)) : null,
                 preserveUnixPermissions ? UnixMode(root) : null)));
             prefix += "/";
         }
@@ -34,7 +34,7 @@ internal static class ArchiveWriteSource {
                 var info = new FileInfo(child);
                 string relative = prefix + child.Substring(root.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
                     .Replace(Path.DirectorySeparatorChar, '/');
-                DateTimeOffset? time = preserveFileTimes ? new DateTimeOffset(info.LastWriteTimeUtc, TimeSpan.Zero) : null;
+                DateTimeOffset? time = preserveFileTimes ? LocalTime(info.LastWriteTimeUtc) : null;
                 if ((info.Attributes & FileAttributes.ReparsePoint) != 0) {
                     // A symbolic link is recorded as a link and never followed, so the walk cannot leave the source folder.
                     string? target = storeSymbolicLinks ? LinkTarget(info) : null;
@@ -74,9 +74,12 @@ internal static class ArchiveWriteSource {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceFile);
         string file = Path.GetFullPath(sourceFile);
         if (!File.Exists(file)) throw new FileNotFoundException("The source file does not exist: " + sourceFile, sourceFile);
-        DateTimeOffset? time = preserveFileTimes ? new DateTimeOffset(File.GetLastWriteTimeUtc(file), TimeSpan.Zero) : null;
+        DateTimeOffset? time = preserveFileTimes ? LocalTime(File.GetLastWriteTimeUtc(file)) : null;
         return FileEntry(file, archivePath ?? Path.GetFileName(file), time, preserveUnixPermissions ? UnixMode(file) : null);
     }
+
+    // ZIP and CAB show the time's own clock reading in programs that know only their DOS fields, which hold local time.
+    private static DateTimeOffset LocalTime(DateTime utc) => new DateTimeOffset(utc).ToLocalTime();
 
     private static ArchiveWriteEntry FileEntry(string file, string path, DateTimeOffset? time, int? mode) =>
         ArchiveWriteEntry.File(path, () => new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read), time, mode);

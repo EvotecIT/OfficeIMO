@@ -1,0 +1,12 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Archives"
+  ],
+  "description": "An archive with a very large member or a ZIP name in an unknown encoding can be listed, and only reading that member is refused. Decompressing a single stream is no longer stopped at 16 MiB.",
+  "breaking": [
+    "archives/archive-listing-limits",
+    "archives/archive-codec-output-limit",
+    "archives/archive-undeclared-names"
+  ]
+}

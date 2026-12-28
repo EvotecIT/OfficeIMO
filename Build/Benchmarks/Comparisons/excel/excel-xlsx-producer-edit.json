@@ -1,0 +1,28 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelproducerroundtrip",
+  "title": "XLSX open, edit and save of workbooks from other producers",
+  "page": {
+    "title": "Edit a workbook made by another program",
+    "task": "edit",
+    "work": "Opens a workbook, adds one cell below the data and saves it.",
+    "values": {
+      "Producer": {
+        "ClosedXML": "made by ClosedXML, 10,000 rows",
+        "Excel": "made by Excel, 65,535 rows",
+        "OfficeIMO": "made by OfficeIMO, 10,000 rows"
+      }
+    }
+  },
+  "libraries": ["OfficeIMO", "ClosedXML"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelProducerRoundTripBenchmarks.*",
+  "suite": "OfficeIMO.Excel.ProducerEdit",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO_Open_Edit_Save", "ClosedXML_Open_Edit_Save"],
+      "parameters": { "Producer": ["OfficeIMO", "ClosedXML", "Excel"] }
+    }
+  ],
+  "remarks": "OFFICEIMO_EXCEL_PRODUCER_FIXTURES adds a Producer value per workbook; declared runs leave it unset."
+}

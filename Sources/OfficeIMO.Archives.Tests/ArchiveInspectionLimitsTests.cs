@@ -19,7 +19,6 @@ public sealed class ArchiveInspectionLimitsTests {
 
     [Theory]
     [InlineData("entries")]
-    [InlineData("member")]
     [InlineData("expanded")]
     [InlineData("directory")]
     public void DeclaredCabContentAndDirectoryWorkAreBoundedBeforePayloadDecoding(string bound) {
@@ -27,7 +26,6 @@ public sealed class ArchiveInspectionLimitsTests {
         var options = new ArchiveReaderOptions();
         switch (bound) {
             case "entries": options.MaxEntryCount = 1; break;
-            case "member": options.MaxEntryBytes = 1; break;
             case "expanded": options.MaxExpandedBytes = 3; break;
             case "directory": options.MaxDirectoryRecords = 3; break;
         }

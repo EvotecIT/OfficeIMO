@@ -43,10 +43,12 @@ public sealed class ArchiveEntry {
                 FolderFrameCount = folderFrameCount, FolderChecksumFrameCount = folderChecksumFrameCount
             };
         }
-        Path = OfficeIMO.Core.Internal.OfficeArchiveSafety.NormalizeEntryName(authoredPath ?? rawName);
+        string path = OfficeIMO.Core.Internal.OfficeArchiveSafety.NormalizeEntryName(authoredPath ?? rawName), plain = ArchivePaths.WithoutDotSegments(path);
+        // A record for the archive's root keeps the "." it was written with.
+        Path = plain.Length == 0 ? path : plain;
         if (diagnostic != null) diagnostic.EntryPath = Path;
     }
-    /// <summary>Member path with forward slashes and without leading "./" segments, taken from the authored path or raw name.
+    /// <summary>Member path with forward slashes and without "." segments, taken from the authored path or raw name.
     /// In some formats, such as ZIP, a folder's path ends in a slash; <see cref="IsDirectory"/> tells folders apart in all of them.
     /// The path is not validated: extraction and traversal reject unsafe paths.</summary>
     public string Path { get; }
@@ -60,7 +62,11 @@ public sealed class ArchiveEntry {
     public int? UnixMode { get; }
     /// <summary>Declared packed member bytes, when known independently of a containing folder.</summary>
     public long? CompressedLength { get; }
-    /// <summary>ZIP DOS timestamp interpreted with zero offset, without claiming the producer timezone; null when invalid or absent.</summary>
+    /// <summary>Modification time, or null when the member has none or an invalid one.</summary>
+    /// <remarks>ZIP, CAB and legacy RAR store the local time of the computer that wrote them, to two seconds and without its
+    /// zone. It is read in this computer's zone and has that offset. A ZIP member that also stores its UTC time uses that
+    /// instead. ISO 9660 and UDF store an offset with each time, which is kept, and the other formats store UTC. Use
+    /// <see cref="System.DateTimeOffset.UtcDateTime"/> to compare times.</remarks>
     public System.DateTimeOffset? LastWriteTime { get; }
     /// <summary>Zero-based ZIP central-directory, CAB CFFILE order or MSI File-table row order, used by OpenRead.</summary>
     public int Ordinal { get; }

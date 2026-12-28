@@ -1,0 +1,33 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "imagetifflzw",
+  "title": "TIFF LZW round trip",
+  "page": {
+    "title": "Write and read a TIFF image",
+    "why": "waiting"
+  },
+  "libraries": ["OfficeIMO", "Magick.NET", "OneImage", "Meziantou.Framework.Imaging"],
+  "notPublishable": "Allocation is not comparable: Magick.NET encodes and decodes in native memory that BenchmarkDotNet does not see, so earlier runs compared managed allocation against near-zero managed figures. The suite no longer records allocation; runs are collected unpublished until every platform has one without it.",
+  "recordUnpublished": true,
+  "project": "Sources/OfficeIMO.Drawing.Benchmarks.Comparisons/OfficeIMO.Drawing.Benchmarks.Comparisons.csproj",
+  "filter": "*ImageTiffLzw*Benchmarks*",
+  "suite": "OfficeIMO.Drawing.TiffLzw",
+  "methods": {
+    "MeziantouEncode": { "library": "Meziantou.Framework.Imaging", "case": "Encode" },
+    "MeziantouDecodeExternal": { "library": "Meziantou.Framework.Imaging", "case": "DecodeExternal" }
+  },
+  "expectedCases": [
+    {
+      "methods": [
+        "OfficeIMOEncode",
+        "MagickNETEncode",
+        "OfficeIMODecodeExternal",
+        "MagickNETDecodeExternal",
+        "OneImageEncode",
+        "OneImageDecodeExternal",
+        "MeziantouEncode",
+        "MeziantouDecodeExternal"
+      ]
+    }
+  ]
+}

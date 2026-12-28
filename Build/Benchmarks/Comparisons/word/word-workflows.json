@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "wordworkflows",
+  "title": "DOCX workflows: fields, mail merge, HTML export, comparison and macros",
+  "page": {
+    "title": "Fields, mail merge, comparison and macros in Word",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only API variants; not a library comparison.",
+  "project": "Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj",
+  "filter": "*WordWorkflowBenchmarks*",
+  "suite": "OfficeIMO.Word.Workflows",
+  "expectedCases": [
+    {
+      "methods": ["UpdateFields", "ExecuteMailMerge", "ExportHtml", "LoadDocument", "ExportLoadedHtml", "CompareStructure"],
+      "parameters": { "ItemCount": ["100", "1000"] }
+    }
+  ]
+}

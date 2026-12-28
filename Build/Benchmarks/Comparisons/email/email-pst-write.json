@@ -1,0 +1,19 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "emailpstwrite",
+  "title": "Outlook PST writing, 250 messages",
+  "page": {
+    "title": "Write an Outlook PST mailbox",
+    "why": "waiting"
+  },
+  "libraries": ["OfficeIMO", "OneMail", "Meziantou.Framework.Email"],
+  "project": "Sources/OfficeIMO.Email.Benchmarks.Comparisons/OfficeIMO.Email.Benchmarks.Comparisons.csproj",
+  "filter": "*EmailPstWriteBenchmarks*",
+  "suite": "OfficeIMO.Email.PstWrite",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "OneMail", "Meziantou"],
+      "parameters": { "Scale": ["Small"] }
+    }
+  ]
+}

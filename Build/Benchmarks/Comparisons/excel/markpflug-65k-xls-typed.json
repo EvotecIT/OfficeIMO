@@ -1,0 +1,15 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "xls",
+  "title": "XLS 65K typed reading",
+  "page": {
+    "title": "Read a 65,000-row XLS file into typed values",
+    "task": "read",
+    "work": "Opens a public sales workbook with 65,535 rows and 14 columns and reads every value as text, number or date."
+  },
+  "libraries": ["OfficeIMO", "ExcelReader.NET", "Sylvan.Data.Excel", "ExcelDataReader", "OneDocument.Spreadsheets"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*MarkPflug65KXlsBenchmarks*",
+  "suite": "OfficeIMO.Excel.Xls.MarkPflug65K",
+  "expectedCases": [{ "methods": ["OfficeIMO", "ExcelReaderNet", "Sylvan", "ExcelDataReader", "OneDocument"] }]
+}

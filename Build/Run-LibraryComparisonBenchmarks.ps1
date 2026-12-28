@@ -20,7 +20,7 @@ param(
     [UInt64] $AffinityMask = 0,
     # A QuestPDF release other than the pinned public one; it resolves to the 'questpdf-latest' library policy.
     [string] $QuestPdfPackageVersion,
-    # Restricted libraries to run (ids or names from Build/benchmark-libraries.json).
+    # Restricted libraries to run (ids or names from Build/Benchmarks/Libraries).
     [string[]] $IncludeLibrary = @(),
     # Libraries to leave out; a comparison that needs one of them is skipped.
     [string[]] $ExcludeLibrary = @(),
@@ -49,7 +49,8 @@ if ($MeasurementProfile -eq 'WarmedV1' -and
 . (Join-Path $PSScriptRoot 'BenchmarkEvidence.ps1')
 . (Join-Path $PSScriptRoot 'BenchmarkDeclarations.ps1')
 $declarationPath = Join-Path $PSScriptRoot 'benchmark-declarations.json'
-$declarations = Get-Content -LiteralPath $declarationPath -Raw -Encoding UTF8 | ConvertFrom-Json
+$null = & (Join-Path $PSScriptRoot 'Build-BenchmarkData.ps1') -Check:($PlanOnly -or $DryRun)
+$declarations = New-BenchmarkDeclarationDocument
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $questPdfBenchmarkVersion = '2026.5.0'
@@ -156,7 +157,7 @@ if ($localOnlyRun -and $Publish) {
 
 if ($containsQuestPdfWorkload) {
     [xml] $comparisonProject = Get-Content -LiteralPath (
-        Join-Path $repositoryRoot 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj') -Raw
+        Join-Path $repositoryRoot 'Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj') -Raw
     $questPdfReference = @($comparisonProject.Project.ItemGroup.PackageReference) |
         Where-Object Include -eq 'QuestPDF' |
         Select-Object -First 1
@@ -222,7 +223,7 @@ $executionPlan = @(
         if ($MeasurementProfile -ne 'Default') { $laneParameters.measurement = $MeasurementProfile.ToLowerInvariant() }
         $declaredComparison = @($declarations.comparisons | Where-Object comparisonId -eq $definition.ComparisonId)
         if ($declaredComparison.Count -ne 1) {
-            throw "Workload '$name' ($($definition.ComparisonId)) is not in Build/benchmark-declarations.json; run ./Build/Export-BenchmarkDeclarations.ps1."
+            throw "Workload '$name' ($($definition.ComparisonId)) has no declaration."
         }
         $declaredComparison = $declaredComparison[0]
         # Single-library comparisons and declared exclusions are recorded but never published.
@@ -476,7 +477,7 @@ foreach ($name in $selected) {
     $restoreArguments += @(@($workloadPlan.Commands | Where-Object Kind -eq 'measure')[0].Arguments | Where-Object { $_ -like '-p:*' })
     # The PDF comparisons build HtmlTinkerX from source or from its package depending on HTMLTINKERX_PROJECT_PATH;
     # restore with the same choice as the measurement, so the recorded packages are the ones that are timed.
-    $isPdfComparison = $definition.Project -eq 'Sources\OfficeIMO.Pdf.Benchmarks.Comparisons\OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
+    $isPdfComparison = $definition.Project -eq 'Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj'
     $previousRestoreHtmlTinkerX = $env:HTMLTINKERX_PROJECT_PATH
     try {
         if ($isPdfComparison) { $env:HTMLTINKERX_PROJECT_PATH = $htmlTinkerXProjectPath }
@@ -715,7 +716,7 @@ foreach ($name in $selected) {
     $drift = @(Test-BenchmarkDeclaration -Path $declarationPath -InputObject $result -ComparisonId $definition.ComparisonId -PassThru)
     $publishLane = $workloadPlan.Publish
     if ($drift.Count -gt 0) {
-        $failures.Add("${name}: the results drifted from Build/benchmark-declarations.json ($(@($drift | ForEach-Object { $_.Message }) -join ' ')). Regenerate the declarations or fix the benchmark.")
+        $failures.Add("${name}: the results drifted from Build/Benchmarks/Comparisons/$($definition.Area)/$($definition.ComparisonId).json ($(@($drift | ForEach-Object { $_.Message }) -join ' ')). Fix the file or the benchmark.")
         $publishLane = $false
     }
 
@@ -748,6 +749,7 @@ foreach ($name in $selected) {
             $publishLane = $false
             $catalog = Update-BenchmarkEvidenceCatalog @updateOptions
         }
+        if (-not $portableBundle) { Save-BenchmarkRuns -CatalogPath $catalogPath }
         $entry = @($catalog.Entries | Where-Object {
                 $_.ComparisonId -eq $definition.ComparisonId -and $_.Platform -eq $Platform -and $_.Framework -eq $Framework
             } | Sort-Object GeneratedUtc -Descending | Select-Object -First 1)

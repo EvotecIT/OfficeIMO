@@ -91,6 +91,18 @@
     },
     {
       "task": "exec",
+      "id": "build-benchmark-data",
+      "command": "pwsh",
+      "argsList": [
+        "-NoLogo",
+        "-NoProfile",
+        "-File",
+        "../Build/Build-BenchmarkData.ps1"
+      ],
+      "workingDirectory": "."
+    },
+    {
+      "task": "exec",
       "id": "build-roadmap",
       "command": "pwsh",
       "argsList": [
@@ -876,6 +888,7 @@
       "id": "build-site",
       "dependsOn": [
         "build-releases",
+        "build-benchmark-data",
         "build-roadmap",
         "build-studio-downloads",
         "test-documentation-contracts",

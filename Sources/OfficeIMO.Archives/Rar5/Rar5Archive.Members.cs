@@ -100,7 +100,6 @@ internal sealed partial class Rar5Archive {
             not null => ArchiveEntryKind.Special,
             _ => GetKind(fields.Host, fields.Attributes, (fields.Flags & 1) != 0)
         };
-        if (!limits.DeferSizeLimitsUntilRead) limits.CheckEntry(fields.Size);
         ChargePathWork(fields.Name, kind == ArchiveEntryKind.Directory, budget);
         string path = paths == null ? fields.Name
             : kind == ArchiveEntryKind.Directory ? paths.AddDirectory(fields.Name) : paths.Add(fields.Name);

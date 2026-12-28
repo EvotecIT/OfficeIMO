@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "OneMail",
+  "packages": [{ "id": "RecursiveAI.OneMail", "version": "1.0.5" }],
+  "license": {
+    "expression": "MIT OR Apache-2.0",
+    "url": "https://licenses.nuget.org/MIT%20OR%20Apache-2.0"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT or Apache-2.0; no restriction on benchmarking or publishing results.",
+  "about": "Reads and writes email files",
+  "link": "https://recursiveai.org/onemail/"
+}

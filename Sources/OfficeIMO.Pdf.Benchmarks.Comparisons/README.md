@@ -223,7 +223,7 @@ the controlling license before publishing comparative artifacts or distributing
 benchmark binaries. These restrictions do not apply to the OfficeIMO-only showcase.
 
 A different QuestPDF release is the `questpdf-latest` library in
-[`Build/benchmark-libraries.json`](../../Build/benchmark-libraries.json). It runs only
+[`Build/Benchmarks/Libraries`](../../Build/Benchmarks/Libraries). It runs only
 after you review its licence, accept it with `-AcceptLibraryLicense questpdf-latest`,
 and set your own licence type in `OFFICEIMO_QUESTPDF_LICENSE_TYPE`. Acceptance is a
 record of your decision, not a licence grant. These runs reject website

@@ -82,11 +82,11 @@ namespace OfficeIMO.OpenXml.Internal {
         /// <summary>
         /// Builds the chart part. Every series has one value per category. A histogram bins its values automatically and
         /// a Pareto chart sorts its categories and adds a cumulative percentage line, as Office does for these types.
-        /// <paramref name="seriesFill"/> gives a series' fill as RGB hex, or null to keep the chart style's colour.
+        /// <paramref name="totals"/> gives the positions of a waterfall series' totals. <paramref name="seriesFill"/> gives a series' fill as RGB hex, or null to keep the chart style's colour.
         /// </summary>
         internal static string BuildChartSpace(OfficeChartType kind, IReadOnlyList<string> categories,
             IReadOnlyList<(string Name, IReadOnlyList<double> Values)> series, string? title, DataSource source,
-            Func<int, string?>? seriesFill = null) {
+            Func<int, string?>? seriesFill = null, Func<int, IReadOnlyList<int>?>? totals = null) {
             string layout = Layout(kind);
             XNamespace cx = Namespace;
             XNamespace r = RelationshipNamespace;
@@ -126,7 +126,7 @@ namespace OfficeIMO.OpenXml.Internal {
                             new XAttribute("categoryName", "1"), new XAttribute("value", "0"))));
                 }
                 element.Add(new XElement(cx + "dataId", new XAttribute("val", Text(index))));
-                XElement? layoutProperties = LayoutProperties(cx, kind);
+                XElement? layoutProperties = LayoutProperties(cx, kind, totals?.Invoke(index));
                 if (layoutProperties != null) element.Add(layoutProperties);
                 if (kind == OfficeChartType.Pareto) element.Add(AxisReference(cx, 1));
                 region.Add(element);
@@ -180,7 +180,9 @@ namespace OfficeIMO.OpenXml.Internal {
             return root.ToString(SaveOptions.DisableFormatting);
         }
 
-        private static XElement? LayoutProperties(XNamespace cx, OfficeChartType kind) => kind switch {
+        private static XElement? LayoutProperties(XNamespace cx, OfficeChartType kind, IReadOnlyList<int>? totals) => kind switch {
+            OfficeChartType.Waterfall when totals is { Count: > 0 } => new XElement(cx + "layoutPr", new XElement(cx + "subtotals",
+                totals.Select(point => new XElement(cx + "idx", new XAttribute("val", Text(point)))))),
             OfficeChartType.Treemap => new XElement(cx + "layoutPr",
                 new XElement(cx + "parentLabelLayout", new XAttribute("val", "overlapping"))),
             OfficeChartType.BoxWhisker => new XElement(cx + "layoutPr",

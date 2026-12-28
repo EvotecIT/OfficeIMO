@@ -1,0 +1,21 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvlargefirstrow",
+  "title": "CSV million-row first-row access",
+  "page": {
+    "title": "Reach the first row of a million-row CSV",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only snapshot/incremental profile; excluded from public library comparisons.",
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvLargeFirstRowBenchmarks*",
+  "suite": "OfficeIMO.Csv.LargeFirstRow",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO_Snapshot", "OfficeIMO_Incremental"],
+      "parameters": { "Shape": ["Plain", "Multiline"] }
+    }
+  ]
+}

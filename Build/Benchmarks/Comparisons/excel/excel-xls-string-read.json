@@ -1,0 +1,24 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excellegacyxlsstringread",
+  "title": "XLS string record reading",
+  "page": {
+    "title": "Read text from XLS files",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only legacy string-record profile; not a library comparison.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelLegacyXlsStringReadBenchmarks.*",
+  "suite": "OfficeIMO.Excel.XlsStringRead",
+  "expectedCases": [
+    {
+      "methods": ["Read"],
+      "parameters": {
+        "RowCount": ["5000"],
+        "Cells": ["Label", "LabelUtf16", "FormulaString", "ContinuedSharedString"],
+        "Access": ["GetString", "GetChars"]
+      }
+    }
+  ]
+}

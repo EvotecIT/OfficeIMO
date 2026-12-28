@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelcharacterread",
+  "title": "Spreadsheet string and character-chunk reading",
+  "page": {
+    "title": "Read spreadsheet text in pieces",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only string access variants; not a library comparison.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelCharacterReadBenchmarks.*",
+  "suite": "OfficeIMO.Excel.CharacterRead",
+  "expectedCases": [
+    {
+      "methods": ["StringValues", "CharacterChunks"],
+      "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "Shape": ["Short", "Long"] }
+    }
+  ]
+}

@@ -23,6 +23,14 @@ public static partial class OfficeChartDrawingRenderer {
         if (stored == null) {
             layout = WithWaterfall(layout, waterfall, new OfficeChartPointStyle());
         }
+        if (snapshot.Data.Series.Any(series => series.Totals != null)) {
+            // Totals given with a series count more than the stored ones, for its columns and its connector lines.
+            waterfall = waterfall with {
+                Totals = snapshot.Data.Series.Select((series, index) => series.Totals != null ? new HashSet<int>(series.Totals)
+                    : waterfall.Totals is { } known && index < known.Count ? known[index] : Array.Empty<int>()).ToArray()
+            };
+            layout = layout with { PlotDetails = layout.PlotDetails! with { Waterfall = waterfall } };
+        }
         var series = new List<OfficeSeries>(snapshot.Data.Series.Count);
         for (int index = 0; index < snapshot.Data.Series.Count; index++) {
             OfficeSeries current = snapshot.Data.Series[index];

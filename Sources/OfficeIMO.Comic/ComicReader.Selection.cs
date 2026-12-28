@@ -12,7 +12,7 @@ internal static partial class ComicReader {
         ArgumentOutOfRangeException.ThrowIfLessThan(maximumInput, 1);
         return new ArchiveReaderOptions {
             MaxInputBytes = maximumInput, MaxExpandedBytes = maximumExpanded, MaxTemporaryBytes = maximumExpanded,
-            MaxEntryCount = ComicEntryCount, MaxEntryBytes = ArchiveDecompressionOptions.DefaultMaxEntryBytes, MaxPathDepth = ComicPathDepth,
+            MaxEntryCount = ComicEntryCount, MaxEntryBytes = ArchiveMemberReadOptions.DefaultMaxEntryBytes, MaxPathDepth = ComicPathDepth,
             Password = sourcePassword
         };
     }
@@ -39,5 +39,5 @@ internal static partial class ComicReader {
     }
 
     internal static ArchiveMemberData ReadComicMember(ArchiveReadMember member, string path, CancellationToken token) =>
-        new(path, OfficeArchiveSafety.ReadEntryBytes(member.Content, member.Entry.Length, ArchiveDecompressionOptions.DefaultMaxEntryBytes, token));
+        new(path, OfficeArchiveSafety.ReadEntryBytes(member.Content, member.Entry.Length, ArchiveMemberReadOptions.DefaultMaxEntryBytes, token));
 }

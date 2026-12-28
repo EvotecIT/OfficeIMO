@@ -1,0 +1,45 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelmultisheetread",
+  "title": "Multi-sheet workbook streaming read",
+  "page": {
+    "title": "Read a workbook with 8 sheets and 200,000 rows",
+    "task": "read",
+    "work": "Reads every value of 8 sheets with 25,000 rows and 4 columns each from a file.",
+    "values": {
+      "Format": { "Xlsx": "XLSX", "Xlsb": "XLSB", "Xls": "XLS" },
+      "Case": { "Sequential": "one sheet after another", "Parallel": "all sheets at once" }
+    }
+  },
+  "libraries": ["OfficeIMO", "ExcelReader.NET", "Sylvan.Data.Excel", "ExcelDataReader"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelMultiSheetReadBenchmarks.*",
+  "suite": "OfficeIMO.Excel.MultiSheetStreamRead",
+  "frameworks": ["net10.0"],
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO_Sequential"],
+      "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "SheetCount": ["8"], "RowsPerSheet": ["25000"] }
+    },
+    {
+      "methods": ["OfficeIMO_Parallel"],
+      "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "SheetCount": ["8"], "RowsPerSheet": ["25000"] }
+    },
+    {
+      "methods": ["ExcelReaderNet_Sequential"],
+      "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "SheetCount": ["8"], "RowsPerSheet": ["25000"] }
+    },
+    {
+      "methods": ["ExcelReaderNet_Parallel"],
+      "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "SheetCount": ["8"], "RowsPerSheet": ["25000"] }
+    },
+    {
+      "methods": ["Sylvan_Sequential"],
+      "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "SheetCount": ["8"], "RowsPerSheet": ["25000"] }
+    },
+    {
+      "methods": ["ExcelDataReader_Sequential"],
+      "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "SheetCount": ["8"], "RowsPerSheet": ["25000"] }
+    }
+  ]
+}

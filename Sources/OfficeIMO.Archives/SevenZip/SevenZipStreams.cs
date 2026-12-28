@@ -173,7 +173,8 @@ internal sealed class SevenZipFolder {
         try {
             DecodeContents(packed, budget, sink, token);
         } catch (Exception failure) when (IsEncrypted && !sink.DestinationFailed &&
-            failure is InvalidDataException or OfficeInvalidFileException or BZip2RandomizedBlockException) {
+            (failure is InvalidDataException or OfficeInvalidFileException
+                || ArchiveUnsupported.Code(failure) == ArchiveUnsupported.RandomizedBZip2)) {
             throw SevenZipAes.Unverified(subject);
         }
     }

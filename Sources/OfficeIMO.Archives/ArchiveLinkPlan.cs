@@ -182,12 +182,14 @@ internal sealed class ArchiveLinkPlan {
     /// <summary>Checks the links against a destination that already holds files, before anything is merged into it: no
     /// link's folder or target may pass through an existing link, no folder may stand at a link's path, and a hard link
     /// may not name a file the merge keeps.</summary>
-    internal void CheckMerge(string staging, string destination, ArchiveExtractionConflict policy) {
+    internal void CheckMerge(string staging, string destination, IReadOnlyCollection<ExtractedArchiveFile> files, ArchiveExtractionConflict policy) {
+        if (_links.Count == 0) return;
+        var extracted = files.ToDictionary(file => file.RelativePath, StringComparer.Ordinal);
         foreach (Link link in _links) {
             CheckFilesystem(destination, link);
             RejectFolder(Full(destination, link.Path));
             if (link.Hard && File.Exists(Full(destination, link.Resolved))
-                && !ArchiveExtractor.Replaces(policy, Full(staging, link.Resolved), Full(destination, link.Resolved)))
+                && !ArchiveExtractor.Replaces(policy, extracted[link.Resolved], Full(staging, link.Resolved), Full(destination, link.Resolved)))
                 throw new IOException("Hard link '" + link.Path + "' names a file the extraction would leave in place: " + link.Target);
         }
     }

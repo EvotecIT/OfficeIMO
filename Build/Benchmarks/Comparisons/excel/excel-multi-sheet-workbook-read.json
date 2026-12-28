@@ -1,0 +1,21 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelmultisheetworkbookread",
+  "title": "Multi-sheet XLSX workbook load and read",
+  "page": {
+    "title": "Load an 8-sheet workbook for editing and read it",
+    "task": "read",
+    "work": "Loads an XLSX file with 8 sheets of 25,000 rows into an editable workbook and reads every value."
+  },
+  "libraries": ["OfficeIMO", "ClosedXML"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelMultiSheetWorkbookReadBenchmarks.*",
+  "suite": "OfficeIMO.Excel.MultiSheetWorkbookRead",
+  "frameworks": ["net10.0"],
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO_Sequential", "ClosedXml_Sequential"],
+      "parameters": { "SheetCount": ["8"], "RowsPerSheet": ["25000"] }
+    }
+  ]
+}

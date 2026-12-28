@@ -1,0 +1,24 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvprojectedparallel",
+  "title": "CSV projected parallel typed reading",
+  "page": {
+    "title": "Read 3 of 10 CSV columns into objects",
+    "task": "read",
+    "work": "Reads three columns of a 100,000-row CSV in memory into typed objects, in the original order.",
+    "values": {
+      "DegreeOfParallelism": { "1": "1 thread", "*": "up to {0} threads" }
+    }
+  },
+  "libraries": ["OfficeIMO", "Sep", "RecordParser"],
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvProjectedParallelBenchmarks*",
+  "suite": "OfficeIMO.CSV.ProjectedParallel",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "RecordParser", "Sep"],
+      "parameters": { "DegreeOfParallelism": ["1", "4", "8", "16"] }
+    }
+  ]
+}

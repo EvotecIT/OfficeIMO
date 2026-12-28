@@ -1,0 +1,25 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "emailmimewrite",
+  "title": "MIME email writing",
+  "page": {
+    "title": "Write an email message",
+    "task": "write",
+    "work": "Turns one prepared message with text, HTML and attachments into an EML file in memory.",
+    "values": {
+      "Scale": { "Small": "one 4 KB attachment", "Normal": "four 32 KB attachments" }
+    },
+    "note": "MimeKit's message structure is prepared before the clock starts, while OneMail builds it during the timed call."
+  },
+  "libraries": ["OfficeIMO", "MimeKit", "OneMail", "Meziantou.Framework.Email"],
+  "project": "Sources/OfficeIMO.Email.Benchmarks.Comparisons/OfficeIMO.Email.Benchmarks.Comparisons.csproj",
+  "filter": "*EmailMimeWriteBenchmarks*",
+  "suite": "OfficeIMO.Email.MimeWrite",
+  "validatedSizeEvidence": true,
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "MimeKit", "OneMail", "Meziantou"],
+      "parameters": { "Scale": ["Small", "Normal"] }
+    }
+  ]
+}

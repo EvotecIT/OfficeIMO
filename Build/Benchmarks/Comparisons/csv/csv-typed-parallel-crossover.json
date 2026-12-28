@@ -1,0 +1,21 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvparallelcrossover",
+  "title": "CSV 25K parallel typed materialization",
+  "page": {
+    "title": "Read 25,000 CSV rows into objects on 16 threads",
+    "task": "read",
+    "work": "Turns 25,000 rows with 10 columns into typed objects using up to 16 threads. It shows whether extra threads still help on a small file."
+  },
+  "libraries": ["OfficeIMO", "Sep"],
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvParallelCrossoverBenchmarks*",
+  "suite": "OfficeIMO.CSV.TypedParallelCrossover",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMOParallel", "SepParallel"],
+      "parameters": { "DegreeOfParallelism": ["16"] }
+    }
+  ]
+}

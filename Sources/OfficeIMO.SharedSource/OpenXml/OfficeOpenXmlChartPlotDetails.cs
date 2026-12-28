@@ -245,7 +245,8 @@ internal static class OfficeOpenXmlChartPlotDetails {
             ThreeD = OfficeOpenXmlChartThreeD.Read(plot, scheme),
             SphericalBubbles = plot.Child(NsC, "bubbleChart") is { IsNone: false } bubbles && HasSphericalBubbles(bubbles),
             Secondary = secondary,
-            Waterfall = OfficeOpenXmlChartExReader.ReadNote(plot, scheme),
+            Waterfall = OfficeOpenXmlChartExReader.ReadWaterfall(plot, scheme),
+            Calculation = OfficeOpenXmlChartExReader.ReadCalculation(plot, scheme),
             LineGroups = lineGroups.Count > 0 ? lineGroups : null
         } };
     }

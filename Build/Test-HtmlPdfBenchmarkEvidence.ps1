@@ -114,7 +114,7 @@ $measuredPaths = @(
     'Sources/OfficeIMO.Pdf.Benchmarks.Comparisons',
     'Build/LibraryComparisonRunner',
     'Build/Run-LibraryComparisonBenchmarks.ps1',
-    'Build/benchmark-declarations.json',
+    'Build/Benchmarks/Comparisons/pdf/pdf-html-generation.json',
     'Build/Test-LibraryComparisonRunnerContract.ps1'
 )
 & git -C $repositoryRoot diff --quiet $sourceCommit HEAD -- @measuredPaths

@@ -1,0 +1,35 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelsharedstringread",
+  "title": "XLSX shared-string reading",
+  "page": {
+    "title": "Read a text column of an Excel sheet",
+    "task": "read",
+    "work": "Reads one column whose text is stored in the workbook's shared text table.",
+    "values": {
+      "RowCount": { "*": "{0} rows" },
+      "PrefixedWorksheet": { "False": "usual XML", "True": "XML with prefixed tags" },
+      "Shape": {
+        "Ascii": "plain text",
+        "Unicode": "international text",
+        "UnicodeTail": "one international text",
+        "EntityTail": "one text with special characters",
+        "RichText": "partly bold text"
+      }
+    }
+  },
+  "libraries": ["OfficeIMO", "Sylvan.Data.Excel"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelSharedStringReadBenchmarks.*",
+  "suite": "OfficeIMO.Excel.SharedStringRead",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "Sylvan"],
+      "parameters": {
+        "RowCount": ["256", "25000"],
+        "PrefixedWorksheet": ["False", "True"],
+        "Shape": ["Ascii", "UnicodeTail", "EntityTail", "Unicode", "RichText"]
+      }
+    }
+  ]
+}

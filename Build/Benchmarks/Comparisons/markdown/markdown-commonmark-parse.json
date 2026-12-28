@@ -1,0 +1,48 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "markdownparse",
+  "title": "CommonMark semantic parsing",
+  "page": {
+    "title": "Parse Markdown into a document",
+    "task": "read",
+    "work": "Parses a Markdown text by the CommonMark rules into a document object.",
+    "values": {
+      "CorpusName": {
+        "SmallReadme": "short README",
+        "PortableReadme": "10 KB README",
+        "SmallTranscript": "one chat message pair",
+        "Transcript": "8 KB chat transcript",
+        "TechnicalDoc": "12 KB technical document",
+        "RichAst": "9 KB document of mixed content",
+        "LongNestedList": "82 KB nested list",
+        "LargeTable": "62 KB of table-like text",
+        "NormalizationStress": "41 KB of malformed Markdown"
+      }
+    }
+  },
+  "libraries": ["OfficeIMO", "Markdig"],
+  "project": "Sources/OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj",
+  "filter": "*MarkdownParseBenchmarks.*_ParseSemantic*_CommonMark",
+  "suite": "OfficeIMO.Markdown.CommonMarkParse",
+  "methods": {
+    "Markdig_ParseSemanticComparison_CommonMark": { "library": "Markdig", "case": "ParseSemantic_CommonMark" }
+  },
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO_ParseSemantic_CommonMark", "Markdig_ParseSemanticComparison_CommonMark"],
+      "parameters": {
+        "CorpusName": [
+          "PortableReadme",
+          "SmallReadme",
+          "SmallTranscript",
+          "Transcript",
+          "TechnicalDoc",
+          "RichAst",
+          "LongNestedList",
+          "LargeTable",
+          "NormalizationStress"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "EPPlus",
+  "packages": [{ "id": "EPPlus", "version": "8.7.2" }],
+  "license": {
+    "name": "PolyForm Noncommercial 1.0.0, or an EPPlus commercial licence",
+    "url": "https://www.epplussoftware.com/en/LicenseOverview"
+  },
+  "licenseSource": "package-file",
+  "restriction": "acceptance-required",
+  "reason": "EPPlus 5 and later are free only for non-commercial use; commercial use needs a paid licence. EPPlus refuses to run without a licence declaration, which the caller must make for themselves.",
+  "acceptance": {
+    "environmentVariables": ["EPPlusLicense"],
+    "msbuildProperties": {}
+  },
+  "cases": ["EPPlus"]
+}

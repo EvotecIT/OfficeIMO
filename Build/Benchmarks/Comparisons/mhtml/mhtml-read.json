@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "mhtmlread",
+  "title": "MHTML archive reading",
+  "page": {
+    "title": "Read an MHTML archive",
+    "why": "uneven"
+  },
+  "libraries": ["OfficeIMO", "MimeKit"],
+  "notPublishable": "The MimeKit lane also parses the root HTML with AngleSharp, and the catalog cannot name a combined MimeKit and AngleSharp lane yet.",
+  "project": "Sources/OfficeIMO.Mhtml.Benchmarks.Comparisons/OfficeIMO.Mhtml.Benchmarks.Comparisons.csproj",
+  "filter": "*MhtmlReadBenchmarks*",
+  "suite": "OfficeIMO.Mhtml.Read",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "MimeKit"],
+      "parameters": { "Scale": ["Small", "Normal", "Large"] }
+    }
+  ]
+}

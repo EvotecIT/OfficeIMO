@@ -1,0 +1,24 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "imagewebplosslessencode",
+  "title": "Lossless WebP encoding",
+  "page": {
+    "title": "Write a lossless WebP image",
+    "why": "uneven"
+  },
+  "libraries": ["OfficeIMO", "Magick.NET", "OneImage", "Meziantou.Framework.Imaging"],
+  "notPublishable": "Not equivalent output: for the 512x512 pattern OfficeIMO writes about 80 KB where Magick.NET writes 1.8 KB and OneImage 7.4 KB, so the faster lane does far less compression work.",
+  "recordUnpublished": true,
+  "project": "Sources/OfficeIMO.Drawing.Benchmarks.Comparisons/OfficeIMO.Drawing.Benchmarks.Comparisons.csproj",
+  "filter": "*ImageWebpLosslessEncodeBenchmarks*",
+  "suite": "OfficeIMO.Drawing.WebpLosslessEncode",
+  "methods": {
+    "MeziantouEncode": { "library": "Meziantou.Framework.Imaging", "case": "Encode" }
+  },
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMOEncode", "MagickNETEncode", "OneImageEncode", "MeziantouEncode"],
+      "parameters": { "Image": ["Pattern"] }
+    }
+  ]
+}
