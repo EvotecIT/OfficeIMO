@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using HtmlTinkerX;
 using OfficeIMO.JavaScript.Assets;
+using Microsoft.Playwright;
 
 /// <summary>Optional third-party grid interoperability through HtmlTinkerX-owned browser sessions.</summary>
 internal static class DataTablesInterop {
@@ -28,11 +29,9 @@ internal static class DataTablesInterop {
                 if (Path.GetFileName(workbook).StartsWith("structured-", StringComparison.Ordinal)) StructuredTableVerifier.Verify(workbook);
             }
             if (errors.Count != 0) throw new InvalidDataException(string.Join("; ", errors));
-            if (Screenshots(args)) {
-                await session.Page.ScreenshotAsync(new() { Path = Path.Combine(output, "table-wide.png"), FullPage = true });
-                await session.Page.SetViewportSizeAsync(420, 760);
-                await session.Page.ScreenshotAsync(new() { Path = Path.Combine(output, "table-compact.png"), FullPage = true });
-            }
+            await CaptureAsync(session.Page, Path.Combine(output, "table-wide.png"), Screenshots(args));
+            await session.Page.SetViewportSizeAsync(420, 760);
+            await CaptureAsync(session.Page, Path.Combine(output, "table-compact.png"), Screenshots(args));
             File.WriteAllText(Path.Combine(output, "report.json"), JsonSerializer.Serialize(new { engine = engine.ToString(), browser = session.Browser?.Version, result, errors }));
             Console.WriteLine($"Passed {stack}/{engine}: {Directory.GetFiles(output, "*.xlsx").Length} SDK-validated workbooks.");
         }
@@ -40,6 +39,12 @@ internal static class DataTablesInterop {
 
     /// <summary>Screenshots are for a person to look at. Nothing checks them, so an unattended run can leave them out.</summary>
     internal static bool Screenshots(string[] args) => !args.Contains("--no-screenshots");
+
+    /// <summary>Takes a screenshot, or removes the one an earlier run left in the same directory.</summary>
+    internal static async Task CaptureAsync(IPage page, string path, bool enabled) {
+        if (enabled) await page.ScreenshotAsync(new() { Path = path, FullPage = true });
+        else File.Delete(path);
+    }
 
     internal static HtmlBrowserEngine[] Engines(string[] args) {
         string? selected = args.FirstOrDefault(a => a.StartsWith("--engine=", StringComparison.Ordinal))?.Substring(9);

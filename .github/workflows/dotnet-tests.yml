@@ -144,7 +144,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - uses: ./.github/actions/nuget-cache
+      # The shared package cache is over 4 GB on Windows, and these tests need about 20 MB of it.
+      - uses: ./.github/actions/windows-nuget-folders
       - name: Test bounded Cabinet and passive MSI extraction
         run: dotnet test Sources/OfficeIMO.Archives.Tests/OfficeIMO.Archives.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework ${{ matrix.framework }} --artifacts-path "${{ runner.temp }}/officeimo-archives/artifacts" -m:1 --filter 'Category!=Performance' --logger 'trx;LogFileName=archives.trx' --results-directory "${{ runner.temp }}/officeimo-archives/results"
       - name: Qualify unsigned archive runtime consumers on Windows

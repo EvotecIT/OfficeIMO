@@ -60,9 +60,10 @@ public static partial class OfficeSvgDrawingReader {
         private readonly Dictionary<XElement, List<XElement>> _chains = new();
         // Many gradients can take their stops and transform from one element, which is read once.
         private readonly Dictionary<XElement, OfficeTransform?> _transforms = new();
-        private readonly Dictionary<XElement, IReadOnlyList<OfficeGradientStop>?> _stops = new();
+        private readonly Dictionary<XElement, IReadOnlyList<OfficeGradientStop>?>? _stops;
 
-        internal SvgPaintServerRegistry(SvgDefinitionRegistry definitions, string defaultFontFamily = "Arial", bool useFirstRadialIntersection = false) {
+        internal SvgPaintServerRegistry(SvgDefinitionRegistry definitions, string defaultFontFamily = "Arial", bool useFirstRadialIntersection = false, bool stopsCanChange = false) {
+            _stops = stopsCanChange ? null : new();
             _definitions = definitions;
             DefaultFontFamily = defaultFontFamily;
             _useFirstRadialIntersection = useFirstRadialIntersection;
@@ -226,6 +227,7 @@ public static partial class OfficeSvgDrawingReader {
         }
 
         private bool TryGetStops(XElement gradient, out IReadOnlyList<OfficeGradientStop> stops) {
+            if (_stops == null) return TryReadStops(gradient, out stops);
             if (!_stops.TryGetValue(gradient, out IReadOnlyList<OfficeGradientStop>? known)) {
                 known = TryReadStops(gradient, out IReadOnlyList<OfficeGradientStop> read) ? read : null;
                 _stops.Add(gradient, known);

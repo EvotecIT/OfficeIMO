@@ -1368,7 +1368,24 @@ public class DrawingSvgReaderTests {
         Assert.Equal(OfficeColor.Lime, image.GetPixel(35, 5));
     }
 
+    [Fact]
+    public void SvgReaderReadsStopsAgainAfterTheirVariablesAreResolved() {
+        const string svg = """
+            <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 10'><style>rect{stroke:none}</style>
+            <rect width='10' height='10' style='fill:url(#a)'/>
+            <defs><linearGradient id='base'><stop style='--ink:red;stop-color:var(--ink)'/><stop offset='1' stop-color='blue'/></linearGradient>
+            <linearGradient id='a' href='#base'/><linearGradient id='b' href='#base'/></defs>
+            <rect x='10' width='10' height='10' style='fill:url(#b)'/></svg>
+            """;
+
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out _));
+
+        OfficeLinearGradient gradient = Assert.IsType<OfficeLinearGradient>(drawing!.Shapes[1].Shape.FillGradient);
+        Assert.Equal(OfficeColor.Red, gradient.Stops[0].Color);
+    }
+
     [Theory]
+    [Trait("Category", "Performance")]
     [InlineData(false)]
     [InlineData(true)]
     public void SvgReaderReadsASharedGradientTransformOnce(bool inherited) {

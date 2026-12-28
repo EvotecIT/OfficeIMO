@@ -1,5 +1,6 @@
 {
   "kind": "performance",
   "packages": ["OfficeIMO.Core"],
-  "description": "SVG images with many gradients or patterns that take their stops or transform from one definition open faster, because that definition is read once."
+  "description": "SVG images with many gradients or patterns that take their stops or transform from one definition open faster, because that definition is read once.",
+  "pr": 5075
 }

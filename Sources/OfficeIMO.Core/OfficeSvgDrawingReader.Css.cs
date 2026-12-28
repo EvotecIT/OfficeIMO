@@ -50,7 +50,8 @@ public static partial class OfficeSvgDrawingReader {
             }
         }
         IReadOnlyList<SvgCssRule> authoredRules = rules;
-        var validationPaintServers = new SvgPaintServerRegistry(SvgDefinitionRegistry.Create(root));
+        // The computed styles written below can change the stops of a gradient.
+        var validationPaintServers = new SvgPaintServerRegistry(SvgDefinitionRegistry.Create(root), stopsCanChange: true);
         var validatedRules = new List<SvgCssRule>(rules.Count);
         foreach (SvgCssRule rule in rules) {
             var validDeclarations = new List<SvgCssDeclaration>(rule.Declarations.Count);
