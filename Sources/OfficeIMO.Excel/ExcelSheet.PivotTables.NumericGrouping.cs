@@ -124,10 +124,10 @@ namespace OfficeIMO.Excel {
         private static bool IsSupportedGroupNumber(double number) => !double.IsNaN(number)
             && !double.IsInfinity(number) && Math.Abs(number) <= 9_000_000_000_000_000d;
 
-        private static bool IsIntegerNumericGroup(double start, double end, double interval) =>
+        internal static bool IsIntegerNumericGroup(double start, double end, double interval) =>
             start == Math.Truncate(start) && end == Math.Truncate(end) && interval == Math.Truncate(interval);
 
-        private static bool TryGetNumericGroupSpan(double start, double end, double interval, out int span) {
+        internal static bool TryGetNumericGroupSpan(double start, double end, double interval, out int span) {
             span = 0;
             if (!IsSupportedGroupNumber(start) || !IsSupportedGroupNumber(end)
                 || !IsSupportedGroupNumber(interval) || interval <= 0 || end <= start)

@@ -284,8 +284,10 @@ public sealed class ExcelOdsChartAuthoringTests {
         return source;
     }
 
-    [Fact]
-    public void DepthAndShapeOfThreeDimensionalColumnsRoundTrip() {
+    [Theory]
+    [InlineData("cylinder", "cylinder", 0)]
+    [InlineData("coneToMax", "cone", 1)]
+    public void DepthAndShapeOfThreeDimensionalColumnsRoundTrip(string shape, string kept, int reported) {
         using ExcelDocument source = ExcelDocument.Create();
         source.AddSheet("Summary").AddChart(OfficeChartType.Column3DClustered, new OfficeChartData(new[] { "Jan", "Feb" }, new[] {
             new OfficeSeries("Tea", new[] { 1d, 2d }), new OfficeSeries("Coffee", new[] { 3d, 4d })
@@ -296,17 +298,19 @@ public sealed class ExcelOdsChartAuthoringTests {
         using (SpreadsheetDocument package = SpreadsheetDocument.Open(stream, true)) {
             C.Bar3DChart bars = FindBars(package);
             bars.GetFirstChild<C.BarGrouping>()!.Val = C.BarGroupingValues.Standard;
-            bars.GetFirstChild<C.Shape>()!.Val = C.ShapeValues.Cylinder;
+            bars.GetFirstChild<C.Shape>()!.Val = new C.ShapeValues(shape);
         }
         using ExcelDocument deep = ExcelDocument.Load(new MemoryStream(stream.ToArray()));
 
-        OdsDocument ods = OdsDocument.Load(new MemoryStream(deep.ToOds().ToBytes()));
+        OdfConversionResult<OdsDocument> conversion = deep.ConvertToOdsWithEvidence();
+        Assert.Equal(reported, conversion.Report.ForFeature("chart-bar-shapes").Sum(mapping => mapping.Count));
+        OdsDocument ods = OdsDocument.Load(new MemoryStream(conversion.Value.ToBytes()));
         Assert.True(Assert.Single(ods.GetSheet("Summary")!.Charts).IsThreeDimensional);
         using ExcelDocument back = ods.ToExcel();
         using SpreadsheetDocument saved = SpreadsheetDocument.Open(new MemoryStream(back.ToBytes()), false);
         C.Bar3DChart result = FindBars(saved);
         Assert.Equal(C.BarGroupingValues.Standard, result.GetFirstChild<C.BarGrouping>()!.Val!.Value);
-        Assert.Equal(C.ShapeValues.Cylinder, result.GetFirstChild<C.Shape>()!.Val!.Value);
+        Assert.Equal(new C.ShapeValues(kept), result.GetFirstChild<C.Shape>()!.Val!.Value);
 
         static C.Bar3DChart FindBars(SpreadsheetDocument package) => package.WorkbookPart!.WorksheetParts
             .SelectMany(part => part.DrawingsPart?.ChartParts ?? Enumerable.Empty<ChartPart>())

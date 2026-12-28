@@ -135,7 +135,7 @@ public static partial class ExcelOdsConverterExtensions {
         }
 
         internal int Count => 2 + _groupBy switch {
-            ExcelPivotGroupBy.Range => Math.Max(1, (int)decimal.Ceiling(((decimal)_end - (decimal)_start) / (decimal)_interval)),
+            ExcelPivotGroupBy.Range => ExcelSheet.TryGetNumericGroupSpan(_start, _end, _interval, out int span) ? span : 1,
             ExcelPivotGroupBy.Years => _endDate.Year - _startDate.Year + 1,
             ExcelPivotGroupBy.Quarters => 4,
             ExcelPivotGroupBy.Months => 12,
@@ -154,7 +154,8 @@ public static partial class ExcelOdsConverterExtensions {
             if (_groupBy == ExcelPivotGroupBy.Range) {
                 if (!TryGetPivotNumber(value, out double number)) return -1;
                 return number < _start ? 0 : number > _end ? Count - 1
-                    : Math.Min((int)decimal.Floor(((decimal)number - (decimal)_start) / (decimal)_interval) + 1, Count - 2);
+                    : Math.Min((ExcelSheet.IsIntegerNumericGroup(_start, _end, _interval) ? (int)Math.Floor((number - _start) / _interval)
+                        : (int)decimal.Floor(((decimal)number - (decimal)_start) / (decimal)_interval)) + 1, Count - 2);
             }
             if (!TryGetPivotDate(value, out DateTime date)) return -1;
             if (date < _startDate) return 0;

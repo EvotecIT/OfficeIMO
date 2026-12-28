@@ -327,9 +327,10 @@ public static partial class ExcelOdsConverterExtensions {
         // Charts and pivots copy text from the converted cells, so it is made writable first.
         int replacedTexts = target.ReplaceInvalidXmlCharacters();
         var omittedCharts = new Dictionary<string, int>(StringComparer.Ordinal);
+        int changedBarShapes = 0;
         int convertedCharts = ConvertExcelCharts(source, target, effective, convertedCellsBySheet,
             ref materializedCells, ref truncated, out int sourceChartFrames,
-            out int unsupportedRadialGeometry, omittedCharts, ref replacedTexts);
+            out int unsupportedRadialGeometry, omittedCharts, ref replacedTexts, ref changedBarShapes);
         var omittedPivots = new Dictionary<string, int>(StringComparer.Ordinal);
         int convertedPivots = ConvertExcelPivots(source, snapshot, target, effective, convertedCellsBySheet, omittedPivots);
         // The conditional formats follow the rows of their sheet, which are complete now.
@@ -397,6 +398,8 @@ public static partial class ExcelOdsConverterExtensions {
             "Excel defined names that contain constants or formulas instead of representable A1 ranges are not translated to ODS.");
         if (convertedCharts > 0) report.Add("charts", OdfConversionMappingStatus.Approximated, convertedCharts,
             "Column, bar, line, area, pie, doughnut, radar and scatter charts keep their linked cells, title, approximate placement, series kinds, second value axis, depth, and point fills, hatches and outlines. Other styling, axis settings, viewing angles, legends and interactions are not transferred.");
+        if (changedBarShapes > 0) report.Add("chart-bar-shapes", OdfConversionMappingStatus.Approximated, changedBarShapes,
+            "Cones and pyramids that taper towards the largest value of the chart became complete cones and pyramids, the only form ODF has.");
         int sourceChartObjects = sourceChartFrames +
             Math.Max(0, snapshot.ChartPartCount - source.CountReferencedClassicChartParts());
         foreach (KeyValuePair<string, int> omission in omittedCharts) AddUnsupported(report, "charts", omission.Value, omission.Key);

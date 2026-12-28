@@ -10,7 +10,7 @@ public static partial class ExcelOdsConverterExtensions {
         ExcelOdsExportOptions options,
         Dictionary<string, HashSet<(int Row, int Column)>> convertedCellsBySheet,
         ref long materializedCells, ref bool truncated, out int sourceChartFrames,
-        out int unsupportedRadialGeometry, Dictionary<string, int> omitted, ref int replacedTexts) {
+        out int unsupportedRadialGeometry, Dictionary<string, int> omitted, ref int replacedTexts, ref int changedBarShapes) {
         int converted = 0;
         sourceChartFrames = 0;
         unsupportedRadialGeometry = 0;
@@ -111,6 +111,7 @@ public static partial class ExcelOdsConverterExtensions {
                         snapshot.RowIndex - 1L, snapshot.ColumnIndex - 1L,
                         new OfficeRect(snapshot.OffsetX, snapshot.OffsetY, snapshot.Width, snapshot.Height),
                         title, name, depth.IsDeep, ToOdfSolidType(depth.BarShape));
+                    if (depth.BarShape is "coneToMax" or "pyramidToMax") changedBarShapes++;
                     if (!string.Equals(title, snapshot.Title, StringComparison.Ordinal)) replacedTexts++;
                     if (!string.Equals(name, snapshot.Name, StringComparison.Ordinal)) replacedTexts++;
                     if (anchorCells.Add(coordinate)) materializedCells++;
