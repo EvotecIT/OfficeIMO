@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "Opening a binary `.xls` workbook takes less time and much less memory, most of all with many formatted cells, and so does saving it after an edit."
+  "description": "Opening a binary `.xls` workbook takes less time and much less memory, most of all with many formatted cells, and so does saving it after an edit.",
+  "pr": 5069
 }
