@@ -172,7 +172,7 @@ internal static class OneNoteMathNativeCodec {
     private static int SharedAlignmentIndex(OfficeMathExpression grid) {
         if (grid.Kind == OfficeMathKind.EquationArray) return grid.LayoutHint == OfficeMathLayoutHint.AlignedColumns ? 0 : 1;
         string? columns = grid.ColumnAlignment;
-        return string.IsNullOrEmpty(columns) || columns!.Any(column => column != columns[0]) ? 0 : SharedColumnAlignments.IndexOf(columns[0]) + 1;
+        return columns == null || columns.Any(column => column != columns[0]) ? 0 : SharedColumnAlignments.IndexOf(columns[0]) + 1;
     }
 
     internal static void ValidateNativeCharacters(OfficeMathExpression expression) {
