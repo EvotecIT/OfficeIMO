@@ -120,6 +120,7 @@ public static partial class ExcelOdsConverterExtensions {
                 Omit(reason);
                 continue;
             }
+            long outputFirstRow = destinationRow;
             // Excel places the table below its filters and an empty row; ODF counts them in.
             if (pivotOptions.PageFields.Count > 0) destinationRow += pivotOptions.PageFields.Count + 1;
             long generatedLastRow = destinationRow + 1;
@@ -129,15 +130,15 @@ public static partial class ExcelOdsConverterExtensions {
                 || generatedLastColumn > Math.Min(options.MaxColumns, 16_384)
                 || generatedLastRow > targetBounds.End.Row!.Value
                 || generatedLastColumn > targetBounds.End.Column!.Value
-                || mergeIndexes[targetPair.Source.Name].Intersects(destinationRow, generatedLastRow,
+                || mergeIndexes[targetPair.Source.Name].Intersects(outputFirstRow, generatedLastRow,
                     destinationColumn, generatedLastColumn, ref remainingCollisionWork)
                 || generatedIndexes.TryGetValue(targetPair.Source.Name, out PivotRangeIndex? generatedIndex)
-                    && generatedIndex.Intersects(destinationRow, generatedLastRow, destinationColumn, generatedLastColumn, ref remainingCollisionWork)
+                    && generatedIndex.Intersects(outputFirstRow, generatedLastRow, destinationColumn, generatedLastColumn, ref remainingCollisionWork)
                 || generatedIndexes.TryGetValue(sourcePair.Source.Name, out PivotRangeIndex? sourceSheetOutputs)
                     && sourceSheetOutputs.Intersects(sourceBounds.Start.Row!.Value, sourceBounds.End.Row!.Value,
                         sourceBounds.Start.Column!.Value, sourceBounds.End.Column!.Value, ref remainingCollisionWork)
                 || sourceIndexes.TryGetValue(targetPair.Source.Name, out PivotRangeIndex? sourceIndex)
-                    && sourceIndex.Intersects(destinationRow, generatedLastRow, destinationColumn, generatedLastColumn, ref remainingCollisionWork)) {
+                    && sourceIndex.Intersects(outputFirstRow, generatedLastRow, destinationColumn, generatedLastColumn, ref remainingCollisionWork)) {
                 Omit("Data pilots whose output does not fit its target range, or would cover merged cells, source data or another pivot, are not translated.");
                 continue;
             }
@@ -319,7 +320,7 @@ public static partial class ExcelOdsConverterExtensions {
         double step = groups.Step is double given && given > 0 ? given : 1;
         range = PivotGroupRange.Create(level, values, start, end, step, null, null);
         if (range == null) return false;
-        grouping = ExcelPivotGrouping.Number(groups.SourceFieldName, step, range.Start, range.End);
+        grouping = ExcelPivotGrouping.Number(groups.SourceFieldName, step, range.Start, range.End).WithAutomaticBounds(start == null, end == null);
         return true;
 
         static bool TryReadNumber(string? text, out double? number) {

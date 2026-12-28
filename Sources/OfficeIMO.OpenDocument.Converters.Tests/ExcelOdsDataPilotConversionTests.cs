@@ -323,6 +323,39 @@ public sealed class ExcelOdsDataPilotConversionTests {
     }
 
     [Fact]
+    public void AutomaticNumberGroupsKeepFollowingTheData() {
+        using ExcelDocument original = ExcelDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "ExcelPivotCorpus", "numeric-group-filter-conformance.xlsx"));
+        OdsDocument source = original.ToOds();
+        XElement groups = source.Package.GetXml("content.xml").Descendants(OdfNamespaces.Table + "data-pilot-groups").Single();
+        groups.SetAttributeValue(OdfNamespaces.Table + "start", "auto");
+        groups.SetAttributeValue(OdfNamespaces.Table + "end", "auto");
+        source.MarkPartDirty("content.xml");
+
+        using ExcelDocument target = OdsDocument.Load(new MemoryStream(source.ToBytes())).ToExcel();
+
+        ExcelPivotGroupingInfo grouping = target.Sheets.SelectMany(sheet => sheet.GetPivotTables()).SelectMany(pivot => pivot.Groupings).Single();
+        Assert.True(grouping.AutoStart);
+        Assert.True(grouping.AutoEnd);
+        Assert.NotNull(grouping.StartNumber);
+        Assert.True(grouping.EndNumber > grouping.StartNumber);
+    }
+
+    [Fact]
+    public void TheFiltersOfAnOdsPivotCannotCoverItsSource() {
+        OdsDocument source = CreateSimpleOdsPivot("FilterOverSource", "Data.B1:Data.C5");
+        OdsSheet sheet = source.GetSheet("Data")!;
+        sheet.Cell(0, 2).Text("Year");
+        sheet.Cell(1, 2).Number(2026);
+        OdsDataPilotTable pivot = source.AddDataPilotTable("WithFilter", "Data.A1:Data.C2", "Data.B1:Data.C5");
+        pivot.AddField("Year", "page");
+        pivot.AddField("Region", "row");
+        pivot.AddField("Sales", "data", "sum");
+
+        using ExcelDocument target = source.ToExcel();
+        Assert.Empty(target.Sheets.Single().GetPivotTables());
+    }
+
+    [Fact]
     public void OdsPivotsCannotOverlapEachOthersGeneratedFootprints() {
         OdsDocument source = CreateSimpleOdsPivot("First", "Data.D1:Data.E3");
         OdsDataPilotTable second = source.AddDataPilotTable("Second", "Data.A1:Data.B2", "Data.E1:Data.F3");
@@ -852,7 +885,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
         string.Join(",", pivot.Fields.Where(field => field.HiddenItems.Count > 0 || field.SelectedItem != null)
             .Select(field => string.Join("/", field.HiddenItems) + "=" + field.SelectedItem)),
         string.Join(",", pivot.Groupings.Select(group => (group.GroupBy ?? ExcelPivotGroupBy.Range) + ":" + group.StartNumber + ":" + group.EndNumber
-            + ":" + group.StartDate + ":" + group.EndDate).OrderBy(text => text, StringComparer.Ordinal)));
+            + ":" + group.StartDate + ":" + group.EndDate + ":" + (group.AutoStart ?? true) + ":" + (group.AutoEnd ?? true)).OrderBy(text => text, StringComparer.Ordinal)));
 
     [Theory]
     [InlineData(false)]
