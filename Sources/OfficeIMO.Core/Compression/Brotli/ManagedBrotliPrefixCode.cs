@@ -3,7 +3,7 @@ namespace OfficeIMO.Compression;
 /// <summary>Canonical prefix code with a short-code lookup and a compact long-code fallback.</summary>
 internal sealed class ManagedBrotliPrefixCode {
     private static readonly byte[] LengthOrder = { 1, 2, 3, 4, 0, 5, 17, 6, 16, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
-    private const int LookupLimit = 8;
+    private const int LookupLimit = 10;
     private readonly int _single;
     private readonly int _lookupBits;
     private readonly ushort[]? _lookup, _symbols;

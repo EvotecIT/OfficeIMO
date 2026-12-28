@@ -14,6 +14,7 @@ internal sealed partial class ZstandardBlockEncoder {
     private byte[] _literals = Array.Empty<byte>();
     private byte[] _payload = Array.Empty<byte>();
     private readonly int _window;
+    private readonly bool _pooled;
     private readonly int _levelLongBits;
     private readonly int _levelShortBits;
     private readonly int _levelChainBits;
@@ -30,9 +31,11 @@ internal sealed partial class ZstandardBlockEncoder {
     /// <param name="blockSize">The largest block the caller passes, which also bounds the tables when the whole input is one block.</param>
     /// <param name="level">The compression level.</param>
     /// <param name="dictionary">Content, repeat offsets and tables the frame starts from, or null.</param>
+    /// <param name="pooled">Whether the buffers come from the shared pools, which <see cref="Release"/> gives them back to.</param>
     internal ZstandardBlockEncoder(int window, int blockSize, ArchiveCompressionLevel level,
-        ZstandardDictionaryData? dictionary = null) {
+        ZstandardDictionaryData? dictionary = null, bool pooled = false) {
         _window = window;
+        _pooled = pooled;
         (_search, _levelLongBits, _levelShortBits, _levelChainBits, _skipShift, _depth, _nice) = level switch {
             ArchiveCompressionLevel.Fastest => (Search.Single, 0, 16, 0, 5, 0, 0),
             ArchiveCompressionLevel.Fast => (Search.Double, 17, 16, 0, 6, 0, 0),
@@ -70,20 +73,52 @@ internal sealed partial class ZstandardBlockEncoder {
         _repeats = new RepeatOffsets(1, 4, 8);
         _lastTree = null;
         _lastLiterals = _lastOffsets = _lastMatches = null;
-        if (_source.Length < prefix + blockSize + Slack) _source = ArchiveBuffers.Allocate(prefix + blockSize + Slack);
-        if (_payload.Length >= blockSize + 512) return;
+        if (_source.Length < prefix + blockSize + Slack) GrowHistory(prefix + blockSize + Slack);
         int sequenceCapacity = blockSize / MinimumMatch + 1;
-        _sequences = new Sequence[sequenceCapacity];
-        _literalCodes = new byte[sequenceCapacity];
-        _offsetCodes = new byte[sequenceCapacity];
-        _matchCodes = new byte[sequenceCapacity];
-        _literals = ArchiveBuffers.Allocate(blockSize + 16);
-        _payload = ArchiveBuffers.Allocate(blockSize + 512);
+        Grow(ref _sequences, sequenceCapacity);
+        Grow(ref _literalCodes, sequenceCapacity);
+        Grow(ref _offsetCodes, sequenceCapacity);
+        Grow(ref _matchCodes, sequenceCapacity);
+        Grow(ref _literals, blockSize + 16);
+        Grow(ref _payload, blockSize + 512);
     }
 
-    private static void Clear(ref int[] table, int length) {
-        if (table.Length < length) table = new int[length];
-        else Array.Clear(table, 0, length);
+    private void Clear(ref int[] table, int length) {
+        if (table.Length < length && !_pooled) {
+            table = new int[length];
+            return;
+        }
+        Grow(ref table, length);
+        Array.Clear(table, 0, length);
+    }
+
+    /// <summary>Replaces a buffer that is too short with a longer one, whose content is undefined.</summary>
+    private void Grow<T>(ref T[] buffer, int length) {
+        // Pools round every length up differently, so one buffer that is long enough says nothing about the others.
+        if (buffer.Length >= length) return;
+        Return(ref buffer);
+        buffer = _pooled ? System.Buffers.ArrayPool<T>.Shared.Rent(length) : ArchiveBuffers.Allocate<T>(length);
+    }
+
+    /// <summary>Gives a pooled buffer back, cleared because every one but the tables holds some of the content.</summary>
+    private void Return<T>(ref T[] buffer) {
+        T[] returned = buffer;
+        buffer = Array.Empty<T>();
+        if (_pooled && returned.Length > 0) System.Buffers.ArrayPool<T>.Shared.Return(returned, clearArray: typeof(T) != typeof(int));
+    }
+
+    /// <summary>Gives every pooled buffer back. The encoder can't be used after that.</summary>
+    internal void Release() {
+        ReleaseHistory();
+        Return(ref _long);
+        Return(ref _short);
+        Return(ref _chain);
+        Return(ref _sequences);
+        Return(ref _literalCodes);
+        Return(ref _offsetCodes);
+        Return(ref _matchCodes);
+        Return(ref _literals);
+        Return(ref _payload);
     }
 
     /// <summary>Places the end of the dictionary content before the first block, as the decoder does, and indexes it so
@@ -129,6 +164,7 @@ internal sealed partial class ZstandardBlockEncoder {
         if (length == 0) return 0;
         int start = _end;
         _end += length;
+        _historyUsed = Math.Max(_historyUsed, _end);
         if (uniform) return 0;
 
         RepeatOffsets repeats = _repeats;
@@ -210,7 +246,7 @@ internal sealed partial class ZstandardBlockEncoder {
     }
 
     /// <summary>A run of literals and the match after it; the finder stores the match distance, coding its offset value.</summary>
-    private readonly struct Sequence {
+    private struct Sequence {
         internal Sequence(int literals, int length, int offset) {
             Literals = literals;
             Length = length;
@@ -219,7 +255,7 @@ internal sealed partial class ZstandardBlockEncoder {
 
         internal int Literals { get; }
         internal int Length { get; }
-        internal int Offset { get; }
+        internal int Offset { get; set; }
     }
 
     /// <summary>
@@ -230,23 +266,28 @@ internal sealed partial class ZstandardBlockEncoder {
         private readonly ZstandardFseTable _decode;
         private readonly int _size;
         private readonly int[] _count;
-        // Per symbol: where its states start minus its state count, the successor value below which a state reads
-        // one bit fewer, and the larger bit count.
+        // Per symbol: where its states start minus its state count, and what to add to a successor value so that the
+        // upper half of the sum is the number of bits its state reads.
         private readonly SymbolTransform[] _symbols;
         private readonly ushort[] _states;
         // Per state: the baseline of the successors it covers, and its bit count in the upper half.
         private readonly int[] _transitions;
 
         internal readonly struct SymbolTransform {
+            /// <param name="offset">Where the symbol's states start, minus how many it has.</param>
+            /// <param name="threshold">The successor value below which a state reads one bit fewer.</param>
+            /// <param name="bits">The larger bit count.</param>
             internal SymbolTransform(int offset, int threshold, int bits) {
                 Offset = offset;
-                Threshold = threshold;
-                Bits = bits;
+                _bias = (bits << 16) - threshold;
             }
 
+            private readonly int _bias;
             internal int Offset { get; }
-            internal int Threshold { get; }
-            internal int Bits { get; }
+
+            /// <summary>How many bits lead to a successor. Which of the two counts it is can't be predicted, so there is no
+            /// branch. Values stay below 2^16.</summary>
+            internal int Bits(int value) => (value + _bias) >> 16;
         }
 
         internal SequenceStates(ZstandardFseTable decode) {
@@ -316,8 +357,7 @@ internal sealed partial class ZstandardBlockEncoder {
         internal int PreviousState(int symbol, int next) {
             int value = next + _size;
             SymbolTransform transform = _symbols[symbol];
-            int bits = value < transform.Threshold ? transform.Bits - 1 : transform.Bits;
-            return _states[transform.Offset + (value >> bits)];
+            return _states[transform.Offset + (value >> transform.Bits(value))];
         }
 
         internal int Transition(int state) => _transitions[state];
