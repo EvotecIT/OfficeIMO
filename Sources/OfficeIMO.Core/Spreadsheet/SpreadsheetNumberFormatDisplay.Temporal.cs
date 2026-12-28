@@ -25,6 +25,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
             && (date < calendar.MinSupportedDateTime || date > calendar.MaxSupportedDateTime)) return null;
         bool twelveHour = syntax.Tokens.Select((_, index) => index).Any(index =>
             TryReadMeridiem(syntax, index, out _, out _));
+        bool besideDay = HasDayNumber(syntax.Tokens);
         var builder = new StringBuilder(section.Length);
         for (int index = 0; index < syntax.Tokens.Count; index++) {
             var token = syntax.Tokens[index];
@@ -44,8 +45,11 @@ internal static partial class SpreadsheetNumberFormatDisplay {
                             builder.Append(date.ToString("MMMM", provider)[0]);
                             continue;
                         }
-                        pattern = length >= 4 ? "MMMM" : length == 3 ? "MMM"
-                            : IsTemporalMinute(syntax.Tokens, index) ? length == 1 ? "%m" : "mm"
+                        if (length >= 3) {
+                            builder.Append(FormatMonthName(date, length >= 4 ? "MMMM" : "MMM", besideDay, provider));
+                            continue;
+                        }
+                        pattern = IsTemporalMinute(syntax.Tokens, index) ? length == 1 ? "%m" : "mm"
                             : length == 1 ? "%M" : "MM";
                         break;
                     case 'h': pattern = twelveHour ? length == 1 ? "%h" : "hh" : length == 1 ? "%H" : "HH"; break;
@@ -123,6 +127,16 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         return false;
     }
 
+    private static bool HasDayNumber(IReadOnlyList<SpreadsheetNumberFormatToken> tokens) =>
+        tokens.Any(static token => token.Kind == SpreadsheetNumberFormatTokenKind.DateTimeSymbol && token.Text.Length <= 2 && token.Text[0] is 'd' or 'D');
+
+    /// <summary>Writes a month name in the form its language uses beside the number of a day, as in "5 marca" but "marzec 2026" in Polish.</summary>
+    private static string FormatMonthName(DateTime date, string pattern, bool besideDay, IFormatProvider provider) {
+        if (!besideDay) return date.ToString(pattern, provider);
+        string text = date.ToString("d\u0001" + pattern, provider);
+        return text.Substring(text.IndexOf('\u0001') + 1);
+    }
+
     private static IFormatProvider ResolveTemporalProvider(SpreadsheetNumberFormatSyntax syntax, IFormatProvider provider) {
         foreach (var token in syntax.Tokens) {
             // [$-409] names a locale by its identifier and [$-en-US] by its name.
@@ -132,7 +146,15 @@ internal static partial class SpreadsheetNumberFormatDisplay {
             bool numeric = int.TryParse(code, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int locale);
             if (!numeric && code.IndexOf('-') < 0) continue;
             try {
-                provider = numeric ? CultureInfo.GetCultureInfo(locale) : CultureInfo.GetCultureInfo(code);
+                // The third byte selects a calendar, of which 1 is the Gregorian one, and the fourth the digits.
+                bool gregorian = numeric && (locale >> 16 & 0xFF) == 1;
+                CultureInfo culture = numeric ? CultureInfo.GetCultureInfo(gregorian ? locale & 0xFFFF : locale) : CultureInfo.GetCultureInfo(code);
+                if (gregorian && culture.DateTimeFormat.Calendar is not GregorianCalendar
+                    && culture.OptionalCalendars.OfType<GregorianCalendar>().FirstOrDefault() is { } calendar) {
+                    culture = (CultureInfo)culture.Clone();
+                    culture.DateTimeFormat.Calendar = calendar;
+                }
+                provider = culture;
             } catch (CultureNotFoundException) {
                 // Preserve the caller's culture for unsupported system/calendar directives.
             }
@@ -214,7 +236,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         return true;
     }
 
-    private static char ElapsedUnit(SpreadsheetNumberFormatToken token) {
+    internal static char ElapsedUnit(SpreadsheetNumberFormatToken token) {
         if (token.Kind != SpreadsheetNumberFormatTokenKind.BracketedDirective
             || token.Value.Length is < 1 or > 2) return '\0';
         char unit = char.ToLowerInvariant(token.Value[0]);
@@ -235,7 +257,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         return '\0';
     }
 
-    private static bool IsFractionalSecond(IReadOnlyList<SpreadsheetNumberFormatToken> tokens, int index) =>
+    internal static bool IsFractionalSecond(IReadOnlyList<SpreadsheetNumberFormatToken> tokens, int index) =>
         index >= 2 && index < tokens.Count && tokens[index].Kind == SpreadsheetNumberFormatTokenKind.Placeholder
         && tokens[index].Text.All(ch => ch == '0')
         && tokens[index - 1].Kind == SpreadsheetNumberFormatTokenKind.DecimalSeparator
@@ -282,7 +304,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         }
     }
 
-    private static bool TryReadMeridiem(SpreadsheetNumberFormatSyntax syntax, int index, out string marker, out int lastIndex) {
+    internal static bool TryReadMeridiem(SpreadsheetNumberFormatSyntax syntax, int index, out string marker, out int lastIndex) {
         marker = string.Empty;
         lastIndex = index;
         var start = syntax.Tokens[index];

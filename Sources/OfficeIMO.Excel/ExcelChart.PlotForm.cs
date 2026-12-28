@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 
@@ -8,7 +9,36 @@ namespace OfficeIMO.Excel;
 /// <param name="BarShape">The shape of the bars, such as <c>box</c> or <c>cone</c>, or none when bars differ.</param>
 internal readonly record struct ExcelChartDepthForm(bool IsDeep, string? BarShape);
 
+/// <summary>The formulas behind one bubble series, each none when the series has no such cells. The name is empty when the series has none.</summary>
+internal readonly record struct ExcelBubbleSource(string? Name, string? X, string? Y, string? Sizes);
+
 public sealed partial class ExcelChart {
+    /// <summary>How the chart shows an empty value cell.</summary>
+    internal OfficeChartBlankDisplay BlankDisplay {
+        get => OfficeOpenXmlChartPlotSemantics.ReadBlankDisplay(ChartNode());
+        set {
+            ChartNode().Child(C, "dispBlanksAs").SetVal(value switch {
+                OfficeChartBlankDisplay.Span => "span",
+                OfficeChartBlankDisplay.Zero => "zero",
+                _ => "gap"
+            });
+            Save();
+        }
+    }
+
+    /// <summary>Whether bars connect the first and the last series of the chart, as in an open-high-low-close chart.</summary>
+    internal bool HasUpDownBars => ChartNode().Child(C, "plotArea").Children().ToList().Any(static node => node.Child(C, "upDownBars").Exists);
+
+    /// <summary>Reads the cells of the bubble series in chart order, or nothing when there are more than stated.</summary>
+    internal IReadOnlyList<ExcelBubbleSource>? ReadBubbleSources(int maximumSeries) {
+        List<OfficeXmlNode> series = ChartNode().Child(C, "plotArea").Child(C, "bubbleChart").Children(C, "ser").ToList();
+        if (series.Count == 0 || series.Count > maximumSeries) return null;
+        static string? Formula(OfficeXmlNode source) => source.Child(C, "numRef").ChildText(C, "f");
+        return series.OrderBy(static item => item.Child(C, "order").UInt32Val() ?? uint.MaxValue).Select(static item => new ExcelBubbleSource(
+            item.Child(C, "tx").IsNone ? string.Empty : item.Child(C, "tx").Child(C, "strRef").ChildText(C, "f"), Formula(item.Child(C, "xVal")),
+            Formula(item.Child(C, "yVal")), Formula(item.Child(C, "bubbleSize")))).ToArray();
+    }
+
     /// <summary>Whether the chart combines kinds that its series types don't tell apart, such as three-dimensional ones.</summary>
     internal bool CombinesUntypedKinds {
         get {

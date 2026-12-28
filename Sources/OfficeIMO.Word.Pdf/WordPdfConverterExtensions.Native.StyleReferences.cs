@@ -32,23 +32,23 @@ public static partial class WordPdfConverterExtensions {
         private readonly Dictionary<OfficeXmlNode, PdfCore.PdfPageNumberText> _pageNumbers = new();
 
         // The styled texts of the body in document order, and an empty one for each bookmark.
-        private readonly List<(string Style, string Text)> _texts = new();
+        private readonly List<(string Style, IReadOnlyList<TextPart> Text)> _texts = new();
         private readonly Dictionary<OfficeXmlNode, string> _marks = new();
         // By the name a field gives; null for a style the document does not have.
         private readonly Dictionary<string, string?> _styles = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>A piece of text, or a page number that the layout keeps current.</summary>
+        private readonly record struct TextPart(string Text, PdfCore.PdfPageNumberText? PageNumber) {
+            public override string ToString() => PageNumber?.PlainText ?? Text;
+        }
 
         /// <summary>Reads the text the document's running fields refer to, or returns null when there are no such fields.</summary>
         internal static NativeStyleReferences? Read(WordDocument document, IReadOnlyList<NativePageReference> pageReferences, CancellationToken cancellationToken) {
             var references = new NativeStyleReferences();
             foreach (OfficeXmlNode story in document.HeaderFooterRootNodes()) {
-                foreach (OfficeXmlNode paragraph in story.DescendantElements().Where(node => node.IsW("p"))) {
-                    string code = string.Concat(paragraph.DescendantElements().Select(node => node.IsW("instrText") ? node.InnerText
-                        : node.IsW("fldChar") ? "\n" : node.IsW("fldSimple") ? "\n" + node.WAttr("instr") + "\n" : string.Empty));
-                    if (code.IndexOf("STYLEREF", StringComparison.OrdinalIgnoreCase) < 0) continue;
-                    foreach (string field in code.Split('\n'))
-                        if (FieldCode.Match(field) is { Success: true } match && !references._styles.ContainsKey(match.Groups["name"].Value))
-                            references._styles.Add(match.Groups["name"].Value, FindStyle(document, match.Groups["name"].Value));
-                }
+                foreach (NativeField field in ReadNativeFields(story, cancellationToken))
+                    if (FieldCode.Match(field.Code.ToString()) is { Success: true } match && !references._styles.ContainsKey(match.Groups["name"].Value))
+                        references._styles.Add(match.Groups["name"].Value, FindStyle(document, match.Groups["name"].Value));
             }
             foreach (NativePageReference field in pageReferences)
                 references._pageNumbers[field.Result.Parent] = new PdfCore.PdfPageNumberText(
@@ -98,8 +98,8 @@ public static partial class WordPdfConverterExtensions {
                 }
             }
             mark = _texts.Count;
-            if (target.Exists) Add(string.Empty, string.Empty, target, atEnd);
-            else _texts.Add((string.Empty, string.Empty));
+            if (target.Exists) Add(string.Empty, Array.Empty<TextPart>(), target, atEnd);
+            else _texts.Add((string.Empty, Array.Empty<TextPart>()));
             _bookmarkMarks.Add(bookmark, mark);
             return mark;
         }
@@ -121,29 +121,30 @@ public static partial class WordPdfConverterExtensions {
             string? style = paragraph.WChild("pPr").WChild("pStyle").WAttr("val") ?? defaultStyle;
             bool wanted = style != null && targets.Contains(style);
             if (!wanted && !paragraph.DescendantElements().Any(node => node.IsW("rStyle") && node.WAttr("val") is { } own && targets.Contains(own))) return;
-            var whole = new StringBuilder();
+            var whole = new List<TextPart>();
             OfficeXmlNode first = default;
             // Neighbouring runs of one character style are one text, whatever else formats them.
             string? stretchStyle = null;
             OfficeXmlNode stretchStart = default;
-            var stretch = new StringBuilder();
+            var stretch = new List<TextPart>();
             foreach ((OfficeXmlNode run, string text) in ReadRuns(document, paragraph)) {
                 if (first.IsNone) first = run;
-                whole.Append(text);
+                var part = new TextPart(text, _pageNumbers.TryGetValue(run, out PdfCore.PdfPageNumberText? number) ? number : null);
+                whole.Add(part);
                 string? own = run.WChild("rPr").WChild("rStyle").WAttr("val");
                 if (own != stretchStyle) {
                     EndStretch();
                     stretchStyle = own;
                     stretchStart = run;
                 }
-                stretch.Append(text);
+                stretch.Add(part);
             }
             EndStretch();
-            if (wanted) Add(style!, whole.ToString(), first.Exists ? first : paragraph);
+            if (wanted) Add(style!, whole, first.Exists ? first : paragraph);
 
             void EndStretch() {
-                if (stretchStyle != null && targets.Contains(stretchStyle) && stretch.Length > 0) Add(stretchStyle, stretch.ToString(), stretchStart);
-                stretch.Clear();
+                if (stretchStyle != null && targets.Contains(stretchStyle) && stretch.Any(part => part.Text.Length > 0)) Add(stretchStyle, stretch, stretchStart);
+                stretch = new List<TextPart>();
             }
         }
 
@@ -154,9 +155,9 @@ public static partial class WordPdfConverterExtensions {
             var sources = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
             var runs = new List<(OfficeXmlNode Run, string Text)>();
             foreach (WordParagraph run in GetNativeRuns(view, includeInlineContentControls: true, sources)) {
-                string text = ReadText(run.EffectiveRunContentNodes());
-                if (text.Length == 0 || IsNativeHiddenTextRun(run, view)) continue;
-                if (IsNativeFormFieldState(run)) text = string.Empty;
+                bool isState = IsNativeFormFieldState(run);
+                string text = isState ? string.Empty : ReadText(run.EffectiveRunContentNodes());
+                if (text.Length == 0 && !isState || IsNativeHiddenTextRun(run, view)) continue;
                 runs.Add((sources.TryGetValue(run.RunNode(), out OfficeXmlNode source) ? source : run.RunNode(), text));
             }
             return runs;
@@ -166,7 +167,7 @@ public static partial class WordPdfConverterExtensions {
             child.IsW("t") ? WordXml.VisibleText(child) : child.IsW("tab") ? "\t" : child.IsW("noBreakHyphen") ? "\u2011" : child.IsW("br") || child.IsW("cr") ? " " : string.Empty));
 
         // The mark stands at the first word of the run, or at its last one.
-        private void Add(string style, string text, OfficeXmlNode run, bool atEnd = false) {
+        private void Add(string style, IReadOnlyList<TextPart> text, OfficeXmlNode run, bool atEnd = false) {
             string mark = PdfCore.PdfTextRun.PageMarkPrefix + _texts.Count.ToString(CultureInfo.InvariantCulture) +
                 (atEnd ? NativeReviewMarkup.BalloonEndSuffix : NativeReviewMarkup.BalloonStartSuffix);
             _marks[run] = _marks.TryGetValue(run, out string? existing) ? existing + "," + mark : mark;
@@ -207,7 +208,7 @@ public static partial class WordPdfConverterExtensions {
             }
             int found = position < styled.Count && styled[position].Page == page ? last ? styled[position].Last : styled[position].First
                 : position > 0 ? styled[position - 1].Last : styled[position].First;
-            return format(_texts[found].Text);
+            return format(string.Concat(_texts[found].Text));
         }
 
         /// <summary>The first and the last text of a style on a page.</summary>

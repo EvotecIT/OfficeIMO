@@ -131,6 +131,13 @@ internal sealed class CsvParsingSettings
     /// <summary>Gets whether quote characters are ordinary data, so every physical line is one record.</summary>
     internal bool QuotesAreData => QuoteParsingMode == CsvQuoteParsingMode.None;
 
+    /// <summary>
+    /// Whether a field read by the general parser is the null marker. Backslash escapes can decode to the marker's
+    /// text, so for those dialects the parser returns the <see cref="NullValue"/> instance for the marker itself.
+    /// </summary>
+    internal bool IsNullMarker(string value) => NullValue is { } marker &&
+        (DecodesBackslashEscapes ? ReferenceEquals(value, marker) : string.Equals(value, marker, StringComparison.Ordinal));
+
     /// <summary>Gets whether fields need backslash escape decoding after splitting.</summary>
     internal bool DecodesBackslashEscapes => EscapeMode switch
     {

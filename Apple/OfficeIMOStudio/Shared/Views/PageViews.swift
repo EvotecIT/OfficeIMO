@@ -86,6 +86,7 @@ struct PageThumbnailList: View {
             .onChange(of: session.currentPage) { _, page in
                 withAnimation { proxy.scrollTo(page) }
             }
+            .onAppear { proxy.scrollTo(session.currentPage, anchor: .center) }
         }
     }
 
@@ -186,13 +187,17 @@ struct PagesTaskView: View {
 
     var body: some View {
         let width: CGFloat = isCompact ? 96 : 140
-        ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: width + 8), spacing: 24)], spacing: 24) {
-                ForEach(session.facts?.pages ?? [], id: \.number) { page in
-                    cell(page, width: width)
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: width + 8), spacing: 24)], spacing: 24) {
+                    ForEach(session.facts?.pages ?? [], id: \.number) { page in
+                        cell(page, width: width).id(page.number)
+                    }
                 }
+                .padding(24)
             }
-            .padding(24)
+            // The grid opens at the page that was in view.
+            .onAppear { proxy.scrollTo(session.currentPage, anchor: .center) }
         }
         .background(.background.secondary)
         .safeAreaInset(edge: .top) {

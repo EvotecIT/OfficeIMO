@@ -66,6 +66,30 @@
           "support": { "windows": "available", "linux": "available", "mac": "available", "ipad": "available", "iphone": "available" }
         },
         {
+          "id": "dark-pages",
+          "title": "Dark pages",
+          "detail": "Pages shown light on dark for reading, while the document keeps its colors",
+          "support": { "windows": "planned", "linux": "planned", "mac": "available", "ipad": "available", "iphone": "available" },
+          "notes": {
+            "mac": "Pictures are inverted with the page.",
+            "ipad": "Pictures are inverted with the page.",
+            "iphone": "Pictures are inverted with the page."
+          },
+          "roadmap": "studio-window-and-display"
+        },
+        {
+          "id": "text-mode",
+          "title": "Text Mode",
+          "detail": "The document's headings, text, lists, tables and pictures set for the screen, in a size you choose",
+          "support": { "windows": "planned", "linux": "planned", "mac": "available", "ipad": "available", "iphone": "available" },
+          "notes": {
+            "mac": "Scanned pages need Make Searchable first.",
+            "ipad": "Scanned pages need Make Searchable first.",
+            "iphone": "Scanned pages need Make Searchable first."
+          },
+          "roadmap": "studio-window-and-display"
+        },
+        {
           "id": "outline",
           "title": "Bookmarks and outline",
           "detail": "Navigate, add, rename and reorder bookmarks",
@@ -361,6 +385,12 @@
           "id": "protect",
           "title": "Password protection",
           "detail": "Add or remove a password and set permissions, as a copy",
+          "support": { "windows": "available", "linux": "available", "mac": "available", "ipad": "available", "iphone": "available" }
+        },
+        {
+          "id": "clean-before-sharing",
+          "title": "Clean before sharing",
+          "detail": "List the names, comments, hidden content and photo details in Word, Excel, PowerPoint, OpenDocument, PDF and image files, choose what to remove and get a checked copy",
           "support": { "windows": "available", "linux": "available", "mac": "available", "ipad": "available", "iphone": "available" }
         },
         {

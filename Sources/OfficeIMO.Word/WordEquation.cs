@@ -136,9 +136,9 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// The equation as Word sets it on the page, split where a long equation may wrap; empty for an EQ field.
         /// </summary>
-        internal IReadOnlyList<WordEquationLayoutPiece> ToLayoutPieces() => MathNode.IsNone
+        internal IReadOnlyList<WordEquationLayoutPiece> ToLayoutPieces(Func<OfficeXmlNode, OfficeColor?>? color = null) => MathNode.IsNone
             ? Array.Empty<WordEquationLayoutPiece>()
-            : WordMath.ToLayoutPieces(MathNode, WordConverterNodes.SettingsNode(Paragraph._document), IsDisplay);
+            : WordMath.ToLayoutPieces(MathNode, WordConverterNodes.SettingsNode(Paragraph._document), IsDisplay, color);
 
         /// <summary>Replaces this equation with an editable OMML representation of a shared expression.</summary>
         [PowerForge.Fluent.FluentMutator]

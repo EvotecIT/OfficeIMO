@@ -278,10 +278,13 @@ namespace OfficeIMO.Excel.Pdf {
                 .ToList();
         }
 
-        // Worksheet SmartArt has no first-party PDF renderer yet. Report each diagram rather than
-        // dropping it silently.
+        // SmartArt is drawn from the drawing Office stored in the file, with the other drawing objects.
+        private static bool DrawsWorksheetSmartArt(ExcelPdfExportOptions options) =>
+            options.Uses(ExcelPdfWorksheetFeatures.Images) && options.WorksheetLayout == ExcelPdfWorksheetLayoutMode.WorksheetCanvas;
+
+        // Report each diagram that is not drawn rather than dropping it silently.
         private static void AddWorksheetSmartArtWarnings(ExcelSheet workbookSheet, ExcelPdfExportOptions options, string sheetName) {
-            foreach (string? name in workbookSheet.GetSmartArtNames()) {
+            foreach (string? name in workbookSheet.GetUndrawnSmartArtNames(DrawsWorksheetSmartArt(options))) {
                 AddWarning(
                     options,
                     sheetName,

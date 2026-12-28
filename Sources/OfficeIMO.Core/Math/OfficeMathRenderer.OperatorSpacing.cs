@@ -5,7 +5,7 @@ public static partial class OfficeMathRenderer {
         // A root token is inside the math element's implicit row. Nested rows apply
         // their own spacing; a child's raw Layout deliberately excludes outside space.
         internal LayoutBox LayoutRoot(OfficeMathExpression expression, double scale) {
-            LayoutBox box = AddOperatorSpace(Layout(expression, scale), expression, "infix", scale);
+            LayoutBox box = AddOperatorSpace(Layout(expression, scale), expression, "infix", scale).Contain();
             box.AllowRounding();
             return box;
         }

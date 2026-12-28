@@ -15,7 +15,7 @@ namespace OfficeIMO.Core.Internal {
             try {
                 literalScratch = ArrayPool<int>.Shared.Rent(1 << 15);
                 distanceScratch = ArrayPool<int>.Shared.Rent(1 << 15);
-                using var workspace = new DeflateWorkspace();
+                using var workspace = DeflateWorkspace.Rent();
                 bool final;
                 do {
                     workspace.Reset();

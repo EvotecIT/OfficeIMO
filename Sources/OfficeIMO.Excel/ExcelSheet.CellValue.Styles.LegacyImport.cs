@@ -18,9 +18,8 @@ namespace OfficeIMO.Excel {
 
             uint styleIndex = 0U;
             WriteLockConditional(() => {
-                styleIndex = ExcelStylesheet.CanAppendLegacyCellFormat(workbook, format)
-                    ? _excelDocument.EditCellStyles(styles => styles.GetOrCreateLegacyCellFormat(workbook, format))
-                    : _excelDocument.EditWorkbookStyles(styles => styles.GetOrCreateLegacyCellFormat(workbook, format));
+                // An import that fails drops its whole document, so a format that fails halfway needs no copy to return to.
+                styleIndex = _excelDocument.EditCellStyles(styles => styles.GetOrCreateLegacyCellFormat(workbook, format));
             });
             return styleIndex;
         }
@@ -173,8 +172,7 @@ namespace OfficeIMO.Excel {
             }
 
             WriteLockConditional(() => {
-                ExcelGridCell cell = GetCell(row, column);
-                cell.StyleIndex = styleIndex;
+                if (!TryStoreCellStyle(row, column, styleIndex)) GetCell(row, column).StyleIndex = styleIndex;
                 ClearHeaderCacheForCellMutation(row, column);
                 if (save) {
                     SaveWorksheetMetadata();

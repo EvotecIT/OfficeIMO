@@ -88,8 +88,9 @@ public static partial class WordPdfConverterExtensions {
     private static bool HasNativeResultBeyondParagraph(OfficeXmlNode fieldBegin) {
         bool separated = false;
         int depth = 0;
-        foreach (OfficeXmlNode mark in fieldBegin.Ancestor(WordXml.W, "p").DescendantElements().Where(node => node.IsW("fldChar")).SkipWhile(node => node != fieldBegin)) {
-            if (!ShowsNativeRevisionMarkup && (mark.Ancestor(WordXml.W, "del").Exists || mark.Ancestor(WordXml.W, "moveFrom").Exists)) continue;
+        OfficeXmlNode paragraph = fieldBegin.Ancestor(WordXml.W, "p");
+        for (OfficeXmlNode mark = fieldBegin; mark.Exists; mark = NextNativeStoryElement(mark, paragraph, ShowsNativeRevisionMarkup)) {
+            if (!mark.IsW("fldChar")) continue;
             string? type = mark.WAttr("fldCharType");
             if (type == "begin") depth++;
             else if (type == "separate" && depth == 1) separated = true;
@@ -177,7 +178,7 @@ public static partial class WordPdfConverterExtensions {
             Add(OfficeShape.Line(side, 0D, 0D, side), CrossWidth);
         }
         return PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing, OfficeLength.Points(line), OfficeLength.Points(frame),
-            text, OfficeLength.Points(Inset - font.Descent)) { SearchableText = text }, metricStyle);
+            text, OfficeLength.Points(Inset - font.Descent)) { SearchableText = text }, metricStyle).WithLayoutAnchor(metricStyle.LayoutAnchor);
     }
 
     private static OfficeXmlNode CreateNativeTextElement(OfficeXmlNode context, string text) {
@@ -426,8 +427,8 @@ public static partial class WordPdfConverterExtensions {
             pending.Push((element.NextSibling, link));
             if (element.IsW("r")) yield return (element, link);
             else if (element.IsW("hyperlink")) pending.Push((element.FirstChild, element));
-            else if (element.IsW("fldSimple") || IsNativeInlineWrapper(element)) pending.Push((element.FirstChild, link));
-            else if (GetNativeVisibleRevisionContainer(element) is { Exists: true } revision) pending.Push((revision.FirstChild, link));
+            else if (element.IsW("fldSimple")) pending.Push((element.FirstChild, link));
+            else if (GetNativeInlineContainer(element) is { Exists: true } container) pending.Push((container.FirstChild, link));
         }
     }
 }

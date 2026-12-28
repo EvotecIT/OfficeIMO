@@ -40,6 +40,7 @@ internal static class CodecRunner {
                         if (ReferenceEquals(codecEncoders[index], reference)) readsReference[lane] = read;
                     }
                 }
+                if (codec == "gzip") RequireChecksum(codecDecoders, reference.Encode(input.Data), input);
                 Console.Error.WriteLine($"validated {codec} {input.Name}: {codecEncoders.Length} encoders x {codecDecoders.Length} decoders");
                 if (validateOnly) continue;
 
@@ -86,6 +87,16 @@ internal static class CodecRunner {
         } catch (InvalidDataException exception) {
             notes.Add($"{decoder.Library} cannot read {encoder.Codec} written by {encoder.Library} at {encoder.Level}: {(exception.InnerException ?? exception).Message}");
             return false;
+        }
+    }
+
+    /// <summary>Stops the run if a gzip lane returns content whose recorded CRC-32 is wrong, so that all lanes do the same work.</summary>
+    private static void RequireChecksum(DecodeLane[] decoders, byte[] compressed, CodecInput input) {
+        compressed[^8] ^= 1;
+        foreach (DecodeLane decoder in decoders) {
+            bool rejected = false;
+            try { decoder.Decode(compressed, input.Data.Length); } catch (Exception) { rejected = true; }
+            if (!rejected) throw new InvalidDataException($"{decoder.Library} returned gzip content with a wrong checksum.");
         }
     }
 

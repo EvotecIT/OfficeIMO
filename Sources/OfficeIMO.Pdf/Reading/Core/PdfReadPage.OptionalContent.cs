@@ -33,8 +33,24 @@ public sealed partial class PdfReadPage {
         set => OptionalContentUsageInspectionObserver.Value = value;
     }
 
+    // 0 is unknown, 1 is no and 2 is yes, so that concurrent reads see a whole value.
+    private int _knownOptionalContentUsage;
+
     internal bool HasOptionalContentUsage(System.Threading.CancellationToken cancellationToken = default) =>
-        HasOptionalContentUsage(hiddenOnly: false, cancellationToken);
+        Volatile.Read(ref _knownOptionalContentUsage) is > 0 and int known ? known == 2 : HasOptionalContentUsage(hiddenOnly: false, cancellationToken);
+
+    /// <summary>
+    /// Looks for optional content while the page content is still decoded, so the logical page does not decode it
+    /// again to ask. A page that fails here fails when the logical page asks.
+    /// </summary>
+    internal void PrepareOptionalContentUsage(System.Threading.CancellationToken cancellationToken) {
+        if (Volatile.Read(ref _knownOptionalContentUsage) != 0) return;
+        try {
+            Volatile.Write(ref _knownOptionalContentUsage, HasOptionalContentUsage(hiddenOnly: false, cancellationToken) ? 2 : 1);
+        } catch (Exception exception) when (exception is not (OperationCanceledException or OutOfMemoryException)) {
+            // Asking again reports it in its place, after the problems of earlier pages.
+        }
+    }
 
     internal bool HasOptionalContentUsage(bool hiddenOnly, System.Threading.CancellationToken cancellationToken,
         bool printableAnnotationsOnly = false, bool unsupportedOnly = false) {

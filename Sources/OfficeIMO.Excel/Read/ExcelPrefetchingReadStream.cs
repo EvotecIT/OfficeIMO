@@ -10,16 +10,21 @@ namespace OfficeIMO.Excel {
     /// after the bytes read before them.
     /// </summary>
     internal sealed class ExcelPrefetchingReadStream : Stream {
-        private const int ChunkSize = 1024 * 1024;
-        // The first chunks are handed over sooner, so the caller starts parsing while the first megabyte is still read.
+        private const int ChunkSize = 256 * 1024;
+        // The first chunk is handed over sooner, so the caller starts parsing while the next one is still read.
         private const int FirstChunkSize = 128 * 1024;
         private const int ChunkCount = 4;
         private readonly Stream _source;
         private readonly object _gate = new object();
         private readonly Queue<(byte[] Buffer, int Length)> _filled = new Queue<(byte[] Buffer, int Length)>(ChunkCount);
         private readonly Stack<byte[]> _free = new Stack<byte[]>(ChunkCount);
-        private readonly Task _producer;
+        // How long the first read waits for a pool thread to start the background read before reading the source itself.
+        private const int StartGraceMilliseconds = 2;
+        private readonly ExcelBackgroundWork<bool> _producer;
+        private bool _producerStarted;
+        private bool _readsSourceDirectly;
         private readonly CancellationToken _ct;
+        private int _rented;
         private byte[]? _current;
         private int _currentLength;
         private int _currentPosition;
@@ -31,8 +36,7 @@ namespace OfficeIMO.Excel {
         private ExcelPrefetchingReadStream(Stream source, CancellationToken ct) {
             _source = source;
             _ct = ct;
-            for (int index = 0; index < ChunkCount; index++) _free.Push(ArrayPool<byte>.Shared.Rent(ChunkSize));
-            _producer = Task.Run(Produce, CancellationToken.None);
+            _producer = new ExcelBackgroundWork<bool>(Produce);
         }
 
         /// <summary>Prefetches when the process-wide read budget has a free worker; otherwise returns the source.</summary>
@@ -46,15 +50,21 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private void Produce() {
+        private bool Produce() {
+            Volatile.Write(ref _producerStarted, true);
             int wanted = FirstChunkSize;
             try {
                 while (true) {
                     byte[] chunk;
                     lock (_gate) {
-                        while (_free.Count == 0 && !_stopping) Monitor.Wait(_gate);
-                        if (_stopping) return;
-                        chunk = _free.Pop();
+                        while (_free.Count == 0 && _rented == ChunkCount && !_stopping) Monitor.Wait(_gate);
+                        if (_stopping) return true;
+                        if (_free.Count > 0) {
+                            chunk = _free.Pop();
+                        } else {
+                            chunk = ArrayPool<byte>.Shared.Rent(ChunkSize);
+                            _rented++;
+                        }
                     }
                     int length = 0;
                     try {
@@ -72,17 +82,25 @@ namespace OfficeIMO.Excel {
                             _completed = true;
                             Monitor.PulseAll(_gate);
                         }
-                        return;
+                        return false;
                     }
                     lock (_gate) {
                         if (length > 0) _filled.Enqueue((chunk, length));
                         else _free.Push(chunk);
                         if (length < wanted) _completed = true;
                         Monitor.PulseAll(_gate);
-                        if (_completed) return;
+                        if (_completed) return true;
                     }
                     wanted = Math.Min(ChunkSize, wanted * 2);
                 }
+            } catch (Exception exception) {
+                // Renting a chunk can fail too, and a reader without a fault would wait for more data forever.
+                lock (_gate) {
+                    _fault = ExceptionDispatchInfo.Capture(exception);
+                    _completed = true;
+                    Monitor.PulseAll(_gate);
+                }
+                return false;
             } finally {
                 ExcelParallelReadBudget.Release(1);
             }
@@ -90,6 +108,11 @@ namespace OfficeIMO.Excel {
 
         public override int Read(byte[] buffer, int offset, int count) {
             if (count == 0) return 0;
+            if (_readsSourceDirectly) {
+                int direct = _source.Read(buffer, offset, count);
+                _position += direct;
+                return direct;
+            }
             if (_current == null || _currentPosition == _currentLength) {
                 lock (_gate) {
                     if (_current != null) {
@@ -97,9 +120,27 @@ namespace OfficeIMO.Excel {
                         _current = null;
                         Monitor.PulseAll(_gate);
                     }
+                    long waitingSince = 0;
                     while (_filled.Count == 0 && !_completed) {
                         _ct.ThrowIfCancellationRequested();
-                        Monitor.Wait(_gate, 20);
+                        if (Volatile.Read(ref _producerStarted)) {
+                            Monitor.Wait(_gate, 20);
+                            continue;
+                        }
+                        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+                        if (waitingSince == 0) waitingSince = now;
+                        else if (now - waitingSince >= StartGraceMilliseconds * System.Diagnostics.Stopwatch.Frequency / 1000
+                            && _producer.TryWithdraw()) {
+                            ExcelParallelReadBudget.Release(1);
+                            _readsSourceDirectly = true;
+                            break;
+                        }
+                        Monitor.Wait(_gate, 1);
+                    }
+                    if (_readsSourceDirectly) {
+                        int direct = _source.Read(buffer, offset, count);
+                        _position += direct;
+                        return direct;
                     }
                     if (_filled.Count == 0) {
                         _fault?.Throw();
@@ -136,7 +177,8 @@ namespace OfficeIMO.Excel {
                     _stopping = true;
                     Monitor.PulseAll(_gate);
                 }
-                try { _producer.GetAwaiter().GetResult(); } catch { }
+                if (_producer.TryWithdraw()) ExcelParallelReadBudget.Release(1);
+                else _producer.Join();
                 // Chunks hold worksheet text, which may be customer data.
                 if (_current != null) ArrayPool<byte>.Shared.Return(_current, clearArray: true);
                 _current = null;

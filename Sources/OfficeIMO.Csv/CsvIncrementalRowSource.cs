@@ -151,7 +151,9 @@ internal sealed class CsvIncrementalRowSource : ICsvAsyncDataReaderRowSource, IC
     }
     public bool IsMissing(int ordinal) => ordinal >= _sourceValueCount && ordinal < _headerCount - (_options.StaticColumns?.Count ?? 0);
     public bool IsNull(int ordinal, string? nullValue) => !IsMissing(ordinal) && nullValue is not null &&
-        GetSpan(ordinal).SequenceEqual(nullValue.AsSpan());
+        (_options.DecodesBackslashEscapes
+            ? _options.IsNullMarker(GetString(ordinal))
+            : GetSpan(ordinal).SequenceEqual(nullValue.AsSpan()));
     public int CopyStringValues(object[] values, int count, string? nullValue)
     {
         int copied = Math.Min(count, _current.Count);

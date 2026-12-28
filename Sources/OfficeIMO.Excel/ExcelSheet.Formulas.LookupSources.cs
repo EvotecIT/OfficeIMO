@@ -51,8 +51,9 @@ namespace OfficeIMO.Excel {
             internal int Columns { get; }
             /// <summary>The rows that can differ: every later one equals the last of them.</summary>
             internal int StoredRows => _storedRows;
+            /// <summary>Whether the source is a range of cells, also when their plain values were read ahead.</summary>
             internal bool IsReference => _sheet != null;
-            /// <summary>The cells of a source that reads them from a sheet.</summary>
+            /// <summary>The cells a reference source stands for.</summary>
             internal FormulaArea Area => new(_sheet!, _top, _left, _top + Rows - 1, _left + Columns - 1);
             internal FormulaArgumentValue Error => _error is FormulaArgumentValue error ? error : default;
             public int Count => Rows * Columns;
@@ -64,6 +65,13 @@ namespace OfficeIMO.Excel {
                 return _owner!.ResolveFormulaDependency(_sheet!, _top + row, _left + column);
             }
 
+            /// <summary>The index of a row or column whose values the pass keeps.</summary>
+            internal bool TryGetValueIndex(FormulaCalculationContext context, out FormulaValueIndex index) {
+                index = null!;
+                return _values != null && !_constant && (Columns == 1 || Rows == 1)
+                    && context.TryGetValueIndex(_values, _offset, Columns == 1 ? _stride : 1, _storedRows * Columns, out index);
+            }
+
             internal FormulaLookupSource Column(int column) => Slice(0, column, Rows, 1);
             internal FormulaLookupSource Row(int row) => Slice(row, 0, 1, Columns);
             internal FormulaLookupSource Slice(int row, int column, int rows, int columns) {
@@ -71,16 +79,18 @@ namespace OfficeIMO.Excel {
                 if (_owner != null)
                     return new(rows, columns, null, 0, 0, _owner, _sheet, _top + row, _left + column, false, default,
                         Math.Max(1, Math.Min(rows, _storedRows - row)));
+                int top = _top + row, left = _left + column;
                 if (row >= _storedRows) row = _storedRows - 1;
                 int storedRows = Math.Min(rows, _storedRows - row);
                 if (_constant) return new(rows, columns, _values, 0, 0, null, null, 0, 0, true, default, 1);
-                return new(rows, columns, _values, _offset + row * _stride + column, _stride, null, null, 0, 0, false, default, storedRows);
+                return new(rows, columns, _values, _offset + row * _stride + column, _stride, null, _sheet, top, left, false, default, storedRows);
             }
 
-            /// <summary>Reads a vector of plain cells once for the pass, for lookups that search the same one.</summary>
+            /// <summary>Reads plain cells once for the pass, for lookups that search the same ones; the source still stands for them.</summary>
             internal FormulaLookupSource WithPlainValues() =>
                 _owner != null && _owner.TryGetPlainCalculatedRange(_sheet!, _top, _left, _top + _storedRows - 1, _left + Columns - 1,
-                    out FormulaArgumentValue[] plain) ? FromValues(Rows, Columns, plain, Columns) : this;
+                    out FormulaArgumentValue[] plain)
+                    ? new(Rows, Columns, plain, 0, Columns, null, _sheet, _top, _left, false, default, _storedRows) : this;
 
             public IEnumerator<FormulaArgumentValue> GetEnumerator() {
                 for (int index = 0; index < Count; index++) yield return this[index];

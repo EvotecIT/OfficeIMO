@@ -12,12 +12,15 @@ enum StudioAccessibilityID {
     static let sidebarMode = "studio.sidebar.mode"
     static let inspectorToggle = "studio.toolbar.inspector"
     static let inspectorFileSize = "studio.inspector.fileSize"
+    static let readingLayout = "studio.toolbar.layout"
+    static let textMode = "studio.document.text"
     static let markupDone = "studio.toolbar.markupDone"
     static let viewerPages = "studio.viewer.pages"
+    static let handover = "studio.handover"
     static let convertStart = "studio.convert.start"
+    static let cleanStart = "studio.clean.start"
+    static let cleanSave = "studio.clean.save"
     static let compareChoose = "studio.compare.choose"
     static let compareList = "studio.compare.list"
     static let compareNext = "studio.compare.next"
-
-    static func tool(_ tool: StudioTool) -> String { "studio.tool.\(tool.rawValue)" }
 }

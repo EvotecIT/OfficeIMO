@@ -5,9 +5,7 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 ## Creating PDFs
 
 - **Font pack for servers and containers**: Offer an optional package of [Carlito](https://github.com/googlefonts/carlito/blob/main/OFL.txt), [Caladea](https://github.com/googlefonts/caladea/blob/main/OFL.txt) and [Liberation](https://github.com/liberationfonts/liberation-fonts/blob/main/LICENSE) fonts, so hosts without Microsoft fonts keep line breaks and pages of Office conversions. Decide on licensing and size, and check horizontal and vertical metrics.
-- **Accented glyphs in CID-keyed CFF fonts**: Embed subsets of fonts that build accents from other glyphs (`seac`).
-- **Latin ligatures beside Arabic**: Check text that mixes both scripts in one font supporting both for ligatures, joining, glyph widths and complete logical text, and fix the differences.
-- **More color emoji fonts**: Support bitmap-only fonts (CBDT releases of Noto Color Emoji), fonts above 64 MB (Apple Color Emoji), additive color blending and variable emoji fonts with layout variations in generated text.
+- **More color emoji fonts**: Support fonts above 64 MB (Apple Color Emoji), additive color blending and variable emoji fonts with layout variations in generated text.
 - **Limits when creating PDFs**: Bound embedded-font decoding and the total size of copied input with limits the caller sets. Leave the PDF and the output file unchanged when input is rejected.
 - **Transformed glyph text**: Write text imported into `OfficeDrawing` with rotated or skewed glyphs to a new PDF, keeping its glyph and stroke geometry. PDF canvas authoring rejects it today.
 - **Dashed outlines**: Check dashes where a closed path meets and where a dash ends on a corner against independent PDF paths and text, keeping pen width, pattern and phase.
@@ -15,7 +13,7 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 ## Excel, PowerPoint and HTML to PDF
 
 - **Excel page geometry**: Match Excel in PDF and page images for whole-percent fit scaling, column width units, leading blank columns, header and footer margins, stacked drawings and rich text in text boxes. Avoid clipping when fitting to more than one page, and keep automatic breaks in PNG pages.
-- **SmartArt appearance**: Draw Word and Excel SmartArt from the cached Office drawings through a shape renderer shared with PowerPoint. Word output approximates styles, effects and connectors today, and Excel PDF export only reports the content.
+- **SmartArt appearance**: Draw Word SmartArt from the drawing Office stores in the file, through the reader that PowerPoint and Excel share. Word output approximates styles, effects and connectors today.
 - **PowerPoint text fitting**: Wrap cached SmartArt text and text in fixed frames as PowerPoint does, including hyphen breaks such as `Round-trip`. Tell differences caused by a substituted font apart from unsupported shaping.
 - **Wider Office reference set**: Compare more native Word, Excel and PowerPoint exports, covering shapes, SmartArt, charts, floating and grouped objects, headers, print layout, inherited backgrounds and theme inheritance.
 - **HTML links to table headers**: Keep the PDF destination of named links to table headers inside clipped, transformed containers.
@@ -23,14 +21,11 @@ Creating, reading, converting, editing, checking and rendering PDF files. [PDF c
 ## Reading and extraction
 
 - **Faster structured reading**: Reduce time and memory for structured reading, page selection, merging, splitting, saving, repeated region edits and rendering on independent files, with equal accuracy and limits. Bring long documents closer to plain extraction, and keep a 70-page CCITT scan within the default work limit.
-- **Markup on very dense pages**: Return the text under highlights, underlines, squiggly lines and strikeouts from `PdfLogicalPage.GetMarkupText` on pages with more than 100,000 text elements, by collecting only text inside the annotations. The limit stops it today.
-- **Right-to-left text**: Improve word boundaries on justified lines, order on mixed-direction lines, column order on right-to-left pages and marks placed as separate runs. Check copying from written files with MuPDF, pdf.js and Acrobat, including letters with marks and brackets.
+- **Right-to-left text**: Improve word boundaries on justified lines, order on mixed-direction lines that start or end with Latin text in brackets, column order on right-to-left pages and marks placed as separate runs. Check copying from written files with MuPDF, pdf.js and Acrobat, including letters with marks and brackets.
 - **Rotated, vertical and OCR text**: Use OCR baselines, arbitrary quadrilaterals, paragraph direction and vertical writing when reading. Prefer tags and the OCR provider's order, with geometry as the fallback.
-- **Tagged tables**: Check spanning cells, multi-row headers and tables across pages against independently written cell positions, also in exported DOCX and XLSX. A label spanning several columns names only the first of them today.
-- **Footnotes in Markdown**: Carry tagged PDF footnotes, their references and continuations over to Markdown, as the Word import does, and keep paragraph grouping.
+- **Tagged tables**: Check spanning cells, multi-row headers and tables across pages against independently written cell positions, also in exported DOCX and XLSX.
 - **Hyphenated words**: Check how words are joined at soft hyphens and hard line breaks against native Publisher text, including compounds whose hyphen belongs to the source.
-- **Tightly set lines**: Find the word boundaries of justified lines whose spaces shrink to almost nothing. Some such lines come out as one long word today.
-- **Table header rows**: Keep header rows set apart from the body, such as a tax year above its rate, in the table they belong to.
+- **Table header rows**: Keep header rows in the table they belong to when they stand apart from the body and mix years with other headings, name merged columns or run over several lines.
 - **Tables without lines on scanned pages**: Join the recognized words of scanned number tables into rows and columns when the text layer is uneven.
 - **Independent reading test set**: Score text, order, headings, captions, tables and failures on labeled files from many producers, languages, layouts, scans, forms and damaged files. The [current file list](../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/Corpus/pdf-corpus-extended.json) lacks Hebrew, vertical CJK, Chrome output, pdf.js cases and structure labels.
 - **Pictures and captions**: Score the matching of pictures to captions on labeled files, including untagged, multi-part, decorative, clipped, transparent and OCR cases, without relying on caption words in particular languages.

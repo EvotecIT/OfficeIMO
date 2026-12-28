@@ -1,13 +1,136 @@
+using System.Globalization;
 using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.OpenDocument;
+using OfficeIMO.OpenDocument.Ods.Pdf;
+using OfficeIMO.Pdf;
 using Xunit;
+using static OfficeIMO.OpenDocument.Converters.Tests.OpenDocumentPageLayoutTests;
 
 namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 public sealed class ExcelOdsTextFormatTests {
+    [Theory]
+    [InlineData("[$-415]d mmmm yyyy", "5 marca 2026", true)]
+    [InlineData("[$-407]dddd, dd/mm/yy hh:mm;@", "Donnerstag, 05/03/26 12:30", true)]
+    [InlineData("h:mm AM/PM", "12:30 PM", true)]
+    [InlineData("[$-1000000]mm:ss.0", "30:00.0", true)]
+    [InlineData("mmmmm", "2026-03-05", false)]
+    public void DateFormatsKeepTheirPartsAndLanguageInOdsAndBack(string format, string shown, bool kept) {
+        using ExcelDocument source = ExcelDocument.Create();
+        source.AddSheet("Data").Cell(1, 1).Value(new DateTime(2026, 3, 5, 12, 30, 0)).NumberFormat(format);
+
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
+        using ExcelDocument back = OdsDocument.Load(new MemoryStream(result.Value.ToBytes())).ToExcel();
+
+        Assert.Equal(shown, back.Sheets[0].Cell(1, 1).GetFormattedText(CultureInfo.InvariantCulture));
+        Assert.Equal(kept, result.Report.ForFeature("cell-format-details").Count == 0);
+    }
+
+    [Theory]
+    [InlineData(2U, 12.5, "12.50")]
+    [InlineData(3U, 2000, "2,000")]
+    [InlineData(10U, 0.125, "12.50%")]
+    [InlineData(20U, 0.75, "18:00")]
+    [InlineData(22U, 46086.75, "3/5/2026 18:00")]
+    [InlineData(46U, 1.5, "36:00:00")]
+    public void BuiltInFormatsWithoutACodeInTheFileReachOds(uint id, double value, string shown) {
+        using ExcelDocument source = ExcelDocument.Create();
+        source.AddSheet("Data").Cell(1, 1).Value(value).NumberFormat(ExcelBuiltInNumberFormats.GetCode(id)!);
+        var package = new MemoryStream();
+        byte[] saved = source.ToBytes();
+        package.Write(saved, 0, saved.Length);
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            XElement styles = XElement.Parse(PartText(saved, "xl/styles.xml"));
+            styles.Elements().Single(element => element.Name.LocalName == "numFmts").Remove();
+            foreach (XAttribute format in styles.Descendants().Attributes("numFmtId").Where(static format => format.Value == "164")) format.Value = id.ToString(CultureInfo.InvariantCulture);
+            archive.GetEntry("xl/styles.xml")!.Delete();
+            using var writer = new StreamWriter(archive.CreateEntry("xl/styles.xml").Open());
+            writer.Write(styles.ToString(SaveOptions.DisableFormatting));
+        }
+        package.Position = 0;
+        using ExcelDocument stored = ExcelDocument.Load(package);
+        Assert.Equal(id, stored.Sheets[0].Cell(1, 1).GetStyle().NumberFormatId);
+
+        OdsDocument target = OdsDocument.Load(new MemoryStream(stored.ToOds().ToBytes()));
+        using ExcelDocument back = target.ToExcel();
+
+        Assert.Equal(shown, back.Sheets[0].Cell(1, 1).GetFormattedText(CultureInfo.InvariantCulture));
+        Assert.Equal(value, back.Sheets[0].Cell(1, 1).GetValue<double>(), 9);
+        Assert.Equal(id is 20U or 46U, target.Sheets[0].Cell(0, 0).Value.Kind == OdsCellValueKind.Time);
+    }
+
+    [Fact]
+    public void CellLanguageFileNamesAndTurnedShapesReachExcelAndPdf() {
+        OdsDocument created = OdsDocument.Create();
+        created.AddSheet("Data");
+        Fill(created, "content.xml", "automatic-styles", """
+            <number:date-style style:name="Names"><number:day/><number:text>. </number:text><number:month number:style="long" number:textual="true"/></number:date-style>
+            <style:style style:name="Polish" style:family="table-cell" style:data-style-name="Names"><style:text-properties fo:language="pl" fo:country="PL"/></style:style>
+            """);
+        Fill(created, "styles.xml", "master-styles", """
+            <style:master-page style:name="Default" style:page-layout-name="Layout"><style:header>
+            <style:region-left><text:p><text:file-name text:display="name-and-extension">???</text:file-name></text:p></style:region-left>
+            <style:region-right><text:p>(<text:file-name text:display="name">???</text:file-name>)</text:p></style:region-right>
+            </style:header></style:master-page>
+            """);
+        Fill(created, "content.xml", "spreadsheet", """
+            <table:table table:name="Data"><table:shapes><draw:custom-shape svg:width="4cm" svg:height="2cm" draw:transform="rotate (1.5707963267949) translate (3cm 9cm)"><text:p>Turned</text:p>
+            <draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="rectangle" draw:enhanced-path="M 0 0 L 21600 0 21600 21600 0 21600 0 0 Z N"/></draw:custom-shape></table:shapes>
+            <table:table-column/><table:table-row><table:table-cell table:style-name="Polish" office:value-type="date" office:date-value="2026-03-05"><text:p>5. marca</text:p></table:table-cell></table:table-row></table:table>
+            """);
+        string path = Path.Combine(Path.GetTempPath(), "ods-" + Guid.NewGuid().ToString("N") + ".ods");
+        try {
+            File.WriteAllBytes(path, created.ToBytes());
+            OdsDocument source = OdsDocument.Load(path);
+            using ExcelDocument workbook = source.ToExcel();
+
+            Assert.Null(workbook.FilePath);
+            Assert.Equal("&F", workbook.Sheets[0].PageSetup.Header.Left.Text);
+            Assert.Equal("5. marca", workbook.Sheets[0].Cell(1, 1).GetFormattedText(CultureInfo.InvariantCulture));
+            ExcelShape shape = Assert.Single(workbook.Sheets[0].Shapes);
+            Assert.Equal(270D, (shape.Rotation + 360D) % 360D, 1);
+            Assert.Equal(OfficeLength.Centimeters(4).ToPoints(), shape.Width.ToPoints(), 0);
+
+            string text = Flat(Export(source.ToPdf()).ExtractText());
+            Assert.Contains(Path.GetFileName(path), text);
+            Assert.Contains("(" + Path.GetFileNameWithoutExtension(path) + ")", text);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ShapesTurnedAQuarterStayWhereTheyAreSeen(bool inCell) {
+        OdsDocument created = OdsDocument.Create();
+        created.AddSheet("Data");
+        // The frame of 120 by 60 points is seen as 60 by 120 points, starting at 15 and 15 points.
+        const string shape = """
+            <draw:custom-shape svg:width="120pt" svg:height="60pt" draw:transform="rotate (1.5707963267949) translate (15pt 135pt)"><text:p>Turned</text:p>
+            <draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="rectangle" draw:enhanced-path="M 0 0 L 21600 0 21600 21600 0 21600 0 0 Z N"/></draw:custom-shape>
+            """;
+        Fill(created, "content.xml", "spreadsheet", "<table:table table:name=\"Data\">" + (inCell ? string.Empty : "<table:shapes>" + shape + "</table:shapes>") +
+            "<table:table-column/><table:table-row><table:table-cell>" + (inCell ? shape : string.Empty) + "</table:table-cell></table:table-row></table:table>");
+
+        using ExcelDocument workbook = OdsDocument.Load(new MemoryStream(created.ToBytes())).ToExcel();
+        using var file = new MemoryStream();
+        workbook.Save(file);
+        using var archive = new ZipArchive(file, ZipArchiveMode.Read);
+        using Stream part = archive.Entries.Single(static item => item.FullName.StartsWith("xl/drawings/drawing", StringComparison.Ordinal)).Open();
+        XElement anchor = XDocument.Load(part).Root!.Elements().Single();
+        XNamespace drawing = anchor.Name.Namespace;
+        XElement start = anchor.Element(drawing + (inCell ? "from" : "pos"))!;
+        double x = inCell ? (double)start.Element(drawing + "colOff")! : (double)start.Attribute("x")!;
+        double y = inCell ? (double)start.Element(drawing + "rowOff")! : (double)start.Attribute("y")!;
+        Assert.Equal(15D, x / 12700D, 1);
+        Assert.Equal(15D, y / 12700D, 1);
+        Assert.Equal(60D, (double)anchor.Element(drawing + "ext")!.Attribute("cx")! / 12700D, 1);
+    }
+
     [Fact]
     public void FormatWordsStayVisibleAndTheStoredValueStaysTheSame() {
         using ExcelDocument source = ExcelDocument.Create();

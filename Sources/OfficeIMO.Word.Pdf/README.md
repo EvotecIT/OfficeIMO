@@ -106,7 +106,7 @@ they all fit.
 Equations are set as mathematics, inline on the baseline of their line or as
 display equations. Their text can be extracted, with variables as mathematical
 italic characters, and tagged output gives each one alternative text. Long
-equations wrap where Word wraps them.
+equations wrap where Word wraps them. Each part keeps its own color.
 
 Typesetting needs an installed math font: the one the document names, when the
 resource policy allows document fonts, or another such as Cambria Math or STIX

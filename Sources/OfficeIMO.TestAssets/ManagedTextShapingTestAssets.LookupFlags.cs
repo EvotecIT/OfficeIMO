@@ -100,11 +100,82 @@ internal static partial class ManagedTextShapingTestAssets {
             strictHeaders: true);
     }
 
-    private static byte[] Layout((string Tag, int[] Lookups)[] features, byte[][] lookups) {
+    /// <summary>
+    /// Latin and Arabic in one font: joining forms, a ligature that skips marks, contextual rules whose nested lookups
+    /// join or split glyphs under flags of their own, and a space that is kerned only before Arabic.
+    /// </summary>
+    internal static byte[] CreateLatinAndArabicFont() {
+        int[] scalars = { ' ', 'a', 'b', 'c', 'f', 'i', 'x', 'y', CursiveAcute, 0x060C, 0x0628 };
+        const int space = 1, a = 2, b = 3, c = 4, f = 5, i = 6, x = 7, y = 8, acute = 9, comma = 10, beh = 11, fi = 12, initial = 13, final = 14;
+        int[] marks = { acute }, bases = { space, a, b, c, f, i, x, y, comma, beh, fi, initial, final };
+        const ushort ignoreMarks = 0x0008, ignoreMarksAndLigatures = 0x000C;
+        byte[] gsub = Layout(new[] { ("clig", new[] { 3, 6 }), ("fina", new[] { 0 }), ("init", new[] { 1 }), ("liga", new[] { 2 }) }, new[] {
+            Lookup(1, 0, SingleSubstitution(new[] { beh }, new[] { final })),
+            Lookup(1, 0, SingleSubstitution(new[] { beh }, new[] { initial })),
+            Lookup(4, ignoreMarks, Ligature(f, i, fi)),
+            // "abc": a and b become x. The input then holds two glyphs, so the second record finds c.
+            Lookup(5, ignoreMarks, InputContext(new[] { a, b, c }, (0, 4), (1, 5))),
+            Lookup(4, ignoreMarksAndLigatures, Ligature(a, b, x)),
+            Lookup(1, 0, SingleSubstitution(new[] { c }, new[] { y })),
+            // "ca": c becomes c and b. The second record finds the added b.
+            Lookup(5, 0, InputContext(new[] { c, a }, (0, 7), (1, 8))),
+            Lookup(2, 0, MultipleSubstitution(c, c, b)),
+            Lookup(1, ignoreMarks, SingleSubstitution(new[] { b }, new[] { y }))
+        }, "DFLT", "arab", "latn");
+        byte[] gpos = Layout(new[] { ("kern", new[] { 0 }), ("mark", new[] { 1 }) }, new[] {
+            Lookup(2, ignoreMarks, PairAdvance(space, initial, 90)),
+            Lookup(4, 0, MarkToBase(marks, bases))
+        }, "DFLT", "arab", "latn");
+        var advances = new Dictionary<int, ushort> { [acute] = 0 };
+        foreach (int glyph in bases) advances[glyph] = (ushort)(480 + glyph * 10);
+        return CreateFontFromCmap(CreateDistinctFormat12Cmap(scalars), glyphCount: 15, gsub: gsub, gpos: gpos,
+            additionalTables: new[] { ("GDEF", GlyphClasses(15, marks, markAttachmentClasses: false)) },
+            glyphAdvances: advances, strictHeaders: true);
+    }
+
+    /// <summary>A font without GDEF that forms fi, then replaces fi and a in a lookup that ignores ligatures.</summary>
+    internal static byte[] CreateLigatureFontWithoutGlyphClasses() => CreateFontFromCmap(
+        CreateDistinctFormat12Cmap(new int[] { 'a', 'f', 'i' }), glyphCount: 6, strictHeaders: true,
+        gsub: Layout(new[] { ("liga", new[] { 0, 1 }) }, new[] {
+            Lookup(4, 0, Ligature(2, 3, 4)),
+            Lookup(1, 0x0004, SingleSubstitution(new[] { 1, 4 }, new[] { 5, 5 }))
+        }));
+
+    private static byte[] Ligature(int first, int second, int ligature) {
+        var data = new LayoutBuilder(); data.U16(1); int coverage = data.Reserve(); data.U16(1); int set = data.Reserve();
+        data.Offset(coverage, 0); data.Coverage(new[] { first });
+        data.Offset(set, 0); data.U16(1); data.U16(4); data.U16(ligature); data.U16(2); data.U16(second);
+        return data.ToArray();
+    }
+
+    private static byte[] MultipleSubstitution(int glyph, params int[] replacements) {
+        var data = new LayoutBuilder(); data.U16(1); int coverage = data.Reserve(); data.U16(1); int sequence = data.Reserve();
+        data.Offset(coverage, 0); data.Coverage(new[] { glyph });
+        data.Offset(sequence, 0); data.U16(replacements.Length);
+        foreach (int replacement in replacements) data.U16(replacement);
+        return data.ToArray();
+    }
+
+    private static byte[] InputContext(int[] input, params (int Index, int Lookup)[] records) {
+        var data = new LayoutBuilder(); data.U16(3); data.U16(input.Length); data.U16(records.Length);
+        int[] coverages = input.Select(_ => data.Reserve()).ToArray();
+        foreach ((int index, int lookup) in records) { data.U16(index); data.U16(lookup); }
+        for (int index = 0; index < input.Length; index++) { data.Offset(coverages[index], 0); data.Coverage(new[] { input[index] }); }
+        return data.ToArray();
+    }
+
+    private static byte[] PairAdvance(int first, int second, int advance) {
+        var data = new LayoutBuilder(); data.U16(1); int coverage = data.Reserve(); data.U16(0x0004); data.U16(0); data.U16(1); int set = data.Reserve();
+        data.Offset(coverage, 0); data.Coverage(new[] { first });
+        data.Offset(set, 0); data.U16(1); data.U16(second); data.U16(advance);
+        return data.ToArray();
+    }
+
+    private static byte[] Layout((string Tag, int[] Lookups)[] features, byte[][] lookups, params string[] scriptTags) {
         var data = new LayoutBuilder();
         data.U16(1); data.U16(0); int scripts = data.Reserve(), featureOffset = data.Reserve(), lookupOffset = data.Reserve();
         // Every script record shares one default language system.
-        string[] scriptTags = { "DFLT", "hebr", "latn" };
+        if (scriptTags.Length == 0) scriptTags = new[] { "DFLT", "hebr", "latn" };
         data.Offset(scripts, 0); int scriptList = data.Position; data.U16(scriptTags.Length);
         int[] scriptRecords = scriptTags.Select(tag => { data.Tag(tag); return data.Reserve(); }).ToArray();
         int scriptTable = data.Position;

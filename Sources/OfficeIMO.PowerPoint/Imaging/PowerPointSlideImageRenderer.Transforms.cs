@@ -26,6 +26,8 @@ internal static partial class PowerPointSlideImageRenderer {
         if (TryGetBounds(groupShape, drawing, diagnostics, mapping, out double left, out double top, out double width, out double height)) {
             var groupDrawing = new OfficeDrawing(Math.Max(1D, drawing.Width - left), Math.Max(1D, drawing.Height - top));
             groupDrawing.Fonts.AddRange(drawing.Fonts);
+            groupDrawing.TextShapingProvider = drawing.TextShapingProvider;
+            groupDrawing.TextShapingLanguage = drawing.TextShapingLanguage;
             PowerPointShapeBoundsMapping localChildMapping = CreateGroupLocalChildMapping(transform, mapping, frameTransform.HasTransform, left, top);
             AddSlideContent(groupShape.OwnerSlide.GetGroupChildren(groupShape, shown: true), groupDrawing, diagnostics,
                 localChildMapping, colorScheme, options, imageBudget, groupDepth + 1, token);

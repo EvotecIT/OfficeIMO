@@ -262,8 +262,8 @@ internal static partial class PdfWriter {
     // L2 can place another style between two visual pieces of the same segment.
     // Split only those segments, keeping their parts in logical order for PDF text extraction.
     private static List<RichSeg> SplitInterleavedBidiSegments(List<RichSeg> segments, BidiParagraphLine? line,
-        bool retainGlyphLevels, PdfCreateOptions options, bool reorderTabs) {
-        if (line == null || segments.Count < 2 || !line.Stated && (!retainGlyphLevels || !CanReorderRichBidiLine(segments, reorderTabs))) return segments;
+        PdfCreateOptions options, bool reorderTabs) {
+        if (line == null || segments.Count < 2 || !line.Stated && !CanReorderRichBidiLine(segments, reorderTabs)) return segments;
         byte[] levels = ResolveRichBidiLineLevels(segments, line, true,
             out _, out int[] starts, out int[] ends);
         var itemSegments = new int[levels.Length];
@@ -399,8 +399,9 @@ internal static partial class PdfWriter {
                 if ((levels[position] & 1) == 1) hasOddLevel = true;
                 else hasEvenLevel = true;
             }
-            // Automatic, wholly RTL segments already use their own directional shaper.
-            if (!hasOddLevel || !authoredDirection && !hasEvenLevel) continue;
+            // Automatic, wholly RTL segments already use their own directional shaper. A bracket parted from its word does not know its direction.
+            if (!hasOddLevel || !authoredDirection && !hasEvenLevel &&
+                (PdfExternalTextShaper.ContainsRightToLeftCharacter(segment.Text) || !segment.Text.Any(static character => OfficeBidiMirroring.Mirror(character) != character))) continue;
             var slice = new byte[end - start];
             Array.Copy(levels, start, slice, 0, slice.Length);
             if (!authoredDirection && MatchesStandaloneBidiLevels(segment.Text, slice)) continue;

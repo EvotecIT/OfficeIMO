@@ -7,11 +7,10 @@ namespace OfficeIMO.PowerPoint;
 
 internal static partial class PowerPointSlideImageRenderer {
     private static void AddResolvedBackground(PowerPointSlide slide, OfficeDrawing drawing,
-        List<OfficeDiagnostic> diagnostics, PowerPointEmbeddedImageReadBudget imageBudget) {
+        List<OfficeDiagnostic> diagnostics, PowerPointEmbeddedImageReadBudget imageBudget, CancellationToken token) {
         PowerPointSlideBackground background;
         try {
-            int readLimit = imageBudget.GetBackgroundReadLimit();
-            background = slide.GetBackground(readLimit);
+            background = slide.GetBackground(imageBudget.GetBackgroundReadLimit, (bytes, effects) => imageBudget.Recolor(bytes, effects, token));
             if (background.Kind == PowerPointSlideBackgroundKind.Image || background.Tiles != null) {
                 imageBudget.Consume(background.ImageByteLength);
             }
@@ -52,6 +51,7 @@ internal static partial class PowerPointSlideImageRenderer {
                 AddBackgroundImage(drawing, background, diagnostics);
                 return;
             case PowerPointSlideBackgroundKind.Unsupported when background.Tiles is { } tiles && tiles.Place(drawing.Width, drawing.Height) is { } corners:
+                ReportStoredColors(background, diagnostics);
                 foreach (OfficePoint corner in corners) {
                     // Tiles that run over an edge are cut off there. All of them share the bytes of the picture.
                     double left = Math.Max(0D, corner.X), top = Math.Max(0D, corner.Y);
@@ -94,7 +94,15 @@ internal static partial class PowerPointSlideImageRenderer {
             rotationDegrees: 0D,
             flipHorizontal: false,
             flipVertical: false);
+        int before = drawing.Elements.Count;
         TryAddImage(drawing, bytes, background.ImageContentType, projection, "PowerPoint slide background image", diagnostics, null);
+        if (drawing.Elements.Count > before) ReportStoredColors(background, diagnostics);
+    }
+
+    private static void ReportStoredColors(PowerPointSlideBackground background, List<OfficeDiagnostic> diagnostics) {
+        if (background.KeepsStoredColors)
+            AddDiagnostic(diagnostics, PowerPointImageExportDiagnosticCodes.UnsupportedSlideBackground,
+                "Rendered the picture of a PowerPoint slide background without some of its color changes.", OfficeConversionLossKind.Approximation);
     }
 
     private static void AddBackgroundRectangle(OfficeDrawing drawing, OfficeColor fillColor, OfficeLinearGradient? fillGradient) {

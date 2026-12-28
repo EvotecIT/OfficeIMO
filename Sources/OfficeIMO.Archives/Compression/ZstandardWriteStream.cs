@@ -121,8 +121,14 @@ internal sealed class ZstandardWriteStream : CompressionWriteStream {
     }
 
     protected override void Release(bool completed) {
-        _encoder?.ReleaseHistory();
-        if (completed && _encoder != null) _encoders?.Return(_encoder);
+        if (_encoder != null) {
+            if (completed && _encoders != null) {
+                _encoder.ReleaseHistory();
+                _encoders.Return(_encoder);
+            } else {
+                _encoder.Release();
+            }
+        }
         _encoder = null;
         _parts?.Dispose();
     }
@@ -240,7 +246,7 @@ internal sealed class ZstandardWriteStream : CompressionWriteStream {
                     while (capacity < _count) capacity <<= 1;
                 }
                 _encoder = _encoders?.TakeZstandard();
-                if (_encoder == null) _encoder = new ZstandardBlockEncoder(_window, capacity, _level, _dictionary) { PoolHistory = _level == ArchiveCompressionLevel.Default };
+                if (_encoder == null) _encoder = new ZstandardBlockEncoder(_window, capacity, _level, _dictionary, pooled: true);
                 else _encoder.Restart(capacity);
                 ArraySegment<byte> input = _encoder.Input;
                 Buffer.BlockCopy(data, start, input.Array!, input.Offset, _count);

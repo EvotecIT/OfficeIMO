@@ -39,6 +39,7 @@ namespace OfficeIMO.Excel.Pdf {
             public bool RightToLeft { get; set; }
             public bool LeavesOutBlankPages { get; set; }
             public WorksheetTextMeasurer? TextMeasurer { get; set; }
+            public RepeatedPdfCells RepeatedCells { get; } = new();
             public Dictionary<WorksheetChartExportData, OfficeDrawing> ChartRenderings { get; } = new();
             public double[]? RowHeightPrefix { get; set; }
             public double[]? ColumnWidthPrefix { get; set; }

@@ -547,19 +547,20 @@ namespace OfficeIMO.Excel {
             foreach ((ExcelSheet sheet, ExcelDeferredCellStore store) in edits) {
                 ExcelDeferredSheet entry = sheet.DeferredEntry ?? throw new InvalidOperationException("A recorded worksheet is bound to the model.");
                 var cells = new ExcelDeferredSheetCells(store, text => sharedStrings?.IndexOf(text) ?? -1, date => ExcelDateSystemConverter.ToSerial(date, dateSystem));
-                byte[] merged;
-                int mergedLength;
+                string? mergeReason = null;
                 using (OfficePooledBytes worksheet = editable.ReadPart(entry.PartName, serializeParsedXml: true)) {
-                    byte[]? result = ExcelDeferredWorksheetWriter.TryMerge(worksheet.Array, worksheet.Length, cells,
-                        (baseStyle, operation) => styles?.Apply(baseStyle, operation), out mergedLength,
-                        out int addedSharedReferences, out int removedSharedReferences, out string? mergeReason);
-                    if (result == null) return Decline(entry.Name + ": " + mergeReason);
-                    merged = result;
-                    changedBytes += mergedLength;
+                    byte[] source = worksheet.Array;
+                    int sourceLength = worksheet.Length;
+                    int addedSharedReferences = 0, removedSharedReferences = 0;
+                    if (!editable.TryReplacePart(entry.PartName, rest => ExcelDeferredWorksheetWriter.TryMerge(source, sourceLength, cells,
+                        (baseStyle, operation) => styles?.Apply(baseStyle, operation), rest,
+                        out addedSharedReferences, out removedSharedReferences, out mergeReason))) {
+                        return Decline(entry.Name + ": " + mergeReason);
+                    }
+                    changedBytes += sourceLength;
                     addedReferences += addedSharedReferences;
                     removedReferences += removedSharedReferences;
                 }
-                editable.ReplacePart(entry.PartName, merged, mergedLength, pooled: true);
             }
 
             if (addedReferences != 0 || removedReferences != 0) sharedStrings ??= ExcelDeferredSharedStrings.Load(editable, sharedStringsPart);

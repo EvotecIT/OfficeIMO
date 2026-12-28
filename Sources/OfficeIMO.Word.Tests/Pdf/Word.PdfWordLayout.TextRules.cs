@@ -50,6 +50,67 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal("HEADING TAIL HEADING", string.Join(" ", pdf.GetPage(1).GetWords().Select(word => word.Text)));
     }
 
+    // The value of a header field takes the place of the whole result, also of a field in it and of the text after that one.
+    [Theory]
+    [InlineData("STYLEREF 1")]
+    [InlineData("PAGE")]
+    public void SaveAsPdf_HeaderFieldReplacesAStoredResultWithAFieldInIt(string field) {
+        string result = "OLD</w:t></w:r>" + FieldRuns("QUOTE INNER", "INNER") + "<w:r><w:t>REST";
+        using PdfPigDocument pdf = Render("<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>1</w:t></w:r></w:p>",
+            "<w:p>" + FieldRuns(field, result) + "<w:r><w:t xml:space=\"preserve\"> END</w:t></w:r></w:p>");
+        Assert.Equal(new[] { "1", "END", "1" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
+    // A header field shows the current number of a page reference in its heading, as the heading does.
+    [Fact]
+    public void SaveAsPdf_HeaderFieldShowsTheCurrentPageReferenceOfAHeading() {
+        using PdfPigDocument pdf = Render("<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t xml:space=\"preserve\">SEE </w:t></w:r>" + FieldRuns("PAGEREF target", "9") + "</w:p>" +
+            "<w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/><w:r><w:t>TEXT</w:t></w:r></w:p>",
+            "<w:p>" + FieldRuns("STYLEREF 1", "STORED") + "</w:p>");
+        Assert.Equal("SEE 2 SEE 2", string.Join(" ", pdf.GetPage(1).GetWords().Select(word => word.Text)));
+    }
+
+    // Word keeps the stored result of a heading or page reference that a tracked change deleted, and brings an inserted one up to date.
+    [Theory]
+    [InlineData("del", "delInstrText", "delText", "OLD SEE 9 TEXT")]
+    [InlineData("moveFrom", "instrText", "t", "OLD SEE 9 TEXT")]
+    [InlineData("ins", "instrText", "t", "TEXT SEE 1 TEXT")]
+    public void SaveAsPdf_DeletedReferenceKeepsItsStoredResult(string change, string code, string text, string expected) {
+        string Tracked(string field) => "<w:" + change + " w:id=\"7\" w:author=\"A\" w:date=\"2024-01-01T00:00:00Z\">" +
+            field.Replace("w:instrText", "w:" + code).Replace("<w:t>", "<w:" + text + ">").Replace("</w:t>", "</w:" + text + ">") + "</w:" + change + ">";
+        using WordDocument document = Load("<w:p><w:r><w:t xml:space=\"preserve\">SEE </w:t></w:r>" + Tracked(FieldRuns("PAGEREF target", "9")) + "</w:p>" +
+            "<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/><w:r><w:t>TEXT</w:t></w:r></w:p>",
+            "<w:p>" + Tracked(FieldRuns("STYLEREF 1", "OLD")) + "</w:p>");
+        using PdfPigDocument pdf = Export(document, markup: WordPdfMarkupView.Inline);
+        Assert.Equal(expected, string.Join(" ", pdf.GetPage(1).GetWords().Select(word => word.Text)));
+    }
+
+    // A heading that starts with a form field, or holds nothing else, counts for the pages from its own on.
+    [Theory]
+    [InlineData("FORMCHECKBOX", "<w:checkBox><w:sizeAuto/><w:default w:val=\"1\"/></w:checkBox>", "END")]
+    [InlineData("FORMCHECKBOX", "<w:checkBox><w:sizeAuto/><w:default w:val=\"1\"/></w:checkBox>", "")]
+    [InlineData("FORMDROPDOWN", "<w:ddList><w:listEntry w:val=\"FIRST\"/></w:ddList>", "")]
+    public void SaveAsPdf_HeaderFieldShowsAHeadingThatStartsWithAFormField(string code, string state, string text) {
+        string heading = "<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/><w:pageBreakBefore/></w:pPr>" + FormField(code, state, "") + "<w:r><w:t>" + text + "</w:t></w:r></w:p>";
+        foreach (string body in new[] { heading, Table(200D, Row(Cell(200D, heading.Replace("<w:pageBreakBefore/>", "")))) }) {
+            using PdfPigDocument pdf = Render("<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>EARLIER</w:t></w:r></w:p>" + Line("<w:pageBreakBefore/>", "TEXT") + body + Line("<w:pageBreakBefore/>", "LAST"),
+                "<w:p>" + FieldRuns("STYLEREF 1", "STORED") + "<w:r><w:t>;</w:t></w:r></w:p>");
+            Assert.Equal(text + ";", pdf.GetPages().Last().GetWords().First().Text);
+        }
+    }
+
+    // A shape beside the last line of a header stands where it does without the field, whose stored text is shorter than the heading.
+    [Fact]
+    public void SaveAsPdf_LineRelativeShapeInAHeaderCountsTheTextThatAFieldShows() {
+        string heading = string.Join(" ", Enumerable.Repeat("HEADING", 20));
+        double Top(string text) {
+            using PdfPigDocument pdf = Render("<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>" + heading + "</w:t></w:r></w:p>",
+                "<w:p>" + text + "<w:r>" + LineRelativeRectangle() + "</w:r></w:p>");
+            return RedPath(pdf).GetBoundingRectangle()!.Value.Top;
+        }
+        Assert.Equal(Top("<w:r><w:t>" + heading + "</w:t></w:r>"), Top(FieldRuns("STYLEREF 1", "X")), 1);
+    }
+
     // What stands beside a page or heading field in a header is drawn as in a paragraph without such a field.
     [Theory]
     [InlineData("form", "SECOND")]
@@ -120,6 +181,36 @@ public sealed partial class WordPdfWordLayoutTests {
                 (page == 12 ? "<w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/>" : "") + "<w:r><w:t>TEXT</w:t></w:r></w:p>")));
         Assert.Equal(12, pdf.NumberOfPages);
         Assert.Equal(new[] { "SEE", expected, "END", "SEE", expected, "END" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
+    // The number takes the place of the whole result, whatever that holds and however it is stored. A text box has fields of its own.
+    [Theory]
+    [InlineData("", "<w:r><w:rPr><w:b/></w:rPr><w:t>1</w:t></w:r><w:r><w:t>9</w:t></w:r>")]
+    [InlineData("", "<w:r><w:t>1</w:t><w:noBreakHyphen/><w:t>9</w:t></w:r>")]
+    [InlineData("", "<w:r><w:t>1</w:t></w:r><w:fldSimple w:instr=\"PAGEREF target\"><w:r><w:t>9</w:t></w:r></w:fldSimple>")]
+    [InlineData("", "<w:hyperlink w:anchor=\"target\"><w:r><w:t>9</w:t></w:r></w:hyperlink>")]
+    [InlineData("", "<w:r><mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:zz=\"urn:unknown\"><mc:Choice Requires=\"zz\"><w:t>8</w:t></mc:Choice><mc:Fallback><w:t>1</w:t><w:t>9</w:t></mc:Fallback></mc:AlternateContent></w:r>")]
+    [InlineData("<w:r><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" type=\"#_x0000_t202\" style=\"position:absolute;margin-left:200pt;margin-top:0;width:80pt;height:30pt;z-index:1\"><v:textbox><w:txbxContent>" +
+        "<w:p><w:r><w:t>BOX</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r>", "<w:r><w:t>9</w:t></w:r>")]
+    public void SaveAsPdf_PageReferenceReplacesItsWholeResult(string code, string result) {
+        static string Mark(string type) => "<w:r><w:fldChar w:fldCharType=\"" + type + "\"/></w:r>";
+        foreach (string field in new[] {
+            Mark("begin") + code + "<w:r><w:instrText xml:space=\"preserve\"> PAGEREF target </w:instrText></w:r>" + Mark("separate") + result + Mark("end"),
+            "<w:fldSimple w:instr=\"PAGEREF target\">" + result + "</w:fldSimple>"
+        }) {
+            using PdfPigDocument pdf = Render("<w:p><w:r><w:t xml:space=\"preserve\">SEE </w:t></w:r>" + field + "<w:r><w:t xml:space=\"preserve\"> END</w:t></w:r></w:p>" +
+                "<w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/><w:r><w:t>TEXT</w:t></w:r></w:p>");
+            Assert.Equal(new[] { "SEE", "2", "END" }, pdf.GetPage(1).GetWords().Select(word => word.Text).Where(word => word != "BOX"));
+        }
+    }
+
+    // Of alternatives around runs or a field only the selected one is drawn.
+    [Fact]
+    public void SaveAsPdf_AlternativeAroundRunsIsDrawn() {
+        string paragraph = "<w:p><w:r><w:t xml:space=\"preserve\">A </w:t></w:r><mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:zz=\"urn:unknown\"><mc:Choice Requires=\"zz\"><w:r><w:t>OTHER</w:t></w:r></mc:Choice>" +
+            "<mc:Fallback><w:r><w:t xml:space=\"preserve\">DRAWN </w:t></w:r>" + FieldRuns("PAGE", "9") + "</mc:Fallback></mc:AlternateContent><w:r><w:t xml:space=\"preserve\"> E</w:t></w:r></w:p>";
+        using PdfPigDocument pdf = Render(paragraph.Replace(" PAGE ", " QUOTE 9 ") + Table(200D, Row(Cell(200D, paragraph.Replace(" PAGE ", " QUOTE 9 ")))) + "<w:p/>", paragraph);
+        Assert.Equal("A DRAWN 1 E A DRAWN 9 E A DRAWN 9 E", string.Join(" ", pdf.GetPage(1).GetWords().Select(word => word.Text)));
     }
 
     // A page reference in a tracked change shows the page of its bookmark too. A deleted one, or one that was moved away, keeps the number it had.

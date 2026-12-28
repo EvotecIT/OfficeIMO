@@ -35,7 +35,7 @@ internal static partial class PowerPointSlideImageRenderer {
     private static void AddSlide(PowerPointSlide slide, OfficeDrawing drawing, PowerPointImageExportOptions options,
         List<OfficeDiagnostic> diagnostics, PowerPointEmbeddedImageReadBudget imageBudget, CancellationToken token) {
         if (options.Includes(PowerPointSlideImageContent.Background)) {
-            AddResolvedBackground(slide, drawing, diagnostics, imageBudget);
+            AddResolvedBackground(slide, drawing, diagnostics, imageBudget, token);
         }
 
         if ((options.Content & PowerPointSlideImageContent.Shapes) != 0) {

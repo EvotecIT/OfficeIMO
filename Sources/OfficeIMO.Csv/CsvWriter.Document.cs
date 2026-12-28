@@ -30,7 +30,8 @@ internal static partial class CsvWriter
         WriteHeader(writer, document, options, delimiter, delimiterText, quoteFields);
 
         long rows = 0;
-        if (writer is StringWriter textWriter && UsesDefaultRecordText(options, delimiterText, quoteFields))
+        bool defaultText = UsesDefaultRecordText(options, delimiterText, quoteFields);
+        if (writer is StringWriter textWriter && defaultText)
         {
             StringBuilder output = textWriter.GetStringBuilder();
             foreach (var row in document.AsEnumerable())
@@ -40,16 +41,21 @@ internal static partial class CsvWriter
             }
             return rows;
         }
+        var buffer = new StringBuilder();
         foreach (var row in document.AsEnumerable())
         {
             rows++;
-            if (delimiterText.Length == 1)
+            if (defaultText)
             {
-                WriteRecord(writer, row.Values, delimiter, newLine, culture, formulaInjectionPolicy, quoteMode, quoteFields, document.Headers, options.DateTimeFormat, options.ConvertToUtc, options.NullValue);
+                WriteRecordBufferedDefault(writer, buffer, row.Values, delimiter, newLine, culture);
+            }
+            else if (delimiterText.Length == 1)
+            {
+                WriteRecordBuffered(writer, buffer, row.Values, delimiter, newLine, culture, formulaInjectionPolicy, quoteMode, quoteFields, document.Headers, options.DateTimeFormat, options.ConvertToUtc, options.NullValue);
             }
             else
             {
-                WriteRecord(writer, row.Values, delimiterText, newLine, culture, formulaInjectionPolicy, quoteMode, quoteFields, document.Headers, options.DateTimeFormat, options.ConvertToUtc, options.NullValue);
+                WriteRecordBuffered(writer, buffer, row.Values, delimiterText, newLine, culture, formulaInjectionPolicy, quoteMode, quoteFields, document.Headers, options.DateTimeFormat, options.ConvertToUtc, options.NullValue);
             }
         }
         return rows;

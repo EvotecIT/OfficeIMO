@@ -8,8 +8,8 @@ Open work for ODT, ODS, ODP and Draw files. The [OpenDocument guide](../officeim
 - **ODT backgrounds**: Keep tiled pictures behind pages, the backgrounds of sections, and page colors that change within a document.
 - **ODT pages**: Give the pages after the first one their own paper size when a page style hands over to another, follow page styles that alternate over several pages, start endnotes on a page of their own, and move a picture that does not fit to the next page.
 - **ODT lists and tables**: Match list numbering with very high start values, item overrides and levels that restart under a parent list, the width of nested and narrow tables, and the remaining symbol-font bullets.
-- **ODS charts**: Convert stock, bubble and add-in charts, charts that mix series kinds, and charts whose value cells are empty.
-- **ODS cell and header text**: Write dates in the language of the cell, percentages without their sign, the file name in headers, and the text of custom shapes.
+- **ODS number formats**: Write Excel formats with their own part for negative numbers, currency or other text behind the number, optional decimal places and scientific notation to ODS.
+- **ODS charts**: Convert surface, filled radar, Gantt and add-in charts, stock charts combined with volume columns, and charts with dates among their numbers.
 - **Presentations to PDF**: Close the remaining text differences of ODP files, such as titles without a style, line height and list indents. Draw charts from their data instead of their words, text and shape shadows, outlined text, 3-D scenes and media poster frames.
 - **Damaged and unusual files**: Open packages with duplicate parts, a missing media type or template types under a document name when their content is safe to read, and print sheets above the cell limit of the PDF export in parts.
 - **LibreOffice object previews**: Draw the StarView metafiles that older OpenDocument files keep as the picture of an embedded object.

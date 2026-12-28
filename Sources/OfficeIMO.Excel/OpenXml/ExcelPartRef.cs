@@ -261,6 +261,33 @@ namespace OfficeIMO.Excel.OpenXml {
             }
         }
 
+        /// <summary>
+        /// Writes a whole part from its root, keeping carriage returns as character references. The tree writes its own
+        /// UTF-8, so a large part is not parsed again on the way out.
+        /// </summary>
+        internal static void WritePartMarkup(OfficeXmlNode root, Stream destination) {
+            destination.Write(PartDeclaration, 0, PartDeclaration.Length);
+            root.WriteOuterXmlPreservingMarkup(destination);
+        }
+
+        private static readonly byte[] PartDeclaration = Encoding.ASCII.GetBytes("<?xml version=\"1.0\" encoding=\"utf-8\"?>");
+
+        /// <summary>Replaces the part's bytes with the markup of <paramref name="root"/>, which may be the part's own root.</summary>
+        /// <param name="root">The root element to write.</param>
+        /// <param name="expectedLength">About how many bytes the markup takes, so the buffer does not grow step by step.</param>
+        internal void SavePartMarkup(OfficeXmlNode root, long expectedLength) {
+            var markup = new ExcelPartBuffer();
+            try {
+                markup.EnsureCapacity((int)Math.Min(expectedLength, 1 << 30));
+                WritePartMarkup(root, markup);
+                var content = new byte[markup.ContentLength];
+                Buffer.BlockCopy(markup.Buffer, 0, content, 0, content.Length);
+                Feed(content);
+            } finally {
+                markup.Release();
+            }
+        }
+
         /// <summary>Writes the root's child elements in order through <paramref name="writeElement"/>.</summary>
         internal static void WriteMaterializedChildren(OfficeXmlNode root, XmlWriter writer, Action<OfficeXmlNode> writeElement) {
             foreach (OfficeXmlNode child in root.Children()) writeElement(child);
@@ -686,7 +713,8 @@ namespace OfficeIMO.Excel.OpenXml {
         internal T? ReadPivotXml<T>(bool cacheLoad = true) where T : PivotXml.Element, new() =>
             _part == null ? null : ExcelPivotParts.Read<T>(this, cacheLoad);
 
-        internal void WritePivotXml(PivotXml.Element root) => ExcelPivotParts.WritePivotXml(this, root);
+        /// <summary>Writes a pivot part; <paramref name="content"/> holds the same markup when it was already written to check it.</summary>
+        internal void WritePivotXml(PivotXml.Element root, byte[]? content = null) => ExcelPivotParts.WritePivotXml(this, root, content);
 
         internal Stream OpenPivotRecordsForWrite() {
             ExcelPivotParts.ClearPivotXml(this);

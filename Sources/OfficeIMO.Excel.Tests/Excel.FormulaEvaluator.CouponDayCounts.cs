@@ -49,10 +49,9 @@ public partial class Excel {
         using var recalculated = SpreadsheetDocument.Open(output, false);
         const string sheet = "Basis 1";
         var expected = ReadCouponOracleCells(native, sheet).Values
-            .Where(cell => cell.CellFormula is { Text: string formula }
-                && (formula.StartsWith("COUPDAYBS(", StringComparison.Ordinal) || formula.StartsWith("COUPDAYSNC(", StringComparison.Ordinal)))
+            .Where(cell => cell.CellFormula?.Text.StartsWith("COUPDAY", StringComparison.Ordinal) == true)
             .ToArray();
-        Assert.Equal(8242, expected.Length);
+        Assert.Equal(12363, expected.Length);
         var actual = ReadCouponOracleCells(recalculated, sheet);
         foreach (Cell oracle in expected)
             AssertCouponDayCount(oracle, actual, $"{sheet}!{oracle.CellReference!.Value} ({epoch})");

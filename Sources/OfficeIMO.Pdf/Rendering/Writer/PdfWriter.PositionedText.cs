@@ -32,7 +32,8 @@ internal static partial class PdfWriter {
 
     /// <summary>
     /// Widens each character of a bold run by one unit of its font when that font has no bold face and its square has no more than 256
-    /// units. Characters that the font lacks are drawn by another one and keep their width. Null when nothing changes.
+    /// units. Characters that the font lacks are drawn by another one, together with the marks on them, and keep their width. Null when
+    /// nothing changes.
     /// </summary>
     internal static IReadOnlyList<PdfTextRun>? WidenSyntheticBold(PdfTextRun run, PdfCreateOptions options) {
         PdfStandardFont font = ResolveFontForRun(run, ChooseNormal(options.DefaultFont));
@@ -47,18 +48,15 @@ internal static partial class PdfWriter {
         var parts = new List<PdfTextRun>();
         string text = run.Text;
         for (int start = 0, end; start < text.Length; start = end) {
-            bool drawn = IsDrawn(start, out end);
-            while (end < text.Length && IsDrawn(end, out int next) == drawn) end = next;
+            bool drawn = IsDrawn(start, out int length);
+            for (end = start + length; end < text.Length && IsDrawn(end, out length) == drawn; end += length) { }
             PdfTextRun part = start == 0 && end == text.Length ? run : run.WithText(text.Substring(start, end - start))
                 .WithLayoutAnchor(PdfTextRun.KeepLayoutAnchorEdges(run.LayoutAnchor, start == 0, end == text.Length));
             parts.Add(drawn ? part.WithCharacterSpacing(spacing) : part);
         }
         return parts;
 
-        bool IsDrawn(int index, out int next) {
-            next = index + (char.IsHighSurrogate(text[index]) && index + 1 < text.Length && char.IsLowSurrogate(text[index + 1]) ? 2 : 1);
-            return program.TryGetGlyphId(next - index == 2 ? char.ConvertToUtf32(text[index], text[index + 1]) : text[index], out int glyph) && glyph != 0;
-        }
+        bool IsDrawn(int index, out int length) => TryGetSelectedFontCoveredFallbackTextLength(text, index, run, font, options, out length);
     }
 
     private static List<PdfTextRun>? GetPositionedTextMeasurementRuns(PdfTextRun run, PdfCreateOptions options) {

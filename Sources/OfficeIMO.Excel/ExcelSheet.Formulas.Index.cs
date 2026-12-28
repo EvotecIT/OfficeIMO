@@ -20,12 +20,14 @@ namespace OfficeIMO.Excel {
             int? currentRow = _formulaEvaluationCellReference != null
                 && TryParseCellReference(_formulaEvaluationCellReference, out int evaluationRow, out _) ? evaluationRow : null;
             if (TryResolveIndexRange(args, currentRow, out ExcelSheet sheet, out int r1, out int c1,
-                out int r2, out int c2, out FormulaArgumentValue areaError)) {
-                if (areaError.IsError) selected = LookupScalarSource(areaError);
+                out int r2, out int c2, out FormulaArgumentValue rangeError)) {
+                if (rangeError.IsError) selected = LookupScalarSource(rangeError);
                 else if (!TryCreateReferenceSource(sheet, r1, c1, r2, c2, out selected)) return false;
                 return true;
             }
-            if (tokens.Count == 4) return false;
+            int area = 1;
+            FormulaArgumentValue areaError = default;
+            if (tokens.Count == 4 && tokens[3].Length > 0 && !TryGetLookupPositionArgument(tokens[3], out area, out areaError)) return false;
             int budget = MaxResolvedFormulaRangeCells;
             FormulaLookupSource input;
             // INDEX takes an array of its own first argument: INDEX((A1:A3="x")*(B1:B3=1),0,1) gives every element.
@@ -34,6 +36,9 @@ namespace OfficeIMO.Excel {
             if (!TrySelectIndexBounds(tokens, input.Rows, input.Columns, out int row, out int column,
                     out int rows, out int columns, out FormulaArgumentValue error)) return false;
             if (input.Error.IsError) error = input.Error;
+            else if (areaError.IsError) error = areaError;
+            // An array is a single area.
+            else if (area != 1) error = FormulaArgumentValue.Error(area < 1 ? "#VALUE!" : "#REF!");
             selected = error.IsError ? LookupScalarSource(error) : input.Slice(row, column, rows, columns);
             return true;
         }
@@ -73,8 +78,10 @@ namespace OfficeIMO.Excel {
                 else if (!error.IsError && ambiguous) error = FormulaArgumentValue.Error("#REF!");
                 if (error.IsError) { results[index] = error; continue; }
                 if (height != 1 || width != 1) {
-                    // One position selects its whole row or column. In a list each would have to fit one element.
-                    return rows == 1 && columns == 1 && TryMaterializeLookupArray(input.Slice(row, column, height, width), out array);
+                    // One position selects its whole row or column. In a list each gives one element: of an array it is the
+                    // first of the row or column, while no workbook calculated by Excel shows which one it is for cells.
+                    if (rows == 1 && columns == 1) return TryMaterializeLookupArray(input.Slice(row, column, height, width), out array);
+                    if (input.IsReference) return false;
                 }
                 results[index] = input.At(row, column);
                 if (results[index].IsUnresolvedFormula) return false;

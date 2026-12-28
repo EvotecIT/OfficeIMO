@@ -151,7 +151,6 @@ namespace OfficeIMO.Excel {
 
             // Prepared buffers for parallel scenario
             var prepared = new (int Row, int Col, string Val, ExcelCellValueType Type)[list.Count];
-            var ssPlanner = new SharedStringPlanner();
 
             ExecuteWithPolicy(
                 opName: "CellValues",
@@ -181,7 +180,7 @@ namespace OfficeIMO.Excel {
                         prepared[i] = (r, c, val, type);
                     }
 
-                    ssPlanner.ApplyAndFixup(prepared, _excelDocument);
+                    _excelDocument.ReplaceTextsWithSharedStringIndexes(prepared);
                     ApplyPreparedCells(prepared, list, preserveMissingValues);
                 },
                 computeParallel: () => {
@@ -198,7 +197,7 @@ namespace OfficeIMO.Excel {
                 applySequential: () => {
                     // Apply phase - first fix shared strings, then write all values to DOM
                     MaterializeConcurrentPendingDirectCellValues(ct);
-                    ssPlanner.ApplyAndFixup(prepared, _excelDocument);
+                    _excelDocument.ReplaceTextsWithSharedStringIndexes(prepared);
                     ApplyPreparedCells(prepared, list, preserveMissingValues);
                 },
                 ct: ct
@@ -209,10 +208,10 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// Compute-only coercion for parallel scenarios. Does not mutate DOM.
-        /// Uses <see cref="SharedStringPlanner"/> for string values.
+        /// Uses <see cref="Utilities.ExcelSanitizer.SanitizeString"/> for string values.
         /// </summary>
         private (string cellValue, ExcelCellValueType dataType) CoerceForCellNoDom(object? value) =>
-            CoerceValueHelper.Coerce(value, SharedStringPlanner.Note, _excelDocument.EffectiveDateTimeOffsetWriteStrategy, _excelDocument.DateSystem);
+            CoerceValueHelper.Coerce(value, static text => Utilities.ExcelSanitizer.SanitizeString(text), _excelDocument.EffectiveDateTimeOffsetWriteStrategy, _excelDocument.DateSystem);
 
     }
 }

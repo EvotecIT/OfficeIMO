@@ -22,18 +22,20 @@ internal static partial class TableDetector {
         PdfStableSort.Sort(lines, static (first, second) => second.Y.CompareTo(first.Y));
         lines = JoinRowParts(lines);
 
+        // Most pages are prose without such a table, so lines are cut into words only when a line with digits may start one.
+        // The cell limit counts words, which are never more than the characters.
         var rows = new NumberLine[lines.Count];
-        int cells = 0;
-        bool hasValueLine = false;
+        long characters = 0;
+        int cells = 0, counted = 0;
         for (int index = 0; index < lines.Count; index++) {
             cancellationCheck?.Invoke();
             consumeWork?.Invoke(lines[index].Spans.Count);
             rows[index] = new NumberLine(lines[index]);
-            cells += rows[index].Pieces.Count;
+            characters += rows[index].MaximumPieceCount;
+            if (characters <= MaximumPositionedRecoveryCells) continue;
+            while (counted <= index) cells += rows[counted++].Pieces.Count;
             if (cells > MaximumPositionedRecoveryCells) return;
-            hasValueLine |= rows[index].StartsTable;
         }
-        if (!hasValueLine) return;
 
         int tableEnd = 0;
         for (int index = 0; index < rows.Length;) {
@@ -233,6 +235,7 @@ internal static partial class TableDetector {
         }
 
         bool TryClaim(NumberLine row, NumberPiece piece) {
+            if (claimed.Count == 0) return false;
             consumeWork?.Invoke(claimed.Count);
             if (!claimed.Exists(span => span.X < piece.To && span.X + Math.Max(0D, span.Advance) > piece.From)) return false;
             AddRuns(row, piece.From, piece.To);
@@ -390,33 +393,48 @@ internal static partial class TableDetector {
 
     /// <summary>One line cut into its words, with the longest unbroken sequence of values among them.</summary>
     private sealed class NumberLine {
+        private readonly bool _mayHoldDigits;
+        private List<NumberPiece>? _pieces;
+        private double _fontSize;
+        private int _firstValue;
+        private int _valueCount;
+        private bool _hasOnlyMarks;
+
         internal NumberLine(TextLayoutEngine.TextLine line) {
             Line = line;
-            PdfTextSpan[] spans = line.VisibleSpansByX;
-            FontSize = spans.Length == 0 ? 0D : spans.Max(static span => span.FontSize);
-            if (line.ReadingDirection == PdfReadingDirection.RightToLeft) {
-                Pieces = new List<NumberPiece>();
-                return;
+            for (int span = 0; span < line.Spans.Count; span++) {
+                string text = line.Spans[span].Text;
+                MaximumPieceCount += Math.Max(1, text.Length);
+                // Digits outside the basic plane take two characters.
+                for (int index = 0; index < text.Length && !_mayHoldDigits; index++)
+                    _mayHoldDigits = char.IsDigit(text[index]) || char.IsSurrogate(text[index]);
             }
-            Pieces = JoinPieces(CutSpans(spans), FontSize);
+        }
+
+        private List<NumberPiece> Cut() {
+            PdfTextSpan[] spans = Line.VisibleSpansByX;
+            _fontSize = spans.Length == 0 ? 0D : spans.Max(static span => span.FontSize);
+            if (Line.ReadingDirection == PdfReadingDirection.RightToLeft) return _pieces = new List<NumberPiece>();
+            List<NumberPiece> pieces = _pieces = JoinPieces(CutSpans(spans), _fontSize);
             int first = 0;
-            for (int index = 0; index <= Pieces.Count; index++) {
-                if (index < Pieces.Count && (IsNumberValue(Pieces[index].Text) || index > first && IsEmptyMark(index))) continue;
-                if (index - first > ValueCount) {
-                    FirstValue = first;
-                    ValueCount = index - first;
+            for (int index = 0; index <= pieces.Count; index++) {
+                if (index < pieces.Count && (IsNumberValue(pieces[index].Text) || index > first && IsEmptyMark(index))) continue;
+                if (index - first > _valueCount) {
+                    _firstValue = first;
+                    _valueCount = index - first;
                 }
                 first = index + 1;
             }
             // Signs and dashes alone say nothing about numbers, and a number set close to the label belongs to it.
             bool hasDigits = false;
-            for (int index = FirstValue; index < FirstValue + ValueCount; index++) hasDigits |= PdfUnicodeScalarAnalysis.ContainsDecimalDigit(Pieces[index].Text);
-            if (!hasDigits) HasOnlyMarks = ValueCount > 0;
-            else if (ValueCount > 0 && FirstValue > 0 && !IsDotLeader(Pieces[FirstValue - 1].Text) &&
-                Pieces[FirstValue].From - Pieces[FirstValue - 1].To < FontSize * 0.5D) {
-                FirstValue++;
-                ValueCount--;
+            for (int index = _firstValue; index < _firstValue + _valueCount; index++) hasDigits |= PdfUnicodeScalarAnalysis.ContainsDecimalDigit(pieces[index].Text);
+            if (!hasDigits) _hasOnlyMarks = _valueCount > 0;
+            else if (_valueCount > 0 && _firstValue > 0 && !IsDotLeader(pieces[_firstValue - 1].Text) &&
+                pieces[_firstValue].From - pieces[_firstValue - 1].To < _fontSize * 0.5D) {
+                _firstValue++;
+                _valueCount--;
             }
+            return pieces;
         }
 
         // Dots between two numbers stand for a value that is not there; after a label they lead to the first number.
@@ -424,19 +442,20 @@ internal static partial class TableDetector {
             (index + 1 == Pieces.Count || IsNumberValue(Pieces[index + 1].Text) || IsDotLeader(Pieces[index + 1].Text));
 
         internal TextLayoutEngine.TextLine Line { get; }
-        internal double FontSize { get; }
-        internal List<NumberPiece> Pieces { get; }
-        internal int FirstValue { get; private set; }
-        internal int ValueCount { get; private set; }
+        internal int MaximumPieceCount { get; }
+        internal List<NumberPiece> Pieces => _pieces ?? Cut();
+        internal double FontSize { get { if (_pieces is null) Cut(); return _fontSize; } }
+        internal int FirstValue { get { if (_pieces is null) Cut(); return _firstValue; } }
+        internal int ValueCount { get { if (_pieces is null) Cut(); return _valueCount; } }
 
         /// <summary>Whether the values are all dashes, "N/A" and the like, which only mean something in columns of numbers.</summary>
-        internal bool HasOnlyMarks { get; }
-        internal bool StartsTable => ValueCount >= MinimumNumberColumns && !HasOnlyMarks;
+        internal bool HasOnlyMarks { get { if (_pieces is null) Cut(); return _hasOnlyMarks; } }
+        internal bool StartsTable => _mayHoldDigits && ValueCount >= MinimumNumberColumns && !HasOnlyMarks;
 
         internal void SkipValuesBefore(double x) {
-            while (ValueCount > 0 && Pieces[FirstValue].To <= x) {
-                FirstValue++;
-                ValueCount--;
+            while (ValueCount > 0 && Pieces[_firstValue].To <= x) {
+                _firstValue++;
+                _valueCount--;
             }
         }
 

@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO Studio"],
+  "description": "On iPhone and iPad, **Edit as PDF** opens the converted PDF instead of returning to the preview, and the start screen shows recent files again after a document closes.",
+  "pr": 5036
+}

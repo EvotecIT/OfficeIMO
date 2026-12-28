@@ -28,6 +28,7 @@ public partial class PdfDocumentReadResultTests {
                 CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .Image(CreateMinimalRgbPng(), 18, 18)
+            .Paragraph(p => p.AddText("Text after the picture."))
             .ToBytes();
 
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(pdf, new PdfTextLayoutOptions {
@@ -44,6 +45,11 @@ public partial class PdfDocumentReadResultTests {
         Assert.Contains("| --- | --- | ---: |", markdown, StringComparison.Ordinal);
         Assert.Contains("| A-100 | Alpha | 2 |", markdown, StringComparison.Ordinal);
         Assert.Contains("](data:image/png;base64,", markdown, StringComparison.Ordinal);
+        string picture = markdown.Substring(markdown.IndexOf("base64,", StringComparison.Ordinal) + "base64,".Length);
+        int pictureEnd = picture.IndexOf(')');
+        Assert.True(OfficeImageReader.TryIdentify(new MemoryStream(Convert.FromBase64String(picture.Substring(0, pictureEnd))), null, out OfficeImageInfo pictureInfo));
+        Assert.Equal(OfficeImageFormat.Png, pictureInfo.Format);
+        Assert.Contains("Text after the picture.", picture.Substring(pictureEnd), StringComparison.Ordinal);
         Assert.DoesNotContain("[Image:", markdown, StringComparison.Ordinal);
         AssertContainsInOrder(normalizedMarkdown,
             "#LogicalHeading",

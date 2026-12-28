@@ -173,7 +173,7 @@ public class PdfOpenTypeDefaultLigatureTests {
         var run = font.ShapeText(text, PdfTextShapingOptions.ForRendering("Test", PdfTextShapingMode.OpenTypeLigatures));
         Assert.Equal(3, Assert.Single(run.Glyphs).GlyphId);
         Assert.Equal(text, run.Glyphs[0].UnicodeText);
-        byte[] unsupported = ManagedTextShapingTestAssets.CreateFontWithRequiredLigature("ccmp", first, 'A', 4);
+        byte[] unsupported = ManagedTextShapingTestAssets.CreateFontWithRequiredLigature("ccmp", first, 'A', 2);
         var report = new PdfConversionReport();
         PdfDocument.Create(new PdfCreateOptions().ReportDiagnosticsTo(report).EmbedStandardFont(PdfStandardFont.Helvetica, unsupported, "Test"))
             .Paragraph(p => p.AddText(text)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
@@ -381,8 +381,8 @@ public class PdfOpenTypeDefaultLigatureTests {
     [InlineData("ccmp", 'A', 'B')]
     [InlineData("liga", 's', 't')]
     public void UnsupportedSelectedFeaturesWarnWithoutPresentationSequence(string tag, char first, char second) {
-        byte[] data = tag == "ccmp" ? ManagedTextShapingTestAssets.CreateFontWithRequiredLigature(tag, first, second, 4)
-            : ManagedTextShapingTestAssets.CreateFontWithLigature(first, second, scriptTag: "latn", lookupFlags: 4);
+        byte[] data = tag == "ccmp" ? ManagedTextShapingTestAssets.CreateFontWithRequiredLigature(tag, first, second, 2)
+            : ManagedTextShapingTestAssets.CreateFontWithLigature(first, second, scriptTag: "latn", subtableFormat: 2);
         var report = new PdfConversionReport();
         PdfDocument.Create(new PdfCreateOptions().ReportDiagnosticsTo(report).EmbedStandardFont(PdfStandardFont.Helvetica, data, "Test"))
             .Paragraph(p => p.AddText(new string(new[] { first, second }))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
@@ -391,8 +391,8 @@ public class PdfOpenTypeDefaultLigatureTests {
 
     [Fact]
     public void UnsupportedLookupOutsideTheRunsGlyphsReportsNoLoss() {
-        // The declined IgnoreLigatures ligature starts only on 's'; a run of 't' cannot reach it.
-        byte[] data = ManagedTextShapingTestAssets.CreateFontWithLigature('s', 't', scriptTag: "latn", lookupFlags: 4);
+        // The declined ligature starts only on 's'; a run of 't' cannot reach it.
+        byte[] data = ManagedTextShapingTestAssets.CreateFontWithLigature('s', 't', scriptTag: "latn", subtableFormat: 2);
         var report = new PdfConversionReport();
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions().ReportDiagnosticsTo(report).EmbedStandardFont(PdfStandardFont.Helvetica, data, "Test"))
             .Paragraph(p => p.AddText("tt")).ToBytes();
@@ -461,14 +461,15 @@ public class PdfOpenTypeDefaultLigatureTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ContextualExpansionRequiresStableInputSlots(bool expansionLast) {
+    public void ContextRecordsCountGlyphsThatEarlierRecordsInserted(bool expansionLast) {
         byte[] data = ManagedTextShapingTestAssets.CreateFontWithContextualExpansion(expansionLast);
         var request = new OfficeTextShapingRequest("AB", "Test", data, false, 1000,
             direction: OfficeTextDirection.LeftToRight, language: "en",
             featureSettings: OfficeTextFeatureSettings.Default.With("calt", 1));
         var result = OfficeManagedTextShapingProvider.Instance.ShapeText(request);
         Assert.NotNull(result);
-        Assert.Equal(new[] { 3, 4, 3 }, result!.Glyphs.Select(glyph => glyph.GlyphId));
+        // After A has become two glyphs, the record for the second place finds the inserted one, which it leaves alone.
+        Assert.Equal(new[] { 3, 4, expansionLast ? 3 : 2 }, result!.Glyphs.Select(glyph => glyph.GlyphId));
         Assert.Equal(new[] { 0, 0, 1 }, result.Glyphs.Select(glyph => glyph.TextIndex));
         Assert.Equal(new[] { "A", "", "B" }, result.Glyphs.Select(glyph => glyph.UnicodeText));
     }
@@ -622,8 +623,8 @@ public class PdfOpenTypeDefaultLigatureTests {
     [Fact]
     public void OptionalWarningCannotMaskRequiredShapingLossInAnotherFont() {
         var fonts = new PdfEmbeddedFontFallbackSet(new[] {
-            new PdfEmbeddedFontFallbackCandidate("Optional", ManagedTextShapingTestAssets.CreateFontWithLigature('f', 'i', scriptTag: "latn", lookupFlags: 4)),
-            new PdfEmbeddedFontFallbackCandidate("Required", ManagedTextShapingTestAssets.CreateFontWithRequiredLigature("ccmp", 'a', 'b', 4))
+            new PdfEmbeddedFontFallbackCandidate("Optional", ManagedTextShapingTestAssets.CreateFontWithLigature('f', 'i', scriptTag: "latn", subtableFormat: 2)),
+            new PdfEmbeddedFontFallbackCandidate("Required", ManagedTextShapingTestAssets.CreateFontWithRequiredLigature("ccmp", 'a', 'b', 2))
         }, new[] { PdfStandardFont.Helvetica, PdfStandardFont.TimesRoman });
         var report = new PdfConversionReport();
         Assert.True(fonts.TryPlanTextRuns("fiab", out _, report: report));
@@ -660,8 +661,8 @@ public class PdfOpenTypeDefaultLigatureTests {
     [InlineData("rlig")]
     public void DeclinedRequiredFeaturesStillBlockStrictSave(string tag) {
         byte[] data = tag == "rlig"
-            ? ManagedTextShapingTestAssets.CreateFontWithLigature('f', 'i', tag, "latn", lookupFlags: 4)
-            : ManagedTextShapingTestAssets.CreateFontWithRequiredLigature(tag, flags: 4);
+            ? ManagedTextShapingTestAssets.CreateFontWithLigature('f', 'i', tag, "latn", subtableFormat: 2)
+            : ManagedTextShapingTestAssets.CreateFontWithRequiredLigature(tag, subtableFormat: 2);
         var options = new PdfCreateOptions().EmbedStandardFont(PdfStandardFont.Helvetica, data, "Test");
         using var document = PdfDocument.Create(options).Paragraph(p => p.AddText("fi"));
         var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(
@@ -671,8 +672,8 @@ public class PdfOpenTypeDefaultLigatureTests {
     }
 
     [Fact]
-    public void UnsupportedLookupFlagsPreserveScalarTextAndDiagnostic() {
-        byte[] data = ManagedTextShapingTestAssets.CreateFontWithLigature('f', 'i', scriptTag: "latn", lookupFlags: 4);
+    public void UnsupportedLookupPreservesScalarTextAndDiagnostic() {
+        byte[] data = ManagedTextShapingTestAssets.CreateFontWithLigature('f', 'i', scriptTag: "latn", subtableFormat: 2);
         var run = PdfTrueTypeFontProgram.Parse(data, "Test").ShapeText("fi",
             PdfTextShapingOptions.ForRendering("Test", PdfTextShapingMode.OpenTypeLigatures));
         Assert.Equal(2, run.Glyphs.Count);
@@ -728,7 +729,7 @@ public class PdfOpenTypeDefaultLigatureTests {
     [Fact]
     public void SuccessfulProgramDoesNotSuppressAnotherProgramsFallbackWarning() {
         byte[] supported = ManagedTextShapingTestAssets.CreateFontWithLigature('f', 'i', scriptTag: "latn");
-        byte[] unsupported = ManagedTextShapingTestAssets.CreateFontWithLigature('f', 'i', scriptTag: "latn", lookupFlags: 4);
+        byte[] unsupported = ManagedTextShapingTestAssets.CreateFontWithLigature('f', 'i', scriptTag: "latn", subtableFormat: 2);
         var report = new PdfConversionReport();
         var options = new PdfCreateOptions().ReportDiagnosticsTo(report)
             .EmbedStandardFont(PdfStandardFont.Helvetica, supported, "SharedName")
@@ -770,7 +771,7 @@ public class PdfOpenTypeDefaultLigatureTests {
 
     [Fact]
     public void EnabledUnsupportedDiscretionaryLigaturesHaveFallbackDiagnostic() {
-        byte[] data = ManagedTextShapingTestAssets.CreateFontWithLigature('f', 'i', featureTag: "dlig", scriptTag: "latn", lookupFlags: 4);
+        byte[] data = ManagedTextShapingTestAssets.CreateFontWithLigature('f', 'i', featureTag: "dlig", scriptTag: "latn", subtableFormat: 2);
         var font = PdfTrueTypeFontProgram.Parse(data, "Test");
         Assert.Contains(PdfTextDiagnostics.AnalyzeAdvancedTextLayout("fi", font, featureSettings: OfficeTextFeatureSettings.Default.With("dlig", 1)),
             diagnostic => diagnostic.Code == "unsupported-font-ligature-substitution");
@@ -782,7 +783,7 @@ public class PdfOpenTypeDefaultLigatureTests {
     [InlineData(1, false)]
     [InlineData(1, true)]
     public void RunLayoutDiagnosticsHonorEachRunsOptionalFeatures(int enabled, bool configuredRunFirst) {
-        byte[] data = ManagedTextShapingTestAssets.CreateFontWithLigature('f', 'i', featureTag: "dlig", scriptTag: "latn", lookupFlags: 4);
+        byte[] data = ManagedTextShapingTestAssets.CreateFontWithLigature('f', 'i', featureTag: "dlig", scriptTag: "latn", subtableFormat: 2);
         var configured = new PdfTextRun("fi").WithFeatureSettings(OfficeTextFeatureSettings.Default.With("dlig", enabled));
         var ordinary = new PdfTextRun("fi");
         var runs = configuredRunFirst ? new[] { configured, ordinary } : new[] { ordinary, configured };
@@ -833,7 +834,7 @@ public class PdfOpenTypeDefaultLigatureTests {
         var font = PdfTrueTypeFontProgram.Parse(data, "Test");
         PdfTextShapingOptions options = PdfTextShapingOptions.ForRendering("Test", PdfTextShapingMode.OpenTypeLigatures);
         Assert.Equal(2, font.ShapeText("A", options).Glyphs.Count);
-        string text = new string('A', 3000);
+        string text = new string('A', 20000);
 
         PdfGlyphRun run = font.ShapeText(text, options);
 

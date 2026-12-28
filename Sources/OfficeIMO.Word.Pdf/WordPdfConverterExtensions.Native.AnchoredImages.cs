@@ -91,7 +91,7 @@ public static partial class WordPdfConverterExtensions {
     /// text takes up line space only in a view that draws revision markup.
     /// </summary>
     private static bool HasNativeLineContentBefore(WordDocument document, OfficeXmlNode drawing) =>
-        EnumerateNativeLineContent(document, drawing).TakeWhile(item => !item.AfterAnchor).Any(item => !item.Element.IsW("softHyphen"));
+        EnumerateNativeAnchorLineContent(document, drawing).TakeWhile(item => !item.AfterAnchor).Any(item => !item.Element.IsW("softHyphen"));
 
     /// <summary>
     /// The paragraph's content that takes up line space, in order: of alternatives the one that is drawn, and of fields the
@@ -132,12 +132,13 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode paragraph = drawing.Ancestor(WordXml.W, "p");
         var projected = new List<(OfficeXmlNode Run, string Text, bool IsField, OfficeXmlNode SourceChild, PdfCore.PdfPageNumberStyle? FieldStyle)>();
         if (NativeRunningContentScope.Value is { } context && paragraph.Exists &&
-            TryBuildNativeHeaderFooterParagraphText(document.ParagraphView(paragraph), out _, out _, projected)) {
+            TryBuildNativeHeaderFooterParagraphText(document.ParagraphView(paragraph), out _, out _, projected, context)) {
             bool after = false;
             foreach (var item in projected) {
                 OfficeXmlNode child = item.SourceChild;
-                if (item.IsField) yield return (child, FormatNativeRunningPageTokens(item.Text, context, item.FieldStyle), after);
-                else if (child.IsW("t") || child.IsW("tab") || child.IsW("ptab") || child.IsW("sym") || child.IsW("noBreakHyphen") || child.IsW("softHyphen"))
+                if (item.IsField || child.IsW("t")) {
+                    if (item.Text.Length > 0) yield return (child, item.Text, after);
+                } else if (child.IsW("tab") || child.IsW("ptab") || child.IsW("sym") || child.IsW("noBreakHyphen") || child.IsW("softHyphen"))
                     yield return (child, item.Text, after);
                 else if (child.IsW("br") || child.IsW("cr")) {
                     if (IsNativeLineBreak(child)) yield return (child, string.Empty, after);

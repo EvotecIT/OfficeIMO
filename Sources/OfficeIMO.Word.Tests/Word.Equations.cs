@@ -302,7 +302,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void TexStructuresBecomeTheirOfficeMathCounterparts() {
             OfficeMathExpression expression = OfficeMathMarkup.FromLatex(
-                @"\binom{n}{k}+\underbrace{a+b}_{n}+\textcolor{red}{x}+\left[\begin{matrix}1&0\\0&1\end{matrix}\right]+\int_0^1 f");
+                @"\binom{n}{k}+\underbrace{a+b}_{n}+\textcolor{red}{x}+\left[\begin{matrix}1&0\\0&1\end{matrix}\right]+\int_0^1 f+\color{red}{\xcancel{x}}+\vphantom{x}+\smash[b]{y}");
             using WordDocument document = WordDocument.Create();
             document.AddEquation(expression);
             string omml = WordMathMarkup.ToOmml(expression);
@@ -353,6 +353,13 @@ namespace OfficeIMO.Tests {
         // The colors of runs and of the signs a structure draws, whoever wrote them.
         [InlineData("<m:r><w:rPr><w:color w:val=\"FF0000\"/></w:rPr><m:t>a+</m:t></m:r><m:r><w:rPr><w:color w:val=\"FF0000\"/></w:rPr><m:t>b</m:t></m:r><m:r><w:rPr><w:color w:val=\"auto\"/></w:rPr><m:t>c</m:t></m:r><m:rad><m:radPr><m:degHide m:val=\"1\"/><m:ctrlPr><w:rPr><w:color w:val=\"0000FF\"/></w:rPr></m:ctrlPr></m:radPr><m:deg/><m:e><m:r><w:rPr><w:color w:val=\"0000FF\"/></w:rPr><m:t>d</m:t></m:r></m:e></m:rad>",
             "\\textcolor[HTML]{FF0000}{a + b} c \\textcolor[HTML]{0000FF}{\\sqrt{d}}", "<mrow mathcolor=\"#FF0000\"><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mi>c</mi><msqrt mathcolor=\"#0000FF\">", "a+bcsqrt(d)", null)]
+        // A frame that is crossed out has one color, and hidden edges leave only the lines.
+        [InlineData("<m:borderBox><m:borderBoxPr><m:strikeBLTR/><m:ctrlPr><w:rPr><w:color w:val=\"0000FF\"/></w:rPr></m:ctrlPr></m:borderBoxPr><m:e><m:r><w:rPr><w:color w:val=\"0000FF\"/></w:rPr><m:t>x</m:t></m:r></m:e></m:borderBox>",
+            "\\textcolor[HTML]{0000FF}{\\cancel{\\boxed{x}}}", "<menclose notation=\"updiagonalstrike\" mathcolor=\"#0000FF\"", "x", null)]
+        [InlineData("<m:borderBox><m:borderBoxPr><m:hideTop/><m:hideBot/><m:hideLeft/><m:hideRight/><m:strikeTLBR/></m:borderBoxPr><m:e><m:r><m:t>x</m:t></m:r></m:e></m:borderBox>",
+            "\\bcancel{x}", "<menclose notation=\"downdiagonalstrike\"", "x", null)]
+        [InlineData("<m:phant><m:phantPr><m:show m:val=\"0\"/><m:zeroWid/><m:zeroDesc/></m:phantPr><m:e><m:r><m:t>x</m:t></m:r></m:e></m:phant><m:phant><m:phantPr><m:zeroAsc/></m:phantPr><m:e><m:r><m:t>y</m:t></m:r></m:e></m:phant>",
+            "\\smash[b]{\\vphantom{x}} \\smash[t]{y}", "<mpadded depth=\"0\"><mpadded width=\"0\"><mphantom><mi>x</mi></mphantom></mpadded></mpadded><mpadded height=\"0\"><mi>y</mi></mpadded>", "y", " EQ y ")]
         // The marker of an equation array divides a run that names the kind of its text, too.
         [InlineData("<m:eqArr><m:e><m:r xmlns:oim=\"https://schemas.evotec.xyz/officeimo/math\" oim:kind=\"Identifier\"><m:t>a&amp;b</m:t></m:r></m:e></m:eqArr>",
             "\\begin{aligned}a&b\\end{aligned}", "<mi>a</mi>", "eqarray(ab)", null)]

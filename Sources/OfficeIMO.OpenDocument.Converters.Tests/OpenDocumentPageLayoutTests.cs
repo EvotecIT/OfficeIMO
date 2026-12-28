@@ -282,7 +282,7 @@ public sealed class OpenDocumentPageLayoutTests {
         var names = new Dictionary<string, XNamespace> {
             ["office"] = OdfNamespaces.Office, ["style"] = OdfNamespaces.Style, ["text"] = OdfNamespaces.Text, ["table"] = OdfNamespaces.Table,
             ["draw"] = OdfNamespaces.Draw, ["fo"] = OdfNamespaces.Fo, ["svg"] = OdfNamespaces.Svg, ["xlink"] = OdfNamespaces.XLink,
-            ["presentation"] = OdfNamespaces.Presentation, ["loext"] = OdfNamespaces.LoExt, ["calcext"] = CalcExt
+            ["presentation"] = OdfNamespaces.Presentation, ["loext"] = OdfNamespaces.LoExt, ["calcext"] = CalcExt, ["number"] = OdfNamespaces.Number
         };
         XElement parsed = XElement.Parse("<x " + string.Join(" ", names.Select(name => $"xmlns:{name.Key}=\"{name.Value}\"")) + ">" + content + "</x>");
         XElement root = document.Package.GetXml(part).Root!;

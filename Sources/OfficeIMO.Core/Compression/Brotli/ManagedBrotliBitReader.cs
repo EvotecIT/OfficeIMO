@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+
 namespace OfficeIMO.Compression;
 
 internal sealed class ManagedBrotliFormatException : IOException {
@@ -36,12 +38,26 @@ internal sealed class ManagedBrotliBitReader {
 
     // Prefix lookups may peek past the final byte. Drop checks the actual code length.
     internal int Peek(int count) {
+        if (_available < count) Load(count);
+        return (int)(_bits & ((1u << count) - 1));
+    }
+
+    private void Load(int count) {
+        if (_end - _start >= sizeof(ulong)) {
+            int bytes = (63 - _available) >> 3;
+            _bits |= BinaryPrimitives.ReadUInt64LittleEndian(new ReadOnlySpan<byte>(_buffer, _start, sizeof(ulong))) << _available;
+            _start += bytes;
+            _available += bytes * 8;
+            _loaded += bytes;
+            // Aligned reads take the bytes that didn't fit from the buffer.
+            _bits &= ulong.MaxValue >> (64 - _available);
+            return;
+        }
         while (_available < count && Refill()) {
             _bits |= (ulong)_buffer[_start++] << _available;
             _available += 8;
             _loaded++;
         }
-        return (int)(_bits & ((1u << count) - 1));
     }
 
     internal void Drop(int count) {

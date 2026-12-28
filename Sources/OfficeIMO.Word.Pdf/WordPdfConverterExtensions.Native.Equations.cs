@@ -67,10 +67,13 @@ namespace OfficeIMO.Word.Pdf {
             if (ShowsNativeRevisionMarkup && !TryGetNativeEquationRevision(segment.EquationElement, out revision)) return false;
             string text = equation.Text;
             if (string.IsNullOrWhiteSpace(text)) return false;
-            IReadOnlyList<WordEquationLayoutPiece> pieces = equation.ToLayoutPieces();
+            // Without a color or a style in its runs an equation has one color, and a tracked one has its reviewer's.
+            bool colored = !revision.Color.HasValue && segment.EquationElement.DescendantElements().Any(node => node.IsW("color") || node.IsW("rStyle"));
+            IReadOnlyList<WordEquationLayoutPiece> pieces = equation.ToLayoutPieces(colored ? ResolveColor : null);
             if (pieces.Count == 0) return false;
 
-            NativeResolvedTextStyle style = ResolveNativeEquationStyle(segment.EquationElement, sourceRun, paragraph, tableRunStyle, nativeDefaults, nativeFontMap);
+            NativeResolvedTextStyle style = ResolveNativeEquationStyle(segment.EquationElement.DescendantElements().FirstOrDefault(node => node.Is(WordXml.M, "r")),
+                sourceRun, paragraph, tableRunStyle, nativeDefaults, nativeFontMap);
             double fontSize = style.EffectiveFontSize > 0D ? style.EffectiveFontSize : style.FontSize ?? nativeDefaults.FontSize;
             var renderOptions = new OfficeMathRenderOptions {
                 Font = new OfficeFontInfo(nativeFontMap.MathFontFamily, fontSize),
@@ -127,6 +130,12 @@ namespace OfficeIMO.Word.Pdf {
                 for (int index = 0; index < runs.Count; index++) runs[index] = runs[index]?.WithLayoutAnchor(markup.GetRevisedLineAnchor(segment.EquationElement));
             nativeFontMap.DrawnEquations.Add(segment.EquationElement);
             return true;
+
+            // The lines and fences of a structure have the color of its control properties, or that of plain text in the paragraph.
+            OfficeColor? ResolveColor(OfficeXmlNode node) {
+                if (!node.Is(WordXml.M, "r") && node.Child(WordXml.M, node.LocalName + "Pr").Child(WordXml.M, "ctrlPr") is { Exists: true } control) node = control;
+                return ResolveNativeEquationStyle(node, sourceRun, paragraph, tableRunStyle, nativeDefaults, nativeFontMap).Color ?? OfficeColor.Black;
+            }
         }
 
         private readonly record struct NativeEquationLine(IReadOnlyList<WordEquationLayoutPiece> Pieces, OfficeMathExpression Expression, double Width, double FitWidth, double Indent) {
@@ -280,16 +289,20 @@ namespace OfficeIMO.Word.Pdf {
                 run = null;
                 OfficeMathLayoutMetrics metrics = OfficeMathRenderer.Measure(expression, _options, _cancellationToken);
                 if (!(metrics.Width > 0D) || !(metrics.Height > 0D)) return true;
-                double ascent = metrics.Baseline + _leading, descent = Math.Max(0D, metrics.Height - metrics.Baseline);
+                double ascent = metrics.Baseline - metrics.OverhangTop + _leading;
+                double descent = Math.Max(0D, metrics.Height - metrics.Baseline - metrics.OverhangBottom);
                 if (display) {
                     ascent = Math.Max(ascent, _ascent);
                     descent = Math.Max(descent, _descent);
                 }
                 if (display || descent > _descent) descent += _extra;
+                ascent = Math.Max(ascent, 1D);
+                // What a smash draws past its line is part of the drawing, but not of the frame that gives the line its height.
+                double top = Math.Max(ascent, metrics.Baseline), bottom = Math.Max(descent, metrics.Height - metrics.Baseline);
                 // The hair of slack keeps glyph frames inside whatever the rounding of the sums.
                 const double Slack = 0.001D;
-                var drawing = new OfficeDrawing(Math.Max(1D, Math.Max(frameWidth, indent + metrics.Width + Slack)), Math.Max(1D, ascent + descent + Slack));
-                OfficeMathRenderer.AddToDrawing(drawing, expression, indent, ascent - metrics.Baseline, _options, _cancellationToken);
+                var drawing = new OfficeDrawing(Math.Max(1D, Math.Max(frameWidth, indent + metrics.Width + Slack)), Math.Max(1D, top + bottom + Slack));
+                OfficeMathRenderer.AddToDrawing(drawing, expression, indent, top - metrics.Baseline, _options, _cancellationToken);
                 foreach (OfficeDrawingText token in drawing.Elements.OfType<OfficeDrawingText>()) {
                     if (string.IsNullOrWhiteSpace(token.RasterText)) continue;
                     if (!_options.Fonts.TryResolveFaceForText(token.RasterText, _options.Font.FamilyName, out OfficeFontFace? face,
@@ -297,14 +310,14 @@ namespace OfficeIMO.Word.Pdf {
                         !string.Equals(face!.FamilyName, _options.Font.FamilyName, StringComparison.OrdinalIgnoreCase)) return false;
                 }
                 OfficeMathRenderer.UsePaintedGlyphs(drawing);
-                if (_revision.Strikes > 0) Strike(drawing, indent, indent + metrics.Width, ascent);
+                if (_revision.Strikes > 0) Strike(drawing, indent, indent + metrics.Width, top);
                 string? readable = string.IsNullOrWhiteSpace(text) ? null : text;
                 run = PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing, OfficeLength.Points(drawing.Width), OfficeLength.Points(drawing.Height),
-                    readable, OfficeLength.Points(Math.Min(0D, ascent - drawing.Height))) {
+                    readable, OfficeLength.Points(Math.Min(0D, top - drawing.Height + bottom - descent))) {
                     EquationText = readable,
                     EquationSource = _source,
                     HangingSpace = display ? 0D : MeasureTrailingSpace(drawing, metrics.Width)
-                });
+                }.WithFrameMargin(0D, ascent - top, 0D, descent - bottom));
                 return true;
             }
 
@@ -366,10 +379,9 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool IsNativeInsertion(OfficeXmlNode revision) => revision.IsW("ins") || revision.IsW("moveTo");
 
-        // Word sizes and colours an equation by the formatting of its own math runs.
-        private static NativeResolvedTextStyle ResolveNativeEquationStyle(OfficeXmlNode equation, WordParagraph sourceRun, WordParagraph paragraph,
+        // Word sizes an equation by the formatting of its own math runs, and colours each part by its own.
+        private static NativeResolvedTextStyle ResolveNativeEquationStyle(OfficeXmlNode mathRun, WordParagraph sourceRun, WordParagraph paragraph,
             NativeTableRunStyleDefaults tableRunStyle, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
-            OfficeXmlNode mathRun = equation.DescendantElements().FirstOrDefault(node => node.Is(WordXml.M, "r"));
             // The mark of a tracked change inside the formula holds the run's formatting.
             if (mathRun.Elements().FirstOrDefault(node => node.IsTrackedChangeContainer()) is { Exists: true } tracked) mathRun = tracked;
             WordParagraph source = mathRun.Exists ? paragraph._document.RunView(paragraph.Node(), mathRun) : sourceRun;
