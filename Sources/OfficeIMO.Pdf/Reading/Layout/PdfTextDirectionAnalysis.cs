@@ -125,7 +125,8 @@ internal static class PdfTextDirectionAnalysis {
 
     /// <summary>
     /// The logical text of a number painted with its punctuation in a right-to-left line, where the period that ends a
-    /// sentence is on the left of the number before it. Text with letters is returned as it is.
+    /// sentence is on the left of the number before it. Text with letters is returned as it is, and so is a number with
+    /// its sign on the left, which only a number that keeps its own direction has.
     /// </summary>
     internal static string RestoreNumberPunctuation(string text) {
         bool digit = false, punctuation = false;
@@ -134,10 +135,18 @@ internal static class PdfTextDirectionAnalysis {
             if (char.IsDigit(character)) digit = true;
             else punctuation |= !char.IsWhiteSpace(character);
         }
-        if (!digit || !punctuation) return text;
+        if (!digit || !punctuation || IsSignedNumber(text)) return text;
         return OfficeBidiTextResolver.RestoreLogicalGlyphText(text.Select(static character => character.ToString()).ToArray(),
             OfficeTextDirection.RightToLeft, marksPrecedeLetters: false);
     }
+
+    private static bool IsSignedNumber(string text) {
+        string number = text.Trim();
+        return number.Length > 1 && number[0] is '-' or '+' or '\u2212' && char.IsDigit(number[1]);
+    }
+
+    /// <summary>Whether a replacement text has brackets, which already are in reading order.</summary>
+    internal static bool HasReplacedBrackets(PdfTextSpan span) => span.HasActualText && span.Text.IndexOfAny(s_brackets) >= 0;
 
     /// <summary>
     /// Mirrors the brackets of right-to-left text that name their painted shape: such a pair closes before it opens in
@@ -146,13 +155,16 @@ internal static class PdfTextDirectionAnalysis {
     internal static string RestoreBrackets(string line) {
         if (line.IndexOfAny(s_closingBrackets) < 0 || !OfficeTextElements.ContainsRightToLeft(line)) return line;
         char[]? restored = null;
+        (int first, int last) = FindRightToLeft(line);
         for (int index = 0, open = 0, painted = -1; index < line.Length; index++) {
             char character = line[index];
             if (character is ')' or ']' or '}') {
                 if (open > 0) open--;
                 else if (painted < 0) painted = index;
             } else if (character is '(' or '[' or '{') {
-                if (painted >= 0 && line[painted] == OfficeBidiMirroring.Mirror(character) && IsBesideRightToLeft(line, painted, index)) {
+                // A pair in a left-to-right phrase of the line is not mirrored: right-to-left letters are in the pair or on both sides.
+                if (painted >= 0 && line[painted] == OfficeBidiMirroring.Mirror(character) &&
+                    (first < painted && last > index || OfficeTextElements.ContainsRightToLeft(line.Substring(painted, index - painted)))) {
                     restored ??= line.ToCharArray();
                     restored[painted] = character;
                     restored[index] = line[painted];
@@ -163,12 +175,19 @@ internal static class PdfTextDirectionAnalysis {
         return restored == null ? line : new string(restored);
     }
 
-    // A pair in a left-to-right phrase of the line is not mirrored: right-to-left letters are in the pair or on both sides.
-    private static bool IsBesideRightToLeft(string line, int start, int end) =>
-        OfficeTextElements.ContainsRightToLeft(line.Substring(start, end - start)) ||
-        OfficeTextElements.ContainsRightToLeft(line.Substring(0, start)) && OfficeTextElements.ContainsRightToLeft(line.Substring(end));
+    // The first and the last right-to-left character.
+    private static (int First, int Last) FindRightToLeft(string line) {
+        int first = 0, last = line.Length - 1;
+        while (first < line.Length && !IsRightToLeft(first)) first++;
+        while (last > first && !IsRightToLeft(last)) last--;
+        return (first, last);
+
+        bool IsRightToLeft(int index) => OfficeTextElements.ContainsRightToLeft(
+            char.IsHighSurrogate(line[index]) && index + 1 < line.Length ? line.Substring(index, 2) : line[index].ToString());
+    }
 
     private static readonly char[] s_closingBrackets = { ')', ']', '}' };
+    private static readonly char[] s_brackets = { '(', '[', '{', ')', ']', '}' };
 
     /// <summary>
     /// Whether a line reads as written from its painted fragments alone. In "Left SHALOM 42", with right-to-left capitals, the

@@ -255,8 +255,8 @@ internal sealed partial class ContentStreamBuilder {
             }
             // A right-to-left letter goes before its marks, so readers see it follow its neighbor without a gap.
             bool letterFirst = marked && rightToLeft && index - clusterStart > 1;
-            double end1000 = 0D, pen1000 = 0D;
-            for (int glyphIndex = clusterStart; letterFirst && glyphIndex < index; glyphIndex++) end1000 += glyphs[glyphIndex].AdvanceWidth1000 + GetTrackingAdvance1000(glyphIndex);
+            double end1000 = 0D, pen1000 = 0D, spacing1000 = letterFirst ? T._textCharacterSpacing * 1000D / fontSize : 0D;
+            for (int glyphIndex = clusterStart; letterFirst && glyphIndex < index; glyphIndex++) end1000 += glyphs[glyphIndex].AdvanceWidth1000 + GetTrackingAdvance1000(glyphIndex) + spacing1000;
             double start1000 = end1000;
             for (int step = 0; step < index - clusterStart; step++) {
                 int glyphIndex = letterFirst ? index - 1 - step : clusterStart + step;
@@ -275,9 +275,9 @@ internal sealed partial class ContentStreamBuilder {
                 }
                 double trackingAdvance1000 = GetTrackingAdvance1000(glyphIndex);
                 if (letterFirst) {
-                    start1000 -= glyph.AdvanceWidth1000 + trackingAdvance1000;
+                    start1000 -= glyph.AdvanceWidth1000 + trackingAdvance1000 + spacing1000;
                     ShowNumberElement(pen1000 - start1000);
-                    pen1000 = start1000 + glyph.AdvanceWidth1000 + trackingAdvance1000;
+                    pen1000 = start1000 + glyph.AdvanceWidth1000 + trackingAdvance1000 + spacing1000;
                 }
                 if (glyph.OffsetX1000 != 0) ShowNumberElement(-glyph.OffsetX1000);
                 ShowGlyphElement(codes[glyphIndex - clusterStart]);

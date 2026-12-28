@@ -76,6 +76,17 @@ public sealed class PdfTextQualityReviewRegressionTests {
     }
 
     [Fact]
+    public void RightToLeftReplacementTextKeepsWordsThatThePaintRunsTogether() {
+        const string painted = "\u05D0\u05D1\u05D2\u05D3";
+        byte[] data = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs((painted + " ").Select(character => (int)character).ToArray());
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions().FontFamily(new PdfEmbeddedFontFamily("Bidi", data)))
+            .Canvas(canvas => canvas.ActualText("\u05D0\u05D1 \u05D2\u05D3", OfficeLength.Points(40), OfficeLength.Points(60), OfficeLength.Points(80), OfficeLength.Points(16),
+                paint => paint.Text(painted, OfficeLength.Points(40), OfficeLength.Points(60), OfficeLength.Points(80), OfficeLength.Points(20)))).ToBytes();
+
+        Assert.Equal("\u05D0\u05D1 \u05D2\u05D3", PdfReadDocument.Open(pdf).ExtractText().Trim());
+    }
+
+    [Fact]
     public void RightToLeftLettersPlacedOneByOneKeepOneFontSize() {
         const string letters = "\u05D0\u05D1";
         byte[] data = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(letters.Select(character => (int)character).ToArray());

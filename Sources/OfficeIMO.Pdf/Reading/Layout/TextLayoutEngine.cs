@@ -501,7 +501,7 @@ internal static partial class TextLayoutEngine {
         string outText = text.ToString();
         text.Clear();
         if (text.Capacity <= MaximumCachedLineTextCapacity) t_lineText = text;
-        return NormalizeLineText(textSpans.All(static span => span.HasActualText) ? outText : PdfTextDirectionAnalysis.RestoreBrackets(outText));
+        return NormalizeLineText(textSpans.Any(PdfTextDirectionAnalysis.HasReplacedBrackets) ? outText : PdfTextDirectionAnalysis.RestoreBrackets(outText));
     }
 
     // Keep word boundaries in text. Geometric grouping owns gap decisions.

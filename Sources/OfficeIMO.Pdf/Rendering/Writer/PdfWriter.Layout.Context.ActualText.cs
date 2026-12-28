@@ -83,10 +83,33 @@ internal static partial class PdfWriter {
             if (!TryAddPaintedText(item.Items, painted)) return false;
             return painted.Count > 0 && painted.All(fragment => Math.Abs(fragment.Y - painted[0].Y) < MaximumLineOffset) &&
                 GetSortedLetters(string.Concat(painted.Select(static fragment => fragment.Text))) == GetSortedLetters(item.Text) &&
+                HasSameWords(painted, item.Text) &&
                 PdfTextDirectionAnalysis.ReadsAsPainted(painted.Select(static fragment => (fragment.X, fragment.Text)), item.Text);
         }
 
         private const double MaximumLineOffset = 1D;
+
+        // Words can be painted in pieces, but a piece with letters of two words, or with a space inside a word, reads differently.
+        private static bool HasSameWords(IEnumerable<(double X, double Y, string Text)> painted, string text) {
+            string[] words = SplitWords(text);
+            int spaces = 0;
+            foreach ((_, _, string fragment) in painted) {
+                string[] pieces = SplitWords(fragment);
+                spaces += Math.Max(0, pieces.Length - 1);
+                if (spaces > words.Length - 1 || Array.Exists(pieces, piece => !Array.Exists(words, word => ContainsLetters(word, piece)))) return false;
+            }
+            return true;
+        }
+
+        private static string[] SplitWords(string text) =>
+            text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Select(GetSortedLetters).Where(static word => word.Length != 0).ToArray();
+
+        // Both are sorted. A piece can be in painted order.
+        private static bool ContainsLetters(string word, string piece) {
+            int found = 0;
+            foreach (char letter in word) if (found < piece.Length && letter == piece[found]) found++;
+            return found == piece.Length;
+        }
 
         private static bool TryAddPaintedText(IReadOnlyList<PdfCanvasItem> items, List<(double X, double Y, string Text)> painted) {
             foreach (PdfCanvasItem item in items) {

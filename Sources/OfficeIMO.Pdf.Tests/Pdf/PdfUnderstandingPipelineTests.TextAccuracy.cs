@@ -107,6 +107,14 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Equal(140D, last.X, 3);
     }
 
+    [Theory]
+    [InlineData(".2026", "2026.")]
+    [InlineData("12-", "-12")]
+    [InlineData("-12", "-12")]
+    [InlineData("3.5", "3.5")]
+    public void NumbersOfARightToLeftLineKeepTheirSignAndEndTheSentence(string painted, string logical) =>
+        Assert.Equal(logical, PdfTextDirectionAnalysis.RestoreNumberPunctuation(painted));
+
     [Fact]
     public void SupplementaryRightToLeftLettersCountAsTheEndsOfALine() {
         // Phoenician words around one Latin word, painted from left to right.
