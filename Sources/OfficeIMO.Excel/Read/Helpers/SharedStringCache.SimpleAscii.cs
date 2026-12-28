@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel {
             items = null;
             byte[] bytes = stream.BorrowBuffer(out int length);
             if (!TryReadSimpleAsciiHeader(bytes, length, out int position, out int declaredUniqueCount,
-                    out int prefixStart, out int prefixLength)) {
+                    out int declaredCount, out int prefixStart, out int prefixLength)) {
                 return false;
             }
 
@@ -95,7 +95,8 @@ namespace OfficeIMO.Excel {
                 }
 
                 _cancellationToken.ThrowIfCancellationRequested();
-                items = new IndexedAsciiItems(stream, bytes, parsed, richText);
+                items = new IndexedAsciiItems(stream, bytes, parsed, richText,
+                    keepText: parsed.Count < MinimumSingleUseItems || declaredCount == 0 || declaredCount - parsed.Count > parsed.Count / 4);
                 transferred = true;
                 return true;
             } finally {
@@ -105,6 +106,9 @@ namespace OfficeIMO.Excel {
                 }
             }
         }
+
+        // A table of at least this many items is decoded on each use when its declared count shows few repeated strings.
+        private const int MinimumSingleUseItems = 4096;
 
         // Longer prefixes are read item by item without the combined markup.
         private const int MaximumPlainItemPrefix = 16;
@@ -350,7 +354,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Limits large-part buffering to the simple table header handled by this scanner.</summary>
         internal static bool CanIndexSimpleAsciiPrefix(byte[] bytes, int length) =>
-            TryReadSimpleAsciiHeader(bytes, length, out _, out _, out _, out _);
+            TryReadSimpleAsciiHeader(bytes, length, out _, out _, out _, out _, out _);
 
         /// <summary>
         /// Accepts the declarations Excel and OfficeIMO write: an unprefixed table bound by
@@ -361,10 +365,11 @@ namespace OfficeIMO.Excel {
             int length,
             out int position,
             out int declaredUniqueCount,
+            out int declaredCount,
             out int prefixStart,
             out int prefixLength) {
             position = 0;
-            declaredUniqueCount = 0;
+            declaredUniqueCount = declaredCount = 0;
             prefixStart = prefixLength = 0;
             if (!Consume(bytes, length, ref position, "<?xml version=\"1.0\" encoding=\"")
                 || !ConsumeIgnoreCase(bytes, length, ref position, "utf-8")
@@ -389,7 +394,7 @@ namespace OfficeIMO.Excel {
 
             if (!Consume(bytes, length, ref position, "http://schemas.openxmlformats.org/spreadsheetml/2006/main\"")) return false;
             if (Consume(bytes, length, ref position, " count=\"")
-                && (!ReadUnsignedDecimal(bytes, length, ref position, out _) || !Consume(bytes, length, ref position, "\""))) return false;
+                && (!ReadUnsignedDecimal(bytes, length, ref position, out declaredCount) || !Consume(bytes, length, ref position, "\""))) return false;
             if (Consume(bytes, length, ref position, " uniqueCount=\"")
                 && (!ReadUnsignedDecimal(bytes, length, ref position, out declaredUniqueCount) || !Consume(bytes, length, ref position, "\""))) return false;
             if (!Consume(bytes, length, ref position, ">")) return false;
