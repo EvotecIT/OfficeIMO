@@ -128,14 +128,18 @@ namespace OfficeIMO.Tests {
 
         /// <summary>Excel writes hidden names of the cells into the chart and no copy of their values.</summary>
         [Theory]
-        [InlineData("Amount")]
-        [InlineData("")] // the name is only in its cell
-        [InlineData(null)]
-        public void Test_ModernCharts_WaterfallFromExcelIsDrawnFromItsCells(string? storedName) {
+        [InlineData(OfficeChartType.Waterfall, "Amount")]
+        [InlineData(OfficeChartType.Waterfall, "")] // the name is only in its cell
+        [InlineData(OfficeChartType.Waterfall, null)]
+        [InlineData(OfficeChartType.Funnel, "Amount")]
+        [InlineData(OfficeChartType.Histogram, "Amount")]
+        [InlineData(OfficeChartType.Pareto, "Amount")]
+        [InlineData(OfficeChartType.BoxWhisker, "Amount")]
+        public void Test_ModernCharts_ChartFromExcelIsDrawnFromItsCells(OfficeChartType type, string? storedName) {
             byte[] bytes;
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Steps");
-                sheet.AddChart(OfficeChartType.Waterfall, new OfficeChartData(new[] { "Start", "Costs" }, new[] { new OfficeSeries("Amount", new[] { 90D, -40D }) }));
+                sheet.AddChart(type, new OfficeChartData(new[] { "Start", "Costs" }, new[] { new OfficeSeries("Amount", new[] { 90D, -40D }) { Totals = type == OfficeChartType.Waterfall ? new[] { 1 } : null } }));
                 bytes = document.ToBytes();
             }
             var formulas = new System.Collections.Generic.List<string>();
@@ -164,8 +168,9 @@ namespace OfficeIMO.Tests {
             ExcelChart chart = Assert.Single(reopened.Sheets.Single(sheet => sheet.Name == "Steps").Charts);
 
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
-            Assert.Equal(OfficeChartType.Waterfall, snapshot.ChartType);
-            Assert.Equal(new[] { "Start", "Costs" }, snapshot.Data.Categories);
+            Assert.Equal(type, snapshot.ChartType);
+            if (type != OfficeChartType.Histogram) Assert.Equal(new[] { "Start", "Costs" }, snapshot.Data.Categories);
+            Assert.Equal(type == OfficeChartType.Waterfall ? new[] { 1 } : null, snapshot.Data.Series.Single().Totals);
             Assert.Equal(new[] { 90D, -40D }, snapshot.Data.Series.Single().Values);
             Assert.Equal("Amount", snapshot.Data.Series.Single().Name);
             Assert.DoesNotContain(chart.ToImage(new OfficeChartImageExportOptions()).Diagnostics, diagnostic => diagnostic.Code is OfficeDiagnosticCodes.ChartApproximation or OfficeDiagnosticCodes.UnsupportedChart);

@@ -1,0 +1,15 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Word.Html",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.Excel.Html",
+    "OfficeIMO.PowerPoint.Pdf"
+  ],
+  "description": "Images, PDF and HTML now include the funnel, histogram, Pareto and box and whisker charts of Word, Excel and PowerPoint 2016 and later, with their bins, cumulative line, quartiles, outliers and means. `OfficeSeries.Totals` marks the columns of a new waterfall chart that are totals."
+}

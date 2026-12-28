@@ -52,6 +52,19 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
         Assert.Equal(showMarkers ? 1 : 0, drawing.Shapes.Count(shape => shape.Shape.Kind == OfficeShapeKind.Ellipse));
     }
 
+    // The bins of the PowerPoint export in Documents/Charts/Office2016.
+    [Theory]
+    [InlineData(new[] { -9.5D, -4.25D, -1D, 0D, 0.5D, 2D, 2.75D, 3D, 7.125D, 12D }, "[-9.5, 0]", "(0, 9.5]", "(9.5, 19]")]
+    [InlineData(new[] { 5D, 5D, 5D }, "[5, 10]")]
+    public void HistogramCountsTheValuesOfAutomaticBins(double[] values, params string[] bins) {
+        OfficeDrawing drawing = Render(OfficeChartType.Histogram, values.Select(_ => string.Empty).ToArray(), new OfficeSeries("Marks", values));
+
+        Assert.Equal(bins, AllTexts(drawing).Where(text => text.EndsWith("]", StringComparison.Ordinal)));
+    }
+
+    private static IEnumerable<string> AllTexts(OfficeDrawing drawing) =>
+        drawing.Elements.SelectMany(element => element is OfficeDrawingText text ? new[] { text.Text } : element is OfficeDrawingGroup group ? AllTexts(group.Drawing) : Array.Empty<string>());
+
     private static OfficeDrawing Render(OfficeChartType kind, string[] categories, params OfficeSeries[] series) =>
         Render(kind, categories, new OfficeChartLayout() { ShowLegend = false }, series);
 

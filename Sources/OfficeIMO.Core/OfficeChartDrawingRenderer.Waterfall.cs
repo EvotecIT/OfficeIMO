@@ -28,10 +28,11 @@ public static partial class OfficeChartDrawingRenderer {
             OfficeSeries current = snapshot.Data.Series[index];
             var starts = new double[current.Values.Count];
             var styles = new OfficeChartPointStyle?[starts.Length];
+            HashSet<int>? totals = current.Totals == null ? null : new HashSet<int>(current.Totals);
             double level = 0D;
             for (int point = 0; point < starts.Length; point++) {
                 double value = current.Values[point];
-                bool total = waterfall.IsTotal(index, point);
+                bool total = totals?.Contains(point) ?? waterfall.IsTotal(index, point);
                 starts[point] = total ? 0D : level;
                 // An empty cell changes nothing. Sums that no axis can show stay finite.
                 if (!double.IsNaN(value) && !double.IsInfinity(value)) level = Math.Max(-1E300D, Math.Min(1E300D, starts[point] + value));

@@ -99,30 +99,36 @@ namespace OfficeIMO.Excel {
             });
         }
 
-        /// <summary>The points of each drawn waterfall series that are totals. Setting them replaces the stored ones.</summary>
-        internal IReadOnlyList<IReadOnlyList<int>> WaterfallTotals {
+        /// <summary>The points of each drawn waterfall series that are totals. Setting them replaces the stored ones; null keeps those of a series.</summary>
+        internal IReadOnlyList<IReadOnlyList<int>?> WaterfallTotals {
             get => Locking.ExecuteRead(_sheet.Document.EnsureLock(), () => WaterfallSeries(GetChartPart())
-                .Select(series => (IReadOnlyList<int>)series.Child(ChartExUri, "layoutPr").Child(ChartExUri, "subtotals").Children().ToList()
+                .Select(series => (IReadOnlyList<int>?)series.Child(ChartExUri, "layoutPr").Child(ChartExUri, "subtotals").Children().ToList()
                     .Where(item => item.Is(ChartExUri, "idx")).Select(item => item.IntAttr("val") ?? -1).Where(point => point >= 0).ToArray()).ToArray());
             set => Locking.ExecuteWrite(_sheet.Document.EnsureLock(), () => {
                 ExcelPartRef part = GetChartPart();
                 List<OfficeXmlNode> series = WaterfallSeries(part);
                 for (int index = 0; index < series.Count && index < value.Count; index++) {
-                    if (value[index].Count == 0) continue;
+                    if (value[index] is not { } points) continue;
                     OfficeXmlNode layout = series[index].Child(ChartExUri, "layoutPr");
                     if (layout.IsNone) {
+                        if (points.Count == 0) continue;
                         OfficeXmlNode next = series[index].Child(ChartExUri, "dataId").NextSibling;
                         layout = series[index].CreateElement(ChartExUri, "layoutPr", "cx");
                         layout = next.Exists ? series[index].InsertBefore(layout, next) : series[index].Append(layout);
                     }
                     RemoveChildren(layout, "subtotals");
+                    if (points.Count == 0) continue;
                     OfficeXmlNode totals = layout.Append(layout.CreateElement(ChartExUri, "subtotals", "cx"));
-                    foreach (int point in value[index])
+                    foreach (int point in points)
                         totals.Append(totals.CreateElement(ChartExUri, "idx", "cx")).SetAttribute("val", point.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 }
                 part.SaveRoot();
                 _sheet.MarkRequiresSavePreparation();
             });
+        }
+
+        internal void SetTotals(OfficeChartData data) {
+            if (data.Series.Any(series => series.Totals != null)) WaterfallTotals = data.Series.Select(series => series.Totals).ToArray();
         }
 
         private static List<OfficeXmlNode> WaterfallSeries(ExcelPartRef part) => Descendants(part.Root, "series")
@@ -147,7 +153,9 @@ namespace OfficeIMO.Excel {
         /// <summary>Updates data for an OfficeIMO-authored chart while preserving unrelated ChartEx siblings and formatting.</summary>
         internal ExcelChartExPart UpdateData(OfficeChartData data) {
             ArgumentNullException.ThrowIfNull(data);
-            return UpdateData(_sheet.ToExcelChartData(data, OfficeChartType.ColumnClustered, keepChartType: true));
+            UpdateData(_sheet.ToExcelChartData(data, OfficeChartType.ColumnClustered, keepChartType: true));
+            SetTotals(data);
+            return this;
         }
 
         private ExcelChartExPart UpdateData(ExcelChartData data) {

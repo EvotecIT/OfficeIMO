@@ -295,8 +295,11 @@ public sealed class WordChartFamilyTests {
     [Theory]
     [InlineData(OfficeChartType.Waterfall, true)]
     [InlineData(OfficeChartType.Waterfall, false)] // its values are not stored
-    [InlineData(OfficeChartType.Funnel, false)]
-    public void ChartExChart_IsDrawnInsteadOfItsFallbackWhenItIsAWaterfall(OfficeChartType kind, bool drawn) {
+    [InlineData(OfficeChartType.Funnel, true)]
+    [InlineData(OfficeChartType.Pareto, true)]
+    [InlineData(OfficeChartType.BoxWhisker, true)]
+    [InlineData(OfficeChartType.Treemap, false)]
+    public void ChartExChart_IsDrawnInsteadOfItsFallback(OfficeChartType kind, bool drawn) {
         using WordDocument document = WordDocument.Create();
         document.AddChart(kind, Data(new[] { "Sales" }, 0));
         byte[] saved = PackageEntries.RewriteXml(document.ToBytes(), "word/document.xml", root =>

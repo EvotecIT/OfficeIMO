@@ -90,7 +90,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>Whether a <c>w:drawing</c> shows an Office 2016 chart that image, PDF and HTML export draw.</summary>
         internal static bool IsDrawnChartEx(OfficeXmlNode drawing) {
-            if (FindChartExPart(drawing) is not { } part || !OfficeOpenXmlChartExReader.IsWaterfall(part.Root)) return false;
+            if (FindChartExPart(drawing) is not { } part || !OfficeOpenXmlChartExReader.IsDrawnType(part.Root)) return false;
             OfficeXmlNode choice = drawing.Parent;
             return !choice.Is(NsMc, "Choice") || WordAlternateContentResolver.SelectBranch(choice.Parent).Node == choice.Node;
         }
@@ -164,7 +164,7 @@ namespace OfficeIMO.Word {
                 workbookId);
             string markup = OfficeOpenXmlChartExWriter.BuildChartSpace(kind, data.Categories,
                 data.Series.Select(series => (series.Name, series.Values)).ToList(), title, source,
-                index => data.Series[index].Color is OfficeColor color ? color.Resolve(document.EffectiveCreationTheme).ToRgbHex() : null);
+                index => data.Series[index].Color is OfficeColor color ? color.Resolve(document.EffectiveCreationTheme).ToRgbHex() : null, index => data.Series[index].Totals);
             return Encoding.UTF8.GetBytes(markup);
         }
 

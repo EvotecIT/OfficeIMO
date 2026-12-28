@@ -20,6 +20,7 @@ public sealed partial record OfficeSeries {
     private IReadOnlyList<OfficeColor?>? _pointColors;
     private IReadOnlyList<OfficeChartPointStyle?>? _pointStyles;
     private IReadOnlyList<int>? _pointExplosions;
+    private IReadOnlyList<int>? _totals;
     private OfficeLength? _markerSize;
     private OfficeLength? _markerOutlineWidth;
     private OfficeLength? _strokeWidth;
@@ -179,6 +180,21 @@ public sealed partial record OfficeSeries {
         }
     }
 
+    /// <summary>
+    /// Optional zero-based positions of the values that are totals in a waterfall chart. Their columns start at zero instead of
+    /// where the column before ended. Null leaves the totals of an existing chart unchanged during data updates. Other chart types
+    /// have no totals.
+    /// </summary>
+    public IReadOnlyList<int>? Totals {
+        get => _totals;
+        init {
+            IReadOnlyList<int>? totals = value == null ? null : Snapshot(value.Distinct().OrderBy(point => point).ToArray());
+            if (totals is { Count: > 0 } && (totals[0] < 0 || totals[totals.Count - 1] >= Values.Count))
+                throw new ArgumentOutOfRangeException(nameof(Totals), "Totals must be positions of series values.");
+            _totals = totals;
+        }
+    }
+
     /// <summary>Applies the theme's line-marker policy only when the author did not choose marker visibility.</summary>
     internal bool ResolveMarkerVisibility(OfficeChartType kind, OfficeTheme theme) =>
         !HasExplicitMarkerStyle && IsLineMarkerKind(kind)
@@ -231,6 +247,7 @@ public sealed partial record OfficeSeries {
             SeriesStyle = SeriesStyle,
             _pointStyles = PointStyles,
             _pointExplosions = PointExplosions,
+            _totals = Totals?.Where(point => point < values.Count).ToArray(),
             _showMarkers = _showMarkers,
             _markerVisibilitySpecified = _markerVisibilitySpecified,
             _markerSize = MarkerSize,
@@ -302,6 +319,23 @@ public sealed partial record OfficeSeries {
 
     /// <summary>Where each step of a stack on a logarithmic axis starts; null when the renderer adds up the values itself.</summary>
     internal IReadOnlyList<double>? StackBases { get; private set; }
+
+    /// <summary>The boxes drawn for the values of a box and whisker chart, by category; null for any other series.</summary>
+    internal IReadOnlyList<OfficeChartBox?>? Boxes { get; init; }
+
+    /// <summary>Returns a copy with values calculated from the stored ones, whose number may differ. Looks and labels of points go by position.</summary>
+    internal OfficeSeries WithCalculatedValues(IReadOnlyList<double> values, bool keepFormat) => CopyWith(values, null) with {
+        _pointColors = Fit(PointColors, values.Count),
+        _pointStyles = Fit(PointStyles, values.Count),
+        _pointExplosions = null,
+        StoredPoints = null,
+        LineDetails = LineDetails == null ? null : LineDetails with {
+            ValueFormats = keepFormat && LineDetails.ValueFormats?.Shared is { } shared ? new OfficeChartSourceFormats(shared) : null
+        }
+    };
+
+    private static T[]? Fit<T>(IReadOnlyList<T>? items, int count) => items == null ? null
+        : Enumerable.Range(0, count).Select(index => index < items.Count ? items[index] : default!).ToArray();
 
     /// <summary>Returns a copy with replacement point colours, keeping values and appearance.</summary>
     internal OfficeSeries WithPointColors(IReadOnlyList<OfficeColor?> pointColors) {

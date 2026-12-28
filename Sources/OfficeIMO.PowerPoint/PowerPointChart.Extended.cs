@@ -9,7 +9,7 @@ namespace OfficeIMO.PowerPoint {
     public partial class PowerPointChart {
         internal const string Cx = OfficeOpenXmlChartExWriter.Namespace;
         private bool IsExtended => XmlElement.Child(ANs, "graphic").Child(ANs, "graphicData").Child(Cx, "chart").Exists;
-        private bool IsWaterfall => OfficeOpenXmlChartExReader.IsWaterfall(ChartSpaceNode);
+        private bool IsDrawnExtended => OfficeOpenXmlChartExReader.IsDrawnType(ChartSpaceNode);
         private OfficeXmlNode ExtendedChart => ChartSpaceNode.Child(Cx, "chart");
         private OfficeXmlNode ExtendedRegion => ExtendedChart.Child(Cx, "plotArea").Child(Cx, "plotAreaRegion");
         private string ExtendedRenderNotice => "Image and PDF export cannot draw the ChartEx layout '" +
@@ -69,7 +69,7 @@ namespace OfficeIMO.PowerPoint {
             var source = ExtendedSource(data, workbookId);
             return Encoding.UTF8.GetBytes(OfficeOpenXmlChartExWriter.BuildChartSpace(kind, data.Categories,
                 data.Series.Select(item => (item.Name, item.Values)).ToList(), title, source,
-                index => data.Series[index].Color?.Resolve(theme).ToRgbHex()));
+                index => data.Series[index].Color?.Resolve(theme).ToRgbHex(), index => data.Series[index].Totals));
         }
 
         private static OfficeOpenXmlChartExWriter.DataSource ExtendedSource(OfficeChartData data, string workbookId) {
@@ -139,11 +139,18 @@ namespace OfficeIMO.PowerPoint {
             var series = document.Root.Element(cx + "chart")!.Element(cx + "plotArea")!.Element(cx + "plotAreaRegion")!
                 .Elements(cx + "series").Where(s => s.Element(cx + "dataId") != null).ToArray();
             var updated = replacement.Element(cx + "chartData")!.Elements(cx + "data").ToArray();
+            var layouts = replacement.Descendants(cx + "series").Where(s => s.Element(cx + "dataId") != null).Select(s => s.Element(cx + "layoutPr")?.Element(cx + "subtotals")).ToArray();
             var names = replacement.Descendants(cx + "txData").Where(t => t.Parent?.Parent?.Name == cx + "series").ToArray();
             for (int i = 0; i < series.Length; i++) {
                 var name = series[i].Element(cx + "tx")!.Element(cx + "txData")!;
                 sources[i].ReplaceWith(updated[i]);
                 name.ReplaceWith(names[i]);
+                if (current.ChartType != OfficeChartType.Waterfall || data.Series[i].Totals == null) continue;
+                XElement? layout = series[i].Element(cx + "layoutPr");
+                layout?.Element(cx + "subtotals")?.Remove();
+                if (layouts[i] == null) continue;
+                if (layout == null) series[i].Element(cx + "dataId")!.AddAfterSelf(layout = new XElement(cx + "layoutPr"));
+                layout.Add(layouts[i]);
             }
             byte[] chartBytes = Encoding.UTF8.GetBytes(document.Root.ToString(SaveOptions.DisableFormatting));
             workbook.Replace(bytes);
