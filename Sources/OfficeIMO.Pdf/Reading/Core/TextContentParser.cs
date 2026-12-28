@@ -650,6 +650,7 @@ internal static partial class TextContentParser {
         }
         PdfContentOrderKey? currentTextObjectOrderKey = null;
         int textObjectFirstSpanIndex = 0;
+        Dictionary<int, (double Along, double Across)>? raisedArabic = null;
         PersistentGraphicsStateFlags textObjectPersistentState = PersistentGraphicsStateFlags.None;
         bool textObjectHasCollateralVisual = false;
         List<PendingPersistentTextState>? pendingPersistentTextStates = null;
@@ -745,6 +746,7 @@ internal static partial class TextContentParser {
         ReturnGlyphMemos(glyphMemos);
         PlainRunReader.Return(plainRuns);
         ParseBuffers.Return(buffers);
+        if (raisedArabic != null) KeepRaisedArabicLettersInTheirWord(spans, raisedArabic);
         return spans;
 
         // Helpers
@@ -1939,10 +1941,6 @@ internal static partial class TextContentParser {
                     adoptEvidenceArrays: true,
                     drawingFontSource: drawingFontForResource?.Invoke(font));
                 span.HorizontalScale = hScale;
-                // Joined letters of some Arabic styles step above and below their line. The line is still where the text matrix is.
-                if (textRise != 0D && spanText.Any(PdfArabicPaintedForms.IsArabicLetterOrForm)) {
-                    span.SetLogicalLayoutBaselineOffset(unitDeterminant * hScale < 0D ? textRise * unitYLength : -textRise * unitYLength);
-                }
                 if (PaintsRightToLeftGlyphsFromTheLeft()) span.VisualGlyphLengths = GetVisualGlyphLengths(rightToLeftGlyphs!, spanText);
                 if (!wordSpacingApplied && Math.Abs(wordSpacing) > 0.000001D && Math.Abs(charSpacing) <= 0.000001D) {
                     span.MarkUnusedWordSpacing();
@@ -2006,6 +2004,10 @@ internal static partial class TextContentParser {
                 if (replaceInvisibleAnchor) {
                     actualTextState!.ReplaceInvisibleAnchor(spans, span);
                 } else {
+                    if (textRise != 0D && unitXLength > 0D && spanText.Any(PdfArabicPaintedForms.IsArabicLetterOrForm)) {
+                        double riseScale = textRise * characterAdvanceDirection / unitXLength;
+                        (raisedArabic ??= new Dictionary<int, (double Along, double Across)>()).Add(spans.Count, (unitDot * riseScale, unitDeterminant * riseScale));
+                    }
                     spans.Add(span);
                     actualTextState?.RememberLogicalLayoutSpan(spans, spans.Count - 1);
                     if (actualTextState is not null && textRenderingMode == 3 && string.IsNullOrWhiteSpace(paintedText))

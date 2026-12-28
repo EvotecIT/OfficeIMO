@@ -37,7 +37,7 @@ public sealed partial class PdfTextSpan {
     // spans never allocate.
     private sealed class RareState {
         internal double? LogicalLayoutAdvance;
-        internal double? LogicalLayoutBaselineOffset;
+        internal (double Across, double Along)? LogicalLayoutBaselineOffset;
         internal double VisibleStrokePadding;
         internal (OfficeColor Color, double Width, IReadOnlyList<double>? DashPattern, double DashOffset, OfficeStrokeLineCap Cap, OfficeStrokeLineJoin Join, double MiterLimit)? OutlineStroke;
         internal string? SourceActualText;
@@ -98,7 +98,7 @@ public sealed partial class PdfTextSpan {
         set { if (value.HasValue || _rare != null) Rare.LogicalLayoutAdvance = value; }
     }
 
-    private double? StoredLogicalLayoutBaselineOffset {
+    private (double Across, double Along)? StoredLogicalLayoutBaselineOffset {
         get => _rare?.LogicalLayoutBaselineOffset;
         set { if (value.HasValue || _rare != null) Rare.LogicalLayoutBaselineOffset = value; }
     }
@@ -109,11 +109,12 @@ public sealed partial class PdfTextSpan {
     internal double LogicalLayoutAdvance => StoredLogicalLayoutAdvance ?? Advance;
     internal void SetLogicalLayoutAdvance(double advance) => StoredLogicalLayoutAdvance = advance;
     /// <summary>Closed ActualText's base-paint normal offset, independent of the first mark's origin.</summary>
-    internal void SetLogicalLayoutBaselineOffset(double offset) => StoredLogicalLayoutBaselineOffset = offset;
-    internal double LogicalLayoutX => !StoredLogicalLayoutBaselineOffset.HasValue ? X
-        : X - Math.Sin(RotationDegrees * Math.PI / 180D) * StoredLogicalLayoutBaselineOffset.Value;
-    internal double LogicalLayoutY => !StoredLogicalLayoutBaselineOffset.HasValue ? Y
-        : Y + Math.Cos(RotationDegrees * Math.PI / 180D) * StoredLogicalLayoutBaselineOffset.Value;
+    internal void SetLogicalLayoutBaselineOffset(double offset, double along = 0D) => StoredLogicalLayoutBaselineOffset = (offset, along);
+    internal double LogicalLayoutBaselineOffset => StoredLogicalLayoutBaselineOffset?.Across ?? 0D;
+    internal double LogicalLayoutX => StoredLogicalLayoutBaselineOffset is not { } offset ? X
+        : X - Math.Sin(RotationDegrees * Math.PI / 180D) * offset.Across + Math.Cos(RotationDegrees * Math.PI / 180D) * offset.Along;
+    internal double LogicalLayoutY => StoredLogicalLayoutBaselineOffset is not { } offset ? Y
+        : Y + Math.Cos(RotationDegrees * Math.PI / 180D) * offset.Across + Math.Sin(RotationDegrees * Math.PI / 180D) * offset.Along;
     /// <summary>Fill color used for visual text rendering, when it could be read from the content stream.</summary>
     public OfficeColor? Color => _style.Color;
 

@@ -23,13 +23,49 @@ public sealed class PdfActualTextBaselineTests {
         Assert.Equal(new[] { "confidentiality", "nation", "ends" }, page.Analysis.Lines.SelectMany(static line => line.Words).Select(static word => word.Text));
     }
 
+    // Ruqaa styles join each letter above the next one and lean the alef of a lam-alef over the lam, which starts first.
+    [Theory]
+    [InlineData("1 0 0 1 20 100 Tm", 20)]
+    [InlineData("1 0 0.3 1 20 100 Tm", 20)]
+    [InlineData("0.01 0 0 0.01 20 100 Tm", 2000)]
+    public void ArabicLettersThatStepAboveTheLineOrLeanOverEachOtherStayInTheirWord(string matrix, int size) {
+        int unit = size / 20;
+        byte[] bytes = CreateArabicPage("BT /F1 " + size + " Tf " + matrix + " [<01> 520 <02>] TJ <06> Tj <05> Tj " + unit + " Ts <03> Tj " +
+            (6 * unit) + " Ts <04> Tj /Span << /ActualText <FEFF0645> >> BDC " + (13 * unit) + " Ts <03> Tj EMC ET");
+
+        Assert.Equal("محمد لا", PdfReadDocument.Open(bytes).ExtractText().Trim());
+        using var loaded = PdfDocument.Load(bytes);
+        Assert.Equal("محمد لا", loaded.Read().Text.Trim());
+    }
+
     [Fact]
-    public void ArabicLettersThatStepAboveTheLineOrLeanOverEachOtherStayInTheirWord() {
-        // Ruqaa styles join each letter above the next one and lean the alef of a lam-alef over the lam, which starts first.
+    public void NarrowAlefOverItsLamDoesNotSeparateTheLetterBeside() {
+        byte[] bytes = CreateArabicPage("BT /F1 20 Tf 1 0 0 1 20 100 Tm <03> Tj [<01> 520 <02>] TJ <03> Tj ET");
+
+        Assert.Equal("ملام", PdfReadDocument.Open(bytes).ExtractText().Trim());
+        using var loaded = PdfDocument.Load(bytes);
+        Assert.Equal("ملام", loaded.Read().Text.Trim());
+    }
+
+    [Theory]
+    // Letter by letter from the right, letter by letter from the left, and as one run.
+    [InlineData("1 0 0 1 60 100 Tm <03> Tj 1 0 0 1 50 100 Tm <05> Tj 13 Ts 1 0 0 1 60 100 Tm <03> Tj 1 0 0 1 50 100 Tm <05> Tj")]
+    [InlineData("1 0 0 1 50 100 Tm <05> Tj <03> Tj 13 Ts 1 0 0 1 50 100 Tm <05> Tj <03> Tj")]
+    [InlineData("1 0 0 1 50 100 Tm <0503> Tj 13 Ts 1 0 0 1 50 100 Tm <0503> Tj")]
+    public void ArabicLineRaisedAsAWholeStaysApartFromTheSameTextBelow(string content) {
+        byte[] bytes = CreateArabicPage("BT /F1 20 Tf " + content + " ET");
+        string text = PdfReadDocument.Open(bytes).ExtractText();
+
+        Assert.Equal(2, text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Length);
+        Assert.Equal(2, text.Count(static value => value == '\u0645'));
+        Assert.Equal(2, text.Count(static value => value == '\u062F'));
+        using var loaded = PdfDocument.Load(bytes);
+        Assert.Equal(2, loaded.Read().Text.Count(static value => value == '\u0645'));
+    }
+
+    private static byte[] CreateArabicPage(string content) {
         const string cmap = "/CIDInit /ProcSet findresource begin 12 dict begin begincmap 1 begincodespacerange <00> <FF> endcodespacerange " +
             "6 beginbfchar <01> <0627> <02> <0644> <03> <0645> <04> <062D> <05> <062F> <06> <0020> endbfchar endcmap end end";
-        const string content = "BT /F1 20 Tf 1 0 0 1 20 100 Tm [<01> 520 <02>] TJ <06> Tj <05> Tj 1 Ts <03> Tj 6 Ts <04> Tj " +
-            "/Span << /ActualText <FEFF0645> >> BDC 13 Ts <03> Tj EMC ET";
         string pdf = string.Join("\n", "%PDF-1.4", "1 0 obj", "<< /Type /Catalog /Pages 2 0 R >>", "endobj",
             "2 0 obj", "<< /Type /Pages /Count 1 /Kids [3 0 R] >>", "endobj",
             "3 0 obj", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 240 180] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>", "endobj",
@@ -37,11 +73,7 @@ public sealed class PdfActualTextBaselineTests {
             "5 0 obj", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /FirstChar 1 /LastChar 6 /Widths [500 800 500 500 500 250] /ToUnicode 6 0 R >>", "endobj",
             "6 0 obj", "<< /Length " + cmap.Length + " >>", "stream", cmap, "endstream", "endobj",
             "trailer", "<< /Root 1 0 R /Size 7 >>", "%%EOF", "");
-        byte[] bytes = System.Text.Encoding.ASCII.GetBytes(pdf);
-
-        Assert.Equal("محمد لا", PdfReadDocument.Open(bytes).ExtractText().Trim());
-        using var loaded = PdfDocument.Load(bytes);
-        Assert.Equal("محمد لا", loaded.Read().Text.Trim());
+        return System.Text.Encoding.ASCII.GetBytes(pdf);
     }
 
     [Fact]

@@ -193,7 +193,8 @@ internal static partial class PdfAdvancedUnderstandingStages {
         (int[] Visual, int[] Reading)? painted = null;
         if (words.Any(static word => OfficeTextElements.ContainsRightToLeft(word.Text))) {
             double radians = angle * Math.PI / 180D;
-            painted = PdfTextDirectionAnalysis.MapPaintedOrder(words, words.OrderBy(word => GetProjectedAlongStart(word, radians)).ToArray());
+            // Middles, since the alef of a lam-alef can lie within the width of its lam, away from the letter beside it.
+            painted = PdfTextDirectionAnalysis.MapPaintedOrder(words, words.OrderBy(word => GetProjectedAlongStart(word, radians) + GetProjectedAlongEnd(word, radians)).ToArray());
         }
         for (int wordIndex = 1; wordIndex < words.Length; wordIndex++) {
             PdfUnderstandingWord previous = words[wordIndex - 1];

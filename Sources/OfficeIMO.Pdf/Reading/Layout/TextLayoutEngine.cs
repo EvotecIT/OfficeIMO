@@ -520,7 +520,7 @@ internal static partial class TextLayoutEngine {
             PdfTextSpan left = spans[index - 1], right = spans[index];
             bool rightPaintedFirst = right.PaintOrder == left.PaintOrder ? right.RunId < left.RunId : right.PaintOrder < left.PaintOrder;
             if (!rightPaintedFirst ||
-                coordinates.Along(right) - coordinates.Along(left) > left.FontSize * 0.05D || left.LogicalLayoutAdvance <= right.LogicalLayoutAdvance ||
+                coordinates.Along(right) - coordinates.Along(left) > left.LogicalLayoutAdvance * 0.1D || left.LogicalLayoutAdvance <= right.LogicalLayoutAdvance ||
                 !OfficeTextElements.ContainsRightToLeft(left.Text) || !OfficeTextElements.ContainsRightToLeft(right.Text)) continue;
             ordered ??= new List<PdfTextSpan>(spans);
             (ordered[index - 1], ordered[index]) = (right, left);
