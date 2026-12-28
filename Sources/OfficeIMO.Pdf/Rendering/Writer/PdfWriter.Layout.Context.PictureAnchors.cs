@@ -87,7 +87,9 @@ internal static partial class PdfWriter {
             // of the page, and between the sides of the page. One too tall for that starts at the top.
             if (!isRunningContent && position.ParagraphY && item.Exclusion != null && paragraphCanvasLeft == null) {
                 bool wholePage = currentOpts.UsesWord2010PictureLayout;
-                top = Math.Max(top, height + (wholePage ? 0D : currentOpts.MarginBottom.ToPoints()));
+                double raised = Math.Max(top, height + (wholePage ? 0D : currentOpts.MarginBottom.ToPoints()));
+                // Later layouts raise it no further than the end of the line it is anchored to.
+                top = pictureLineHeights.TryGetValue(key, out double lineHeight) ? Math.Min(raised, Math.Max(top, lineTop - lineHeight)) : raised;
                 top = Math.Min(top, currentOpts.PageHeight.ToPoints() - (wholePage ? 0D : currentOpts.MarginTop.ToPoints()));
                 x = Math.Max(0D, Math.Min(x, currentOpts.PageWidth.ToPoints() - width));
             }
@@ -311,6 +313,13 @@ internal static partial class PdfWriter {
             double fontSize, double top, HashSet<int>? pageStarts,
             Func<RichRowLayout,
                 (List<List<RichSeg>> Lines, List<double> LineHeights)> compose) {
+            if (GetPicturesPastTextArea(canvas, top, y - top) is { Count: > 0 } low) {
+                double lineHeight = compose((row, _, _, _, _) => {
+                    double start = (row == 0 ? textFrame.FirstLineX : textFrame.X) - textFrame.X;
+                    return new RichTextRowFrame(new[] { new RichTextInterval(start, row == 0 ? textFrame.FirstLineWidth : textFrame.Width) }, 0D);
+                }).LineHeights.FirstOrDefault();
+                foreach (PdfCanvasAnchoredImageItem item in low) pictureLineHeights[GetPictureAnchorKey(item)] = lineHeight;
+            }
             RegisterParagraphPictures(canvas, top, y - top);
             TextExclusionBounds[] exclusions = GetCurrentTextExclusions().ToArray();
             double origin = isRunningContent ? pictureStoryOrigin ?? yStart : 0D;
@@ -399,8 +408,9 @@ internal static partial class PdfWriter {
             double leading = GetParagraphLeading(style, fontSize);
             double before = ResolveTopLevelSpacingBefore(GetParagraphSpacingBefore(style));
             var wrapped = WrapPictureParagraph(paragraph, frameX, frameWidth, fontSize, y - before);
+            double pictureDepth = GetDepthOfPicturesPastTextArea(style?.AnchoredCanvas, y - before);
             if (!firstVisualOnly) return before + wrapped.LineHeights.Sum() + GetParagraphSpacingAfter(style, leading);
-            if (wrapped.Lines.Count == 0) return before;
+            if (wrapped.Lines.Count == 0) return before + pictureDepth;
             // The first placement keeps the lines the paragraph cannot leave behind: all of them
             // when it keeps its lines together, otherwise its orphan and widow minimums.
             int reserve = 1;
@@ -411,8 +421,8 @@ internal static partial class PdfWriter {
             }
             double leadingLines = 0D;
             for (int line = 0; line < reserve - 1; line++) leadingLines += wrapped.LineHeights[line];
-            return before + leadingLines + GetRichLineFrameFitHeight(wrapped.Lines[reserve - 1], wrapped.LineHeights[reserve - 1],
-                ((RichLine)wrapped.Lines[reserve - 1]).FragmentTopGap);
+            return before + Math.Max(pictureDepth, leadingLines + GetRichLineFrameFitHeight(wrapped.Lines[reserve - 1], wrapped.LineHeights[reserve - 1],
+                ((RichLine)wrapped.Lines[reserve - 1]).FragmentTopGap));
         }
     }
 }
