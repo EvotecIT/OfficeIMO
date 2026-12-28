@@ -35,6 +35,9 @@ internal static partial class PdfWriter {
             + segment.CharacterSpacing + command.GetJustificationAdvance(index);
     }
 
+    private static double ScalePlainGlyphAdvance(RichSeg segment, double advance) =>
+        advance * EffectiveRichFontSize(segment.FontSize, segment.Baseline) / 1000D * segment.HorizontalTextScaling / 100D + segment.CharacterSpacing;
+
     /// <summary>
     /// Reads the advances of one segment's glyphs in order. Each embedded glyph would otherwise look its
     /// font program up again; the program belongs to the segment, so it is resolved once, when first needed.

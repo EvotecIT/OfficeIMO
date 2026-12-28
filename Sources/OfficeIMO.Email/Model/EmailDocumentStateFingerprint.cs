@@ -1,3 +1,4 @@
+using OfficeIMO.Email.Store;
 using OfficeIMO.Internal;
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
@@ -13,7 +14,7 @@ internal static class EmailDocumentStateFingerprint {
         using (SHA256 hash = SHA256.Create())
         using (CryptoStream crypto = new CryptoStream(Stream.Null, hash, CryptoStreamMode.Write))
         using (BinaryWriter output = new BinaryWriter(crypto, Encoding.UTF8, leaveOpen: true)) {
-            var writer = new StateWriter(output, ignoreRootSubject ? document : null, maximumBinaryBytes, cancellationToken);
+            var writer = new StateWriter(output, document, ignoreRootSubject, maximumBinaryBytes, cancellationToken);
             if (!writer.TryWrite(document)) return null;
             output.Flush();
             crypto.FlushFinalBlock();
@@ -29,17 +30,19 @@ internal static class EmailDocumentStateFingerprint {
 
     private sealed class StateWriter {
         private readonly BinaryWriter _output;
-        private readonly EmailDocument? _ignoreSubjectOn;
+        private readonly EmailDocument _root;
+        private readonly bool _ignoreRootSubject;
         private readonly HashSet<object> _visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
 
         private long _remainingBinaryBytes;
         private readonly CancellationToken _cancellationToken;
 
-        internal StateWriter(BinaryWriter output, EmailDocument? ignoreSubjectOn, long maximumBinaryBytes, CancellationToken cancellationToken) {
+        internal StateWriter(BinaryWriter output, EmailDocument root, bool ignoreRootSubject, long maximumBinaryBytes, CancellationToken cancellationToken) {
             _remainingBinaryBytes = maximumBinaryBytes;
             _cancellationToken = cancellationToken;
             _output = output;
-            _ignoreSubjectOn = ignoreSubjectOn;
+            _root = root;
+            _ignoreRootSubject = ignoreRootSubject;
         }
 
         [UnconditionalSuppressMessage(
@@ -107,20 +110,27 @@ internal static class EmailDocumentStateFingerprint {
                 .Where(property => property.CanRead && property.GetIndexParameters().Length == 0 &&
                     // The file location and the security actions are not part of the message, and the raw source is what the fingerprint guards.
                     !(type == typeof(EmailDocument) && (property.Name is nameof(EmailDocument.RawSource) or nameof(EmailDocument.FilePath) or nameof(EmailDocument.Security))) &&
-                    !(ReferenceEquals(value, _ignoreSubjectOn) && property.Name == nameof(EmailDocument.Subject)))
+                    !(_ignoreRootSubject && ReferenceEquals(value, _root) && property.Name == nameof(EmailDocument.Subject)))
                 .OrderBy(property => property.Name, StringComparer.Ordinal)
                 .ToArray();
             _output.Write(properties.Length);
             try {
                 foreach (PropertyInfo property in properties) {
                     _output.Write(property.Name);
-                    if (!TryWrite(property.GetValue(value, null))) return false;
+                    object? child = property.GetValue(value, null);
+                    if (ReferenceEquals(value, _root) && property.Name == nameof(EmailDocument.Properties)) child = WithoutMailboxFlags(_root);
+                    if (!TryWrite(child)) return false;
                 }
             } catch (TargetInvocationException) {
                 return false;
             }
             return true;
         }
+
+        // A mailbox keeps these flags beside an EML message, so changing one does not change the message. Outlook files have them inside.
+        private static Dictionary<string, object?> WithoutMailboxFlags(EmailDocument document) => document.Properties
+            .Where(pair => document.Format != EmailFileFormat.Eml || !MboxStatusFlags.IsFlagProperty(pair.Key))
+            .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
 
         private bool TryWriteDictionary(IDictionary dictionary) {
             var entries = new List<DictionaryEntry>();

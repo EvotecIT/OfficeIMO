@@ -255,14 +255,30 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
+                // Mostly unique text fills the counts up to their cap only to write the text inline, so the counts of such a
+                // save serve the next one.
+                private const int MaximumSpareCounts = MaximumSeenOnceCandidates * 2;
+                private static Dictionary<string, int>? _spareCounts;
+
                 internal static DirectSharedStringTable? Create(DirectDataSetWorkbookModel model, IReadOnlyList<DirectColumnWritePlan> columnWritePlans, CancellationToken ct) {
                     if (!CanReachMinimumStringReferences(model, columnWritePlans)) {
                         return null;
                     }
 
+                    Dictionary<string, int> counts = Interlocked.Exchange(ref _spareCounts, null) ?? new Dictionary<string, int>(StringComparer.Ordinal);
+                    DirectSharedStringTable? table = Create(model, columnWritePlans, counts, ct);
+                    if ((table == null || table._indexes != counts) && counts.Count <= MaximumSpareCounts) {
+                        counts.Clear();
+                        _spareCounts = counts;
+                    }
+
+                    return table;
+                }
+
+                private static DirectSharedStringTable? Create(DirectDataSetWorkbookModel model, IReadOnlyList<DirectColumnWritePlan> columnWritePlans,
+                    Dictionary<string, int> stringCounts, CancellationToken ct) {
                     LongStringProbeComparer? probeComparer = null;
                     bool probeAbandoned = false;
-                    var stringCounts = new Dictionary<string, int>(StringComparer.Ordinal);
 #if NET
                     bool fillsSeenOnceCandidates = CountPossibleStringReferences(model, columnWritePlans) >= MinimumEarlyUniqueHeavyStringReferences;
 #endif
@@ -467,16 +483,21 @@ namespace OfficeIMO.Excel {
                         }
                         totalStringReferences++;
                         totalStringCharacters += text.Length;
+#if NET
+                        ref int count = ref System.Runtime.InteropServices.CollectionsMarshal.GetValueRefOrNullRef(stringCounts, text);
+                        if (!System.Runtime.CompilerServices.Unsafe.IsNullRef(ref count)) {
+#else
                         if (stringCounts.TryGetValue(text, out int count)) {
+#endif
                             if (count == 1) {
                                 seenOnceCount--;
                                 sharedValueCount++;
-                                stringCounts[text] = 2;
-                            } else if (count > 1) {
-                                stringCounts[text] = count + 1;
-                            } else {
-                                stringCounts[text] = count - 1;
                             }
+
+                            count += count > 0 ? 1 : -1;
+#if !NET
+                            stringCounts[text] = count;
+#endif
 
                             duplicateReferences++;
                             duplicateCharacters += text.Length;

@@ -25,6 +25,11 @@ public sealed partial class ExcelLoadOptions {
     /// <summary>Password for an encrypted workbook source.</summary>
     public string? Password { get; set; }
     /// <summary>Stages an Open XML workbook in a bounded temporary file instead of memory.</summary>
+    /// <remarks>
+    /// Use it to load large .xlsx files from a path with less memory. It needs temporary disk space for copies of the workbook,
+    /// and saving also needs room for new files beside the destination while those copies still exist. It saves nothing for
+    /// password-protected files, which are decrypted in memory, or when loading from a stream.
+    /// </remarks>
     public bool FileBacked { get; set; }
     /// <summary>Maximum binary XLS and XML Spreadsheet 2003 input bytes admitted by their decoders. Default: 64 MiB.</summary>
     public int MaxLegacyInputBytes { get; set; } = 64 * 1024 * 1024;

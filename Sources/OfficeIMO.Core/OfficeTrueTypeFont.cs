@@ -389,7 +389,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
 
     private double MeasureText(string text, double fontSize) {
         var scale = ScaleFor(fontSize);
-        if (_variations == null && _tracking == null && TryMeasurePlainText(text, scale, out double plainWidth)) return plainWidth;
+        if (TryMeasurePlainText(text, fontSize, out double plainWidth)) return plainWidth;
         var width = 0.0;
         double tracking = HorizontalTracking(fontSize);
         OfficeTrueTypeVariations.WorkBudget? variationWorkBudget = _variations?.CreateWorkBudget();

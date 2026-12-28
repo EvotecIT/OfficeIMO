@@ -58,6 +58,16 @@ public class YamlReaderInputTests {
         }
     }
 
+    // A comment is returned before the node behind it, whose text must survive the refills in between.
+    [Fact]
+    public void NodesAfterCommentsKeepTheirTextAcrossRefills() {
+        var text = new StringBuilder();
+        for (int i = 0; i < 3000; i++) text.Append("# note ").Append(i).Append("\nkey").Append(i).Append(": &a").Append(i).Append(" value ").Append(i).Append('\n');
+        var options = new YamlReaderOptions { IncludeComments = true };
+        string expected = YamlTextTestHelpers.Events(new YamlReader(text.ToString(), options));
+        Assert.Equal(expected, YamlTextTestHelpers.Events(new YamlReader(new StringReader(text.ToString()), options)));
+    }
+
     // The reader takes most lines straight from the text and leaves the rest to the scanner, which reads everything when
     // comments are included. Both must agree on events, positions and errors, also when the text stops or a refill ends
     // at any character of the shapes the direct path reads.

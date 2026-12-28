@@ -200,7 +200,7 @@ public sealed class HostConversionRouteTests {
             byte[] attachment = [1, 2, 3];
             message.AddAttachment(new EmailAttachment { FileName = "notes.bin", Content = attachment });
             message.AddHeader("DKIM-Signature", "v=1; a=rsa-sha256; d=example.test; s=a; h=from; bh=AAAA; b=BBBB");
-            message.AddMapiProperty(new MapiProperty(0x1090, MapiPropertyType.Integer32, 2)); // A follow-up flag has no place in EML.
+            message.AddMapiProperty(new MapiProperty(0x1090, MapiPropertyType.Integer32, 1)); // A completed follow-up has no place in EML.
             File.WriteAllBytes(source, message.ToBytes(new EmailSaveOptions { Format = sourceFormat }));
 
             string diagnostics = await ConvertAsync(source, output);

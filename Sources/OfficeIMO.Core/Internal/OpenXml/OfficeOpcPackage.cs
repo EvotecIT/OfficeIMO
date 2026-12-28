@@ -137,6 +137,18 @@ internal sealed class OfficeOpcPackage : IDisposable {
         return false;
     }
 
+    /// <summary>Opens a part to be read once, in pieces; its length and checksum are checked at the end.</summary>
+    internal Stream OpenPartOnce(string partName, out long length) {
+        string? member = FindMember(partName);
+        if (_zip != null && member != null && _zip.OpenMember(member, validateWhileReading: true) is { } stream) {
+            length = stream.Length;
+            return stream;
+        }
+        using OfficePooledBytes content = ReadPart(partName);
+        length = content.Length;
+        return new MemoryStream(content.Array.AsSpan(0, content.Length).ToArray(), writable: false);
+    }
+
     /// <summary>Opens a pull reader over a part. Dispose the returned buffer after reading.</summary>
     internal OfficeXmlPullReader OpenXml(string partName, out OfficePooledBytes content, bool processMarkupCompatibility = true,
         Func<string, bool>? supportsCompatibilityNamespace = null) {

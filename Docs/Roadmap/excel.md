@@ -37,7 +37,7 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 ## PDF export
 
 - **Excel to PDF fidelity**: Improve charts, pivot table snapshots, conditional formatting, stored values from external links and advanced page setup, checked against Excel-produced pages.
-- **Large sheets to PDF**: Reduce the time and memory for text that never repeats, such as amounts, identifiers and wrapped notes, which is still measured, checked and painted cell by cell. Pages, text and geometry stay identical, with time and allocation recorded on Windows, Linux and macOS.
+- **Large sheets to PDF**: Lower the peak memory, which grows with the sheet because every page is composed and kept before the first one is written, and wrap long notes with fewer allocations. Pages, text and geometry stay identical, with time and allocation recorded on Windows, Linux and macOS.
 
 ## Other formats and data sources
 
@@ -50,6 +50,7 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 
 - **Opening and scanning XLSX**: Lower first-row delay for worksheets with large shared-string tables, the cost of the first workbook opened in a process, and the allocation for styles and the ZIP index in small workbooks. The checks that run before the first row stay the same.
 - **Large typed reads**: Speed up scans of text-heavy worksheets whose shared strings contain accented letters or `&`, which are read through the general XML reader.
+- **Formulas in row writers**: Write formulas to XLSB and XLS with the forward-only writer, and from its incremental tables.
 - **CSV first use**: Shorten the first write in a new process, which is mostly just-in-time compilation. Measure CSV reading and writing on Windows and Linux too.
 - **Tabular benchmarks**: Extend the Windows .NET 10 reading benchmarks to native Linux and macOS and the remaining sizes, covering first-row delay, peak memory and high-cardinality strings. Compared readers must return equivalent, validated output.
 - **Database pipelines**: Benchmark SQL query results to Excel and CSV, and Excel and CSV into bulk copy for SQL Server, PostgreSQL, MySQL and SQLite, against common alternatives. DbaClientX is a benchmark reference only.
