@@ -17,7 +17,7 @@ public sealed class OfficeXmlPullReaderRowsTests {
             .Replace("<v>", "<x:v>").Replace("<sheetData", "<x:sheetData").Replace("<worksheet xmlns", "<x:worksheet xmlns:x");
         yield return new object[] { "prefixed", prefixed };
         yield return new object[] { "rows without the prefix of the sheet data", prefixed.Replace("x:row", "row").Replace("<x:worksheet", "<x:worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"") };
-        yield return new object[] { "end after the rows", open + "<sheetData/><row></row><x/>" + new string(' ', 300_000) + "</worksheet>" + new string(' ', 300_000) };
+        yield return new object[] { "end after the rows", open + "<sheetData /><?p </row> ?></worksheet>" + new string(' ', 300_000) };
         string text = "</row>" + new string('x', 200_000);
         yield return new object[] { "row ends in text", open + "<sheetData>" + rows + "<row r=\"6001\"><c><v><![CDATA[" + text + "]]></v></c></row><!--" + text + "--></sheetData></worksheet>" };
         yield return new object[] { "no cells", open + "<sheetData/></worksheet>" };
@@ -59,7 +59,10 @@ public sealed class OfficeXmlPullReaderRowsTests {
     [Fact]
     public void A_worksheet_that_ends_before_its_part_does_is_read_to_the_end() {
         byte[] part = Encoding.UTF8.GetBytes((string)Worksheets().First(sheet => (string)sheet[0] == "end after the rows")[1] + "<");
-        Assert.Throws<XmlException>(() => Describe(OfficeXmlPullReader.OpenRows(new MemoryStream(part), part.Length)));
+        var source = new MemoryStream(part);
+        OfficeXmlPullReader reader = OfficeXmlPullReader.OpenRows(source, part.Length);
+        Assert.True(source.Position < source.Length);
+        Assert.Throws<XmlException>(() => Describe(reader));
     }
 
     private static string Describe(OfficeXmlPullReader reader) {
