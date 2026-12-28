@@ -87,6 +87,11 @@ public partial class Word {
     [InlineData("dotted", 24, "dashed", 4)]
     [InlineData("single", 4, "double", 4)]
     [InlineData("single", 4, "single", 12)]
+    // Other styles count by their number in Word times their size.
+    [InlineData("double", 6, "single", 24)]
+    [InlineData("single", 24, "dashSmallGap", 4)]
+    [InlineData("dotDash", 4, "single", 48)]
+    [InlineData("triple", 4, "double", 18)]
     public void SaveAsPdf_ShowsOnlyTheStrongerLineOfASharedCellEdge(string hidden, int hiddenSize, string shown, int shownSize) {
         static string Row(string leftCell, string rightCell) {
             static string Cell(string border) => "<w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/><w:tcBorders>" + border + "</w:tcBorders></w:tcPr><w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc>";

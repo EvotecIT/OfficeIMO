@@ -193,14 +193,33 @@ namespace OfficeIMO.Word.Pdf {
             return OfficeIMO.Drawing.OfficeStrokeDashStyle.Solid;
         }
 
-        /// <summary>The order in which Word prefers line styles of the same width on an edge two cells share.</summary>
+        /// <summary>The number of a line style in Word, which weighs its width on an edge two cells share.</summary>
         private static int GetNativeBorderStyleRank(string? borderStyle) => borderStyle switch {
+            "thick" => 2,
+            "double" => PdfCore.PdfCellBorderSide.DoubleRank,
             "dotted" => PdfCore.PdfCellBorderSide.DottedRank,
             "dashed" => PdfCore.PdfCellBorderSide.DashedRank,
-            "single" => PdfCore.PdfCellBorderSide.SingleRank,
-            "thick" => PdfCore.PdfCellBorderSide.ThickRank,
-            "double" => PdfCore.PdfCellBorderSide.DoubleRank,
-            _ => PdfCore.PdfCellBorderSide.DoubleRank + 1
+            "dotDash" => 8,
+            "dotDotDash" => 9,
+            "triple" => 10,
+            "thinThickSmallGap" => 11,
+            "thickThinSmallGap" => 12,
+            "thinThickThinSmallGap" => 13,
+            "thinThickMediumGap" => 14,
+            "thickThinMediumGap" => 15,
+            "thinThickThinMediumGap" => 16,
+            "thinThickLargeGap" => 17,
+            "thickThinLargeGap" => 18,
+            "thinThickThinLargeGap" => 19,
+            "wave" => 20,
+            "doubleWave" => 21,
+            "dashSmallGap" => 22,
+            "dashDotStroked" => 23,
+            "threeDEmboss" => 24,
+            "threeDEngrave" => 25,
+            "outset" => 26,
+            "inset" => 27,
+            _ => PdfCore.PdfCellBorderSide.SingleRank
         };
 
         private static string GetNativeCellText(WordTableCell cell) =>
