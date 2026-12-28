@@ -110,6 +110,21 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(hidden, Next("<w:hideMark/>") - Next(string.Empty), 0.1D);
     }
 
+    // The last paragraph of a cell decides, also when it stands in a content control.
+    [Theory]
+    [InlineData(true, 0D)]
+    [InlineData(false, 30D)]
+    public void SaveAsPdf_HiddenEndMarkInAContentControlFollowsItsOwnParagraph(bool lastHasBorder, double hidden) {
+        static string Bordered(bool border, string? text, double height) => Line((border ? "<w:pBdr><w:left w:val=\"nil\"/></w:pBdr>" : null) +
+            $"<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"{Twips(height)}\" w:lineRule=\"exact\"/>", text);
+        double Next(string? properties) {
+            using PdfPigDocument pdf = Render(Table(200D, Row(Cell(200D, Bordered(!lastHasBorder, "CELL", 20D) +
+                "<w:sdt><w:sdtContent>" + Bordered(lastHasBorder, null, 30D) + "</w:sdtContent></w:sdt>", properties))) + Exact("AFTER", 20D));
+            return Baseline(pdf, "AFTER");
+        }
+        Assert.Equal(hidden, Next("<w:hideMark/>") - Next(null), 0.1D);
+    }
+
     // A content control bound to a property shows its tracked text as typed, not the value of the property.
     [Theory]
     [InlineData("ins", "t")]
