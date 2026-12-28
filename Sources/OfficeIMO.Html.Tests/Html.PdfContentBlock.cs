@@ -118,8 +118,9 @@ public sealed class HtmlPdfContentBlockTests {
         // Columns and elements have settings of their own, and the page writes the fonts.
         byte[] columns = PdfDocument.Create(document => document.Content(content => content.Columns(column => column
             .Element(element => element.Rotate(180D).Content(inner => inner.Html(html))).Html(html), new PdfMultiColumnOptions { ColumnCount = 2 }))).ToBytes();
-        Assert.All(Assert.Single(PdfReadDocument.Open(columns).Pages).GetTextSpans().Where(span => span.Text.Contains('A')),
-            span => Assert.Contains("EmbeddedFont", span.BaseFont, StringComparison.Ordinal));
+        PdfTextSpan[] spans = Assert.Single(PdfReadDocument.Open(columns).Pages).GetTextSpans().Where(span => span.Text.Contains('A')).ToArray();
+        Assert.Equal(2, spans.Length);
+        Assert.All(spans, span => Assert.Contains("EmbeddedFont", span.BaseFont, StringComparison.Ordinal));
     }
 
     [Fact]
