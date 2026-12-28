@@ -137,6 +137,38 @@ namespace OfficeIMO.Excel {
 
         internal OfficeXmlNode Metadata { get; set; }
 
+        // The column definitions of the metadata as of one version of its tree: new cells ask for their column's style.
+        private (OfficeXmlNode Metadata, int Version, List<(uint First, uint Last, uint Style)> Columns)? _columnStyles;
+
+        /// <summary>The style the worksheet's column definitions give a cell of the column; zero without one.</summary>
+        internal uint ColumnStyle(int column) {
+            if (Metadata.IsNone) return 0U;
+            if (_columnStyles is not { } known || known.Version != Metadata.Tree!.Version || !known.Metadata.Equals(Metadata)) {
+                known = (Metadata, Metadata.Tree!.Version, ReadColumnStyles(Metadata));
+                _columnStyles = known;
+            }
+
+            foreach ((uint first, uint last, uint style) in known.Columns) {
+                if (first <= (uint)column && (uint)column <= last) return style;
+            }
+            return 0U;
+        }
+
+        private static List<(uint First, uint Last, uint Style)> ReadColumnStyles(OfficeXmlNode metadata) {
+            var result = new List<(uint First, uint Last, uint Style)>();
+            OfficeXmlNode sheetData = metadata.Child(Spreadsheet, "sheetData");
+            for (OfficeXmlNode columns = sheetData.Exists ? sheetData.PreviousSibling : metadata.LastChild;
+                    columns.Exists; columns = columns.PreviousSibling) {
+                if (!columns.Is(Spreadsheet, "cols")) continue;
+                foreach (OfficeXmlNode definition in columns.Children(Spreadsheet, "col")) {
+                    if (definition.UInt32Attribute("min") is uint first && definition.UInt32Attribute("max") is uint last) {
+                        result.Add((first, last, definition.UInt32Attribute("style") ?? 0U));
+                    }
+                }
+            }
+            return result;
+        }
+
         internal bool UsesCompactRows { get; }
 
         internal bool PreserveSourceMarkup { get; }

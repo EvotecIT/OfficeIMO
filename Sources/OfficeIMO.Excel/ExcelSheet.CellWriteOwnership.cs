@@ -63,6 +63,8 @@ namespace OfficeIMO.Excel {
             private readonly List<TableLayoutEntry> _tables = new();
             private readonly HashSet<string> _tablePartIds = new(StringComparer.Ordinal);
             private int _lastColumn;
+            private OfficeXmlTree? _checkedTree;
+            private int _checkedVersion;
 
             internal TableHeaderIndex(int epoch, OfficeXmlNode list, (string Id, ExcelPartRef Part)[] parts) {
                 Epoch = epoch;
@@ -89,6 +91,16 @@ namespace OfficeIMO.Excel {
                 List = list;
                 LastChild = list.LastChild;
             }
+
+            /// <summary>Notes that the index was found current for the worksheet metadata as it is now.</summary>
+            internal void NoteChecked(OfficeXmlNode metadata) {
+                _checkedVersion = metadata.Tree!.Version;
+                _checkedTree = metadata.Tree;
+            }
+
+            /// <summary>Whether the index was found current already and nothing it depends on has changed since.</summary>
+            internal bool IsCheckedFor(OfficeXmlNode metadata, int epoch) =>
+                Epoch == epoch && _checkedTree != null && _checkedTree == metadata.Tree && _checkedVersion == metadata.Tree.Version;
 
             internal bool ContainsTablePart(string id) => _tablePartIds.Contains(id);
 
@@ -167,14 +179,18 @@ namespace OfficeIMO.Excel {
                 index = new TableHeaderIndex(epoch, list, GetTableDefinitionParts());
                 Persistence.TableHeaders = index;
             }
+            index.NoteChecked(WorksheetMetadataRoot);
             return index;
         }
 
         private bool TryGetTableHeader(int row, int column, out OfficeXmlNode table, out int headerIndex) {
             table = default;
             headerIndex = -1;
-            if (!HasTableDefinitions) return false;
-            TableHeaderIndex? index = GetCurrentTableLayout();
+            TableHeaderIndex? index = Persistence.TableHeaders;
+            if (index == null || !index.IsCheckedFor(WorksheetMetadataRoot, _excelDocument.TableLayoutEpoch)) {
+                if (!HasTableDefinitions) return false;
+                index = GetCurrentTableLayout();
+            }
             if (index != null) {
                 bool? found = index.Find(row, column, out table, out headerIndex);
                 if (found.HasValue) return found.Value;

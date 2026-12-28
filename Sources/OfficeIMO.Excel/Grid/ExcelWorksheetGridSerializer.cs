@@ -23,7 +23,7 @@ namespace OfficeIMO.Excel {
             while (reader.Read()) {
                 if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
                 if (reader.Depth == 1) {
-                    var namespaces = grid.Root.Tree!.Namespaces;
+                    var namespaces = grid.RootBesideVirtualRows.Tree!.Namespaces;
                     for (int attribute = 0; attribute < reader.AttributeCount; attribute++) {
                         if (reader.GetAttributeNamespace(attribute, out _) != OfficeXmlNamespaces.Xmlns) continue;
                         string value = reader.GetAttributeValue(attribute);
@@ -63,7 +63,7 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            int descentNamespace = grid.Root.Tree!.Namespaces.GetId(RowDescentNamespace);
+            int descentNamespace = grid.RootBesideVirtualRows.Tree!.Namespaces.GetId(RowDescentNamespace);
             using var writer = new CompactWriter(output, prefix, descentNamespace, descentPrefix);
             writer.Write(grid);
         }
@@ -94,25 +94,41 @@ namespace OfficeIMO.Excel {
             }
 
             internal void Write(ExcelWorksheetGrid grid) {
-                if (grid.Root.HasAttributes) {
+                // Rows that hold only their number and stored cells are written from those, without giving them markup first.
+                OfficeXmlNode root = grid.RootBesideVirtualRows;
+                if (root.HasAttributes) {
                     ExcelWorksheetGrid complete = grid.Clone();
                     foreach (ExcelGridRow row in complete.Rows) row.Cells();
                     WriteFragment(complete.Root);
                     return;
                 }
                 _text.Append('<').Append(_sheetData);
-                if (grid.Root.FirstChild.IsNone) {
+                if (root.FirstChild.IsNone && grid.VirtualRowCount == 0) {
                     _text.Append(" />");
                 } else {
                     _text.Append('>');
                     int rowIndex = 0;
-                    foreach (OfficeXmlNode child in grid.Root.Children()) {
-                        if (child.Is(Spreadsheet, "row")) WriteRow(grid.Rows[rowIndex++]);
+                    OfficeXmlNode extension = ExcelGridMarkup.TerminalExtension(root);
+                    foreach (OfficeXmlNode child in root.Children()) {
+                        bool isRow = child.Is(Spreadsheet, "row");
+                        if (isRow || child.Equals(extension)) WriteVirtualRows(grid, ref rowIndex);
+                        if (isRow) WriteRow(grid.Rows[rowIndex++]);
                         else WriteFragment(child);
                     }
+                    WriteVirtualRows(grid, ref rowIndex);
                     AppendEnd(_sheetData);
                 }
                 Flush();
+            }
+
+            private void WriteVirtualRows(ExcelWorksheetGrid grid, ref int rowIndex) {
+                while (rowIndex < grid.Rows.Count && grid.Rows[rowIndex] is { IsVirtual: true } row) {
+                    string rowNumber = InvariantNumberText.Get(row.EffectiveIndex);
+                    _text.Append('<').Append(_row);
+                    AppendAttribute("r", rowNumber);
+                    WriteRowCells(row, rowNumber);
+                    rowIndex++;
+                }
             }
 
             private void WriteRow(ExcelGridRow row) {
@@ -131,14 +147,17 @@ namespace OfficeIMO.Excel {
                     AppendAttribute(_descentAttributeName!, descent);
                 }
 
+                WriteRowCells(row, row.CompactCount == 0 ? string.Empty : row.Markup.Attribute("r")
+                    ?? row.EffectiveIndex.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            private void WriteRowCells(ExcelGridRow row, string rowNumber) {
                 if (row.CompactCount == 0 && row.MarkupCellsBesideStoredFormulas.Count == 0) {
                     _text.Append(" />");
                     return;
                 }
 
                 _text.Append('>');
-                string rowNumber = row.CompactCount == 0 ? string.Empty : row.Markup.Attribute("r")
-                    ?? row.EffectiveIndex.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 int index = 0;
                 foreach (ExcelGridCell cell in row.MarkupCellsBesideStoredFormulas) {
                     int preceding = row.CompactsBefore(cell);
@@ -259,7 +278,12 @@ namespace OfficeIMO.Excel {
             }
 
             private void AppendEscaped(string text, bool attribute) {
-                foreach (char value in text) {
+                int written = 0;
+                for (int index = 0; index < text.Length; index++) {
+                    char value = text[index];
+                    if (value is >= ' ' and < '\ufffe' and not ('&' or '<' or '>' or '"')) continue;
+                    _text.Append(text, written, index - written);
+                    written = index + 1;
                     switch (value) {
                         case '&': _text.Append("&amp;"); break;
                         case '<': _text.Append("&lt;"); break;
@@ -276,6 +300,7 @@ namespace OfficeIMO.Excel {
                             break;
                     }
                 }
+                _text.Append(text, written, text.Length - written);
             }
 
             private void AppendEnd(string name) => _text.Append("</").Append(name).Append('>');

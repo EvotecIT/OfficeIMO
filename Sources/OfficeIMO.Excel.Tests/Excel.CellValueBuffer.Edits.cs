@@ -93,6 +93,47 @@ namespace OfficeIMO.Tests {
             foreach (string merged in sheet.GetMergedRanges().Select(range => range.ToString()!)) yield return merged;
         }
 
+        [Theory]
+        [InlineData(5)]
+        [InlineData(80)]
+        public void FormattedCellsKeepTheirContentWhenTheWorkbookOpensAfterThem(int rows) {
+            byte[] Save(bool openAfterCells) {
+                using ExcelDocument document = ExcelDocument.Create();
+                ExcelSheet sheet = document.AddSheet("Data");
+                for (int column = 1; column <= 4; column++) sheet.Cell(1, column).Value("H" + column);
+                for (int column = 1; column <= 4; column++) sheet.Cell(1, column).Bold = true;
+                for (int row = 2; row <= rows + 1; row++) {
+                    sheet.Cell(row, 1).Value(row);
+                    sheet.Cell(row, 2).Value(new DateTime(2026, 1, 1).AddDays(row));
+                    if (row % 2 == 0) sheet.Cell(row, 2).NumberFormat = "yyyy-mm";
+                    sheet.Cell(row, 3).Value(row / 4M);
+                    sheet.Cell(row, 3).NumberFormat = "0.00";
+                    sheet.Cell(row, 3).Italic = true;
+                }
+                sheet.Cell(3, 3).Value("replaced");
+                sheet.Cell(3, 1).Value(new DateTime(2026, 2, 3));
+                sheet.Cell(4, 4).Bold = true;
+                // Reading the column widths needs the package, so the recorded cells move into the opened worksheet.
+                if (openAfterCells) sheet.AutoFitColumn(3);
+                using var output = new MemoryStream();
+                document.Save(output);
+                return output.ToArray();
+            }
+
+            string[] Cells(byte[] workbook) {
+                using ExcelDocument document = ExcelDocument.Load(new MemoryStream(workbook));
+                ExcelSheet sheet = document.Sheets[0];
+                return Enumerable.Range(1, rows + 1).SelectMany(row => Enumerable.Range(1, 4).Select(column => {
+                    ExcelCell cell = sheet.Cell(row, column);
+                    return $"{row},{column}: {cell.GetValue<object>()} | {cell.NumberFormat} | {cell.Bold} | {cell.Italic}";
+                })).ToArray();
+            }
+
+            string[] recorded = Cells(Save(openAfterCells: false));
+            Assert.Contains("3,3: replaced | 0.00 | False | True", recorded);
+            Assert.Equal(recorded, Cells(Save(openAfterCells: true)));
+        }
+
         [Fact]
         public void CellValueBuffer_ReadsGiveTheValuesTheWorksheetGives() {
             static List<string> Read(bool materializeFirst) {

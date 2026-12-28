@@ -65,6 +65,7 @@ namespace OfficeIMO.Excel {
                     _ownedOpenStream = null;
                 }
 
+                ReleasePooledCells();
                 _lock?.Dispose();
                 _disposed = true;
                 GC.SuppressFinalize(this);
@@ -72,6 +73,28 @@ namespace OfficeIMO.Excel {
 
             if (persistenceFailure != null) {
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(persistenceFailure).Throw();
+            }
+        }
+
+        // Cell storage taken from the shared pool. The references are weak: cells the document has since moved into the
+        // worksheet are the collector's, and only what is still around when the document closes goes back to the pool.
+        private readonly List<WeakReference<IExcelPooledCells>> _pooledCells = new();
+
+        /// <summary>Has <see cref="Dispose"/> return the storage of <paramref name="cells"/> to the pool.</summary>
+        internal T TrackPooledCells<T>(T cells) where T : class, IExcelPooledCells {
+            lock (_pooledCells) {
+                if ((_pooledCells.Count & 15) == 15) _pooledCells.RemoveAll(static reference => !reference.TryGetTarget(out _));
+                _pooledCells.Add(new WeakReference<IExcelPooledCells>(cells));
+            }
+            return cells;
+        }
+
+        private void ReleasePooledCells() {
+            lock (_pooledCells) {
+                foreach (WeakReference<IExcelPooledCells> reference in _pooledCells) {
+                    if (reference.TryGetTarget(out IExcelPooledCells? cells)) cells.Release();
+                }
+                _pooledCells.Clear();
             }
         }
 
@@ -151,6 +174,7 @@ namespace OfficeIMO.Excel {
                     _ownedOpenStream = null;
                 }
 
+                ReleasePooledCells();
                 _lock?.Dispose();
                 _disposed = true;
                 GC.SuppressFinalize(this);
