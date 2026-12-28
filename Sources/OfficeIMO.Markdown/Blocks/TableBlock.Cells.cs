@@ -9,8 +9,16 @@ public sealed partial class TableBlock {
     }
 
     private IReadOnlyList<IReadOnlyList<TableCell>> GetOrBuildRowCells() {
+        KeepRowTexts();
         EnsureRealizedCells();
         return _cachedRowCells ?? Array.Empty<IReadOnlyList<TableCell>>();
+    }
+
+    /// <summary>Writes the text of rows that is still missing, before cells that can be changed are handed out.</summary>
+    internal void KeepRowTexts() {
+        if (_rowTextsKept) return;
+        foreach (IReadOnlyList<string> row in RowList) (row as TableCellTextRow)?.Keep();
+        _rowTextsKept = true;
     }
 
     private void EnsureRealizedCells() => EnsureRealizedCells(ComputeContentSignature(), GetEffectiveColumnCount());

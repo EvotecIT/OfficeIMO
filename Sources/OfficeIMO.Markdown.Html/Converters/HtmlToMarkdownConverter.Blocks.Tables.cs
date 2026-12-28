@@ -107,11 +107,6 @@ internal sealed partial class HtmlToMarkdownConverter {
         ApplyColumnAlignments(table, columnAlignments);
         ApplyColumnWidths(table, columnWidthPoints, columnWidthWeights);
         table.SetOwnedStructuredCells(headerCells, rowCells, table.ComputeContentSignature());
-        if (context.Options.DocumentTransformsIfAny != null) {
-            // Transforms change the cells, and the text of a row is what the source holds.
-            foreach (var row in table.RowList) ((TableCellTextRow)row).Keep();
-        }
-
         return table;
     }
 

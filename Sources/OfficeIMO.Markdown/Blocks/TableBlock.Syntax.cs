@@ -57,6 +57,8 @@ public sealed partial class TableBlock {
     }
 
     private IReadOnlyList<TableRow> GetOrBuildBodyRows() {
+        // Binding the document creates the rows without writing their text.
+        KeepRowTexts();
         return _cachedBodyRows ??= CreateBodyRows(RowCells);
     }
 

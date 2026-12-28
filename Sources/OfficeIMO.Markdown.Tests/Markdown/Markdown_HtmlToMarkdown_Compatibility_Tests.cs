@@ -42,6 +42,24 @@ public sealed class MarkdownHtmlToMarkdownCompatibilityTests {
         Assert.Equal("| Name |\n| --- |\n| second |", Normalize(document.ToMarkdown()));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void HtmlToMarkdown_EditedTableCellDoesNotDependOnWhetherRowsWereRead(bool readRowsFirst) {
+        const string html = "<table><tr><th>Name</th></tr><tr><td>first</td></tr></table>";
+        MarkdownDocument document = HtmlConversionDocument.Parse(html).ToMarkdown();
+        TableBlock table = Assert.Single(document.Blocks.OfType<TableBlock>());
+        if (readRowsFirst) Assert.Equal("first", table.Rows[0][0]);
+
+        ParagraphBlock paragraph = Assert.IsType<ParagraphBlock>(Assert.Single(table.GetCell(0, 0)!.ChildBlocks));
+        paragraph.Inlines.Text(" edited");
+
+        Assert.Equal("| Name |\n| --- |\n| first edited |", Normalize(document.ToMarkdown()));
+        Assert.Equal("first", table.Rows[0][0]);
+        table.AddRow("second");
+        Assert.Equal("| Name |\n| --- |\n| first |\n| second |", Normalize(document.ToMarkdown()));
+    }
+
     [Fact]
     public void HtmlToMarkdown_FiltersElementsWithSelectorsAndPredicates() {
         const string html = """
