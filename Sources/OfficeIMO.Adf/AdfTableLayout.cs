@@ -41,7 +41,7 @@ internal sealed class AdfTableLayout {
         for (int rowIndex = 0; rowIndex < rows.Length; rowIndex++) {
             limits.CancellationToken.ThrowIfCancellationRequested();
             // Merged cells can cover far more columns than the source has cells. Each takes at least three characters of a row.
-            if ((rowIndex + 1L) * sourceEnd.Count * 3 > limits.MaxOutputCharacters) throw AdfGraphGuard.Limit("MaxOutputCharacters", limits.MaxOutputCharacters);
+            CheckSize(rowIndex + 1);
             var row = rows[rowIndex] = new List<Cell>();
             int column = 0;
             for (int index = 0; index < sourceRows[rowIndex].Content.Count; index++) {
@@ -73,7 +73,13 @@ internal sealed class AdfTableLayout {
             }
         }
 
+        // The last rows can add columns, which every row gets.
+        CheckSize(rows.Length);
         return new AdfTableLayout(path, rows, sourceEnd.Count, headerRowCount, merged);
+
+        void CheckSize(long rowCount) {
+            if (rowCount * sourceEnd.Count * 3 > limits.MaxOutputCharacters) throw AdfGraphGuard.Limit("MaxOutputCharacters", limits.MaxOutputCharacters);
+        }
 
         // A column that only the source covers gets an empty cell, so that the cells after it keep their columns.
         void SkipCovered(List<Cell> row, int rowIndex, ref int column) {

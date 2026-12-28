@@ -70,11 +70,15 @@ public sealed class AdfResourceContractsTests {
         Assert.Throws<OfficeLimitExceededException>(() => document.ToMarkdown(new AdfMarkdownExportOptions { Limits = { MaxOutputCharacters = 2 } }));
     }
 
-    [Fact]
-    public void MergedTableCellsCannotExpandBeyondTheOutputLimit() {
+    [Theory]
+    [InlineData(4000, 1)]
+    // The last row widens the rows above it, which have no cells of their own.
+    [InlineData(1, 4000)]
+    public void MergedTableCellsCannotExpandBeyondTheOutputLimit(int firstColumnSpan, int lastColumnSpan) {
         static AdfNode Cell(string type) => new AdfNode(type, new[] { new AdfNode("paragraph") });
-        var rows = new List<AdfNode> { new AdfNode("tableRow", new[] { Cell("tableHeader").SetAttribute("colspan", 4000).SetAttribute("rowspan", 1000), Cell("tableHeader") }) };
-        for (int row = 1; row < 1000; row++) rows.Add(new AdfNode("tableRow", new[] { Cell("tableCell") }));
+        var rows = new List<AdfNode> { new AdfNode("tableRow", new[] { Cell("tableHeader").SetAttribute("colspan", firstColumnSpan).SetAttribute("rowspan", 999) }) };
+        for (int row = 1; row < 999; row++) rows.Add(new AdfNode("tableRow"));
+        rows.Add(new AdfNode("tableRow", new[] { Cell("tableCell").SetAttribute("colspan", lastColumnSpan) }));
         var document = AdfDocuments.Of(new[] { new AdfNode("table", rows) });
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
