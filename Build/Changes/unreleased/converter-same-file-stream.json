@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO"
+  ],
+  "description": "`OfficeConverter.Convert` and `ConvertAsync` with a source path and a destination stream now throw `ArgumentException` on Windows when the stream writes to the source file or a hard link to it. The call failed with a file sharing `IOException` instead."
+}

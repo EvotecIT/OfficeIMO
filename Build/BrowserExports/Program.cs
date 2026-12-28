@@ -78,7 +78,7 @@ if (exampleOnly is not null) {
         foreach (bool translated in args.Contains("--example-translated") ? new[] { false, true } : new[] { false }) {
             string output = Path.Combine(evidence, engine.ToString().ToLowerInvariant(), translated ? "translated" : "default");
             Directory.CreateDirectory(output);
-            await ExampleVerifier.RunAsync(session, exampleDirectory, output, translated);
+            await ExampleVerifier.RunAsync(session, exampleDirectory, output, DataTablesInterop.Screenshots(args), translated);
             using var result = JsonDocument.Parse(File.ReadAllText(Path.Combine(output, "example-report.json")));
             exampleReports.Add(new { engine = engine.ToString(), browser = session.Browser?.Version, result = result.RootElement.Clone() });
         }
@@ -177,7 +177,7 @@ foreach (HtmlBrowserEngine engine in engines) {
     File.WriteAllText(Path.Combine(output, "report.json"), JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
     Console.WriteLine($"Passed {engine}: {report.workbooks} workbooks, {report.csvVectors} byte-identical CSV vectors.");
     string? example = args.FirstOrDefault(a => a.StartsWith("--example=", StringComparison.Ordinal));
-    if (example is not null) await ExampleVerifier.RunAsync(session, Path.GetFullPath(example.Substring("--example=".Length)), output);
+    if (example is not null) await ExampleVerifier.RunAsync(session, Path.GetFullPath(example.Substring("--example=".Length)), output, DataTablesInterop.Screenshots(args));
     if (args.Contains("--scale")) {
         await session.Page.AddScriptTagAsync(new() { Content = scenarios });
         foreach (string format in new[] { "xlsx", "csv" }) {

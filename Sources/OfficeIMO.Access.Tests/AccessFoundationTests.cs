@@ -5,7 +5,7 @@ using System.Text;
 namespace OfficeIMO.Access.Tests {
     [Collection("Shared Access application fixtures")]
     public sealed class AccessFoundationTests {
-        private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
+        private static string Fixture(string name) => AccessTestFiles.Get(name);
         private static AccessTable AddTable(AccessDocument document) {
             AccessTable table = document.Tables.Add("Contacts"); table.Columns.Add("Id", AccessDataType.AutoNumber); table.Columns.Add("Name", AccessDataType.ShortText, 120); return table;
         }

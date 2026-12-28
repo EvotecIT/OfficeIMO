@@ -62,8 +62,8 @@ globalThis.runDataTablesContracts = async function (workerScript) {
     exportOptions:{customizeData:data=>data.body.reverse()}});
   const customizedRows=[]; for await(const row of customized.rows) customizedRows.push(row);
   check(customizedRows[0][0]===12.5 && customizedRows[1][0]===7.5,'synchronous customization ignores return value');
-  const downloads = [], failures = [];
-  O.registerDataTablesButtons(D, { filename: 'Selected report', save: async (blob, filename) => { downloads.push(filename); await deliver('button-' + filename, blob); }, onError: error => failures.push(String(error)) });
+  const downloads = [], failures = []; let saved = 0;
+  O.registerDataTablesButtons(D, { filename: 'Selected report', save: async (blob, filename) => { downloads.push(filename); await deliver('button-' + filename, blob); saved++; }, onError: error => failures.push(String(error)) });
   const buttons = new D.Buttons(table, { buttons: ['officeimoExcel', 'officeimoCsv'].map(extend => ({extend,
     filename:extend==='officeimoExcel'?'*':(config,api)=>{check(api.table().node()===table.table().node() && typeof config.filename==='function','filename callback arguments');return 'Report-*';},
     officeimo:{headings:'leaf',exportOptions:{columns:':visible'}}})) });
@@ -73,7 +73,7 @@ globalThis.runDataTablesContracts = async function (workerScript) {
     const started = performance.now();
     while (downloads.length <= index || table.button(index).processing()) {
       if (failures.length) throw new Error('Registered button failed: '+failures.join('; '));
-      if (performance.now()-started > 10000) throw new Error('Registered button did not finish.');
+      if (performance.now()-started > 10000) throw new Error('Registered button '+index+' did not finish: '+saved+' saved, processing '+table.button(index).processing()+', page '+document.visibilityState+'.');
       await new Promise(resolve => setTimeout(resolve,5));
     }
   }

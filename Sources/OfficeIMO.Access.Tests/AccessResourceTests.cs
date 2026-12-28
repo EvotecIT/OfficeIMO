@@ -4,7 +4,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Access.Tests {
     [Collection("Shared Access application fixtures")]
     public sealed class AccessResourceTests {
-        private static string Fixture => Path.Combine(AppContext.BaseDirectory, "Fixtures", "Resources", "shared-image.accdb");
+        private static string Fixture => AccessTestFiles.Get(Path.Combine("Resources", "shared-image.accdb"));
 
         private static byte[] Png() {
             var image = new OfficeRasterImage(64, 64);
@@ -80,7 +80,7 @@ namespace OfficeIMO.Access.Tests {
 
         [Fact]
         public void AddPngAllocatesDistinctParentsAndKeepsExistingHandlesAcrossRollbackAndReopen() {
-            using var source = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Designer", "designer-ace12.accdb"));
+            using var source = AccessDocument.Load(AccessTestFiles.Get(Path.Combine("Designer", "designer-ace12.accdb")));
             using var sample = AccessDocument.Load(Fixture);
             var original = File(sample.Resources.Single(r => r.Name == "SalesLogo")).ToBytes();
             var theme = Assert.Single(source.Resources);

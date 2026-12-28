@@ -6,16 +6,26 @@ namespace OfficeIMO.Excel {
             /// <summary>
             /// Merges the next cells of a row while each is written the way spreadsheet writers write it: a canonical
             /// reference after the previous cell's, a style and a type, then at most one plain formula and one value.
-            /// Stops in front of the first cell that has anything else and returns how many cells it took.
+            /// Stops in front of the first cell that has anything else and returns how many cells it took. The cells,
+            /// formulas and values have the prefix of their row, and so its namespace.
             /// </summary>
-            private int MergePlainCells(OfficeXmlPullReader reader, int row, bool edited, uint? rowStyle, ref int previousColumn) {
+            private int MergePlainCells(OfficeXmlPullReader reader, string prefix, int row, bool edited, uint? rowStyle, ref int previousColumn) {
+                if (prefix.Length == 0) return MergePlainCells(reader, default(ExcelUnprefixedCellTags), prefix, row, edited, rowStyle, ref previousColumn);
+                if (_prefixedTags.Prefix != prefix) _prefixedTags = new ExcelPrefixedCellTags(prefix);
+                return MergePlainCells(reader, _prefixedTags, prefix, row, edited, rowStyle, ref previousColumn);
+            }
+
+            private ExcelPrefixedCellTags _prefixedTags;
+
+            private int MergePlainCells<TTags>(OfficeXmlPullReader reader, TTags tags, string prefix, int row, bool edited, uint? rowStyle,
+                ref int previousColumn) where TTags : struct, IExcelCellTags {
                 int start = reader.RemainingStart, position = start, count = 0;
-                while (TryReadPlainCell(position, row, previousColumn, out PlainCell cell)) {
+                while (TryReadPlainCell(position, tags, row, previousColumn, out PlainCell cell)) {
                     int column = cell.Column;
                     if (edited && HasPending && PendingRow == row && PendingColumn <= column) {
                         if (PendingColumn < column) {
                             CopyTo(position);
-                            WritePendingCells(row, column, string.Empty, rowStyle);
+                            WritePendingCells(row, column, prefix, rowStyle);
                         }
                         if (HasPending && PendingRow == row && PendingColumn == column) {
                             int group = _position;
@@ -27,8 +37,8 @@ namespace OfficeIMO.Excel {
                             }
                             if (cell.SharedString) RemovedSharedReferences++;
                             CopyTo(position);
-                            WriteCell(row, column, first, end, string.Empty, cell.Style, 0U, string.Empty, cell.FormulaStart, cell.FormulaEnd,
-                                cell.FormulaStart + 2, -1, 0);
+                            WriteCell(row, column, first, end, prefix, cell.Style, 0U, string.Empty, cell.FormulaStart, cell.FormulaEnd,
+                                cell.FormulaStart + 2 + tags.PrefixLength, -1, 0);
                             _copied = cell.End;
                         }
                     }
@@ -47,11 +57,12 @@ namespace OfficeIMO.Excel {
                 internal bool SharedString;
             }
 
-            private bool TryReadPlainCell(int position, int rowNumber, int previousColumn, out PlainCell cell) {
+            private bool TryReadPlainCell<TTags>(int position, TTags tags, int rowNumber, int previousColumn, out PlainCell cell)
+                where TTags : struct, IExcelCellTags {
                 cell = default;
                 ReadOnlySpan<byte> xml = _source.AsSpan(0, _sourceLength);
-                if (!xml.Slice(position).StartsWith("<c r=\""u8)) return false;
-                int start = position += 6;
+                if (!xml.Slice(position).StartsWith(tags.CellOpen)) return false;
+                int start = position += 6 + tags.PrefixLength;
                 int column = 0, row = 0, character;
                 while ((uint)(character = At(xml, position) - 'A') <= 25U) {
                     column = column * 26 + character + 1;
@@ -101,19 +112,19 @@ namespace OfficeIMO.Excel {
                     return true;
                 }
                 if (At(xml, position++) != '>') return false;
-                if (At(xml, position + 1) == 'f' && xml.Slice(position).StartsWith("<f>"u8)) {
+                if (At(xml, position + 1 + tags.PrefixLength) == 'f' && xml.Slice(position).StartsWith(tags.FormulaOpen)) {
                     cell.FormulaStart = position;
-                    position = PlainTextEnd(xml, position + 3);
-                    if (!xml.Slice(position).StartsWith("</f>"u8)) return false;
-                    cell.FormulaEnd = position += 4;
+                    position = PlainTextEnd(xml, position + 3 + tags.PrefixLength);
+                    if (!xml.Slice(position).StartsWith(tags.FormulaClose)) return false;
+                    cell.FormulaEnd = position += 4 + tags.PrefixLength;
                 }
-                if (At(xml, position + 1) == 'v' && xml.Slice(position).StartsWith("<v>"u8)) {
-                    position = PlainTextEnd(xml, position + 3);
-                    if (!xml.Slice(position).StartsWith("</v>"u8)) return false;
-                    position += 4;
+                if (At(xml, position + 1 + tags.PrefixLength) == 'v' && xml.Slice(position).StartsWith(tags.ValueOpen)) {
+                    position = PlainTextEnd(xml, position + 3 + tags.PrefixLength);
+                    if (!xml.Slice(position).StartsWith(tags.ValueClose)) return false;
+                    position += 4 + tags.PrefixLength;
                 }
-                if (!xml.Slice(position).StartsWith("</c>"u8)) return false;
-                cell.End = position + 4;
+                if (!xml.Slice(position).StartsWith(tags.CellClose)) return false;
+                cell.End = position + 4 + tags.PrefixLength;
                 return true;
             }
 

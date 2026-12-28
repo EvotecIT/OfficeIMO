@@ -38,6 +38,27 @@ public sealed class EmlxStoreWriterTests {
         Assert.Equal(output.Length, result.BytesWritten);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("X-Status: F\r\n")]
+    public void AFileWithoutMetadataReportsTheFlagsItLoses(string header) {
+        EmailDocument document = EmailDocument.Load(System.Text.Encoding.ASCII.GetBytes(header + "Subject: Flagged\r\n\r\nBody\r\n"));
+        document.MessageMetadata.FollowUp.Status = OutlookFollowUpStatus.Flagged;
+        using var output = new MemoryStream();
+
+        EmailSaveReport report = document.Save(output, new EmailSaveOptions { Format = EmailFileFormat.Emlx, IncludeEmlxMetadata = false });
+
+        output.Position = 0;
+        using EmailStore store = EmailStore.Open(output, "saved.emlx");
+        EmailDocument saved = store.ReadItem(Assert.Single(store.EnumerateItems())).Document;
+        Assert.DoesNotContain(saved.Properties, item => item.Key.EndsWith("Flagged", StringComparison.Ordinal) && item.Value is true);
+        Assert.Single(report.Diagnostics, item => item.LossKind == OfficeConversionLossKind.Omission && item.Message.Contains("Flagged", StringComparison.Ordinal));
+
+        var refusing = new EmailSaveOptions { Format = EmailFileFormat.Emlx, IncludeEmlxMetadata = false, LossPolicy = OfficeLossPolicy.Fail };
+        Assert.Throws<OfficeConversionException>(() => document.Save(new MemoryStream(), refusing));
+        document.Save(new MemoryStream(), new EmailSaveOptions { Format = EmailFileFormat.Emlx, LossPolicy = OfficeLossPolicy.Fail });
+    }
+
     [Fact]
     public void Blocked_inner_eml_write_reports_a_blocked_emlx_operation() {
         var document = EmailDocument.Create()

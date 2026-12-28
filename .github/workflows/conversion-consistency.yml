@@ -50,6 +50,7 @@ jobs:
       - name: Retry checkout
         if: steps.checkout.outcome == 'failure'
         uses: actions/checkout@v7
+        timeout-minutes: 5
         with:
           persist-credentials: false
       - id: select
@@ -76,6 +77,7 @@ jobs:
       - name: Retry checkout
         if: steps.checkout.outcome == 'failure'
         uses: actions/checkout@v7
+        timeout-minutes: 5
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json

@@ -96,6 +96,42 @@ class SelectionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "OfficeIMO.New.Tests"):
             self.choose("Sources/OfficeIMO.New.Tests/OfficeIMO.New.Tests.csproj")
 
+    def test_every_listed_test_project_has_a_command(self):
+        # A listed project without a command selects a job that passes without running its tests.
+        repository = Path(__file__).resolve().parents[2]
+        config = json.loads((repository / "Build/Ci/pr-suites.json").read_text())
+        workflow = (repository / ".github/workflows/dotnet-tests.yml").read_text(encoding="utf-8")
+        parts = re.split(r"^  ([a-z][a-z0-9-]*):\n", workflow.split("\njobs:\n", 1)[1], flags=re.MULTILINE)
+        # A YAML comment or an echoed heading is not a command.
+        jobs = {name: re.sub(r"^\s*(#|echo ).*$", "", body, flags=re.MULTILINE) for name, body in zip(parts[1::2], parts[2::2])}
+        tests = lambda projects: {name for name in projects if name.endswith("Tests")}
+        missing = []
+
+        ubuntu = jobs["test-ubuntu-matrix"]
+        built = set(re.findall(r"\badd_project Sources/([\w.]+)/\1\.csproj$", ubuntu, re.MULTILINE))
+        run = lambda text: set(re.findall(r"\bdotnet test Sources/([\w.]+)/\1\.csproj ", text))
+        functions = {name: run(body) for name, body in
+                     re.findall(r"^ {10}(run_\w+)\(\) \{\n(.*?)^ {10}\}$", ubuntu, re.MULTILINE | re.DOTALL)}
+        cases = dict(re.findall(r"^ {12}([a-z-]+)\)\n(.*?)^ {14};;$", ubuntu, re.MULTILINE | re.DOTALL))
+        for partition, projects in config["partitions"].items():
+            case = cases.get(partition, "")
+            executed = run(case).union(*(functions[name] for name in re.findall(r"^\s*(run_\w+)", case, re.MULTILINE)))
+            missing += [f"{partition}: {name}" for name in sorted(tests(projects) - (built & executed))]
+
+        # A suite also lists projects whose changes should start it. Those run in a partition; the others need a command here.
+        partitioned = set().union(*config["partitions"].values())
+        routes = {}
+        for suite in config["suites"].keys() & jobs.keys():
+            text = jobs[suite]
+            # Some jobs run their tests through a script.
+            text += "".join((repository / script).read_text(encoding="utf-8-sig")
+                            for script in sorted(set(re.findall(r"\bBuild/[\w./-]+\.ps1\b", text))))
+            for name in tests(config["suites"][suite]) - partitioned:
+                command = re.search(rf"\bdotnet test .*/{re.escape(name)}\.csproj\b", text)
+                routes[name] = routes.get(name, False) or bool(command)
+        missing += sorted(name for name, found in routes.items() if not found)
+        self.assertEqual([], missing)
+
     def test_library_without_a_named_suite_selects_the_build_lane(self):
         self.project("OfficeIMO.New")
         self.stage()
