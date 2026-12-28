@@ -49,6 +49,20 @@ public partial class Word {
         Assert.Equal(paneWidth, pane.Width, 0.1D);
     }
 
+    // A balloon lies beside the full-size page, on paper that the shrunk page leaves free, so nothing is lost.
+    [Theory]
+    [InlineData(WordPdfWordEdition.WordForWindows)]
+    [InlineData(WordPdfWordEdition.WordForMac)]
+    public void SaveAsPdf_BalloonsBesideAShrunkPageAreNotReportedAsClipped(WordPdfWordEdition edition) {
+        using WordDocument document = LoadReviewMarkupDocument(BalloonParagraph(CommentStart, BalloonRun("Reviewed"), CommentEnd, CommentMark),
+            "<w:comments " + ReviewMarkupWordNamespaces + ">" + BalloonComment(1, "Check") + "</w:comments>");
+        OfficeConversionReport? report = null;
+        document.ToPdf(new WordPdfExportOptions { Markup = WordPdfMarkupView.AllMarkup, WordEdition = edition })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report, OnReport = value => report = value });
+
+        Assert.DoesNotContain(report!.Diagnostics, diagnostic => diagnostic.Code.Contains("page-bounds", StringComparison.Ordinal));
+    }
+
     // Word for Windows keeps the thinnest line it has at every page scale; Word for Mac shrinks the line with the page.
     [Theory]
     [InlineData(WordPdfWordEdition.WordForWindows, .14D, .14D)]
