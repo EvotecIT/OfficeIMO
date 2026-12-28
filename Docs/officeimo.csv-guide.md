@@ -226,6 +226,7 @@ Set `NullValue = @"\N"` on both option objects for PostgreSQL's null marker. Wit
 escapes the marker is compared before escapes are decoded and written without them, so `\N`
 is null and `\\N` is the text `\N`. Without `NullValue`, both read as the text `\N`.
 Files written by OfficeIMO.Csv 4.1 or earlier with these options hold `\\N` for null, which now reads as text.
+Read those files with `NullValue = @"\\N"`.
 `QuoteParsingMode = CsvQuoteParsingMode.None` and `QuoteMode = CsvQuoteMode.Never`
 apply the same no-quoting rule to other delimiters. Path defaults apply only when
 no options are passed; content-based delimiter detection for `.csv` files is unchanged.

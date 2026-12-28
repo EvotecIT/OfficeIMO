@@ -94,7 +94,7 @@ internal static partial class CsvParser
             _buffer = buffer;
             _length = length;
             _position = position;
-            _visitor = new CsvUtf8DataReaderRowVisitor(buffer, encoding, _quotesAreData, _decodesBackslash);
+            _visitor = new CsvUtf8DataReaderRowVisitor(buffer, encoding, _quotesAreData, _decodesBackslash, options.NullValue);
             _stringCache = RentStringCacheWorkspace(options);
         }
 
@@ -1309,6 +1309,12 @@ internal static partial class CsvParser
             return !(start.Length == marker.Length && Ascii.EqualsIgnoreCase(start, marker));
         }
 
+        /// <summary>A strict decoder also refuses invalid bytes in text that is skipped.</summary>
+        private void CheckSkippedText(int start, int end)
+        {
+            if (_encoding.DecoderFallback is DecoderExceptionFallback) _encoding.GetCharCount(_buffer, start, end - start);
+        }
+
         /// <summary>
         /// Skips a comment record that is one physical line without quotes. Returns false, leaving the
         /// record unread, when the line contains a quote.
@@ -1330,6 +1336,7 @@ internal static partial class CsvParser
                         return false;
                     }
 
+                    CheckSkippedText(recordStart, end);
                     if (_buffer[end] == (byte)'\r')
                     {
                         _skipLineFeedAfterCarriageReturn = true;
@@ -1342,6 +1349,7 @@ internal static partial class CsvParser
 
                 if (_endOfStream)
                 {
+                    CheckSkippedText(recordStart, _length);
                     _position = _length;
                     return true;
                 }

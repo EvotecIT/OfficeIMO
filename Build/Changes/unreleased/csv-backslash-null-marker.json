@@ -3,6 +3,9 @@
   "packages": [
     "OfficeIMO.Csv"
   ],
-  "description": "Backslash-escaped TSV keeps the null marker `\\N` apart from the escaped text `\\\\N`. With `CsvEscapeMode.Backslash` and `NullValue` set to `\\N`, readers return null only for the marker, and writers write the marker unescaped, as PostgreSQL `COPY` expects. Files written with these options by earlier versions hold `\\\\N` for null, which now reads as text.",
-  "pr": 5059
+  "description": "With `CsvEscapeMode.Backslash` and `NullValue` set to `\\N`, CSV readers return null only for `\\N` and not for the escaped text `\\\\N`, and writers write the marker unescaped, as PostgreSQL `COPY` expects. Files written with these options by earlier versions hold `\\\\N` for null, which now reads as text.",
+  "pr": 5059,
+  "breaking": [
+    "csv/csv-backslash-null-marker"
+  ]
 }

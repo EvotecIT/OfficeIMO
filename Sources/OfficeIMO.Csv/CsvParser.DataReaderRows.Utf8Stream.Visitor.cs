@@ -59,14 +59,17 @@ internal static partial class CsvParser
         private readonly bool _quotesAreData;
         // Quote-free dialects with backslash escapes decode a field's text when it is read.
         private readonly bool _decodesBackslash;
+        // The null marker is not escaped text, so it keeps its characters.
+        private readonly byte[]? _rawNullMarker;
         private char[]? _spanScratch;
 
-        internal CsvUtf8DataReaderRowVisitor(byte[] buffer, Encoding encoding, bool quotesAreData, bool decodesBackslash)
+        internal CsvUtf8DataReaderRowVisitor(byte[] buffer, Encoding encoding, bool quotesAreData, bool decodesBackslash, string? nullMarker)
         {
             _buffer = buffer;
             _encoding = encoding;
             _quotesAreData = quotesAreData;
             _decodesBackslash = decodesBackslash;
+            _rawNullMarker = decodesBackslash && nullMarker is not null ? encoding.GetBytes(nullMarker) : null;
             _fields = new Field[32];
             FieldCount = 0;
             SourceColumnCount = 0;
@@ -535,7 +538,16 @@ internal static partial class CsvParser
             int written = 0;
             if (_decodesBackslash)
             {
-                written = CsvBackslashEscapes.Decode(raw, bytes);
+                if (_rawNullMarker is { } marker && raw.SequenceEqual(marker))
+                {
+                    raw.CopyTo(bytes);
+                    written = raw.Length;
+                }
+                else
+                {
+                    written = CsvBackslashEscapes.Decode(raw, bytes);
+                }
+
                 raw = default;
             }
 

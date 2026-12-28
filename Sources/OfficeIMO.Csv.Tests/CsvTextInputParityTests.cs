@@ -213,6 +213,15 @@ public class CsvTextInputParityTests {
     }
 
     [Fact]
+    public void FilesFromEarlierVersionsReadWithTheEscapedMarker() {
+        CsvLoadOptions options = CsvProfiles.CreateLoadOptions(CsvProfile.Tsv);
+        options.EscapeMode = CsvEscapeMode.Backslash;
+        options.NullValue = "\\\\N";
+        CsvDocument document = CsvDocument.Parse("A\tB\n\\\\N\tx\n", options);
+        Assert.Null(document.AsEnumerable().Single()[0]);
+    }
+
+    [Fact]
     public void AHeaderForTheGeneralParserReportsErrorsAndProgressOnce() {
         const string text = "xxxxxxxxxxxxx\n#Fields:A\n1\n";
         foreach (bool load in new[] { true, false }) {
@@ -252,6 +261,12 @@ public class CsvTextInputParityTests {
         };
         using var output = new StringWriter();
         Assert.Throws<ArgumentException>(() => CsvDocument.CreateWriter(output, options));
+        options.NullValue = "\\t"; // also the escaped form of a tab
+        Assert.Throws<ArgumentException>(() => CsvDocument.CreateWriter(output, options));
+
+        CsvLoadOptions tabs = CsvProfiles.CreateLoadOptions(CsvProfile.Tsv);
+        var save = new CsvSaveOptions { QuoteMode = CsvQuoteMode.Never, EscapeMode = CsvEscapeMode.Backslash, NullValue = "a,b", NewLine = "\n" };
+        Assert.Equal("A\nx\n", CsvDocument.Parse("A\nx\n", tabs).ToCsv(save));
     }
 
     [Fact]
@@ -259,6 +274,22 @@ public class CsvTextInputParityTests {
         byte[] content = { (byte)'#', 0xFF, (byte)'\n', (byte)'A', (byte)'\n', (byte)'1', (byte)'\n' };
         var options = new CsvLoadOptions { Encoding = new UTF8Encoding(false, throwOnInvalidBytes: true) };
         Assert.Throws<DecoderFallbackException>(() => CsvDocument.Load(new MemoryStream(content), options));
+
+        options = CsvProfiles.CreateLoadOptions(CsvProfile.Tsv);
+        options.EscapeMode = CsvEscapeMode.Backslash;
+        options.Encoding = new UTF8Encoding(false, throwOnInvalidBytes: true);
+        Assert.Throws<DecoderFallbackException>(() => {
+            using CsvDataReader reader = CsvDocument.OpenReader(new MemoryStream(content), options);
+            while (reader.Read()) { }
+        });
+
+        // A quote in a comment takes another path.
+        content = new byte[] { (byte)'#', (byte)'"', 0xFF, (byte)'"', (byte)'\n', (byte)'A', (byte)'\n', (byte)'1', (byte)'\n' };
+        options = new CsvLoadOptions { Encoding = new UTF8Encoding(false, throwOnInvalidBytes: true) };
+        Assert.Throws<DecoderFallbackException>(() => {
+            using CsvDataReader reader = CsvDocument.OpenReader(new MemoryStream(content), options);
+            while (reader.Read()) { }
+        });
     }
 
     [Theory]

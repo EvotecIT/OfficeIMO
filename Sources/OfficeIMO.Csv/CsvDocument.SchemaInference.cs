@@ -295,7 +295,7 @@ public sealed partial class CsvDocument
 
             if (_canBoolean)
             {
-                _canBoolean = IsBooleanText(text);
+                _canBoolean = bool.TryParse(text, out _);
             }
 
             if (_canDateTime)
@@ -360,10 +360,6 @@ public sealed partial class CsvDocument
         }
 
 #if !NET8_0_OR_GREATER
-        private static bool IsBooleanText(string text) =>
-            string.Equals(text, "true", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(text, "false", StringComparison.OrdinalIgnoreCase);
-
         private static bool TryParseDateTime(string text, CultureInfo culture, IReadOnlyList<string>? dateTimeFormats)
         {
             if (dateTimeFormats is { Count: > 0 } &&
