@@ -42,7 +42,16 @@ $declarationPath = Join-Path $PSScriptRoot 'benchmark-declarations.json'
 $Path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
 $websiteCatalogPath = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../Website/static/data/benchmarks/evidence/index.json'))
 $updatesWebsite = [System.IO.Path]::GetFullPath($Path) -eq $websiteCatalogPath
-$null = & (Join-Path $PSScriptRoot 'Build-BenchmarkData.ps1') -Check:$DryRun -AllowUndeclaredRuns:$WithdrawIneligibleLanes
+. (Join-Path $PSScriptRoot 'BenchmarkData.ps1')
+if ($updatesWebsite) {
+    # A stopped merge can run again with the same bundles; any other result without a run file would be lost here.
+    $incomingFiles = @($SourcePath | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
+            ForEach-Object { (Get-Content -LiteralPath $_ -Raw -Encoding UTF8 | ConvertFrom-Json -Depth 40).entries.resultSha256 })
+    $lost = @(Get-BenchmarkUnrecordedResults | Where-Object { ($_.Name -split '\.')[-2] -notin $incomingFiles })
+    if ($lost.Count -gt 0) { throw ($lost.Problem -join "`n") }
+}
+# The words of lanes that this merge replaces or withdraws may be gone already; the last step checks them again.
+$null = & (Join-Path $PSScriptRoot 'Build-BenchmarkData.ps1') -Check:$DryRun -AllowUndeclaredRuns
 $sources = @(
     foreach ($source in $SourcePath) {
         $resolved = (Resolve-Path -LiteralPath $source -ErrorAction Stop).ProviderPath
@@ -73,7 +82,6 @@ if ($DryRun) {
 
 & (Join-Path $PSScriptRoot 'Initialize-BenchmarkPowerForge.ps1') -PowerForgeRoot $PowerForgeRoot | Out-Null
 . (Join-Path $PSScriptRoot 'BenchmarkEvidence.ps1')
-. (Join-Path $PSScriptRoot 'BenchmarkData.ps1')
 $temporaryDirectory = Join-Path ([System.IO.Path]::GetTempPath()) ('officeimo-benchmark-merge-' + [guid]::NewGuid().ToString('N'))
 try {
     if (@($sources).Count -eq 0) {
@@ -107,16 +115,19 @@ try {
             Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $mergePath) $entry.ArtifactRelativePath) -Destination (Split-Path -Parent $Path)
         }
         Save-BenchmarkRuns -CatalogPath $mergePath -DroppedLane @($withdrawn | Where-Object Dropped | ForEach-Object LaneKey)
-        $null = & (Join-Path $PSScriptRoot 'Build-BenchmarkData.ps1')
-        $merged = [PowerForge.BenchmarkJson]::Read[PowerForge.BenchmarkEvidenceCatalog]($Path)
+        $current = @(Get-BenchmarkRunFiles | ForEach-Object { $_.Data.entry.artifactFileName })
+    } else {
+        $current = @($merged.Entries | ForEach-Object { [System.IO.Path]::GetFileName([string] $_.ArtifactRelativePath) })
     }
     # The catalog folder holds only the results of its current lanes. Files of replaced runs stay in Git history and
     # in the bundles that recorded them; the superseded history keeps their dates and hashes.
-    $catalogDirectory = Split-Path -Parent $Path
-    $current = @($merged.Entries | ForEach-Object { [System.IO.Path]::GetFileName([string] $_.ArtifactRelativePath) })
-    Get-ChildItem -LiteralPath $catalogDirectory -File -Filter '*.json' |
+    Get-ChildItem -LiteralPath (Split-Path -Parent $Path) -File -Filter '*.json' |
         Where-Object { $_.Name -match '\.[0-9a-f]{64}\.json$' -and $_.Name -notin $current } |
         Remove-Item -ErrorAction Stop
+    if ($updatesWebsite) {
+        $null = & (Join-Path $PSScriptRoot 'Build-BenchmarkData.ps1')
+        $merged = [PowerForge.BenchmarkJson]::Read[PowerForge.BenchmarkEvidenceCatalog]($Path)
+    }
     $merged
 } finally {
     if (Test-Path -LiteralPath $temporaryDirectory) {

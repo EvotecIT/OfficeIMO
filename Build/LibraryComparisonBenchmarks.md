@@ -207,6 +207,10 @@ that is no longer declared are dropped (their files stay in Git history). The me
 every withdrawn lane and why. Catalogs from earlier schemas are rejected; record fresh runs
 instead.
 
+When a merge or a run stops after it wrote result files but before their run files, the next
+build fails and names them. Run the same merge again, or
+`./Build/Build-BenchmarkData.ps1 -RecordResults` for a run that recorded directly.
+
 After merging, refresh the CSV and Excel README blocks from the catalog with
 `./Build/Benchmarks/Update-BenchmarkReadmes.ps1`.
 

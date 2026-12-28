@@ -466,6 +466,31 @@ if ($acceptingProjects.Count -gt 0) {
     throw "Project files accept NPOI's OSMF EULA by default: $($acceptingProjects.Name -join ', ')."
 }
 
+# A run or merge that stops before it writes the run file must not lose its result, or let the next build hide it.
+& {
+    $folder = Join-Path ([System.IO.Path]::GetTempPath()) ('officeimo-benchmark-runs-' + [guid]::NewGuid().ToString('N'))
+    . (Join-Path $PSScriptRoot 'BenchmarkData.ps1')
+    $script:BenchmarkRunsRoot = Join-Path $folder 'runs'
+    $script:BenchmarkCatalogPath = Join-Path $folder 'evidence/index.json'
+    try {
+        New-Item -ItemType Directory -Path $script:BenchmarkRunsRoot, (Split-Path -Parent $script:BenchmarkCatalogPath) | Out-Null
+        $entries = foreach ($name in 'first', 'second') {
+            $hash = ($name -eq 'first' ? 'a' : 'b') * 64
+            Set-Content -LiteralPath (Join-Path $folder "evidence/$name.$hash.json") -Value '{}'
+            @{ laneKey = "$name/macos"; resultSha256 = $hash; artifactFileName = "$name.$hash.json" }
+        }
+        @{ entries = @($entries); superseded = @() } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $script:BenchmarkCatalogPath
+        Save-BenchmarkRuns -CatalogPath $script:BenchmarkCatalogPath -Lane 'first/macos'
+        $unrecorded = @(Get-BenchmarkUnrecordedResults)
+        if ($unrecorded.Count -ne 1 -or $unrecorded[0].LaneKey -ne 'second/macos') { throw 'A result without a run file must be reported.' }
+        Save-BenchmarkRuns -CatalogPath $script:BenchmarkCatalogPath -Lane $unrecorded.LaneKey
+        if (@(Get-BenchmarkUnrecordedResults).Count -ne 0) { throw 'A recorded result must not be reported as lost.' }
+    } finally {
+        Remove-Item -LiteralPath $folder -Recurse -Force
+        . (Join-Path $PSScriptRoot 'BenchmarkData.ps1')
+    }
+}
+
 # Library and case categories in benchmark code must name what the declarations derive.
 & (Join-Path $PSScriptRoot 'Test-BenchmarkCategories.ps1') | Out-Null
 
