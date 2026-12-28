@@ -29,6 +29,39 @@ public sealed class ExcelOdsTextFormatTests {
         Assert.Equal(kept, result.Report.ForFeature("cell-format-details").Count == 0);
     }
 
+    [Theory]
+    [InlineData(2U, 12.5, "12.50")]
+    [InlineData(3U, 2000, "2,000")]
+    [InlineData(10U, 0.125, "12.50%")]
+    [InlineData(20U, 0.75, "18:00")]
+    [InlineData(22U, 46086.75, "3/5/2026 18:00")]
+    [InlineData(46U, 1.5, "36:00:00")]
+    public void BuiltInFormatsWithoutACodeInTheFileReachOds(uint id, double value, string shown) {
+        using ExcelDocument source = ExcelDocument.Create();
+        source.AddSheet("Data").Cell(1, 1).Value(value).NumberFormat(ExcelBuiltInNumberFormats.GetCode(id)!);
+        var package = new MemoryStream();
+        byte[] saved = source.ToBytes();
+        package.Write(saved, 0, saved.Length);
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            XElement styles = XElement.Parse(PartText(saved, "xl/styles.xml"));
+            styles.Elements().Single(element => element.Name.LocalName == "numFmts").Remove();
+            foreach (XAttribute format in styles.Descendants().Attributes("numFmtId").Where(static format => format.Value == "164")) format.Value = id.ToString(CultureInfo.InvariantCulture);
+            archive.GetEntry("xl/styles.xml")!.Delete();
+            using var writer = new StreamWriter(archive.CreateEntry("xl/styles.xml").Open());
+            writer.Write(styles.ToString(SaveOptions.DisableFormatting));
+        }
+        package.Position = 0;
+        using ExcelDocument stored = ExcelDocument.Load(package);
+        Assert.Equal(id, stored.Sheets[0].Cell(1, 1).GetStyle().NumberFormatId);
+
+        OdsDocument target = OdsDocument.Load(new MemoryStream(stored.ToOds().ToBytes()));
+        using ExcelDocument back = target.ToExcel();
+
+        Assert.Equal(shown, back.Sheets[0].Cell(1, 1).GetFormattedText(CultureInfo.InvariantCulture));
+        Assert.Equal(value, back.Sheets[0].Cell(1, 1).GetValue<double>(), 9);
+        Assert.Equal(id is 20U or 46U, target.Sheets[0].Cell(0, 0).Value.Kind == OdsCellValueKind.Time);
+    }
+
     [Fact]
     public void CellLanguageFileNamesAndTurnedShapesReachExcelAndPdf() {
         OdsDocument created = OdsDocument.Create();

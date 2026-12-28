@@ -7,5 +7,5 @@
     "OfficeIMO.Excel",
     "OfficeIMO.Excel.Pdf"
   ],
-  "description": "ODS files keep more of their text in Excel files, PDF files and images. Dates show the month and day names in the language of the cell, percentages without a percent sign keep their format, headers show the file name, and turned shapes stay in place. Date and time formats of Excel workbooks keep their order, names and language in ODS. Excel dates in languages such as Polish use the month name that belongs beside a day."
+  "description": "ODS files keep more of their text in Excel files, PDF files and images. Dates show the month and day names in the language of the cell, percentages without a percent sign keep their format, headers show the file name, and turned shapes stay in place. Date and time formats of Excel workbooks keep their order, names and language in ODS, the formats that are built into Excel, such as `0.00`, `0%` and `h:mm`, no longer get lost, and durations stay durations. Excel dates in languages such as Polish use the month name that belongs beside a day."
 }
