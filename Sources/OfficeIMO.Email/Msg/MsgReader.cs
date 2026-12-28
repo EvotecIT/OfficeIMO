@@ -7,6 +7,9 @@ internal static class MsgReader {
         CancellationToken cancellationToken, out EmailDocument document, EmailProcessingBudget? budget = null) {
         cancellationToken.ThrowIfCancellationRequested();
         OfficeCompoundReadOptions compoundOptions = EmailCompoundReadPolicy.Create(options);
+        if (!options.IncludeAttachmentContent)
+            compoundOptions.LeaveOutStream = (path, start) => EmailCompoundReadPolicy.IsAttachmentContent(path) &&
+                !(options.IncludeEmbeddedMessages && IsTnef(start));
         OfficeCompoundFile? compound = null;
         string? error = null;
         bool read = false;
@@ -114,10 +117,14 @@ internal static class MsgReader {
             discardsAttachmentData: !state.Options.IncludeAttachmentContent);
         var mapi = new MapiPropertyBag(properties);
         int method = mapi.GetNullableValue(MapiKnownProperties.PidTag.AttachMethod) ?? 1;
-        byte[]? content = mapi.Find(MapiKnownProperties.PidTag.AttachData)?.Value as byte[];
+        MapiProperty? dataProperty = mapi.Find(MapiKnownProperties.PidTag.AttachData);
+        byte[]? content = dataProperty?.PeekBinaryValue();
         string contentPath = EmailBinary.CombinePath(path, "__substg1.0_37010102");
         IEmailContentSource? externalSource = null;
         if (externalContent?.TryGetValue(contentPath, out externalSource) == true) content = null;
+        // Without attachment content only the length of the data was read.
+        long? contentLength = content == null ? null
+            : compound.LeftOutLengths != null && compound.LeftOutLengths.TryGetValue(contentPath, out long leftOut) ? leftOut : content.LongLength;
         var attachment = new EmailAttachment {
             FileName = mapi.GetValueOrDefault(MapiKnownProperties.PidTag.AttachLongFilename) ??
                 mapi.GetValueOrDefault(MapiKnownProperties.PidTag.AttachFilename) ??
@@ -132,7 +139,7 @@ internal static class MsgReader {
             ModifiedDate = mapi.GetNullableValue(MapiKnownProperties.PidTag.LastModificationTime),
             LinkedPath = mapi.GetValueOrDefault(MapiKnownProperties.PidTag.AttachLongPathname),
             MapiAttachMethod = method,
-            Length = externalSource?.Length ?? content?.LongLength ??
+            Length = externalSource?.Length ?? contentLength ??
                 Math.Max(0, mapi.GetNullableValue(MapiKnownProperties.PidTag.AttachSize) ?? 0)
         };
         foreach (MapiProperty property in properties) attachment.MapiPropertyList.Add(property);
@@ -185,9 +192,11 @@ internal static class MsgReader {
             attachment.Length = total;
             state.CountAttachment(total);
         } else {
-            long length = content?.LongLength ?? attachment.Length;
-            state.CountAttachment(length);
-            attachment.Content = state.Options.IncludeAttachmentContent && content != null ? (byte[])content.Clone() : null;
+            state.CountAttachment(contentLength ?? attachment.Length);
+            if (state.Options.IncludeAttachmentContent && content != null) {
+                if (dataProperty!.ShareValue() is SharedBytes.Member shared) attachment.SetSharedContent(shared);
+                else attachment.Content = (byte[])content.Clone();
+            }
             attachment.ContentSource = state.Options.IncludeAttachmentContent ? externalSource : null;
             if (state.Options.IncludeEmbeddedMessages && content != null && IsTnef(content) && nestedDepth < state.Options.MaxNestedMessageDepth) {
                 attachment.EmbeddedDocument = TnefReader.Read(content, state, nestedDepth + 1,
@@ -238,5 +247,5 @@ internal static class MsgReader {
         return string.IsNullOrWhiteSpace(value) ? value : value!.Trim().Trim('<', '>');
     }
 
-    private static bool IsTnef(byte[] bytes) => bytes.Length >= 4 && EmailBinary.ReadUInt32(bytes, 0) == 0x223E9F78;
+    private static bool IsTnef(ReadOnlySpan<byte> bytes) => bytes.Length >= 4 && System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(bytes) == 0x223E9F78;
 }
