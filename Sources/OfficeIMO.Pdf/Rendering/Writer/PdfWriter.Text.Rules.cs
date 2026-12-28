@@ -205,6 +205,19 @@ internal static partial class PdfWriter {
     }
 
     /// <summary>Adds a rule, extending an equal one that ends where it starts so a line has no seams at its spaces.</summary>
+    /// <summary>The strike of a run over a picture in it, where text has it or through the picture's middle.</summary>
+    private static void AddPictureStrike(ref List<TextRule>? rules, RichSeg segment, double x, double baseline, double fontSize,
+        PdfCreateOptions options, global::OfficeIMO.OfficeColor color) {
+        var picture = (PdfInlineImage)segment.InlineElement!;
+        if ((picture.StrikePlacement & (PdfInlineImageStrike.Text | PdfInlineImageStrike.Middle)) == 0) return;
+        (double offset, double thickness) = MeasureTextRule(segment.Font, segment.NamedFont, fontSize, underline: false, options, fontSize * 0.32D, 0.5D);
+        AddTextRule(ref rules, x, x + picture.Width.ToPoints(), baseline,
+            (picture.StrikePlacement & PdfInlineImageStrike.Middle) != 0 ? GetPictureMiddle(picture) : offset, thickness,
+            segment.Font, segment.NamedFont, fontSize, underline: false, options, color, segment.StrikethroughStyle);
+    }
+
+    private static double GetPictureMiddle(PdfInlineImage picture) => picture.BaselineOffset.ToPoints() + picture.Height.ToPoints() / 2D;
+
     private static void AddTextRule(ref List<TextRule>? rules, TextRule rule) {
         if (rule.X2 <= rule.X1 || rule.Style == OfficeIMO.OfficeTextDecorationStyle.None) return;
         rules ??= new List<TextRule>();

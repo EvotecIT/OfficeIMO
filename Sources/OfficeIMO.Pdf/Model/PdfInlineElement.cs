@@ -52,13 +52,18 @@ public abstract class PdfInlineElement {
 }
 
 /// <summary>How the strike of a run crosses a picture in it.</summary>
+[Flags]
 internal enum PdfInlineImageStrike {
-    /// <summary>Where it crosses the text beside the picture.</summary>
-    Text,
+    /// <summary>The picture is not struck.</summary>
+    None = 0,
+    /// <summary>Where the strike crosses the text beside the picture.</summary>
+    Text = 1,
     /// <summary>Through the middle of the picture.</summary>
-    Middle,
-    /// <summary>Where it crosses the text, with a bar through the middle of the picture.</summary>
-    TextAndBar
+    Middle = 2,
+    /// <summary>A bar through the middle of the picture, in front of it.</summary>
+    Bar = 4,
+    /// <summary>The strike lies behind the picture.</summary>
+    Behind = 8
 }
 
 /// <summary>
@@ -82,7 +87,7 @@ public sealed class PdfInlineImage : PdfInlineElement {
     /// <summary>White space at the end of the frame, in points, that may hang past the end of the line.</summary>
     internal double HangingSpace { get; init; }
     /// <summary>How the strike of the run crosses the picture.</summary>
-    internal PdfInlineImageStrike StrikePlacement { get; private init; }
+    internal PdfInlineImageStrike StrikePlacement { get; private init; } = PdfInlineImageStrike.Text;
 
     /// <summary>Returns the picture with another way to take the strike of its run.</summary>
     internal PdfInlineImage WithStrike(PdfInlineImageStrike placement) =>

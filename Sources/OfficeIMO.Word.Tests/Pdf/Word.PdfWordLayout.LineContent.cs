@@ -86,6 +86,27 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(Next(InlinePicture(10D)), Next(Inline(10D, Shape(0, 100D, BoxHeight, "<a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>", "<a:noFill/>", null, "t"))), 0.15D);
     }
 
+    // The strike of a run lies behind a shape in it, also when the shape is deleted. An older VML shape has none.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void SaveAsPdf_StrikeOfAnInlineShapeLiesBehindIt(bool vml, bool deleted) {
+        string shape = vml ? "<w:pict><v:rect xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"width:100pt;height:40pt\" fillcolor=\"#FF0000\" stroked=\"f\"/></w:pict>"
+            : Inline(0D, Shape(0, 100D, BoxHeight, "<a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>", "<a:noFill/>", null, "t"));
+        string run = "<w:r><w:rPr>" + (deleted ? null : "<w:strike/>") + "</w:rPr>" + shape + "</w:r>";
+        if (deleted) run = "<w:del w:id=\"5\" w:author=\"Reviewer\" w:date=\"2026-12-03T21:09:00Z\">" + run + "</w:del>";
+        using WordDocument document = Load("<w:p>" + run + "<w:r><w:t>TEXT</w:t></w:r></w:p>");
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, Markup = WordPdfMarkupView.Inline })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        // The change bar stands upright, so what is wide is the shape or a line across it.
+        double[] painted = pdf.GetPage(1).Paths.Where(path => !path.IsClipping).Select(path => path.GetBoundingRectangle()!.Value)
+            .Where(box => box.Width > 90D).Select(box => box.Height).ToArray();
+        Assert.Equal(vml ? 1 : 2, painted.Length);
+        Assert.InRange(painted.Last(), BoxHeight - 0.5D, BoxHeight + 0.5D);
+    }
+
     // Spacing below single takes from the top of the line. Text lowered by 6 points takes a sixth of that from the cut.
     [Fact]
     public void SaveAsPdf_LoweredTextMovesTheBaselineOfACompressedLine() {

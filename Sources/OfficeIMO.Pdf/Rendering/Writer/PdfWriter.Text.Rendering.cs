@@ -547,6 +547,11 @@ internal static partial class PdfWriter {
                     double inlineX = s.InlineElement is PdfInlineImage { TableTextRotation: > 0 }
                         ? lineXOrigin + lineWidthUsed - xCursor - s.InlineElement.Width.ToPoints()
                         : lineXOrigin + xCursor;
+                    if (s.Strike && s.InlineElement is PdfInlineImage { StrikePlacement: var strikeBehind } && (strikeBehind & PdfInlineImageStrike.Behind) != 0) {
+                        List<TextRule>? hidden = null;
+                        AddPictureStrike(ref hidden, s, inlineX, lineY, runFontSize, opts, s.DecorationColor ?? s.Color ?? block.DefaultColor ?? opts.DefaultTextColor ?? global::OfficeIMO.OfficeColor.Black);
+                        if (hidden != null) AppendTextRules(sb, hidden, markedContentId.HasValue, opts);
+                    }
                     bool pictureClip = BeginImportedPictureClip(sb, s.InlineElement,
                         (block.Style ?? opts.DefaultParagraphStyleSnapshot)?.LayoutLineSpacing, inlineX, lineY,
                         startY + GetAscenderForOptions(baselineFont ?? ChooseNormal(opts.DefaultFont), fontSize, opts), opts.PageWidth.ToPoints());
@@ -572,12 +577,10 @@ internal static partial class PdfWriter {
                         if (s.Underline && s.UnderlineStyle != OfficeIMO.OfficeTextDecorationStyle.Words)
                             AddMeasuredTextRule(ref textRules, inlineX, pictureEnd, lineY, s.Font, s.NamedFont, runFontSize, underline: true, opts, decoration, s.UnderlineStyle);
                         if (s.Strike) {
-                            (double offset, double thickness) = MeasureTextRule(s.Font, s.NamedFont, runFontSize, underline: false, opts, runFontSize * 0.32D, 0.5D);
-                            double middle = picture.BaselineOffset.ToPoints() + picture.Height.ToPoints() / 2D;
-                            AddTextRule(ref textRules, inlineX, pictureEnd, lineY, picture.StrikePlacement == PdfInlineImageStrike.Middle ? middle : offset, thickness,
-                                s.Font, s.NamedFont, runFontSize, underline: false, opts, decoration, s.StrikethroughStyle);
-                            if (picture.StrikePlacement == PdfInlineImageStrike.TextAndBar)
-                                AddTextRule(ref textRules, new TextRule(inlineX, pictureEnd, lineY + middle, CrossedOutPictureBar, decoration, OfficeIMO.OfficeTextDecorationStyle.Single));
+                            if ((picture.StrikePlacement & PdfInlineImageStrike.Behind) == 0)
+                                AddPictureStrike(ref textRules, s, inlineX, lineY, runFontSize, opts, decoration);
+                            if ((picture.StrikePlacement & PdfInlineImageStrike.Bar) != 0)
+                                AddTextRule(ref textRules, new TextRule(inlineX, pictureEnd, lineY + GetPictureMiddle(picture), CrossedOutPictureBar, decoration, OfficeIMO.OfficeTextDecorationStyle.Single));
                         }
                         if (s.LayoutAnchor != null)
                             AddLayoutAnchorRectangle(annots, s.LayoutAnchor, inlineX, lineY - GetDescenderForOptions(s.Font, s.NamedFont, runFontSize, opts),

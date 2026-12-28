@@ -658,7 +658,7 @@ namespace OfficeIMO.Word.Pdf {
                     }
                     List<PdfCore.PdfTextRun>? objectsAfterText = null;
                     if (TryGetNativeInlineObject(inlineImages, run, out List<PdfCore.PdfTextRun> inlineObjects)) {
-                        inlineObjects = StyleNativeInlinePictures(inlineObjects, run, tableStyleDefaults, nativeDefaults, nativeFontMap);
+                        inlineObjects = StyleNativeInlinePictures(inlineObjects, run, tableStyleDefaults, nativeDefaults, nativeFontMap, drawnObjects: true);
                         if (!string.IsNullOrEmpty(run.Text) && IsNativeRunTextBeforeDrawing(run)) objectsAfterText = inlineObjects;
                         else result.AddRange(inlineObjects);
                         if (string.IsNullOrEmpty(run.Text)) continue;
