@@ -5,42 +5,58 @@ using OfficeIMO.Spreadsheet;
 namespace OfficeIMO.Excel.OpenDocument;
 
 public static partial class ExcelOdsConverterExtensions {
+    private const string PivotRangeReason =
+        "Pivots whose source or output range is outside the conversion limits, was not completely converted or lies over merged cells are not translated.";
+    private const string PivotHeaderReason =
+        "Pivots whose fields do not each match exactly one header cell of the source range are not translated.";
+    private const string PivotNameReason = "Pivots without a name, or with a name that an earlier pivot of the workbook already uses, are not translated.";
+    private const string PivotFieldReason = "Pivots without row and column fields, with more than 16 of them, or with a field on two axes are not translated.";
+
     private static int ConvertExcelPivots(ExcelDocument source, ExcelWorkbookInfo snapshot,
         OdsDocument target, ExcelOdsExportOptions options,
-        IReadOnlyDictionary<string, HashSet<(int Row, int Column)>> convertedCellsBySheet) {
+        IReadOnlyDictionary<string, HashSet<(int Row, int Column)>> convertedCellsBySheet, Dictionary<string, int> omitted) {
         int converted = 0;
+        void Omit(string reason) {
+            omitted.TryGetValue(reason, out int count);
+            omitted[reason] = count + 1;
+        }
         var authoredNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         List<ExcelPivotTableInfo> pivots = source.Sheets.SelectMany(sheet => sheet.GetPivotTables()).ToList();
         if (pivots.Count == 0) return 0;
         var canonicalSheets = source.Sheets.GroupBy(sheet => sheet.Name, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(group => group.Key, group => group.Key, StringComparer.OrdinalIgnoreCase);
+            .ToDictionary(group => group.Key, group => group.First().Name, StringComparer.OrdinalIgnoreCase);
+        var plans = new List<(ExcelPivotTableInfo Pivot, ExcelPivotFootprint Ranges)>();
         var neededHeaderRows = new Dictionary<string, HashSet<int>>(StringComparer.Ordinal);
-        var neededRanges = new Dictionary<string, List<SpreadsheetRangeReference>>(StringComparer.Ordinal);
+        var neededRanges = new Dictionary<string, List<PivotRangeIndex.Entry>>(StringComparer.Ordinal);
         foreach (ExcelPivotTableInfo pivot in pivots) {
-            if (pivot.SourceSheet == null || !canonicalSheets.TryGetValue(pivot.SourceSheet, out string? sourceSheetName)
-                || !SpreadsheetRangeReference.TryParse(pivot.SourceRange, SpreadsheetAddressDialect.ExcelA1,
-                    out SpreadsheetRangeReference? sourceRange) || sourceRange == null || !sourceRange.Start.IsCell) continue;
+            if (pivot.SourceSheet == null || pivot.SourceRange == null) {
+                Omit("Pivots that take their data from a table, a named range, another workbook or a data connection are not translated.");
+                continue;
+            }
+            if (!canonicalSheets.TryGetValue(pivot.SourceSheet, out string? sourceSheetName)
+                || ExcelPivotFootprint.TryCreate(pivot, sourceSheetName, options) is not ExcelPivotFootprint ranges) {
+                Omit(PivotRangeReason);
+                continue;
+            }
+            plans.Add((pivot, ranges));
             if (!neededHeaderRows.TryGetValue(sourceSheetName, out HashSet<int>? rows)) {
                 rows = new HashSet<int>();
                 neededHeaderRows.Add(sourceSheetName, rows);
             }
-            rows.Add((int)sourceRange.Start.Row!.Value);
-            foreach (string? address in new[] { pivot.SourceRange, pivot.Location }) {
-                if (!SpreadsheetRangeReference.TryParse(address, SpreadsheetAddressDialect.ExcelA1,
-                        out SpreadsheetRangeReference? range) || range?.End == null
-                    || !range.Start.IsCell || !range.End.IsCell
-                    || range.End.Row > options.MaxRows || range.End.Column > options.MaxColumns) continue;
-                if (!neededRanges.TryGetValue(sourceSheetName, out List<SpreadsheetRangeReference>? ranges)) {
-                    ranges = new List<SpreadsheetRangeReference>();
-                    neededRanges.Add(sourceSheetName, ranges);
-                }
-                ranges.Add(range);
+            rows.Add((int)ranges.Source.Start.Row!.Value);
+            AddRange(sourceSheetName, ranges.Source.Start.Row.Value, ranges.Source.End!.Row!.Value,
+                ranges.Source.Start.Column!.Value, ranges.Source.End.Column!.Value);
+            AddRange(pivot.SheetName, ranges.FirstRow, ranges.LastRow, ranges.FirstColumn, ranges.LastColumn);
+        }
+        void AddRange(string sheet, long firstRow, long lastRow, long firstColumn, long lastColumn) {
+            if (!neededRanges.TryGetValue(sheet, out List<PivotRangeIndex.Entry>? ranges)) {
+                ranges = new List<PivotRangeIndex.Entry>();
+                neededRanges.Add(sheet, ranges);
             }
+            ranges.Add(new PivotRangeIndex.Entry(firstRow, lastRow, firstColumn, lastColumn));
         }
         var rangeIndexes = neededRanges.ToDictionary(pair => pair.Key,
-            pair => new PivotRangeIndex(pair.Value.Select(range => new PivotRangeIndex.Entry(
-                range.Start.Row!.Value, range.End!.Row!.Value, range.Start.Column!.Value, range.End.Column!.Value))),
-            StringComparer.Ordinal);
+            pair => new PivotRangeIndex(pair.Value), StringComparer.Ordinal);
         var mergeIndexes = snapshot.Worksheets.ToDictionary(sheet => sheet.Name,
             sheet => new PivotRangeIndex(sheet.MergedRanges.Select(merge =>
                 new PivotRangeIndex.Entry(merge.StartRow, merge.EndRow, merge.StartColumn, merge.EndColumn))),
@@ -50,20 +66,21 @@ public static partial class ExcelOdsConverterExtensions {
         var headersBySheet = new Dictionary<string, Dictionary<int, List<(int Column, string Name)>>>(StringComparer.Ordinal);
         SharedStringCache? sharedStrings = null;
         foreach (ExcelWorksheetInfo worksheet in snapshot.Worksheets) {
-            if (!neededHeaderRows.ContainsKey(worksheet.Name)) continue;
+            if (!rangeIndexes.TryGetValue(worksheet.Name, out PivotRangeIndex? rangeIndex)) continue;
             if (!convertedCellsBySheet.TryGetValue(worksheet.Name, out HashSet<(int Row, int Column)>? convertedCells)) continue;
             ExcelSheet? sourceSheet = source.Sheets.FirstOrDefault(sheet =>
                 string.Equals(sheet.Name, worksheet.Name, StringComparison.Ordinal));
-            var omitted = new List<(int Row, int Column)>();
+            var omittedCells = new List<(int Row, int Column)>();
             var headerRows = new Dictionary<int, List<(int Column, string Name)>>();
             neededHeaderRows.TryGetValue(worksheet.Name, out HashSet<int>? neededRows);
-            rangeIndexes.TryGetValue(worksheet.Name, out PivotRangeIndex? rangeIndex);
             foreach (ExcelCellInfo cell in worksheet.Cells) {
-                if (rangeIndex == null) continue;
                 bool relevant = rangeIndex.Intersects(cell.Row, cell.Row, cell.Column, cell.Column, ref remainingIndexWork);
-                if (remainingIndexWork <= 0) return 0;
+                if (remainingIndexWork <= 0) {
+                    foreach (var _ in plans) Omit(PivotRangeReason);
+                    return 0;
+                }
                 if (!relevant) continue;
-                if (!convertedCells.Contains((cell.Row, cell.Column))) omitted.Add((cell.Row, cell.Column));
+                if (!convertedCells.Contains((cell.Row, cell.Column))) omittedCells.Add((cell.Row, cell.Column));
                 if (neededRows?.Contains(cell.Row) == true && sourceSheet != null
                     && sourceSheet.TryGetCellText(cell.Row, cell.Column,
                         sharedStrings ??= sourceSheet.BuildCellTextSharedStringSnapshot(), out string? text)
@@ -75,101 +92,284 @@ public static partial class ExcelOdsConverterExtensions {
                     headers.Add((cell.Column, text.Trim()));
                 }
             }
-            omitted.Sort((left, right) => left.Row != right.Row
+            omittedCells.Sort((left, right) => left.Row != right.Row
                 ? left.Row.CompareTo(right.Row) : left.Column.CompareTo(right.Column));
-            omittedCellsBySheet.Add(worksheet.Name, omitted);
+            omittedCellsBySheet.Add(worksheet.Name, omittedCells);
             headersBySheet.Add(worksheet.Name, headerRows);
         }
-        foreach (ExcelPivotTableInfo pivot in pivots) {
-                if (string.IsNullOrWhiteSpace(pivot.Name) || pivot.SourceSheet == null
-                    || pivot.SourceRange == null || pivot.Location == null
-                    || !string.Equals(pivot.SourceSheet, pivot.SheetName, StringComparison.OrdinalIgnoreCase)
-                    || pivot.PageFields.Count != 0 || pivot.DataFields.Count != 1
-                    || pivot.RowFields.Count + pivot.ColumnFields.Count == 0
-                    || pivot.RowFields.Count + pivot.ColumnFields.Count > 16
-                    || pivot.RowGrandTotals == false || pivot.ColumnGrandTotals == false
-                    || pivot.Filters.Count != 0 || pivot.CalculatedFields.Count != 0
-                    || pivot.Groupings.Count != 0 || pivot.DataFields[0].ShowDataAs != null
-                    || pivot.Fields.Any(item => item.HiddenItems.Count > 0
-                        || item.SelectedItem != null
-                        || item.SubtotalCaption != null || item.InsertPageBreak == true
-                        || item.InsertBlankRow == true)
-                    || pivot.HasValuesAxisField
-                    || pivot.RowFields.Concat(pivot.ColumnFields).Distinct(StringComparer.OrdinalIgnoreCase).Count()
-                        != pivot.RowFields.Count + pivot.ColumnFields.Count
-                    || !TryMapPivotFunction(pivot.DataFields[0].Function, out string? function)
-                    || authoredNames.Contains(pivot.Name)
-                    || !TryGetExcelPivotRanges(pivot, options, snapshot, target, omittedCellsBySheet, headersBySheet,
-                        mergeIndexes, ref remainingIndexWork, out string? sourceAddress, out string? targetAddress)) continue;
-                OdsDataPilotTable authored = target.AddDataPilotTable(pivot.Name, sourceAddress!, targetAddress!);
-                foreach (string fieldName in pivot.ColumnFields) authored.AddField(fieldName, "column");
-                foreach (string fieldName in pivot.RowFields) authored.AddField(fieldName, "row");
-                authored.AddField(pivot.DataFields[0].FieldName, "data", function);
-                authoredNames.Add(pivot.Name);
-                converted++;
+        var sourceColumns = new Dictionary<(string Sheet, long FirstRow, long LastRow, long Column), PivotSourceColumn>();
+        var rowRuns = new Dictionary<string, IReadOnlyList<OdsRowRun>>(StringComparer.Ordinal);
+        foreach ((ExcelPivotTableInfo pivot, ExcelPivotFootprint ranges) in plans) {
+            string? reason = GetUnsupportedPivotContent(pivot);
+            if (reason == null && (string.IsNullOrWhiteSpace(pivot.Name) || authoredNames.Contains(pivot.Name))) reason = PivotNameReason;
+            Dictionary<string, int>? headers = null;
+            if (reason == null && !PivotRangesRetained(ranges, pivot.SheetName, omittedCellsBySheet, mergeIndexes, ref remainingIndexWork))
+                reason = PivotRangeReason;
+            if (reason == null && (headers = ReadPivotHeaders(ranges, target, headersBySheet)) == null) reason = PivotHeaderReason;
+            if (reason != null) {
+                Omit(reason);
+                continue;
+            }
+            PivotSourceColumn ReadColumn(int column) {
+                var key = (ranges.SourceSheet, ranges.Source.Start.Row!.Value, ranges.Source.End!.Row!.Value, (long)column);
+                if (sourceColumns.TryGetValue(key, out PivotSourceColumn? values)) return values;
+                if (!rowRuns.TryGetValue(ranges.SourceSheet, out IReadOnlyList<OdsRowRun>? rows)) {
+                    rows = target.GetSheet(ranges.SourceSheet)!.RowRuns;
+                    rowRuns.Add(ranges.SourceSheet, rows);
+                }
+                values = PivotSourceColumn.Read(rows, ranges.Source, column - 1);
+                sourceColumns.Add(key, values);
+                return values;
+            }
+            // Every field is planned first, so a pivot that cannot be completed leaves nothing behind.
+            var fields = new List<(string Name, string Orientation, string? Function, OdsDataPilotFieldSettings? Settings)>();
+            reason = PlanPivotFields(pivot, headers!, ReadColumn, fields);
+            if (reason != null) {
+                Omit(reason);
+                continue;
+            }
+            OdsDataPilotTable authored = target.AddDataPilotTable(pivot.Name,
+                SpreadsheetAddressConverter.ExcelRangeToOpenAddress(pivot.SourceRange!, ranges.SourceSheet),
+                SpreadsheetAddressConverter.ExcelRangeToOpenAddress(
+                    SpreadsheetAddressConverter.ToA1((int)ranges.FirstRow, (int)ranges.FirstColumn) + ":"
+                    + SpreadsheetAddressConverter.ToA1((int)ranges.LastRow, (int)ranges.LastColumn), pivot.SheetName));
+            authored.GrandTotal = pivot.RowGrandTotals != false
+                ? pivot.ColumnGrandTotals != false ? "both" : "row"
+                : pivot.ColumnGrandTotals != false ? "column" : "none";
+            foreach (var field in fields) authored.AppendField(field.Name, field.Orientation, field.Function, field.Settings);
+            authoredNames.Add(pivot.Name);
+            converted++;
         }
         return converted;
     }
 
-    private static bool TryGetExcelPivotRanges(ExcelPivotTableInfo pivot,
-        ExcelOdsExportOptions options, ExcelWorkbookInfo snapshot, OdsDocument target,
+    private static string? GetUnsupportedPivotContent(ExcelPivotTableInfo pivot) {
+        int axisFields = pivot.RowSourceFields.Count + pivot.ColumnSourceFields.Count;
+        if (axisFields == 0 || axisFields > 16 || pivot.PageFields.Count > 16
+            || pivot.RowSourceFields.Concat(pivot.ColumnSourceFields).Concat(pivot.PageFields)
+                .Distinct(StringComparer.OrdinalIgnoreCase).Count() != axisFields + pivot.PageFields.Count) return PivotFieldReason;
+        if (pivot.DataFields.Count == 0) return "Pivots without values are not translated.";
+        if (pivot.Filters.Count != 0) return "Pivots with label, value or date filters on a field are not translated.";
+        if (pivot.DataFields.Any(field => pivot.CalculatedFields.Any(calculated =>
+            string.Equals(calculated.Name, field.FieldName, StringComparison.OrdinalIgnoreCase))))
+            return "Pivots with calculated fields are not translated; ODF data pilots have no such fields.";
+        return pivot.Fields.Any(item => item.SubtotalCaption != null || item.InsertPageBreak == true || item.InsertBlankRow == true)
+            ? "Pivots with own subtotal captions, blank lines or page breaks after items are not translated." : null;
+    }
+
+    /// <summary>Plans the ODF fields of a pivot; returns why the pivot cannot be translated, or null.</summary>
+    private static string? PlanPivotFields(ExcelPivotTableInfo pivot, Dictionary<string, int> headers, Func<int, PivotSourceColumn> readColumn,
+        List<(string Name, string Orientation, string? Function, OdsDataPilotFieldSettings? Settings)> fields) {
+        var infos = new Dictionary<string, ExcelPivotFieldInfo>(StringComparer.OrdinalIgnoreCase);
+        foreach (ExcelPivotFieldInfo info in pivot.Fields) if (!infos.ContainsKey(info.FieldName)) infos.Add(info.FieldName, info);
+        foreach ((IReadOnlyList<string> names, string orientation) in new[] {
+            (pivot.ColumnSourceFields, "column"), (pivot.RowSourceFields, "row"), (pivot.PageFields, "page") }) {
+            int first = fields.Count;
+            foreach (string name in names) {
+                infos.TryGetValue(name, out ExcelPivotFieldInfo? info);
+                string? reason = PlanPivotAxisField(pivot, name, info, headers, readColumn, out OdsDataPilotFieldSettings? settings);
+                if (reason != null) return reason;
+                fields.Add((name, orientation, null, settings));
+            }
+            // Several values form a field of their own, which stands on one of the axes.
+            bool valuesOnRows = pivot.ValuesAxis == ExcelPivotTableAxis.AxisRow;
+            if (pivot.DataFields.Count > 1 && orientation == (valuesOnRows ? "row" : "column")) {
+                int position = Math.Min(Math.Max(pivot.ValuesAxisPosition ?? names.Count, 0), names.Count);
+                fields.Insert(first + position, (string.Empty, orientation, null, new OdsDataPilotFieldSettings { IsDataLayout = true }));
+            }
+        }
+        foreach (ExcelPivotDataFieldInfo data in pivot.DataFields) {
+            if (!headers.ContainsKey(data.FieldName)) return PivotHeaderReason;
+            if (!TryMapPivotFunction(data.Function, out string? function)) return "Pivots with an unknown summary function are not translated.";
+            if (!TryMapShowDataAs(pivot, data, headers, out OdsDataPilotFieldReference? reference))
+                return "Pivots that show a value relative to one named item of a field are not translated.";
+            fields.Add((data.FieldName, "data", function, reference == null ? null : new OdsDataPilotFieldSettings { Reference = reference }));
+        }
+        return null;
+    }
+
+    private static string? PlanPivotAxisField(ExcelPivotTableInfo pivot, string name, ExcelPivotFieldInfo? info,
+        Dictionary<string, int> headers, Func<int, PivotSourceColumn> readColumn, out OdsDataPilotFieldSettings? settings) {
+        settings = null;
+        ExcelPivotGroupingInfo? grouping = pivot.Groupings.FirstOrDefault(item =>
+            string.Equals(item.FieldName, name, StringComparison.OrdinalIgnoreCase));
+        bool filtered = info != null && (info.HiddenItems.Count > 0 || info.SelectedItem != null);
+        if (grouping == null) {
+            if (!headers.TryGetValue(name, out int column)) return PivotHeaderReason;
+            if (!filtered) return null;
+            PivotSourceColumn values = readColumn(column);
+            // A hidden item that the data no longer has hides nothing.
+            List<string> hidden = info!.HiddenItems.Select(values.FindText).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+            string? selected = null;
+            if (info.SelectedItem != null) {
+                selected = values.FindText(info.SelectedItem);
+                if (selected == null) return "Pivots whose page filter selects an item that the source data does not contain are not translated.";
+                // ODF selects no item by an empty name, so a filter for blank cells hides all the others.
+                if (selected.Length == 0) hidden = values.ValuesByText.Keys.ToList();
+            }
+            settings = new OdsDataPilotFieldSettings { SelectedPage = string.IsNullOrEmpty(selected) ? null : selected, HiddenMembers = hidden };
+            return null;
+        }
+        // Excel leaves out the kind of number groups, its default.
+        bool numbers = grouping.StartNumber.HasValue || grouping.EndNumber.HasValue || grouping.Interval.HasValue;
+        if ((grouping.GroupBy ?? (numbers ? ExcelPivotGroupBy.Range : null)) is not ExcelPivotGroupBy groupBy)
+            return "Pivots with groups of hand-picked items are not translated.";
+        int baseIndex = grouping.BaseFieldIndex is uint index && index < pivot.Fields.Count ? (int)index : -1;
+        string baseName = baseIndex < 0 ? name : pivot.Fields[baseIndex].FieldName;
+        if (!headers.TryGetValue(baseName, out int baseColumn)
+            || !string.Equals(name, baseName, StringComparison.OrdinalIgnoreCase) && headers.ContainsKey(name)) return PivotHeaderReason;
+        const string groupReason = "Pivots whose number or date groups do not fit the values of the source data are not translated.";
+        PivotSourceColumn source = readColumn(baseColumn);
+        PivotGroupRange? range = PivotGroupRange.Create(groupBy, source, grouping.StartNumber, grouping.EndNumber, grouping.Interval,
+            grouping.StartDate, grouping.EndDate);
+        if (range == null) return groupReason;
+        IReadOnlyList<string>? labels = grouping.GroupItems.Count == range.Count ? grouping.GroupItems : range.GetNames(name);
+        if (labels == null || labels.Count != range.Count) return groupReason;
+        var members = new SortedDictionary<int, List<string>>();
+        foreach (KeyValuePair<string, OdsCellValue> value in source.ValuesByText) {
+            int position = range.IndexOf(value.Value);
+            if (position < 0) continue;
+            if (!members.TryGetValue(position, out List<string>? names)) members.Add(position, names = new List<string>());
+            names.Add(value.Key);
+        }
+        settings = new OdsDataPilotFieldSettings {
+            SelectedPage = string.IsNullOrEmpty(info?.SelectedItem) ? null : info!.SelectedItem,
+            HiddenMembers = info?.HiddenItems.Distinct(StringComparer.Ordinal).ToList() ?? (IReadOnlyList<string>)Array.Empty<string>(),
+            Groups = new OdsDataPilotFieldGroups(baseName) {
+                HasBounds = true,
+                GroupedBy = groupBy == ExcelPivotGroupBy.Range ? null : groupBy.ToString().ToLowerInvariant(),
+                Start = grouping.AutoStart != false ? null : groupBy == ExcelPivotGroupBy.Range
+                    ? InvariantNumberText.Get(range.Start) : FormatPivotGroupDate(grouping.StartDate),
+                End = grouping.AutoEnd != false ? null : groupBy == ExcelPivotGroupBy.Range
+                    ? InvariantNumberText.Get(range.End) : FormatPivotGroupDate(grouping.EndDate),
+                Step = groupBy == ExcelPivotGroupBy.Range ? grouping.Interval ?? 1
+                    : groupBy == ExcelPivotGroupBy.Days && grouping.Interval > 1 ? grouping.Interval : null,
+                Members = members.Select(group => new KeyValuePair<string, IReadOnlyList<string>>(labels[group.Key], group.Value)).ToList()
+            }
+        };
+        return null;
+    }
+
+    private static string? FormatPivotGroupDate(DateTime? date) => date?.ToString(
+        date.Value.TimeOfDay == TimeSpan.Zero ? "yyyy-MM-dd" : "yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
+
+    // Excel numbers these two relative items after the largest number of items that a field can have.
+    private const uint PreviousPivotItem = 1048828, NextPivotItem = 1048829;
+
+    private static bool TryMapShowDataAs(ExcelPivotTableInfo pivot, ExcelPivotDataFieldInfo data, Dictionary<string, int> headers,
+        out OdsDataPilotFieldReference? reference) {
+        reference = null;
+        (string Type, bool NeedsField, bool NeedsItem)? mapped = data.ShowDataAs switch {
+            ExcelPivotShowDataAs.Difference => ("member-difference", true, true),
+            ExcelPivotShowDataAs.Percent => ("member-percentage", true, true),
+            ExcelPivotShowDataAs.PercentageDifference => ("member-percentage-difference", true, true),
+            ExcelPivotShowDataAs.RunTotal => ("running-total", true, false),
+            ExcelPivotShowDataAs.PercentOfRow => ("row-percentage", false, false),
+            ExcelPivotShowDataAs.PercentOfColumn => ("column-percentage", false, false),
+            ExcelPivotShowDataAs.PercentOfTotal => ("total-percentage", false, false),
+            ExcelPivotShowDataAs.Index => ("index", false, false),
+            _ => null
+        };
+        if (mapped == null) return true;
+        string field = data.BaseField is int index && index >= 0 && index < pivot.Fields.Count ? pivot.Fields[index].FieldName : string.Empty;
+        if (mapped.Value.NeedsField && !headers.ContainsKey(field)
+            || mapped.Value.NeedsItem && data.BaseItem is not (PreviousPivotItem or NextPivotItem)) return false;
+        reference = new OdsDataPilotFieldReference(mapped.Value.Type, mapped.Value.NeedsField ? field : string.Empty,
+            data.BaseItem == NextPivotItem ? "next" : "previous");
+        return true;
+    }
+
+    /// <summary>The source range of an Excel pivot and the cells that it takes in ODF, on the sheet of the pivot.</summary>
+    private sealed class ExcelPivotFootprint {
+        private ExcelPivotFootprint(string sourceSheet, SpreadsheetRangeReference source) {
+            SourceSheet = sourceSheet;
+            Source = source;
+        }
+
+        internal string SourceSheet { get; }
+        internal SpreadsheetRangeReference Source { get; }
+        internal long FirstRow { get; private set; }
+        internal long LastRow { get; private set; }
+        internal long FirstColumn { get; private set; }
+        internal long LastColumn { get; private set; }
+
+        internal static ExcelPivotFootprint? TryCreate(ExcelPivotTableInfo pivot, string sourceSheet, ExcelOdsExportOptions options) {
+            if (!SpreadsheetRangeReference.TryParse(pivot.SourceRange, SpreadsheetAddressDialect.ExcelA1,
+                    out SpreadsheetRangeReference? source)
+                || !SpreadsheetRangeReference.TryParse(pivot.Location, SpreadsheetAddressDialect.ExcelA1,
+                    out SpreadsheetRangeReference? destination)
+                || !source!.IsRange || !source.Start.IsCell || !source.End!.IsCell
+                || !destination!.Start.IsCell || destination.IsRange && !destination.End!.IsCell) return null;
+            SpreadsheetCellReference corner = destination.End ?? destination.Start;
+            if (source.End.Row > options.MaxRows || source.End.Column > options.MaxColumns
+                || corner.Row > options.MaxRows || corner.Column > options.MaxColumns
+                || source.End.Row < source.Start.Row || source.End.Column < source.Start.Column
+                || corner.Row < destination.Start.Row || corner.Column < destination.Start.Column) return null;
+            var result = new ExcelPivotFootprint(sourceSheet, source) {
+                FirstRow = destination.Start.Row!.Value, LastRow = corner.Row!.Value,
+                FirstColumn = destination.Start.Column!.Value, LastColumn = corner.Column!.Value
+            };
+            // Excel leaves the page filters and the empty row below them out of the location, ODF counts them in.
+            long filterRows = pivot.PageFields.Count == 0 ? 0 : (pivot.PageRows ?? (uint)pivot.PageFields.Count) + 1L;
+            long firstRow = result.FirstRow - filterRows, lastRow = result.LastRow;
+            if (firstRow < 1) {
+                firstRow = result.FirstRow;
+                lastRow += filterRows;
+            }
+            // ODF has no compact layout: every row field takes a column of its own.
+            lastRow = Math.Min(options.MaxRows, Math.Max(lastRow, firstRow + filterRows + 1));
+            long lastColumn = Math.Min(options.MaxColumns, Math.Max(result.LastColumn, result.FirstColumn - 1 + Math.Max(
+                pivot.PageFields.Count > 0 ? 2 : 1, pivot.RowSourceFields.Count + pivot.ColumnSourceFields.Count + pivot.DataFields.Count)));
+            if (!string.Equals(sourceSheet, pivot.SheetName, StringComparison.Ordinal)
+                || !PivotFootprintsOverlap(source.Start.Row!.Value, source.End.Row!.Value, source.Start.Column!.Value, source.End.Column!.Value,
+                    firstRow, lastRow, result.FirstColumn, lastColumn)) {
+                result.FirstRow = firstRow;
+                result.LastRow = lastRow;
+                result.LastColumn = lastColumn;
+            }
+            return result;
+        }
+    }
+
+    private static bool PivotRangesRetained(ExcelPivotFootprint ranges, string pivotSheet,
         IReadOnlyDictionary<string, List<(int Row, int Column)>> omittedCellsBySheet,
-        IReadOnlyDictionary<string, Dictionary<int, List<(int Column, string Name)>>> headersBySheet,
-        IReadOnlyDictionary<string, PivotRangeIndex> mergeIndexes, ref long remainingIndexWork,
-        out string? sourceAddress, out string? targetAddress) {
-        sourceAddress = targetAddress = null;
-        if (!SpreadsheetRangeReference.TryParse(pivot.SourceRange, SpreadsheetAddressDialect.ExcelA1,
-                out SpreadsheetRangeReference? source)
-            || !SpreadsheetRangeReference.TryParse(pivot.Location, SpreadsheetAddressDialect.ExcelA1,
-                out SpreadsheetRangeReference? destination)
-            || !source!.IsRange || !destination!.IsRange || !source.Start.IsCell || !source.End!.IsCell
-            || !destination.Start.IsCell || !destination.End!.IsCell
-            || source.End.Row > options.MaxRows || source.End.Column > options.MaxColumns
-            || destination.End.Row > options.MaxRows || destination.End.Column > options.MaxColumns
-            || source.End.Row < source.Start.Row || source.End.Column < source.Start.Column
-            || destination.End.Row < destination.Start.Row || destination.End.Column < destination.Start.Column) return false;
-        ExcelWorksheetInfo? sourceSheet = snapshot.Worksheets.FirstOrDefault(item =>
-            string.Equals(item.Name, pivot.SourceSheet, StringComparison.OrdinalIgnoreCase));
-        if (sourceSheet == null || !omittedCellsBySheet.TryGetValue(sourceSheet.Name, out List<(int Row, int Column)>? omitted)) return false;
-        if (!headersBySheet.TryGetValue(sourceSheet.Name, out Dictionary<int, List<(int Column, string Name)>>? headerRows)
-            || !headerRows.TryGetValue((int)source.Start.Row!.Value, out List<(int Column, string Name)>? headerCells)) return false;
-        List<(int Column, string Name)> sourceHeaders = headerCells
-            .Where(cell => cell.Column >= source.Start.Column && cell.Column <= source.End.Column).ToList();
-        long sourceWidth = source.End.Column!.Value - source.Start.Column!.Value + 1;
-        if (sourceHeaders.Count != sourceWidth
-            || sourceHeaders.Select(cell => cell.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() != sourceWidth)
-            return false;
-        var headerCounts = sourceHeaders
-            .GroupBy(cell => cell.Name, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
-        if (pivot.RowFields.Concat(pivot.ColumnFields).Append(pivot.DataFields[0].FieldName)
-            .Any(field => !headerCounts.TryGetValue(field, out int count) || count != 1)) return false;
+        IReadOnlyDictionary<string, PivotRangeIndex> mergeIndexes, ref long remainingIndexWork) =>
+        !HasOmittedCell(omittedCellsBySheet, ranges.SourceSheet, ranges.Source.Start.Row!.Value, ranges.Source.End!.Row!.Value,
+            ranges.Source.Start.Column!.Value, ranges.Source.End.Column!.Value)
+        && !HasOmittedCell(omittedCellsBySheet, pivotSheet, ranges.FirstRow, ranges.LastRow, ranges.FirstColumn, ranges.LastColumn)
+        && mergeIndexes.TryGetValue(pivotSheet, out PivotRangeIndex? merges)
+        && !merges.Intersects(ranges.FirstRow, ranges.LastRow, ranges.FirstColumn, ranges.LastColumn, ref remainingIndexWork);
+
+    private static bool HasOmittedCell(IReadOnlyDictionary<string, List<(int Row, int Column)>> omittedCellsBySheet, string sheet,
+        long firstRow, long lastRow, long firstColumn, long lastColumn) {
+        if (!omittedCellsBySheet.TryGetValue(sheet, out List<(int Row, int Column)>? omitted)) return true;
         int low = 0, high = omitted.Count;
-        long firstRow = Math.Min(source.Start.Row!.Value, destination.Start.Row!.Value);
-        long lastRow = Math.Max(source.End.Row!.Value, destination.End.Row!.Value);
         while (low < high) {
             int middle = low + (high - low) / 2;
             if (omitted[middle].Row < firstRow) low = middle + 1;
             else high = middle;
         }
         for (int index = low; index < omitted.Count && omitted[index].Row <= lastRow; index++) {
-            (int row, int column) = omitted[index];
-            bool withinSource = row >= source.Start.Row && row <= source.End.Row
-                && column >= source.Start.Column && column <= source.End.Column;
-            bool withinTarget = row >= destination.Start.Row && row <= destination.End.Row
-                && column >= destination.Start.Column && column <= destination.End.Column;
-            if (withinSource || withinTarget) return false;
+            if (omitted[index].Column >= firstColumn && omitted[index].Column <= lastColumn) return true;
         }
-        OdsSheet? projectedSheet = target.GetSheet(sourceSheet.Name);
-        if (projectedSheet == null || headerCells.Any(cell =>
-            cell.Column >= source.Start.Column && cell.Column <= source.End.Column
-            && !string.Equals(projectedSheet.Cell(source.Start.Row.Value - 1, cell.Column - 1).Text,
-                cell.Name, StringComparison.Ordinal))) return false;
-        if (mergeIndexes[sourceSheet.Name].Intersects(destination.Start.Row!.Value, destination.End.Row!.Value,
-                destination.Start.Column!.Value, destination.End.Column!.Value, ref remainingIndexWork)) return false;
-        sourceAddress = SpreadsheetAddressConverter.ExcelRangeToOpenAddress(pivot.SourceRange!, sourceSheet.Name);
-        targetAddress = SpreadsheetAddressConverter.ExcelRangeToOpenAddress(pivot.Location!, pivot.SheetName);
-        return sourceAddress.Length > 0 && targetAddress.Length > 0;
+        return false;
+    }
+
+    /// <summary>The column of every header of the source range; null unless each column has a header of its own that ODF keeps as it is.</summary>
+    private static Dictionary<string, int>? ReadPivotHeaders(ExcelPivotFootprint ranges, OdsDocument target,
+        IReadOnlyDictionary<string, Dictionary<int, List<(int Column, string Name)>>> headersBySheet) {
+        long row = ranges.Source.Start.Row!.Value, firstColumn = ranges.Source.Start.Column!.Value, lastColumn = ranges.Source.End!.Column!.Value;
+        OdsSheet? sheet = target.GetSheet(ranges.SourceSheet);
+        if (sheet == null || !headersBySheet.TryGetValue(ranges.SourceSheet, out Dictionary<int, List<(int Column, string Name)>>? rows)
+            || !rows.TryGetValue((int)row, out List<(int Column, string Name)>? cells)) return null;
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var headers = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach ((int column, string name) in cells) {
+            if (column < firstColumn || column > lastColumn) continue;
+            if (!names.Add(name) || !string.Equals(sheet.Cell(row - 1, column - 1).Text, name, StringComparison.Ordinal)) return null;
+            headers.Add(name, column);
+        }
+        return headers.Count == lastColumn - firstColumn + 1 ? headers : null;
     }
 
     private static bool TryMapPivotFunction(ExcelPivotDataFunction function, out string? result) {
@@ -188,254 +388,5 @@ public static partial class ExcelOdsConverterExtensions {
             _ => null
         };
         return result != null;
-    }
-
-    private static int ConvertOdsDataPilots(OdsDocument source,
-        IReadOnlyList<(OdsSheet Source, ExcelSheet Target)> sheets,
-        OdsExcelExportOptions options,
-        IReadOnlyDictionary<string, List<long>> convertedCellsBySheet) {
-        int converted = 0;
-        // The Excel cache scans the source for each pivot. Bound the total work across the conversion.
-        long remainingPivotScanCells = 1_000_000;
-        var convertedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var generatedEntries = new Dictionary<string, List<PivotRangeIndex.Entry>>(StringComparer.Ordinal);
-        IReadOnlyList<OdsDataPilotTable> pivots = source.DataPilotTables;
-        foreach (OdsDataPilotTable pivot in pivots) {
-            if (!TryGetLocalPivotRanges(pivot, options, out _, out string? sheet, out _, out _, out long row, out long column)
-                || sheet == null) continue;
-            int width = pivot.Fields.Count(field => field.Orientation is "row" or "column" or "data");
-            if (width == 0) continue;
-            if (!generatedEntries.TryGetValue(sheet, out List<PivotRangeIndex.Entry>? entries)) {
-                entries = new List<PivotRangeIndex.Entry>(); generatedEntries.Add(sheet, entries);
-            }
-            entries.Add(new PivotRangeIndex.Entry(row, row + 1, column, column + width - 1, pivot));
-        }
-        var generatedIndexes = generatedEntries.ToDictionary(pair => pair.Key,
-            pair => new PivotRangeIndex(pair.Value), StringComparer.Ordinal);
-        var mergeIndexes = sheets.GroupBy(pair => pair.Source.Name, StringComparer.Ordinal).ToDictionary(group => group.Key,
-            group => new PivotRangeIndex(group.First().Target.GetMergedRanges().Select(merge =>
-                new PivotRangeIndex.Entry(merge.StartRow, merge.EndRow, merge.StartColumn, merge.EndColumn))),
-            StringComparer.Ordinal);
-        long remainingCollisionWork = 1_000_000;
-        var sourceFootprints = new List<(string Sheet, long FirstRow, long LastRow, long FirstColumn, long LastColumn)>();
-        // Reserve every retained local source before any output is authored, including later pivots.
-        foreach (OdsDataPilotTable pivot in pivots) {
-            if (SpreadsheetRangeReference.TryParse(pivot.SourceRangeAddress, SpreadsheetAddressDialect.OpenDocument,
-                    out SpreadsheetRangeReference? bounds) && bounds?.End != null
-                && bounds.Start.IsCell && bounds.End.IsCell && bounds.Start.SheetName != null
-                && string.Equals(bounds.Start.SheetName, bounds.End.SheetName, StringComparison.Ordinal)) {
-                sourceFootprints.Add((bounds.Start.SheetName, bounds.Start.Row!.Value, bounds.End.Row!.Value,
-                    bounds.Start.Column!.Value, bounds.End.Column!.Value));
-            }
-        }
-        var sourceIndexes = sourceFootprints.GroupBy(item => item.Sheet, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => new PivotRangeIndex(group.Select(item =>
-                new PivotRangeIndex.Entry(item.FirstRow, item.LastRow, item.FirstColumn, item.LastColumn))), StringComparer.Ordinal);
-        var rowRunsBySheet = new Dictionary<OdsSheet, IReadOnlyList<OdsRowRun>>();
-        foreach (OdsDataPilotTable pivot in pivots) {
-            if (pivot.HasAdvancedSettings || pivot.Fields.Count == 0 || pivot.Fields.Count > 17
-                || string.IsNullOrWhiteSpace(pivot.Name) || pivot.Name != pivot.Name.Trim()
-                || convertedNames.Contains(pivot.Name)
-                || !TryGetLocalPivotRanges(pivot, options, out string? sourceSheetName,
-                    out string? targetSheetName, out string? sourceRange, out string? destination,
-                    out long destinationRow, out long destinationColumn)) continue;
-            if (!SpreadsheetRangeReference.TryParse(pivot.SourceRangeAddress, SpreadsheetAddressDialect.OpenDocument,
-                    out SpreadsheetRangeReference? sourceBounds) || sourceBounds?.End == null
-                || !SpreadsheetRangeReference.TryParse(pivot.TargetRangeAddress, SpreadsheetAddressDialect.OpenDocument,
-                    out SpreadsheetRangeReference? targetBounds) || targetBounds?.End == null) continue;
-            long sourceRows = sourceBounds.End.Row!.Value - sourceBounds.Start.Row!.Value + 1;
-            long sourceColumns = sourceBounds.End.Column!.Value - sourceBounds.Start.Column!.Value + 1;
-            long targetRows = targetBounds.End.Row!.Value - targetBounds.Start.Row!.Value + 1;
-            long targetColumns = targetBounds.End.Column!.Value - targetBounds.Start.Column!.Value + 1;
-            if (sourceRows <= 0 || sourceColumns <= 0 || sourceRows > remainingPivotScanCells / sourceColumns)
-                continue;
-            long sourceArea = sourceRows * sourceColumns;
-            if (targetRows <= 0 || targetColumns <= 0 || targetRows > (remainingPivotScanCells - sourceArea) / targetColumns)
-                continue;
-            long targetArea = targetRows * targetColumns;
-            (OdsSheet Source, ExcelSheet Target) pair = sheets.FirstOrDefault(item =>
-                string.Equals(item.Source.Name, sourceSheetName, StringComparison.Ordinal)
-                && string.Equals(item.Source.Name, targetSheetName, StringComparison.Ordinal));
-            if (pair.Target == null ||
-                !convertedCellsBySheet.TryGetValue(pair.Source.Name, out List<long>? convertedCells)) continue;
-            if (!rowRunsBySheet.TryGetValue(pair.Source, out IReadOnlyList<OdsRowRun>? rowRuns)) {
-                rowRuns = pair.Source.RowRuns;
-                rowRunsBySheet.Add(pair.Source, rowRuns);
-            }
-            // Debit only scans actually attempted; a rejected range must not consume the next pivot's budget.
-            remainingPivotScanCells -= sourceArea;
-            if (!PivotRangeRetained(rowRuns, pivot.SourceRangeAddress!, convertedCells)) continue;
-            remainingPivotScanCells -= targetArea;
-            if (!PivotRangeRetained(rowRuns, pivot.TargetRangeAddress!, convertedCells)) continue;
-            var rows = new List<string>();
-            var columns = new List<string>();
-            var data = new List<ExcelPivotDataField>();
-            bool unsupported = false;
-            foreach (OdsDataPilotField item in pivot.Fields) {
-                if (string.IsNullOrWhiteSpace(item.SourceFieldName)) { unsupported = true; break; }
-                switch (item.Orientation) {
-                    case "row" when item.Function == null || item.Function == "auto":
-                        rows.Add(item.SourceFieldName);
-                        break;
-                    case "column" when item.Function == null || item.Function == "auto":
-                        columns.Add(item.SourceFieldName);
-                        break;
-                    case "data" when TryMapPivotFunction(item.Function, out ExcelPivotDataFunction function):
-                        data.Add(new ExcelPivotDataField(item.SourceFieldName, function));
-                        break;
-                    default:
-                        unsupported = true;
-                        break;
-                }
-                if (unsupported) break;
-            }
-            if (unsupported || data.Count != 1 || rows.Count + columns.Count == 0
-                || rows.Count + columns.Count + data.Count != pivot.Fields.Count
-                || rows.Concat(columns).Distinct(StringComparer.OrdinalIgnoreCase).Count() != rows.Count + columns.Count
-                || HasAmbiguousPivotHeaders(rowRuns, sourceBounds, pivot.Fields, pair.Target)) continue;
-            long generatedLastRow = destinationRow + 1;
-            long generatedLastColumn = destinationColumn + rows.Count + columns.Count + data.Count - 1;
-            if (generatedLastRow > Math.Min(options.MaxRows, 1_048_576)
-                || generatedLastColumn > Math.Min(options.MaxColumns, 16_384)
-                || generatedLastRow > targetBounds.End.Row!.Value
-                || generatedLastColumn > targetBounds.End.Column!.Value
-                || mergeIndexes[pair.Source.Name].Intersects(destinationRow, generatedLastRow,
-                    destinationColumn, generatedLastColumn, ref remainingCollisionWork)
-                || PivotFootprintsOverlap(sourceBounds.Start.Row!.Value, sourceBounds.End.Row!.Value,
-                    sourceBounds.Start.Column!.Value, sourceBounds.End.Column!.Value,
-                    destinationRow, generatedLastRow, destinationColumn, generatedLastColumn)
-                || (generatedIndexes.TryGetValue(pair.Source.Name, out PivotRangeIndex? generatedIndex)
-                    && (generatedIndex.Intersects(destinationRow, generatedLastRow, destinationColumn, generatedLastColumn, ref remainingCollisionWork)
-                        || generatedIndex.Intersects(sourceBounds.Start.Row!.Value, sourceBounds.End.Row!.Value,
-                            sourceBounds.Start.Column!.Value, sourceBounds.End.Column!.Value, ref remainingCollisionWork)))
-                || (sourceIndexes.TryGetValue(pair.Source.Name, out PivotRangeIndex? sourceIndex)
-                    && sourceIndex.Intersects(destinationRow, generatedLastRow, destinationColumn, generatedLastColumn, ref remainingCollisionWork))) continue;
-            try {
-                pair.Target.AddPivotTable(sourceRange!, destination!, options: new ExcelPivotTableOptions {
-                    Name = pivot.Name,
-                    RowFields = rows,
-                    ColumnFields = columns,
-                    DataFields = data,
-                    Layout = ExcelPivotLayout.Outline
-                });
-                convertedNames.Add(pivot.Name);
-                generatedIndexes[pair.Source.Name].Enable(pivot);
-                converted++;
-            } catch (ArgumentException) {
-                // Invalid or missing source headers cannot be represented as an Excel pivot.
-            } catch (InvalidOperationException) {
-                // Existing cell content or pivot layout may prevent safe pivot authoring.
-            }
-        }
-        return converted;
-    }
-
-    private static bool PivotFootprintsOverlap(long firstRow, long lastRow, long firstColumn, long lastColumn,
-        long otherFirstRow, long otherLastRow, long otherFirstColumn, long otherLastColumn) =>
-        firstRow <= otherLastRow && lastRow >= otherFirstRow &&
-        firstColumn <= otherLastColumn && lastColumn >= otherFirstColumn;
-
-    private static bool HasAmbiguousPivotHeaders(IReadOnlyList<OdsRowRun> rowRuns, SpreadsheetRangeReference range,
-        IReadOnlyList<OdsDataPilotField> fields, ExcelSheet target) {
-        long firstRow = range.Start.Row!.Value - 1;
-        long firstColumn = range.Start.Column!.Value - 1;
-        long lastColumn = range.End!.Column!.Value - 1;
-        OdsRowRun? header = rowRuns.FirstOrDefault(run =>
-            firstRow >= run.StartRow && firstRow < SaturatingAdd(run.StartRow, run.RepeatCount));
-        if (header == null) return true;
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var exactNames = new HashSet<string>(StringComparer.Ordinal);
-        SharedStringCache sharedStrings = target.BuildCellTextSharedStringSnapshot();
-        long nextColumn = firstColumn;
-        foreach (OdsCellRun cell in header.CellRuns) {
-            if (cell.StartColumn > lastColumn) break;
-            long end = Math.Min(lastColumn, SaturatingAdd(cell.StartColumn, cell.RepeatCount) - 1);
-            if (end < firstColumn) continue;
-            long start = Math.Max(cell.StartColumn, firstColumn);
-            if (cell.IsCovered || start != nextColumn) return true;
-            OdsCellValue value = cell.Value;
-            string name = value.DisplayText;
-            if (value.Kind == OdsCellValueKind.Empty || string.IsNullOrWhiteSpace(name)
-                || name != name.Trim() || !names.Add(name) || end > start
-                || !target.TryGetCellText((int)(firstRow + 1), (int)(start + 1), sharedStrings, out string projectedName)
-                || !string.Equals(projectedName, name, StringComparison.Ordinal))
-                return true;
-            exactNames.Add(name);
-            nextColumn = end + 1;
-        }
-        return nextColumn <= lastColumn || fields.Any(field => !exactNames.Contains(field.SourceFieldName));
-    }
-
-    private static bool PivotRangeRetained(IReadOnlyList<OdsRowRun> rowRuns, string address,
-        List<long> convertedCells) {
-        if (!SpreadsheetRangeReference.TryParse(address, SpreadsheetAddressDialect.OpenDocument,
-                out SpreadsheetRangeReference? range) || !range!.IsRange || !range.Start.IsCell || !range.End!.IsCell) return false;
-        long firstRow = range.Start.Row!.Value, lastRow = range.End.Row!.Value;
-        long firstColumn = range.Start.Column!.Value, lastColumn = range.End.Column!.Value;
-        foreach (OdsRowRun rowRun in rowRuns) {
-            long runFirstRow = rowRun.StartRow + 1;
-            long runLastRow = SaturatingAdd(rowRun.StartRow, rowRun.RepeatCount);
-            if (runFirstRow > lastRow) break;
-            if (runLastRow < firstRow) continue;
-            foreach (OdsCellRun cellRun in rowRun.CellRuns) {
-                if (cellRun.IsCovered || !IsSignificant(cellRun)) continue;
-                long runFirstColumn = cellRun.StartColumn + 1;
-                long runLastColumn = SaturatingAdd(cellRun.StartColumn, cellRun.RepeatCount);
-                if (runFirstColumn > lastColumn) break;
-                if (runLastColumn < firstColumn) continue;
-                for (long row = Math.Max(firstRow, runFirstRow); row <= Math.Min(lastRow, runLastRow); row++) {
-                    for (long column = Math.Max(firstColumn, runFirstColumn); column <= Math.Min(lastColumn, runLastColumn); column++) {
-                        if (convertedCells.BinarySearch((row << 15) | (uint)column) < 0) return false;
-                    }
-                }
-            }
-        }
-        return true;
-    }
-
-    private static bool TryGetLocalPivotRanges(OdsDataPilotTable pivot,
-        OdsExcelExportOptions options, out string? sourceSheetName,
-        out string? targetSheetName, out string? sourceRange, out string? destination,
-        out long destinationRow, out long destinationColumn) {
-        sourceSheetName = targetSheetName = sourceRange = destination = null;
-        destinationRow = destinationColumn = 0;
-        if (!SpreadsheetRangeReference.TryParse(pivot.SourceRangeAddress, SpreadsheetAddressDialect.OpenDocument,
-                out SpreadsheetRangeReference? source)
-            || !SpreadsheetRangeReference.TryParse(pivot.TargetRangeAddress, SpreadsheetAddressDialect.OpenDocument,
-                out SpreadsheetRangeReference? target)
-            || !source!.IsRange || !target!.IsRange || !source.Start.IsCell || !source.End!.IsCell
-            || !target.Start.IsCell || !target.End!.IsCell) return false;
-        sourceSheetName = source.Start.SheetName;
-        targetSheetName = target.Start.SheetName;
-        if (string.IsNullOrEmpty(sourceSheetName) || string.IsNullOrEmpty(targetSheetName)
-            || !string.Equals(sourceSheetName, source.End.SheetName, StringComparison.Ordinal)
-            || !string.Equals(targetSheetName, target.End.SheetName, StringComparison.Ordinal)
-            || source.End.Row > options.MaxRows || source.End.Column > options.MaxColumns
-            || target.End.Row > options.MaxRows || target.End.Column > options.MaxColumns
-            || source.End.Row < source.Start.Row || source.End.Column < source.Start.Column
-            || target.End.Row < target.Start.Row || target.End.Column < target.Start.Column) return false;
-        sourceRange = SpreadsheetAddressConverter.ToA1((int)source.Start.Row!.Value, source.Start.Column!.Value)
-            + ":" + SpreadsheetAddressConverter.ToA1((int)source.End.Row!.Value, source.End.Column!.Value);
-        destinationRow = target.Start.Row!.Value;
-        destinationColumn = target.Start.Column!.Value;
-        destination = SpreadsheetAddressConverter.ToA1((int)target.Start.Row!.Value, target.Start.Column!.Value);
-        return true;
-    }
-
-    private static bool TryMapPivotFunction(string? function, out ExcelPivotDataFunction result) {
-        switch (function) {
-            case "sum": result = ExcelPivotDataFunction.Sum; return true;
-            case "count": result = ExcelPivotDataFunction.Count; return true;
-            case "countnums": result = ExcelPivotDataFunction.CountNumbers; return true;
-            case "average": result = ExcelPivotDataFunction.Average; return true;
-            case "min": result = ExcelPivotDataFunction.Minimum; return true;
-            case "max": result = ExcelPivotDataFunction.Maximum; return true;
-            case "product": result = ExcelPivotDataFunction.Product; return true;
-            case "stdev": result = ExcelPivotDataFunction.StandardDeviation; return true;
-            case "stdevp": result = ExcelPivotDataFunction.StandardDeviationP; return true;
-            case "var": result = ExcelPivotDataFunction.Variance; return true;
-            case "varp": result = ExcelPivotDataFunction.VarianceP; return true;
-            default: result = default; return false;
-        }
     }
 }

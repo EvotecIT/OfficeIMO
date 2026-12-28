@@ -111,6 +111,13 @@ namespace OfficeIMO.Excel {
             return new PivotFieldValues(labels);
         }
 
+        /// <summary>The group names that an authored grouping with complete bounds gets, in their stored order.</summary>
+        internal static IReadOnlyList<string>? GetPivotGroupLabels(ExcelPivotGrouping grouping) =>
+            grouping.GroupBy == ExcelPivotGroupBy.Range ? BuildAuthorNumericGroupLabels(grouping)?.TextValues
+                : grouping.StartDate is DateTime start && grouping.EndDate is DateTime end && end >= start
+                    && grouping.GroupBy is ExcelPivotGroupBy.Years or ExcelPivotGroupBy.Quarters or ExcelPivotGroupBy.Months
+                    ? new NativePivotDateGrouping(grouping.FieldName, grouping.GroupBy, start, end).Labels.TextValues : null;
+
         private static string FormatIntegerGroupNumber(double number) =>
             ((long)number).ToString(CultureInfo.InvariantCulture);
 

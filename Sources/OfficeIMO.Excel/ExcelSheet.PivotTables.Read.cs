@@ -84,7 +84,7 @@ namespace OfficeIMO.Excel {
                 var pageFields = ResolvePageFieldNames(pageAxis, cacheFields);
                 var dataFields = ResolveDataFields(def.Child(WorksheetMarkup, "dataFields").Children(WorksheetMarkup, "dataField"), cacheFields, numberFormatCodes);
                 var cacheFieldItems = BuildCacheFieldItems(cacheDef);
-                var selectedPageItems = ResolveSelectedPageItems(pageAxis, cacheFieldItems);
+                var selectedPageItems = ResolveSelectedPageItems(pageAxis, def.Child(WorksheetMarkup, "pivotFields").Children(WorksheetMarkup, "pivotField"), cacheFieldItems);
                 var fieldInfos = ResolveFieldInfos(def.Child(WorksheetMarkup, "pivotFields").Children(WorksheetMarkup, "pivotField"), cacheFields, cacheFieldItems, selectedPageItems, numberFormatCodes);
                 var filterInfos = ResolvePivotFilterInfos(def.Child(WorksheetMarkup, "filters").Children(WorksheetMarkup, "filter"), cacheFields, dataFields);
                 var calculatedFieldInfos = ResolveCalculatedFieldInfos(cacheDef, numberFormatCodes);
@@ -140,6 +140,7 @@ namespace OfficeIMO.Excel {
                     hasValuesAxisField: valuesFieldCount > 0) {
                     RowSourceFields = ResolveFieldNames(rowAxis, cacheFields, sourceFieldsOnly: true),
                     ColumnSourceFields = ResolveFieldNames(columnAxis, cacheFields, sourceFieldsOnly: true),
+                    PageRows = def.Child(WorksheetMarkup, "location").UInt32Attribute("rowPageCount"),
                     ValuesAxis = valuesAxis,
                     ValuesAxisPosition = valuesAxis.HasValue ? Array.IndexOf(valuesAxis == ExcelPivotTableAxis.AxisRow ? rowAxisIndices : columnAxisIndices, -2) : null
                 });
@@ -216,12 +217,25 @@ namespace OfficeIMO.Excel {
             return list;
         }
 
-        private static Dictionary<int, string> ResolveSelectedPageItems(OfficeXmlNode.ChildList fields, IReadOnlyList<IReadOnlyList<string>> cacheFieldItems) {
+        private static Dictionary<int, string> ResolveSelectedPageItems(OfficeXmlNode.ChildList fields, OfficeXmlNode.ChildList pivotFields,
+            IReadOnlyList<IReadOnlyList<string>> cacheFieldItems) {
             var map = new Dictionary<int, string>();
             foreach (OfficeXmlNode field in fields) {
-                if (field.Int32Attribute("fld") is int index && index >= 0 && index < cacheFieldItems.Count
-                    && field.UInt32Attribute("item") is uint item && item < cacheFieldItems[index].Count) {
-                    map[index] = cacheFieldItems[index][(int)item];
+                if (field.Int32Attribute("fld") is not int index || index < 0 || index >= cacheFieldItems.Count
+                    || field.UInt32Attribute("item") is not uint item) continue;
+                // The item counts the items of the pivot field, which name their cache value in an order of their own.
+                int position = 0;
+                foreach (OfficeXmlNode pivotField in pivotFields) {
+                    if (position++ != index) continue;
+                    uint itemPosition = 0;
+                    foreach (OfficeXmlNode pivotItem in pivotField.Child(WorksheetMarkup, "items").Children(WorksheetMarkup, "item")) {
+                        if (itemPosition++ != item) continue;
+                        if (pivotItem.UInt32Attribute("x") is uint shared && shared < cacheFieldItems[index].Count) {
+                            map[index] = cacheFieldItems[index][(int)shared];
+                        }
+                        break;
+                    }
+                    break;
                 }
             }
             return map;
