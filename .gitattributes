@@ -17,12 +17,6 @@ Website/static/downloads/integrations/**/*.pdf -diff
 # Email authentication vectors are signed over exact CRLF bytes.
 Sources/OfficeIMO.Email.Tests/Fixtures/Authentication/*.eml -text
 
-# Imported PowerShell API components are bound to release fingerprints.
-Website/data/apidocs/powershell/PSWriteOffice.psd1 -text -diff
-Website/data/apidocs/powershell/PSWriteOffice-Help.xml -text -diff
-Website/data/apidocs/powershell/command-metadata.json -text -diff
-Website/data/apidocs/powershell/bundle-manifest.json text eol=lf
-
 # Access producer exports and expected-value captures have manifest-bound bytes.
 Sources/OfficeIMO.Access.Tests/Fixtures/** -text -whitespace
 Sources/OfficeIMO.Access.Tests/Fixtures/**/*.mdb -diff

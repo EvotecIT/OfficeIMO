@@ -1,15 +1,30 @@
+<#
+.SYNOPSIS
+Builds the PowerShell part of the website from the module in this checkout.
+.DESCRIPTION
+Writes the command help and metadata, the command catalog, the guide pages and their navigation. Git ignores all of
+them except the navigation in content/docs/toc.json. The website build runs this script first. When the module, the
+libraries and the build scripts are unchanged since the last run, the existing output is checked and kept.
+.PARAMETER GuidesOnly
+Writes the guide pages, navigation and command catalog from the module sources in seconds, without building the module.
+The command reference under /api/powershell/ needs a full run.
+#>
 param(
     [string] $SiteRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path,
     [string] $PSWriteOfficeRoot = $env:PSWRITEOFFICE_ROOT,
     [string] $ExportedArtifactsRoot,
     [switch] $SkipDocumentation,
     [switch] $SkipExamples,
+    [switch] $GuidesOnly,
     # The caller also builds the same libraries with their analyzers, so the module build does not repeat them.
     [switch] $LibrariesAnalyzedSeparately
 )
 
 if ($ExportedArtifactsRoot -and -not $PSWriteOfficeRoot) {
     throw 'An exported bundle requires an explicit PSWriteOffice source checkout.'
+}
+if ($GuidesOnly -and ($ExportedArtifactsRoot -or $SkipDocumentation)) {
+    throw 'GuidesOnly writes the documentation alone, so it cannot be combined with an exported bundle or SkipDocumentation.'
 }
 
 function Assert-NoSourceLinks {
@@ -102,6 +117,20 @@ $resolvedRepoRoot = Resolve-RepoRoot -SiteRootPath $resolvedSiteRoot -RequestedR
 $sourceHead = (& git -C $resolvedRepoRoot rev-parse --verify HEAD).Trim()
 if ($LASTEXITCODE -ne 0) { throw 'Cannot identify the OfficeIMO source revision.' }
 $powerShellSource = @([pscustomobject]@{ Repo = 'EvotecIT/OfficeIMO'; Ref = $sourceHead })
+if ($GuidesOnly) {
+    . (Join-Path $PSScriptRoot 'PSWriteOfficeApiDocs.Checkout.ps1')
+    Assert-NoSourceLinks -Root $resolvedRepoRoot
+    if (-not (Test-CompleteSourceDocumentation -RepositoryRoot $resolvedRepoRoot -SourceCommit $sourceHead)) {
+        throw 'The PSWriteOffice guide sources are incomplete in this checkout.'
+    }
+    $commands = @(Get-ManifestCommandNames -Path (Join-Path $resolvedRepoRoot 'PSWriteOffice.psd1'))
+    Write-PSWriteOfficeDocumentation -Destination $resolvedSiteRoot -Snapshot ([pscustomobject]@{
+        ModuleRoot = $resolvedRepoRoot
+        Module = Import-PowerShellDataFile -LiteralPath (Join-Path $resolvedRepoRoot 'PSWriteOffice.psd1')
+        Commands = $commands
+    })
+    return [pscustomobject]@{ siteRoot = $resolvedSiteRoot; repoRoot = $resolvedRepoRoot; sourceCommit = $sourceHead; documentationUpdated = $true; expectedCommandCount = $commands.Count }
+}
 if (-not $ExportedArtifactsRoot) {
     Assert-NoSourceLinks -Root $resolvedRepoRoot
     foreach ($snapshotRoot in @('data/apidocs/powershell', 'content/docs/pswriteoffice')) {
@@ -125,7 +154,6 @@ if (-not $ExportedArtifactsRoot) {
             sourceCommit = $producer.sourceCommit
             validatedSourceCommit = $sourceHead
             apiSnapshotSource = 'verified-unchanged-inputs'
-            fallbackUsed = $false
             helpUpdated = $false
             commandMetadataUpdated = $false
             documentationUpdated = $false
@@ -146,10 +174,6 @@ if (-not $ExportedArtifactsRoot) {
     }
 }
 $targetRoot = Join-Path $resolvedSiteRoot 'data\apidocs\powershell'
-$targetHelpPath = Join-Path $targetRoot 'PSWriteOffice-Help.xml'
-$targetManifestPath = Join-Path $targetRoot 'PSWriteOffice.psd1'
-$targetCommandMetadataPath = Join-Path $targetRoot 'command-metadata.json'
-$targetBundleManifestPath = Join-Path $targetRoot 'bundle-manifest.json'
 $targetExamplesPath = Join-Path $targetRoot 'examples'
 $targetCatalogPath = Join-Path $resolvedSiteRoot 'data/pswriteoffice_command_catalog.json'
 $catalogEvidencePath = Join-Path $targetRoot 'documentation-manifest.json'
@@ -174,8 +198,7 @@ $summary = [ordered]@{
     documentationNavigationUpdated = $false
     documentationCatalogSource = $null
     documentationCatalogUpdated = $false
-    fallbackUsed = $true
-    apiSnapshotSource = 'checked-in'
+    apiSnapshotSource = $null
     expectedCommandCount = $null
     sourceBundleStatus = $null
 }
@@ -194,7 +217,6 @@ $websiteArtifactsRoot = Join-Path $sourceArtifactsRoot 'apidocs\powershell'
 $resolvedHelpPath = Join-Path $websiteArtifactsRoot 'PSWriteOffice-help.xml'
 $resolvedManifestPath = Join-Path $websiteArtifactsRoot 'PSWriteOffice.psd1'
 $resolvedCommandMetadataPath = Join-Path $websiteArtifactsRoot 'command-metadata.json'
-$resolvedBundleManifestPath = Join-Path $websiteArtifactsRoot 'bundle-manifest.json'
 $authoritativeManifestPath = Join-Path $resolvedRepoRoot 'PSWriteOffice.psd1'
 $expectedCommands = @(Get-ManifestCommandNames -Path $authoritativeManifestPath)
 $expectedVersion = [version](Import-PowerShellDataFile -LiteralPath $authoritativeManifestPath).ModuleVersion
@@ -204,18 +226,12 @@ $summary.expectedCommandCount = $expectedCommands.Count
 if (-not $SkipDocumentation) {
     $sourceDocumentationPath = Join-Path $resolvedRepoRoot 'Website/content/project-docs/docs'
     $targetDocumentationPath = Join-Path $resolvedSiteRoot 'content/docs/pswriteoffice'
-    $sourceDocumentationAvailable = Test-CompleteSourceDocumentation -RepositoryRoot $resolvedRepoRoot -SourceCommit $sourceHead
-    if ($sourceDocumentationAvailable) {
-        $generatedCatalog = New-DocumentationCatalogSnapshot -RepositoryRoot $resolvedRepoRoot -SourceCommit $sourceHead `
-            -SourceRef $powerShellSource[0].Ref -ExpectedVersion $expectedVersion -ExpectedCommandCount $expectedCommands.Count
-        $catalogEvidence = $generatedCatalog.Evidence
-    } else {
-        if (-not (Test-Path -LiteralPath (Join-Path $targetDocumentationPath 'index.md') -PathType Leaf)) {
-            throw 'No complete PSWriteOffice source or checked-in documentation snapshot is available.'
-        }
-        $catalogEvidence = Assert-DocumentationCatalogSnapshot -CatalogPath $targetCatalogPath -EvidencePath $catalogEvidencePath -SiteRootPath $resolvedSiteRoot `
-            -ExpectedSourceRef $powerShellSource[0].Ref -ExpectedVersion $expectedVersion -ExpectedCommandCount $expectedCommands.Count
+    if (-not (Test-CompleteSourceDocumentation -RepositoryRoot $resolvedRepoRoot -SourceCommit $sourceHead)) {
+        throw 'The PSWriteOffice guide sources are incomplete in this checkout.'
     }
+    $generatedCatalog = New-DocumentationCatalogSnapshot -RepositoryRoot $resolvedRepoRoot -SourceCommit $sourceHead `
+        -SourceRef $powerShellSource[0].Ref -ExpectedVersion $expectedVersion -ExpectedCommandCount $expectedCommands.Count
+    $catalogEvidence = $generatedCatalog.Evidence
 }
 
 $sourceBundle = Test-ApiBundle `
@@ -224,12 +240,6 @@ $sourceBundle = Test-ApiBundle `
     -MetadataPath $resolvedCommandMetadataPath `
     -ExpectedCommands $expectedCommands -ExpectedVersion $expectedVersion -ExpectedSourceCommit $sourceHead
 $summary.sourceBundleStatus = $sourceBundle.Reason
-
-$checkedInBundle = Test-ApiBundle `
-    -ManifestPath $targetManifestPath `
-    -HelpPath $targetHelpPath `
-    -MetadataPath $targetCommandMetadataPath `
-    -ExpectedCommands $expectedCommands -ExpectedVersion $expectedVersion -ExpectedSourceCommit $sourceHead
 
 $gitDirectory = Join-Path $resolvedRepoRoot '.git'
 if (Test-Path -LiteralPath $gitDirectory) {
@@ -259,7 +269,6 @@ $summary.manifestSource = $resolvedManifestPath
 $summary.manifestUpdated = $true
 $summary.commandMetadataSource = $resolvedCommandMetadataPath
 $summary.commandMetadataUpdated = $true
-$summary.fallbackUsed = $false
 $summary.apiSnapshotSource = 'current-source'
 
 if (-not $SkipExamples) {
@@ -270,27 +279,20 @@ if (-not $SkipExamples) {
         $summary.examplesSource = $sourceExamplesPath
         $summary.examplesUpdated = $true
     } else {
-        Write-Host 'No PSWriteOffice example scripts found in the source or bundle. Keeping checked-in fallback examples.' -ForegroundColor Yellow
+        Write-Host 'No PSWriteOffice example scripts found in the source or bundle. Keeping the examples from the last run.' -ForegroundColor Yellow
     }
 }
 
 if (-not $SkipDocumentation) {
-    if ($sourceDocumentationAvailable) {
-        Sync-DocumentationPages -Source $sourceDocumentationPath -Destination $targetDocumentationPath
-        Sync-DocumentationToc -Source $sourceDocumentationPath -TocPath (Join-Path $resolvedSiteRoot 'content/docs/toc.json')
-        $summary.documentationNavigationUpdated = $true
-        [IO.File]::WriteAllText($targetCatalogPath, $generatedCatalog.Content, [Text.UTF8Encoding]::new($false))
-        $summary.documentationSource = $sourceDocumentationPath
-        $summary.documentationUpdated = $true
-        $summary.documentationCatalogSource = Join-Path $resolvedRepoRoot 'Build/Export-WebsiteDocumentationCatalog.ps1'
-        $summary.documentationCatalogUpdated = $true
-    } else {
-        Write-Host 'PSWriteOffice source documentation is unavailable or incomplete. Keeping the verified checked-in documentation snapshot.' -ForegroundColor Yellow
-        $summary.documentationSource = $targetDocumentationPath
-        $summary.documentationCatalogSource = $targetCatalogPath
-    }
-    $countsUpdated = Update-PSWriteOfficeCommandCounts -SiteRootPath $resolvedSiteRoot
-    $summary.documentationUpdated = $summary.documentationUpdated -or $countsUpdated
+    Sync-DocumentationPages -Source $sourceDocumentationPath -Destination $targetDocumentationPath
+    Sync-DocumentationToc -Source $sourceDocumentationPath -TocPath (Join-Path $resolvedSiteRoot 'content/docs/toc.json')
+    $summary.documentationNavigationUpdated = $true
+    [IO.File]::WriteAllText($targetCatalogPath, $generatedCatalog.Content, [Text.UTF8Encoding]::new($false))
+    $summary.documentationSource = $sourceDocumentationPath
+    $summary.documentationUpdated = $true
+    $summary.documentationCatalogSource = Join-Path $resolvedRepoRoot 'Build/Export-WebsiteDocumentationCatalog.ps1'
+    $summary.documentationCatalogUpdated = $true
+    $null = Update-PSWriteOfficeCommandCounts -SiteRootPath $resolvedSiteRoot
     Save-DocumentationCatalogEvidence -CatalogPath $targetCatalogPath -EvidencePath $catalogEvidencePath -SiteRootPath $resolvedSiteRoot -Evidence $catalogEvidence
 }
 

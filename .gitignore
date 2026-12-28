@@ -392,8 +392,10 @@ nul
 Website/_site/
 Website/_temp/
 Website/_reports/
-Website/data/apidocs/powershell/examples/*
-!Website/data/apidocs/powershell/examples/.gitkeep
+Website/data/apidocs/powershell/
+Website/data/pswriteoffice_command_catalog.json
+Website/content/docs/pswriteoffice/
+Website/data/release-hub.json
 Website/.powerforge/git-sync-manifest.json
 Website/Build/
 Website/projects/

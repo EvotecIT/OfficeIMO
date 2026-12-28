@@ -65,7 +65,7 @@ try {
         throw 'A complete, unchanged API snapshot was rejected.'
     }
     $cases.Add('verified-bundle-reused')
-    # The cached route must preserve checked-in examples when a source checkout
+    # The cached route must preserve the existing examples when a source checkout
     # has no Examples directory, just like the fresh-export route.
     $examples = Join-Path $api 'examples'
     $null = New-Item -ItemType Directory -Path $examples
