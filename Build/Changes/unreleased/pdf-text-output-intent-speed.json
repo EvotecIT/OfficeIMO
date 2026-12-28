@@ -1,0 +1,7 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Extracting text from PDF/A and other files with an output intent takes about 40 to 55 percent less time in the measured files and allocates less memory, most of all when the pages use Type 3 fonts. The extracted text stays the same."
+}

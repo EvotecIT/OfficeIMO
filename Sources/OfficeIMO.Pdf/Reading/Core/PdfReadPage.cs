@@ -1313,6 +1313,10 @@ public sealed partial class PdfReadPage {
             colorSpaceBudget);
         Dictionary<string, PdfPageGraphicsStateResource> graphicsStates =
             GetGraphicsStateResources(resources, pageContentBudget, decoders, widthProviders, fonts);
+        // Plain text returns no colors, so it skips the whole-page scan that decides whether the output intent applies.
+        PdfOutputIntentColorTransform? outputIntentColorTransform = spans is PdfTextSpan.PlainBuffer
+            ? null
+            : GetEffectiveOutputIntentColorTransform(pageContentBudget);
         // A missing Do token or no form XObject among the resources rules out forms. Otherwise the
         // form-invocation state machine shares the text pass's tokenizer instead of scanning the content a second time.
         TextContentParser.FormInvocationCollector? formInvocations = content.IndexOf("Do") < 0 || !HasFormXObject(resources)
@@ -1342,7 +1346,7 @@ public sealed partial class PdfReadPage {
                 initialRenderingIntent: initialRenderingIntent,
                 initialFillColorSelection: initialFillColorSelection,
                 initialStrokeColorSelection: initialStrokeColorSelection,
-                outputIntentColorTransform: GetEffectiveOutputIntentColorTransform(pageContentBudget),
+                outputIntentColorTransform: outputIntentColorTransform,
                 inlineImageComponentCount: name => GetDeclaredColorSpaceComponentCount(resources, name),
                 inlineImageArrayComponentCount: array => GetDeclaredColorSpaceComponentCount(array),
                 cancellationCheck: cancellationCheck,
@@ -1411,7 +1415,7 @@ public sealed partial class PdfReadPage {
                 initialRenderingIntent: initialRenderingIntent,
                 initialFillColorSelection: initialFillColorSelection,
                 initialStrokeColorSelection: initialStrokeColorSelection,
-                outputIntentColorTransform: GetEffectiveOutputIntentColorTransform(pageContentBudget),
+                outputIntentColorTransform: outputIntentColorTransform,
                 inlineImageComponentCount: name => GetDeclaredColorSpaceComponentCount(resources, name),
                 inlineImageArrayComponentCount: array => GetDeclaredColorSpaceComponentCount(array),
                 contentStreamObjectNumber: contentStreamObjectNumber,
