@@ -33,7 +33,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return png;
     }
 
-    private static readonly byte[] MeasuredEffectImage = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(1, 1), OfficeImageExportFormat.Png);
+    // Kept in its own type: only documents with raster effects need the image encoder.
+    private static class MeasuredEffect {
+        internal static readonly byte[] Image = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(1, 1), OfficeImageExportFormat.Png);
+    }
+
     // Set while only the bounds of effects are needed.
     private bool _measuresEffects;
     // Set when a drawn effect was replaced by its unchanged content.
@@ -92,7 +96,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static double BlurScale(double deviation) => Math.Min(EffectRasterScale, 6D / Math.Max(0.01D, deviation));
 
     private HtmlRenderImage? CreateRasterVisual(PaintRaster raster, double sourceWidth, double sourceHeight, double x, double y, string? altText, string? source) =>
-        (raster.Image == null ? MeasuredEffectImage : EncodeEffectRaster(raster.Image)) is { } png ? new(png, "image/png", x, y, sourceWidth, sourceHeight, 0, altText, source: source) : null;
+        (raster.Image == null ? MeasuredEffect.Image : EncodeEffectRaster(raster.Image)) is { } png ? new(png, "image/png", x, y, sourceWidth, sourceHeight, 0, altText, source: source) : null;
 
     // MaxResourceBytes limits what a page loads. These bitmaps are output, and null means one exceeds the output limit.
     private byte[]? EncodeEffectRaster(OfficeRasterImage image) {

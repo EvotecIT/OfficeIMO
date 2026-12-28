@@ -29,7 +29,11 @@ public static partial class HtmlPdfConverterExtensions {
         return CreateResult(rendered);
     }
 
-    private static HtmlPdfExportOptions Normalize(HtmlPdfExportOptions? options) => HtmlPdfExportOptions.CreateEffective(options);
+    private static HtmlPdfExportOptions Normalize(HtmlPdfExportOptions? options) {
+        // Copying the options is the first work of a conversion, so a first one prepares the style engine from here on.
+        HtmlComputedStyleEngine.BeginInitialization();
+        return HtmlPdfExportOptions.CreateEffective(options);
+    }
 
     /// <summary>Serializes a completed conversion while honoring the supplied cancellation token.</summary>
     internal static byte[] SerializeToBytes(PdfCore.PdfDocumentConversionResult result, CancellationToken cancellationToken) {
