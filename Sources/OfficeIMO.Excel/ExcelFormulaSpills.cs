@@ -116,11 +116,9 @@ namespace OfficeIMO.Excel {
             if (next >= _formula.Length || _formula[next] != '(') return known && array;
 
             _position = next;
-            if (!known && name.Equals("LET", StringComparison.OrdinalIgnoreCase)) return ReadLet(depth);
-            int start = _position;
-            List<bool> arguments = ReadArguments(depth);
-            if (name.Equals("LAMBDA", StringComparison.OrdinalIgnoreCase)) {
-                array = arguments[arguments.Count - 1];
+            if (!known && name.Equals("LET", StringComparison.OrdinalIgnoreCase)) return ReadBindings(depth, lambda: false);
+            if (!known && name.Equals("LAMBDA", StringComparison.OrdinalIgnoreCase)) {
+                array = ReadBindings(depth, lambda: true);
                 // Excel stores a call of a function that returns an array as an array formula wherever it stands.
                 if (_position < _formula.Length && _formula[_position] == '(') {
                     ReadArguments(depth);
@@ -128,6 +126,9 @@ namespace OfficeIMO.Excel {
                 }
                 return array;
             }
+            int start = _position;
+            List<bool> arguments = ReadArguments(depth);
+            if (_unreadable) return false;
             if (known) {
                 _meetsSingleValue |= array;
                 return array;
@@ -185,19 +186,24 @@ namespace OfficeIMO.Excel {
             return positions > 0 && positions == positionCount;
         }
 
-        private bool ReadLet(int depth) {
+        /// <summary>Reads LET names with their values or LAMBDA parameters, which hide outer names, and then the calculation.</summary>
+        private bool ReadBindings(int depth, bool lambda) {
             var hidden = new List<(string Name, bool Known, bool Array)>();
             bool array;
             while (true) {
                 _position++;
                 while (_position < _formula.Length && char.IsWhiteSpace(_formula[_position])) _position++;
                 int start = _position;
+                // An optional LAMBDA parameter stands in brackets.
+                bool optional = lambda && _position < _formula.Length && _formula[_position] == '[';
+                if (optional) _position++;
                 string name = _position < _formula.Length && IsNameStart(_formula[_position]) ? ReadPlainName() : string.Empty;
+                if (optional && _position < _formula.Length && _formula[_position] == ']') _position++;
                 while (_position < _formula.Length && char.IsWhiteSpace(_formula[_position])) _position++;
                 bool binding = name.Length != 0 && _position < _formula.Length && _formula[_position] == ',';
                 if (binding) {
-                    _position++;
-                    array = ReadExpression(depth + 1);
+                    if (!lambda) _position++;
+                    array = !lambda && ReadExpression(depth + 1);
                     bool known = _names.TryGetValue(name, out bool previous);
                     hidden.Add((name, known, previous));
                     _names[name] = array;
@@ -231,7 +237,7 @@ namespace OfficeIMO.Excel {
         private void SkipQuoted(char quote) {
             int end = _formula.IndexOf(quote, _position + 1);
             if (end < 0) _unreadable = true;
-            _position = end + 1;
+            _position = end < 0 ? _formula.Length : end + 1;
         }
 
         // Inside brackets an apostrophe takes the next character as it is.
