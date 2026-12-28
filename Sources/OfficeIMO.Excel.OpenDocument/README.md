@@ -34,13 +34,16 @@ Conditional formats convert both ways in the form that LibreOffice stores with t
 
 The ODS-to-Excel route carries the paper size, orientation, margins, scaling, page order, centering, header and footer space and manual page breaks of each sheet, and the physical width of its columns. Sheets that ODS keeps out of printing stay in the workbook and are left out of the PDF.
 
-Charts convert both ways: column, bar, line, area and pie charts, flat or three-dimensional, with their stacked and percentage forms, and radar, scatter and doughnut charts. A chart has up to 256 series with 32,000 numeric points each; a pie has one series.
+Charts convert both ways: column, bar, line, area and pie charts, flat or three-dimensional, with their stacked and percentage forms, and radar, scatter, doughnut, stock and bubble charts. A chart has up to 256 series with 32,000 numeric points each; a pie has one series.
 
-- **Combined charts** mix columns, lines and areas, and put series on a second value axis. Bars combine only with bars. ODF has one stacking setting for a whole chart, so a chart whose groups are stacked in different ways is reported instead, except for plain lines over stacked columns or areas. Scatter, pie, radar and three-dimensional series do not combine.
+- **Combined charts** mix columns, lines and areas, and put series on a second value axis. Bars combine only with bars. ODF has one stacking setting for a whole chart, so a chart whose groups are stacked in different ways is reported instead, except for plain lines over stacked columns or areas. Scatter, pie, radar, stock, bubble and three-dimensional series do not combine.
+- **Empty value cells** stay empty, and the chart keeps whether it leaves a gap there, connects the points beside it or shows zero.
+- **Stock charts** have high, low and closing values, and optionally opening values before them. ODF names the low values first, so the series change places. ODF ticks for opening and closing values become bars in Excel and are reported.
+- **Bubble charts** keep the cells of the X values, Y values and sizes of every series, which may lie apart. ODF always sizes bubbles by area. An Excel bubble scale, sizes shown as widths and bubbles with negative sizes are reported.
 - **Three-dimensional charts** keep whether the series stand behind each other, and bars keep their box, cylinder, cone or pyramid form. Cones and pyramids that taper towards the largest value become complete ones and are reported. Viewing angles are not transferred. ODF charts that combine three-dimensional kinds become flat in Excel.
 - Charts keep category labels, series names, title, approximate size and position, and the solid fills, hatches and outlines of single columns, bars and slices. Other styling, axis settings, legends and interactions are not transferred, so each converted chart is reported as an approximation.
-- **Excel to ODS**: the chart stays linked to the converted cells, which must lie next to each other in one sheet. Pivot charts, bubble, stock and surface charts, Excel 2016 charts, styled line points, pulled-out slices and rotated pies are reported with their reason.
-- **ODS to Excel**: the chart receives copied values. Styled line points, pulled-out slices and point appearances that Excel cannot take are left out. Stock, bubble and unsafe chart objects are reported.
+- **Excel to ODS**: the chart stays linked to the converted cells, which must lie next to each other in one sheet, except for bubble charts. Pivot charts, surface charts, Excel 2016 charts, styled line points, pulled-out slices and rotated pies are reported with their reason.
+- **ODS to Excel**: the chart receives copied values. Styled line points, pulled-out slices and point appearances that Excel cannot take are left out. Surface, filled radar, Gantt and unsafe chart objects are reported.
 
 Pivot tables over worksheet cells convert both ways, also when their source is on another sheet. They keep:
 

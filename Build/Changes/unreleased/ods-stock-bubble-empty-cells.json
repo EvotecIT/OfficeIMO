@@ -1,0 +1,10 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Excel.OpenDocument",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.OpenDocument.Ods.Pdf",
+    "OfficeIMO.Excel"
+  ],
+  "description": "Stock charts, bubble charts and charts with empty value cells convert between Excel and ODS in both directions, and show up in PDF files and images of ODS files. Empty cells keep their gap, connected line or zero. `OdsSheet.AddChart` creates stock charts, and a missing value (NaN) in the data of an Excel chart leaves its cell empty instead of writing `#NUM!`."
+}
