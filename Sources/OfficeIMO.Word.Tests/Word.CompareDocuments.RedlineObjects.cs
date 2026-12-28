@@ -59,6 +59,17 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareKeepsTextReplacedByANewContentControl() {
+            const string start = "<w:p><w:r><w:t>Opening words</w:t></w:r></w:p>", end = "<w:p><w:r><w:t>Closing words</w:t></w:r></w:p>";
+            string output = CompareObjectBodies(start + "<w:p><w:r><w:t>Original remark</w:t></w:r></w:p>" + end,
+                start + "<w:sdt><w:sdtPr><w:id w:val=\"41\"/></w:sdtPr><w:sdtContent><w:p><w:r><w:t>Contents</w:t></w:r></w:p></w:sdtContent></w:sdt>" + end,
+                "new_control", out _, out _);
+
+            Assert.Equal("Opening words|Contents|Closing words", BodyLines(ResolveRedline(output, output, accept: true), out _));
+            Assert.Equal("Opening words|Original remark|Closing words", BodyLines(ResolveRedline(output, output, accept: false), out _));
+        }
+
+        [Fact]
         public void CompareRestoresATextBoxOfARemovedControl() {
             const string control = "<w:sdt><w:sdtPr><w:id w:val=\"41\"/></w:sdtPr><w:sdtContent><w:p><w:r><w:pict><v:shape id=\"box\" style=\"width:100pt;height:50pt\"><v:textbox><w:txbxContent>" +
                 "<w:sdt><w:sdtPr><w:alias w:val=\"Author\"/><w:id w:val=\"42\"/></w:sdtPr><w:sdtContent><w:p><w:r><w:t>Author name</w:t></w:r></w:p></w:sdtContent></w:sdt>" +

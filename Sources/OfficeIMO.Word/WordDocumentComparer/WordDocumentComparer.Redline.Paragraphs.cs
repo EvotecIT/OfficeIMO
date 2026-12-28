@@ -4,6 +4,32 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public static partial class WordDocumentComparer {
+        /// <summary>
+        /// Paragraphs outside any control that the comparison paired with one in a new block control. The control is
+        /// inserted with its own text, so the original paragraph is a removed one.
+        /// </summary>
+        private static HashSet<WordComparisonFinding> FindPairsWithNewControls(WordPackageView target,
+            IReadOnlyList<RedlineParagraphEntry> sourceParagraphs, IReadOnlyList<RedlineParagraphEntry> targetParagraphs,
+            WordComparisonResult result, WordComparisonOptions options) {
+            var pairs = new HashSet<WordComparisonFinding>();
+            HashSet<int> inserted = new(result.Findings.Where(finding => finding.Scope == WordComparisonScope.ContentControl &&
+                finding.ChangeKind == WordComparisonChangeKind.Inserted && finding.TargetIndex.HasValue && HasTrackedText(finding) &&
+                ShouldTrackFinding(finding, options)).Select(finding => finding.TargetIndex!.Value));
+            if (inserted.Count == 0) return pairs;
+            List<RedlineContentControlEntry> controls = GetRedlineContentControlEntries(target);
+            HashSet<OfficeXmlNode> added = new(inserted.Where(index => index < controls.Count).Select(index => controls[index].ContentControl));
+            foreach (WordComparisonFinding finding in result.Findings) {
+                if (finding.Scope != WordComparisonScope.Paragraph || finding.ChangeKind != WordComparisonChangeKind.Modified ||
+                    !ShouldTrackFinding(finding, options) || !IsParagraphTextRedlineFinding(finding) || string.IsNullOrEmpty(finding.SourceText) ||
+                    finding.SourceIndex is not int from || from < 0 || from >= sourceParagraphs.Count ||
+                    finding.TargetIndex is not int to || to < 0 || to >= targetParagraphs.Count ||
+                    IsContentControlParagraph(sourceParagraphs[from].Paragraph) || HasAncestorW(sourceParagraphs[from].Paragraph, "txbxContent")) continue;
+                OfficeXmlNode control = AncestorW(targetParagraphs[to].Paragraph, "sdt");
+                if (control.Exists && added.Contains(control) && !HasAncestorW(targetParagraphs[to].Paragraph, "txbxContent")) pairs.Add(finding);
+            }
+            return pairs;
+        }
+
         private static HashSet<int> ApplyParagraphFindings(
             WordPackageView sourceDocument,
             WordPackageView targetDocument,
@@ -21,6 +47,8 @@ namespace OfficeIMO.Word {
             var gaps = new ParagraphGapSimilarity(result, sourceDocument, targetDocument, sourceParagraphs, targetParagraphs);
             unrelatedPairs = FindUnrelatedParagraphPairs(sourceParagraphs, targetParagraphs, result, options, gaps);
             HashSet<WordComparisonFinding> unrelated = unrelatedPairs;
+            HashSet<WordComparisonFinding> pairedWithNewControls = FindPairsWithNewControls(targetDocument, sourceParagraphs, targetParagraphs, result, options);
+            unrelated.UnionWith(pairedWithNewControls);
             // Read before any paragraph is rewritten, so where a deleted paragraph goes doesn't depend on the order of the findings.
             DeletedParagraphPlaces? deletedParagraphPlaces = result.Findings.Any(finding =>
                 finding.Scope == WordComparisonScope.Paragraph && finding.ChangeKind == WordComparisonChangeKind.Deleted) ||
@@ -110,6 +138,14 @@ namespace OfficeIMO.Word {
                             OfficeXmlNode target = targetParagraphs[modifiedIndex].Paragraph;
                             OfficeXmlNode source = finding.SourceIndex is int original && original >= 0 && original < sourceParagraphs.Count
                                 ? sourceParagraphs[original].Paragraph : default;
+                            if (pairedWithNewControls.Contains(finding)) {
+                                RedlineParagraphEntry removedEntry = sourceParagraphs[finding.SourceIndex!.Value];
+                                OfficeXmlNode removedCopy = InsertDeletedParagraph(targetDocument, targetParagraphs, removedEntry,
+                                    deletedParagraphPlaces!.Find(removedEntry), finding.SourceText!, options,
+                                    beforeTable: deletedParagraphPlaces.FindTable(removedEntry));
+                                if (!removedCopy.IsNone) deletedCopies[removedEntry.Paragraph] = removedCopy;
+                                break;
+                            }
                             if (IsContentControlParagraph(target) &&
                                 (!IsNewParagraphHoldingControls(target) || source.IsNone || IsContentControlParagraph(source))) {
                                 TrackRunsBesideControl(source, target, options);
