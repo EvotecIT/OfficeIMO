@@ -79,6 +79,7 @@ public static partial class WordPdfConverterExtensions {
         ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, groups, options, style, null, ref groupImages, runningStory: true, anchorSection: section,
             layOutText: CreateNativeGroupTextLayout(pdf, section, getMarker, notes, options, defaults, fontMap));
         KeepNativeAnchorsAboveLeadingSpace(style, startSpacing);
+        KeepNativeAnchorsAbovePreservedSpacing(pdf, style);
         WordParagraph[] selected = own.ToArray();
         bool visible = selected.Any(run => IsNativeRenderableTextRun(run, paragraph));
         if (!visible && defaults.RunningContentContext != null) ClearNativeUnusableRunningIndents(style, section, options);

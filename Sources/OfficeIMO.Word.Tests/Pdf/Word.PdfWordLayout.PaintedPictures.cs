@@ -40,6 +40,17 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(PageHeight - 25D, picture.Top, 0.1D);
     }
 
+    // The first paragraph of a header keeps the space before it. What it anchors counts from above that space, with a text
+    // box beside the picture or without.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_DrawingOfAHeaderCountsFromAboveTheSpaceOfItsParagraph(bool box) {
+        string content = AnchoredPicture(40D, 8D, 200D, 5D, "<wp:wrapNone/>", 0) + (box ? "</w:r><w:r>" + AnchoredShape(2, 0, 60D, "FFFFFF", Paragraph("BOX", 240), "t") : null);
+        using PdfPigDocument pdf = Render(Paragraph("BODY", 240), Paragraph("HEAD", 240, content).Replace("w:before=\"0\"", "w:before=\"200\""));
+        Assert.Equal(PageHeight - 25D, PictureBox(pdf).Top, 0.1D);
+    }
+
     // The page holds 38 lines of 20 points. A drawing belongs to the page of the line with its anchor, not to the one where the paragraph starts.
     [Theory]
     [InlineData(30, 1)]
