@@ -45,16 +45,26 @@ public sealed partial class ExcelChart {
         int levels = inRows ? end.Row - start.Row + 1 : end.Column - start.Column + 1, count = inRows ? end.Column - start.Column + 1 : end.Row - start.Row + 1;
         if (levels < 2) return null;
         if (levels > 64) throw new NotSupportedException("The chart has too many levels of names.");
-        if ((long)levels * count > 200_000L) throw new NotSupportedException("The chart has too many values.");
+        if ((long)levels * count > OfficeOpenXmlChartExReader.MaximumPoints) throw new NotSupportedException("The chart has too many values.");
         ExcelSheet? sheet = _document.Sheets.FirstOrDefault(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase));
         if (sheet == null) return null;
         var texts = new string[levels][];
+        int points = 0;
         for (int level = 0; level < levels; level++) {
             // Of the names in a chart, only the innermost are stored with the escapes of worksheet text.
             Func<string, string> store = level == 0 ? Utilities.ExcelSanitizer.EncodeXString : text => Utilities.ExcelSanitizer.SanitizeString(text);
+            // Many cells can share one long text, so it is stored once and counts for each of them.
+            var stored = new Dictionary<string, string>(StringComparer.Ordinal);
             texts[level] = new string[count];
-            for (int index = 0; index < count; index++)
-                texts[level][index] = sheet.TryGetCellText(inRows ? end.Row - level : start.Row + index, inRows ? start.Column + index : end.Column - level, out string? text) ? store(text ?? string.Empty) : string.Empty;
+            for (int index = 0; index < count; index++) {
+                if (!sheet.TryGetCellText(inRows ? end.Row - level : start.Row + index, inRows ? start.Column + index : end.Column - level, out string? text) || string.IsNullOrEmpty(text)) {
+                    texts[level][index] = string.Empty;
+                    continue;
+                }
+                if (!stored.TryGetValue(text!, out string? shown)) stored.Add(text!, shown = store(text!));
+                if ((points += OfficeOpenXmlChartExReader.CountPoints(shown)) > OfficeOpenXmlChartExReader.MaximumPoints) throw new NotSupportedException("The chart has too many values.");
+                texts[level][index] = shown;
+            }
         }
         return texts;
     }
