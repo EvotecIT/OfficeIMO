@@ -57,6 +57,9 @@ public sealed class PowerPointOffice2016ChartTests {
         Assert.Equal(new[] { 0, 2 }, Totals());
         chart.UpdateData(Data(null));
         Assert.Equal(new[] { 0, 2 }, Totals());
+        chart.UpdateData(new OfficeChartData(new[] { "Start", "Costs" }, new[] { new OfficeSeries("Amount", new[] { 90D, -40D }) }));
+        chart.UpdateData(Data(null)); // the last value came back as a change
+        Assert.Equal(new[] { 0 }, Totals());
         chart.UpdateData(Data(1));
         Assert.Equal(new[] { 1 }, Totals());
         chart.UpdateData(Data());

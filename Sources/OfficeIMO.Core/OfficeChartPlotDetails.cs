@@ -224,7 +224,7 @@ internal sealed record OfficeChartBoxSettings(bool Inclusive = false, bool MeanL
 /// <summary>The statistics of one box. The points are the shown ones.</summary>
 internal sealed record OfficeChartBox(double Low, double FirstQuartile, double Median, double ThirdQuartile, double High, double Mean,
     IReadOnlyList<double> Points, OfficeChartBoxSettings Settings, OfficeChartPointStyle? Lines) {
-    internal IEnumerable<double> Extents => Points.Concat(new[] { Low, High, FirstQuartile, ThirdQuartile });
+    internal IEnumerable<double> Extents => Points.Concat(new[] { Low, High, FirstQuartile, ThirdQuartile, Settings.MeanMarker || Settings.MeanLine ? Mean : Median });
 }
 
 /// <summary>Chart-wide native plot details that only the readers set and only the static renderer draws.</summary>

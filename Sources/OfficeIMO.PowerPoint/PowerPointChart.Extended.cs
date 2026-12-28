@@ -145,8 +145,14 @@ namespace OfficeIMO.PowerPoint {
                 var name = series[i].Element(cx + "tx")!.Element(cx + "txData")!;
                 sources[i].ReplaceWith(updated[i]);
                 name.ReplaceWith(names[i]);
-                if (current.ChartType != OfficeChartType.Waterfall || data.Series[i].Totals == null) continue;
+                if (current.ChartType != OfficeChartType.Waterfall) continue;
                 XElement? layout = series[i].Element(cx + "layoutPr");
+                if (data.Series[i].Totals == null) {
+                    // Totals of values that no longer exist are left out.
+                    layout?.Element(cx + "subtotals")?.Elements(cx + "idx").Where(item =>
+                        int.TryParse((string?)item.Attribute("val"), NumberStyles.None, CultureInfo.InvariantCulture, out int point) && point >= data.Series[i].Values.Count).Remove();
+                    continue;
+                }
                 layout?.Element(cx + "subtotals")?.Remove();
                 if (layouts[i] == null) continue;
                 if (layout == null) series[i].Element(cx + "dataId")!.AddAfterSelf(layout = new XElement(cx + "layoutPr"));

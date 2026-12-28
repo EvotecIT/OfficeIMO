@@ -117,6 +117,7 @@ namespace OfficeIMO.Word {
                 throw new NotSupportedException("A ChartEx chart can only take data for another ChartEx chart type.");
             ValidateChartExData(kind, data);
             string? title = ChartExTitle(part);
+            if (kind == OfficeChartType.Waterfall) data = KeepTotals(part, data);
             byte[] workbook = OfficeOpenXmlChartWriter.BuildWorkbook(data, kind);
             string? workbookId = part.Relationships.Where(relationship =>
                 relationship.Type == OfficeOpcRelationshipTypes.Package).Select(relationship => relationship.Id).FirstOrDefault();
@@ -132,6 +133,18 @@ namespace OfficeIMO.Word {
             part.ReplaceContent(ChartExMarkup(_document, kind, data, title, workbookId));
             _document._ownedModel?.MarkChanged();
             return true;
+        }
+
+        // A series that names no totals keeps those of the chart whose values still exist.
+        private static OfficeChartData KeepTotals(WordPartView part, OfficeChartData data) {
+            string cx = OfficeOpenXmlChartExWriter.Namespace;
+            int[][] stored = part.Root.Child(cx, "chart").Child(cx, "plotArea").Child(cx, "plotAreaRegion").Children().ToList()
+                .Where(series => series.Is(cx, "series") && series.Attribute("layoutId") == "waterfall" && series.Attribute("hidden") is not ("1" or "true"))
+                .Select(series => series.Child(cx, "layoutPr").Child(cx, "subtotals").Children().ToList().Where(item => item.Is(cx, "idx"))
+                    .Select(item => int.TryParse(item.Attribute("val"), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int point) ? point : -1)
+                    .Where(point => point >= 0).ToArray()).ToArray();
+            return new OfficeChartData(data.Categories, data.Series.Select((series, index) => series.Totals != null || index >= stored.Length ? series
+                : series with { Totals = stored[index].Where(point => point < series.Values.Count).ToArray() }));
         }
 
         private static string? ChartExTitle(WordPartView part) {

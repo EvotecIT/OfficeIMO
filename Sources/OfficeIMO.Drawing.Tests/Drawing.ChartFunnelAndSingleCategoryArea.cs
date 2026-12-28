@@ -62,6 +62,29 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
         Assert.Equal(bins, AllTexts(drawing).Where(text => text.EndsWith("]", StringComparison.Ordinal)));
     }
 
+    [Theory]
+    [InlineData(null, 1D, false, "[1, 1]", "> 1")]
+    [InlineData(3D, null, true, "< 3", "[3, 5.4)")] // an ordinary bin starts at the lower limit
+    [InlineData(null, 1D, true, "\u2265 1")] // every value is above the limit
+    public void HistogramCountsValuesOnALimitWithoutRoomBesideIt(double? underflow, double? overflow, bool leftClosed, params string[] bins) {
+        var calculation = new OfficeChartCalculation(OfficeChartType.Histogram) { Binning = new OfficeChartBinning(Underflow: underflow, Overflow: overflow, LeftClosed: leftClosed) };
+        OfficeDrawing drawing = Render(OfficeChartType.Histogram, new[] { "", "", "" }, new OfficeChartLayout { ShowLegend = false, PlotDetails = new OfficeChartPlotDetails { Calculation = calculation } },
+            new OfficeSeries("Marks", new[] { 1D, 2D, 3D }));
+
+        Assert.Equal(bins, AllTexts(drawing).Where(text => text.IndexOfAny(new[] { '[', '<', '>', '\u2265' }) >= 0));
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)] // without its mean the box has no room above it
+    public void AxisOfABoxHoldsItsMean(bool meanMarker, bool expected) {
+        var calculation = new OfficeChartCalculation(OfficeChartType.BoxWhisker) { Boxes = new[] { new OfficeChartBoxSettings(MeanMarker: meanMarker, Outliers: false) } };
+        OfficeDrawing drawing = Render(OfficeChartType.BoxWhisker, Enumerable.Repeat("A", 7).ToArray(), new OfficeChartLayout { ShowLegend = false, PlotDetails = new OfficeChartPlotDetails { Calculation = calculation } },
+            new OfficeSeries("Marks", new[] { 0D, 0D, 0D, 0D, 0D, 0D, 1000D }));
+
+        Assert.Equal(expected, AllTexts(drawing).Any(text => double.TryParse(text, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double value) && value >= 142D));
+    }
+
     private static IEnumerable<string> AllTexts(OfficeDrawing drawing) =>
         drawing.Elements.SelectMany(element => element is OfficeDrawingText text ? new[] { text.Text } : element is OfficeDrawingGroup group ? AllTexts(group.Drawing) : Array.Empty<string>());
 

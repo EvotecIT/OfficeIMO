@@ -182,7 +182,7 @@ public sealed partial record OfficeSeries {
 
     /// <summary>
     /// Optional zero-based positions of the values that are totals in a waterfall chart. Their columns start at zero instead of
-    /// where the column before ended. Null leaves the totals of an existing chart unchanged during data updates. Other chart types
+    /// where the column before ended. Null keeps the totals of an existing chart during data updates, as long as their values exist. Other chart types
     /// have no totals.
     /// </summary>
     public IReadOnlyList<int>? Totals {

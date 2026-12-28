@@ -128,7 +128,11 @@ namespace OfficeIMO.Excel {
         }
 
         internal void SetTotals(OfficeChartData data) {
-            if (data.Series.Any(series => series.Totals != null)) WaterfallTotals = data.Series.Select(series => series.Totals).ToArray();
+            IReadOnlyList<IReadOnlyList<int>?> stored = WaterfallTotals;
+            // Totals of values that no longer exist are left out.
+            IReadOnlyList<int>?[] totals = data.Series.Select((series, index) => series.Totals ??
+                (index < stored.Count && stored[index]!.Any(point => point >= series.Values.Count) ? stored[index]!.Where(point => point < series.Values.Count).ToArray() : null)).ToArray();
+            if (stored.Count > 0 && totals.Any(points => points != null)) WaterfallTotals = totals;
         }
 
         private static List<OfficeXmlNode> WaterfallSeries(ExcelPartRef part) => Descendants(part.Root, "series")

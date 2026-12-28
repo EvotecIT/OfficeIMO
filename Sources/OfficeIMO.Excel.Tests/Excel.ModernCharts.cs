@@ -176,6 +176,22 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(chart.ToImage(new OfficeChartImageExportOptions()).Diagnostics, diagnostic => diagnostic.Code is OfficeDiagnosticCodes.ChartApproximation or OfficeDiagnosticCodes.UnsupportedChart);
         }
 
+        [Fact]
+        public void Test_ModernCharts_WaterfallKeepsItsTotalsWhenItsDataChanges() {
+            static OfficeChartData Steps(int count, params int[]? totals) => new(new[] { "Start", "Costs", "End" }.Take(count),
+                new[] { new OfficeSeries("Amount", new[] { 90D, -40D, 50D }.Take(count)) { Totals = totals } });
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelChart chart = document.AddSheet("Steps").AddChart(OfficeChartType.Waterfall, Steps(3, 0, 2));
+
+            chart.UpdateData(Steps(3, null));
+            Assert.Equal(new[] { 0, 2 }, chart.WaterfallTotals.Single());
+            chart.UpdateData(Steps(2, null));
+            chart.UpdateData(Steps(3, null)); // the last value came back as a change
+            Assert.Equal(new[] { 0 }, chart.WaterfallTotals.Single());
+            chart.UpdateData(Steps(3));
+            Assert.Empty(chart.WaterfallTotals.Single()!);
+        }
+
         // Excel refuses the whole workbook when any of these is wrong, though the parts satisfy the schema.
         private static void AssertExcelAccepts(ExtendedChartPart part, OfficeChartType chartType) {
             Assert.Single(part.ChartStyleParts);

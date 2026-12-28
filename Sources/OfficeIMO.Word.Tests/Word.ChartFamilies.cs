@@ -402,6 +402,25 @@ public sealed class WordChartFamilyTests {
         Assert.True(waterfall.IsTotal(0, 1));
     }
 
+    [Fact]
+    public void ChartExWaterfall_KeepsItsTotalsWhenItsDataChanges() {
+        static OfficeChartData Steps(int count, params int[]? totals) => new(new[] { "Start", "Costs", "End" }.Take(count),
+            new[] { new OfficeSeries("Amount", new[] { 90D, -40D, 50D }.Take(count)) { Totals = totals } });
+        using WordDocument created = WordDocument.Create();
+        created.AddChart(OfficeChartType.Waterfall, Steps(3, 0, 2));
+        using WordDocument document = WordDocument.Load(new MemoryStream(created.ToBytes()));
+        WordChart chart = document.Charts.Single();
+        IReadOnlyList<int>? Totals() => chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot) ? snapshot.Data.Series[0].Totals : null;
+
+        chart.UpdateData(Steps(3, null));
+        Assert.Equal(new[] { 0, 2 }, Totals());
+        chart.UpdateData(Steps(2, null));
+        chart.UpdateData(Steps(3, null)); // the last value came back as a change
+        Assert.Equal(new[] { 0 }, Totals());
+        chart.UpdateData(Steps(3));
+        Assert.Empty(Totals()!);
+    }
+
     // A title is drawn in one format, so a waterfall whose title mixes several keeps the stored picture.
     [Theory]
     [InlineData("0", true)]

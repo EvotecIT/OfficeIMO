@@ -107,7 +107,10 @@ public static partial class OfficeChartDrawingRenderer {
         double width = binning.Width ?? (binning.Count is int parts ? (end / 2D - start / 2D) / parts * 2D : GetAutomaticBinWidth(values));
         if (!IsFiniteChartValue(width) || width <= 0D) width = 5D;
         double needed = end > start ? Math.Ceiling(end / width - start / width - 1E-9D) : 0D;
-        int count = end < start || end == start && (binning.Underflow ?? binning.Overflow) != null ? 0 : (int)Math.Max(1D, Math.Min(MaximumBins, needed));
+        bool Below(double value) => binning.Underflow is double low && (binning.LeftClosed ? value < low : value <= low);
+        bool Above(double value) => binning.Overflow is double high && (binning.LeftClosed ? value >= high : value > high);
+        // Limits without room between them leave a bin only for values on the edge that belong to neither.
+        int count = end < start || end == start && values.All(value => Below(value) || Above(value)) ? 0 : (int)Math.Max(1D, Math.Min(MaximumBins, needed));
         if (needed > MaximumBins) {
             ReportRenderApproximation(name ?? string.Empty, "The histogram has more than " + MaximumBins.ToString(CultureInfo.InvariantCulture) + " bins and is drawn with wider ones.");
             width = end / count - start / count;
@@ -115,8 +118,8 @@ public static partial class OfficeChartDrawingRenderer {
         var counts = new int[count];
         int below = 0, above = 0;
         foreach (double value in values) {
-            if (binning.Underflow is double low && (binning.LeftClosed ? value < low : value <= low)) below++;
-            else if (binning.Overflow is double high && (binning.LeftClosed ? value >= high : value > high)) above++;
+            if (Below(value)) below++;
+            else if (Above(value)) above++;
             else if (count > 0) {
                 // A value on the edge of two bins belongs to the one that is closed there.
                 double place = value / width - start / width;
