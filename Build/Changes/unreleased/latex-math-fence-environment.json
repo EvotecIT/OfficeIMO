@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Latex.Markdown"
+  ],
+  "description": "Markdown to LaTeX no longer puts a math fence that already holds an `align`, `gather` or `equation` environment inside another `equation*`."
+}

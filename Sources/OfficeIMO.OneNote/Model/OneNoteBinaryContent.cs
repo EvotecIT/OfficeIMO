@@ -278,11 +278,18 @@ public sealed class OneNoteMath : OneNoteElement {
         return this;
     }
 
-    /// <summary>Returns the structured expression or derives it from MathML, LaTeX, or plain text.</summary>
+    /// <summary>Returns the structured expression or derives it from MathML, LaTeX, or plain text. LaTeX that the math engine
+    /// doesn't support stands as the plain text, or as its source when there is none.</summary>
     public OfficeMathExpression GetExpression() {
         if (Expression != null) return Expression;
         if (!string.IsNullOrWhiteSpace(MathMl)) return OfficeMathMarkup.FromMathMl(MathMl!);
-        if (!string.IsNullOrWhiteSpace(Latex)) return OfficeMathMarkup.FromLatex(Latex!);
+        if (!string.IsNullOrWhiteSpace(Latex)) {
+            try {
+                return OfficeMathMarkup.FromLatex(Latex!);
+            } catch (FormatException exception) when (exception is not OfficeMathParseException) {
+                return OfficeMath.Text(string.IsNullOrWhiteSpace(Text) ? Latex! : Text!);
+            }
+        }
         return OfficeMath.Text(Text ?? string.Empty);
     }
 }

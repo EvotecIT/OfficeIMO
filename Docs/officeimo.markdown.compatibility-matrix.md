@@ -104,7 +104,7 @@ These entries explain what works today and what remains outside each `Partial` c
 
 #### Mathematics
 
-- **Current behavior:** Opt-in MarkdownLoadOptions.Math parses `$...$` and `$$...$$` inline math, `$$` display blocks and `math` fences into MathInline, MathBlock and math semantic fences with syntax-tree source spans and Markdown writing that reparses to the same math. PDF and Word converters lay the TeX out through the shared math engine, and HTML keeps `\(...\)` and `\[...\]` delimiters for client-side renderers.
+- **Current behavior:** Opt-in MarkdownLoadOptions.Math parses `$...$` and `$$...$$` inline math, `$$` display blocks, bare `equation`, `align`, `gather` and similar environments, and `math` fences into MathInline, MathBlock and math semantic fences with syntax-tree source spans and Markdown writing that reparses to the same math. PDF and Word converters lay the TeX out through the shared math engine, and HTML keeps `\(...\)` and `\[...\]` delimiters for client-side renderers.
 - **Limit:** Math is not a parser default. Native editor source fields and comparison fixtures for math delimiters remain open, and TeX outside the shared math engine's subset is shown as source with a warning.
 
 #### Media links

@@ -34,7 +34,7 @@ public sealed class JupyterHtmlExportTests {
     [Fact]
     public void EmitsVisibleFencesForNestedDelimiterListsFunctionsAndMatrices() {
         using JupyterDocument notebook = JupyterDocument.Create();
-        notebook.AddMarkdownCell(@"$2\left(x+\sin{y}\right)$ $\left[a\mathpunct{,}b\right]$" +
+        notebook.AddMarkdownCell(@"$2\left(x+\sin\left(y\right)\right)$ $\left[a\mathpunct{,}b\right]$" +
             @" $\begin{bmatrix}1&2\\3\end{bmatrix}$ $\begin{cases}1&x\\2&y\end{cases}$");
 
         string html = notebook.ToHtml(new JupyterHtmlExportOptions { LossPolicy = OfficeLossPolicy.Fail });
@@ -46,7 +46,7 @@ public sealed class JupyterHtmlExportTests {
         Assert.Contains("<mi>a</mi><mo separator=\"true\">,</mo><mi>b</mi>", html, StringComparison.Ordinal);
         Assert.Contains("<mo fence=\"true\" stretchy=\"true\" form=\"prefix\">[</mo><mtable>", html, StringComparison.Ordinal);
         Assert.Contains("</mtable><mo fence=\"true\" stretchy=\"true\" form=\"postfix\">]</mo>", html, StringComparison.Ordinal);
-        Assert.Contains("<mo fence=\"true\" stretchy=\"true\" form=\"prefix\">{</mo><mtable>", html, StringComparison.Ordinal);
+        Assert.Contains("<mo fence=\"true\" stretchy=\"true\" form=\"prefix\">{</mo><mtable", html, StringComparison.Ordinal);
         Assert.Contains("</mtable></mrow>", html, StringComparison.Ordinal);
     }
 
@@ -71,7 +71,7 @@ public sealed class JupyterHtmlExportTests {
 
     [Fact]
     public void PreservesUnrecognizedLatexSourceAndReportsFidelityLoss() {
-        const string source = @"\left(\mathbb{R}<x\right)";
+        const string source = @"\left(\cancel{y}<x\right)";
         using JupyterDocument notebook = JupyterDocument.Create();
         notebook.AddMarkdownCell(@"A supported $\frac{1}{2}$" + " and an unsupported $" + source + "$ formula.");
 

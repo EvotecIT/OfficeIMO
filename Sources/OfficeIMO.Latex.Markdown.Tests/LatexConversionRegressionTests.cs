@@ -95,6 +95,17 @@ public sealed class LatexConversionRegressionTests {
         Assert.Contains("Body", resultReport.GeneratedSource, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("E = mc^2", "\\begin{equation*}\nE = mc^2\n\\end{equation*}")]
+    [InlineData("\\begin{align}\na &= b\n\\end{align}", "\n\\begin{align}\na &= b\n\\end{align}\n")]
+    public void MathFence_StandsInOneDisplayEnvironment(string math, string expected) {
+        MarkdownDocument.Parse("Text\n\n```math\n" + math + "\n```\n", new MarkdownLoadOptions { Math = true }).ToLatex(null, out OfficeIMO.OfficeConversionReport report);
+        string latex = ((MarkdownToLatexReport)report).GeneratedSource;
+
+        Assert.Contains(expected, latex.Replace("\r\n", "\n"), StringComparison.Ordinal);
+        Assert.Equal(1, latex.Split(new[] { "\\begin{" }, StringSplitOptions.None).Length - 2);
+    }
+
     [Fact]
     public void TheoremCallouts_DeclareGeneratedTheoremEnvironments() {
         MarkdownDocument document = MarkdownDocument.Create();
