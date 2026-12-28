@@ -81,6 +81,9 @@ public sealed class OfficeConverterStreamIdentityTests {
                 WordMarkdown = new WordMarkdownExportOptions { ImageExportMode = OfficeImageExportMode.Files, ImageDirectory = scope.Root }
             }));
         Assert.Equal(2, destination.Position);
+        // Windows does not let File.ReadAllBytes open a file that is still open for writing.
+        destination.Dispose();
+        destinationHandle.Dispose();
         Assert.Equal(original, File.ReadAllBytes(input));
         Assert.Equal(existingOutput, File.ReadAllBytes(output));
     }

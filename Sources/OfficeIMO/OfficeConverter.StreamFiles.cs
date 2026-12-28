@@ -64,6 +64,9 @@ public static partial class OfficeConverter {
         OfficeConversionOptions? options, CancellationToken cancellationToken, bool asynchronous) {
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
         string inputPath = Path.GetFullPath(source);
+        // Windows refuses to open an input that the destination holds open for writing, so compare the files first.
+        if (destination is FileStream outputFile && IsSameFile(outputFile, inputPath))
+            throw new ArgumentException("The source and destination must be different files.", nameof(destination));
         var settings = (options ?? new()).Snapshot();
         settings.SourceName = ConversionSourceName(inputPath, settings);
         settings.ResourceDirectory = Path.GetDirectoryName(inputPath);

@@ -27,7 +27,7 @@ public sealed class OfficeConverterReaderTests {
         OfficeConverter.Convert(new MemoryStream(source), OfficeDocumentFormat.Email, styled, OfficeDocumentFormat.Pdf);
         string text = PdfDocument.Load(new MemoryStream(styled.ToArray())).ExtractText();
         foreach (string expected in new[] { "Delivery update", "From", "sender@example.test", "To", "recipient@example.test",
-                     "Cc", "reviewer@example.test", "Date", "2026-11-10", "delivery is", "ready", "Attachments (1)", "manifest.csv" })
+                     "Cc", "reviewer@example.test", "Date", "Tuesday, 10 November 2026", "delivery is", "ready", "Attachments (1)", "manifest.csv" })
             Assert.Contains(expected, text, StringComparison.Ordinal);
 
         using var textOnly = new MemoryStream();
