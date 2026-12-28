@@ -138,7 +138,12 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
                     token.ThrowIfCancellationRequested();
                     if (!cellsByRow.TryGetValue(row, out var rowCells)) continue;
                     firstCells.Add(position);
-                    foreach (var cell in rowCells) foreach (var record in cell.Value) Emit(layout.New(record.Type, record.Payload));
+                    for (int cell = 0; cell < rowCells.Length;) {
+                        int run = CountGroupedCells(rowCells, cell);
+                        if (run > 1) Emit(GroupCells(layout, rowCells, cell, run));
+                        else foreach (var record in rowCells[cell].Value) Emit(layout.New(record.Type, record.Payload));
+                        cell += run;
+                    }
                 }
                 var db = layout.New(0x00d7, LegacyXlsWriter.EncodePreservedDbCell(firstRow, firstCells, position));
                 dbKeys.Add(db.Key); Emit(db);
@@ -153,6 +158,27 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
             }
         }
         return layout;
+    }
+
+    /// <summary>How many cells from <paramref name="start"/> on fit one MulRk or MulBlank record: numbers or blanks in adjacent columns.</summary>
+    private static int CountGroupedCells(KeyValuePair<(ushort Row, ushort Column), List<BiffRecord>>[] cells, int start) {
+        if (cells[start].Value.Count != 1 || cells[start].Value[0].Type is not (0x027e or 0x0201)) return 1;
+        ushort type = cells[start].Value[0].Type;
+        int end = start + 1;
+        while (end < cells.Length && cells[end].Key.Column == cells[end - 1].Key.Column + 1
+            && cells[end].Value.Count == 1 && cells[end].Value[0].Type == type) end++;
+        return end - start;
+    }
+
+    private static OutputRecord GroupCells(EditingLayout layout, KeyValuePair<(ushort Row, ushort Column), List<BiffRecord>>[] cells, int start, int count) {
+        bool numbers = cells[start].Value[0].Type == 0x027e;
+        int stride = numbers ? 6 : 2;
+        var payload = new byte[6 + count * stride];
+        Buffer.BlockCopy(cells[start].Value[0].Payload, 0, payload, 0, 4);
+        for (int cell = 0; cell < count; cell++) Buffer.BlockCopy(cells[start + cell].Value[0].Payload, 4, payload, 4 + cell * stride, stride);
+        ushort last = cells[start + count - 1].Key.Column;
+        payload[payload.Length - 2] = (byte)last; payload[payload.Length - 1] = (byte)(last >> 8);
+        return layout.New(numbers ? (ushort)0x00bd : (ushort)0x00be, payload);
     }
 
     /// <summary>Adds the XFExt records of the new formats and renews the checksum that covers every XF record.</summary>
