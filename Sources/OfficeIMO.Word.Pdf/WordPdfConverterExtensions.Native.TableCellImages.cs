@@ -37,6 +37,10 @@ namespace OfficeIMO.Word.Pdf {
             return extent is > 0L and <= 12_700L * 1_584L ? extent.Value / 12_700D : 0D;
         }
 
+        /// <summary>How far the run of an inline object raises it above the baseline, or with a negative value lowers it.</summary>
+        private static double ReadNativeInlinePosition(OfficeXmlNode node) =>
+            ReadNativeTextPosition(node.Ancestor(WordXml.W, "r").WChild("rPr").WChild("position")) is { } position ? Math.Max(-1_584D, Math.Min(1_584D, position)) : 0D;
+
         // The other extents widen the picture's advance and move its top down, by at most the size of a large page.
         // Turned nearer to upright than to level, the picture lies in its line with its width and height exchanged.
         private static PdfCore.PdfInlineImage WithNativeInlineImageMargin(WordImage image, PdfCore.PdfInlineImage inline) {
@@ -67,7 +71,7 @@ namespace OfficeIMO.Word.Pdf {
             double height = image.Height?.ToPoints() ?? 144D;
             (double above, double below) = GetNativeInlineImageRoom(image, height, line);
             var inline = new PdfCore.PdfInlineImage(prepared, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height),
-                CreateNativeImageStyle(image, options, "inline image"), baselineOffset: global::OfficeIMO.OfficeLength.Points(below),
+                CreateNativeImageStyle(image, options, "inline image"), baselineOffset: global::OfficeIMO.OfficeLength.Points(below + ReadNativeInlinePosition(image.OccurrenceNode())),
                 linkUri: linkUri) {
                 ClipToParagraphFragment = clipToParagraphFragment,
                 AllowFrameOverflow = allowFrameOverflow,

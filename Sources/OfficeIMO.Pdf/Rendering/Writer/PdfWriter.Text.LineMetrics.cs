@@ -40,7 +40,8 @@ internal static partial class PdfWriter {
         double textAscent, double textDescent, double bodyAscent,
         double inlineAscent, double inlineDescent, bool hasInline, RaisedTextExtent raised) {
         if (spacing?.IsExact == true) return contentHeight;
-        if (!hasInline && raised.IsPresent)
+        // An inline object that stands inside the text's own box, such as the gap after a list label, leaves the raised text its room.
+        if (raised.IsPresent && inlineAscent <= textAscent && inlineDescent <= textDescent)
             contentHeight = Math.Max(contentHeight, raised.ExtraAscent(textAscent) + raised.ExtraDescent(textDescent) +
                 ResolveRichContentHeight(0D, spacing, textAscent, textDescent, bodyAscent, inlineAscent, inlineDescent, false, default));
         double combined = Math.Max(textAscent, inlineAscent) + Math.Max(textDescent, inlineDescent);
@@ -110,7 +111,7 @@ internal static partial class PdfWriter {
 
         double ascent = 0D;
         double bodyAscent = 0D;
-        double inlineAscent = 0D;
+        double inlineAscent = 0D, inlineDescent = 0D, textAscent = 0D, textDescent = 0D;
         double smallestTextSize = double.MaxValue;
         foreach (RichSeg segment in segments) {
             if (segment.InlineElement == null && segment.Text.Length > 0) smallestTextSize = Math.Min(smallestTextSize, segment.FontSize);
@@ -121,6 +122,8 @@ internal static partial class PdfWriter {
                 GetInlineFormWidgetLineMetrics(widget, baseFont, fontSize, options, spacing,
                     out double runAscent, out double runDescent);
                 ascent = Math.Max(ascent, runAscent);
+                textAscent = Math.Max(textAscent, runAscent);
+                if (segment.ContributesLineBoxDescent) textDescent = Math.Max(textDescent, runDescent);
                 raised.Add(runAscent, segment.ContributesLineBoxDescent ? runDescent : 0D, segment.BaselineShift - segment.ScriptLineBox.Rise, spacing);
                 if (segment.ContributesLineBoxDescent) {
                     bodyAscent = Math.Max(bodyAscent, runAscent);
@@ -130,13 +133,16 @@ internal static partial class PdfWriter {
                 double inlineLineAscent = ResolveInlineLineAscent(inline, spacing);
                 ascent = Math.Max(ascent, inlineLineAscent);
                 inlineAscent = Math.Max(inlineAscent, inlineLineAscent);
-                descent = Math.Max(descent, ResolveInlineLineDescent(inline, segment.Font, segment.NamedFont, segment.FontSize,
+                inlineDescent = Math.Max(inlineDescent, ResolveInlineLineDescent(inline, segment.Font, segment.NamedFont, segment.FontSize,
                     segment.Underline, options, spacing));
+                descent = Math.Max(descent, inlineDescent);
             } else {
                 GetRichRunLineMetrics(segment.Font, segment.NamedFont,
                     ResolveScriptLineBoxSize(segment.FontSize, segment.ScriptLineBox, spacing), segment.Baseline,
                     options, spacing, out double runAscent, out double runDescent, segment.ScriptLineBox);
                 ascent = Math.Max(ascent, runAscent);
+                textAscent = Math.Max(textAscent, runAscent);
+                if (segment.ContributesLineBoxDescent) textDescent = Math.Max(textDescent, runDescent);
                 raised.Add(runAscent, segment.ContributesLineBoxDescent ? runDescent : 0D, segment.BaselineShift - segment.ScriptLineBox.Rise, spacing);
                 if (segment.ContributesLineBoxDescent) {
                     bodyAscent = Math.Max(bodyAscent, runAscent);
@@ -146,7 +152,7 @@ internal static partial class PdfWriter {
                 }
             }
         }
-        if (inlineAscent == 0D) {
+        if (inlineAscent <= textAscent && inlineDescent <= textDescent) {
             extraAscent = raised.ExtraAscent(ascent);
             extraDescent = raised.ExtraDescent(descent);
         }

@@ -696,7 +696,7 @@ internal static partial class PdfWriter {
             }
             // Raised and lowered text reaches past the text box, as in the finished line.
             double extra = 0D;
-            if (inlineAscent == 0D) {
+            if (inlineAscent <= textAscent && inlineDescent <= textDescent) {
                 RaisedTextExtent raised = currentLineRaised;
                 if (includeCurrentRun && !currentRunIsInline) raised.Add(currentRunAscent, currentRunContributesDescent ? currentRunDescent : 0D, currentRunShift, lineSpacing);
                 raised.Add(tab.Ascent, tab.Descent, 0D, lineSpacing);

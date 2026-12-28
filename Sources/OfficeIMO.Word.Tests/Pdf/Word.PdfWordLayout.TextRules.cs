@@ -31,6 +31,38 @@ public sealed partial class WordPdfWordLayoutTests {
         else Assert.InRange(rule - end, -1D, 1D);
     }
 
+    // The label of a list item and the gap after it stand inside the text's line box, so lowered text still makes the line taller.
+    [Fact]
+    public void SaveAsPdf_LoweredTextMakesTheLineOfAListItemTaller() {
+        static double Distance(int position) {
+            using WordDocument document = WordDocument.Create();
+            WordList list = document.AddList(WordListStyle.Numbered);
+            WordParagraph first = list.AddItem("ONE");
+            list.AddItem("TWO");
+            first.EditRun(run => (run.RunProperties ??= new W.RunProperties()).Position = new W.Position { Val = position.ToString(System.Globalization.CultureInfo.InvariantCulture) });
+            using PdfPigDocument pdf = Export(document);
+            double label = pdf.GetPage(1).GetWords().First(word => word.Text.StartsWith("1", StringComparison.Ordinal)).Letters[0].StartBaseLine.Y;
+            return label - Baseline(pdf, "TWO");
+        }
+        Assert.Equal(6D, Distance(-12) - Distance(0), 1);
+    }
+
+    // A picture in a line of text stands on the raised or lowered baseline of its run, and the line makes room for it on that side.
+    [Theory]
+    [InlineData(0, 0D)]
+    [InlineData(12, 6D)]
+    [InlineData(-40, -20D)]
+    public void SaveAsPdf_PictureInALineFollowsThePositionOfItsRun(int position, double raised) {
+        static string Content(int position) => Line("", "BEFORE") + "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr><w:r><w:t>TEXT</w:t></w:r>" +
+            "<w:r><w:rPr><w:position w:val=\"" + position + "\"/></w:rPr><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" type=\"#_x0000_t75\" " +
+            "style=\"width:30pt;height:40pt\"><v:imagedata r:id=\"{image}\"/></v:shape></w:pict></w:r></w:p>" + Line("", "AFTER");
+        using PdfPigDocument plain = Render(Content(0));
+        using PdfPigDocument pdf = Render(Content(position));
+        Assert.Equal(raised, Assert.Single(pdf.GetPage(1).GetImages()).BoundingBox.Bottom - Baseline(pdf, "TEXT"), 1);
+        Assert.Equal(Baseline(plain, "BEFORE") - Baseline(plain, "TEXT") + raised, Baseline(pdf, "BEFORE") - Baseline(pdf, "TEXT"), 1);
+        if (raised < 0D) Assert.InRange(Baseline(pdf, "TEXT") - Baseline(pdf, "AFTER"), 20D + 5D, 20D + 15D);
+    }
+
     // At one and a half lines the default font asks for 21 points and so does the larger letter, whose face has a line box of 1 em.
     [Fact]
     public void SaveAsPdf_LargerLetterOfALowerFaceBringsItsOwnLineBox() {

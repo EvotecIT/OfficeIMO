@@ -21,7 +21,7 @@ namespace OfficeIMO.Word.Pdf {
                     OfficeXmlNode drawingNode = chart.DrawingNode();
                     if (drawingNode.Child(Wp, "inline").IsNone || objects.ContainsKey(drawingNode)) continue;
                     if (PrepareNativeChart(chart, options, "body paragraph chart") is { Width: > 0D, Height: > 0D } drawing)
-                        objects[drawingNode] = CreateNativeInlineDrawingRun(drawing);
+                        objects[drawingNode] = CreateNativeInlineDrawingRun(drawing, drawingNode);
                 }
                 foreach (OfficeXmlNode groupDrawing in EnumerateNativeInlineGroups(run)) {
                     if (objects.ContainsKey(groupDrawing) || IsNativeHiddenShapeGroupDrawing(groupDrawing) ||
@@ -32,7 +32,7 @@ namespace OfficeIMO.Word.Pdf {
                     OfficeXmlNode group = GetNativeDrawingShapeGroup(groupDrawing);
                     var scene = new NativeGroupScene(layout.WidthPoints, layout.HeightPoints, layOutText: null);
                     if (TryAddNativeGroup(scene, group, run, groupDrawing, options, ref imageCount))
-                        objects[groupDrawing] = CreateNativeInlineDrawingRun(scene.Drawing,
+                        objects[groupDrawing] = CreateNativeInlineDrawingRun(scene.Drawing, groupDrawing,
                             lines.Value?.TryGetValue(groupDrawing, out NativeInlineObjectLine line) == true ? line : default);
                 }
                 foreach (WordShape shape in run.EnumerateShapes()) {
@@ -43,7 +43,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (CreateNativeShape(shape) is not { } nativeShape) continue;
                     OfficeDrawing drawing = CreateNativePictureFilledShape(shape, nativeShape, options, ref imageCount) ??
                         new OfficeDrawing(Math.Max(size.Width, MinimumNativeShapeSceneExtent), Math.Max(size.Height, MinimumNativeShapeSceneExtent)).AddShape(nativeShape, 0D, 0D);
-                    objects[key] = CreateNativeInlineDrawingRun(TurnNativeInlineShape(drawing, shape));
+                    objects[key] = CreateNativeInlineDrawingRun(TurnNativeInlineShape(drawing, shape), key);
                 }
             }
             return objects;
@@ -58,10 +58,10 @@ namespace OfficeIMO.Word.Pdf {
         private static IEnumerable<OfficeXmlNode> EnumerateNativeInlineGroups(WordParagraph run) =>
             run.EffectiveRunContentNodes().Where(node => node.IsW("drawing") && node.Child(Wp, "inline").Exists && IsNativeShapeGroupDrawing(node));
 
-        private static PdfCore.PdfTextRun CreateNativeInlineDrawingRun(OfficeDrawing drawing, NativeInlineObjectLine line = default) =>
+        private static PdfCore.PdfTextRun CreateNativeInlineDrawingRun(OfficeDrawing drawing, OfficeXmlNode node, NativeInlineObjectLine line = default) =>
             PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing,
                 global::OfficeIMO.OfficeLength.Points(drawing.Width), global::OfficeIMO.OfficeLength.Points(drawing.Height),
-                null, default) { SpaceAbove = Math.Max(0D, line.Height - drawing.Height), LeadingBelow = line.Leading });
+                null, global::OfficeIMO.OfficeLength.Points(ReadNativeInlinePosition(node))) { SpaceAbove = Math.Max(0D, line.Height - drawing.Height), LeadingBelow = line.Leading });
 
         /// <summary>
         /// The node that identifies a shape placed in line with text: the <c>w:drawing</c> of an inline DrawingML

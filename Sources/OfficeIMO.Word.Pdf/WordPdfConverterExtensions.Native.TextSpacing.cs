@@ -67,7 +67,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (run.HorizontalTextScaling != width) run = run.WithHorizontalTextScaling(width);
                 if ((run.CharacterSpacing.ToPoints()) != spacing) run = run.WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(spacing));
                 run = run.WithFeatureSettings(ResolveFeatureSettings((run.FontSize?.ToPoints()) ?? defaultFontSize));
-                // w:position raises or lowers the glyphs without changing the line box.
+                // w:position raises or lowers the glyphs, and the line grows by what reaches past its box. Inline objects take it as their baseline.
                 if (run.InlineElement == null) {
                     run.BaselineShift = Position ?? 0D;
                     if (Shadow?.ResolveReach(run.FontSize?.ToPoints() ?? defaultFontSize) is { } reach)
