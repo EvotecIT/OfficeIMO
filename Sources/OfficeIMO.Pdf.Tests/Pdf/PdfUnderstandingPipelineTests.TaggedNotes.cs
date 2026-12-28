@@ -53,6 +53,8 @@ public partial class PdfUnderstandingPipelineTests {
     [Theory]
     [InlineData("(1) Tj (999 participants) Tj", "1999 participants")]
     [InlineData("(1.5 million) Tj", "1.5 million")]
+    [InlineData("(1 .NET reference) Tj", ".NET reference")]
+    [InlineData("(1. First note) Tj", "First note")]
     [InlineData("/F1 6 Tf (1) Tj /F1 10 Tf (999 participants) Tj", "999 participants")]
     public void OnlyAPrintedMarkIsTakenFromTheTextOfANote(string note, string expected) {
         const string body = "/P << /MCID 0 >> BDC BT /F1 12 Tf 50 700 Td (Body text) Tj ET EMC\n" +
