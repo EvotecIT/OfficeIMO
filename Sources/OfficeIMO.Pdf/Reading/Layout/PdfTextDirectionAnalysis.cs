@@ -192,7 +192,7 @@ internal static class PdfTextDirectionAnalysis {
                 if (open > 0) open--;
                 else painted.Push(index);
             } else if (character is '(' or '[' or '{') {
-                if (IsWrittenPair(line, index)) {
+                if (IsWrittenPair(line, index, out int end) && !EndsPaintedPair(index, end)) {
                     open++;
                     continue;
                 }
@@ -212,6 +212,14 @@ internal static class PdfTextDirectionAnalysis {
         }
         RestoreSingleBrackets(ref restored, line, replaced);
         return restored == null ? line : new string(restored);
+
+        // In "A )B(C)D(", with right-to-left capitals, "(C)" stands between two painted pairs: ")B(" is one already.
+        bool EndsPaintedPair(int index, int end) {
+            if (painted.Count == 0 || line[painted.Peek()] != line[end] ||
+                char.IsWhiteSpace(line[painted.Peek() + 1]) || char.IsWhiteSpace(line[index - 1])) return false;
+            counts ??= CountLetters(line);
+            return counts.Value.RightToLeft[end] > counts.Value.RightToLeft[index];
+        }
 
         bool ReadsWithRightToLeft(int start, int end) {
             counts ??= CountLetters(line);
@@ -289,9 +297,9 @@ internal static class PdfTextDirectionAnalysis {
     }
 
     // "(Word)" already is in reading order, while a bracket that closes before it opens has a space or no text after it.
-    private static bool IsWrittenPair(string line, int start) {
+    private static bool IsWrittenPair(string line, int start, out int end) {
         char closing = OfficeBidiMirroring.Mirror(line[start]);
-        int end = start + 1;
+        end = start + 1;
         bool hasText = false;
         // Stopping at the next bracket of the same kind keeps a long row of brackets from being read again for each of them.
         while (end < line.Length && line[end] != closing && line[end] != line[start]) hasText |= char.IsLetterOrDigit(line[end++]);

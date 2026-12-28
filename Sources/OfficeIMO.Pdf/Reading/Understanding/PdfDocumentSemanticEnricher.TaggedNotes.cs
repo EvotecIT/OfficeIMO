@@ -266,7 +266,8 @@ internal sealed class PdfTaggedNoteSource {
         int end = text.Length - text.TrimStart().Length;
         if (string.CompareOrdinal(text, end, mark, 0, mark.Length) != 0) return 0;
         end += mark.Length;
-        bool hasSuffix = end < text.Length && (text[end] is '.' or ')') && !(end + 1 < text.Length && char.IsDigit(text[end + 1]));
+        bool hasSuffix = end < text.Length && (text[end] == ')' ||
+            text[end] == '.' && !(end + 1 < text.Length && char.IsDigit(text[end + 1])));
         // "1999", "1.5" and "1-2" also start with "1", so there the page has to show that the mark is a label.
         if (char.IsLetterOrDigit(mark[mark.Length - 1]) && end < text.Length && !char.IsWhiteSpace(text[end]) && !hasSuffix &&
             !StartsWithLabel(lines, mark)) return 0;

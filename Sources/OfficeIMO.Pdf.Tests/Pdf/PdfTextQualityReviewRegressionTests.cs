@@ -158,7 +158,9 @@ public sealed class PdfTextQualityReviewRegressionTests {
     [InlineData("word( \u05D0\u05D1", "word) \u05D0\u05D1")]
     [InlineData("\u05D0\u05D1(", "\u05D0\u05D1)")]
     [InlineData("\u05D0 ))\u05D1((", "\u05D0 ((\u05D1))")]
-    public void ASingleBracketIsMirroredOnlyWhereNoTextOpensOrClosesOne(string painted, string expected) =>
+    [InlineData("\u05D0 )\u05D1(\u05D2)\u05D3(", "\u05D0 (\u05D1)\u05D2(\u05D3)")]
+    [InlineData("\u05D0) \u05D1 (\u05D2) \u05D3", "\u05D0) \u05D1 (\u05D2) \u05D3")]
+    public void OnlyBracketsThatNameTheirPaintedShapeAreMirrored(string painted, string expected) =>
         Assert.Equal(expected, PdfTextDirectionAnalysis.RestoreBrackets(painted));
 
     [Fact]
