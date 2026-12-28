@@ -2184,6 +2184,8 @@ internal static partial class TextContentParser {
         // space. Letter-spaced text takes nothing back, and text with space characters marks its own words.
         bool TryShowWordsBetweenSpacedLetters(PdfContentOperands list, double paintOrder) {
             const double SpaceToGlyphWidth = 0.25D;
+            // Text that clips adds one path for each run, so its words stay together.
+            if (AddsTextToClippingPath(textRenderingMode)) return false;
             if (!(charSpacing > 0D) || size <= 0D || unknownTextPosition is not null || GetActiveActualTextState() is not null || GetVerticalFont() is not null) return false;
             int takenBack = 0, totalBytes = 0;
             for (int index = 0; index < list.Count; index++) {

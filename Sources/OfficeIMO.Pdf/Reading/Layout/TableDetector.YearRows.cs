@@ -33,7 +33,7 @@ internal static partial class TableDetector {
                     owned.UnionWith(other.SourceRuns);
                 }
             }
-            (double From, double To)?[] figures = GetFigureColumns(table, consumeWork);
+            (double From, double To)?[] figures = GetFigureColumns(table, owned, consumeWork);
             int firstFigure = Array.FindIndex(figures, static column => column is not null);
             if (firstFigure < 0) continue;
 
@@ -71,7 +71,7 @@ internal static partial class TableDetector {
     }
 
     // Where the figures of each column stand, for the columns that hold mostly figures. Columns of years are not figures.
-    private static (double From, double To)?[] GetFigureColumns(PdfStructuredTable table, Action<long>? consumeWork) {
+    private static (double From, double To)?[] GetFigureColumns(PdfStructuredTable table, HashSet<PdfTextSpan> owned, Action<long>? consumeWork) {
         int count = table.Columns.Count;
         var figures = new (double From, double To)?[count];
         var values = new int[count];
@@ -79,7 +79,12 @@ internal static partial class TableDetector {
         var amounts = new int[count];
         foreach (TextLayoutEngine.TextLine line in table.SourceLines) {
             consumeWork?.Invoke(line.Spans.Count + 1L);
-            foreach (NumberPiece piece in new NumberLine(line).Pieces) {
+            // The lines of the rows can also hold text that stands beside the table.
+            List<PdfTextSpan> spans = line.Spans.Where(owned.Contains).ToList();
+            if (spans.Count == 0) continue;
+            TextLayoutEngine.TextLine cells = spans.Count == line.Spans.Count ? line :
+                new TextLayoutEngine.TextLine(line.Y, line.XStart, line.XEnd, line.Text, spans, line.ReadingDirection);
+            foreach (NumberPiece piece in new NumberLine(cells).Pieces) {
                 // A lone letter is a footnote mark or stands for a withheld figure.
                 if (piece.Text.Length == 1 && char.IsLetter(piece.Text[0])) continue;
                 int column = 0;
@@ -109,8 +114,11 @@ internal static partial class TableDetector {
         var row = new NumberLine(CreateLine(spans));
         var cells = Enumerable.Repeat(string.Empty, figures.Length).ToArray();
         double[] ends = Enumerable.Repeat(double.NaN, figures.Length).ToArray();
+        double[] runEnds = Enumerable.Repeat(double.NaN, figures.Length).ToArray();
         int years = 0, firstYear = -1, lastYear = -1;
-        foreach (NumberPiece phrase in row.GetPhrases()) {
+        NumberPiece[] phrases = row.GetPhrases().ToArray();
+        for (int index = 0; index < phrases.Length; index++) {
+            NumberPiece phrase = phrases[index];
             if (IsYearLabel(phrase.Text)) {
                 int column = Array.FindIndex(figures, figure => figure is { } known && phrase.From < known.To + fontSize * 0.5D && phrase.To > known.From - fontSize * 0.5D);
                 if (column < 0 || cells[column].Length > 0) return null;
@@ -120,6 +128,12 @@ internal static partial class TableDetector {
                 }
                 cells[column] = phrase.Text;
                 ends[column] = phrase.To;
+                // The run of a year can end with a space, unless it goes on to the next year.
+                double nextFrom = index + 1 < phrases.Length ? phrases[index + 1].From : double.MaxValue;
+                foreach (PdfTextSpan span in spans) {
+                    double end = span.X + Math.Max(0D, span.Advance);
+                    if (span.X < phrase.To && end > phrase.To && end <= nextFrom) runEnds[column] = end;
+                }
                 years++;
                 if (firstYear < 0) firstYear = column;
                 lastYear = column;
@@ -140,6 +154,7 @@ internal static partial class TableDetector {
         foreach (PdfTextSpan mark in marks.Where(span => span.Y > baseline && span.Y - baseline <= fontSize * 0.6D)) {
             // One operator can draw all the years, so the mark is matched with the end of a year rather than of its run.
             int column = Array.FindIndex(ends, end => Math.Abs(mark.X - end) <= fontSize * 0.2D);
+            if (column < 0) column = Array.FindIndex(runEnds, end => Math.Abs(mark.X - end) <= fontSize * 0.2D);
             if (column < 0) continue;
             cells[column] += mark.Text.Trim();
             ends[column] = mark.X + Math.Max(0D, mark.Advance);

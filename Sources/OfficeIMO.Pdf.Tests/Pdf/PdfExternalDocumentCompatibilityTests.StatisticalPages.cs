@@ -5,7 +5,7 @@ using Xunit;
 namespace OfficeIMO.Tests.Pdf;
 
 public partial class PdfExternalDocumentCompatibilityTests {
-    private static readonly string[] StatisticsGlyphs = "a|b|c|d|e|f|h|i|k|l|m|n|o|p|r|s|t|w|N|S|E|W|0|1|2|3|4|5|6|7|8|9|,|.| ".Split('|');
+    private static readonly string[] StatisticsGlyphs = "a|b|c|d|e|f|h|i|k|l|m|n|o|p|r|s|t|w|x|g|N|S|E|W|0|1|2|3|4|5|6|7|8|9|,|.| ".Split('|');
 
     [Theory]
     // Letter spacing is taken back inside each word, so the places where it stays are the spaces.
@@ -46,15 +46,29 @@ public partial class PdfExternalDocumentCompatibilityTests {
     [InlineData(null, false, "|2022|2023")]
     [InlineData("e", false, "|2022|2023e")]       // the mark of an estimate is small, raised and drawn on its own
     [InlineData("e", true, "|2022|2023e")]        // one operator draws both years
+    [InlineData(" e", true, "|2022|2023e")]       // and ends with a space before the mark
     public void YearsSetApartFromTheRowsAreTheTableHeader(string? mark, bool oneRun, string expected) {
-        string years = (oneRun ? ShowText(StatisticsGlyphs, 200, 724, "2022      2023") :
+        string years = (oneRun ? ShowText(StatisticsGlyphs, 200, 724, mark == " e" ? "2022      2023 " : "2022      2023") :
             ShowText(StatisticsGlyphs, 200, 724, "2022") + ShowText(StatisticsGlyphs, 260, 724, "2023")) +
-            (mark is null ? string.Empty : ShowText(StatisticsGlyphs, 284, 728, mark).Replace("10 0 0 10", "6 0 0 6"));
+            (mark is null ? string.Empty : ShowText(StatisticsGlyphs, mark == " e" ? 290 : 284, 728, mark.Trim()).Replace("10 0 0 10", "6 0 0 6"));
         using var loaded = PdfDocument.Load(BuildMappedPdf(StatisticsGlyphs, years + StatisticsRows()));
 
         PdfLogicalTable table = Assert.Single(loaded.Read().Pages[0].Tables);
 
         Assert.Equal(new[] { expected, "North|1,234|2,345" }, table.Rows.Take(2).Select(static row => string.Join("|", row)));
+    }
+
+    [Fact]
+    public void TextBesideTheLastColumnDoesNotKeepTheYearsOut() {
+        string content = ShowText(StatisticsGlyphs, 184, 723, "2022") + ShowText(StatisticsGlyphs, 216, 723, "2023") +
+            ShowText(StatisticsGlyphs, 420, 686, "see also the notes on the next pages") +
+            string.Concat(new[] { "123 224 315", "143 254 325", "133 234 335", "153 214 345" }.Select((values, row) =>
+                ShowText(StatisticsGlyphs, 72, 700 - row * 14, "East") + ShowText(StatisticsGlyphs, 160, 700 - row * 14, values)));
+        using var loaded = PdfDocument.Load(BuildMappedPdf(StatisticsGlyphs, content));
+
+        PdfLogicalTable table = Assert.Single(loaded.Read().Pages[0].Tables);
+
+        Assert.Equal(new[] { "||2022|2023", "East|123|224|315" }, table.Rows.Take(2).Select(static row => string.Join("|", row)));
     }
 
     [Fact]
