@@ -1481,7 +1481,7 @@ namespace OfficeIMO.Word.Pdf {
             if (ResolveNativeRunOnOffValue(run, GetNativeRunProperties(run), "snapToGrid") != false)
                 builder.ReplaceRunsFrom(firstRun, added => ApplyNativeCharacterGrid(paragraphStyleFallback, added, nativeDefaults));
             if (CurrentNativeReviewMarkup != null || CurrentNativeStyleReferences != null) builder.ReplaceRunsFrom(firstRun, added =>
-                KeepNativeBalloonAnchorAtItsWord(added.Select(item => ApplyNativeReviewMarkup(item, run)).ToList()));
+                KeepNativeBalloonAnchorAtItsWord(added.Select(item => ApplyNativeReviewMarkup(item, run, style)).ToList()));
 
             ResetNativeTextStyle(builder);
         }

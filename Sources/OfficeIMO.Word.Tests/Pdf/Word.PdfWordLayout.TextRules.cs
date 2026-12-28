@@ -76,6 +76,19 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { "SEE", expected, "END", "SEE", expected, "END" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
 
+    // A page reference in capitals keeps them when its page changes, however the stored number is written.
+    [Theory]
+    [InlineData("caps", "ix")]
+    [InlineData("caps", "IX")]
+    [InlineData("smallCaps", "ix")]
+    public void SaveAsPdf_PageReferenceInCapitalsKeepsThem(string capitals, string stored) {
+        string properties = $"<w:r><w:rPr><w:{capitals}/></w:rPr>";
+        string reference = "<w:p>" + FieldRuns("PAGEREF target \\* roman", stored).Replace("<w:r>", properties) + "</w:p>";
+        using PdfPigDocument pdf = Render(reference + Table(200D, Row(Cell(200D, reference))) +
+            "<w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/><w:r><w:t>TEXT</w:t></w:r></w:p>");
+        Assert.Equal(new[] { "II", "II" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
     // Text can share the run of a page reference's result.
     [Fact]
     public void SaveAsPdf_PageReferenceKeepsTheTextThatSharesARunWithItsResult() {

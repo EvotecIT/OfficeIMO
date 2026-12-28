@@ -46,10 +46,11 @@ public sealed partial class PdfTextRun {
     /// <summary>Whether the text of this run is a page number that the layout fills in.</summary>
     internal bool ShowsPageNumber => PageNumber != null;
 
-    /// <summary>Returns a copy of this run that shows a page number in place of its text.</summary>
-    internal PdfTextRun WithPageNumber(PdfPageNumberText number) {
+    /// <summary>Returns a copy of this run that shows a page number in place of its text, in capitals when the run is.</summary>
+    internal PdfTextRun WithPageNumber(PdfPageNumberText number, bool capitals) {
         var copy = (PdfTextRun)MemberwiseClone();
         copy.PageNumber = number;
+        copy._rare!.PageNumberInCapitals = capitals;
         return copy;
     }
 }

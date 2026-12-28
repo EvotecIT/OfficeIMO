@@ -67,8 +67,9 @@ public static partial class WordPdfConverterExtensions {
         internal IReadOnlyList<PdfCore.PdfPageNumberText> PageNumbers => _pageNumbers.Values.ToArray();
 
         /// <summary>Shows the page of a PAGEREF field's bookmark in place of the number its result stores.</summary>
-        internal PdfCore.PdfTextRun ShowPageNumber(PdfCore.PdfTextRun run, OfficeXmlNode node) =>
-            _pageNumbers.TryGetValue(node, out PdfCore.PdfPageNumberText? number) && run.Text == number.Text ? run.WithPageNumber(number) : run;
+        internal PdfCore.PdfTextRun ShowPageNumber(PdfCore.PdfTextRun run, OfficeXmlNode node, bool capitals) =>
+            _pageNumbers.TryGetValue(node, out PdfCore.PdfPageNumberText? number) && run.Text == (capitals ? number.Text.ToUpperInvariant() : number.Text)
+                ? run.WithPageNumber(number, capitals) : run;
 
         // Word brings page references up to date while it lays out the pages. A field without a bookmark, with a switch that asks for
         // something else, with a result in several pieces or with other text in the run of its result keeps what it stores.
