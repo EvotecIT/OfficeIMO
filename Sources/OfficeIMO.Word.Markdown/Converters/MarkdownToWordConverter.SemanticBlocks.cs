@@ -305,15 +305,21 @@ namespace OfficeIMO.Word.Markdown {
             bool hasHeaderRow = table.HeaderRow != null;
             var headerCells = hasHeaderRow ? table.HeaderCells : Array.Empty<Omd.TableCell>();
             var rowCells = table.RowCells;
-            var cols = headerCells.Count > 0
+            // With merged cells the position in the row is not the column.
+            IReadOnlyList<int[]>? layout = table.LayOutMergedCells();
+            var cols = layout is { Count: > 0 } ? layout[0].Length
+                : headerCells.Count > 0
                 ? headerCells.Count
                 : (rowCells.Count > 0 ? rowCells[0].Count : 1);
             var rows = rowCells.Count + (headerCells.Count > 0 ? 1 : 0);
             var wordTable = host.CreateTable(rows, cols);
-            wordTable.RepeatHeaderRow = hasHeaderRow;
+            int headerRowCount = table.HeaderRowCount;
+            for (int headerRow = 0; headerRow < headerRowCount; headerRow++) {
+                wordTable.Rows[headerRow].RepeatHeaderRow = true;
+            }
             wordTable.ConditionalFormattingFirstRow = hasHeaderRow;
             int rowIndex = 0;
-            bool[] numericColumns = ResolveNumericColumns(table, cols);
+            bool[] numericColumns = ResolveNumericColumns(table, cols, layout);
             bool applyPresentationAlignment = ResolveTheme(options) != null;
             OfficeIMO.OfficeAlignment? ColumnAlignment(int columnIndex) {
                 var authored = columnIndex < table.Alignments.Count ? table.Alignments[columnIndex] : null;
@@ -321,41 +327,39 @@ namespace OfficeIMO.Word.Markdown {
                     ? OfficeIMO.OfficeAlignment.Right : authored;
             }
 
-            if (headerCells.Count > 0) {
-                for (int columnIndex = 0; columnIndex < headerCells.Count; columnIndex++) {
-                    var alignment = ColumnAlignment(columnIndex);
-                    var cellHost = new TableCellWordBlockRenderHost(wordTable.Rows[rowIndex].Cells[columnIndex]);
+            void RenderRow(IReadOnlyList<Omd.TableCell> row) {
+                var wordCells = wordTable.Rows[rowIndex].Cells;
+                for (int columnIndex = 0; columnIndex < cols && columnIndex < wordCells.Count; columnIndex++) {
+                    int cellIndex = layout == null ? columnIndex : layout[rowIndex][columnIndex];
+                    if (cellIndex < 0 || cellIndex >= row.Count) continue;
                     RenderSharedBlocksOmd(
-                        headerCells[columnIndex].ChildBlocks,
-                        cellHost,
+                        row[cellIndex].ChildBlocks,
+                        new TableCellWordBlockRenderHost(wordCells[columnIndex]),
                         options,
                         document,
                         quoteDepth: 0,
                         pageContentWidthPixels: pageContentWidthPixels,
-                        alignment: alignment);
+                        alignment: ColumnAlignment(columnIndex));
                 }
                 rowIndex++;
             }
 
-            for (int sourceRowIndex = 0; sourceRowIndex < rowCells.Count; sourceRowIndex++) {
-                var row = rowCells[sourceRowIndex];
-                for (int columnIndex = 0; columnIndex < row.Count && columnIndex < wordTable.Rows[rowIndex].Cells.Count; columnIndex++) {
-                    var alignment = ColumnAlignment(columnIndex);
-                    var cellHost = new TableCellWordBlockRenderHost(wordTable.Rows[rowIndex].Cells[columnIndex]);
-                    RenderSharedBlocksOmd(
-                        row[columnIndex].ChildBlocks,
-                        cellHost,
-                        options,
-                        document,
-                        quoteDepth: 0,
-                        pageContentWidthPixels: pageContentWidthPixels,
-                        alignment: alignment);
-                }
-                rowIndex++;
-            }
+            if (headerCells.Count > 0) RenderRow(headerCells);
+            foreach (var row in rowCells) RenderRow(row);
 
-            ApplyTableTheme(wordTable, options, hasHeaderRow);
+            ApplyTableTheme(wordTable, options, headerRowCount);
             ApplyContentProportionalColumnWidths(wordTable, pageContentWidthPixels);
+            if (layout == null) return;
+            for (int row = 0; row < layout.Count; row++) {
+                var source = row == 0 && headerCells.Count > 0 ? headerCells : rowCells[headerCells.Count > 0 ? row - 1 : row];
+                for (int column = 0; column < cols; column++) {
+                    if (layout[row][column] < 0) continue;
+                    Omd.TableCell cell = source[layout[row][column]];
+                    if (cell.ColumnSpan > 1 || cell.RowSpan > 1) {
+                        wordTable.MergeCells(row, column, Math.Min(cell.RowSpan, rows - row), Math.Min(cell.ColumnSpan, cols - column));
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -364,13 +368,17 @@ namespace OfficeIMO.Word.Markdown {
         /// make short columns waste space while long descriptions wrap into tall rows.
         /// </summary>
         // Numeric columns are right-aligned unless the Markdown table already sets an alignment.
-        private static bool[] ResolveNumericColumns(Omd.TableBlock table, int columns) {
+        private static bool[] ResolveNumericColumns(Omd.TableBlock table, int columns, IReadOnlyList<int[]>? layout) {
             var numeric = new bool[Math.Max(0, columns)];
             for (int column = 0; column < numeric.Length; column++) {
                 bool any = false;
                 bool all = true;
-                foreach (var row in table.Rows) {
-                    string value = column < row.Count ? (row[column] ?? string.Empty).Replace("\\", string.Empty).Replace("*", string.Empty) : string.Empty;
+                int headerRowCount = table.HeaderRowCount;
+                int headerOffset = Math.Min(headerRowCount, 1);
+                for (int rowIndex = headerRowCount - headerOffset; rowIndex < table.Rows.Count; rowIndex++) {
+                    var row = table.Rows[rowIndex];
+                    int cell = layout == null ? column : layout[rowIndex + headerOffset][column];
+                    string value = cell >= 0 && cell < row.Count ? (row[cell] ?? string.Empty).Replace("\\", string.Empty).Replace("*", string.Empty) : string.Empty;
                     if (value.Trim().Length == 0) continue;
                     any = true;
                     if (!IsNumericCellText(value)) { all = false; break; }

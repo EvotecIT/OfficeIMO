@@ -222,7 +222,9 @@ PowerForge owns package and module construction, signing, artifact selection,
 credentials, and publication. The configured order is NuGet, PowerShell Gallery,
 then GitHub. NuGet packages and PSWriteOffice share the resolved three-part public
 version. The module ZIP joins the package assets in the same
-`OfficeIMO-v<version>` GitHub release. The website refreshes from that release. The
+`OfficeIMO-v<version>` GitHub release. The website is
+deployed when the release commit reaches `master`: it changes `Build/Changes`, and
+the packages are already public by then. The
 `Publish agent plugin` workflow then waits for NuGet and publishes the agent
 plugin and the MCP Registry entry. This can take an hour; if it fails, it opens an
 issue with the command that runs it again. See
@@ -347,28 +349,24 @@ versions are never replaced with another archive.
 
 ## Website documentation
 
-The website reads the module from this checkout. Its PowerShell API step builds an
-unsigned module, exports help and command metadata, verifies the source revision
-and component fingerprints, and imports the command catalog, guides, and examples.
-No separate PSWriteOffice clone or repository release pin is required.
+A release needs no website change. The site build creates everything that depends on
+a version from this checkout: the PowerShell command reference, guides and command
+catalog, the release notes, the package data, and the version in the agent install
+commands. Git ignores that output.
 
-Keep `/api/powershell/`, `/docs/pswriteoffice/`, and `/powershell/` as
-the public routes. Update compiled cmdlet help and the module's maintained guide
-sources, then run the website pipeline; do not hand-edit generated command pages
-or API metadata.
+Keep `/api/powershell/`, `/docs/pswriteoffice/`, and `/powershell/` as the public
+routes. Edit the cmdlet help and the guides in
+`PowerShell/PSWriteOffice/Website/content/project-docs/docs`. In a fresh checkout,
+`./Website/scripts/Sync-PSWriteOfficeApiDocs.ps1 -GuidesOnly` writes the guides in
+seconds; without the switch the script also builds the module for the command
+reference.
 
-Two committed copies of that output are release snapshots:
-`PowerShell/PSWriteOffice/WebsiteArtifacts` with `Docs/Generated`, which the
-Evotec website imports, and `Website/data/apidocs/powershell` with
-`Website/content/docs/pswriteoffice`, which speeds up the site build when the
-module is unchanged. Pull requests leave both alone, because the site build
-exports the current commands itself. Refresh them once when preparing a release,
-committing the first result before running the second script:
+`./Website/scripts/Test-NextRelease.ps1` raises the version and folds the release
+notes in a temporary copy, then runs the website checks that depend on them. Pull
+requests that change the website or the release scripts run it.
 
-```powershell
-./PowerShell/PSWriteOffice/Build/Export-WebsiteArtifacts.ps1
-./Website/scripts/Sync-PSWriteOfficeApiDocs.ps1 -SiteRoot ./Website
-```
+`PowerShell/PSWriteOffice/WebsiteArtifacts` and `Docs/Generated` are snapshots of
+the 3.6.2 module. The website does not read them, and a release does not refresh them.
 
 `Website/scripts/Build-ApiCrossLinks.ps1` writes `Website/data/api_links.json` and
 `Website/data/apidocs/related/` during the site build. Git ignores them.

@@ -1205,6 +1205,11 @@
         "title": "Clean Files Before Sharing",
         "path": "pswriteoffice/before-sharing/index.md",
         "href": "/docs/pswriteoffice/before-sharing/"
+      },
+      {
+        "title": "Move Browser Bookmarks and History",
+        "path": "pswriteoffice/browser-data/index.md",
+        "href": "/docs/pswriteoffice/browser-data/"
       }
     ]
   },

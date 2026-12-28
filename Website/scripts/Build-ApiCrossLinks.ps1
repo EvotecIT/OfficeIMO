@@ -7,7 +7,7 @@ Derives the links between the API reference and the guides and examples that use
 
 .DESCRIPTION
 Reads the merged xref map (data/xrefmap.json) for documented types and members, and
-the imported command metadata for PowerShell commands, then scans docs and workflow pages (inline code and C#/PowerShell
+the commands and aliases of the PSWriteOffice module, then scans docs and workflow pages (inline code and C#/PowerShell
 blocks) and the showcase example sources for the symbols they use. It writes:
 
 - data/apidocs/related/<package>.json: "Guides & Samples" manifests for each API package,
@@ -150,8 +150,19 @@ $xref.Dispose()
 
 # DSL aliases are PowerShell commands, even when their names also identify a C# type.
 $commandAliases = @{}
-$commandMetadata = Get-Content -LiteralPath (Join-Path $websiteRoot 'data/apidocs/powershell/command-metadata.json') -Raw | ConvertFrom-Json
-foreach ($command in $commandMetadata.commands) {
+. (Join-Path $PSScriptRoot 'PSWriteOfficeApiDocs.Checkout.ps1')
+if (-not (Test-Path -LiteralPath (Join-Path $websiteRoot 'content/docs/pswriteoffice/index.md') -PathType Leaf)) {
+    throw 'The PowerShell guides are not in this checkout yet. In the Website folder run ./scripts/Sync-PSWriteOfficeApiDocs.ps1 -GuidesOnly, and run this script again.'
+}
+$snapshot = Get-PSWriteOfficeSnapshotState -SiteRoot $websiteRoot
+$moduleCommands = if ($snapshot.IsCurrent) {
+    (Get-Content -LiteralPath (Join-Path $websiteRoot 'data/apidocs/powershell/command-metadata.json') -Raw | ConvertFrom-Json).commands
+} else {
+    Write-Warning $snapshot.Message
+    $checkoutHelp = Get-PSWriteOfficeCheckoutHelp -ModuleRoot $snapshot.ModuleRoot -Commands $snapshot.Commands
+    foreach ($name in $snapshot.Commands) { [pscustomobject]@{ name = $name; aliases = @($checkoutHelp[$name].Aliases) } }
+}
+foreach ($command in $moduleCommands) {
     # The current command catalog owns availability. A merged xref may still
     # contain retired commands or omit new commands and aliases.
     $commands[$command.name] = [pscustomobject]@{

@@ -1,5 +1,4 @@
 {
-  "pluginVersion": "4.1.0",
   "roadmapBase": "/roadmap/",
   "pluginUrl": "https://github.com/EvotecIT/OfficeIMO/tree/master/.agents/plugins/officeimo-document-tools",
   "mcpConfig": "{\"name\":\"officeimo\",\"type\":\"stdio\",\"command\":\"dotnet\",\"args\":[\"dnx\",\"OfficeIMO.Tool@{version}\",\"mcp\",\"serve\",\"--stdio\",\"--yes\"],\"env\":{\"OFFICEIMO_MCP_ALLOWED_ROOTS\":\"${workspaceFolder}\"}}",
@@ -89,7 +88,7 @@
       "id": "mcp-registry",
       "name": "Official MCP Registry",
       "state": "listed",
-      "detail": "io.github.EvotecIT/officeimo, verified against the NuGet package. The registry lists version 3.5.1; use the install commands on this page for the current one.",
+      "detail": "io.github.EvotecIT/officeimo, verified against the NuGet package.",
       "url": "https://registry.modelcontextprotocol.io/?q=io.github.EvotecIT%2Fofficeimo"
     },
     {
@@ -140,6 +139,7 @@
     { "name": "officeimo_export_access", "writes": true, "detail": "Export a local Access table to CSV or Excel, or extract an attachment column into a new directory" },
     { "name": "officeimo_extract_onenote_files", "writes": true, "detail": "Save the files attached to OneNote sections, notebooks and packages to a folder, named by SHA-256, with each file's section, page and original name; pictures and recordings on request" },
     { "name": "officeimo_convert", "writes": true, "detail": "Write a document as Markdown or Reader JSON, convert between JSON, YAML, TOML, XML, CSV and XLSX data, or convert it through a catalog route such as DOCX, ODT, email, EPUB or Visio to PDF. Convert qualified Access table databases between Jet 4 MDB and ACE 12 ACCDB without omissions. Convert MSG to EML and TNEF to MSG with fidelity checks before publication. EPUB PDF includes styled chapters and a navigation outline. The TextOnly profile selects the Reader projection for email and EPUB PDF. The catalog publishes Word, Markdown, HTML, TXT, RTF and ODT manuscripts as EPUB, exports EPUB to DOCX and HTML, and converts PDF to reflowable, fixed-layout or mixed EPUB with optional Tesseract OCR and language and page selection. Write standalone AZW3 from EPUB, DOCX, Markdown or HTML. EPUB output supports Kobo KEPUB, offline Send to Kindle checks and e-ink presets through epubProfile and epubGrayscale. The culture option writes numbers, dates and chart labels for a language such as pl-PL" },
+    { "name": "officeimo_view_page", "writes": false, "detail": "Look at one page, slide or worksheet of a Word, Excel, PowerPoint, PDF, Visio, OpenDocument, RTF, email or EPUB file as a picture, without saving a file" },
     { "name": "officeimo_export_images", "writes": true, "detail": "Save the pages, slides or worksheets of a Word, Excel, PowerPoint, PDF, Visio, OpenDocument, RTF, email or EPUB file as PNG, JPEG, WebP, TIFF or SVG images in a new folder" },
     { "name": "officeimo_extract_pdf_pages", "writes": true, "detail": "Copy chosen pages, in order, into a new PDF" },
     { "name": "officeimo_decrypt_pdf", "writes": true, "detail": "Save an unencrypted copy using the owner's password" },

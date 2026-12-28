@@ -19,7 +19,15 @@ using var markdown = notebook.ToMarkdown(new JupyterMarkdownExportOptions { Incl
 string content = markdown.ToMarkdown();
 ```
 
-The projection handles Markdown prose and equations, plain output and tracebacks, supported HTML tables, and bounded PNG, JPEG and SVG images from saved outputs and cell-local attachments. It uses stored representations and keeps interactive output inert. Cell and output locations identify unavailable or simplified content in the conversion report. Use `LossPolicy = OfficeLossPolicy.Fail` to require a projection without reported fidelity loss.
+The projection handles Markdown prose and equations, plain output and tracebacks, safe HTML from Markdown cells and saved outputs, and bounded SVG, PNG, JPEG, WebP and GIF images from saved outputs, cell-local attachments and `data:` addresses. It uses stored representations and keeps interactive output inert. Cell and output locations identify unavailable or simplified content in the conversion report. Use `LossPolicy = OfficeLossPolicy.Fail` to require a projection without reported fidelity loss.
+
+Cells and parts of cells that are hidden in Jupyter or tagged for removal, such as `remove_cell` or `hide_input`, are left out. Set `IncludeHidden` to show them, or change `HiddenTags`:
+
+```csharp
+var options = new JupyterMarkdownExportOptions();
+options.HiddenTags["draft"] = JupyterCellParts.All;
+options.HiddenTags.Remove("hide_input");
+```
 
 Use `SaveAsMarkdown` or `SaveAsMarkdownAsync` (path or stream) to write Markdown directly. Set
 `PreserveMarkdownSource` to keep the spelling, whitespace, line endings, HTML and

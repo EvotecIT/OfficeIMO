@@ -41,7 +41,7 @@ Use synthetic documents for review examples. Skills select relevant workflows; t
 
 The release workflow publishes `Sources/OfficeIMO.Tool/server.json` with the official `mcp-publisher`, pinned by version and hash, after the NuGet check. It signs in with GitHub OIDC, so there is no stored token, and reads the entry back from the [Registry API](https://registry.modelcontextprotocol.io/docs). A published version can't be changed. The packaged README must contain exactly `<!-- mcp-name: io.github.EvotecIT/officeimo -->`. Pull requests validate `server.json` against the pinned official schema and check that all versions agree.
 
-The Registry catalogs servers; it does not install skills or create vendor-directory listings. When its listed version changes, update the entry in `Website/data/agent_integrations.json`.
+The Registry catalogs servers; it does not install skills or create vendor-directory listings.
 
 ## OpenAI directory
 

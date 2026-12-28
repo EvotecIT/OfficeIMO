@@ -165,7 +165,7 @@ namespace OfficeIMO.Excel {
             return new RowSnapshot(rowIndex, rowClone, cells, sortValue);
         }
 
-        private void WriteRowSnapshot(int targetRow, int firstColumn, int lastColumn, RowSnapshot snapshot, IReadOnlyDictionary<int, int> rowMap, int formulaRowOffset = 0) {
+        private void WriteRowSnapshot(int targetRow, int firstColumn, int lastColumn, RowSnapshot snapshot, IReadOnlyDictionary<int, int> rowMap, Func<string, string>? rewriteFormula = null) {
             for (int column = firstColumn; column <= lastColumn; column++) {
                 var source = snapshot.Cells[column - firstColumn].Cell;
                 var cell = TryGetExistingCell(targetRow, column);
@@ -181,9 +181,14 @@ namespace OfficeIMO.Excel {
                 if (source.CellFormula != null) {
                     var formula = source.CellFormula.Clone();
                     if (!string.IsNullOrEmpty(formula.Text)) {
-                        formula.Text = formulaRowOffset == 0
+                        formula.Text = rewriteFormula == null
                             ? RewriteSortedFormulaReferences(formula.Text, rowMap, firstColumn, lastColumn)
-                            : RewriteCopiedFormulaReferences(formula.Text, formulaRowOffset, Name);
+                            : rewriteFormula(formula.Text);
+                    }
+                    if (rewriteFormula != null && targetRow != snapshot.OriginalRow
+                        && formula.Reference is string resultRange && TryParseReference(resultRange, out var result)) {
+                        // An array formula names the cells it fills.
+                        formula.Reference = ToReference(result.r1 + targetRow - snapshot.OriginalRow, result.c1, result.r2 + targetRow - snapshot.OriginalRow, result.c2);
                     }
                     cell.CellFormula = formula;
                 }

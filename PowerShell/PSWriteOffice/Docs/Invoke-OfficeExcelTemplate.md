@@ -16,7 +16,7 @@ Invoke-OfficeExcelTemplate [-Value] <hashtable> [-Document <ExcelDocument>] [-Sh
 
 ### Rows
 ```powershell
-Invoke-OfficeExcelTemplate [-InputObject] <Object> -TemplateRow <Int32> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector[]>] [-Culture <cultureinfo>] [-MissingValueBehavior <ExcelTemplateMissingValueBehavior>] [-ThrowOnMissing] [-PassThru] [<CommonParameters>]
+Invoke-OfficeExcelTemplate [-InputObject] <Object> -TemplateRow <Int32> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector[]>] [-Culture <cultureinfo>] [-MissingValueBehavior <ExcelTemplateMissingValueBehavior>] [-ThrowOnMissing] [-PassThru] [-RowCount <int>] [<CommonParameters>]
 ```
 
 ### OptionalRows
@@ -63,6 +63,21 @@ New-OfficeExcel -Path .\Reports\Service-Report-October.xlsx -Template .\Template
 Fills the header markers, repeats row 12 once per incident and removes the escalation block because nothing was escalated this month.
 
 ### EXAMPLE 3
+```powershell
+$orders = @(
+    @{ Number = 'SO-1001'; Lines = @(@{ Product = 'Desk'; Amount = 420 }, @{ Product = 'Lamp'; Amount = 60 }) }
+    @{ Number = 'SO-1002'; Lines = @(@{ Product = 'Chair'; Amount = 180 }) }
+)
+New-OfficeExcel -Path .\Reports\Orders.xlsx -Template .\Templates\Orders.xltx {
+    ExcelSheet 'Orders' {
+        Invoke-OfficeExcelTemplate -TemplateRow 4 -RowCount 3 -InputObject $orders
+    }
+}
+```
+
+Repeats rows 4 to 6 once per order. The row with {{Lines.Product}} and {{Lines.Amount}} repeats for each line, and a formula such as SUM(B5) in the row below it adds the lines of its own order.
+
+### EXAMPLE 4
 ```powershell
 $sites = Import-OfficeCsv -Path .\Facilities\Sites.csv
 Open-OfficeExcel -Path .\Facilities\Inspections-2026.xlsx {
@@ -187,11 +202,11 @@ Accept wildcard characters: False
 ```
 
 ### -RowCount
-Number of rows in the optional block.
+Number of rows in the optional block, or rows that repeat together for each input object.
 
 ```yaml
 Type: Int32
-Parameter Sets: OptionalRows
+Parameter Sets: Rows, OptionalRows
 Aliases: None
 Possible values:
 
@@ -235,7 +250,7 @@ Accept wildcard characters: False
 ```
 
 ### -TemplateRow
-1-based row number that contains template markers to repeat.
+1-based number of the row to repeat, or of the first row when -RowCount repeats several rows together.
 
 ```yaml
 Type: Int32
