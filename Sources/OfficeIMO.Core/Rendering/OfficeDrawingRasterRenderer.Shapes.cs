@@ -83,7 +83,7 @@ internal static partial class OfficeDrawingRasterRenderer {
                     FillShapeGradientContours(canvas, shape, drawingShape.X, drawingShape.Y, scale,
                         closedContours, fillGradient, fillRadialGradient, shape.FillRule);
                 } else {
-                    if (closedContours.Count == 1) closedContours[0] = SnapRectangleContour(canvas, closedContours[0], shape.CrispEdges);
+                    SnapRectangleContours(canvas, closedContours, shape);
                     FillPathContours(canvas, closedContours, fill!.Value, shape.FillRule);
                 }
             }
@@ -240,7 +240,7 @@ internal static partial class OfficeDrawingRasterRenderer {
                     FillShapeGradientContours(canvas, shape, x / scale, y / scale, scale,
                         closedContours, fillGradient, fillRadialGradient, shape.FillRule);
                 } else {
-                    if (closedContours.Count == 1) closedContours[0] = SnapRectangleContour(canvas, closedContours[0], shape.CrispEdges);
+                    SnapRectangleContours(canvas, closedContours, shape);
                     FillPathContours(canvas, closedContours, fill!.Value, shape.FillRule);
                 }
             }
@@ -254,6 +254,28 @@ internal static partial class OfficeDrawingRasterRenderer {
                 OfficeTransform.Translate(-x, -y).Then(OfficeTransform.Scale(1D / scale, 1D / scale)),
                 OfficeTransform.Scale(scale, scale).Then(OfficeTransform.Translate(x, y)));
         }
+    }
+
+    // Rectangles that wind the same way only add up, as the sides of a table border do, so each can be rounded as if it were
+    // filled alone. Rectangles that cut holes keep their edges, because rounding could close a thin ring.
+    private static void SnapRectangleContours(OfficeRasterCanvas canvas, List<IReadOnlyList<OfficePoint>> contours, OfficeShape shape) {
+        if (contours.Count == 1) {
+            contours[0] = SnapRectangleContour(canvas, contours[0], shape.CrispEdges);
+            return;
+        }
+        if (!canvas.StrokeAdjustment || shape.FillRule != OfficeFillRule.NonZero) return;
+        var snapped = new List<IReadOnlyList<OfficePoint>>();
+        bool firstWinding = false;
+        foreach (IReadOnlyList<OfficePoint> contour in contours) {
+            IReadOnlyList<OfficePoint> rectangle = SnapRectangleContour(canvas, contour);
+            if (ReferenceEquals(rectangle, contour)) return;
+            // Neighbouring sides of a rectangle turn the same way at every corner.
+            bool winding = (contour[1].X - contour[0].X) * (contour[2].Y - contour[1].Y) > (contour[1].Y - contour[0].Y) * (contour[2].X - contour[1].X);
+            if (snapped.Count == 0) firstWinding = winding;
+            else if (winding != firstWinding) return;
+            snapped.Add(rectangle);
+        }
+        for (int i = 0; i < snapped.Count; i++) contours[i] = snapped[i];
     }
 
     // Share device-edge rounding between PDF thin rules and SVG crisp rectangle fills.

@@ -125,7 +125,8 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
             ValidateFileSource(file, stream, cancellationToken);
             EmailDocument document;
             byte[]? original;
-            if (file.IsEmlx) {
+            bool isOutlookItem = EmailDocumentReader.HasOutlookSignature(stream);
+            if (file.IsEmlx && !isOutlookItem) {
                 EmailStoreReadResult result = new EmlxStoreReader(_options, includeAttachmentContent, options.MaxDecodedPropertyBytes,
                     includeEmbeddedMessages, _resources, options.PreferStreamingAttachmentContent,
                     part => OpenPartialPart(file, part, cancellationToken), options.KeepsOriginal)
@@ -137,10 +138,17 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
                 original = item.OriginalMessage;
             } else {
                 using EmailReadResult result = EmailStoreMessageReader.Read(stream, _options, cancellationToken,
-                    options.KeepsOriginal, out original, includeAttachmentContent, options.MaxDecodedPropertyBytes, includeEmbeddedMessages, options.PreferStreamingAttachmentContent);
+                    options.KeepsOriginal && !isOutlookItem, out original, includeAttachmentContent, options.MaxDecodedPropertyBytes, includeEmbeddedMessages, options.PreferStreamingAttachmentContent,
+                    HasOutlookName(file.Path) ? file.Path : null);
                 CopyDiagnostics(result.Diagnostics, file.RelativePath);
                 document = result.Document;
                 ValidateFileSource(file, stream, cancellationToken);
+                // An Outlook file has no original message to fall back on, so an export would write an empty message for a damaged one.
+                if ((isOutlookItem || HasOutlookName(file.Path)) && (document.Format is EmailFileFormat.Unknown or EmailFileFormat.Mbox ||
+                    result.Diagnostics.Any(IsUnreadableItem))) {
+                    throw new InvalidDataException(string.Concat("The Outlook item '", file.RelativePath, "' could not be read. ",
+                        result.Diagnostics.LastOrDefault(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)?.Message));
+                }
                 _resources.Adopt(result);
                 // A message file has no other place for these flags. In a Maildir they belong to the file name.
                 if (!file.UsesFileTime && file.RelativePath.EndsWith(".eml", StringComparison.OrdinalIgnoreCase)) MboxStatusFlags.ApplyFromHeaders(document);
@@ -151,7 +159,8 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
             // copy that did not keep it, so the time the last server recorded in the message goes first.
             RefreshReceivedTime(file);
             if (file.ReceivedTime.IsExact) document.ReceivedDate = file.ReceivedTime.Value;
-            else document.ReceivedDate ??= file.ReceivedTime.Value;
+            // An Outlook item without a received time, such as a draft or a contact, was never received.
+            else if (!isOutlookItem) document.ReceivedDate ??= file.ReceivedTime.Value;
             EmailStoreItemReadParts loadedParts = EmailStoreItemReadParts.All;
             if (!includeAttachmentContent) loadedParts &= ~EmailStoreItemReadParts.AttachmentContent;
             if (!includeEmbeddedMessages) loadedParts &= ~EmailStoreItemReadParts.EmbeddedItems;
@@ -171,11 +180,13 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
             reference.IsAssociated || reference.IsOrphaned) throw new KeyNotFoundException("The item reference does not belong to this mailbox-directory session.");
         using FileStream stream = OpenRegularMailboxFile(file.Path);
         ValidateFileSource(file, stream, cancellationToken);
+        if (EmailDocumentReader.HasOutlookSignature(stream)) return null;
         stream.Position = 0;
         byte[]? message = file.IsEmlx
             ? EmlxStoreReader.ReadOriginalMessage(stream, Path.GetFileName(file.Path), _options, cancellationToken)
             : EmailByteReader.ReadAll(stream, _options.MaxMessageBytes, cancellationToken);
         ValidateFileSource(file, stream, cancellationToken);
+        if (HasOutlookName(file.Path) && EmailDocumentReader.DetectMessageFormat(message!, cancellationToken) != EmailFileFormat.Eml) return null;
         return message;
     }
 
@@ -218,6 +229,10 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
         }
         return true;
     }
+
+    /// <summary>Whether the properties of the item itself are missing, and not only those of one of its attachments.</summary>
+    private static bool IsUnreadableItem(EmailDiagnostic diagnostic) =>
+        diagnostic.Code == "EMAIL_MSG_PROPERTIES_TRUNCATED" && diagnostic.Location == "__properties_version1.0";
 
     private void ApplyDirectoryProperties(EmailDocument document, string id, string folderId, string relativePath) {
         document.Properties["EmailStore:ContainerFormat"] = Format.ToString();

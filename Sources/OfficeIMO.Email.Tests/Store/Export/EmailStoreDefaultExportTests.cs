@@ -42,11 +42,12 @@ public sealed class EmailStoreDefaultExportTests {
 
     [Theory]
     [InlineData("pst")]
+    [InlineData("msg")]
     [InlineData("nsf")]
     [InlineData("olm")]
     public void AStoreWithoutTheOriginalsRemovesTransportSignaturesWithAWarning(string source) {
         // An OLM archive keeps no received header, and the NSF test database holds text messages.
-        foreach (string kind in source == "pst" ? Kinds : source == "nsf" ? new[] { "plain", "dkim", "arc" } : new[] { "plain" }) {
+        foreach (string kind in source is "pst" or "msg" ? Kinds : source == "nsf" ? new[] { "plain", "dkim", "arc" } : new[] { "plain" }) {
             byte[] message = CreateMessage(kind, TestDkimSigner.Rsa(1024));
             foreach ((string output, byte[] exported, OfficeConversionReport report) in ExportAll(root => CreateStore(root, source, message))) {
                 string name = kind + " to " + output;
@@ -374,6 +375,10 @@ public sealed class EmailStoreDefaultExportTests {
                     .Select(static header => Header(header.Name.Replace('-', '_'), header.Name, header.Value))
                     .Append(MimePart(1, string.Empty, "Content-Type: text/plain; charset=us-ascii\r\n\r\n", document.Body.Text!)));
                 File.WriteAllBytes(path, database.ToArray());
+                break;
+            case "msg":
+                using (EmailStore source = CreateStore(root, "maildir", message))
+                    source.SaveAsMessages(path, new EmailStoreExportOptions { Format = EmailFileFormat.OutlookMsg });
                 break;
             default:
                 using (EmailStore source = CreateStore(root, "maildir", message))

@@ -242,7 +242,6 @@ smtpClient.Send(mime);
 - **Extra text parts are attachments.** When a message has several text parts, the first is `Body.Text` and the others can appear in `Attachments`, also without a file name.
 - **Limits are on.** The defaults are 256 MiB per message and 128 MiB per attachment. `EmailLoadOptions` changes them.
 - **Unusual addresses are kept.** An address without a domain, or with two dots in a row, stays in the list where MimeKit can drop it. The [parser comparison](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.email-parser-comparison.md) lists more differences with examples.
-- **A folder of MSG files is not a mailbox.** `EmailStore.Open` reads the EML files in a folder and reports the MSG files it left out. Open each one with `EmailDocument.Load`.
 - **Reading only the subject costs more.** OfficeIMO reads the whole message, so listing many loose files can take longer than with a reader that stops at the headers. In a PST or OST file, use `ReadSummary`.
 
 Continue with [messages and conversion](/docs/email/messages-and-conversion/), [mailbox stores](/docs/email/mailbox-stores/), and [email safety and verification](/docs/email/safety-and-verification/).
