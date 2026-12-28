@@ -13,9 +13,9 @@ internal sealed class AsciiDocSyntaxFactory {
     internal AsciiDocSourceText Source => _source;
     internal System.Threading.CancellationToken CancellationToken { get; }
     internal AsciiDocLoadOptions Options { get; }
-    internal void ReserveTableCell() {
-        if (_tableCells >= Options.MaxTableCellCount) throw AsciiDocDocument.Limit("MaxTableCellCount", Options.MaxTableCellCount);
-        _tableCells++;
+    internal void ReserveTableCell(int count = 1) {
+        if (count > Options.MaxTableCellCount - _tableCells) throw AsciiDocDocument.Limit("MaxTableCellCount", Options.MaxTableCellCount);
+        _tableCells += count;
     }
 
     internal AsciiDocSyntaxNode Node(AsciiDocSyntaxKind kind, int start, int end, IReadOnlyList<AsciiDocSyntaxNode>? children = null) =>

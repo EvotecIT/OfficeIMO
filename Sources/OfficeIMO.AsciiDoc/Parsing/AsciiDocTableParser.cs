@@ -139,7 +139,7 @@ internal static class AsciiDocTableParser {
         }
 
         bool autoHeader = configuration.Header || HasImplicitHeader(factory.Source.Text, cells, columns);
-        IReadOnlyList<AsciiDocTableRow> rows = CreateRows(cells, autoHeader);
+        IReadOnlyList<AsciiDocTableRow> rows = CreateRows(cells, autoHeader, cells.Count == 0 || configuration.Format != AsciiDocTableFormat.Psv ? 0 : free.CountRows());
         AsciiDocSyntaxNode contentSyntax = factory.Node(AsciiDocSyntaxKind.BlockContent, start, end, syntaxNodes);
         string prefix = descriptors.Count == 0
             ? factory.Source.Text.Substring(start, end - start)
@@ -267,15 +267,20 @@ internal static class AsciiDocTableParser {
         return factory.Node(AsciiDocSyntaxKind.TableCell, descriptor.Start, descriptor.End, children);
     }
 
-    private static IReadOnlyList<AsciiDocTableRow> CreateRows(IReadOnlyList<AsciiDocTableCell> cells, bool header) {
+    private static IReadOnlyList<AsciiDocTableRow> CreateRows(IReadOnlyList<AsciiDocTableCell> cells, bool header, int rowCount) {
         var groups = cells.GroupBy(static cell => cell.RowIndex).OrderBy(static group => group.Key);
         var rows = new List<AsciiDocTableRow>();
         foreach (IGrouping<int, AsciiDocTableCell> group in groups) {
-            // Rows that cells from above cover completely.
-            while (rows.Count < group.Key) rows.Add(new AsciiDocTableRow(rows.Count, false, Array.Empty<AsciiDocTableCell>()));
+            AddCoveredRows(group.Key);
             rows.Add(new AsciiDocTableRow(group.Key, header && group.Key == 0, group.ToArray()));
         }
+        AddCoveredRows(rowCount);
         return rows;
+
+        // Rows that cells from above cover completely.
+        void AddCoveredRows(int end) {
+            while (rows.Count < end) rows.Add(new AsciiDocTableRow(rows.Count, false, Array.Empty<AsciiDocTableCell>()));
+        }
     }
 
     private static int InferColumnCount(string source, IReadOnlyList<CellDescriptor> cells, AsciiDocTableFormat format) {
@@ -352,24 +357,19 @@ internal static class AsciiDocTableParser {
         private readonly Dictionary<int, List<(int Start, int End)>> _released = new();
         private List<(int Start, int End)> _current;
         private List<(int Start, int End)> _next = new();
+        private readonly int _columns;
         private int _range;
         private int _row;
         private int _column;
 
         internal FreeColumns(AsciiDocSyntaxFactory factory, int columns) {
             _factory = factory;
+            _columns = columns;
             _current = new List<(int Start, int End)> { (0, columns) };
         }
 
         internal void MoveToNext(out int row, out int column) {
-            while (_range == _current.Count) {
-                StartRow();
-                // A row without cells of its own still counts.
-                if (_current.Count == 0) {
-                    _factory.CancellationToken.ThrowIfCancellationRequested();
-                    _factory.ReserveTableCell();
-                }
-            }
+            while (_range == _current.Count) StartRow();
             row = _row;
             column = _column = Math.Max(_column, _current[_range].Start);
         }
@@ -388,7 +388,24 @@ internal static class AsciiDocTableParser {
             if (end == _current[_range].End) _range++;
         }
 
+        /// <summary>The rows of the table after its last cell, with the rows below it that merged cells cover completely.</summary>
+        internal int CountRows() {
+            while (_range == _current.Count) {
+                StartRow();
+                if (_current.Count > 0) return _row;
+            }
+            return _row + 1;
+        }
+
         private void StartRow() {
+            StartNextRow();
+            if (_current.Count > 0) return;
+            // A row without cells of its own counts with all its columns, because other formats write them.
+            _factory.CancellationToken.ThrowIfCancellationRequested();
+            _factory.ReserveTableCell(_columns);
+        }
+
+        private void StartNextRow() {
             _row++;
             _column = _range = 0;
             List<(int Start, int End)> kept = _next;

@@ -66,6 +66,19 @@ public sealed class MarkdownToAsciiDocContractTests {
     }
 
     [Fact]
+    public void MergedCells_KeepACoveredLastRow() {
+        MarkdownDocument markdown = AsciiDocDocument.Parse("[cols=1*,%header]\n|===\n|H\n.2+|x\n|===\n").ToMarkdown(null);
+
+        MarkdownDocument again = markdown.ToAsciiDoc(null).ToMarkdown(null);
+
+        foreach (MarkdownDocument document in new[] { markdown, again }) {
+            TableBlock table = Assert.Single(document.Blocks.OfType<TableBlock>());
+            Assert.Equal(2, table.Rows.Count);
+            Assert.Equal(2, table.RowCells[0][0].RowSpan);
+        }
+    }
+
+    [Fact]
     public void DefinitionsCalloutsAndCompoundListChildren_MapBackToNativeBlocks() {
         var document = MarkdownDocument.Create();
         var definitions = new DefinitionListBlock();
