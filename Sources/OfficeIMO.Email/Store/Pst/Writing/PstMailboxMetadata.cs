@@ -107,9 +107,8 @@ internal static class PstMailboxMetadata {
 
     /// <summary>Reports mailbox flags, such as flagged or answered, that a PST item would lose.</summary>
     internal static void ReportLostFlags(EmailDocument document, ICollection<EmailDiagnostic> diagnostics) {
-        // An mbox X-Status header is stored with the message's other transport headers.
-        string[] lost = FindFlags(document, flag => IsFlagRepresented(document, flag) ||
-            flag is "Flagged" or "Answered" or "Deleted" && HasStatusHeader(document, flag[0]));
+        // An X-Status header stays among the transport headers, where a mail program looks for none of these flags.
+        string[] lost = FindFlags(document, flag => IsFlagRepresented(document, flag));
         if (lost.Length == 0) return;
         diagnostics.Add(EmailConversionAnalyzer.CreateLossDiagnostic(OfficeLossPolicy.Report,
             "EMAIL_STORE_PST_MAILBOX_FLAGS_NOT_REPRESENTED",
