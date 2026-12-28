@@ -42,7 +42,7 @@ namespace OfficeIMO.Excel {
         internal OfficeXmlNode RootBesideVirtualRows => _root;
 
         /// <summary>The number of rows that have no markup yet.</summary>
-        internal int VirtualRowCount => _virtualRows;
+        internal int VirtualRowCount => Volatile.Read(ref _virtualRows);
 
         /// <summary>The workbook lock that cell writes take; lazy markup changes take it too.</summary>
         internal ReaderWriterLockSlim? DocumentLock { get; set; }
@@ -138,13 +138,21 @@ namespace OfficeIMO.Excel {
         internal OfficeXmlNode Metadata { get; set; }
 
         // The column definitions of the metadata as of one version of its tree: new cells ask for their column's style.
-        private (OfficeXmlNode Metadata, int Version, List<(uint First, uint Last, uint Style)> Columns)? _columnStyles;
+        // Readers share the workbook read lock, so they exchange one reference.
+        private ColumnStyles? _columnStyles;
+
+        private sealed class ColumnStyles(OfficeXmlNode metadata, int version, List<(uint First, uint Last, uint Style)> columns) {
+            internal OfficeXmlNode Metadata { get; } = metadata;
+            internal int Version { get; } = version;
+            internal List<(uint First, uint Last, uint Style)> Columns { get; } = columns;
+        }
 
         /// <summary>The style the worksheet's column definitions give a cell of the column; zero without one.</summary>
         internal uint ColumnStyle(int column) {
             if (Metadata.IsNone) return 0U;
-            if (_columnStyles is not { } known || known.Version != Metadata.Tree!.Version || !known.Metadata.Equals(Metadata)) {
-                known = (Metadata, Metadata.Tree!.Version, ReadColumnStyles(Metadata));
+            ColumnStyles? known = _columnStyles;
+            if (known == null || known.Version != Metadata.Tree!.Version || !known.Metadata.Equals(Metadata)) {
+                known = new ColumnStyles(Metadata, Metadata.Tree!.Version, ReadColumnStyles(Metadata));
                 _columnStyles = known;
             }
 

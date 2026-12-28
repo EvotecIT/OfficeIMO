@@ -14,6 +14,9 @@ namespace OfficeIMO.Excel {
         /// <summary>The number of cells in order, without the late ones.</summary>
         private int OrderedCellCount => _headers.Count + _blockRows * _blockColumns;
 
+        /// <summary>The index of the cell <see cref="Add"/> took last; late cells are counted after it.</summary>
+        internal int LastAddedCell => OrderedCellCount - 1;
+
         /// <summary>
         /// Gets how many of the first cells the worksheet holds as well: the ones written before the buffer was large
         /// enough to be saved directly, and later ones written between them.

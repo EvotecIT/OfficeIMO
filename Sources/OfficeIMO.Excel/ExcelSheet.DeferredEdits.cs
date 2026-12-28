@@ -411,7 +411,7 @@ namespace OfficeIMO.Excel {
             buffer.WidenInt32Cells();
 
             using var formulaMarks = DeferDefinedNameFormulaMarksForValueWrite();
-            AdoptCellBuffer(buffer);
+            AdoptCellBuffer(_excelDocument.TrackPooledCells(buffer));
             return true;
         }
 
@@ -492,7 +492,7 @@ namespace OfficeIMO.Excel {
                 if (cellIndex < 0) {
                     if (buffer.CanAdd(row, column)) {
                         buffer.Add(row, column, cell);
-                        cellIndex = buffer.CellCount - 1;
+                        cellIndex = buffer.LastAddedCell;
                     } else if (buffer.CanAddLate(row, column)) {
                         cellIndex = buffer.AddLate(row, column, cell);
                     } else {

@@ -234,6 +234,8 @@ namespace OfficeIMO.Excel {
                 return this;
             }
 
+            private const int MaximumFormulaLength = 8192;
+
             /// <summary>Writes a formula cell, such as <c>=B2*C2</c>. Excel calculates it when the workbook opens.</summary>
             /// <remarks>
             /// The cell has no result until then, as with a formula set on <see cref="ExcelCell"/> and not calculated, and XLSX is
@@ -251,7 +253,14 @@ namespace OfficeIMO.Excel {
                     throw new NotSupportedException("A row writer cannot spill a formula over other cells. Set the formula on a cell of an ExcelDocument.");
                 }
 
+                // The sanitizer shortens a longer formula instead of refusing it.
+                ReadOnlySpan<char> expression = formula.AsSpan().Trim();
+                if (expression[0] == '=') expression = expression.Slice(1);
+                if (expression.Length > MaximumFormulaLength) {
+                    throw new ArgumentException($"The formula is longer than the {MaximumFormulaLength} characters Excel allows.", nameof(formula));
+                }
                 string stored = Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true);
+                if (string.IsNullOrWhiteSpace(stored)) throw new ArgumentException("The formula is empty.", nameof(formula));
                 BeginCell();
                 DirectDataSetWorkbookWriter.WriteFormulaCellValue(_writer, stored);
                 return this;

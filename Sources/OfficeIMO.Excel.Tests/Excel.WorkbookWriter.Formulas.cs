@@ -55,6 +55,23 @@ public class ExcelWorkbookWriterFormulaTests {
         Assert.Equal(5d, reader.GetDouble(1));
     }
 
+    [Fact]
+    public void EmptyOrOverlongWriterFormulaKeepsTheRowPosition() {
+        using var output = new MemoryStream();
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { LeaveOpen = true })) {
+            writer.WriteTable("Data", new[] { 1 }, new[] { "First", "Second" }, (row, value) => {
+                row.Write(value);
+                Assert.Throws<ArgumentException>(() => row.WriteFormula("="));
+                Assert.Throws<ArgumentException>(() => row.WriteFormula("=" + string.Concat(Enumerable.Repeat("1+", 4096)) + "1"));
+                row.Write(5);
+            });
+        }
+
+        using var reader = ExcelDocument.OpenReader(output.ToArray());
+        Assert.True(reader.Read());
+        Assert.Equal(5d, reader.GetDouble(1));
+    }
+
     private static string?[] StoredFormulas(MemoryStream workbook, uint row) {
         workbook.Position = 0;
         using var package = SpreadsheetDocument.Open(workbook, false);

@@ -11,7 +11,24 @@ namespace OfficeIMO.Excel {
 
         // Cell writes consult the worksheet's small relationship list before scanning any table parts.
         private OfficeXmlNode TableRelationshipList => WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "tableParts");
-        private bool HasTableDefinitions => TableRelationshipList.Child(OfficeXmlNamespaces.SpreadsheetML, "tablePart").Exists;
+
+        // Every cell write asks this, so a worksheet without tables keeps that answer until its metadata changes.
+        private TablelessMetadata? _tableless;
+
+        private bool HasTableDefinitions {
+            get {
+                OfficeXmlNode metadata = WorksheetMetadataRoot;
+                if (_tableless is { } known && known.Tree == metadata.Tree && known.Version == metadata.Tree?.Version) return false;
+                if (TableRelationshipList.Child(OfficeXmlNamespaces.SpreadsheetML, "tablePart").Exists) return true;
+                if (metadata.Tree is { } tree) _tableless = new TablelessMetadata(tree, tree.Version);
+                return false;
+            }
+        }
+
+        private sealed class TablelessMetadata(OfficeXmlTree tree, int version) {
+            internal OfficeXmlTree Tree { get; } = tree;
+            internal int Version { get; } = version;
+        }
 
         private (string Id, ExcelPartRef Part)[]? _tableDefinitionParts;
         private OfficeXmlNode _tableDefinitionPartsList;

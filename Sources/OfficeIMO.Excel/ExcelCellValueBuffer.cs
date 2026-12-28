@@ -731,7 +731,7 @@ namespace OfficeIMO.Excel {
                     Add(row, column, kind == ExcelBufferedCellKind.Text
                         ? ExcelBufferedCell.Restore(kind, 0L, values.GetReferenceById(bits[offset]))
                         : ExcelBufferedCell.Restore(kind, bits[offset], null));
-                    if (kind == ExcelBufferedCellKind.DateTime && dateStyle != 0U) SetStyle(CellCount - 1, dateStyle);
+                    if (kind == ExcelBufferedCellKind.DateTime && dateStyle != 0U) SetStyle(LastAddedCell, dateStyle);
                 }
             }
         }

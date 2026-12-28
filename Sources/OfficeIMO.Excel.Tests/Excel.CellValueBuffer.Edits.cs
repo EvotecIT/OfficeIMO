@@ -113,6 +113,8 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(3, 3).Value("replaced");
                 sheet.Cell(3, 1).Value(new DateTime(2026, 2, 3));
                 sheet.Cell(4, 4).Bold = true;
+                sheet.Cell(rows + 2, 1).Value("last");
+                sheet.Cell(rows + 2, 1).Italic = true;
                 // Reading the column widths needs the package, so the recorded cells move into the opened worksheet.
                 if (openAfterCells) sheet.AutoFitColumn(3);
                 using var output = new MemoryStream();
@@ -123,7 +125,7 @@ namespace OfficeIMO.Tests {
             string[] Cells(byte[] workbook) {
                 using ExcelDocument document = ExcelDocument.Load(new MemoryStream(workbook));
                 ExcelSheet sheet = document.Sheets[0];
-                return Enumerable.Range(1, rows + 1).SelectMany(row => Enumerable.Range(1, 4).Select(column => {
+                return Enumerable.Range(1, rows + 2).SelectMany(row => Enumerable.Range(1, 4).Select(column => {
                     ExcelCell cell = sheet.Cell(row, column);
                     return $"{row},{column}: {cell.GetValue<object>()} | {cell.NumberFormat} | {cell.Bold} | {cell.Italic}";
                 })).ToArray();

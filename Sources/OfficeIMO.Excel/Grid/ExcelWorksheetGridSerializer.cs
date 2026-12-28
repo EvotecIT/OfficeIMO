@@ -95,6 +95,8 @@ namespace OfficeIMO.Excel {
 
             internal void Write(ExcelWorksheetGrid grid) {
                 // Rows that hold only their number and stored cells are written from those, without giving them markup first.
+                // Another reader could give them markup during the walk, so those changes wait until it is done.
+                using ExcelWorksheetGrid.LazyMarkupScope scope = grid.VirtualRowCount == 0 ? default : grid.EnterLazyMarkupChange();
                 OfficeXmlNode root = grid.RootBesideVirtualRows;
                 if (root.HasAttributes) {
                     ExcelWorksheetGrid complete = grid.Clone();

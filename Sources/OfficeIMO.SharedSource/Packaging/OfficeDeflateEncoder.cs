@@ -39,8 +39,7 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
     private const int OutputLength = BufferLength / 8 * 9 + 256;
     // Background encoding keeps this many full regions in flight while the caller fills the next one.
     private static readonly int BackgroundRegions = Environment.ProcessorCount > 1 ? Math.Min(Environment.ProcessorCount - 1, 4) : 0;
-    // Finished regions wait for the oldest one to be written. While a worker is still busy with that one, the caller
-    // encodes a region itself and may keep this many more than the usual number.
+    // Regions the caller may queue beyond the ones workers can take at once, before it encodes one itself.
     private const int ExtraRegions = 2;
     // Background regions of every encoder go through one queue served by at most this many pool workers, so a busy
     // caller wakes a worker only when one went idle rather than once per region.
@@ -168,14 +167,12 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
         _queued.Enqueue(region);
         region.MarkQueued();
         Schedule(region, eager: ++_submitted <= EagerRegions);
-        // Write what has finished, in order. With the configured number of regions in flight, encode one no worker has
-        // started rather than wait for the oldest, and wait only once the extra regions are taken too.
-        while (_queued.Count > 0 && (_queued.Count > _maximumQueued || _queued.Peek().IsComplete)) {
-            if (!_queued.Peek().IsComplete) {
-                if (TryEncodeQueued()) continue;
-                if (_queued.Count <= _maximumQueued + ExtraRegions) return;
-            }
-            WriteOldest();
+        // Write what has finished, in order. The extra regions keep the workers busy: a caller that took the next region
+        // as soon as one waited would leave the only worker of a small machine without any. Once those are in flight too,
+        // the caller encodes one no worker has started, and waits only when there is none.
+        int limit = _maximumQueued == 0 ? 0 : _maximumQueued + ExtraRegions;
+        while (_queued.Count > 0 && (_queued.Count > limit || _queued.Peek().IsComplete)) {
+            if (_queued.Peek().IsComplete || !TryEncodeQueued()) WriteOldest();
         }
     }
 
