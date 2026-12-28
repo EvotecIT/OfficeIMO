@@ -10,6 +10,11 @@ public static partial class WordPdfConverterExtensions {
         internal List<Func<OfficeColor, OfficeColor>> Steps { get; } = new();
         /// <summary>The color changes at the start of <see cref="Steps"/>. Word makes them before every other effect, wherever they are stored.</summary>
         internal int ColorChanges { get; set; }
+        /// <summary>Whether a color change makes parts of the picture transparent, down to the page behind it.</summary>
+        internal bool ClearsPixels { get; set; }
+        /// <summary>The opacity of the whole picture, after the other effects.</summary>
+        internal double Opacity { get; set; } = 1D;
+        internal bool Any => Steps.Count > 0 || Opacity < 1D;
         internal List<string> Unsupported { get; } = new();
     }
 
@@ -17,7 +22,7 @@ public static partial class WordPdfConverterExtensions {
         var effects = new NativePictureEffects();
         if (!blip.IsNone) ReadNativeBlipEffects(blip, effects);
         if (!vmlImageData.IsNone) ReadNativeVmlImageEffects(vmlImageData, effects);
-        return effects.Steps.Count == 0 && effects.Unsupported.Count == 0 ? null : effects;
+        return effects.Any || effects.Unsupported.Count > 0 ? effects : null;
     }
 
     private static void ReadNativeBlipEffects(OfficeXmlNode blip, NativePictureEffects effects) {
@@ -52,8 +57,7 @@ public static partial class WordPdfConverterExtensions {
                     });
                     break;
                 case "alphaModFix":
-                    double opacity = Math.Max(0D, Math.Min(1D, (effect.Int32Attr("amt") ?? 100000) / 100000D));
-                    if (opacity < 1D) effects.Steps.Add(color => OfficeColor.FromRgba(color.R, color.G, color.B, NativeChannel(color.A * opacity)));
+                    effects.Opacity *= Math.Max(0D, Math.Min(1D, (effect.Int32Attr("amt") ?? 100000) / 100000D));
                     break;
                 case "clrChange":
                     IReadOnlyDictionary<string, OfficeColor> colors = GetNativeDrawingThemeColors(blip);
@@ -64,6 +68,7 @@ public static partial class WordPdfConverterExtensions {
                     }
                     // Without the alpha, the color changes at every transparency, which the pixel keeps.
                     bool useAlpha = WordXml.ParseBoolean(effect.Attr("useA")) != false;
+                    effects.ClearsPixels |= useAlpha && to.A < from.A;
                     effects.Steps.Insert(effects.ColorChanges++, color => color.R == from.R && color.G == from.G && color.B == from.B && (!useAlpha || color.A == from.A)
                         ? OfficeColor.FromRgba(to.R, to.G, to.B, useAlpha ? to.A : color.A) : color);
                     break;
@@ -111,8 +116,8 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>
     /// Recolors prepared picture bytes as the picture asks. Photos stay JPEG unless the effect makes parts of them
-    /// transparent. Vector pictures, unknown effects and more effects than a picture of its size may have keep the stored
-    /// colors and leave a warning.
+    /// transparent, and vector pictures stay vectors unless a color of them becomes transparent. Unknown effects and more
+    /// effects than a picture of its size may have keep the stored colors and leave a warning.
     /// </summary>
     private static byte[] ApplyNativePictureEffects(byte[] bytes, OfficeXmlNode blip, OfficeXmlNode vmlImageData,
         WordPdfExportOptions? options, string source, CancellationToken cancellationToken) {
@@ -121,33 +126,74 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode owner = blip.IsNone ? vmlImageData : blip;
         // Layout prepares the same picture several times, so the first result is kept for the export.
         if (options != null && options.RecoloredImages.TryGetValue(owner, out var known) && known.Source.AsSpan().SequenceEqual(bytes)) return known.Result;
-        bool vector = PdfCore.PdfDocument.IsSvgImage(bytes, out _);
-        if (options != null && (vector || effects.Unsupported.Count > 0) && options.DiagnosedImageEffects.Add(owner))
-            AddNativeExportWarning(options, "native-image-effect-unsupported", source, vector
-                ? "A color effect on a vector picture was not applied; the picture keeps its stored colors."
-                : "Picture effects that are not supported were not applied: " + string.Join(", ", effects.Unsupported.Distinct()) + ".");
-        if (vector || effects.Steps.Count == 0) return bytes;
-        if (!OfficeRasterImageDecoder.TryDecode(bytes, out OfficeRasterImage? image, cancellationToken: cancellationToken) || image == null) return bytes;
-        if ((long)image.Width * image.Height * effects.Steps.Count > MaximumNativeEffectPixels) {
-            if (options != null) {
-                options.RecoloredImages[owner] = (bytes, bytes);
-                if (options.DiagnosedImageEffects.Add(owner)) AddNativeExportWarning(options, "native-image-effect-unsupported", source,
-                    "The effects of a picture were not applied because there are too many of them for its size; the picture keeps its stored colors.");
-            }
-            return bytes;
+        if (options != null && effects.Unsupported.Count > 0 && options.DiagnosedImageEffects.Add(owner))
+            AddNativeExportWarning(options, "native-image-effect-unsupported", source,
+                "Picture effects that are not supported were not applied: " + string.Join(", ", effects.Unsupported.Distinct()) + ".");
+        if (!effects.Any) return bytes;
+        long pixels = MaximumNativeEffectPixels;
+        byte[]? result;
+        if (!PdfCore.PdfDocument.IsSvgImage(bytes, out _)) {
+            result = RecolorNativePixels(bytes, effects, effects.Opacity, ref pixels, cancellationToken);
+        } else if (effects.ClearsPixels || !TryRecolorNativeVectors(bytes, effects, ref pixels, out result, cancellationToken)) {
+            // A cleared color shows the page and not the shapes that it covers, so it is cleared in the finished picture.
+            result = PdfCore.PdfDocument.TryPrepareImageBytes(bytes, cancellationToken, out byte[] drawn, out _, out _, out _)
+                ? RecolorNativePixels(drawn, effects, effects.Opacity, ref pixels, cancellationToken) : null;
         }
+        if (result == null && options != null && options.DiagnosedImageEffects.Add(owner))
+            AddNativeExportWarning(options, "native-image-effect-unsupported", source, pixels < 0L
+                ? "The effects of a picture were not applied because there are too many of them for its size; the picture keeps its stored colors."
+                : "The effects of a picture were not applied because it could not be recolored; the picture keeps its stored colors.");
+        result ??= bytes;
+        if (options != null) options.RecoloredImages[owner] = (bytes, result);
+        return result;
+    }
 
+    /// <summary>Recolors an encoded raster picture, or returns null when it cannot be read or the remaining <paramref name="pixels"/> do not suffice.</summary>
+    private static byte[]? RecolorNativePixels(byte[] bytes, NativePictureEffects effects, double opacity, ref long pixels,
+        CancellationToken cancellationToken, bool keepPhoto = true) {
+        if (pixels < 0L || !OfficeRasterImageDecoder.TryDecode(bytes, out OfficeRasterImage? image, cancellationToken: cancellationToken) || image == null) return null;
+        pixels -= (long)image.Width * image.Height * Math.Max(1, effects.Steps.Count);
+        if (pixels < 0L) return null;
         bool transparent = false;
         OfficeRasterImage recolored = OfficeRasterFilters.Map(image, (color, _, _) => {
             foreach (Func<OfficeColor, OfficeColor> step in effects.Steps) color = step(color);
+            if (opacity < 1D) color = OfficeColor.FromRgba(color.R, color.G, color.B, NativeChannel(color.A * opacity));
             transparent |= color.A < 255;
             return color;
         }, cancellationToken);
-        bool photo = bytes.Length > 2 && bytes[0] == 0xFF && bytes[1] == 0xD8;
-        byte[] result = photo && !transparent
+        bool photo = keepPhoto && bytes.Length > 2 && bytes[0] == 0xFF && bytes[1] == 0xD8;
+        return photo && !transparent
             ? OfficeJpegWriter.WriteRgba(recolored.Width, recolored.Height, recolored.PixelBuffer, recolored.RowLength, 90)
             : OfficePngWriter.Encode(recolored, cancellationToken: cancellationToken);
-        if (options != null) options.RecoloredImages[owner] = (bytes, result);
-        return result;
+    }
+
+    /// <summary>
+    /// Recolors the shapes, text and pictures of an SVG picture. Returns false when the recolored drawing cannot be kept as
+    /// vectors; <paramref name="result"/> is null when the remaining <paramref name="pixels"/> do not suffice for its pictures.
+    /// </summary>
+    private static bool TryRecolorNativeVectors(byte[] svg, NativePictureEffects effects, ref long pixels, out byte[]? result, CancellationToken cancellationToken) {
+        result = null;
+        long remaining = pixels;
+        OfficeDrawing drawing = PdfCore.PdfSvgImageReader.Read(svg, cancellationToken: cancellationToken);
+        if (effects.Steps.Count > 0) {
+            drawing = drawing.MapColors(color => {
+                foreach (Func<OfficeColor, OfficeColor> step in effects.Steps) color = step(color);
+                return color;
+            }, image => RecolorNativePixels(image, effects, 1D, ref remaining, cancellationToken, keepPhoto: false));
+        }
+        pixels = remaining;
+        if (pixels < 0L) return true;
+        if (effects.Opacity < 1D) {
+            // The picture fades as a whole: shapes that cover others still hide them.
+            drawing = new OfficeDrawing(drawing.Width, drawing.Height).AddEffectDrawing(drawing, OfficeTransform.Identity, effects.Opacity);
+        }
+        byte[] recoloredSvg = OfficeMetafileSvgConverter.CopyOmitted(svg, OfficeDrawingSvgExporter.ToSvgBytes(drawing, cancellationToken: cancellationToken));
+        try {
+            PdfCore.PdfSvgImageReader.Read(recoloredSvg, cancellationToken: cancellationToken);
+        } catch (NotSupportedException) {
+            return false;
+        }
+        result = recoloredSvg;
+        return true;
     }
 }
