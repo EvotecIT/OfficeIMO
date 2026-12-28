@@ -427,6 +427,18 @@ this together**
         Assert.Equal("Następny najlepszy krok:\n- **`ad_domain_controller_facts`**", normalized);
     }
 
+    [Theory]
+    [InlineData("- Hosts:\n  - `AD1`\n  - AD2")]
+    [InlineData("1. Hosts:\r\n   - **AD1**\r\n   - AD2")]
+    [InlineData("Hosts:\n\n- AD1")]
+    public void Normalize_ColonListBoundaries_LeavesListsOnTheirOwnLine(string markdown) {
+        var options = new MarkdownInputNormalizationOptions {
+            NormalizeColonListBoundaries = true
+        };
+
+        Assert.Equal(markdown, MarkdownInputNormalizer.Normalize(markdown, options));
+    }
+
     [Fact]
     public void Normalize_CompactJsonFenceBodyBoundary_WhenEnabled() {
         var options = new MarkdownInputNormalizationOptions {

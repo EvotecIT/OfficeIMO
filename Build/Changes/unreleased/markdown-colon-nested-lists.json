@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Markdown"],
+  "description": "`NormalizeColonListBoundaries` keeps a list nested under an item that ends with a colon. The first nested item was moved up to the parent list.",
+  "pr": 5039
+}
