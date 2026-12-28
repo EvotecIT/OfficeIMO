@@ -45,12 +45,15 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(joined[1] - joined[0], split[1] - split[0], 1);
     }
 
-    // The run is condensed by 2 points; balancing counts the ideograph as two characters and the letter as one.
+    // The run is condensed by 2 points; balancing counts the ideograph as two characters and the letter as one. A single Korean
+    // letter counts as two as well, and a Hangul syllable as one.
     [Theory]
-    [InlineData(true, 16D)]
-    [InlineData(false, 18D)]
-    public void BalancedIdeographsTakeCharacterSpacingTwice(bool balanced, double ideographAdvance) {
-        double[] starts = Letters("\u6F22\u6F22", true, null, condensed: true, balanced).Select(letter => letter.StartBaseLine.X).ToArray();
+    [InlineData('\u6F22', true, 16D)]
+    [InlineData('\u6F22', false, 18D)]
+    [InlineData('\u3131', true, 16D)]
+    [InlineData('\uAC00', true, 18D)]
+    public void BalancedIdeographsTakeCharacterSpacingTwice(char ideograph, bool balanced, double ideographAdvance) {
+        double[] starts = Letters(new string(ideograph, 2), true, null, condensed: true, balanced).Select(letter => letter.StartBaseLine.X).ToArray();
         Assert.Equal(ideographAdvance, starts[1] - starts[0], 1);
         starts = Letters("AAA", true, null, condensed: true, balanced).Select(letter => letter.StartBaseLine.X).ToArray();
         Assert.Equal(18D, starts[1] - starts[0], 1);
@@ -82,6 +85,17 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(20D, starts[2] - starts[1], 1);
     }
 
+    // Smaller text beside the line gives up half of the width it is drawn with, and takes a quarter of it where scripts meet.
+    [Theory]
+    [InlineData("\u6F22\u3002\u300C\u6F22", .5D)]
+    [InlineData("\u6F22\u6F22A\u6F22", 1.25D)]
+    public void RaisedTextClosesUpAndSpacesItsMarksByTheSizeItIsDrawnWith(string text, double share) {
+        double[] starts = Letters(text, true, null, kerned: true, raised: true).Select(letter => letter.StartBaseLine.X).ToArray();
+        double size = starts[1] - starts[0];
+        Assert.InRange(size, 5D, 15D);
+        Assert.Equal(share * size, starts[2] - starts[1], 1);
+    }
+
     // Windows thickens a font without a bold face and widens each letter by a unit of the em square, here 1/256 of 20 points.
     [Theory]
     [InlineData(256, 20D * 257D / 256D)]
@@ -90,6 +104,17 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         byte[] font = ManagedTextShapingTestAssets.CreateFontWithUniformAdvance((ushort)unitsPerEm, (ushort)unitsPerEm, blankSpace: true, ' ', 0x6F22);
         double[] starts = Letters(new string('\u6F22', 11), true, null, font: font, bold: true).Select(letter => letter.StartBaseLine.X).ToArray();
         Assert.Equal(advance, (starts[10] - starts[0]) / 10D, 2);
+    }
+
+    // The unit is that of the size the letter is drawn with, which is smaller for raised text.
+    [Fact]
+    public void ThickenedRaisedLettersAreAUnitOfTheirOwnSizeWider() {
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(256, 256, blankSpace: true, ' ', 0x6F22);
+        double Advance(bool bold) {
+            double[] starts = Letters(new string('\u6F22', 11), true, null, font: font, bold: bold, raised: true).Select(letter => letter.StartBaseLine.X).ToArray();
+            return (starts[10] - starts[0]) / 10D;
+        }
+        Assert.Equal(257D / 256D, Advance(true) / Advance(false), 3);
     }
 
     // Without rules for its language, a line also ends between a letter or digit and a full-width mark.
@@ -402,7 +427,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         bool condensed = false, bool balanced = false, string? afterEmptyRun = null,
         (int Width, bool Compress, bool Overflow)? justified = null, bool wordPerfect = false, string? larger = null,
         bool modern = false, bool distributed = false, bool left = false, string? mode = null, string language = "zh-CN", bool? kinsoku = null, (string Name, string Charset)? defaultFont = null, bool tracked = false, byte[]? font = null, bool kerned = false,
-        bool bold = false, int grid = 0) {
+        bool bold = false, int grid = 0, bool raised = false) {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditSettings(document, settings => {
             settings.RemoveAllChildren<W.ThemeFontLanguages>();
@@ -432,6 +457,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
             section.RemoveAllChildren<W.DocGrid>();
             section.AppendChild(new W.DocGrid { Type = W.DocGridValues.LinesAndChars, LinePitch = 360, CharacterSpace = grid });
         });
+        if (raised) paragraph.EditRun(run => run.RunProperties!.AppendChild(new W.VerticalTextAlignment { Val = W.VerticalPositionValues.Superscript }));
         if (kerned) paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Kern { Val = 2U }, run.RunProperties.GetFirstChild<W.FontSize>()));
         if (condensed) paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Spacing { Val = -40 }, run.RunProperties.GetFirstChild<W.FontSize>()));
         if (tracked) {
@@ -471,7 +497,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         });
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Family,
-            font ?? ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, blankSpace: true, ' ', '-', '1', 'A', 0x00AD, 0x0301, 0x2002, 0x2019, 0x3000, 0x3001, 0x3002, 0x300C, 0x6F22, 0xF900, 0x20000)));
+            font ?? ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, blankSpace: true, ' ', '-', '1', 'A', 0x00AD, 0x0301, 0x2002, 0x2019, 0x3000, 0x3001, 0x3002, 0x300C, 0x3131, 0x6F22, 0xAC00, 0xF900, 0x20000)));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return pdf.GetPage(1).Letters.Where(letter => letter.Value != " ").ToArray();

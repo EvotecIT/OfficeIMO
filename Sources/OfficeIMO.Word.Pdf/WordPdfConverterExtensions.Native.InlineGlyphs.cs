@@ -80,11 +80,16 @@ public static partial class WordPdfConverterExtensions {
     private static bool IsNativeRenderedLegacyFormField(OfficeXmlNode fieldBegin) =>
         GetNativeLegacyFormFieldText(fieldBegin) != null;
 
-    // A result that goes on in the next paragraph is drawn as it is stored.
+    // The state is the only content made for a run that holds field marks; other views keep the children they show.
+    private static bool IsNativeFormFieldState(WordParagraph run) =>
+        run.VisibleRunNode.Exists && run.VisibleRunSourceChildren == null && run.RunNode().WElements("fldChar").Any(IsNativeRenderedLegacyFormField);
+
+    // A result that goes on in the next paragraph is drawn as it is stored. Marks that a tracked change removed count only where it is shown.
     private static bool HasNativeResultBeyondParagraph(OfficeXmlNode fieldBegin) {
         bool separated = false;
         int depth = 0;
         foreach (OfficeXmlNode mark in fieldBegin.Ancestor(WordXml.W, "p").DescendantElements().Where(node => node.IsW("fldChar")).SkipWhile(node => node != fieldBegin)) {
+            if (!ShowsNativeRevisionMarkup && (mark.Ancestor(WordXml.W, "del").Exists || mark.Ancestor(WordXml.W, "moveFrom").Exists)) continue;
             string? type = mark.WAttr("fldCharType");
             if (type == "begin") depth++;
             else if (type == "separate" && depth == 1) separated = true;

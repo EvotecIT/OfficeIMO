@@ -5,7 +5,7 @@ namespace OfficeIMO.Pdf;
 /// </summary>
 public sealed partial class PdfTextRun {
     /// <summary>Text content of this run.</summary>
-    public string Text => _rare?.PageNumber?.Text ?? _text;
+    public string Text => _rare is { PageNumber: not null } ? _rare.ReadPageNumberText() : _text;
     private readonly string _text;
     /// <summary>True when bold style is applied.</summary>
     public bool Bold { get; private set; }
@@ -109,6 +109,7 @@ public sealed partial class PdfTextRun {
         internal string? SourceText;
         internal PdfInlineElement? InlineElement;
         internal PdfPageNumberText? PageNumber;
+        internal (string Before, string After, bool Capitals) PageNumberContext;
         internal PdfInlineFormField? FormField;
         internal PdfEmbeddedFontFallbackCandidate? PlannedFontFallback;
         internal PdfFootnoteDefinition? FootnoteReference;
@@ -123,6 +124,11 @@ public sealed partial class PdfTextRun {
         internal PdfFloatClearance FloatClearance;
         internal double HorizontalOffset;
         internal global::OfficeIMO.OfficeLength CharacterSpacing;
+
+        internal string ReadPageNumberText() {
+            string text = PageNumberContext.Before + PageNumber!.Text + PageNumberContext.After;
+            return PageNumberContext.Capitals ? text.ToUpperInvariant() : text;
+        }
 
         internal RareMembers Copy() => (RareMembers)MemberwiseClone();
     }

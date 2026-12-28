@@ -913,7 +913,7 @@ namespace OfficeIMO.Word.Pdf {
                 backgroundColor: style.BackgroundColor,
                 fontFamily: style.FontFamily,
                 underlineStyle: style.UnderlineStyle,
-                strikethroughStyle: style.StrikeStyle)), paragraph);
+                strikethroughStyle: style.StrikeStyle)), paragraph, style);
         }
 
         private static PdfCore.PdfTextRun CreateNativeCellLinkRun(string text, WordParagraph paragraph, WordHyperlink hyperlink, NativeTableStyleDefaults? tableStyleDefaults = null, NativeDocumentDefaults? nativeDefaults = null, NativeFontMap? nativeFontMap = null, NativeResolvedTextStyle? resolvedStyle = null) {
@@ -957,7 +957,7 @@ namespace OfficeIMO.Word.Pdf {
                         ? OfficeTextDecorationStyle.Single
                         : style.UnderlineStyle
                     : OfficeTextDecorationStyle.None,
-                strikethroughStyle: style.StrikeStyle)), paragraph);
+                strikethroughStyle: style.StrikeStyle)), paragraph, style);
         }
 
         private static PdfCore.PdfTextRun CreateNativeCellTabRun(IReadOnlyList<WordTabStop> tabStops, int tabIndex) {

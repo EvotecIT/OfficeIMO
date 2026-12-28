@@ -36,7 +36,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         /// <summary>Marks a body run with its comment highlight and the anchors the markup pane and change bars need.</summary>
-        private static PdfCore.PdfTextRun ApplyNativeReviewMarkup(PdfCore.PdfTextRun run, WordParagraph source) {
+        private static PdfCore.PdfTextRun ApplyNativeReviewMarkup(PdfCore.PdfTextRun run, WordParagraph source, NativeResolvedTextStyle style) {
             if (run.InlineElement != null) return run;
             NativeReviewMarkup? markup = CurrentNativeReviewMarkup;
             OfficeXmlNode node = source.RunNode();
@@ -44,7 +44,7 @@ namespace OfficeIMO.Word.Pdf {
             if (CurrentNativeStyleReferences is not { } references) return run;
             // Tracked changes are shown as copies of their runs. The references know the runs of the document.
             if (markup?.GetRevisionSource(node) is { Exists: true } original) node = original;
-            return references.ShowPageNumber(run, node).WithLayoutAnchor(references.AddMarks(run.LayoutAnchor, node));
+            return references.ShowPageNumber(run, node, style.AllCaps || style.SmallCaps).WithLayoutAnchor(references.AddMarks(run.LayoutAnchor, node));
         }
 
         /// <summary>

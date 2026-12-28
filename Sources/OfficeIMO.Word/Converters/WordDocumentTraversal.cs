@@ -514,15 +514,19 @@ namespace OfficeIMO.Word {
 
             OfficeXmlNode legacy = effectiveLevel.Child(W, "legacy");
             OfficeXmlNode fonts = markerProperties.Child(W, "rFonts");
+            // Bullets and other signs take the high-ANSI font, numbers and letters the ASCII one. A theme font counts only for its own kind of text.
+            string? labelText = effectiveLevel.Child(W, "lvlText").WVal();
+            string fontSlot = labelText is { Length: > 0 } && labelText[0] > 0x7F &&
+                FirstNonWhiteSpace(fonts.WAttr("hAnsiTheme"), fonts.WAttr("hAnsi")) != null ? "hAnsi" : "ascii";
             return new ListLevelDefinition(
                 level: level,
                 start: abstractStart ?? effectiveLevel.Child(W, "start").WInt32("val") ?? 1,
                 numberFormat: format,
-                levelText: effectiveLevel.Child(W, "lvlText").WVal(),
+                levelText: labelText,
                 leftIndentTwips: indentation.WInt32("left") ?? indentation.WInt32("start"),
                 hangingIndentTwips: indentation.WInt32("hanging"),
                 sourceIndentation: indentation,
-                markerFontFamily: FirstNonWhiteSpace(fonts.WAttr("ascii"), fonts.WAttr("hAnsi")),
+                markerFontFamily: FirstNonWhiteSpace(fonts.WAttr(fontSlot)),
                 markerBold: markerProperties.Child(W, "b").OnOff(),
                 markerItalic: markerProperties.Child(W, "i").OnOff(),
                 markerColorHex: markerProperties.Child(W, "color").WVal(),
@@ -539,7 +543,7 @@ namespace OfficeIMO.Word {
                 legacySpacing: OfficeXmlViewValues.ParseOnOff(legacy.WAttr("legacy")) == true
                     ? (legacy.WInt32("legacySpace") ?? 0, legacy.WInt32("legacyIndent") ?? 0) : null) {
                 ParagraphJustification = paragraphProperties.Child(W, "jc").WVal(),
-                MarkerThemeFont = FirstNonWhiteSpace(fonts.WAttr("asciiTheme"), fonts.WAttr("hAnsiTheme")),
+                MarkerThemeFont = FirstNonWhiteSpace(fonts.WAttr(fontSlot + "Theme")),
                 MarkerUnderline = markerProperties.Child(W, "u").WVal(),
                 MarkerStrike = markerProperties.Child(W, "strike").OnOff()
             };

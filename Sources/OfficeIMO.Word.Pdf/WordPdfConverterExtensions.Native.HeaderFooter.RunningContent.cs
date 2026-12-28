@@ -593,8 +593,7 @@ public static partial class WordPdfConverterExtensions {
             OfficeXmlNode markupRun = ApplyNativeTrackedChangeMarkup(item.Run, item.Run, item.IsField);
             WordParagraph source = paragraph._document.RunView(sourceParagraph.Exists ? sourceParagraph : paragraph.Node(), markupRun, item.Run.Ancestor(WordXml.W, "hyperlink"));
             if (item.IsField) {
-                string text = FormatNativeRunningPageTokens(item.Text, context, item.FieldStyle);
-                OfficeXmlNode textNode = WordConverterNodes.CreateDetachedPreservedText(text, source.Node());
+                OfficeXmlNode textNode = WordConverterNodes.CreateDetachedPreservedText(item.Text, source.Node());
                 runs.Add(CreateNativeRunContentView(source, new[] { textNode }));
             } else if (item.SourceChild.Exists) {
                 runs.AddRange(ProjectNativeSymbolRun(CreateNativeRunContentView(source, new[] { GetNativeMarkupChild(item.Run, markupRun, item.SourceChild) })));

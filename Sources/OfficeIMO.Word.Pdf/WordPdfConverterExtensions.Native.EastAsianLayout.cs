@@ -155,7 +155,7 @@ namespace OfficeIMO.Word.Pdf {
             void InsertSpaced(int index, PdfCore.PdfTextRun run, string text) {
                 int last = NativeLastCharacterStart(text, text.Length);
                 if (last > 0) result.Insert(index++, run.WithText(text.Substring(0, last)));
-                double fontSize = run.FontSize?.ToPoints() ?? nativeDefaults.FontSize;
+                double fontSize = MeasureNativeFontSize(run, nativeDefaults, nativeFontMap);
                 PdfCore.PdfTextRun spaced = run.WithText(text.Substring(last)).WithCharacterSpacing(
                     global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() + fontSize * NativeEastAsianTextSpacing));
                 spaced.LineBreakRules = (spaced.LineBreakRules ?? PdfCore.PdfTextLineBreakRules.Default).EndingWithGap;
@@ -191,7 +191,7 @@ namespace OfficeIMO.Word.Pdf {
                         !ClosesNativeMarkPair(text[index], next.Text[index + 1 < text.Length ? index + 1 : 0], run.LineBreakRules!.MarkPairs) ||
                         !IsFullWidth(run, text[index]) || !IsFullWidth(next, next.Text[index + 1 < text.Length ? index + 1 : 0])) continue;
                     if (index > start) result.Add(run.WithText(text.Substring(start, index - start)));
-                    double size = run.FontSize?.ToPoints() ?? nativeDefaults.FontSize, spacing = run.CharacterSpacing.ToPoints();
+                    double size = MeasureNativeFontSize(run, nativeDefaults, fonts), spacing = run.CharacterSpacing.ToPoints();
                     PdfCore.PdfTextRun mark = run.WithText(text.Substring(index, 1)).WithCharacterSpacing(
                         global::OfficeIMO.OfficeLength.Points(spacing - (size * run.HorizontalTextScaling / 100D + spacing) / 2D));
                     mark.LineBreakRules = nativeDefaults.LineBreaks.WithNarrowedMark(run.LineBreakRules!);
@@ -215,8 +215,11 @@ namespace OfficeIMO.Word.Pdf {
             // Quotation marks take part only where the East Asian font draws them as wide as an ideograph.
             bool IsFullWidth(PdfCore.PdfTextRun run, char mark) => mark is not (>= '\u2018' and <= '\u201D') ||
                 fonts?.MeasureText(run.WithText(mark.ToString()).WithCharacterSpacing(default)) is { } width &&
-                width >= (run.FontSize?.ToPoints() ?? nativeDefaults.FontSize) * run.HorizontalTextScaling / 100D * .99D;
+                width >= MeasureNativeFontSize(run, nativeDefaults, fonts) * run.HorizontalTextScaling / 100D * .99D;
         }
+
+        private static double MeasureNativeFontSize(PdfCore.PdfTextRun run, NativeDocumentDefaults nativeDefaults, NativeFontMap? fonts) =>
+            fonts?.MeasureFontSize(run, nativeDefaults.FontSize) ?? run.FontSize?.ToPoints() ?? nativeDefaults.FontSize;
 
         private static bool ClosesNativeMarkPair(char first, char second, PdfCore.PdfMarkPairs pairs) {
             bool quotes = pairs is PdfCore.PdfMarkPairs.Japanese or PdfCore.PdfMarkPairs.SimplifiedChinese;
@@ -261,9 +264,10 @@ namespace OfficeIMO.Word.Pdf {
             return result;
         }
 
-        // Ideographs, kana and full-width forms with their marks; dashes, ellipses, quotation marks and half-width kana count once.
+        // Ideographs, kana and full-width forms with their marks, single Korean and phonetic letters and signs in circles or squares.
+        // Dashes, ellipses, quotation marks, half-width kana and Hangul syllables count once.
         private static bool IsNativeDoubleByte(char value) => char.IsSurrogate(value) ? value is >= '\uD840' and <= '\uD8BF' or >= '\uDC00'
-            : IsNativeIdeographOrKana(value) || value is >= '\u3000' and <= '\u303F' or '\u30FB' or >= '\uFF01' and <= '\uFF60';
+            : IsNativeIdeographOrKana(value) || value is >= '\u3000' and <= '\u303F' or '\u30FB' or >= '\u3100' and <= '\u33FF' or >= '\uFF01' and <= '\uFF60';
 
         private static bool BalancesNativeCharacterWidths(WordDocument document) =>
             ReadNativeOnOff(document.SettingsNode().WChild("compat").WChild("balanceSingleByteDoubleByteWidth")) == true;

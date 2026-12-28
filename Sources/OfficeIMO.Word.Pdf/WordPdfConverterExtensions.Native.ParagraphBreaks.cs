@@ -38,6 +38,7 @@ public static partial class WordPdfConverterExtensions {
             headingDestinations.TryGetValue(source, out string? generatedDestination)) pdf.Bookmark(generatedDestination);
         bool continues = false;
         bool drewPart = false;
+        WordParagraph part = paragraph;
         using var broken = new NativeBrokenParagraph(source);
         // The parts are copies the numbering does not know. The first one takes the list item's own indents.
         double? listIndent = WordDocumentTraversal.GetListInfo(paragraph) is { } list
@@ -83,7 +84,8 @@ public static partial class WordPdfConverterExtensions {
             }
             // A page break that starts its paragraph stands on a line of its own. Without room for that line, Word
             // 2013 and later layouts move it and its break to the next page, which stays blank; older ones let the
-            // break hang below the page. An aligned page positions the line with its text in every layout.
+            // break hang below the page. An aligned page positions the line with its text in every layout. The borders and
+            // the fill of the paragraph start after the break.
             bool breakLine = breakType == "page" && before == null && !continues &&
                 (UsesModernNativeWordLayout(paragraph._document) || IsNativeVerticallyAligned(paragraph));
             if (breakLine) {
@@ -91,7 +93,15 @@ public static partial class WordPdfConverterExtensions {
                 breakStyle.KeepWithNext = false;
                 if (after != null || splitsMark || ShouldSuppressNativeContextualSpacingAfter(paragraph, nextParagraph))
                     breakStyle.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                RenderNativeEmptyParagraph(pdf, paragraph, breakStyle, nativeDefaults, nativeFontMap);
+                RenderNativeEmptyParagraph(pdf, paragraph, breakStyle, nativeDefaults, nativeFontMap, drawsPanel: false);
+            }
+            // Between two breaks the borders and the fill of the paragraph go on around an empty line. Only its last part closes the box.
+            if (breakType == "page" && before == null && continues && DrawsNativeEmptyParagraphPanel(part)) {
+                PdfCore.PdfParagraphStyle partStyle = CreateNativeParagraphStyle(part, nativeDefaults, nativeFontMap);
+                partStyle.KeepWithNext = false;
+                partStyle.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                broken.Draw(part, followsPart: true, precedesPart: after != null);
+                RenderNativeEmptyParagraph(pdf, part, partStyle, nativeDefaults, nativeFontMap);
             }
             if (breakType == "column") pdf.ColumnBreak();
             else pdf.PageBreak(preserveEmptyPage: true, after == null && !splitsMark && (before != null || continues)
@@ -134,6 +144,7 @@ public static partial class WordPdfConverterExtensions {
             if (listIndent.HasValue && after.IndentStart == null)
                 after.IndentStart = global::OfficeIMO.OfficeLength.Points(listIndent.Value);
             drewPart |= before != null;
+            part = after;
             if (!TrySplitNativeParagraphAtVisibleFlowBreak(after, out breakType, out before, out WordParagraph? remaining)) {
                 broken.Draw(after, drewPart, precedesPart: false);
                 RenderNativeParagraph(pdf, after, marker, getMarker, System.Array.Empty<int>(), footnoteNumbersById,
