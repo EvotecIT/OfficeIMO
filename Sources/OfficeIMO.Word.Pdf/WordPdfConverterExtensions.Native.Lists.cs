@@ -659,7 +659,7 @@ namespace OfficeIMO.Word.Pdf {
                     } else if (element.HasDescendant(WordXml.W, "fldChar")) {
                         nested = element.WChild("sdtContent");
                     } else if (fieldVisibility.IsVisible) {
-                        if (TryGetNativeSdtRunPropertyValue(paragraph._document, element, out string? propertyValue)) {
+                        if (TryGetNativeReplacingPropertyValue(paragraph._document, element, out string? propertyValue)) {
                             OfficeXmlNode resolvedRun = CreateNativeResolvedSdtRun(paragraphNode, element, propertyValue!);
                             runs.Add(paragraph._document.RunView(paragraphNode, resolvedRun, frame.Hyperlink));
                         } else {
@@ -682,25 +682,12 @@ namespace OfficeIMO.Word.Pdf {
         private static bool IsNativeInlineWrapper(OfficeXmlNode element) =>
             element.IsW("customXml") || element.IsW("smartTag") || element.IsW("bdo") || element.IsW("dir");
 
-        private static bool TryGetNativeSdtRunPropertyValue(WordDocument document, OfficeXmlNode sdtRun, out string? value) {
-            OfficeXmlNode properties = sdtRun.WChild("sdtPr");
-            // Tracked content is shown as it was typed, with its review marks, and not replaced by the property.
-            OfficeXmlNode content = sdtRun.WChild("sdtContent");
-            if (properties.IsNone || content.WChild("del").Exists || content.WChild("ins").Exists || !IsNativePropertyBoundStructuredBlock(properties)) {
-                value = null;
-                return false;
-            }
-
-            value = GetNativeBuiltInPropertyValue(document, properties);
-            return !string.IsNullOrWhiteSpace(value);
-        }
-
         /// <summary>
         /// A new run, made in <paramref name="context"/>'s part, that shows <paramref name="value"/> with the formatting
         /// of the control's first cached run.
         /// </summary>
         private static OfficeXmlNode CreateNativeResolvedSdtRun(OfficeXmlNode context, OfficeXmlNode sdtRun, string value) {
-            OfficeXmlNode sourceRun = sdtRun.WChild("sdtContent").WChild("r");
+            OfficeXmlNode sourceRun = sdtRun.WChild("sdtContent").DescendantElements(WordXml.W, "r").FirstOrDefault();
             OfficeXmlNode resolvedRun = context.CreateElement(WordXml.W, "r");
             OfficeXmlNode sourceProperties = sourceRun.WChild("rPr");
             if (sourceProperties.Exists) {

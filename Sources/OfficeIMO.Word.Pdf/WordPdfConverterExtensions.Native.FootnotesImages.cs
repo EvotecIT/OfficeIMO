@@ -70,7 +70,7 @@ namespace OfficeIMO.Word.Pdf {
                     break;
                 case WordStructuredDocumentTag structuredDocumentTag:
                     EnsureNativeStructuredDocumentTagDepth(structuredDocumentTagDepth);
-                    if (TryGetNativeStructuredBlockPropertyValue(structuredDocumentTag.Document, structuredDocumentTag.SdtBlockNode(), out _)) break;
+                    if (TryGetNativeReplacingPropertyValue(structuredDocumentTag.Document, structuredDocumentTag.SdtBlockNode(), out _)) break;
                     foreach (WordElement structuredElement in GetNativeStructuredBlockElements(structuredDocumentTag.Document, structuredDocumentTag.SdtBlockNode())) {
                         CollectNativeFootnotes(structuredElement, footnotes, footnoteNumbersById, structuredDocumentTagDepth + 1, tableDepth);
                     }

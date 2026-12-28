@@ -154,7 +154,7 @@ public static partial class WordPdfConverterExtensions {
                                 Collect(EnumerateNativeTableCellElements(cell), admitBookmarks: false, structuredDepth, tableDepth + 1, textBoxDepth);
                 } else if (element is WordStructuredDocumentTag structured) {
                     EnsureNativeStructuredDocumentTagDepth(structuredDepth);
-                    if (!TryGetNativeStructuredBlockPropertyValue(document, structured.SdtBlockNode(), out _))
+                    if (!TryGetNativeReplacingPropertyValue(document, structured.SdtBlockNode(), out _))
                         Collect(GetNativeStructuredBlockElements(document, structured.SdtBlockNode()), admitBookmarks, structuredDepth + 1, tableDepth, textBoxDepth);
                 } else if (element is WordCoverPage cover) {
                     EnsureNativeStructuredDocumentTagDepth(structuredDepth);
