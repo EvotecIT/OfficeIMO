@@ -43,6 +43,16 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal("PRE NO END PRE NO END", string.Join(" ", pdf.GetPage(1).GetWords().Select(word => word.Text)));
     }
 
+    // Word shows the state of a form field in a heading, and nothing for it in a header field that repeats the heading.
+    [Theory]
+    [InlineData("FORMDROPDOWN", "<w:ddList><w:result w:val=\"1\"/><w:listEntry w:val=\"FIRST\"/><w:listEntry w:val=\"SECOND\"/></w:ddList>", "PRE END PRE SECOND")]
+    [InlineData("FORMCHECKBOX", "<w:checkBox><w:sizeAuto/><w:default w:val=\"1\"/></w:checkBox>", "PRE END PRE")]
+    public void SaveAsPdf_HeaderFieldLeavesOutTheStateOfAFormField(string code, string state, string expected) {
+        using PdfPigDocument pdf = Render("<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t xml:space=\"preserve\">PRE </w:t></w:r>" + FormField(code, state, "<w:t>STORED</w:t>") +
+            "<w:r><w:t xml:space=\"preserve\"> END</w:t></w:r></w:p>", "<w:p>" + FieldRuns("STYLEREF 1", "STORED") + "</w:p>");
+        Assert.StartsWith(expected, string.Join(" ", pdf.GetPage(1).GetWords().Select(word => word.Text)), StringComparison.Ordinal);
+    }
+
     // The heading that a header field shows is text, also where it looks like a placeholder for a page number.
     [Fact]
     public void SaveAsPdf_HeaderFieldShowsAHeadingWithBracesAsItIsWritten() {

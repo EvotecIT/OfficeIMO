@@ -80,6 +80,10 @@ public static partial class WordPdfConverterExtensions {
     private static bool IsNativeRenderedLegacyFormField(OfficeXmlNode fieldBegin) =>
         GetNativeLegacyFormFieldText(fieldBegin) != null;
 
+    // The state is the only content made for a run that holds field marks; other views keep the children they show.
+    private static bool IsNativeFormFieldState(WordParagraph run) =>
+        run.VisibleRunNode.Exists && run.VisibleRunSourceChildren == null && run.RunNode().WElements("fldChar").Any(IsNativeRenderedLegacyFormField);
+
     // A result that goes on in the next paragraph is drawn as it is stored. Marks that a tracked change removed count only where it is shown.
     private static bool HasNativeResultBeyondParagraph(OfficeXmlNode fieldBegin) {
         bool separated = false;

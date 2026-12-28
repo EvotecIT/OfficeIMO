@@ -183,6 +183,7 @@ public static partial class WordPdfConverterExtensions {
         }
 
         // The runs that the body draws text of. Their text is that of the page, without field codes and what a tracked change removed.
+        // Word leaves the state of a check box or drop-down field out of a STYLEREF result.
         private static List<(OfficeXmlNode Run, string Text)> ReadRuns(WordDocument document, OfficeXmlNode paragraph) {
             WordParagraph view = document.ParagraphView(paragraph);
             var sources = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
@@ -190,6 +191,7 @@ public static partial class WordPdfConverterExtensions {
             foreach (WordParagraph run in GetNativeRuns(view, includeInlineContentControls: true, sources)) {
                 string text = ReadText(run.EffectiveRunContentNodes());
                 if (text.Length == 0 || IsNativeHiddenTextRun(run, view)) continue;
+                if (IsNativeFormFieldState(run)) text = string.Empty;
                 runs.Add((sources.TryGetValue(run.RunNode(), out OfficeXmlNode source) ? source : run.RunNode(), text));
             }
             return runs;
