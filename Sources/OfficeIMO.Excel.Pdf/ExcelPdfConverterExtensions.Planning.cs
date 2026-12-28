@@ -388,6 +388,8 @@ namespace OfficeIMO.Excel.Pdf {
                 bool boundedRead = IsBoundedWorksheetRead(options);
                 ExcelSheet? metadataSheet = boundedRead ? null : workbookSheet;
                 ExcelSheetPageSetup? pageSetup = options.Uses(ExcelPdfWorksheetFeatures.PageSetup) ? metadataSheet?.PageSetup : null;
+                // Finding the used cells loads the sheet's rows, after which its settings are read without parsing every cell again.
+                IReadOnlyList<string> exportRanges = GetExportRanges(sheet, workbookSheet, options);
                 ExcelSheet.ExcelHeaderFooterInfo? headerFooter = (options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters) || options.Uses(ExcelPdfWorksheetFeatures.HeaderFooterImages)) ? metadataSheet?.GetHeaderFooter() : null;
                 IReadOnlyList<WorksheetChartExportData> worksheetCharts = boundedRead
                     ? Array.Empty<WorksheetChartExportData>()
@@ -395,7 +397,7 @@ namespace OfficeIMO.Excel.Pdf {
                 // Cell-anchored omissions are reported only for the cells the export covers.
                 var omissionCells = new HashSet<string>(StringComparer.Ordinal);
                 bool wholeSheetExported = false;
-                foreach (string exportRange in GetExportRanges(sheet, workbookSheet, options)) {
+                foreach (string exportRange in exportRanges) {
                     string normalizedExportRange = NormalizeA1Range(exportRange);
                     int sourceRows = GetRangeRowCount(normalizedExportRange);
                     string materializedRange = options.MaxRowsPerSheet.HasValue

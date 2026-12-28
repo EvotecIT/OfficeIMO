@@ -205,6 +205,7 @@ foreach (EmailStoreItemReference reference in session.EnumerateItems()) {
 | EMLX | Yes, without the length and the property list. No for `.partial.emlx`, whose attachments are stored elsewhere. |
 | DBX | Yes. |
 | Zimbra TGZ | Yes for messages, no for contacts, appointments and tasks. |
+| MSG and OFT files in a directory | No. They hold the fields of a message. |
 | PST, OST, NSF and OLM | No. They hold the fields of a message. |
 
 Line endings and header fields that a mail program added, such as `Status`, stay as they are stored. A message over
@@ -246,7 +247,7 @@ using EmailStore session = EmailStore.Open("export.olm");
 | EMLX | One Apple Mail EMLX item, including its RFC 5322/MIME message and supported XML property-list metadata. Partial files report that external Apple Mail content may be absent. Standalone and directory writers produce length-prefixed EML plus optional Apple property-list metadata. |
 | Zimbra TGZ | Mailbox exports with or without `.meta` item descriptions, as TGZ or TAR: folders, messages, contacts, contact groups, appointments and tasks with flags, tags and dates. The archive is unpacked once into a private temporary file; items are read on demand. Tested with generated archives and four published exports of Zimbra test servers. |
 | Mbox | Mboxo, mboxrd, mboxcl and mboxcl2 archives exposed through the common store session, folder, item, query, validation, and export contracts. Opening builds a bounded offset/summary index while retaining at most one decoded message; selected items are decoded on demand. |
-| Mailbox directory | Lazy Apple Mail `.mbox/.../Messages/*.emlx`, Maildir `cur/new`, and EML/MIME directory trees. Reparse points are not followed. Other mail files, such as MSG, OFT, PST or a single mbox file, are not read: the store has the warning `EMAIL_STORE_DIRECTORY_MAIL_FILES_NOT_READ` with their number. A directory without any message or mailbox folder but with other files has `EMAIL_STORE_DIRECTORY_NO_MESSAGES`. Both count as a loss in every export, conversion, split and merge. |
+| Mailbox directory | Lazy Apple Mail `.mbox/.../Messages/*.emlx`, Maildir `cur/new`, and directory trees of EML/MIME, MSG and OFT files, also mixed. MSG and OFT files give the same item kinds, read state, flags and dates as a PST; reading a damaged one throws `InvalidDataException`, and searches, exports and conversions report that item and go on. Reparse points are not followed. Other mail files, such as TNEF, PST or a single mbox file, are not read: the store has the warning `EMAIL_STORE_DIRECTORY_MAIL_FILES_NOT_READ` with their number. A directory without any message or mailbox folder but with other files has `EMAIL_STORE_DIRECTORY_NO_MESSAGES`. Both count as a loss in every export, conversion, split and merge. |
 
 PST and OST MAPI properties use the same projections as MSG and OFT, so messages, appointments, contacts, tasks, journals, notes, recipients, attachments, and named properties do not acquire a second public model.
 
@@ -357,7 +358,7 @@ text change, because MIME treats them as line breaks and the signature stays val
 (`EMAIL_MBOX_CONTENT_CHANGED`). A message without a signature is written again with base64, so its attachments stay the same byte for byte.
 A single CR or LF among CRLF lines, or an attachment sent with `Content-Transfer-Encoding: binary`, would really change. A DKIM or ARC
 message is then written again too and follows the rule above. An S/MIME or PGP message cannot be, so that is a loss. The same goes for a message
-nested more than 128 levels deep that cannot be written again, because its attachments are not checked. A PST, OST, NSF or OLM file has no original to copy, so the same rule applies to every signed message there, and `SaveAsPst` reports the signature of an internet message as lost.
+nested more than 128 levels deep that cannot be written again, because its attachments are not checked. A PST, OST, NSF, OLM or MSG file has no original to copy, so the same rule applies to every signed message there, and `SaveAsPst` reports the signature of an internet message as lost.
 
 Output conversion uses `OfficeIMO.Email` and its explicit semantic-loss policy. By default a message that would lose
 content is written and each loss is in the report. With `LossPolicy` set to `Fail` the export throws

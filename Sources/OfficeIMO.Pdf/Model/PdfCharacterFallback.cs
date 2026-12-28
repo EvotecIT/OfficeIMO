@@ -18,9 +18,12 @@ internal static class PdfCharacterFallback {
         if (TrySplitSymbolCodes(run, options, font) is { } symbols) return symbols;
         IReadOnlyList<PdfTextRun>? parts = PdfMathAlphanumericFallback.TrySplit(run, options, font);
         if (parts == null) return TrySplitVariationSequences(run, options, font);
-        if (!HasVariationSelector(run.Text)) return parts;
-        return parts.SelectMany(part => TrySplitVariationSequences(part, options, font) ?? new List<PdfTextRun> { part }).ToArray();
+        return HasVariationSelector(run.Text) ? SplitVariationSequences(parts, options, font) : parts;
     }
+
+    // Kept apart so a run that stays as it is, which is nearly every run, allocates no closure.
+    private static PdfTextRun[] SplitVariationSequences(IReadOnlyList<PdfTextRun> parts, PdfCreateOptions options, PdfStandardFont font) =>
+        parts.SelectMany(part => TrySplitVariationSequences(part, options, font) ?? new List<PdfTextRun> { part }).ToArray();
 
     /// <summary>Returns how much of the source run's text, from <paramref name="offset"/>, a part of it stands for.</summary>
     internal static int GetSourceLength(string source, int offset, PdfTextRun part) {

@@ -7,7 +7,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
 
     // Mail in formats that a directory store does not read. They need another reader, so they are reported and never left out silently.
     private static readonly HashSet<string> OtherMailExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-        ".msg", ".oft", ".tnef", ".pst", ".ost", ".olm", ".mbox", ".mbx", ".dbx", ".nsf"
+        ".tnef", ".pst", ".ost", ".olm", ".mbox", ".mbx", ".dbx", ".nsf"
     };
 
     private void Index(CancellationToken cancellationToken) {
@@ -66,7 +66,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
     }
 
     private void ReportUnreadFiles(UnreadFiles unread, bool isMailbox) {
-        const string readable = "A directory store reads EML, MIME, EMLX and Maildir messages.";
+        const string readable = "A directory store reads EML, MIME, MSG, OFT, EMLX and Maildir messages.";
         if (unread.MailFiles.Count > 0) {
             string formats = string.Join(", ", unread.MailFiles
                 .Select(entry => string.Concat(entry.Value.ToString(CultureInfo.InvariantCulture), " ", entry.Key)));
@@ -235,10 +235,23 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
         string extension = file.Extension;
         if (extension.Equals(".emlx", StringComparison.OrdinalIgnoreCase) ||
             extension.Equals(".eml", StringComparison.OrdinalIgnoreCase) ||
-            extension.Equals(".mime", StringComparison.OrdinalIgnoreCase)) return true;
+            extension.Equals(".mime", StringComparison.OrdinalIgnoreCase) ||
+            IsOutlookExtension(extension)) return true;
         string? parent = file.Directory?.Name;
         return string.Equals(parent, "cur", StringComparison.OrdinalIgnoreCase) ||
                string.Equals(parent, "new", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsOutlookExtension(string extension) =>
+        extension.Equals(".msg", StringComparison.OrdinalIgnoreCase) ||
+        extension.Equals(".oft", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether the name says that the file is an Outlook item. The names in a Maildir say nothing about the content.</summary>
+    private static bool HasOutlookName(string path) {
+        string? parent = Path.GetFileName(Path.GetDirectoryName(path));
+        return IsOutlookExtension(Path.GetExtension(path)) &&
+            !string.Equals(parent, "cur", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(parent, "new", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsAggregateMailbox(FileInfo file) =>

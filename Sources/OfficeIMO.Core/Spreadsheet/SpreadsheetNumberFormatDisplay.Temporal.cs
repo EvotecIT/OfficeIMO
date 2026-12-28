@@ -218,7 +218,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         if (token.Kind != SpreadsheetNumberFormatTokenKind.BracketedDirective
             || token.Value.Length is < 1 or > 2) return '\0';
         char unit = char.ToLowerInvariant(token.Value[0]);
-        return unit is 'h' or 'm' or 's' && token.Value.All(ch => char.ToLowerInvariant(ch) == unit) ? unit : '\0';
+        return unit is 'h' or 'm' or 's' && (token.Value.Length == 1 || char.ToLowerInvariant(token.Value[1]) == unit) ? unit : '\0';
     }
 
     internal static bool IsTemporalMinute(IReadOnlyList<SpreadsheetNumberFormatToken> tokens, int index) =>
