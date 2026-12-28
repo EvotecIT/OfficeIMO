@@ -94,6 +94,21 @@ public sealed class PowerPointOffice2016ChartTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => Data(3));
     }
 
+    // Every level is one step deeper into the chart, so their number has a limit.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(56)]
+    public void NamesWithThousandsOfLevelsAreReported(int number) {
+        byte[] deck = PackageEntries.RewriteXml(File.ReadAllBytes(Hierarchy), $"ppt/charts/chart{number}.xml", root => {
+            System.Xml.Linq.XElement names = root.Descendants().Single(element => element.Name.LocalName == "strDim");
+            System.Xml.Linq.XElement level = names.Elements().First(element => element.Name.LocalName == "lvl");
+            names.Add(Enumerable.Range(0, 20_000).Select(_ => new System.Xml.Linq.XElement(level)));
+        });
+        using PowerPointDocument document = PowerPointDocument.Load(new MemoryStream(deck));
+
+        Assert.Contains(document.Slides[number - 1].ToImage().Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.UnsupportedChart);
+    }
+
     [Fact]
     public void TotalsOfAWaterfallThatIsNotDrawnAreRead() {
         byte[] deck = PackageEntries.RewriteXml(CreateDeck(OfficeChartType.Waterfall, new[] { 0, 2 }, out string part), part, root =>
