@@ -452,10 +452,9 @@ namespace OfficeIMO.Excel.Pdf {
                     var geometry = CreateWorksheetGeometry(metadataSheet, normalizedExportRange, options);
                     // A drawing in hidden rows or columns alone is left out; one that reaches visible cells is drawn over those.
                     // Drawings beside the used cells stay, which only a print area or a row limit leaves out.
-                    bool defaultRowsHidden = metadataSheet?.DefaultRowsHidden == true;
                     var filter = new WorksheetDrawingFilter(metadataSheet != null && options.Uses(ExcelPdfWorksheetFeatures.HiddenRowsAndColumns)
-                            && (defaultRowsHidden || HasHiddenRowsOrColumns(metadataSheet, options.CancellationToken)) ? ExcelPartRef.Worksheet(metadataSheet).CreateWorksheetGeometry() : null,
-                        defaultRowsHidden, limitedToRange ? exportedCellReferences : null);
+                            && HasHiddenRowsOrColumns(metadataSheet, options.CancellationToken) ? ExcelPartRef.Worksheet(metadataSheet).CreateWorksheetGeometry() : null,
+                        metadataSheet?.DefaultRowsHidden == true, limitedToRange ? exportedCellReferences : null);
                     IReadOnlyList<WorksheetImageExportData> images = boundedRead
                         ? Array.Empty<WorksheetImageExportData>()
                         : ReadWorksheetImages(workbookSheet, options, sheetName, filter, imageBudget, geometry);
@@ -592,7 +591,7 @@ namespace OfficeIMO.Excel.Pdf {
                 workbookSheet?.GetRowDefinitions() ?? Array.Empty<ExcelRowInfo>(),
                 options.Uses(ExcelPdfWorksheetFeatures.ColumnWidths),
                 options.Uses(ExcelPdfWorksheetFeatures.RowHeights),
-                options.Uses(ExcelPdfWorksheetFeatures.HiddenRowsAndColumns));
+                options.Uses(ExcelPdfWorksheetFeatures.HiddenRowsAndColumns), workbookSheet?.DefaultRowsHidden == true);
             if (workbookSheet?.Document.SourceLayout is { } layout) geometry.MaximumDigitWidthPoints = layout.ColumnDigitWidth * 72D / 96D;
             return geometry;
         }

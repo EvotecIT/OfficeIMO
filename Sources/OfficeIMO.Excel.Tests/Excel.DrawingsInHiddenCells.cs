@@ -99,7 +99,7 @@ public class ExcelDrawingsInHiddenCellsTests {
         using ExcelDocument authored = ExcelDocument.Create();
         ExcelSheet sheet = authored.AddSheet("Data");
         foreach (int row in new[] { 1, 2, 6, 7, 8 }) {
-            sheet.Cell(row, 1).Value(row);
+            sheet.Cell(row, 1).Value("Row" + row);
             sheet.RowHeight(row, OfficeLength.Points(15));
         }
         sheet.DefaultRowHeight(OfficeLength.Points(15), hidden: true);
@@ -112,7 +112,13 @@ public class ExcelDrawingsInHiddenCellsTests {
 
         ExcelVisualImage picture = Assert.Single(document.Sheets[0].CreateVisualSnapshot().Images);
         Assert.Equal((40D, 60D), (Math.Round(picture.Y), Math.Round(picture.Height)));
-        Assert.Equal(45D, Assert.Single(PdfPictureHeights(document)), 0);
+        // The PDF gives those rows no height either: the picture covers rows 6 to 8, which follow row 2.
+        PdfMark[] marks = PdfMarks(document);
+        PdfMark drawn = Assert.Single(marks, mark => mark.Text == "picture");
+        double Bottom(string text) => marks.Single(mark => mark.Text == text).Y;
+        Assert.Equal(45D, drawn.Height, 0);
+        Assert.Equal(60D, Bottom("Row1") - Bottom("Row8"), 0);
+        Assert.InRange(Bottom("Row8") - drawn.Y, 0D, 15D);
     }
 
     [Fact]

@@ -14,13 +14,14 @@ namespace OfficeIMO.Excel.Pdf {
 
             IReadOnlyList<ExcelRowInfo> rowDefinitions = workbookSheet.GetRowDefinitions();
             IReadOnlyList<ExcelColumnInfo> columnDefinitions = workbookSheet.GetColumnDefinitions(cancellationToken);
-            if (!rowDefinitions.Any(row => row.Hidden) && !columnDefinitions.Any(column => column.Hidden)) {
+            bool defaultRowsHidden = workbookSheet.DefaultRowsHidden;
+            if (!defaultRowsHidden && !rowDefinitions.Any(row => row.Hidden) && !columnDefinitions.Any(column => column.Hidden)) {
                 return null;
             }
 
             var rowOffsets = new List<int>(rowCount);
             for (int row = 0; row < rowCount; row++) {
-                if (!IsWorksheetRowHidden(rowDefinitions, firstRow + row)) {
+                if (!IsWorksheetRowHidden(rowDefinitions, firstRow + row, defaultRowsHidden)) {
                     rowOffsets.Add(row);
                 }
             }
@@ -72,7 +73,7 @@ namespace OfficeIMO.Excel.Pdf {
             return result;
         }
 
-        private static bool IsWorksheetRowHidden(IReadOnlyList<ExcelRowInfo> rowDefinitions, int rowIndex) {
+        private static bool IsWorksheetRowHidden(IReadOnlyList<ExcelRowInfo> rowDefinitions, int rowIndex, bool defaultRowsHidden) {
             for (int i = rowDefinitions.Count - 1; i >= 0; i--) {
                 ExcelRowInfo definition = rowDefinitions[i];
                 if (definition.Index == rowIndex) {
@@ -80,7 +81,7 @@ namespace OfficeIMO.Excel.Pdf {
                 }
             }
 
-            return false;
+            return defaultRowsHidden;
         }
 
         private static bool IsWorksheetColumnHidden(IReadOnlyList<ExcelColumnInfo> columnDefinitions, int columnIndex) {

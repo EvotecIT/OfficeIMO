@@ -423,7 +423,7 @@ namespace OfficeIMO.Excel {
             marker.SetOrdered(marker.NewText(Xdr, localName, text), ExcelDrawingXml.MarkerOrder);
 
         internal static int ParseMarkerIndex(string? text)
-            => int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) && value >= 0 ? value : 0;
+            => int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) && value is >= 0 and < int.MaxValue ? value : 0;
 
         internal static long ParseMarkerOffset(string? text)
             => long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out long value) ? value : 0L;

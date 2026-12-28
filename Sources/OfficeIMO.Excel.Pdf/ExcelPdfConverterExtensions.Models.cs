@@ -165,7 +165,7 @@ namespace OfficeIMO.Excel.Pdf {
                 IReadOnlyList<ExcelRowInfo> rows,
                 bool useWorksheetColumnWidths,
                 bool useWorksheetRowHeights,
-                bool respectHiddenRowsAndColumns) {
+                bool respectHiddenRowsAndColumns, bool defaultRowsHidden) {
                 FirstRow = firstRow;
                 FirstColumn = firstColumn;
                 LastRow = lastRow;
@@ -181,6 +181,7 @@ namespace OfficeIMO.Excel.Pdf {
                 UseWorksheetColumnWidths = useWorksheetColumnWidths;
                 UseWorksheetRowHeights = useWorksheetRowHeights;
                 RespectHiddenRowsAndColumns = respectHiddenRowsAndColumns;
+                HidesUndefinedRows = respectHiddenRowsAndColumns && defaultRowsHidden;
             }
 
             public int FirstRow { get; }
@@ -246,6 +247,8 @@ namespace OfficeIMO.Excel.Pdf {
             public bool UseWorksheetColumnWidths { get; }
             public bool UseWorksheetRowHeights { get; }
             public bool RespectHiddenRowsAndColumns { get; }
+            /// <summary>Whether the rows that the sheet does not define take no space.</summary>
+            public bool HidesUndefinedRows { get; }
         }
 
         /// <summary>Which drawings of a worksheet a PDF leaves out: those in hidden cells alone and those outside the exported range.</summary>
