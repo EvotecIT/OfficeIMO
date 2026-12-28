@@ -198,6 +198,7 @@ public sealed partial class WordPdfWordLayoutTests {
     [Theory]
     [InlineData("", 256, "A", "")]
     [InlineData("a ", 254, "AB", "")]
+    [InlineData("a ", 254, "A", "E")]
     public void EveryBlockStartsOnAWholeStepWhereverItLiesInItsRun(string before, int count, string blocks, string next, string direction = "") {
         string text = before + new string('i', count) + string.Join(new string('i', 255), blocks.Select(block => block.ToString())) + new string('i', 20);
         using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText(text, 5, "Times New Roman") + (next.Length > 0 ? GridText(next, 5) : ""), SingleSpacing + direction), 1440);

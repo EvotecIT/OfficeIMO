@@ -1089,6 +1089,7 @@ internal static partial class PdfWriter {
 
         for (int runIndex = 0; runIndex < effectiveRuns.Count; runIndex++) {
             PdfTextRun run = effectiveRuns[runIndex];
+            RetainRunProvenance();
             currentTextRun = run;
             string text = (run.Text ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n');
             bool bold = run.Bold;
@@ -1123,7 +1124,6 @@ internal static partial class PdfWriter {
                 : null;
             double runFontSize = (run.FontSize?.ToPoints()) ?? fontSize;
             currentRunScriptLineBox = run.ScriptLineBox;
-            RetainRunProvenance();
             currentRunHyphenation = run.Hyphenation;
             currentRunEffects = run.Effects;
             runStartLine = lines.Count - 1;
