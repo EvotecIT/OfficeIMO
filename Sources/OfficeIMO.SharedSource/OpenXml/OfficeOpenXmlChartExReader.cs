@@ -19,6 +19,8 @@ internal static class OfficeOpenXmlChartExReader {
     /// <summary>Marks the restated plot area and holds what the classic schema has no elements for.</summary>
     // Every colour is copied with every variation. The colour parts of Office have fewer than 2000 characters.
     private const int MaximumColorPartCharacters = 8192;
+    /// <summary>The most points one chart is read with.</summary>
+    internal const int MaximumPoints = 200_000;
     private const string NoteUri = "urn:officeimo:chart:chartex:1";
 
     private static readonly XNamespace Cx = OfficeOpenXmlChartExWriter.Namespace;
@@ -217,6 +219,9 @@ internal static class OfficeOpenXmlChartExReader {
         }
     }
 
+    /// <summary>How many points a text counts as. A long one counts as several.</summary>
+    internal static int CountPoints(string text) => 1 + text.Length / 32;
+
     /// <summary>Restates one chart in the classic schema.</summary>
     private sealed class Restatement {
         private const string PaleText = "D9D9D9";
@@ -224,12 +229,9 @@ internal static class OfficeOpenXmlChartExReader {
         private readonly Func<string, bool, string?>? _resolve;
         private readonly Func<string, bool, IReadOnlyList<IReadOnlyList<string>>?>? _resolveNames;
         private readonly Func<XElement?> _colors;
-        private const int MaximumPoints = 200_000;
         private const int MaximumLevels = 64;
         private const int MaximumColors = 1000;
         private const int MaximumBins = 2000;
-        // Text longer than this counts as several points.
-        private const int PointCharacters = 32;
         private int _points;
         private OfficeChartType _type;
         private bool _scripts;
@@ -459,7 +461,7 @@ internal static class OfficeOpenXmlChartExReader {
             return new XElement(C + "multiLvlStrRef", new XElement(C + "multiLvlStrCache", Val("ptCount", Text(count)), levels));
 
             XElement Named(int index, string text) {
-                if ((_points += 1 + text.Length / PointCharacters) > MaximumPoints) throw new NotSupportedException("The chart has too many values.");
+                if ((_points += CountPoints(text)) > MaximumPoints) throw new NotSupportedException("The chart has too many values.");
                 return Point(index, text);
             }
         }
@@ -472,7 +474,7 @@ internal static class OfficeOpenXmlChartExReader {
             if (dimension.Element(Cx + "lvl") is not { } level) return null;
             // Several series can name the same stored values, each of which is copied.
             foreach (XElement point in level.Elements(Cx + "pt"))
-                if ((_points += 1 + point.Value.Length / PointCharacters) > MaximumPoints) throw new NotSupportedException("The chart has too many values.");
+                if ((_points += CountPoints(point.Value)) > MaximumPoints) throw new NotSupportedException("The chart has too many values.");
             string? format = Attribute(level, "formatCode");
             return new XElement(C + (kind + "Ref"), new XElement(C + (kind + "Cache"),
                 kind == "num" && !string.IsNullOrEmpty(format) ? new XElement(C + "formatCode", format) : null, Val("ptCount", Attribute(level, "ptCount") ?? "0"),
