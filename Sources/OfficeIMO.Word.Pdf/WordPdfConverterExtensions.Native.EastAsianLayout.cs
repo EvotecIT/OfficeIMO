@@ -64,16 +64,24 @@ namespace OfficeIMO.Word.Pdf {
                 PdfCore.PdfTextRun previous = (joined ?? runs)[index - 1], run = (joined ?? runs)[index];
                 if (previous.InlineElement != null || run.InlineElement != null || run.Text.Length < 2 || run.Text[0] != joiner || !EndsInEmoji(previous.Text)) continue;
                 int end = 0;
-                while (end + 1 < run.Text.Length && run.Text[end] == joiner) {
-                    end += char.IsHighSurrogate(run.Text[end + 1]) && end + 2 < run.Text.Length ? 3 : 2;
-                    if (end + 1 < run.Text.Length && run.Text[end] == '\uD83C' && run.Text[end + 1] is >= '\uDFFB' and <= '\uDFFF') end += 2;
-                    if (end < run.Text.Length && run.Text[end] == '\uFE0F') end++;
-                }
+                while (end < run.Text.Length && run.Text[end] == joiner && MeasureEmoji(run.Text, end + 1) is > 0 and int length) end += 1 + length;
+                if (end == 0) continue;
                 joined ??= new List<PdfCore.PdfTextRun>(runs);
                 joined[index - 1] = previous.WithText(previous.Text + run.Text.Substring(0, end));
                 joined[index] = run.WithText(run.Text.Substring(end));
             }
             return joined ?? runs;
+
+            // An emoji or a symbol that can be one, with its skin tone and its choice of the colored form.
+            static int MeasureEmoji(string text, int start) {
+                if (start >= text.Length) return 0;
+                int end = start + (text[start] is '\uD83C' or '\uD83D' or '\uD83E' && start + 1 < text.Length && char.IsLowSurrogate(text[start + 1]) ? 2
+                    : text[start] is >= '\u2190' and <= '\u2BFF' ? 1 : 0);
+                if (end == start) return 0;
+                if (end + 1 < text.Length && text[end] == '\uD83C' && text[end + 1] is >= '\uDFFB' and <= '\uDFFF') end += 2;
+                if (end < text.Length && text[end] == '\uFE0F') end++;
+                return end - start;
+            }
         }
 
         private static bool EndsInEmoji(string text) => text.Length > 1 && (text[text.Length - 1] == '\uFE0F' ||
@@ -93,8 +101,10 @@ namespace OfficeIMO.Word.Pdf {
             List<PdfCore.PdfTextRun>? widened = null;
             for (int index = 0; index < runs.Count; index++) {
                 PdfCore.PdfTextRun run = runs[index];
-                if (!run.Bold || run.InlineElement != null || string.IsNullOrEmpty(run.Text) || fonts.MeasureSyntheticBoldAdvance(run) is not (> 0D and var advance)) continue;
-                (widened ??= new List<PdfCore.PdfTextRun>(runs))[index] = run.WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() + advance));
+                if (run.Bold && run.InlineElement == null && !string.IsNullOrEmpty(run.Text) && fonts.WidenSyntheticBold(run) is { } parts) {
+                    widened ??= runs.GetRange(0, index);
+                    widened.AddRange(parts);
+                } else widened?.Add(run);
             }
             return widened ?? runs;
         }
@@ -153,11 +163,15 @@ namespace OfficeIMO.Word.Pdf {
 
             // The space follows the text's last character.
             void InsertSpaced(int index, PdfCore.PdfTextRun run, string text) {
+                double space = MeasureNativeFontSize(run, nativeDefaults, nativeFontMap) * NativeEastAsianTextSpacing;
+                if (run.ShowsPageNumber) {
+                    result.Insert(index, run.WithEndSpacing(space));
+                    return;
+                }
                 int last = NativeLastCharacterStart(text, text.Length);
                 if (last > 0) result.Insert(index++, run.WithText(text.Substring(0, last)));
-                double fontSize = MeasureNativeFontSize(run, nativeDefaults, nativeFontMap);
                 PdfCore.PdfTextRun spaced = run.WithText(text.Substring(last)).WithCharacterSpacing(
-                    global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() + fontSize * NativeEastAsianTextSpacing));
+                    global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() + space));
                 spaced.LineBreakRules = (spaced.LineBreakRules ?? PdfCore.PdfTextLineBreakRules.Default).EndingWithGap;
                 result.Insert(index, spaced);
             }

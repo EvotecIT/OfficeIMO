@@ -173,17 +173,33 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(After("", ""), After("<w:sdt><w:sdtContent>", "</w:sdtContent></w:sdt>"), 0.1D);
     }
 
-    // A content control bound to a property shows its tracked text as typed, not the value of the property.
+    // A content control bound to a property shows its value in place of other text, also when that text is tracked. Text that is the
+    // value already, and that of a control which is itself deleted, keeps its review marks.
     [Theory]
-    [InlineData("ins", "t")]
-    [InlineData("del", "delText")]
-    public void SaveAsPdf_TrackedTextInABoundControlIsShown(string change, string text) {
-        using WordDocument document = Load("<w:p><w:sdt><w:sdtPr><w:alias w:val=\"Title\"/><w:dataBinding w:xpath=\"/ns1:coreProperties[1]/ns0:title[1]\" w:storeItemID=\"{6C3C8BC8-F283-45AE-878A-BAB7291924A1}\"/></w:sdtPr><w:sdtContent>" +
-            $"<w:{change} w:id=\"9\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"><w:r><w:{text}>Typed</w:{text}></w:r></w:{change}></w:sdtContent></w:sdt></w:p>");
-        document.Properties.Title = "Property";
-        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, Markup = WordPdfMarkupView.Inline })
-            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
-        Assert.Equal(new[] { "Typed" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    [InlineData("<w:ins {0}><w:r><w:t>Typed</w:t></w:r></w:ins>", "Property", false)]
+    [InlineData("<w:r><w:t>Old</w:t></w:r><w:del {0}><w:r><w:delText>Typed</w:delText></w:r></w:del>", "Property", false)]
+    [InlineData("<w:del {0}><w:r><w:delText>Typed</w:delText></w:r></w:del>", "Property", false)]
+    [InlineData("<w:ins {0}><w:r><w:t>Property</w:t></w:r></w:ins>", "Property", true)]
+    [InlineData("<w:customXmlDelRangeEnd w:id=\"8\"/><w:del {0}><w:r><w:delText>Typed</w:delText></w:r></w:del>", "Typed", true)]
+    public void SaveAsPdf_BoundControlShowsThePropertyUnlessItsTextIsTheSame(string content, string expected, bool tracked) {
+        content = content.Replace("{0}", "w:id=\"9\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"");
+        foreach (string place in new[] { "line", "block", "cell" }) {
+            string control = "<w:sdt><w:sdtPr><w:alias w:val=\"Title\"/><w:dataBinding w:xpath=\"/ns1:coreProperties[1]/ns0:title[1]\" w:storeItemID=\"{6C3C8BC8-F283-45AE-878A-BAB7291924A1}\"/></w:sdtPr><w:sdtContent>";
+            string end = "</w:sdtContent></w:sdt>", range = content.StartsWith("<w:customXml", StringComparison.Ordinal) ? content.Substring(0, content.IndexOf('>') + 1) : string.Empty;
+            string paragraph = "<w:p>" + content.Substring(range.Length) + "</w:p>";
+            using WordDocument document = Load((place switch {
+                    "line" => "<w:p>" + control + content + end + "</w:p>",
+                    "block" => control + range + paragraph + end,
+                    _ => Table(200D, "<w:tr>" + control + range + Cell(200D, paragraph) + end + "</w:tr>")
+                }) + "<w:p><w:r><w:t>PLAIN</w:t></w:r></w:p>");
+            document.Properties.Title = "Property";
+            using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, Markup = WordPdfMarkupView.Inline })
+                .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+            var words = pdf.GetPage(1).GetWords().ToList();
+            Assert.Equal(new[] { expected, "PLAIN" }, words.Select(word => word.Text));
+            // The author's color marks tracked text.
+            Assert.All(words[0].Letters, letter => Assert.Equal(tracked, letter.Color.ToRGBValues() != words[1].Letters[0].Color.ToRGBValues()));
+        }
     }
 
     // A table that follows the text has nothing to align with, so its alignment is a small distance and replaces tblpY.

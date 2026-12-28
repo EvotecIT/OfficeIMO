@@ -4,6 +4,7 @@ namespace OfficeIMO.Pdf;
 internal sealed class PdfPageNumberText {
     private readonly int _mark;
     private readonly PdfPageNumberStyle? _style;
+    private string _text;
 
     /// <param name="mark">The page mark to look for.</param>
     /// <param name="style">The style of the number, or null for the one of the page that holds the mark.</param>
@@ -11,10 +12,14 @@ internal sealed class PdfPageNumberText {
     internal PdfPageNumberText(int mark, PdfPageNumberStyle? style, string text) {
         _mark = mark;
         _style = style;
-        Text = text;
+        _text = text;
     }
 
-    internal string Text { get; private set; }
+    /// <summary>The number as its run shows it.</summary>
+    internal string Text => InCapitals ? _text.ToUpperInvariant() : _text;
+
+    /// <summary>Whether the letters of the number are capitals.</summary>
+    internal bool InCapitals { get; set; }
 
     /// <summary>Brings the numbers up to date with the pages; false when a text changed and has to be laid out again.</summary>
     internal static bool Refresh(IReadOnlyList<PdfPageNumberText> numbers, IReadOnlyList<IReadOnlyList<int>> marks, Func<int, (int Number, PdfPageNumberStyle Style)> getPage) {
@@ -28,8 +33,8 @@ internal sealed class PdfPageNumberText {
             if (!pages.TryGetValue(number._mark, out int page)) continue;
             (int value, PdfPageNumberStyle style) = getPage(page);
             string text = PdfPageNumberFormatter.Format(value, number._style ?? style);
-            if (text == number.Text) continue;
-            number.Text = text;
+            if (text == number._text) continue;
+            number._text = text;
             unchanged = false;
         }
         return unchanged;
@@ -46,11 +51,25 @@ public sealed partial class PdfTextRun {
     /// <summary>Whether the text of this run holds a page number that the layout fills in.</summary>
     internal bool ShowsPageNumber => PageNumber != null;
 
-    /// <summary>Returns a copy of this run that shows a page number between two texts in place of its own, in capitals when the run is.</summary>
-    internal PdfTextRun WithPageNumber(PdfPageNumberText number, string before, string after, bool capitals) {
+    /// <summary>Returns a copy of this run that shows a page number in place of its own text.</summary>
+    internal PdfTextRun WithPageNumber(PdfPageNumberText number) {
         var copy = (PdfTextRun)MemberwiseClone();
         copy.PageNumber = number;
-        copy._rare!.PageNumberContext = (before, after, capitals);
+        return copy;
+    }
+
+    /// <summary>
+    /// Space after the last character of a page number, in points. Other text holds such a space in the character spacing of a run
+    /// with that character alone, but which one is the last changes with the number.
+    /// </summary>
+    internal double EndSpacing {
+        get => _rare?.EndSpacing ?? 0D;
+        private set { if (_rare != null || value != 0D) EditRare().EndSpacing = value; }
+    }
+
+    internal PdfTextRun WithEndSpacing(double points) {
+        var copy = (PdfTextRun)MemberwiseClone();
+        copy.EndSpacing = points;
         return copy;
     }
 }

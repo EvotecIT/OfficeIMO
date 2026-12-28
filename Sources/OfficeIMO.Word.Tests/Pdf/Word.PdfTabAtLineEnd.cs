@@ -63,6 +63,40 @@ public partial class Word {
         }
     }
 
+    // A right stop in the page margin is reached in a footer as it is in the text.
+    [Fact]
+    public void SaveAsPdf_TabStopInTheMarginIsReachedInAFooter() {
+        using WordDocument document = WordDocument.Create();
+        document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
+        document.PageSetup.Margins.Left = document.PageSetup.Margins.Right = OfficeIMO.OfficeLength.Points(72);
+        document.PageSetup.Size.Width = OfficeIMO.OfficeLength.Points(612);
+        foreach (WordParagraph paragraph in new[] { document.AddParagraph(""), document.PageSetup.Footer.AddParagraph("") }) paragraph.Edit(p => {
+            p.ParagraphProperties = new W.ParagraphProperties(new W.Tabs(new W.TabStop { Val = W.TabStopValues.Right, Position = 504 * 20 }));
+            p.Append(new W.Run(new W.Text("ab"), new W.TabChar(), new W.Text("cd")));
+        });
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+        Assert.Equal(new[] { 576D, 576D }, pdf.GetPage(1).Letters.Where(letter => letter.Value == "d").Select(letter => Math.Round(letter.EndBaseLine.X, 1)));
+    }
+
+    // The export can set narrower margins than the document has. Text before a right stop past the edge of the page ends at the edge then.
+    [Fact]
+    public void SaveAsPdf_TabStopInTheMarginKeepsTheTextOnThePage() {
+        using WordDocument document = WordDocument.Create();
+        document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
+        document.PageSetup.Margins.Left = document.PageSetup.Margins.Right = OfficeIMO.OfficeLength.Points(72);
+        document.PageSetup.Size.Width = OfficeIMO.OfficeLength.Points(612);
+        document.AddParagraph("").Edit(p => {
+            p.ParagraphProperties = new W.ParagraphProperties(new W.Tabs(new W.TabStop { Val = W.TabStopValues.Right, Position = 576 * 20 }));
+            p.Append(new W.Run(new W.Text("ab"), new W.TabChar(), new W.Text("cd")));
+        });
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false,
+            Margins = new OfficeIMO.OfficeInsets(OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeLength.Points(72)) })
+            .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        var letters = pdf.GetPage(1).Letters.Where(letter => letter.Value != " ").ToList();
+        Assert.Equal("abcd", string.Concat(letters.Select(letter => letter.Value)));
+        Assert.All(letters, letter => Assert.InRange(letter.EndBaseLine.X, 0D, 612D));
+    }
+
     // The distance between the lines around a paragraph of tabs; without the paragraph for a negative count.
     private static double TabbedParagraphGap(int tabs, int mode = 15) {
         using WordDocument document = WordDocument.Create();

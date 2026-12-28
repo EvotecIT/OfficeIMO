@@ -31,6 +31,49 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(expected, pdf.GetPages().Select(page => page.GetWords().OrderByDescending(word => word.BoundingBox.Bottom).First().Text));
     }
 
+    // Without a heading on its page a field shows the one before it, and the next one as long as there is none.
+    [Fact]
+    public void SaveAsPdf_HeaderFieldShowsTheNearestHeading() {
+        static string Page(string content) => Line("<w:pageBreakBefore/>", "TEXT") + content;
+        using PdfPigDocument pdf = Render(Line(string.Empty, "TEXT") + Page("") + Page(Line("<w:pStyle w:val=\"Heading1\"/>", "ALPHA") + Line("<w:pStyle w:val=\"Heading1\"/>", "BETA")) + Page("") + Page(""),
+            "<w:p>" + FieldRuns("STYLEREF 1", "STORED") + "</w:p>");
+        Assert.Equal(new[] { "ALPHA", "ALPHA", "ALPHA", "BETA", "BETA" }, pdf.GetPages().Select(page => page.GetWords().OrderByDescending(word => word.BoundingBox.Bottom).First().Text));
+    }
+
+    // The result of a header field can end in the next paragraph. The text it stores there goes with the rest of it.
+    [Fact]
+    public void SaveAsPdf_HeaderFieldReplacesAStoredResultOfTwoParagraphs() {
+        string field = FieldRuns("STYLEREF 1", "STORED");
+        int end = field.LastIndexOf("<w:r>", StringComparison.Ordinal);
+        using PdfPigDocument pdf = Render("<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>HEADING</w:t></w:r></w:p>",
+            "<w:p>" + field.Substring(0, end) + "</w:p><w:p><w:r><w:t>STORED</w:t></w:r>" + field.Substring(end) + "<w:r><w:t xml:space=\"preserve\"> TAIL</w:t></w:r></w:p>");
+        Assert.Equal("HEADING TAIL HEADING", string.Join(" ", pdf.GetPage(1).GetWords().Select(word => word.Text)));
+    }
+
+    // What stands beside a page or heading field in a header is drawn as in a paragraph without such a field.
+    [Theory]
+    [InlineData("form", "SECOND")]
+    [InlineData("control", "TITLE")]
+    [InlineData("ruby", "BASE")]
+    [InlineData("break", "")]
+    public void SaveAsPdf_HeaderFieldKeepsTheContentBesideIt(string content, string expected) {
+        string neighbor = content switch {
+            "form" => FormField("FORMDROPDOWN", "<w:ddList><w:result w:val=\"1\"/><w:listEntry w:val=\"FIRST\"/><w:listEntry w:val=\"SECOND\"/></w:ddList>", "<w:t>STORED</w:t>"),
+            "control" => "<w:sdt><w:sdtPr><w:alias w:val=\"Title\"/><w:dataBinding w:xpath=\"/ns1:coreProperties[1]/ns0:title[1]\" w:storeItemID=\"{6C3C8BC8-F283-45AE-878A-BAB7291924A1}\"/><w:text/></w:sdtPr><w:sdtContent><w:r><w:t>STORED</w:t></w:r></w:sdtContent></w:sdt>",
+            "ruby" => "<w:r><w:ruby><w:rubyPr/><w:rt/><w:rubyBase><w:r><w:t>BASE</w:t></w:r></w:rubyBase></w:ruby></w:r>",
+            _ => "<w:br/>"
+        };
+        foreach (string field in new[] { "STYLEREF 1", "PAGE" }) {
+            using WordDocument document = Load("<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>1</w:t></w:r></w:p>",
+                "<w:p>" + FieldRuns(field, "STORED") + "<w:r><w:t xml:space=\"preserve\"> </w:t></w:r>" + neighbor + "<w:r><w:t xml:space=\"preserve\"> END</w:t></w:r></w:p>");
+            document.Properties.Title = "TITLE";
+            using PdfPigDocument pdf = Export(document);
+            var words = pdf.GetPage(1).GetWords().Take(expected.Length > 0 ? 3 : 2).ToList();
+            Assert.Equal(expected.Length > 0 ? new[] { "1", expected, "END" } : new[] { "1", "END" }, words.Select(word => word.Text));
+            Assert.Equal(content == "break", words[0].Letters[0].StartBaseLine.Y - words[words.Count - 1].Letters[0].StartBaseLine.Y > 5D);
+        }
+    }
+
     // A header field shows the heading as the page does, without the code of its fields and the text that was moved away.
     [Fact]
     public void SaveAsPdf_HeaderFieldShowsOnlyTheVisibleTextOfAHeading() {
@@ -67,6 +110,9 @@ public sealed partial class WordPdfWordLayoutTests {
     [InlineData("PAGEREF target \\h", "12")]
     [InlineData("PAGEREF target \\* roman", "xii")]
     [InlineData("PAGEREF missing \\h", "STORED")]
+    [InlineData("PAGEREF target \\* alphabetic", "l")]
+    [InlineData("PAGEREF target \\* ALPHABETIC \\* MERGEFORMAT", "L")]
+    [InlineData("PAGEREF target \\* CardText", "STORED")]
     public void SaveAsPdf_PageReferenceShowsThePageOfItsBookmark(string field, string expected) {
         string reference = "<w:p><w:r><w:t xml:space=\"preserve\">SEE </w:t></w:r>" + FieldRuns(field, "STORED") + "<w:r><w:t xml:space=\"preserve\"> END</w:t></w:r></w:p>";
         using PdfPigDocument pdf = Render(reference + Table(200D, Row(Cell(200D, reference))) +
@@ -105,14 +151,27 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { "II", "II" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
 
-    // Text can share the run of a page reference's result. It stays beside the number, which is brought up to date.
+    // A bookmark after the last text of a paragraph stands where that text ends.
     [Fact]
-    public void SaveAsPdf_PageReferenceKeepsTheTextThatSharesARunWithItsResult() {
+    public void SaveAsPdf_PageReferenceShowsThePageOnWhichTheTextBeforeItsBookmarkEnds() {
+        using PdfPigDocument pdf = Render("<w:p>" + FieldRuns("PAGEREF target", "9") + "</w:p><w:p><w:r><w:t>" + string.Join(" ", Enumerable.Repeat("LONG", 1200)) +
+            "</w:t></w:r><w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/></w:p>");
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Equal("2", pdf.GetPage(1).GetWords().First().Text);
+    }
+
+    // Text can share the run of a page reference's result. It stays beside the number, which is brought up to date, also where the
+    // text is raised or fitted to its cell.
+    [Theory]
+    [InlineData("", "")]
+    [InlineData("<w:vertAlign w:val=\"superscript\"/>", "")]
+    [InlineData("", "<w:tcFitText/>")]
+    public void SaveAsPdf_PageReferenceKeepsTheTextThatSharesARunWithItsResult(string format, string cell) {
         string reference = "<w:p><w:r><w:fldChar w:fldCharType=\"begin\"/><w:instrText xml:space=\"preserve\"> PAGEREF target </w:instrText><w:fldChar w:fldCharType=\"separate\"/></w:r>" +
-            "<w:r><w:t>9</w:t><w:fldChar w:fldCharType=\"end\"/><w:t xml:space=\"preserve\"> SUFFIX</w:t></w:r></w:p>";
-        using PdfPigDocument pdf = Render(reference + Table(200D, Row(Cell(200D, reference))) +
+            "<w:r><w:rPr>" + format + "</w:rPr><w:t>9</w:t><w:fldChar w:fldCharType=\"end\"/><w:t xml:space=\"preserve\"> SUFFIX</w:t></w:r></w:p>";
+        using PdfPigDocument pdf = Render(reference + Table(200D, Row(Cell(200D, reference, cell))) +
             "<w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/><w:r><w:t>TEXT</w:t></w:r></w:p>");
-        Assert.Equal("2 SUFFIX 2 SUFFIX", string.Join(" ", pdf.GetPage(1).GetWords().Select(word => word.Text)));
+        Assert.Equal("2SUFFIX2SUFFIX", string.Concat(pdf.GetPage(1).GetWords().Select(word => word.Text)));
     }
 
     // The picture reaches from 61 to 121 points, over the second line of 20 points. Up to Word 2010 layout, lines that stay together
@@ -222,6 +281,30 @@ public sealed partial class WordPdfWordLayoutTests {
             "<w:t>STORED</w:t></w:r><w:del w:id=\"1\" w:author=\"A\" w:date=\"2024-01-01T00:00:00Z\"><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r></w:del><w:r>") + "</w:p>");
         using PdfPigDocument pdf = Export(document, markup: WordPdfMarkupView.Final);
         Assert.Equal("FIRST", pdf.GetPage(1).Text.Trim());
+    }
+
+    // The state of a form field that a tracked change added or removed has the color of its author, like other text.
+    [Theory]
+    [InlineData("ins")]
+    [InlineData("del")]
+    public void SaveAsPdf_DropDownFieldInATrackedChangeShowsItsMarkup(string change) {
+        using WordDocument document = Load("<w:p><w:" + change + " w:id=\"1\" w:author=\"A\" w:date=\"2024-01-01T00:00:00Z\">" +
+            FormField("FORMDROPDOWN", "<w:ddList><w:listEntry w:val=\"FIRST\"/></w:ddList>", "<w:t>STORED</w:t>") + "</w:" + change + "></w:p><w:p><w:r><w:t>PLAIN</w:t></w:r></w:p>");
+        using PdfPigDocument pdf = Export(document, markup: WordPdfMarkupView.Inline);
+        var words = pdf.GetPage(1).GetWords().ToList();
+        Assert.Equal(new[] { "FIRST", "PLAIN" }, words.Select(word => word.Text));
+        Assert.All(words[0].Letters, letter => Assert.NotEqual(words[1].Letters[0].Color.ToRGBValues(), letter.Color.ToRGBValues()));
+    }
+
+    // A hyphen that keeps its words together sizes its line as a letter does, also beside a drawing.
+    [Fact]
+    public void SaveAsPdf_NoBreakHyphenBesideADrawingIsTextOfItsLine() {
+        double After(string text) {
+            using PdfPigDocument pdf = Render("<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/><w:rPr><w:sz w:val=\"80\"/></w:rPr></w:pPr><w:r><w:rPr><w:sz w:val=\"16\"/></w:rPr>" +
+                AnchoredShape("rect", 20D, 4D) + text + "</w:r></w:p>" + Exact("AFTER", 20D));
+            return Baseline(pdf, "AFTER");
+        }
+        Assert.Equal(After("<w:t>-</w:t>"), After("<w:noBreakHyphen/>"), 1);
     }
 
     [Fact]
@@ -362,6 +445,18 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(10D, letters.First(letter => letter.Value == "A").Width, 1);
         var links = pdf.GetPage(1).GetAnnotations().Where(annotation => annotation.Type == UglyToad.PdfPig.Annotations.AnnotationType.Link).ToList();
         Assert.Equal(linked ? letters.First(letter => letter.Value == "A").EndBaseLine.X - letters[0].StartBaseLine.X : 0D, links.Sum(link => link.Rectangle.Width), 1);
+    }
+
+    // A joiner before anything but an emoji takes no letter to the font before it.
+    [Fact]
+    public void SaveAsPdf_JoinerBeforeALetterLeavesTheLetterItsFont() {
+        static string Letter(string font, string text) => $"<w:r><w:rPr><w:rFonts w:ascii=\"{font}\" w:hAnsi=\"{font}\" w:eastAsia=\"{font}\" w:cs=\"{font}\"/><w:sz w:val=\"40\"/></w:rPr><w:t>{text}</w:t></w:r>";
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Emoji Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, blankSpace: true, ' ', 'A', 0x1F9B8, 0x200D)));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Text Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 500, blankSpace: true, ' ', 'A', 0x200D)));
+        using WordDocument document = Load("<w:p>" + Letter("Emoji Face", "\U0001F9B8") + Letter("Text Face", "\u200DAA") + "</w:p>");
+        using PdfPigDocument pdf = Export(document, options);
+        Assert.Equal(new[] { 10D, 10D }, pdf.GetPage(1).Letters.Where(letter => letter.Value.Contains('A')).Select(letter => Math.Round(letter.Width, 1)));
     }
 
     // A numbering level can take the font of its label from the theme, whatever font the text of the paragraph has.

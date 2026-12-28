@@ -30,16 +30,35 @@ internal static partial class PdfWriter {
         return EffectiveRichFontSize((painted.FontSize ?? options.DefaultFontSize).ToPoints(), painted.Baseline);
     }
 
-    /// <summary>One unit of a bold run's font when it has no bold face and its square has no more than 256 units, and otherwise zero.</summary>
-    internal static double MeasureSyntheticBoldAdvance(PdfTextRun run, PdfCreateOptions options) {
+    /// <summary>
+    /// Widens each character of a bold run by one unit of its font when that font has no bold face and its square has no more than 256
+    /// units. Characters that the font lacks are drawn by another one and keep their width. Null when nothing changes.
+    /// </summary>
+    internal static IReadOnlyList<PdfTextRun>? WidenSyntheticBold(PdfTextRun run, PdfCreateOptions options) {
         PdfStandardFont font = ResolveFontForRun(run, ChooseNormal(options.DefaultFont));
         PdfNamedFontFace? namedFont = options.TryResolveNamedFontFace(run.FontFamily, run.Bold, run.Italic, out PdfNamedFontFace resolved) ? resolved : null;
-        if (!options.NeedsSyntheticBold(font, namedFont)) return 0D;
+        if (!options.NeedsSyntheticBold(font, namedFont)) return null;
         PdfTrueTypeFontProgram? program = null;
         if (namedFont.HasValue) options.TryGetNamedFontProgram(namedFont.Value, out program);
         else options.TryGetEmbeddedStandardFontProgram(font, out program);
-        return program is { UnitsPerEm: > 0 and <= 256 }
-            ? MeasureRenderedFontSize(run, options) * run.HorizontalTextScaling / 100D / program.UnitsPerEm : 0D;
+        if (program is not { UnitsPerEm: > 0 and <= 256 }) return null;
+        var spacing = global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() +
+            MeasureRenderedFontSize(run, options) * run.HorizontalTextScaling / 100D / program.UnitsPerEm);
+        var parts = new List<PdfTextRun>();
+        string text = run.Text;
+        for (int start = 0, end; start < text.Length; start = end) {
+            bool drawn = IsDrawn(start, out end);
+            while (end < text.Length && IsDrawn(end, out int next) == drawn) end = next;
+            PdfTextRun part = start == 0 && end == text.Length ? run : run.WithText(text.Substring(start, end - start))
+                .WithLayoutAnchor(PdfTextRun.KeepLayoutAnchorEdges(run.LayoutAnchor, start == 0, end == text.Length));
+            parts.Add(drawn ? part.WithCharacterSpacing(spacing) : part);
+        }
+        return parts;
+
+        bool IsDrawn(int index, out int next) {
+            next = index + (char.IsHighSurrogate(text[index]) && index + 1 < text.Length && char.IsLowSurrogate(text[index + 1]) ? 2 : 1);
+            return program.TryGetGlyphId(next - index == 2 ? char.ConvertToUtf32(text[index], text[index + 1]) : text[index], out int glyph) && glyph != 0;
+        }
     }
 
     private static List<PdfTextRun>? GetPositionedTextMeasurementRuns(PdfTextRun run, PdfCreateOptions options) {

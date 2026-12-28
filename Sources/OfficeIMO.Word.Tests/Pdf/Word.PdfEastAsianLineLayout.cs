@@ -25,6 +25,13 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(digitGap, starts[3] - starts[2] - advance, 1);
     }
 
+    // A page reference is brought up to date from one digit to two, and the space beside the ideograph after it follows its last digit.
+    [Fact]
+    public void SpaceFollowsTheLastDigitOfAPageReference() {
+        double[] starts = Letters("\u6F22", true, null, pageReference: 11).Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(new[] { 0D, 25D, 45D, 70D }, starts.Select(x => Math.Round(x - starts[0], 1)));
+    }
+
     // An ideograph outside the first plane takes two characters in the text but is one letter.
     [Fact]
     public void SpaceSeparatesSupplementaryIdeographsFromLatinText() {
@@ -128,6 +135,23 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         byte[] font = ManagedTextShapingTestAssets.CreateFontWithUniformAdvance((ushort)unitsPerEm, (ushort)unitsPerEm, blankSpace: true, ' ', 0x6F22);
         double[] starts = Letters(new string('\u6F22', 11), true, null, font: font, bold: true).Select(letter => letter.StartBaseLine.X).ToArray();
         Assert.Equal(advance, (starts[10] - starts[0]) / 10D, 2);
+    }
+
+    // A letter that the coarse font lacks comes from another font and keeps the width it has there.
+    [Fact]
+    public void ThickenedLettersOfAnotherFontKeepTheirWidth() {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph("AA\u0416\u0416").EditRun(run => run.RunProperties = new W.RunProperties(
+            new W.RunFonts { Ascii = "Contoso Kaiti", HighAnsi = "Contoso Kaiti", EastAsia = "Contoso Kaiti" }, new W.Bold(), new W.FontSize { Val = "40" }));
+        var options = new PdfCreateOptions();
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Contoso Kaiti", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(256, 256, ' ', 'A')));
+        options.RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(new[] { new PdfEmbeddedFontFallbackCandidate(
+            new PdfEmbeddedFontFamily("Fallback", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, ' ', 0x0416))) }));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        double[] starts = pdf.GetPage(1).Letters.Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(20D * 257D / 256D, starts[1] - starts[0], 2);
+        Assert.Equal(20D, starts[3] - starts[2], 2);
     }
 
     // The unit is that of the size the letter is drawn with, which is smaller for raised text.
@@ -451,7 +475,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         bool condensed = false, bool balanced = false, string? afterEmptyRun = null,
         (int Width, bool Compress, bool Overflow)? justified = null, bool wordPerfect = false, string? larger = null,
         bool modern = false, bool distributed = false, bool left = false, string? mode = null, string language = "zh-CN", bool? kinsoku = null, (string Name, string Charset)? defaultFont = null, bool tracked = false, byte[]? font = null, bool kerned = false,
-        bool bold = false, int grid = 0, bool raised = false) {
+        bool bold = false, int grid = 0, bool raised = false, int? pageReference = null) {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditSettings(document, settings => {
             settings.RemoveAllChildren<W.ThemeFontLanguages>();
@@ -514,6 +538,19 @@ public sealed class WordPdfEastAsianLineLayoutTests {
             W.Run Copy(string value) => new((W.RunProperties)first.RunProperties!.CloneNode(true), new W.Text(value));
             p.Append(Copy(string.Empty), Copy(afterEmptyRun));
         });
+        // The field stores page 1, and its bookmark is on the page given.
+        if (pageReference is { } target) {
+            paragraph.Edit(p => {
+                W.Run first = p.GetFirstChild<W.Run>()!;
+                W.Run Copy(string value) => new((W.RunProperties)first.RunProperties!.CloneNode(true), new W.Text(value));
+                p.Append(new W.SimpleField(Copy("1")) { Instruction = " PAGEREF target " }, Copy(text));
+            });
+            for (int number = 2; number <= target; number++) document.AddParagraph("A").Edit(p => {
+                p.ParagraphProperties = new W.ParagraphProperties(new W.PageBreakBefore());
+                if (number == target) p.PrependChild(new W.BookmarkStart { Id = "7", Name = "target" });
+                if (number == target) p.AppendChild(new W.BookmarkEnd { Id = "7" });
+            });
+        }
         if (larger != null) paragraph.Edit(p => {
             var properties = (W.RunProperties)p.GetFirstChild<W.Run>()!.RunProperties!.CloneNode(true);
             properties.GetFirstChild<W.FontSize>()!.Val = "80";
