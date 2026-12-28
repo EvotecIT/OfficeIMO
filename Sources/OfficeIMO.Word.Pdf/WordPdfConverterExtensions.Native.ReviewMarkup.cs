@@ -630,7 +630,7 @@ namespace OfficeIMO.Word.Pdf {
 
             // A legacy check box or drop-down field without a result is drawn from the run that begins it.
             private static bool DrawsFormField(WordDocument document, OfficeXmlNode run) =>
-                run.WElements("fldChar").Any(field => GetNativeLegacyFormFieldText(document, field) != null);
+                run.WElements("fldChar").Any(field => GetNativeLegacyFormFieldText(field) != null);
 
             private void Register(string id, Dictionary<string, WordComment> commentsById) {
                 if (_comments.ContainsKey(id)) return;

@@ -65,6 +65,32 @@ public sealed partial class WordPdfWordLayoutTests {
         else Assert.InRange(rule - end, -1D, 1D);
     }
 
+    // Word draws the state of a form field, whatever result the field stores.
+    [Theory]
+    [InlineData("<w:result w:val=\"1\"/>", "<w:t>STORED</w:t>", "SECOND")]
+    [InlineData("<w:default w:val=\"2\"/>", "<w:rPr><w:vanish/></w:rPr><w:t>STORED</w:t>", "THIRD")]
+    [InlineData("", "<w:noBreakHyphen/>", "FIRST")]
+    [InlineData("", "<w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" type=\"#_x0000_t75\" style=\"width:20pt;height:20pt\"><v:imagedata r:id=\"{image}\"/></v:shape></w:pict>", "FIRST")]
+    [InlineData("", "</w:r><w:del w:id=\"1\" w:author=\"A\" w:date=\"2024-01-01T00:00:00Z\"><w:r><w:delText>STORED</w:delText></w:r></w:del><w:r>", "FIRST")]
+    public void SaveAsPdf_DropDownFieldShowsItsSelectedEntry(string selection, string stored, string expected) {
+        using PdfPigDocument pdf = Render("<w:p><w:r><w:t xml:space=\"preserve\">BEFORE </w:t></w:r>" + FormField("FORMDROPDOWN", "<w:ddList>" + selection +
+            "<w:listEntry w:val=\"FIRST\"/><w:listEntry w:val=\"SECOND\"/><w:listEntry w:val=\"THIRD\"/></w:ddList>", stored) + "<w:r><w:t xml:space=\"preserve\"> AFTER</w:t></w:r></w:p>");
+        Assert.Equal(new[] { "BEFORE", expected, "AFTER" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+        Assert.Equal(0, pdf.GetPage(1).NumberOfImages);
+    }
+
+    [Fact]
+    public void SaveAsPdf_CheckBoxFieldIgnoresAStoredResult() {
+        using PdfPigDocument pdf = Render("<w:p>" + FormField("FORMCHECKBOX", "<w:checkBox><w:sizeAuto/><w:default w:val=\"1\"/></w:checkBox>", "<w:t>STORED</w:t>") +
+            "<w:r><w:t>AFTER</w:t></w:r></w:p>");
+        Assert.DoesNotContain("STORED", pdf.GetPage(1).Text, StringComparison.Ordinal);
+        Assert.InRange(pdf.GetPage(1).Letters.Single(letter => letter.Value == "F").StartBaseLine.X, Margin + 15D, Margin + 30D);
+    }
+
+    private static string FormField(string code, string state, string stored) => "<w:r><w:fldChar w:fldCharType=\"begin\"><w:ffData><w:enabled/>" + state + "</w:ffData></w:fldChar></w:r>" +
+        "<w:r><w:instrText xml:space=\"preserve\"> " + code + " </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r>" + stored +
+        "</w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
+
     // The label of a list item and the gap after it stand inside the text's line box, so lowered text still makes the line taller.
     [Fact]
     public void SaveAsPdf_LoweredTextMakesTheLineOfAListItemTaller() {
