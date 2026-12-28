@@ -18,6 +18,7 @@ internal sealed class EmailMailboxWriter {
         ArgumentNullException.ThrowIfNull(options);
         _options = EmailMailboxSaveOptions.Snapshot(options);
         _options.MessageOptions.EncodesQuotedFromLines = TakesQuotedFromForEscape(_options.MboxVariant);
+        _options.MessageOptions.EncodesLineEnds = true;
     }
 
     /// <summary>A copy of the settings this writer uses.</summary>

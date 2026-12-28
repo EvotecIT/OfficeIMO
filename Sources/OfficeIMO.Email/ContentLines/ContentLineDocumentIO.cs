@@ -1,6 +1,20 @@
 namespace OfficeIMO.Email;
 
 internal static class ContentLineDocumentIO {
+    /// <summary>Loads a document and reports what the reader found in its source.</summary>
+    internal static T Load<T>(string format, ContentLineLoadOptions? options, Func<List<EmailDiagnostic>, T> read) {
+        var diagnostics = new List<EmailDiagnostic>();
+        return OfficeIMO.Core.Internal.OfficeReportDelivery.LoadValue(format, options?.OnReport, () => read(diagnostics),
+            _ => EmailConversionReport.Project(diagnostics));
+    }
+
+    /// <summary>Adds what the reader found in a part of a message to the report of that message.</summary>
+    internal static void AddAt(string location, IEnumerable<EmailDiagnostic> found, ICollection<EmailDiagnostic> diagnostics) {
+        foreach (EmailDiagnostic diagnostic in found) {
+            diagnostics.Add(new EmailDiagnostic(diagnostic.Code, diagnostic.Message, diagnostic.Severity, location, diagnostic.LossKind));
+        }
+    }
+
     internal static byte[] Read(string filePath, ContentLineLoadOptions options,
         CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(filePath);

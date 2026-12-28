@@ -46,6 +46,8 @@ public sealed partial class IcsRecurrenceRule {
         ArgumentNullException.ThrowIfNull(value);
         var rule = new IcsRecurrenceRule();
         foreach (string segment in value.Split(';')) {
+            // Many calendars end the rule with a semicolon.
+            if (string.IsNullOrWhiteSpace(segment)) continue;
             int equals = segment.IndexOf('=');
             if (equals <= 0 || equals == segment.Length - 1)
                 throw new FormatException("The recurrence rule contains a malformed part.");

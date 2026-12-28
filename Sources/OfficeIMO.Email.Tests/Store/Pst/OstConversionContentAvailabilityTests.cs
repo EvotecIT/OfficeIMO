@@ -23,7 +23,7 @@ public sealed class OstConversionContentAvailabilityTests {
 
             string strictDestination = Path.Combine(root, "strict.pst");
             Assert.Throws<InvalidOperationException>(() => StoreConversion.ToPst(source,
-                strictDestination, conversionOptions: new EmailStorePstExportOptions { IncludeSearchFolders = false }));
+                strictDestination, conversionOptions: new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Fail, IncludeSearchFolders = false }));
             Assert.False(File.Exists(strictDestination));
             Assert.Equal(original, File.ReadAllBytes(source));
         } finally {
@@ -40,7 +40,7 @@ public sealed class OstConversionContentAvailabilityTests {
             string source = WriteOst(root, headerOnly: null, markedForDownload);
             EmailStorePstExportReport report = StoreConversion.ToPst(source,
                 Path.Combine(root, "strict.pst"),
-                conversionOptions: new EmailStorePstExportOptions { IncludeSearchFolders = false });
+                conversionOptions: new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Fail, IncludeSearchFolders = false });
 
             Assert.False(report.HasLoss);
             Assert.True(report.Verification?.IsSuccessful);

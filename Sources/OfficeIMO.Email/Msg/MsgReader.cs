@@ -71,6 +71,7 @@ internal static class MsgReader {
             ReadAttachment(compound, attachmentPath, names, state, document, nestedDepth, encoding,
                 externalContent);
         }
+        EmailAttachmentPlacement.Apply(document);
         MsgProjection.ApplyAttachmentSemantics(document);
         EmailProtectionProjection.Apply(document, state.Diagnostics,
             string.IsNullOrEmpty(prefix) ? "msg" : prefix);
@@ -124,8 +125,6 @@ internal static class MsgReader {
             ContentType = mapi.GetValueOrDefault(MapiKnownProperties.PidTag.AttachMimeTag),
             ContentId = TrimAngle(mapi.GetValueOrDefault(MapiKnownProperties.PidTag.AttachContentId)),
             ContentLocation = mapi.GetValueOrDefault(MapiKnownProperties.PidTag.AttachContentLocation),
-            IsInline = !string.IsNullOrWhiteSpace(mapi.GetValueOrDefault(MapiKnownProperties.PidTag.AttachContentId)) ||
-                ((mapi.GetNullableValue(MapiKnownProperties.PidTag.AttachFlags) ?? 0) & 0x00000004) != 0,
             IsHidden = mapi.GetValueOrDefault(MapiKnownProperties.PidTag.AttachmentHidden),
             IsContactPhoto = mapi.GetValueOrDefault(MapiKnownProperties.PidTag.AttachmentContactPhoto),
             RenderingPosition = mapi.GetNullableValue(MapiKnownProperties.PidTag.RenderingPosition) ?? -1,
@@ -137,6 +136,7 @@ internal static class MsgReader {
                 Math.Max(0, mapi.GetNullableValue(MapiKnownProperties.PidTag.AttachSize) ?? 0)
         };
         foreach (MapiProperty property in properties) attachment.MapiPropertyList.Add(property);
+        EmailAttachmentPlacement.ReadProperties(attachment);
         if (externalSource != null) {
             foreach (MapiProperty property in attachment.MapiProperties.Where(
                 MapiKnownProperties.PidTag.AttachData.MatchesIdentity)) {

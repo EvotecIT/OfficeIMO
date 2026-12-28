@@ -67,6 +67,9 @@ public sealed class EmailSaveOptions : OfficeOutputOptions {
     // An mboxo or mboxcl reader takes the ">" of a ">From " line for an escape, so an attached message with one has to be encoded.
     internal bool EncodesQuotedFromLines { get; set; }
 
+    // A mailbox file ends every line with LF, so text with other line ends has to be encoded.
+    internal bool EncodesLineEnds { get; set; }
+
     /// <summary>Creates an independent copy.</summary>
     public EmailSaveOptions Clone() => (EmailSaveOptions)CloneCore();
 
@@ -84,7 +87,8 @@ public sealed class EmailSaveOptions : OfficeOutputOptions {
             MaxEmlxMetadataProperties = MaxEmlxMetadataProperties,
             RequirePortableMailboxAddresses = RequirePortableMailboxAddresses,
             IgnoresSource = IgnoresSource,
-            EncodesQuotedFromLines = EncodesQuotedFromLines
+            EncodesQuotedFromLines = EncodesQuotedFromLines,
+            EncodesLineEnds = EncodesLineEnds
         };
         CopyOutputOptionsTo(copy);
         return copy;

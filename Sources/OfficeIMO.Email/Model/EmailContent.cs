@@ -46,10 +46,25 @@ public sealed class EmailBody {
     internal MimeUndecodedBody? UndecodedHtmlSource { private get; set; }
     internal MimeUndecodedBody? UndecodedRtfSource { private get; set; }
 
+    internal MimeBodySequence? SequenceSource { private get; set; }
+
+    /// <summary>The separate parts that this body was joined from, until the caller sets another body.</summary>
+    internal MimeBodySequence? Sequence => SequenceSource?.IfUnchanged(this);
+
+    internal void MoveSequenceAfterRemoval(int attachmentIndex) => SequenceSource = SequenceSource?.WithoutAttachment(attachmentIndex);
+
     /// <summary>The encoded source of a body that could not be decoded, until the caller sets another body.</summary>
     internal MimeUndecodedBody? UndecodedText => UndecodedTextSource?.IfUnchanged(Text);
     internal MimeUndecodedBody? UndecodedHtml => UndecodedHtmlSource?.IfUnchanged(Html);
     internal MimeUndecodedBody? UndecodedRtf => UndecodedRtfSource?.IfUnchanged(Rtf);
+
+    // A form joined from several parts, of which at least one could not be decoded.
+    internal string? JoinedUndecodedText { private get; set; }
+    internal string? JoinedUndecodedHtml { private get; set; }
+
+    /// <summary>Whether the text is or contains the encoded source of a part that could not be decoded, until the caller sets another text.</summary>
+    internal bool HasUndecodedText => UndecodedText != null || Text != null && Text == JoinedUndecodedText;
+    internal bool HasUndecodedHtml => UndecodedHtml != null || Html != null && Html == JoinedUndecodedHtml;
 
     /// <summary>
     /// Copies the bodies into a new message. The retained part headers and source bytes of the HTML part describe the
@@ -67,6 +82,9 @@ public sealed class EmailBody {
         target.UndecodedTextSource = UndecodedTextSource;
         target.UndecodedHtmlSource = UndecodedHtmlSource;
         target.UndecodedRtfSource = UndecodedRtfSource;
+        target.JoinedUndecodedText = JoinedUndecodedText;
+        target.JoinedUndecodedHtml = JoinedUndecodedHtml;
+        target.SequenceSource = SequenceSource;
         foreach (KeyValuePair<string, string> parameter in _relatedContentTypeParameters)
             target._relatedContentTypeParameters[parameter.Key] = parameter.Value;
     }

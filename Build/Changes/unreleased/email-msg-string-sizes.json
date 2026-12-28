@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "Text properties in MSG files have the sizes that Outlook writes, without a terminator in the stream."
+}
