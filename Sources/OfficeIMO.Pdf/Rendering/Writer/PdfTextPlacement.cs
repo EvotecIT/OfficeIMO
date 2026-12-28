@@ -11,7 +11,12 @@ namespace OfficeIMO.Pdf;
 /// Zero writes grid lines where they are.
 /// </param>
 /// <param name="PageWidth">The width of the page the text is painted on, in points.</param>
-internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double WrittenUnit = 0D, double PageWidth = 0D) {
+/// <param name="PageScale">
+/// How much the page's content is shrunk on the paper, to make room for comments beside it. The grid stays that of the page at
+/// full size; positions and font sizes are rounded to the written unit after they are scaled.
+/// </param>
+/// <param name="PageTop">Where the shrunk page starts below the top of the paper, in points.</param>
+internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double WrittenUnit = 0D, double PageWidth = 0D, double PageScale = 1D, double PageTop = 0D) {
     /// <summary>A run is painted in blocks of this many characters, and each block starts exactly on the grid.</summary>
     internal const int RunBlockLength = 256;
     private const double TwipsPerPoint = 20D;
@@ -25,6 +30,12 @@ internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double 
     internal double SnapLength(double length) => Math.Max(1D, Math.Round(length / Unit)) * Unit;
 
     /// <summary>
+    /// Returns the size a font of whole steps is written in. A shrunk page takes the largest size of whole written units that is not above it.
+    /// </summary>
+    internal double GetWrittenFontSize(double painted) => WrittenUnit > 0D && PageScale != 1D
+        ? Math.Max(1D, Math.Floor(painted * PageScale / WrittenUnit + 1E-6D)) * WrittenUnit / PageScale : painted;
+
+    /// <summary>
     /// Returns the whole steps a glyph of the given width advances. The device scales the width to 1/64 of a step first, so a
     /// width a hair below one half still rounds up.
     /// </summary>
@@ -32,6 +43,13 @@ internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double 
 
     /// <summary>Returns the whole steps the space set between characters adds to a glyph's own, exact halves away from zero.</summary>
     internal double GetSpacingSteps(double spacing) => Math.Round(spacing / Unit, MidpointRounding.AwayFromZero);
+
+    /// <summary>
+    /// Returns the steps an advance of whole steps has once it is written. A shrunk page rounds each scaled advance to the written unit
+    /// by itself, so a long run ends slightly beside its scaled grid.
+    /// </summary>
+    internal double GetWrittenSteps(double steps) => WrittenUnit > 0D && PageScale != 1D
+        ? GetWrittenDistance(steps, 0D, PageWidth) / PageScale / Unit : steps;
 
     internal double GetGridLine(double position) => Math.Floor(position / Unit + 0.5D + 1E-6D);
 
@@ -48,22 +66,29 @@ internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double 
     /// <summary>The page size the device has for a layout's page: whole steps.</summary>
     internal double GetPageLength(double length) => Math.Max(1D, GetGridLine(length)) * Unit;
 
-    /// <summary>Returns where a vertical grid line is written on a page of the given width.</summary>
-    internal double GetX(double gridLine, double pageWidth) => WrittenUnit > 0D ? WriteDigits(GetWrittenDistance(gridLine, pageWidth)) : gridLine * Unit;
+    /// <summary>Returns where a vertical grid line is written on a page of the given width, before the page is shrunk.</summary>
+    internal double GetX(double gridLine, double pageWidth) => WrittenUnit > 0D ? WriteDigits(GetWrittenDistance(gridLine, 0D, pageWidth)) / PageScale : gridLine * Unit;
 
     /// <summary>
     /// Returns where a horizontal grid line, counted from the top of the page, is written, measured from the bottom of the
-    /// layout's page. The top edge of the layout's page and the device's page are the same.
+    /// layout's page before that is shrunk. The top edge of the layout's page and the device's page are the same.
     /// </summary>
     internal double GetY(double gridLine, double pageHeight) {
         if (WrittenUnit <= 0D) return pageHeight - gridLine * Unit;
         double devicePage = GetPageLength(pageHeight);
-        return WriteDigits(devicePage - GetWrittenDistance(gridLine, pageHeight)) + pageHeight - devicePage;
+        double below = WriteDigits(devicePage - GetWrittenDistance(gridLine, PageTop, pageHeight)) - devicePage;
+        return (below + PageTop) / PageScale + pageHeight;
     }
 
+    /// <summary>Returns the horizontal grid line that <see cref="GetY"/> wrote at a position.</summary>
+    internal double GetWrittenGridLine(double y, double pageHeight) => WrittenUnit > 0D
+        ? GetGridLine((((pageHeight - y) * PageScale + PageTop) / GetStretch(pageHeight) - PageTop) / PageScale) : GetGridLine(pageHeight - y);
+
+    private double GetStretch(double pageExtent) => 1D + WrittenStretch / GetPageLength(pageExtent);
+
     // The page is written 0.04 mm larger than it is. A position is rounded to a sixteenth of the written unit first and then to a whole one.
-    private double GetWrittenDistance(double gridLine, double pageExtent) {
-        double position = gridLine * Unit * (1D + WrittenStretch / GetPageLength(pageExtent)) / WrittenUnit;
+    private double GetWrittenDistance(double gridLine, double pageStart, double pageExtent) {
+        double position = (pageStart + gridLine * Unit * PageScale) * GetStretch(pageExtent) / WrittenUnit;
         return Math.Floor(Math.Floor(position * 16D + 0.5D + 1E-6D) / 16D + 0.5D) * WrittenUnit;
     }
 

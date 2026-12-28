@@ -181,6 +181,8 @@ internal static partial class PdfWriter {
             frame.MarginRight = mirrored ? options.MarginLeft : options.MarginRight;
             frame.MarginTop = currentPage!.Options.MarginTop;
             frame.MarginBottom = currentPage.Options.MarginBottom;
+            // The page keeps the scale its first section gave it.
+            frame.TextPlacement = currentPage.Options.TextPlacement;
             currentOpts = frame;
             continuedPageAnchorOptions = frame;
             width = frame.PageWidth.ToPoints() - frame.MarginLeft.ToPoints() - frame.MarginRight.ToPoints();
@@ -209,6 +211,7 @@ internal static partial class PdfWriter {
             currentVisiblePageNumber = ResolveNextVisiblePageNumber(pages.Count,
                 !emittedPageGroups.Contains(currentPageGroupId), previousVisiblePageNumber, options);
             currentOpts = GetEffectivePageOptions(options, currentVisiblePageNumber);
+            currentOpts.ApplyPageOverlayScale();
             width = currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints();
             yStart = currentOpts.PageHeight.ToPoints() - currentOpts.MarginTop.ToPoints();
             y = yStart;

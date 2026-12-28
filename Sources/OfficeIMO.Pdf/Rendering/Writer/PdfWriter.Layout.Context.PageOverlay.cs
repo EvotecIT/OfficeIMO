@@ -95,6 +95,22 @@ internal static partial class PdfWriter {
             PdfPageOverlay? overlay = callback(context);
             if (overlay == null) return;
 
+            if (overlay.Items.Count > 0) {
+                int start = sb.Length;
+                // The items lie on the page at full size and may reach beyond it, onto the paper a shrunk page leaves free.
+                _canvasClipDepth++;
+                try {
+                    RenderCanvasItems(overlay.Items);
+                } finally {
+                    _canvasClipDepth--;
+                }
+                CompleteTableShadows(start);
+                page.OverlayContent = pageContents.Store(sb.ToString(start, sb.Length - start));
+                sb.Length = start;
+                // Overlay text is not anchored, but a host may pass anchored runs; they are never links.
+                page.Annotations.RemoveAll(static annotation => annotation.LayoutAnchor != null);
+            }
+
             double scale = overlay.ContentScale;
             if (scale > 0D && !double.IsInfinity(scale) &&
                 (Math.Abs(scale - 1D) > 1e-9 || Math.Abs(overlay.ContentLeft) > 1e-9 || Math.Abs(overlay.ContentTop) > 1e-9)) {
@@ -117,15 +133,6 @@ internal static partial class PdfWriter {
                 }
                 foreach (PageSection section in page.Sections) section.Y = transform.M22 * section.Y + transform.OffsetY;
             }
-
-            if (overlay.Items.Count == 0) return;
-            int start = sb.Length;
-            RenderCanvasItems(overlay.Items);
-            CompleteTableShadows(start);
-            page.OverlayContent = pageContents.Store(sb.ToString(start, sb.Length - start));
-            sb.Length = start;
-            // Overlay text is not anchored, but a host may pass anchored runs; they are never links.
-            page.Annotations.RemoveAll(static annotation => annotation.LayoutAnchor != null);
         }
     }
 

@@ -27,7 +27,7 @@ internal sealed partial class ContentStreamBuilder {
             if (glyph.OffsetY1000 != 0 || glyph.AdvanceWidth1000 < 0) return false;
         }
         double unit = placement.Unit;
-        double painted = placement.SnapLength(fontSize);
+        double device = placement.SnapLength(fontSize), painted = placement.GetWrittenFontSize(device);
         UsePaintedFontSize(painted);
 
         double scale = T._textScale;
@@ -69,7 +69,7 @@ internal sealed partial class ContentStreamBuilder {
                 double justification = command.GetJustificationAdvance(glyphIndex);
                 double width1000 = command.Pinner.GetDesignWidth1000(glyph.GlyphId, glyph.NominalWidth1000) + glyph.AdvanceWidth1000 - glyph.NominalWidth1000;
                 double layoutEnd = layout + width1000 * fontSize / 1000D * scale + spacing + justification;
-                double steps = placement.GetAdvanceSteps(width1000 * painted / 1000D * scale + justification) + placement.GetSpacingSteps(spacing);
+                double steps = placement.GetAdvanceSteps(width1000 * device / 1000D * scale + justification) + placement.GetSpacingSteps(spacing);
                 double measured = (layoutEnd - T._gridStartLayout) * measure;
                 if (measured > GridMeasure) {
                     MoveGridPosition(T._gridStart + Math.Floor((layout - T._gridStartLayout) * measure + 0.5D) - T._gridPosition);
@@ -110,7 +110,8 @@ internal sealed partial class ContentStreamBuilder {
                 layout = layoutEnd;
                 T._gridPosition += steps;
                 float width = (float)((float)(glyph.NominalWidth1000 / 1000F) * (float)(painted * scale / unit) + (float)(T._textCharacterSpacing * scale / unit));
-                T._gridDrift = (float)((float)T._gridDrift + (float)(width - (float)steps));
+                T._gridDrift = (float)((float)T._gridDrift + (float)(width - (float)placement.GetWrittenSteps(steps)));
+                T._gridSteps = steps;
             }
             if (marked) {
                 CloseShow();
@@ -139,9 +140,11 @@ internal sealed partial class ContentStreamBuilder {
     /// <summary>Has the glyph of the character at <paramref name="textIndex"/> in the next text start exactly on its grid position.</summary>
     public void RestartGlyphGridAt(int textIndex) => T._gridBlockStart = textIndex;
 
+    // Widens or narrows the last glyph's advance.
     private void MoveGridPosition(double steps) {
         T._gridPosition += steps;
-        T._gridDrift -= steps;
+        T._gridDrift -= T._gridPlacement!.GetWrittenSteps(T._gridSteps + steps) - T._gridPlacement.GetWrittenSteps(T._gridSteps);
+        T._gridSteps += steps;
     }
 
     /// <summary>

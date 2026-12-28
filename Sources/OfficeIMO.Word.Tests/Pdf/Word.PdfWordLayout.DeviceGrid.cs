@@ -169,6 +169,19 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { 1424 }, Columns(pdf, "B"));
     }
 
+    // The page is written slightly larger than it is, by a whole step at its end. An underline goes with its text.
+    [Fact]
+    public void UnderlinesKeepTheirDistanceDownThePage() {
+        using PdfPigDocument pdf = RenderOnDeviceGrid(string.Concat("ABCDEFGHIJ".Select(letter =>
+            GridParagraph(GridText(letter.ToString(), 20, formatting: "<w:u w:val=\"single\"/>"), "<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"1440\" w:lineRule=\"exact\"/>"))), 1440);
+
+        var page = pdf.GetPage(1);
+        double[] lines = page.Paths.Where(path => path.IsStroked).Select(path => path.GetBoundingRectangle()!.Value.Top).OrderByDescending(top => top).ToArray();
+        double[] distances = page.Letters.OrderByDescending(letter => letter.StartBaseLine.Y).Select((letter, index) => letter.StartBaseLine.Y - lines[index]).ToArray();
+        Assert.Equal(10, distances.Length);
+        Assert.InRange(distances.Max() - distances.Min(), 0D, 0.03D);
+    }
+
     // Word paints a run in blocks of 256 characters, each of which starts on a whole step. The letters before it lag a little behind, which leaves
     // 21.67 steps between the last of them and the block. The gap is what the reader of the file does not round.
     [Fact]
