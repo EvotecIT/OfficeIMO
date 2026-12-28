@@ -56,6 +56,19 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(18D, starts[1] - starts[0], 1);
     }
 
+    // Full-width marks count twice as well. In a grid of lines and characters every character takes the grid's spacing, here -2 points,
+    // whatever its size; where the widths are balanced a letter takes half of it.
+    [Theory]
+    [InlineData("\u3002\u3002", true, 0, 16D)]
+    [InlineData("\u6F22\u6F22", true, -8192, 14D)]
+    [InlineData("AA", true, -8192, 17D)]
+    [InlineData("\u6F22\u6F22", false, -8192, 16D)]
+    [InlineData("AA", false, -8192, 16D)]
+    public void BalancedMarksAndTheCharacterGridSpaceTheText(string text, bool balanced, int grid, double advance) {
+        double[] starts = Letters(text, true, null, condensed: true, balanced, grid: grid).Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(advance, starts[1] - starts[0], 1);
+    }
+
     // Windows thickens a font without a bold face and widens each letter by a unit of the em square, here 1/256 of 20 points.
     [Theory]
     [InlineData(256, 20D * 257D / 256D)]

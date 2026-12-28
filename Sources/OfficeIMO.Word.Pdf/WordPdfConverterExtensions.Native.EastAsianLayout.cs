@@ -76,7 +76,7 @@ namespace OfficeIMO.Word.Pdf {
         private static List<PdfCore.PdfTextRun> SpaceNativeEastAsianText(WordParagraph paragraph, List<PdfCore.PdfTextRun> runs,
             NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap, NativeTableStyleDefaults? table) {
             runs = WidenNativeBalancedSpaces(runs, nativeDefaults);
-            if (!runs.Any(run => run.InlineElement == null && ContainsNativeIdeograph(run.Text)) ||
+            if (!runs.Any(run => run.InlineElement == null && ContainsNativeDoubleByteText(run.Text)) ||
                 !UsesNativeEastAsianLayout(paragraph._document)) return runs;
             if (BalancesNativeCharacterWidths(paragraph._document))
                 runs = DoubleNativeEastAsianCharacterSpacing(runs);
@@ -137,27 +137,31 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         /// <summary>
-        /// Balancing single and double byte characters counts an East Asian character as two, so it takes the run's
+        /// Balancing single and double byte characters counts an East Asian character or full-width mark as two, so it takes the run's
         /// character spacing twice.
         /// </summary>
         private static List<PdfCore.PdfTextRun> DoubleNativeEastAsianCharacterSpacing(List<PdfCore.PdfTextRun> runs) {
-            if (!runs.Any(run => run.InlineElement == null && run.CharacterSpacing.ToPoints() != 0D && ContainsNativeIdeograph(run.Text))) return runs;
+            if (!runs.Any(run => run.InlineElement == null && run.CharacterSpacing.ToPoints() != 0D && run.Text.Any(IsNativeDoubleByte))) return runs;
             var result = new List<PdfCore.PdfTextRun>(runs.Count);
             foreach (PdfCore.PdfTextRun run in runs) {
-                if (run.InlineElement != null || run.CharacterSpacing.ToPoints() == 0D || !ContainsNativeIdeograph(run.Text)) {
+                if (run.InlineElement != null || run.CharacterSpacing.ToPoints() == 0D || !run.Text.Any(IsNativeDoubleByte)) {
                     result.Add(run);
                     continue;
                 }
                 for (int start = 0, end; start < run.Text.Length; start = end) {
-                    bool wide = IsNativeIdeographOrKana(NativeCodePoint(run.Text, start));
+                    bool wide = IsNativeDoubleByte(run.Text[start]);
                     for (end = start + NativeCharacterLength(run.Text, start);
-                         end < run.Text.Length && IsNativeIdeographOrKana(NativeCodePoint(run.Text, end)) == wide;) end += NativeCharacterLength(run.Text, end);
+                         end < run.Text.Length && IsNativeDoubleByte(run.Text[end]) == wide;) end += NativeCharacterLength(run.Text, end);
                     PdfCore.PdfTextRun part = run.WithText(run.Text.Substring(start, end - start));
                     result.Add(wide ? part.WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() * 2D)) : part);
                 }
             }
             return result;
         }
+
+        // Ideographs, kana and full-width forms with their marks; dashes, ellipses, quotation marks and half-width kana count once.
+        private static bool IsNativeDoubleByte(char value) => char.IsSurrogate(value) ? value is >= '\uD840' and <= '\uD8BF' or >= '\uDC00'
+            : IsNativeIdeographOrKana(value) || value is >= '\u3000' and <= '\u303F' or '\u30FB' or >= '\uFF01' and <= '\uFF60';
 
         private static bool BalancesNativeCharacterWidths(WordDocument document) =>
             ReadNativeOnOff(document.SettingsNode().WChild("compat").WChild("balanceSingleByteDoubleByteWidth")) == true;
@@ -211,10 +215,10 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
-        private static bool ContainsNativeIdeograph(string? text) {
+        private static bool ContainsNativeDoubleByteText(string? text) {
             if (text == null) return false;
             for (int index = 0; index < text.Length; index += NativeCharacterLength(text, index))
-                if (IsNativeIdeographOrKana(NativeCodePoint(text, index))) return true;
+                if (text[index] >= '\u2E80' && IsNativeDoubleByte(text[index])) return true;
             return false;
         }
 

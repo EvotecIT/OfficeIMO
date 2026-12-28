@@ -1479,6 +1479,8 @@ namespace OfficeIMO.Word.Pdf {
                 builder.AddRuns(new[] { checkBox });
             else AddNativeCasedText(builder, text, style, tabStops, ref tabIndex, run.IsHyperlink ? run.Hyperlink : null, nativeDefaults.BookmarkTargets);
             MarkNativeClearingBreaks(builder.Runs, firstRun, run);
+            if (ResolveNativeRunOnOffValue(run, GetNativeRunProperties(run), "snapToGrid") != false)
+                builder.ReplaceRunsFrom(firstRun, added => ApplyNativeCharacterGrid(paragraphStyleFallback, added, nativeDefaults));
             if (CurrentNativeReviewMarkup != null) builder.ReplaceRunsFrom(firstRun, added =>
                 KeepNativeBalloonAnchorAtItsWord(added.Select(item => ApplyNativeReviewMarkup(item, run)).ToList()));
 
