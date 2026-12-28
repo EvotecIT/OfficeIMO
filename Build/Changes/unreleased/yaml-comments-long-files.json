@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Yaml",
+    "OfficeIMO.Data.Conversions"
+  ],
+  "description": "YAML longer than about 8,000 characters that is read from a stream or a `TextReader` with `IncludeComments` keeps the text of the values after a comment. Reading such a file, for example when converting YAML to JSON or XML, could stop with an `ArgumentOutOfRangeException`.",
+  "pr": 0
+}
