@@ -1316,11 +1316,11 @@ document["Data"].Cell(2, 2).Value("Updated");
 document.Save(new ExcelSaveOptions { MaxTemporaryPackageBytes = packageBudget });
 ```
 
-`OpenFileBacked` stages the editable Open XML package in an owner-only temporary
+The `FileBacked` option stages the editable Open XML package in an owner-only temporary
 file, copies with fixed memory and deterministic cancellation, and honors load
 and Open XML part limits. The normal `Load`, direct writer, streaming reader,
-and unchanged-package fast paths are unchanged. XLS and XLSB projection continue
-to use `Load`.
+and unchanged-package fast paths are unchanged. Load XLS and XLSB files without
+`FileBacked`.
 
 ### Validation lists and typed reads
 
