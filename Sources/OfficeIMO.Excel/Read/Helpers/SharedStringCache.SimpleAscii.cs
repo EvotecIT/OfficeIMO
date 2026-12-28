@@ -48,8 +48,29 @@ namespace OfficeIMO.Excel {
             RunMarkup runMarkup = default;
             try {
                 long totalCharacters = 0;
-                while (!ConsumeQualified(bytes, length, ref position, "</", prefixStart, prefixLength, "sst>")) {
+                // Most items hold one plain text, whose markup around the text is the same in every item.
+                ReadOnlySpan<byte> prefix = bytes.AsSpan(prefixStart, prefixLength);
+                Span<byte> itemStart = stackalloc byte[Math.Min(prefixLength, MaximumPlainItemPrefix) * 2 + 7];
+                Span<byte> itemEnd = stackalloc byte[Math.Min(prefixLength, MaximumPlainItemPrefix) * 2 + 9];
+                bool matchPlainItems = prefixLength <= MaximumPlainItemPrefix;
+                if (matchPlainItems) {
+                    WriteQualifiedTags(itemStart, "<"u8, prefix, "si>"u8, "t>"u8);
+                    WriteQualifiedTags(itemEnd, "</"u8, prefix, "t>"u8, "si>"u8);
+                }
+                while (true) {
                     _cancellationToken.ThrowIfCancellationRequested();
+                    if (matchPlainItems && bytes.AsSpan(position, length - position).StartsWith(itemStart)) {
+                        EnsureCanAddSharedString(parsed.Count);
+                        position += itemStart.Length;
+                        if (!TryScanItemTextContent(bytes, length, ref position, preservesWhitespace: false,
+                                out int plainStart, out int plainLength)
+                            || !bytes.AsSpan(position, length - position).StartsWith(itemEnd)) return false;
+                        position += itemEnd.Length;
+                        ValidateSharedStringLength(plainLength, ref totalCharacters);
+                        parsed.Add(new AsciiTextEntry(plainStart, plainLength));
+                        continue;
+                    }
+                    if (ConsumeQualified(bytes, length, ref position, "</", prefixStart, prefixLength, "sst>")) break;
                     if (!ConsumeQualified(bytes, length, ref position, "<", prefixStart, prefixLength, "si>")) return false;
                     EnsureCanAddSharedString(parsed.Count);
                     AsciiTextEntry entry;
@@ -85,6 +106,25 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        // Longer prefixes are read item by item without the combined markup.
+        private const int MaximumPlainItemPrefix = 16;
+
+        private static void WriteQualifiedTags(Span<byte> target, ReadOnlySpan<byte> lead, ReadOnlySpan<byte> prefix,
+            ReadOnlySpan<byte> first, ReadOnlySpan<byte> second) {
+            int length = 0;
+            Append(target, ref length, lead);
+            Append(target, ref length, prefix);
+            Append(target, ref length, first);
+            Append(target, ref length, lead);
+            Append(target, ref length, prefix);
+            Append(target, ref length, second);
+
+            static void Append(Span<byte> target, ref int length, ReadOnlySpan<byte> value) {
+                value.CopyTo(target.Slice(length));
+                length += value.Length;
+            }
+        }
+
         /// <summary>
         /// Reads the rest of a <c>t</c> element whose start tag name has been consumed: the plain or
         /// whitespace-preserving start tag, ordinary ASCII text and the end tag.
@@ -98,6 +138,14 @@ namespace OfficeIMO.Excel {
                 preservesWhitespace = true;
             }
 
+            return TryScanItemTextContent(bytes, length, ref position, preservesWhitespace, out textStart, out textLength)
+                && ConsumeQualified(bytes, length, ref position, "</", prefixStart, prefixLength, "t>");
+        }
+
+        /// <summary>Reads ordinary ASCII text up to the next tag.</summary>
+        private bool TryScanItemTextContent(byte[] bytes, int length, ref int position, bool preservesWhitespace,
+            out int textStart, out int textLength) {
+            textLength = 0;
             textStart = position;
 #if NET8_0_OR_GREATER
             if (!TryScanSimpleAsciiText(bytes, length, ref position, preservesWhitespace, out bool onlyWhitespace)) {
@@ -133,7 +181,7 @@ namespace OfficeIMO.Excel {
 #endif
                 if (onlyWhitespace) return false;
             }
-            return ConsumeQualified(bytes, length, ref position, "</", prefixStart, prefixLength, "t>");
+            return true;
         }
 
         /// <summary>
@@ -265,7 +313,8 @@ namespace OfficeIMO.Excel {
             ref int position,
             bool preservesWhitespace,
             out bool onlyWhitespace) {
-            onlyWhitespace = true;
+            // Text that does not begin with a space needs no further look for one.
+            onlyWhitespace = position >= length || bytes[position] is (byte)' ' or (byte)'<';
             int chunkEnd = position + Math.Min(SimpleAsciiScanChunkBytes, length - position);
             while (position < length) {
                 if (position == chunkEnd) {

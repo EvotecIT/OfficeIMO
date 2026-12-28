@@ -1,15 +1,15 @@
 namespace OfficeIMO.Drawing;
 
 internal sealed partial class OfficeOpenTypeSubstitution {
-    private object? ClassifyLigatureInputs(List<GlyphToken> glyphs, int first, int count,
+    private object? ClassifyLigatureInputs(List<GlyphToken> glyphs, int[] components,
         List<int> componentStarts, ref int operations) {
         OfficeOpenTypeGlyphFilter? filter = OfficeOpenTypeGlyphFilter.TryCreate(_reader.Data);
         if (filter == null) throw new InvalidDataException("A GSUB ligature has no usable glyph classification.");
         var inputs = new List<LigatureAssociationInput>();
         int inspections = operations;
         Action charge = () => ChargeOperations(ref inspections, 1);
-        for (int component = 0; component < count; component++) {
-            GlyphToken token = glyphs[first + component];
+        foreach (int component in components) {
+            GlyphToken token = glyphs[component];
             if (filter.GetGlyphClass(token.GlyphId, token.Scalar, token.LigatureComponentTextIndexes?.Count > 1, charge) == 3) continue;
             int offset = componentStarts.Count;
             if (token.LigatureComponentTextIndexes?.Count > 0) componentStarts.AddRange(token.LigatureComponentTextIndexes);
@@ -18,7 +18,30 @@ internal sealed partial class OfficeOpenTypeSubstitution {
                 offset, componentStarts.Count - offset));
         }
         operations = inspections;
-        return inputs.Count > 1 ? new LigatureAssociation(glyphs[first].LookupIdentity, inputs.ToArray()) : glyphs[first].LigatureIdentity;
+        return inputs.Count > 1 ? new LigatureAssociation(glyphs[components[0]].LookupIdentity, inputs.ToArray()) : glyphs[components[0]].LigatureIdentity;
+    }
+
+    // Marks between the components, and those that belong to a consumed final ligature, stay with the new ligature.
+    private static void AssociateSkippedMarks(List<GlyphToken> glyphs, int[] components, GlyphSkipping skipping, ref int operations) {
+        GlyphToken ligature = glyphs[components[0]];
+        if (ligature.LigatureIdentity is not LigatureAssociation association) return;
+        int last = components[components.Length - 1];
+        object? previous = glyphs[last].LigatureIdentity;
+        int nextComponent = 1;
+        for (int index = components[0] + 1; index < glyphs.Count; index++) {
+            if (index > last && previous == null) break;
+            ChargeOperations(ref operations, 1);
+            if (nextComponent < components.Length && components[nextComponent] == index) { nextComponent++; continue; }
+            GlyphToken mark = glyphs[index];
+            if (!skipping.IsMark(mark, ref operations)) {
+                if (index > last) break;
+                continue;
+            }
+            // Keep unrelated trailing marks and their source ownership intact.
+            if (index > last && !ReferenceEquals(mark.LigatureIdentity, previous) ||
+                !association.TryAssociate(mark, ref operations, out int component)) continue;
+            glyphs[index] = mark.WithLigatureAttachment(ligature, component);
+        }
     }
 
     // An unfiltered lookup may consume a ligature whose associated marks

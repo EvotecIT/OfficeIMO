@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Text read from a PDF keeps Arabic words whole in fonts whose joined letters step above the line, as Ruqaa styles do. The raised letters came out on lines of their own, and some lam-alef pairs were reversed.",
+  "pr": 5052
+}

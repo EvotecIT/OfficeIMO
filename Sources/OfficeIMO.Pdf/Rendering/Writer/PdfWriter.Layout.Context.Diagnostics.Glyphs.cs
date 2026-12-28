@@ -73,7 +73,7 @@ internal static partial class PdfWriter {
             if (!(scale > 0D) || double.IsInfinity(scale)) return false;
             var advances = new RichGlyphAdvanceReader(segment, text, command, currentOpts);
             var glyphs = command.VisualGlyphs;
-            string hex = command.GlyphHex;
+            string hex = glyphs == null ? command.GlyphHex : string.Empty;
             int count = glyphs?.Count ?? hex.Length / 4;
             bool stylesResolved = false, syntheticBold = false;
             double widen = 0D, cursor = 0D;

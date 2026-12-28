@@ -1,0 +1,29 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "notebookedit",
+  "title": "Jupyter notebook single-cell edit and save",
+  "page": {
+    "title": "Change one cell of a Jupyter notebook",
+    "task": "edit",
+    "work": "Opens a Jupyter notebook, replaces the source of one cell and saves the notebook with everything else unchanged.",
+    "note": "Verso is not included, because it saves notebooks without their cell ids and cell metadata.",
+    "values": {
+      "Scale": { "Small": "20 cells", "Large": "500 cells" }
+    },
+    "why": "waiting"
+  },
+  "libraries": ["OfficeIMO", "Microsoft.DotNet.Interactive.Documents"],
+  "project": "Sources/OfficeIMO.Jupyter.Benchmarks.Comparisons/OfficeIMO.Jupyter.Benchmarks.Comparisons.csproj",
+  "filter": "*NotebookEditBenchmarks*",
+  "suite": "OfficeIMO.Jupyter.EditAndSave",
+  "methods": {
+    "Microsoft": { "library": "Microsoft.DotNet.Interactive.Documents", "case": "Default" }
+  },
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "Microsoft"],
+      "parameters": { "Scale": ["Small", "Large"] }
+    }
+  ],
+  "remarks": "The saved files are compared as JSON with the input. Text may be one string or an array of lines."
+}

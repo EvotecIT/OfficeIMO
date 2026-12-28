@@ -40,6 +40,14 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
         }
     }
 
+    private bool NeedsPositioningPass(int lookupIndex) {
+        if (lookupIndex >= Count(_lookupList, 2)) throw new InvalidDataException("GPOS lookup index is invalid.");
+        int lookup = Relative(_lookupList, U16(_lookupList + 2 + lookupIndex * 2), 6);
+        int type = U16(lookup);
+        if (type == 9 && U16(lookup + 4) > 0) type = U16(Relative(lookup, U16(lookup + 6), 8) + 2);
+        return type is not (4 or 5 or 6);
+    }
+
     internal bool TryApplyAt(IReadOnlyList<OfficeOpenTypeSubstitution.GlyphToken> tokens, OfficeOpenTypeMarkAttachment[] result,
         int index, int type, int subtable, ushort flags, int markSet, int lookupIndex) {
         Ensure(subtable, 12);

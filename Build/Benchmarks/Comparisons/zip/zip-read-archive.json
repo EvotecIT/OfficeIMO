@@ -1,0 +1,42 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "archiveread",
+  "title": "Archive extraction to memory",
+  "page": {
+    "title": "Read every file of an archive",
+    "task": "read",
+    "work": "Opens an archive in memory and reads every file in it, with its checksum verified.",
+    "values": {
+      "Format": { "Zip": "ZIP", "TarGzip": "tar.gz", "TarZstandard": "tar.zst", "SevenZip": "7z" },
+      "Files": { "Documents": "96 office documents, 6 MB", "SourceCode": "1,500 source files" }
+    },
+    "note": "System.IO.Compression and ZstdSharp read tar files together with System.Formats.Tar. OfficeIMO also checks every path and size against its safety limits. SharpCompress is not included for tar.zst, because it does not verify that checksum.",
+    "why": "waiting"
+  },
+  "libraries": ["OfficeIMO", "System.IO.Compression", "SharpCompress", "SharpZipLib", "ZstdSharp", "OneArchive", "Meziantou.Framework.Compression"],
+  "project": "Sources/OfficeIMO.Archives.Benchmarks/OfficeIMO.Archives.Benchmarks.csproj",
+  "filter": "*ArchiveReadBenchmarks*",
+  "suite": "OfficeIMO.Archives.Read",
+  "methods": {
+    "SystemIOCompression": { "library": "System.IO.Compression", "case": "Default" },
+    "Meziantou": { "library": "Meziantou.Framework.Compression", "case": "Default" }
+  },
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "SystemIOCompression", "SharpCompress", "SharpZipLib", "OneArchive", "Meziantou"],
+      "parameters": { "Format": ["Zip"], "Files": ["Documents", "SourceCode"] }
+    },
+    {
+      "methods": ["OfficeIMO", "SystemIOCompression", "SharpCompress", "SharpZipLib", "OneArchive", "Meziantou"],
+      "parameters": { "Format": ["TarGzip"], "Files": ["Documents", "SourceCode"] }
+    },
+    {
+      "methods": ["OfficeIMO", "ZstdSharp", "OneArchive", "Meziantou"],
+      "parameters": { "Format": ["TarZstandard"], "Files": ["Documents", "SourceCode"] }
+    },
+    {
+      "methods": ["OfficeIMO", "SharpCompress", "OneArchive", "Meziantou"],
+      "parameters": { "Format": ["SevenZip"], "Files": ["Documents", "SourceCode"] }
+    }
+  ]
+}

@@ -184,7 +184,7 @@ namespace OfficeIMO.Excel.Pdf {
                             preserveWorksheetNoWrap: true,
                             dateSystem: dateSystem,
                             culture: options.Culture,
-                            textOverrides: textPlan?.TextOverrides, formattedTexts: textPlan?.FormattedTexts, richText: data.RichText),
+                            textOverrides: textPlan?.TextOverrides, formattedTexts: textPlan?.FormattedTexts, richText: data.RichText, repeatedCells: plan.RepeatedCells),
                         OfficeLength.Points(tableX),
                         OfficeLength.Points(tableY),
                         OfficeLength.Points(tableWidth * scale),

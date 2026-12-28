@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "ZstdSharp",
+  "packages": [{ "id": "ZstdSharp.Port", "version": "0.9.1" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://licenses.nuget.org/MIT"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT.",
+  "about": "C# port of the Zstandard library",
+  "link": "https://github.com/oleg-st/ZstdSharp"
+}

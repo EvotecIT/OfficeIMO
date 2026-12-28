@@ -379,7 +379,7 @@ namespace OfficeIMO.Excel {
                 private readonly int _firstChunkStart;
                 private readonly int _reservedHelpers;
                 private readonly ParallelRowChunk[] _chunks;
-                private readonly Task[] _helpers;
+                private readonly ExcelBackgroundWork<bool>[] _helpers;
                 private readonly CancellationTokenSource _stop;
                 private int _nextClaim;
                 private int _nextChunk;
@@ -408,10 +408,10 @@ namespace OfficeIMO.Excel {
                     _chunks[0].State = ParallelRowChunk.OwnedBySequentialIndexer;
                     _nextChunk = 1;
                     _stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                    _helpers = new Task[helpers];
+                    _helpers = new ExcelBackgroundWork<bool>[helpers];
                     for (int i = 0; i < helpers; i++) {
                         ExcelUtf8RangeRowSource shadow = owner.CreateParallelIndexShadow();
-                        _helpers[i] = Task.Run(() => RunHelper(shadow), CancellationToken.None);
+                        _helpers[i] = new ExcelBackgroundWork<bool>(() => RunHelper(shadow));
                     }
                 }
 
@@ -460,9 +460,10 @@ namespace OfficeIMO.Excel {
                     return found;
                 }
 
-                private void RunHelper(ExcelUtf8RangeRowSource shadow) {
+                private bool RunHelper(ExcelUtf8RangeRowSource shadow) {
                     try {
                         RunHelperChunks(shadow);
+                        return true;
                     } finally {
                         shadow.ReturnImplicitCellTagCache();
                     }
@@ -489,9 +490,7 @@ namespace OfficeIMO.Excel {
                 public void Dispose() {
                     _stopRequested = true;
                     _stop.Cancel();
-                    foreach (Task helper in _helpers) {
-                        try { helper.GetAwaiter().GetResult(); } catch (Exception) { }
-                    }
+                    foreach (ExcelBackgroundWork<bool> helper in _helpers) helper.Join();
                     foreach (ParallelRowChunk chunk in _chunks) chunk.ReturnStorage();
                     _stop.Dispose();
                     ExcelParallelReadBudget.Release(_reservedHelpers);

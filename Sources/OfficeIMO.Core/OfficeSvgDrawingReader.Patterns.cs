@@ -214,10 +214,11 @@ public static partial class OfficeSvgDrawingReader {
                             : OfficePathCommand.LineTo(shape.Points[index]));
                     }
                     polygon.Add(OfficePathCommand.Close());
-                    clipPath = OfficeClipPath.Path(polygon, shape.FillRule);
+                    clipPath = OfficeClipPath.Path(shape.Width, shape.Height, polygon, shape.FillRule);
                     return true;
                 case OfficeShapeKind.Path:
-                    clipPath = OfficeClipPath.Path(shape.PathCommands, shape.FillRule);
+                    // The outline can start away from the corner of the shape, so it keeps its place in the frame.
+                    clipPath = OfficeClipPath.Path(shape.Width, shape.Height, shape.PathCommands, shape.FillRule);
                     return true;
                 default:
                     return false;

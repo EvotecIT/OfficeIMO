@@ -140,6 +140,9 @@ namespace OfficeIMO.Excel {
                         StringComparison.OrdinalIgnoreCase);
             }
 
+            // The table does not change once it is loaded.
+            private int _sharedStringCount = -1;
+
             private int ValidateIndexedCell(
                 int rowIndex,
                 int columnIndex,
@@ -164,7 +167,8 @@ namespace OfficeIMO.Excel {
                 // A shared-string cell without a value element holds no value.
                 if (kind == Utf8CellKind.SharedString && valueLength >= 0) {
                     ReadOnlySpan<byte> value = _buffer!.AsSpan(valueStart, valueLength);
-                    int sharedStringCount = _owner._sst.Count;
+                    int sharedStringCount = _sharedStringCount;
+                    if (sharedStringCount < 0) _sharedStringCount = sharedStringCount = _owner._sst.Count;
                     bool parsed = TryParseInt32(value, out int index);
                     if (!parsed) {
                         parsed = TryParseSharedStringIndex(

@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Pdf"
+  ],
+  "description": "Text right after an equation in a table cell is no longer missing from Word to PDF output."
+}

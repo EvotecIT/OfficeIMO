@@ -145,18 +145,6 @@ internal static partial class PdfWriter {
         private double FirstTextBaselineFromTop(PdfStandardFont font, double fontSize, double topY) =>
             topY - GetAscenderForOptions(font, fontSize, currentOpts);
 
-        /// <summary>The fonts a list of runs paints with under one set of page options.</summary>
-        private sealed class RichFontUse {
-            internal RichFontUse(PdfCreateOptions options) => Options = options;
-
-            internal PdfCreateOptions Options { get; }
-            // A paragraph uses a few fonts at most, so a short list is searched instead of hashed.
-            internal List<(PdfStandardFont Font, PdfNamedFontFace? Named)> Fonts { get; } = new(1);
-            internal bool HasBold { get; set; }
-            internal bool HasItalic { get; set; }
-            internal bool HasBoldItalic { get; set; }
-        }
-
         private void MarkRichFonts(System.Collections.Generic.IEnumerable<PdfTextRun> runs, bool forceBold = false) {
             RichFontUse? use = null;
             MarkRichFonts(runs, ref use, forceBold);

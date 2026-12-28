@@ -310,9 +310,8 @@ namespace OfficeIMO.Excel.Xlsb.Read {
         private DbDataReader OpenSinglePassTable(XlsbSinglePassGate gate, XlsbPooledPartStream part,
             WorksheetInflationProgress progress, Task producer, Func<Exception?> producerFault, bool hasHeaderRow,
             ExcelReaderOptions readOptions, CancellationToken cancellationToken) {
-            Task validation = Task.Run(() => XlsbTabularDataReader.DiscoverWorksheetForSinglePass(part, _limits,
-                _recordBudget, _cellBudget, _dateStyles, _sharedStrings.Count, readOptions, progress, gate),
-                CancellationToken.None);
+            Task validation = ExcelBackgroundWork.StartRequired(() => XlsbTabularDataReader.DiscoverWorksheetForSinglePass(part, _limits,
+                _recordBudget, _cellBudget, _dateStyles, _sharedStrings.Count, readOptions, progress, gate));
             gate.Attach(producer, producerFault, validation);
             XlsbWorksheetDiscovery? discovery = null;
             XlsbSinglePassGate? streaming = gate;

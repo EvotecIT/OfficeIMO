@@ -103,15 +103,34 @@ internal sealed partial class OfficeOpenTypeSubstitution {
         return true;
     }
 
-    // Lookups that skip marks are applied unfiltered, which is exact only while the
-    // segment holds no mark. A segment that has or gains one declines the run.
+    // Flags that only skip marks change nothing while the segment holds no mark, so those lookups
+    // are applied unfiltered and a segment that has or gains a mark declines the run.
     private bool ApplyLatinDefaultLookups(List<GlyphToken> segment, LatinDefaultLookupCache selected,
         CancellationToken cancellationToken, ref int operations) {
-        foreach (var lookup in selected.Lookups!) {
+        // Without glyph classes in the font, a later lookup tells a ligature from a base by its recorded components.
+        bool recordsComponents = Array.Exists(selected.Lookups!, static lookup => lookup.Filtered) && _glyphFilter.Value is { HasGlyphClasses: false };
+        foreach (LatinDefaultLookup lookup in selected.Lookups!) {
             if (selected.FiltersMarks && ContainsMarkGlyph(segment, cancellationToken)) return false;
-            ApplyLookup(segment, lookup.Key, lookup.Value, cancellationToken, ref operations);
+            if (!lookup.Filtered && !recordsComponents) {
+                ApplyLookup(segment, lookup.Index, lookup.Value, cancellationToken, ref operations);
+                continue;
+            }
+            if (_glyphFilter.Value is not { } filter) return false;
+            NumberGlyphs(segment, ref operations);
+            ApplyLookup(segment, lookup.Index, lookup.Value, cancellationToken, ref operations, CreateGlyphSkipping(lookup.Index, filter));
+            if (LeavesGlyphInsideLigature(segment, ref operations)) return false;
         }
         return !selected.FiltersMarks || !ContainsMarkGlyph(segment, cancellationToken);
+    }
+
+    // A ligature across a glyph that stays between its letters has no text of its own to report.
+    private static bool LeavesGlyphInsideLigature(List<GlyphToken> glyphs, ref int operations) {
+        ChargeOperations(ref operations, glyphs.Count);
+        for (int index = 0; index + 1 < glyphs.Count; index++) {
+            if (glyphs[index].LigatureComponentTextIndexes is { Count: > 1 } components && !glyphs[index + 1].IsUnicodeContinuation
+                && glyphs[index + 1].TextIndex < components[components.Count - 1]) return true;
+        }
+        return false;
     }
 
     private bool ContainsMarkGlyph(List<GlyphToken> glyphs, CancellationToken cancellationToken) {
@@ -158,8 +177,8 @@ internal sealed partial class OfficeOpenTypeSubstitution {
     private LatinDefaultLookupCache BuildLatinDefaultLookups(OfficeTextFeatureSettings settings, CancellationToken cancellationToken) {
         int[]? features = GetLatinDefaultFeatureIndexes(out int requiredFeature);
         if (features == null) return new LatinDefaultLookupCache(settings, null, false);
-        var lookups = new SortedDictionary<int, int>();
-        var markFilters = new MarkFilterUse();
+        var lookups = new SortedDictionary<int, LatinDefaultLookup>();
+        bool filtersMarks = false;
         int inspections = 0;
         foreach (int index in features) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -173,15 +192,14 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             for (int lookup = 0; lookup < count; lookup++) {
                 if ((lookup & 63) == 0) cancellationToken.ThrowIfCancellationRequested();
                 int lookupIndex = _reader.ReadUInt16(feature + 4 + lookup * 2);
-                if (!CanApplyLookup(lookupIndex, 0, ref inspections, cancellationToken, markFilters: markFilters))
+                var filters = new LookupFilterUse();
+                if (!CanApplyLookup(lookupIndex, 0, ref inspections, cancellationToken, filters: filters))
                     return new LatinDefaultLookupCache(settings, null, false);
-                lookups[lookupIndex] = setting;
+                filtersMarks |= filters.SkipsMarks;
+                lookups[lookupIndex] = new LatinDefaultLookup(lookupIndex, setting, filters.SkipsBasesOrLigatures);
             }
         }
-        var result = new KeyValuePair<int, int>[lookups.Count];
-        int destination = 0;
-        foreach (var lookup in lookups) result[destination++] = lookup;
-        return new LatinDefaultLookupCache(settings, result, markFilters.Used);
+        return new LatinDefaultLookupCache(settings, lookups.Values.ToArray(), filtersMarks);
     }
 
     /// <summary>
@@ -228,7 +246,7 @@ internal sealed partial class OfficeOpenTypeSubstitution {
                 Ensure(feature + 4, checked(count * 2));
                 for (int lookup = 0; lookup < count; lookup++) {
                     int lookupIndex = _reader.ReadUInt16(feature + 4 + lookup * 2);
-                    if (CanApplyLookup(lookupIndex, 0, ref inspections, cancellationToken)) {
+                    if (CanApplyLookup(lookupIndex, 0, ref inspections, cancellationToken, filters: new LookupFilterUse())) {
                         if (!applied) applied = LookupMayStartAt(lookupIndex, glyphIds, ref operations, cancellationToken);
                         continue;
                     }
