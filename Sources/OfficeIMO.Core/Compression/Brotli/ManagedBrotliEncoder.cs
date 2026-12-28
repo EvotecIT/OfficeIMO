@@ -11,8 +11,9 @@ internal enum ManagedBrotliLevel {
     Smallest
 }
 
-/// <summary>Encodes independently matched meta-blocks with block-local literal, command and distance codes.</summary>
+/// <summary>Encodes independently matched blocks as meta-blocks that each have their own literal, command and distance codes.</summary>
 internal sealed class ManagedBrotliEncoder {
+    private const int PartSize = 128 * 1024;
     private readonly int _windowLimit, _searchDepth;
     private readonly bool _lazy;
     private readonly int[]? _heads, _previous;
@@ -40,37 +41,55 @@ internal sealed class ManagedBrotliEncoder {
     internal int BlockSize { get; }
 
     internal void WriteBlock(ManagedBrotliBitWriter destination, byte[] bytes, int length, CancellationToken token) {
-        int lengthBits = length <= 65536 ? 16 : length <= 1048576 ? 20 : 24;
-        if (_searchDepth != 0) {
-            using var compressed = new MemoryStream();
-            var candidate = new ManagedBrotliBitWriter(compressed);
-            WriteBlockHeader(candidate, length, lengthBits, raw: false);
-            Encode(candidate, bytes, length, token);
-            int padding = (8 - ((int)destination.BitLength + 4 + lengthBits)) & 7;
-            long rawBits = 4L + lengthBits + padding + (long)length * 8;
-            if (candidate.BitLength < rawBits) {
-                long lengthInBits = candidate.BitLength;
-                candidate.Align();
-                candidate.Drain();
-                destination.Append(compressed.GetBuffer(), lengthInBits);
-                return;
-            }
+        if (_searchDepth == 0) {
+            WriteRaw(destination, bytes, 0, length);
+            return;
         }
-
-        WriteBlockHeader(destination, length, lengthBits, raw: true);
-        destination.Align();
-        destination.WriteAligned(bytes, length);
+        List<Command> commands = FindMatches(bytes, length, token);
+        // Matches reach back over the whole block, while its parts get codes of their own, which fit changing content better.
+        for (int first = 0, start = 0; first < commands.Count;) {
+            int next = first, end = start;
+            do end += commands[next++].Length;
+            while (next < commands.Count && end - start + commands[next].Length <= PartSize);
+            WritePart(destination, bytes, start, end - start, commands.GetRange(first, next - first));
+            first = next;
+            start = end;
+        }
     }
 
-    private static void WriteBlockHeader(ManagedBrotliBitWriter writer, int length, int lengthBits, bool raw) {
+    private static void WritePart(ManagedBrotliBitWriter destination, byte[] bytes, int start, int length, List<Command> commands) {
+        using var compressed = new MemoryStream();
+        var candidate = new ManagedBrotliBitWriter(compressed);
+        int lengthBits = WriteBlockHeader(candidate, length, raw: false);
+        Encode(candidate, bytes, commands);
+        int padding = (8 - ((int)destination.BitLength + 4 + lengthBits)) & 7;
+        long rawBits = 4L + lengthBits + padding + (long)length * 8;
+        if (candidate.BitLength >= rawBits) {
+            WriteRaw(destination, bytes, start, length);
+            return;
+        }
+        long lengthInBits = candidate.BitLength;
+        candidate.Align();
+        candidate.Drain();
+        destination.Append(compressed.GetBuffer(), lengthInBits);
+    }
+
+    private static void WriteRaw(ManagedBrotliBitWriter destination, byte[] bytes, int start, int length) {
+        WriteBlockHeader(destination, length, raw: true);
+        destination.Align();
+        destination.WriteAligned(bytes, start, length);
+    }
+
+    private static int WriteBlockHeader(ManagedBrotliBitWriter writer, int length, bool raw) {
+        int lengthBits = length <= 65536 ? 16 : length <= 1048576 ? 20 : 24;
         writer.Write(0, 1); // Non-final block. The stream ends with ISLASTEMPTY.
         writer.Write((lengthBits - 16) >> 2, 2);
         writer.Write(length - 1, lengthBits);
         writer.Write(raw ? 1 : 0, 1);
+        return lengthBits;
     }
 
-    private void Encode(ManagedBrotliBitWriter writer, byte[] bytes, int length, CancellationToken token) {
-        var commands = FindMatches(bytes, length, token);
+    private static void Encode(ManagedBrotliBitWriter writer, byte[] bytes, List<Command> commands) {
         var literalCounts = new int[256];
         var commandCounts = new int[704];
         var distanceCounts = new int[64];
@@ -112,13 +131,12 @@ internal sealed class ManagedBrotliEncoder {
                 untilCancellation = position + 4096;
             }
             int previous = AddPosition(bytes, position);
-            int match = FindMatch(bytes, length, position, previous, 3, out int distance);
+            int match = FindMatch(bytes, length, position, previous, 3, 0, out int distance);
             if (match < 4) { position++; continue; }
 
             if (_lazy && position < length - 4 && match < length - position - 1) {
                 int next = _heads[Hash(bytes, position + 1)];
-                int nextMatch = FindMatch(bytes, length, position + 1, next, match, out _);
-                if (nextMatch > match) { position++; continue; }
+                if (FindMatch(bytes, length, position + 1, next, match, Gain(match, distance) + 2, out _) > match) { position++; continue; }
             }
 
             commands.Add(new Command(anchor, position - anchor, match, distance));
@@ -130,7 +148,9 @@ internal sealed class ManagedBrotliEncoder {
         return commands;
     }
 
-    private int FindMatch(byte[] bytes, int length, int position, int candidate, int minimum, out int distance) {
+    /// <summary>Finds the match that saves the most bits, longer than <paramref name="minimum"/> and saving more than
+    /// <paramref name="gain"/>. Returns <paramref name="minimum"/> when there is none.</summary>
+    private int FindMatch(byte[] bytes, int length, int position, int candidate, int minimum, int gain, out int distance) {
         int best = minimum;
         int maximum = length - position;
         int limit = Math.Max(0, position - _windowLimit);
@@ -140,11 +160,25 @@ internal sealed class ManagedBrotliEncoder {
             int count = 1;
             while (count < maximum && bytes[candidate + count] == bytes[position + count]) count++;
             if (count <= best) continue;
+            int gained = Gain(count, position - candidate);
+            if (gained <= gain) continue;
+            gain = gained;
             best = count;
             distance = position - candidate;
             if (count == maximum) break;
         }
         return best;
+    }
+
+    /// <summary>Roughly the bits a match saves: what its bytes would cost as literals, less what its length and distance cost.</summary>
+    private static int Gain(int length, int distance) {
+#if NET8_0_OR_GREATER
+        int bits = System.Numerics.BitOperations.Log2((uint)distance);
+#else
+        int bits = 0;
+        while ((distance >>= 1) != 0) bits++;
+#endif
+        return 4 * length - bits - 3;
     }
 
     private int AddPosition(byte[] bytes, int position) {
@@ -183,6 +217,8 @@ internal sealed class ManagedBrotliEncoder {
         internal int Start { get; }
         internal int Literals { get; }
         internal int Copy { get; }
+        /// <summary>The bytes this command produces; the last one of a block can have no match.</summary>
+        internal int Length => Distance == 0 ? Literals : Literals + Copy;
         internal int Distance { get; }
         internal int InsertCode { get; }
         internal int CopyCode { get; }
