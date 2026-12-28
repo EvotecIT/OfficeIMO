@@ -473,6 +473,13 @@ internal static partial class PdfWriter {
             return spaces;
         }
 
+        // A tab before those spaces goes on the line and leaves none of them pending, so they are taken first.
+        List<RichSeg>? EndLineAtSpaces() {
+            List<RichSeg>? spaces = TakeEndingSpaces();
+            CommitPendingTab();
+            return spaces;
+        }
+
         // Ends a line before a word, whose spaces stay behind.
         void EndLineBeforeWord(List<RichSeg> line) {
             if (pendingLeadingAdvance > 0D) {
@@ -1250,7 +1257,13 @@ internal static partial class PdfWriter {
                 if ((currentLine.Count > 0 || whitespaceMode == PdfTextWhitespaceMode.Preserve && leadingAdvance > 0D)
                     && MinimumCandidateWidth(CreateRunKerningProbe(string.Empty, run, baseFont, fontSize, options), null,
                         lineWidth + leadingAdvance + inlineElement.Width.ToPoints() - ((inlineElement as PdfInlineImage)?.HangingSpace ?? 0D)) > CurrentMaxWidth() + 0.001D) {
-                    if (pendingLeadingAdvance > 0D) {
+                    bool endsAtSpace = pendingLeadingAdvance > 0D;
+                    if (!pendingLeadingIsTab) {
+                        List<RichSeg>? spaces = EndLineAtSpaces();
+                        currentLine = lines[lines.Count - 1];
+                        if (spaces != null && currentLine.Count > 0) currentLine[currentLine.Count - 1].EndingSpaces = spaces;
+                    }
+                    if (endsAtSpace) {
                         MarkRichLineTextSeparator(currentLine);
                     }
 
@@ -1367,10 +1380,9 @@ internal static partial class PdfWriter {
                 }
                 if (token.Length > 0) PrepareLineFrame(RunLineHeight(wordFontSize),
                     (rowComposition != null || continuation.Width > 0D) && minimumWordWidth <= maxWidthPts ? minimumWordWidth : 0D);
-                if (hadNewline && token.Length == 0) CommitPendingTab();
-                if (whitespaceMode == PdfTextWhitespaceMode.Preserve && hadNewline && token.Length == 0 && !pendingLeadingIsTab) {
-                    spacesBeforeBreak = TakeEndingSpaces();
-                    ResetPendingLeading();
+                if (hadNewline && token.Length == 0) {
+                    spacesBeforeBreak = EndLineAtSpaces();
+                    if (whitespaceMode == PdfTextWhitespaceMode.Preserve && !pendingLeadingIsTab) ResetPendingLeading();
                 }
                 RichTabFieldMeasurement? tabField = token.Length > 0 &&
                     (pendingLeadingIsTab && (AlignsCompleteTabField(pendingLeadingTabAlignment) || mayReselectNonLeftTabStop) ||
@@ -1887,8 +1899,7 @@ internal static partial class PdfWriter {
                 }
             }
         }
-        List<RichSeg>? paragraphEndSpaces = TakeEndingSpaces();
-        CommitPendingTab();
+        List<RichSeg>? paragraphEndSpaces = EndLineAtSpaces();
         RetainRunProvenance();
         if (invisibleFootnoteAnchors != null) {
             // Wrapping can discard a trailing space after it consumed the buffered
