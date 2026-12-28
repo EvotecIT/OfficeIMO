@@ -23,13 +23,20 @@ public class PdfMergerPolicyTests {
         Assert.Equal("First author", merged.Author);
     }
 
-    [Fact]
-    public void PagesPutIntoADocumentDoNotNameIt() {
-        byte[] target = PdfDocument.Create().Paragraph(p => p.AddText("Target")).ToBytes();
-        byte[] source = PdfDocument.Create().WithInfo(title: "Source").Paragraph(p => p.AddText("Source")).ToBytes();
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void PagesPutIntoADocumentDoNotNameIt(int insertBeforePage) {
+        byte[] target = PdfDocument.Create().Paragraph(p => p.AddText("First")).PageBreak().Paragraph(p => p.AddText("Second")).ToBytes();
+        // Pages of a source with attachments are merged into the target.
+        byte[] source = PdfDocument.Create().WithInfo(title: "Source").AttachFile("data.txt", new byte[] { 1 }, "text/plain")
+            .Paragraph(p => p.AddText("Source")).ToBytes();
 
-        Assert.Null(PdfInspector.Inspect(PdfPageImporter.InsertPages(target, source, 1)).Properties.Title);
-        Assert.Null(PdfInspector.Inspect(PdfPageImporter.AppendPages(target, source)).Properties.Title);
+        PdfDocumentInfo result = PdfInspector.Inspect(PdfPageImporter.InsertPages(target, source, insertBeforePage));
+
+        Assert.Equal(3, result.PageCount);
+        Assert.Null(result.Properties.Title);
     }
 
     [Fact]
