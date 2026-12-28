@@ -39,13 +39,15 @@ foreach (var fixture in manifest.RootElement.GetProperty("fixtures").EnumerateAr
     Require(inputHash == fixture.GetProperty("sha256").GetString(), "Fixture hash mismatch: " + name);
     int? codePage = fixture.GetProperty("legacyCodePage").ValueKind == JsonValueKind.Null ? null : fixture.GetProperty("legacyCodePage").GetInt32();
     if (codePage.HasValue) {
-        // Without a policy an unflagged non-ASCII name is refused, unless a matching Info-ZIP Unicode Path field names it.
-        try {
-            using var unpoliced = ArchiveReader.Open(path);
-            Require(unpoliced.Entries.Select(e => e.RawName).SequenceEqual(
-                fixture.GetProperty("entries").EnumerateArray().Select(e => e.GetProperty("name").GetString())),
-                "Unflagged non-ASCII name accepted without a policy or a matching Unicode Path");
-        } catch (NotSupportedException) { }
+        // Without a policy an unflagged name reads as UTF-8 when it is that. Any other still lists, but is not extracted.
+        using var unpoliced = ArchiveReader.Open(path);
+        if (!unpoliced.Entries.Select(e => e.RawName).SequenceEqual(
+            fixture.GetProperty("entries").EnumerateArray().Select(e => e.GetProperty("name").GetString()))) {
+            bool refused = false;
+            try { ArchiveReader.Extract(path, Path.Combine(output, "unpoliced-" + name)); }
+            catch (NotSupportedException) { refused = true; }
+            Require(refused, "Undecodable name extracted without a policy: " + name);
+        }
     }
     using var inspection = ArchiveReader.Open(path, new() { ZipLegacyCodePage = codePage });
     var traversal = inspection.Traverse(new() { DeterministicOrder = false });
@@ -73,7 +75,9 @@ foreach (var fixture in manifest.RootElement.GetProperty("fixtures").EnumerateAr
     using var oracleInput = File.OpenRead(path);
     using var timestampOracle = new ZipArchive(oracleInput, ZipArchiveMode.Read);
     var expectedTimes = entries.Select((entry, index) => new {
-        Name = entry.GetProperty("name").GetString()!, Time = timestampOracle.Entries[index].LastWriteTime.UtcDateTime
+        // ZipArchive reads only the local DOS time, so the manifest holds the UTC time of members that store one.
+        Name = entry.GetProperty("name").GetString()!, Time = entry.TryGetProperty("modifiedUtc", out var modified)
+            ? modified.GetDateTime() : timestampOracle.Entries[index].LastWriteTime.UtcDateTime
     }).ToDictionary(entry => entry.Name, entry => entry.Time, StringComparer.Ordinal);
     foreach (var chunk in chunks) {
         string virtualPath = chunk.Location.Path ?? throw new InvalidDataException("Reader member path is missing");
@@ -83,7 +87,7 @@ foreach (var fixture in manifest.RootElement.GetProperty("fixtures").EnumerateAr
         DateTime expectedTime = expectedTimes[memberName];
         // Reader treats UTC years before 1980 as sentinels and uses the archive's source metadata.
         if (expectedTime.Year < 1980) expectedTime = File.GetLastWriteTimeUtc(path);
-        Require(chunk.SourceLastWriteUtc == expectedTime, "Reader timestamp differs from platform ZipArchive: " + memberName);
+        Require(chunk.SourceLastWriteUtc == expectedTime, "Reader timestamp differs from the stored time: " + memberName);
     }
     var extracted = ArchiveReader.Extract(path, Path.Combine(output, name), new() { ZipLegacyCodePage = codePage });
     Require(extracted.Files.Count == entries.Length, "Extracted count mismatch");

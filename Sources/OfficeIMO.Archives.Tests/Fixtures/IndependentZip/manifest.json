@@ -10,7 +10,8 @@
         {
           "name": "zażółć-gęślą-jaźń.txt",
           "sha256": "8dd3fd133f46b851a92ba369df6329c69bced4753400b66a56694f9beccb6cd2",
-          "length": 57
+          "length": 57,
+          "modifiedUtc": "2026-10-17T15:02:50.7947323Z"
         }
       ],
       "sha256": "3331c79451dfae4c73712991d5f2fe49468fdec5f85b17222cad6bfc1e5e67ca"
@@ -53,7 +54,8 @@
         {
           "name": "zażółć-gęślą-jaźń.txt",
           "sha256": "8dd3fd133f46b851a92ba369df6329c69bced4753400b66a56694f9beccb6cd2",
-          "length": 57
+          "length": 57,
+          "modifiedUtc": "2026-10-17T15:02:50.7947323Z"
         }
       ],
       "sha256": "e0545d79ecab4bfb57e3d3abad375493f9387c1d3ef2f9c3147b39409296eaf8"
