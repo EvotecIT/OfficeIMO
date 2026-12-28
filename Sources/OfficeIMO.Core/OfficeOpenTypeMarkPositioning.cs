@@ -52,7 +52,20 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
     internal static bool TryGetAttachments(byte[] fontData, IReadOnlyList<OfficeOpenTypeSubstitution.GlyphToken> tokens,
         string? language, OfficeTextFeatureSettings settings, CancellationToken cancellationToken,
         out OfficeOpenTypeMarkAttachment[] attachments, bool positionIndicInLookupOrder = false,
-        OfficeOpenTypeReader? reader = null, OfficeOpenTypeGlyphFilter? filter = null) {
+        OfficeOpenTypeReader? reader = null, OfficeOpenTypeGlyphFilter? filter = null) =>
+        TryGetAttachments(fontData, tokens, language, settings, cancellationToken, out attachments, out bool positionedInOrder,
+            positionIndicInLookupOrder, reader, filter) && !positionedInOrder;
+
+    /// <summary>
+    /// Reports through <paramref name="positionedInOrder"/> that the font combines mark attachment with contextual or
+    /// adjusting lookups. The marks are then only classified, and the complete positioning pass attaches them in
+    /// LookupList order.
+    /// </summary>
+    internal static bool TryGetAttachments(byte[] fontData, IReadOnlyList<OfficeOpenTypeSubstitution.GlyphToken> tokens,
+        string? language, OfficeTextFeatureSettings settings, CancellationToken cancellationToken,
+        out OfficeOpenTypeMarkAttachment[] attachments, out bool positionedInOrder, bool positionIndicInLookupOrder,
+        OfficeOpenTypeReader? reader, OfficeOpenTypeGlyphFilter? filter) {
+        positionedInOrder = false;
         ArgumentNullException.ThrowIfNull(fontData);
         ArgumentNullException.ThrowIfNull(tokens);
         ArgumentNullException.ThrowIfNull(settings);
@@ -63,7 +76,7 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
             filter ??= OfficeOpenTypeGlyphFilter.TryCreate(fontData);
             if (reader == null || filter == null) return false;
             var owner = new OfficeOpenTypeMarkPositioning(fontData, reader, filter, cancellationToken);
-            return owner.Position(tokens, language, settings, attachments, positionIndicInLookupOrder);
+            return owner.Position(tokens, language, settings, attachments, positionIndicInLookupOrder, out positionedInOrder);
         } catch (Exception exception) when (exception is InvalidDataException or OverflowException
             or ArgumentOutOfRangeException or IndexOutOfRangeException) {
             attachments = Array.Empty<OfficeOpenTypeMarkAttachment>();
@@ -72,8 +85,9 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
     }
 
     private bool Position(IReadOnlyList<OfficeOpenTypeSubstitution.GlyphToken> tokens, string? language,
-        OfficeTextFeatureSettings settings, OfficeOpenTypeMarkAttachment[] result, bool positionIndicInLookupOrder) {
-        bool hasMarks = false;
+        OfficeTextFeatureSettings settings, OfficeOpenTypeMarkAttachment[] result, bool positionIndicInLookupOrder, out bool positionedInOrder) {
+        positionedInOrder = false;
+        bool hasMarks = false, hasMarkCharacters = false;
         var scripts = new string[tokens.Count];
         string inherited = "DFLT";
         for (int index = 0; index < tokens.Count; index++) {
@@ -83,16 +97,20 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
             // CGJ is a Unicode nonspacing mark, but its retained, nonpainting
             // source token has no anchor. Normalization owns its ordering barrier.
             bool mark = !OfficeManagedTextShaper.IsNonPaintingControl(token.Scalar)
-                && (!OfficeSoutheastAsianProfiles.UsesManagedPositioning(script) && OfficeOpenTypeGlyphFilter.IsUnicodeMark(token.Scalar)
-                    || _filter.GetGlyphClass(token.GlyphId, token.Scalar, token.LigatureComponentTextIndexes?.Count > 1, Charge) == 3);
+                && (OfficeSoutheastAsianProfiles.UsesManagedPositioning(script)
+                    ? _filter.GetGlyphClass(token.GlyphId, token.Scalar, token.LigatureComponentTextIndexes?.Count > 1, Charge) == 3
+                    : _filter.IsMark(token, Charge));
             hasMarks |= mark;
+            hasMarkCharacters |= !mark && !OfficeManagedTextShaper.IsNonPaintingControl(token.Scalar) &&
+                !OfficeSoutheastAsianProfiles.UsesManagedPositioning(script) && !OfficeIndicProfiles.IsSharedIndic(token.Scalar) &&
+                OfficeOpenTypeGlyphFilter.IsUnicodeMark(token.Scalar);
             result[index] = new OfficeOpenTypeMarkAttachment(-1, 0, 0, mark);
             if (script != "DFLT" && !mark) inherited = script;
             scripts[index] = mark && !OfficeSoutheastAsianProfiles.UsesManagedPositioning(script) ? inherited : script;
         }
         // Without a mark there is nothing to attach, whatever lookups the font lists: Times New Roman and Arial
         // select contextual ones for Arabic, which would otherwise refuse every unvocalized word.
-        if (!hasMarks) return true;
+        if (!hasMarks && !hasMarkCharacters) return true;
         // Leading inherited marks belong to the next supported script, if any.
         string following = "DFLT";
         for (int index = tokens.Count - 1; index >= 0; index--) {
@@ -103,6 +121,7 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
         bool marksEnabled = Enabled(settings, "mark");
         if (_start < 0) {
             if (!marksEnabled) return true;
+            if (hasMarkCharacters) return false;
             for (int index = 0; index < tokens.Count; index++)
                 if (result[index].IsMark && !OfficeManagedTextShapingProvider.IsEnclosingMark(tokens[index].Scalar)) return false;
             return true;
@@ -124,6 +143,11 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
         }
         // Both features participate in one GPOS stage. Their shared LookupList
         // indexes determine execution order, including repeated references.
+        // A font that calls a combining character a base glyph gives it its own width, unless it has no
+        // attachments at all: then nothing would place the mark over its letter.
+        if (hasMarkCharacters && marksEnabled && active.Count == 0) return false;
+        foreach (int lookup in active.Keys) positionedInOrder |= NeedsPositioningPass(lookup);
+        if (positionedInOrder) return true;
         foreach (KeyValuePair<int, HashSet<string>> lookup in active)
             ApplyLookup(tokens, scripts, result, interpretedMarks, lookup.Key, lookup.Value);
         if (marksEnabled) {

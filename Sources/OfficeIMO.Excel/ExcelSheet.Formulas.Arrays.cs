@@ -489,7 +489,11 @@ namespace OfficeIMO.Excel {
                 var value = include.StoredValues[i];
                 if (value.IsError) { array = ArrayError(value.ErrorCode!); return true; }
                 if (!value.HasValue) continue;
-                if (!value.Number.HasValue) return false;
+                if (!value.Number.HasValue) {
+                    if (value.IsUnresolvedFormula || MayBeNumberText(value.Text) || bool.TryParse(value.Text, out _)) return false;
+                    array = ArrayError("#VALUE!");
+                    return true;
+                }
                 if (value.Number.Value == 0) continue;
                 selected.Add(i);
                 if (i == storedFlags - 1)
@@ -526,22 +530,8 @@ namespace OfficeIMO.Excel {
             }
             var selected = Enumerable.Range(0, vectors).ToArray();
             System.Array.Sort(selected, (left, right) => {
-                ArraySortKeyKind leftKind = keyKinds[left], rightKind = keyKinds[right];
-                int comparison;
-                if (leftKind == ArraySortKeyKind.Blank || rightKind == ArraySortKeyKind.Blank) {
-                    // Excel keeps blank keys last in both sort directions.
-                    comparison = leftKind == rightKind ? 0 : leftKind == ArraySortKeyKind.Blank ? 1 : -1;
-                } else {
-                    comparison = ((int)leftKind).CompareTo((int)rightKind);
-                    if (comparison == 0) {
-                        FormulaArgumentValue leftValue = byColumns ? input.At(key, left) : input.At(left, key);
-                        FormulaArgumentValue rightValue = byColumns ? input.At(key, right) : input.At(right, key);
-                        comparison = leftKind == ArraySortKeyKind.Text
-                            ? CompareSortText(leftValue.Text!, rightValue.Text!, out _)
-                            : leftValue.Number!.Value.CompareTo(rightValue.Number!.Value);
-                    }
-                    comparison = Math.Sign(comparison) * (int)order;
-                }
+                int comparison = CompareSortKeys(byColumns ? input.At(key, left) : input.At(left, key), keyKinds[left],
+                    byColumns ? input.At(key, right) : input.At(right, key), keyKinds[right], (int)order);
                 return comparison == 0 ? left.CompareTo(right) : comparison;
             });
             for (int i = 1; i < vectors; i++) {
@@ -555,11 +545,13 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private enum ArraySortKeyKind : byte { Number, Text, Boolean, Blank }
+        private enum ArraySortKeyKind : byte { Number, Text, Boolean, Error, Blank }
 
         private static bool TryGetArraySortKeyKind(FormulaArgumentValue value, out ArraySortKeyKind kind) {
             kind = default;
-            if (value.IsError || value.IsUnresolvedFormula || value.IsUnevaluatedFormulaCache) return false;
+            if (value.IsUnresolvedFormula || value.IsUnevaluatedFormulaCache) return false;
+            // Excel sorts errors by their ERROR.TYPE numbers. Where it puts the errors newer than #N/A is not known.
+            if (value.IsError) { kind = ArraySortKeyKind.Error; return GroupErrorNumber(value.ErrorCode) <= 7; }
             if (!value.HasValue) { kind = ArraySortKeyKind.Blank; return true; }
             if (value.IsBoolean) { kind = ArraySortKeyKind.Boolean; return value.Number.HasValue; }
             if (value.Number.HasValue) {

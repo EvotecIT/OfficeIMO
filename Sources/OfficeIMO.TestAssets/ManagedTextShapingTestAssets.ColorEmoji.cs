@@ -61,6 +61,18 @@ internal static partial class ManagedTextShapingTestAssets {
             includeTrailingMetric: true, glyphCount: 2, blankGlyphIds: new[] { 1 }, additionalTables: bitmapTables);
     }
 
+    /// <summary>The CBDT font of <see cref="CreateBitmapColorFont"/> without outline tables, as Noto Color Emoji is released.</summary>
+    internal static byte[] CreateBitmapOnlyFont(int scalar) {
+        byte[] font = CreateBitmapColorFont(scalar, sbix: false);
+        for (int index = 0; index < ReadUInt16(font, 4); index++) {
+            int record = 12 + index * 16;
+            // Unknown tables are ignored. These names keep the directory in order.
+            if (ReadUInt32(font, record) == 0x676C7966) WriteTag(font, record, "gone");
+            else if (ReadUInt32(font, record) == 0x6C6F6361) WriteTag(font, record, "lost");
+        }
+        return font;
+    }
+
     /// <summary>An sbix font for U+1F600 (glyph 1, an 80-pixel red PNG at 100 ppem) laid out as <paramref name="variant"/> describes.</summary>
     internal static byte[] CreateSbixVariantFont(SbixVariant variant) {
         byte[] png = CreateRedPng();

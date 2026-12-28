@@ -4,7 +4,6 @@ Turning text into correctly placed glyphs for complex scripts, mixed directions 
 
 ## Managed shaping in .NET
 
-- **Contextual font rules**: Give nested contextual lookups that match further glyphs their own lookup flags when these differ from the calling lookup, and honor lookup flags for default Latin ligatures in text without marks. Fonts that need either are declined today.
 - **More complex scripts**: Shape Tai Tham, Javanese, Balinese and other scripts of the Universal Shaping Engine, and Tibetan, on every platform, including iOS, Android and NativeAOT, without the optional HarfBuzz package.
 - **Vertical text**: Place vertical glyphs in Drawing and PDF with vertical substitutions (`vert`, `vrt2`) and vertical metrics, without the HarfBuzz package.
 - **Script-by-script checks**: Compare each script with HarfBuzz glyphs, clusters and positions over documented fonts and texts, and accept it in managed shaping only when the results match.
