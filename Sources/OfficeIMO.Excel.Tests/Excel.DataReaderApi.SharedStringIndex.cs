@@ -73,6 +73,36 @@ public partial class Excel {
     }
 
     [Theory]
+    [InlineData("x")]
+    [InlineData("aRatherLongNamespacePrefix")]
+    public void OpenDataReader_LargePrefixedSharedTableReadsLikeAnUnprefixedOne(string prefix) {
+        string path = CreateIndexedSharedStringWorkbook("<si><t>last</t></si>", includeLastRow: true);
+        try {
+            string Prefixed(string item) => item.Replace("<", "<" + prefix + ":").Replace("<" + prefix + ":/", "</" + prefix + ":");
+            var table = new StringBuilder("<" + prefix + ":sst xmlns:" + prefix + "=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">")
+                .Append(Prefixed("<si><t>Header</t></si><si><t>Ready</t></si>"));
+            for (int index = 0; index < IndexedSharedStringFillerCount; index++) table.Append(Prefixed("<si><t>unreferenced</t></si>"));
+            string complete = table + Prefixed("<si><t>last</t></si></sst>");
+            PackageEntries.Replace(path, "xl/sharedStrings.xml", Encoding.UTF8.GetBytes(complete));
+            using (ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(path)) {
+                Assert.Equal("Header", reader.GetName(0));
+                Assert.True(reader.Read());
+                Assert.Equal("Ready", reader.GetString(0));
+                Assert.True(reader.Read());
+                Assert.Equal("last", reader.GetString(0));
+                Assert.False(reader.Read());
+            }
+
+            // An end tag without the prefix names a different element.
+            PackageEntries.Replace(path, "xl/sharedStrings.xml", Encoding.UTF8.GetBytes(
+                complete.Replace("last</" + prefix + ":t>", "last</t>")));
+            Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Theory]
     [InlineData("<si><t>unclosed</si>")]
     [InlineData("<si><t>invalid &unknown;</t></si>")]
     [InlineData("<si><t>invalid\u0001</t></si>")]

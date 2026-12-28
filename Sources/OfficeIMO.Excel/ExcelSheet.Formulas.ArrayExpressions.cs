@@ -23,13 +23,49 @@ namespace OfficeIMO.Excel {
                 case "EDATE": case "EOMONTH": case "WEEKNUM": case "YEARFRAC": case "IFS": case "SWITCH":
                 case "IFERROR": case "IFNA": case "NOT": case "ISBLANK": case "ISNUMBER": case "ISTEXT": case "ISLOGICAL":
                 case "ISERROR": case "ISERR": case "ISNA":
+                case "BASE": case "DECIMAL": case "ROMAN": case "ARABIC": case "COMBINA": case "PERMUTATIONA":
+                case "MROUND": case "QUOTIENT": case "FACTDOUBLE": case "SQRTPI":
+                case "DB": case "DDB": case "SLN": case "SYD": case "VDB": case "PV": case "FV": case "PMT": case "PPMT": case "IPMT":
+                case "ISPMT": case "NPER": case "RATE": case "PDURATION": case "RRI": case "EFFECT": case "NOMINAL":
+                case "CUMIPMT": case "CUMPRINC": case "DOLLARDE": case "DOLLARFR": case "TBILLEQ": case "TBILLPRICE": case "TBILLYIELD":
+                case "COUPDAYBS": case "COUPDAYS": case "COUPDAYSNC": case "COUPNCD": case "COUPNUM": case "COUPPCD":
+                case "DISC": case "INTRATE": case "RECEIVED": case "PRICE": case "PRICEDISC": case "PRICEMAT":
+                case "YIELD": case "YIELDDISC": case "YIELDMAT": case "DURATION": case "MDURATION": case "ACCRINT": case "ACCRINTM":
+                case "AMORDEGRC": case "AMORLINC": case "ODDFPRICE": case "ODDFYIELD": case "ODDLPRICE": case "ODDLYIELD":
+                case "NORM.DIST": case "NORM.INV": case "NORM.S.DIST": case "NORM.S.INV": case "NORMDIST": case "NORMINV":
+                case "NORMSDIST": case "NORMSINV": case "PHI": case "GAUSS": case "STANDARDIZE": case "FISHER": case "FISHERINV":
+                case "T.DIST": case "T.DIST.2T": case "T.DIST.RT": case "T.INV": case "T.INV.2T": case "TDIST": case "TINV":
+                case "CHISQ.DIST": case "CHISQ.DIST.RT": case "CHISQ.INV": case "CHISQ.INV.RT": case "CHIDIST": case "CHIINV":
+                case "F.DIST": case "F.DIST.RT": case "F.INV": case "F.INV.RT": case "FDIST": case "FINV":
+                case "BINOM.DIST": case "BINOM.DIST.RANGE": case "BINOM.INV": case "BINOMDIST": case "CRITBINOM":
+                case "NEGBINOM.DIST": case "NEGBINOMDIST": case "HYPGEOM.DIST": case "HYPGEOMDIST": case "POISSON.DIST": case "POISSON":
+                case "EXPON.DIST": case "EXPONDIST": case "LOGNORM.DIST": case "LOGNORMDIST": case "LOGNORM.INV": case "LOGINV":
+                case "WEIBULL.DIST": case "WEIBULL": case "BETA.DIST": case "BETA.INV": case "BETADIST": case "BETAINV":
+                case "GAMMA.DIST": case "GAMMA.INV": case "GAMMADIST": case "GAMMAINV":
+                case "CONFIDENCE": case "CONFIDENCE.NORM": case "CONFIDENCE.T":
+                case "ERF": case "ERF.PRECISE": case "ERFC": case "ERFC.PRECISE": case "DELTA": case "GESTEP": case "CONVERT":
+                case "BESSELI": case "BESSELJ": case "BESSELK": case "BESSELY":
                     return true;
+                case "FORECAST": case "FORECAST.LINEAR": case "NPV": case "XNPV": case "FVSCHEDULE":
+                    return index == 0;
+                case "IRR": case "TRIMMEAN":
+                    return index == 1;
+                case "MIRR": case "ZTEST": case "Z.TEST":
+                    return index is 1 or 2;
+                case "XIRR":
+                    return index == 2;
+                case "TTEST": case "T.TEST":
+                    return index is 2 or 3;
+                case "PROB":
+                    return index >= 2;
                 case "MATCH": case "XMATCH": case "LOOKUP": case "XLOOKUP": case "RANK": case "RANK.EQ": case "RANK.AVG": case "SUBTOTAL":
                     return index == 0;
                 case "VLOOKUP": case "HLOOKUP":
                     return index is 0 or 2;
-                case "WORKDAY": case "WORKDAY.INTL": case "NETWORKDAYS": case "NETWORKDAYS.INTL":
+                case "WORKDAY": case "NETWORKDAYS":
                     return index is 0 or 1;
+                case "WORKDAY.INTL": case "NETWORKDAYS.INTL":
+                    return index is >= 0 and <= 2;
                 case "TEXTBEFORE": case "TEXTAFTER":
                     // Several delimiters are alternatives for one search.
                     return index != 1;
@@ -41,7 +77,9 @@ namespace OfficeIMO.Excel {
                 case "SUMIFS": case "AVERAGEIFS": case "MINIFS": case "MAXIFS":
                     return index > 0 && (index & 1) == 0;
                 default:
-                    return IsTrigonometryFunction(function);
+                    return IsTrigonometryFunction(function) || IsIntegerRadixFunction(function)
+                        // The sum and the product of complex numbers take whole ranges.
+                        || IsComplexFunction(function) && function is not ("IMSUM" or "IMPRODUCT");
             }
         }
 
@@ -208,9 +246,33 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        /// <summary>Date functions that came from an add-in calculate every element of an array but take no range of several cells.</summary>
-        private static bool RefusesRange(string function) => function is "EDATE" or "EOMONTH" or "WEEKNUM" or "YEARFRAC"
-            or "WORKDAY" or "WORKDAY.INTL" or "NETWORKDAYS" or "NETWORKDAYS.INTL";
+        /// <summary>What a function makes of a range of several cells in an argument that takes one value.</summary>
+        private enum ElementRangeUse { EachCell, ValueError, Unknown }
+
+        /// <summary>
+        /// Functions that came from an add-in calculate every element of an array but refuse a range of several cells.
+        /// Where no workbook calculated by Excel shows the result, the formula stays uncalculated.
+        /// </summary>
+        private static ElementRangeUse GetElementRangeUse(string function, int index) {
+            switch (function) {
+                case "EDATE": case "EOMONTH": case "WEEKNUM": case "YEARFRAC": case "WORKDAY": case "NETWORKDAYS":
+                case "EFFECT": case "NOMINAL": case "CUMIPMT": case "CUMPRINC": case "XIRR": case "XNPV":
+                case "DISC": case "INTRATE": case "RECEIVED": case "TBILLEQ": case "TBILLPRICE": case "TBILLYIELD":
+                case "MROUND": case "FACTDOUBLE": case "SQRTPI": case "CONVERT": case "DELTA": case "GESTEP":
+                case "ERF": case "ERF.PRECISE": case "ERFC": case "ERFC.PRECISE":
+                case "BESSELI": case "BESSELJ": case "BESSELK": case "BESSELY": case "HEX2BIN": case "HEX2DEC": case "HEX2OCT":
+                    return ElementRangeUse.ValueError;
+                case "WORKDAY.INTL": case "NETWORKDAYS.INTL":
+                    return index == 2 ? ElementRangeUse.EachCell : ElementRangeUse.Unknown;
+                case "COUPDAYBS": case "COUPDAYS": case "COUPDAYSNC": case "COUPNCD": case "COUPNUM": case "COUPPCD":
+                case "PRICE": case "PRICEDISC": case "PRICEMAT": case "YIELD": case "YIELDDISC": case "YIELDMAT":
+                case "DURATION": case "MDURATION": case "DOLLARDE": case "DOLLARFR": case "FVSCHEDULE": case "QUOTIENT": case "BASE": case "COMBINA":
+                    return ElementRangeUse.Unknown;
+                default:
+                    if (IsComplexFunction(function)) return ElementRangeUse.ValueError;
+                    return IsOddSecurityFunction(function) || IsIntegerRadixFunction(function) ? ElementRangeUse.Unknown : ElementRangeUse.EachCell;
+            }
+        }
 
         private bool IsSeveralCells(string token) {
             token = StripReferenceParentheses(token);
@@ -224,8 +286,10 @@ namespace OfficeIMO.Excel {
             out FormulaArrayValue array) {
             array = null!;
             for (int index = 0; index < tokens.Count; index++) {
-                if (!RefusesRange(function) || !IsElementwiseArgument(function, index) || !IsSeveralCells(tokens[index])) continue;
-                if (function.EndsWith(".INTL", StringComparison.Ordinal)) return false;
+                if (!IsElementwiseArgument(function, index)) continue;
+                ElementRangeUse use = GetElementRangeUse(function, index);
+                if (use == ElementRangeUse.EachCell || !IsSeveralCells(tokens[index])) continue;
+                if (use == ElementRangeUse.Unknown) return false;
                 array = ArrayError("#VALUE!");
                 return CanEvaluateArguments(tokens, 0, depth);
             }

@@ -29,7 +29,7 @@ internal static class EmailShareCopy {
         changes.Add(new EmailShareFieldChange("threading", "omitted"));
         if (effective.ReplacementBodyText == null && body == null && (!string.IsNullOrEmpty(source.Body.Html) || !string.IsNullOrEmpty(source.Body.Rtf)))
             diagnostics.Add(new EmailDiagnostic("EMAIL_SHARE_PLAIN_BODY_UNAVAILABLE", "No plain body was copied. Supply replacement text or use the optional HTML indexing projection."));
-        if (effective.ReplacementBodyText == null && source.Body.UndecodedText != null)
+        if (effective.ReplacementBodyText == null && source.Body.HasUndecodedText)
             diagnostics.Add(MimeUndecodedBody.CreateCopiedDiagnostic("text"));
         if (Has(EmailShareFields.Author) && source.From != null) copy.From = CopyAddress(source.From, "from");
         else changes.Add(new EmailShareFieldChange("from", "omitted"));

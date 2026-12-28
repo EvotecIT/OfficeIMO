@@ -82,6 +82,29 @@ public sealed partial class PdfRendererFidelityTests {
         AssertColor(image, 50, 50, 0, 0, 0);
     }
 
+    // The four sides of a hairline frame around two cells, whose shared side is painted twice.
+    [Fact]
+    public void ThinRectanglesOfOnePathAreAsSharpAsSeparateOnes() {
+        string[] sides = { "10.3 80.2 60 .48 re", "69.82 50.2 .48 30.48 re", "10.3 50.2 60 .48 re", "10.3 50.2 .48 30.48 re",
+            "69.82 20.2 .48 30.48 re", "10.3 20.2 60 .48 re", "10.3 20.2 .48 30.48 re" };
+        OfficeRasterImage separate = RenderPage("0 g " + string.Join(" f ", sides) + " f 10.3 50.2 60 .48 re f");
+        OfficeRasterImage joined = RenderPage("0 g " + string.Join(" ", sides, 0, 4) + " f 10.3 50.2 60 .48 re " + string.Join(" ", sides, 4, 3) + " f");
+        AssertColor(joined, 40, 49, 0, 0, 0);
+        AssertColor(joined, 40, 50, 255, 255, 255);
+        for (int y = 0; y < separate.Height; y++)
+            for (int x = 0; x < separate.Width; x++) Assert.Equal(separate.GetPixel(x, y), joined.GetPixel(x, y));
+    }
+
+    // Rounding both rectangles to whole pixels would close the ring between them.
+    [Theory]
+    [InlineData("21.2 21.2 58.6 58.6 re f*")]
+    [InlineData("21.2 21.2 m 21.2 79.8 l 79.8 79.8 l 79.8 21.2 l h f")]
+    public void ThinRingBetweenTwoRectanglesOfOnePathStaysVisible(string hole) {
+        OfficeRasterImage image = RenderPage("0 g 20.6 20.6 59.8 59.8 re " + hole);
+        AssertColor(image, 20, 50, 153, 153, 153, tolerance: 3);
+        AssertColor(image, 50, 50, 255, 255, 255);
+    }
+
     [Fact]
     public void ChoiceAppearancesUseInheritedDisplayValues() {
         var objects = new List<(string, byte[])> {

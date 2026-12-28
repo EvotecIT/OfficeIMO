@@ -35,6 +35,14 @@ internal sealed class EmailContentLineOutput {
     /// <summary>Writes text that is folded already.</summary>
     internal void Append(string value) => Append(value, 0, value.Length, Encoding.UTF8.GetByteCount(value));
 
+    /// <summary>Writes text that is folded already, or returns false when it does not fit.</summary>
+    internal bool TryAppend(string value) {
+        int octets = Encoding.UTF8.GetByteCount(value);
+        if (octets > _maximum - _bytes) return false;
+        Append(value, 0, value.Length, octets);
+        return true;
+    }
+
     private void Append(string value, int start, int length, int octets) {
         _cancellationToken.ThrowIfCancellationRequested();
         if (octets > _maximum - _bytes)
@@ -42,6 +50,11 @@ internal sealed class EmailContentLineOutput {
         _output.Append(value, start, length);
         _bytes += octets;
     }
+
+    internal int Length => _output.Length;
+
+    /// <summary>The text written after <paramref name="start"/>.</summary>
+    internal string ToString(int start) => _output.ToString(start, _output.Length - start);
 
     public override string ToString() => _output.ToString();
 }

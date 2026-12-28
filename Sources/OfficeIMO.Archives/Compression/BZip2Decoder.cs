@@ -17,6 +17,9 @@ internal sealed partial class BZip2Decoder {
     private int _outputCount;
     private long _total;
     private uint _blockCrc;
+    // How many equal literals came last, at most four, and their value.
+    private int _repeats;
+    private byte _previous;
     private bool _columnUncharged;
     private long _chargedRuns;
 
@@ -94,18 +97,12 @@ internal sealed partial class BZip2Decoder {
         }
     }
 
-    private void AppendLiteral(byte value) {
-        CheckOutput(1);
-        _output[_outputCount++] = value;
-        if (_outputCount == _output.Length) FlushOutput();
-    }
-
     private void AppendRun(byte value, int count) {
         CheckOutput(count);
         while (count > 0) {
             int take = Math.Min(count, _output.Length - _outputCount);
-            int end = _outputCount + take;
-            while (_outputCount < end) _output[_outputCount++] = value;
+            new Span<byte>(_output, _outputCount, take).Fill(value);
+            _outputCount += take;
             count -= take;
             if (_outputCount == _output.Length) FlushOutput();
         }
@@ -149,6 +146,30 @@ internal sealed partial class BZip2Decoder {
 
         /// <summary>Parsed bytes that <see cref="ChargeConsumed"/> has not charged yet.</summary>
         internal int Uncharged => _index - _charged;
+
+        internal byte[] Buffer => _buffer;
+
+        /// <summary>Unused bytes in the buffer, or none while bits from the buffer before it are left.</summary>
+        internal int Buffered => 8 * _index >= _available ? _length - _index : 0;
+
+        /// <summary>The place of the next unread bit in the buffer. It can only be moved forward, within the bytes in the
+        /// buffer.</summary>
+        internal long BufferedBit {
+            get => 8L * _index - _available;
+            set {
+                // Whole bytes stay in the buffer, so that only parsed ones are charged.
+                int index = (int)((value + 7) >> 3);
+                if (index < _index) {
+                    // The last byte read ahead can still be unused.
+                    _available = (int)(8L * _index - value);
+                    return;
+                }
+                _bytesConsumed += index - _index;
+                _index = index;
+                _available = (int)(8L * index - value);
+                if (_available > 0) _bits = _buffer[index - 1];
+            }
+        }
 
         internal uint Read(int width, string expected) {
             while (_available < width) {

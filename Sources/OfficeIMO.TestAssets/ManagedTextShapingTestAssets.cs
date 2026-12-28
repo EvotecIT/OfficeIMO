@@ -106,12 +106,12 @@ internal static partial class ManagedTextShapingTestAssets {
             kern: CreateKernTable(1, 2, adjustment, reciprocal));
     }
 
-    internal static byte[] CreateFontWithLigature(int firstScalar, int secondScalar, string featureTag = "liga", string? scriptTag = null, ushort lookupFlags = 0, bool blankSpace = false) {
+    internal static byte[] CreateFontWithLigature(int firstScalar, int secondScalar, string featureTag = "liga", string? scriptTag = null, ushort lookupFlags = 0, bool blankSpace = false, ushort subtableFormat = 1) {
         if (firstScalar == secondScalar) throw new ArgumentException("Ligature test scalars must be distinct.", nameof(secondScalar));
         return CreateFontFromCmap(
             CreateFormat12Cmap(firstScalar, 1, secondScalar, 2, 32, 4),
             glyphCount: 5,
-            gsub: CreateLigatureGsub(featureTag, 1, 2, 3, scriptTag, lookupFlags),
+            gsub: CreateLigatureGsub(featureTag, 1, 2, 3, scriptTag, lookupFlags, subtableFormat),
             blankGlyphIds: blankSpace ? new[] { 4 } : null);
     }
 
@@ -970,7 +970,7 @@ internal static partial class ManagedTextShapingTestAssets {
         return data;
     }
 
-    private static byte[] CreateLigatureGsub(string featureTag, ushort firstGlyph, ushort secondGlyph, ushort ligatureGlyph, string? scriptTag = null, ushort lookupFlags = 0) {
+    private static byte[] CreateLigatureGsub(string featureTag, ushort firstGlyph, ushort secondGlyph, ushort ligatureGlyph, string? scriptTag = null, ushort lookupFlags = 0, ushort subtableFormat = 1) {
         if (featureTag == null || featureTag.Length != 4) throw new ArgumentException("Feature tags must contain four characters.", nameof(featureTag));
         var data = new byte[scriptTag == null ? 62 : 82];
         WriteUInt32(data, 0, 0x00010000);
@@ -990,7 +990,8 @@ internal static partial class ManagedTextShapingTestAssets {
         WriteUInt16(data, 32, lookupFlags);
         WriteUInt16(data, 34, 1);
         WriteUInt16(data, 36, 8);
-        WriteUInt16(data, 38, 1);
+        // Ligature subtables have only format 1, so another number stands for a lookup that shaping declines.
+        WriteUInt16(data, 38, subtableFormat);
         WriteUInt16(data, 40, 18);
         WriteUInt16(data, 42, 1);
         WriteUInt16(data, 44, 8);

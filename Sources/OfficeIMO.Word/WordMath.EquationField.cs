@@ -52,9 +52,10 @@ namespace OfficeIMO.Word {
                     return;
                 case "func":
                     AppendEquationFieldChild(builder, element, "fName");
-                    builder.Append("\\(");
+                    bool parentheses = !IsInParentheses(FindFirstChild(element, "e"));
+                    if (parentheses) builder.Append("\\(");
                     AppendEquationFieldChild(builder, element, "e");
-                    builder.Append("\\)");
+                    if (parentheses) builder.Append("\\)");
                     return;
                 case "acc":
                     builder.Append("\\o(");
@@ -62,6 +63,8 @@ namespace OfficeIMO.Word {
                     builder.Append(',');
                     builder.Append(EscapeEquationFieldLiteral(ReadCharacterOrDefault(element, "chr", "\u0302")));
                     builder.Append(')');
+                    return;
+                case "phant" when IsHiddenPhantom(element):
                     return;
                 case "bar":
                     builder.Append("\\x");

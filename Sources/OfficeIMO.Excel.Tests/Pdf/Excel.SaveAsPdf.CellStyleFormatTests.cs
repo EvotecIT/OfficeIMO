@@ -427,10 +427,26 @@ public partial class Excel {
         ExcelSheet sheet = document.Sheets[0];
         var diagnostics = new List<OfficeDiagnostic>();
 
-        ExcelConditionalVisualState state = ExcelConditionalVisualEvaluator.Evaluate(sheet, ExcelRangeVisualSnapshotBuilder.Build(sheet, "A1:B1", new ExcelImageExportOptions()).Cells, "A1:B1", new DateTime(2026, 1, 1), diagnostics);
+        IReadOnlyList<ExcelConditionalCellFormat?>? formats = ExcelConditionalVisualEvaluator.EvaluateFormats(sheet, new ExcelConditionalCells(new[] { 1, 1 }, new[] { 1, 2 }, _ => string.Empty), "A1:B1", new DateTime(2026, 1, 1), diagnostics);
 
-        Assert.Equal(greater == true ? new[] { "1:1", "1:2" } : Array.Empty<string>(), state.CellFormats.Keys.OrderBy(key => key, StringComparer.Ordinal));
+        Assert.All(formats!, format => Assert.Equal(greater == true, format != null));
         Assert.Equal(greater == null ? 2 : 0, diagnostics.Count);
+    }
+
+    [Fact]
+    public void SaveAsPdf_AppliesConditionalRulesToLongLists() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("List");
+        for (int row = 1; row <= 12_600; row++) sheet.Cell(row, 8).Value(row);
+        sheet.Range("H1:H12600").ConditionalFormat().TopBottom(1, fillColor: OfficeColor.Red);
+        sheet.Range("A1:H12600").ConditionalFormat().Formula("$H1<3", fillColor: OfficeColor.Blue);
+
+        var result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions { IncludeSheetHeadings = false, HeaderRowCount = 0, PdfOptions = new PdfCore.PdfCreateOptions { CompressContentStreams = false } });
+        string content = Encoding.ASCII.GetString(result.Value.ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+
+        Assert.Single(Regex.Matches(content, "1 0 0 rg"));
+        Assert.Contains("0 0 1 rg", content);
+        Assert.DoesNotContain(result.Report.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded);
     }
 
     [Fact]

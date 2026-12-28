@@ -18,7 +18,7 @@ internal sealed partial class ContentStreamBuilder {
     /// steps of the grid, and single-step corrections keep the line on its layout. The tracked text position stays the
     /// unrounded layout position. Returns false, writing nothing, for text that is not on a grid or not upright.
     /// </summary>
-    private bool TryWriteGridGlyphs(IReadOnlyList<PdfGlyphInfo> glyphs, PdfTextShowCommand command, double fontSize, double textRise, int start, int limit) {
+    private bool TryWriteGridGlyphs(IReadOnlyList<PdfGlyphInfo> glyphs, PdfTextShowCommand command, double fontSize, double textRise, int start, int limit, bool directional) {
         if (command.Pinner?.TextPlacement is not { } placement || !T._positionKnown || T._fontResource == null || T._textA != 1D || T._textB != 0D) return false;
         for (int index = start; index < limit; index++) {
             PdfGlyphInfo glyph = glyphs[index];
@@ -45,18 +45,19 @@ internal sealed partial class ContentStreamBuilder {
         // The first glyph of a run sits exactly on the grid, as there is room for the adjustment.
         double tolerance = GridStartTolerance * unit;
         bool open = false;
+        bool rightToLeft = PdfGlyphClusters.ReadRightToLeft(glyphs, start, limit);
         for (int index = start; index < limit;) {
             int clusterStart = index;
-            index = PdfGlyphClusters.End(glyphs, clusterStart, limit);
+            index = rightToLeft ? PdfGlyphClusters.EndRightToLeft(glyphs, clusterStart, limit) : PdfGlyphClusters.End(glyphs, clusterStart, limit);
             bool representable = true;
-            int[] codes = ResolveClusterCodes(glyphs, clusterStart, index, command.Pinner, ref representable);
+            int[] codes = ResolveClusterCodes(glyphs, clusterStart, index, command.Pinner, directional || rightToLeft, ref representable);
             string? logical = representable ? null : BuildClusterLogicalText(glyphs, clusterStart, index).ToString();
             bool marked = !string.IsNullOrEmpty(logical);
             if (marked) {
                 if (open) CloseShow();
                 open = false;
                 _sb.Append("/Span << /ActualText ");
-                PdfSyntaxEscaper.AppendTextStringCancellable(_sb, logical!, default);
+                PdfSyntaxEscaper.AppendTextStringCancellable(_sb, rightToLeft ? PdfGlyphClusters.GetReplacementText(logical!) : logical!, default);
                 _sb.Append(" >> BDC\n");
             }
             if (!open) OpenShow(painted);

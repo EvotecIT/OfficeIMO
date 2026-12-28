@@ -88,10 +88,10 @@ internal static class MimeAddressParser {
             int rest = greater + 1;
             while (rest < raw.Length && raw[rest] == '>') rest++;
             if (!HasOnlyCommentsAfter(raw, rest)) {
-                // Some mailers write the name after the address.
+                // Some mailers write the name after the address. The raw value keeps any other text.
                 string trailing = raw.Substring(rest);
-                if (display.Length != 0 || trailing.IndexOfAny(new[] { '<', '>', '@' }) >= 0) return null;
-                display = decodeDisplayName(trailing);
+                if (trailing.IndexOfAny(new[] { '<', '>', '@' }) >= 0) return null;
+                if (display.Length == 0) display = decodeDisplayName(trailing);
             }
         }
         return new EmailAddress(address.Length == 0 ? null : address, display.Length == 0 ? null : display, raw);

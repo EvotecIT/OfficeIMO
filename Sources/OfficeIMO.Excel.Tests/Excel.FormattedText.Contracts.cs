@@ -36,6 +36,9 @@ public class ExcelFormattedTextContractTests {
     [InlineData(46332, "yyyy-mm-dd", "pl-PL", "2026-11-06")]
     [InlineData(46332, "[$-409]d-mmm", "pl-PL", "6-Nov")]
     [InlineData(46332, "d-mmmm", "nl-NL", "6-november")]
+    [InlineData(46332, "[$-415]d mmmm yyyy", "en-US", "6 listopada 2026")]
+    [InlineData(46332, "[$-415]mmmm yyyy", "en-US", "listopad 2026")]
+    [InlineData(46332, "[$-101041E]d mmmm yyyy", "en-US", "6 พฤศจิกายน 2026")]
     public void FormattedTextAppliesPersistedNumberFormatWithoutChangingRawValue(double value, string format, string culture, string expected) {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Display");

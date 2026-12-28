@@ -168,7 +168,7 @@ internal static partial class OfficeDeflateStreamValidator {
             if (!_reader.TryBeginWindow(out byte[] window, out int position, out int windowEnd, out ulong reservoir, out int available)) return head;
             FastBlockTables tables = _fast!;
             int[] literalTable = tables.Literals, distanceTable = tables.Distances;
-            int literalBits = tables.LiteralBits, literalMaximumBits = tables.LiteralMaximumBits, distanceBits = tables.DistanceBits;
+            int literalBits = tables.LiteralBits, distanceBits = tables.DistanceBits;
             int literalMask = (1 << literalBits) - 1, distanceMask = (1 << distanceBits) - 1;
             byte[] history = _history;
 #if NET8_0_OR_GREATER
@@ -181,47 +181,51 @@ internal static partial class OfficeDeflateStreamValidator {
             long produced = _produced;
             long expected = _expectedLength;
             bool ended = false;
-            while (position <= windowEnd - 8 && head < end) {
+            // The last match of a run is up to 258 bytes long, and its copy can write 31 more. The loop after this one is left
+            // with the last symbols and with whatever this one doesn't settle.
+            int limit = (int)Math.Min(Math.Min(end - 257, history.Length - 288), head + Math.Min(expected - produced, int.MaxValue / 2) - 257);
+            while (head < limit && position <= windowEnd - 8) {
+                _token.ThrowIfCancellationRequested();
+                int before = head;
+                InflateRun run = DeflateBitReader.InflateSymbols(window, windowEnd - 8, ref position, ref reservoir, ref available, literalTable, literalBits,
+                    distanceTable, distanceBits, history, ref head, Math.Min(limit, head + 16384), _windowMask + 1, produced - head);
+                produced += head - before;
+                if (run == InflateRun.Paused) continue;
+                ended = run == InflateRun.BlockEnd;
+                break;
+            }
+            while (!ended && position <= windowEnd - 8 && head < end) {
                 if ((symbols++ & 4095) == 0) _token.ThrowIfCancellationRequested();
                 int startPosition = position, startAvailable = available;
                 ulong startReservoir = reservoir;
-                if (available < literalMaximumBits) DeflateBitReader.Refill64(ref input, ref position, ref reservoir, ref available);
+                // A complete match takes at most 15 + 5 + 15 + 13 bits.
+                if (available < 48) DeflateBitReader.Refill64(ref input, ref position, ref reservoir, ref available);
                 int entry = DeflateBitReader.LookupEntry(literalTable, reservoir, literalBits, literalMask);
-                int action = entry & (3 << 24);
-                if (entry == 0 || action == 3 << 24 || (action == 0 && produced >= expected)) {
+                if (entry == 0 || (entry & InflateInvalid) != 0 || ((entry & InflateLiteral) != 0 && produced >= expected)) {
                     position = startPosition; reservoir = startReservoir; available = startAvailable;
                     break;
                 }
-                int bits = entry & 15;
-                reservoir >>= bits;
-                available -= bits;
-                if (action == 0) {
+                int length = DeflateBitReader.InflateValue(entry, reservoir);
+                reservoir >>= entry;
+                available -= entry & 255;
+                if ((entry & InflateLiteral) != 0) {
                     // The loop condition keeps head below end, which lies within history.
-                    DeflateBitReader.StoreInflated(ref output, head++, (byte)(entry >> 8));
+                    DeflateBitReader.StoreInflated(ref output, head++, (byte)length);
                     produced++;
                     continue;
                 }
-                if (action == 1 << 24) {
+                if ((entry & InflateEnd) != 0) {
                     ended = true;
                     break;
                 }
-                if (available < 33) DeflateBitReader.Refill64(ref input, ref position, ref reservoir, ref available);
-                int extraBits = (entry >> 4) & 15;
-                int length = ((entry >> 8) & 0xFFFF) + (int)(reservoir & ((1UL << extraBits) - 1));
-                reservoir >>= extraBits;
-                available -= extraBits;
                 entry = DeflateBitReader.LookupEntry(distanceTable, reservoir, distanceBits, distanceMask);
-                if (entry == 0 || (entry & (3 << 24)) != 0) {
+                if (entry == 0 || (entry & InflateInvalid) != 0) {
                     position = startPosition; reservoir = startReservoir; available = startAvailable;
                     break;
                 }
-                bits = entry & 15;
-                reservoir >>= bits;
-                available -= bits;
-                extraBits = (entry >> 4) & 15;
-                int distance = ((entry >> 8) & 0xFFFF) + (int)(reservoir & ((1UL << extraBits) - 1));
-                reservoir >>= extraBits;
-                available -= extraBits;
+                int distance = DeflateBitReader.InflateValue(entry, reservoir);
+                reservoir >>= entry;
+                available -= entry & 255;
                 if (distance > produced || length > expected - produced) {
                     position = startPosition; reservoir = startReservoir; available = startAvailable;
                     break;
@@ -231,7 +235,7 @@ internal static partial class OfficeDeflateStreamValidator {
                     _matchRemaining = length;
                     break;
                 }
-                if (head >= distance && head + length + 16 <= history.Length) {
+                if (head >= distance && head + length + 31 <= history.Length) {
                     DeflateBitReader.CopyInflateMatch(ref output, head, length, distance);
                 } else CopyMatch(head, length);
                 head += length;

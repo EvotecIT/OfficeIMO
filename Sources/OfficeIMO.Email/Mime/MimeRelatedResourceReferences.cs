@@ -40,6 +40,9 @@ internal sealed class MimeRelatedResourceReferences {
             int valueEnd = valueStart;
             while (valueEnd < html.Length && !IsCidTerminator(html[valueEnd])) valueEnd++;
             if (valueEnd > valueStart) yield return html.Substring(valueStart, valueEnd - valueStart);
+            // Some identifiers have characters that a URL should escape. In quotation marks, the whole value can be one.
+            int fullEnd = marker > 0 && html[marker - 1] is '"' or '\'' ? html.IndexOf(html[marker - 1], valueEnd) : -1;
+            if (fullEnd > valueEnd) yield return html.Substring(valueStart, fullEnd - valueStart);
             searchStart = valueEnd;
         }
     }

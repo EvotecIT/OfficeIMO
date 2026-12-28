@@ -1,8 +1,9 @@
-#if NET8_0_OR_GREATER
 using System.Runtime.CompilerServices;
+#if NET8_0_OR_GREATER
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 #endif
+
 namespace OfficeIMO.Archives;
 
 internal static class ArchiveBuffers {
@@ -12,6 +13,18 @@ internal static class ArchiveBuffers {
         return length == 0 ? Array.Empty<byte>() : GC.AllocateUninitializedArray<byte>(length);
 #else
         return length == 0 ? Array.Empty<byte>() : new byte[length];
+#endif
+    }
+
+    /// <summary>Copies 16 bytes.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Copy16(ref byte source, ref byte target) {
+#if NET8_0_OR_GREATER
+        Unsafe.WriteUnaligned(ref target, Unsafe.ReadUnaligned<Vector128<byte>>(ref source));
+#else
+        ulong first = Unsafe.ReadUnaligned<ulong>(ref source), second = Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref source, 8));
+        Unsafe.WriteUnaligned(ref target, first);
+        Unsafe.WriteUnaligned(ref Unsafe.Add(ref target, 8), second);
 #endif
     }
 

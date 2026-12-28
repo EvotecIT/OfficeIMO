@@ -9,8 +9,7 @@ public static partial class OfficeMathRenderer {
             double thickness = Math.Max(0D, MathValue(OfficeMathConstant.RadicalRuleThickness, scale));
             double gap = Math.Max(0D, MathValue(_compact || WordLayout ? OfficeMathConstant.RadicalVerticalGap
                 : OfficeMathConstant.RadicalDisplayStyleVerticalGap, scale));
-            LayoutBox? radical = StretchGlyph("√", scale, content.Height + gap + thickness);
-            if (radical == null) return null;
+            LayoutBox radical = StretchGlyph("√", scale, content.Height + gap + thickness) ?? Text("√", scale);
             double outside = Math.Max(0D, MathValue(OfficeMathConstant.RadicalExtraAscender, scale));
             double contentY = outside + Math.Max(gap + thickness, radical.Height - content.Height);
             // Word centres the content in the height the sign has to spare.

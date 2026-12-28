@@ -10,7 +10,10 @@ public sealed partial class EmailDocument : IOfficeDocument {
     internal EmailDocument() { }
 
     /// <summary>Creates an empty message in memory without associating a file.</summary>
-    public static EmailDocument Create(EmailCreateOptions? options = null) => new EmailDocument();
+    public static EmailDocument Create(EmailCreateOptions? options = null) => new EmailDocument { ComposedAt = DateTimeOffset.Now };
+
+    /// <summary>When a new message was created. EML output uses it while <see cref="Date"/> is not set. A message that was read has none.</summary>
+    internal DateTimeOffset? ComposedAt { get; private set; }
 
     private IDisposable? _contentResources;
 
@@ -32,7 +35,9 @@ public sealed partial class EmailDocument : IOfficeDocument {
     /// <param name="options">Creation settings, or <see langword="null"/> for the defaults.</param>
     public static EmailDocument Create(string path, EmailCreateOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        return new EmailDocument { FilePath = Path.GetFullPath(path) };
+        EmailDocument document = Create(options);
+        document.FilePath = Path.GetFullPath(path);
+        return document;
     }
 
     /// <summary>

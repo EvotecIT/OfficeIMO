@@ -16,10 +16,11 @@ internal static partial class OfficeSvgImageRenderer {
         IOfficeRasterImageCodec? imageCodec, int maximumCharacters, CancellationToken token, out string uri) {
         uri = string.Empty;
         if (!TryDecodeRasterForSvg(bytes, contentType, imageCodec, token, out OfficeRasterImage? raster,
-                out bool useDecodedPayload) || raster == null) return false;
+                out bool useDecodedPayload, out string? colorNote) || raster == null) return false;
         if (!useDecodedPayload && TryResolveEmbeddableContentType(contentType, bytes, null, out string nativeType)) {
             uri = CreateBoundedDataUri(nativeType, bytes, maximumCharacters, token);
         } else {
+            if (colorNote != null) (imageCodec as OfficeRasterImageFallbackCodec)?.AddColorNoteDiagnostic(colorNote);
             byte[] png = OfficePngWriter.Encode(raster, cancellationToken: token);
             uri = CreateBoundedDataUri("image/png", png, maximumCharacters, token);
         }

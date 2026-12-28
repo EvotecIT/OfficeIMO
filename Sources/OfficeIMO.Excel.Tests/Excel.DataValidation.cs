@@ -408,6 +408,25 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ValidationListRefusesSeveralRanges() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelRange target = document.AddSheet("Data (East)").Range("B2:B5");
+            document.SetNamedRange("Options", "'Data (East)'!D1:D3,'Data (East)'!F1:F3", save: false);
+
+            Assert.Throws<ArgumentException>(() => target.Validation().ListRange("D1:D3,F1:F3"));
+            Assert.Throws<ArgumentException>(() => target.Validation().ListRange("D1:D3,F1:F3", "Data (East)"));
+            Assert.Throws<ArgumentException>(() => target.Validation().ListRange("'Data (East)'!D1:D3,'Data (East)'!F1:F3"));
+            Assert.Throws<ArgumentException>(() => target.Validation().ListNamedRange("Options"));
+            Assert.Throws<ArgumentException>(() => target.Validation().ListRange("D1:D3,Options"));
+            target.Validation().ListRange("'North, south'!D1:D3");
+            // Brackets of a table reference hold column names, which may contain anything.
+            Assert.Throws<ArgumentException>(() => target.Validation().ListRange("Table1[Status)],A1:A3"));
+            Assert.Throws<ArgumentException>(() => target.Validation().ListRange("Table1[Owner''s '[old']],A1:A3"));
+            target.Validation().ListRange("OFFSET(D1,0,0,3,1)");
+            target.Validation().ListRange("INDEX(Table1[[Status)]],0)");
+        }
+
+        [Fact]
         public void ValidationFormulaLimitsAreEnforcedBeforeInvalidOpenXmlIsWritten() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");

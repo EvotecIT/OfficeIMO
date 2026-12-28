@@ -511,6 +511,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
             throw new NotSupportedException("Only TrueType fonts with glyf outlines can be embedded by OfficeIMO.Pdf at this stage.");
         }
 
+        data = OfficeTrueTypeFont.AddOutlinesToBitmapOnlyFont(data);
         var tables = ReadTableDirectory(data);
         OfficeTrueTypeFont? instanceSource = null;
         if (tables.ContainsKey(OfficeTrueTypeFont.InstanceIdentityTable)) {

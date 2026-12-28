@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Email.Store;
 
 namespace OfficeIMO.Email;
 
@@ -52,6 +53,7 @@ internal static partial class MsgWriter {
         int codePage = MapiStringEncodingContext.FromCodePage(document.OutlookCodePage ?? 65001).PrimaryCodePage;
         MsgPropertyBuilder messageProperties = CreateMessageProperties(document, diagnostics, prefix, options,
             asTemplate);
+        PstMailboxMetadata.AddMessageState(messageProperties, document);
         MsgPropertyWriter.Write(prefix, kind, messageProperties.Properties, storageRecipients.Length,
             writableAttachments.Length, names, streams, diagnostics, codePage);
 
@@ -299,7 +301,7 @@ internal static partial class MsgWriter {
         if (localeId == 0) return "en-US";
         try {
             return CultureInfo.GetCultureInfo(localeId).Name;
-        } catch (CultureNotFoundException) {
+        } catch (ArgumentException) {
             return "en-US";
         }
     }
@@ -355,8 +357,7 @@ internal static partial class MsgWriter {
         properties.Set(MapiKnownProperties.PidTag.AttachExtension, GetLogicalExtension(attachment.FileName));
         properties.Set(MapiKnownProperties.PidTag.RenderingPosition,
             attachment.RenderingPosition >= 0 ? attachment.RenderingPosition : attachment.IsInline ? 0 : -1);
-        properties.Set(MapiKnownProperties.PidTag.AttachFlags, attachment.IsInline ? 0x00000004 : 0);
-        properties.Set(MapiKnownProperties.PidTag.AttachmentHidden, attachment.IsHidden || attachment.IsInline);
+        EmailAttachmentPlacement.WriteProperties(attachment, properties);
         properties.Set(MapiKnownProperties.PidTag.AttachmentContactPhoto, attachment.IsContactPhoto);
         properties.Set(MapiKnownProperties.PidTag.CreationTime, attachment.CreatedDate);
         properties.Set(MapiKnownProperties.PidTag.LastModificationTime,

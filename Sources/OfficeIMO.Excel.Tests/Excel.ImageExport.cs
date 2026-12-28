@@ -843,271 +843,54 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void ExcelRange_ImageExportOmitsConditionalRulesBeyondReferenceLimit() {
+        public void ExcelRange_ImageExportComparesWithTheWholeRangeOfAConditionalRule() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("OversizedConditional");
+            ExcelSheet sheet = document.AddSheet("LongRules");
             sheet.Cell(1, 1).Value(0D);
-            sheet.Cell(100_001, 1).Value(1000D);
-            sheet.Range("A1:A100001").ConditionalFormat().ColorScale(OfficeColor.Red, OfficeColor.Lime);
+            sheet.Cell(2, 1).Value(500D);
+            sheet.Cell(200_001, 1).Value(1000D);
+            sheet.Cell(1, 2).Value(3D);
+            sheet.Cell(2, 2).Value(4D);
+            sheet.Cell(200_001, 2).Value(9D);
+            sheet.Cell(1, 3).Value("Same");
+            sheet.Cell(2, 3).Value("Other");
+            sheet.Cell(200_001, 3).Value("same");
+            sheet.Range("A1:A200001").ConditionalFormat().ColorScale(OfficeColor.Red, OfficeColor.Lime);
+            sheet.Range("B1:B1048576").ConditionalFormat().TopBottom(2, fillColor: OfficeColor.Blue);
+            sheet.Range("C1:C1048576").ConditionalFormat().DuplicateValues(OfficeColor.Blue);
 
-            ExcelRangeVisualInfo snapshot = sheet.Range("A1:A1").CreateVisualSnapshot();
+            ExcelRangeVisualInfo snapshot = sheet.Range("A1:C2").CreateVisualSnapshot();
 
-            Assert.Null(Assert.Single(snapshot.Cells).Style.FillColorArgb);
-            OfficeDiagnostic diagnostic = Assert.Single(
-                snapshot.Diagnostics,
-                item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded);
-            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
-            Assert.Equal("OversizedConditional!A1:A100001", diagnostic.Location);
+            Assert.Equal(new[] { "FFFF0000", null, "FF0000FF", "FF808000", "FF0000FF", null }, snapshot.Cells.Select(cell => cell.Style.FillColorArgb));
+            Assert.DoesNotContain(snapshot.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded);
         }
 
         [Fact]
-        public void ExcelRange_ImageExportBoundsAggregateConditionalRuleReferences() {
+        public void ConditionalRuleBeyondTheWorkLimitIsLeftOutAloneAndNamed() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("AggregateConditional");
-            sheet.Cell(1, 1).Value(0D);
-            sheet.Range("A1:A60000").ConditionalFormat().ColorScale(OfficeColor.Red, OfficeColor.Lime);
-            sheet.Range("A1:A60000").ConditionalFormat().ColorScale(OfficeColor.Blue, OfficeColor.White);
-
-            ExcelRangeVisualInfo snapshot = sheet.Range("A1:A1").CreateVisualSnapshot();
-
-            OfficeDiagnostic diagnostic = Assert.Single(
-                snapshot.Diagnostics,
-                item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded);
-            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
-            Assert.Equal("AggregateConditional!A1:A60000", diagnostic.Location);
-            Assert.Contains("aggregate", diagnostic.Message, StringComparison.OrdinalIgnoreCase);
-        }
-
-        [Fact]
-        public void ExcelRange_ImageExportBoundsConditionalRuleCount() {
-            using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("RuleCount");
-            sheet.Cell(1, 1).Value(0D);
-            var conditional = new ConditionalFormatting {
-                SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1" }
-            };
-            for (int priority = 1; priority <= 4_097; priority++) {
-                conditional.Append(new ConditionalFormattingRule {
-                    Type = ConditionalFormatValues.ColorScale,
-                    Priority = priority
-                });
-            }
-            using ExcelDocument edited = ImageExportEditWorksheet(document, sheet.Name, worksheet =>
-                worksheet.InsertAfter(conditional, worksheet.GetFirstChild<SheetData>()));
-            sheet = edited.Sheets[0];
-
-            ExcelRangeVisualInfo snapshot = sheet.Range("A1:A1").CreateVisualSnapshot();
-
-            OfficeDiagnostic diagnostic = Assert.Single(
-                snapshot.Diagnostics,
-                item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded);
-            Assert.Contains("4096-rule", diagnostic.Message, StringComparison.Ordinal);
-            Assert.Equal("RuleCount!A1:A1", diagnostic.Location);
-        }
-
-        [Fact]
-        public void ExcelRange_ImageExportRetainsHigherPrecedenceRuleWithinBoundedLookahead() {
-            using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("RulePriority");
-            var conditional = new ConditionalFormatting {
-                SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1" }
-            };
-            conditional.Append(
-                new ConditionalFormattingRule {
-                    Type = ConditionalFormatValues.Expression,
-                    Priority = 100,
-                    StopIfTrue = false
-                },
-                new ConditionalFormattingRule {
-                    Type = ConditionalFormatValues.Expression,
-                    Priority = 1,
-                    StopIfTrue = true
-                });
-            using ExcelDocument edited = ImageExportEditWorksheet(document, sheet.Name, worksheet =>
-                worksheet.InsertAfter(conditional, worksheet.GetFirstChild<SheetData>()));
-            sheet = edited.Sheets[0];
-
-            IReadOnlyList<ExcelConditionalFormat> retained =
-                sheet.GetConditionalFormattingRules("A1", 1, out bool truncated);
-
-            Assert.True(truncated);
-            ExcelConditionalFormat rule = Assert.Single(retained);
-            Assert.Equal(1, rule.Priority);
-            Assert.True(rule.StopIfTrue);
-        }
-
-        [Fact]
-        public void ExcelRange_ImageExportStopsConditionalRuleDiscoveryAfterBoundedLookahead() {
-            using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("RuleDiscovery");
-            var conditional = new ConditionalFormatting {
-                SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1" }
-            };
-            conditional.Append(
-                new ConditionalFormattingRule { Type = ConditionalFormatValues.Expression, Priority = 2 },
-                new ConditionalFormattingRule { Type = ConditionalFormatValues.Expression, Priority = 1 });
-            var poison = new ConditionalFormattingRule { Type = ConditionalFormatValues.Expression };
-            poison.SetAttribute(new OpenXmlAttribute("priority", string.Empty, "not-an-integer"));
-            conditional.Append(poison);
-            using ExcelDocument edited = ImageExportEditWorksheet(document, sheet.Name, worksheet =>
-                worksheet.InsertAfter(conditional, worksheet.GetFirstChild<SheetData>()));
-            sheet = edited.Sheets[0];
-
-            IReadOnlyList<ExcelConditionalFormat> retained =
-                sheet.GetConditionalFormattingRules("A1", 1, out bool truncated);
-
-            Assert.True(truncated);
-            Assert.Equal(1, Assert.Single(retained).Priority);
-        }
-
-        [Fact]
-        public void ExcelRange_ImageExportBoundsSkippedConditionalContainers() {
-            using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("SkippedContainers");
+            ExcelSheet sheet = document.AddSheet("ManyRules");
+            sheet.Cell(1, 1).Value(1D);
+            sheet.Cell(2, 1).Value(2D);
             using ExcelDocument edited = ImageExportEditWorksheet(document, sheet.Name, worksheet => {
-                for (int index = 0; index < 10; index++) {
-                    worksheet.InsertAfter(new ConditionalFormatting {
-                        SequenceOfReferences = new ListValue<StringValue> { InnerText = "B" + (index + 1) }
-                    }, worksheet.GetFirstChild<SheetData>());
-                }
+                var all = new ConditionalFormatting { SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A100000" } };
+                for (int priority = 1; priority <= 499; priority++) all.Append(new ConditionalFormattingRule { Type = ConditionalFormatValues.ColorScale, Priority = priority });
+                worksheet.InsertAfter(all, worksheet.GetFirstChild<SheetData>());
             });
             sheet = edited.Sheets[0];
-
-            IReadOnlyList<ExcelConditionalFormat> retained =
-                sheet.GetConditionalFormattingRules("A1", 1, out bool truncated);
-
-            Assert.True(truncated);
-            Assert.Empty(retained);
-        }
-
-        [Fact]
-        public void ExcelRange_ImageExportBoundsSkippedConditionalReferenceLists() {
-            using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("SkippedReferences");
-            string references = string.Join(" ", Enumerable.Repeat("B1", 1_000));
-            var conditional = new ConditionalFormatting {
-                SequenceOfReferences = new ListValue<StringValue> { InnerText = references }
-            };
-            conditional.Append(new ConditionalFormattingRule {
-                Type = ConditionalFormatValues.Expression,
-                Priority = 1
-            });
-            using ExcelDocument edited = ImageExportEditWorksheet(document, sheet.Name, worksheet =>
-                worksheet.InsertAfter(conditional, worksheet.GetFirstChild<SheetData>()));
-            sheet = edited.Sheets[0];
-
-            IReadOnlyList<ExcelConditionalFormat> retained =
-                sheet.GetConditionalFormattingRules("A1", 1, out bool truncated);
-
-            Assert.True(truncated);
-            Assert.Empty(retained);
-        }
-
-        [Fact]
-        public void ExcelRange_ImageExportBoundsConditionalRuleCellWork() {
-            using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("RuleCellWork");
-            sheet.Cell(1, 1).Value(0D);
-            var conditional = new ConditionalFormatting {
-                SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1" }
-            };
-            for (int priority = 1; priority <= 1_001; priority++) {
-                conditional.Append(new ConditionalFormattingRule {
-                    Type = ConditionalFormatValues.ColorScale,
-                    Priority = priority
-                });
-            }
-            using ExcelDocument edited = ImageExportEditWorksheet(document, sheet.Name, worksheet =>
-                worksheet.InsertAfter(conditional, worksheet.GetFirstChild<SheetData>()));
-            sheet = edited.Sheets[0];
-
-            ExcelRangeVisualInfo snapshot = sheet.Range("A1:A1000").CreateVisualSnapshot();
-
-            OfficeDiagnostic diagnostic = Assert.Single(
-                snapshot.Diagnostics,
-                item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded);
-            Assert.Contains("200-rule", diagnostic.Message, StringComparison.Ordinal);
-            Assert.Equal("RuleCellWork!A1:A1000", diagnostic.Location);
-        }
-
-        [Fact]
-        public void ExcelRange_ImageExportOmitsConditionalRulesWhenNoRuleFitsWorkBudget() {
-            using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("OversizedRuleCellWork");
-            sheet.Range("A1").ConditionalFormat().Formula("=A1>0", stopIfTrue: true, fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
-            var cells = new CountingVisualCellList(1_000_001);
+            sheet.Range("A1").ConditionalFormat().Formula("$A1>0", OfficeColor.Red);
+            sheet.Range("A1:A100000").ConditionalFormat().Formula("$A1>0", OfficeColor.Lime);
+            sheet.Range("A2").ConditionalFormat().Formula("$A2>0", OfficeColor.Blue);
             var diagnostics = new List<OfficeDiagnostic>();
+            int[] rows = Enumerable.Range(1, 100_000).ToArray();
 
-            ExcelConditionalVisualState state = ExcelConditionalVisualEvaluator.Evaluate(
-                sheet,
-                cells,
-                "A1:XFD1048576",
-                new DateTime(2026, 1, 1),
-                diagnostics);
+            IReadOnlyList<ExcelConditionalCellFormat?>? formats = ExcelConditionalVisualEvaluator.EvaluateFormats(
+                sheet, new ExcelConditionalCells(rows, rows.Select(_ => 1).ToArray(), _ => string.Empty), "A1:A100000", new DateTime(2026, 1, 1), diagnostics);
 
-            Assert.Same(ExcelConditionalVisualState.Empty, state);
-            Assert.Equal(0, cells.ReadCount);
-            OfficeDiagnostic diagnostic = Assert.Single(diagnostics);
-            Assert.Equal(ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded, diagnostic.Code);
-            Assert.Contains("1000000 rule-cell", diagnostic.Message, StringComparison.Ordinal);
-            Assert.Equal("OversizedRuleCellWork!A1:XFD1048576", diagnostic.Location);
-        }
-
-        [Fact]
-        public void ExcelRange_ImageExportSkipsConditionalRuleDiscoveryWhenNoRuleFitsWorkBudget() {
-            using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("SkippedRuleDiscovery");
-            var conditional = new ConditionalFormatting {
-                SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1" }
-            };
-            var malformedRule = new ConditionalFormattingRule {
-                Type = ConditionalFormatValues.Expression
-            };
-            malformedRule.SetAttribute(new OpenXmlAttribute("priority", null!, "not-an-integer"));
-            conditional.Append(malformedRule);
-            using ExcelDocument edited = ImageExportEditWorksheet(document, sheet.Name, worksheet =>
-                worksheet.InsertAfter(conditional, worksheet.GetFirstChild<SheetData>()));
-            sheet = edited.Sheets[0];
-            var cells = new CountingVisualCellList(200_001);
-            var diagnostics = new List<OfficeDiagnostic>();
-
-            ExcelConditionalVisualState state = ExcelConditionalVisualEvaluator.Evaluate(
-                sheet,
-                cells,
-                "A1:XFD1048576",
-                new DateTime(2026, 1, 1),
-                diagnostics);
-
-            Assert.Same(ExcelConditionalVisualState.Empty, state);
-            Assert.Equal(0, cells.ReadCount);
-            OfficeDiagnostic diagnostic = Assert.Single(diagnostics);
-            Assert.Equal(ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded, diagnostic.Code);
-            Assert.Equal("SkippedRuleDiscovery!A1:XFD1048576", diagnostic.Location);
-        }
-
-        [Fact]
-        public void ExcelRange_ImageExportReservesEveryConditionalEvaluatorPass() {
-            using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("MultiPassRuleCellWork");
-            sheet.Range("A1").ConditionalFormat().Formula("=A1>0", stopIfTrue: true, fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
-            var cells = new CountingVisualCellList(1_000_000);
-            var diagnostics = new List<OfficeDiagnostic>();
-
-            ExcelConditionalVisualState state = ExcelConditionalVisualEvaluator.Evaluate(
-                sheet,
-                cells,
-                "A1:XFD1048576",
-                new DateTime(2026, 1, 1),
-                diagnostics);
-
-            Assert.Same(ExcelConditionalVisualState.Empty, state);
-            Assert.Equal(0, cells.ReadCount);
-            OfficeDiagnostic diagnostic = Assert.Single(diagnostics);
-            Assert.Equal(ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded, diagnostic.Code);
-            Assert.Contains("all evaluator passes", diagnostic.Message, StringComparison.Ordinal);
-            Assert.Equal("MultiPassRuleCellWork!A1:XFD1048576", diagnostic.Location);
+            Assert.Equal(new[] { "FFFF0000", "FF0000FF", null }, formats!.Take(3).Select(format => format?.FillColorArgb));
+            OfficeDiagnostic diagnostic = Assert.Single(diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded);
+            Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
+            Assert.Equal("ManyRules!A1:A100000", diagnostic.Location);
+            Assert.Contains("Expression with priority 501", diagnostic.Message, StringComparison.Ordinal);
         }
 
         [Fact]
@@ -1814,6 +1597,48 @@ namespace OfficeIMO.Tests {
 
             Assert.NotNull(snapshot.Cells.Single(cell => cell.Row == 1).Style.FillColorArgb);
             Assert.Null(snapshot.Cells.Single(cell => cell.Row == 2).Style.FillColorArgb);
+        }
+
+        [Fact]
+        public void ConditionalFormulasReadSheetNamesAndTextsThatHoldComparisons() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet limits = document.AddSheet("A>B='x'y");
+            limits.Cell(1, 1).Value(5);
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).Value(7);
+            sheet.Cell(2, 1).Value(3);
+            sheet.Cell(1, 2).Value("a>=b");
+            sheet.Cell(2, 2).Value("a");
+            OfficeColor fill = OfficeColor.Parse("C6EFCE");
+            sheet.Range("A1:A2").ConditionalFormat().Formula("'A>B=''x''y'!$A$1<A1", fillColor: fill);
+            sheet.Range("B1:B2").ConditionalFormat().Formula("\"a>=b\"=B1", fillColor: fill);
+
+            ExcelRangeVisualInfo snapshot = sheet.Range("A1:B2").CreateVisualSnapshot();
+
+            Assert.Equal(new[] { (1, 1), (1, 2) }, snapshot.Cells.Where(cell => cell.Style.FillColorArgb != null).Select(cell => (cell.Row, cell.Column)));
+        }
+
+        [Fact]
+        public void ConditionalRulesRankNumbersBelowTextBelowFalseBelowTrue() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            OfficeColor fill = OfficeColor.Parse("C6EFCE");
+            for (int column = 1; column <= 4; column++) {
+                sheet.Cell(1, column).Value(1000000);
+                sheet.Cell(2, column).Value("a");
+                sheet.Cell(3, column).Value(false);
+                sheet.Cell(4, column).Value(true);
+            }
+            string[] limits = { "1000000", "\"a\"", "FALSE", "TRUE" };
+            for (int column = 1; column <= 4; column++) {
+                sheet.Range(1, column, 4, column).ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, limits[column - 1], fillColor: fill);
+            }
+
+            ExcelRangeVisualInfo snapshot = sheet.Range("A1:D4").CreateVisualSnapshot();
+
+            for (int column = 1; column <= 4; column++) {
+                Assert.Equal(Enumerable.Range(column + 1, 4 - column), snapshot.Cells.Where(cell => cell.Column == column && cell.Style.FillColorArgb != null).Select(cell => cell.Row));
+            }
         }
 
         [Fact]
@@ -5651,28 +5476,6 @@ namespace OfficeIMO.Tests {
             }
             public override void SetLength(long value) => throw new NotSupportedException();
             public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-        }
-
-        private sealed class CountingVisualCellList : IReadOnlyList<ExcelVisualCell> {
-            internal CountingVisualCellList(int count) {
-                Count = count;
-            }
-
-            public int Count { get; }
-            internal int ReadCount { get; private set; }
-
-            public ExcelVisualCell this[int index] {
-                get {
-                    ReadCount++;
-                    throw new InvalidOperationException("The oversized conditional-formatting guard must run before cell access.");
-                }
-            }
-
-            public IEnumerator<ExcelVisualCell> GetEnumerator() {
-                for (int index = 0; index < Count; index++) yield return this[index];
-            }
-
-            System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
         }
     }
 }

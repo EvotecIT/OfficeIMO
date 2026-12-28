@@ -57,7 +57,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(3, document.Calculate()); Assert.InRange(Math.Abs(sheet.Cell(3, 2).GetValue<double>()), 0, 1e-12);
             sheet.Cell(2, 1).Value(2400d); Assert.Equal(3, document.Calculate());
             Assert.InRange(Math.Abs(sheet.Cell(3, 2).GetValue<double>()), 0, 1e-12);
-            sheet.Cell(4, 2).Value(42d); sheet.Cell(4, 2).Formula("IPMT(A1:A2,1,12,1200)");
+            sheet.Cell(4, 2).Value(42d); sheet.Cell(4, 2).Formula("IPMT(A1,1,12)");
             document.Calculate(); Assert.Equal(42d, sheet.Cell(4, 2).GetValue<double>());
             Assert.Contains("IPMT", document.InspectFormulas().Capabilities.SupportedFunctions);
             Assert.Contains("PPMT", document.InspectFormulas().Capabilities.SupportedFunctions);

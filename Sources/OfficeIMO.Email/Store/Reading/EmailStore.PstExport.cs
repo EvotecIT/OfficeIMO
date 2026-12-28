@@ -154,19 +154,22 @@ public sealed partial class EmailStore {
                 if (item != null) {
                     AddContentAvailabilityDiagnostic(item, "export-pst", diagnostics);
                     destinationMutationUncertain = true;
-                    EmailStoreItemId destinationItemId = writer.AddItem(new EmailStoreFolderId(destinationFolder), item.Document,
-                        reference.IsAssociated, cancellationToken);
-                    int conversionOrdinal = checked(state.ItemsWritten + 1);
-                    if (effective.VerifyAfterWrite) {
-                        mappings!.Add(conversionOrdinal, reference,
-                            destinationFolder, destinationItemId.Value);
-                    }
-                    state.ItemsWritten = conversionOrdinal;
-                    if (reference.IsOrphaned) {
-                        diagnostics.Add(EmailDiagnostic.ForStore(
-                            "EMAIL_STORE_PST_CONVERT_ORPHAN_RECOVERED",
-                            "An item absent from its source contents table was recovered from the source index and copied.",
-                            OfficeDiagnosticSeverity.Information, reference.Id.Value));
+                    if (TryWriteItem(writer, new EmailStoreFolderId(destinationFolder), reference, item.Document, effective, diagnostics,
+                            cancellationToken) is { } destinationItemId) {
+                        int conversionOrdinal = checked(state.ItemsWritten + 1);
+                        if (effective.VerifyAfterWrite) {
+                            mappings!.Add(conversionOrdinal, reference,
+                                destinationFolder, destinationItemId.Value);
+                        }
+                        state.ItemsWritten = conversionOrdinal;
+                        if (reference.IsOrphaned) {
+                            diagnostics.Add(EmailDiagnostic.ForStore(
+                                "EMAIL_STORE_PST_CONVERT_ORPHAN_RECOVERED",
+                                "An item absent from its source contents table was recovered from the source index and copied.",
+                                OfficeDiagnosticSeverity.Information, reference.Id.Value));
+                        }
+                    } else {
+                        state.ItemsSkipped++;
                     }
                 }
                 state.ItemsScanned++;
@@ -256,6 +259,29 @@ public sealed partial class EmailStore {
             OfficeFileCommit.DeleteIfExists(manifestStagingPath);
         }
     }
+
+    /// <summary>Writes one item, or reports why the PST cannot hold it. The writer keeps nothing of an item that failed.</summary>
+    private static EmailStoreItemId? TryWriteItem(EmailStorePstWriter writer, EmailStoreFolderId folder,
+        EmailStoreItemReference source, EmailDocument document, EmailStorePstExportOptions options,
+        List<EmailDiagnostic> diagnostics, CancellationToken cancellationToken) {
+        try {
+            return writer.AddItem(folder, document, source.IsAssociated, cancellationToken);
+        } catch (Exception exception) when (options.ContinueOnError && options.LossPolicy != OfficeLossPolicy.Fail &&
+            IsUnwritableItem(exception)) {
+            diagnostics.Add(EmailDiagnostic.ForStore("EMAIL_STORE_PST_CONVERT_ITEM_SKIPPED",
+                string.Concat("A source item could not be written: ", exception.Message),
+                OfficeDiagnosticSeverity.Error, source.Id.Value));
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Whether a failure is about the content of one item, such as a damaged attachment that is read while it is written,
+    /// and not about the destination or its size.
+    /// </summary>
+    private static bool IsUnwritableItem(Exception exception) =>
+        exception is InvalidDataException or EndOfStreamException or KeyNotFoundException or NotSupportedException or
+            ArgumentException;
 
     private void IncludeMigrationSourceDiagnostics(List<EmailDiagnostic> diagnostics) {
         var seen = new HashSet<(string, string, string?, OfficeDiagnosticSeverity, OfficeConversionLossKind)>(

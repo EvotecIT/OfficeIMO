@@ -48,6 +48,19 @@ public sealed class HtmlWordMathOperatorSpacingLossTests {
     }
 
     [Theory]
+    [InlineData("<mpadded width='5px'><mi>x</mi></mpadded>", true)]
+    [InlineData("<mpadded width='0' height='-0'><mi>x</mi></mpadded>", false)]
+    [InlineData("<menclose notation='circle'><mi>x</mi></menclose>", true)]
+    [InlineData("<menclose notation='updiagonalstrike'><mi>x</mi></menclose>", false)]
+    public void PaddingAndEnclosuresThatWordCannotHoldAreReported(string content, bool lost) {
+        HtmlToWordResult result = HtmlConversionDocument.Parse("<math>" + content + "</math>").ConvertToWordWithEvidence();
+        using WordDocument document = result.RequireValue();
+
+        Assert.Equal("x", Assert.Single(document.Equations).Text);
+        Assert.Equal(lost ? 1 : 0, result.Report.NativeDiagnostics.Count(diagnostic => diagnostic.Code == HtmlConversionDiagnosticCodes.ContentApproximated));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void OperatorMetadataInsideIgnoredAnnotationIsNotAnEditableProjectionLoss(bool labeled) {

@@ -1363,7 +1363,8 @@ namespace OfficeIMO.Word.Pdf {
             !IsNativeHiddenTextRun(run, fallback);
 
         private static bool ShouldRenderNativeDirectText(WordParagraph paragraph, IReadOnlyList<WordParagraph> runs, string content) =>
-            runs.Count == 0 &&
+            // An equation is not one of the runs, so runs without text beside it don't leave the paragraph empty.
+            (runs.Count == 0 || runs.All(run => string.IsNullOrEmpty(run.Text)) && paragraph._document.EquationOccurrences(paragraph.Node()).Count > 0) &&
             !string.IsNullOrEmpty(content) &&
             !(paragraph.SdtRunNode() is { Exists: true } control && IsNativeRepeatingSectionControl(control)) &&
             WordConverterNodes.FieldVisibilityForParagraph(paragraph.Node()).IsVisible &&

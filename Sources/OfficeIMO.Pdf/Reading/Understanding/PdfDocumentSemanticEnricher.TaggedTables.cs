@@ -550,7 +550,8 @@ internal static partial class PdfDocumentSemanticEnricher {
 
         int leadingHeaderRows = LeadingHeaderRows(keptRows, 0);
         IReadOnlyList<string>? header = leadingHeaderRows > 0
-            ? CombineHeaderRows(keptRows.Take(leadingHeaderRows).Select(row => BuildTaggedRowTexts(row, columnMap, keptColumnCount)), keptColumnCount)
+            ? CombineHeaderRows(keptRows.Take(leadingHeaderRows).Select(row => NameSpannedColumns(
+                row, BuildTaggedRowTexts(row, columnMap, keptColumnCount), columnMap)), keptColumnCount)
             : ResolveHeaderOutsideSelection(document, grid, selectedPageIndexes, columnMap, keptColumnCount, workBudget);
 
         // Some exporters, spreadsheets among them, tag every cell as data and never say which row is the header.
@@ -751,8 +752,9 @@ internal static partial class PdfDocumentSemanticEnricher {
         TaggedGridRow? first = grid.FirstOrDefault(static row => row.IsHeader && row.PageNumber != 0);
         if (first is null || selectedPageIndexes.ContainsKey(first.PageNumber)) return null;
         int headerPageNumber = first.PageNumber;
-        string[] combined = CombineHeaderRows(ReadRowsOutsideSelection(
-            document, grid.Where(row => row.IsHeader && row.PageNumber == headerPageNumber), columnMap, columnCount, workBudget), columnCount);
+        TaggedGridRow[] headerRows = grid.Where(row => row.IsHeader && row.PageNumber == headerPageNumber).ToArray();
+        string[] combined = CombineHeaderRows(ReadRowsOutsideSelection(document, headerRows, columnMap, columnCount, workBudget)
+            .Select((texts, index) => NameSpannedColumns(headerRows[index], texts, columnMap)), columnCount);
         return combined.Any(static text => text.Length > 0) ? combined : null;
     }
 
@@ -810,6 +812,23 @@ internal static partial class PdfDocumentSemanticEnricher {
         int end = start;
         while (end < rows.Count && rows[end].IsHeader && rows[end].PageNumber == rows[start].PageNumber) end++;
         return end - start;
+    }
+
+    /// <summary>
+    /// Repeats a header label over every column its cell spans. A label over the whole table tells no column
+    /// from another, so it stays with the first one.
+    /// </summary>
+    private static string[] NameSpannedColumns(TaggedGridRow row, string[] texts, int[] columnMap) {
+        foreach (TaggedGridCell cell in row.Cells) {
+            int first = cell.Column < columnMap.Length ? columnMap[cell.Column] : -1;
+            if (cell.ColumnSpan < 2 || first < 0 || texts[first].Length == 0) continue;
+            int[] spanned = columnMap.Skip(cell.Column).Take(cell.ColumnSpan).Where(static column => column >= 0).ToArray();
+            if (spanned.Length == texts.Length) continue;
+            foreach (int column in spanned) {
+                if (texts[column].Length == 0) texts[column] = texts[first];
+            }
+        }
+        return texts;
     }
 
     /// <summary>Joins each column's texts from stacked header rows, top to bottom.</summary>

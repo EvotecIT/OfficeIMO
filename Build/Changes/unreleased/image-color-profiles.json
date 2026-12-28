@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Pictures with an embedded color profile, such as Display P3 or Adobe RGB photos, now show the right colors when they are drawn, exported or converted. PNG, JPEG, WebP, TIFF, JPEG XR, AVIF and HEIC pictures are covered. PDF output accepts such pictures in every supported format, and a profile that cannot be applied is reported instead of stopping the conversion.",
+  "pr": 5016
+}

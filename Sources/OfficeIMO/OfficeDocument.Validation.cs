@@ -193,13 +193,20 @@ public static partial class OfficeDocument {
             check + " is not applicable to this input. " + reason, check.ToString(), format));
 
     /// <summary>Opens a Word, Excel or PowerPoint file read-only with explicit persistence, or returns null for other formats.</summary>
-    private static IDisposable? LoadOfficeModelReadOnly(string path, string extension, string? password, CancellationToken cancellationToken) => extension switch {
-        ".docx" or ".docm" or ".dotx" or ".dotm" or ".doc" or ".dot" => WordDocument.Load(path,
-            new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly, PersistenceMode = OfficeDocumentPersistenceMode.Explicit, Password = password }),
-        ".xlsx" or ".xlsm" or ".xltx" or ".xltm" or ".xls" or ".xlt" or ".xlsb" => ExcelDocument.Load(path,
-            new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly, PersistenceMode = OfficeDocumentPersistenceMode.Explicit, Password = password }, cancellationToken),
-        ".pptx" or ".pptm" or ".potx" or ".potm" or ".ppsx" or ".ppsm" or ".ppt" or ".pps" or ".pot" => PowerPointDocument.Load(path,
-            new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly, PersistenceMode = OfficeDocumentPersistenceMode.Explicit, Password = password }, cancellationToken),
-        _ => null
-    };
+    /// <remarks>An already opened <paramref name="source"/> must stay open as long as the document.</remarks>
+    private static IDisposable? LoadOfficeModelReadOnly(string path, string extension, string? password, CancellationToken cancellationToken,
+        Stream? source = null) {
+        var word = new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly, PersistenceMode = OfficeDocumentPersistenceMode.Explicit, Password = password };
+        var excel = new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly, PersistenceMode = OfficeDocumentPersistenceMode.Explicit, Password = password };
+        var powerPoint = new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly, PersistenceMode = OfficeDocumentPersistenceMode.Explicit, Password = password };
+        return extension switch {
+            ".docx" or ".docm" or ".dotx" or ".dotm" or ".doc" or ".dot" =>
+                source == null ? WordDocument.Load(path, word) : WordDocument.Load(source, word),
+            ".xlsx" or ".xlsm" or ".xltx" or ".xltm" or ".xls" or ".xlt" or ".xlsb" =>
+                source == null ? ExcelDocument.Load(path, excel, cancellationToken) : ExcelDocument.Load(source, excel, cancellationToken),
+            ".pptx" or ".pptm" or ".potx" or ".potm" or ".ppsx" or ".ppsm" or ".ppt" or ".pps" or ".pot" =>
+                source == null ? PowerPointDocument.Load(path, powerPoint, cancellationToken) : PowerPointDocument.Load(source, powerPoint, cancellationToken),
+            _ => null
+        };
+    }
 }

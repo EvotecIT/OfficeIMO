@@ -169,6 +169,22 @@ public sealed class BZip2ArchiveTests {
     }
 
     [Fact]
+    public void AMemberAfterALargerOneKeepsToItsOwnBlockSize() {
+        // A few bytes too many, without a run among the last ones: only the check of single literals can refuse them.
+        var content = new byte[100_030];
+        new Random(1).NextBytes(content);
+        using var compressed = new MemoryStream();
+        BZip2Archive.Compress(new MemoryStream(content), compressed, ArchiveCompressionLevel.Best, default);
+        byte[] large = compressed.ToArray();
+        byte[] mislabelled = (byte[])large.Clone();
+        Assert.Equal((byte)'9', large[3]);
+        mislabelled[3] = (byte)'1';
+
+        Assert.Equal(2 * content.Length, BZip2Archive.Decompress(new MemoryStream(large.Concat(large).ToArray()), Stream.Null));
+        Assert.Throws<OfficeInvalidFileException>(() => BZip2Archive.Decompress(new MemoryStream(large.Concat(mislabelled).Concat(large).ToArray()), Stream.Null));
+    }
+
+    [Fact]
     public void RleExpansionAcrossTheConfiguredBlockBoundaryPreservesEveryByte() {
         var input = new byte[910_000];
         for (int i = 0; i < input.Length; i++) input[i] = (byte)((i / 4) % 251);

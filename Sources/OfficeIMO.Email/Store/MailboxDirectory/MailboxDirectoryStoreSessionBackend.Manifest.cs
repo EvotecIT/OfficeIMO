@@ -146,7 +146,8 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
         if (!maildirs.TryGetValue(directory, out bool isMaildir)) {
             string? parent = Path.GetDirectoryName(directory);
             string name = Path.GetFileName(directory);
-            isMaildir = parent != null && (name == "cur" || name == "new") &&
+            isMaildir = parent != null && (string.Equals(name, "cur", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(name, "new", StringComparison.OrdinalIgnoreCase)) &&
                 Directory.Exists(Path.Combine(parent, "cur")) && Directory.Exists(Path.Combine(parent, "new"));
             maildirs.Add(directory, isMaildir);
         }

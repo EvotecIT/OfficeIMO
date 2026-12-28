@@ -260,14 +260,14 @@ public partial class Excel {
             .Images.Single(image => image.Name == "Hidden");
         Assert.Equal(20D, hidden.Height, 0);
 
-        // An object that starts in a hidden row is left out of a range as well, also when the range starts below that row.
+        // An object that starts in hidden rows covers the visible rows it reaches, in the sheet and in a range below them.
         document.Sheets[0].RowHidden(10, true);
         ExcelRangeVisualInfo sheetImage = document.Sheets[0].CreateVisualSnapshot(), rangeImage = document.Sheets[0].Range("A12:D14").CreateVisualSnapshot();
-        Assert.Equal(new[] { "Below", "Above" }, sheetImage.Images.Select(image => image.Name));
-        Assert.Empty(rangeImage.Images);
-        // The object in row 11 does not reach the range, so only the sheet reports it.
-        Assert.Equal(new[] { "Hidden", "Across" }, Omitted(sheetImage));
-        Assert.Equal(new[] { "Across" }, Omitted(rangeImage));
+        Assert.Equal(new[] { "Below", "Above", "Across" }, sheetImage.Images.Select(image => image.Name));
+        Assert.Equal((0D, 20D), (Math.Round(rangeImage.Images.Single().Y), Math.Round(rangeImage.Images.Single().Height)));
+        Assert.Equal(new[] { "Hidden" }, Omitted(sheetImage));
+        Assert.Empty(Omitted(rangeImage));
+        Assert.Equal(new[] { 45D, 60D, 15D }, PdfHeights(ExcelPdfWorksheetFeatures.All));
         document.Sheets[0].RowHidden(10, false);
 
         // Rows are 15 points high. The PDF measures the objects with the rows it shows.

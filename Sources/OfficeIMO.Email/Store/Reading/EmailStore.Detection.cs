@@ -2,10 +2,12 @@ namespace OfficeIMO.Email.Store;
 
 public sealed partial class EmailStore {
     /// <summary>Detects a store format from a bounded header.</summary>
-    public static EmailStoreFormat DetectFormat(string path) {
+    public static EmailStoreFormat DetectFormat(string path) => DetectFormat(path, open: null);
+
+    internal static EmailStoreFormat DetectFormat(string path, Func<string, FileStream>? open) {
         ArgumentNullException.ThrowIfNull(path);
         if (Directory.Exists(path)) return EmailStoreFormat.MailboxDirectory;
-        using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)) {
+        using (FileStream stream = open?.Invoke(path) ?? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read)) {
             EmailStoreFormat format = DetectFormat(stream, Path.GetFileName(path), out bool isDbxCatalog);
             return isDbxCatalog && DbxDatabase.IsCatalogFileName(path) ? EmailStoreFormat.Dbx : format;
         }

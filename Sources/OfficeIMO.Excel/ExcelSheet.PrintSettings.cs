@@ -151,7 +151,13 @@ namespace OfficeIMO.Excel {
             return titles;
         }
 
-        internal static IEnumerable<string> SplitDefinedNameParts(string text) {
+        /// <summary>True for two or more ranges separated by commas. A formula can hold commas too, in a call or a text.</summary>
+        internal static bool TryReadSeveralRanges(string text, out string[] ranges) {
+            ranges = SplitDefinedNameParts(text).ToArray();
+            return ranges.Length > 1 && ranges.All(static range => ExcelReference.TryParse(range, out _));
+        }
+
+        internal static IEnumerable<string> SplitDefinedNameParts(string text, bool keepEmpty = false) {
             var parts = new List<string>();
             int start = 0;
             bool inQuote = false;
@@ -164,12 +170,12 @@ namespace OfficeIMO.Excel {
                         inQuote = !inQuote;
                     }
                 } else if (ch == ',' && !inQuote) {
-                    AddPart(text, start, i - start, parts);
+                    AddPart(text, start, i - start, parts, keepEmpty);
                     start = i + 1;
                 }
             }
 
-            AddPart(text, start, text.Length - start, parts);
+            AddPart(text, start, text.Length - start, parts, keepEmpty);
             return parts;
         }
 
@@ -223,9 +229,9 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static void AddPart(string text, int start, int length, List<string> parts) {
+        private static void AddPart(string text, int start, int length, List<string> parts, bool keepEmpty) {
             string part = text.Substring(start, length).Trim();
-            if (part.Length > 0) {
+            if (keepEmpty || part.Length > 0) {
                 parts.Add(part);
             }
         }

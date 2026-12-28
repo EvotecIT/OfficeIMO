@@ -57,6 +57,8 @@
     <InternalsVisibleTo Include="OfficeIMO.Mhtml" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Email" />
+    <InternalsVisibleTo Include="OfficeIMO.Tool" />
+    <InternalsVisibleTo Include="OfficeIMO.Tool.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Workflows" />
   </ItemGroup>
 

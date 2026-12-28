@@ -77,6 +77,10 @@ public sealed class CalendarOutlookConversionTests {
         { "Zimbra", Zimbra, "DTSTART;TZID=\"Europe/Warsaw\":20261006T090000\nDTEND;TZID=\"Europe/Warsaw\":20261006T100000\n" +
             "RRULE:FREQ=WEEKLY;UNTIL=20270630T215959Z;INTERVAL=1;BYDAY=TU\n" },
         { "zone without VTIMEZONE", "", Tuesday + "RRULE:FREQ=WEEKLY;UNTIL=20270629T215959Z;BYDAY=TU\n" },
+        { "zone named by its Outlook display name", "",
+            Tuesday.Replace("Europe/Warsaw", "\"(UTC+01:00) Sarajevo, Skopje, Warsaw, Zagreb\"") + "RRULE:FREQ=WEEKLY;COUNT=30\n" },
+        { "zone named by a globally unique identifier", "",
+            Tuesday.Replace("Europe/Warsaw", "/freeassociation.sourceforge.net/Europe/Warsaw") + "RRULE:FREQ=WEEKLY;COUNT=30;\n" },
         { "UTC", "", "DTSTART:20261006T070000Z\nDTEND:20261006T080000Z\nRRULE:FREQ=WEEKLY;COUNT=30\n" },
         { "all-day", "", "DTSTART;VALUE=DATE:20261224\nDTEND;VALUE=DATE:20261226\nRRULE:FREQ=YEARLY;COUNT=3\n" },
         { "all-day until a date", "", "DTSTART;VALUE=DATE:20261224\nRRULE:FREQ=WEEKLY;UNTIL=20270121\n" },

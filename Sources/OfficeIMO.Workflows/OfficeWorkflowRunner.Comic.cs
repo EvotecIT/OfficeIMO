@@ -5,7 +5,7 @@ namespace OfficeIMO.Workflows;
 public sealed partial class OfficeWorkflowRunner {
     private static OperationArtifact ConvertDiskBackedComic(ValidatedRequest request,
         List<OfficeDiagnostic> diagnostics, CancellationToken token) {
-        using var source = OfficeWorkflowInputReader.OpenLocalRead(request.InputPath);
+        using var source = (request.OpenLocalInput ?? OfficeWorkflowInputReader.OpenLocalRead)(request.InputPath);
         var output = new OfficeBoundedTemporaryStream(request.Limits.MaxOutputBytes);
         try {
             var evidence = ConvertTier1(request, source, output, token);

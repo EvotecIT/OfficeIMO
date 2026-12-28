@@ -21,7 +21,7 @@ internal sealed partial class OfficeImoAgentService {
             throw new AgentUsageException(exception.Message, exception);
         }
         try {
-            return Task.FromResult(OneNoteFileExtraction.Extract(input, destination, options, IsAllowedAttachment, cancellationToken));
+            return Task.FromResult(OneNoteFileExtraction.Extract(input, destination, options, IsAllowedAttachment, cancellationToken, _pathPolicy.OpenSharedFile));
         } catch (OneNoteExtractionOutputException exception) {
             throw new AgentUsageException(exception.Message, exception);
         } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or FormatException or IOException) {

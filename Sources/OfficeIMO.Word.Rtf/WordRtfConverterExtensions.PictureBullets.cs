@@ -14,10 +14,10 @@ public static partial class WordRtfConverterExtensions {
 
     /// <summary>The bullet pictures of the numbering part that RTF can store and their positions, by their Word number.</summary>
     /// <param name="document">The Word document.</param>
-    /// <param name="toneMapped">Receives the Word numbers of the pictures that were HDR.</param>
-    private static IReadOnlyDictionary<int, (RtfImage Picture, int Index)> ReadWordPictureBullets(WordDocument document, ISet<int>? toneMapped = null) {
+    /// <param name="colorNotes">Receives what to report about pictures with approximated colors, by their Word number.</param>
+    private static IReadOnlyDictionary<int, (RtfImage Picture, int Index)> ReadWordPictureBullets(WordDocument document, IDictionary<int, string>? colorNotes = null) {
         var pictures = new Dictionary<int, RtfImage>();
-        var payloads = new Dictionary<string, (OfficeImageFormat Format, byte[] Data, bool ToneMapped)?>(StringComparer.Ordinal);
+        var payloads = new Dictionary<string, (OfficeImageFormat Format, byte[] Data, string? ColorNote)?>(StringComparer.Ordinal);
         var layouts = new HashSet<(string, OfficeLength?, OfficeLength?, OfficeLength?, OfficeLength?, OfficeLength?, OfficeLength?)>();
         var used = new HashSet<string>(StringComparer.Ordinal);
         long remaining = MaxPictureBulletTotalBytes;
@@ -43,7 +43,7 @@ public static partial class WordRtfConverterExtensions {
                 layouts.Add(layout);
             }
             pictures.Add(id, picture);
-            if (payload.ToneMapped) toneMapped?.Add(id);
+            if (payload.ColorNote != null) colorNotes?.Add(id, payload.ColorNote);
 
             // The shape has the visible size, while RTF states the whole picture and what is cut off, or added by a negative crop.
             bool TryUncrop(string name, string near, string far, out (OfficeLength? Whole, OfficeLength? Near, OfficeLength? Far) size) {
@@ -61,12 +61,12 @@ public static partial class WordRtfConverterExtensions {
         return pictures.OrderBy(static item => item.Key).Select(static (item, index) => (item.Key, item.Value, Index: index))
             .ToDictionary(static item => item.Key, static item => (item.Value, item.Index));
 
-        (OfficeImageFormat Format, byte[] Data, bool ToneMapped)? ReadPayload(string relationship) {
-            if (payloads.TryGetValue(relationship, out (OfficeImageFormat, byte[], bool)? known)) return known;
+        (OfficeImageFormat Format, byte[] Data, string? ColorNote)? ReadPayload(string relationship) {
+            if (payloads.TryGetValue(relationship, out (OfficeImageFormat, byte[], string?)? known)) return known;
             if (remaining <= 0L) return null;
             byte[]? bytes = document.ReadNumberingImage(relationship, MaxPictureBulletBytes, out string? fileName);
-            if (bytes is { Length: > 0 } && TryCreateRtfImagePayload(bytes, fileName, out OfficeImageFormat format, out byte[] data, out _, out _, out bool hdr)) {
-                if (data.LongLength <= remaining) known = (format, data, hdr);
+            if (bytes is { Length: > 0 } && TryCreateRtfImagePayload(bytes, fileName, out OfficeImageFormat format, out byte[] data, out _, out _, out string? colorNote)) {
+                if (data.LongLength <= remaining) known = (format, data, colorNote);
                 remaining -= data.LongLength;
             } else if (fileName != null) remaining -= bytes?.LongLength ?? MaxPictureBulletBytes; // Reading an unusable picture costs as much.
             payloads.Add(relationship, known);

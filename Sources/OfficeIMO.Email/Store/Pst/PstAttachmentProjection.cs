@@ -5,17 +5,14 @@ namespace OfficeIMO.Email.Store;
 internal static class PstAttachmentProjection {
     internal static EmailAttachment Create(IReadOnlyList<MapiProperty> properties,
         long length, byte[]? content = null, IEmailContentSource? contentSource = null) {
-        string? contentId = TrimAngle(properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachContentId));
-        int renderingPosition = properties.GetNullableMapiValue(MapiKnownProperties.PidTag.RenderingPosition) ?? -1;
         var attachment = new EmailAttachment {
             FileName = properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachLongFilename) ??
                 properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachFilename) ??
                 properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.DisplayName),
             ContentType = properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachMimeTag),
-            ContentId = contentId,
+            ContentId = TrimAngle(properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachContentId)),
             ContentLocation = properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachContentLocation),
-            RenderingPosition = renderingPosition,
-            IsInline = !string.IsNullOrWhiteSpace(contentId) || renderingPosition >= 0,
+            RenderingPosition = properties.GetNullableMapiValue(MapiKnownProperties.PidTag.RenderingPosition) ?? -1,
             IsHidden = properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachmentHidden),
             IsContactPhoto = properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachmentContactPhoto),
             CreatedDate = properties.GetNullableMapiValue(MapiKnownProperties.PidTag.CreationTime),
@@ -27,6 +24,7 @@ internal static class PstAttachmentProjection {
             MapiAttachMethod = properties.GetNullableMapiValue(MapiKnownProperties.PidTag.AttachMethod)
         };
         attachment.MapiPropertyList.AddRange(properties);
+        EmailAttachmentPlacement.ReadProperties(attachment);
         return attachment;
     }
 

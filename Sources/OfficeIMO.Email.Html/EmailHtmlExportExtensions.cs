@@ -117,8 +117,10 @@ public static class EmailHtmlExportExtensions {
             return local;
         }, cancellationToken);
         var links = new StringBuilder();
+        var shown = new MimeRelatedResourceReferences(document.Body.Html);
         if (options.IncludeAttachments) foreach (KeyValuePair<int, string> item in paths.OrderBy(p => p.Key)) {
-            if (document.Attachments[item.Key].IsInline) continue;
+            // An inline resource that the body does not show can only be reached from the list.
+            if (document.Attachments[item.Key].IsInline && shown.Contains(document.Attachments[item.Key])) continue;
             links.Append("<li><a href=\"").Append(WebUtility.HtmlEncode(item.Value)).Append("\">")
                 .Append(WebUtility.HtmlEncode(document.Attachments[item.Key].FileName ?? "attachment")).Append("</a></li>");
         }

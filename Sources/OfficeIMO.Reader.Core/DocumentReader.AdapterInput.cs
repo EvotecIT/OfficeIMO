@@ -44,7 +44,7 @@ internal static partial class DocumentReaderEngine {
         long? maximumInputBytes = null) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
-        string logicalName = string.IsNullOrWhiteSpace(sourceName) ? "memory" : sourceName!.Trim();
+        string logicalName = NormalizeLogicalSourceName(sourceName, "memory", options.LocalPath);
         return CaptureAdapterInput(
             stream,
             logicalName,

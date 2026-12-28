@@ -8,28 +8,38 @@ internal static partial class PdfWriter {
         /// <remarks>Callers enumerate immediately and consume each glyph before advancing; embedded outlines use the writer's borrowed placement workspace.</remarks>
         private IEnumerable<(List<List<OfficePoint>> Contours, bool NominalBounds)> DiagnosticGlyphContours(RichSeg segment, string text, double x, double baseline,
             Func<DiagnosticPaintBounds, bool>? contained = null, PdfTextShowCommand? paintCommand = null) {
-            if (string.IsNullOrWhiteSpace(text)) return Array.Empty<(List<List<OfficePoint>> Contours, bool NominalBounds)>();
+            if (IsSegmentInkContained(segment, text, x, baseline, contained, paintCommand)) return Array.Empty<(List<List<OfficePoint>> Contours, bool NominalBounds)>();
+            return WalkDiagnosticGlyphContours(segment, text, x, baseline, DiagnosticTextOptions, paintCommand ?? DiagnosticTextCommand(segment, text), contained);
+        }
+
+        /// <summary>
+        /// Tells whether the text paints no outline or <paramref name="contained"/> accepts the extents of all its ink, so
+        /// that neither the glyph walk nor the search for a lost glyph can find anything.
+        /// </summary>
+        private bool IsSegmentInkContained(RichSeg segment, string text, double x, double baseline,
+            Func<DiagnosticPaintBounds, bool>? contained, PdfTextShowCommand? paintCommand) {
+            if (string.IsNullOrWhiteSpace(text)) return true;
+            if (contained == null) return false;
             // A word's ink extents relative to its origin repeat wherever the same word is painted the same way.
             // The remembered extents, widened by a margin far above rounding, prove containment only where the exact
             // extents would; anything else takes the exact route below.
             SegmentInkKey? inkKey = null;
-            if (contained != null && paintCommand == null && !(text == segment.Text && segment.KerningCommand != null)) {
+            if (paintCommand == null && !(text == segment.Text && segment.KerningCommand != null)) {
                 SegmentInkKey key = new(text, segment);
                 if (TryGetSegmentInk(key, out SegmentInk ink)) {
                     if (!ink.Inked || contained(new DiagnosticPaintBounds(x + ink.Left - SegmentInkMargin, baseline + ink.Top - SegmentInkMargin,
                             x + ink.Right + SegmentInkMargin, baseline + ink.Bottom + SegmentInkMargin)))
-                        return Array.Empty<(List<List<OfficePoint>> Contours, bool NominalBounds)>();
+                        return true;
                 } else inkKey = key;
             }
-            PdfCreateOptions encodingOptions = DiagnosticTextOptions;
             PdfTextShowCommand command = paintCommand ?? DiagnosticTextCommand(segment, text);
-            if (contained != null && TryMeasureSegmentGlyphInk(segment, text, x, baseline, command, out bool inked, out DiagnosticPaintBounds inkBounds)) {
+            if (TryMeasureSegmentGlyphInk(segment, text, x, baseline, command, out bool inked, out DiagnosticPaintBounds inkBounds)) {
                 if (inkKey.HasValue) RememberSegmentInk(inkKey.Value, inked
                     ? new SegmentInk(true, inkBounds.Left - x, inkBounds.Top - baseline, inkBounds.Right - x, inkBounds.Bottom - baseline)
                     : default);
-                if (!inked || contained(inkBounds)) return Array.Empty<(List<List<OfficePoint>> Contours, bool NominalBounds)>();
+                return !inked || contained(inkBounds);
             }
-            return WalkDiagnosticGlyphContours(segment, text, x, baseline, encodingOptions, command, contained);
+            return false;
         }
 
         // Kept apart so a segment proven contained allocates no outline callback.
@@ -63,7 +73,7 @@ internal static partial class PdfWriter {
             if (!(scale > 0D) || double.IsInfinity(scale)) return false;
             var advances = new RichGlyphAdvanceReader(segment, text, command, currentOpts);
             var glyphs = command.VisualGlyphs;
-            string hex = command.GlyphHex;
+            string hex = glyphs == null ? command.GlyphHex : string.Empty;
             int count = glyphs?.Count ?? hex.Length / 4;
             bool stylesResolved = false, syntheticBold = false;
             double widen = 0D, cursor = 0D;

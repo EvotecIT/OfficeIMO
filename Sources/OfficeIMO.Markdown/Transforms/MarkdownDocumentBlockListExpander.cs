@@ -124,6 +124,7 @@ internal static class MarkdownDocumentBlockListExpander {
         TableBlock table,
         MarkdownDocumentTransformContext context,
         Func<IReadOnlyList<IMarkdownBlock>, MarkdownDocumentTransformContext, List<IMarkdownBlock>> blockListRewriter) {
+        table.KeepRowTexts();
         RewriteTableCells(table.StructuredHeaders, context, blockListRewriter);
         if (table.StructuredRows == null) {
             return;

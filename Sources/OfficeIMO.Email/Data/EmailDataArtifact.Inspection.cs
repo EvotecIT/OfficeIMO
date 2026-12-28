@@ -5,7 +5,7 @@ public sealed partial class EmailDataArtifact {
     /// Returns bounded metadata of this artifact without its text, addresses or attachment content. Nothing is changed, and no
     /// network or certificate store is used.
     /// </summary>
-    /// <param name="options">Sample sizes, or null for the defaults. The limits for reading come from <see cref="Open"/>;
+    /// <param name="options">Sample sizes, or null for the defaults. The limits for reading come from <see cref="Open(string, EmailDataOpenOptions?, CancellationToken)"/>;
     /// pass it <see cref="EmailDataOpenOptions.CreateForInspection"/> to open an untrusted file with tight limits.</param>
     /// <param name="cancellationToken">Cancels the inspection.</param>
     public EmailDataInspectionReport Inspect(EmailDataInspectionOptions? options = null, CancellationToken cancellationToken = default) {

@@ -65,6 +65,31 @@ public sealed class MsgSerializationRegressionTests {
     }
 
     [Fact]
+    public void DamagedMetadataDoesNotMakeAMessageUnreadableOrUnwritable() {
+        var source = new EmailDocument { MessageClass = "IPM.Appointment", OutlookItemKind = OutlookItemKind.Appointment, Subject = "Planning" };
+        source.MessageMetadata.Categories.Add("Customer");
+        source.MessageMetadata.Categories.Add("ZZZZ");
+        source.MessageMetadata.LocaleId = int.MaxValue;
+        var start = new DateTimeOffset(2026, 3, 4, 9, 0, 0, TimeSpan.Zero);
+        source.Appointment = new OutlookAppointment {
+            Start = start, End = start.AddHours(1), TimeZoneDescription = "Damaged",
+            LegacyTimeZone = new OutlookTimeZoneStructure { Rule = new OutlookTimeZoneRule { BiasMinutes = 1_000_000 } }
+        };
+        byte[] msg = source.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg, LossPolicy = OfficeLossPolicy.Report });
+        byte[] category = Encoding.Unicode.GetBytes("ZZZZ");
+        for (int index = 0; index <= msg.Length - category.Length; index++) {
+            if (msg.AsSpan(index, category.Length).SequenceEqual(category)) Encoding.Unicode.GetBytes("    ").CopyTo(msg, index);
+        }
+
+        EmailDocument read = EmailDocument.Load(msg);
+        EmailDocument mail = EmailDocument.Load(read.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Eml, LossPolicy = OfficeLossPolicy.Report }));
+
+        Assert.Equal(new[] { "Customer" }, read.MessageMetadata.Categories);
+        Assert.Equal(1_000_000, read.Appointment!.LegacyTimeZone!.Rule.BiasMinutes);
+        Assert.Equal(start, mail.Appointment!.Start);
+    }
+
+    [Fact]
     public void ClearingAttachmentContentRemovesTheRetainedMsgPayload() {
         var source = EmailDocument.Create().Subject("attachment");
         source.AddAttachment(new EmailAttachment {

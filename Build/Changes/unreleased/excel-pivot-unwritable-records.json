@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 5046,
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.OpenDocument"
+  ],
+  "description": "`AddPivotTable` with `SaveSourceData` leaves the workbook unchanged when a cell of the source holds a character that Excel files cannot store, also in a column that the pivot table does not show. When an ODS file has a data pilot that Excel cannot hold, later data pilots are no longer left out because of it."
+}

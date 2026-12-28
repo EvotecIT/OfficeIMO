@@ -96,9 +96,9 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Whether the Office 2016 chart of a <c>w:drawing</c> can be drawn, read from its package alone.</summary>
-        /// <remarks>PDF export draws no more points, and the choice of the picture stored with a chart is the same for every export.</remarks>
+        /// <remarks>PDF export draws no more points or series, and the choice of the picture stored with a chart is the same for every export.</remarks>
         internal static bool CanProject(OfficeXmlNode drawing) =>
-            new WordChart(null!, null!, drawing).TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot) && snapshot.Data.Categories.Count <= 4096;
+            new WordChart(null!, null!, drawing).TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot) && snapshot.Data.Categories.Count <= 4096 && snapshot.Data.Series.Count <= 256;
 
         internal static WordPartView? FindChartExPart(OfficeXmlNode drawing) {
             if (drawing.Tree == null) return null;

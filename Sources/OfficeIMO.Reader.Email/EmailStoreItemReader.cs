@@ -135,7 +135,7 @@ public static class EmailStoreItemReader {
         CancellationToken cancellationToken) {
         EmailStoreReaderOptions effective = ReaderEmailStoreOptionsCloner.CreateEffective(
             adapterOptions, readerOptions);
-        using (EmailStore session = EmailStore.Open(path, effective, cancellationToken)) {
+        using (EmailStore session = EmailStore.Open(path, effective, readerOptions.OpenFile, cancellationToken)) {
             var hierarchyDiagnostics = new List<EmailDiagnostic>();
             IReadOnlyDictionary<string, string> folderPaths =
                 EmailStoreReaderProjection.BuildFolderPaths(

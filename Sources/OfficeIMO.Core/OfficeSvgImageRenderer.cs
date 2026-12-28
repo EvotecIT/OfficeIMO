@@ -423,8 +423,9 @@ internal static partial class OfficeSvgImageRenderer {
             return true;
         }
 
-        if (TryDecodeRasterForSvg(bytes, declaredContentType, imageCodec, cancellationToken, out OfficeRasterImage? raster, out _) && raster != null) {
+        if (TryDecodeRasterForSvg(bytes, declaredContentType, imageCodec, cancellationToken, out OfficeRasterImage? raster, out _, out string? colorNote) && raster != null) {
             cancellationToken.ThrowIfCancellationRequested();
+            if (colorNote != null) (imageCodec as OfficeRasterImageFallbackCodec)?.AddColorNoteDiagnostic(colorNote);
             dataUri = CreateBoundedDataUri(
                 "image/png",
                 OfficePngWriter.Encode(raster, cancellationToken: cancellationToken),

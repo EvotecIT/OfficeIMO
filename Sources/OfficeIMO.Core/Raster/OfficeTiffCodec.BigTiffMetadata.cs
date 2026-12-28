@@ -30,11 +30,20 @@ internal static partial class OfficeTiffCodec {
     }
 
     /// <summary>Locates one tag of a BigTIFF file's first page without copying any value.</summary>
-    internal static bool TryFindBigTiffTag(byte[] bigTiff, int tag, CancellationToken cancellationToken, out int type, out int count, out int valueOffset) {
+    internal static bool TryFindBigTiffTag(byte[] bigTiff, int tag, CancellationToken cancellationToken, out int type, out int count, out int valueOffset) =>
+        TryFindTag(bigTiff, tag, 0, cancellationToken, out type, out count, out valueOffset);
+
+    /// <summary>Finds a tag of one zero-based page of a classic or BigTIFF file.</summary>
+    internal static bool TryFindTag(byte[] tiff, int tag, int pageIndex, CancellationToken cancellationToken, out int type, out int count, out int valueOffset) {
         type = count = valueOffset = 0;
         try {
-            var layout = new TiffLayout(bigTiff);
-            if (!layout.TryReadDirectory(layout.FirstDirectory, cancellationToken, out Dictionary<int, TiffEntry> entries, out _) ||
+            var layout = new TiffLayout(tiff);
+            int directory = layout.FirstDirectory;
+            // The page was decoded before, so its position is bounded; a damaged chain ends at the page limit.
+            for (int page = 0; page < pageIndex; page++) {
+                if (page >= MaximumIfdCount || directory == 0 || !layout.TryReadDirectory(directory, cancellationToken, out _, out directory)) return false;
+            }
+            if (!layout.TryReadDirectory(directory, cancellationToken, out Dictionary<int, TiffEntry> entries, out _) ||
                 !entries.TryGetValue(tag, out TiffEntry entry)) return false;
             type = entry.Type;
             count = entry.Count;

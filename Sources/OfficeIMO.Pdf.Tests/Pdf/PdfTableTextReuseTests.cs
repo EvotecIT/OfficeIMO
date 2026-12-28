@@ -10,7 +10,7 @@ public sealed class PdfTableTextReuseTests {
     [InlineData(false, true)]
     [InlineData(true, true)]
     public void RepeatedTextRetainsEachCellsSpacingAndScaling(bool rowColumn, bool horizontalScaling) {
-        byte[] Render(bool explicitSize) {
+        byte[] Render(bool laidOutEachTime) {
             var options = new PdfCreateOptions {
                 PageSetup = {
                     Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(300)),
@@ -24,7 +24,8 @@ public sealed class PdfTableTextReuseTests {
             style.CellPaddingLeft = style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
             style.CellPaddingRight = style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
             style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100) };
-            PdfTextRun Plain() => PdfTextRun.Create("AB", fontSize: explicitSize ? OfficeLength.Points(10) : (OfficeLength?)null);
+            int made = 0;
+            PdfTextRun Plain() => PdfTextRun.Create("AB", color: CellColor(laidOutEachTime, made++));
             PdfTextRun styled = horizontalScaling
                 ? Plain().WithHorizontalTextScaling(150)
                 : Plain().WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(10));
@@ -55,7 +56,7 @@ public sealed class PdfTableTextReuseTests {
     [InlineData(false)]
     [InlineData(true)]
     public void RepeatedImportedNoWrapCellsRetainThePageFrameWrappingPolicy(bool rowColumn) {
-        byte[] Render(bool explicitSize) {
+        byte[] Render(bool laidOutEachTime) {
             var options = new PdfCreateOptions {
                 PageSetup = {
                     Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(400)),
@@ -74,7 +75,7 @@ public sealed class PdfTableTextReuseTests {
             style.AutoFitWidthUsesContentMinimum = true;
             var rows = Enumerable.Range(0, 3).Select(index => new[] {
                 PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("Alpha beta gamma delta epsilon",
-                    fontSize: ((double?)(explicitSize ? 10 : null) is double physicalLength3 ? global::OfficeIMO.OfficeLength.Points(physicalLength3) : (global::OfficeIMO.OfficeLength?)null)) }).WithNoWrap(),
+                    color: CellColor(laidOutEachTime, index)) }).WithNoWrap(),
                 new PdfTableCell("R" + index.ToString("D3"))
             }).ToArray();
             PdfDocument document = PdfDocument.Create(options);
@@ -96,7 +97,7 @@ public sealed class PdfTableTextReuseTests {
     [InlineData(false)]
     [InlineData(true)]
     public void RepeatedCellsRetainTextAndGeometryAcrossUnequalColumnContinuations(bool embedded) {
-        byte[] Render(bool explicitSize) {
+        byte[] Render(bool laidOutEachTime) {
             var options = new PdfCreateOptions {
                 PageSetup = {
                     Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(420)),
@@ -119,9 +120,9 @@ public sealed class PdfTableTextReuseTests {
             style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0);
             style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(35), null };
             var rows = Enumerable.Range(0, 18).Select(index => new[] {
-                PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("R" + index.ToString("D3"), fontSize: ((double?)(explicitSize ? 10 : null) is double physicalLength4 ? global::OfficeIMO.OfficeLength.Points(physicalLength4) : (global::OfficeIMO.OfficeLength?)null)) }),
+                PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("R" + index.ToString("D3"), color: CellColor(laidOutEachTime, index)) }),
                 PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("Alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau",
-                    fontSize: ((double?)(explicitSize ? 10 : null) is double physicalLength5 ? global::OfficeIMO.OfficeLength.Points(physicalLength5) : (global::OfficeIMO.OfficeLength?)null)) })
+                    color: CellColor(laidOutEachTime, index)) })
             }).ToArray();
             return PdfDocument.Create(options).Columns(content => content.Table(rows, new PdfTableOptions { Style = style }),
                 new PdfMultiColumnOptions {
@@ -152,36 +153,36 @@ public sealed class PdfTableTextReuseTests {
     [InlineData(true, true)]
     public void RepeatedCellsRetainWrappingFontsAndPositions(bool rowColumn, bool embedded) {
         byte[]? fontData = embedded ? File.ReadAllBytes(PdfComplianceTestFonts.FindBundledTrueTypeFont()!) : null;
-        byte[] implicitSize = CreateTable(rowColumn, fontData, explicitSize: false);
-        byte[] explicitSize = CreateTable(rowColumn, fontData, explicitSize: true);
-        AssertSameLetters(explicitSize, implicitSize);
+        byte[] actual = CreateTable(rowColumn, fontData, laidOutEachTime: false);
+        byte[] expected = CreateTable(rowColumn, fontData, laidOutEachTime: true);
+        AssertSameLetters(expected, actual);
     }
 
     [Fact]
     public void RepeatedCellsRetainStatefulLineBreakCallbacks() {
-        int implicitCalls = 0, explicitCalls = 0;
-        byte[] implicitSize = CreateTable(false, null, explicitSize: false, token => {
-            implicitCalls++;
-            return new[] { implicitCalls % 2 == 0 ? 5 : 4 };
+        int actualCalls = 0, expectedCalls = 0;
+        byte[] actual = CreateTable(false, null, laidOutEachTime: false, token => {
+            actualCalls++;
+            return new[] { actualCalls % 2 == 0 ? 5 : 4 };
         });
-        byte[] explicitSize = CreateTable(false, null, explicitSize: true, token => {
-            explicitCalls++;
-            return new[] { explicitCalls % 2 == 0 ? 5 : 4 };
+        byte[] expected = CreateTable(false, null, laidOutEachTime: true, token => {
+            expectedCalls++;
+            return new[] { expectedCalls % 2 == 0 ? 5 : 4 };
         });
-        Assert.True(implicitCalls > 1);
-        Assert.Equal(explicitCalls, implicitCalls);
-        AssertSameLetters(explicitSize, implicitSize);
+        Assert.True(actualCalls > 1);
+        Assert.Equal(expectedCalls, actualCalls);
+        AssertSameLetters(expected, actual);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void RepeatedViewportCellsRetainFullContentWidthsAndFragmentClipping(bool rowColumn) {
-        AssertSameLetters(CreateViewportTable(rowColumn, explicitSize: true),
-            CreateViewportTable(rowColumn, explicitSize: false));
+        AssertSameLetters(CreateViewportTable(rowColumn, laidOutEachTime: true),
+            CreateViewportTable(rowColumn, laidOutEachTime: false));
     }
 
-    private static byte[] CreateViewportTable(bool rowColumn, bool explicitSize) {
+    private static byte[] CreateViewportTable(bool rowColumn, bool laidOutEachTime) {
         var options = new PdfCreateOptions {
             PageSetup = {
                 Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(800)),
@@ -204,7 +205,7 @@ public sealed class PdfTableTextReuseTests {
                 double contentWidth = 70 * (columnIndex + 1);
                 double offset = rowIndex < 2 ? 0 : Math.Min(70, contentWidth - 70);
                 cells[columnIndex] = PdfTableCell.RichTextCell(new[] {
-                    PdfTextRun.Create("Alpha beta gamma delta epsilon zeta", fontSize: ((double?)(explicitSize ? 10 : null) is double physicalLength6 ? global::OfficeIMO.OfficeLength.Points(physicalLength6) : (global::OfficeIMO.OfficeLength?)null))
+                    PdfTextRun.Create("Alpha beta gamma delta epsilon zeta", color: CellColor(laidOutEachTime, rowIndex * 3 + columnIndex))
                 }).WithViewport(new PdfTableCellViewport(global::OfficeIMO.OfficeLength.Points(contentWidth), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(120), offsetX: global::OfficeIMO.OfficeLength.Points(offset)));
             }
             rows.Add(cells);
@@ -219,7 +220,7 @@ public sealed class PdfTableTextReuseTests {
         return document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 
-    private static byte[] CreateTable(bool rowColumn, byte[]? fontData, bool explicitSize, Func<string, IReadOnlyList<int>>? lineBreaks = null) {
+    private static byte[] CreateTable(bool rowColumn, byte[]? fontData, bool laidOutEachTime, Func<string, IReadOnlyList<int>>? lineBreaks = null) {
         int count = rowColumn ? 12 : 96;
         var options = new PdfCreateOptions {
             PageSetup = {
@@ -237,12 +238,12 @@ public sealed class PdfTableTextReuseTests {
         style.HeaderFontSize = global::OfficeIMO.OfficeLength.Points(12);
         style.FooterFontSize = global::OfficeIMO.OfficeLength.Points(8);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(190), global::OfficeIMO.OfficeLength.Points(80) };
+        int made = 0;
         var rows = new List<PdfTableCell[]>();
         for (int index = 0; index < count; index++) {
-            double size = index == 0 ? 12 : index == count - 1 ? 8 : 10;
             string text = lineBreaks == null ? "Alpha beta gamma delta" : "alphaomegabetagamma";
             PdfTableCell Cell(string value, bool noWrap = false) =>
-                PdfTableCell.RichTextCell(new[] { PdfTextRun.Create(value, fontSize: ((double?)(explicitSize ? size : null) is double physicalLength7 ? global::OfficeIMO.OfficeLength.Points(physicalLength7) : (global::OfficeIMO.OfficeLength?)null)) }).WithNoWrap(noWrap);
+                PdfTableCell.RichTextCell(new[] { PdfTextRun.Create(value, color: CellColor(laidOutEachTime, made++)) }).WithNoWrap(noWrap);
             rows.Add(new[] { Cell(text, index % 3 == 0), Cell(text), Cell("R" + index.ToString("D3")) });
         }
         PdfDocument document = PdfDocument.Create(options);
@@ -254,6 +255,29 @@ public sealed class PdfTableTextReuseTests {
         }
         return document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
+
+    [Fact]
+    public void RepeatedTextKeepsEachCellsOwnFormatting() {
+        var red = new OfficeColor(200, 0, 0);
+        PdfTextRun[] looks = {
+            PdfTextRun.Create("Open"), PdfTextRun.Create("Open", color: red), new PdfTextRun("Open", bold: true),
+            PdfTextRun.Create("Open", fontSize: OfficeLength.Points(14)), PdfTextRun.Create("Open", standardFont: PdfStandardFont.Courier)
+        };
+        // Every look occurs often enough for its layout to be shared, and always beside the same text in another look.
+        PdfTableCell[][] rows = Enumerable.Range(0, 4).Select(_ => looks.Select(run => PdfTableCell.RichTextCell(new[] { run })).ToArray()).ToArray();
+        var style = PdfTableStyles.Minimal();
+        style.HeaderRowCount = 0;
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(PdfDocument.Create(new PdfCreateOptions { DefaultFont = PdfStandardFont.Helvetica }).Table(rows, style: style).ToBytes());
+
+        var starts = pdf.GetPage(1).Letters.Where(letter => letter.Value == "O").ToArray();
+        Assert.Equal(20, starts.Length);
+        string Look(int index) => starts[index].FontName + "|" + starts[index].PointSize + "|" + starts[index].Color;
+        Assert.Equal(5, Enumerable.Range(0, 5).Select(Look).Distinct().Count());
+        for (int index = 5; index < starts.Length; index++) Assert.Equal(Look(index % 5), Look(index));
+    }
+
+    // A colour of its own keeps a cell from sharing the layout of the same text elsewhere, without moving a letter.
+    private static OfficeColor? CellColor(bool unique, int index) => unique ? new OfficeColor(0, (byte)(index / 256), (byte)(index % 256)) : null;
 
     private static void AssertSameLetters(byte[] expected, byte[] actual) {
         using var expectedPdf = UglyToad.PdfPig.PdfDocument.Open(expected);

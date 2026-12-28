@@ -12,7 +12,7 @@ internal static class OneNoteFileProbe {
         var file = new FileInfo(path);
         if (!file.Exists) throw new FileNotFoundException("The OneNote file does not exist.", path);
         EnforceInputLength(file.Length, effectiveOptions);
-        using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) {
+        using (FileStream stream = effectiveOptions.OpenForRead(path)) {
             return ReadHeaderCore(stream, file.Length, effectiveOptions);
         }
     }

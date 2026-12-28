@@ -65,16 +65,24 @@ namespace OfficeIMO.Excel {
             return ReadCellStyleSnapshot(styleIndex, workbook, ExcelDocument.ReadWorkbookStyles(workbook));
         }
 
-        /// <summary>Reads the stylesheet once for a render pass while giving each cell its own mutable visual style.</summary>
-        internal Func<int, int, ExcelCellStyleInfo> CaptureCellStyleReader() {
+        /// <summary>
+        /// Reads the stylesheet once for a render pass while giving each cell its own mutable visual style. With
+        /// <paramref name="shared"/> cells of one style get the same object, which must then stay as it is.
+        /// </summary>
+        internal Func<int, int, ExcelCellStyleInfo> CaptureCellStyleReader(bool shared = false) {
             ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
             OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(workbook);
+            var known = shared ? new Dictionary<uint, ExcelCellStyleInfo>() : null;
+            var plain = new ExcelCellStyleInfo();
             return (row, column) => {
                 if (!TryGetExistingCellStyleIndex(row, column, out uint styleIndex)) {
-                    return new ExcelCellStyleInfo();
+                    return shared ? plain : new ExcelCellStyleInfo();
                 }
-
-                return ReadCellStyleSnapshot(styleIndex, workbook, stylesheet);
+                if (known == null) return ReadCellStyleSnapshot(styleIndex, workbook, stylesheet);
+                if (!known.TryGetValue(styleIndex, out ExcelCellStyleInfo? style)) {
+                    known.Add(styleIndex, style = ReadCellStyleSnapshot(styleIndex, workbook, stylesheet));
+                }
+                return style;
             };
         }
 

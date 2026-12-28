@@ -39,6 +39,12 @@ namespace OfficeIMO.Core.Internal {
 
         internal IReadOnlyDictionary<string, byte[]> Streams { get; }
 
+        /// <summary>
+        /// The lengths of the streams that <see cref="OfficeCompoundReadOptions.LeaveOutStream"/> left out, or null without any.
+        /// Those are empty in <see cref="Streams"/>.
+        /// </summary>
+        internal IReadOnlyDictionary<string, long>? LeftOutLengths { get; init; }
+
         internal IReadOnlyList<OfficeCompoundFileEntry> Entries {
             get {
                 IReadOnlyList<OfficeCompoundFileEntry>? entries = Volatile.Read(ref _entries);

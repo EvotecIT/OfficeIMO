@@ -64,7 +64,7 @@ public sealed class EmailStoreBulkReadTests : IDisposable {
         string destination = Path.Combine(_root, "out");
         if (operation is "pst" or "convert") {
             Assert.Throws<InvalidDataException>(() => {
-                if (operation == "pst") session.SaveAsPst(destination, new EmailStorePstExportOptions { Progress = progress });
+                if (operation == "pst") session.SaveAsPst(destination, new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Fail, Progress = progress });
                 else StoreConversion.ToMailbox(session, destination, MailboxTarget.Maildir, new EmailStoreFolderExportOptions { Progress = progress });
             });
             Assert.False(File.Exists(destination) || Directory.Exists(destination));

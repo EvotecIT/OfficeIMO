@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using System.Text;
 
 namespace OfficeIMO.Pdf;
@@ -426,21 +427,31 @@ internal static partial class TextLayoutEngine {
             spans.Sort(static (left, right) => left.X.CompareTo(right.X));
             break;
         }
-        List<PdfTextSpan> visualOrder = OrderAlongBaseline(spans, coordinates);
+        List<PdfTextSpan> visualOrder = KeepPaintedOrderOfOverlappingLetters(OrderAlongBaseline(spans, coordinates), coordinates);
         // Left-to-right text without right-to-left fragments keeps its visual order, so it is read in place.
         IReadOnlyList<PdfTextSpan> textSpans = options?.ReadingDirection == PdfReadingDirection.LeftToRight ||
             direction != PdfReadingDirection.RightToLeft &&
             !PdfTextDirectionAnalysis.HasRightToLeftFragment(visualOrder, static span => span.Text, default)
             ? visualOrder
             : PdfTextDirectionAnalysis.RestoreLogicalFragmentOrder(visualOrder, static span => span.Text, direction);
+        bool readsNumbersFromRight = direction == PdfReadingDirection.RightToLeft && textSpans.Any(static span => OfficeTextElements.ContainsRightToLeft(span.Text));
         double minimumSpaceEm = GetMinimumSpaceEm(textSpans, coordinates);
         StringBuilder text = t_lineText ?? new StringBuilder();
         t_lineText = null;
+        List<(int Start, int End)>? replaced = null;
+        (int[] Visual, int[] Reading)? painted = ReferenceEquals(textSpans, visualOrder) ? null : PdfTextDirectionAnalysis.MapPaintedOrder(textSpans, visualOrder);
         for (int i = 0; i < textSpans.Count; i++) {
             var s = textSpans[i];
             string logicalText = PdfTextDirectionAnalysis.GetLogicalText(s, direction);
+            if (readsNumbersFromRight && !s.HasActualText && s.VisualGlyphLengths is null) logicalText = PdfTextDirectionAnalysis.RestorePunctuation(
+                PdfTextDirectionAnalysis.RestoreNumberPunctuation(logicalText), i > 0 ? textSpans[i - 1].Text : null, i + 1 < textSpans.Count ? textSpans[i + 1].Text : null);
             if (i > 0) {
                 var previous = textSpans[i - 1];
+                if (painted is { } order) {
+                    (int beside, int current) = PdfTextDirectionAnalysis.GetPaintedNeighbors(order.Visual, order.Reading, i);
+                    previous = textSpans[beside];
+                    s = textSpans[current];
+                }
                 double previousAlong = coordinates.Along(previous), along = coordinates.Along(s);
                 double previousEnd = previousAlong + Math.Max(0D, previous.LogicalLayoutAdvance), end = along + Math.Max(0D, s.LogicalLayoutAdvance);
                 bool readsFromRight = PdfTextDirectionAnalysis.ReadsFromRight(previous.Text, previousAlong + previousEnd, s.Text, along + end, direction);
@@ -482,6 +493,7 @@ internal static partial class TextLayoutEngine {
                     if (gap > 0 && text.Length > 0 && text[text.Length - 1] != ' ') text.Append(' '); // one space before leader
                 }
             }
+            s = textSpans[i];
             // drop duplicate shadows: if same text repeats with almost no gap
             if (text.Length > 0 && IsSameAsTail(text, logicalText) && i > 0) {
                 var prev = textSpans[i - 1];
@@ -489,7 +501,7 @@ internal static partial class TextLayoutEngine {
                     continue;
                 }
             }
-            text.Append(logicalText);
+            PdfTextDirectionAnalysis.AppendLineText(text, logicalText, s.HasActualText, ref replaced);
             // if leader followed by number, ensure a single space
             if (IsLeaderRun(s.Text) && i + 1 < textSpans.Count && ContainsDigit(textSpans[i + 1].Text)) {
                 if (text.Length > 0 && text[text.Length - 1] != ' ') text.Append(' ');
@@ -498,7 +510,23 @@ internal static partial class TextLayoutEngine {
         string outText = text.ToString();
         text.Clear();
         if (text.Capacity <= MaximumCachedLineTextCapacity) t_lineText = text;
-        return NormalizeLineText(outText);
+        return NormalizeLineText(PdfTextDirectionAnalysis.RestoreBrackets(outText, replaced));
+    }
+
+    // The alef of a lam-alef can start a hair to the right of the lam that it leans over, though it is painted first and read last.
+    private static List<PdfTextSpan> KeepPaintedOrderOfOverlappingLetters(List<PdfTextSpan> spans, PdfTextBaselineCoordinates coordinates) {
+        List<PdfTextSpan>? ordered = null;
+        for (int index = 1; index < spans.Count; index++) {
+            PdfTextSpan left = spans[index - 1], right = spans[index];
+            bool rightPaintedFirst = right.PaintOrder == left.PaintOrder ? right.RunId < left.RunId : right.PaintOrder < left.PaintOrder;
+            if (!rightPaintedFirst ||
+                coordinates.Along(right) - coordinates.Along(left) > left.LogicalLayoutAdvance * 0.1D || left.LogicalLayoutAdvance <= right.LogicalLayoutAdvance ||
+                !OfficeTextElements.ContainsRightToLeft(left.Text) || !OfficeTextElements.ContainsRightToLeft(right.Text)) continue;
+            ordered ??= new List<PdfTextSpan>(spans);
+            (ordered[index - 1], ordered[index]) = (right, left);
+            index++;
+        }
+        return ordered ?? spans;
     }
 
     // Keep word boundaries in text. Geometric grouping owns gap decisions.

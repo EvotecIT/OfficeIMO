@@ -11,6 +11,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle parentStyle,
         int depth,
         double orderOffset = 0D) {
+        if (_options.FlowPlacement != null) {
+            ReportOmittedFromFlowPlacement(element, HtmlRenderDiagnosticCodes.PageMarginContentUnsupported, "Running page header or footer content");
+            return Array.Empty<HtmlCssRunningStringAssignment>();
+        }
         using var pageBoundaries = new DescendantPageBoundaryScope(this, retainsPageBoundaries: false);
         HtmlRenderBoxStyle captureStyle = style.Clone();
         captureStyle.Position = "static";

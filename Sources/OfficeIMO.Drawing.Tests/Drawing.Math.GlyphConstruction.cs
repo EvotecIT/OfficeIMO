@@ -74,6 +74,16 @@ public sealed class DrawingMathGlyphConstructionTests {
     }
 
     [Theory]
+    [InlineData("<mover><mo stretchy='true' mathcolor='red'>^</mo><mtext>xxxxxxxxxx</mtext></mover>")]
+    [InlineData("<mover><munder mathcolor='red'><mo stretchy='true'>^</mo><mtext>y</mtext></munder><mtext>xxxxxxxxxx</mtext></mover>")]
+    public void SignsStretchedToTheirLabelKeepTheirColor(string mathMl) {
+        OfficeDrawing drawing = OfficeMathRenderer.Render(OfficeMathMarkup.FromMathMl("<math>" + mathMl + "</math>"), Options());
+        var sign = Assert.Single(drawing.Elements.OfType<OfficeDrawingShape>());
+        Assert.True(sign.Shape.Width > 50D);
+        Assert.Equal(OfficeColor.Red, sign.Shape.FillColor);
+    }
+
+    [Theory]
     [InlineData(20D)] [InlineData(40D)] [InlineData(53.33333333333333D)]
     public void TightNestedRootContainsEveryPaintFrameAtCssAndPointSizes(double size) {
         var options = Options(); options.Font = options.Font.WithSize(size);

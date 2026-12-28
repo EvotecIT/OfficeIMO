@@ -60,13 +60,10 @@ public sealed class XxHash64 {
             _pendingLength += take;
             data = data.Slice(take);
             if (_pendingLength < 32) return;
-            Stripe(_pending);
+            Stripes(_pending);
             _pendingLength = 0;
         }
-        while (data.Length >= 32) {
-            Stripe(data);
-            data = data.Slice(32);
-        }
+        if (data.Length >= 32) data = Stripes(data);
         if (!data.IsEmpty) {
             data.CopyTo(_pending);
             _pendingLength = data.Length;
@@ -113,11 +110,20 @@ public sealed class XxHash64 {
         return hash;
     }
 
-    private void Stripe(ReadOnlySpan<byte> data) {
-        _v1 = Round(_v1, BinaryPrimitives.ReadUInt64LittleEndian(data));
-        _v2 = Round(_v2, BinaryPrimitives.ReadUInt64LittleEndian(data.Slice(8)));
-        _v3 = Round(_v3, BinaryPrimitives.ReadUInt64LittleEndian(data.Slice(16)));
-        _v4 = Round(_v4, BinaryPrimitives.ReadUInt64LittleEndian(data.Slice(24)));
+    /// <summary>Adds every whole stripe of 32 bytes and returns what is left.</summary>
+    private ReadOnlySpan<byte> Stripes(ReadOnlySpan<byte> data) {
+        ulong v1 = _v1, v2 = _v2, v3 = _v3, v4 = _v4;
+        for (; data.Length >= 32; data = data.Slice(32)) {
+            v1 = Round(v1, BinaryPrimitives.ReadUInt64LittleEndian(data));
+            v2 = Round(v2, BinaryPrimitives.ReadUInt64LittleEndian(data.Slice(8)));
+            v3 = Round(v3, BinaryPrimitives.ReadUInt64LittleEndian(data.Slice(16)));
+            v4 = Round(v4, BinaryPrimitives.ReadUInt64LittleEndian(data.Slice(24)));
+        }
+        _v1 = v1;
+        _v2 = v2;
+        _v3 = v3;
+        _v4 = v4;
+        return data;
     }
 
     private static ulong Round(ulong accumulator, ulong lane) =>

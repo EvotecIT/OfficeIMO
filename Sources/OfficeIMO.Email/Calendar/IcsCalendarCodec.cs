@@ -303,6 +303,7 @@ internal static partial class IcsCalendarCodec {
         var descriptions = new OccurrenceDescriptions(document, timeZone);
         // The changed occurrences of an all-day series can still have a time.
         ILookup<DateTime, OutlookRecurrenceException> changes = appointment.Recurrence!.Exceptions.ToLookup(value => GetOccurrenceKey(appointment, value.OriginalStart));
+        string? people = null;
         foreach (IcsRecurrenceOverride exception in exceptions) {
             AppendLine(output, "BEGIN:VEVENT");
             AppendText(output, "UID", uid);
@@ -329,7 +330,12 @@ internal static partial class IcsCalendarCodec {
                 AppendLine(output, busy.Value == 0 ? "TRANSP:TRANSPARENT" : "TRANSP:OPAQUE");
             }
             if (isCanceled) AppendLine(output, "STATUS:CANCELLED");
-            WriteOrganizerAndAttendees(output, document);
+            // Every occurrence has the people of the series, so their lines are made once.
+            if (people == null || !output.TryAppend(people)) {
+                int start = output.Length;
+                WriteOrganizerAndAttendees(output, document);
+                people = output.ToString(start);
+            }
             if (!isCanceled) WriteAlarm(output, exception.ReminderIsSet ?? appointment.ReminderIsSet,
                 exception.ReminderDeltaMinutes ?? appointment.ReminderDeltaMinutes,
                 absoluteTime: null, exception.Subject ?? GetSummary(document), HasSound(appointment.Reminder));
@@ -491,7 +497,36 @@ internal static partial class IcsCalendarCodec {
         internal IcsProperty(string name, string value) { Name = name; Value = value; }
         internal string Name { get; }
         internal string Value { get; }
-        internal IDictionary<string, string> Parameters { get; } =
-            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        internal IReadOnlyDictionary<string, string> Parameters => _parameters ?? NoParameters;
+
+        // Most properties have none, and a calendar has many properties.
+        private static readonly IReadOnlyDictionary<string, string> NoParameters =
+            new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(new Dictionary<string, string>());
+        private Dictionary<string, string>? _parameters;
+
+        internal void SetParameter(string name, string value) {
+            _parameters ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            _parameters[name] = value;
+        }
+
+        /// <summary>Whether both have the same name, value and parameters, in the same order and letter case.</summary>
+        internal bool IsSame(IcsProperty other) {
+            if (Name != other.Name || Value != other.Value || _parameters?.Count != other._parameters?.Count) return false;
+            if (_parameters == null || other._parameters == null) return true;
+            Dictionary<string, string>.Enumerator others = other._parameters.GetEnumerator();
+            foreach (KeyValuePair<string, string> parameter in _parameters) {
+                if (!others.MoveNext() || parameter.Key != others.Current.Key || parameter.Value != others.Current.Value) return false;
+            }
+            return true;
+        }
+
+        internal int GetSameHashCode() {
+            int hash = StringComparer.Ordinal.GetHashCode(Value);
+            if (_parameters != null) {
+                foreach (KeyValuePair<string, string> parameter in _parameters)
+                    hash = unchecked((hash * 31 + StringComparer.Ordinal.GetHashCode(parameter.Key)) * 31 + StringComparer.Ordinal.GetHashCode(parameter.Value));
+            }
+            return hash;
+        }
     }
 }

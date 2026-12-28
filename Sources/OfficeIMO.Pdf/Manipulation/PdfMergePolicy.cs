@@ -28,7 +28,7 @@ public enum PdfMergeCollisionMode {
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class PdfMergePolicy {
-    /// <summary>Metadata scalar handling. Combine fills missing primary values from later sources.</summary>
+    /// <summary>Metadata scalar handling. KeepPrimary takes a missing title, and nothing else, from the first source that has one. Combine fills a missing title, author, subject and keywords from later sources.</summary>
     public PdfMergeStructureMode Metadata { get; set; } = PdfMergeStructureMode.KeepPrimary;
     /// <summary>Outline/bookmark tree handling. Combine appends source roots in source order.</summary>
     public PdfMergeStructureMode Outlines { get; set; } = PdfMergeStructureMode.KeepPrimary;

@@ -11,13 +11,13 @@ internal sealed record OfficeReportExportResult(string Format, int? PageCount, l
         .Select(route => route.TargetExtension.TrimStart('.')).ToArray();
 
     internal static async Task<OfficeReportExportResult> ExportAsync(string input, string output, OfficeConversionOptions options,
-        CancellationToken token) {
+        CancellationToken token, OfficeConversionExecutionInput? openedInput = null) {
         if (!OutputFormats.Contains(Path.GetExtension(output).TrimStart('.').ToLowerInvariant(), StringComparer.Ordinal))
             throw new NotSupportedException("Choose a destination ending in ." + string.Join(", .", OutputFormats) + ".");
         OfficeWorkflow.RegisterConversions();
         OfficeConversionReport saved;
         try {
-            saved = await OfficeConverter.ConvertAsync(input, output, options, token).ConfigureAwait(false);
+            saved = await OfficeConverter.ConvertFileAsync(input, output, options, openedInput, token).ConfigureAwait(false);
         } catch (OfficeConversionException error) when (error.InnerException is IOException or UnauthorizedAccessException) {
             // Publication failures keep their own type, so the exit code and message stay those of a write failure.
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error.InnerException).Throw();

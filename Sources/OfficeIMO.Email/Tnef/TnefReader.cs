@@ -99,6 +99,7 @@ internal static class TnefReader {
             state.ThrowIfCancellationRequested();
             ProjectAttachment(attachment, data, state, nestedDepth, location);
         }
+        EmailAttachmentPlacement.Apply(document);
         MsgProjection.ApplyAttachmentSemantics(document);
         EmailProtectionProjection.Apply(document, state.Diagnostics, location);
         return document;
@@ -200,7 +201,6 @@ internal static class TnefReader {
                     ushort type = EmailBinary.ReadUInt16(rendition, 0);
                     attachment.MapiAttachMethod = type == 2 ? 6 : 1;
                     attachment.RenderingPosition = EmailBinary.ReadInt32(rendition, 2);
-                    attachment.IsInline = attachment.RenderingPosition >= 0;
                 } else {
                     state.Diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_ATTACHMENT_RENDITION_INCOMPLETE",
                         "The incomplete TNEF attachment rendition could not be decoded.",
@@ -243,8 +243,7 @@ internal static class TnefReader {
         attachment.ModifiedDate = mapi.GetNullableValue(MapiKnownProperties.PidTag.LastModificationTime) ??
             attachment.ModifiedDate;
         attachment.LinkedPath = mapi.GetValueOrDefault(MapiKnownProperties.PidTag.AttachLongPathname) ?? attachment.LinkedPath;
-        attachment.IsInline = attachment.IsInline || !string.IsNullOrWhiteSpace(attachment.ContentId) ||
-            ((mapi.GetNullableValue(MapiKnownProperties.PidTag.AttachFlags) ?? 0) & 0x00000004) != 0;
+        EmailAttachmentPlacement.ReadProperties(attachment);
         int method = mapi.GetNullableValue(MapiKnownProperties.PidTag.AttachMethod) ?? attachment.MapiAttachMethod ?? 1;
         attachment.MapiAttachMethod = method;
         MapiProperty? dataProperty = mapi.Find(MapiKnownProperties.PidTag.AttachData);

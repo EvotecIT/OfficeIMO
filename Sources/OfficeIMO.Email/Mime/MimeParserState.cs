@@ -19,6 +19,9 @@ internal sealed class MimeParserState {
     /// <summary>The message whose parts are being parsed.</summary>
     internal MessageRange Message { get; set; }
 
+    /// <summary>The bodies of the message whose parts are being parsed.</summary>
+    internal MimeBodyAssembler Bodies { get; set; } = new MimeBodyAssembler();
+
     private string? ReadMessageCharset() {
         MessageRange message = Message;
         if (message.Data == null) return null;

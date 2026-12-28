@@ -27,12 +27,17 @@ public static partial class OfficeDocument {
 #pragma warning disable RS0026 // The path and open-document overloads take different required inputs.
     public static OfficeAccessibilityReport InspectAccessibility(string path, OfficeAccessibilityOptions? options = null,
 #pragma warning restore RS0026
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) => InspectAccessibility(path, options, open: null, cancellationToken);
+
+    /// <summary>Inspects a file that <paramref name="open"/> opens, for hosts that limit which folders may be read.</summary>
+    internal static OfficeAccessibilityReport InspectAccessibility(string path, OfficeAccessibilityOptions? options, Func<string, FileStream>? open,
+        CancellationToken cancellationToken) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         options ??= new OfficeAccessibilityOptions();
         if (!File.Exists(path)) throw new FileNotFoundException("Document not found.", path);
         string extension = Path.GetExtension(path).ToLowerInvariant();
-        using IDisposable model = LoadOfficeModelReadOnly(path, extension, options.Password, cancellationToken)
+        using FileStream? source = open?.Invoke(path);
+        using IDisposable model = LoadOfficeModelReadOnly(path, extension, options.Password, cancellationToken, source)
             ?? throw new NotSupportedException("Accessibility inspection supports Word, Excel and PowerPoint files, not '" + extension + "'.");
         cancellationToken.ThrowIfCancellationRequested();
         return InspectModel(model, options.Profile);

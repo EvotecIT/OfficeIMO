@@ -40,7 +40,7 @@ internal static partial class ResourceResolver {
         }
         PdfExtractedImagePayload unmasked = buildUnmasked(new PdfStream(dictionary, stream.Data));
         if (!unmasked.Facts.IsImageFile || !OfficeRasterImageDecoder.TryDecode(unmasked.Bytes,
-                new OfficeRasterDecodeOptions { CancellationToken = cancellationToken, ApplyExifOrientation = false }, out OfficeRasterImage? image, out _) ||
+                new OfficeRasterDecodeOptions { CancellationToken = cancellationToken, ApplyExifOrientation = false, KeepSourceColors = true }, out OfficeRasterImage? image, out _) ||
             image == null || image.Width != width || image.Height != height) return false;
 
         byte[] pixels = image.PixelBuffer;

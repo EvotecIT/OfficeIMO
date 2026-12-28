@@ -14,7 +14,7 @@ internal sealed partial class OfficeImoAgentService {
         cancellationToken.ThrowIfCancellationRequested();
         OfficeAccessibilityReport report = OfficeDocument.InspectAccessibility(input, new OfficeAccessibilityOptions {
             Profile = strict ? OfficeAccessibilityPolicyProfile.Strict : OfficeAccessibilityPolicyProfile.Default
-        }, cancellationToken);
+        }, _pathPolicy.OpenSharedFile, cancellationToken);
         var findings = new List<AgentAccessibilityFinding>(Math.Min(report.Findings.Count, maxFindings));
         foreach (OfficeAccessibilityFinding finding in report.Findings.Take(maxFindings)) {
             findings.Add(new AgentAccessibilityFinding {

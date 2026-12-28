@@ -1,0 +1,29 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "notebookread",
+  "title": "Jupyter notebook reading",
+  "page": {
+    "title": "Read a Jupyter notebook",
+    "task": "read",
+    "work": "Opens a Jupyter notebook and reads the kind, source and printed text of every cell.",
+    "note": "The notebooks contain printed text only, because Verso keeps one form of an output that a notebook saves in several.",
+    "values": {
+      "Scale": { "Small": "20 cells", "Large": "500 cells" }
+    },
+    "why": "waiting"
+  },
+  "libraries": ["OfficeIMO", "Microsoft.DotNet.Interactive.Documents", "Verso"],
+  "project": "Sources/OfficeIMO.Jupyter.Benchmarks.Comparisons/OfficeIMO.Jupyter.Benchmarks.Comparisons.csproj",
+  "filter": "*NotebookReadBenchmarks*",
+  "suite": "OfficeIMO.Jupyter.Read",
+  "methods": {
+    "Microsoft": { "library": "Microsoft.DotNet.Interactive.Documents", "case": "Default" }
+  },
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "Microsoft", "Verso"],
+      "parameters": { "Scale": ["Small", "Large"] }
+    }
+  ],
+  "remarks": "Microsoft.DotNet.Interactive.Documents and Verso take the notebook as text, so their timed work decodes the UTF-8 file."
+}

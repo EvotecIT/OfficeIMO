@@ -17,5 +17,5 @@ internal static class PdfFlowNestingRules {
         block is HeadingBlock or RichParagraphBlock or PdfListBlock or
         TableBlock or HorizontalRuleBlock or ImageBlock or ShapeBlock or DrawingBlock or
         FormFieldBlock or
-        TextAnnotationBlock or FreeTextAnnotationBlock or HighlightAnnotationBlock or BookmarkBlock or SpacerBlock or TransformBlock;
+        TextAnnotationBlock or FreeTextAnnotationBlock or HighlightAnnotationBlock or BookmarkBlock or SpacerBlock or TransformBlock or PagedFlowBlock;
 }

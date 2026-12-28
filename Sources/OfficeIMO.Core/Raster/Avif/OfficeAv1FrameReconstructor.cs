@@ -165,7 +165,7 @@ internal sealed partial class OfficeAv1FrameReconstructor : IOfficeAv1TileConsum
 /// <summary>Internal pipeline boundary; later frame filtering remains a separate stage.</summary>
 internal enum OfficeAv1ReconstructionStage { Unfiltered, Deblocked, Cdef, Upscaled, Restored }
 
-/// <summary>Immutable owned reconstructed planes. Padded samples are retained for subsequent filter owners.</summary>
+/// <summary>Owned reconstructed planes. Padded samples are retained for subsequent filter owners.</summary>
 internal sealed class OfficeAv1ReconstructedFrame {
     private readonly ushort[][] _planes;
     private readonly int _stride,_rows,_chromaStride,_chromaRows;
@@ -182,6 +182,9 @@ internal sealed class OfficeAv1ReconstructedFrame {
     internal long StorageBytes {
         get { long bytes=0;foreach(ushort[] plane in _planes)bytes+=plane.LongLength*2;return bytes; }
     }
+    /// <summary>Direct access for the owner of the picture, which adds film grain in place.</summary>
+    internal ushort[] Samples(int plane)=>_planes[plane];
+    internal int Stride(int plane)=>plane==0?_stride:_chromaStride;
     internal ushort Value(int plane,int x,int y) {
         if((uint)plane>=(uint)_planes.Length) throw new ArgumentOutOfRangeException(nameof(plane));
         int stride=plane==0?_stride:_chromaStride,rows=plane==0?_rows:_chromaRows;

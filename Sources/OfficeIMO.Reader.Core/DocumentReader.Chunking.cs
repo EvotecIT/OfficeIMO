@@ -85,7 +85,7 @@ internal static partial class DocumentReaderEngine {
 
     private static SourceInfo BuildSourceInfoFromStream(Stream stream, string? sourceName, bool computeHash, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        string logicalName = string.IsNullOrWhiteSpace(sourceName) ? "memory" : sourceName!.Trim();
+        string logicalName = string.IsNullOrWhiteSpace(sourceName) ? "memory" : sourceName!;
         var source = new SourceInfo { Path = logicalName, SourceId = BuildSourceId(logicalName) };
         try {
             if (stream.CanSeek) source.Length = stream.Length;

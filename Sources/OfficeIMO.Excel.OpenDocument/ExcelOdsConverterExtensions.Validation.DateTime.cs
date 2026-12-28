@@ -113,14 +113,21 @@ public static partial class ExcelOdsConverterExtensions {
         return true;
     }
 
+    /// <summary>Whether an operand is a date or time of plain numbers. Those outside the range that both formats read alike stay a reported loss.</summary>
+    private static bool IsTemporalConstant(string? operand, char separator) {
+        string? text = operand?.Trim().TrimStart('=');
+        return (TrySplitTemporalFunction(text, "DATE", separator, out string[]? parts) || TrySplitTemporalFunction(text, "TIME", separator, out parts))
+            && parts!.All(static part => decimal.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out _));
+    }
+
     private static bool TrySplitTemporalFunction(string? operand, string name, char separator,
         out string[]? arguments) {
         arguments = null;
-        if (operand == null || operand.Length > 64
-            || !operand.StartsWith(name + "(", StringComparison.OrdinalIgnoreCase)
-            || !operand.EndsWith(")", StringComparison.Ordinal)) return false;
-        string body = operand.Substring(name.Length + 1, operand.Length - name.Length - 2);
-        string[] parts = body.Split(separator);
+        string text = operand?.Trim() ?? string.Empty;
+        if (!text.StartsWith(name, StringComparison.OrdinalIgnoreCase)) return false;
+        text = text.Substring(name.Length).TrimStart();
+        if (text.Length < 2 || text[0] != '(' || text[text.Length - 1] != ')') return false;
+        string[] parts = text.Substring(1, text.Length - 2).Split(separator);
         if (parts.Length != 3) return false;
         for (int index = 0; index < parts.Length; index++) {
             parts[index] = parts[index].Trim();

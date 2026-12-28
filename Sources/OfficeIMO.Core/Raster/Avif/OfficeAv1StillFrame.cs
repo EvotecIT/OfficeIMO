@@ -33,6 +33,8 @@ internal sealed class OfficeAv1StillFrame {
     internal int ContextUpdateTileId { get; set; }
     internal int TileSizeBytes { get; set; }
     internal OfficeAv1Tile[] Tiles { get; set; } = Array.Empty<OfficeAv1Tile>();
+    /// <summary>Noise to add to the decoded picture, or null.</summary>
+    internal OfficeAv1FilmGrain.Parameters? FilmGrain { get; set; }
     internal int BaseQIndex { get; set; }
     internal int DeltaQYDc { get; set; }
     internal int DeltaQUDc { get; set; }

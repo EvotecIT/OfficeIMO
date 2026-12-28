@@ -1,0 +1,16 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Word.Html",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.Excel.Html",
+    "OfficeIMO.PowerPoint.Pdf",
+    "OfficeIMO.PowerPoint.Html"
+  ],
+  "description": "Images, PDF and HTML now include the treemap and sunburst charts of Word, Excel and PowerPoint 2016 and later, with all levels of their names, banners, fills of single names and labels turned along the rings."
+}

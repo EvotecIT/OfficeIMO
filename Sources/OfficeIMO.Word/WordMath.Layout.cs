@@ -62,12 +62,13 @@ namespace OfficeIMO.Word {
         }
 
         private readonly struct LayoutContext {
-            internal LayoutContext(bool display, bool inDisplay, bool script, bool sideIntegrals, bool sideLimits) {
+            internal LayoutContext(bool display, bool inDisplay, bool script, bool sideIntegrals, bool sideLimits, Func<OfficeXmlNode, OfficeColor?>? color) {
                 Display = display;
                 InDisplay = inDisplay;
                 Script = script;
                 SideIntegrals = sideIntegrals;
                 SideLimits = sideLimits;
+                Color = color;
             }
 
             internal bool Display { get; }
@@ -76,8 +77,10 @@ namespace OfficeIMO.Word {
             internal bool Script { get; }
             internal bool SideIntegrals { get; }
             internal bool SideLimits { get; }
-            internal LayoutContext InScript => new LayoutContext(false, InDisplay, true, SideIntegrals, SideLimits);
-            internal LayoutContext Inline => new LayoutContext(false, InDisplay, Script, SideIntegrals, SideLimits);
+            /// <summary>The color of a run, or of the lines and fences of a structure; null when the whole equation has one.</summary>
+            internal Func<OfficeXmlNode, OfficeColor?>? Color { get; }
+            internal LayoutContext InScript => new LayoutContext(false, InDisplay, true, SideIntegrals, SideLimits, Color);
+            internal LayoutContext Inline => new LayoutContext(false, InDisplay, Script, SideIntegrals, SideLimits, Color);
         }
 
         internal static double ReadWrapIndent(OfficeXmlNode settings) =>
@@ -85,13 +88,14 @@ namespace OfficeIMO.Word {
                 CultureInfo.InvariantCulture, out double twips) && twips >= 0D ? twips / 20D : 72D;
 
         /// <summary>The equation as pieces that may wrap between them, in reading order; none when it holds a grid too large to lay out.</summary>
-        internal static IReadOnlyList<WordEquationLayoutPiece> ToLayoutPieces(OfficeXmlNode element, OfficeXmlNode settings, bool display) {
+        /// <remarks><paramref name="color"/> tells the color of a run or a structure, for an equation whose parts have different ones.</remarks>
+        internal static IReadOnlyList<WordEquationLayoutPiece> ToLayoutPieces(OfficeXmlNode element, OfficeXmlNode settings, bool display, Func<OfficeXmlNode, OfficeColor?>? color = null) {
             EnsureMaximumProjectionDepth(element, DefaultMaximumProjectionDepth);
             if (HasOversizedGrid(element)) return Array.Empty<WordEquationLayoutPiece>();
             OfficeXmlNode defaults = settings.Child(MathNamespaceId, "mathPr");
             var context = new LayoutContext(display, display, false,
                 ReadMathValue(FindFirstChild(defaults, "intLim")) != "undOvr",
-                ReadMathValue(FindFirstChild(defaults, "naryLim")) == "subSup");
+                ReadMathValue(FindFirstChild(defaults, "naryLim")) == "subSup", color);
             var pieces = new List<WordEquationLayoutPiece>();
             bool startsLine = false;
             IEnumerable<OfficeXmlNode> equations = element.Is(MathNamespaceId, "oMathPara")
@@ -105,7 +109,7 @@ namespace OfficeIMO.Word {
                     OfficeMathExpression piece = Collapse(current), lineStart = piece;
                     if (current[0].Atom is (MathAtom.Relation or MathAtom.Binary) && current[0].Expression is { Kind: OfficeMathKind.Operator } opening) {
                         current[0].Expression = SpacedOperator(opening.Text!, opening.PaintText, 0D,
-                            current[0].Atom == MathAtom.Relation ? ThickSpace : MediumSpace, opening.LargeOperator);
+                            current[0].Atom == MathAtom.Relation ? ThickSpace : MediumSpace, opening.LargeOperator).WithColor(opening.Color);
                         lineStart = Collapse(current);
                     }
                     pieces.Add(new WordEquationLayoutPiece(piece, string.Concat(current.Select(item => item.Text)), startsLine,
@@ -192,7 +196,7 @@ namespace OfficeIMO.Word {
                     MathAtom.Punctuation => (0D, ThinSpace),
                     _ => (0D, 0D)
                 };
-                item.Expression = SpacedOperator(expression.Text!, expression.PaintText, left, right, expression.LargeOperator);
+                item.Expression = SpacedOperator(expression.Text!, expression.PaintText, left, right, expression.LargeOperator).WithColor(expression.Color);
             }
             return items;
         }
@@ -219,7 +223,7 @@ namespace OfficeIMO.Word {
                 if (child.Is(MathNamespaceId, "r")) {
                     // Earlier versions of OfficeIMO separated the columns of an equation array with empty marked runs.
                     if (arrayRow && IsAlignmentRun(child)) items.Add(new MathItem(MathAtom.Alignment, null, string.Empty));
-                    else AppendRunItems(items, child, arrayRow);
+                    else AppendRunItems(items, child, arrayRow, context.Color?.Invoke(child));
                 } else if (child.NamespaceId != MathNamespaceId || child.LocalName is "oMath" or "oMathPara" or "box") {
                     if (child.IsW("br") || child.IsW("cr")) items.Add(new MathItem(MathAtom.Break, null, string.Empty));
                     else if (child.Is(MathNamespaceId, "box")) {
@@ -228,7 +232,9 @@ namespace OfficeIMO.Word {
                         MarkFirst(items, first, FindFirstChild(FindFirstChild(child, "boxPr"), "brk").Exists, alignmentPoint: false);
                     } else AppendLayoutItems(items, child, context, arrayRow);
                 } else if (child.LocalName != "t") {
-                    items.Add(new MathItem(MathAtom.Ordinary, LayoutComposite(child, context), LinearText(child)));
+                    OfficeMathExpression structure = LayoutComposite(child, context);
+                    // A structure that draws nothing itself, such as a phantom that shows its content, can be its content, which has its own color.
+                    items.Add(new MathItem(MathAtom.Ordinary, structure.Color == null ? structure.WithColor(context.Color?.Invoke(child)) : structure, LinearText(child)));
                 }
             }
         }
@@ -240,7 +246,7 @@ namespace OfficeIMO.Word {
             items[start].IsAlignmentPoint |= alignmentPoint;
         }
 
-        private static void AppendRunItems(List<MathItem> items, OfficeXmlNode run, bool arrayRow) {
+        private static void AppendRunItems(List<MathItem> items, OfficeXmlNode run, bool arrayRow, OfficeColor? color) {
             int first = items.Count;
             OfficeXmlNode properties = FindFirstChild(run, "rPr");
             List<OfficeXmlNode> content = RunContent(run).ToList();
@@ -269,6 +275,7 @@ namespace OfficeIMO.Word {
                     }
                 }
             }
+            for (int index = first; index < items.Count; index++) items[index].Expression = items[index].Expression?.WithColor(color);
             MarkFirst(items, first, FindFirstChild(properties, "brk").Exists, FindFirstChild(properties, "aln") is { Exists: true } aligned && IsOn(aligned));
         }
 
@@ -410,7 +417,7 @@ namespace OfficeIMO.Word {
                         ? Expr.Overbar(LayoutChild(element, "e", context)) : Expr.Underbar(LayoutChild(element, "e", context));
                 case "groupChr":
                     OfficeMathExpression grouped = Expr.Accent(LayoutChild(element, "e", context), ReadCharacterOrDefault(element, "chr", "\u23df"));
-                    return ReadCharacter(element, "pos").Value == "top" ? grouped : grouped.WithLayoutHint(OfficeMathLayoutHint.AccentBelow);
+                    return grouped.WithLayoutHint(ReadCharacter(element, "pos").Value == "top" ? OfficeMathLayoutHint.None : OfficeMathLayoutHint.AccentBelow);
                 case "d":
                     return LayoutDelimited(element, context);
                 case "m":
@@ -422,10 +429,9 @@ namespace OfficeIMO.Word {
                 case "limUpp":
                     return Expr.UpperLimit(LayoutChild(element, "e", context), LayoutChild(element, "lim", script));
                 case "borderBox":
-                    return Expr.Box(LayoutChild(element, "e", context));
+                    return BoxExpression(element, LayoutChild(element, "e", context), context.Color?.Invoke(element));
                 case "phant":
-                    OfficeMathExpression content = LayoutChild(element, "e", context);
-                    return IsHiddenPhantom(element) ? Expr.Phantom(content) : content;
+                    return PhantomExpression(element, LayoutChild(element, "e", context));
                 default:
                     return Collapse(LayoutItems(element, context));
             }
@@ -445,7 +451,8 @@ namespace OfficeIMO.Word {
             OfficeMathExpression content = LayoutChild(element, "e", context);
             if (character.Length == 0) return content;
             if (!side && (lower || upper)) {
-                return Expr.Nary(character, content, lower ? LayoutChild(element, "sub", script) : null, upper ? LayoutChild(element, "sup", script) : null);
+                return Expr.Nary(character, content, lower ? LayoutChild(element, "sub", script) : null, upper ? LayoutChild(element, "sup", script) : null)
+                    .WithLayoutHint(OfficeMathLayoutHint.None);
             }
             OfficeMathExpression sign = SpacedOperator(character, null, 0D, 0D, large: true);
             OfficeMathExpression limits = lower && upper
@@ -467,7 +474,8 @@ namespace OfficeIMO.Word {
             List<List<OfficeMathExpression>> rows = FindChildren(element, "mr")
                 .Select(row => FindChildren(row, "e").Select(cell => Collapse(LayoutItems(cell, context.Inline))).ToList()).ToList();
             // The shared matrix always draws brackets; Word's matrix has only the fence its delimiter object gives it.
-            return Grid(rows);
+            OfficeMathExpression grid = Grid(rows);
+            return grid.WithColumnAlignment(ReadColumnAlignment(element, grid.ColumnCount));
         }
 
         private static OfficeMathExpression LayoutEquationArray(OfficeXmlNode element, LayoutContext context) {
@@ -497,7 +505,7 @@ namespace OfficeIMO.Word {
                     : Expr.Text(string.Empty).WithLayoutHint(OfficeMathLayoutHint.MissingCell));
             }
             if (cells.Count == 0) cells.Add(Expr.Text(string.Empty));
-            return Expr.EquationArray(cells.Count / columns, columns, cells.ToArray());
+            return Expr.Create(OfficeMathKind.EquationArray, children: cells, rowCount: cells.Count / columns, columnCount: columns);
         }
     }
 }

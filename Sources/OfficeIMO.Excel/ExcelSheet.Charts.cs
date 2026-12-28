@@ -79,6 +79,14 @@ namespace OfficeIMO.Excel {
             }
 
             var cells = new List<(int Row, int Column, object Value)>(cellCapacity);
+            // A missing value is an empty cell. A chart would plot anything written there.
+            bool hasMissingValues = false;
+            void AddValue(int row, int column, double value) {
+                bool missing = double.IsNaN(value);
+                hasMissingValues |= missing;
+                cells.Add((row, column, missing ? DBNull.Value : value));
+            }
+
             if (orientation == ExcelChartDataOrientation.Vertical) {
                 int rowOffset = includeHeaderRow ? 1 : 0;
                 if (includeHeaderRow) {
@@ -96,7 +104,7 @@ namespace OfficeIMO.Excel {
                     cells.Add((row, startColumn, categoryValue));
                     for (int s = 0; s < seriesCount; s++) {
                         if (i < series[s].Values.Count) {
-                            cells.Add((row, startColumn + s + 1, series[s].Values[i]));
+                            AddValue(row, startColumn + s + 1, series[s].Values[i]);
                         }
                     }
                 }
@@ -118,14 +126,16 @@ namespace OfficeIMO.Excel {
 
                     for (int i = 0; i < categoryCount; i++) {
                         if (i < series[s].Values.Count) {
-                            cells.Add((row, startColumn + i + columnOffset, series[s].Values[i]));
+                            AddValue(row, startColumn + i + columnOffset, series[s].Values[i]);
                         }
                     }
                 }
             }
 
             using (var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks()) {
-                if (!TryApplyPlainCellsByAppendingRows(cells, CancellationToken.None)) {
+                if (hasMissingValues) {
+                    CellValuesCore(cells, null, CancellationToken.None, preserveMissingValues: true);
+                } else if (!TryApplyPlainCellsByAppendingRows(cells, CancellationToken.None)) {
                     SetValues(cells, null);
                 }
             }

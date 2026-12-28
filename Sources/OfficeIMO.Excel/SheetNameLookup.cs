@@ -172,8 +172,14 @@ internal static class SheetNameLookup
         return trimmedToken;
     }
 
-    private static int FindSheetSeparator(string value)
+    /// <summary>True for text such as <c>Data!A1:Data!B2</c>, where a sheet name follows a reference. An exclamation mark in quotes belongs to the name.</summary>
+    internal static bool HasSeveralSheetSeparators(string value) => FindSheetSeparator(value, out int count) >= 0 && count > 1;
+
+    private static int FindSheetSeparator(string value) => FindSheetSeparator(value, out _);
+
+    private static int FindSheetSeparator(string value, out int count)
     {
+        count = 0;
         int separator = -1;
         bool quoted = false;
         for (int index = 0; index < value.Length; index++)
@@ -190,6 +196,7 @@ internal static class SheetNameLookup
             else if (!quoted && value[index] == '!')
             {
                 separator = index;
+                count++;
             }
         }
         return quoted ? -1 : separator;

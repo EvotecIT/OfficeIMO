@@ -1,3 +1,5 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.Pdf;
 
 internal sealed partial class ContentStreamBuilder {
@@ -14,6 +16,7 @@ internal sealed partial class ContentStreamBuilder {
     private void ResetTrackedTextMatrix() {
         T._textA = T._textD = 1; T._textB = T._textC = T._textE = T._textF = T._lineE = T._lineF = 0;
         T._isolatedText = false;
+        T._showsRightToLeft = false;
         T._hasTextMatrix = false;
         T._positionKnown = false;
     }
@@ -199,6 +202,8 @@ internal sealed partial class ContentStreamBuilder {
         double adjustment = -(e - T._textE) / a * 1000D / (T._showFontSize * T._textScale);
         // Larger moves (tab stops, columns, cells) stay explicit so readers keep separate runs.
         if (double.IsNaN(adjustment) || double.IsInfinity(adjustment) || Math.Abs(adjustment) > MaximumFoldedMove1000) return false;
+        // The next word of right-to-left text starts to the left. Readers sort words by where their text objects start.
+        if (T._showsRightToLeft && adjustment > 0D) return false;
         if (T._onGrid && Math.Abs(e - T._textE) < MaximumGridRestatement) {
             // Layout restates the position the last glyphs already reached; the pen stays on its grid.
             T._penOffset -= e - T._textE;
@@ -216,9 +221,9 @@ internal sealed partial class ContentStreamBuilder {
 
     // Writes source-ordered glyphs as one TJ array. ToUnicode owns every glyph the font
     // can pin; only the remaining clusters get their own ActualText-scoped show operator.
-    private void WriteLogicalGlyphs(IReadOnlyList<PdfGlyphInfo> glyphs, PdfTextShowCommand command, double fontSize, double textRise, int startIndex = 0, int? endIndex = null) {
+    private void WriteLogicalGlyphs(IReadOnlyList<PdfGlyphInfo> glyphs, PdfTextShowCommand command, double fontSize, double textRise, int startIndex = 0, int? endIndex = null, bool directional = false) {
         int limit = endIndex ?? glyphs.Count;
-        if (TryWriteGridGlyphs(glyphs, command, fontSize, textRise, startIndex, limit)) return;
+        if (TryWriteGridGlyphs(glyphs, command, fontSize, textRise, startIndex, limit, directional)) return;
         UseSelectedFontSize();
         double tracking1000 = (command.Tracking?.GetAdjustment(fontSize / command.FontMetricScale) ?? 0D)
             * 1000D / command.UnitsPerEm * (command.NegativeTracking ? -1D : 1D);
@@ -226,14 +231,15 @@ internal sealed partial class ContentStreamBuilder {
         int currentOffsetY1000 = 0;
         bool open = false;
         double totalAdvance1000 = 0D;
-        bool rightToLeft = command.DescribesPlacedText && PdfGlyphClusters.ReadRightToLeft(glyphs, startIndex, limit);
+        bool rightToLeft = PdfGlyphClusters.ReadRightToLeft(glyphs, startIndex, limit);
+        directional |= rightToLeft;
         for (int index = startIndex; index < limit;) {
             int clusterStart = index;
             index = rightToLeft ? PdfGlyphClusters.EndRightToLeft(glyphs, clusterStart, limit) : PdfGlyphClusters.End(glyphs, clusterStart, limit);
             bool representable = pinner != null;
 
             System.Text.StringBuilder? logical = null;
-            int[] codes = ResolveClusterCodes(glyphs, clusterStart, index, pinner, ref representable);
+            int[] codes = ResolveClusterCodes(glyphs, clusterStart, index, pinner, directional, ref representable);
             if (!representable) logical = BuildClusterLogicalText(glyphs, clusterStart, index);
 
             bool marked = logical != null && logical.Length != 0;
@@ -244,10 +250,16 @@ internal sealed partial class ContentStreamBuilder {
             if (marked) {
                 _sb.Append("/Span << /ActualText ");
                 string text = logical!.ToString();
-                PdfSyntaxEscaper.AppendTextStringCancellable(_sb, rightToLeft ? PdfGlyphClusters.JoinLamAlef(text) : text, default);
+                PdfSyntaxEscaper.AppendTextStringCancellable(_sb, rightToLeft ? PdfGlyphClusters.GetReplacementText(text) : text, default);
                 _sb.Append(" >> BDC\n");
             }
-            for (int glyphIndex = clusterStart; glyphIndex < index; glyphIndex++) {
+            // A right-to-left letter goes before its marks, so readers see it follow its neighbor without a gap.
+            bool letterFirst = marked && rightToLeft && index - clusterStart > 1;
+            double end1000 = 0D, pen1000 = 0D, spacing1000 = letterFirst ? T._textCharacterSpacing * 1000D / fontSize : 0D;
+            for (int glyphIndex = clusterStart; letterFirst && glyphIndex < index; glyphIndex++) end1000 += glyphs[glyphIndex].AdvanceWidth1000 + GetTrackingAdvance1000(glyphIndex) + spacing1000;
+            double start1000 = end1000;
+            for (int step = 0; step < index - clusterStart; step++) {
+                int glyphIndex = letterFirst ? index - 1 - step : clusterStart + step;
                 PdfGlyphInfo glyph = glyphs[glyphIndex];
                 if (glyph.OffsetY1000 != currentOffsetY1000) {
                     if (open) {
@@ -261,13 +273,18 @@ internal sealed partial class ContentStreamBuilder {
                     OpenShow(fontSize);
                     open = true;
                 }
-                double trackingAdvance1000 = command.TrackingBoundaries != null && command.TrackingBoundaries[glyphIndex] ? tracking1000 : 0D;
-                trackingAdvance1000 += command.GetJustificationAdvance(glyphIndex) * 1000D / fontSize / T._textScale;
+                double trackingAdvance1000 = GetTrackingAdvance1000(glyphIndex);
+                if (letterFirst) {
+                    start1000 -= glyph.AdvanceWidth1000 + trackingAdvance1000 + spacing1000;
+                    ShowNumberElement(pen1000 - start1000);
+                    pen1000 = start1000 + glyph.AdvanceWidth1000 + trackingAdvance1000 + spacing1000;
+                }
                 if (glyph.OffsetX1000 != 0) ShowNumberElement(-glyph.OffsetX1000);
                 ShowGlyphElement(codes[glyphIndex - clusterStart]);
                 ShowNumberElement(glyph.OffsetX1000 + glyph.NominalWidth1000 - glyph.AdvanceWidth1000 - trackingAdvance1000);
                 totalAdvance1000 += glyph.AdvanceWidth1000 + trackingAdvance1000;
             }
+            if (letterFirst) ShowNumberElement(pen1000 - end1000);
             if (marked) {
                 if (open) {
                     CloseShow();
@@ -283,6 +300,10 @@ internal sealed partial class ContentStreamBuilder {
             OwnWrite();
         }
         AdvanceTrackedText(totalAdvance1000 * fontSize / 1000D + (limit - startIndex) * T._textCharacterSpacing);
+
+        double GetTrackingAdvance1000(int glyphIndex) =>
+            (command.TrackingBoundaries != null && command.TrackingBoundaries[glyphIndex] ? tracking1000 : 0D) +
+            command.GetJustificationAdvance(glyphIndex) * 1000D / fontSize / T._textScale;
     }
 
 
@@ -297,13 +318,14 @@ internal sealed partial class ContentStreamBuilder {
 
     // Codes for one cluster: glyph ids, or alias codes for characters sharing a nominal glyph.
     // An unresolved glyph makes the whole cluster depend on ActualText and its glyph ids.
-    private int[] ResolveClusterCodes(IReadOnlyList<PdfGlyphInfo> glyphs, int start, int end, IPdfGlyphTextPinner? pinner, ref bool representable) {
+    private int[] ResolveClusterCodes(IReadOnlyList<PdfGlyphInfo> glyphs, int start, int end, IPdfGlyphTextPinner? pinner, bool directional, ref bool representable) {
         int count = end - start;
         if (T._codeBuffer.Length < count) T._codeBuffer = new int[Math.Max(Math.Max(count, 16), T._codeBuffer.Length * 2)];
         for (int index = 0; index < count; index++) {
             PdfGlyphInfo glyph = glyphs[start + index];
             int code = glyph.GlyphId;
-            if (representable && !pinner!.TryResolveCode(glyph.GlyphId, glyph.UnicodeText, out code)) {
+            if (representable && !pinner!.TryResolveCode(glyph.GlyphId, glyph.UnicodeText, out code) &&
+                !(directional && TryResolveShownForm(pinner, glyph, out code))) {
                 representable = false;
                 code = glyph.GlyphId;
             }
@@ -313,5 +335,17 @@ internal sealed partial class ContentStreamBuilder {
             for (int index = 0; index < count; index++) T._codeBuffer[index] = glyphs[start + index].GlyphId;
         }
         return T._codeBuffer;
+    }
+
+    // Readers mirror the brackets of right-to-left text and split the joined lam-alef, so these glyphs can keep the
+    // character they show.
+    private static bool TryResolveShownForm(IPdfGlyphTextPinner pinner, PdfGlyphInfo glyph, out int code) {
+        code = glyph.GlyphId;
+        string text = glyph.UnicodeText;
+        if (text.Length == 1) return OfficeBidiMirroring.Mirror(text[0]) is var mirrored && mirrored != text[0] &&
+            pinner.TryResolveCode(glyph.GlyphId, mirrored.ToString(), out code);
+        string joined = PdfGlyphClusters.JoinLamAlef(text);
+        return joined.Length == 1 && (pinner.TryResolveCode(glyph.GlyphId, joined, out code) ||
+            pinner.TryResolveCode(glyph.GlyphId, ((char)(joined[0] + 1)).ToString(), out code));
     }
 }

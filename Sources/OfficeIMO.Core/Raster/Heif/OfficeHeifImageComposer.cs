@@ -3,9 +3,9 @@ namespace OfficeIMO.Drawing;
 internal sealed partial class OfficeHeifImageComposer {
     internal static bool TryDecode(byte[] bytes, OfficeRasterDecodeOptions options, out OfficeRasterImage? image,
         out OfficeRasterCodecAvailability availability, out string? diagnostic,
-        out OfficeImageOrientation sourceOrientation, out bool orientationNormalized, out bool toneMapped) {
+        out OfficeImageOrientation sourceOrientation, out bool orientationNormalized, out string? colorNote) {
         image = null;
-        toneMapped = false;
+        colorNote = null;
         diagnostic = null;
         sourceOrientation = OfficeImageOrientation.Normal;
         orientationNormalized = false;
@@ -43,7 +43,7 @@ internal sealed partial class OfficeHeifImageComposer {
             // EXIF is a display fallback for the complete image, including its auxiliary alpha.
             // Container properties were already applied independently to the referenced items.
             if (layout.Exif != 1) image = composer.Orient(image, layout.Exif);
-            toneMapped = composer.ApplyColor(image, layout.Item.ItemType == "tmap" ? layout.Tiles[0] : layout.Item);
+            colorNote = composer.ApplyColor(image, layout.Item.ItemType == "tmap" ? layout.Tiles[0] : layout.Item);
             options.CancellationToken.ThrowIfCancellationRequested();
             orientationNormalized = layout.Exif != 1;
             return true;

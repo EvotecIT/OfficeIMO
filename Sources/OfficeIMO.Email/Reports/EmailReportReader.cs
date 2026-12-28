@@ -32,7 +32,7 @@ internal static class EmailReportReader {
 
         var diagnostics = new List<EmailDiagnostic>();
         var report = new EmailReport(kind, diagnostics) {
-            Explanation = document.Body.UndecodedText == null ? document.Body.Text : null,
+            Explanation = !document.Body.HasUndecodedText ? document.Body.Text : null,
             OriginalMessageAttachmentIndex = original
         };
         if (moreParts) {
@@ -102,7 +102,7 @@ internal static class EmailReportReader {
         EmailReportField[] fields = ToFields(document.Headers.Where(header => header.Name.Equals("X-Failed-Recipients", StringComparison.OrdinalIgnoreCase)));
         return new EmailReport(EmailReportKind.DeliveryStatus, diagnostics) {
             Source = EmailReportSource.Header,
-            Explanation = document.Body.UndecodedText == null ? document.Body.Text : null,
+            Explanation = !document.Body.HasUndecodedText ? document.Body.Text : null,
             DeliveryStatus = new EmailDeliveryStatusReport {
                 Recipients = addresses.Select(address => new EmailDeliveryStatusRecipient {
                     FinalRecipient = new EmailReportTypedValue("rfc822", address),

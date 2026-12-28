@@ -129,7 +129,8 @@ namespace OfficeIMO.Pdf.Word {
                         bestDistance = distance;
                     }
                     if (best == null) continue;
-                    int offset = FindSpanEnd(best.Value.Line, span => span.X + span.Advance * 0.5D < mark.XStart, out _);
+                    bool rightToLeft = PdfCore.PdfTaggedNoteSource.ReadsRightToLeft(best.Value.Line);
+                    int offset = FindSpanEnd(best.Value.Line, span => PdfCore.PdfTaggedNoteSource.ReadsBefore(span, mark, rightToLeft), out _);
                     Anchor(note, best.Value.Item, best.Value.Start + Math.Max(0, offset), 0);
                 }
             }
@@ -212,7 +213,7 @@ namespace OfficeIMO.Pdf.Word {
                     IReadOnlyList<PdfCore.PdfLogicalInlineSegment> segments = item.LinkedText ??
                         PdfCore.PdfLogicalInlineText.Segment(item.Lines, Array.Empty<PdfCore.PdfLogicalLinkAnnotation>());
                     // Word prints the number itself.
-                    if (!started) segments = TrimMark(segments, note.Mark);
+                    if (!started) segments = TrimMark(segments, note.Mark, item.Lines);
                     if (segments.Count == 0) continue;
                     if (continues) target.AddText(" ");
                     else if (started) {
@@ -234,14 +235,10 @@ namespace OfficeIMO.Pdf.Word {
                 (char.IsLetterOrDigit(before[before.Length - 1]) || before[before.Length - 1] is ',' or '-' or ';');
         }
 
-        private static IReadOnlyList<PdfCore.PdfLogicalInlineSegment> TrimMark(IReadOnlyList<PdfCore.PdfLogicalInlineSegment> segments, string mark) {
+        private static IReadOnlyList<PdfCore.PdfLogicalInlineSegment> TrimMark(IReadOnlyList<PdfCore.PdfLogicalInlineSegment> segments, string mark,
+            IReadOnlyList<PdfCore.PdfLogicalTextBlock> lines) {
             string text = string.Concat(segments.Select(static segment => segment.Text));
-            int skip = text.Length - text.TrimStart().Length;
-            if (string.CompareOrdinal(text, skip, mark, 0, mark.Length) == 0 &&
-                (text.Length == skip + mark.Length || !char.IsLetterOrDigit(text[skip + mark.Length]))) {
-                skip += mark.Length;
-                while (skip < text.Length && (char.IsWhiteSpace(text[skip]) || text[skip] is '.' or ')')) skip++;
-            }
+            int skip = PdfCore.PdfTaggedNoteSource.FindLabelEnd(text, lines, mark);
             var result = new List<PdfCore.PdfLogicalInlineSegment>(segments.Count);
             foreach (PdfCore.PdfLogicalInlineSegment segment in segments) {
                 int cut = Math.Min(skip, segment.Text.Length);

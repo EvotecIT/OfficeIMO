@@ -43,6 +43,7 @@ internal static class EmailLinkAnalyzer {
         } else if (document.Body.UndecodedText != null) {
             findings.Gap(Area, "The plain-text body could not be decoded and was not checked.");
         } else if (text != null) {
+            if (document.Body.HasUndecodedText) findings.Gap(Area, "A part of the plain-text body could not be decoded and was not checked.");
             int textLinks = 0;
             foreach (string link in FindTextLinks(text)) {
                 cancellationToken.ThrowIfCancellationRequested();

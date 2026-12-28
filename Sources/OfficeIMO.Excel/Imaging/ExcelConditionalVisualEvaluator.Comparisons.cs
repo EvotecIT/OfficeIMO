@@ -5,8 +5,8 @@ namespace OfficeIMO.Excel {
     internal static partial class ExcelConditionalVisualEvaluator {
         private static readonly string[] ComparisonOperators = { ">=", "<=", "<>", "=", ">", "<" };
 
-        private static void ReportUndecidedComparisons(ExcelSheet sheet, UndecidedRules undecided, List<OfficeDiagnostic> diagnostics) {
-            foreach (ExcelConditionalFormat rule in undecided.Rules.Where(HasSupportedDifferentialFormat)) {
+        private static void ReportUndecidedComparisons(Evaluation evaluation, List<OfficeDiagnostic> diagnostics) {
+            foreach (ExcelConditionalFormat rule in evaluation.Undecided.Where(HasSupportedDifferentialFormat)) {
                 bool cellIs = rule.Type == ExcelConditionalFormatType.CellIs;
                 if (!cellIs && rule.Type != ExcelConditionalFormatType.Expression) continue;
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
@@ -14,29 +14,27 @@ namespace OfficeIMO.Excel {
                     cellIs ? ExcelImageExportDiagnosticCodes.ConditionalCellIsUnsupported : ExcelImageExportDiagnosticCodes.ConditionalFormulaUnsupported,
                     cellIs ? "Conditional formatting cell-is rule was not rendered for every cell because only comparisons with known values are supported."
                         : "Conditional formatting formula rule was not rendered for every cell because only simple comparisons with known values are supported.",
-                    sheet.Name + "!" + rule.Range));
+                    evaluation.Sheet.Name + "!" + rule.Range));
             }
         }
 
-        /// <summary>The rules that could not be decided, each listed once, and the best priority of one for every cell.</summary>
-        private sealed class UndecidedRules {
-            private readonly Dictionary<string, int> _priorities = new(StringComparer.Ordinal);
-
-            internal List<ExcelConditionalFormat> Rules { get; } = new();
-
-            internal void Add(ExcelConditionalFormat rule, string key) {
-                if (Rules.Count == 0 || !ReferenceEquals(Rules[Rules.Count - 1], rule)) Rules.Add(rule);
-                if (!rule.DifferentialFillColor.HasValue && !rule.StopIfTrue) return;
-                int priority = NormalizePriority(rule.Priority);
-                if (!_priorities.TryGetValue(key, out int known) || priority < known) _priorities[key] = priority;
+        /// <summary>Finds the first comparison outside sheet names and texts, which can hold the same characters. -1 without one.</summary>
+        private static int FindComparison(string expression, out string op) {
+            char quote = '\0';
+            for (int index = 0; index < expression.Length; index++) {
+                char current = expression[index];
+                if (quote != '\0') {
+                    // A doubled quote closes and opens again.
+                    if (current == quote) quote = '\0';
+                } else if (current is '\'' or '"') {
+                    quote = current;
+                } else if (current is '<' or '>' or '=') {
+                    op = ComparisonOperators.First(candidate => string.CompareOrdinal(expression, index, candidate, 0, candidate.Length) == 0);
+                    return index;
+                }
             }
-
-            /// <summary>A fill is not known to come first when a rule before it could not be decided or was not read.</summary>
-            internal void ClearUnsureFillPriorities(Dictionary<string, ExcelConditionalCellFormat> formats, bool rulesTruncated) {
-                if (!rulesTruncated && _priorities.Count == 0) return;
-                foreach (KeyValuePair<string, ExcelConditionalCellFormat> format in formats)
-                    if (rulesTruncated || _priorities.TryGetValue(format.Key, out int priority) && priority < format.Value.FillPriority) format.Value.FillPriority = null;
-            }
+            op = string.Empty;
+            return -1;
         }
 
         private static string NormalizeCellReference(string reference, out bool absoluteColumn, out bool absoluteRow) {
@@ -158,6 +156,8 @@ namespace OfficeIMO.Excel {
                 string normalized = NormalizeFormula(formula);
                 if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(normalized, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out double number))
                     return new RuleOperand { _constant = new RuleValue(RuleValueKind.Number, number) };
+                if (TryReadTextOperand(normalized, out string? text)) return new RuleOperand { _constant = new RuleValue(RuleValueKind.Text, text: text!) };
+                if (bool.TryParse(normalized, out bool logical)) return new RuleOperand { _constant = new RuleValue(RuleValueKind.Logical, logical ? 1D : 0D) };
 
                 ExcelSheet? source = sheet;
                 if (normalized.IndexOf('!') >= 0) {
@@ -175,12 +175,10 @@ namespace OfficeIMO.Excel {
                 };
             }
 
-            internal static RuleOperand FromText(string text) => new() { _constant = new RuleValue(RuleValueKind.Text, text: text) };
-
-            internal RuleValue Read(ExcelVisualCell cell) {
+            internal RuleValue Read(int cellRow, int cellColumn) {
                 if (_sheet == null) return _constant;
-                int row = _absoluteRow ? _row : _row + cell.Row - _originRow;
-                int column = _absoluteColumn ? _column : _column + cell.Column - _originColumn;
+                int row = _absoluteRow ? _row : _row + cellRow - _originRow;
+                int column = _absoluteColumn ? _column : _column + cellColumn - _originColumn;
                 return row < 1 || column < 1 || row > ExcelA1.MaxRows || column > ExcelA1.MaxColumns ? default : RuleValue.Read(_sheet, row, column);
             }
         }
@@ -207,13 +205,9 @@ namespace OfficeIMO.Excel {
                 if (rule.Formulas.Count == 0) return null;
                 if (rule.Type == ExcelConditionalFormatType.Expression) {
                     string expression = NormalizeFormula(rule.Formulas[0]);
-                    foreach (string op in ComparisonOperators) {
-                        int index = expression.IndexOf(op, StringComparison.Ordinal);
-                        if (index <= 0 || index + op.Length >= expression.Length) continue;
-                        if (RuleOperand.Parse(sheet, rule.Range, expression.Substring(0, index)) is { } left &&
-                            RuleOperand.Parse(sheet, rule.Range, expression.Substring(index + op.Length)) is { } right) return new RuleComparison(sheet, rule, op, left, right);
-                    }
-                    return null;
+                    int index = FindComparison(expression, out string op);
+                    return index > 0 && RuleOperand.Parse(sheet, rule.Range, expression.Substring(0, index)) is { } left &&
+                        RuleOperand.Parse(sheet, rule.Range, expression.Substring(index + op.Length)) is { } right ? new RuleComparison(sheet, rule, op, left, right) : null;
                 }
 
                 string? comparison = rule.Operator switch {
@@ -225,7 +219,6 @@ namespace OfficeIMO.Excel {
                     ExcelConditionalFormattingOperator.NotEqual => "<>",
                     _ => null
                 };
-                if (comparison != null && TryReadTextOperand(rule, out string? text)) return new RuleComparison(sheet, rule, comparison, null, RuleOperand.FromText(text!));
                 if (comparison == null || RuleOperand.Parse(sheet, rule.Range, rule.Formulas[0]) is not { } first) return null;
                 if (rule.Operator is not (ExcelConditionalFormattingOperator.Between or ExcelConditionalFormattingOperator.NotBetween)) return new RuleComparison(sheet, rule, comparison, null, first);
                 return rule.Formulas.Count > 1 && RuleOperand.Parse(sheet, rule.Range, rule.Formulas[1]) is { } second
@@ -233,12 +226,12 @@ namespace OfficeIMO.Excel {
             }
 
             /// <summary>Whether the rule applies to the cell; null when a value it needs is not known.</summary>
-            internal bool? Holds(ExcelVisualCell cell) {
-                RuleValue value = _left != null ? _left.Read(cell) : RuleValue.Read(_sheet, cell.Row, cell.Column);
-                RuleValue first = _right.Read(cell);
+            internal bool? Holds(int row, int column) {
+                RuleValue value = _left != null ? _left.Read(row, column) : RuleValue.Read(_sheet, row, column);
+                RuleValue first = _right.Read(row, column);
                 if (_second == null) return RuleValue.Compare(value, first, _operator);
 
-                RuleValue second = _second.Read(cell);
+                RuleValue second = _second.Read(row, column);
                 if (value.Kind == RuleValueKind.Error || first.Kind == RuleValueKind.Error || second.Kind == RuleValueKind.Error) return false;
                 if (first.Kind is not (RuleValueKind.Number or RuleValueKind.Blank) || second.Kind is not (RuleValueKind.Number or RuleValueKind.Blank)) return null;
                 bool swap = first.Number > second.Number;

@@ -9,34 +9,16 @@ namespace OfficeIMO.Excel {
         private static bool CanEvaluateTextRule(ExcelConditionalFormat rule) =>
             !string.IsNullOrEmpty(rule.Text);
 
-        private static void ApplyTextRuleFormat(
-            IReadOnlyList<ExcelVisualCell> cells,
-            ExcelConditionalFormat rule,
-            Dictionary<string, ExcelConditionalCellFormat> formats,
-            HashSet<string> stoppedCells) {
-            if (!CanEvaluateTextRule(rule)) {
-                return;
-            }
-
-            foreach (ExcelVisualCell cell in GetRuleCells(cells, rule.Range)) {
-                string key = Key(cell.Row, cell.Column);
-                if (stoppedCells.Contains(key) || !TextRuleMatches(cell.RuleText, rule)) {
-                    continue;
-                }
-
-                ApplyDifferentialFormat(rule, key, formats);
-
-                if (rule.StopIfTrue) {
-                    stoppedCells.Add(key);
-                }
+        private static void ApplyTextRuleFormat(Evaluation evaluation, ExcelConditionalFormat rule) {
+            if (!CanEvaluateTextRule(rule)) return;
+            foreach (int index in evaluation.GetOpenCells(rule)) {
+                if (TextRuleMatches(evaluation.Cells.Text(index), rule)) evaluation.Apply(rule, index);
             }
         }
 
-        /// <summary>Reads the text that a cell value rule tests for equality, such as <c>"open"</c>.</summary>
-        private static bool TryReadTextOperand(ExcelConditionalFormat rule, out string? text) {
+        /// <summary>Reads a text that a rule compares with, such as <c>"open"</c>.</summary>
+        private static bool TryReadTextOperand(string formula, out string? text) {
             text = null;
-            if (rule.Operator is not (ExcelConditionalFormattingOperator.Equal or ExcelConditionalFormattingOperator.NotEqual)) return false;
-            string formula = rule.Formulas[0].Trim();
             if (formula.Length < 2 || formula[0] != '"' || formula[formula.Length - 1] != '"') return false;
             string content = formula.Substring(1, formula.Length - 2);
             if (content.Replace("\"\"", string.Empty).IndexOf('"') >= 0) return false;

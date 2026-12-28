@@ -129,14 +129,6 @@ namespace OfficeIMO.Excel {
             return (index.UsedRows, index.UsedColumns);
         }
 
-        private (int Rows, int Columns) MeasureUsedFormulaExtent() {
-            int rows = 0, columns = 0;
-            foreach (ExcelFormulaCell cell in EnumerateStoredFormulaCells()) {
-                if (!cell.HasFormula && !cell.HasContent || !cell.Record!.TryGetPosition(out int row, out int column)) continue;
-                if (row > rows) rows = row;
-                if (column > columns) columns = column;
-            }
-            return (rows, columns);
-        }
+        private (int Rows, int Columns) MeasureUsedFormulaExtent() => FormulaModel.MeasureContent();
     }
 }

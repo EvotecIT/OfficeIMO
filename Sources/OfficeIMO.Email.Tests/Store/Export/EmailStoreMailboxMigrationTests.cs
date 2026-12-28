@@ -178,10 +178,12 @@ public sealed class EmailStoreThunderbirdMigrationTests {
             EmailDocument message = new EmailMailboxReader().ReadEntries(mailbox).First().Entry.Document;
             string body = original.StartsWith("<", StringComparison.Ordinal) ? message.Body.Html! : message.Body.Text!;
             Assert.StartsWith(original, body, StringComparison.Ordinal);
-            // Thirty ASCII bytes fit on the first base64 line and end at a complete encoding group.
-            string prefix = body.Substring(0, Math.Min(30, body.Length));
-            replacement = Convert.ToBase64String(Encoding.UTF8.GetBytes(replacement + prefix.Substring(original.Length)));
-            original = Convert.ToBase64String(Encoding.UTF8.GetBytes(prefix));
+            if (archive.IndexOf(original, StringComparison.Ordinal) < 0) {
+                // Thirty ASCII bytes fit on the first base64 line and end at a complete encoding group.
+                string prefix = body.Substring(0, Math.Min(30, body.Length));
+                replacement = Convert.ToBase64String(Encoding.UTF8.GetBytes(replacement + prefix.Substring(original.Length)));
+                original = Convert.ToBase64String(Encoding.UTF8.GetBytes(prefix));
+            }
         } else {
             int headerStart = archive.IndexOf("\nBcc: ", StringComparison.Ordinal);
             Assert.InRange(headerStart, 0, frameLength - 1);

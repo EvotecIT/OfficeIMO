@@ -178,11 +178,13 @@ internal sealed partial class OfficeOpenTypeKerning {
         var budget = new PositioningWorkBudget(cancellationToken);
         // Each pair applies the kern lookups of its script; pairs next to a synthesized space apply none.
         KernLookups?[]? pairLookups = null;
-        IReadOnlyList<ushort> orderedLookups = Array.Empty<ushort>();
+        ushort[] orderedLookups = Array.Empty<ushort>();
         bool hasGposLayout = TryGetGposLayoutTables(out int scriptList, out int featureList, out int lookupList);
         if (hasGposLayout) {
             pairLookups = new KernLookups?[pairCount];
             KernLookups? previous = null;
+            // Most runs use one script; the list is only needed for a second one.
+            KernLookups? firstScript = null;
             List<KernLookups>? scripts = null;
             for (int index = 0; index < pairCount; index++) {
                 if ((index & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
@@ -191,22 +193,27 @@ internal sealed partial class OfficeOpenTypeKerning {
                 string scriptTag = ResolveScriptTag(scalars[index], scalars[index + 1]);
                 if (previous == null || !string.Equals(previous.ScriptTag, scriptTag, StringComparison.Ordinal)) {
                     previous = null;
-                    if (scripts != null) {
+                    if (scripts == null) {
+                        if (firstScript != null && string.Equals(firstScript.ScriptTag, scriptTag, StringComparison.Ordinal)) previous = firstScript;
+                    } else {
                         foreach (KernLookups seen in scripts) {
                             if (string.Equals(seen.ScriptTag, scriptTag, StringComparison.Ordinal)) { previous = seen; break; }
                         }
                     }
                     if (previous == null) {
                         previous = GetKernLookups(scriptList, featureList, scriptTag, budget);
-                        (scripts ??= new List<KernLookups>(1)).Add(previous);
+                        if (firstScript == null) firstScript = previous;
+                        else (scripts ??= new List<KernLookups>(2) { firstScript }).Add(previous);
                     }
                 }
                 pairLookups[index] = previous;
             }
             // Lookups run in the order their scripts first appear, each once.
-            if (scripts?.Count == 1) {
-                orderedLookups = scripts[0].Ordered;
-            } else if (scripts != null) {
+            if (scripts == null) {
+                if (firstScript != null) orderedLookups = firstScript.Ordered;
+            } else if (HaveSameLookups(scripts)) {
+                orderedLookups = firstScript!.Ordered;
+            } else {
                 var merged = new List<ushort>();
                 var known = new HashSet<ushort>();
                 foreach (KernLookups script in scripts) {
@@ -214,12 +221,12 @@ internal sealed partial class OfficeOpenTypeKerning {
                         if (known.Add(lookupIndex)) merged.Add(lookupIndex);
                     }
                 }
-                orderedLookups = merged;
+                orderedLookups = merged.ToArray();
             }
         }
 
-        var gposApplied = new bool[pairCount];
-        for (int lookupPosition = 0; lookupPosition < orderedLookups.Count; lookupPosition++) {
+        bool[]? gposApplied = null;
+        for (int lookupPosition = 0; lookupPosition < orderedLookups.Length; lookupPosition++) {
             ushort lookupIndex = orderedLookups[lookupPosition];
             for (int index = 0; index < pairCount;) {
                 budget.Charge();
@@ -238,7 +245,7 @@ internal sealed partial class OfficeOpenTypeKerning {
                     result[index + 1] = result[index + 1].Add(
                         adjustment.SecondGlyphXPlacement,
                         adjustment.SecondGlyphXAdvance);
-                    gposApplied[index] = true;
+                    (gposApplied ??= new bool[pairCount])[index] = true;
                     index += adjustment.SecondValueRecordPresent ? 2 : 1;
                 } else {
                     index++;
@@ -252,11 +259,60 @@ internal sealed partial class OfficeOpenTypeKerning {
             // up unrelated .notdef pair positioning on either side.
             if (OfficeMissingSpaceMetrics.IsSynthesized(synthesizedSpaces, index) ||
                 OfficeMissingSpaceMetrics.IsSynthesized(synthesizedSpaces, index + 1)) continue;
-            if (gposApplied[index]) continue;
-            int legacyAdjustment = KernPairAdjustment((ushort)glyphs[index], (ushort)glyphs[index + 1], budget);
-            result[index] = result[index].Add(0, legacyAdjustment);
+            if (gposApplied != null && gposApplied[index]) continue;
+            int legacyAdjustment = CachedKernPairAdjustment((ushort)glyphs[index], (ushort)glyphs[index + 1], budget);
+            if (legacyAdjustment != 0) result[index] = result[index].Add(0, legacyAdjustment);
         }
         return result;
+    }
+
+    /// <summary>
+    /// The advance adjustment <see cref="PositionRun"/> gives the first glyph of a pair, when that is all the pair
+    /// changes. Returns false when a lookup also has a value for the second glyph, which makes the run skip the next pair.
+    /// </summary>
+    internal bool TryGetIndependentPairAdvance(ushort left, ushort right, int leftScalar, int rightScalar, out int advance) {
+        advance = 0;
+        var budget = new PositioningWorkBudget(CancellationToken.None);
+        bool applied = false;
+        if (TryGetGposLayoutTables(out int scriptList, out int featureList, out int lookupList)) {
+            foreach (ushort lookupIndex in GetKernLookups(scriptList, featureList, ResolveScriptTag(leftScalar, rightScalar), budget).Ordered) {
+                if (!TryCachedGposPairAdjustment(lookupList, lookupIndex, left, right, budget, out OfficeOpenTypePairPositioning adjustment)) continue;
+                if (adjustment.SecondValueRecordPresent) return false;
+                advance = checked(advance + adjustment.FirstGlyphXAdvance);
+                applied = true;
+            }
+        }
+        if (!applied) advance = CachedKernPairAdjustment(left, right, budget);
+        return true;
+    }
+
+    private static bool HaveSameLookups(List<KernLookups> scripts) {
+        ushort[] first = scripts[0].Ordered;
+        for (int index = 1; index < scripts.Count; index++) {
+            if (!first.AsSpan().SequenceEqual(scripts[index].Ordered)) return false;
+        }
+        return true;
+    }
+
+    private const int LegacyPairSlots = 4096;
+    private long[]? _legacyPairs;
+
+    /// <summary>
+    /// The legacy <c>kern</c> adjustment of a pair, which depends only on the immutable font data. Each slot holds the
+    /// pair last read there with its adjustment in one 64-bit value, so concurrent runs never see one without the other.
+    /// </summary>
+    private int CachedKernPairAdjustment(ushort left, ushort right, PositioningWorkBudget budget) {
+        if (_kern < 0) return 0;
+        uint pair = ((uint)left << 16) | right;
+        // An empty slot reads as pair zero, which therefore always takes the table.
+        if (pair == 0U) return KernPairAdjustment(left, right, budget);
+        long[] cache = LazyInitializer.EnsureInitialized(ref _legacyPairs, static () => new long[LegacyPairSlots])!;
+        ref long slot = ref cache[(int)((pair * 2654435769U) >> 20)];
+        long known = Volatile.Read(ref slot);
+        if ((uint)(known >> 32) == pair) return unchecked((int)known);
+        int adjustment = KernPairAdjustment(left, right, budget);
+        Volatile.Write(ref slot, unchecked((long)(((ulong)pair << 32) | (uint)adjustment)));
+        return adjustment;
     }
 
     private bool TryGetGposLayoutTables(out int scriptList, out int featureList, out int lookupList) {

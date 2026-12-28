@@ -11,7 +11,7 @@ internal sealed partial class OfficeImoAgentService {
         EmailDataOpenOptions openOptions = EmailDataOpenOptions.CreateForInspection();
         AgentSourceRegistration source = _registry.RegisterEmailData(inputPath, openOptions, cancellationToken);
         EmailHtmlDataInspectionReport inspection;
-        using (EmailDataArtifact artifact = EmailDataArtifact.Open(inputPath, openOptions, cancellationToken)) {
+        using (EmailDataArtifact artifact = EmailDataArtifact.Open(inputPath, openOptions, _pathPolicy.OpenMailFile, cancellationToken)) {
             inspection = artifact.InspectHtml(cancellationToken: cancellationToken);
         }
         // Bind the reported source id to the bytes/catalog that remain after inspection.

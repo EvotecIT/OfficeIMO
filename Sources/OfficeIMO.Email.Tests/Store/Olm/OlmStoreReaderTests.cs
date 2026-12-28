@@ -13,7 +13,7 @@ public sealed class OlmStoreReaderTests {
                      "<OPFMessageCopySentTime>2026-07-14T08:30:00Z</OPFMessageCopySentTime>" +
                      "<OPFMessageCopyReceivedTime>2026-07-14T08:31:00Z</OPFMessageCopyReceivedTime>" +
                      "<OPFMessageCopyBody>Plain body</OPFMessageCopyBody>" +
-                     "<OPFMessageCopyHTMLBody>&lt;p&gt;HTML body&lt;/p&gt;</OPFMessageCopyHTMLBody>" +
+                     "<OPFMessageCopyHTMLBody>&lt;p&gt;HTML body&lt;/p&gt;&lt;img src=\"cid:logo@example.test\"&gt;</OPFMessageCopyHTMLBody>" +
                      "<OPFMessageCopyFromAddresses><emailAddress OPFContactEmailAddressAddress=\"sender@example.test\" OPFContactEmailAddressName=\"Sender\" /></OPFMessageCopyFromAddresses>" +
                      "<OPFMessageCopyToAddresses><emailAddress OPFContactEmailAddressAddress=\"to@example.test\" OPFContactEmailAddressName=\"To\" /></OPFMessageCopyToAddresses>" +
                      "<OPFMessageCopyCCAddresses><emailAddress OPFContactEmailAddressAddress=\"cc@example.test\" /></OPFMessageCopyCCAddresses>" +
@@ -42,7 +42,7 @@ public sealed class OlmStoreReaderTests {
         Assert.Equal("Quarterly update", document.Subject);
         Assert.Equal("sender@example.test", document.From?.Address);
         Assert.Equal("Plain body", document.Body.Text);
-        Assert.Equal("<p>HTML body</p>", document.Body.Html);
+        Assert.Equal("<p>HTML body</p><img src=\"cid:logo@example.test\">", document.Body.Html);
         Assert.Equal(2, document.Recipients.Count);
         Assert.Contains(document.Recipients, recipient => recipient.Kind == EmailRecipientKind.To && recipient.Address.Address == "to@example.test");
         Assert.Contains(document.Recipients, recipient => recipient.Kind == EmailRecipientKind.Cc && recipient.Address.Address == "cc@example.test");

@@ -160,6 +160,13 @@ public sealed class ReaderOptions {
     /// <summary>Inspect container structure when classifying content during reads. Default: true.</summary>
     public bool DetectionInspectContainers { get; set; } = true;
 
+    /// <summary>Opens the local file that <see cref="OfficeDocumentReader.ReadDocumentAsync(string, ReaderOptions?, CancellationToken)"/> reads.
+    /// Set by hosts that limit which folders may be read. The result stays that of a path read.</summary>
+    internal Func<string, FileStream>? OpenFile { get; set; }
+
+    /// <summary>The path behind the stream that is being read, set while <see cref="OpenFile"/> applies.</summary>
+    internal string? LocalPath { get; set; }
+
     // A plain copy for owners that clone without validating; NormalizeOptions adds the checks when a read starts.
     internal ReaderOptions Copy() {
         var copy = (ReaderOptions)MemberwiseClone();

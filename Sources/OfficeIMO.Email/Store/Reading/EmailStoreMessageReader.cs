@@ -23,13 +23,13 @@ internal static class EmailStoreMessageReader {
     /// <summary>Reads a message and, when asked and read into memory, returns the bytes it was read from.</summary>
     internal static EmailReadResult Read(Stream stream, EmailStoreReaderOptions options,
         CancellationToken cancellationToken, bool keepsOriginal, out byte[]? original, bool? includeAttachmentContent,
-        long? maxDecodedPropertyBytes, bool includeEmbeddedMessages, bool preferStreamingAttachmentContent) {
+        long? maxDecodedPropertyBytes, bool includeEmbeddedMessages, bool preferStreamingAttachmentContent, string? sourceName = null) {
         original = null;
         try {
             var reader = new EmailDocumentReader(CreateOptions(options, includeAttachmentContent, maxDecodedPropertyBytes, includeEmbeddedMessages));
             if (preferStreamingAttachmentContent || !(includeAttachmentContent ?? options.RetainAttachmentContent))
-                return reader.ReadDocument(stream, OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, cancellationToken: cancellationToken);
-            if (!keepsOriginal) return reader.ReadDocument(stream, cancellationToken);
+                return reader.ReadDocument(stream, OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, sourceName, cancellationToken);
+            if (!keepsOriginal) return reader.ReadDocument(stream, sourceName, cancellationToken);
             original = EmailByteReader.ReadAll(stream, options.MaxMessageBytes, cancellationToken);
             return reader.ReadOwned(original, cancellationToken);
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {

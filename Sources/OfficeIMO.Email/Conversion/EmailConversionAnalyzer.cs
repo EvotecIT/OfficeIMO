@@ -1,3 +1,5 @@
+using OfficeIMO.Email.Store;
+
 namespace OfficeIMO.Email;
 
 internal static class EmailConversionAnalyzer {
@@ -13,7 +15,7 @@ internal static class EmailConversionAnalyzer {
                 diagnostics.Add(EmailTransportIntegrity.CreateSignatureDiagnostic(options.GetSignaturePolicy(writesMime: true), "headers", writesMime: true));
             }
             // The state a store keeps outside the message, and the Bcc recipients, are still missing from the EML.
-            diagnostics.AddRange(AnalyzeArchiveMetadata(document, preservesAppleMailMetadata, options.LossPolicy));
+            diagnostics.AddRange(AnalyzeArchiveMetadata(document, targetFormat, preservesAppleMailMetadata, options.LossPolicy, copiesSource: true));
             diagnostics.AddRange(EmlSourceMetadata.Analyze(document, options, preservesAppleMailMetadata));
         } else if (FindReusableSource(document, targetFormat, options) == null && MimeSubjectEditSource.FindEligible(document, targetFormat, options) == null) {
             EmailTransportIntegrity.Analyze(document, options, diagnostics, targetFormat == EmailFileFormat.Eml);
@@ -81,7 +83,7 @@ internal static class EmailConversionAnalyzer {
                 foreach (EmailDiagnostic diagnostic in EmlSourceMetadata.Analyze(item.Document, options, hasAppleMailFlags)) Add(diagnostic);
             }
             // Only the outer RFC message has an EMLX envelope for its Apple metadata.
-            foreach (EmailDiagnostic diagnostic in AnalyzeArchiveMetadata(item.Document,
+            foreach (EmailDiagnostic diagnostic in AnalyzeArchiveMetadata(item.Document, targetFormat,
                          preservesAppleMailMetadata && item.Depth == 0, options.LossPolicy)) Add(diagnostic);
             foreach (EmailDiagnostic diagnostic in AnalyzeUndecodedContent(item.Document,
                          targetFormat == EmailFileFormat.Eml, options.LossPolicy)) Add(diagnostic);
@@ -186,14 +188,19 @@ internal static class EmailConversionAnalyzer {
         }
     }
 
-    /// <summary>Reports bodies and attachments whose encoded source would be written as if it were their content.</summary>
+    /// <summary>Reports bodies and attachments whose encoded source would be written as if it were their content, and rich text that a joined body lacks.</summary>
     internal static IEnumerable<EmailDiagnostic> AnalyzeUndecodedContent(EmailDocument document, bool writesMime,
         OfficeLossPolicy lossPolicy) {
         // MIME output keeps an undecoded body in its original transfer encoding.
         if (!writesMime) {
-            if (document.Body.UndecodedText != null) yield return CreateBodyDiagnostic("text");
-            if (document.Body.UndecodedHtml != null) yield return CreateBodyDiagnostic("html");
+            if (document.Body.HasUndecodedText) yield return CreateBodyDiagnostic("text");
+            if (document.Body.HasUndecodedHtml) yield return CreateBodyDiagnostic("html");
             if (document.Body.UndecodedRtf != null) yield return CreateBodyDiagnostic("rtf");
+            if (document.Body.Sequence?.Blocks.Any(block => block.Body.Rtf != null && block.Body.Html == null) == true) {
+                yield return CreateLossDiagnostic(lossPolicy, "EMAIL_BODY_RTF_FORMATTING_NOT_REPRESENTED",
+                    "The message has several bodies, and one of them is rich text. The output holds one body, which gets its text without the formatting.",
+                    "body/rtf");
+            }
         }
         for (int index = 0; index < document.Attachments.Count; index++) {
             EmailAttachment attachment = document.Attachments[index];
@@ -304,8 +311,9 @@ internal static class EmailConversionAnalyzer {
         }
     }
 
-    internal static IReadOnlyList<EmailDiagnostic> AnalyzeArchiveMetadata(EmailDocument document, bool preservesAppleMailMetadata = false,
-        OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report) {
+    internal static IReadOnlyList<EmailDiagnostic> AnalyzeArchiveMetadata(EmailDocument document, EmailFileFormat targetFormat,
+        bool preservesAppleMailMetadata = false, OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, bool reportsFlagsAndBookkeeping = true,
+        bool copiesSource = false) {
         var diagnostics = new List<EmailDiagnostic>();
         if (document.Properties.TryGetValue("Olm:ProjectionIssues", out object? projection) && projection is string[] issues && issues.Length > 0) {
             diagnostics.Add(CreateLossDiagnostic(lossPolicy, "EMAIL_OLM_PROJECTION_INCOMPLETE",
@@ -315,9 +323,19 @@ internal static class EmailConversionAnalyzer {
                 key.Equals("Emlx:Metadata", StringComparison.OrdinalIgnoreCase) ||
                 key.Equals("Emlx:RawMetadata", StringComparison.OrdinalIgnoreCase) ||
                 key.StartsWith("Emlx:Metadata:", StringComparison.OrdinalIgnoreCase))) {
-            diagnostics.Add(CreateLossDiagnostic(lossPolicy, "EMAIL_EMLX_METADATA_NOT_REPRESENTED",
-                "The Apple Mail plist trailer, including mailbox flags and source-specific fields, has no representation in this message artifact.",
-                "source-metadata/emlx"));
+            const int maximumNames = 10;
+            IReadOnlyList<string>? lost = PstMailboxMetadata.FindTrailerLosses(document, targetFormat,
+                reportsFlagsAndBookkeeping && document.MailboxStateHeldByTarget == null, copiesSource);
+            if (lost == null || lost.Count > 0) {
+                diagnostics.Add(CreateLossDiagnostic(lossPolicy, "EMAIL_EMLX_METADATA_NOT_REPRESENTED", lost == null
+                    ? "The Apple Mail plist trailer, including mailbox flags and source-specific fields, has no representation in this message artifact."
+                    : "The message artifact has no place for these Apple Mail values: " + string.Join(", ", lost.Take(maximumNames)) +
+                        (lost.Count > maximumNames ? " and " + (lost.Count - maximumNames).ToString(CultureInfo.InvariantCulture) + " more" : string.Empty) + ".",
+                    "source-metadata/emlx"));
+            }
+            if (lost != null && reportsFlagsAndBookkeeping) {
+                PstMailboxMetadata.ReportBookkeeping(document, diagnostics, "EMAIL_EMLX_BOOKKEEPING_NOT_WRITTEN", "message artifact");
+            }
         }
         if (document.Properties.Keys.Any(key => key.StartsWith("Olm:", StringComparison.OrdinalIgnoreCase) &&
                 !key.Equals("Olm:EntryPath", StringComparison.OrdinalIgnoreCase) &&

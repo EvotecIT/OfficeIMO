@@ -45,6 +45,9 @@ internal static partial class DocumentReaderEngine {
         ValidatePathSourceRevision(source, current, verifyHash);
     }
 
+    private static void ValidateUnchangedOpenedSource(SourceInfo source, Stream stream, CancellationToken token) =>
+        ValidatePathSourceRevision(source, BuildSourceInfoFromStream(stream, source.Path, source.SourceHash != null, token), verifyHash: true);
+
     private static void ValidatePathSourceRevision(SourceInfo source, SourceInfo current, bool verifyHash) {
         if (source.Length != current.Length || source.LastWriteUtc != current.LastWriteUtc ||
             (verifyHash && source.SourceHash != null && source.SourceHash != current.SourceHash))

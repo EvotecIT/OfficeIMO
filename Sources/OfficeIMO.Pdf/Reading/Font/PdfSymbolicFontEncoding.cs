@@ -40,9 +40,11 @@ internal static class PdfSymbolicFontEncoding {
         };
     }
 
+    private static readonly char[] FamilyQuotes = { '"', '\'' };
+
     /// <summary>The built-in encoding of a symbol font that documents name as a family.</summary>
     internal static string? ForFamily(string family) {
-        family = family.Trim().Trim('"', '\'');
+        family = family.Trim().Trim(FamilyQuotes);
         return family.Equals("Symbol", StringComparison.OrdinalIgnoreCase) ? Symbol
             : family.Equals("Wingdings", StringComparison.OrdinalIgnoreCase) ? Wingdings
             : family.Equals("Webdings", StringComparison.OrdinalIgnoreCase) ? Webdings : null;

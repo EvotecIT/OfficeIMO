@@ -73,7 +73,13 @@ public sealed partial class EmailDocument {
     }
 
     /// <summary>Removes one attachment or embedded item. Returns false when it is not on this message.</summary>
-    public bool RemoveAttachment(EmailAttachment attachment) => _attachments.Remove(attachment);
+    public bool RemoveAttachment(EmailAttachment attachment) {
+        int index = _attachments.IndexOf(attachment);
+        if (index < 0) return false;
+        _attachments.RemoveAt(index);
+        Body.MoveSequenceAfterRemoval(index);
+        return true;
+    }
 
     /// <summary>Appends a root MAPI property and returns it. <see cref="Mapi"/> sets typed values by key.</summary>
     public MapiProperty AddMapiProperty(MapiProperty property) {

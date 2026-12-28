@@ -67,6 +67,13 @@ public sealed class OutlookMessageToEmlTests {
             document.Body.Rtf = @"{\rtf1 Body}";
             document.AddAttachment(new EmailAttachment { FileName = "a.bin", Content = [1], RenderingPosition = 3 });
         }), "PidTagRenderingPosition");
+        AssertBlocked(Load(document => {
+            var attachment = new EmailAttachment { FileName = "a.pdf", ContentType = "application/pdf", Content = [1] };
+            attachment.MapiPropertyList.Add(new MapiProperty(0, MapiPropertyType.Unicode, "text/csv; charset=iso-8859-2") {
+                Name = new MapiNamedProperty(MapiPropertySets.InternetHeaders, "content-type")
+            });
+            document.AddAttachment(attachment);
+        }), "content-type");
         AssertBlocked(Load(document => document.AddMapiProperty(
             new MapiProperty(0x56AB, MapiPropertyType.Time, null) { RawData = [1, 2, 3, 4, 5, 6, 7, 0x7F] })), "0x56AB");
         AssertBlocked(Load(document => document.AddRecipient(

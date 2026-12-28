@@ -15,7 +15,7 @@ namespace OfficeIMO.Word.Markdown {
                 omml = WordMathMarkup.ToOmml(OfficeMathMarkup.FromLatex(tex), display);
                 return true;
             } catch (Exception ex) when (ex is OfficeMathParseException or FormatException or ArgumentException or NotSupportedException) {
-                // NotSupportedException covers shared math nodes, such as gathered stacks, that Office Math cannot hold losslessly.
+                // NotSupportedException covers shared math nodes that Office Math cannot hold losslessly.
                 options.Warn($"TeX math '{tex}' could not be converted to Office Math and is kept as text. {ex.Message}");
                 return false;
             }

@@ -46,6 +46,24 @@ public sealed class ExcelDrawingPictureExportTests {
     }
 
     [Fact]
+    public void FillStaysInsideAnOutlineThatStartsAwayFromTheCornerOfItsFrame() {
+        using var document = ExcelDocument.Create();
+        var sheet = document.AddSheet("Plus");
+        sheet.AddShape("A1", new ExcelShapeOptions {
+            ShapeType = OfficePresetShapeType.MathPlus, Width = OfficeLength.Pixels(100), Height = OfficeLength.Pixels(100), Fill = OfficeShapeFill.Picture(Red)
+        });
+        var png = sheet.Range("A1:E10").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
+        Assert.True(OfficeRasterImageDecoder.TryDecode(png.Bytes, out var raster));
+        // The bars reach from 13 to 87 pixels and are 24 pixels wide.
+        foreach (int place in new[] { 20, 50, 80 }) {
+            Assert.Equal(OfficeColor.Red, raster!.GetPixel(place, 50));
+            Assert.Equal(OfficeColor.Red, raster.GetPixel(50, place));
+        }
+        Assert.NotEqual(OfficeColor.Red, raster!.GetPixel(6, 50));
+        Assert.NotEqual(OfficeColor.Red, raster.GetPixel(30, 30));
+    }
+
+    [Fact]
     public void UnsupportedPictureDoesNotPreventTheNextPictureFromPrinting() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Mixed");

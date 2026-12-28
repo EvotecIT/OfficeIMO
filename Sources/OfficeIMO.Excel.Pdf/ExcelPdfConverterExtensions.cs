@@ -14,9 +14,9 @@ namespace OfficeIMO.Excel.Pdf {
 
             IReadOnlyList<string> sheetNames = GetSheetNames(document, options);
             ExcelDocument? pivotCopy = CreatePivotRenderedCopy(document, options);
-            if (pivotCopy == null) return ConvertToPdfDocument(document, options, document.FilePath, sheetNames);
+            if (pivotCopy == null) return ConvertToPdfDocument(document, options, document.HeaderFooterFilePath, sheetNames);
             using (pivotCopy) {
-                return ConvertToPdfDocument(pivotCopy, options, document.FilePath, sheetNames);
+                return ConvertToPdfDocument(pivotCopy, options, document.HeaderFooterFilePath, sheetNames);
             }
         }
 
@@ -29,7 +29,8 @@ namespace OfficeIMO.Excel.Pdf {
             // Styled output needs the original serial, including negative sub-day durations
             // and precision that a DateTime carrier cannot preserve.
             using ExcelDocumentReader reader = document.CreateReader(new ExcelReaderOptions {
-                TreatDatesUsingNumberFormat = !options.Uses(ExcelPdfWorksheetFeatures.CellStyles)
+                TreatDatesUsingNumberFormat = !options.Uses(ExcelPdfWorksheetFeatures.CellStyles),
+                MaxRangeCells = options.MaxMaterializedWorksheetCells
             });
             bool hasExplicitSheetSelection = HasExplicitSheetSelection(options);
             IReadOnlyList<WorksheetPdfExportPlan> exportPlans = BuildWorksheetExportPlans(document, reader, sheetNames, options, hasExplicitSheetSelection, defaultFontFamily);

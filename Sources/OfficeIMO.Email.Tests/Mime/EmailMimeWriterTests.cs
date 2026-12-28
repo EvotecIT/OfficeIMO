@@ -120,7 +120,7 @@ public sealed class EmailMimeWriterTests {
     [Fact]
     public void AppliesConfiguredBase64LineLengthToTextBodies() {
         var document = EmailDocument.Create().Subject("line length");
-        document.Body.Text = new string('x', 120);
+        document.Body.Text = new string('\u0142', 120);
 
         byte[] bytes = new EmailDocumentWriter(new EmailSaveOptions { Base64LineLength = 20 })
             .ToBytes(document);
@@ -204,6 +204,8 @@ public sealed class EmailMimeWriterTests {
     public void FoldsLongInternationalHeadersIntoCompliantEncodedWords() {
         string subject = string.Concat(Enumerable.Repeat("日本語の長い件名", 12));
         var document = EmailDocument.Create().Subject(subject);
+        document.RecipientList.Add(new EmailRecipient(EmailRecipientKind.To,
+            new EmailAddress("long-local-part-of-an-address@department.example.test", "Żółta łódź i długie nazwisko")));
         document.Body.Text = "body";
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(document);
@@ -214,6 +216,8 @@ public sealed class EmailMimeWriterTests {
 
         Assert.True(words.Count > 1);
         Assert.All(words.Cast<Match>(), word => Assert.InRange(word.Value.Length, 1, 75));
+        // RFC 2047 section 2 limits the whole line, and not only the word.
+        Assert.All(eml.Split(new[] { "\r\n" }, StringSplitOptions.None), line => Assert.InRange(line.Length, 0, 76));
         Assert.Contains("\r\n =?utf-8?B?", eml, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(subject, result.Document.Subject);
     }
@@ -576,6 +580,22 @@ public sealed class EmailMimeWriterTests {
         Assert.True(roundTrip.IsInline);
     }
 
+    [Theory]
+    [InlineData("iso-8859-1")]
+    [InlineData("latin1")]
+    [InlineData("Latin-1")]
+    public void BytesOfARichTextPartStayTheSameWhateverItsCharsetIsCalled(string charset) {
+        byte[] rtf = Encoding.ASCII.GetBytes("{\\rtf1\\ansicpg1250 ").Concat(new byte[] { 0x80, 0x9C, 0xE9, (byte)'}' }).ToArray();
+        byte[] source = Encoding.ASCII.GetBytes("Subject: RTF\r\nMIME-Version: 1.0\r\nContent-Type: text/rtf; charset=" + charset +
+            "\r\nContent-Transfer-Encoding: base64\r\n\r\n" + Convert.ToBase64String(rtf) + "\r\n");
+
+        EmailDocument read = EmailDocument.Load(source);
+        EmailDocument reopened = EmailDocument.Load(read.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Eml, PreserveRawSource = false }));
+
+        Assert.Equal(rtf, read.Body.Rtf!.Select(character => (byte)character));
+        Assert.Equal(read.Body.Rtf, reopened.Body.Rtf);
+    }
+
     [Fact]
     public void WritesRtfOnlyBodyAsAPreservedMimeAlternative() {
         string rtf = string.Concat("{\\rtf1\\ansi RTF-only body ", (char)0xE9, "\\par}");
@@ -605,6 +625,74 @@ public sealed class EmailMimeWriterTests {
 
         Assert.Contains("Date: Fri, 10 Jul 2026 15:00:00 +0230\r\n", eml, StringComparison.Ordinal);
         Assert.DoesNotContain("+02:30", eml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ANewMessageIsDatedAndAReceivedOneIsNot() {
+        DateTimeOffset before = DateTimeOffset.UtcNow.AddSeconds(-2);
+        EmailDocument composed = EmailDocument.Create().Subject("New");
+        EmailDocument received = EmailDocument.Load(Encoding.ASCII.GetBytes("Subject: Undated\r\n\r\nText\r\n"));
+        received.Subject = "Changed";
+
+        Assert.InRange(Reopen(composed).Date!.Value, before, DateTimeOffset.UtcNow.AddSeconds(2));
+        Assert.Null(Reopen(received).Date);
+
+        static EmailDocument Reopen(EmailDocument document) => EmailDocument.Load(document.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Eml }));
+    }
+
+    [Theory]
+    [InlineData("Plain line\r\n\r\n.\r\n--dashes = 2\r\n", "7bit")]
+    [InlineData("Trailing space \r\n\tTab\t\r\nZa\u017c\u00f3\u0142\u0107 and a lot more ordinary text around it\r\n", "quoted-printable")]
+    [InlineData("See below\r\nFrom here on\r\n>From there\r\n", "quoted-printable")]
+    [InlineData("Bare\nfeeds\nonly", "quoted-printable")]
+    [InlineData("\u65e5\u672c\u8a9e\u306e\u672c\u6587", "base64")]
+    public void BodyTextStaysReadableOnTheWireAndExact(string text, string encoding) {
+        var document = EmailDocument.Create().Subject("Text");
+        document.Body.Text = text;
+
+        byte[] bytes = document.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Eml });
+
+        Assert.Contains("Content-Transfer-Encoding: " + encoding + "\r\n", Encoding.ASCII.GetString(bytes), StringComparison.Ordinal);
+        Assert.Equal(text, EmailDocument.Load(bytes).Body.Text);
+    }
+
+    [Fact]
+    public void ALongRunOfQuotationMarksNeverLooksLikeAMailboxSeparator() {
+        var document = EmailDocument.Create().Subject("Quoted");
+        document.Body.Text = new string('>', 4_000_000) + "From here on";
+
+        byte[] bytes = document.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Eml });
+
+        string eml = Encoding.ASCII.GetString(bytes);
+        Assert.DoesNotContain(eml.Split('\n'), line => line.TrimStart('>').StartsWith("From ", StringComparison.Ordinal));
+        Assert.Equal(document.Body.Text, EmailDocument.Load(bytes).Body.Text);
+    }
+
+    [Theory]
+    [InlineData("attachment", "<p>Text</p>", false)]
+    [InlineData("attachment", "<img src=\"cid:part@example.test\">", false)]
+    [InlineData("inline", "<p>Text</p>", true)]
+    [InlineData(null, "<img src=\"cid:part@example.test\">", true)]
+    [InlineData(null, "<img src=\"cid:part/1@example.test\">", true, "part/1@example.test")]
+    [InlineData(null, "<p>Text</p>", false)]
+    public void AContentIdAloneDoesNotMakeAFileInline(string? disposition, string html, bool inline, string contentId = "part@example.test") {
+        string eml = "Subject: Files\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n" +
+            "--x\r\nContent-Type: text/html\r\n\r\n" + html + "\r\n--x\r\nContent-Type: image/png; name=scan.png\r\n" +
+            "Content-ID: <" + contentId + ">\r\n" + (disposition == null ? "" : "Content-Disposition: " + disposition + "; filename=scan.png\r\n") +
+            "\r\nPNG\r\n--x--\r\n";
+        EmailDocument read = EmailDocument.Load(Encoding.ASCII.GetBytes(eml));
+
+        foreach (EmailDocument document in new[] {
+            read, Reopen(EmailFileFormat.OutlookMsg), Reopen(EmailFileFormat.Tnef), Reopen(EmailFileFormat.Eml)
+        }) {
+            EmailAttachment attachment = Assert.Single(document.Attachments);
+            Assert.Equal(inline, attachment.IsInline);
+            Assert.Equal(contentId, attachment.ContentId);
+            if (!inline) Assert.False(attachment.IsHidden);
+        }
+
+        EmailDocument Reopen(EmailFileFormat format) =>
+            EmailDocument.Load(read.ToBytes(new EmailSaveOptions { Format = format, LossPolicy = OfficeLossPolicy.Report }));
     }
 
     [Fact]

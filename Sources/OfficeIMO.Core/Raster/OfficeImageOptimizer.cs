@@ -228,6 +228,7 @@ public static class OfficeImageOptimizer {
             FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames,
             CancellationToken = cancellationToken,
             RetainedManagedBytes = appendedDataRemoved ? encodedBytes.LongLength : 0L,
+            KeepSourceColors = true,
             DeepSamples = new OfficeDeepSamples()
         };
         if (!OfficeRasterImageDecoder.TryDecode(picture, decodeOptions, out OfficeRasterImage? decoded, out _) && removesMetadata && !appendedDataRemoved &&
@@ -294,14 +295,13 @@ public static class OfficeImageOptimizer {
                 $"{appendedBytes} bytes after the end of the main picture were removed. They can hold further pictures, a gain or depth map, or a video.",
                 format: "OfficeIMO.Drawing.ImageMetadata"));
         }
-        if (removesMetadata) {
-            // Unless the output keeps the color profile, the picture would show other colors, so its pixels take over what the profile says.
-            if ((metadata.Kinds & ~preservedMetadata & OfficeImageMetadataKinds.Icc) != 0 &&
-                !TryConvertToSrgb(decoded, metadata.Icc ?? ReadColorProfile(picture, original.Format, cancellationToken), cancellationToken)) {
-                notes.Add(new OfficeDiagnostic("IMAGE_COLOR_PROFILE_NOT_APPLIED", OfficeDiagnosticSeverity.Warning,
-                    "The color profile was removed, but the colors could not be converted to sRGB and can look different.",
-                    format: "OfficeIMO.Drawing.ImageMetadata"));
-            }
+        // Unless the output keeps the color profile, the picture would show other colors, so its pixels take over what the profile says.
+        if ((metadata.Kinds & ~preservedMetadata & OfficeImageMetadataKinds.Icc) != 0 &&
+            OfficeIccPixelConverter.Apply(decoded, null, metadata.Icc ?? ReadColorProfile(picture, original.Format, cancellationToken),
+                encodedBytes.LongLength, cancellationToken) != null) {
+            notes.Add(new OfficeDiagnostic("IMAGE_COLOR_PROFILE_NOT_APPLIED", OfficeDiagnosticSeverity.Warning,
+                "The color profile was removed, but the colors could not be converted to sRGB and can look different.",
+                format: "OfficeIMO.Drawing.ImageMetadata"));
         }
         bool orientationSwapsAxes = appliedOrientation >= OfficeImageOrientation.Transpose ||
             OfficeImageOrientationNormalizer.TryRead(picture, out OfficeImageOrientation orientation) && orientation >= OfficeImageOrientation.Transpose;
@@ -572,43 +572,6 @@ public static class OfficeImageOptimizer {
         } catch (Exception exception) when (exception is FormatException or ArgumentException or OverflowException or NotSupportedException or IOException or InvalidDataException) {
             return null;
         }
-    }
-
-    /// <summary>Converts the pixels in place. Returns false, with the pixels unchanged, when the profile does not describe RGB colors or is not supported.</summary>
-    private static bool TryConvertToSrgb(OfficeRasterImage image, byte[]? profileBytes, System.Threading.CancellationToken cancellationToken) {
-        if (profileBytes == null || profileBytes.Length > OfficeIccRasterConversionOptions.MaxProfileBytesCeiling || !IsRgbIccProfile(profileBytes) ||
-            !OfficeIccColorProfile.TryCreate(profileBytes, out OfficeIccColorProfile? profile) || profile == null || profile.ComponentCount != 3) return false;
-        var components = new double[3];
-        // Most profiles describe sRGB itself, where converting would only cost time and rounding.
-        bool isSrgb = true;
-        for (int sample = 0; sample < 125 + 3 * 256; sample++) {
-            // Mixed colors check how the channels combine, then every level of each channel checks its whole curve.
-            int red = sample / 25 * 255 / 4, green = sample / 5 % 5 * 255 / 4, blue = sample % 5 * 255 / 4;
-            if (sample >= 125) {
-                int channel = (sample - 125) / 256, level = (sample - 125) % 256;
-                red = channel == 0 ? level : 0; green = channel == 1 ? level : 0; blue = channel == 2 ? level : 0;
-            }
-            components[0] = red / 255D; components[1] = green / 255D; components[2] = blue / 255D;
-            if (!profile.TryConvert(components, OfficeIccRenderingIntent.RelativeColorimetric, out OfficeColor color)) return false;
-            isSrgb &= Math.Abs(color.R - red) <= 1 && Math.Abs(color.G - green) <= 1 && Math.Abs(color.B - blue) <= 1;
-        }
-        if (isSrgb) return true;
-        byte[] pixels = image.PixelBuffer;
-        // Neighbouring pixels repeat colors, so a small table of recent results saves most conversions.
-        var keys = new int[1 << 16];
-        var colors = new OfficeColor[1 << 16];
-        for (int offset = 0; offset < pixels.Length; offset += 4) {
-            if ((offset & 0xFFFF) == 0) cancellationToken.ThrowIfCancellationRequested();
-            int key = pixels[offset] << 16 | pixels[offset + 1] << 8 | pixels[offset + 2];
-            int slot = (int)((uint)(key * -1640531527) >> 16);
-            if (keys[slot] != key + 1) {
-                components[0] = pixels[offset] / 255D; components[1] = pixels[offset + 1] / 255D; components[2] = pixels[offset + 2] / 255D;
-                if (!profile.TryConvert(components, OfficeIccRenderingIntent.RelativeColorimetric, out colors[slot])) colors[slot] = OfficeColor.FromRgb(pixels[offset], pixels[offset + 1], pixels[offset + 2]);
-                keys[slot] = key + 1;
-            }
-            pixels[offset] = colors[slot].R; pixels[offset + 1] = colors[slot].G; pixels[offset + 2] = colors[slot].B;
-        }
-        return true;
     }
 
     /// <summary>Reads the metadata of the main picture. Content that is only unlisted also counts in the data after it.</summary>

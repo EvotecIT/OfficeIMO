@@ -12,7 +12,7 @@ internal static class OneNoteSectionReader {
         OneNoteLoadOptions effective = options ?? new OneNoteLoadOptions();
         string fullPath = Path.GetFullPath(path);
         OneNoteSection section;
-        using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) {
+        using (FileStream stream = effective.OpenForRead(path)) {
             section = Read(stream, options, OneNoteExternalFiles.CreateResolver(effective, fullPath), cancellationToken);
         }
         section.SourcePath = fullPath;

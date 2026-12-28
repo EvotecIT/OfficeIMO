@@ -9,7 +9,7 @@ internal sealed partial class OfficeImoAgentService {
         string input = _pathPolicy.ResolveInput(path);
         EnsureHiddenDataSource(input);
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeHiddenDataReport report = OfficeDocument.InspectHiddenData(input);
+        OfficeHiddenDataReport report = OfficeDocument.InspectHiddenData(input, _pathPolicy.OpenFile);
         return Task.FromResult(OfficeHiddenDataReportSerializer.Create(report, input));
     }
 
@@ -34,7 +34,7 @@ internal sealed partial class OfficeImoAgentService {
         }
         cancellationToken.ThrowIfCancellationRequested();
         try {
-            OfficeHiddenDataReport report = OfficeDocument.RemoveHiddenData(input, destination, options,
+            OfficeHiddenDataReport report = OfficeDocument.RemoveHiddenData(input, destination, _pathPolicy.OpenFile, options,
                 removeInvalidatedSignatures ? OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures : OfficeSignatureMutationPolicy.BlockSave);
             return Task.FromResult(OfficeHiddenDataReportSerializer.Create(report, input, destination));
         } catch (InvalidOperationException exception) {

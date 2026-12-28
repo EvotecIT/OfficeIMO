@@ -181,7 +181,7 @@ internal static partial class OfficeDrawingRasterRenderer {
                 if (!decoded && reservedPixels > 0L) transformedTextBudget.ReleaseIntermediateSurfacePixels(reservedPixels);
             }
             if (decoded && image != null && decodeInfo != null && !decodeInfo.UsedCallerCodec && decodeInfo.OmittedContent == null &&
-                !decodeInfo.AnimationDiscarded && !decodeInfo.FramesOrPagesDiscarded && !decodeInfo.HdrToneMapped)
+                !decodeInfo.AnimationDiscarded && !decodeInfo.FramesOrPagesDiscarded && decodeInfo.ColorNote == null)
                 imageCache?.AddDecoded(bytes, image);
         }
         if (decoded && image != null) {
@@ -195,8 +195,8 @@ internal static partial class OfficeDrawingRasterRenderer {
                     diagnosticSource, OfficeConversionLossKind.Omission));
             }
             if (decodeInfo?.OmittedContent != null) ReportOmission(decodeInfo.OmittedContent);
-            if (decodeInfo != null && decodeInfo.HdrToneMapped)
-                diagnosticSink?.Add(OfficeImageExportDiagnostics.CreateHdrToneMapped(diagnosticSource));
+            if (decodeInfo?.ColorNote is string colorNote)
+                diagnosticSink?.Add(OfficeImageExportDiagnostics.CreateColorNote(colorNote, diagnosticSource));
             if (reservedPixels == 0L) {
                 transformedTextBudget.ChargeIntermediateSurfacePixels((long)image.Width * image.Height, maximumRasterPixels);
             } else if ((long)image.Width * image.Height != reservedPixels) {
@@ -364,6 +364,8 @@ internal static partial class OfficeDrawingRasterRenderer {
             Math.Min(OfficeRasterGuards.MaxPixels, available));
         if (reduction == 0 || !transformedTextBudget.TryChargeReducedSource(Math.Max((long)width * height, bytes.Length))) return false;
         if (!OfficeRasterReducedDecoder.TryDecode(bytes, format, reduction, cancellationToken, out image) || image == null) return false;
+        if (OfficeRasterImageDecoder.ApplyEmbeddedColorProfile(bytes, format, new OfficeRasterDecodeOptions { CancellationToken = cancellationToken }, ref image) is string colorNote)
+            diagnosticSink?.Add(OfficeImageExportDiagnostics.CreateColorNote(colorNote, diagnosticSource));
         transformedTextBudget.ChargeIntermediateSurfacePixels((long)image.Width * image.Height, maximumRasterPixels);
         if (reduction > 1 && (image.Width < targetWidth || image.Height < targetHeight)) {
             diagnosticSink?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,

@@ -7,12 +7,21 @@ using System.Runtime.Intrinsics;
 
 namespace OfficeIMO.Core.Internal {
     internal static partial class OfficeDeflateStreamValidator {
+        // A lookup entry holds the bits of its code and extra value together in bits 0-7, those of the code alone in bits
+        // 8-11 and the literal, or the base of the length or distance, in bits 12-26. An entry without a mark is a length
+        // or distance, a negative one leads to a second table, and zero is a code that isn't assigned.
+        private const int InflateEnd = 1 << 27, InflateInvalid = 1 << 28, InflateLiteral = 1 << 29;
+        private static readonly int[] NoInflateEntries = new int[1];
+
+        /// <summary>Why a run of the symbol loop stopped: at a limit, after a block's end, or before a symbol that is damaged.</summary>
+        private enum InflateRun { Paused, BlockEnd, Unsettled }
+
         private readonly partial struct HuffmanTable {
             /// <summary>Builds a bounded two-level lookup from the already validated canonical codes.</summary>
             [MethodImpl(MethodImplOptions.NoInlining)]
-            internal int[] GetFastLookup(int[] scratch, bool distanceTree, out int rootBits, out int maximumBits) {
-                maximumBits = _maximumLength;
-                rootBits = Math.Min(distanceTree ? 6 : 9, maximumBits);
+            internal int[] GetFastLookup(int[] scratch, bool distanceTree, out int rootBits) {
+                int maximumBits = _maximumLength;
+                rootBits = Math.Min(distanceTree ? 6 : 10, maximumBits);
                 if (_counts == null || _firstCodes == null || _firstSymbols == null || _symbols == null)
                     return Array.Empty<int>();
                 int rootSize = 1 << rootBits;
@@ -56,15 +65,16 @@ namespace OfficeIMO.Core.Internal {
 
             private static int CreateInflateEntry(int symbol, int bits, bool distanceTree) {
                 if (distanceTree) {
-                    if ((uint)symbol >= (uint)DistanceBases.Length) return (3 << 24) | bits;
-                    return (DistanceBases[symbol] << 8) | (DistanceExtraBits[symbol] << 4) | bits;
+                    if ((uint)symbol >= (uint)DistanceBases.Length) return InflateInvalid;
+                    return CreateInflateEntry(DistanceBases[symbol], DistanceExtraBits[symbol], bits);
                 }
-                if (symbol < 256) return (symbol << 8) | bits;
-                if (symbol == 256) return (1 << 24) | bits;
-                if (symbol > 285) return (3 << 24) | bits;
-                int index = symbol - 257;
-                return (2 << 24) | (LengthBases[index] << 8) | (LengthExtraBits[index] << 4) | bits;
+                if (symbol < 256) return InflateLiteral | CreateInflateEntry(symbol, 0, bits);
+                if (symbol == 256) return InflateEnd | CreateInflateEntry(0, 0, bits);
+                if (symbol > 285) return InflateInvalid;
+                return CreateInflateEntry(LengthBases[symbol - 257], LengthExtraBits[symbol - 257], bits);
             }
+
+            private static int CreateInflateEntry(int value, int extraBits, int bits) => value << 12 | bits << 8 | (bits + extraBits);
 
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             private static int ReverseCode(int code, int length) {
@@ -89,107 +99,66 @@ namespace OfficeIMO.Core.Internal {
                 Action<int>? publish, ref int nextPublication, CancellationToken cancellationToken) {
                 if (_stream != null) return false;
                 int outputPosition = written;
-                int outputLimit = outputLength - 273;
-                int[] literalTable = literals.GetFastLookup(literalScratch, distanceTree: false, out int literalBits, out _);
-                int[] distanceTable = distances.GetFastLookup(distanceScratch, distanceTree: true, out int distanceBits, out _);
+                int[] literalTable = literals.GetFastLookup(literalScratch, distanceTree: false, out int literalBits);
+                int[] distanceTable = distances.GetFastLookup(distanceScratch, distanceTree: true, out int distanceBits);
                 if (literalTable.Length == 0) return false;
+                if (distanceTable.Length == 0) distanceTable = NoInflateEntries;
                 int literalMask = (1 << literalBits) - 1;
                 int distanceMask = (1 << distanceBits) - 1;
                 ulong reservoir = _buffer;
                 int available = _bufferedBits;
                 int position = checked((int)_readOffset);
                 int end = checked((int)_end);
-                int symbols = 0;
 #if NET8_0_OR_GREATER
                 ref byte input = ref MemoryMarshal.GetArrayDataReference(_bytes);
                 ref byte destination = ref MemoryMarshal.GetArrayDataReference(output);
 #else
                 byte[] input = _bytes, destination = output;
 #endif
+                // The last match of a run is up to 258 bytes long, and its copy can write 31 more.
+                int outputLimit = outputLength - 288;
+                cancellationToken.ThrowIfCancellationRequested();
 
-                // Eight input bytes bound each refill; 56..63 counted bits retain partial-byte lookahead.
-                // A match emits at most 258 bytes; fifteen extra bytes bound the widest copy.
-                while (position <= end - 8 && outputPosition <= outputLimit) {
+                while (outputPosition < outputLimit && position <= end - 8) {
                     if (outputPosition >= nextPublication) PublishInflatedPrefix(outputPosition, publish!, ref nextPublication, cancellationToken);
-                    if ((symbols++ & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
-                    // A complete match takes at most 15 + 5 + 15 + 13 bits. Refill once, outside
-                    // the dependency chain between the length and distance lookups.
-                    Refill64(ref input, ref position, ref reservoir, ref available);
-                    int entry = LookupEntry(literalTable, reservoir, literalBits, literalMask);
-                    if (entry == 0) return false;
-                    int bits = entry & 15;
-                    reservoir >>= bits;
-                    available -= bits;
-                    int action = entry & (3 << 24);
-                    if (action == 0) {
-                        StoreInflated(ref destination, outputPosition++, (byte)(entry >> 8));
-                        // A second direct literal needs neither a refill nor a subtable lookup.
-                        int second = literalTable[(int)reservoir & literalMask];
-                        if ((uint)(second - 1) < 0xffff && outputPosition < nextPublication) {
-                            StoreInflated(ref destination, outputPosition++, (byte)(second >> 8));
-                            reservoir >>= second & 15;
-                            available -= second & 15;
-                        }
-                        continue;
-                    }
-                    if (action == 1 << 24) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    int pause = Math.Min(nextPublication, outputPosition + Math.Min(outputLimit - outputPosition, 16384));
+                    InflateRun run = InflateSymbols(_bytes, end - 8, ref position, ref reservoir, ref available, literalTable, literalBits,
+                        distanceTable, distanceBits, output, ref outputPosition, pause, windowSize: 0, wrapped: 0);
+                    if (run == InflateRun.Unsettled) return false;
+                    if (run == InflateRun.BlockEnd) {
                         written = outputPosition;
                         SaveInflateState(position, reservoir, available);
                         return true;
                     }
-                    if (action != 2 << 24 || distanceTable.Length == 0) return false;
-                    int extraBits = (entry >> 4) & 15;
-
-                    int length = ((entry >> 8) & 0xFFFF) + (int)(reservoir & ((1UL << extraBits) - 1));
-                    reservoir >>= extraBits;
-                    available -= extraBits;
-
-                    entry = LookupEntry(distanceTable, reservoir, distanceBits, distanceMask);
-                    if (entry == 0 || (entry & (3 << 24)) != 0) return false;
-                    bits = entry & 15;
-                    reservoir >>= bits;
-                    available -= bits;
-                    extraBits = (entry >> 4) & 15;
-
-                    int distance = ((entry >> 8) & 0xFFFF) + (int)(reservoir & ((1UL << extraBits) - 1));
-                    reservoir >>= extraBits;
-                    available -= extraBits;
-                    if (distance > outputPosition) return false;
-                    CopyInflateMatch(ref destination, outputPosition, length, distance);
-                    outputPosition += length;
                 }
                 // Near an end of either window every bit and byte is counted before it is used.
+                int symbols = 0;
                 while (true) {
                     if (outputPosition >= nextPublication) PublishInflatedPrefix(outputPosition, publish!, ref nextPublication, cancellationToken);
                     if ((symbols++ & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
                     if (position <= end - 8) Refill64(ref input, ref position, ref reservoir, ref available);
                     for (; available <= 56 && position < end; available += 8) reservoir |= (ulong)_bytes[position++] << available;
                     int entry = LookupEntry(literalTable, reservoir, literalBits, literalMask);
-                    int action = entry & (3 << 24);
                     // A match's length bits are counted with its code.
-                    int extraBits = action == 2 << 24 ? (entry >> 4) & 15 : 0;
-                    int used = (entry & 15) + extraBits;
-                    if (entry == 0 || action == 3 << 24 || used > available) return false;
-                    int extra = (int)(reservoir >> (entry & 15)) & ((1 << extraBits) - 1);
-                    reservoir >>= used;
-                    available -= used;
-                    if (action == 0) {
+                    if (entry == 0 || (entry & InflateInvalid) != 0 || (entry & 255) > available) return false;
+                    int length = InflateValue(entry, reservoir);
+                    reservoir >>= entry;
+                    available -= entry & 255;
+                    if ((entry & InflateLiteral) != 0) {
                         if (outputPosition == outputLength) return false;
-                        output[outputPosition++] = (byte)(entry >> 8);
+                        output[outputPosition++] = (byte)length;
                         continue;
                     }
-                    if (action == 1 << 24) break;
-                    int length = ((entry >> 8) & 0xFFFF) + extra;
+                    if ((entry & InflateEnd) != 0) break;
 
-                    entry = distanceTable.Length == 0 ? 0 : LookupEntry(distanceTable, reservoir, distanceBits, distanceMask);
-                    extraBits = (entry >> 4) & 15;
-                    used = (entry & 15) + extraBits;
-                    if (entry == 0 || (entry & (3 << 24)) != 0 || used > available) return false;
-                    int distance = ((entry >> 8) & 0xFFFF) + ((int)(reservoir >> (entry & 15)) & ((1 << extraBits) - 1));
-                    reservoir >>= used;
-                    available -= used;
+                    entry = LookupEntry(distanceTable, reservoir, distanceBits, distanceMask);
+                    if (entry == 0 || (entry & InflateInvalid) != 0 || (entry & 255) > available) return false;
+                    int distance = InflateValue(entry, reservoir);
+                    reservoir >>= entry;
+                    available -= entry & 255;
                     if (distance > outputPosition || length > outputLength - outputPosition) return false;
-                    if (length + 15 <= outputLength - outputPosition) CopyInflateMatch(ref destination, outputPosition, length, distance);
+                    if (length + 31 <= outputLength - outputPosition) CopyInflateMatch(ref destination, outputPosition, length, distance);
                     else for (int index = outputPosition; index < outputPosition + length; index++) output[index] = output[index - distance];
                     outputPosition += length;
                 }
@@ -198,28 +167,127 @@ namespace OfficeIMO.Core.Internal {
                 return true;
             }
 
+            /// <summary>Decodes symbols while the output is short of <paramref name="pause"/> and the input position is at most
+            /// <paramref name="inputLimit"/>, from which eight bytes can be read. Up to 257 bytes are decoded, and 31 more
+            /// written, past the pause. In a window of <paramref name="windowSize"/> that has wrapped, matches can reach
+            /// <paramref name="wrapped"/> bytes behind its start.</summary>
+            internal static InflateRun InflateSymbols(byte[] source, int inputLimit, ref int sourcePosition, ref ulong bitReservoir,
+                ref int bitsAvailable, int[] literalTable, int literalBits, int[] distanceTable, int distanceBits,
+                byte[] target, ref int targetPosition, int pause, int windowSize, long wrapped) {
+                int position = sourcePosition, available = bitsAvailable, outputPosition = targetPosition;
+                ulong reservoir = bitReservoir;
+                int literalMask = (1 << literalBits) - 1, distanceMask = (1 << distanceBits) - 1;
+                InflateRun result = InflateRun.Paused;
+#if NET8_0_OR_GREATER
+                ref byte input = ref MemoryMarshal.GetArrayDataReference(source);
+                ref byte output = ref MemoryMarshal.GetArrayDataReference(target);
+#else
+                byte[] input = source, output = target;
+#endif
+                if (position <= inputLimit) {
+                    // Eight input bytes bound each refill; 56..63 counted bits retain partial-byte lookahead.
+                    Refill64(ref input, ref position, ref reservoir, ref available);
+                    // The entry of the next symbol is always looked up already, with at least 56 bits behind it.
+                    int entry = RootEntry(literalTable, reservoir, literalMask);
+                    while (outputPosition < pause && position <= inputLimit) {
+                        if ((entry & InflateLiteral) == 0) {
+                            if (entry < 0) entry = SecondEntry(literalTable, entry, reservoir, literalBits);
+                            if ((entry & InflateLiteral) == 0) {
+                                if (entry == 0 || (entry & (InflateInvalid | InflateEnd)) != 0) {
+                                    result = InflateRun.Unsettled;
+                                    if ((entry & InflateEnd) != 0) {
+                                        reservoir >>= entry;
+                                        available -= entry & 255;
+                                        result = InflateRun.BlockEnd;
+                                    }
+                                    break;
+                                }
+                                // A complete match takes at most 15 + 5 + 15 + 13 bits.
+                                int length = InflateValue(entry, reservoir);
+                                ulong rest = reservoir >> entry;
+                                int second = RootEntry(distanceTable, rest, distanceMask);
+                                if (second < 0) second = SecondEntry(distanceTable, second, rest, distanceBits);
+                                int distance = InflateValue(second, rest);
+                                if (second == 0 || (second & InflateInvalid) != 0 || distance > outputPosition + wrapped) {
+                                    result = InflateRun.Unsettled;
+                                    break;
+                                }
+                                reservoir = rest >> second;
+                                available -= (entry & 255) + (second & 255);
+                                // Looking ahead before the copy lets both run at the same time.
+                                Refill64(ref input, ref position, ref reservoir, ref available);
+                                entry = RootEntry(literalTable, reservoir, literalMask);
+                                if (distance <= outputPosition) CopyInflateMatch(ref output, outputPosition, length, distance);
+                                else CopyWrappedMatch(target, outputPosition, length, distance, windowSize);
+                                outputPosition += length;
+                                continue;
+                            }
+                        }
+                        // Three literals take at most 15 + 10 + 10 bits, which leaves enough for any code after them.
+                        StoreInflated(ref output, outputPosition++, (byte)(entry >> 12));
+                        reservoir >>= entry;
+                        available -= entry & 255;
+                        entry = RootEntry(literalTable, reservoir, literalMask);
+                        if ((entry & InflateLiteral) != 0) {
+                            StoreInflated(ref output, outputPosition++, (byte)(entry >> 12));
+                            reservoir >>= entry;
+                            available -= entry & 255;
+                            entry = RootEntry(literalTable, reservoir, literalMask);
+                            if ((entry & InflateLiteral) != 0) {
+                                StoreInflated(ref output, outputPosition++, (byte)(entry >> 12));
+                                reservoir >>= entry;
+                                available -= entry & 255;
+                                entry = RootEntry(literalTable, reservoir, literalMask);
+                            }
+                        }
+                        Refill64(ref input, ref position, ref reservoir, ref available);
+                    }
+                }
+                sourcePosition = position;
+                bitReservoir = reservoir;
+                bitsAvailable = available;
+                targetPosition = outputPosition;
+                return result;
+            }
+
+            /// <summary>Copies a match that starts before the window's first byte, so at its other end.</summary>
+            private static void CopyWrappedMatch(byte[] window, int written, int length, int distance, int windowSize) {
+                int first = Math.Min(length, distance - written);
+                Buffer.BlockCopy(window, windowSize - (distance - written), window, written, first);
+                // The rest starts at the window's first byte and can overlap its own copy.
+                for (int index = first; index < length; index++) window[written + index] = window[written + index - distance];
+            }
+
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             internal static int LookupEntry(int[] table, ulong reservoir, int rootBits, int mask) {
-                // Construction initialized every root slot and every subtable slot,
-                // with ordinary checked writes into this exclusively owned array.
-                // The mask and pointer both come from that completed construction.
-#if NET8_0_OR_GREATER
-                ref int first = ref MemoryMarshal.GetArrayDataReference(table);
-                int entry = Unsafe.Add(ref first, (int)reservoir & mask);
-#else
-                int entry = table[(int)reservoir & mask];
-#endif
-                if (entry < 0) {
-                    int offset = (entry & int.MaxValue) >> 4;
-                    int subMask = (1 << (entry & 15)) - 1;
-#if NET8_0_OR_GREATER
-                    entry = Unsafe.Add(ref first, offset + ((int)(reservoir >> rootBits) & subMask));
-#else
-                    entry = table[offset + ((int)(reservoir >> rootBits) & subMask)];
-#endif
-                }
-                return entry;
+                int entry = RootEntry(table, reservoir, mask);
+                return entry < 0 ? SecondEntry(table, entry, reservoir, rootBits) : entry;
             }
+
+            // Construction initialized every root slot and every subtable slot, with ordinary checked writes into this
+            // exclusively owned array. The mask and pointer both come from that completed construction.
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            private static int RootEntry(int[] table, ulong reservoir, int mask) =>
+#if NET8_0_OR_GREATER
+                Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(table), (nint)((uint)reservoir & (uint)mask));
+#else
+                table[(int)reservoir & mask];
+#endif
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            private static int SecondEntry(int[] table, int pointer, ulong reservoir, int rootBits) {
+                int index = ((pointer & int.MaxValue) >> 4) + ((int)(reservoir >> rootBits) & ((1 << (pointer & 15)) - 1));
+#if NET8_0_OR_GREATER
+                return Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(table), index);
+#else
+                return table[index];
+#endif
+            }
+
+            /// <summary>The literal, length or distance of an entry whose code is the next in the reservoir.</summary>
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            internal static int InflateValue(int entry, ulong reservoir) =>
+                ((entry >> 12) & 0x7FFF) + (int)((reservoir & ((1UL << entry) - 1)) >> (entry >> 8 & 15));
 
             // The decoding loops hold the first byte of a window on current runtimes and the array itself on older ones, so
             // these three helpers exist for both.
@@ -254,7 +322,7 @@ namespace OfficeIMO.Core.Internal {
             internal static void StoreInflated(ref byte[] output, int position, byte value) => output[position] = value;
 #endif
 
-            /// <summary>Copies established history; the caller reserves fifteen bytes beyond the logical match.</summary>
+            /// <summary>Copies established history; the caller reserves 31 bytes beyond the logical match.</summary>
 #if NET8_0_OR_GREATER
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             internal static void CopyInflateMatch(ref byte output, int written, int length, int distance) {
@@ -265,11 +333,15 @@ namespace OfficeIMO.Core.Internal {
                     return;
                 }
                 if (distance >= 16) {
-                    for (int copied = 0; copied < length; copied += 16) {
-                        var value = Unsafe.ReadUnaligned<Vector128<byte>>(
-                            ref Unsafe.Add(ref output, written + copied - distance));
-                        Unsafe.WriteUnaligned(ref Unsafe.Add(ref output, written + copied), value);
-                    }
+                    // Most matches end within 32 bytes, while whether they pass 16 is hard to predict.
+                    ref byte target = ref Unsafe.Add(ref output, written);
+                    ref byte history = ref Unsafe.Subtract(ref target, distance);
+                    nint copied = 0;
+                    do {
+                        Unsafe.WriteUnaligned(ref Unsafe.Add(ref target, copied), Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref history, copied)));
+                        Unsafe.WriteUnaligned(ref Unsafe.Add(ref target, copied + 16), Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref history, copied + 16)));
+                        copied += 32;
+                    } while (copied < length);
                     return;
                 }
                 int offset = 0;

@@ -42,6 +42,11 @@ namespace OfficeIMO.Excel {
             ShowNegativeBubbles = showNegativeBubbles;
         }
 
+        /// <summary>The same chart at the visible cells its anchor covers.</summary>
+        internal ExcelChartInfo At(in ExcelVisibleDrawingAnchor anchor) => new(Name, Title, ChartType, SourceData, anchor.Row, anchor.Column,
+            anchor.OffsetX, anchor.OffsetY, anchor.Width, anchor.Height, Style, Layout, Diagnostics, RadialLayout, BubbleScalePercent,
+            BubbleSizeMode, ShowNegativeBubbles);
+
         /// <summary>Chart drawing name.</summary>
         public string Name { get; }
 

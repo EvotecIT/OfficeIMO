@@ -43,7 +43,7 @@ public sealed partial class OneNoteNotebook {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         string fullPath = Path.GetFullPath(path);
-        if (Directory.Exists(fullPath) || !IsPackageFile(fullPath)) return OneNoteNotebookReader.Read(fullPath, options);
+        if (Directory.Exists(fullPath) || !IsPackageFile(fullPath, options ?? new OneNoteLoadOptions())) return OneNoteNotebookReader.Read(fullPath, options);
         OneNoteNotebook notebook = OneNotePackageReader.Read(fullPath, options);
         notebook.FilePath = fullPath;
         return notebook;
@@ -179,10 +179,10 @@ public sealed partial class OneNoteNotebook {
         }
     }
 
-    private static bool IsPackageFile(string path) {
+    private static bool IsPackageFile(string path, OneNoteLoadOptions options) {
         if (string.Equals(Path.GetExtension(path), ".onepkg", StringComparison.OrdinalIgnoreCase)) return true;
         if (!File.Exists(path)) return false;
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using FileStream stream = options.OpenForRead(path);
         return IsPackageStream(stream);
     }
 

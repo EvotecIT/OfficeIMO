@@ -3,7 +3,7 @@ using OfficeIMO.Spreadsheet;
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>An ODF data pilot table. Imported settings outside the typed field subset remain in the source XML.</summary>
-public sealed class OdsDataPilotTable {
+public sealed partial class OdsDataPilotTable {
     private readonly OdsDocument _document;
     internal XElement Element { get; }
 
@@ -72,8 +72,9 @@ public sealed class OdsDataPilotTable {
     }
 
     private static bool IsAdvancedField(XElement element) {
-        if (HasOtherAttributes(element, OdfNamespaces.Table + "source-field-name",
-                OdfNamespaces.Table + "orientation", OdfNamespaces.Table + "function")) return true;
+        if (HasOtherAttributes(element, OdfNamespaces.Table + "source-field-name", OdfNamespaces.Table + "orientation",
+                OdfNamespaces.Table + "function", OdfNamespaces.Table + "selected-page")
+            || !string.IsNullOrEmpty((string?)element.Attribute(OdfNamespaces.Table + "selected-page"))) return true;
         if (!IsSupportedFieldShape((string?)element.Attribute(OdfNamespaces.Table + "source-field-name"),
                 (string?)element.Attribute(OdfNamespaces.Table + "orientation"),
                 (string?)element.Attribute(OdfNamespaces.Table + "function"))) return true;
@@ -150,13 +151,8 @@ public sealed class OdsDataPilotTable {
             && (orientation != "data" || string.Equals(field.Function, function, StringComparison.Ordinal)))) {
             throw new InvalidOperationException("The source field is already present in this orientation.");
         }
-        var element = new XElement(OdfNamespaces.Table + "data-pilot-field",
-            new XAttribute(OdfNamespaces.Table + "source-field-name", sourceFieldName),
-            new XAttribute(OdfNamespaces.Table + "orientation", orientation));
-        if (function != null) element.SetAttributeValue(OdfNamespaces.Table + "function", function);
-        Element.Add(element);
-        _document.MarkPartDirty("content.xml");
-        return new OdsDataPilotField(element);
+        AppendField(sourceFieldName, orientation, function);
+        return Fields[Fields.Count - 1];
     }
 
     private Dictionary<string, int> ReadSourceHeaderCounts() {
@@ -201,7 +197,7 @@ public sealed class OdsDataPilotTable {
 }
 
 /// <summary>One field of an ODF data pilot table.</summary>
-public sealed class OdsDataPilotField {
+public sealed partial class OdsDataPilotField {
     internal XElement Element { get; }
     internal OdsDataPilotField(XElement element) { Element = element; }
 

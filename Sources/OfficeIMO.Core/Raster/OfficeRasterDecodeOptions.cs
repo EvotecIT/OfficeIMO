@@ -119,10 +119,19 @@ public sealed class OfficeRasterDecodeOptions {
     internal long MaximumInspectionWorkPixels { get; set; } = OfficeRasterGuards.MaxPixels;
     /// <summary>Owned fixed-page adapters use TIFF sample order instead of its optional display orientation.</summary>
     internal bool IgnoreTiffOrientation { get; set; }
+    /// <summary>Leaves the colors of a picture with an embedded ICC profile as stored, for callers that keep or apply the profile themselves.</summary>
+    internal bool KeepSourceColors { get; set; }
     /// <summary>Receives the source depth and deep samples of the picture being decoded; one object per decode.</summary>
     internal OfficeDeepSamples? DeepSamples { get; set; }
     /// <summary>Asks PNG conversion to write 16-bit samples when the source has them.</summary>
     internal bool KeepDeepSamples { get; set; }
+
+    /// <summary>A copy for callers that hand over the colors as stored, together with the profile in the metadata.</summary>
+    internal OfficeRasterDecodeOptions WithSourceColors() {
+        OfficeRasterDecodeOptions copy = WithAdditionalRetainedManagedBytes(0L);
+        copy.KeepSourceColors = true;
+        return copy;
+    }
 
     internal OfficeRasterDecodeOptions WithAdditionalRetainedManagedBytes(long bytes) {
         if (bytes < 0L) throw new System.ArgumentOutOfRangeException(nameof(bytes));
@@ -135,6 +144,7 @@ public sealed class OfficeRasterDecodeOptions {
             MaxFrames = MaxFrames,
             MaximumInspectionWorkPixels = MaximumInspectionWorkPixels,
             IgnoreTiffOrientation = IgnoreTiffOrientation,
+            KeepSourceColors = KeepSourceColors,
             DeepSamples = DeepSamples,
             KeepDeepSamples = KeepDeepSamples,
             ApplyExifOrientation = ApplyExifOrientation,
@@ -169,13 +179,21 @@ internal static class OfficeRasterDecodeOptionsCancellation {
 
 /// <summary>Typed evidence describing one shared raster decode decision.</summary>
 public sealed class OfficeRasterDecodeInfo {
+    private readonly string? _diagnostic;
+
     internal bool UsedCallerCodec { get; set; }
 
     internal const string HdrToneMappedMessage =
         "The HDR picture was tone-mapped to sRGB; highlights and colors outside the sRGB range are approximated.";
 
-    /// <summary>True when a PQ or HLG picture was tone-mapped to sRGB.</summary>
-    internal bool HdrToneMapped { get; set; }
+    internal const string ColorProfileNotAppliedMessage =
+        "The embedded color profile could not be applied; the picture is shown with its stored color values and can look different.";
+
+    /// <summary>What to report about approximated colors, one of the two messages above, or null.</summary>
+    internal string? ColorNote { get; set; }
+
+    /// <summary>Recognizes a <see cref="ColorNote"/> among the findings of a nested rendering.</summary>
+    internal static bool IsColorNote(string message) => message is HdrToneMappedMessage or ColorProfileNotAppliedMessage;
 
     /// <summary>Set for a Windows metafile drawn in part: the records that are missing.</summary>
     internal string? OmittedContent { get; set; }
@@ -215,7 +233,7 @@ public sealed class OfficeRasterDecodeInfo {
         FrameCount = frameCount;
         SelectedFrameIndex = selectedFrameIndex;
         Succeeded = succeeded;
-        Diagnostic = diagnostic;
+        _diagnostic = diagnostic;
         Container = container;
         Failure = succeeded ? OfficeRasterDecodeFailure.None : OfficeRasterDecodeFailure.Unclassified;
     }
@@ -259,8 +277,8 @@ public sealed class OfficeRasterDecodeInfo {
     /// <summary>True when a static result intentionally represents only one frame of an animated source.</summary>
     public bool AnimationDiscarded => Succeeded && !DecodedAllFrames && IsAnimated;
 
-    /// <summary>Stable human-readable reason when decoding did not complete, discarded animation or tone-mapped an HDR picture.</summary>
-    public string? Diagnostic { get; }
+    /// <summary>Stable human-readable reason when decoding did not complete, discarded animation, tone-mapped an HDR picture or could not apply a color profile.</summary>
+    public string? Diagnostic => _diagnostic ?? ColorNote;
 
     /// <summary>Format-neutral frame/page inventory when the container could be inspected safely.</summary>
     public OfficeRasterContainerInfo? Container { get; }

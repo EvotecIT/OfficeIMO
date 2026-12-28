@@ -11,7 +11,7 @@ internal static class OneNotePackageReader {
         if (!File.Exists(fullPath)) throw new FileNotFoundException("OneNote package does not exist.", fullPath);
         var effective = options ?? new OneNoteLoadOptions();
         ValidateOptions(effective);
-        using (var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) {
+        using (FileStream stream = effective.OpenForRead(fullPath)) {
             return ReadCore(stream, Path.GetFileNameWithoutExtension(fullPath), fullPath, effective);
         }
     });

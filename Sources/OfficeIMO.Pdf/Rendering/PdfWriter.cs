@@ -133,6 +133,7 @@ internal static partial class PdfWriter {
             ? LayoutBlocks(blocks, opts, cancellationToken)
             : LayoutPreparedPages(preparedPages, opts, cancellationToken);
         pageCount = layout.Pages.Count;
+        SeparateScopedFormFieldNames(layout.Pages);
         foreach (LayoutResult.Page page in layout.Pages) {
             cancellationToken.ThrowIfCancellationRequested();
             CoalescePositionedRadioButtonFields(page.FormFields);
@@ -836,8 +837,7 @@ internal static partial class PdfWriter {
                             continue;
                         }
                     }
-                    if (img.PreparedStream?.HdrToneMapped == true)
-                        opts.AddImageApproximation("page " + (pageIndex + 1).ToString(CultureInfo.InvariantCulture) + " image", OfficeRasterDecodeInfo.HdrToneMappedMessage);
+                    string? colorNote = img.PreparedStream?.ColorNote;
                     if (img.PreparedStream?.OmittedContent is string omittedContent)
                         opts.AddLayoutDiagnostic(OfficeDiagnosticCodes.ImageSourceSvgPreviewLoss, "Image", OfficeMetafileSvgConverter.DescribeOmission(omittedContent),
                             PdfLayoutDiagnosticKind.SimplifiedContent, lossKind: OfficeConversionLossKind.Omission);
@@ -867,6 +867,9 @@ internal static partial class PdfWriter {
                             throw new NotSupportedException(conversionReason ?? "Raster image could not be converted to the color and opacity that the output standard requires.");
                         }
                     }
+                    colorNote ??= imageStream.ColorNote;
+                    if (colorNote != null)
+                        opts.AddImageApproximation("page " + (pageIndex + 1).ToString(CultureInfo.InvariantCulture) + " image", colorNote);
                     if (pageOpts.WritesIccBasedRgbImages && imageStream.IccProfile == null && imageStream.DictionarySuffix.Contains("/DeviceRGB")) {
                         imageStream.IccProfile = srgbImageProfile ??= PdfIccProfiles.SrgbIec6196621;
                         imageStream.IccComponents = 3;

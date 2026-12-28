@@ -9,7 +9,7 @@ public sealed class DrawingManagedTypographyCompositionTests {
     public void AlternatingScriptsShareOneSubstitutionWorkBudget() {
         byte[] data = ManagedTextShapingTestAssets.CreateAlternatingScriptBudgetFont();
         string ordinary = string.Concat(Enumerable.Repeat("بA", 4));
-        string excessive = string.Concat(Enumerable.Repeat("بA", 1024));
+        string excessive = string.Concat(Enumerable.Repeat("بA", 4096));
 
         Assert.IsType<OfficeTextShapingResult>(Shape(data, ordinary));
         // Every individual segment is within the bound; the complete public

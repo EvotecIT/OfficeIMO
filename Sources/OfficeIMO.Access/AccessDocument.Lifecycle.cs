@@ -31,9 +31,10 @@ namespace OfficeIMO.Access {
             AccessDocument document = Create(options); document._destination = stream; return document;
         }
         /// <summary>Inspects a bounded native file without opening Access or executing active content.</summary>
-        public static AccessInspection Inspect(string path, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        public static AccessInspection Inspect(string path, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) => Inspect(path, options, open: null, cancellationToken);
+        private static AccessInspection Inspect(string path, AccessLoadOptions? options, Func<string, FileStream>? open, CancellationToken cancellationToken) {
             options ??= new AccessLoadOptions(); options.Validate(); cancellationToken.ThrowIfCancellationRequested();
-            using Stream stream = OpenRegularInput(path, cancellationToken);
+            using Stream stream = OpenSourceInput(path, open, cancellationToken);
             AccessInspection inspection = InspectBytes(ReadInspectionInput(stream, options, cancellationToken), options, cancellationToken);
             ValidateSourcePath(path, inspection); return inspection;
         }
@@ -79,11 +80,13 @@ namespace OfficeIMO.Access {
             options ??= new AccessLoadOptions(); options.Validate(); return FromBytes(OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes), options, cancellationToken);
         }), (document, elapsed) => document.CreateLoadReport("Access stream", elapsed), DiscardLoaded);
         /// <summary>Asynchronously snapshots a bounded file and inspects its native header.</summary>
-        public static Task<AccessDocument> LoadAsync(string path, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Access, async () => {
+        public static Task<AccessDocument> LoadAsync(string path, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) => LoadAsync(path, options, open: null, cancellationToken);
+        /// <summary>Loads a file. A host that limits which folders may be read supplies <paramref name="open"/>, which also opens the file for later identity checks.</summary>
+        internal static Task<AccessDocument> LoadAsync(string path, AccessLoadOptions? options, Func<string, FileStream>? open, CancellationToken cancellationToken) => OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Access, async () => {
             options ??= new AccessLoadOptions(); options.Validate(); cancellationToken.ThrowIfCancellationRequested();
-            using Stream stream = OpenRegularInput(path, cancellationToken);
+            using Stream stream = OpenSourceInput(path, open, cancellationToken);
             byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
-            AccessDocument document = FromBytes(bytes, options, cancellationToken, path); document._path = Path.GetFullPath(path); return document;
+            AccessDocument document = FromBytes(bytes, options, cancellationToken, path); document._path = Path.GetFullPath(path); document._openSource = open; return document;
         }), (document, elapsed) => document.CreateLoadReport(path, elapsed), DiscardLoaded);
         /// <summary>Asynchronously snapshots caller-owned input, retaining its seekable position and leaving it open.</summary>
         public static Task<AccessDocument> LoadAsync(Stream stream, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Access, async () => {
@@ -101,7 +104,7 @@ namespace OfficeIMO.Access {
         public void ValidateSourceIdentity(CancellationToken cancellationToken = default) {
             EnsureNotDisposed(); cancellationToken.ThrowIfCancellationRequested();
             if (Inspection == null || _path == null) return;
-            AccessInspection current = Inspect(_path, new AccessLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly, MaxInputBytes = _inputLimit, MaxPages = _pageLimit }, cancellationToken);
+            AccessInspection current = Inspect(_path, new AccessLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly, MaxInputBytes = _inputLimit, MaxPages = _pageLimit }, _openSource, cancellationToken);
             if (current.Sha256 != (_savedSourceIdentity ?? Inspection.Sha256)) throw new IOException("The Access source changed after loading. Reload before assessing native edits.");
         }
         private AccessFileFormat ResolveTarget(string? path, AccessSaveOptions options) {

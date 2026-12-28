@@ -58,7 +58,7 @@ internal sealed partial class LzmaFolderDecoder {
                     }
                 }
                 nint node = prefix;
-                while (node < 256) LzmaRangeDecoder.Step(ref model, ref node, ref interval, ref value, ref input, ref next);
+                while (node < 256) LzmaRangeDecoder.StepEvenly(ref model, ref node, ref interval, ref value, ref input, ref next);
                 prefix = (int)node;
                 Unsafe.Add(ref output, position++) = (byte)prefix;
                 state = state < 4 ? 0 : state - (state < 10 ? 3 : 6);
@@ -142,7 +142,7 @@ internal sealed partial class LzmaFolderDecoder {
     private static int BufferedTree(ref ushort model, int start, int bits, ref uint interval, ref uint value, ref byte input, ref nint next) {
         model = ref Unsafe.Add(ref model, start);
         nint node = 1;
-        for (int i = 0; i < bits; i++) LzmaRangeDecoder.Step(ref model, ref node, ref interval, ref value, ref input, ref next);
+        for (int i = 0; i < bits; i++) LzmaRangeDecoder.StepEvenly(ref model, ref node, ref interval, ref value, ref input, ref next);
         return (int)node - (1 << bits);
     }
 

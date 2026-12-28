@@ -91,6 +91,8 @@ internal static class MarkdownToLatexConverter {
                 return ConvertVerbatim(code.Content, code, diagnostics, options.LineBreak);
             case SemanticFencedBlock semantic when string.Equals(semantic.SemanticKind, MarkdownSemanticKinds.Math, StringComparison.OrdinalIgnoreCase):
                 state.Packages.Add("amsmath");
+                // An environment that is display math itself can't stand in another one.
+                if (MathBlock.IsDisplayEnvironment(semantic.Content.Replace("\r\n", "\n").Trim())) return semantic.Content.Trim();
                 return "\\begin{equation*}" + options.LineBreak + semantic.Content + Ending(semantic.Content, options.LineBreak) + "\\end{equation*}";
             case TableBlock table:
                 return ConvertTable(table, options, state, diagnostics);

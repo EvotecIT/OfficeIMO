@@ -9,7 +9,7 @@ internal sealed partial class OfficeImoAgentService {
         string input = _pathPolicy.ResolveInput(path);
         if (!OfficeReportInspection.Supports(input)) throw new AgentUsageException("Expected an RPT, RDL or RDLC file.");
         if (!File.Exists(input)) throw new FileNotFoundException("Report file was not found.", input);
-        return RunReportAsync(() => Task.FromResult(OfficeReportInspection.Inspect(input, ReadCrystalFormatKey(input), useUntrustedLimits: true, cancellationToken)));
+        return RunReportAsync(() => Task.FromResult(OfficeReportInspection.Inspect(input, _pathPolicy.OpenFile, ReadCrystalFormatKey(input), useUntrustedLimits: true, cancellationToken)));
     }
 
     internal Task<OfficeReportExportResult> ExportReportAsync(string path, string outputPath, string? dataPath,
@@ -17,6 +17,7 @@ internal sealed partial class OfficeImoAgentService {
         var sources = new List<string> { _pathPolicy.ResolveInput(path) };
         var options = OfficeReportExportOptions.UntrustedDefaults;
         if (dataPath != null) sources.Add(options.DataPath = _pathPolicy.ResolveInput(dataPath));
+        options.OpenDataFile = _pathPolicy.OpenFile;
         options.Crystal.FormatKey = ReadCrystalFormatKey(sources[0]);
         options.Parameters = parameters?.ToDictionary(pair => pair.Key, pair => (object?)pair.Value, StringComparer.Ordinal);
         options.DatasetName = datasetName;
@@ -26,7 +27,7 @@ internal sealed partial class OfficeImoAgentService {
             PublicationGuard = new ReportPublicationGuard(sources.ConvertAll(source => new AgentConversionPublicationGuard(_pathPolicy, source)))
         };
         string output = _pathPolicy.ResolveOutput(outputPath);
-        return RunReportAsync(() => OfficeReportExportResult.ExportAsync(sources[0], output, conversion, token));
+        return RunReportAsync(() => OfficeReportExportResult.ExportAsync(sources[0], output, conversion, token, ConversionInput(sources[0])));
     }
 
     // An agent can correct a report problem only when it sees the code, so known failures keep their safe message.

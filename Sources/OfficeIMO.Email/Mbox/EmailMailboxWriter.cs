@@ -18,6 +18,7 @@ internal sealed class EmailMailboxWriter {
         ArgumentNullException.ThrowIfNull(options);
         _options = EmailMailboxSaveOptions.Snapshot(options);
         _options.MessageOptions.EncodesQuotedFromLines = TakesQuotedFromForEscape(_options.MboxVariant);
+        _options.MessageOptions.EncodesLineEnds = true;
     }
 
     /// <summary>A copy of the settings this writer uses.</summary>
@@ -209,6 +210,9 @@ internal sealed class EmailMailboxWriter {
         byte[] eml = WriteMessage(existingWriter ?? new EmailDocumentWriter(_options.MessageOptions), out EmailSaveReport messageResult);
         bool changesLines = false;
         MboxContentChange change = MboxContentChange.None;
+        // A copy refused for what only the message model has is checked all the same, because a rebuilt message can keep it.
+        bool isRefusedCopy = eml.Length == 0 && messageResult.HasErrors && entry.Document.StoredSource != null;
+        if (isRefusedCopy) eml = entry.Document.StoredSource!;
         bool copiesSource = CheckContent();
         // In MIME a line of text ends with CRLF wherever it is stored, so a signature still matches with the LF of the mailbox.
         bool hasSignature = isProtected || entry.Document.Headers.Any(static header => EmailTransportIntegrity.IsBodySignature(header.Name.Trim()));
@@ -216,9 +220,11 @@ internal sealed class EmailMailboxWriter {
             // The mailbox would change this copy, and base64 keeps every byte.
             EmailSaveOptions options = _options.MessageOptions.Clone();
             options.IgnoresSource = true;
+            isRefusedCopy = false;
             eml = WriteMessage(new EmailDocumentWriter(options), out messageResult);
             copiesSource = CheckContent();
         }
+        if (isRefusedCopy) eml = Array.Empty<byte>();
         foreach (EmailDiagnostic diagnostic in messageResult.NativeDiagnostics) {
             diagnostics.Add(diagnostic.At(string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]",
                     diagnostic.Location == null ? string.Empty : string.Concat("/", diagnostic.Location))));
@@ -279,7 +285,7 @@ internal sealed class EmailMailboxWriter {
 
         // Returns whether the message is the received one, and finds out what the mailbox does to it.
         bool CheckContent() {
-            bool isOriginal = messageResult.SourceSelection is EmailArtifactSourceSelection.PreservedSource or EmailArtifactSourceSelection.PreservedSourceWithSubjectEdit;
+            bool isOriginal = isRefusedCopy || messageResult.SourceSelection is EmailArtifactSourceSelection.PreservedSource or EmailArtifactSourceSelection.PreservedSourceWithSubjectEdit;
             bool losesLines = ChangesLines(eml, _options.MboxVariant, isOriginal);
             changesLines = isOriginal && losesLines;
             // What is left in a rebuilt message comes from a part that is written as it was read.

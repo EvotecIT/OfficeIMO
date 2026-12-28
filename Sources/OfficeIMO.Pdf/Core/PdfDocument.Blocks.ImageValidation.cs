@@ -330,7 +330,7 @@ public sealed partial class PdfDocument {
             byte[] png = OfficeImageReader.NormalizeForEmbedding(data, null, out _, out OfficeRasterDecodeInfo? heicInfo, cancellationToken);
             PreparedImage prepared = PrepareImageBytesCore(png, keepDeepSamples, cancellationToken);
             if (prepared.PreparedStream != null && heicInfo != null) {
-                prepared.PreparedStream.HdrToneMapped = heicInfo.HdrToneMapped;
+                prepared.PreparedStream.ColorNote = heicInfo.ColorNote;
                 prepared.PreparedStream.DeepSourceBits = heicInfo.DeepSourceBits;
             }
             return new PreparedImage(prepared.Data, prepared.Info, OfficeImageFormat.Heic,
@@ -342,28 +342,12 @@ public sealed partial class PdfDocument {
             sourceInfo.Format,
             retainedManagedBytes: 0L,
             cancellationToken: cancellationToken);
-        bool hasEmbeddedIccProfile = (sourceMetadata.Kinds & OfficeImageMetadataKinds.Icc) != 0;
-        if (hasEmbeddedIccProfile && sourceMetadata.Icc == null && sourceInfo.Format != OfficeImageFormat.Png) {
-            throw new NotSupportedException(
-                SupportedImageMessage + " The embedded ICC profile cannot be retained or normalized safely.");
-        }
-
         if (sourceInfo.Format == OfficeImageFormat.Jpeg) {
             bool hasComponentCount = PdfWriter.TryGetJpegFrameMetadata(data, cancellationToken,
                 out int componentCount, out int samplePrecision, out byte frameMarker);
             bool requiresNormalization = hasComponentCount &&
                 (samplePrecision != 8 || frameMarker is not (0xC0 or 0xC1 or 0xC2));
-            if (hasEmbeddedIccProfile && !hasComponentCount) {
-                throw new NotSupportedException(
-                    SupportedImageMessage + " The tagged JPEG component count cannot be verified; four-component JPEG data cannot be normalized safely.");
-            }
             if (requiresNormalization || (hasComponentCount && componentCount == 4)) {
-                if (hasEmbeddedIccProfile) {
-                    throw new NotSupportedException(
-                        SupportedImageMessage + (componentCount == 4
-                            ? " A four-component JPEG with an embedded ICC profile cannot be normalized safely."
-                            : " An arithmetic, lossless or high-precision JPEG with an embedded ICC profile cannot be normalized safely."));
-                }
                 if (!OfficeImagePdfCompatibility.TryValidateTranscodeDimensions(
                         sourceInfo,
                         OfficeImagePdfCompatibility.DefaultMaxTranscodePixels,
@@ -372,7 +356,7 @@ public sealed partial class PdfDocument {
                 }
                 if (!OfficeImagePngConverter.TryConvertToPng(data,
                         new OfficeRasterDecodeOptions { ApplyExifOrientation = false },
-                        out byte[] normalizedJpegPng, out _, cancellationToken) ||
+                        out byte[] normalizedJpegPng, out OfficeRasterDecodeInfo jpegInfo, cancellationToken) ||
                     !OfficeImageReader.TryIdentify(normalizedJpegPng, null, cancellationToken, out OfficeImageInfo normalizedJpegInfo)) {
                     throw new NotSupportedException(SupportedImageMessage + " JPEG data could not be normalized safely for PDF embedding.");
                 }
@@ -384,6 +368,7 @@ public sealed partial class PdfDocument {
                     string suffix = string.IsNullOrWhiteSpace(normalizedJpegReason) ? string.Empty : " " + normalizedJpegReason;
                     throw new NotSupportedException(SupportedImageMessage + " JPEG data could not be normalized safely for PDF embedding." + suffix);
                 }
+                normalizedJpegStream.ColorNote = jpegInfo.ColorNote;
                 if (samplePrecision > 8) normalizedJpegStream.DeepSourceBits = samplePrecision;
                 return PrepareImageWithOrientation(normalizedJpegPng, normalizedJpegInfo, normalizedJpegStream,
                     sourceMetadata.Orientation, wasTranscoded: true, sourceInfo.Format);
@@ -405,11 +390,6 @@ public sealed partial class PdfDocument {
 
             string suffix = string.IsNullOrWhiteSpace(sourcePngReason) ? string.Empty : " " + sourcePngReason;
             throw new NotSupportedException(SupportedImageMessage + suffix);
-        }
-
-        if (hasEmbeddedIccProfile) {
-            throw new NotSupportedException(
-                SupportedImageMessage + $" The embedded {sourceInfo.Format} ICC profile cannot be retained through PNG normalization.");
         }
 
         if (!OfficeImagePdfCompatibility.TryValidateTranscodeDimensions(
@@ -448,7 +428,7 @@ public sealed partial class PdfDocument {
         }
 
         if (decodeInfo != null) {
-            normalizedImage.HdrToneMapped = decodeInfo.HdrToneMapped;
+            normalizedImage.ColorNote = decodeInfo.ColorNote;
             normalizedImage.OmittedContent = decodeInfo.OmittedContent;
             normalizedImage.DeepSourceBits = decodeInfo.DeepSourceBits;
         }

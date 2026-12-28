@@ -9,11 +9,13 @@ public static partial class OfficeChartDrawingRenderer {
 
     /// <summary>
     /// Turns the stored values of a funnel, histogram, Pareto or box and whisker chart into bars, a line or boxes, so axes,
-    /// labels and legends need no special cases. A funnel without a calculation is drawn on its own.
+    /// labels and legends need no special cases. A funnel without a calculation, a treemap and a sunburst chart are drawn on their own.
     /// </summary>
     private static OfficeChartSnapshot ApplyCalculation(OfficeChartSnapshot snapshot) {
         OfficeChartCalculation? calculation = snapshot.Layout.PlotDetails?.Calculation;
         if (calculation == null) {
+            if (IsHierarchyChart(snapshot.ChartType) && snapshot.Data.Series.Count > 1)
+                ReportRenderApproximation(snapshot.Name, "Only the first series of a " + snapshot.ChartType.ToString().ToLowerInvariant() + " chart is drawn.");
             if (snapshot.ChartType is not (OfficeChartType.Histogram or OfficeChartType.Pareto or OfficeChartType.BoxWhisker)) return snapshot;
             calculation = new OfficeChartCalculation(snapshot.ChartType) {
                 Binning = snapshot.ChartType == OfficeChartType.Histogram ? new OfficeChartBinning() : null
@@ -35,6 +37,9 @@ public static partial class OfficeChartDrawingRenderer {
         return calculation.Kind switch {
             OfficeChartType.Funnel => CreateFunnelBars(snapshot, layout),
             OfficeChartType.BoxWhisker => CreateBoxes(snapshot, layout, calculation),
+            // The names and values stay as they are; the renderer builds the nodes.
+            OfficeChartType.Treemap or OfficeChartType.Sunburst => snapshot.WithLayout(layout with {
+                PlotDetails = layout.PlotDetails! with { Calculation = calculation } }).WithData(calculation.Kind, snapshot.Data),
             _ => CreateBins(snapshot, layout, calculation)
         };
     }
@@ -50,7 +55,10 @@ public static partial class OfficeChartDrawingRenderer {
             ? replacement with {
                 BarGapWidthPercent = GapOr(replacement, stored.BarGapWidthPercent), ReverseCategoryAxis = calculation.Kind == OfficeChartType.Funnel || replacement.ReverseCategoryAxis,
                 DataLabelPosition = calculation.Kind == OfficeChartType.Funnel ? OfficeChartDataLabelPosition.Center : replacement.DataLabelPosition,
-                PlotDetails = (replacement.PlotDetails ?? new OfficeChartPlotDetails()) with { Calculation = calculation }
+                PlotDetails = (replacement.PlotDetails ?? new OfficeChartPlotDetails()) with {
+                    Calculation = calculation,
+                    CategoryLevels = IsHierarchyChart(calculation.Kind) ? stored.PlotDetails.CategoryLevels : replacement.PlotDetails?.CategoryLevels
+                }
             } : replacement;
 
     // Bars on an axis without a line of its own, each as far from the left as from the right.

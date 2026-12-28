@@ -1,0 +1,10 @@
+{
+  "kind": "changed",
+  "pr": 5038,
+  "packages": [
+    "OfficeIMO.Excel.OpenDocument",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.Excel"
+  ],
+  "description": "Pivot tables with several values, page filters, hidden items, number and date groups or a source on another sheet, combined charts with a second value axis, and three-dimensional charts convert between Excel and ODS in both directions. What ODF cannot hold is reported with its reason. `OdsSheet.AddChart` creates three-dimensional charts too, pie slices in ODS files run clockwise as in Excel, and `ExcelPivotFieldInfo.SelectedItem` names the item that a page filter shows in Excel."
+}

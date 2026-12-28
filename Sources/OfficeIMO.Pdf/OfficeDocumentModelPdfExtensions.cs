@@ -267,8 +267,8 @@ internal static partial class OfficeDocumentModelPdfExtensions {
                 report.Add(Warning(code, sourceLabel, decodeInfo.Diagnostic ?? "The animated raster asset could not be represented as a static PDF image."));
             }
         }
-        if (converted && decodeInfo.HdrToneMapped)
-            report.Add(Warning(global::OfficeIMO.OfficeDiagnosticCodes.ContentApproximated, sourceLabel, OfficeRasterDecodeInfo.HdrToneMappedMessage));
+        if (converted && decodeInfo.ColorNote is string colorNote)
+            report.Add(Warning(global::OfficeIMO.OfficeDiagnosticCodes.ContentApproximated, sourceLabel, colorNote));
         if (converted && decodeInfo.ReducedFromBits > 0)
             report.Add(new PdfConversionWarning("OfficeIMO.Pdf", global::OfficeIMO.OfficeDiagnosticCodes.ContentApproximated, sourceLabel,
                 OfficeDeepSamples.ReducedMessage(decodeInfo.ReducedFromBits), OfficeDiagnosticSeverity.Information, OfficeConversionLossKind.None));

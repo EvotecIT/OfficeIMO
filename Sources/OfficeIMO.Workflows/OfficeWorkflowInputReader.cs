@@ -8,8 +8,9 @@ internal static class OfficeWorkflowInputReader {
     internal static byte[] ReadAllBytes(
         string path,
         long maximumInputBytes,
-        CancellationToken cancellationToken) {
-        using var source = OpenLocalRead(path);
+        CancellationToken cancellationToken,
+        Func<string, FileStream>? open = null) {
+        using var source = (open ?? OpenLocalRead)(path);
         return ReadAllBytes(source, Path.GetFileName(path), maximumInputBytes, cancellationToken);
     }
 

@@ -159,7 +159,7 @@ public sealed class EmailMsgRoundTripTests {
     }
 
     [Fact]
-    public void StringPropertyStreamsContainAdvertisedTerminators() {
+    public void StringPropertySizesCountATerminatorThatTheStreamsDoNotHold() {
         var source = EmailDocument.Create().Subject("Terminated subject");
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
@@ -180,10 +180,12 @@ public sealed class EmailMsgRoundTripTests {
             }
         }
 
-        Assert.Equal(unchecked((uint)subject.Length), advertisedLength);
-        Assert.True(subject.Length >= 2);
-        Assert.Equal(0, subject[subject.Length - 2]);
-        Assert.Equal(0, subject[subject.Length - 1]);
+        // Outlook does not open a file that has an empty string stream, and a new message has no subject prefix.
+        using OpenMcdf.CfbStream prefix = oracle.OpenStream("__substg1.0_003D001F");
+        Assert.Equal(2, prefix.Length);
+        // MS-OXMSG 2.4.2.2, and what Outlook writes.
+        Assert.Equal("Terminated subject", Encoding.Unicode.GetString(subject));
+        Assert.Equal((uint)subject.Length + 2, advertisedLength);
     }
 
     [Fact]
@@ -209,18 +211,62 @@ public sealed class EmailMsgRoundTripTests {
         Assert.Contains(0x8019U, identifiers);
     }
 
-    [Fact]
-    public void ReaderCanSkipMsgAttachmentBytes() {
+    [Theory]
+    [InlineData(3)]
+    [InlineData(20_000)] // Long enough for sectors of its own, which are then not copied.
+    public void ReaderCanSkipMsgAttachmentBytes(int length) {
         EmailDocument source = EmailDocument.Create().Format(EmailFileFormat.OutlookMsg).Subject("skip");
-        source.AddAttachment(new EmailAttachment { FileName = "a.bin", Content = new byte[] { 1, 2, 3 }, Length = 3 });
+        source.AddAttachment(new EmailAttachment { FileName = "a.bin", Content = new byte[length] });
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
         EmailDocument parsed = new EmailDocumentReader(new EmailLoadOptions { IncludeAttachmentContent = false }).ReadDocument(bytes).Document;
 
         EmailAttachment attachment = Assert.Single(parsed.Attachments);
-        Assert.Equal(3, attachment.Length);
+        Assert.Equal(length, attachment.Length);
         Assert.Null(attachment.Content);
         Assert.Null(attachment.MapiProperties.Single(property => property.PropertyId == 0x3701).RawData);
+    }
+
+    [Fact]
+    public void SkippingAttachmentBytesStillCountsAndReadsEmbeddedMessages() {
+        var inner = EmailDocument.Create().Format(EmailFileFormat.OutlookMsg).Subject("inner");
+        inner.AddAttachment(new EmailAttachment { FileName = "a.bin", Content = new byte[20_000] });
+        var source = EmailDocument.Create().Format(EmailFileFormat.OutlookMsg).Subject("outer");
+        source.AddAttachment(new EmailAttachment { FileName = "inner.msg", EmbeddedDocument = inner });
+        source.AddAttachment(new EmailAttachment { FileName = "winmail.dat", Content = new EmailDocumentWriter().ToBytes(inner, EmailFileFormat.Tnef) });
+        byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
+
+        using EmailDocument full = EmailDocument.Load(bytes);
+        using EmailDocument skipped = EmailDocument.Load(bytes, new EmailLoadOptions { IncludeAttachmentContent = false });
+
+        Assert.Equal(full.Attachments.Select(attachment => attachment.Length), skipped.Attachments.Select(attachment => attachment.Length));
+        Assert.All(skipped.Attachments, attachment => {
+            Assert.Null(attachment.Content);
+            Assert.Equal("inner", attachment.EmbeddedDocument!.Subject);
+            Assert.Equal(20_000, Assert.Single(attachment.EmbeddedDocument.Attachments).Length);
+        });
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void ChangingOneArrayOfAnAttachmentLeavesTheOthersUnchanged(int first) {
+        byte[] content = Enumerable.Range(0, 20_000).Select(index => (byte)index).ToArray();
+        var source = EmailDocument.Create().Format(EmailFileFormat.OutlookMsg).Subject("arrays");
+        source.AddAttachment(new EmailAttachment { FileName = "a.bin", Content = content });
+        using EmailDocument parsed = EmailDocument.Load(new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg));
+        EmailAttachment attachment = Assert.Single(parsed.Attachments);
+        MapiProperty property = attachment.MapiProperties.Single(item => item.PropertyId == 0x3701);
+        Func<byte[]?>[] arrays = { () => attachment.Content, () => property.RawData, () => property.Value as byte[] };
+
+        for (int index = 0; index < arrays.Length; index++) {
+            Func<byte[]?> read = arrays[(first + index) % arrays.Length];
+            byte[] array = read()!;
+            Assert.Equal(content, array);
+            Array.Clear(array, 0, array.Length);
+            Assert.Same(array, read());
+        }
     }
 
     [Fact]

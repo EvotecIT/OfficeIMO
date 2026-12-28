@@ -3,7 +3,7 @@ using OfficeIMO.Email.Store;
 
 namespace OfficeIMO.Email.Data;
 
-/// <summary>Per-format limits for <see cref="EmailDataArtifact.Open"/>.</summary>
+/// <summary>Per-format limits for <see cref="EmailDataArtifact.Open(string, EmailDataOpenOptions?, CancellationToken)"/>.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class EmailDataOpenOptions {
     private EmailLoadOptions _email = new EmailLoadOptions();

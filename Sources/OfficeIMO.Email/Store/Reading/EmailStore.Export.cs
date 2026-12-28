@@ -294,7 +294,13 @@ public sealed partial class EmailStore {
             }
 
             temporaryPath = OfficeFileCommit.CreateStagingPath(path);
-            if (format == EmailFileFormat.Eml) KeepOriginal(reference, item, writer.Options, cancellationToken);
+            PstMailboxMetadata.HoldState(item.Document, reference.Id.Value, "export-messages", diagnostics,
+                format != EmailFileFormat.Eml ? PstMailboxMetadata.GetStateHeldByOutlookFile(item.Document) : writesManifest
+                    ? MboxStatusFlags.HeaderState.Append(PstMailboxMetadata.ReceivedDate).ToArray() : MboxStatusFlags.HeaderState);
+            if (format == EmailFileFormat.Eml) {
+                MboxStatusFlags.WriteToHeaders(item.Document);
+                KeepOriginal(reference, item, writer.Options, cancellationToken);
+            }
             EmailSaveReport result;
             using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
                 result = writer.Write(item.Document, stream, format);
@@ -343,6 +349,8 @@ public sealed partial class EmailStore {
             // mbox has no preservation manifest; a received time the Received header does not carry
             // travels in its own header instead.
             MboxReceivedTime.WriteToHeaders(item.Document);
+            PstMailboxMetadata.HoldState(item.Document, reference.Id.Value, "export-mbox", diagnostics,
+                MboxStatusFlags.HeaderState.Append(PstMailboxMetadata.ReceivedDate).ToArray());
             MboxStatusFlags.WriteToHeaders(item.Document);
             KeepOriginal(reference, item, writer.Options.MessageOptions, cancellationToken);
             EmailMailboxEntry mailboxEntry = CreateMboxEntry(item.Document);

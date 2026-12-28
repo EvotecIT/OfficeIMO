@@ -198,7 +198,7 @@ internal sealed record OfficeChartWaterfall(IReadOnlyList<IReadOnlyCollection<in
     internal bool HasLines(int series) => Lines == null || series >= Lines.Count || Lines[series];
 }
 
-/// <summary>How the stored values of a funnel, histogram, Pareto or box and whisker chart become what is drawn.</summary>
+/// <summary>How the stored values of an Office 2016 chart other than a waterfall become what is drawn.</summary>
 internal sealed record OfficeChartCalculation(OfficeChartType Kind) {
     /// <summary>The bins of a histogram or Pareto chart; null when the values of equal names are added up instead.</summary>
     internal OfficeChartBinning? Binning { get; init; }
@@ -214,7 +214,22 @@ internal sealed record OfficeChartCalculation(OfficeChartType Kind) {
 
     /// <summary>Whether a box and whisker chart has no names, so all values of a series belong to one box.</summary>
     internal bool Unnamed { get; init; }
+
+    /// <summary>The nodes of a treemap or sunburst chart; null for charts made directly, whose names have one level.</summary>
+    internal OfficeChartHierarchyLook? Hierarchy { get; init; }
 }
+
+/// <summary>What a file says about the names of a treemap or sunburst chart. A node is counted with those before it, a group before its members.</summary>
+internal sealed record OfficeChartHierarchyLook(OfficeChartParentLabels ParentLabels, IReadOnlyDictionary<int, OfficeChartPointStyle> Styles) {
+    /// <summary>The colours that the outermost names take in turn; none when the series has a fill of its own.</summary>
+    internal IReadOnlyList<OfficeColor> Colors { get; init; } = Array.Empty<OfficeColor>();
+
+    /// <summary>The colour of labels over a pale fill, unless the labels have a colour of their own.</summary>
+    internal OfficeColor? DarkText { get; init; }
+}
+
+/// <summary>Where a treemap shows the outermost names.</summary>
+internal enum OfficeChartParentLabels { None, Overlapping, Banner }
 
 /// <summary>The bins of a histogram. Without a width or count the values decide.</summary>
 internal sealed record OfficeChartBinning(double? Width = null, int? Count = null, bool LeftClosed = false, double? Underflow = null, double? Overflow = null);

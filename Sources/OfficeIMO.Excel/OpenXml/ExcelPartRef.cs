@@ -686,7 +686,8 @@ namespace OfficeIMO.Excel.OpenXml {
         internal T? ReadPivotXml<T>(bool cacheLoad = true) where T : PivotXml.Element, new() =>
             _part == null ? null : ExcelPivotParts.Read<T>(this, cacheLoad);
 
-        internal void WritePivotXml(PivotXml.Element root) => ExcelPivotParts.WritePivotXml(this, root);
+        /// <summary>Writes a pivot part; <paramref name="content"/> holds the same markup when it was already written to check it.</summary>
+        internal void WritePivotXml(PivotXml.Element root, byte[]? content = null) => ExcelPivotParts.WritePivotXml(this, root, content);
 
         internal Stream OpenPivotRecordsForWrite() {
             ExcelPivotParts.ClearPivotXml(this);
@@ -711,6 +712,9 @@ namespace OfficeIMO.Excel.OpenXml {
 
         public IReadOnlyList<Func<Stream>> ChartStyles(int limit) =>
             _part.PartsOfKind(ExcelPartKind.ChartStyle).Take(limit).Select(style => (Func<Stream>)style.OpenRead).ToList();
+
+        public IReadOnlyList<Func<Stream>> ChartColors(int limit) =>
+            _part.PartsOfKind(ExcelPartKind.ChartColorStyle).Take(limit).Select(colors => (Func<Stream>)colors.OpenRead).ToList();
 
         // Workbooks have no color map of their own: scheme colors map one to one.
         public OfficeXmlNode HostColorMap => default;

@@ -276,7 +276,7 @@ public sealed class PstWriterTests {
         try {
             using (EmailStore sourceSession = EmailStore.Open(
                 source, "mailbox.ost", leaveOpen: true)) {
-                EmailStorePstExportReport report = sourceSession.SaveAsPst(path);
+                EmailStorePstExportReport report = sourceSession.SaveAsPst(path, new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Fail });
                 Assert.Equal(EmailStoreFormat.Ost, report.SourceFormat);
                 Assert.Equal(1, report.ItemsWritten);
                 Assert.Equal(0, report.ItemsSkipped);
@@ -335,7 +335,7 @@ public sealed class PstWriterTests {
 
             using (EmailStore source = EmailStore.Open(sourcePath)) {
                 EmailStorePstExportReport report = source.SaveAsPst(destinationPath,
-                    new EmailStorePstExportOptions { VerificationManifestPath = manifestPath });
+                    new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Fail, VerificationManifestPath = manifestPath });
                 Assert.NotNull(report.Verification);
                 Assert.True(report.Verification.IsSuccessful);
                 Assert.Equal(Path.GetFullPath(manifestPath), report.Verification.ManifestPath);
@@ -445,6 +445,7 @@ public sealed class PstWriterTests {
             using EmailStore source = EmailStore.Open(sourcePath);
             Assert.Throws<InvalidOperationException>(() => source.SaveAsPst(destinationPath,
                 new EmailStorePstExportOptions {
+                    LossPolicy = OfficeLossPolicy.Fail,
                     VerificationOptions = new EmailSemanticComparisonOptions { DigestKey = key, MaxAttachmentBytes = 1 },
                     VerificationManifestPath = manifestPath
                 }));
@@ -558,6 +559,7 @@ public sealed class PstWriterTests {
                 Assert.ThrowsAny<OperationCanceledException>(() =>
                     StoreConversion.ToPst(source, destination,
                         conversionOptions: new EmailStorePstExportOptions {
+                            LossPolicy = OfficeLossPolicy.Fail,
                             VerifyAfterWrite = false,
                             CheckpointPath = checkpoint,
                             CheckpointInterval = 1,
@@ -574,6 +576,7 @@ public sealed class PstWriterTests {
             InvalidDataException changedSource = Assert.Throws<InvalidDataException>(() =>
                 StoreConversion.ToPst(source, destination,
                     conversionOptions: new EmailStorePstExportOptions {
+                        LossPolicy = OfficeLossPolicy.Fail,
                         VerifyAfterWrite = false,
                         CheckpointPath = checkpoint,
                         CheckpointInterval = 1
@@ -586,6 +589,7 @@ public sealed class PstWriterTests {
             EmailStorePstExportReport report = StoreConversion.ToPst(
                 source, destination,
                 conversionOptions: new EmailStorePstExportOptions {
+                    LossPolicy = OfficeLossPolicy.Fail,
                     VerifyAfterWrite = false,
                     CheckpointPath = checkpoint,
                     CheckpointInterval = 1
@@ -641,6 +645,7 @@ public sealed class PstWriterTests {
                 Assert.ThrowsAny<OperationCanceledException>(() =>
                     StoreConversion.ToPst(source, destination,
                         conversionOptions: new EmailStorePstExportOptions {
+                            LossPolicy = OfficeLossPolicy.Fail,
                             CheckpointPath = checkpoint,
                             CheckpointInterval = 1,
                             Progress = progress
@@ -653,6 +658,7 @@ public sealed class PstWriterTests {
             EmailStorePstExportReport report = StoreConversion.ToPst(
                 source, destination,
                 conversionOptions: new EmailStorePstExportOptions {
+                    LossPolicy = OfficeLossPolicy.Fail,
                     CheckpointPath = checkpoint,
                     CheckpointInterval = 1
                 });
@@ -964,18 +970,21 @@ public sealed class PstWriterTests {
 
             Assert.Throws<InvalidOperationException>(() => StoreConversion.ToPst(
                 sourcePath, destinationPath, conversionOptions: new EmailStorePstExportOptions {
+                    LossPolicy = OfficeLossPolicy.Fail,
                     VerificationManifestPath = destinationPath
                 }));
             Assert.False(File.Exists(destinationPath));
 
             Assert.Throws<InvalidOperationException>(() => StoreConversion.ToPst(
                 sourcePath, destinationPath, conversionOptions: new EmailStorePstExportOptions {
+                    LossPolicy = OfficeLossPolicy.Fail,
                     VerificationManifestPath = sourcePath
                 }));
             Assert.False(File.Exists(destinationPath));
 
             Assert.Throws<IOException>(() => StoreConversion.ToPst(
                 sourcePath, destinationPath, conversionOptions: new EmailStorePstExportOptions {
+                    LossPolicy = OfficeLossPolicy.Fail,
                     FileConflict = OfficeFileConflictPolicy.Fail,
                     VerificationManifestPath = existingManifest
                 }));
@@ -1021,7 +1030,7 @@ public sealed class PstWriterTests {
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 StoreConversion.ToPst(sourcePath, destinationPath,
-                    conversionOptions: new EmailStorePstExportOptions { VerificationManifestPath = manifestAlias }));
+                    conversionOptions: new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Fail, VerificationManifestPath = manifestAlias }));
 
             Assert.Contains("different paths", exception.Message,
                 StringComparison.OrdinalIgnoreCase);
@@ -1040,7 +1049,7 @@ public sealed class PstWriterTests {
         string destination = TemporaryPstPath();
 
         Assert.Throws<ArgumentException>(() => session.SaveAsPst(destination,
-            new EmailStorePstExportOptions { VerifyAfterWrite = false, VerificationManifestPath = "verification.tsv" }));
+            new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Fail, VerifyAfterWrite = false, VerificationManifestPath = "verification.tsv" }));
 
         Assert.False(File.Exists(destination));
     }

@@ -19,7 +19,7 @@ internal interface IPdfGlyphTextPinner {
 /// </summary>
 /// <remarks>
 /// A glyph reachable through the font cmap maps to its lowest printable scalar (logical Arabic,
-/// decomposed Latin ligature), independent of usage order. Other glyphs retain ActualText unless a pure right-to-left line
+/// decomposed Latin ligature), independent of usage order. Other glyphs retain ActualText unless right-to-left text
 /// proves an exact joining-form mapping. Ligatures retain ActualText so independent contexts cannot assign conflicting meanings. When fonts map several characters to one glyph, every other
 /// character can use an alias code (glyph count + scalar) whose CIDToGIDMap entry selects that
 /// nominal glyph. Codes are a pure function of the character, so independent document contexts
@@ -31,7 +31,7 @@ internal sealed class PdfGlyphTextPins : IPdfGlyphTextPinner {
     private readonly bool _allowAliases;
     // A glyph's pin never changes once set (until Clear), so the common "already pinned to this text" check
     // runs without the lock; choosing a pin or an alias still takes it.
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, string> _pins = new();
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, string> _pins = new(concurrencyLevel: 4, capacity: 31);
     private readonly SortedDictionary<int, int> _aliases = new();
     private readonly object _lock = new();
 
@@ -47,8 +47,8 @@ internal sealed class PdfGlyphTextPins : IPdfGlyphTextPinner {
         code = glyphId;
         if (glyphId <= 0 || string.IsNullOrEmpty(unicodeText)) return false;
         unicodeText = OfficeArabicTextShaper.ToLogicalText(unicodeText);
-        // Joining forms pinned for visual lines must not change how subsequent
-        // mixed or tagged lines use ActualText, even with the same font.
+        // Joining forms pinned for right-to-left text must not change how other
+        // text uses ActualText, even with the same font.
         if (!_canonical.TryGet(glyphId, out string canonical)) return false;
         // The source text of a symbol font is a character code; the glyph's own character says what is painted.
         // A non-breaking space is no code: it borrows the space's glyph and stays what it is.
@@ -87,7 +87,7 @@ internal sealed class PdfGlyphTextPins : IPdfGlyphTextPinner {
         public bool TryResolveCode(int glyphId, string unicodeText, out int code) {
             code = glyphId;
             return _font.CanMapDirectionalLetter(glyphId, unicodeText) &&
-                _font._pins.GetOrAdd(glyphId, unicodeText) == unicodeText;
+                _font._pins.GetOrAdd(glyphId, unicodeText) == unicodeText || _font.TryResolveCode(glyphId, unicodeText, out code);
         }
     }
 

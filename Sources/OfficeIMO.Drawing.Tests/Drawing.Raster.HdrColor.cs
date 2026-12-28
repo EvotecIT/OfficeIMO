@@ -56,7 +56,7 @@ public sealed class DrawingHdrColorTests {
         Assert.True(OfficeRasterImageDecoder.TryDecode(tagged, new OfficeRasterDecodeOptions(), out var image, out var info));
         Assert.Equal(converted, !plain!.PixelBuffer.AsSpan().SequenceEqual(image!.PixelBuffer));
         for (int i = 3; i < plain.PixelBuffer.Length; i += 4) Assert.Equal(plain.PixelBuffer[i], image.PixelBuffer[i]);
-        Assert.Equal(toneMapped, info.HdrToneMapped);
+        Assert.Equal(toneMapped ? OfficeRasterDecodeInfo.HdrToneMappedMessage : null, info.ColorNote);
         Assert.Equal(toneMapped, info.Diagnostic != null);
     }
 
@@ -69,7 +69,7 @@ public sealed class DrawingHdrColorTests {
         byte[] source = HeicTestFixture.Create(new[] { HeicTestFixture.Tile(0, 3, 2, colr) });
         var codec = new GrayCodec();
         Assert.True(OfficeRasterImageDecoder.TryDecode(source, new OfficeRasterDecodeOptions { ImageCodec = codec }, out var image, out var info), info.Diagnostic);
-        Assert.True(info.HdrToneMapped);
+        Assert.NotNull(info.ColorNote);
         Assert.Equal(OfficeRasterDecodeInfo.HdrToneMappedMessage, info.Diagnostic);
         var plane = new ushort[64 * 64];
         for (int i = 0; i < 6; i++) plane[i / 3 * 64 + i % 3] = GrayCodec.Samples[i];
@@ -104,7 +104,7 @@ public sealed class DrawingHdrColorTests {
         }
 
         OfficeRasterFrames frames = OfficeRasterFrames.Load(hdr);
-        Assert.True(frames.DecodeInfo.HdrToneMapped);
+        Assert.NotNull(frames.DecodeInfo.ColorNote);
         Assert.Equal(OfficeRasterDecodeInfo.HdrToneMappedMessage, frames.DecodeInfo.Diagnostic);
     }
 

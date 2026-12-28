@@ -102,13 +102,13 @@ public sealed class EmailStreamingSafetyTests {
     }
 
     [Fact]
-    public void StreamingReaderCountsNestedAdditionalBodyBeforeDecodingExternalContent() {
+    public void StreamingReaderCountsNestedPartsBeforeDecodingExternalContent() {
         byte[] artifact = Encoding.ASCII.GetBytes(
             "MIME-Version: 1.0\r\n" +
             "Content-Type: multipart/mixed; boundary=outer\r\n\r\n" +
             "--outer\r\nContent-Type: multipart/alternative; boundary=inner\r\n\r\n" +
             "--inner\r\nContent-Type: text/plain\r\n\r\nPrimary body\r\n" +
-            "--inner\r\nContent-Type: text/plain\r\n\r\nAdditional body\r\n" +
+            "--inner\r\nContent-Type: application/json\r\n\r\n{}\r\n" +
             "--inner--\r\n" +
             "--outer\r\nContent-Type: application/octet-stream; name=large.bin\r\n" +
             "Content-Disposition: attachment; filename=large.bin\r\n\r\n0123456789ABCDEF\r\n" +

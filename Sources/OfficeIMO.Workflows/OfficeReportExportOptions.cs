@@ -51,6 +51,9 @@ public sealed class OfficeReportExportOptions : IOfficeConversionRouteOptions {
 
     internal bool UseUntrustedLimits { get; private set; }
 
+    // Hosts that limit which folders may be read open the data file themselves.
+    internal Func<string, FileStream>? OpenDataFile { get; set; }
+
     /// <summary>Reads the rows and parameter values for a loaded report, to attach with <see cref="ReportDocument.WithData"/>.</summary>
     /// <param name="report">The report loaded with <see cref="CrystalReport.Load(string, CrystalReportLoadOptions?, CancellationToken)"/> or <c>RdlReport.Load</c>.</param>
     /// <param name="cancellationToken">Cancels reading.</param>
@@ -67,7 +70,7 @@ public sealed class OfficeReportExportOptions : IOfficeConversionRouteOptions {
     /// <summary>Creates an independent copy of these settings without checking them. The rows and parameter values are shared, not copied.</summary>
     public OfficeReportExportOptions Clone() => new() {
         DataPath = DataPath, Data = Data, Parameters = Parameters, Crystal = Crystal.Clone(), Culture = Culture is { IsReadOnly: false } ? (System.Globalization.CultureInfo)Culture.Clone() : Culture, DatasetName = DatasetName,
-        ExcelLayout = ExcelLayout, HtmlLayout = HtmlLayout, UseUntrustedLimits = UseUntrustedLimits
+        ExcelLayout = ExcelLayout, HtmlLayout = HtmlLayout, UseUntrustedLimits = UseUntrustedLimits, OpenDataFile = OpenDataFile
     };
 
     IOfficeConversionRouteOptions IOfficeConversionRouteOptions.Clone() => Clone();

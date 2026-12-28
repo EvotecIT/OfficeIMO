@@ -65,7 +65,7 @@ internal sealed class MapiStringEncodingContext {
         if (localeId > 0) {
             try {
                 candidates.Add(CultureInfo.GetCultureInfo(localeId.Value).TextInfo.ANSICodePage);
-            } catch (CultureNotFoundException) {
+            } catch (ArgumentException) {
                 // Invalid producer locale: continue with inherited and deterministic defaults.
             }
         }

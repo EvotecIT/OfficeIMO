@@ -75,6 +75,10 @@ namespace OfficeIMO.Excel {
             return new ExcelPivotGrouping(fieldName, ExcelPivotGroupBy.Range, null, null, startNumber, endNumber, interval, startNumber == null, endNumber == null);
         }
 
+        /// <summary>Returns this grouping with bounds that follow the source data when Excel refreshes the pivot table.</summary>
+        internal ExcelPivotGrouping WithAutomaticBounds(bool start, bool end) =>
+            new ExcelPivotGrouping(FieldName, GroupBy, StartDate, EndDate, StartNumber, EndNumber, Interval, start, end);
+
         /// <summary>Gets the source field name.</summary>
         public string FieldName { get; }
 

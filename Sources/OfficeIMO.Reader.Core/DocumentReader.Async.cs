@@ -114,6 +114,7 @@ internal static partial class DocumentReaderEngine {
         }
         ValidateFilePath(path);
         ReaderOptions opt = NormalizeOptions(options);
+        if (opt.OpenFile != null) return await ReadOpenedDocumentAsync(path, opt, cancellationToken).ConfigureAwait(false);
         using var readScope = ReaderReadScope.Enter(opt);
         EnforceFileSize(path, ResolveInitialMaxInputBytes(path, opt));
 
@@ -135,6 +136,17 @@ internal static partial class DocumentReaderEngine {
             () => ReadDocument(path, opt, cancellationToken), cancellationToken).ConfigureAwait(false);
     }
 
+    // Reads the one file the host opened, and reports it as the file at the path.
+    private static async Task<OfficeDocumentReadResult> ReadOpenedDocumentAsync(string path, ReaderOptions options, CancellationToken cancellationToken) {
+        options.LocalPath = path;
+        SourceInfo source = BuildSourceInfoFromPath(path, computeHash: false, cancellationToken);
+        using FileStream stream = options.OpenFile!(path);
+        OfficeDocumentReadResult result = await ReadDocumentAsync(stream, path, options, cancellationToken).ConfigureAwait(false);
+        ValidateUnchangedPathSource(source, cancellationToken);
+        ApplyExternalSourceMetadata(result, source.SourceId, source.LastWriteUtc, source.Length, options.ComputeHashes, path);
+        return result;
+    }
+
     /// <summary>
     /// Asynchronously reads a stream into the shared rich document envelope. The caller retains ownership of the stream.
     /// </summary>
@@ -146,7 +158,8 @@ internal static partial class DocumentReaderEngine {
         ValidateReadableStream(stream);
         ReaderOptions opt = NormalizeOptions(options);
         using var readScope = ReaderReadScope.Enter(opt);
-        string logicalSourceName = NormalizeLogicalSourceName(sourceName, "memory");
+        string logicalSourceName = NormalizeLogicalSourceName(sourceName, "memory", opt.LocalPath);
+        bool readInPlace = opt.LocalPath != null && opt.LocalPath == sourceName;
 
         cancellationToken.ThrowIfCancellationRequested();
         Stream readStream = await ReaderInputLimits.EnsureSeekableReadStreamAsync(
@@ -154,7 +167,7 @@ internal static partial class DocumentReaderEngine {
             ResolveStreamMaxInputBytes(logicalSourceName, opt,
                 stream.CanSeek),
             ResolveStreamInputLimitProbe(logicalSourceName, opt),
-            cancellationToken).ConfigureAwait(false);
+            cancellationToken, readInPlace).ConfigureAwait(false);
         bool ownsReadStream = !ReferenceEquals(readStream, stream);
         try {
             HandlerDetectionResolution resolution = await ResolveStreamHandlerAsync(
@@ -164,11 +177,12 @@ internal static partial class DocumentReaderEngine {
                 cancellationToken).ConfigureAwait(false);
             if (resolution.Handler?.ReadDocumentStreamAsync != null) {
                 ReaderHandlerDescriptor handler = resolution.Handler;
+                SourceInfo source = await BuildSourceInfoFromStreamAsync(readStream,
+                    logicalSourceName, ShouldComputeSourceHash(handler, opt), cancellationToken).ConfigureAwait(false);
                 OfficeDocumentReadResult result = await ValidateDocumentTaskAsync(
                     handler.ReadDocumentStreamAsync(readStream, logicalSourceName, opt, cancellationToken),
                     handler.Id).ConfigureAwait(false);
-                SourceInfo source = await BuildSourceInfoFromStreamAsync(readStream,
-                    logicalSourceName, ShouldComputeSourceHash(handler, opt), cancellationToken).ConfigureAwait(false);
+                if (readInPlace) ValidateUnchangedOpenedSource(source, readStream, cancellationToken);
                 return ReaderReadScope.Complete(ApplyDetectionDiagnostics(FinalizeHandlerDocumentResult(result, source, opt.ComputeHashes), resolution.Detection));
             }
 

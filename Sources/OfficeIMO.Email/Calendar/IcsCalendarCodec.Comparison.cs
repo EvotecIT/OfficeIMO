@@ -128,6 +128,9 @@ internal static partial class IcsCalendarCodec {
         // Every changed occurrence has the texts of its series as well, which can be long. They are read once.
         private readonly Dictionary<IcsProperty, string> _texts = new Dictionary<IcsProperty, string>();
         private readonly Dictionary<IcsProperty, HtmlDescription> _htmlDescriptions = new Dictionary<IcsProperty, HtmlDescription>();
+        // It usually repeats the people of the series too, each on an equal line.
+        private readonly Dictionary<IcsProperty, PersonFacts> _people = new Dictionary<IcsProperty, PersonFacts>(SamePerson.Instance);
+        private readonly HashSet<string> _comparedKeys = new HashSet<string>(StringComparer.Ordinal);
 
         internal CalendarComparison(EmailDocument document, CalendarSource source, EmailDocument stored, IcsDocument written) {
             _document = document;
@@ -222,8 +225,9 @@ internal static partial class IcsCalendarCodec {
             Dictionary<string, CalendarFact> source = ReadFacts(Inherit(ToProperties(component), Item.Properties), Item, isSource: true, isOccurrence: true);
             Dictionary<string, CalendarFact> written = writtenComponent == null ? writtenSeries
                 : ReadFacts(Inherit(ToProperties(writtenComponent), _written.Properties), _written, isSource: false, isOccurrence: true);
-            foreach (string key in source.Keys.Concat(series.Keys).Concat(written.Keys).Concat(writtenSeries.Keys).Distinct().ToArray()) {
-                if (SeriesProperties.Contains(key)) continue;
+            _comparedKeys.Clear();
+            foreach (string key in source.Keys.Concat(series.Keys).Concat(written.Keys).Concat(writtenSeries.Keys)) {
+                if (!_comparedKeys.Add(key) || SeriesProperties.Contains(key)) continue;
                 bool isHeld = IsSame(source, series, key) ? IsSame(written, writtenSeries, key) : IsSame(source, written, key);
                 if (isHeld) continue;
                 CalendarFact fact = source.TryGetValue(key, out CalendarFact own) || series.TryGetValue(key, out own) || written.TryGetValue(key, out own)
@@ -235,11 +239,15 @@ internal static partial class IcsCalendarCodec {
 
         /// <summary>An occurrence says what is different. Everything else is as in the series.</summary>
         private static List<IcsProperty> Inherit(List<IcsProperty> own, IReadOnlyList<IcsProperty> series) {
-            var names = new HashSet<string>(own.Select(property => property.Name), StringComparer.Ordinal);
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (IcsProperty property in own) names.Add(property.Name);
             foreach (string[] shared in SharedMeanings) {
                 if (shared.Any(names.Contains)) names.UnionWith(shared);
             }
-            return own.Concat(series.Where(property => !names.Contains(property.Name))).ToList();
+            foreach (IcsProperty property in series) {
+                if (!names.Contains(property.Name)) own.Add(property);
+            }
+            return own;
         }
 
         private static bool IsSame(Dictionary<string, CalendarFact> left, Dictionary<string, CalendarFact> right, string key) =>
@@ -247,7 +255,8 @@ internal static partial class IcsCalendarCodec {
 
         /// <summary>Reads what a component says besides its times and alarms. A value that means the same as none is left out.</summary>
         private Dictionary<string, CalendarFact> ReadFacts(IReadOnlyList<IcsProperty> properties, CalendarItem item, bool isSource, bool isOccurrence) {
-            var facts = new Dictionary<string, CalendarFact>(StringComparer.Ordinal);
+            // Most properties give one fact or two.
+            var facts = new Dictionary<string, CalendarFact>(properties.Count * 2, StringComparer.Ordinal);
             string method = isSource ? _source.Method : _writtenMethod;
             IcsCalendarZones zones = isSource ? _source.Zones : _writtenZones;
             string? organizer = GetProperty(properties, "ORGANIZER") is IcsProperty owner ? GetMailbox(owner.Value) : null;
@@ -414,73 +423,107 @@ internal static partial class IcsCalendarCodec {
                     return;
                 }
                 Add("ORGANIZER", organizer, "ORGANIZER");
-                AddPersonParameters(property, "ORGANIZER", organizer);
+                foreach (KeyValuePair<string, CalendarFact> fact in ReadPersonParameters(property, "ORGANIZER", organizer, organizer)) facts[fact.Key] = fact.Value;
             }
 
             void AddAttendee(IcsProperty property) {
-                string? mailbox = GetMailbox(property.Value);
-                string key = "ATTENDEE:" + (mailbox ?? property.Value.Trim());
-                if (facts.ContainsKey(key)) {
-                    Add("another " + key, string.Empty, "another ATTENDEE with the same address");
+                PersonFacts person = ReadAttendee(property, organizer);
+                if (facts.ContainsKey(person.Key)) {
+                    Add("another " + person.Key, string.Empty, "another ATTENDEE with the same address");
                     return;
                 }
-                Add(key, string.Empty, "ATTENDEE");
-                if (mailbox != null) AddPersonParameters(property, key, mailbox);
+                Add(person.Key, string.Empty, "ATTENDEE");
+                foreach (KeyValuePair<string, CalendarFact> fact in person.Parameters) facts[fact.Key] = fact.Value;
+            }
+        }
+
+        /// <summary>What a calendar says about one attendee.</summary>
+        private sealed class PersonFacts {
+            internal PersonFacts(string key, string? organizer, List<KeyValuePair<string, CalendarFact>> parameters) {
+                Key = key;
+                Organizer = organizer;
+                Parameters = parameters;
             }
 
-            void AddPersonParameters(IcsProperty property, string key, string mailbox) {
-                string kind = property.Name;
-                string? status = property.Parameters.TryGetValue("PARTSTAT", out string? partstat) ? partstat.Trim() : null;
-                foreach (KeyValuePair<string, string> pair in property.Parameters) {
-                    string parameter = pair.Key.ToUpperInvariant();
-                    string value = pair.Value.Trim();
-                    string upper = value.ToUpperInvariant();
-                    if (IsBookkeepingParameter(parameter, value)) continue;
-                    string factName = kind + ";" + parameter;
-                    if (parameter == "CN") {
-                        value = MsgAddressProjection.Unquote(value);
-                        // An address in place of a name is no name.
-                        if (string.Equals(value, StripMailTo(property.Value), StringComparison.OrdinalIgnoreCase)) continue;
-                        value = NormalizeText(value);
-                    } else if (parameter == "EMAIL") {
-                        if (string.Equals(value, StripMailTo(property.Value), StringComparison.OrdinalIgnoreCase)) continue;
-                    } else if (parameter == "SENT-BY" && kind == "ORGANIZER") {
-                        value = GetMailbox(value) ?? value;
-                        if (value == mailbox) continue;
-                    } else if (kind == "ATTENDEE") {
-                        switch (parameter) {
-                            // An answer says how the attendee decided. What the attendee is, the invitation said.
-                            case "CUTYPE":
-                                if (upper is "INDIVIDUAL" or "UNKNOWN" || IsResponse && upper is "ROOM" or "RESOURCE") continue;
-                                value = upper;
-                                factName += "=" + upper;
-                                break;
-                            case "ROLE":
-                                // A room is there and does not take part, whether its role says so or is left out. The organizer is the chair anyway.
-                                if (IsResponse || upper == "REQ-PARTICIPANT" || upper == "NON-PARTICIPANT" && IsPlace(property) ||
-                                    upper == "CHAIR" && mailbox == organizer) continue;
-                                value = upper;
-                                factName += "=" + upper;
-                                break;
-                            case "PARTSTAT":
-                                if (upper == "NEEDS-ACTION" && !IsResponse) continue;
-                                value = upper;
-                                factName += "=" + upper;
-                                break;
-                            case "RSVP":
-                                if (IsResponse || ParseBoolean(value) == false) continue;
-                                value = upper;
-                                break;
-                            case "X-MS-OLK-RESPTIME":
-                                if (IsResponse || !ParseParticipation(status).HasValue) continue;
-                                value = ParseUtc(value) is DateTimeOffset time ? time.UtcTicks.ToString(CultureInfo.InvariantCulture) : value;
-                                break;
-                        }
+            internal string Key { get; }
+            /// <summary>The organizer of the component, which decides what the role of the attendee says.</summary>
+            internal string? Organizer { get; }
+            internal List<KeyValuePair<string, CalendarFact>> Parameters { get; }
+        }
+
+        /// <summary>Finds properties that say the same in the same words.</summary>
+        private sealed class SamePerson : IEqualityComparer<IcsProperty> {
+            internal static readonly SamePerson Instance = new SamePerson();
+
+            public bool Equals(IcsProperty? left, IcsProperty? right) => left!.IsSame(right!);
+            public int GetHashCode(IcsProperty property) => property.GetSameHashCode();
+        }
+
+        private PersonFacts ReadAttendee(IcsProperty property, string? organizer) {
+            if (_people.TryGetValue(property, out PersonFacts? known) && known.Organizer == organizer) return known;
+            string? mailbox = GetMailbox(property.Value);
+            string key = "ATTENDEE:" + (mailbox ?? property.Value.Trim());
+            return _people[property] = new PersonFacts(key, organizer, mailbox == null ? new List<KeyValuePair<string, CalendarFact>>()
+                : ReadPersonParameters(property, key, mailbox, organizer));
+        }
+
+        private List<KeyValuePair<string, CalendarFact>> ReadPersonParameters(IcsProperty property, string key, string mailbox, string? organizer) {
+            var facts = new List<KeyValuePair<string, CalendarFact>>(property.Parameters.Count);
+            string kind = property.Name;
+            string? status = property.Parameters.TryGetValue("PARTSTAT", out string? partstat) ? partstat.Trim() : null;
+            foreach (KeyValuePair<string, string> pair in property.Parameters) {
+                string parameter = pair.Key.ToUpperInvariant();
+                string value = pair.Value.Trim();
+                string upper = value.ToUpperInvariant();
+                if (IsBookkeepingParameter(parameter, value)) continue;
+                string factName = kind + ";" + parameter;
+                if (parameter == "CN") {
+                    value = MsgAddressProjection.Unquote(value);
+                    // An address in place of a name is no name.
+                    if (string.Equals(value, StripMailTo(property.Value), StringComparison.OrdinalIgnoreCase)) continue;
+                    value = NormalizeText(value);
+                } else if (parameter == "EMAIL") {
+                    if (string.Equals(value, StripMailTo(property.Value), StringComparison.OrdinalIgnoreCase)) continue;
+                } else if (parameter == "SENT-BY" && kind == "ORGANIZER") {
+                    value = GetMailbox(value) ?? value;
+                    if (value == mailbox) continue;
+                } else if (kind == "ATTENDEE") {
+                    switch (parameter) {
+                        // An answer says how the attendee decided. What the attendee is, the invitation said.
+                        case "CUTYPE":
+                            if (upper is "INDIVIDUAL" or "UNKNOWN" || IsResponse && upper is "ROOM" or "RESOURCE") continue;
+                            value = upper;
+                            factName += "=" + upper;
+                            break;
+                        case "ROLE":
+                            // A room is there and does not take part, whether its role says so or is left out. The organizer is the chair anyway.
+                            if (IsResponse || upper == "REQ-PARTICIPANT" || upper == "NON-PARTICIPANT" && IsPlace(property) ||
+                                upper == "CHAIR" && mailbox == organizer) continue;
+                            value = upper;
+                            factName += "=" + upper;
+                            break;
+                        case "PARTSTAT":
+                            if (upper == "NEEDS-ACTION" && !IsResponse) continue;
+                            value = upper;
+                            factName += "=" + upper;
+                            break;
+                        case "RSVP":
+                            if (IsResponse || ParseBoolean(value) == false) continue;
+                            value = upper;
+                            break;
+                        case "X-MS-OLK-RESPTIME":
+                            if (IsResponse || !ParseParticipation(status).HasValue) continue;
+                            value = ParseUtc(value) is DateTimeOffset time ? time.UtcTicks.ToString(CultureInfo.InvariantCulture) : value;
+                            break;
                     }
-                    Add(key + ";" + parameter, value, factName, key);
                 }
-                if (kind == "ATTENDEE" && IsResponse && status == null) Add(key + ";PARTSTAT", "NEEDS-ACTION", "ATTENDEE;PARTSTAT=NEEDS-ACTION", key);
+                Add(key + ";" + parameter, value, factName, key);
             }
+            if (kind == "ATTENDEE" && IsResponse && status == null) Add(key + ";PARTSTAT", "NEEDS-ACTION", "ATTENDEE;PARTSTAT=NEEDS-ACTION", key);
+            return facts;
+
+            void Add(string factKey, string value, string factName, string parent) =>
+                facts.Add(new KeyValuePair<string, CalendarFact>(factKey, new CalendarFact(value, factName, parent)));
         }
 
         /// <summary>Reads a text, which is the same instance each time so that comparing it with itself takes no time.</summary>

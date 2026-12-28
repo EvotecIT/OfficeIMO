@@ -21,7 +21,6 @@ This area covers RTF, Markdown, Office Markup, AsciiDoc, LaTeX and bibliographie
 
 - **Inline math as vectors in PDF**: Draw inline Markdown equations as vector content that keeps the baseline, line wrapping, tagging, alternative text and original characters for extraction. They are high-resolution images today.
 - **Math source editing**: Add editing of the source of inline math, math blocks and math fences to the native Markdown model, and check each delimiter style with shared fixtures.
-- **More TeX symbols**: Map the minus sign and further TeX symbols to the right characters in the shared [math reader](../officeimo.core-guide.md#structured-math).
 - **Mermaid slides without another program**: Render Mermaid diagrams in Office Markup presentations with the managed ChartForgeX engine by default. The built-in route needs the external `mmdc` program today.
 
 ## More markup languages

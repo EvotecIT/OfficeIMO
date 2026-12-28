@@ -6,7 +6,7 @@ internal static partial class OfficeImageMetadataInspector {
     // Extraction is opt-in: ordinary metadata inspection need not inflate or retain profiles.
     // A null result with hasProfile=true means an unusable or over-budget profile.
     internal static byte[]? ReadIccProfile(byte[] data, OfficeImageFormat format,
-        int maximumBytes, CancellationToken token, out bool hasProfile) {
+        int maximumBytes, CancellationToken token, out bool hasProfile, int pageIndex = 0) {
         if (maximumBytes < 1 || maximumBytes > 4 * 1024 * 1024) throw new ArgumentOutOfRangeException(nameof(maximumBytes));
         token.ThrowIfCancellationRequested();
         hasProfile = false;
@@ -39,8 +39,19 @@ internal static partial class OfficeImageMetadataInspector {
                 }
                 offset += length + 12;
             }
-        } else if (format == OfficeImageFormat.Tiff && OfficeTiffCodec.IsBigTiff(data)) {
-            hasProfile = OfficeTiffCodec.TryFindBigTiffTag(data, 34675, token, out int type, out int length, out int start);
+        } else if (format == OfficeImageFormat.Webp) {
+            for (int offset = 12; offset <= data.Length - 8;) {
+                token.ThrowIfCancellationRequested();
+                int length = ReadLittleEndian(data, offset + 4);
+                if (length < 0 || length > data.Length - 8 - offset) return null;
+                if (ReadAscii(data, offset, 4) == "ICCP") {
+                    hasProfile = true;
+                    return length == 0 || length > maximumBytes ? null : Slice(data, offset + 8, length, token);
+                }
+                offset = checked(offset + 8 + length + (length & 1));
+            }
+        } else if (format == OfficeImageFormat.Tiff && (OfficeTiffCodec.IsBigTiff(data) || pageIndex > 0 && OfficeTiffCodec.IsTiff(data))) {
+            hasProfile = OfficeTiffCodec.TryFindTag(data, 34675, pageIndex, token, out int type, out int length, out int start);
             return hasProfile && (type == 1 || type == 7) && length <= maximumBytes ? Slice(data, start, length, token) : null;
         } else if (format == OfficeImageFormat.Tiff && OfficeTiffCodec.IsTiff(data) && data.Length >= 8) {
             bool little = data[0] == (byte)'I';

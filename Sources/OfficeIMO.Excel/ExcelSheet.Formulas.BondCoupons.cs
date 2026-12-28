@@ -32,7 +32,18 @@ namespace OfficeIMO.Excel {
             bool uses1900Calendar = _excelDocument.DateSystem == ExcelDateSystem.NineteenHundred;
             // The previous-date result has a zero floor in the 1900 system. A count requires a valid prior coupon.
             if (countCoupons && (prior < 0 || uses1900Calendar && prior == 0)) { result = FormulaArgumentValue.Error("#NUM!"); return true; }
-            if (function is "COUPDAYBS" or "COUPDAYS" or "COUPDAYSNC")
+            if (function == "COUPDAYS") {
+                double period = (int)basis switch {
+                    // A 1904 maturity on the last date Excel has leaves no calendar to step through.
+                    1 => TryGetDateFromSerial(maturity + offset, out _)
+                        ? GetActualCouponPeriod(settlement, maturity, 12 / (int)frequency, offset) : next - prior,
+                    3 => 365d / frequency,
+                    _ => 360d / frequency
+                };
+                result = FormulaArgumentValue.FromNumber(period);
+                return true;
+            }
+            if (function is "COUPDAYBS" or "COUPDAYSNC")
                 return TryEvaluateCouponDayCount(function, settlement, prior, next, (int)frequency, (int)basis, offset, out result);
             if (uses1900Calendar) prior = Math.Max(0, prior);
             result = FormulaArgumentValue.FromNumber(countCoupons ? count : function == "COUPNCD" ? next : prior);

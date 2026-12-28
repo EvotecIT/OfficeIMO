@@ -22,8 +22,8 @@ internal static partial class PdfWriter {
         internal int LayoutPixelWidth => Orientation >= OfficeImageOrientation.Transpose ? PixelHeight : PixelWidth;
         internal int LayoutPixelHeight => Orientation >= OfficeImageOrientation.Transpose ? PixelWidth : PixelHeight;
         public PdfImageStream? SoftMask { get; set; }
-        /// <summary>True when the samples come from a PQ or HLG picture tone-mapped to sRGB.</summary>
-        internal bool HdrToneMapped { get; set; }
+        /// <summary>What to report when the colors of the source are only approximated, or <c>null</c>.</summary>
+        internal string? ColorNote { get; set; }
         /// <summary>The records of a Windows metafile that the samples do not show, or <c>null</c>.</summary>
         internal string? OmittedContent { get; set; }
         /// <summary>Bits per channel of a converted source when they are more than eight, otherwise zero.</summary>
@@ -46,7 +46,7 @@ internal static partial class PdfWriter {
             PixelHeight = PixelHeight,
             BitsPerComponent = BitsPerComponent,
             Orientation = Orientation,
-            HdrToneMapped = HdrToneMapped,
+            ColorNote = ColorNote,
             OmittedContent = OmittedContent,
             DeepSourceBits = DeepSourceBits,
             IsStencilMask = IsStencilMask,
@@ -67,8 +67,8 @@ internal static partial class PdfWriter {
         out PdfImageStream image,
         out string? unsupportedReason) {
         if (!TryGetPngImageDataCore(data, cancellationToken, out image, out unsupportedReason)) return false;
-        return TryAttachImageIccProfile(data, OfficeImageFormat.Png, image,
-            image.DictionarySuffix.Contains("/DeviceGray") ? 1 : 3, cancellationToken, out unsupportedReason);
+        AttachImageIccProfile(data, OfficeImageFormat.Png, image, image.DictionarySuffix.Contains("/DeviceGray") ? 1 : 3, cancellationToken);
+        return true;
     }
 
     private static bool TryGetPngImageDataCore(byte[] data, CancellationToken cancellationToken,
@@ -773,8 +773,7 @@ internal static partial class PdfWriter {
             PixelHeight = info.Height,
             DictionarySuffix = " /ColorSpace " + colorSpace + " /BitsPerComponent 8 /Filter /DCTDecode"
         };
-        if (!TryAttachImageIccProfile(data, OfficeImageFormat.Jpeg, image, componentCount == 1 ? 1 : 3,
-                cancellationToken, out string? reason)) throw new NotSupportedException(reason);
+        AttachImageIccProfile(data, OfficeImageFormat.Jpeg, image, componentCount == 1 ? 1 : 3, cancellationToken);
         return image;
     }
 
@@ -817,9 +816,9 @@ internal static partial class PdfWriter {
             DictionarySuffix = " /ColorSpace " + colorSpace + " /BitsPerComponent 8 /Filter /DCTDecode"
         };
         cancellationToken.ThrowIfCancellationRequested();
-        return TryAttachImageIccProfile(data, OfficeImageFormat.Jpeg, image,
-            colorSpace == "/DeviceGray" ? 1 : colorSpace == "/DeviceCMYK" ? 4 : 3,
-            cancellationToken, out unsupportedReason);
+        AttachImageIccProfile(data, OfficeImageFormat.Jpeg, image,
+            colorSpace == "/DeviceGray" ? 1 : colorSpace == "/DeviceCMYK" ? 4 : 3, cancellationToken);
+        return true;
     }
 
     private static void CheckPngLoopCancellation(PngRowLoopKind kind, int index, CancellationToken cancellationToken) {

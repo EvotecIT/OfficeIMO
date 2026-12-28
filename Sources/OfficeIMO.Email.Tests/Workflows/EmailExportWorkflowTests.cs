@@ -56,9 +56,13 @@ public sealed class EmailExportWorkflowTests : IDisposable {
             "<div style=\"background-image:url(cid:logo)\">Inline background</div>" +
             "<picture><source srcset=\"cid:logo 2x\"><img src=\"cid:logo\" srcset=\"cid:logo 1x, cid:logo 2x\"></picture>" +
             "<img src=\"data:image/png;base64,iVBORw0KGgo=\">";
+        document.AddAttachment(new EmailAttachment { FileName = "unseen.png", ContentType = "image/png", ContentId = "unseen", IsInline = true, Content = new byte[] { 4 }, Length = 1 });
         string path = Path.Combine(_root, "message.html");
         EmailHtmlExportReport result = document.SaveAsHtml(path, new EmailHtmlExportOptions { IncludeAttachments = true });
         string html = File.ReadAllText(path);
+        // The list has what the body does not show.
+        Assert.Contains(">unseen.png</a>", html);
+        Assert.DoesNotContain(">logo.png</a>", html);
         Assert.DoesNotContain("cid:logo", html);
         Assert.DoesNotContain("<script", html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("https://example.test/tracker.png", html);
@@ -70,7 +74,7 @@ public sealed class EmailExportWorkflowTests : IDisposable {
         Assert.Contains("srcset=\"message.assets-", html);
         Assert.Contains("data:image/png;base64,iVBORw0KGgo=", html);
         Assert.DoesNotContain(result.Diagnostics, d => d.Code == "EMAIL_HTML_RESOURCE_UNRESOLVED");
-        Assert.Equal(2, result.Extraction!.Entries.Count);
+        Assert.Equal(3, result.Extraction!.Entries.Count);
         Assert.Contains(result.Extraction.Entries, e => e.OriginalName == "invoice.bin" &&
             File.ReadAllBytes(e.OutputPath!).SequenceEqual(new byte[] { 1, 2, 3 }));
         Assert.Throws<IOException>(() => document.SaveAsHtml(path, new EmailHtmlExportOptions { FileConflict = OfficeFileConflictPolicy.Fail }));

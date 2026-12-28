@@ -55,9 +55,10 @@ internal static class OneNoteFileExtraction {
     /// Approves each attachment file read from a onefiles folder before it is opened; refused files are reported as skipped.
     /// </param>
     /// <param name="cancellationToken">Stops the extraction.</param>
+    /// <param name="open">Opens the section, notebook or package and its sibling sections; null opens them from their paths.</param>
     /// <exception cref="OneNoteExtractionOutputException">The output folder could not be created or written.</exception>
     internal static OneNoteFileExtractionResultDto Extract(string input, string outputDirectory, OneNoteFileExtractionOptions options,
-        Func<string, bool>? attachmentPathFilter, CancellationToken cancellationToken) {
+        Func<string, bool>? attachmentPathFilter, CancellationToken cancellationToken, Func<string, FileStream>? open = null) {
         if (File.Exists(outputDirectory)) {
             throw new OneNoteExtractionOutputException("The output must be a folder, not an existing file: " + outputDirectory);
         }
@@ -68,6 +69,7 @@ internal static class OneNoteFileExtraction {
         // Attachments up to the extraction limit must load; attachment files are read on demand, so no total cap applies.
         var loadOptions = new OneNoteLoadOptions {
             ExternalFilePathFilter = attachmentPathFilter,
+            OpenFile = open,
             MaxAssetBytes = Math.Max(OneNoteLoadOptions.DefaultMaxAssetBytes, options.MaxFileBytes),
             MaxTotalAssetBytes = long.MaxValue
         };

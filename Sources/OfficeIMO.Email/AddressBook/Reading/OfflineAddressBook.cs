@@ -48,11 +48,15 @@ public sealed partial class OfflineAddressBook : IDisposable {
     /// <summary>Opens one Full Details file or discovers every Full Details component below a directory.</summary>
     public static OfflineAddressBook Open(string path,
         OfflineAddressBookReaderOptions? options = null,
-        CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OfflineAddressBook, () => {
+        CancellationToken cancellationToken = default) => Open(path, options, open: null, cancellationToken);
+
+    /// <summary>Opens an address book. A host that limits which folders may be read supplies <paramref name="open"/>, which opens its files.</summary>
+    internal static OfflineAddressBook Open(string path, OfflineAddressBookReaderOptions? options, Func<string, FileStream>? open,
+        CancellationToken cancellationToken) => OfficeInvalidFile.Read(OfficeLimitOwners.OfflineAddressBook, () => {
         ArgumentNullException.ThrowIfNull(path);
         OfflineAddressBookReaderOptions effective = (options ?? OfflineAddressBookReaderOptions.Defaults).Validated();
         bool isSingleFile = File.Exists(Path.GetFullPath(path));
-        OabDiscoveryResult discovery = OabFileDiscovery.Discover(path, effective, cancellationToken);
+        OabDiscoveryResult discovery = OabFileDiscovery.Discover(path, effective, cancellationToken, open);
         if (discovery.FullDetailsSources.Count == 0) {
             string detail = discovery.Files.Count == 0
                 ? "No .oab components were discovered."

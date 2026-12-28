@@ -299,22 +299,20 @@ public sealed class PstMergeTests {
         string source = Path.Combine(root, "mailbox");
         string sourceMessage = Path.Combine(source, "source.eml");
         string destination = Path.Combine(root, "merged.pst");
-        const string parameter = "x-archive-label";
         byte[] expectedPayload = { 0, 1, 2, 3, 255 };
         try {
             Directory.CreateDirectory(source);
             File.WriteAllText(sourceMessage,
                 "From: source@example.test\r\nSubject: Imported message\r\nMIME-Version: 1.0\r\n" +
+                "Content-Type: multipart/signed; boundary=signed; protocol=\"application/pkcs7-signature\"\r\n\r\n--signed\r\n" +
                 "Content-Type: multipart/mixed; boundary=archive\r\n\r\n" +
                 "--archive\r\nContent-Type: text/plain\r\n\r\nBody text\r\n" +
                 "--archive\r\nContent-Type: application/octet-stream; x-archive-label=retained-in-mime\r\n" +
                 "Content-Disposition: attachment; filename=payload.bin\r\nContent-Transfer-Encoding: base64\r\n\r\n" +
-                "AAECA/8=\r\n--archive--\r\n", Encoding.ASCII);
+                "AAECA/8=\r\n--archive--\r\n--signed\r\nContent-Type: application/pkcs7-signature; name=smime.p7s\r\n" +
+                "Content-Disposition: attachment; filename=smime.p7s\r\nContent-Transfer-Encoding: base64\r\n\r\nAAEC\r\n--signed--\r\n",
+                Encoding.ASCII);
 
-            using (EmailStore input = EmailStore.Open(source)) {
-                EmailDocument original = input.ReadItem(Assert.Single(input.EnumerateItems())).Document;
-                Assert.Equal("retained-in-mime", Assert.Single(original.Attachments).ContentTypeParameters[parameter]);
-            }
             CreateSource(destination, "Original destination", CreateDocument("preexisting"));
             byte[] originalDestination = File.ReadAllBytes(destination);
 
@@ -333,10 +331,11 @@ public sealed class PstMergeTests {
             using EmailStore published = EmailStore.Open(destination);
             EmailDocument imported = published.ReadItem(Assert.Single(published.EnumerateItems())).Document;
             Assert.Equal("Imported message", imported.Subject);
-            EmailAttachment attachment = Assert.Single(imported.Attachments);
-            Assert.Equal("payload.bin", attachment.FileName);
+            // Outlook has no place for the signed MIME structure, but keeps everything in it.
+            Assert.Equal(EmailProtectionKind.None, imported.Protection.Kind);
+            EmailAttachment attachment = Assert.Single(imported.Attachments, item => item.FileName == "payload.bin");
             Assert.Equal(expectedPayload, attachment.Content);
-            Assert.False(attachment.ContentTypeParameters.ContainsKey(parameter));
+            Assert.Equal("retained-in-mime", attachment.ContentTypeParameters["x-archive-label"]);
         } finally {
             DeleteDirectory(root);
         }

@@ -414,11 +414,14 @@ internal static partial class VCardCodec {
 
     private static List<VCardProperty> Parse(string text, IList<EmailDiagnostic> diagnostics, string location, ContentLineLoadOptions? limits) {
         var result = new List<VCardProperty>();
-        foreach (ContentLineComponent root in VCardDocument.Parse(text, limits).Cards) {
+        var found = new List<EmailDiagnostic>();
+        VCardDocument source = VCardDocument.Parse(text, limits, found);
+        ContentLineDocumentIO.AddAt(location, found, diagnostics);
+        foreach (ContentLineComponent root in source.Cards) {
             result.Add(new VCardProperty("BEGIN", root.Name, null));
             bool isLegacy = root.GetFirstProperty("VERSION")?.Value.Trim() == "2.1";
-            foreach (ContentLineProperty source in root.Properties) {
-                VCardProperty property = ProjectProperty(source, diagnostics, location);
+            foreach (ContentLineProperty line in root.Properties) {
+                VCardProperty property = ProjectProperty(line, diagnostics, location);
                 if (isLegacy) property.Value = EscapeLegacyBackslashes(property.Value);
                 result.Add(property);
             }

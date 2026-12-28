@@ -105,6 +105,14 @@ internal static class EmailCompoundReadPolicy {
         return left > long.MaxValue / right ? long.MaxValue : left * right;
     }
 
+    /// <summary>Whether a stream is the data of an attachment by value.</summary>
+    internal static bool IsAttachmentContent(string path) {
+        const string content = "/__substg1.0_37010102";
+        if (path.Length == content.Length || !path.EndsWith(content, StringComparison.OrdinalIgnoreCase)) return false;
+        int storage = path.LastIndexOf('/', path.Length - content.Length - 1) + 1;
+        return path.IndexOf("__attach_version1.0_#", storage, StringComparison.OrdinalIgnoreCase) == storage;
+    }
+
     private static string? GetAttachmentPayloadPath(string path) {
         const string attachmentPrefix = "__attach_version1.0_#";
         const string binaryPayload = "__substg1.0_37010102";

@@ -299,7 +299,7 @@ public static partial class WordRtfConverterExtensions {
         int omittedImageCount = 0;
         int normalizedImageCount = 0;
         int flattenedAnimationCount = 0;
-        int toneMappedImageCount = 0;
+        var colorNotes = new List<string>();
         foreach ((WordImage? Image, bool OmittedByConverter) candidate in EnumerateWordImageCandidates(document, storyRoots)) {
             if (candidate.OmittedByConverter || candidate.Image == null) {
                 omittedImageCount++;
@@ -310,7 +310,7 @@ public static partial class WordRtfConverterExtensions {
                 image,
                 out OfficeImageFormat sourceFormat,
                 out bool animationDiscarded,
-                out bool hdrToneMapped);
+                out string? colorNote);
             if (converted == null) {
                 omittedImageCount++;
             } else if (converted.Format == OfficeImageFormat.Png &&
@@ -318,7 +318,7 @@ public static partial class WordRtfConverterExtensions {
                 normalizedImageCount++;
             }
             if (animationDiscarded) flattenedAnimationCount++;
-            if (hdrToneMapped) toneMappedImageCount++;
+            if (colorNote != null) colorNotes.Add(colorNote);
         }
 
         if (normalizedImageCount > 0) {
@@ -339,14 +339,14 @@ public static partial class WordRtfConverterExtensions {
                 feature: "image",
                 count: flattenedAnimationCount);
         }
-        if (toneMappedImageCount > 0) {
+        foreach (IGrouping<string, string> notes in colorNotes.GroupBy(note => note)) {
             report.Add(
                 OfficeDiagnosticSeverity.Warning,
                 global::OfficeIMO.OfficeDiagnosticCodes.ContentApproximated,
-                "HDR Word images were tone-mapped to sRGB; highlights and colors outside the sRGB range are approximated.",
+                notes.Key,
                 RtfConversionAction.Flattened,
                 feature: "image",
-                count: toneMappedImageCount);
+                count: notes.Count());
         }
         if (omittedImageCount > 0) {
             report.Add(

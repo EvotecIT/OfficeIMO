@@ -43,7 +43,7 @@ internal sealed partial class OfficeImoAgentService {
         IReadOnlyCollection<string>? pdfPasswordEnvironmentVariables = null,
         IReadOnlyCollection<string>? pdfTimestampServers = null) {
         _pathPolicy = pathPolicy ?? AgentPathPolicy.FromEnvironment();
-        _registry = registry ?? new AgentSourceRegistry();
+        _registry = registry ?? new AgentSourceRegistry(_pathPolicy);
         _pdfOcrCatalog = pdfOcrCatalog ?? new OfficeIMO.Ocr.OcrEngineCatalog();
         _pdfOcrProviderOptions = new Dictionary<string, string>(pdfOcrProviderOptions ?? new Dictionary<string, string>(), StringComparer.Ordinal);
         _pdfPasswordEnvironmentVariables = new(pdfPasswordEnvironmentVariables ?? [],
@@ -425,7 +425,7 @@ internal sealed partial class OfficeImoAgentService {
             .Build();
     }
 
-    private static async Task<OfficeDocumentReadResult> ReadDocumentAsync(
+    private async Task<OfficeDocumentReadResult> ReadDocumentAsync(
         string path,
         CancellationToken cancellationToken,
         bool computeHashes = false,
@@ -436,6 +436,7 @@ internal sealed partial class OfficeImoAgentService {
         options.MaxInputBytes = maxInputBytes;
         options.MaxChars = DefaultFetchOutputCharacters;
         options.ComputeHashes = computeHashes;
+        options.OpenFile = _pathPolicy.OpenSharedFile;
         return await reader.ReadDocumentAsync(path, options, cancellationToken).ConfigureAwait(false);
     }
 

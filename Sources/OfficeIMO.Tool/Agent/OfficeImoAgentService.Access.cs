@@ -62,7 +62,7 @@ internal sealed partial class OfficeImoAgentService {
             if (File.Exists(destination) || Directory.Exists(destination))
                 throw new AgentUsageException("Choose a new Access output path.");
             var guard = new AgentConversionPublicationGuard(_pathPolicy, source);
-            using var document = await AccessDocument.LoadAsync(source, options, token).ConfigureAwait(false);
+            using var document = await AccessDocument.LoadAsync(source, options, _pathPolicy.OpenFile, token).ConfigureAwait(false);
             var (report, write) = prepare(document, destination);
             if (write == null) return report;
             async Task CheckOutputAsync() {

@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Archives",
+    "OfficeIMO.Core"
+  ],
+  "description": "Reading bzip2, gzip and other Deflate data takes less time, also inside TAR and ZIP. Zstandard reads faster too, most of all on .NET Framework, and xz and 7z data with little repetition decodes faster. Brotli at every level and Zstandard at `Best` and `Smallest` write smaller files for most content, so their compressed bytes differ from earlier versions."
+}

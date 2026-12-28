@@ -55,7 +55,7 @@ internal static partial class PdfWriter {
 
     private static bool HasNoOwnStructureAttributes(PageStructElement element) =>
         element.AnnotationObjectId == null && element.AdditionalAnnotationObjectIds == null
-        && element.AlternativeText.Length == 0 && element.AssociatedFiles.Count == 0
+        && element.AlternativeText.Length == 0 && element.ActualText == null && element.AssociatedFiles.Count == 0
         && element.ListNumbering == null && !element.IsLinkLeadingWhitespace && !element.SpansPages;
 
     private static bool IsTextStructureOwner(string structureType) => structureType is "P" or "H" or "H1" or "H2" or "H3"

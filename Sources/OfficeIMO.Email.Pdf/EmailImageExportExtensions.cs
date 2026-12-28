@@ -182,7 +182,7 @@ public static partial class EmailImageExportExtensions {
     // Lists file attachments; hidden parts, contact photos and inline body resources are not separate attachments.
     private static void AppendAttachments(StringBuilder builder, EmailDocument source, CultureInfo culture) {
         EmailAttachment[] attachments = source.Attachments.Where(attachment => !attachment.IsHidden && !attachment.IsContactPhoto
-            && !((attachment.IsInline || attachment.IsMimeRelated) && (!string.IsNullOrEmpty(attachment.ContentId)
+            && !(attachment.IsInline && (!string.IsNullOrEmpty(attachment.ContentId)
                 || !string.IsNullOrEmpty(attachment.ContentLocation)))).ToArray();
         if (attachments.Length == 0) return;
         builder.Append("<section class=\"officeimo-email-attachments\"><h2>Attachments (")
@@ -251,7 +251,7 @@ public static partial class EmailImageExportExtensions {
 
     private static string FormatDate(DateTimeOffset date, CultureInfo? culture) {
         if (Internal.OfficeDateText.CultureFor(date.DateTime, culture) is not { } supported)
-            return date.ToString("u", CultureInfo.InvariantCulture);
+            return date.ToString("dddd, d MMMM yyyy HH:mm zzz", CultureInfo.InvariantCulture);
         return date.ToString(supported.DateTimeFormat.ShortDatePattern + " " + supported.DateTimeFormat.ShortTimePattern + " zzz", supported);
     }
 

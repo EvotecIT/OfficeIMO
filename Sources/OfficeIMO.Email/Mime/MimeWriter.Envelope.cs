@@ -33,6 +33,9 @@ internal static partial class MimeWriter {
                    !MimeDateParser.TryParse(unreadable.Value, out _, out _)) {
             // The model has no date because this header could not be read. A readable one was cleared by the caller.
             WriteRetainedHeader(output, unreadable);
+        } else if (document.ComposedAt.HasValue) {
+            // RFC 5322 section 3.6 requires a date. A message that was read without one stays without it.
+            WriteLine(output, string.Concat("Date: ", FormatDate(document.ComposedAt.Value)));
         }
         if (!string.IsNullOrWhiteSpace(document.MessageId)) {
             WriteLine(output, string.Concat("Message-ID: <", SanitizeMessageId(document.MessageId!), ">"));

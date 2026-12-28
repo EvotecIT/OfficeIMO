@@ -132,7 +132,9 @@ internal static partial class PdfMerger {
         PdfDocumentProperties primary = sources[primarySourceIndex].Metadata;
         switch (mode) {
             case PdfMergeStructureMode.KeepPrimary:
-                decisions.Add(new PdfMergeDecision("Metadata", mode, "Kept primary metadata."));
+                decisions.Add(new PdfMergeDecision("Metadata", mode, string.IsNullOrEmpty(primary.Title) && sources.Any(static source => !string.IsNullOrEmpty(source.Metadata.Title))
+                    ? "Kept primary metadata, with the title of the first document that has one."
+                    : "Kept primary metadata."));
                 return merged;
             case PdfMergeStructureMode.Drop:
                 decisions.Add(new PdfMergeDecision("Metadata", mode, "Removed document information and synchronized XMP metadata."));

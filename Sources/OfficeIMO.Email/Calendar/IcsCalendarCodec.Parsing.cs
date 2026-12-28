@@ -9,7 +9,7 @@ internal static partial class IcsCalendarCodec {
             var property = new IcsProperty(name.ToUpperInvariant(), source.Value);
             foreach (ContentLineParameter parameter in source.Parameters) {
                 if (parameter.Values.Count > 0)
-                    property.Parameters[parameter.Name] = string.Join(",", parameter.Values);
+                    property.SetParameter(parameter.Name, parameter.Values.Count == 1 ? parameter.Values[0] ?? string.Empty : string.Join(",", parameter.Values));
             }
             result.Add(property);
         }

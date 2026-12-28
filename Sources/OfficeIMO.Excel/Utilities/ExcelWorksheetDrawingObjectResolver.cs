@@ -11,7 +11,11 @@ namespace OfficeIMO.Excel.Utilities {
         private const int A = OfficeXmlNamespaces.DrawingML;
         private const int Xdr = OfficeXmlNamespaces.SpreadsheetDrawing;
 
-        internal static IReadOnlyList<ExcelWorksheetDrawingObjectInfo> FindDrawingObjects(ExcelSheet sheet) {
+        /// <summary>Lists the shapes, connectors, grouped drawings and unsupported frames of a sheet in drawing order.</summary>
+        /// <param name="sheet">The worksheet.</param>
+        /// <param name="leavesOutHidden">Whether the output leaves out hidden rows and columns.</param>
+        /// <param name="drawsSmartArt">Whether SmartArt with a current stored drawing is listed as a drawable diagram.</param>
+        internal static IReadOnlyList<ExcelWorksheetDrawingObjectInfo> FindDrawingObjects(ExcelSheet sheet, bool leavesOutHidden = false, bool drawsSmartArt = false) {
             ArgumentNullException.ThrowIfNull(sheet);
             ExcelPartRef worksheetPart = ExcelPartRef.Worksheet(sheet);
 
@@ -24,18 +28,23 @@ namespace OfficeIMO.Excel.Utilities {
             ExcelPartRef workbookPart = worksheetPart.ParentParts().FirstOrDefault(parent => parent.Kind == ExcelPartKind.Workbook);
             ExcelWorksheetGeometryIndex geometry = CreateGeometry(sheet);
             var objects = new List<ExcelWorksheetDrawingObjectInfo>();
+            bool defaultRowsHidden = leavesOutHidden && sheet.DefaultRowsHidden;
+            // Groups are laid out over the rows that the output shows.
+            geometry.HidesUndefinedRows = defaultRowsHidden;
             int order = 0;
             // Excel keeps newer drawings and equations in mc:AlternateContent, with a version every reader draws.
             foreach (OfficeXmlNode anchor in ExcelDrawingMarkup.Children(worksheetDrawing)) {
-                AnchorPosition position = GetAnchorPosition(anchor, geometry);
                 foreach (OfficeXmlNode element in ExcelDrawingMarkup.Children(anchor)) {
                     if (IsHiddenDrawing(element)) continue;
+                    AnchorPosition position = GetAnchorPosition(anchor, ExcelDrawingAnchorGeometry.TransformOf(element), drawingPart, geometry,
+                        leavesOutHidden, defaultRowsHidden, out ExcelVisibleDrawingAnchor? cells);
+                    int firstOfAnchor = objects.Count;
                     if (element.Is(Xdr, "sp") || element.Is(Xdr, "cxnSp")) {
                         // Office anchors a drawing turned a quarter around its turned outline; draw its own frame.
                         OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(element);
                         AnchorPosition framePosition = position;
                         if (ExcelDrawingAnchorGeometry.IsQuarterTurned(transform)) {
-                            var box = ExcelDrawingAnchorGeometry.GetAbsoluteBoundsEmu(anchor, transform, drawingPart, geometry);
+                            var box = GetOutline(anchor, transform, drawingPart, geometry, cells);
                             framePosition = AbsolutePosition(ExcelDrawingAnchorGeometry.SwapForQuarterTurn(box, transform),
                                 geometry, position.Absolute.HasValue);
                         }
@@ -50,10 +59,14 @@ namespace OfficeIMO.Excel.Utilities {
                         objects.Add(info);
                     } else if (element.Is(Xdr, "grpSp")) {
                         OfficeXmlNode transform = ExcelDrawingAnchorGeometry.TransformOf(element);
-                        var box = ExcelDrawingAnchorGeometry.GetAbsoluteBoundsEmu(anchor, transform, drawingPart, geometry);
+                        var box = GetOutline(anchor, transform, drawingPart, geometry, cells);
                         AddGroupMembers(objects, element, ExcelDrawingAnchorGeometry.SwapForQuarterTurn(box, transform), position, order, workbookPart, drawingPart, geometry, OfficeTransform.Identity);
                     } else if (IsUnsupportedDrawingElement(element)) {
-                        objects.Add(CreateUnsupportedInfo(element, position, order, null));
+                        objects.Add(drawsSmartArt ? CreateSmartArtInfo(element, position, order, workbookPart, drawingPart, geometry)
+                            : CreateUnsupportedInfo(element, position, order, null));
+                    }
+                    if (cells is { IsHidden: true } hidden) {
+                        for (int index = firstOfAnchor; index < objects.Count; index++) objects[index].HiddenAt = (hidden.Row, hidden.Column);
                     }
                 }
                 order++;
@@ -62,6 +75,14 @@ namespace OfficeIMO.Excel.Utilities {
             return objects;
         }
 
+        // The anchor box of a drawing on the sheet, over the visible cells when the anchor starts or ends in hidden ones.
+        private static (long X, long Y, long Width, long Height) GetOutline(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingPart,
+            ExcelWorksheetGeometryIndex geometry, ExcelVisibleDrawingAnchor? cells) =>
+            cells is { IsAdjusted: true, IsHidden: false } visible
+                ? (ExcelDrawingAnchorGeometry.ColumnStartEmu(geometry, visible.Column - 1) + visible.OffsetX.ToEmus(),
+                    ExcelDrawingAnchorGeometry.RowStartEmu(geometry, visible.Row - 1) + visible.OffsetY.ToEmus(), visible.Width.ToEmus(), visible.Height.ToEmus())
+                : ExcelDrawingAnchorGeometry.GetAbsoluteBoundsEmu(anchor, transform, drawingPart, geometry);
+
         /// <summary>
         /// Lists the drawings of a group at the places the group shows them: each child frame is mapped from the group's
         /// child space (<c>a:chOff</c>, <c>a:chExt</c>) onto the group's box on the sheet.
@@ -69,7 +90,7 @@ namespace OfficeIMO.Excel.Utilities {
         private static void AddGroupMembers(List<ExcelWorksheetDrawingObjectInfo> objects, OfficeXmlNode group,
             (long X, long Y, long Width, long Height) box, AnchorPosition position, int order,
             ExcelPartRef workbookPart, ExcelPartRef drawingPart, ExcelWorksheetGeometryIndex geometry,
-            OfficeTransform parent, bool parentH = false, bool parentV = false) {
+            OfficeTransform parent, bool parentH = false, bool parentV = false, bool smartArt = false) {
             OfficeXmlNode frame = ExcelDrawingAnchorGeometry.TransformOf(group);
             TryGetRotationDegrees(frame, out double rotation);
             bool localH = ReadBooleanAttribute(frame, "flipH"), localV = ReadBooleanAttribute(frame, "flipV");
@@ -104,7 +125,7 @@ namespace OfficeIMO.Excel.Utilities {
                 long width = extents.Int64Attribute("cx") ?? 0L, height = extents.Int64Attribute("cy") ?? 0L;
                 if (child.Is(Xdr, "grpSp")) {
                     AddGroupMembers(objects, child, (x, y, width, height), position, order, workbookPart, drawingPart,
-                        geometry, map, flipH, flipV);
+                        geometry, map, flipH, flipV, smartArt);
                     continue;
                 }
                 OfficePoint center = map.TransformPoint(new OfficePoint(x + width / 2D, y + height / 2D));
@@ -134,7 +155,10 @@ namespace OfficeIMO.Excel.Utilities {
                 // Reflections are carried separately by the renderer. Undo the
                 // horizontal one before measuring the angle of the first axis.
                 double angle = Math.Atan2(flipH ? -axes.M12 : axes.M12, flipH ? -axes.M11 : axes.M11) * 180D / Math.PI;
-                objects.Add(CreateShapeInfo(child, childPosition, order, workbookPart, drawingPart, angle, flipH, flipV));
+                ExcelWorksheetDrawingObjectInfo info = CreateShapeInfo(child, childPosition, order, workbookPart, drawingPart, angle, flipH, flipV, smartArt);
+                info.GroupFrame = ((center.X - width * sx / 2D) / EmusPerPixel, (center.Y - height * sy / 2D) / EmusPerPixel,
+                    width * sx / EmusPerPixel, height * sy / EmusPerPixel);
+                objects.Add(info);
             }
         }
 
@@ -161,7 +185,7 @@ namespace OfficeIMO.Excel.Utilities {
         }
 
         private static ExcelWorksheetDrawingObjectInfo CreateShapeInfo(OfficeXmlNode shape, AnchorPosition position, int order, ExcelPartRef workbookPart, ExcelPartRef drawingPart,
-            double? composedRotation = null, bool parentH = false, bool parentV = false) {
+            double? composedRotation = null, bool parentH = false, bool parentV = false, bool smartArt = false) {
             string name = GetDrawingName(shape, "shape");
             OfficeXmlNode shapeProperties = shape.Child(Xdr, "spPr");
             OfficeXmlNode textBody = shape.Child(Xdr, "txBody");
@@ -174,7 +198,7 @@ namespace OfficeIMO.Excel.Utilities {
             string shapePresetName = "rect";
             OfficeShapeKind shapeKind = OfficeShapeKind.Rectangle;
             string? unsupportedReason;
-            if ((!picture || shapeProperties.Child(A, "prstGeom").Exists) &&
+            if (!smartArt && (!picture || shapeProperties.Child(A, "prstGeom").Exists) &&
                 !TryGetShapePreset(shapeProperties, out shapePresetName, out shapeKind, out unsupportedReason)) {
                 return CreateUnsupportedInfo(shape, position, order, unsupportedReason);
             }
@@ -307,6 +331,39 @@ namespace OfficeIMO.Excel.Utilities {
                 shape.StrokeColorArgb = stroke;
                 shape.StrokeWidth = width;
             }
+        }
+
+        // A diagram is one drawing at its own anchor, so pages and print areas keep its shapes together.
+        private static ExcelWorksheetDrawingObjectInfo CreateSmartArtInfo(OfficeXmlNode frame, AnchorPosition position, int order,
+            ExcelPartRef workbookPart, ExcelPartRef drawingPart, ExcelWorksheetGeometryIndex geometry) {
+            ExcelWorksheetDrawingObjectInfo info = CreateUnsupportedInfo(frame, position, order, null);
+            long width = OfficeLength.Pixels(position.WidthPixels).ToEmus(), height = OfficeLength.Pixels(position.HeightPixels).ToEmus();
+            // The anchor of a diagram turned a quarter surrounds its turned outline.
+            var box = ExcelDrawingAnchorGeometry.SwapForQuarterTurn((0L, 0L, width, height), frame.Child(Xdr, "xfrm"));
+            if (!ExcelSmartArtDiagram.TryReadShapes(frame, workbookPart, drawingPart, box.Width, box.Height, out OfficeXmlNode group, out ExcelPartRef storedDrawing)) return info;
+            var members = new List<ExcelWorksheetDrawingObjectInfo>();
+            AddGroupMembers(members, group, box, AbsolutePosition(box, geometry, absolute: true), order, workbookPart, storedDrawing, geometry,
+                OfficeTransform.Identity, smartArt: true);
+            var shapes = new List<ExcelSmartArtDiagram.Shape>(members.Count);
+            var omissions = new List<string>();
+            foreach (ExcelWorksheetDrawingObjectInfo member in members) {
+                string? reason = member.UnsupportedReason;
+                if (reason == null && member.GroupFrame is { } place) {
+                    IReadOnlyList<ExcelSmartArtParagraph> paragraphs = ExcelSmartArtParagraph.Read(member.Source, workbookPart);
+                    if (ExcelSmartArtDiagram.CreateGeometry(member.Source.Child(Xdr, "spPr"), place.Width, place.Height, 96D / 72D) == null) {
+                        reason = "shape geometry is not supported";
+                    } else if (!ExcelSmartArtParagraph.CanDraw(paragraphs)) {
+                        reason = "its text exceeds the limits of drawn text";
+                    } else {
+                        shapes.Add(new ExcelSmartArtDiagram.Shape(member, place.X, place.Y, place.Width, place.Height, paragraphs));
+                        if (paragraphs.Any(static paragraph => paragraph.LosesLabel)) omissions.Add(member.Name + ": automatic numbers and picture bullets are not supported");
+                        continue;
+                    }
+                }
+                omissions.Add(member.Name + ": " + (reason ?? "it is not supported"));
+            }
+            if (shapes.Count > 0) info.ShowSmartArt(new ExcelSmartArtDiagram(position.WidthPixels, position.HeightPixels, shapes, omissions));
+            return info;
         }
 
         private static ExcelWorksheetDrawingObjectInfo CreateUnsupportedInfo(OfficeXmlNode element, AnchorPosition position, int order, string? unsupportedReason) {
@@ -443,7 +500,9 @@ namespace OfficeIMO.Excel.Utilities {
             return new DrawingTextStyle(run.Color?.ToArgbHex(), run.FontFamily, run.FontSize?.ToPoints(), fontStyle);
         }
 
-        private static AnchorPosition GetAnchorPosition(OfficeXmlNode anchor, ExcelWorksheetGeometryIndex geometry) {
+        private static AnchorPosition GetAnchorPosition(OfficeXmlNode anchor, OfficeXmlNode transform, ExcelPartRef drawingPart,
+            ExcelWorksheetGeometryIndex geometry, bool leavesOutHidden, bool defaultRowsHidden, out ExcelVisibleDrawingAnchor? cells) {
+            cells = null;
             if (anchor.Is(Xdr, "absoluteAnchor")) {
                 OfficeXmlNode absolutePosition = anchor.Child(Xdr, "pos");
                 OfficeXmlNode absoluteExtent = anchor.Child(Xdr, "ext");
@@ -470,6 +529,17 @@ namespace OfficeIMO.Excel.Utilities {
             if (twoCell && toColumn.HasValue && toRow.HasValue) {
                 width = ResolveTwoCellWidthPixels(geometry, column, offsetX, toColumn.Value, toOffsetX);
                 height = ResolveTwoCellHeightPixels(geometry, row, offsetY, toRow.Value, toOffsetY);
+            }
+
+            if (row > 0 && column > 0 && (leavesOutHidden || twoCell)) {
+                ExcelVisibleDrawingAnchor covered = ExcelVisibleDrawingAnchor.Read(anchor, transform, drawingPart, OfficeLength.Pixels(width),
+                    OfficeLength.Pixels(height), leavesOutHidden ? geometry : null, defaultRowsHidden);
+                cells = covered;
+                if (covered.IsAdjusted && !covered.IsHidden || toRow.HasValue && covered.ToRow == null) {
+                    return new AnchorPosition(covered.Row, covered.Column, ExcelImageExportLimits.OffsetPixels(covered.OffsetX), ExcelImageExportLimits.OffsetPixels(covered.OffsetY),
+                        ExcelImageExportLimits.ExtentPixels(covered.Width), ExcelImageExportLimits.ExtentPixels(covered.Height), covered.ToColumn, covered.ToRow,
+                        ExcelImageExportLimits.OffsetPixels(covered.ToOffsetX), ExcelImageExportLimits.OffsetPixels(covered.ToOffsetY));
+                }
             }
 
             return new AnchorPosition(row, column, offsetX, offsetY, width, height, toColumn, toRow, toOffsetX, toOffsetY);
@@ -1008,6 +1078,9 @@ namespace OfficeIMO.Excel.Utilities {
 
         internal (int X, int Y)? Absolute { get; set; }
 
+        /// <summary>The cell the drawing starts in when it lies in hidden rows or columns alone, which no output shows it in.</summary>
+        internal (int Row, int Column)? HiddenAt { get; set; }
+
         /// <summary>The cell anchor of a drawing turned a quarter, which surrounds its turned outline rather than its frame.</summary>
         internal (int Row, int Column, int OffsetX, int OffsetY, int Width, int Height, int? ToColumn, int? ToRow, int ToOffsetX, int ToOffsetY)? CellOutline { get; set; }
 
@@ -1033,6 +1106,23 @@ namespace OfficeIMO.Excel.Utilities {
 
         internal int ToOffsetYPixels { get; }
 
+        /// <summary>The frame of a grouped drawing on the sheet before it is turned, in pixels and not rounded.</summary>
+        internal (double X, double Y, double Width, double Height)? GroupFrame { get; set; }
+
+        /// <summary>The shapes of a SmartArt diagram, which this drawing is the frame of.</summary>
+        internal ExcelSmartArtDiagram? SmartArt { get; private set; }
+
+        /// <summary>Makes an unsupported frame drawable as the shapes of its diagram.</summary>
+        internal void ShowSmartArt(ExcelSmartArtDiagram diagram) {
+            SmartArt = diagram;
+            ShapeKind = OfficeShapeKind.Rectangle;
+            Text = diagram.Text;
+        }
+
+        /// <summary>The fonts the text of the drawing names.</summary>
+        internal IEnumerable<string?> FontFamilies => SmartArt == null ? new[] { TextFontFamily }
+            : SmartArt.Shapes.SelectMany(static shape => shape.Paragraphs).SelectMany(static paragraph => paragraph.FontFamilies).Distinct();
+
         internal string ShapePresetName { get; }
 
         internal OfficeShapeKind? ShapeKind { get; set; }
@@ -1055,7 +1145,7 @@ namespace OfficeIMO.Excel.Utilities {
 
         internal OfficeStrokeLineJoin? StrokeLineJoin { get; }
 
-        internal string Text { get; }
+        internal string Text { get; private set; }
 
         internal OfficeAlignment TextAlignment { get; }
 
@@ -1103,6 +1193,23 @@ namespace OfficeIMO.Excel.Utilities {
         internal bool TryLoadPicture(ExcelSourceImageBudget budget, CancellationToken token, out string? reason,
             PicturePreparation? prepare = null) {
             reason = null;
+            if (SmartArt is { } diagram) {
+                // A picture that cannot be read leaves out its own shape and not the whole diagram.
+                var shapes = new List<ExcelSmartArtDiagram.Shape>(diagram.Shapes.Count);
+                var omissions = new List<string>(diagram.Omissions);
+                foreach (ExcelSmartArtDiagram.Shape shape in diagram.Shapes) {
+                    if (shape.Info.TryLoadPicture(budget, token, out string? failure, prepare)) {
+                        shapes.Add(shape);
+                        continue;
+                    }
+                    reason = failure ?? "its picture could not be read within the remaining source-image budget";
+                    omissions.Add(shape.Info.Name + ": " + reason);
+                }
+                if (shapes.Count == 0) return false;
+                if (shapes.Count < diagram.Shapes.Count) ShowSmartArt(new ExcelSmartArtDiagram(diagram.Width, diagram.Height, shapes, omissions));
+                reason = null;
+                return true;
+            }
             if (PictureSource is not { } source || Paint != null) return true;
             token.ThrowIfCancellationRequested();
             using Stream stream = source.Image.OpenRead();

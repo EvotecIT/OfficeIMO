@@ -188,8 +188,24 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal virtual IEnumerable<ExcelFormulaCellRecord> TypedFormulaCandidates() => FormulaCells();
 
+        /// <summary>The cell at the position when it holds a formula.</summary>
+        internal virtual ExcelFormulaCellRecord? FindFormula(int row, int column) =>
+            Find(row, column) is { HasFormula: true } cell ? cell : null;
+
         /// <summary>Every stored cell, in document order.</summary>
         internal abstract IEnumerable<ExcelFormulaCellRecord> Cells();
+
+        /// <summary>The last row and column holding a value or a formula.</summary>
+        internal virtual (int Rows, int Columns) MeasureContent() {
+            int rows = 0, columns = 0;
+            foreach (ExcelFormulaCellRecord record in Cells()) {
+                var cell = new ExcelFormulaCell(record);
+                if (!cell.HasFormula && !cell.HasContent || !record.TryGetPosition(out int row, out int column)) continue;
+                if (row > rows) rows = row;
+                if (column > columns) columns = column;
+            }
+            return (rows, columns);
+        }
 
         /// <summary>The effective coordinates of every cell, including cells that omit their reference.</summary>
         internal abstract IReadOnlyDictionary<ExcelFormulaCell, (int Row, int Column)> EffectiveCoordinates();

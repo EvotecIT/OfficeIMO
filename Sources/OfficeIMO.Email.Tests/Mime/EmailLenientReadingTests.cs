@@ -127,6 +127,9 @@ public sealed class EmailLenientReadingTests {
     [InlineData("Message-ID: <one@\r\n example.test>\r\n\r\nT", "id=one@example.test|text=T")]
     [InlineData("Message-ID: <\"a \\\" b\" @example.test>\r\n\r\nT", "id=\"a \\\" b\"@example.test|text=T")]
     [InlineData("Message-ID: <one\u00c2\u00a0two@ example.test>\r\n\r\nT", "id=one\u00a0two@example.test|text=T")]
+    // Browsers read this label as Windows-1252, which has printable characters where ISO-8859-1 has controls.
+    [InlineData("Content-Type: text/plain; charset=iso-8859-1\r\n\r\n\u0080 5 \u0096 7 \u0093x\u0094", "text=\u20ac 5 \u2013 7 \u201cx\u201d")]
+    [InlineData("To: Anna Example <anna@example.test> trailing\r\n\r\nT", "to=anna@example.test|text=T")]
     // Nothing separates the headers from the body.
     [InlineData("Subject: One\r\nSee you at 10:00.\r\nNote: moved", "subject=One|text=See you at 10:00.\r\nNote: moved")]
     [InlineData(OpenMixed + "Content-Type: application/pdf; name=a.pdf\r\nContent-Transfer-Encoding: base64\r\nSGVsbG8=\r\n--x--\r\n", "a.pdf=Hello")]
@@ -445,6 +448,62 @@ public sealed class EmailLenientReadingTests {
         else document.Body.Rtf = "{\\rtf1 Readable}";
         Assert.Null(Location(document.ReplyAsHtml(from, "Hi").Diagnostics));
         Assert.Null(Location(document.CreateShareCopy().Diagnostics));
+    }
+
+    [Theory]
+    [InlineData("plain", "html", "body/text body/html")]
+    [InlineData("html", "html", "body/html")]
+    [InlineData("html", "plain", "body/text body/html")]
+    [InlineData("rtf", "plain", "body/text")]
+    public void AnUndecodedPartOfAJoinedBodyIsReported(string damaged, string readable, string locations) {
+        const string payload = "S*GVsbG8*gd2*9ybG*QS*GVsbG8*gd2*9ybG*Q=";
+        using EmailDocument document = Load("Content-Type: multipart/mixed; boundary=x\r\n\r\n--x\r\nContent-Type: text/" + damaged +
+            "\r\nContent-Transfer-Encoding: base64\r\n\r\n" + payload + "\r\n" + Attachment("a.bin", "base64", "AAEC") +
+            "--x\r\nContent-Type: text/" + readable + "\r\n\r\nFooter\r\n--x--\r\n", out _);
+        IEnumerable<string?> Reported(EmailFileFormat format) => document.AnalyzeConversion(new EmailSaveOptions { Format = format })
+            .Diagnostics.Where(item => item.Code == "EMAIL_BODY_CONTENT_NOT_DECODED").Select(item => item.Location);
+
+        Assert.Empty(Reported(EmailFileFormat.Eml));
+        Assert.Equal(locations.Split(' '), Reported(EmailFileFormat.OutlookMsg));
+        document.Body.HtmlContentId = "other@example.test";
+        Assert.Equal(locations.Split(' '), Reported(EmailFileFormat.OutlookMsg));
+
+        document.Body.Text = "Readable";
+        document.Body.Html = null;
+        Assert.Empty(Reported(EmailFileFormat.OutlookMsg));
+    }
+
+    [Theory]
+    [InlineData("plain", true, "text")]
+    [InlineData("plain", false, "text")]
+    [InlineData("html", true, "html")]
+    [InlineData("html", false, "html")]
+    public void AnUndecodedPartInsideOneFormIsReportedUntilTheBodyIsReplaced(string type, bool damagedFirst, string kind) {
+        string[] parts = { "--y\r\nContent-Type: text/" + type + "\r\nContent-Transfer-Encoding: base64\r\n\r\nS*GVsbG8*gd2*9ybG*QS*GVsbG8*gd2*9ybG*Q=\r\n",
+            "--y\r\nContent-Type: text/" + type + "\r\n\r\nReadable\r\n" };
+        using EmailDocument document = Load("Content-Type: multipart/alternative; boundary=x\r\n\r\n--x\r\nContent-Type: multipart/mixed; boundary=y\r\n\r\n" +
+            (damagedFirst ? parts[0] + parts[1] : parts[1] + parts[0]) + "--y--\r\n--x--\r\n", out _);
+        IEnumerable<string?> Reported() => document.AnalyzeConversion(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg })
+            .Diagnostics.Where(item => item.Code == "EMAIL_BODY_CONTENT_NOT_DECODED").Select(item => item.Location);
+
+        Assert.Equal(new[] { "body/" + kind }, Reported());
+        Assert.Contains("EMAIL_BODY_CONTENT_NOT_DECODED", document.CreateHtmlShareCopy().BodyDiagnosticCodes);
+
+        if (kind == "text") document.Body.Text = "Readable";
+        else document.Body.Html = "Readable";
+        Assert.Empty(Reported());
+    }
+
+    [Fact]
+    public void RichTextOfAJoinedBodyIsReportedWhenItsFormattingIsLost() {
+        using EmailDocument document = Load("Content-Type: multipart/mixed; boundary=x\r\n\r\n--x\r\nContent-Type: text/rtf\r\n\r\n{\\rtf1 {\\b Bold}}\r\n" +
+            "--x\r\nContent-Type: text/plain\r\n\r\nFooter\r\n--x--\r\n", out _);
+        bool Reported(EmailFileFormat format) => document.AnalyzeConversion(new EmailSaveOptions { Format = format })
+            .Diagnostics.Any(item => item.Code == "EMAIL_BODY_RTF_FORMATTING_NOT_REPRESENTED");
+
+        Assert.Contains("Bold", document.Body.Text, StringComparison.Ordinal);
+        Assert.False(Reported(EmailFileFormat.Eml));
+        Assert.True(Reported(EmailFileFormat.OutlookMsg));
     }
 
     [Fact]

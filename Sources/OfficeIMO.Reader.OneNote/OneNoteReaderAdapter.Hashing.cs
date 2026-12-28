@@ -15,9 +15,9 @@ internal static partial class OneNoteReaderAdapter {
         catch { return path.Replace('\\', '/'); }
     }
 
-    private static string? ComputeFileHash(string path) {
+    private static string? ComputeFileHash(string path, OneNoteLoadOptions options) {
         try {
-            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) return ComputeHash(stream);
+            using (FileStream stream = options.OpenForRead(path)) return ComputeHash(stream);
         } catch { return null; }
     }
 

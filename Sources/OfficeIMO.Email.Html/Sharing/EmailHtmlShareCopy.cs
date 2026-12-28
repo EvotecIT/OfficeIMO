@@ -41,10 +41,11 @@ internal static class EmailHtmlShareCopy {
                 MaxInputBytes = Math.Min(int.MaxValue, maximum * 4L), MaxPreviewCharacters = 1 };
             var cleaned = HtmlContentSafety.RemoveSelected(source.Body.Html!, cleanupSelection, inspection);
             removed = cleaned.Changes.Count;
+            string html = Encoding.UTF8.GetString(cleaned.Output);
             bodySource = EmailDocument.Create();
-            bodySource.Body.Html = Encoding.UTF8.GetString(cleaned.Output);
-            // A cleanup that removed nothing still copies the encoded source.
-            bodySource.Body.UndecodedHtmlSource = source.Body.UndecodedHtml;
+            bodySource.Body.Html = html;
+            // The cleaned body still holds the source of a part that could not be decoded.
+            if (source.Body.HasUndecodedHtml) bodySource.Body.UndecodedHtmlSource = new MimeUndecodedBody(html, Array.Empty<byte>(), "text/html", string.Empty);
         }
         if (effective.ReplacementBodyText == null) {
             body = EmailIndexText.Create(bodySource, bodyOptions ?? new EmailIndexTextOptions {

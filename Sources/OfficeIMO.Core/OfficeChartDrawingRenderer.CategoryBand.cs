@@ -171,6 +171,13 @@ public static partial class OfficeChartDrawingRenderer {
     private static void AddTurnedLabel(OfficeDrawing drawing, string text, double centerX, double centerY, double width, double degrees,
         OfficeColor color, OfficeChartStyle style, OfficeChartLayout layout) {
         double height = GetAxisLabelBoxHeight(layout);
+        AddTurnedText(drawing, text, centerX, centerY, width, height, degrees,
+            new OfficeFontInfo(string.IsNullOrWhiteSpace(layout.AxisTextFontFamily) ? style.FontFamily : layout.AxisTextFontFamily!,
+                layout.AxisLabelFontSize.ToPoints(), layout.AxisTextFontStyle ?? OfficeFontStyle.Regular), color);
+    }
+
+    private static void AddTurnedText(OfficeDrawing drawing, string text, double centerX, double centerY, double width, double height, double degrees,
+        OfficeFontInfo font, OfficeColor color) {
         width = Math.Min(width, drawing.Width);
         if (string.IsNullOrWhiteSpace(text) || height > drawing.Height) return;
         double left = Math.Max(0D, Math.Min(drawing.Width - width, centerX - width / 2D));
@@ -179,10 +186,12 @@ public static partial class OfficeChartDrawingRenderer {
         double angle = degrees * Math.PI / 180D, cos = Math.Cos(angle), sin = Math.Sin(angle);
         double x = centerX - (cos * boxX - sin * boxY), y = centerY - (sin * boxX + cos * boxY);
         double determinant = 2D - 2D * cos;
-        drawing.AddText(text, left, top, width, height,
-            new OfficeFontInfo(string.IsNullOrWhiteSpace(layout.AxisTextFontFamily) ? style.FontFamily : layout.AxisTextFontFamily!,
-                layout.AxisLabelFontSize.ToPoints(), layout.AxisTextFontStyle ?? OfficeFontStyle.Regular),
-            color, OfficeAlignment.Center, height, rotationDegrees: degrees,
+        // Without a turn there is no point that moves the box.
+        if (determinant < 1E-9D) {
+            drawing.AddText(text, left, top, width, height, font, color, OfficeAlignment.Center, height);
+            return;
+        }
+        drawing.AddText(text, left, top, width, height, font, color, OfficeAlignment.Center, height, rotationDegrees: degrees,
             rotationCenterX: ((1D - cos) * x - sin * y) / determinant,
             rotationCenterY: (sin * x + (1D - cos) * y) / determinant);
     }

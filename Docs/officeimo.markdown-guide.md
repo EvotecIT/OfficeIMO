@@ -211,7 +211,7 @@ $$
 """, new MarkdownLoadOptions { Math = true });
 ```
 
-`$...$` and `$$...$$` inside a paragraph become `MathInline`, a block delimited by `$$` lines becomes `MathBlock`, and a ```` ```math ```` fence becomes a `SemanticFencedBlock` whose `SemanticKind` is `math`. An opening `$` must precede a non-space character and a closing `$` must follow one and not precede a digit, so `$5 and $10` stay text; write `\$` for a literal dollar sign. Each node keeps the TeX source and its source span, and `ToMarkdown()` writes it back with the same delimiters. HTML output keeps `\(...\)` and `\[...\]` for client-side renderers, while the PDF and Word converters lay the math out themselves.
+`$...$` and `$$...$$` inside a paragraph become `MathInline`, a block delimited by `$$` lines becomes `MathBlock`, a bare `\begin{equation}` to `\end{equation}` block becomes a `MathBlock` too (also `align`, `gather`, `multline` and similar environments and their starred forms), and a ```` ```math ```` fence becomes a `SemanticFencedBlock` whose `SemanticKind` is `math`. An opening `$` must precede a non-space character and a closing `$` must follow one and not precede a digit, so `$5 and $10` stay text; write `\$` for a literal dollar sign. Each node keeps the TeX source and its source span, and `ToMarkdown()` writes it back with the same delimiters. HTML output keeps `\(...\)` and `\[...\]` for client-side renderers, while the PDF and Word converters lay the math out themselves.
 
 ### HTML fragments, full documents, and parts
 

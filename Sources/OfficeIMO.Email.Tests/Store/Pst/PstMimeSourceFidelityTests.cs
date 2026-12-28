@@ -50,18 +50,123 @@ public sealed class PstMimeSourceFidelityTests {
     [InlineData(EmailStoreFormat.MailboxDirectory, "PRS", "")]
     [InlineData(EmailStoreFormat.Emlx, "", "<key>flags</key><integer>16777217</integer>")]
     [InlineData(EmailStoreFormat.Emlx, "", "<key>conversation-id</key><integer>1</integer><key>vendor-value</key><string>only here</string>")]
-    public void Mailbox_state_a_pst_drops_blocks_the_default_conversion(EmailStoreFormat format, string flags,
+    public void Mailbox_state_a_pst_drops_is_reported_and_blocks_a_strict_conversion(EmailStoreFormat format, string flags,
         string metadata) => WithRoot(root => {
             if (format == EmailStoreFormat.MailboxDirectory && !MaildirFlagsFitFileNames) return;
             string destination = Path.Combine(root, "converted.pst");
             string source = CreateStore(root, format, flags, PropertyList(metadata));
 
-            Assert.Throws<InvalidOperationException>(() => StoreConversion.ToPst(source, destination));
+            Assert.Throws<InvalidOperationException>(() => StoreConversion.ToPst(source, destination, conversionOptions: Strict));
             Assert.False(File.Exists(destination));
+            Assert.True(StoreConversion.ToPst(source, destination).HasLoss);
         });
 
     [Fact]
-    public void Deeply_nested_attached_messages_convert_under_the_default_settings() => WithRoot(root => {
+    public void A_damaged_attachment_does_not_stop_the_other_messages() => WithRoot(root => {
+        string source = Path.Combine(root, "source.pst");
+        string destination = Path.Combine(root, "converted.pst");
+        byte[] payload = Enumerable.Repeat((byte)0xA7, 200_000).ToArray();
+        using (EmailStorePstWriter writer = EmailStorePstWriter.Create(source)) {
+            EmailStoreFolderId folder = writer.AddFolder("Inbox");
+            EmailDocument damaged = EmailDocument.Create().Subject("Damaged");
+            damaged.AddAttachment(new EmailAttachment { FileName = "scan.bin", Content = payload, Length = payload.Length });
+            writer.AddItem(folder, damaged);
+            writer.AddItem(folder, EmailDocument.Create().Subject("Intact"));
+            writer.Complete();
+        }
+        byte[] stored = File.ReadAllBytes(source);
+        // MS-PST 2.2.2.8.3.2.1: type, level, count and total size of the block list, then the first block, which is now missing.
+        int blocks = stored.AsSpan().IndexOf(new byte[] { 1, 1, 25, 0, 0x40, 0x0D, 0x03, 0 });
+        Encoding.ASCII.GetBytes("missing!").CopyTo(stored, blocks + 8);
+        File.WriteAllBytes(source, stored);
+
+        EmailStorePstExportReport report = StoreConversion.ToPst(source, destination);
+
+        Assert.Equal((1, 1), (report.ItemsWritten, report.ItemsSkipped));
+        Assert.True(report.Verification!.IsSuccessful);
+        EmailDiagnostic skipped = Assert.Single(report.NativeDiagnostics,
+            diagnostic => diagnostic.Code == "EMAIL_STORE_PST_CONVERT_ITEM_SKIPPED");
+        using (EmailStore input = EmailStore.Open(source)) {
+            Assert.Equal(input.EnumerateItems().First().Id.Value, skipped.Location);
+        }
+        using (EmailStore written = EmailStore.Open(destination)) {
+            Assert.Equal("Intact", written.ReadItem(Assert.Single(written.EnumerateItems())).Document.Subject);
+        }
+        Assert.ThrowsAny<Exception>(() => StoreConversion.ToPst(source, Path.Combine(root, "stopped.pst"),
+            conversionOptions: new EmailStorePstExportOptions { ContinueOnError = false }));
+    });
+
+    public static TheoryData<string, string, string, string, bool, bool> Placements => new TheoryData<string, string, string, string, bool, bool> {
+        // Body, file, part headers, container, rendering position, inline
+        { "<img src=\"cid:part@example.test\">", "picture.png", "Content-ID: <part@example.test>\r\nContent-Disposition: attachment\r\n", "mixed", false, false },
+        { "<img src=\"cid:part@example.test\">", "picture.png", "Content-ID: <part@example.test>\r\n", "mixed", false, true },
+        { "<img src=\"cid:part@example.test\">", "picture.png", "Content-ID: <part@example.test>\r\n", "related", false, true },
+        { "<p>Text</p>", "picture.png", "Content-ID: <part@example.test>\r\n", "related", false, true },
+        { "<p>Text</p>", "picture.png", "Content-ID: <part@example.test>\r\n", "mixed", false, false },
+        { "<p>Text</p>", "picture.png", "Content-Disposition: inline\r\n", "mixed", false, true },
+        { "<p>Text</p>", "picture.png", "", "mixed", true, false },
+        { "{\\rtf1 Text}", "picture.png", "", "mixed", true, true },
+        { "{\\rtf1 Text}", "picture.png", "Content-Disposition: attachment\r\n", "mixed", true, false },
+        { "{\\rtf1 Text}", "report.pdf", "", "mixed", true, false },
+    };
+
+    [Theory]
+    [MemberData(nameof(Placements))]
+    public void Every_format_agrees_whether_the_body_shows_an_attachment(string body, string fileName, string headers, string container,
+        bool hasPosition, bool inline) => WithRoot(root => {
+            bool isRichText = body.StartsWith("{", StringComparison.Ordinal);
+            EmailDocument source = EmailDocument.Load(Encoding.ASCII.GetBytes("Subject: Placed\r\nMIME-Version: 1.0\r\n" +
+                "Content-Type: multipart/" + container + "; boundary=x\r\n\r\n--x\r\nContent-Type: text/" + (isRichText ? "rtf" : "html") + "\r\n\r\n" + body +
+                "\r\n--x\r\nContent-Type: " + (fileName == "picture.png" ? "image/png" : "application/pdf") + "; name=" + fileName + "\r\n" + headers + "\r\nData\r\n--x--\r\n"));
+            if (hasPosition) source.Attachments[0].RenderingPosition = 4;
+            string path = Path.Combine(root, "placed.pst");
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
+                writer.AddItem(writer.AddFolder("Inbox"), source);
+                writer.Complete();
+            }
+            using EmailStore store = EmailStore.Open(path);
+            EmailStoreItemReference item = Assert.Single(store.EnumerateItems());
+            EmailDocument stored = store.ReadItem(item).Document;
+            var readings = new List<(string Name, EmailDocument Document)> {
+                ("PST", stored),
+                ("PST metadata", store.ReadItem(item, new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.AttachmentMetadata }).Document),
+                ("TNEF", Reopen(source, EmailFileFormat.Tnef)),
+                ("MSG", Reopen(source, EmailFileFormat.OutlookMsg)),
+                ("EML of the PST item", Reopen(stored, EmailFileFormat.Eml)),
+                ("MSG of the PST item", Reopen(stored, EmailFileFormat.OutlookMsg))
+            };
+            // A MIME part has no rendering position, which only an Outlook item can carry.
+            if (!hasPosition) readings.Add(("EML", Reopen(source, EmailFileFormat.Eml)));
+
+            Assert.All(readings, reading => Assert.True(inline == Assert.Single(reading.Document.Attachments).IsInline, reading.Name));
+            // The body that was read only to place the attachment is not part of the answer.
+            Assert.Null(readings[1].Document.Body.Html);
+            Assert.Null(readings[1].Document.Body.Rtf);
+
+            static EmailDocument Reopen(EmailDocument document, EmailFileFormat format) => EmailDocument.Load(
+                document.ToBytes(new EmailSaveOptions { Format = format, LossPolicy = OfficeLossPolicy.Report }));
+        });
+
+    [Fact]
+    public void Mime_details_of_an_attachment_survive_a_pst() => WithRoot(root => {
+        const string message = "Subject: Export\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n" +
+            "--x\r\nContent-Type: text/plain\r\n\r\nText\r\n" +
+            "--x\r\nContent-Type: text/csv; charset=\"iso-8859-2\"; header=present; name=list.csv\r\n" +
+            "Content-ID: <f_1@mail.example.test>\r\nContent-Disposition: attachment; filename=list.csv\r\n\r\na;b\r\n--x--\r\n";
+
+        EmailAttachment attachment = Assert.Single(Convert(root, CreateStore(root, EmailStoreFormat.Mbox, "", "", message)).Attachments);
+
+        Assert.False(attachment.IsInline);
+        Assert.False(attachment.IsHidden);
+        Assert.Equal("f_1@mail.example.test", attachment.ContentId);
+        Assert.Equal(new[] { "charset=iso-8859-2", "header=present" },
+            attachment.ContentTypeParameters.Select(item => item.Key + "=" + item.Value).OrderBy(item => item, StringComparer.Ordinal));
+    });
+
+    private static EmailStorePstExportOptions Strict => new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Fail };
+
+    [Fact]
+    public void Deeply_nested_attached_messages_convert_with_the_default_limits() => WithRoot(root => {
         const int depth = 15;
         string message = "Subject: Innermost\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nText\r\n";
         for (int level = 0; level < depth; level++) {
@@ -200,7 +305,7 @@ public sealed class PstMimeSourceFidelityTests {
     public void Verification_rejects_every_altered_source_value() => WithRoot(root => {
         string destination = Path.Combine(root, "converted.pst");
         string source = CreateStore(root, EmailStoreFormat.Mbox, "", "");
-        StoreConversion.ToPst(source, destination);
+        StoreConversion.ToPst(source, destination, conversionOptions: Strict);
         using EmailStore written = EmailStore.Open(destination);
         EmailDocument stored = written.ReadItem(Assert.Single(written.EnumerateItems())).Document;
 
@@ -230,7 +335,7 @@ public sealed class PstMimeSourceFidelityTests {
 
     private static EmailDocument Convert(string root, string source, out EmailStorePstExportReport report) {
         string destination = Path.Combine(root, "converted.pst");
-        report = StoreConversion.ToPst(source, destination);
+        report = StoreConversion.ToPst(source, destination, conversionOptions: Strict);
         Assert.True(report.Verification!.IsSuccessful);
         Assert.False(report.HasLoss);
         // Attachment bytes are copied on read, so the document outlives the session.

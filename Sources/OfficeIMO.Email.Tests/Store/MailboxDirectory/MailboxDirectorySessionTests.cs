@@ -580,8 +580,8 @@ public sealed class MailboxDirectorySessionTests(Xunit.Abstractions.ITestOutputH
     }
 
     [Theory]
-    [InlineData("EMAIL_STORE_DIRECTORY_MAIL_FILES_NOT_READ", "a.msg", "sub/b.OFT", "notes.txt")]
-    [InlineData("EMAIL_STORE_DIRECTORY_MAIL_FILES_NOT_READ", "a.msg", "read.eml")]
+    [InlineData("EMAIL_STORE_DIRECTORY_MAIL_FILES_NOT_READ", "a.tnef", "sub/b.OST", "notes.txt")]
+    [InlineData("EMAIL_STORE_DIRECTORY_MAIL_FILES_NOT_READ", "a.dbx", "read.eml")]
     [InlineData("EMAIL_STORE_DIRECTORY_MAIL_FILES_NOT_READ", "WinMail.dat", "read.eml")]
     [InlineData("EMAIL_STORE_DIRECTORY_MAIL_FILES_NOT_READ", "Archive.pst", "Inbox.mbox")]
     [InlineData("EMAIL_STORE_DIRECTORY_NO_MESSAGES", "notes.txt", "Inbox")]
