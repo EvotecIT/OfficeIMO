@@ -1,0 +1,210 @@
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
+
+namespace OfficeIMO.Word {
+    // The order of paragraphs that replace others. Word's compare shows all new paragraphs and then all removed ones: the
+    // first removed text follows the last new one in its paragraph, and the mark both sides keep comes last.
+    public static partial class WordDocumentComparer {
+        /// <summary>
+        /// Puts every run of wholly replaced paragraphs in <paramref name="container"/> in Word's order. A run ends with the
+        /// paragraph whose mark neither side changed. Accepting still gives the new paragraphs and rejecting the old ones.
+        /// </summary>
+        private static void OrderReplacedParagraphs(OfficeXmlNode container, WordComparisonOptions options) {
+            if (container.IsNone) return;
+            var block = new List<OfficeXmlNode>();
+            foreach (OfficeXmlNode child in container.Children().ToList()) {
+                if (!child.Is(W, "p") || !IsReplacedParagraph(child)) {
+                    block.Clear();
+                    continue;
+                }
+                block.Add(child);
+                if (HasParagraphMarkRevision(child.Child(W, "pPr").Child(W, "rPr"))) continue;
+                if (block.Count > 1) OrderReplacedBlock(block, options);
+                block.Clear();
+            }
+        }
+
+        /// <summary>
+        /// Tracks the marks of paragraphs that hold nothing but new pictures, so rejecting the changes takes the whole
+        /// paragraph away and not only its pictures. The last paragraph of a story keeps its mark.
+        /// </summary>
+        private static void TrackAddedPictureParagraphs(OfficeXmlNode container, WordComparisonOptions options) {
+            if (!container.Is(W, "body") || !options.TrackTextFindings || !RedlineStories.IncludesScope(options, WordComparisonScope.Paragraph)) return;
+            foreach (OfficeXmlNode paragraph in container.Children(W, "p").ToList()) {
+                List<OfficeXmlNode> added = paragraph.Children(W, "ins").ToList();
+                if (added.Count == 0 || !added.All(HasPicture) || GetParagraphText(paragraph).Length != 0 ||
+                    paragraph.Child(W, "del").Exists || !IsReplacedParagraph(paragraph) || !HasFollowingParagraph(paragraph)) continue;
+                TrackParagraphMark(paragraph, "ins", options);
+            }
+        }
+
+        /// <summary>
+        /// Gives the story's last mark, which no revision can remove, to the edited document's last paragraph when removed
+        /// paragraphs follow its text: accepting then keeps that paragraph's formatting, and rejecting gives the mark the
+        /// properties of the last removed paragraph back. <paramref name="merged"/> holds the inserted paragraphs whose text
+        /// already moved into the removed paragraph after them.
+        /// </summary>
+        private static void KeepEditedStoryEnd(OfficeXmlNode container, IReadOnlyDictionary<OfficeXmlNode, OfficeXmlNode> merged, WordComparisonOptions options) {
+            if (container.IsNone) return;
+            OfficeXmlNode last = container.LastChild;
+            if (last.Is(W, "sectPr")) last = last.PreviousSibling;
+            // The original's last paragraph is removed text or blank.
+            if (!IsRemovedParagraph(last) && !(last.Is(W, "p") && last.Children().ToList().All(child => child.Is(W, "pPr")) && !HasParagraphMarkRevision(Mark(last)))) return;
+
+            // Back to the paragraph holding the end of the edited text, over the removed ones after it.
+            var kept = new List<OfficeXmlNode>();
+            OfficeXmlNode end = last.PreviousSibling;
+            for (; IsRemovedParagraph(end) || IsRemovedBreak(end) || IsRemovedTable(end); end = end.PreviousSibling) {
+                if (end.Is(W, "p") && !Mark(end).Child(W, "del").Exists) kept.Add(end);
+            }
+            // A blank paragraph the edited document ends with can be the one that held the original's section break.
+            if (kept.Count == 1 && IsRemovedBreak(kept[0]) && end.Is(W, "p") && !HasParagraphMarkRevision(Mark(end))) {
+                end = kept[0];
+                kept.Clear();
+            }
+            OfficeXmlNode endMark = Mark(end);
+            // An added blank paragraph before removed ones is the edited document's last: the story's last mark becomes its mark.
+            bool addedEnd = kept.Count == 0 && Mark(last).Child(W, "del").Exists && endMark.Child(W, "ins").Exists && end.Children().ToList().All(child => child.Is(W, "pPr"));
+            if (!end.Is(W, "p") || end.Child(W, "pPr").Child(W, "sectPr").Exists && !IsRemovedBreak(end) ||
+                HasParagraphMarkRevision(endMark) && !endMark.Child(W, "del").Exists && !addedEnd) return;
+            bool endKept = !endMark.Child(W, "del").Exists;
+            // The mark has to be on one of these paragraphs, once.
+            if (kept.Count + (!Mark(last).Child(W, "del").Exists ? 1 : 0) + (endKept ? 1 : 0) != 1) return;
+
+            // New text moves in front of the removed text after it, which a removed table doesn't take.
+            bool newText = endKept && end.Child(W, "ins").Exists && !end.Child(W, "del").Exists && IsReplacedParagraph(end);
+            if (newText && !end.NextSibling.Is(W, "p")) return;
+
+            OfficeXmlNode edited = (merged.TryGetValue(end, out OfficeXmlNode inserted) ? inserted : end).Child(W, "pPr");
+            edited = edited.Exists ? Without(edited, "pPrChange") : last.CreateElement(W, "pPr");
+            edited.RemoveChildren(W, "sectPr");
+            foreach (string name in new[] { "ins", "del", "rPrChange" }) edited.Child(W, "rPr").RemoveChildren(W, name);
+
+            if (kept.Count > 0) TrackParagraphMark(kept[0], "del", options);
+            if (addedEnd) {
+                end.Remove();
+            } else if (endKept) {
+                OfficeXmlNode next = end.NextSibling;
+                if (newText) {
+                    OfficeXmlNode start = next.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr"));
+                    foreach (OfficeXmlNode child in end.Children().ToList()) {
+                        if (child.Is(W, "pPr")) continue;
+                        child.Remove();
+                        next.InsertBefore(child, start);
+                    }
+                    end.Remove();
+                } else {
+                    TrackParagraphMark(end, "del", options);
+                }
+            }
+
+            OfficeXmlNode properties = last.Child(W, "pPr");
+            OfficeXmlNode original = properties.Child(W, "pPrChange").Child(W, "pPr");
+            if (original.IsNone) original = properties;
+            OfficeXmlNode previous = original.Exists ? Without(original, "rPr", "sectPr", "pPrChange") : last.CreateElement(W, "pPr");
+            OfficeXmlNode previousMark = Without(properties.Child(W, "rPr"), "ins", "del", "rPrChange");
+            if (properties.Exists) properties.Remove();
+            OfficeXmlNode current = InsertRedlineCopy(last, edited, last.FirstChild);
+            if (!options.TrackFormattingFindings) return;
+            if (options.CompareEffectiveFormatting && !SameProperties(previousMark, current.Child(W, "rPr"))) {
+                OfficeXmlNode mark = current.Child(W, "rPr");
+                if (mark.IsNone) mark = current.InsertOrdered(current.CreateElement(W, "rPr"), WPPrView.Order);
+                SetPropertyChild(mark, CreatePropertiesChange(mark, "rPrChange", previousMark, options), order: null);
+            }
+            if (!SameProperties(previous, Without(current, "rPr"))) {
+                SetPropertyChild(current, CreatePropertiesChange(current, "pPrChange", previous, options), order: null);
+            }
+
+            static OfficeXmlNode Mark(OfficeXmlNode paragraph) => paragraph.Child(W, "pPr").Child(W, "rPr");
+
+            // Only removed text is in the paragraph, and its mark is either removed as well or kept.
+            static bool IsRemovedParagraph(OfficeXmlNode paragraph) =>
+                paragraph.Is(W, "p") && paragraph.Child(W, "pPr").Child(W, "sectPr").IsNone && HasOnlyRemovedContent(paragraph) &&
+                !HasOtherMarkRevision(Mark(paragraph)) && (paragraph.Child(W, "del").Exists || Mark(paragraph).Child(W, "del").Exists);
+
+            // A section break without new text that only the original has.
+            static bool IsRemovedBreak(OfficeXmlNode paragraph) =>
+                paragraph.Is(W, "p") && paragraph.Child(W, "pPr").Child(W, "sectPr") is { Exists: true } section && RedlineStories.Active?.IsEditedSection(section) == false &&
+                HasOnlyRemovedContent(paragraph) && !HasOtherMarkRevision(Mark(paragraph));
+
+            static bool IsRemovedTable(OfficeXmlNode table) =>
+                table.Is(W, "tbl") && table.Children(W, "tr").ToList() is { Count: > 0 } rows && rows.All(row => row.Child(W, "trPr").Child(W, "del").Exists);
+
+            static bool HasOnlyRemovedContent(OfficeXmlNode paragraph) => paragraph.Children().ToList().All(child =>
+                child.Is(W, "pPr") || child.Is(W, "del") || IsCommentReferenceRun(child) ||
+                child.Is(W, "hyperlink") && child.Children().ToList().All(content => content.Is(W, "del") || IsNeutral(content)) || IsNeutral(child));
+
+            static bool IsNeutral(OfficeXmlNode child) => child.NamespaceId == W && WordDiffNeutralParagraphChildren.Contains(child.LocalName) ||
+                child.Is(W, "r") && child.Children().ToList().All(content => content.Is(W, "rPr") || content.Is(W, "t") && content.InnerText.Length == 0);
+
+            static bool HasOtherMarkRevision(OfficeXmlNode mark) => HasParagraphMarkRevision(mark) && !mark.Child(W, "del").Exists;
+        }
+
+        // Whether nothing but tracked insertions and deletions, and markers without content, is in the paragraph.
+        private static bool IsReplacedParagraph(OfficeXmlNode paragraph) {
+            OfficeXmlNode properties = paragraph.Child(W, "pPr"), mark = properties.Child(W, "rPr");
+            if (properties.Child(W, "sectPr").Exists || mark.Child(W, "moveFrom").Exists || mark.Child(W, "moveTo").Exists) return false;
+            return paragraph.Children().ToList().All(child => child.Is(W, "pPr") || child.Is(W, "ins") || child.Is(W, "del") ||
+                child.NamespaceId == W && WordDiffNeutralParagraphChildren.Contains(child.LocalName) || IsCommentReferenceRun(child));
+        }
+
+        private static void OrderReplacedBlock(List<OfficeXmlNode> block, WordComparisonOptions options) {
+            OfficeXmlNode last = block[block.Count - 1];
+            if (!last.Child(W, "ins").Exists && !last.Child(W, "del").Exists) return;
+
+            // The contents of the new and of the removed paragraphs, split where a mark ends a paragraph on that side.
+            var added = new List<List<OfficeXmlNode>> { new() };
+            var removed = new List<List<OfficeXmlNode>> { new() };
+            OfficeXmlNode lastRemovedHolder = default;
+            foreach (OfficeXmlNode paragraph in block) {
+                List<OfficeXmlNode> content = paragraph.Children().ToList().Where(child => !child.Is(W, "pPr")).ToList();
+                OfficeXmlNode first = content.FirstOrDefault(child => child.Is(W, "ins") || child.Is(W, "del"));
+                OfficeXmlNode mark = paragraph.Child(W, "pPr").Child(W, "rPr");
+                bool removal = first.Exists ? first.Is(W, "del") : mark.Child(W, "del").Exists;
+                foreach (OfficeXmlNode child in content) {
+                    if (child.Is(W, "ins") || child.Is(W, "del")) removal = child.Is(W, "del");
+                    (removal ? removed : added).Last().Add(child);
+                    if (child.Is(W, "del")) lastRemovedHolder = paragraph;
+                }
+                if (mark.Child(W, "ins").Exists) added.Add(new());
+                else if (mark.Child(W, "del").Exists) removed.Add(new());
+            }
+            if (!added.Any(content => content.Any(child => child.Is(W, "ins"))) || !lastRemovedHolder.Exists) return;
+
+            List<OfficeXmlNode> insertedMarks = block.Where(paragraph => paragraph.Child(W, "pPr").Child(W, "rPr").Child(W, "ins").Exists).ToList();
+            List<OfficeXmlNode> ordered = insertedMarks.Concat(block.Where(paragraph => paragraph.Child(W, "pPr").Child(W, "rPr").Child(W, "del").Exists))
+                .Concat(new[] { last }).ToList();
+            var contents = ordered.Select(_ => new List<OfficeXmlNode>()).ToList();
+            for (int index = 0; index < added.Count; index++) contents[index].AddRange(added[index]);
+            for (int index = 0; index < removed.Count; index++) contents[added.Count - 1 + index].AddRange(removed[index]);
+            bool inOrder = ordered.SequenceEqual(block);
+            for (int index = 0; inOrder && index < ordered.Count; index++) {
+                inOrder = ordered[index].Children().ToList().Where(child => !child.Is(W, "pPr")).SequenceEqual(contents[index]);
+            }
+            if (inOrder) return;
+
+            // The last removed paragraph's own properties go with its text to the last mark.
+            OfficeXmlNode change = lastRemovedHolder.Child(W, "pPr").Child(W, "pPrChange");
+            if (lastRemovedHolder != last && change.Exists && !lastRemovedHolder.Child(W, "pPr").Child(W, "rPr").Child(W, "del").Exists) {
+                change.Remove();
+                OfficeXmlNode properties = last.Child(W, "pPr");
+                if (properties.IsNone) properties = last.InsertOrdered(last.CreateElement(W, "pPr"), WPView.Order);
+                properties.RemoveChildren(W, "pPrChange");
+                SetPropertyChild(properties, CreatePropertiesChange(properties, "pPrChange", change.Child(W, "pPr"), options), order: null);
+            }
+            foreach (OfficeXmlNode paragraph in insertedMarks) paragraph.Child(W, "pPr").RemoveChildren(W, "pPrChange");
+
+            foreach (List<OfficeXmlNode> content in contents) {
+                foreach (OfficeXmlNode child in content) child.Remove();
+            }
+            foreach (OfficeXmlNode paragraph in ordered) {
+                if (paragraph == last) continue;
+                paragraph.Remove();
+                last.Parent.InsertBefore(paragraph, last);
+            }
+            for (int index = 0; index < ordered.Count; index++) {
+                foreach (OfficeXmlNode child in contents[index]) ordered[index].Append(child);
+            }
+        }
+    }
+}

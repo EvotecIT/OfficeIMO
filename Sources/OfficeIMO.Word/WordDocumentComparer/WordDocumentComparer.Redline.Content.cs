@@ -42,24 +42,17 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Tracks <paramref name="targetParagraph"/>'s content as inserted and, when there is a source paragraph, puts
-        /// that paragraph's content before it as deleted, so accepting every change gives the target paragraph and
-        /// rejecting every change gives the source one, with their formatting, hyperlinks and fields.
+        /// that paragraph's content after it as deleted, as Word's compare does, so accepting every change gives the target
+        /// paragraph and rejecting every change gives the source one, with their formatting, hyperlinks and fields.
         /// </summary>
         private static void RewriteParagraphWithTrackedContent(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options, bool keepPictures = false) {
             DateTimeOffset date = options.RevisionDate ?? DateTimeOffset.UtcNow;
             ExpandSimpleFields(targetParagraph);
-            OfficeXmlNode firstContent = default;
-            foreach (OfficeXmlNode child in targetParagraph.Children().ToList()) {
-                if (child.Is(W, "pPr")) continue;
-                if (firstContent.IsNone) firstContent = child;
-            }
-
             WrapTrackedContent(targetParagraph, "ins", options, date);
             if (sourceParagraph.IsNone) return;
 
-            OfficeXmlNode before = firstContent.IsNone ? default : TopLevelChild(targetParagraph, firstContent);
             foreach (OfficeXmlNode copy in CreateDeletedContent(sourceParagraph, targetParagraph, options, date, keepPictures: keepPictures)) {
-                targetParagraph.InsertBefore(copy, before);
+                targetParagraph.Append(copy);
             }
         }
 

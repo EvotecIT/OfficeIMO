@@ -17,15 +17,18 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Rewrites <paramref name="targetParagraph"/> so accepting every change gives its current content and rejecting
-        /// every change gives <paramref name="sourceParagraph"/>'s, marking only the changed words. Returns false, leaving
-        /// the paragraph untouched, when either paragraph holds content the word diff doesn't split (fields, hyperlinks,
-        /// content controls, existing revisions).
+        /// every change gives <paramref name="sourceParagraph"/>'s, marking only the changed words. A field such as a
+        /// page number counts as one word. Returns false, leaving the paragraph untouched, when either paragraph holds
+        /// content the word diff doesn't split (fields over several paragraphs, hyperlinks, content controls, existing
+        /// revisions).
         /// </summary>
         private static bool TryRewriteParagraphWithWordDiff(OfficeXmlNode sourceParagraph, OfficeXmlNode targetParagraph, WordComparisonOptions options) {
             if (!TryReadWordDiffTokens(sourceParagraph, out List<OfficeXmlNode> sourceRuns, out List<WordDiffToken> sourceTokens) ||
                 !TryReadWordDiffTokens(targetParagraph, out List<OfficeXmlNode> targetRuns, out List<WordDiffToken> targetTokens)) {
                 return false;
             }
+            // A whole paragraph of one side keeps its structure.
+            if ((sourceTokens.Count == 0 || targetTokens.Count == 0) && sourceTokens.Concat(targetTokens).Any(token => token.Field != null)) return false;
 
             string[] sourceKeys = sourceTokens.Select(token => token.Key).ToArray();
             string[] targetKeys = targetTokens.Select(token => token.Key).ToArray();
@@ -85,6 +88,15 @@ namespace OfficeIMO.Word {
                 bool replacesRun = piece.Anchor < targetRuns.Count;
                 OfficeXmlNode parent = replacesRun ? targetRuns[piece.Anchor].Parent : trailingParent;
                 OfficeXmlNode before = replacesRun ? targetRuns[piece.Anchor] : trailingPlace;
+                if (piece.Tokens[0].Field is { } field) {
+                    if (piece.Kind == WordDiffPieceKind.Equal) {
+                        wrapper = default;
+                    } else if (wrapper.IsNone || wrapperKind != piece.Kind || wrapperAnchor != piece.Anchor) {
+                        StartWrapper(piece, parent, before);
+                    }
+                    AppendFieldRuns(field, wrapper, targetParagraph, parent, before, piece.Kind);
+                    continue;
+                }
                 OfficeXmlNode run = piece.Kind == WordDiffPieceKind.Deleted
                     ? CreateWordDiffRun(targetParagraph, sourceRuns[piece.SourceRun], piece.Tokens, deleted: true)
                     : CreateWordDiffRun(targetParagraph, targetRuns[piece.TargetRun], piece.Tokens, deleted: false);
@@ -97,22 +109,98 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
-                if (wrapper.IsNone || wrapperKind != piece.Kind || wrapperAnchor != piece.Anchor) {
-                    wrapper = parent.InsertBefore(targetParagraph.CreateElement(W, piece.Kind == WordDiffPieceKind.Deleted ? "del" : "ins"), before);
-                    SetRevisionAttributes(wrapper, options.RevisionAuthor, revisionDate);
-                    wrapperKind = piece.Kind;
-                    wrapperAnchor = piece.Anchor;
-                }
+                if (wrapper.IsNone || wrapperKind != piece.Kind || wrapperAnchor != piece.Anchor) StartWrapper(piece, parent, before);
                 InsertRedlineCopy(wrapper, run);
             }
 
-            foreach (OfficeXmlNode run in targetRuns) {
+            foreach (OfficeXmlNode run in targetRuns.Concat(targetTokens.Where(token => token.Field != null).SelectMany(token => token.Field!)).Distinct().ToList()) {
                 run.RemoveKeepingLeadingMarkup();
             }
 
             CarryParagraphBookmarks(sourceParagraph, targetParagraph);
             CarryParagraphComments(sourceParagraph, targetParagraph);
             return true;
+
+            void StartWrapper(WordDiffPiece piece, OfficeXmlNode parent, OfficeXmlNode before) {
+                wrapper = parent.InsertBefore(targetParagraph.CreateElement(W, piece.Kind == WordDiffPieceKind.Deleted ? "del" : "ins"), before);
+                SetRevisionAttributes(wrapper, options.RevisionAuthor, revisionDate);
+                wrapperKind = piece.Kind;
+                wrapperAnchor = piece.Anchor;
+            }
+        }
+
+        /// <summary>Copies a field's runs into a revision, or beside the other runs when the field didn't change.</summary>
+        private static void AppendFieldRuns(List<OfficeXmlNode> field, OfficeXmlNode wrapper, OfficeXmlNode paragraph, OfficeXmlNode parent, OfficeXmlNode before, WordDiffPieceKind kind) {
+            OfficeXmlNode holder = paragraph.CreateElement(W, "p");
+            foreach (OfficeXmlNode node in field) holder.Append(ImportWordDiffElement(holder, node));
+            if (kind != WordDiffPieceKind.Equal) ExpandSimpleFields(holder);
+            foreach (OfficeXmlNode node in holder.Children().ToList()) {
+                node.Remove();
+                if (kind == WordDiffPieceKind.Equal) {
+                    parent.InsertBefore(node, before);
+                    continue;
+                }
+                node.Child(W, "rPr").RemoveChildren(W, "rPrChange");
+                OfficeXmlNode run = wrapper.Append(node);
+                if (kind != WordDiffPieceKind.Deleted) continue;
+                foreach (OfficeXmlNode text in run.Children().ToList()) {
+                    if (text.Is(W, "t")) run.InsertBefore(CreateTextElement(run, "delText", text.InnerText), text);
+                    else if (text.Is(W, "instrText")) run.InsertBefore(CreateTextElement(run, "delInstrText", text.InnerText), text);
+                    else continue;
+                    text.Remove();
+                }
+            }
+        }
+
+        /// <summary>
+        /// The nodes of the field <paramref name="start"/> opens: one simple field, or the runs from a field's begin mark
+        /// to its end mark. None when the field ends elsewhere or holds more than text.
+        /// </summary>
+        private static List<OfficeXmlNode>? ReadWholeField(OfficeXmlNode start, out string key) {
+            var nodes = new List<OfficeXmlNode>();
+            key = string.Empty;
+            if (start.Is(W, "fldSimple")) {
+                if (!start.Children().ToList().All(IsFieldRun) || HasDescendant(start, W, "fldChar")) return null;
+                key = FieldKey(start.Attribute(W, "instr") ?? string.Empty, start.InnerText);
+                nodes.Add(start);
+                return nodes;
+            }
+
+            int depth = 0;
+            bool instruction = true;
+            var text = new System.Text.StringBuilder();
+            var result = new System.Text.StringBuilder();
+            for (OfficeXmlNode node = start; node.Exists; node = node.NextSibling) {
+                if (node.Is(W, "proofErr")) continue;
+                if (!IsFieldRun(node)) return null;
+                List<OfficeXmlNode> content = node.Children().ToList().Where(child => !child.Is(W, "rPr")).ToList();
+                if (nodes.Count == 0 && !IsFieldMark(content.FirstOrDefault(), "begin")) return null;
+                nodes.Add(node);
+                bool ended = false;
+                foreach (OfficeXmlNode child in content) {
+                    // Text after the field's end in the same run isn't part of it.
+                    if (ended) return null;
+                    if (child.Is(W, "instrText") && instruction) text.Append(child.InnerText);
+                    if (child.Is(W, "t")) result.Append(child.InnerText);
+                    if (IsFieldMark(child, "begin")) depth++;
+                    if (IsFieldMark(child, "separate") && depth == 1) instruction = false;
+                    if (IsFieldMark(child, "end")) ended = --depth == 0;
+                }
+                if (!ended) continue;
+                key = FieldKey(text.ToString(), result.ToString());
+                return nodes;
+            }
+            return null;
+
+            static bool IsFieldMark(OfficeXmlNode node, string type) => node.Is(W, "fldChar") && node.Attribute(W, "fldCharType") == type;
+            // A page number is laid out anew, so only its instruction counts; another field's shown text counts as well.
+            static string FieldKey(string instruction, string result) {
+                string[] words = instruction.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                bool pageNumber = words.Length > 0 && words[0].ToUpperInvariant() is "PAGE" or "NUMPAGES" or "SECTIONPAGES" or "SECTION" or "PAGEREF";
+                return "field\u001f" + string.Join(" ", words) + (pageNumber ? string.Empty : "\u001f" + result);
+            }
+            static bool IsFieldRun(OfficeXmlNode node) => node.Is(W, "r") && node.Children().ToList().All(child => child.NamespaceId == W &&
+                child.LocalName is "rPr" or "t" or "tab" or "noBreakHyphen" or "fldChar" or "instrText" or "lastRenderedPageBreak");
         }
 
         /// <summary>
@@ -120,13 +208,17 @@ namespace OfficeIMO.Word {
         /// words when the word diff can split both, otherwise the whole content of each with its structure.
         /// </summary>
         private static void RewriteChangedParagraph(RedlineParagraphEntry source, RedlineParagraphEntry target, WordComparisonOptions options) {
-            if (RedlineStories.TracksImages(options) && HasDescendant(source.Paragraph, W, "txbxContent") &&
-                !HasImageContent(source.Paragraph) && !HasDescendant(target.Paragraph, W, "txbxContent")) {
+            if (RestoresTextBoxes(source.Paragraph, target.Paragraph, options)) {
                 RewriteParagraphWithTrackedContent(source.Paragraph, target.Paragraph, options, keepPictures: true);
             } else if (!TryRewriteParagraphWithWordDiff(source.Paragraph, target.Paragraph, options)) {
                 RewriteParagraphWithTrackedContent(source.Paragraph, target.Paragraph, options);
             }
         }
+
+        // Whether the paragraph lost text boxes the image pass doesn't restore, so its removed content has to keep them.
+        private static bool RestoresTextBoxes(OfficeXmlNode source, OfficeXmlNode target, WordComparisonOptions options) =>
+            RedlineStories.TracksImages(options) && HasDescendant(source, W, "txbxContent") && !HasImageContent(source) &&
+            !HasDescendant(target, W, "txbxContent");
 
         /// <summary>
         /// Marks every run of an inserted target paragraph as inserted, keeping its formatting, and tracks the paragraph
@@ -334,7 +426,7 @@ namespace OfficeIMO.Word {
             WordDiffPiece? last = pieces.Count == 0 ? null : pieces[pieces.Count - 1];
             // Pictures and note or comment references stand alone, so they are never copied along with changed words.
             if (last != null && last.Kind == kind && last.SourceRun == sourceRun && last.TargetRun == targetRun &&
-                !IsAnchoredToken(token) && !IsAnchoredToken(last.Tokens[0])) {
+                token.Field == null && last.Tokens[0].Field == null && !IsAnchoredToken(token) && !IsAnchoredToken(last.Tokens[0])) {
                 last.Tokens.Add(token);
                 return;
             }
@@ -345,7 +437,7 @@ namespace OfficeIMO.Word {
         }
 
         private static bool IsAnchoredToken(WordDiffToken token) =>
-            token.Text == null && AnchoredRunContent.Contains(token.Element.LocalName);
+            token.Text == null && token.Field == null && AnchoredRunContent.Contains(token.Element.LocalName);
 
         /// <summary>
         /// Splits a paragraph's runs into words, whitespace, punctuation and single non-text items (tabs, breaks,
@@ -449,11 +541,23 @@ namespace OfficeIMO.Word {
         private static bool TryReadWordDiffTokens(OfficeXmlNode paragraph, out List<OfficeXmlNode> runs, out List<WordDiffToken> tokens) {
             runs = new List<OfficeXmlNode>();
             tokens = new List<WordDiffToken>();
+            OfficeXmlNode fieldEnd = default;
             foreach (OfficeXmlNode child in paragraph.Children()) {
+                if (fieldEnd.Exists) {
+                    if (child == fieldEnd) fieldEnd = default;
+                    continue;
+                }
                 if (child.NamespaceId == W && WordDiffNeutralParagraphChildren.Contains(child.LocalName)) continue;
-                if (!child.Is(W, "r")) return false;
+                bool simpleField = child.Is(W, "fldSimple");
+                if (!child.Is(W, "r") && !simpleField) return false;
                 int runIndex = runs.Count;
                 runs.Add(child);
+                if (simpleField || child.Child(W, "fldChar").Exists) {
+                    if (ReadWholeField(child, out string fieldKey) is not { } field) return false;
+                    tokens.Add(new WordDiffToken(fieldKey, null, child, runIndex, field));
+                    if (field.Count > 1) fieldEnd = field[field.Count - 1];
+                    continue;
+                }
                 foreach (OfficeXmlNode content in child.Children()) {
                     if (content.Is(W, "rPr")) continue;
                     if (content.NamespaceId != W || WordDiffUnsupportedRunChildren.Contains(content.LocalName)) return false;
@@ -601,7 +705,8 @@ namespace OfficeIMO.Word {
         }
 
         private readonly struct WordDiffToken {
-            internal WordDiffToken(string key, string? text, OfficeXmlNode element, int run) {
+            internal WordDiffToken(string key, string? text, OfficeXmlNode element, int run, List<OfficeXmlNode>? field = null) {
+                Field = field;
                 Key = key;
                 Text = text;
                 Element = element;
@@ -612,6 +717,9 @@ namespace OfficeIMO.Word {
             internal string? Text { get; }
             internal OfficeXmlNode Element { get; }
             internal int Run { get; }
+
+            /// <summary>The nodes of a whole field the token stands for.</summary>
+            internal List<OfficeXmlNode>? Field { get; }
         }
     }
 }

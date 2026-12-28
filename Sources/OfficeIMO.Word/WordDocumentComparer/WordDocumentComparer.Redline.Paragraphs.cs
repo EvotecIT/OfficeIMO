@@ -131,11 +131,13 @@ namespace OfficeIMO.Word {
                             }
 
                             OfficeXmlNode modifiedParagraph = targetParagraphs[modifiedIndex].Paragraph;
+                            bool withoutPlace = false;
                             if (unrelated.Contains(finding) && finding.SourceIndex is int splitSourceIndex &&
                                 !HasPlaceBefore(sourceParagraphs[splitSourceIndex])) {
                                 // With nothing after it to go before, the removed paragraph would end the story and its mark
-                                // would fall on a new paragraph, so the pair stays one edited paragraph.
+                                // would fall on a new paragraph, so the pair stays one paragraph, whose text is replaced.
                                 unrelated.Remove(finding);
+                                withoutPlace = true;
                                 // Earlier deletions must precede the restored text. Empty source paragraphs
                                 // have no text to order and must not move a deleted table across the new content.
                                 if (!string.IsNullOrEmpty(finding.SourceText) && sourceParagraphs[splitSourceIndex].LocalIndex > 0) {
@@ -160,7 +162,11 @@ namespace OfficeIMO.Word {
                             } else if (finding.SourceIndex is int modifiedSourceIndex &&
                                 modifiedSourceIndex >= 0 &&
                                 modifiedSourceIndex < sourceParagraphs.Count) {
-                                RewriteChangedParagraph(sourceParagraphs[modifiedSourceIndex], targetParagraphs[modifiedIndex], options);
+                                if (withoutPlace) {
+                                    RewriteParagraphWithTrackedContent(source, modifiedParagraph, options, keepPictures: RestoresTextBoxes(source, modifiedParagraph, options));
+                                } else {
+                                    RewriteChangedParagraph(sourceParagraphs[modifiedSourceIndex], targetParagraphs[modifiedIndex], options);
+                                }
                                 if (HasDescendant(source, W, "txbxContent")) rewrittenDrawingHolders[source] = modifiedParagraph;
                             } else {
                                 RewriteParagraphWithTrackedText(modifiedParagraph, finding.SourceText, finding.TargetText, options);
