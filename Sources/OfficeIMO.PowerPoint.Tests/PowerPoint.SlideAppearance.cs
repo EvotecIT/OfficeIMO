@@ -1,6 +1,8 @@
 using System.IO.Compression;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
@@ -82,6 +84,23 @@ public sealed class PowerPointSlideAppearanceTests {
         Assert.DoesNotContain(reported, message => message.Contains("font of the text", StringComparison.Ordinal));
         Assert.True(regular > 50);
         Assert.NotEqual(regular, Export("OfficeIMOBaselineSans-Bold.ttf", out _));
+
+        // An installed font must not stand in for a character the font lacks, nor a single line for a compound one without a word.
+        PowerPointTextRun run = null!;
+        foreach (PowerPointTextBox box in presentation.Slides[0].TextBoxes) {
+            OfficeXmlNode line = box.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "txBody").Child(OfficeXmlNamespaces.DrawingML, "p")
+                .Child(OfficeXmlNamespaces.DrawingML, "r").Child(OfficeXmlNamespaces.DrawingML, "rPr").Child(OfficeXmlNamespaces.DrawingML, "ln");
+            if (line.IsNone) continue;
+            line.SetAttribute("cmpd", "dbl");
+            run = box.Paragraphs[0].Runs[0];
+        }
+        Export("OfficeIMOBaselineSans-Regular.ttf", out reported);
+        Assert.Contains(reported, message => message.Contains("compound outline", StringComparison.Ordinal));
+        string text = run.Text;
+        run.Text += "\u4E2D";
+        Assert.Equal(0, Export("OfficeIMOBaselineSans-Regular.ttf", out reported));
+        Assert.Contains(reported, message => message.Contains("font of the text", StringComparison.Ordinal));
+        run.Text = text;
 
         // Without a font to read, installed fonts stay out and the letters keep their text.
         Assert.Equal(0, Export(null, out reported));

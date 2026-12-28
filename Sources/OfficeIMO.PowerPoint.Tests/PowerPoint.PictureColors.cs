@@ -117,8 +117,13 @@ public sealed class PowerPointPictureColorTests {
 
         foreach (IEnumerable<OfficeDiagnostic> diagnostics in new[] { slide.ToImage().Diagnostics, presentation.SaveAsPdf(new MemoryStream(),
                      new PowerPointPdfExportOptions { LossPolicy = OfficeLossPolicy.Report }).Diagnostics })
-            Assert.Single(diagnostics, diagnostic => diagnostic.Code == PowerPointImageExportDiagnosticCodes.UnsupportedSlideBackground
-                && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+            Assert.Equal(OfficeConversionLossKind.Approximation, Assert.Single(diagnostics, IsBackground).LossKind);
+
+        // A picture that is left out has no colors to report.
+        blip.Parent.Append(blip.CreateElement(A, "tile")).SetAttribute("flip", "x");
+        Assert.Equal(OfficeConversionLossKind.Omission, Assert.Single(slide.ToImage().Diagnostics, IsBackground).LossKind);
+
+        static bool IsBackground(OfficeDiagnostic diagnostic) => diagnostic.Code == PowerPointImageExportDiagnosticCodes.UnsupportedSlideBackground;
     }
 
     [Fact]

@@ -120,5 +120,8 @@ internal static partial class PowerPointSlideImageRenderer {
         target.StrokeWidth = ResolveOutlineWidth(outlines);
         ApplyStrokeLineCapAndJoin(target, outlines);
         ApplyStrokeDash(target, textBox, outlines, context.Diagnostics);
+        if (paint.Line.Attribute("cmpd") is not (null or "sng"))
+            AddUnsupportedShapeDiagnostic(context.Diagnostics, textBox, "Rendered the compound outline of PowerPoint letters as one solid line.",
+                OfficeConversionLossKind.Approximation, "powerpoint-text-effects-approximated");
     }
 }

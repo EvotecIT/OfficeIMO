@@ -166,7 +166,8 @@ namespace OfficeIMO.PowerPoint {
                 ?? OfficeDrawingTextLayout.CreateMetrics(new OfficeDrawing(textBox.Width.ToPoints(), textBox.Height.ToPoints())).MeasureText;
             string? fontName = measurement == null ? ResolveFontName(textBox) : measurement.DefaultFontFamily;
             OfficeDrawing drawing = PowerPointSlideImageRenderer.CreateTextBoxDrawing(textBox,
-                textBox.Width.ToPoints(), textBox.Height.ToPoints(), diagnostics, measure, fontName);
+                textBox.Width.ToPoints(), textBox.Height.ToPoints(), diagnostics, measure, fontName,
+                applyEffectFonts: static (_, _) => false); // Only the layout is read here, so the effects of the letters are left out.
             bool clipped = diagnostics.Any(diagnostic => diagnostic.Code is "powerpoint-text-overflow" or "powerpoint-text-layout-limit");
             double resolvedFontSize = authoredFontSize;
             if (textBox.TextAutoFit == PowerPointTextAutoFit.Normal) {
