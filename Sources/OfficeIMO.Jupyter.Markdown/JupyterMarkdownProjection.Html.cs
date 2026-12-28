@@ -67,7 +67,7 @@ internal sealed partial class JupyterMarkdownProjection {
         };
         if (authored) {
             export.ElementBlockConverters.Add(new MarkdownHtmlBlockConverter("notebook-math", "Notebook math",
-                static context => ReadMath(context.Element) is { IsDisplay: true } math 
+                static context => ReadMath(context.Element) is { IsDisplay: true } math
                     ? new IMarkdownBlock[] { new MathBlock(math.Source) { IsEnvironment = IsMathEnvironment(context.Element.TextContent) } } : null));
             export.InlineElementConverters.Add(new MarkdownHtmlInlineConverter("notebook-math", "Notebook math",
                 static context => ReadMath(context.Element) is { } math ? new IMarkdownInline[] { math } : null));
