@@ -280,6 +280,14 @@ public partial class Word {
         Assert.Equal(Lines(equation) + 1, Lines("<w:del w:id=\"1\" " + ReviewMarkupRevision + ">" + equation + "</w:del>"));
     }
 
+    [Fact]
+    public void SaveAsPdf_MarkupStrikesADeletedEquationWithABraceBelow() {
+        const string equation = "<m:oMath><m:groupChr><m:e><m:r><m:t>abcdefgh+ijklmnop</m:t></m:r></m:e></m:groupChr></m:oMath>";
+        using WordDocument document = LoadReviewMarkupDocument("<w:p><w:del w:id=\"1\" " + ReviewMarkupRevision + ">" + equation + "</w:del></w:p>");
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+        Assert.Contains("abcdefgh", PlainMathText(string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value))));
+    }
+
     // Word sets a changed equation in the revision colour: a deleted one struck through, one that moved away struck twice, and an inserted one without the
     // underline of inserted text. The change stands around the equation or inside its runs.
     [Theory]

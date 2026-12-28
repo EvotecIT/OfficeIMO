@@ -18,6 +18,41 @@ public static partial class OfficeMathRenderer {
         /// <summary>Word lets a fence fall a little short of its content before it takes the next larger one.</summary>
         private double WordFenceHeight(double height, double scale) => Math.Max(height * 0.79D, height - FontSize(scale) * 0.45D);
 
+        /// <summary>Bars between the parts of a fence stand as tall as the fence, with no space beside them.</summary>
+        private LayoutBox? WordBarList(OfficeMathExpression expression, double scale) {
+            string separator = expression.SeparatorCharacter ?? ",";
+            // The box-drawing line is how the file format names its default bar.
+            if (separator == "\u2502") separator = "|";
+            if (separator is not ("" or "|" or "\u2016")) return null;
+            LayoutBox[] parts = expression.Children.Select(child => Layout(child, scale)).ToArray();
+            double axis = MathAxis(scale);
+            double target = WordFenceHeight(2D * Math.Max(parts.Max(part => part.Baseline) - axis, parts.Max(part => part.Height - part.Baseline) + axis), scale);
+            var row = new List<LayoutBox>();
+            bool AddFence(string text) {
+                if (text.Length == 0) return true;
+                if (StretchGlyph(text, scale, target) is not { } fence) return false;
+                // Fences are centred on the math axis.
+                var placed = new LayoutBox(fence.Width, fence.Height, fence.Height / 2D + axis);
+                placed.Add(fence, 0D, 0D);
+                row.Add(placed);
+                return true;
+            }
+            if (!AddFence(expression.Character ?? "(")) return null;
+            for (int index = 0; index < parts.Length; index++) {
+                if (index > 0 && !AddFence(separator)) return null;
+                row.Add(parts[index]);
+            }
+            if (!AddFence(expression.SecondaryCharacter ?? ")")) return null;
+            double baseline = row.Max(item => item.Baseline);
+            var box = new LayoutBox(row.Sum(item => item.Width), baseline + row.Max(item => item.Height - item.Baseline), baseline);
+            double x = 0D;
+            foreach (LayoutBox item in row) {
+                box.Add(item, x, baseline - item.Baseline);
+                x += item.Width;
+            }
+            return box;
+        }
+
         private static bool IsCombiningMark(string text) =>
             text.Length == 1 && text[0] is >= '\u0300' and <= '\u036f' or >= '\u20d0' and <= '\u20ff';
 
