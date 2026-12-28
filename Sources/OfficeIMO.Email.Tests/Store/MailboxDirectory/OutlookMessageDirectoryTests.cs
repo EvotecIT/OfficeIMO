@@ -80,7 +80,7 @@ public sealed class OutlookMessageDirectoryTests {
     [Fact]
     public void TheContentDecidesWhetherAFileHasAnOriginalMessage() => WithFolder(root => {
         foreach (string directory in new[] { "cur", "new" }) Directory.CreateDirectory(Path.Combine(root, directory));
-        foreach (string file in new[] { Path.Combine("cur", "1.host"), "renamed.eml" }) {
+        foreach (string file in new[] { Path.Combine("cur", "1.host"), Path.Combine("cur", "3.oft"), "renamed.eml", "renamed.emlx" }) {
             Message("Draft").Save(Path.Combine(root, file), new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg });
         }
         foreach (string text in new[] { Path.Combine("cur", "2.msg"), "saved.msg" }) File.WriteAllText(Path.Combine(root, text), "Subject: Text\r\n\r\nBody\r\n");
@@ -91,11 +91,12 @@ public sealed class OutlookMessageDirectoryTests {
             EmailDocument document = store.ReadItem(item).Document;
             bool isText = FileName(item).EndsWith(".msg", StringComparison.Ordinal);
             Assert.Equal(isText ? "Text" : "Draft", document.Subject);
+            Assert.Equal(isText ? EmailFileFormat.Eml : EmailFileFormat.OutlookMsg, document.Format);
             Assert.Equal(isText, store.TryReadOriginalMessage(item, out _));
             // The time of a Maildir file is a received time, and a draft was never received.
             Assert.Equal(FileName(item) == "2.msg", document.ReceivedDate != null);
         }
-        Assert.Equal(5, store.EnumerateItems().Count());
+        Assert.Equal(7, store.EnumerateItems().Count());
     });
 
     [Fact]

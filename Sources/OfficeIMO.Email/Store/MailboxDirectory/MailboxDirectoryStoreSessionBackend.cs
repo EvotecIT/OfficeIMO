@@ -125,8 +125,8 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
             ValidateFileSource(file, stream, cancellationToken);
             EmailDocument document;
             byte[]? original;
-            bool isOutlookItem = !file.IsEmlx && EmailDocumentReader.HasOutlookSignature(stream);
-            if (file.IsEmlx) {
+            bool isOutlookItem = EmailDocumentReader.HasOutlookSignature(stream);
+            if (file.IsEmlx && !isOutlookItem) {
                 EmailStoreReadResult result = new EmlxStoreReader(_options, includeAttachmentContent, options.MaxDecodedPropertyBytes,
                     includeEmbeddedMessages, _resources, options.PreferStreamingAttachmentContent,
                     part => OpenPartialPart(file, part, cancellationToken), options.KeepsOriginal)
@@ -139,7 +139,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
             } else {
                 using EmailReadResult result = EmailStoreMessageReader.Read(stream, _options, cancellationToken,
                     options.KeepsOriginal && !isOutlookItem, out original, includeAttachmentContent, options.MaxDecodedPropertyBytes, includeEmbeddedMessages, options.PreferStreamingAttachmentContent,
-                    file.Path);
+                    HasOutlookName(file.Path) ? file.Path : null);
                 CopyDiagnostics(result.Diagnostics, file.RelativePath);
                 document = result.Document;
                 ValidateFileSource(file, stream, cancellationToken);
@@ -178,7 +178,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
             reference.IsAssociated || reference.IsOrphaned) throw new KeyNotFoundException("The item reference does not belong to this mailbox-directory session.");
         using FileStream stream = OpenRegularMailboxFile(file.Path);
         ValidateFileSource(file, stream, cancellationToken);
-        if (!file.IsEmlx && EmailDocumentReader.HasOutlookSignature(stream)) return null;
+        if (EmailDocumentReader.HasOutlookSignature(stream)) return null;
         stream.Position = 0;
         byte[]? message = file.IsEmlx
             ? EmlxStoreReader.ReadOriginalMessage(stream, Path.GetFileName(file.Path), _options, cancellationToken)
