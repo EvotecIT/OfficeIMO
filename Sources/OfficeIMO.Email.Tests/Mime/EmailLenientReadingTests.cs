@@ -465,6 +465,8 @@ public sealed class EmailLenientReadingTests {
 
         Assert.Empty(Reported(EmailFileFormat.Eml));
         Assert.Equal(locations.Split(' '), Reported(EmailFileFormat.OutlookMsg));
+        document.Body.HtmlContentId = "other@example.test";
+        Assert.Equal(locations.Split(' '), Reported(EmailFileFormat.OutlookMsg));
 
         document.Body.Text = "Readable";
         document.Body.Html = null;

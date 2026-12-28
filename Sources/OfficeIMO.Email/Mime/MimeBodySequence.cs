@@ -353,11 +353,13 @@ internal sealed class MimeBodyAssembler {
         document.Body.Rtf = null;
         if (root < 0 || _blocks.Any(block => block.Body.Text != null)) {
             document.Body.Text = MimeBodySequence.JoinText(_blocks.Select(GetText));
+            if (_blocks.Any(TextIsUndecoded)) document.Body.JoinedUndecodedText = document.Body.Text;
         }
         if (root >= 0) {
             document.Body.Html = MimeBodySequence.JoinHtml(_blocks[root].Body.Html!,
                 _blocks.Take(root).Select(GetHtml).ToArray(), _blocks.Skip(root + 1).Select(GetHtml).ToArray());
             document.Body.HtmlDecodedBytes = null;
+            if (_blocks.Any(block => block.Body.Html != null ? block.Body.HasUndecodedHtml : TextIsUndecoded(block))) document.Body.JoinedUndecodedHtml = document.Body.Html;
         }
         Count(document.Body);
         document.Body.SequenceSource = new MimeBodySequence(document.Body, _blocks.ToArray());
@@ -365,6 +367,10 @@ internal sealed class MimeBodyAssembler {
 
         string GetText(MimeBodyBlock block) =>
             block.Body.Text ?? Store.PstHtmlBodyText.FromRichBody(block.Body, int.MaxValue, cancellationToken);
+
+        // The same choice as in GetText: a part without text gives the text of its HTML or rich text.
+        static bool TextIsUndecoded(MimeBodyBlock block) => block.Body.Text != null ? block.Body.HasUndecodedText
+            : block.Body.HasUndecodedHtml || block.Body.UndecodedRtf != null;
 
         string GetHtml(MimeBodyBlock block) => block.Body.Html != null
             ? MimeBodySequence.WrapHtml(block.Body.Html) : MimeBodySequence.TextToHtml(GetText(block));
