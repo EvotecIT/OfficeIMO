@@ -1,8 +1,8 @@
 ---
 title: "Image benchmarks"
-description: "Image benchmarks comparing OfficeIMO with other .NET libraries: PNG, JPEG, TIFF and WebP coding and resizing, with separate Windows, Linux and macOS runs."
+description: "How fast OfficeIMO decodes lossless WebP images compared with other .NET image libraries, with the time of each library."
 meta.seo_title: "Image benchmarks for .NET libraries"
-layout: page
+layout: benchmarks
 meta.raw_html: true
 meta.content_engine: scriban
 ---

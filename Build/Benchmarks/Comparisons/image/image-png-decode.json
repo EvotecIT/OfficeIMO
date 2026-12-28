@@ -1,0 +1,16 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "imagepngdecode",
+  "title": "PNG decoding",
+  "page": {
+    "title": "Decode a PNG image",
+    "why": "waiting"
+  },
+  "libraries": ["OfficeIMO", "SkiaSharp", "Magick.NET", "StbImageSharp", "OneImage", "Meziantou.Framework.Imaging"],
+  "notPublishable": "Allocation is not comparable: SkiaSharp and Magick.NET decode in native memory that BenchmarkDotNet does not see, so earlier runs compared managed allocation against near-zero managed figures. The suite no longer records allocation; runs are collected unpublished until every platform has one without it.",
+  "recordUnpublished": true,
+  "project": "Sources/OfficeIMO.Drawing.Benchmarks.Comparisons/OfficeIMO.Drawing.Benchmarks.Comparisons.csproj",
+  "filter": "*ImagePngDecodeBenchmarks*",
+  "suite": "OfficeIMO.Drawing.PngDecode",
+  "expectedCases": [{ "methods": ["OfficeIMO", "SkiaSharp", "MagickNET", "StbImageSharp", "OneImage", "Meziantou"] }]
+}

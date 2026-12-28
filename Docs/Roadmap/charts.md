@@ -5,10 +5,10 @@ Drawing charts from Word, Excel and PowerPoint files in images and PDF. The [ima
 ## Chart types
 
 - **Details of 3-D charts**: Draw thick walls and floors, the title of a series axis, error bars, trendlines, drop lines and nested category names in 3-D charts. They are left out or simplified and reported today. Confirm the views and legends with Excel exports; the [3-D exports](../../Sources/OfficeIMO.TestAssets/Documents/Charts/ThreeD/PROVENANCE.md) come from PowerPoint.
-- **Office 2016 chart types**: Draw funnel, treemap, sunburst, histogram, Pareto, box and map charts. They keep their data and formatting, but images and PDF leave them out with a reported reason today.
-- **Totals of new waterfall charts**: Mark columns as totals when creating a waterfall chart. Totals of existing charts are read and drawn today.
-- **East Asian and complex script fonts of waterfall charts**: use the fonts that a waterfall chart sets for these scripts; PowerPoint and Word keep the picture of such a chart, and other drawings report the difference today.
-- **Waterfall charts of Excel**: Compare waterfall charts whose cells are hidden, filtered or nested with Excel exports, and tilt long category names as in the [PowerPoint exports](../../Sources/OfficeIMO.TestAssets/Documents/Charts/Waterfall/PROVENANCE.md). Every cell counts, and only the names with room are drawn today.
+- **Office 2016 chart types**: Draw treemap, sunburst and map charts. They keep their data and formatting, but images and PDF leave them out with a reported reason today.
+- **Details of Office 2016 charts**: Draw the data labels of box and whisker charts, and funnels, histograms and Pareto charts with several series, as in the [PowerPoint exports of these charts](../../Sources/OfficeIMO.TestAssets/Documents/Charts/Office2016/PROVENANCE.md). They are reported today.
+- **East Asian and complex script fonts of Office 2016 charts**: use the fonts that an Office 2016 chart sets for these scripts; PowerPoint and Word keep the picture of such a chart, and other drawings report the difference today.
+- **Office 2016 charts of Excel**: Compare waterfall, funnel, histogram, Pareto and box charts whose cells are hidden, filtered or nested with Excel exports, and tilt long category names as in the [waterfall exports from PowerPoint](../../Sources/OfficeIMO.TestAssets/Documents/Charts/Waterfall/PROVENANCE.md). Every cell counts, and only the names with room are drawn today.
 - **Radar chart size**: Measure category labels in a radar chart with a manual outer plot area, so its web has the same size as in Excel. Fixed-size label boxes reserve the room today.
 
 ## Fills and point styles

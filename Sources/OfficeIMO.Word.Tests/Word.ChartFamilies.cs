@@ -295,14 +295,17 @@ public sealed class WordChartFamilyTests {
     [Theory]
     [InlineData(OfficeChartType.Waterfall, true)]
     [InlineData(OfficeChartType.Waterfall, false)] // its values are not stored
-    [InlineData(OfficeChartType.Funnel, false)]
-    public void ChartExChart_IsDrawnInsteadOfItsFallbackWhenItIsAWaterfall(OfficeChartType kind, bool drawn) {
+    [InlineData(OfficeChartType.Funnel, true)]
+    [InlineData(OfficeChartType.Pareto, true)]
+    [InlineData(OfficeChartType.BoxWhisker, true)]
+    [InlineData(OfficeChartType.Treemap, false)]
+    public void ChartExChart_IsDrawnInsteadOfItsFallback(OfficeChartType kind, bool drawn) {
         using WordDocument document = WordDocument.Create();
         document.AddChart(kind, Data(new[] { "Sales" }, 0));
         byte[] saved = PackageEntries.RewriteXml(document.ToBytes(), "word/document.xml", root =>
             root.Descendants().Single(element => element.Name.LocalName == "Fallback").Add(
                 new System.Xml.Linq.XElement(root.Name.Namespace + "t", "Fallback")));
-        if (!drawn) saved = PackageEntries.RewriteXml(saved, "word/charts/chartEx1.xml", root =>
+        if (!drawn && kind == OfficeChartType.Waterfall) saved = PackageEntries.RewriteXml(saved, "word/charts/chartEx1.xml", root =>
             root.Descendants().Single(element => element.Name.LocalName == "numDim").Elements().Single(element => element.Name.LocalName == "lvl").Remove());
         using WordDocument reopened = WordDocument.Load(new MemoryStream(saved));
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(reopened.ToPdf().ToBytes());
@@ -397,6 +400,42 @@ public sealed class WordChartFamilyTests {
         OfficeChartWaterfall waterfall = snapshot.Layout.PlotDetails!.Waterfall!;
         Assert.False(waterfall.IsTotal(0, 0));
         Assert.True(waterfall.IsTotal(0, 1));
+
+        reopened.Charts.Single().UpdateData(Data(new[] { "Sales" }, 10));
+        Assert.True(reopened.Charts.Single().TryGetOfficeSnapshot(out snapshot));
+        Assert.Equal(new[] { 1 }, snapshot.Data.Series.Single().Totals);
+    }
+
+    // PDF export draws no chart with this many values, so the picture stored with it stays.
+    [Fact]
+    public void ChartExChart_WithTooManyValuesForPdfKeepsItsFallback() {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Histogram, new OfficeChartData(Enumerable.Repeat("", 4097), new[] { new OfficeSeries("Marks", Enumerable.Range(0, 4097).Select(value => (double)value)) }));
+        byte[] saved = PackageEntries.RewriteXml(document.ToBytes(), "word/document.xml", root =>
+            root.Descendants().Single(element => element.Name.LocalName == "Fallback").Add(new System.Xml.Linq.XElement(root.Name.Namespace + "t", "Fallback")));
+        using WordDocument reopened = WordDocument.Load(new MemoryStream(saved));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(reopened.ToPdf().ToBytes());
+
+        Assert.Contains("Fallback", pdf.GetPage(1).Text);
+    }
+
+    [Fact]
+    public void ChartExWaterfall_KeepsItsTotalsWhenItsDataChanges() {
+        static OfficeChartData Steps(int count, params int[]? totals) => new(new[] { "Start", "Costs", "End" }.Take(count),
+            new[] { new OfficeSeries("Amount", new[] { 90D, -40D, 50D }.Take(count)) { Totals = totals } });
+        using WordDocument created = WordDocument.Create();
+        created.AddChart(OfficeChartType.Waterfall, Steps(3, 0, 2));
+        using WordDocument document = WordDocument.Load(new MemoryStream(created.ToBytes()));
+        WordChart chart = document.Charts.Single();
+        IReadOnlyList<int>? Totals() => chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot) ? snapshot.Data.Series[0].Totals : null;
+
+        chart.UpdateData(Steps(3, null));
+        Assert.Equal(new[] { 0, 2 }, Totals());
+        chart.UpdateData(Steps(2, null));
+        chart.UpdateData(Steps(3, null)); // the last value came back as a change
+        Assert.Equal(new[] { 0 }, Totals());
+        chart.UpdateData(Steps(3));
+        Assert.Empty(Totals()!);
     }
 
     // A title is drawn in one format, so a waterfall whose title mixes several keeps the stored picture.

@@ -1,0 +1,36 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvfilewrite",
+  "title": "CSV UTF-8 file writing",
+  "page": {
+    "title": "Write a CSV file to disk",
+    "task": "write",
+    "work": "Writes and closes a UTF-8 CSV file from a data reader. Both libraries produce identical bytes.",
+    "values": {
+      "Shape": {
+        "ShortAscii": "1,000 rows of short plain text",
+        "ShortUnicode": "1,000 rows of short international text",
+        "DenseJson": "1,000 rows of long JSON text",
+        "QuoteRuns": "1,000 rows of nothing but quote characters",
+        "LongNotes": "1,000 rows of long notes",
+        "TypedValues": "1,000 rows of numbers, dates and text",
+        "MixedJson25K": "25,000 rows with short JSON"
+      },
+      "QuoteMode": { "AsNeeded": "quotes only where needed", "Always": "every field quoted" }
+    }
+  },
+  "libraries": ["OfficeIMO", "CsvHelper"],
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvFileWriteBenchmarks*",
+  "suite": "OfficeIMO.CSV.FileWrite",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "expectedCases": [
+    {
+      "methods": ["CsvHelper", "OfficeIMO"],
+      "parameters": {
+        "Shape": ["ShortAscii", "ShortUnicode", "DenseJson", "QuoteRuns", "LongNotes", "TypedValues", "MixedJson25K"],
+        "QuoteMode": ["AsNeeded", "Always"]
+      }
+    }
+  ]
+}

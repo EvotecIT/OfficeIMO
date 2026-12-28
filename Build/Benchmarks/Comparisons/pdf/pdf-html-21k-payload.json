@@ -1,0 +1,27 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "pdfhtmlpayload",
+  "title": "HTML 21 KiB payload to PDF",
+  "page": {
+    "title": "Convert a small HTML page to PDF",
+    "task": "convert",
+    "work": "Converts 21 KB of HTML to a tagged A4 PDF with embedded fonts.",
+    "values": {
+      "Payload": {
+        "PlainText": "plain paragraphs",
+        "Table": "table with about 229 rows",
+        "Multilingual": "Polish, Greek, Russian and Czech text"
+      }
+    }
+  },
+  "libraries": ["OfficeIMO", "PeachPDF", "PdfPecker", "OneRender", "Meziantou.Framework.WebPlatform.PdfRendering"],
+  "project": "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj",
+  "filter": "*PdfHtmlPayloadBenchmarks*",
+  "suite": "OfficeIMO.Pdf.Html21KiBPayload",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "PeachPDF", "PdfPecker", "OneRender", "Meziantou"],
+      "parameters": { "Payload": ["PlainText", "Table", "Multilingual"] }
+    }
+  ]
+}

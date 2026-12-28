@@ -1,0 +1,28 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "tomlparse",
+  "title": "TOML parse without a model",
+  "page": {
+    "title": "Scan a TOML file",
+    "task": "read",
+    "work": "Reads through real configuration files once, visiting every key and value without building a document.",
+    "values": {
+      "Workload": {
+        "SmallConfig": "7 KB project file",
+        "CargoWorkspace": "25 KB workspace file",
+        "LockFile": "352 KB lock file",
+        "Corpus": "14 real files, 466 KB"
+      }
+    }
+  },
+  "libraries": ["OfficeIMO", "Tomlyn", "Meziantou.Framework.Toml"],
+  "project": "Sources/OfficeIMO.Toml.Benchmarks/OfficeIMO.Toml.Benchmarks.csproj",
+  "filter": "*TomlParseBenchmarks*",
+  "suite": "OfficeIMO.Toml.Parse",
+  "expectedCases": [
+    {
+      "methods": ["Tomlyn", "OfficeIMOToml", "Meziantou"],
+      "parameters": { "Workload": ["SmallConfig", "CargoWorkspace", "LockFile", "Corpus"] }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "QuestPDF",
+  "packages": [{ "id": "QuestPDF", "version": "2026.5.0" }],
+  "license": {
+    "name": "QuestPDF Community MIT License, or a QuestPDF Professional or Enterprise licence",
+    "url": "https://github.com/QuestPDF/QuestPDF/blob/2026.5.0/LICENSE.md"
+  },
+  "licenseSource": "package-file",
+  "restriction": "open",
+  "reason": "Pinned to 2026.5.0, the last release before QuestPDF restricted benchmarking by competing PDF products, so its results may be published. Its Community MIT terms are free for open-source projects such as OfficeIMO. The benchmark uses QuestPDF's Community licence type unless OFFICEIMO_QUESTPDF_LICENSE_TYPE names another.",
+  "environmentVariables": ["OFFICEIMO_QUESTPDF_LICENSE_TYPE"]
+}

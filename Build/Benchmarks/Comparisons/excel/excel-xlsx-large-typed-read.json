@@ -1,0 +1,23 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excellargetypedread",
+  "title": "XLSX typed reading up to a million rows",
+  "page": {
+    "title": "Read XLSX files of up to a million rows",
+    "task": "read",
+    "work": "Reads every value of an XLSX file with 4 columns as numbers, dates and true or false values.",
+    "values": {
+      "RowCount": { "*": "{0} rows" }
+    }
+  },
+  "libraries": ["OfficeIMO", "Sylvan.Data.Excel", "ExcelReader.NET"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelLargeTypedReadBenchmarks.*",
+  "suite": "OfficeIMO.Excel.LargeTypedRead",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "Sylvan", "ExcelReaderNet"],
+      "parameters": { "RowCount": ["25000", "250000", "1000000"] }
+    }
+  ]
+}

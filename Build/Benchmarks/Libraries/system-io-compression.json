@@ -1,0 +1,12 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "System.IO.Compression",
+  "packages": [],
+  "license": {
+    "expression": "MIT",
+    "url": "https://github.com/dotnet/runtime/blob/main/LICENSE.TXT"
+  },
+  "licenseSource": "runtime",
+  "restriction": "open",
+  "reason": "Part of the .NET runtime."
+}

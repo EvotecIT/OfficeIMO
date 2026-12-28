@@ -11,7 +11,7 @@ Those categories answer different questions. A regression result is not presente
 
 ## Published comparisons
 
-The [benchmark page](/benchmarks/) shows every declared comparison by area, such as Excel, CSV, PDF or Word, and opens each area's results on its own page. A comparison measures OfficeIMO and other .NET libraries doing the same work on the same input. A result is published only when each library's output was validated before it was timed; a few suites measure OfficeIMO alone and are shown without being published.
+The [benchmark page](/benchmarks/) shows how OfficeIMO does per format, and each format has a page with its comparisons, exact numbers and raw result files. A comparison measures OfficeIMO and other .NET libraries doing the same work on the same input. A result is published only when each library's output was validated before it was timed. [How we measure](/benchmarks/method/) explains the rules.
 
 A run is published only when it meets the publishing rules: at least 3 warmups and 10 measured samples per case, a 95% confidence interval for the median, passed output validation, a clean source commit, the recorded operating system, CPU, runtime and SDK, and the exact version and hash of every compared package. Libraries whose licence does not allow publishing results run only locally and are shown as not published. Windows, Linux and macOS, and each target framework, are separate runs; they are never averaged together. When two confidence intervals overlap, the libraries are shown as even.
 

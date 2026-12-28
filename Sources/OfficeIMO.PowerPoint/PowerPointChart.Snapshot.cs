@@ -99,7 +99,7 @@ namespace OfficeIMO.PowerPoint {
                 return false;
             }
             try {
-                if (IsExtended && (forDataUpdate || !IsWaterfall)) {
+                if (IsExtended && (forDataUpdate || !IsDrawnExtended)) {
                     failureReason = ExtendedRenderNotice;
                     return Fail(out snapshot);
                 }

@@ -1,0 +1,26 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvquotedposition",
+  "title": "CSV quoted field position reading",
+  "page": {
+    "title": "Read a CSV with one quoted column",
+    "task": "read",
+    "work": "Reads all 14 columns as text. Exactly one column is quoted and contains delimiters and quotes.",
+    "values": {
+      "RowCount": { "*": "{0} rows" },
+      "Delimiter": { ",": "comma", "|": "pipe" },
+      "QuotedColumn": { "1": "2nd column quoted", "6": "7th column quoted", "13": "last column quoted" }
+    }
+  },
+  "libraries": ["OfficeIMO", "Sep", "Sylvan.Data.Csv", "CsvHelper"],
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvQuotedFieldPositionBenchmarks*",
+  "suite": "OfficeIMO.CSV.QuotedFieldPosition",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "expectedCases": [
+    {
+      "methods": ["CsvHelper", "OfficeIMO", "Sep", "Sylvan"],
+      "parameters": { "RowCount": ["5000", "50000"], "Delimiter": [",", "|"], "QuotedColumn": ["1", "6", "13"] }
+    }
+  ]
+}

@@ -108,6 +108,13 @@ public sealed record OfficeChartSnapshot {
     /// <summary>Returns a copy with replacement data and the same presentation.</summary>
     internal OfficeChartSnapshot WithData(OfficeChartData data) => WithData(ChartType, data);
 
+    /// <summary>Returns a copy with a replacement layout.</summary>
+    internal OfficeChartSnapshot WithLayout(OfficeChartLayout layout) {
+        OfficeChartSnapshot copy = WithData(Data);
+        copy._layout = layout;
+        return copy;
+    }
+
     /// <summary>Returns a copy with a replacement chart type and data and the same presentation.</summary>
     internal OfficeChartSnapshot WithData(OfficeChartType type, OfficeChartData data) =>
         new OfficeChartSnapshot(type, data) {

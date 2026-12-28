@@ -1,0 +1,38 @@
+{{~ # The view switcher. js/benchmarks.js shows it and keeps the choice in the address; without script the pages show everything. ~}}
+<form class="imo-bm-filter" data-bench-filter data-area="{{ bench_filter_area }}" aria-label="Choose what to compare" hidden>
+  <label><span>Format</span>
+    <select name="format">
+      <option value="">All formats</option>
+      {{~ for f in bench_formats ~}}
+      <option value="{{ f.id }}"{{ if f.id == bench_filter_area }} selected{{ end }}>{{ f.title | html.escape }}</option>
+      {{~ end ~}}
+    </select>
+  </label>
+  <label><span>Task</span>
+    <select name="task">
+      <option value="">All tasks</option>
+      {{~ for t in data.benchmark_areas.tasks; if bench_filter_tasks | array.contains t.id ~}}
+      <option value="{{ t.id }}">{{ t.title | html.escape }}</option>
+      {{~ end; end ~}}
+    </select>
+  </label>
+  <label><span>Against</span>
+    <select name="against">
+      <option value="">Every library</option>
+      {{~ for l in bench_filter_libraries ~}}
+      <option value="{{ l | html.escape }}">{{ l | html.escape }}</option>
+      {{~ end ~}}
+    </select>
+  </label>
+  <label><span>System</span>
+    <select name="platform">
+      {{~ if bench_filter_platforms.size > 1 ~}}
+      <option value="">All systems</option>
+      {{~ end ~}}
+      {{~ for p in bench_filter_platforms ~}}
+      <option value="{{ p.id }}">{{ p.title | html.escape }}</option>
+      {{~ end ~}}
+    </select>
+  </label>
+  <button type="reset">Show all</button>
+</form>

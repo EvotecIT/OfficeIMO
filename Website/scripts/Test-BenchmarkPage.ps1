@@ -33,7 +33,7 @@ if ($catalog.schemaVersion -ne 5) {
 $declaredIds = @($declarations.comparisons.comparisonId | Sort-Object)
 $catalogIds = @($catalog.comparisons.comparisonId | Sort-Object)
 if (($declaredIds -join ',') -cne ($catalogIds -join ',')) {
-    throw 'The published catalog does not declare the same comparisons as Build/benchmark-declarations.json; merge the catalog again.'
+    throw 'The published catalog does not declare the same comparisons as Build/Benchmarks/Comparisons; run ./Build/Build-BenchmarkData.ps1 and build the site again.'
 }
 if ($catalog.policy.minimumWarmups -lt 3 -or $catalog.policy.minimumMeasuredSamples -lt 10 -or
     $catalog.policy.confidenceLevel -lt 0.95 -or -not $catalog.policy.requireOutputValidation -or
@@ -53,65 +53,87 @@ foreach ($entry in @($catalog.entries)) {
     }
 }
 
-# The hub lists every area with its comparisons and links to the area's page and on-demand results.
-$areaTitles = @{}
-foreach ($area in (Get-Content -LiteralPath $areaCatalogPath -Raw -Encoding UTF8 | ConvertFrom-Json).areas) {
-    $areaTitles[$area.id] = $area.title
-}
+$restricted = @($declarations.libraries | Where-Object restriction -ne 'open' | ForEach-Object id)
+$areaIds = @((Get-Content -LiteralPath $areaCatalogPath -Raw -Encoding UTF8 | ConvertFrom-Json).areas.id)
 $index = Get-Content -LiteralPath $indexPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $hubHtml = Get-Content -LiteralPath $hubPath -Raw -Encoding UTF8
-$fragmentRoot = @(Get-ChildItem -LiteralPath (Join-Path $resolvedSiteRoot '_powerforge\fragments\benchmarks') -Directory)
-if ($fragmentRoot.Count -ne 1) {
-    throw 'The benchmark area results were not written as page fragments.'
-}
-if ($hubHtml -notmatch 'assets/powerforge/benchmarks\.v1\.js' -or $hubHtml -notmatch 'assets/powerforge/benchmarks\.v1\.css') {
-    throw 'The benchmark hub does not load the benchmark component assets.'
-}
+$problems = [System.Collections.Generic.List[string]]::new()
 $comparisonCount = 0
+$total = @{ faster = 0; even = 0; slower = 0 }
 foreach ($area in @($index.areas)) {
-    if (-not $areaTitles.ContainsKey([string] $area.id)) {
-        throw "Benchmark area '$($area.id)' has no title in data/benchmark_areas.json."
+    if ($areaIds -cnotcontains $area.id) { $problems.Add("Area '$($area.id)' is missing from data/benchmark_areas.json.") }
+    $areaHtml = Get-Content -LiteralPath (Join-Path $resolvedSiteRoot "benchmarks\$($area.id)\index.html") -Raw -Encoding UTF8
+    $areaData = Get-Content -LiteralPath (Join-Path $resolvedSiteRoot "data\benchmarks\$($area.file)") -Raw -Encoding UTF8 | ConvertFrom-Json
+    $published = 0
+    foreach ($comparison in @($areaData.comparisons)) {
+        $comparisonCount++
+        $id = [string] $comparison.id
+        $runs = @($comparison.runs | Where-Object published)
+        $card = [regex]::Match($areaHtml, '<article class="imo-bm-card" id="benchmark-' + [regex]::Escape($id) + '"(?s:.*?)</article>')
+        if ($runs.Count -eq 0) {
+            # Unpublished comparisons only keep their link, in the list of what isn't published.
+            if ($card.Success) { $problems.Add("'$id' has no published run but is shown as a result.") }
+            if ($areaHtml -notmatch ('<li id="benchmark-' + [regex]::Escape($id) + '"')) { $problems.Add("The link to '$id' no longer works.") }
+            continue
+        }
+        $published++
+        if (-not $card.Success) { $problems.Add("/benchmarks/$($area.id)/ does not show '$id'."); continue }
+        $shown = @([regex]::Matches($card.Value, 'href="(/data/benchmarks/evidence/[^"]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object)
+        if (($shown -join ',') -cne (@($runs.resultPath | Sort-Object) -join ',')) {
+            $problems.Add("'$id' shows the results '$($shown -join ', ')' but '$($runs.resultPath -join ', ')' are published.")
+        }
     }
-    if ($hubHtml -notmatch [regex]::Escape("id=""benchmarks-$($area.id)""") -or
-        $hubHtml -notmatch [regex]::Escape("href=""/benchmarks/$($area.id)/""")) {
-        throw "The benchmark hub does not list the '$($area.id)' area with a link to its page."
-    }
-    $areaFile = Join-Path $resolvedSiteRoot "data\benchmarks\$($area.file)"
-    $fragment = Join-Path $fragmentRoot[0].FullName ([System.IO.Path]::ChangeExtension([string] $area.file, '.html'))
-    $areaPage = Join-Path $resolvedSiteRoot "benchmarks\$($area.id)\index.html"
-    foreach ($path in @($areaFile, $fragment, $areaPage)) {
-        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-            throw "Benchmark area '$($area.id)' is missing '$path'."
+    foreach ($library in $restricted) {
+        if ($areaHtml -match ('data-(library|against)="' + [regex]::Escape([System.Net.WebUtility]::HtmlEncode($library)) + '"')) {
+            $problems.Add("/benchmarks/$($area.id)/ shows results of '$library', whose licence doesn't allow publishing them.")
         }
     }
 
-    # Each area page renders every comparison of the area; one without a published run says so.
-    $areaHtml = Get-Content -LiteralPath $areaPage -Raw -Encoding UTF8
-    $areaData = Get-Content -LiteralPath $areaFile -Raw -Encoding UTF8 | ConvertFrom-Json
-    foreach ($comparison in @($areaData.comparisons)) {
-        $comparisonCount++
-        $match = [regex]::Match($areaHtml, '<section class="pf-bench" id="benchmark-' + [regex]::Escape([string] $comparison.id) + '"(?s:.*?)</section>')
-        if (-not $match.Success) {
-            throw "Benchmark area page '/benchmarks/$($area.id)/' does not render comparison '$($comparison.id)'."
-        }
-        $publishedRuns = @($comparison.runs | Where-Object published)
-        if ($publishedRuns.Count -eq 0 -and $match.Value -notmatch 'No published run yet\.') {
-            throw "Comparison '$($comparison.id)' has no published run but its section does not say so."
-        }
-        foreach ($run in $publishedRuns) {
-            if ($match.Value -notmatch [regex]::Escape("data-pf-bench-run=""$($run.id)""")) {
-                throw "Comparison '$($comparison.id)' does not render its published run '$($run.id)'."
+    # The summaries on both pages are counts of the results shown below them.
+    $listed = [regex]::Match($hubHtml, '<li data-bench-format="' + [regex]::Escape($area.id) + '"(?s:.*?)</li>')
+    if ($hubHtml -notmatch ('href="/benchmarks/' + [regex]::Escape($area.id) + '/"')) { $problems.Add("The main page has no link to /benchmarks/$($area.id)/.") }
+    if ($listed.Success -ne ($published -gt 0)) { $problems.Add("The main page must list '$($area.id)' only when it has published comparisons.") }
+    if ($published -eq 0) { continue }
+    # The list of libraries counts the same answers that choosing a library shows.
+    $answers = [regex]::Matches($areaHtml, 'data-against="([^"]+)" data-verdict="(\w+)"') | ForEach-Object { $_.Groups[1].Value + '|' + $_.Groups[2].Value } | Group-Object -AsHashTable -AsString -CaseSensitive
+    $listedLibraries = @([regex]::Matches($areaHtml, '<li data-bench-library="([^"]+)"(?s:(.*?))</li>'))
+    foreach ($library in @($areaData.comparisons.runs | Where-Object published | ForEach-Object contenders | Where-Object { -not $_.isSubject } | ForEach-Object library | Sort-Object -Unique)) {
+        $name = [System.Net.WebUtility]::HtmlEncode($library)
+        $row = @($listedLibraries | Where-Object { $_.Groups[1].Value -ceq $name })
+        if ($row.Count -ne 1) { $problems.Add("/benchmarks/$($area.id)/ doesn't list the results against '$library'."); continue }
+        $byKind = @{}
+        foreach ($kind in @('faster', 'even', 'slower')) {
+            $count = if ($answers -and $answers.ContainsKey("$name|$kind")) { @($answers["$name|$kind"]).Count } else { 0 }
+            $byKind[$kind] = $count
+            $text = $row[0].Groups[2].Value
+            if ($text -match 'data-count' -and $text -notmatch "data-count=""$kind"">$count<" -or ($text -notmatch 'data-count' -and $count)) {
+                $problems.Add("/benchmarks/$($area.id)/ doesn't say $count '$kind' against '$library'.")
             }
         }
-        foreach ($run in @($comparison.runs | Where-Object { -not $_.published })) {
-            if ($match.Value -match [regex]::Escape("data-pf-bench-run=""$($run.id)""")) {
-                throw "Comparison '$($comparison.id)' renders the unpublished run '$($run.id)'."
-            }
+        $sentence = [regex]::Match($hubHtml, '<li data-bench-format="' + [regex]::Escape($area.id) + '"(?s:.*?)data-bench-rivals>(.*?)</p>').Groups[1].Value
+        if ($byKind.slower -gt $byKind.faster + $byKind.even -and $sentence -notmatch ('slower than [^;]*' + [regex]::Escape($name))) {
+            $problems.Add("The main page doesn't say that '$library' beats OfficeIMO for '$($area.id)'.")
+        }
+    }
+    $verdicts = @([regex]::Matches($areaHtml, '<details class="imo-bm-run"[^>]* data-verdict="(\w+)"') | ForEach-Object { $_.Groups[1].Value })
+    $summary = [regex]::Match($areaHtml, '<section class="imo-bm-answer"(?s:.*?)</section>').Value
+    foreach ($kind in @('faster', 'even', 'slower')) {
+        $count = @($verdicts | Where-Object { $_ -ceq $kind }).Count
+        $total[$kind] += $count
+        foreach ($html in @($summary, $listed.Value)) {
+            if ($html -notmatch "data-count=""$kind"">$count<") { $problems.Add("The '$($area.id)' summary doesn't say $count '$kind'.") }
         }
     }
 }
+$summary = [regex]::Match($hubHtml, '<section class="imo-bm-answer"(?s:.*?)</section>').Value
+foreach ($kind in $total.Keys) {
+    if ($summary -notmatch "data-count=""$kind"">$($total[$kind])<") { $problems.Add("The main page doesn't say $($total[$kind]) '$kind'.") }
+}
 if ($comparisonCount -ne $declaredIds.Count) {
-    throw "The area pages render $comparisonCount comparisons; $($declaredIds.Count) are declared."
+    $problems.Add("The pages cover $comparisonCount comparisons; $($declaredIds.Count) are declared.")
+}
+if ($problems.Count -gt 0) {
+    throw "The benchmark pages have $($problems.Count) problem(s):`n- $($problems -join "`n- ")"
 }
 
 & (Join-Path $PSScriptRoot 'Test-BenchmarkPage.Browser.ps1') -SiteRoot $resolvedSiteRoot

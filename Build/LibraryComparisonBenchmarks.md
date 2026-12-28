@@ -8,25 +8,46 @@ in the README result blocks from that catalog only. The catalog follows the
 
 | File | Role |
 | --- | --- |
-| `Build/LibraryComparisonDefinitions.ps1` | Workloads: project, filter, libraries and the cases each workload runs. Further workloads are declared per area in `Build/LibraryComparisonDefinitions/<area>.ps1`. |
-| `Build/benchmark-libraries.json` | Library policy: package, pinned version, licence and restriction class of every compared library. |
-| `Build/benchmark-declarations.json` | Generated declarations the catalog checks every result against. Never edit it. |
+| `Build/Benchmarks/Comparisons/<area>/<id>.json` | One comparison: what the runner measures, what visitors of the website read, and why it isn't published when it can't be. |
+| `Build/Benchmarks/Libraries/<id>.json` | One compared library: packages and pinned versions, licence, restriction class, what it is and its project page. |
+| `Build/Benchmarks/Runs/<lane>.json` | The catalog entry of one recorded lane and the history of the runs it replaced. The scripts write it. |
+| `Website/data/benchmark_areas.json` | The areas, and the tasks and reasons the comparison files can use. |
+| `Build/Build-BenchmarkData.ps1` | Checks these files and builds the combined ones. |
 | `Build/Run-LibraryComparisonBenchmarks.ps1` | Runs workloads and records each comparison in a catalog as soon as it is measured. |
 | `Build/Merge-LibraryComparisonBenchmarks.ps1` | Merges catalogs from several machines into the website catalog. |
-| `Website/static/data/benchmarks/evidence/index.json` | The website catalog. Its results are published beside it. |
+| `Website/static/data/benchmarks/evidence/` | The results themselves. A catalog names each one by its SHA-256, so never edit them. |
+
+## Add or change a comparison
+
+Add or edit one file per comparison and library, so two changes only meet when
+they touch the same one. The file name of a comparison is its id. Links and
+results use it, so never rename it. The two schemas beside the folders describe
+every field, and editors read them through `$schema`.
+
+`./Build/Build-BenchmarkData.ps1 -Check` checks everything: fields, duplicate ids
+and workloads, unknown libraries, areas and tasks, and the words a published
+comparison needs. Without `-Check` it also builds three files that Git ignores:
+
+- `Build/benchmark-declarations.json`, which PowerForge checks results against;
+- `Website/static/data/benchmarks/evidence/index.json`, the website catalog;
+- `Website/data/benchmark_wording.json`, the words of the benchmark pages.
+
+The website build, the runner, the merge and the README update build them
+themselves, so a fresh checkout needs no extra step.
+
+`expectedCases` lists blocks of methods and parameter values. A block means every
+method with every combination of its values; use several blocks when some
+combinations don't exist.
 
 ## Declarations
 
-`./Build/Export-BenchmarkDeclarations.ps1` writes `Build/benchmark-declarations.json`
-from the workload definitions and the library policy; `-Check` fails when the
-file is out of date, and the runner contract test runs it. Each comparison
-declares:
+Each comparison declares:
 
 - its libraries, with OfficeIMO as the subject;
 - its cases and axes, taken from the workload's expected cases. A method name
   starts with its library (`MagickNETEncode` is Magick.NET's `Encode` case;
   `Sylvan` is Sylvan's default case). Methods that do not follow that pattern
-  are listed in the workload's `MethodIdentity` or in `Build/BenchmarkDeclarations.ps1`. A method that names no
+  are listed under `methods` in the comparison's file. A method that names no
   declared library fails, so no result is ever attributed by guessing;
 - its frameworks: only those on which every library runs its declared version
   with the same cases;
@@ -40,7 +61,7 @@ measure.
 
 ## Licences
 
-Every library has a restriction class in `Build/benchmark-libraries.json`:
+Every library has a restriction class in its file:
 
 | Class | Runs | Published |
 | --- | --- | --- |
@@ -188,11 +209,29 @@ After merging, refresh the CSV and Excel README blocks from the catalog with
 ## Website
 
 `Website/site.json` reads the catalog through PowerForge.Web's `BenchmarkEvidence`
-entry. The build writes one JSON file per area under `/data/benchmarks/` and one
-rendered results fragment per area, and the pages use the PowerForge benchmark
-components: `/benchmarks/` lists every area and loads an area's results on
-demand, and `/benchmarks/<area>/` shows every comparison of that area. Only
-published runs are shown; a comparison without one says it has not been
-measured or published yet. Area titles and descriptions come from
-`Website/data/benchmark_areas.json`. `Website/scripts/Test-BenchmarkPage.ps1`
-checks the built pages against the catalog and runs the browser checks.
+entry, which writes one JSON file per area under `/data/benchmarks/` and hands the
+same data to the pages. The pages themselves are templates in this repository:
+`/benchmarks/` counts OfficeIMO's results per format, `/benchmarks/<area>/` shows
+each published comparison, and `/benchmarks/method/` explains the rules. Area
+names and their order come from `Website/data/benchmark_areas.json`.
+
+The words visitors read are under `page` in the comparison's file. When you publish
+a comparison for the first time, replace its `why` with:
+
+- `title`, `task` and `work`: what is done, in plain words.
+- `values`: words for every parameter value. `"*": "{0} rows"` covers any number;
+  an empty text leaves the value out.
+- `modes`: cases that do the same work with a setting the other libraries don't
+  have. The chart shows them as "not counted".
+- `other`: cases that do different work. They appear only in the exact numbers.
+
+A comparison without a published run needs a `title` and a `why`, and a library in
+published results needs `about` and `link` in its file.
+
+OfficeIMO counts as faster or slower in a job when that holds against the fastest
+other library in more than half of the variants; overlapping 95% confidence
+intervals are even. This differs from the average in the package READMEs, which can
+favour the library that wins a few variants by a lot.
+
+`Website/scripts/Test-BenchmarkPage.ps1` checks the built pages
+against the catalog and runs the browser checks.

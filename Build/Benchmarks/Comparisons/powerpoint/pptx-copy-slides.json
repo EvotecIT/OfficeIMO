@@ -1,0 +1,25 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "pptxcopyslides",
+  "title": "PPTX slide copy and save",
+  "page": {
+    "title": "Copy every slide of a presentation",
+    "task": "edit",
+    "work": "Opens a deck, adds a copy of every slide and saves it. Every slide has a title, three lines of text, a small table and a picture.",
+    "values": {
+      "SlideCount": { "*": "{0} slides" }
+    }
+  },
+  "libraries": ["OfficeIMO", "ShapeCrawler", "Open XML SDK", "OneDocument.Presentations"],
+  "project": "Sources/OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler/OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler.csproj",
+  "filter": "*PowerPointCopySlidesComparisonBenchmarks*",
+  "suite": "OfficeIMO.PowerPoint.CopySlides",
+  "runnerArguments": ["bench"],
+  "frameworks": ["net10.0"],
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "ShapeCrawler", "OpenXmlSdk", "OneDocument"],
+      "parameters": { "SlideCount": ["20", "200"] }
+    }
+  ]
+}

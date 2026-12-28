@@ -1516,6 +1516,15 @@ members; the series, axis, label and style members of classic charts throw `NotS
 available only when the chart's formulas resolve to OfficeIMO's owned hidden chart-data sheet; visible imported business
 data is never claimed as writable chart storage.
 
+Mark the columns of a waterfall chart that are totals with their zero-based positions. The same property works in Word and
+PowerPoint:
+
+```csharp
+sheet.AddChart(OfficeChartType.Waterfall, new OfficeChartData(new[] { "Start", "Sales", "Costs", "End" }, new[] {
+    new OfficeSeries("Profit", new[] { 120d, 45d, -30d, 135d }) { Totals = new[] { 0, 3 } }
+}));
+```
+
 Set `ExcelChartOptions.UseClassicChart` to calculate histogram, Pareto, funnel and waterfall charts from one series of
 in-memory values and write them as classic charts that every version of Excel can edit and the PDF, HTML and image
 exports draw. A histogram counts the series values and ignores the categories. Their settings are on `ExcelChartOptions`:

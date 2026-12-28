@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "Open XML SDK",
+  "packages": [{ "id": "DocumentFormat.OpenXml", "version": "3.5.1" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://licenses.nuget.org/MIT"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT.",
+  "about": "Microsoft's low-level library for Office files",
+  "link": "https://github.com/dotnet/Open-XML-SDK"
+}

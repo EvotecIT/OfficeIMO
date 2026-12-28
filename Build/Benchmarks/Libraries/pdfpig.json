@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "PdfPig",
+  "packages": [{ "id": "PdfPig", "version": "0.1.15" }],
+  "license": {
+    "expression": "Apache-2.0",
+    "url": "https://licenses.nuget.org/Apache-2.0"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "Apache-2.0.",
+  "about": "Reads text from PDFs",
+  "link": "https://github.com/UglyToad/PdfPig"
+}

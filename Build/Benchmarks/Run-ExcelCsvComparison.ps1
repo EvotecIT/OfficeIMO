@@ -10,7 +10,7 @@ param(
     [ValidateRange(3, 200)] [int] $IterationCount = 12,
     [string] $AffinityMask,
     [switch] $LatestCompetitors,
-    # Restricted libraries from Build/benchmark-libraries.json to include, and licences you have accepted.
+    # Restricted libraries from Build/Benchmarks/Libraries to include, and licences you have accepted.
     [string[]] $IncludeLibrary = @(),
     [string[]] $AcceptLibraryLicense = @(),
     [switch] $SkipBuild,
@@ -74,7 +74,7 @@ foreach ($library in @($libraryPolicy.libraries | Where-Object { $_.restriction 
         $kept = @($lanes[$laneName].Filters | Where-Object { -not (Test-BenchmarkCaseMatchesLibrary -Library $library -Case (($_ -split '\.')[-1])) })
         if ($kept.Count -ne @($lanes[$laneName].Filters).Count) {
             $lanes[$laneName].Filters = $kept
-            $laneNotes[$laneName] = (@($laneNotes[$laneName], "$($library.name) excluded: it is $($library.restriction); see Build/benchmark-libraries.json.") | Where-Object { $_ }) -join ' '
+            $laneNotes[$laneName] = (@($laneNotes[$laneName], "$($library.name) excluded: it is $($library.restriction); see Build/Benchmarks/Libraries.") | Where-Object { $_ }) -join ' '
         }
     }
 }

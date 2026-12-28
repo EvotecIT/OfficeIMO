@@ -1,0 +1,37 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "pdfselect",
+  "title": "PDF page selection to bytes",
+  "page": {
+    "title": "Copy selected pages into a new PDF",
+    "task": "combine",
+    "work": "Copies scattered pages of one PDF, in reverse order, into a new document in memory.",
+    "values": {
+      "Scale": {
+        "Easy": "3 of 5 pages",
+        "Medium": "10 of 20 pages",
+        "High": "25 of 100 pages",
+        "VeryHigh": "125 of 500 pages"
+      },
+      "Producer": {
+        "IText": "made by iText",
+        "OfficeIMO": "made by OfficeIMO"
+      },
+      "Density": { "Standard": "light pages", "Dense": "full pages" }
+    }
+  },
+  "libraries": ["OfficeIMO", "iText", "PDFsharp", "OnePDF", "Meziantou.Framework.Pdf"],
+  "project": "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj",
+  "filter": "OfficeIMO.Pdf.Benchmarks.Comparisons.PdfPageSelectionBenchmarks.*",
+  "suite": "OfficeIMO.Pdf.PageSelectionToBytes",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "IText", "PdfSharp", "OnePdf", "Meziantou"],
+      "parameters": {
+        "Density": ["Standard", "Dense"],
+        "Producer": ["OfficeIMO", "IText"],
+        "Scale": ["Easy", "Medium", "High", "VeryHigh"]
+      }
+    }
+  ]
+}

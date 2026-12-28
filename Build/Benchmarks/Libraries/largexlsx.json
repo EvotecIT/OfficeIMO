@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "LargeXlsx",
+  "packages": [{ "id": "LargeXlsx", "version": "2.0.2" }],
+  "license": {
+    "expression": "BSD-2-Clause",
+    "url": "https://github.com/salvois/LargeXlsx/blob/master/LICENSE.txt"
+  },
+  "licenseSource": "package-file",
+  "restriction": "open",
+  "reason": "Two-clause BSD licence text in the package.",
+  "about": "Writes large XLSX files row by row",
+  "link": "https://github.com/salvois/LargeXlsx"
+}
