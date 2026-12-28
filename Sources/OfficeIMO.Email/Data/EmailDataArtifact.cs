@@ -5,7 +5,7 @@ namespace OfficeIMO.Email.Data;
 
 /// <summary>
 /// One email-data file or directory whose type is not known in advance: a message, calendar, contact file, mailbox store or
-/// Offline Address Book. <see cref="Open"/> detects the type and sets the matching property.
+/// Offline Address Book. <see cref="Open(string, EmailDataOpenOptions?, CancellationToken)"/> detects the type and sets the matching property.
 /// </summary>
 public sealed partial class EmailDataArtifact : IDisposable {
     private const int ContentLinePrefixBytes = 4096;
@@ -72,7 +72,11 @@ public sealed partial class EmailDataArtifact : IDisposable {
 
     /// <summary>Opens a supported file or directory with the existing artifact owner's bounded policy.</summary>
     public static EmailDataArtifact Open(string path, EmailDataOpenOptions? options = null,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) => Open(path, options, open: null, cancellationToken);
+
+    /// <summary>Opens an artifact. A host that limits which folders may be read supplies <paramref name="open"/>, which opens the file of the artifact.</summary>
+    internal static EmailDataArtifact Open(string path, EmailDataOpenOptions? options, Func<string, FileStream>? open,
+        CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(path);
         cancellationToken.ThrowIfCancellationRequested();
         string fullPath = Path.GetFullPath(path);
@@ -81,33 +85,33 @@ public sealed partial class EmailDataArtifact : IDisposable {
 
         EmailDataOpenOptions effective = (options ?? EmailDataOpenOptions.Defaults).Validated();
         if (effective.ExpectedKind.HasValue)
-            return OpenExpected(fullPath, effective.ExpectedKind.Value, effective, cancellationToken);
+            return OpenExpected(fullPath, effective.ExpectedKind.Value, effective, open, cancellationToken);
 
         if (Directory.Exists(fullPath))
-            return OpenDirectory(fullPath, effective, cancellationToken);
+            return OpenDirectory(fullPath, effective, open, cancellationToken);
 
-        EmailStoreFormat storeFormat = EmailStore.DetectFormat(fullPath);
+        EmailStoreFormat storeFormat = EmailStore.DetectFormat(fullPath, open);
         if (storeFormat != EmailStoreFormat.Unknown)
-            return OpenStore(fullPath, effective, cancellationToken);
+            return OpenStore(fullPath, effective, open, cancellationToken);
 
         if (string.Equals(Path.GetExtension(fullPath), ".oab", StringComparison.OrdinalIgnoreCase))
-            return OpenAddressBook(fullPath, effective, cancellationToken);
+            return OpenAddressBook(fullPath, effective, open, cancellationToken);
 
-        EmailDataArtifactKind contentLineKind = DetectContentLineKind(fullPath, cancellationToken);
+        EmailDataArtifactKind contentLineKind = DetectContentLineKind(fullPath, open, cancellationToken);
         if (contentLineKind == EmailDataArtifactKind.Calendar ||
             string.Equals(Path.GetExtension(fullPath), ".ics", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(Path.GetExtension(fullPath), ".ical", StringComparison.OrdinalIgnoreCase))
-            return OpenCalendar(fullPath, effective, cancellationToken);
+            return OpenCalendar(fullPath, effective, open, cancellationToken);
         if (contentLineKind == EmailDataArtifactKind.Contact ||
             string.Equals(Path.GetExtension(fullPath), ".vcf", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(Path.GetExtension(fullPath), ".vcard", StringComparison.OrdinalIgnoreCase))
-            return OpenContact(fullPath, effective, cancellationToken);
+            return OpenContact(fullPath, effective, open, cancellationToken);
 
-        return OpenEmail(fullPath, effective, cancellationToken);
+        return OpenEmail(fullPath, effective, open, cancellationToken);
     }
 
     private static EmailDataArtifact OpenDirectory(string path, EmailDataOpenOptions options,
-        CancellationToken cancellationToken) {
+        Func<string, FileStream>? open, CancellationToken cancellationToken) {
         OfflineAddressBookDiscoveryReport discovery;
         try {
             discovery = OfflineAddressBook.Discover(
@@ -117,14 +121,14 @@ public sealed partial class EmailDataArtifact : IDisposable {
                 exception.LimitName,
                 nameof(OfflineAddressBookReaderOptions.MaxDirectoryEntries),
                 StringComparison.Ordinal)) {
-            EmailDataArtifact boundedStore = OpenStore(path, options, cancellationToken);
+            EmailDataArtifact boundedStore = OpenStore(path, options, open, cancellationToken);
             if (boundedStore.Store!.EnumerateItems().Any()) return boundedStore;
             boundedStore.Dispose();
             throw;
         }
         if (discovery.ReadableFullDetailsCount > 0)
-            return OpenAddressBook(path, options, cancellationToken);
-        EmailDataArtifact store = OpenStore(path, options, cancellationToken);
+            return OpenAddressBook(path, options, open, cancellationToken);
+        EmailDataArtifact store = OpenStore(path, options, open, cancellationToken);
         if (discovery.Files.Count == 0 || store.Store!.EnumerateItems().Any()) {
             return store;
         }
@@ -134,32 +138,33 @@ public sealed partial class EmailDataArtifact : IDisposable {
     }
 
     private static EmailDataArtifact OpenExpected(string path, EmailDataArtifactKind kind,
-        EmailDataOpenOptions options, CancellationToken cancellationToken) {
+        EmailDataOpenOptions options, Func<string, FileStream>? open, CancellationToken cancellationToken) {
         switch (kind) {
             case EmailDataArtifactKind.EmailDocument:
-                return OpenEmail(path, options, cancellationToken);
+                return OpenEmail(path, options, open, cancellationToken);
             case EmailDataArtifactKind.Calendar:
-                return OpenCalendar(path, options, cancellationToken);
+                return OpenCalendar(path, options, open, cancellationToken);
             case EmailDataArtifactKind.Contact:
-                return OpenContact(path, options, cancellationToken);
+                return OpenContact(path, options, open, cancellationToken);
             case EmailDataArtifactKind.Store:
-                return OpenStore(path, options, cancellationToken);
+                return OpenStore(path, options, open, cancellationToken);
             case EmailDataArtifactKind.OfflineAddressBook:
-                return OpenAddressBook(path, options, cancellationToken);
+                return OpenAddressBook(path, options, open, cancellationToken);
             default:
                 throw new ArgumentOutOfRangeException(nameof(kind));
         }
     }
 
     private static EmailDataArtifact OpenEmail(string path, EmailDataOpenOptions options,
-        CancellationToken cancellationToken) {
+        Func<string, FileStream>? open, CancellationToken cancellationToken) {
         if (Directory.Exists(path))
             throw new InvalidDataException("An individual email artifact must be a file.");
         EmailLoadOptions loadOptions = options.Email.Validated();
         var reader = new EmailDocumentReader(loadOptions);
-        EmailReadResult result = loadOptions.ContentStorage == EmailReadContentStorage.Memory
-            ? reader.ReadDocument(path, cancellationToken)
-            : reader.ReadDocument(path, loadOptions.ContentStorage, cancellationToken);
+        EmailReadResult result;
+        using (FileStream stream = (open ?? File.OpenRead)(path)) {
+            result = reader.ReadDocument(stream, loadOptions.ContentStorage, path, cancellationToken);
+        }
         if (result.Document.Format != EmailFileFormat.Unknown) {
             var report = new EmailLoadReport(result);
             var artifact = new EmailDataArtifact(path, EmailDocument.TakeOver(result, path), report);
@@ -178,33 +183,37 @@ public sealed partial class EmailDataArtifact : IDisposable {
     }
 
     private static EmailDataArtifact OpenCalendar(string path, EmailDataOpenOptions options,
-        CancellationToken cancellationToken) {
+        Func<string, FileStream>? open, CancellationToken cancellationToken) {
         if (Directory.Exists(path)) throw new InvalidDataException("An iCalendar artifact must be a file.");
-        return new EmailDataArtifact(path,
-            IcsDocument.Load(path, options.ContentLines, cancellationToken));
+        using FileStream stream = (open ?? File.OpenRead)(path);
+        IcsDocument calendar = IcsDocument.Load(stream, options.ContentLines, cancellationToken);
+        calendar.FilePath = path;
+        return new EmailDataArtifact(path, calendar);
     }
 
     private static EmailDataArtifact OpenContact(string path, EmailDataOpenOptions options,
-        CancellationToken cancellationToken) {
+        Func<string, FileStream>? open, CancellationToken cancellationToken) {
         if (Directory.Exists(path)) throw new InvalidDataException("A vCard artifact must be a file.");
-        return new EmailDataArtifact(path,
-            VCardDocument.Load(path, options.ContentLines, cancellationToken));
+        using FileStream stream = (open ?? File.OpenRead)(path);
+        VCardDocument contact = VCardDocument.Load(stream, options.ContentLines, cancellationToken);
+        contact.FilePath = path;
+        return new EmailDataArtifact(path, contact);
     }
 
     private static EmailDataArtifact OpenStore(string path, EmailDataOpenOptions options,
-        CancellationToken cancellationToken) => new EmailDataArtifact(path,
-            EmailStore.Open(path, options.Store, cancellationToken));
+        Func<string, FileStream>? open, CancellationToken cancellationToken) => new EmailDataArtifact(path,
+            EmailStore.Open(path, options.Store, open, cancellationToken));
 
     private static EmailDataArtifact OpenAddressBook(string path, EmailDataOpenOptions options,
-        CancellationToken cancellationToken) => new EmailDataArtifact(path,
-            OfflineAddressBook.Open(path, options.AddressBook, cancellationToken));
+        Func<string, FileStream>? open, CancellationToken cancellationToken) => new EmailDataArtifact(path,
+            OfflineAddressBook.Open(path, options.AddressBook, open, cancellationToken));
 
     private static EmailDataArtifactKind DetectContentLineKind(string path,
-        CancellationToken cancellationToken) {
+        Func<string, FileStream>? open, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         var bytes = new byte[ContentLinePrefixBytes];
         int count = 0;
-        using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
+        using (FileStream stream = open?.Invoke(path) ?? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
                    ContentLinePrefixBytes, FileOptions.SequentialScan)) {
             while (count < bytes.Length) {
                 cancellationToken.ThrowIfCancellationRequested();

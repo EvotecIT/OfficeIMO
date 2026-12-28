@@ -96,7 +96,8 @@ internal static partial class OneNoteReaderAdapter {
         ReaderOptions reader = readerOptions ?? new ReaderOptions();
         ReaderOneNoteOptions native = PrepareOptions(reader, oneNoteOptions);
         ReaderInputLimits.EnforceFileSize(path, EffectiveLimit(reader.MaxInputBytes, native.LoadOptions.MaxInputBytes));
-        SourceInfo source = SourceInfo.ForPath(path, reader.ComputeHashes);
+        native.LoadOptions.OpenFile = reader.OpenFile;
+        SourceInfo source = SourceInfo.ForPath(path, reader.ComputeHashes, native.LoadOptions);
         cancellationToken.ThrowIfCancellationRequested();
         OneNoteFileHeader header = OneNoteFileProbe.ReadHeader(path, native.LoadOptions);
         if (header.FileKind == OneNoteFileKind.NotebookPackage) {
@@ -121,6 +122,8 @@ internal static partial class OneNoteReaderAdapter {
         CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("OneNote stream must be readable.", nameof(stream));
+        // Sibling sections and attachment folders are found through the path of the notebook file.
+        if (readerOptions?.LocalPath is { } path && path == sourceName) return ReadCore(path, readerOptions, oneNoteOptions, cancellationToken);
 
         ReaderOptions reader = readerOptions ?? new ReaderOptions();
         ReaderOneNoteOptions native = PrepareOptions(reader, oneNoteOptions);
@@ -363,12 +366,12 @@ internal static partial class OneNoteReaderAdapter {
             return new SourceInfo { Path = sourceName, SourceId = BuildSourceId(sourceName) };
         }
 
-        internal static SourceInfo ForPath(string path, bool computeHash) {
+        internal static SourceInfo ForPath(string path, bool computeHash, OneNoteLoadOptions options) {
             var info = new FileInfo(path);
             return new SourceInfo {
                 Path = path,
                 SourceId = BuildSourceId(NormalizePath(path)),
-                SourceHash = computeHash ? ComputeFileHash(path) : null,
+                SourceHash = computeHash ? ComputeFileHash(path, options) : null,
                 LastWriteUtc = info.LastWriteTimeUtc,
                 Length = info.Length
             };

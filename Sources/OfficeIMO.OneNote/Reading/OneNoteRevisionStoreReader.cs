@@ -10,7 +10,7 @@ internal static class OneNoteRevisionStoreReader {
         if (path.Length == 0) throw new ArgumentException("Path cannot be empty.", nameof(path));
         var file = new FileInfo(path);
         if (!file.Exists) throw new FileNotFoundException("The OneNote file does not exist.", path);
-        using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) {
+        using (FileStream stream = (options ?? new OneNoteLoadOptions()).OpenForRead(path)) {
             return Read(stream, options);
         }
     }

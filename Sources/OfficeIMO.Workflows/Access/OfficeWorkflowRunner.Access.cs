@@ -13,9 +13,11 @@ public sealed partial class OfficeWorkflowRunner {
         if (request.InputStream != null) return request;
         string path = request.InputPath;
         return request with {
+            // From here on the stream supplies the input, and the path can become that of a snapshot.
+            OpenLocalInput = null,
             InputStream = new OfficeWorkflowStreamInput(Path.GetFileName(path), token => {
                 token.ThrowIfCancellationRequested();
-                return Task.FromResult<Stream>(AccessDocument.OpenRegularInput(path, token));
+                return Task.FromResult<Stream>(request.OpenLocalInput?.Invoke(path) ?? AccessDocument.OpenRegularInput(path, token));
             })
         };
     }

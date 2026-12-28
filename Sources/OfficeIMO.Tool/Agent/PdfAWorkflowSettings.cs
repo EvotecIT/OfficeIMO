@@ -5,6 +5,8 @@ namespace OfficeIMO.Tool.Agent;
 /// <summary>PDF/A conversion choices shared by the CLI and MCP adapters, named after <see cref="PdfAExportOptions"/>.</summary>
 internal sealed class PdfAWorkflowSettings {
     internal const int MaximumFonts = 64;
+    // The limit PdfEmbeddedFontFamily has for one face.
+    private const long MaximumFontBytes = 128L * 1024 * 1024;
     private const long MaximumIccProfileBytes = 4L * 1024 * 1024;
 
     internal string Profile { get; init; } = "2b";
@@ -31,14 +33,14 @@ internal sealed class PdfAWorkflowSettings {
     internal IEnumerable<string> InputFiles() =>
         ParseFonts(Fonts).Select(font => font.Path).Concat(OutputIntent is null ? [] : [OutputIntent]);
 
-    /// <summary>Builds library options from files already resolved through the host's path policy.</summary>
-    internal PdfAExportOptions ToOptions(Func<string, string> resolveInput) {
+    /// <summary>Builds library options from files that the host opens through its path policy.</summary>
+    internal PdfAExportOptions ToOptions(Func<string, FileStream> open) {
         Validate();
         var families = new List<PdfEmbeddedFontFamily>();
         foreach (IGrouping<string, FontFace> family in ParseFonts(Fonts).GroupBy(font => font.Family, StringComparer.OrdinalIgnoreCase)) {
-            string? Face(string name) => family.SingleOrDefault(font => font.Face == name) is { } font ? resolveInput(font.Path) : null;
-            string regular = Face("regular") ?? throw new AgentUsageException("Font family '" + family.Key + "' needs a regular face.");
-            families.Add(PdfEmbeddedFontFamily.FromFiles(family.First().Family, regular, Face("bold"), Face("italic"), Face("bold-italic")));
+            byte[]? Face(string name) => family.SingleOrDefault(font => font.Face == name) is { } font ? ReadFont(open(font.Path)) : null;
+            byte[] regular = Face("regular") ?? throw new AgentUsageException("Font family '" + family.Key + "' needs a regular face.");
+            families.Add(new PdfEmbeddedFontFamily(family.First().Family, regular, Face("bold"), Face("italic"), Face("bold-italic")));
         }
         bool installed = UsesInstalledFonts(FontSubstitution);
         PdfAFontSubstitution substitution = families.Count == 0
@@ -48,7 +50,7 @@ internal sealed class PdfAWorkflowSettings {
             Profile = ParseProfile(Profile),
             Attachments = ParseAttachments(Attachments),
             FontSubstitution = substitution,
-            OutputIntent = OutputIntent is null ? null : new PdfOutputIntent(ReadIccProfile(resolveInput(OutputIntent)), OutputConditionIdentifier!)
+            OutputIntent = OutputIntent is null ? null : new PdfOutputIntent(ReadIccProfile(open(OutputIntent)), OutputConditionIdentifier!)
         };
     }
 
@@ -94,8 +96,16 @@ internal sealed class PdfAWorkflowSettings {
         return faces;
     }
 
-    private static byte[] ReadIccProfile(string path) {
-        using FileStream stream = File.OpenRead(path);
+    private static byte[] ReadFont(FileStream file) {
+        using FileStream stream = file;
+        if (stream.Length > MaximumFontBytes) throw new InvalidDataException($"Font input is {stream.Length} bytes and exceeds the {MaximumFontBytes} byte limit.");
+        byte[] font = new byte[stream.Length];
+        stream.ReadExactly(font);
+        return font;
+    }
+
+    private static byte[] ReadIccProfile(FileStream file) {
+        using FileStream stream = file;
         if (stream.Length is <= 0 or > MaximumIccProfileBytes) throw new AgentUsageException("The ICC profile must contain 1 byte through 4 MiB.");
         byte[] profile = new byte[stream.Length];
         stream.ReadExactly(profile);

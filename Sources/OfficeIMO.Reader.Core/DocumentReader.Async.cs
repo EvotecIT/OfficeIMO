@@ -114,6 +114,7 @@ internal static partial class DocumentReaderEngine {
         }
         ValidateFilePath(path);
         ReaderOptions opt = NormalizeOptions(options);
+        if (opt.OpenFile != null) return await ReadOpenedDocumentAsync(path, opt, cancellationToken).ConfigureAwait(false);
         using var readScope = ReaderReadScope.Enter(opt);
         EnforceFileSize(path, ResolveInitialMaxInputBytes(path, opt));
 
@@ -133,6 +134,17 @@ internal static partial class DocumentReaderEngine {
         if (resolution.Handler == null) throw CreateUnsupportedInputException(path, resolution.Detection);
         return await Task.Run(
             () => ReadDocument(path, opt, cancellationToken), cancellationToken).ConfigureAwait(false);
+    }
+
+    // Reads the one file the host opened, and reports it as the file at the path.
+    private static async Task<OfficeDocumentReadResult> ReadOpenedDocumentAsync(string path, ReaderOptions options, CancellationToken cancellationToken) {
+        options.LocalPath = path;
+        SourceInfo source = BuildSourceInfoFromPath(path, computeHash: false, cancellationToken);
+        using FileStream stream = options.OpenFile!(path);
+        OfficeDocumentReadResult result = await ReadDocumentAsync(stream, path, options, cancellationToken).ConfigureAwait(false);
+        ValidateUnchangedPathSource(source, cancellationToken);
+        ApplyExternalSourceMetadata(result, source.SourceId, source.LastWriteUtc, source.Length, options.ComputeHashes, path);
+        return result;
     }
 
     /// <summary>

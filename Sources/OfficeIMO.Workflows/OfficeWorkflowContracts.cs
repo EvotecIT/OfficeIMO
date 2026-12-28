@@ -109,6 +109,9 @@ public sealed class OfficeWorkflowRequest {
     /// <summary>Optional provider access for <see cref="InputPath"/>. The path remains the original location or absolute URI.</summary>
     public OfficeWorkflowStreamInput? InputStream { get; set; }
 
+    // Hosts that limit which folders may be read open the local input themselves. Everything else about a local input stays the same.
+    internal Func<string, FileStream>? OpenLocalInput { get; set; }
+
     /// <summary>Optional provider directory package for a registered conversion route. Mutually exclusive with InputStream; requires an explicit output.</summary>
     public OfficeWorkflowDirectoryPackageInput? InputDirectoryPackage { get; set; }
 

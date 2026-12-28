@@ -21,7 +21,10 @@ public sealed record OfficeReportInspection(
     /// <param name="cancellationToken">Cancels the inspection.</param>
     /// <remarks>An output marked as supported still needs matching rows and parameter values.</remarks>
     public static OfficeReportInspection Inspect(string path, byte[]? crystalFormatKey = null, bool useUntrustedLimits = false,
-        CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) => Inspect(path, File.OpenRead, crystalFormatKey, useUntrustedLimits, cancellationToken);
+
+    internal static OfficeReportInspection Inspect(string path, Func<string, FileStream> open, byte[]? crystalFormatKey, bool useUntrustedLimits,
+        CancellationToken cancellationToken) {
         if (!Supports(path)) throw new NotSupportedException("Expected an RPT, RDL or RDLC file.");
         ReportFormat format;
         if (IsCrystal(path)) {
@@ -31,7 +34,8 @@ public sealed record OfficeReportInspection(
         } else {
             format = useUntrustedLimits ? RdlReport.CreateFormat(RdlReportLoadOptions.UntrustedDefaults) : RdlReport.Format;
         }
-        var entry = ReportInventory.Inspect(path, format, cancellationToken: cancellationToken);
+        using FileStream source = open(path);
+        var entry = ReportInventory.Inspect(source, format, cancellationToken: cancellationToken);
         return new OfficeReportInspection(entry.Format, entry.Profile, entry.SourceSha256,
             entry.DefinitionFingerprint, entry.FingerprintMethod, entry.DatasetNames.Count, entry.Parameters.Count,
             entry.DeclaredSavedRows, entry.Finding?.Code, entry.SavedDataFinding?.Code, entry.Features,

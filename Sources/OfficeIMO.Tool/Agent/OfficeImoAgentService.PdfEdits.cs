@@ -53,7 +53,7 @@ internal sealed partial class OfficeImoAgentService {
         string certificatePath = _pathPolicy.ResolveInput(signing.Certificate);
         if (!File.Exists(certificatePath)) throw new AgentUsageException("Select one local certificate file (.pfx or .p12).");
         string? imagePath = signing.Image is null ? null : _pathPolicy.ResolveInput(signing.Image);
-        X509Certificate2Collection certificates = LoadCertificates(certificatePath,
+        X509Certificate2Collection certificates = LoadCertificates(_pathPolicy.OpenFile(certificatePath),
             PdfPassword(signing.CertificatePasswordEnvironmentVariable, "certificatePasswordEnvironmentVariable"), settings.MaxInputBytes);
         try {
             X509Certificate2 certificate = SigningCertificate(certificates);
@@ -70,7 +70,7 @@ internal sealed partial class OfficeImoAgentService {
                     request.InputStream = new(Path.GetFileName(request.InputPath)!, _ => Task.FromResult<Stream>(new MemoryStream(source, writable: false)));
                     appearance = signing.CreateAppearance(PdfDocument.Load(source, new PdfLoadOptions {
                         Password = request.PdfPassword, MaxInputBytes = settings.MaxInputBytes
-                    }, cancellationToken), name, time, imagePath, cancellationToken);
+                    }, cancellationToken), name, time, imagePath, _pathPolicy.OpenFile, cancellationToken);
                 }
                 request.OutputSigner = signer;
                 request.OutputSignatureValidator = new PdfCmsSignatureCryptographyProvider(OfficeSecurityProvider.Default);
@@ -134,10 +134,10 @@ internal sealed partial class OfficeImoAgentService {
                 ? "This PDF has damage that can't be repaired safely. Nothing was written." : null);
     }
 
-    internal static X509Certificate2Collection LoadCertificates(string path, string? password, long maxBytes = 256L * 1024 * 1024) {
+    internal static X509Certificate2Collection LoadCertificates(FileStream certificateFile, string? password, long maxBytes = 256L * 1024 * 1024) {
         // The key stays out of the key stores. macOS has no ephemeral keys and uses a temporary keychain instead.
         X509KeyStorageFlags storage = OperatingSystem.IsMacOS() ? X509KeyStorageFlags.Exportable : X509KeyStorageFlags.EphemeralKeySet;
-        byte[] content = ReadBoundedInput(path, maxBytes, "The certificate exceeds maxInputBytes.");
+        byte[] content = ReadBoundedInput(certificateFile, maxBytes, "The certificate exceeds maxInputBytes.");
         try { return X509CertificateLoader.LoadPkcs12Collection(content, password, storage); }
         catch (CryptographicException exception) {
             throw new AgentUsageException("The certificate can't be opened. Check that it is a .pfx or .p12 file and that the environment variable holds its password.", exception);
