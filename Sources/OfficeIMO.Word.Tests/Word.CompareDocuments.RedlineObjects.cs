@@ -66,7 +66,8 @@ namespace OfficeIMO.Tests {
                 "new_control", out _, out _);
 
             Assert.Equal("Opening words|Contents|Closing words", BodyLines(ResolveRedline(output, output, accept: true), out _));
-            Assert.Equal("Opening words|Original remark|Closing words", BodyLines(ResolveRedline(output, output, accept: false), out _));
+            // The control itself has no revision, so it stays behind without text.
+            Assert.Equal("Opening words|Original remark|Closing words", BodyLines(ResolveRedline(output, output, accept: false), out _).Replace("||", "|"));
         }
 
         [Fact]

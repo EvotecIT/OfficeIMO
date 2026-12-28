@@ -39,6 +39,9 @@ namespace OfficeIMO.Word {
             internal OfficeXmlNode EndMark { get; set; }
             /// <summary>What the tokens inside the span end in, so they match only inside the span paired with it.</summary>
             internal string KeySuffix { get; set; } = string.Empty;
+
+            /// <summary>A number Word lays out anew for every page, so its stored text isn't a change.</summary>
+            internal bool IsPageNumber => Signature.Split(' ')[0].ToUpperInvariant() is "PAGE" or "NUMPAGES" or "SECTION" or "SECTIONPAGES";
         }
 
         /// <summary>The runs and words of a paragraph, with its links and fields opened.</summary>
@@ -183,7 +186,9 @@ namespace OfficeIMO.Word {
             internal void LimitToSpans(string[] keys) {
                 if (Spans.Count == 0) return;
                 for (int index = 0; index < keys.Length; index++) {
-                    if (_tokenSpans[index] >= 0) keys[index] += SpanKeySeparator + Spans[_tokenSpans[index]].KeySuffix;
+                    if (_tokenSpans[index] < 0) continue;
+                    if (Tokens[index].Text != null && Spans[_tokenSpans[index]].IsPageNumber) keys[index] = "pageNumber";
+                    keys[index] += SpanKeySeparator + Spans[_tokenSpans[index]].KeySuffix;
                 }
             }
 

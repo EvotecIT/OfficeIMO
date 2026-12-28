@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word"],
+  "description": "Word comparison redlines show inserted text before the text it replaces and join the first removed paragraph to the end of the new text, as Word's Compare does. Changed table cells keep the words both documents share."
+}

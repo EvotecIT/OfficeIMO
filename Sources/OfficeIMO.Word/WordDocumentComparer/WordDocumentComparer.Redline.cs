@@ -296,8 +296,7 @@ namespace OfficeIMO.Word {
             TrackLinksOnUnchangedText(sourceHyperlinks, targetHyperlinks, sourceParagraphs, TargetForSourceParagraph, result, options);
             HashSet<WordComparisonFinding> trackedHyperlinks = ApplyHyperlinkFindings(target, sourceHyperlinks, targetHyperlinks, result, options);
             stories.VerifyMixedCells();
-            stories.Write();
-            ShowRunningStoriesFromFirstSection(target);
+            stories.Write(TargetForSourceParagraph);
             AddStoryTrackedHyperlinks(stories, sourceHyperlinks, targetHyperlinkRoots, result, options, trackedHyperlinks);
             WriteChangedLinksAsFields(target);
             TrackShapes(source, target, options, targetOwnRemovals, deletedParagraphCopies, TargetForSourceParagraph);
@@ -315,10 +314,14 @@ namespace OfficeIMO.Word {
                 var mergedParagraphs = MergeInsertedTextIntoFollowingDeletedParagraphs(container, options);
                 AlignDeletedEquationBlock(container, mergedParagraphs, options);
                 SeparateRemovedTables(container, options);
+                ReleaseLooseMerges(container);
+                TrackAddedPictureParagraphs(container, options);
+                KeepEditedStoryEnd(container, mergedParagraphs, options);
+                OrderReplacedParagraphs(container, options);
             }
-            bool sameDefaultParagraphStyle = HaveSameDefaultParagraphStyle(source, target);
+            var editedStyleIds = new HashSet<string>(target.Main is { } main ? StyleIds(StylesOf(main)) : Array.Empty<string>(), StringComparer.Ordinal);
             CarryStyles(source, target);
-            KeepSourceBaseFormatting(source, target, sameDefaultParagraphStyle);
+            KeepSourceBaseFormatting(source, target, editedStyleIds, options);
             FinishCarryingNumbering(target);
 
             document.Save(outputPath,
@@ -344,13 +347,14 @@ namespace OfficeIMO.Word {
                 child.RemoveKeepingLeadingMarkup();
             }
 
+            // The new text comes before the text it replaces, as in Word's compare.
             OfficeXmlNode insertionPoint = paragraph.Children().ToList().FirstOrDefault(child => !child.Is(W, "pPr"));
-            if (!string.IsNullOrEmpty(sourceText)) {
-                paragraph.InsertBefore(CreateDeletedRun(paragraph, sourceText!, options), insertionPoint);
-            }
-
             if (!string.IsNullOrEmpty(targetText)) {
                 paragraph.InsertBefore(CreateInsertedRun(paragraph, targetText!, options), insertionPoint);
+            }
+
+            if (!string.IsNullOrEmpty(sourceText)) {
+                paragraph.InsertBefore(CreateDeletedRun(paragraph, sourceText!, options), insertionPoint);
             }
         }
 
@@ -378,6 +382,10 @@ namespace OfficeIMO.Word {
             OfficeXmlNode parent = targetRun.Parent.IsNone ? paragraph : targetRun.Parent;
             bool insertTrailingDeletion = finding.ChangeKind == WordComparisonChangeKind.Deleted && runIndex >= runs.Count;
 
+            if (finding.ChangeKind != WordComparisonChangeKind.Deleted && !string.IsNullOrEmpty(finding.TargetText)) {
+                parent.InsertBefore(CreateInsertedRun(parent, finding.TargetText!, options), targetRun);
+            }
+
             if (finding.ChangeKind != WordComparisonChangeKind.Inserted && !string.IsNullOrEmpty(finding.SourceText)) {
                 OfficeXmlNode deletedRun = CreateDeletedRun(parent, finding.SourceText!, options);
                 if (insertTrailingDeletion) {
@@ -385,10 +393,6 @@ namespace OfficeIMO.Word {
                 } else {
                     parent.InsertBefore(deletedRun, targetRun);
                 }
-            }
-
-            if (finding.ChangeKind != WordComparisonChangeKind.Deleted && !string.IsNullOrEmpty(finding.TargetText)) {
-                parent.InsertBefore(CreateInsertedRun(parent, finding.TargetText!, options), targetRun);
             }
 
             if (finding.ChangeKind != WordComparisonChangeKind.Deleted) {
@@ -438,7 +442,7 @@ namespace OfficeIMO.Word {
                             if (moves.PictureCells.Contains(cell)) continue;
                             if (finding.ChangeKind == WordComparisonChangeKind.Inserted && (cell.Child(W, "tbl").Exists || HoldsContentBesideText(cell))) {
                                 foreach (var paragraph in CellParagraphs(cell).ToList()) TrackInsertedParagraph(paragraph, GetParagraphText(paragraph), options);
-                            } else if (!TryTrackCellWords(sourceTables, tableIndex, cell, finding, result, options)) {
+                            } else if (!TryTrackCellWords(targetDocument, sourceTables, tableIndex, cell, finding, result, options)) {
                                 RewriteCellWithTrackedText(cells[cellIndex], finding.SourceText, finding.TargetText, options);
                                 if (finding.ModifiedCellSourceRow is int sourceRow && finding.SourceIndex is int sourceCell &&
                                     result.ModifiedTableSources.TryGetValue(tableIndex, out int sourceTable) && sourceTable < sourceTables.Count &&
@@ -509,15 +513,7 @@ namespace OfficeIMO.Word {
             var original = ChildrenW(cells[cellIndex], "p");
             var edited = ChildrenW(cell, "p");
             if (original.Count < 2 || original.Count != edited.Count) return;
-            OfficeXmlNode inserted = edited[0].Child(W, "ins");
-            if (inserted.IsNone) return;
-            inserted.Remove();
-            // Leave closing bookmarks and comment references after the replacement.
-            OfficeXmlNode last = edited[edited.Count - 1];
-            OfficeXmlNode deleted = last.Child(W, "del");
-            last.InsertBefore(inserted, deleted.Exists ? deleted.NextSibling : last.FirstChild);
             for (int i = 0; i < original.Count - 1; i++) {
-                TrackParagraphMark(edited[i], "del", options);
                 CopyDeletedParagraphProperties(document, edited[i], original[i]);
             }
         }
@@ -560,7 +556,7 @@ namespace OfficeIMO.Word {
         // a picture move needs the paragraph that originally held it.
         private static bool TrackCellParagraphs(OfficeXmlNode source, OfficeXmlNode target, WordComparisonOptions options) {
             if (RedlineStories.Active?.OwnsCell(target) != true && !source.Child(W, "tbl").Exists && !target.Child(W, "tbl").Exists &&
-                (RedlineStories.Active is not { } active || !HoldsContentBesideText(source, target) &&
+                (RedlineStories.Active is not { } active || (!HoldsContentBesideText(source, target) || HoldsTextParagraphs(source) && HoldsTextParagraphs(target)) &&
                     (HasDescendant(source, W, "sdt") || !active.NeedsDeletedPicture(source)))) return false;
             EnsureCellHasParagraph(target);
             var originalTables = ChildrenW(source, "tbl");
@@ -853,9 +849,9 @@ namespace OfficeIMO.Word {
             }
         }
 
-        // A single text paragraph can use the same word comparison as the body. Keep
-        // the target's paragraph and runs instead of replacing all its text and formatting.
-        private static bool TryTrackCellWords(IReadOnlyList<RedlineTableEntry> sources, int tableIndex, OfficeXmlNode target,
+        // A cell of text can use the same word comparison as the body. Keep the target's
+        // paragraphs and runs instead of replacing all their text and formatting.
+        private static bool TryTrackCellWords(WordPackageView document, IReadOnlyList<RedlineTableEntry> sources, int tableIndex, OfficeXmlNode target,
             WordComparisonFinding finding, WordComparisonResult result, WordComparisonOptions options) {
             if (RedlineStories.Active?.SourceCell(target) is { Exists: true } source)
                 return TrackCellParagraphs(source, target, options);
@@ -868,39 +864,8 @@ namespace OfficeIMO.Word {
             if (cellIndex < 0 || cellIndex >= cells.Count) return false;
             if (TrackCellParagraphs(cells[cellIndex], target, options)) return true;
             if (RestoreCellControls(cells[cellIndex], target, options)) return true;
-            return !string.IsNullOrEmpty(finding.SourceText) && !string.IsNullOrEmpty(finding.TargetText) &&
-                (finding.SourceText != finding.TargetText || HasLink(cells[cellIndex]) || HasLink(target)) &&
-                PlainParagraph(target, finding.TargetText!, out OfficeXmlNode edited) &&
-                PlainParagraph(cells[cellIndex], finding.SourceText!, out OfficeXmlNode original) &&
-                TryRewriteParagraphWithWordDiff(original, edited, options);
-
-            static bool PlainParagraph(OfficeXmlNode cell, string text, out OfficeXmlNode paragraph) {
-                paragraph = cell.Child(W, "p");
-                if (paragraph.IsNone) return false;
-                foreach (OfficeXmlNode block in cell.Children()) {
-                    if (block != paragraph && !block.Is(W, "tcPr")) return false;
-                }
-                return PlainContent(paragraph, 0) && GetParagraphText(paragraph) == text;
-            }
-
-            // The word diff also reads links and smart tags, which hold runs of their own.
-            static bool PlainContent(OfficeXmlNode container, int depth) {
-                if (depth > MaximumSpanDepth) return false;
-                foreach (OfficeXmlNode run in container.Children()) {
-                    if (run.Is(W, "pPr") || run.Is(W, "smartTagPr")) continue;
-                    if (run.Is(W, "hyperlink") || run.Is(W, "smartTag")) {
-                        if (!PlainContent(run, depth + 1)) return false;
-                        continue;
-                    }
-                    if (!run.Is(W, "r")) return false;
-                    foreach (OfficeXmlNode child in run.Children()) {
-                        if (!child.Is(W, "rPr") && !child.Is(W, "t")) return false;
-                    }
-                }
-                return true;
-            }
-
-            static bool HasLink(OfficeXmlNode cell) => HasDescendant(cell, W, "hyperlink");
+            return (finding.SourceText != finding.TargetText || HasDescendant(cells[cellIndex], W, "hyperlink") || HasDescendant(target, W, "hyperlink")) &&
+                TryTrackCellParagraphs(cells[cellIndex], target, document, options);
         }
 
         private static void RewriteCellWithTrackedText(OfficeXmlNode cell, string? sourceText, string? targetText, WordComparisonOptions options, WordPartView? sourceCopyPart = null) {
@@ -1080,11 +1045,16 @@ namespace OfficeIMO.Word {
         private static void AppendCellTrackedParagraphs(OfficeXmlNode cell, string? sourceText, string? targetText, WordComparisonOptions options) {
             string[] sourceParagraphs = SplitCellParagraphText(sourceText);
             string[] targetParagraphs = SplitCellParagraphText(targetText);
-            int paragraphCount = Math.Max(sourceParagraphs.Length, targetParagraphs.Length);
+            // The first removed paragraph follows the last new one's text, and the last mark is the one both sides keep.
+            int shared = Math.Max(targetParagraphs.Length - 1, 0);
+            int paragraphCount = sourceParagraphs.Length == 0 ? targetParagraphs.Length : shared + sourceParagraphs.Length;
             for (int index = 0; index < paragraphCount; index++) {
-                string? sourceParagraph = index < sourceParagraphs.Length ? sourceParagraphs[index] : null;
+                string? sourceParagraph = index >= shared && index - shared < sourceParagraphs.Length ? sourceParagraphs[index - shared] : null;
                 string? targetParagraph = index < targetParagraphs.Length ? targetParagraphs[index] : null;
                 OfficeXmlNode paragraph = cell.CreateElement(W, "p");
+                if (sourceParagraphs.Length > 0 && targetParagraphs.Length > 0 && index < paragraphCount - 1) {
+                    TrackParagraphMark(paragraph, index < shared ? "ins" : "del", options);
+                }
                 // In a name=value cell the name identifies the setting. Only its value changed.
                 if (paragraphCount == 1 && sourceParagraph != null && targetParagraph != null) {
                     int separator = sourceParagraph.IndexOf('=');
@@ -1097,12 +1067,12 @@ namespace OfficeIMO.Word {
                         targetParagraph = targetParagraph.Substring(separator + 1);
                     }
                 }
-                if (!string.IsNullOrEmpty(sourceParagraph)) {
-                    paragraph.Append(CreateDeletedRun(paragraph, sourceParagraph!, options, cellText: true));
-                }
-
                 if (!string.IsNullOrEmpty(targetParagraph)) {
                     paragraph.Append(CreateInsertedRun(paragraph, targetParagraph!, options, cellText: true));
+                }
+
+                if (!string.IsNullOrEmpty(sourceParagraph)) {
+                    paragraph.Append(CreateDeletedRun(paragraph, sourceParagraph!, options, cellText: true));
                 }
 
                 cell.Append(paragraph);

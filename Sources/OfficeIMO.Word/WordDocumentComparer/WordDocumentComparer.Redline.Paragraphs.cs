@@ -167,11 +167,13 @@ namespace OfficeIMO.Word {
                             }
 
                             OfficeXmlNode modifiedParagraph = targetParagraphs[modifiedIndex].Paragraph;
+                            bool withoutPlace = false;
                             if (unrelated.Contains(finding) && finding.SourceIndex is int splitSourceIndex &&
                                 !HasPlaceBefore(sourceParagraphs[splitSourceIndex])) {
                                 // With nothing after it to go before, the removed paragraph would end the story and its mark
-                                // would fall on a new paragraph, so the pair stays one edited paragraph.
+                                // would fall on a new paragraph, so the pair stays one paragraph, whose text is replaced.
                                 unrelated.Remove(finding);
+                                withoutPlace = true;
                                 // Earlier deletions must precede the restored text. Empty source paragraphs
                                 // have no text to order and must not move a deleted table across the new content.
                                 if (!string.IsNullOrEmpty(finding.SourceText) && sourceParagraphs[splitSourceIndex].LocalIndex > 0) {
@@ -196,7 +198,11 @@ namespace OfficeIMO.Word {
                             } else if (finding.SourceIndex is int modifiedSourceIndex &&
                                 modifiedSourceIndex >= 0 &&
                                 modifiedSourceIndex < sourceParagraphs.Count) {
-                                RewriteChangedParagraph(sourceParagraphs[modifiedSourceIndex], targetParagraphs[modifiedIndex], options);
+                                if (withoutPlace) {
+                                    RewriteParagraphWithTrackedContent(source, modifiedParagraph, options, keepPictures: RestoresTextBoxes(source, modifiedParagraph, options));
+                                } else {
+                                    RewriteChangedParagraph(sourceParagraphs[modifiedSourceIndex], targetParagraphs[modifiedIndex], options);
+                                }
                                 if (HasDescendant(source, W, "txbxContent")) rewrittenDrawingHolders[source] = modifiedParagraph;
                             } else {
                                 RewriteParagraphWithTrackedText(modifiedParagraph, finding.SourceText, finding.TargetText, options);
@@ -1357,6 +1363,8 @@ namespace OfficeIMO.Word {
             }
 
             properties.RemoveChildren(W, "pPrChange");
+            // What a style or the document defaults changed is tracked in the styles.
+            if (SameParagraphProperties(sourceParagraph, targetParagraph, options)) return;
             SetPropertyChild(properties, CreatePropertiesChange(properties, "pPrChange", sourceParagraph.Child(W, "pPr"), options), order: null);
         }
 
@@ -1610,9 +1618,8 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Keeps the section break of a deleted source paragraph on its deleted copy, as Word's compare does, so the pages
-        /// keep the source's sections until the change is accepted. Its header and footer references are left out, so the
-        /// section uses the previous section's: Word can't open a document whose deleted section break names a header or
-        /// footer holding a field such as a page number.
+        /// keep the source's sections until the change is accepted. Its header and footer references point into the source
+        /// package and are left out: the section gets copies of the stories it needs once all sections are in place.
         /// </summary>
         private static void KeepDeletedSectionBreak(OfficeXmlNode properties, OfficeXmlNode sourceParagraph) {
             OfficeXmlNode section = properties.Child(W, "sectPr");
@@ -1623,42 +1630,6 @@ namespace OfficeIMO.Word {
             }
             foreach (string name in new[] { "sectPrChange", "headerReference", "footerReference" }) section.RemoveChildren(W, name);
         }
-
-        /// <summary>
-        /// Word's compare names the headers and footers on the first section break when the sections before the first
-        /// one that names its own are deleted section breaks, so every page shows them. A part with a field stays off a
-        /// deleted section break, which Word can't open.
-        /// </summary>
-        private static void ShowRunningStoriesFromFirstSection(WordPackageView target) {
-            if (target.Main is not { } mainPart) return;
-            List<OfficeXmlNode> sections = GetSections(mainPart);
-            if (sections.Count < 2 || !IsDeletedSectionBreak(sections[0])) return;
-            foreach (string referenceName in new[] { "headerReference", "footerReference" }) {
-                foreach (string type in new[] { "default", "first", "even" }) {
-                    OfficeXmlNode reference = default;
-                    for (int index = 0; index < sections.Count && !reference.Exists; index++) {
-                        reference = sections[index].Children(W, referenceName).ToList()
-                            .FirstOrDefault(candidate => (candidate.Attribute(W, "type") ?? "default") == type);
-                        if (!reference.Exists && !IsDeletedSectionBreak(sections[index])) break;
-                    }
-                    if (!reference.Exists || reference.Parent == sections[0] ||
-                        reference.Attribute(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.Relationships, "id") is not { Length: > 0 } id ||
-                        mainPart.GetPartById(id) is not { } part || HasField(part.Root)) {
-                        continue;
-                    }
-                    OfficeXmlNode copy = reference.Clone(preserveMarkup: true);
-                    OfficeXmlNode before = sections[0].FirstChild;
-                    while (before.Exists && (before.Is(W, "headerReference") || before.Is(W, "footerReference"))) before = before.NextSibling;
-                    sections[0].InsertBefore(copy, before);
-                }
-            }
-        }
-
-        private static bool IsDeletedSectionBreak(OfficeXmlNode section) =>
-            section.Parent.Is(W, "pPr") && section.Parent.Child(W, "rPr").Child(W, "del").Exists;
-
-        private static bool HasField(OfficeXmlNode root) =>
-            root.DescendantElements(excludeUnknownContent: false).Any(element => element.NamespaceId == W && element.LocalName is "fldSimple" or "fldChar" or "instrText");
 
         private static bool TargetDefinesNumbering(WordPackageView targetDocument, string numId) {
             OfficeXmlNode root = targetDocument.Main?.FirstPart(WordPackageView.NumberingRelationshipType)?.RootNamed(W, "numbering") ?? default;

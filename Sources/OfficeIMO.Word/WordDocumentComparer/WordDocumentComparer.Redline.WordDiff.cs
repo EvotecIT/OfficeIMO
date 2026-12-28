@@ -126,13 +126,17 @@ namespace OfficeIMO.Word {
         /// words when the word diff can split both, otherwise the whole content of each with its structure.
         /// </summary>
         private static void RewriteChangedParagraph(RedlineParagraphEntry source, RedlineParagraphEntry target, WordComparisonOptions options) {
-            if (RedlineStories.TracksImages(options) && HasDescendant(source.Paragraph, W, "txbxContent") &&
-                !HasImageContent(source.Paragraph) && !HasDescendant(target.Paragraph, W, "txbxContent")) {
+            if (RestoresTextBoxes(source.Paragraph, target.Paragraph, options)) {
                 RewriteParagraphWithTrackedContent(source.Paragraph, target.Paragraph, options, keepPictures: true);
             } else if (!TryRewriteParagraphWithWordDiff(source.Paragraph, target.Paragraph, options)) {
                 RewriteParagraphWithTrackedContent(source.Paragraph, target.Paragraph, options);
             }
         }
+
+        // Whether the paragraph lost text boxes the image pass doesn't restore, so its removed content has to keep them.
+        private static bool RestoresTextBoxes(OfficeXmlNode source, OfficeXmlNode target, WordComparisonOptions options) =>
+            RedlineStories.TracksImages(options) && HasDescendant(source, W, "txbxContent") && !HasImageContent(source) &&
+            !HasDescendant(target, W, "txbxContent");
 
         /// <summary>
         /// Marks every run of an inserted target paragraph as inserted, keeping its formatting, and tracks the paragraph

@@ -151,13 +151,12 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 // Like Word, the deleted paragraph that ended the first section keeps its section break, and the cover page
-                // shows the deleted header too. The footer holds a page number field and stays off the break: Word can't
-                // open a deleted section break whose header or footer holds a field.
+                // shows the deleted header and footer.
                 Paragraph deleted = Assert.Single(WordPartXml.Body(redline).Elements<Paragraph>(), paragraph => paragraph.ParagraphProperties?.SectionProperties != null);
                 Assert.NotNull(deleted.ParagraphProperties!.ParagraphMarkRunProperties?.GetFirstChild<Deleted>());
                 SectionProperties section = deleted.ParagraphProperties.SectionProperties!;
                 Assert.Single(section.Elements<HeaderReference>());
-                Assert.Empty(section.Elements<FooterReference>());
+                Assert.Single(section.Elements<FooterReference>());
                 Assert.Equal(2, redline.Sections.Count);
 
                 var errors = redline.ValidateDocument();
@@ -461,14 +460,13 @@ namespace OfficeIMO.Tests {
                 Body body = redline.MainDocumentPart!.Document.Body!;
                 Assert.DoesNotContain(body.Descendants<TextBoxContent>().SelectMany(box => box.Descendants<DeletedText>()),
                     text => text.Text.StartsWith("Removed", StringComparison.Ordinal));
-                List<OpenXmlElement> blocks = body.ChildElements.Where(element => element is Paragraph or Table).ToList();
-                int Place(string text) => blocks.FindIndex(block => block is Paragraph &&
-                    string.Concat(block.Descendants<Text>().Select(item => item.Text).Concat(block.Descendants<DeletedText>().Select(item => item.Text))) == text);
-                int table = blocks.FindIndex(block => block is Table);
+                string story = string.Concat(body.ChildElements.Select(block => block is Table ? "[table]" : string.Concat(block.Descendants()
+                    .Select(item => item is Text text ? text.Text : item is DeletedText deleted ? deleted.Text : string.Empty))));
+                int Place(string text) => story.IndexOf(text, StringComparison.Ordinal);
                 Assert.True(Place("Removed opening") >= 0 && Place("Removed opening") < Place("Removed before table"));
-                Assert.True(Place("New summary") < Place("Removed before table"));
-                Assert.True(Place("Removed before table") < table);
-                Assert.True(table < Place("Removed after table"));
+                Assert.True(Place("New summary") >= 0 && Place("New summary") < Place("Removed before table"));
+                Assert.True(Place("Removed before table") < Place("[table]"));
+                Assert.True(Place("[table]") < Place("Removed after table"));
             }
 
             AssertValidRedline(outputPath);
@@ -910,7 +908,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void CompareStructureRedlineKeepsTheEditedDefaultsWhenOnlyTheOriginalHasADefaultParagraphStyle() {
+        public void CompareStructureRedlineKeepsTheEditedTextSizeWhenOnlyTheOriginalHasADefaultParagraphStyle() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_carried_default_style_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.Settings.FontSize = OfficeIMO.OfficeLength.Points(10);
@@ -934,10 +932,9 @@ namespace OfficeIMO.Tests {
             string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_carried_default_style_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
 
-            // The documents' default paragraph styles differed, so the edited document's defaults stay.
-            using (WordDocument redline = WordDocument.Load(outputPath)) {
-                Assert.Equal(14, redline.Settings.FontSize!.Value.ToPoints(), 3);
-            }
+            // The documents' default paragraph styles differed, so the style takes the edited document's size over the
+            // original's defaults.
+            Assert.Equal(("20", "28"), (DefaultStyleLook(outputPath).DefaultSize, DefaultStyleLook(outputPath).Size));
 
             AssertValidRedline(outputPath);
         }
@@ -1118,11 +1115,10 @@ namespace OfficeIMO.Tests {
             WordDocumentComparer.Compare(source, target, output);
 
             using var redline = WordprocessingDocument.Open(output, false);
-            var properties = redline.MainDocumentPart!.StyleDefinitionsPart!.Styles!.GetFirstChild<DocDefaults>()!
-                .RunPropertiesDefault!.RunPropertiesBaseStyle!;
+            var properties = DefaultParagraphStyle(redline).StyleRunProperties;
             Assert.Equal("22", complexScript
-                ? properties.GetFirstChild<FontSizeComplexScript>()?.Val?.Value
-                : properties.GetFirstChild<FontSize>()?.Val?.Value);
+                ? properties?.GetFirstChild<FontSizeComplexScript>()?.Val?.Value
+                : properties?.GetFirstChild<FontSize>()?.Val?.Value);
         }
 
         private static void LocalizeDefaultStyleId(string path) {
