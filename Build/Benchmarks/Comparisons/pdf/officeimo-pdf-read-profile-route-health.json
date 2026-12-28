@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "pdfstructuredread",
+  "title": "PDF read profile route health",
+  "page": {
+    "title": "Read PDFs with different settings",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only read profile route health; excluded from public library comparisons.",
+  "project": "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj",
+  "filter": "*PdfStructuredRead*Benchmarks*",
+  "suite": "OfficeIMO.Pdf.ReadProfileRouteHealth",
+  "expectedCases": [
+    {
+      "methods": ["FastLoadAndRead", "StructuredLoadAndRead"],
+      "parameters": { "Scale": ["Easy", "Medium", "High"] }
+    }
+  ]
+}

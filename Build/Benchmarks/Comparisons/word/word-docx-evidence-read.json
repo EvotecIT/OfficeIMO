@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "wordevidenceread",
+  "title": "DOCX paragraph reading (OfficeIMO and Open XML SDK lanes)",
+  "page": {
+    "title": "Read the text of a Word document",
+    "why": "repeat"
+  },
+  "libraries": ["OfficeIMO", "Open XML SDK"],
+  "notPublishable": "Repeats the OfficeIMO and Open XML SDK lanes of word-docx-read-paragraphs over the same fixture at 100 and 1000 items; publishing it would list the same measurement twice.",
+  "project": "Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj",
+  "filter": "*WordReadOpenXmlEvidenceBenchmarks*",
+  "suite": "OfficeIMO.Word.EvidenceRead",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "OpenXmlSdk"],
+      "parameters": { "ItemCount": ["100", "1000"] }
+    }
+  ]
+}

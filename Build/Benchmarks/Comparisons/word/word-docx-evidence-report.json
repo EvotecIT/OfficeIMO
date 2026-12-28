@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "wordevidencereport",
+  "title": "DOCX report creation with Word table defaults",
+  "page": {
+    "title": "Create a Word report with a table",
+    "why": "repeat"
+  },
+  "libraries": ["OfficeIMO", "Open XML SDK"],
+  "notPublishable": "Same workload as word-docx-create-report; kept as an evidence suite.",
+  "project": "Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj",
+  "filter": "*WordReportOpenXmlEvidenceBenchmarks*",
+  "suite": "OfficeIMO.Word.EvidenceReport",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "OpenXmlSdk"],
+      "parameters": { "RowCount": ["100", "1000"] }
+    }
+  ]
+}

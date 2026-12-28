@@ -1,0 +1,21 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvautomaticmapping",
+  "title": "CSV automatic property mapping",
+  "page": {
+    "title": "Map CSV columns to properties automatically",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only API variants (automatic mapper against the explicit typed loop); not a library comparison.",
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvAutomaticMappingBenchmarks*",
+  "suite": "OfficeIMO.CSV.AutomaticMapping",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMOManual", "OfficeIMORowsAs"],
+      "parameters": { "RowCount": ["25000", "100000"] }
+    }
+  ]
+}

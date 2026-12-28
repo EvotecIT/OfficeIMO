@@ -1,0 +1,29 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "exceltypedmapping",
+  "title": "XLSX 65K typed object and DataTable mapping",
+  "page": {
+    "title": "Read 65,000 Excel rows into objects and tables",
+    "why": "check"
+  },
+  "libraries": ["OfficeIMO", "Sylvan.Data.Excel", "MiniExcel", "ExcelReader.NET", "ExcelDataReader"],
+  "notPublishable": "Lanes are not validated yet: setup checks every lane against the CSV fixture but does not record the validation results.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.MarkPflug65KTypedMappingXlsxBenchmarks.*",
+  "suite": "OfficeIMO.Excel.Xlsx.MarkPflug65KTypedMapping",
+  "expectedCases": [
+    {
+      "methods": [
+        "OfficeIMO_Class",
+        "OfficeIMO_ClassParallel",
+        "Sylvan_Class",
+        "MiniExcel_Class",
+        "ExcelReaderNet_Class",
+        "OfficeIMO_Record",
+        "OfficeIMO_DataTable",
+        "ExcelDataReader_DataSet",
+        "Sylvan_DataTable"
+      ]
+    }
+  ]
+}

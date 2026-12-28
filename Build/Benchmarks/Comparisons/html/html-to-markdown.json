@@ -1,0 +1,23 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "htmltomarkdown",
+  "title": "HTML to Markdown",
+  "page": {
+    "title": "Convert HTML to Markdown",
+    "task": "convert",
+    "work": "Parses an HTML page and writes it as Markdown.",
+    "values": {
+      "CorpusName": { "Article": "short article", "LargeArticle": "article with 120 sections", "Table": "table with 240 rows" }
+    }
+  },
+  "libraries": ["OfficeIMO", "ReverseMarkdown", "Meziantou.Framework.HtmlToMarkdown"],
+  "project": "Sources/OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj",
+  "filter": "*HtmlToMarkdownBenchmarks*",
+  "suite": "OfficeIMO.Markdown.HtmlToMarkdown",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO_Default_Profile", "ReverseMarkdown_Default_Profile", "Meziantou_Default_Profile"],
+      "parameters": { "CorpusName": ["Article", "LargeArticle", "Table"] }
+    }
+  ]
+}

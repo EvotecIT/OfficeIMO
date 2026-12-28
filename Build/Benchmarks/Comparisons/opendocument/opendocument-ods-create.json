@@ -1,0 +1,24 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "odscreate",
+  "title": "ODS creation",
+  "page": {
+    "title": "Create an ODS spreadsheet",
+    "task": "write",
+    "work": "Creates a spreadsheet with one sheet and 8 columns of short text.",
+    "values": {
+      "Scale": { "Small": "100 rows", "Normal": "1,000 rows" }
+    }
+  },
+  "libraries": ["OfficeIMO", "OpenStandardLibrary"],
+  "project": "Sources/OfficeIMO.OpenDocument.Benchmarks.Comparisons/OfficeIMO.OpenDocument.Benchmarks.Comparisons.csproj",
+  "filter": "*OdsCreateComparisonBenchmarks*",
+  "suite": "OfficeIMO.OpenDocument.OdsCreate",
+  "validatedSizeEvidence": true,
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "OpenStandardLibrary"],
+      "parameters": { "Scale": ["Small", "Normal"] }
+    }
+  ]
+}

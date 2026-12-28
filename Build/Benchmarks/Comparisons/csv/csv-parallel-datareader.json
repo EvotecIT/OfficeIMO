@@ -1,0 +1,25 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvparallelreader",
+  "title": "CSV typed parallel data-reader reading",
+  "page": {
+    "title": "Read typed CSV rows on several threads",
+    "why": "check"
+  },
+  "libraries": ["OfficeIMO", "Dataplat.Dbatools.Csv"],
+  "notPublishable": "Lanes are checked by typed sums, an ordered Id hash and name lengths rather than every decoded value; not published until the check compares values.",
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvParallelDataReaderBenchmarks*",
+  "suite": "OfficeIMO.CSV.ParallelDataReader",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "methods": {
+    "DataplatParallel": { "library": "Dataplat.Dbatools.Csv", "case": "Parallel" },
+    "DataplatSequential": { "library": "Dataplat.Dbatools.Csv", "case": "Sequential" }
+  },
+  "expectedCases": [
+    {
+      "methods": ["DataplatParallel", "DataplatSequential", "OfficeIMOParallel", "OfficeIMOSequential"],
+      "parameters": { "RowCount": ["100000"], "MaxDegreeOfParallelism": ["4"], "BatchSize": ["4096"] }
+    }
+  ]
+}

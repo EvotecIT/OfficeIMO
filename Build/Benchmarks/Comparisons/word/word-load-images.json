@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "wordload",
+  "title": "DOCX load with images",
+  "page": {
+    "title": "Open Word documents with pictures",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only load-mode measurement; not a library comparison.",
+  "project": "Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj",
+  "filter": "*WordLoadBenchmarks*",
+  "suite": "OfficeIMO.Word.LoadImages",
+  "expectedCases": [
+    {
+      "methods": ["Load"],
+      "parameters": { "ImageCount": ["50", "500"], "AccessMode": ["ReadOnly", "ReadWrite"] }
+    }
+  ]
+}

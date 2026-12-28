@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "ReverseMarkdown",
+  "packages": [{ "id": "ReverseMarkdown", "version": "6.1.0" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://licenses.nuget.org/MIT"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT.",
+  "about": "Converts HTML to Markdown",
+  "link": "https://github.com/mysticmind/reversemarkdown-net"
+}

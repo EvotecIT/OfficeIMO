@@ -1,0 +1,29 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelnumericxmlread",
+  "title": "XLSX numeric worksheet reading by API",
+  "page": {
+    "title": "Read XLSX numbers through different methods",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only API and worksheet-markup profile; not a library comparison.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelNumericXmlReadBenchmarks.*",
+  "suite": "OfficeIMO.Excel.NumericXmlRead",
+  "expectedCases": [
+    {
+      "methods": ["Read"],
+      "parameters": {
+        "RowCount": ["2500", "25000"],
+        "ReadRowCount": ["0"],
+        "NumericAsDecimal": ["False", "True"],
+        "Utf16": ["True"],
+        "EnableWorksheetPrefetch": ["False"],
+        "InferDataTableColumnTypes": ["False", "True"],
+        "Api": ["DataReader", "TypedDataReader", "Range", "RangeStream", "UsedRange", "DataTable", "Objects", "ObjectsStream"],
+        "Coordinates": ["Explicit", "ImplicitRows", "ImplicitRowsAndCells"]
+      }
+    }
+  ]
+}

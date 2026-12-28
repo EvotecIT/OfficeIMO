@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "Tomlyn",
+  "packages": [{ "id": "Tomlyn", "version": "2.11.1" }],
+  "license": {
+    "expression": "BSD-2-Clause",
+    "url": "https://licenses.nuget.org/BSD-2-Clause"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "BSD-2-Clause.",
+  "about": "TOML parser and serializer",
+  "link": "https://xoofx.github.io/Tomlyn/"
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "Markdig",
+  "packages": [{ "id": "Markdig", "version": "1.8.0" }],
+  "license": {
+    "expression": "BSD-2-Clause",
+    "url": "https://licenses.nuget.org/BSD-2-Clause"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "BSD-2-Clause.",
+  "about": "Markdown processor",
+  "link": "https://xoofx.github.io/markdig"
+}

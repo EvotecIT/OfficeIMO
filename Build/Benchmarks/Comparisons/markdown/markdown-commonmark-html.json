@@ -1,0 +1,45 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "markdownhtml",
+  "title": "CommonMark to HTML",
+  "page": {
+    "title": "Convert Markdown to HTML",
+    "task": "convert",
+    "work": "Parses a Markdown text by the CommonMark rules and writes HTML. Both libraries produce the same HTML.",
+    "values": {
+      "CorpusName": {
+        "SmallReadme": "short README",
+        "PortableReadme": "10 KB README",
+        "SmallTranscript": "one chat message pair",
+        "Transcript": "8 KB chat transcript",
+        "TechnicalDoc": "12 KB technical document",
+        "RichAst": "9 KB document of mixed content",
+        "LongNestedList": "82 KB nested list",
+        "LargeTable": "62 KB of table-like text",
+        "NormalizationStress": "41 KB of malformed Markdown"
+      }
+    }
+  },
+  "libraries": ["OfficeIMO", "Markdig", "Meziantou.Framework.Markdown"],
+  "project": "Sources/OfficeIMO.Markdown.Benchmarks/OfficeIMO.Markdown.Benchmarks.csproj",
+  "filter": "*MarkdownHtmlBenchmarks.*_ToHtml_CommonMark",
+  "suite": "OfficeIMO.Markdown.CommonMarkHtml",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO_ToHtml_CommonMark", "Markdig_ToHtml_CommonMark", "Meziantou_ToHtml_CommonMark"],
+      "parameters": {
+        "CorpusName": [
+          "PortableReadme",
+          "SmallReadme",
+          "SmallTranscript",
+          "Transcript",
+          "TechnicalDoc",
+          "RichAst",
+          "LongNestedList",
+          "LargeTable",
+          "NormalizationStress"
+        ]
+      }
+    }
+  ]
+}

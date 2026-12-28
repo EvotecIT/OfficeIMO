@@ -1,0 +1,30 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "wordcreate",
+  "title": "DOCX paragraph creation",
+  "page": {
+    "title": "Create a Word document of plain paragraphs",
+    "task": "write",
+    "work": "Creates a document of one-sentence paragraphs.",
+    "values": {
+      "ItemCount": { "*": "{0} paragraphs" },
+      "Case": { "Default": "" }
+    },
+    "other": { "Minimal": "file without styles or settings" },
+    "note": "The Open XML SDK works at file level and copies its styles and settings in ready made."
+  },
+  "libraries": ["OfficeIMO", "DocX", "NPOI", "Open XML SDK", "OneDocument.Documents"],
+  "project": "Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj",
+  "filter": "*WordCreateParagraphComparisonBenchmarks*",
+  "suite": "OfficeIMO.Word.CreateParagraphs",
+  "methods": {
+    "OpenXmlSdkMinimal": { "library": "Open XML SDK", "case": "Minimal" },
+    "OpenXmlSdkEquivalent": { "library": "Open XML SDK", "case": "Default" }
+  },
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "DocX", "NPOI", "OpenXmlSdkMinimal", "OpenXmlSdkEquivalent", "OneDocument"],
+      "parameters": { "ItemCount": ["100", "1000", "10000"] }
+    }
+  ]
+}

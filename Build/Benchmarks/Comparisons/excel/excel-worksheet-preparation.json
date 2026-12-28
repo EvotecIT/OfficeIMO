@@ -1,0 +1,27 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelworksheetpreparation",
+  "title": "XLSX worksheet preparation and traversal",
+  "page": {
+    "title": "Prepare and walk through a sheet",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only worksheet preparation profile; not a library comparison.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelWorksheetPreparationBenchmarks.*",
+  "suite": "OfficeIMO.Excel.WorksheetPreparation",
+  "expectedCases": [
+    {
+      "methods": ["OpenThroughFirstRow", "FullScan"],
+      "parameters": {
+        "RowCount": ["25000"],
+        "Dimension": ["Correct", "Absent", "StaleNarrow"],
+        "StoredWorksheet": ["False", "True"],
+        "EnableWorksheetPrefetch": ["False", "True"],
+        "Markup": ["Canonical"]
+      }
+    }
+  ],
+  "remarks": "RowCount and Markup come from OFFICEIMO_TYPED_BENCHMARK_ROWS and OFFICEIMO_WORKSHEET_BENCHMARK_MARKUP; declared runs leave both unset."
+}

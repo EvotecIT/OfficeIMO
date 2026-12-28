@@ -1,45 +1,11 @@
-# Builds the schema 5 benchmark declarations (library policy and comparisons) from the runner definitions in
-# Build/LibraryComparisonDefinitions.ps1 and the library policy in Build/benchmark-libraries.json.
+# Builds the schema 5 benchmark declarations (library policy and comparisons) from the
+# comparisons in Build/Benchmarks/Comparisons and the libraries in Build/Benchmarks/Libraries.
 # Loading this file performs no work.
 
 . (Join-Path $PSScriptRoot 'BenchmarkLibraryPolicy.ps1')
-. (Join-Path $PSScriptRoot 'LibraryComparisonDefinitions.ps1')
+. (Join-Path $PSScriptRoot 'BenchmarkData.ps1')
 
 $script:BenchmarkDeclarationFrameworks = @('net10.0')
-
-# Methods whose name does not follow the "<Library><Case>" pattern the library and case are derived from.
-# Keys are workload|method; values are library|case, with the library named as in the comparison's Libraries.
-$script:BenchmarkMethodIdentityOverrides = @{
-    'markdownparse|Markdig_ParseSemanticComparison_CommonMark' = 'Markdig|ParseSemantic_CommonMark'
-    'ziptraverse|Platform' = 'System.IO.Compression|Default'
-    'tomlloadsave|TomlynSyntax' = 'Tomlyn|Default'
-    # OfficeIMO reads YAML and TOML values on demand. Its lane that also reads every value does the reference loaders'
-    # work and shares their Default case; the lane that leaves values unread is its own case.
-    'yamlload|OfficeIMOYaml' = 'OfficeIMO|LazyValues'
-    'yamlload|OfficeIMOYamlWithValues' = 'OfficeIMO|Default'
-    'tomlload|OfficeIMOToml' = 'OfficeIMO|LazyValues'
-    'tomlload|OfficeIMOTomlWithValues' = 'OfficeIMO|Default'
-    # The Meziantou lanes shorten the package name, which the name pattern cannot resolve with a case after it.
-    'yamlserialize|MeziantouGenerated' = 'Meziantou.Framework.Yaml|Generated'
-    'yamlserialize|MeziantouReflection' = 'Meziantou.Framework.Yaml|Reflection'
-    'yamlserialize|MeziantouGeneratedUtf8' = 'Meziantou.Framework.Yaml|GeneratedUtf8'
-    'yamldeserialize|MeziantouGenerated' = 'Meziantou.Framework.Yaml|Generated'
-    'yamldeserialize|MeziantouReflection' = 'Meziantou.Framework.Yaml|Reflection'
-    'yamldeserialize|MeziantouGeneratedUtf8' = 'Meziantou.Framework.Yaml|GeneratedUtf8'
-    'tomlserialize|MeziantouGenerated' = 'Meziantou.Framework.Toml|Generated'
-    'tomldeserialize|MeziantouGenerated' = 'Meziantou.Framework.Toml|Generated'
-    'imagetifflzw|MeziantouEncode' = 'Meziantou.Framework.Imaging|Encode'
-    'imagetifflzw|MeziantouDecodeExternal' = 'Meziantou.Framework.Imaging|DecodeExternal'
-    'imagewebplossless|MeziantouDecodeExternal' = 'Meziantou.Framework.Imaging|DecodeExternal'
-    'imagewebplosslessencode|MeziantouEncode' = 'Meziantou.Framework.Imaging|Encode'
-    'yamlserialize|YamlDotNet' = 'YamlDotNet|Reflection'
-    'yamldeserialize|YamlDotNet' = 'YamlDotNet|Reflection'
-    'wordcreate|OpenXmlSdkEquivalent' = 'Open XML SDK|Default'
-    'wordcreate|OpenXmlSdkMinimal' = 'Open XML SDK|Minimal'
-    'wordreport|OpenXmlSdkEquivalent' = 'Open XML SDK|Default'
-    'wordreport|OpenXmlSdkMinimal' = 'Open XML SDK|Minimal'
-    'wordread|OneDocumentExtractText' = 'OneDocument.Documents|ExtractText'
-}
 
 function Get-BenchmarkDeclaredLibraries {
     <#
@@ -134,9 +100,8 @@ function Get-BenchmarkMethodIdentity {
     .DESCRIPTION
     The method name starts with its library ("MagickNETEncode" is Magick.NET's "Encode" case, "Sylvan" is the
     Sylvan library's default case). A comparison of one library uses the method name as its case. Methods that do
-    not follow the pattern are listed in the definition's MethodIdentity ("Method" = "Library|Case") or in
-    $BenchmarkMethodIdentityOverrides. Ambiguous or unmatched methods fail, so
-    the importer never has to guess.
+    not follow the pattern are listed under "methods" in the comparison's file. Ambiguous or unmatched methods fail,
+    so the importer never has to guess.
     .OUTPUTS
     An object with Library (declared id) and Case.
     #>
@@ -149,12 +114,8 @@ function Get-BenchmarkMethodIdentity {
     )
 
     $comparisonLibraries = @($Definition.Libraries | ForEach-Object { Resolve-BenchmarkDeclaredLibrary -Libraries $Libraries -Name $_ })
-    $override = $script:BenchmarkMethodIdentityOverrides["$Workload|$Method"]
-    if ($null -ne $Definition.PSObject.Properties['MethodIdentity'] -and $Definition.MethodIdentity.Contains($Method)) {
-        $override = [string] $Definition.MethodIdentity[$Method]
-    }
-    if ($null -ne $override) {
-        $libraryName, $case = $override -split '\|', 2
+    if ($Definition.PSObject.Properties['MethodIdentity'] -and $Definition.MethodIdentity.Contains($Method)) {
+        $libraryName, $case = $Definition.MethodIdentity[$Method] -split '\|', 2
         return [pscustomobject]@{ Library = (Resolve-BenchmarkDeclaredLibrary -Libraries $Libraries -Name $libraryName).Id; Case = $case }
     }
     if ($comparisonLibraries.Count -eq 1) {

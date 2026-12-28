@@ -1,0 +1,15 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "pdfinvoice",
+  "title": "PDF invoice generation",
+  "page": {
+    "title": "Create an invoice PDF",
+    "why": "check"
+  },
+  "libraries": ["OfficeIMO", "QuestPDF", "iText", "OnePDF"],
+  "notPublishable": "Existing invoice comparison is not qualified for the public catalog; retain the reviewed exclusion.",
+  "project": "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj",
+  "filter": "*PdfInvoiceGenerationBenchmarks*",
+  "suite": "OfficeIMO.Pdf.RealWorldInvoice",
+  "expectedCases": [{ "methods": ["OfficeIMO", "QuestPDF", "IText", "OnePdfLayout"] }]
+}

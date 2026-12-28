@@ -1,0 +1,15 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelloadedvalueread",
+  "title": "XLSX read of every value, 50,000 x 15",
+  "page": {
+    "title": "Read 750,000 cells of an Excel sheet as text",
+    "task": "read",
+    "work": "Opens a sheet with 50,000 rows and 15 columns of text, numbers, dates and formulas and turns every value into text."
+  },
+  "libraries": ["OfficeIMO", "Open XML SDK"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelLoadedValueReadBenchmarks.*",
+  "suite": "OfficeIMO.Excel.ReadAllValues",
+  "expectedCases": [{ "methods": ["OfficeIMO", "OpenXml"] }]
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "wordimages",
+  "title": "DOCX creation with inline images",
+  "page": {
+    "title": "Create a Word document with pictures",
+    "task": "write",
+    "work": "Creates a document with captions, each followed by a different 21 KB picture.",
+    "values": {
+      "ImageCount": { "*": "{0} pictures" },
+      "Case": { "Default": "" }
+    },
+    "other": { "Minimal": "file without styles or settings" }
+  },
+  "libraries": ["OfficeIMO", "DocX", "NPOI", "Open XML SDK", "OneDocument.Documents"],
+  "project": "Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj",
+  "filter": "*WordCreateImageComparisonBenchmarks*",
+  "suite": "OfficeIMO.Word.CreateImages",
+  "methods": {
+    "OpenXmlSdk": { "library": "Open XML SDK", "case": "Minimal" }
+  },
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "DocX", "NPOI", "OpenXmlSdk", "OneDocument"],
+      "parameters": { "ImageCount": ["10", "100"] }
+    }
+  ],
+  "remarks": "The Open XML SDK lane writes only the document and image parts, like the Minimal lanes of the paragraph and report comparisons."
+}

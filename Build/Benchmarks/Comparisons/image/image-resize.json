@@ -1,0 +1,16 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "imageresize",
+  "title": "Image resizing",
+  "page": {
+    "title": "Resize an image",
+    "why": "waiting"
+  },
+  "libraries": ["OfficeIMO", "SkiaSharp", "Magick.NET", "OneImage", "Meziantou.Framework.Imaging"],
+  "notPublishable": "Allocation is not comparable: SkiaSharp and Magick.NET resize in native memory that BenchmarkDotNet does not see, so earlier runs compared managed allocation against near-zero managed figures. The suite no longer records allocation; runs are collected unpublished until every platform has one without it.",
+  "recordUnpublished": true,
+  "project": "Sources/OfficeIMO.Drawing.Benchmarks.Comparisons/OfficeIMO.Drawing.Benchmarks.Comparisons.csproj",
+  "filter": "*ImageResizeBenchmarks*",
+  "suite": "OfficeIMO.Drawing.Resize",
+  "expectedCases": [{ "methods": ["OfficeIMO", "SkiaSharp", "MagickNET", "OneImage", "Meziantou"] }]
+}

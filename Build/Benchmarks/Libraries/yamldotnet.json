@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "YamlDotNet",
+  "packages": [{ "id": "YamlDotNet", "version": "18.1.0" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://licenses.nuget.org/MIT"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT.",
+  "about": "YAML parser and serializer",
+  "link": "https://github.com/aaubry/YamlDotNet"
+}

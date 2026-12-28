@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "LumenWorks",
+  "packages": [{ "id": "LumenWorksCsvReader2", "version": "4.4.0" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://licenses.nuget.org/MIT"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT.",
+  "about": "CSV reader",
+  "link": "https://github.com/drcolombo/CsvReader"
+}

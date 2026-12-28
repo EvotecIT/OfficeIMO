@@ -1,0 +1,11 @@
+{{~ # Page-wide values: the formats that have published comparisons, in the order of data/benchmark_areas.json. ~}}
+{{~ include "benchmarks/functions" ~}}
+{{~ bench_formats = [] ~}}
+{{~ for a in data.benchmark_areas.areas ~}}
+{{~ has = false ~}}
+{{~ for c in data.benchmarks.comparisons ~}}
+{{~ if c.area != a.id || has; continue; end ~}}
+{{~ for r in c.runs; if r.published; has = true; end; end ~}}
+{{~ end ~}}
+{{~ if has; bench_formats = bench_formats | array.add a; end ~}}
+{{~ end ~}}

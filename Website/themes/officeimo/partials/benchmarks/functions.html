@@ -1,0 +1,391 @@
+{{
+# Shared by the benchmark pages. Every sentence and tally is computed here from the published runs in
+# data.benchmarks (PowerForge reads the evidence catalog); data/benchmark_wording.json, built from Build/Benchmarks, only supplies plain names.
+
+func bench_ratio(value)
+  if value >= 10
+    ret value | math.format "0"
+  end
+  if value >= 2
+    ret value | math.format "0.0"
+  end
+  ret value | math.format "0.00"
+end
+
+func bench_date(text)
+  moment = text | date.parse
+  ret moment.day + " " + (moment | date.to_string "%B %Y")
+end
+
+# BenchmarkDotNet writes a character in single quotes. The data files name it without them.
+func bench_plain(value)
+  ret (value | string.size) == 3 && (value | string.starts_with "'") && (value | string.ends_with "'") ? (value | string.slice 1 1) : value
+end
+
+# The plain words for one parameter value. "*" is the pattern for any other value.
+func bench_value(wording, name, value)
+  words = wording.values ? wording.values[name] : null
+  if !words
+    ret null
+  end
+  text = words[value]
+  if text == null && words["*"]
+    text = words["*"] | string.replace "{0}" (value | string.to_int | math.format "#,##0")
+  end
+  ret text
+end
+
+func bench_sort_key(wording, name, value)
+  words = wording.values ? wording.values[name] : null
+  position = 0
+  if words
+    for key in (words | object.keys)
+      if key == value
+        ret position | math.format "000000000"
+      end
+      position = position + 1
+    end
+  end
+  if value | string.starts_with "-"
+    ret value
+  end
+  number = value | string.to_int
+  if number != null
+    ret number | math.format "000000000"
+  end
+  ret value
+end
+
+# Overlapping 95% intervals mean the difference is within the noise.
+func bench_compare(mine, theirs)
+  if mine.interval && theirs.interval
+    if mine.interval.lowerMs <= theirs.interval.upperMs && theirs.interval.lowerMs <= mine.interval.upperMs
+      ret "even"
+    end
+  end
+  if mine.timeMs < theirs.timeMs
+    ret "faster"
+  end
+  ret mine.timeMs > theirs.timeMs ? "slower" : "even"
+end
+
+# More than half of the variants decide; anything else is even or mixed.
+func bench_verdict(count)
+  total = count.faster + count.even + count.slower
+  if total == 0
+    ret "none"
+  end
+  if count.faster * 2 > total
+    ret "faster"
+  end
+  if count.slower * 2 > total
+    ret "slower"
+  end
+  ret "even"
+end
+
+func bench_label(verdict, count)
+  if verdict == "faster"
+    ret "Faster"
+  end
+  if verdict == "slower"
+    ret "Slower"
+  end
+  if verdict == "even"
+    ret count && count.faster > 0 && count.slower > 0 ? "Mixed" : "About even"
+  end
+  ret "Not counted"
+end
+
+func bench_icon(verdict)
+  ret verdict == "faster" ? "▲" : verdict == "slower" ? "▼" : verdict == "even" ? "=" : "–"
+end
+
+# One run in the shape the pages need: its variants, the tally against the fastest other library, and one per library.
+func bench_score(run, wording)
+  variants = []
+  extra = []
+  pairs = {}
+  count = { faster: 0, even: 0, slower: 0 }
+  for item in run.cases
+    words = []
+    sort = ""
+    mode = null
+    other = null
+    for p in item.parameters
+      p.value = bench_plain p.value
+      if p.name == "Case" && wording.modes && wording.modes[p.value]
+        mode = wording.modes[p.value]
+      else if p.name == "Case" && wording.other && wording.other[p.value]
+        other = wording.other[p.value]
+      else
+        text = bench_value wording p.name p.value
+        if text && text != ""
+          words = words | array.add text
+        end
+        sort = sort + (bench_sort_key wording p.name p.value) + "|"
+      end
+    end
+    name = words | array.join ", "
+    present = []
+    for cell in item.cells
+      if !cell.missing && !cell.failed && cell.timeMs
+        present = present | array.add { library: cell.contender, subject: cell.isSubject, time: cell.timeMs, cell: cell, mode: mode }
+      end
+    end
+    if other
+      extra = extra | array.add { name: (words.size > 0 ? name + ", " + other : other), rows: present }
+      continue
+    end
+    variant = null
+    for v in variants
+      if v.name == name
+        variant = v
+      end
+    end
+    if !variant
+      variant = { name: name, sort: sort, rows: [], subject: null, state: "none", ratio: 0 }
+      variants = variants | array.add variant
+    end
+    variant.rows = variant.rows | array.concat present
+    if mode
+      continue
+    end
+    variant.sort = sort
+    mine = null
+    best = null
+    for row in present
+      if row.subject
+        mine = row
+      else if !best || row.time < best.time
+        best = row
+      end
+    end
+    if !mine || !best
+      continue
+    end
+    variant.subject = mine
+    variant.ratio = mine.time / best.time
+    state = bench_compare mine.cell best.cell
+    for row in present
+      if row.subject
+        continue
+      end
+      result = bench_compare mine.cell row.cell
+      if !pairs[row.library]
+        pairs[row.library] = { library: row.library, count: { faster: 0, even: 0, slower: 0 }, ratios: [] }
+      end
+      pair = pairs[row.library]
+      tally = pair.count
+      tally[result] = tally[result] + 1
+      pair.ratios = pair.ratios | array.add (result == "even" ? 1 : mine.time / row.time)
+    end
+    variant.state = state
+    count[state] = count[state] + 1
+  end
+  variants = variants | array.sort "sort"
+  scored = []
+  for v in variants
+    v.rows = v.rows | array.sort "time"
+    if v.state != "none"
+      scored = scored | array.add v
+    end
+  end
+  # The variant in the middle of OfficeIMO's results stands for the others; of two middle ones, the worse one.
+  shown = null
+  if scored.size > 0
+    ranked = scored | array.sort "ratio"
+    middle = ranked.size / 2 | math.floor
+    shown = ranked[middle]
+  else
+    shown = variants[0]
+  end
+  list = []
+  for key in (pairs | object.keys)
+    pair = pairs[key]
+    sorted = pair.ratios | array.sort
+    middle = sorted.size / 2 | math.floor
+    pair.ratio = sorted[middle]
+    pair.verdict = bench_verdict pair.count
+    list = list | array.add pair
+  end
+  ret { variants: variants, extra: extra, count: count, total: scored.size, verdict: (bench_verdict count), shown: shown, pairs: list }
+end
+
+func bench_ratio_words(ratio, library)
+  if ratio > 0.995 && ratio < 1.005
+    ret "about as fast as " + library
+  end
+  if ratio < 1
+    ret (bench_ratio (1 / ratio)) + "× faster than " + library
+  end
+  ret (bench_ratio ratio) + "× slower than " + library
+end
+
+func bench_counts(count, first)
+  parts = []
+  if count.faster > 0
+    parts = parts | array.add (first + " in " + count.faster)
+  end
+  if count.even > 0
+    parts = parts | array.add ("about even in " + count.even)
+  end
+  if count.slower > 0
+    parts = parts | array.add ("slower in " + count.slower)
+  end
+  ret parts | array.join ", "
+end
+
+# The one-line answer of a run.
+func bench_sentence(score)
+  if score.total == 0
+    ret "Different settings, so not counted"
+  end
+  if score.total > 1
+    ret "OfficeIMO is " + (bench_counts score.count "fastest") + " of " + score.total + " variants"
+  end
+  place = 0
+  libraries = 0
+  best = null
+  for row in score.shown.rows
+    if row.mode
+      continue
+    end
+    libraries = libraries + 1
+    if row.subject
+      place = libraries
+    else if !best
+      best = row
+    end
+  end
+  if score.verdict == "even"
+    ret "About as fast as " + best.library
+  end
+  ratio = score.shown.subject.time / best.time
+  if score.verdict == "faster"
+    ret (bench_ratio (1 / ratio)) + "× faster than " + (libraries > 2 ? "the next best, " : "") + best.library
+  end
+  ret best.library + " is " + (bench_ratio ratio) + "× faster" + (place > 2 ? "; OfficeIMO is number " + place + " of " + libraries : "")
+end
+
+func bench_pair_sentence(pair)
+  total = pair.count.faster + pair.count.even + pair.count.slower
+  if total == 1
+    ret (bench_ratio_words pair.ratio pair.library) | string.capitalize
+  end
+  ret "Against " + pair.library + ": " + (bench_counts pair.count "faster") + " of " + total + " variants, " + (pair.ratio > 0.995 && pair.ratio < 1.005 ? "about even" : pair.ratio < 1 ? (bench_ratio (1 / pair.ratio)) + "× faster" : (bench_ratio pair.ratio) + "× slower") + " in the middle one"
+end
+
+# Published comparisons only, each with its wording, in the order of the tasks.
+func bench_area(area_id)
+  result = []
+  for c in data.benchmarks.comparisons
+    if c.area != area_id
+      continue
+    end
+    runs = []
+    wording = data.benchmark_wording.comparisons[c.id]
+    if !wording
+      wording = { title: c.title, task: "read", work: "" }
+    end
+    for r in c.runs
+      if r.published
+        runs = runs | array.add { run: r, score: (bench_score r wording) }
+      end
+    end
+    if runs.size > 0
+      result = result | array.add { id: c.id, comparison: c, wording: wording, runs: runs }
+    end
+  end
+  ret result
+end
+
+# OfficeIMO's tally against every other library in the items, the library with the most shared results first.
+func bench_rivals(items)
+  rows = {}
+  for item in items
+    for r in item.runs
+      for k in r.run.contenders
+        if k.isSubject
+          continue
+        end
+        name = k.library
+        if !rows[name]
+          state = null
+          for l in item.comparison.libraryStates
+            if l.id == name
+              state = l
+            end
+          end
+          rows[name] = { name: name, state: state, tally: { faster: 0, even: 0, slower: 0 }, total: 0, areas: [], sort: "" }
+        end
+        row = rows[name]
+        if !(row.areas | array.contains item.comparison.area)
+          row.areas = row.areas | array.add item.comparison.area
+        end
+      end
+      for pair in r.score.pairs
+        row = rows[pair.library]
+        t = row.tally
+        verdict = pair.verdict
+        t[verdict] = t[verdict] + 1
+        row.total = row.total + 1
+      end
+    end
+  end
+  list = []
+  for name in (rows | object.keys)
+    row = rows[name]
+    row.sort = (100000 - row.total) + (name | string.downcase)
+    list = list | array.add row
+  end
+  ret list | array.sort "sort"
+end
+
+# "faster than A, B; slower than C; and 2 more", for the five libraries with the most shared results and every
+# library that beats OfficeIMO, so "more" never hides one of those.
+func bench_rival_words(rivals)
+  counted = []
+  for row in rivals
+    if row.total > 0
+      counted = counted | array.add row
+    end
+  end
+  named = []
+  for row in counted
+    if for.index < 5 || (bench_verdict row.tally) == "slower"
+      named = named | array.add row
+    end
+  end
+  parts = []
+  for kind in [["faster", "faster than "], ["even", "about even with "], ["slower", "slower than "]]
+    names = []
+    for row in named
+      if (bench_verdict row.tally) == kind[0]
+        names = names | array.add row.name
+      end
+    end
+    if names.size > 0
+      parts = parts | array.add (kind[1] + (names | array.join ", "))
+    end
+  end
+  if counted.size > named.size
+    parts = parts | array.add ("and " + (counted.size - named.size) + " more")
+  end
+  ret parts | array.join "; "
+end
+
+func bench_tally(items)
+  t = { faster: 0, even: 0, slower: 0, none: 0, total: 0 }
+  for item in items
+    for r in item.runs
+      verdict = r.score.verdict
+      t[verdict] = t[verdict] + 1
+      if verdict != "none"
+        t.total = t.total + 1
+      end
+    end
+  end
+  ret t
+end
+}}
