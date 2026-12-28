@@ -25,10 +25,10 @@ dotnet tool update --global OfficeIMO.Tool
 dotnet tool uninstall --global OfficeIMO.Tool
 ```
 
-Add `--version` to install one exact release, for example `dotnet tool install --global OfficeIMO.Tool --version 3.6.1`. A build agent that should not change its global tools can install into a folder instead and run the tool from there:
+Add `--version` and a version number to install one exact release. A build agent that should not change its global tools can install into a folder instead and run the tool from there:
 
 ```shell
-dotnet tool install OfficeIMO.Tool --version 3.6.1 --tool-path .tools
+dotnet tool install OfficeIMO.Tool --tool-path .tools
 .tools/officeimo --version
 ```
 
@@ -38,7 +38,7 @@ For scripts and CI, I recommend a local tool manifest. The manifest records the 
 
 ```shell
 dotnet new tool-manifest
-dotnet tool install OfficeIMO.Tool --version 3.6.1
+dotnet tool install OfficeIMO.Tool
 ```
 
 Commit the manifest, `dotnet-tools.json` at the repository root. On a fresh clone or build agent, restore the pinned version and run it through the SDK:

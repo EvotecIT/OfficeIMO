@@ -1,7 +1,7 @@
 param([string] $TestRoot = (Join-Path ([IO.Path]::GetTempPath()) ('officeimo-showcase-provenance-' + [guid]::NewGuid().ToString('N'))), [string] $ModuleVersion)
 $ErrorActionPreference = 'Stop'
 if (-not $ModuleVersion) {
-    $ModuleVersion = [string](Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot '../data/apidocs/powershell/PSWriteOffice.psd1')).ModuleVersion
+    $ModuleVersion = [string](Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot '../../PowerShell/PSWriteOffice/PSWriteOffice.psd1')).ModuleVersion
 }
 $ownsTestRoot = -not $PSBoundParameters.ContainsKey('TestRoot')
 . (Join-Path $PSScriptRoot 'ShowcaseEvidence.Helpers.ps1')

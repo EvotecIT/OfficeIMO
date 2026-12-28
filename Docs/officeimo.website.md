@@ -13,11 +13,11 @@ From the website folder:
 Recommended local setup when working on the full site pipeline:
 
 ```powershell
-.\build.ps1 -CI -PowerForgeRoot C:\Support\GitHub\PSPublishModule -PSWriteOfficeRoot C:\Support\GitHub\PSWriteOffice
+.\build.ps1 -CI -PowerForgeRoot C:\Support\GitHub\PSPublishModule
 ```
 
 - `-PowerForgeRoot` points to the local PowerForge.Web engine checkout.
-- `-PSWriteOfficeRoot` refreshes the PowerShell API snapshot from the sibling `PSWriteOffice` repo before building.
+- `-PSWriteOfficeRoot` builds the PowerShell pages from the module in another OfficeIMO checkout. By default they come from this one.
 
 ## API inputs
 
@@ -48,28 +48,14 @@ The merged cross-reference map is committed at [`Website/data/xrefmap.json`](../
 
 ### PSWriteOffice PowerShell API
 
-The PowerShell reference uses the PSWriteOffice release pinned in `Website/site.json`, with checked-in fallback inputs under:
+[`Website/scripts/Sync-PSWriteOfficeApiDocs.ps1`](../Website/scripts/Sync-PSWriteOfficeApiDocs.ps1) builds the PowerShell part of the site from `PowerShell/PSWriteOffice` in the same checkout. The website build runs it first, and Git ignores its output:
 
-- [`Website/data/apidocs/powershell/PSWriteOffice-Help.xml`](../Website/data/apidocs/powershell/PSWriteOffice-Help.xml)
-- [`Website/data/apidocs/powershell/bundle-manifest.json`](../Website/data/apidocs/powershell/bundle-manifest.json)
-- [`Website/data/pswriteoffice_command_catalog.json`](../Website/data/pswriteoffice_command_catalog.json)
-- [`Website/data/apidocs/powershell/documentation-manifest.json`](../Website/data/apidocs/powershell/documentation-manifest.json)
-- [`Website/data/apidocs/powershell/examples/`](../Website/data/apidocs/powershell/examples/)
+- `Website/data/apidocs/powershell/`: command help, metadata and examples for `/api/powershell/`. This part builds the module, so it needs PSPublishModule and committed sources.
+- `Website/content/docs/pswriteoffice/` and `Website/data/pswriteoffice_command_catalog.json`: the guides and the command catalog, copied and derived from the module sources.
 
-Those inputs are refreshed by [`Website/scripts/Sync-PSWriteOfficeApiDocs.ps1`](../Website/scripts/Sync-PSWriteOfficeApiDocs.ps1).
+It also updates the PSWriteOffice section of `Website/content/docs/toc.json`. Manifests beside the output record the source commit and a fingerprint of each file. A second run keeps the output when the module, the libraries and the build scripts are unchanged.
 
-The sync script:
-
-- requires an available source checkout to be clean and at the configured release commit
-- validates the API bundle's manifest, help, metadata, command names, commit, and component fingerprints before importing it
-- generates the documentation catalog through that release's `Build/Export-WebsiteDocumentationCatalog.ps1` and imports its documentation pages together, after checking that the producer and tracked pages are present
-- records separate source and derived fingerprints for the catalog and each documentation page, plus the PowerShell navigation; a caller-supplied API export cannot replace the documentation catalog
-- mirrors the pinned source's `Examples/` folder into the website fallback folder
-- validates checked-in API, catalog, page inventory, and navigation evidence before using fallback content when source inputs are unavailable or incomplete
-
-`-ExportedArtifactsRoot` selects an API bundle and requires an explicit `-PSWriteOfficeRoot`. Documentation still comes from that verified source checkout. `Test-DocumentationContracts.ps1` includes catalog integrity checks, including stale catalogs with unchanged command totals and equivalent Windows/Linux text checkouts.
-
-Between releases the committed PowerShell reference is older than the module in the checkout, and only the website build refreshes it. `Test-DocumentationContracts.ps1`, `Sync-ReferenceNavigation.ps1` and `Build-CapabilityOverview.ps1` then print a warning that lists the added and removed commands, and read commands and help from the module sources. The home page example is then checked for command and parameter names only; its mandatory parameters are checked once the reference is current. `Sync-ReferenceNavigation.ps1` checks `reference_navigation.json` in that state and leaves the generated pages unchanged; run the sync script first to rebuild them locally. Run it before `Build-ShowcaseEvidence.ps1` as well: that script takes the module version from the committed reference, so with an older one it marks the current showcase evidence as invalid.
+In a fresh checkout, `Sync-PSWriteOfficeApiDocs.ps1 -GuidesOnly` writes the guides and the catalog in seconds. That is enough for `Build-ApiCrossLinks.ps1`, `Test-DocumentationContracts.ps1` and `Sync-ReferenceNavigation.ps1`, which then print a warning and read commands and help from the module sources. With the full reference, the home page example is also checked for its mandatory parameters, and `Sync-ReferenceNavigation.ps1` rewrites the generated pages instead of only checking `reference_navigation.json`. Run the script in either form before `Build-ShowcaseEvidence.ps1` too: it reads the module version from the copied manifest.
 
 The [PDF samples](https://officeimo.com/showcase/pdf/) are the programs in `Build/DocumentationExamples/PdfGallery`. After changing one, run `./Website/scripts/Build-PdfSamples.ps1 -ExampleId <id>`: it runs the program and updates the PDF, the page pictures and the code on the website. `Sync-ShowcaseWalkthroughs.ps1 -Check`, which the site build runs, fails when a program and its published PDF do not match.
 
@@ -83,12 +69,9 @@ Website automation lives in:
 Both workflows:
 
 - check out `PSPublishModule`
-- run `sources-sync`, which pulls `EvotecIT/PSWriteOffice` into `Website/projects/pswriteoffice`
-- run the PowerShell API sync script
+- build the PowerShell reference from the module in the checkout
 - build the website in CI mode
 - verify required output routes before upload/deploy
-
-If the synced repo does not contain the generated help snapshot, the build falls back to the checked-in PowerShell API inputs instead of failing.
 
 ## Studio installer downloads
 
@@ -114,5 +97,5 @@ at such an address.
 
 - Edit authored content in `Website/content/`, `Website/data/`, `Website/site.json`, `Website/pipeline.json`, and theme files under `Website/themes/officeimo/`.
 - Do not hand-edit `Website/_site/`, `Website/_temp/`, or copied PSWriteOffice example files.
-- `Website/data/release-hub.json` and `Website/data/xrefmap.json` are generated artifacts. Keep intentional structural updates, but avoid committing timestamp-only churn.
-- The website build writes the package, capability, conversion route, command-line and statistics data (`documentation_catalog.json`, `office_capabilities.json`, `capability_overview.json`, `office_conversion_routes.json`, `cli/commands.json` and `stats.json` under `Website/data/`) and the capability catalog page. Git ignores these files. To create them locally, run `Build-DocumentationCatalog.ps1`, `Build-CapabilityCatalog.ps1`, `Update-CliCatalog.ps1` and `Build-CapabilityOverview.ps1` from `Website/scripts/` in that order.
+- `Website/data/xrefmap.json` is a generated artifact. The build refreshes it, and the first cross-link pass reads the committed copy. Keep intentional structural updates, but avoid committing timestamp-only churn.
+- The website build writes the package, capability, conversion route, command-line and statistics data and the release list for the downloads page (`documentation_catalog.json`, `office_capabilities.json`, `capability_overview.json`, `office_conversion_routes.json`, `cli/commands.json`, `stats.json` and `release-hub.json` under `Website/data/`) and the capability catalog page. Git ignores these files. To create them locally, run `Build-DocumentationCatalog.ps1`, `Build-CapabilityCatalog.ps1`, `Update-CliCatalog.ps1` and `Build-CapabilityOverview.ps1` from `Website/scripts/` in that order.

@@ -9,9 +9,7 @@
     data/capability_overview.json, which the capabilities page renders:
 
     - .NET packages from data/documentation_catalog.json (with each package's guide URL)
-    - PowerShell commands from the PSWriteOffice command metadata that the pipeline syncs before this step, the same
-      inventory the PowerShell reference pages are built from; between releases, when the committed metadata is
-      older than the module in this checkout, from the module's exports instead
+    - PowerShell commands from the exports of the PSWriteOffice module in this checkout
     - CLI command groups from data/cli/commands.json
     - MCP tools and agent skills from data/agent_integrations.json
     - Studio support on each system from data/studio_features.json
@@ -39,7 +37,6 @@ function Read-JsonFile([string] $Path) {
 $sources = [ordered]@{
     jobs       = 'Website/data/capability_jobs.json'
     packages   = 'Website/data/documentation_catalog.json'
-    powershell = 'Website/data/apidocs/powershell/command-metadata.json'
     agents     = 'Website/data/agent_integrations.json'
     cli        = 'Website/data/cli/commands.json'
     studio     = 'Website/data/studio_features.json'
@@ -55,16 +52,8 @@ foreach ($component in $data.packages.components) {
     if ($component.kind -eq 'package' -and $component.packageId) { $packages[[string] $component.packageId] = $component }
 }
 $commands = @{}
-foreach ($command in $data.powershell.commands) {
-    if ($command.kind -ne 'Alias') { $commands[[string] $command.name] = $command }
-}
 . (Join-Path $PSScriptRoot 'PSWriteOfficeApiDocs.Checkout.ps1')
-$snapshot = Get-PSWriteOfficeSnapshotState -SiteRoot $siteRoot
-if (-not $snapshot.IsCurrent) {
-    Write-Warning $snapshot.Message
-    $commands = @{}
-    foreach ($name in $snapshot.Commands) { $commands[$name] = $name }
-}
+foreach ($name in (Get-PSWriteOfficeSnapshotState -SiteRoot $siteRoot).Commands) { $commands[$name] = $name }
 $cliGroups = @{}
 foreach ($group in $data.cli.groups) { $cliGroups[[string] $group.id] = $group }
 $cliCommand = [string] $data.cli.tool.command
