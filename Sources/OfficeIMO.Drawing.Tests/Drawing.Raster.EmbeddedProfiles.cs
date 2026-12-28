@@ -83,6 +83,18 @@ public sealed class DrawingEmbeddedProfileTests {
     }
 
     [Fact]
+    public void RgbProfileOfAGrayPngIsNotAppliedAndReported() {
+        byte[] gray = OfficePngWriter.EncodeScanlines(4, 1, 8, 0, new byte[] { 0, 10, 80, 160, 240 });
+        byte[] tagged = OfficeImageMetadata.Apply(gray, new OfficeImageMetadata { IccProfile = Profile("icc-dci-p3-matrix.icc") });
+        Assert.True(OfficeRasterImageDecoder.TryDecode(gray, out OfficeRasterImage? untagged));
+
+        Assert.True(OfficeRasterImageDecoder.TryDecode(tagged, null, out OfficeRasterImage? shown, out OfficeRasterDecodeInfo info));
+
+        Assert.Equal(OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage, info.ColorNote);
+        Assert.Equal(untagged!.PixelBuffer, shown!.PixelBuffer);
+    }
+
+    [Fact]
     public void JpegXrProfileIsAppliedToTheSourceSamples() {
         byte[] original = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "JpegXr", "extended-f16-3c-spatial-q0-alpha0.jxr"));
         byte[] profile = Profile("icc-dci-p3-matrix.icc");
@@ -124,7 +136,8 @@ public sealed class DrawingEmbeddedProfileTests {
         Assert.Null(info.ColorNote);
         // The decoder converts before it rounds to eight bits, so dark saturated colors can be a few levels apart.
         OfficeRasterImage expected = Converted(untagged!, profile);
-        Assert.InRange(shown!.PixelBuffer.Zip(expected.PixelBuffer, (a, b) => Math.Abs(a - b)).Average(), 0, 0.75);
+        Assert.Equal((expected.Width, expected.Height), (shown!.Width, shown.Height));
+        Assert.InRange(shown.PixelBuffer.Zip(expected.PixelBuffer, (a, b) => Math.Abs(a - b)).Average(), 0, 0.75);
         Assert.NotEqual(untagged!.PixelBuffer, shown.PixelBuffer);
 
         Assert.True(OfficeRasterImageDecoder.TryDecode(WithProfile(original, new byte[200]), null, out shown, out info));
@@ -177,8 +190,10 @@ public sealed class DrawingEmbeddedProfileTests {
         return converted!;
     }
 
-    private static void AssertClose(OfficeRasterImage expected, OfficeRasterImage actual, int tolerance) =>
+    private static void AssertClose(OfficeRasterImage expected, OfficeRasterImage actual, int tolerance) {
+        Assert.Equal((expected.Width, expected.Height), (actual.Width, actual.Height));
         Assert.InRange(expected.PixelBuffer.Zip(actual.PixelBuffer, (a, b) => Math.Abs(a - b)).Max(), 0, tolerance);
+    }
 
     private static byte[] Profile(string name) =>
         File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Drawing.Tests", "TestAssets", "IccColorCorpus", name));

@@ -60,7 +60,7 @@ internal sealed partial class OfficeAvifContainerReader {
         int width = 0, height = 0, pixelChannels = 0, pixelDepth = 0;
         byte[]? configuration = null;
         OfficeAvifColorDescription? color = null;
-        byte[]? iccProfile = null;
+        (int Start, int Length)? iccProfile = null;
         bool hasAuxiliaryType = false;
         List<Box>? transforms = null;
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -119,7 +119,7 @@ internal sealed partial class OfficeAvifContainerReader {
                     string kind = new Cursor(this, property.Start, property.End).Type();
                     if (kind is "prof" or "rICC") {
                         Require(seen.Add("colr ICC"));
-                        if (!alpha) iccProfile = ReadIccProfile(property);
+                        if (!alpha) iccProfile = FindIccProfile(property);
                     } else if (kind == "nclx") {
                         Require(seen.Add("colr nclx"));
                         if (!alpha) color = ReadColorDescription(property);
@@ -168,23 +168,18 @@ internal sealed partial class OfficeAvifContainerReader {
         };
     }
 
-    /// <summary>Copies the profile once per property, since hundreds of tiles can share one. Equal profiles also become the same array.</summary>
-    private byte[] ReadIccProfile(Box box) {
-        if (_iccProfiles.TryGetValue(box.Start, out byte[]? profile)) return profile;
-        int length = box.Length - 4;
-        if (length > OfficeIccPixelConverter.MaximumProfileBytes) profile = Array.Empty<byte>();
-        else if (_firstIccProfile != null && _firstIccProfile.AsSpan().SequenceEqual(_bytes.AsSpan(box.Start + 4, length))) profile = _firstIccProfile;
-        else {
-            profile = new byte[length];
-            Buffer.BlockCopy(_bytes, box.Start + 4, profile, 0, length);
-        }
+    /// <summary>Finds the profile without a copy, since only one of them is used. A profile equal to the first one gets its place, compared once per property.</summary>
+    private (int Start, int Length) FindIccProfile(Box box) {
+        if (_iccProfiles.TryGetValue(box.Start, out (int Start, int Length) profile)) return profile;
+        profile = (box.Start + 4, box.Length - 4);
+        if (_firstIccProfile is { } first && _bytes.AsSpan(first.Start, first.Length).SequenceEqual(_bytes.AsSpan(profile.Start, profile.Length))) profile = first;
         _firstIccProfile ??= profile;
         _iccProfiles.Add(box.Start, profile);
         return profile;
     }
 
-    private readonly Dictionary<int, byte[]> _iccProfiles = new Dictionary<int, byte[]>();
-    private byte[]? _firstIccProfile;
+    private readonly Dictionary<int, (int Start, int Length)> _iccProfiles = new();
+    private (int Start, int Length)? _firstIccProfile;
 
     private OfficeAvifColorDescription ReadColorDescription(Box box) {
         var cursor = new Cursor(this, box.Start, box.End);

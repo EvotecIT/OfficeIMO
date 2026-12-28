@@ -17,7 +17,11 @@ internal static partial class OfficeRasterImageDecoder {
         if (!hasProfile) return null;
         bool inks = OfficeIccPixelConverter.HasColorSpace(profile, "CMYK");
         if (!inks && format != OfficeImageFormat.JpegXr) {
-            return HoldsInks(bytes, format, options) ? OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage
+            int components = CountComponents(bytes, format, options);
+            // A gray picture with an sRGB profile, which many programs write, already has the right colors.
+            if (components == 1 && OfficeIccPixelConverter.HasColorSpace(profile, "RGB ") &&
+                live + OfficeIccPixelConverter.GetWorkingBytes(profile) <= OfficeRasterGuards.MaxDecodedBytes && OfficeIccPixelConverter.Create(profile) is { IsSrgb: true }) return null;
+            return components == 4 || components == 1 && OfficeIccPixelConverter.HasColorSpace(profile, "RGB ") ? OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage
                 : OfficeIccPixelConverter.Apply(image, options.DeepSamples, profile, retained, options.CancellationToken);
         }
         // The decoded pixels are already an approximation of the inks, or of JPEG XR samples beyond the range of a byte,
@@ -47,13 +51,15 @@ internal static partial class OfficeRasterImageDecoder {
         return hasProfile ? OfficeIccPixelConverter.Apply(frames, null, profile, options.RetainedManagedBytes + bytes.LongLength, options.CancellationToken) : null;
     }
 
-    /// <summary>True for a CMYK JPEG or TIFF page, whose decoded pixels are no RGB or gray samples of the file.</summary>
-    private static bool HoldsInks(byte[] bytes, OfficeImageFormat format, OfficeRasterDecodeOptions options) {
+    /// <summary>Color channels of the file: 1 for gray, 4 for the inks of a CMYK JPEG or TIFF page, otherwise 3. The decoded pixels no longer tell.</summary>
+    private static int CountComponents(byte[] bytes, OfficeImageFormat format, OfficeRasterDecodeOptions options) {
+        const int pngColorType = 25, photometricInterpretation = 262;
+        if (format == OfficeImageFormat.Png) return bytes.Length > pngColorType && (bytes[pngColorType] & 2) == 0 ? 1 : 3;
         if (format == OfficeImageFormat.Jpeg)
-            return OfficeImageReader.TryIdentifyByContent(bytes, null, options.CancellationToken, out OfficeImageInfo info) && info.JpegComponentCount == 4;
-        const int photometricInterpretation = 262, separated = 5;
-        return format == OfficeImageFormat.Tiff &&
-            OfficeTiffCodec.TryFindTag(bytes, photometricInterpretation, options.FrameIndex, options.CancellationToken, out int type, out int count, out int offset) &&
-            type == 3 && count == 1 && (bytes[0] == (byte)'I' ? bytes[offset] | bytes[offset + 1] << 8 : bytes[offset] << 8 | bytes[offset + 1]) == separated;
+            return OfficeImageReader.TryIdentifyByContent(bytes, null, options.CancellationToken, out OfficeImageInfo info) ? info.JpegComponentCount ?? 3 : 3;
+        if (format != OfficeImageFormat.Tiff ||
+            !OfficeTiffCodec.TryFindTag(bytes, photometricInterpretation, options.FrameIndex, options.CancellationToken, out int type, out int count, out int offset) ||
+            type != 3 || count != 1) return 3;
+        return (bytes[0] == (byte)'I' ? bytes[offset] | bytes[offset + 1] << 8 : bytes[offset] << 8 | bytes[offset + 1]) switch { 0 or 1 => 1, 5 => 4, _ => 3 };
     }
 }

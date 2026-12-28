@@ -15,10 +15,17 @@ internal static class OfficeAvifCodec {
         try {
             var colorItem = container!.Color;
             var retained = options.WithAdditionalRetainedManagedBytes(bytes.LongLength);
-            var color = DecodePicture(bytes, colorItem, options, out var sequence, out var description, out byte[]? iccProfile, out bool mixedColors);
+            var color = DecodePicture(bytes, colorItem, options, out var sequence, out var description, out var iccRange, out bool mixedColors);
             OfficeAv1ReconstructedFrame? alpha = null;
             if (container.Alpha != null)
                 alpha = DecodePicture(bytes, container.Alpha, options.WithAdditionalRetainedManagedBytes(color.StorageBytes), out _, out _, out _, out _);
+            byte[]? iccProfile = null;
+            if (iccRange is { } range) {
+                // The planes and the picture made from them go first. Without room for its copy, the profile is reported as not applied.
+                long live = retained.RetainedManagedBytes + color.StorageBytes + (alpha?.StorageBytes ?? 0) + 4L * colorItem.Presentation.Width * colorItem.Presentation.Height;
+                iccProfile = range.Length <= OfficeIccPixelConverter.GetMaximumProfileBytes(live) ? bytes.AsSpan(range.Start, range.Length).ToArray() : Array.Empty<byte>();
+                retained = retained.WithAdditionalRetainedManagedBytes(iccProfile.LongLength);
+            }
             try {
                 image = OfficeAvifColorConverter.Compose(color, description, alpha, retained, sequence.ChromaSamplePosition,
                     colorItem.Presentation, iccProfile, out colorNote, mixedColors);
@@ -39,7 +46,7 @@ internal static class OfficeAvifCodec {
     /// <summary>Decodes one coded picture, or the tiles of a grid one after another into planes of the whole picture.</summary>
     private static OfficeAv1ReconstructedFrame DecodePicture(byte[] bytes, OfficeAvifImageItem item,
         OfficeRasterDecodeOptions options, out OfficeAv1StillSequence sequence, out OfficeAvifColorDescription description,
-        out byte[]? iccProfile, out bool mixedColors) {
+        out (int Start, int Length)? iccProfile, out bool mixedColors) {
         iccProfile = item.IccProfile;
         mixedColors = false;
         if (item.Tiles == null) {
@@ -71,7 +78,7 @@ internal static class OfficeAvifCodec {
             bool sameProfile = true;
             if (!item.IsAlpha && item.ColorDescription == null && item.IccProfile == null) {
                 if (i == 0) iccProfile = tile.IccProfile;
-                else sameProfile = ReferenceEquals(iccProfile, tile.IccProfile); // The reader keeps equal profiles as one array.
+                else sameProfile = iccProfile == tile.IccProfile; // Equal profiles have the same place.
             }
             if (!sameProfile || parsed.Color.Matrix != first.Color.Matrix || parsed.Color.FullRange != first.Color.FullRange ||
                 own.Matrix != shared.Matrix || own.FullRange != shared.FullRange)

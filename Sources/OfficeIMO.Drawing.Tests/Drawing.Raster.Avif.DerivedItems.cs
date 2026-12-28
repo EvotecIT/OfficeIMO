@@ -114,10 +114,11 @@ public sealed class DrawingAvifDerivedItemTests {
         Assert.True(OfficeRasterImageDecoder.TryDecode(WithTileProfile(WithColorOfSecondTile(false, 1, 13), new byte[200]), out _));
         Assert.False(OfficeRasterImageDecoder.TryDecode(WithTileProfile(WithColorOfSecondTile(false, 12, 16), new byte[200]), out _));
 
-        // The tiles share one copy of it.
+        // Equal profiles count as one.
         Assert.True(OfficeAvifContainerReader.TryRead(mixed, new OfficeRasterDecodeOptions(), out var container));
-        Assert.Equal(usable, container!.Color.Tiles![0].IccProfile);
-        Assert.All(container.Color.Tiles, tile => Assert.Same(container.Color.Tiles[0].IccProfile, tile.IccProfile));
+        (int start, int length) = container!.Color.Tiles![0].IccProfile!.Value;
+        Assert.Equal(usable, mixed.Skip(start).Take(length));
+        Assert.All(container.Color.Tiles, tile => Assert.Equal((start, length), tile.IccProfile));
 
         static byte[] WithColorOfSecondTile(bool gridHasColor, byte primaries, byte transfer) {
             byte[] bytes = Read("grid-crop-turned.avif");
