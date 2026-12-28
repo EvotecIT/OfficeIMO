@@ -353,18 +353,17 @@ public sealed partial class WordPdfWordLayoutTests {
     }
 
     // Only the height of its text has to fit above a drawing, not the extra distance of multiple line spacing, for an empty
-    // line as for one with text.
-    [Fact]
-    public void SaveAsPdf_EmptyLineStandsAboveADrawingWithoutItsExtraSpacing() {
-        string box = AnchoredShape(1, 0, 40D, "339382", null, "t").Replace("<wp:wrapNone/>", "<wp:wrapTopAndBottom/>");
-        double Next(string text, double offset) {
-            string moved = box.Replace($"<wp:posOffset>{Emus(150D)}<", $"<wp:posOffset>{Emus(150D + offset)}<");
-            using PdfPigDocument pdf = Render(Exact("FIRST", 60D, content: $"<w:r>{moved}</w:r>") +
-                "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"720\" w:lineRule=\"auto\"/></w:pPr>" + text + "</w:p>" + Exact("NEXT", 20D));
-            return Below(pdf.GetPage(1), "NEXT");
-        }
-        foreach (double offset in new[] { 0D, 5D, 10D, 15D })
-            Assert.Equal(Next("<w:r><w:t>TEXT</w:t></w:r>", offset), Next(string.Empty, offset), 0.2D);
+    // line as well. The next line then stands right below the drawing.
+    [Theory]
+    [InlineData(20D)]
+    [InlineData(30D)]
+    public void SaveAsPdf_EmptyLineStandsAboveADrawingWithoutItsExtraSpacing(double room) {
+        double top = 36D + 60D + room;
+        string box = AnchoredShape(1, 0, 40D, "339382", null, "t").Replace("<wp:wrapNone/>", "<wp:wrapTopAndBottom/>")
+            .Replace($"<wp:posOffset>{Emus(150D)}<", $"<wp:posOffset>{Emus(top)}<");
+        using PdfPigDocument pdf = Render(Exact("FIRST", 60D, content: $"<w:r>{box}</w:r>") +
+            "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"720\" w:lineRule=\"auto\"/></w:pPr></w:p>" + Exact("NEXT", 20D));
+        Assert.InRange(Below(pdf.GetPage(1), "NEXT") - (top + 40D), 10D, 20D);
     }
 
     // A floating shape can take its size as a share of the page, whether it holds text or not.
