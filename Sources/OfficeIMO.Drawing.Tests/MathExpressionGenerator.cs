@@ -27,7 +27,7 @@ internal sealed class MathExpressionGenerator {
     private OfficeMathExpression Structure(int depth) {
         OfficeMathExpression Child() => Next(depth);
         OfficeMathExpression[] Children(int count) => Enumerable.Range(0, count).Select(_ => Child()).ToArray();
-        switch (_random.Next(32)) {
+        switch (_random.Next(36)) {
             case 0: return OfficeMath.Fraction(Child(), Child());
             case 1: return OfficeMath.SlashedFraction(Child(), Child());
             case 2: return OfficeMath.Radical(Child());
@@ -64,6 +64,13 @@ internal sealed class MathExpressionGenerator {
             case 29: return OfficeMath.UpperLimit(Classified(Pick("=", "→", "R"), OfficeMathLayoutHint.RelationOperator), Child());
             case 30: // A scripted sign is spaced as the sign is.
                 return OfficeMath.Row(Child(), OfficeMath.Subscript(Classified(Pick("+", "=", "R", "def", "∑"), Classes[_random.Next(Classes.Length)]), Child()), Child());
+            case 31: return OfficeMathForms.Box(Child(), _random.Next(3) == 0, true, _random.Next(2) == 0);
+            case 32: return OfficeMathForms.Box(Child(), false, false, true);
+            case 33:
+                bool Flag() => _random.Next(2) == 0;
+                return OfficeMathForms.Phantom(Child(), new OfficeMathPhantomForm(Flag(), Flag(), Flag(), Flag()));
+            case 34: // A matrix that has a color of its own inside brackets.
+                return OfficeMath.Delimited(OfficeMath.Matrix(1, 2, Children(2)).WithColumnAlignment("cc").WithColor(OfficeColor.Red), "[", Pick("]", ")"));
             default:
                 bool lower = _random.Next(2) == 0, upper = _random.Next(2) == 0;
                 OfficeMathExpression operation = OfficeMath.Nary(Pick("∑", "∫", "⋃"), Child(), lower ? Child() : null, upper ? Child() : null);

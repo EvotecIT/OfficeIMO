@@ -1,4 +1,5 @@
 using AngleSharp.Dom;
+using OfficeIMO.Drawing;
 using System.Xml.Linq;
 
 namespace OfficeIMO.Word.Html {
@@ -39,8 +40,6 @@ namespace OfficeIMO.Word.Html {
                 case "math":
                 case "mrow":
                 case "mstyle":
-                case "mpadded":
-                case "mphantom":
                 case "maction":
                     return ConvertChildren(element);
                 case "semantics":
@@ -86,13 +85,24 @@ namespace OfficeIMO.Word.Html {
                 case "mtr":
                 case "mlabeledtr":
                 case "mtd":
-                case "menclose":
                     return ConvertChildren(element);
+                case "menclose":
+                    return OfficeMathForms.TryReadNotation(element.GetAttribute("notation"), out bool frame, out bool rising, out bool falling)
+                        ? Single(new XElement(M + "borderBox", WordMath.BoxProperties(frame, rising, falling), new XElement(M + "e", ConvertChildren(element))))
+                        : ConvertChildren(element);
+                case "mphantom":
+                    return Single(CreatePhantom(element, new OfficeMathPhantomForm(false, false, false, false)));
+                case "mpadded":
+                    OfficeMathPhantomForm padding = OfficeMathForms.ReadPadding(element.GetAttribute, hidden: false, out _);
+                    return padding == new OfficeMathPhantomForm(true, false, false, false) ? ConvertChildren(element) : Single(CreatePhantom(element, padding));
                 default:
                     List<XElement> descendants = ConvertChildren(element).ToList();
                     return descendants.Count > 0 ? descendants : CreateTextRun(element.TextContent);
             }
         }
+
+        private XElement CreatePhantom(IElement element, OfficeMathPhantomForm form) =>
+            new XElement(M + "phant", WordMath.PhantomProperties(form), new XElement(M + "e", ConvertChildren(element)));
 
         private IEnumerable<XElement> ConvertChildren(IElement element) =>
             element.Children.SelectMany(ConvertElement);
@@ -121,11 +131,7 @@ namespace OfficeIMO.Word.Html {
                 return "skw";
             }
 
-            string? lineThickness = element.GetAttribute("linethickness")?.Trim();
-            if (lineThickness == "0" || lineThickness == "0px" || lineThickness == "0pt") {
-                return "noBar";
-            }
-            return null;
+            return OfficeMathForms.IsZeroLength(element.GetAttribute("linethickness")) ? "noBar" : null;
         }
 
         private XElement CreateScript(IElement element, string type, string baseName, string scriptName) {

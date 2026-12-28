@@ -1416,13 +1416,14 @@ with `ONENOTE_WRITE_MATH_LOSS`.
 - Greek letters, relations, arrows, large operators, dots and other symbols, with `\not` for the negated ones.
 - `\mathbb`, `\mathcal`, `\mathfrak`, `\mathbf`, `\mathrm`, `\boldsymbol`, `\bm`, `\text` and the other letter styles.
 - Fractions, binomials, roots, scripts, primes, accents, braces and lines over or under, boxes, stacked symbols and arrows with labels.
+- `\cancel`, `\bcancel` and `\xcancel` to cross something out, and `\phantom`, `\hphantom`, `\vphantom` and `\smash`, also with `[t]` or `[b]`, to keep or drop its space.
 - Function names, `\operatorname`, `\limits` and `\nolimits`, `\left`, `\middle`, `\right` and the `\big` family.
 - Matrix, `array`, `cases`, `aligned`, `gathered`, `split`, `equation`, `align`, `gather` and similar environments, with `\tag`.
 - Colors with `\color` and `\textcolor`, and spaces with `\quad`, `\,`, `\hspace` and the like.
 
-A command or environment it doesn't know, such as `\cancel`, or a formula that isn't complete raises a `FormatException`, so nothing is replaced by the wrong symbol. `array` columns can be aligned but have no rules. `\big` delimiters grow with the formula instead of having a fixed size, and Word draws them at their normal size.
+A command or environment it doesn't know, such as `\cancelto`, or a formula that isn't complete raises a `FormatException`, so nothing is replaced by the wrong symbol. `array` columns can be aligned but have no rules. `\big` delimiters grow with the formula instead of having a fixed size, and Word draws them at their normal size.
 
-The same immutable expression tree feeds native OneNote math and Word OMML adapters. The shared model includes right and left scripts, centered upper/lower limits, built-up and slashed fractions, delimiter lists, stacks, matrices, equation arrays, n-ary operators, accents, bars, boxes, and phantoms. OneNote maps all of those structures natively. Word maps the lossless OMML subset and writes `Stack` and `StretchStack` as equation arrays that read back as stacks. Drawing owns the AST, portable markup, measurement, and visual layout; each document package owns only its native codec. MathML and LaTeX parsing default to a nesting limit of 128 and expose bounded overloads; excessive nesting fails with `OfficeMathParseException.Code == "DRAWING_MATH_DEPTH"`.
+The same immutable expression tree feeds native OneNote math and Word OMML adapters. The shared model includes right and left scripts, centered upper/lower limits, built-up and slashed fractions, delimiter lists, stacks, matrices, equation arrays, n-ary operators, accents, bars, boxes, diagonal strikes, and phantoms. OneNote maps all of those structures natively. Word maps the lossless OMML subset and writes `Stack` and `StretchStack` as equation arrays that read back as stacks. Drawing owns the AST, portable markup, measurement, and visual layout; each document package owns only its native codec. MathML and LaTeX parsing default to a nesting limit of 128 and expose bounded overloads; excessive nesting fails with `OfficeMathParseException.Code == "DRAWING_MATH_DEPTH"`.
 
 ## Find a conversion package
 

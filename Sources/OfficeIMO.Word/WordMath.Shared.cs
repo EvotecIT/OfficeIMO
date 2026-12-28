@@ -132,15 +132,43 @@ namespace OfficeIMO.Word {
                 case "limUpp":
                     return OfficeIMO.Drawing.OfficeMath.UpperLimit(ExpressionFromChild(element, "e"), ExpressionFromChild(element, "lim"));
                 case "borderBox":
-                    return OfficeIMO.Drawing.OfficeMath.Box(ExpressionFromChild(element, "e"));
+                    return BoxExpression(element, ExpressionFromChild(element, "e"));
                 case "phant":
-                    return IsHiddenPhantom(element) ? OfficeIMO.Drawing.OfficeMath.Phantom(ExpressionFromChild(element, "e")) : ExpressionFromChild(element, "e");
+                    return PhantomExpression(element, ExpressionFromChild(element, "e"));
                 default:
                     return ProjectParts(MathChildren(element)
                         .Where(child => !child.LocalName.EndsWith("Pr", StringComparison.Ordinal))
                         .Select(child => new ArrayRowPart(child)));
             }
         }
+
+        private static OfficeMathExpression BoxExpression(OfficeXmlNode element, OfficeMathExpression content) {
+            OfficeXmlNode properties = FindFirstChild(element, "borderBoxPr");
+            // Word can also hide some of the edges or draw level and upright lines; such a box is read as a whole frame.
+            bool frame = new[] { "hideTop", "hideBot", "hideLeft", "hideRight" }.Any(edge => !IsSet(properties, edge)) || IsSet(properties, "strikeH") || IsSet(properties, "strikeV");
+            bool rising = IsSet(properties, "strikeBLTR"), falling = IsSet(properties, "strikeTLBR");
+            // The frame has the color of the lines around it.
+            if (frame) content = WithSharedColor(OfficeIMO.Drawing.OfficeMath.Box(content), ReadControlColor(element));
+            return OfficeMathForms.Box(content, false, rising, falling);
+        }
+
+        /// <summary>The properties of a box with a frame, diagonal lines or both.</summary>
+        internal static XElement? BoxProperties(bool frame, bool rising, bool falling) {
+            string[] names = (frame ? Array.Empty<string>() : new[] { "hideTop", "hideBot", "hideLeft", "hideRight" })
+                .Concat(rising ? new[] { "strikeBLTR" } : Array.Empty<string>()).Concat(falling ? new[] { "strikeTLBR" } : Array.Empty<string>()).ToArray();
+            return names.Length == 0 ? null : new XElement(OmmlNamespace + "borderBoxPr", names.Select(name => CharacterValue(name, "1")));
+        }
+
+        private static OfficeMathExpression PhantomExpression(OfficeXmlNode element, OfficeMathExpression content) {
+            OfficeXmlNode properties = FindFirstChild(element, "phantPr");
+            return OfficeMathForms.Phantom(content, new OfficeMathPhantomForm(!IsHiddenPhantom(element), IsSet(properties, "zeroWid"), IsSet(properties, "zeroAsc"), IsSet(properties, "zeroDesc")));
+        }
+
+        internal static XElement PhantomProperties(OfficeMathPhantomForm form) => new XElement(OmmlNamespace + "phantPr",
+            CharacterValue("show", form.Visible ? "1" : "0"), form.ZeroWidth ? CharacterValue("zeroWid", "1") : null,
+            form.ZeroAscent ? CharacterValue("zeroAsc", "1") : null, form.ZeroDescent ? CharacterValue("zeroDesc", "1") : null);
+
+        private static bool IsSet(OfficeXmlNode properties, string name) => FindFirstChild(properties, name) is { Exists: true } node && IsOn(node);
 
         internal static string ToOmml(OfficeMathExpression expression, bool display) {
             ArgumentNullException.ThrowIfNull(expression);
@@ -301,10 +329,11 @@ namespace OfficeIMO.Word {
                     parent.Add(Composite("bar", CharacterProperties("barPr", "pos", expression.Kind == OfficeMathKind.Underbar ? "bot" : "top"), Container("e", expression.Children[0])));
                     return;
                 case OfficeMathKind.Box:
-                    parent.Add(Composite("borderBox", Container("e", expression.Children[0])));
+                    (bool rising, bool falling) = OfficeMathForms.BoxStrikes(expression.LayoutHint);
+                    parent.Add(Composite("borderBox", BoxProperties(!rising && !falling, rising, falling), Container("e", expression.Children[0])));
                     return;
                 case OfficeMathKind.Phantom:
-                    parent.Add(Composite("phant", CharacterProperties("phantPr", "show", "0"), Container("e", expression.Children[0])));
+                    parent.Add(Composite("phant", PhantomProperties(OfficeMathForms.PhantomForm(expression)), Container("e", expression.Children[0])));
                     return;
                 case OfficeMathKind.Stack:
                 case OfficeMathKind.StretchStack:
@@ -657,7 +686,7 @@ namespace OfficeIMO.Word {
             return container;
         }
 
-        private static XElement Composite(string name, params object[] content) => new XElement(OmmlNamespace + name, content);
+        private static XElement Composite(string name, params object?[] content) => new XElement(OmmlNamespace + name, content);
 
         private static XElement CharacterProperties(string propertyName, string characterName, string value) =>
             new XElement(OmmlNamespace + propertyName, CharacterValue(characterName, value));

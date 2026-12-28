@@ -114,9 +114,9 @@ namespace OfficeIMO.Word {
         /// <summary>How far Word indents the continuation lines of a wrapped display equation, in points.</summary>
         internal double WrapIndent => WordMath.ReadWrapIndent(WordConverterNodes.SettingsNode(Paragraph._document));
 
-        internal IReadOnlyList<WordEquationLayoutPiece> ToLayoutPieces() => MathNode.IsNone
+        internal IReadOnlyList<WordEquationLayoutPiece> ToLayoutPieces(Func<OfficeXmlNode, OfficeColor?>? color = null) => MathNode.IsNone
             ? Array.Empty<WordEquationLayoutPiece>()
-            : WordMath.ToLayoutPieces(MathNode, WordConverterNodes.SettingsNode(Paragraph._document), IsDisplay);
+            : WordMath.ToLayoutPieces(MathNode, WordConverterNodes.SettingsNode(Paragraph._document), IsDisplay, color);
 
         /// <summary>Replaces this equation with an editable OMML representation of a shared expression.</summary>
         [PowerForge.Fluent.FluentMutator]

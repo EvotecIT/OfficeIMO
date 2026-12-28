@@ -172,8 +172,8 @@ public static partial class OfficeMathMarkup {
                 break;
             case OfficeMathKind.Overbar: AppendLatexCommand(builder, "\\overline", children[0]); break;
             case OfficeMathKind.Underbar: AppendLatexCommand(builder, "\\underline", children[0]); break;
-            case OfficeMathKind.Box: AppendLatexCommand(builder, "\\boxed", children[0]); break;
-            case OfficeMathKind.Phantom: AppendLatexCommand(builder, "\\phantom", children[0]); break;
+            case OfficeMathKind.Box:
+            case OfficeMathKind.Phantom: AppendLatexCommand(builder, "\\" + OfficeMathForms.LatexCommand(expression), children[0]); break;
             case OfficeMathKind.Stack:
             case OfficeMathKind.StretchStack:
                 bool stretch = expression.Kind == OfficeMathKind.StretchStack;

@@ -384,7 +384,7 @@ public class DrawingMathTests {
                     .WithLayoutHint(lower == null && upper == null ? OfficeMathLayoutHint.None : painted.LayoutHint);
             }
             if (expression.Kind == OfficeMathKind.Delimited && expression.Character == "[" && expression.SecondaryCharacter == "]" &&
-                painted.Children[0] is { Kind: OfficeMathKind.Matrix, ColumnAlignment: "ccc" } matrix && matrix.Color == color) painted = matrix.WithColumnAlignment(null);
+                painted.Children[0] is { Kind: OfficeMathKind.Matrix, ColumnAlignment: "ccc" or "cc" } matrix && matrix.Color == color) painted = matrix.WithColumnAlignment(null);
             if (expression.Kind == OfficeMathKind.Operator) painted = painted.WithStretchy(null);
             return painted.WithColor(DrawsNothing(expression) ? null : color);
         }
@@ -398,9 +398,8 @@ public class DrawingMathTests {
     }
 
     [Theory]
-    [InlineData(@"\cancel{x}")]
-    [InlineData(@"\vphantom{x}")]
-    [InlineData(@"\smash{x}")]
+    [InlineData(@"\cancelto{0}{x}")]
+    [InlineData(@"\smash[c]{x}")]
     [InlineData(@"\vcenter{x}")]
     [InlineData(@"\cfrac[l]{a}{b}")]
     [InlineData(@"\genfrac{(}{)}{2pt}{}{a}{b}")]
@@ -683,6 +682,59 @@ public class DrawingMathTests {
         Assert.Equal(visibleMetrics.Width, phantomMetrics.Width, 6);
         Assert.Equal(visibleMetrics.Height, phantomMetrics.Height, 6);
         Assert.Empty(drawing.Elements);
+    }
+
+    [Theory]
+    [InlineData(@"\cancel{x}", "<menclose notation=\"updiagonalstrike\"><mi>x</mi></menclose>", "strikeBLTR")]
+    [InlineData(@"\bcancel{x}", "<menclose notation=\"downdiagonalstrike\"><mi>x</mi></menclose>", "strikeTLBR")]
+    [InlineData(@"\xcancel{x}", "<menclose notation=\"updiagonalstrike downdiagonalstrike\"><mi>x</mi></menclose>", "strikeBLTR strikeTLBR")]
+    [InlineData(@"\hphantom{x}", "<mpadded height=\"0\" depth=\"0\"><mphantom><mi>x</mi></mphantom></mpadded>", "zeroAsc zeroDesc")]
+    [InlineData(@"\vphantom{x}", "<mpadded width=\"0\"><mphantom><mi>x</mi></mphantom></mpadded>", "zeroWid")]
+    [InlineData(@"\smash{x}", "<mpadded height=\"0\" depth=\"0\"><mi>x</mi></mpadded>", "zeroAsc zeroDesc")]
+    [InlineData(@"\smash[t]{x}", "<mpadded height=\"0\"><mi>x</mi></mpadded>", "zeroAsc")]
+    [InlineData(@"\smash[b]{x}", "<mpadded depth=\"0\"><mi>x</mi></mpadded>", "zeroDesc")]
+    public void StrikesAndPartialPhantomsAreTheSameInEveryMarkup(string latex, string mathMl, string properties) {
+        OfficeMathExpression expression = OfficeMathMarkup.FromLatex(latex);
+
+        Assert.Equal(latex, OfficeMathMarkup.ToLatex(expression));
+        Assert.Contains(mathMl, OfficeMathMarkup.ToMathMl(expression), StringComparison.Ordinal);
+        Assert.Equal(expression, OfficeMathMarkup.FromMathMl("<math>" + mathMl + "</math>"));
+        string omml = WordMathMarkup.ToOmml(expression);
+        Assert.Equal(expression, WordMathMarkup.FromOmml(omml));
+        Assert.Equal(properties.Split(' '), XElement.Parse(omml).Descendants().Select(element => element.Name.LocalName).Where(name => name.StartsWith("strike", StringComparison.Ordinal) || name.StartsWith("zero", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void AStrikeJoinsTheCornersOfItsContentInItsOwnColor() {
+        OfficeMathRenderOptions options = DrawingMathGlyphConstructionTests.Options();
+        OfficeMathLayoutMetrics plain = OfficeMathRenderer.Measure(OfficeMathMarkup.FromLatex("x+1"), options);
+        OfficeDrawing drawing = OfficeMathRenderer.Render(OfficeMathMarkup.FromLatex(@"\color{red}{\cancel{\color{blue}{x+1}}}"), options);
+
+        OfficeDrawingShape strike = Assert.Single(drawing.Elements.OfType<OfficeDrawingShape>());
+        Assert.Equal(OfficeColor.Red, strike.Shape.StrokeColor);
+        Assert.Equal(plain.Width, strike.Shape.Width, 6);
+        Assert.Equal(plain.Height, strike.Shape.Height, 6);
+        // The line rises: it starts at the lower left corner.
+        Assert.Equal(0D, strike.Shape.Points[0].X, 6);
+        Assert.Equal(plain.Height, strike.Shape.Points[0].Y, 6);
+        Assert.All(drawing.Elements.OfType<OfficeDrawingText>(), text => Assert.Equal(OfficeColor.Blue, text.Color));
+    }
+
+    [Fact]
+    public void PartialPhantomsTakeOnlyTheirPartOfTheSpace() {
+        OfficeMathRenderOptions options = DrawingMathGlyphConstructionTests.Options();
+        OfficeMathLayoutMetrics Measure(string latex) => OfficeMathRenderer.Measure(OfficeMathMarkup.FromLatex(latex), options);
+        OfficeMathLayoutMetrics x = Measure("x"), tall = Measure(@"\frac{a}{b}"), beside = Measure(@"x\frac{a}{b}");
+
+        Assert.Equal((beside.Width, x.Height), (Measure(@"x\hphantom{\frac{a}{b}}").Width, Measure(@"x\hphantom{\frac{a}{b}}").Height));
+        Assert.Equal((x.Width, beside.Height), (Measure(@"x\vphantom{\frac{a}{b}}").Width, Measure(@"x\vphantom{\frac{a}{b}}").Height));
+        // A root grows with its content, but not with what is smashed in it.
+        Assert.Equal(Measure(@"\sqrt{x\hphantom{\frac{a}{b}}}").Width, Measure(@"\sqrt{x\smash{\frac{a}{b}}}").Width);
+        // The drawing still holds what stands out of a smash.
+        OfficeDrawing drawing = OfficeMathRenderer.Render(OfficeMathMarkup.FromLatex(@"\smash{\frac{a}{b}}"), options);
+        Assert.Equal(tall.Height, drawing.Height, 6);
+        Assert.Equal(2, drawing.Elements.OfType<OfficeDrawingText>().Count());
+        Assert.All(drawing.Elements.OfType<OfficeDrawingText>(), text => Assert.True(text.Y >= 0D && text.Y + text.Height <= drawing.Height));
     }
 
     [Fact]

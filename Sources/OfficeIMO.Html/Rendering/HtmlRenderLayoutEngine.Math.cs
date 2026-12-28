@@ -232,7 +232,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
                 string? parent = spacingOwner?.LocalName.ToLowerInvariant();
                 if (hasOverrides && parent is not ("math" or "mrow" or "mstyle")
-                    && !(parent is "msqrt" or "mtd" or "mphantom" or "menclose"
+                    && !(parent is "msqrt" or "mtd" or "mphantom" or "mpadded" or "menclose"
                         && MathMlPresentationChildren(spacingOwner!).Count() > 1)) {
                     localName = "mo[operator-spacing-in-" + parent + "]";
                     return true;
@@ -240,8 +240,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             if (candidate == "menclose") {
                 string notation = element.GetAttribute("notation")?.Trim() ?? string.Empty;
-                if (!string.Equals(notation, "box", StringComparison.OrdinalIgnoreCase)) {
+                if (!OfficeMathForms.TryReadNotation(notation, out _, out _, out _)) {
                     localName = notation.Length == 0 ? "menclose[notation=longdiv]" : "menclose[notation=" + notation + "]";
+                    return true;
+                }
+            }
+            if (candidate == "mpadded") {
+                bool hidden = MathMlPresentationChildren(element).Select(child => child.LocalName).ToArray() is { Length: 1 } content
+                    && string.Equals(content[0], "mphantom", StringComparison.OrdinalIgnoreCase);
+                OfficeMathForms.ReadPadding(element.GetAttribute, hidden, out string? padding);
+                if (padding != null) {
+                    localName = "mpadded[" + padding + "]";
                     return true;
                 }
             }
@@ -316,6 +325,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         || localName == "mtd"
         || localName == "menclose"
         || localName == "mphantom"
+        || localName == "mpadded"
         || localName == "mover"
         || localName == "munder"
         || localName == "munderover";

@@ -67,10 +67,13 @@ namespace OfficeIMO.Word.Pdf {
             if (ShowsNativeRevisionMarkup && !TryGetNativeEquationRevision(segment.EquationElement, out revision)) return false;
             string text = equation.Text;
             if (string.IsNullOrWhiteSpace(text)) return false;
-            IReadOnlyList<WordEquationLayoutPiece> pieces = equation.ToLayoutPieces();
+            // Without a color or a style in its runs an equation has one color, and a tracked one has its reviewer's.
+            bool colored = !revision.Color.HasValue && segment.EquationElement.DescendantElements().Any(node => node.IsW("color") || node.IsW("rStyle"));
+            IReadOnlyList<WordEquationLayoutPiece> pieces = equation.ToLayoutPieces(colored ? ResolveColor : null);
             if (pieces.Count == 0) return false;
 
-            NativeResolvedTextStyle style = ResolveNativeEquationStyle(segment.EquationElement, sourceRun, paragraph, tableRunStyle, nativeDefaults, nativeFontMap);
+            NativeResolvedTextStyle style = ResolveNativeEquationStyle(segment.EquationElement.DescendantElements().FirstOrDefault(node => node.Is(WordXml.M, "r")),
+                sourceRun, paragraph, tableRunStyle, nativeDefaults, nativeFontMap);
             double fontSize = style.EffectiveFontSize > 0D ? style.EffectiveFontSize : style.FontSize ?? nativeDefaults.FontSize;
             var renderOptions = new OfficeMathRenderOptions {
                 Font = new OfficeFontInfo(nativeFontMap.MathFontFamily, fontSize),
@@ -121,6 +124,12 @@ namespace OfficeIMO.Word.Pdf {
                 for (int index = 0; index < runs.Count; index++) runs[index] = runs[index]?.WithLayoutAnchor(markup.GetRevisedLineAnchor(segment.EquationElement));
             nativeFontMap.DrawnEquations.Add(segment.EquationElement);
             return true;
+
+            // The lines and fences of a structure have the color of its control properties, or that of plain text in the paragraph.
+            OfficeColor? ResolveColor(OfficeXmlNode node) {
+                if (!node.Is(WordXml.M, "r") && node.Child(WordXml.M, node.LocalName + "Pr").Child(WordXml.M, "ctrlPr") is { Exists: true } control) node = control;
+                return ResolveNativeEquationStyle(node, sourceRun, paragraph, tableRunStyle, nativeDefaults, nativeFontMap).Color ?? OfficeColor.Black;
+            }
         }
 
         private readonly record struct NativeEquationLine(IReadOnlyList<WordEquationLayoutPiece> Pieces, OfficeMathExpression Expression, double Width, double FitWidth, double Indent) {
@@ -360,10 +369,9 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool IsNativeInsertion(OfficeXmlNode revision) => revision.IsW("ins") || revision.IsW("moveTo");
 
-        // Word sizes and colours an equation by the formatting of its own math runs.
-        private static NativeResolvedTextStyle ResolveNativeEquationStyle(OfficeXmlNode equation, WordParagraph sourceRun, WordParagraph paragraph,
+        // Word sizes an equation by the formatting of its own math runs, and colours each part by its own.
+        private static NativeResolvedTextStyle ResolveNativeEquationStyle(OfficeXmlNode mathRun, WordParagraph sourceRun, WordParagraph paragraph,
             NativeTableRunStyleDefaults tableRunStyle, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
-            OfficeXmlNode mathRun = equation.DescendantElements().FirstOrDefault(node => node.Is(WordXml.M, "r"));
             // The mark of a tracked change inside the formula holds the run's formatting.
             if (mathRun.Elements().FirstOrDefault(node => node.IsTrackedChangeContainer()) is { Exists: true } tracked) mathRun = tracked;
             WordParagraph source = mathRun.Exists ? paragraph._document.RunView(paragraph.Node(), mathRun) : sourceRun;

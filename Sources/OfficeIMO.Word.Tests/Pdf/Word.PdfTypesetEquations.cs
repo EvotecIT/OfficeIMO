@@ -40,6 +40,41 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_DrawsEachPartOfAnEquationInItsOwnColor() {
+        const string word = "<w:rPr><w:color w:val=\"";
+        string Run(string text, string? color) => "<m:r>" + (color == null ? "" : word + color + "\"/></w:rPr>") + "<m:t>" + text + "</m:t></m:r>";
+        string equation = "<m:oMath>" + Run("a+", "FF0000") + "<m:f><m:fPr><m:ctrlPr>" + word + "0000FF\"/></w:rPr></m:ctrlPr></m:fPr><m:num>" + Run("b", null) +
+            "</m:num><m:den>" + Run("c", "00FF00") + "</m:den></m:f></m:oMath>";
+        Dictionary<string, (double, double, double)>? colors = Colors("<w:p><w:r><w:t>Z</w:t></w:r>" + equation + "</w:p>", out string strokes);
+        if (colors == null) return;
+        Assert.Equal((1D, 0D, 0D), colors["a"]);
+        Assert.Equal((1D, 0D, 0D), colors["+"]);
+        Assert.Equal(colors["Z"], colors["b"]);
+        Assert.Equal((0D, 1D, 0D), colors["c"]);
+        Assert.Contains("0 0 1 RG", strokes, StringComparison.Ordinal);
+
+        // A tracked equation is drawn in the color of its reviewer.
+        Dictionary<string, (double, double, double)> revised = Colors("<w:p><w:ins w:id=\"1\" w:author=\"Anna\">" + equation + "</w:ins></w:p>", out _, WordPdfMarkupView.Inline)!;
+        Assert.Single(revised.Values.Distinct());
+    }
+
+    private static Dictionary<string, (double, double, double)>? Colors(string body, out string content, WordPdfMarkupView? markup = null) {
+        content = string.Empty;
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        var options = new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = new PdfCreateOptions { CompressContentStreams = false } };
+        if (markup is { } view) options.Markup = view;
+        using PdfDocument export = document.ToPdf(options, out OfficeConversionReport report);
+        if (report.Diagnostics.Any(item => item.Code == "native-equation-linear-text" && item.Message.Contains("no math font"))) return null;
+        byte[] bytes = export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+        content = Encoding.ASCII.GetString(bytes);
+        using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
+        return pdf.GetPage(1).Letters.Where(letter => letter.Value.Trim().Length > 0).GroupBy(letter => letter.Value.Normalize(NormalizationForm.FormKC)).ToDictionary(group => group.Key, group => {
+            var (red, green, blue) = group.First().Color.ToRGBValues();
+            return ((double)red, (double)green, (double)blue);
+        });
+    }
+
+    [Fact]
     public void SaveAsPdf_KeepsAnEquationBesideAnEmptyRun() {
         using WordDocument document = LoadReviewMarkupDocument("<w:p><w:r><w:t></w:t></w:r><m:oMathPara>" + TypesetFraction + "</m:oMathPara></w:p>");
         using PdfDocument export = document.ToPdf(new WordPdfExportOptions(), out _);

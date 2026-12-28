@@ -115,7 +115,11 @@ public static partial class OfficeMathRenderer {
                     OfficeAlignment.Left, command.Height, command.Width);
                 ((OfficeDrawingText)drawing.Elements[drawing.Elements.Count - 1]).FontMetricScale = options.Scale;
             } else if (command.Kind == LayoutCommandKind.Line) {
-                OfficeShape line = OfficeShape.Line(x + command.X, y + command.Y, x + command.X2, y + command.Y2);
+                var start = new OfficePoint(x + command.X, y + command.Y);
+                var end = new OfficePoint(x + command.X2, y + command.Y2);
+                // A strike or a bar on something without a size has nothing to draw.
+                if (start.Equals(end)) continue;
+                OfficeShape line = OfficeShape.Line(start, end);
                 line.StrokeColor = color;
                 line.StrokeWidth = command.RuleThickness ?? options.RuleThickness;
                 drawing.AddShape(line, Math.Min(x + command.X, x + command.X2), Math.Min(y + command.Y, y + command.Y2));
@@ -232,11 +236,8 @@ public static partial class OfficeMathRenderer {
                 case OfficeMathKind.Accent: return Accent(expression, scale);
                 case OfficeMathKind.Overbar: return Bar(expression.Children[0], scale, true);
                 case OfficeMathKind.Underbar: return Bar(expression.Children[0], scale, false);
-                case OfficeMathKind.Box: return Box(expression.Children[0], scale);
-                case OfficeMathKind.Phantom:
-                    LayoutBox phantom = Layout(expression.Children[0], scale);
-                    phantom.Commands.Clear();
-                    return phantom;
+                case OfficeMathKind.Box: return Box(expression, scale);
+                case OfficeMathKind.Phantom: return Phantom(expression, scale);
                 case OfficeMathKind.Stack:
                 case OfficeMathKind.StretchStack:
                     return Stack(expression.Children, scale);
@@ -480,12 +481,18 @@ public static partial class OfficeMathRenderer {
 
         private LayoutBox Delimited(OfficeMathExpression expression, double scale) {
             LayoutBox content = Layout(expression.Children[0], scale);
-            LayoutBox? fontDelimited = FontDelimited(content, expression.Character ?? "(", expression.SecondaryCharacter ?? ")", scale, WordLayout ? 0D : scale);
+            return Fence(content, expression.Character ?? "(", expression.SecondaryCharacter ?? ")", expression.Children[0].Kind == OfficeMathKind.Matrix, scale);
+        }
+
+        // A matrix stands as far from a fence around it as from its own brackets.
+        private LayoutBox Fence(LayoutBox content, string leftText, string rightText, bool matrix, double scale) {
+            double gap = matrix ? _options.MatrixGap * scale / 3D : scale;
+            LayoutBox? fontDelimited = FontDelimited(content, leftText, rightText, scale, WordLayout ? 0D : gap);
             if (fontDelimited != null) return fontDelimited;
             double delimiterScale = Math.Max(scale, scale * content.Height / Math.Max(1D, Text("(", scale).Height));
-            LayoutBox left = Text(expression.Character ?? "(", delimiterScale);
-            LayoutBox right = Text(expression.SecondaryCharacter ?? ")", delimiterScale);
-            return CombineOnBaseline(CombineOnBaseline(left, content, 1D * scale), right, 1D * scale);
+            LayoutBox left = Text(leftText, delimiterScale);
+            LayoutBox right = Text(rightText, delimiterScale);
+            return CombineOnBaseline(CombineOnBaseline(left, content, gap), right, gap);
         }
 
         private LayoutBox DelimiterList(OfficeMathExpression expression, double scale) {
@@ -562,11 +569,7 @@ public static partial class OfficeMathRenderer {
                 y += heights[row] + gap;
             }
             if (expression.Kind == OfficeMathKind.EquationArray || expression.ColumnAlignment != null) return table;
-            LayoutBox? fontDelimited = FontDelimited(table, "[", "]", scale, gap / 3D);
-            if (fontDelimited != null) return fontDelimited;
-            LayoutBox left = Text("[", scale * Math.Max(1D, tableHeight / Math.Max(1D, Text("[", scale).Height)));
-            LayoutBox right = Text("]", scale * Math.Max(1D, tableHeight / Math.Max(1D, Text("]", scale).Height)));
-            return CombineOnBaseline(CombineOnBaseline(left, table, gap / 3D), right, gap / 3D);
+            return Fence(table, "[", "]", matrix: true, scale);
         }
 
         private LayoutBox Accent(OfficeMathExpression expression, double scale) {
@@ -599,8 +602,27 @@ public static partial class OfficeMathRenderer {
             return box;
         }
 
-        private LayoutBox Box(OfficeMathExpression contentExpression, double scale) {
-            LayoutBox content = Layout(contentExpression, scale);
+        private LayoutBox Phantom(OfficeMathExpression expression, double scale) {
+            LayoutBox content = Layout(expression.Children[0], scale);
+            OfficeMathPhantomForm form = OfficeMathForms.PhantomForm(expression);
+            if (!form.Visible) content.Commands.Clear();
+            if (expression.LayoutHint == OfficeMathLayoutHint.None) return content;
+            double ascent = form.ZeroAscent ? 0D : content.Baseline, descent = form.ZeroDescent ? 0D : content.Height - content.Baseline;
+            var box = new LayoutBox(form.ZeroWidth ? 0D : content.Width, ascent + descent, ascent);
+            // What is drawn stands out of the box instead of making it larger.
+            content.Commands.ForEach(command => command.StandsOut = true);
+            box.Add(content, 0D, ascent - content.Baseline);
+            return box;
+        }
+
+        private LayoutBox Box(OfficeMathExpression expression, double scale) {
+            LayoutBox content = Layout(expression.Children[0], scale);
+            (bool rising, bool falling) = OfficeMathForms.BoxStrikes(expression.LayoutHint);
+            if (rising || falling) {
+                if (rising) content.Commands.Add(LayoutCommand.Line(0D, content.Height, content.Width, 0D));
+                if (falling) content.Commands.Add(LayoutCommand.Line(0D, 0D, content.Width, content.Height));
+                return content;
+            }
             double inset = Math.Max(2D, _options.RuleGap) * scale;
             var box = new LayoutBox(content.Width + inset * 2D, content.Height + inset * 2D, content.Baseline + inset);
             box.Add(content, inset, inset);
@@ -638,6 +660,10 @@ public static partial class OfficeMathRenderer {
         internal double? RuleThickness { get; private set; }
         internal IReadOnlyList<OfficePathCommand>? Path { get; private set; }
         internal OfficeColor? Color { get; set; }
+        /// <summary>Whether this is drawn past its box without making it larger, as in a smash.</summary>
+        internal bool StandsOut { get; set; }
+        internal double Top => Kind == LayoutCommandKind.Line ? Math.Min(Y, Y2) : Y;
+        internal double Bottom => Kind == LayoutCommandKind.Line ? Math.Max(Y, Y2) : Y + Height;
 
         internal static LayoutCommand TextCommand(string text, double x, double y, double width, double height, double fontSize, double baseline, double advance, string? logicalText = null) =>
             new LayoutCommand { Kind = LayoutCommandKind.Text, Text = text, LogicalText = logicalText, X = x, Y = y, Width = width, Height = height, FontSize = fontSize, Baseline = baseline, Advance = advance };
@@ -652,7 +678,7 @@ public static partial class OfficeMathRenderer {
             };
         internal LayoutCommand Translate(double x, double y) => new LayoutCommand {
             Kind = Kind, Text = Text, LogicalText = LogicalText, X = X + x, Y = Y + y, X2 = X2 + x, Y2 = Y2 + y,
-            Width = Width, Height = Height, FontSize = FontSize, Baseline = Baseline, Advance = Advance, RuleThickness = RuleThickness, Path = Path, Color = Color
+            Width = Width, Height = Height, FontSize = FontSize, Baseline = Baseline, Advance = Advance, RuleThickness = RuleThickness, Path = Path, Color = Color, StandsOut = StandsOut
         };
     }
 
@@ -682,13 +708,24 @@ public static partial class OfficeMathRenderer {
             for (int index = 0; index < child.Commands.Count; index++) {
                 LayoutCommand command = child.Commands[index].Translate(x, y);
                 Commands.Add(command);
-                if (command.Kind == LayoutCommandKind.Text || command.Kind == LayoutCommandKind.Outline) {
+                if (!command.StandsOut && command.Kind is LayoutCommandKind.Text or LayoutCommandKind.Outline) {
                     // Track the actual translated frames too: regrouping floating-point additions
                     // can otherwise put a last token just outside a tightly measured canvas.
                     Width = Finite(Math.Max(Width, command.X + command.Width), nameof(Width));
                     Height = Finite(Math.Max(Height, command.Y + command.Height), nameof(Height));
                 }
             }
+        }
+
+        /// <summary>The box with room for everything that is drawn past it.</summary>
+        internal LayoutBox Contain() {
+            LayoutCommand[] loose = Commands.Where(command => command.StandsOut).ToArray();
+            if (loose.Length == 0) return this;
+            double top = Math.Min(0D, loose.Min(command => command.Top)), bottom = Math.Max(Height, loose.Max(command => command.Bottom));
+            double width = Math.Max(Width, loose.Max(command => Math.Max(command.X + command.Width, command.X2)));
+            var box = new LayoutBox(width, bottom - top, Baseline - top);
+            box.Add(this, 0D, -top);
+            return box;
         }
 
         // Measurement must reject nonfinite geometry even when no drawing is created.
