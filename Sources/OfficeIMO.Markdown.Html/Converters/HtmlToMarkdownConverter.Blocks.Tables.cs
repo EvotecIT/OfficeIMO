@@ -38,7 +38,7 @@ internal sealed partial class HtmlToMarkdownConverter {
                 continue;
             }
 
-            bool isHeaderRow = !headerWritten && allHeaderCells;
+            bool isHeaderRow = !headerWritten && allHeaderCells && cells.Count > 0;
             var renderedCells = new List<string>(cells.Count);
             var structuredCells = new List<TableCell>(cells.Count);
             int logicalColumn = 0;

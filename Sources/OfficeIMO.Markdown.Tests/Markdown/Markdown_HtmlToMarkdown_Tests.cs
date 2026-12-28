@@ -1680,6 +1680,9 @@ public sealed class MarkdownHtmlToMarkdownTests {
     // A row that is covered from above has no cells of its own and still takes its place.
     [InlineData("<tr><th>A</th><th>B</th></tr><tr><td rowspan='2'>C</td><td rowspan='2'>D</td></tr><tr></tr><tr><td>E</td><td>F</td></tr>",
         1, "| A | B |\n| --- | --- |\n| C | D |\n|  |  |\n| E | F |")]
+    // Nor does it become the header of a table without header cells.
+    [InlineData("<tr><td rowspan='2'>A</td><td rowspan='2'>B</td></tr><tr></tr><tr><td>C</td><td>D</td></tr>",
+        1, "| A | B |\n| --- | --- |\n|  |  |\n| C | D |")]
     public void HtmlToMarkdown_EndsHeadersAndMergedCellsWithTheirRowGroup(string rows, int headerRows, string expected) {
         MarkdownDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse("<table>" + rows + "</table>").ToMarkdown();
 
