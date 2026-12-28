@@ -460,7 +460,7 @@ public static partial class ExcelOdsConverterExtensions {
         // What the outlines of merged areas leave of the cell limit.
         long cellBudget = effective.MaxCells;
         int cells = 0, formulas = 0, formulaTranslationFailures = 0, styles = 0, hyperlinks = 0, externalHyperlinks = 0, comments = 0, sourceComments = 0, combinedComments = 0, metadataTranscriptComments = 0, merges = 0, rowLayouts = 0, columnLayouts = 0;
-        int invalidValues = 0, approximatedValues = 0, normalizedDateTimeOffsets = 0, validations = 0, convertedValidations = 0, unsupportedValidationAssignments = 0, sortedValidationLists = 0, unsupportedHyperlinks = 0, unsupportedMeasurements = 0, unsupportedDataStyleFormats = 0, skippedStyles = 0, renamedSheets = 0, worksheetCount = 0;
+        int invalidValues = 0, approximatedValues = 0, normalizedDateTimeOffsets = 0, validations = 0, convertedValidations = 0, unsupportedValidationAssignments = 0, sortedValidationLists = 0, unsupportedHyperlinks = 0, unsupportedMeasurements = 0, unsupportedDataStyleFormats = 0, approximatedDataStyleFormats = 0, skippedStyles = 0, renamedSheets = 0, worksheetCount = 0;
         int approximatedFontFamilyLists = 0, unsupportedFontFamilies = 0;
         int approximatedTextDecorations = 0, unsupportedCapitalization = 0, unsupportedCellLayout = 0;
         int unsupportedInheritedBlankStyles = 0, unmaterializedBlankTailRows = 0, paintedBlankTailRows = 0;
@@ -884,7 +884,7 @@ public static partial class ExcelOdsConverterExtensions {
                             if (effective.IncludeBasicStyles && hasCellStyle) {
                                 unsupportedMeasurements += ApplyOdsStyle(converted, styledCellRun, dataStyles, textFormats,
                                     layoutStyleIndexes,
-                                    out bool unsupportedDataStyleFormat, ref approximatedFontFamilyLists,
+                                    out bool unsupportedDataStyleFormat, ref approximatedDataStyleFormats, ref approximatedFontFamilyLists,
                                     ref unsupportedFontFamilies, ref approximatedTextDecorations,
                                     ref unsupportedCapitalization, ref unsupportedCellLayout, textCaseCulture);
                                 if (unsupportedDataStyleFormat) unsupportedDataStyleFormats++;
@@ -1131,7 +1131,7 @@ public static partial class ExcelOdsConverterExtensions {
         AddConverted(report, "images", pictures);
         AddUnsupported(report, "images", omittedPictures, "Linked, turned and grouped pictures, and those in a format Excel cannot hold, were not transferred.");
         if (headerFooters > 0) report.Add("headers-footers", OdfConversionMappingStatus.Approximated, headerFooters,
-            "ODS headers and footers keep their text and their page, date, time, sheet and file name fields; text formatting was not transferred.");
+            "ODS headers and footers keep their text and their page, date, time, sheet and file name fields; the title and file names without their extension became plain text, and text formatting was not transferred.");
         AddUnsupported(report, "headers-footers", longHeaderFooters,
             "ODS headers or footers longer than the 255 characters Excel accepts were omitted.");
         AddUnsupported(report, "text-outside-cells", omittedTexts,
@@ -1150,7 +1150,9 @@ public static partial class ExcelOdsConverterExtensions {
         AddUnsupported(report, "blank-row-tail-styles", paintedBlankTailRows,
             "Fills and borders of the blank rows that run from the last used row to the end of the sheet were not written to Excel.");
         AddUnsupported(report, "cell-format-details", unsupportedDataStyleFormats,
-            $"ODF data styles with locale-sensitive or unsupported components, or that exceed Excel's {OdsDataStyle.MaxExcelNumberFormatCodeLength}-character custom number-format limit, were omitted.");
+            $"ODF data styles with components Excel does not have, or that exceed Excel's {OdsDataStyle.MaxExcelNumberFormatCodeLength}-character custom number-format limit, were omitted.");
+        if (approximatedDataStyleFormats > 0) report.Add("cell-format-details", OdfConversionMappingStatus.Approximated, approximatedDataStyleFormats,
+            "Percentages without a percent sign got one, because Excel shows the bare fraction otherwise. Names of months and days in a language Excel has no number for follow the language of the reader.");
         if (truncated) report.Add("expansion-limits", OdfConversionMappingStatus.Skipped, 1,
             "Content outside the configured row, column, or expanded-cell limits was not materialized.");
         AddUnmappedOdfFindings(source.InspectFeatures(), report, formulas, convertedValidations,
@@ -1163,6 +1165,7 @@ public static partial class ExcelOdsConverterExtensions {
         AddUnsupported(report, "sheet-printing", sourceLayout.UnprintedSheets.Count,
             "Excel has no setting that keeps a sheet out of printing, so these sheets print from the workbook.");
         target = Normalize(target);
+        target.SourceFilePath = source.FilePath ?? ReadStoredFileName(source);
         target.SourceLayout = sourceLayout;
         return new OdfConversionResult<ExcelDocument>(target, report).ApplyPolicy(effective.LossPolicy);
     }

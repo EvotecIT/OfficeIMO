@@ -142,7 +142,7 @@ public static partial class ExcelOdsConverterExtensions {
                 bool timeOnly = IsTimeOnly(format);
                 bool literalsKept = false;
                 if (style.IsDateLike) {
-                    if (timeOnly) document.AddTimeStyle(name); else document.AddDateStyle(name);
+                    literalsKept = WriteDateTimeParts(timeOnly ? document.AddTimeStyle(name) : document.AddDateStyle(name), format);
                 } else if (format.IsPercentage) {
                     document.AddPercentageStyle(name, format.DecimalPlaces, format.UsesGrouping);
                 } else if (!string.IsNullOrWhiteSpace(format.CurrencySymbol)) {
@@ -208,6 +208,7 @@ public static partial class ExcelOdsConverterExtensions {
         bool timeOnly,
         bool literalsKept) {
         if (style.IsDateLike) {
+            if (literalsKept) return false;
             string projected = timeOnly ? "hh:mm:ss" : "yyyy-mm-dd";
             return !format.IsValid || format.SectionCount > 1 ||
                 !string.Equals(style.NumberFormatCode, projected, StringComparison.OrdinalIgnoreCase);
@@ -276,6 +277,7 @@ public static partial class ExcelOdsConverterExtensions {
         Dictionary<(uint BaseStyle, ExcelHorizontalAlignment? Horizontal,
             ExcelVerticalAlignment? Vertical, bool? Wrap), uint> layoutStyleIndexes,
         out bool unsupportedDataStyleFormat,
+        ref int approximatedDataStyleFormats,
         ref int approximatedFontFamilyLists,
         ref int unsupportedFontFamilies,
         ref int approximatedTextDecorations,
@@ -359,8 +361,12 @@ public static partial class ExcelOdsConverterExtensions {
         }
         target.Sheet.CellLayout(target.Row, target.Column, horizontal, vertical, wrap, layoutStyleIndexes);
         if (style.NumberFormatName != null && dataStyles.TryGetValue(style.NumberFormatName, out OdsDataStyle? dataStyle)) {
-            if (dataStyle.TryGetExcelNumberFormatCode(out string formatCode)) target.NumberFormat(formatCode);
-            else unsupportedDataStyleFormat = true;
+            if (dataStyle.TryGetExcelNumberFormatCode(dataStyle.ShowsNamesOfCellLanguage ? style.LanguageTag : null, out string formatCode, out bool approximated)) {
+                target.NumberFormat(formatCode);
+                if (approximated) approximatedDataStyleFormats++;
+            } else {
+                unsupportedDataStyleFormat = true;
+            }
         } else if (style.NumberFormatName != null && textFormats.TryGetValue(style.NumberFormatName, out string? textFormat)) {
             if (textFormat.Length > 0) target.NumberFormat(textFormat);
             else unsupportedDataStyleFormat = true;

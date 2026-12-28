@@ -1,13 +1,74 @@
+using System.Globalization;
 using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.OpenDocument;
+using OfficeIMO.OpenDocument.Ods.Pdf;
+using OfficeIMO.Pdf;
 using Xunit;
+using static OfficeIMO.OpenDocument.Converters.Tests.OpenDocumentPageLayoutTests;
 
 namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 public sealed class ExcelOdsTextFormatTests {
+    [Theory]
+    [InlineData("[$-415]d mmmm yyyy", "5 marca 2026", true)]
+    [InlineData("[$-407]dddd, dd/mm/yy hh:mm;@", "Donnerstag, 05/03/26 12:30", true)]
+    [InlineData("h:mm AM/PM", "12:30 PM", true)]
+    [InlineData("[$-1000000]mm:ss.0", "30:00.0", true)]
+    [InlineData("mmmmm", "2026-03-05", false)]
+    public void DateFormatsKeepTheirPartsAndLanguageInOdsAndBack(string format, string shown, bool kept) {
+        using ExcelDocument source = ExcelDocument.Create();
+        source.AddSheet("Data").Cell(1, 1).Value(new DateTime(2026, 3, 5, 12, 30, 0)).NumberFormat(format);
+
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
+        using ExcelDocument back = OdsDocument.Load(new MemoryStream(result.Value.ToBytes())).ToExcel();
+
+        Assert.Equal(shown, back.Sheets[0].Cell(1, 1).GetFormattedText(CultureInfo.InvariantCulture));
+        Assert.Equal(kept, result.Report.ForFeature("cell-format-details").Count == 0);
+    }
+
+    [Fact]
+    public void CellLanguageFileNamesAndTurnedShapesReachExcelAndPdf() {
+        OdsDocument created = OdsDocument.Create();
+        created.AddSheet("Data");
+        Fill(created, "content.xml", "automatic-styles", """
+            <number:date-style style:name="Names"><number:day/><number:text>. </number:text><number:month number:style="long" number:textual="true"/></number:date-style>
+            <style:style style:name="Polish" style:family="table-cell" style:data-style-name="Names"><style:text-properties fo:language="pl" fo:country="PL"/></style:style>
+            """);
+        Fill(created, "styles.xml", "master-styles", """
+            <style:master-page style:name="Default" style:page-layout-name="Layout"><style:header>
+            <style:region-left><text:p><text:file-name text:display="name-and-extension">???</text:file-name></text:p></style:region-left>
+            <style:region-right><text:p>(<text:file-name text:display="name">???</text:file-name>)</text:p></style:region-right>
+            </style:header></style:master-page>
+            """);
+        Fill(created, "content.xml", "spreadsheet", """
+            <table:table table:name="Data"><table:shapes><draw:custom-shape svg:width="4cm" svg:height="2cm" draw:transform="rotate (1.5707963267949) translate (3cm 9cm)"><text:p>Turned</text:p>
+            <draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="rectangle" draw:enhanced-path="M 0 0 L 21600 0 21600 21600 0 21600 0 0 Z N"/></draw:custom-shape></table:shapes>
+            <table:table-column/><table:table-row><table:table-cell table:style-name="Polish" office:value-type="date" office:date-value="2026-03-05"><text:p>5. marca</text:p></table:table-cell></table:table-row></table:table>
+            """);
+        string path = Path.Combine(Path.GetTempPath(), "ods-" + Guid.NewGuid().ToString("N") + ".ods");
+        try {
+            File.WriteAllBytes(path, created.ToBytes());
+            OdsDocument source = OdsDocument.Load(path);
+            using ExcelDocument workbook = source.ToExcel();
+
+            Assert.Null(workbook.FilePath);
+            Assert.Equal("&F", workbook.Sheets[0].PageSetup.Header.Left.Text);
+            Assert.Equal("5. marca", workbook.Sheets[0].Cell(1, 1).GetFormattedText(CultureInfo.InvariantCulture));
+            ExcelShape shape = Assert.Single(workbook.Sheets[0].Shapes);
+            Assert.Equal(270D, (shape.Rotation + 360D) % 360D, 1);
+            Assert.Equal(OfficeLength.Centimeters(4).ToPoints(), shape.Width.ToPoints(), 0);
+
+            string text = Flat(Export(source.ToPdf()).ExtractText());
+            Assert.Contains(Path.GetFileName(path), text);
+            Assert.Contains("(" + Path.GetFileNameWithoutExtension(path) + ")", text);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
     [Fact]
     public void FormatWordsStayVisibleAndTheStoredValueStaysTheSame() {
         using ExcelDocument source = ExcelDocument.Create();
