@@ -5,6 +5,24 @@ using Xunit;
 namespace OfficeIMO.Tests.Pdf;
 
 public class PdfMergerPolicyTests {
+    [Theory]
+    [InlineData("First", "Second", false, "First")]
+    [InlineData(null, "Second", false, "Second")]
+    [InlineData(null, null, false, null)]
+    // Tagged files need a title.
+    [InlineData(null, null, true, "Merged PDF")]
+    public void MergeUsesTheTitleOfTheFirstDocumentThatHasOne(string? first, string? second, bool tagged, string? expected) {
+        byte[] Source(string? title, string author) {
+            PdfDocument document = PdfDocument.Create().WithInfo(title: title, author: author).Paragraph(p => p.AddText("Text"));
+            return (tagged ? document.TaggedPdfCatalogMarkers() : document).ToBytes();
+        }
+
+        PdfDocumentProperties merged = PdfInspector.Inspect(PdfDocument.MergeToBytes(Source(first, "First author"), Source(second, "Second author"))).Properties;
+
+        Assert.Equal(expected, merged.Title);
+        Assert.Equal("First author", merged.Author);
+    }
+
     [Fact]
     public void PolicyMergeCancellationPreventsInputEnumeration() {
         bool enumerated = false;

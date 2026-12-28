@@ -733,11 +733,20 @@ internal static partial class PdfMerger {
     private static PdfDocumentProperties BuildMergedMetadata(IReadOnlyList<ImportedSource> sources, int primarySourceIndex) {
         var primary = sources[primarySourceIndex].Metadata;
         return new PdfDocumentProperties {
-            Title = string.IsNullOrEmpty(primary.Title) ? "Merged PDF" : primary.Title,
+            Title = ResolveMergedTitle(sources, primarySourceIndex),
             Author = primary.Author,
             Subject = primary.Subject,
             Keywords = primary.Keywords
         };
+    }
+
+    /// <summary>The title of the primary document, or of the first document that has one.</summary>
+    private static string? ResolveMergedTitle(IReadOnlyList<ImportedSource> sources, int primarySourceIndex) {
+        string? primary = sources[primarySourceIndex].Metadata.Title;
+        if (!string.IsNullOrEmpty(primary)) return primary;
+        string? later = sources.Select(static source => source.Metadata.Title).FirstOrDefault(static title => !string.IsNullOrEmpty(title));
+        // Tagged and PDF/UA files need a title; other files stay without one, so viewers show the file name.
+        return later ?? (sources.Any(static source => PdfTaggedPageOrganizer.IsTagged(source.Document)) ? "Merged PDF" : null);
     }
 
     private sealed class ImportedSource {

@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "A merged PDF gets the title of the first document that has one, instead of \"Merged PDF\" when the first document has none. When no document has a title, the merged file has none either, unless it is tagged."
+}
