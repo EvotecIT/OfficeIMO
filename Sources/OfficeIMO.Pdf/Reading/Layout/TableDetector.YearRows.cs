@@ -7,7 +7,7 @@ internal static partial class TableDetector {
     /// Every year must stand over a column of figures of its own, and other text only over the labels.
     /// </summary>
     private static void AttachYearRows(List<PdfStructuredTable> tables, List<List<TextLayoutEngine.TextLine>> bands,
-        Action<long>? consumeWork, Action? cancellationCheck) {
+        double? pageHeight, Action<long>? consumeWork, Action? cancellationCheck) {
         HashSet<PdfTextSpan>? owned = null;
         foreach (PdfStructuredTable table in tables) {
             cancellationCheck?.Invoke();
@@ -37,11 +37,13 @@ internal static partial class TableDetector {
             int firstFigure = Array.FindIndex(figures, static column => column is not null);
             if (firstFigure < 0) continue;
 
+            // The lines include some with partly clipped text, which must not reach a cell in full.
             // Footnote marks of the row below are raised above it. They are smaller than the text they belong to.
             List<PdfTextSpan> text = above.SelectMany(static line => line.Spans)
-                .Where(span => span.FontSize >= fontSize * 0.8D && !string.IsNullOrWhiteSpace(span.Text)).ToList();
+                .Where(span => span.FontSize >= fontSize * 0.8D && !string.IsNullOrWhiteSpace(span.Text) && span.CanProjectCompleteText(pageHeight)).ToList();
             List<PdfTextSpan> marks = above.SelectMany(static line => line.Spans)
-                .Where(span => span.FontSize < fontSize * 0.8D && span.Text.Trim().Length is > 0 and <= 3 && !owned.Contains(span)).ToList();
+                .Where(span => span.FontSize < fontSize * 0.8D && span.Text.Trim().Length is > 0 and <= 3 &&
+                    !owned.Contains(span) && span.CanProjectCompleteText(pageHeight)).ToList();
             var rows = new List<(TextLayoutEngine.TextLine Line, string[] Cells)>();
             double previous = top;
             while (rows.Count < 2) {
@@ -106,20 +108,25 @@ internal static partial class TableDetector {
         consumeWork?.Invoke(spans.Count);
         var row = new NumberLine(CreateLine(spans));
         var cells = Enumerable.Repeat(string.Empty, figures.Length).ToArray();
+        double[] ends = Enumerable.Repeat(double.NaN, figures.Length).ToArray();
         int years = 0, firstYear = -1, lastYear = -1;
         foreach (NumberPiece phrase in row.GetPhrases()) {
             if (IsYearLabel(phrase.Text)) {
                 int column = Array.FindIndex(figures, figure => figure is { } known && phrase.From < known.To + fontSize * 0.5D && phrase.To > known.From - fontSize * 0.5D);
                 if (column < 0 || cells[column].Length > 0) return null;
                 // A year between two columns belongs to neither.
-                if (column + 1 < figures.Length && figures[column + 1] is { } following && phrase.To > following.From) return null;
+                for (int next = column + 1; next < figures.Length; next++) {
+                    if (figures[next] is { } following && phrase.To > following.From) return null;
+                }
                 cells[column] = phrase.Text;
+                ends[column] = phrase.To;
                 years++;
                 if (firstYear < 0) firstYear = column;
                 lastYear = column;
             } else {
                 if (firstFigure == 0 || phrase.From < left || phrase.To > figures[firstFigure]!.Value.From || cells[0].Length > 0 || years > 0) return null;
                 cells[0] = phrase.Text;
+                ends[0] = phrase.To;
             }
         }
         if (years == 0) return cells[0].Length == 0 ? null : (row.Line, cells, false);
@@ -131,12 +138,12 @@ internal static partial class TableDetector {
 
         // "2023" with a raised "e" for an estimate.
         foreach (PdfTextSpan mark in marks.Where(span => span.Y > baseline && span.Y - baseline <= fontSize * 0.6D)) {
-            PdfTextSpan? marked = spans.Find(span => Math.Abs(mark.X - span.X - span.Advance) <= fontSize * 0.2D);
-            if (marked is null) continue;
-            int column = Array.FindIndex(figures, figure => figure is { } known && marked.X < known.To + fontSize * 0.5D && marked.X + marked.Advance > known.From - fontSize * 0.5D);
-            if (column < 0) column = 0;
+            // One operator can draw all the years, so the mark is matched with the end of a year rather than of its run.
+            int column = Array.FindIndex(ends, end => Math.Abs(mark.X - end) <= fontSize * 0.2D);
+            if (column < 0) continue;
             cells[column] += mark.Text.Trim();
-            spans.Insert(spans.IndexOf(marked) + 1, mark);
+            ends[column] = mark.X + Math.Max(0D, mark.Advance);
+            spans.Insert(spans.FindLastIndex(span => span.X <= mark.X) + 1, mark);
         }
         return (CreateLine(spans), cells, true);
 

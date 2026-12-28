@@ -322,7 +322,7 @@ public partial class PdfExternalDocumentCompatibilityTests {
         for (int index = 0; index < glyphs.Count; index++) {
             if (glyphs[index] is not string text) continue;
             cmap.Append('<').Append((index + 1).ToString("X4", CultureInfo.InvariantCulture)).Append("> <")
-                .Append(string.Concat(text.Select(static unit => ((int)unit).ToString("X4", CultureInfo.InvariantCulture)))).Append(">\n");
+                .Append(text.Length == 0 ? " " : string.Concat(text.Select(static unit => ((int)unit).ToString("X4", CultureInfo.InvariantCulture)))).Append(">\n");
         }
         cmap.Append("endbfchar\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n");
         var objects = new List<string> {

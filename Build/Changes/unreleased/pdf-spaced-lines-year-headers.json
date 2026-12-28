@@ -9,5 +9,5 @@
     "OfficeIMO.Tool",
     "PSWriteOffice"
   ],
-  "description": "Reading a PDF finds the spaces in lines that some publishing programs set with wide letter spacing taken back inside each word; those lines came out as one long word. Years printed apart from the rows of a statistical table are now its header, with a raised mark such as the e of an estimate. Number tables with a line of neighbouring text between their rows no longer stop the whole document from being read."
+  "description": "Reading a PDF finds the spaces in lines that some publishing programs set with letter spacing taken back inside each word, and keeps years printed above a statistical table as its header. Public documents with text between the rows of a number table can be read again."
 }

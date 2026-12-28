@@ -2214,7 +2214,12 @@ internal static partial class TextContentParser {
                     if (offset + length > end || length == 1 && bytes[offset] == 0x20) return false;
                     var code = new byte[length];
                     Buffer.BlockCopy(bytes, offset, code, 0, length);
-                    width += GetGlyphWidth1000(code) / 1000D * size;
+                    try {
+                        width += GetGlyphWidth1000(code) / 1000D * size;
+                    } catch (PdfUnsupportedTextMappingException) {
+                        // Showing the array as it is written reports or skips the code.
+                        return false;
+                    }
                     offset += length;
                     codeEnds.Add(offset);
                     gaps.Add(charSpacing);
@@ -2228,7 +2233,7 @@ internal static partial class TextContentParser {
                 if (gaps[index] < -charSpacing) return false;
                 if (Math.Abs(gaps[index]) <= charSpacing * 0.25D) takenBack++;
             }
-            if (takenBack < 2 || takenBack * 3 < positions || !ReadsAsSpacedWords(bytes)) return false;
+            if (takenBack < 2 || takenBack * 3 < positions || !ReadsAsSpacedWords(bytes, codeEnds.Count)) return false;
 
             double spacing = charSpacing;
             charSpacing = 0D;
@@ -2254,11 +2259,13 @@ internal static partial class TextContentParser {
 
         // Figures and dot leaders are spaced to fill a column. Chinese and Japanese have no spaces to find, and the letters
         // of right-to-left words are placed one by one.
-        bool ReadsAsSpacedWords(byte[] bytes) {
+        bool ReadsAsSpacedWords(byte[] bytes, int codes) {
             int remaining = textOutputBudget.GetRemainingDecodedTextCharacters();
             if (remaining == 0) return false;
             try {
                 string text = decodeWithFontWithinLimit != null ? decodeWithFontWithinLimit(font, bytes, remaining) : decodeWithFont(font, bytes);
+                // A code mapped to nothing would take no room as a word of its own.
+                if (text.Length < codes) return false;
                 int letters = 0;
                 foreach (char character in text) {
                     if (char.IsWhiteSpace(character) || PdfWriter.IsEastAsianText(character)) return false;

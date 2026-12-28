@@ -132,7 +132,7 @@ internal static partial class TableDetector {
             return true;
         });
         RecoverNumberColumnTables(tables, bands, consumeWork, cancellationCheck);
-        AttachYearRows(tables, sourceBands, consumeWork, cancellationCheck);
+        AttachYearRows(tables, sourceBands, pageHeight, consumeWork, cancellationCheck);
         return tables;
     }
 

@@ -21,10 +21,34 @@ public partial class PdfExternalDocumentCompatibilityTests {
     }
 
     [Theory]
-    [InlineData(null, "|2022|2023")]
-    [InlineData("e", "|2022|2023e")]       // the mark of an estimate is small, raised and drawn on its own
-    public void YearsSetApartFromTheRowsAreTheTableHeader(string? mark, string expected) {
-        string years = ShowText(StatisticsGlyphs, 200, 724, "2022") + ShowText(StatisticsGlyphs, 260, 724, "2023") +
+    [InlineData("")]
+    [InlineData("\0")]
+    public void AGlyphMappedToNothingKeepsItsWidthInASpacedLine(string text) {
+        // Glyph 1 has no text and stands between the words.
+        string?[] glyphs = { text, "a", "b", "c", "d" };
+        const string array = "[<0002>300<0003>300<0004><0001><0003>300<0004>300<0005>]";
+        const string line = "BT /F13 10 Tf 3 Tc 1 0 0 1 72 720 Tm " + array + " TJ 0 Tc <0005> Tj ET\n";
+        using var loaded = PdfDocument.Load(BuildMappedPdf(glyphs, line));
+
+        // Seven glyphs of 6 points, and 3 points in each of the three places where the spacing stays.
+        Assert.Equal(72D + 7 * 6D + 3 * 3D, loaded.Read().Pages[0].TextBlocks.SelectMany(static block => block.Spans).Max(static span => span.X), 3);
+    }
+
+    [Fact]
+    public void AClippedYearDoesNotReachTheTableHeader() {
+        // The clip ends inside the second year.
+        string years = "q 190 700 85 60 re W n " + ShowText(StatisticsGlyphs, 200, 724, "2022") + ShowText(StatisticsGlyphs, 260, 724, "2023") + "Q\n";
+        using var loaded = PdfDocument.Load(BuildMappedPdf(StatisticsGlyphs, years + StatisticsRows()));
+        Assert.DoesNotContain(loaded.Read().Pages[0].Tables.SelectMany(static table => table.Rows), static row => row.Contains("2023"));
+    }
+
+    [Theory]
+    [InlineData(null, false, "|2022|2023")]
+    [InlineData("e", false, "|2022|2023e")]       // the mark of an estimate is small, raised and drawn on its own
+    [InlineData("e", true, "|2022|2023e")]        // one operator draws both years
+    public void YearsSetApartFromTheRowsAreTheTableHeader(string? mark, bool oneRun, string expected) {
+        string years = (oneRun ? ShowText(StatisticsGlyphs, 200, 724, "2022      2023") :
+            ShowText(StatisticsGlyphs, 200, 724, "2022") + ShowText(StatisticsGlyphs, 260, 724, "2023")) +
             (mark is null ? string.Empty : ShowText(StatisticsGlyphs, 284, 728, mark).Replace("10 0 0 10", "6 0 0 6"));
         using var loaded = PdfDocument.Load(BuildMappedPdf(StatisticsGlyphs, years + StatisticsRows()));
 
