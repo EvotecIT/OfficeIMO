@@ -9,26 +9,10 @@ namespace OfficeIMO.Excel {
         private static bool CanEvaluateTextRule(ExcelConditionalFormat rule) =>
             !string.IsNullOrEmpty(rule.Text);
 
-        private static void ApplyTextRuleFormat(
-            IReadOnlyList<ExcelVisualCell> cells,
-            ExcelConditionalFormat rule,
-            Dictionary<string, ExcelConditionalCellFormat> formats,
-            HashSet<string> stoppedCells) {
-            if (!CanEvaluateTextRule(rule)) {
-                return;
-            }
-
-            foreach (ExcelVisualCell cell in GetRuleCells(cells, rule.Range)) {
-                string key = Key(cell.Row, cell.Column);
-                if (stoppedCells.Contains(key) || !TextRuleMatches(cell.RuleText, rule)) {
-                    continue;
-                }
-
-                ApplyDifferentialFormat(rule, key, formats);
-
-                if (rule.StopIfTrue) {
-                    stoppedCells.Add(key);
-                }
+        private static void ApplyTextRuleFormat(Evaluation evaluation, ExcelConditionalFormat rule) {
+            if (!CanEvaluateTextRule(rule)) return;
+            foreach (int index in evaluation.GetOpenCells(rule)) {
+                if (TextRuleMatches(evaluation.Cells.Text(index), rule)) evaluation.Apply(rule, index);
             }
         }
 

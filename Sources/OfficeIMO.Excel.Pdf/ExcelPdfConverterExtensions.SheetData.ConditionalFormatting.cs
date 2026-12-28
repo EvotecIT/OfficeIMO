@@ -15,6 +15,7 @@ namespace OfficeIMO.Excel.Pdf {
                 return null;
             }
 
+            var cells = new ConditionalCellPlaces(cellReferences);
             var fills = new Dictionary<(int Row, int Column), string>();
             var scalePriorities = new Dictionary<(int Row, int Column), long>();
             var dataBars = new Dictionary<(int Row, int Column), ConditionalDataBarCell>();
@@ -28,19 +29,7 @@ namespace OfficeIMO.Excel.Pdf {
                     continue;
                 }
 
-                ExcelCellAreas areas = ExcelCellAreas.Parse(rule.Range);
-                var candidates = new List<(int Row, int Column, double Value)>();
-                for (int row = 0; row < values.GetLength(0); row++) {
-                    for (int column = 0; column < values.GetLength(1); column++) {
-                        string? cellReference = cellReferences[row, column];
-                        if (!string.IsNullOrWhiteSpace(cellReference) &&
-                            IsCellReferenceInAreas(cellReference!, areas) &&
-                            TryGetConditionalNumericValue(values[row, column], out double numericValue)) {
-                            candidates.Add((row, column, numericValue));
-                        }
-                    }
-                }
-
+                List<(int Row, int Column, double Value)> candidates = cells.FindNumbers(rule.Range, values);
                 if (candidates.Count == 0) {
                     continue;
                 }
@@ -63,19 +52,7 @@ namespace OfficeIMO.Excel.Pdf {
             foreach (ExcelConditionalFormat rule in rules
                 .Where(rule => rule.Type == ExcelConditionalFormatType.DataBar && LiteralArgb(rule.DataBarColor) != null)
                 .Reverse()) {
-                ExcelCellAreas areas = ExcelCellAreas.Parse(rule.Range);
-                var candidates = new List<(int Row, int Column, double Value)>();
-                for (int row = 0; row < values.GetLength(0); row++) {
-                    for (int column = 0; column < values.GetLength(1); column++) {
-                        string? cellReference = cellReferences[row, column];
-                        if (!string.IsNullOrWhiteSpace(cellReference) &&
-                            IsCellReferenceInAreas(cellReference!, areas) &&
-                            TryGetConditionalNumericValue(values[row, column], out double numericValue)) {
-                            candidates.Add((row, column, numericValue));
-                        }
-                    }
-                }
-
+                List<(int Row, int Column, double Value)> candidates = cells.FindNumbers(rule.Range, values);
                 if (candidates.Count == 0) {
                     continue;
                 }
@@ -95,32 +72,20 @@ namespace OfficeIMO.Excel.Pdf {
                 }
             }
 
+            var ruleNumbers = new ExcelConditionalRuleValues(workbookSheet);
             foreach (ExcelConditionalFormat rule in rules
                 .Where(rule => rule.Type == ExcelConditionalFormatType.IconSet && rule.IconSet.HasValue)
                 .Reverse()) {
-                ExcelCellAreas areas = ExcelCellAreas.Parse(rule.Range);
-                var candidates = new List<(int Row, int Column, double Value)>();
-                for (int row = 0; row < values.GetLength(0); row++) {
-                    for (int column = 0; column < values.GetLength(1); column++) {
-                        string? cellReference = cellReferences[row, column];
-                        if (!string.IsNullOrWhiteSpace(cellReference) &&
-                            IsCellReferenceInAreas(cellReference!, areas) &&
-                            TryGetConditionalNumericValue(values[row, column], out double numericValue)) {
-                            candidates.Add((row, column, numericValue));
-                        }
-                    }
-                }
-
+                List<(int Row, int Column, double Value)> candidates = cells.FindNumbers(rule.Range, values);
                 if (candidates.Count == 0) {
                     continue;
                 }
 
-                IReadOnlyList<double> ruleValues = ExcelConditionalVisualEvaluator.GetIconRuleNumericValues(workbookSheet, rule.Range);
-                if (ruleValues.Count == 0) ruleValues = candidates.Select(candidate => candidate.Value).ToArray();
-                double min = ruleValues.Min();
-                double max = ruleValues.Max();
+                double[] ruleValues = ruleNumbers.Numbers(rule.Range);
+                if (ruleValues.Length == 0) ruleValues = candidates.Select(candidate => candidate.Value).ToArray();
+                ExcelConditionalVisualEvaluator.IconResolver resolver = ExcelConditionalVisualEvaluator.CreateIconResolver(rule, ruleValues);
                 foreach (var candidate in candidates) {
-                    if (!ExcelConditionalVisualEvaluator.TryResolveConditionalIcon(rule, candidate.Value, ruleValues, min, max, out OfficeConditionalIconKind? kind)) continue;
+                    if (!resolver.TryResolve(candidate.Value, out OfficeConditionalIconKind? kind)) continue;
                     var key = (candidate.Row, candidate.Column);
                     // A higher-priority NoIcons substitution also replaces a lower-priority icon.
                     icons.Remove(key);
@@ -130,7 +95,7 @@ namespace OfficeIMO.Excel.Pdf {
                 }
             }
 
-            AddRuleConditionalFormats(workbookSheet, cellReferences, rules, fills, scalePriorities, ref styles, options);
+            AddRuleConditionalFormats(workbookSheet, cells, rules, fills, scalePriorities, ref styles, options);
 
             // Empty strings suppress the value even when the caller supplies custom empty-cell text.
             foreach (var key in hiddenValues) values[key.Row, key.Column] = string.Empty;
@@ -142,45 +107,13 @@ namespace OfficeIMO.Excel.Pdf {
         /// average and formula rules) through the same evaluator the image exporter uses. A fill
         /// replaces the colour of a scale only when its rule comes first.
         /// </summary>
-        private static void AddRuleConditionalFormats(ExcelSheet sheet, string?[,] cellReferences,
+        private static void AddRuleConditionalFormats(ExcelSheet sheet, ConditionalCellPlaces cells,
             IReadOnlyList<ExcelConditionalFormat> rules, Dictionary<(int Row, int Column), string> fills,
             Dictionary<(int Row, int Column), long> scalePriorities, ref ExcelCellStyleInfo?[,]? styles,
             ExcelPdfExportOptions exportOptions) {
-            if (!rules.Any(rule => !IsScaleBarOrIconRule(rule.Type))) return;
-            int rows = cellReferences.GetLength(0), columns = cellReferences.GetLength(1);
-            int firstRow = int.MaxValue, firstColumn = int.MaxValue, lastRow = 0, lastColumn = 0;
-            var positions = new Dictionary<(int Row, int Column), (int Row, int Column)>();
-            for (int row = 0; row < rows; row++) {
-                for (int column = 0; column < columns; column++) {
-                    string? reference = cellReferences[row, column];
-                    if (string.IsNullOrWhiteSpace(reference)) continue;
-                    (int sourceRow, int sourceColumn) = ExcelA1.ParseCellRef(NormalizeCellReference(reference!));
-                    if (sourceRow <= 0 || sourceColumn <= 0) continue;
-                    positions[(sourceRow, sourceColumn)] = (row, column);
-                    firstRow = Math.Min(firstRow, sourceRow); lastRow = Math.Max(lastRow, sourceRow);
-                    firstColumn = Math.Min(firstColumn, sourceColumn); lastColumn = Math.Max(lastColumn, sourceColumn);
-                }
-            }
-
-            if (positions.Count == 0) return;
-            var options = new ExcelImageExportOptions {
-                HiddenContent = ExcelHiddenContent.RowsAndColumns,
-                Content = ExcelImageExportContent.None
-            };
-            string range = ExcelA1.CellReference(firstRow, firstColumn) + ":" + ExcelA1.CellReference(lastRow, lastColumn);
-            if ((long)(lastRow - firstRow + 1) * (lastColumn - firstColumn + 1) > options.MaxRenderedCells) {
-                ReportOmission("the printed range has too many cells");
-                return;
-            }
-            ExcelConditionalVisualState state;
+            if (cells.Count == 0 || !rules.Any(rule => !IsScaleBarOrIconRule(rule.Type))) return;
             var diagnostics = new List<OfficeDiagnostic>();
-            try {
-                ExcelRangeVisualInfo snapshot = ExcelRangeVisualSnapshotBuilder.Build(sheet, range, options);
-                state = ExcelConditionalVisualEvaluator.Evaluate(sheet, snapshot.Cells, range, DateTime.Today, diagnostics);
-            } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException or ArgumentException or NotSupportedException) {
-                ReportOmission(exception.Message);
-                return;
-            }
+            IReadOnlyList<ExcelConditionalCellFormat?>? formats = ExcelConditionalVisualEvaluator.EvaluateFormats(sheet, cells.WithoutMerged(sheet), cells.Range, DateTime.Today, diagnostics);
             // Scales, bars and icons were drawn above. A rule that finds no numbers or dates to choose from loses nothing.
             foreach (OfficeDiagnostic diagnostic in diagnostics.Where(static item => item.Code is ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded or
                 ExcelImageExportDiagnosticCodes.ConditionalCellIsUnsupported or ExcelImageExportDiagnosticCodes.ConditionalFormulaUnsupported or
@@ -190,35 +123,105 @@ namespace OfficeIMO.Excel.Pdf {
                 AddWarning(exportOptions, sheet.Name, diagnostic.Code, diagnostic.Message + " Place: " + (more < 0 ? place : place.Substring(0, more) + " and more") + ".", diagnostic.LossKind);
             }
 
-            foreach (KeyValuePair<string, ExcelConditionalCellFormat> format in state.CellFormats) {
-                string? fill = format.Value.FillColorArgb?.Trim().TrimStart('#');
-                if (fill != null && fill.Length != 6 && fill.Length != 8) fill = null;
-                if (fill?.Length == 8) fill = fill.Substring(2);
-                int separator = format.Key.IndexOf(':');
-                if (separator <= 0 ||
-                    !int.TryParse(format.Key.Substring(0, separator), NumberStyles.Integer, CultureInfo.InvariantCulture, out int sourceRow) ||
-                    !int.TryParse(format.Key.Substring(separator + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out int sourceColumn) ||
-                    !positions.TryGetValue((sourceRow, sourceColumn), out var position)) continue;
-                if (fill != null && (!scalePriorities.TryGetValue(position, out long scale) || format.Value.FillPriority < scale)) fills[position] = fill.ToUpperInvariant();
-                // The fill is painted on its own, below data bars and icons.
-                ExcelConditionalCellFormat look = format.Value;
-                look.FillColorArgb = null;
-                if (look is { FontColorArgb: null, FontBold: null, FontItalic: null, FontUnderlineStyle: null, FontStrike: null, FontName: null, FontSize: null, NumberFormat: null, Border: null }) continue;
-                styles ??= new ExcelCellStyleInfo?[rows, columns];
-                styles[position.Row, position.Column] = ExcelRangeVisualSnapshotBuilder.CloneStyleWithConditionalFormat(styles[position.Row, position.Column] ?? new ExcelCellStyleInfo(), look);
+            if (formats == null) return;
+            // Cells with the same rules share a format, and cells with the same style and format share the new style.
+            var looks = new Dictionary<ExcelConditionalCellFormat, (string? Fill, ExcelConditionalCellFormat? Look)>();
+            var resolved = new Dictionary<(ExcelCellStyleInfo Style, ExcelConditionalCellFormat Look), ExcelCellStyleInfo>();
+            var plain = new ExcelCellStyleInfo();
+            for (int index = 0; index < formats.Count; index++) {
+                if (formats[index] is not { } format) continue;
+                if (!looks.TryGetValue(format, out (string? Fill, ExcelConditionalCellFormat? Look) known)) looks.Add(format, known = SplitFill(format));
+                (int Row, int Column) position = cells.Position(index);
+                if (known.Fill != null && (!scalePriorities.TryGetValue(position, out long scale) || format.FillPriority < scale)) fills[position] = known.Fill;
+                if (known.Look == null) continue;
+                styles ??= new ExcelCellStyleInfo?[cells.Rows, cells.Columns];
+                ExcelCellStyleInfo style = styles[position.Row, position.Column] ?? plain;
+                if (!resolved.TryGetValue((style, known.Look), out ExcelCellStyleInfo? changed)) {
+                    resolved.Add((style, known.Look), changed = ExcelRangeVisualSnapshotBuilder.CloneStyleWithConditionalFormat(style, known.Look));
+                }
+                styles[position.Row, position.Column] = changed;
+            }
+        }
+
+        /// <summary>Takes the fill out of a format, since it is painted on its own, below data bars and icons. The rest is null when nothing else changes.</summary>
+        private static (string? Fill, ExcelConditionalCellFormat? Look) SplitFill(ExcelConditionalCellFormat format) {
+            string? fill = format.FillColorArgb?.Trim().TrimStart('#');
+            fill = fill?.Length == 8 ? fill.Substring(2) : fill?.Length == 6 ? fill : null;
+            if (format is { FontColorArgb: null, FontBold: null, FontItalic: null, FontUnderlineStyle: null, FontStrike: null, FontName: null, FontSize: null, NumberFormat: null, Border: null }) return (fill?.ToUpperInvariant(), null);
+            ExcelConditionalCellFormat look = format.Copy();
+            look.FillColorArgb = null;
+            return (fill?.ToUpperInvariant(), look);
+        }
+
+        /// <summary>The worksheet cells of the exported rows and columns, one row after the other.</summary>
+        private sealed class ConditionalCellPlaces {
+            private readonly int[] _positions, _sourceRows, _sourceColumns;
+            private readonly ExcelConditionalCells _cells;
+
+            internal ConditionalCellPlaces(string?[,] references) {
+                Rows = references.GetLength(0);
+                Columns = references.GetLength(1);
+                var places = new List<(int Row, int Column, int Position)>(references.Length);
+                bool ordered = true;
+                for (int row = 0; row < Rows; row++) {
+                    for (int column = 0; column < Columns; column++) {
+                        string? reference = references[row, column];
+                        if (string.IsNullOrWhiteSpace(reference)) continue;
+                        (int sourceRow, int sourceColumn) = ExcelA1.ParseCellRef(NormalizeCellReference(reference!));
+                        if (sourceRow <= 0 || sourceColumn <= 0) continue;
+                        ordered &= places.Count == 0 || places[places.Count - 1].Row <= sourceRow;
+                        places.Add((sourceRow, sourceColumn, row * Columns + column));
+                    }
+                }
+                // Repeated title rows can come before rows above them.
+                if (!ordered) places = places.OrderBy(static place => place.Row).ToList();
+                _positions = places.Select(static place => place.Position).ToArray();
+                _sourceRows = places.Select(static place => place.Row).ToArray();
+                _sourceColumns = places.Select(static place => place.Column).ToArray();
+                _cells = new ExcelConditionalCells(_sourceRows, _sourceColumns, static _ => string.Empty);
             }
 
-            void ReportOmission(string reason) => AddWarning(exportOptions, sheet.Name, ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded,
-                "Conditional formatting was omitted from " + range + ": " + reason.TrimEnd('.') + ".", OfficeConversionLossKind.Omission);
+            internal int Rows { get; }
+
+            internal int Columns { get; }
+
+            internal int Count => _positions.Length;
+
+            /// <summary>The worksheet range around all cells.</summary>
+            internal string Range => ExcelA1.CellReference(_sourceRows[0], _sourceColumns.Min()) + ":" + ExcelA1.CellReference(_sourceRows[Count - 1], _sourceColumns.Max());
+
+            /// <summary>The exported row and column of a cell.</summary>
+            internal (int Row, int Column) Position(int index) => (_positions[index] / Columns, _positions[index] % Columns);
+
+            internal List<(int Row, int Column, double Value)> FindNumbers(string range, object?[,] values) {
+                var numbers = new List<(int Row, int Column, double Value)>();
+                foreach (int index in _cells.In(range)) {
+                    (int row, int column) = Position(index);
+                    if (TryGetConditionalNumericValue(values[row, column], out double number)) numbers.Add((row, column, number));
+                }
+                return numbers;
+            }
+
+            /// <summary>The cells for rules, which do not reach the hidden cells of merged areas.</summary>
+            internal ExcelConditionalCells WithoutMerged(ExcelSheet sheet) {
+                IReadOnlyList<ExcelMergedRangeInfo> merges = sheet.GetMergedRanges();
+                int[] columns = _sourceColumns;
+                if (merges.Count > 0) {
+                    var origins = new HashSet<(int Row, int Column)>(merges.Select(static merge => (merge.StartRow, merge.StartColumn)));
+                    var areas = new ExcelCellAreas();
+                    areas.Add(merges.Select(static merge => (merge.StartRow, merge.StartColumn, merge.EndRow, merge.EndColumn)));
+                    columns = (int[])columns.Clone();
+                    for (int index = 0; index < columns.Length; index++) {
+                        if (areas.Contains(_sourceRows[index], columns[index]) && !origins.Contains((_sourceRows[index], columns[index]))) columns[index] = 0;
+                    }
+                }
+                Func<int, int, string> readText = ExcelRangeVisualSnapshotBuilder.CreateRuleTextReader(sheet);
+                return new ExcelConditionalCells(_sourceRows, columns, index => readText(_sourceRows[index], columns[index]));
+            }
         }
 
         private static bool IsScaleBarOrIconRule(ExcelConditionalFormatType? type) =>
             type is ExcelConditionalFormatType.ColorScale or ExcelConditionalFormatType.DataBar or ExcelConditionalFormatType.IconSet;
-
-        private static bool IsCellReferenceInAreas(string cellReference, ExcelCellAreas areas) {
-            (int row, int column) = ExcelA1.ParseCellRef(NormalizeCellReference(cellReference));
-            return row > 0 && column > 0 && areas.Contains(row, column);
-        }
 
         private static bool TryGetConditionalNumericValue(object? value, out double numericValue) {
             if (value is DateTime dateTime) {
