@@ -10,6 +10,8 @@ public static partial class WordPdfConverterExtensions {
     private static IReadOnlyList<PdfCore.PdfTabStop> ResolveNativeParagraphTabStops(
         WordParagraph paragraph, double leftIndent, double firstLineIndent, double rightIndent = 0D) {
         var result = new List<PdfCore.PdfTabStop>();
+        bool modern = UsesModernNativeWordLayout(paragraph._document);
+        double marginRoom = 0D;
         foreach (WordTabStop tabStop in GetNativeParagraphEffectiveTabStops(paragraph)
             .Where(tabStop => tabStop.Alignment != WordTabAlignment.Clear)
             .OrderBy(tabStop => tabStop.Position)) {
@@ -17,14 +19,16 @@ public static partial class WordPdfConverterExtensions {
             // PDF stops use the continuation-line text frame. A hanging first
             // line can reach stops at or before that frame's origin.
             double framePosition = tabStop.Position.ToPoints() - leftIndent;
+            // Before Word 2013 a stop in the page margin is reached like any other.
+            if (result.Count == 0 && !modern) marginRoom = GetNativeTabRoomInMargin(paragraph);
             result.Add(new PdfCore.PdfTabStop(
                 global::OfficeIMO.OfficeLength.Points(framePosition),
                 MapNativeTabAlignment(tabStop.Alignment),
                 MapNativeTabLeader(tabStop.Leader)) {
                     DecimalSeparator = GetNativeDecimalTabSeparator(paragraph),
                     // Text wraps at the right indent, but a right tab still reaches its stop up to the margin.
-                    LineEndAllowance = Math.Max(0D, rightIndent),
-                    KeepsTabsOnFullLine = !UsesModernNativeWordLayout(paragraph._document),
+                    LineEndAllowance = Math.Max(0D, rightIndent) + marginRoom,
+                    KeepsTabsOnFullLine = !modern,
                     // Native Word emits this explicit pen width independently of
                     // the paragraph font. The shared engine owns line geometry.
                     BarWidth = global::OfficeIMO.OfficeLength.Points(0.14D)
@@ -42,6 +46,15 @@ public static partial class WordPdfConverterExtensions {
         if (leftIndent != 0D || firstLineIndent != 0D)
             result.Add(new PdfCore.PdfTabStop(global::OfficeIMO.OfficeLength.Points(-leftIndent)) { IsDefaultStopOrigin = true });
         return result;
+    }
+
+    // Text reaches into the page margin only from a page's single column, and no further than the narrowest margin.
+    private static double GetNativeTabRoomInMargin(WordParagraph paragraph) {
+        if (paragraph.Node().Ancestors().Any(node => node.IsW("tc") || node.IsW("txbxContent")) ||
+            GetNativeStyleLookupCache(paragraph._document) is not { } cache) return 0D;
+        return cache.TabRoomInMargin ??= paragraph._document.Sections.Select(section =>
+            HasNativeTextColumns(section) ? 0D : Math.Max(0D, section.PageSetup.Margins.Right.GetValueOrDefault().ToPoints()))
+            .DefaultIfEmpty(0D).Min();
     }
 
     private static void RefreshNativeParagraphTabStops(WordParagraph paragraph, PdfCore.PdfParagraphStyle style) {

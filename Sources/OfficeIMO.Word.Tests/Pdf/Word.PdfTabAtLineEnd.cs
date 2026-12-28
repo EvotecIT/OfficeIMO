@@ -1,3 +1,4 @@
+using DocumentFormat.OpenXml;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
@@ -15,6 +16,51 @@ public partial class Word {
     [InlineData(3, 14, 1)]
     public void SaveAsPdf_TabAtTheEndOfALineStartsTheNextLine(int tabs, int mode, int lines) {
         Assert.Equal(lines * TabbedParagraphGap(0) - (lines - 1) * TabbedParagraphGap(-1), TabbedParagraphGap(tabs, mode), 1);
+    }
+
+    // Text width 468pt, right indent as given. The place of each field as "line:left edge" or "line:-right edge" from the left margin.
+    [Theory]
+    // A stop past the margin leaves no room for its tab: the text goes below it, in the older layout it stays at the stop.
+    [InlineData(15, "left", 480, 0, "ab|cd", "0:0 2:0")]
+    [InlineData(14, "left", 480, 0, "ab|cd", "0:0 0:480")]
+    [InlineData(14, "right", 504, 0, "ab|cd", "0:0 0:-504")]
+    // The last right or center tab of a line keeps its text on the line, up to the margin.
+    [InlineData(15, "right", 504, 0, "ab|cd", "0:0 0:-468")]
+    [InlineData(15, "right", 504, 0, "ab|cd|ef", "0:0 2:0 2:-468")]
+    [InlineData(15, "center", 465, 0, "ab|cd", "0:0 0:-468")]
+    [InlineData(14, "center", 465, 0, "ab|cd", "0:0 0:-468")]
+    // A stop at the margin has room for its tab but not for text after it.
+    [InlineData(15, "left", 468, 0, "ab|cd", "0:0 2:0")]
+    [InlineData(15, "left", 468, 0, "ab|\ncd", "0:0 1:0")]
+    // In the older layout tabs at the end of a full line add no line.
+    [InlineData(14, "right", 468, 0, "ab|cd||\nef", "0:0 0:-468 1:0")]
+    // A stop in the right indent is still on the line.
+    [InlineData(15, "left", 440, 40, "ab|cd", "0:0 0:440")]
+    public void SaveAsPdf_TabStopPastTheMarginFollowsTheLayoutOfTheDocument(int mode, string alignment, int stop, int rightIndent, string fields, string expected) {
+        using WordDocument document = WordDocument.Create();
+        document.CompatibilitySettings.CompatibilityMode = mode == 15 ? WordCompatibilityMode.Word2013 : WordCompatibilityMode.Word2010;
+        document.PageSetup.Margins.Left = document.PageSetup.Margins.Right = OfficeIMO.OfficeLength.Points(72);
+        document.PageSetup.Size.Width = OfficeIMO.OfficeLength.Points(612);
+        document.AddParagraph("").Edit(p => {
+            p.ParagraphProperties = new W.ParagraphProperties(
+                new W.Tabs(new W.TabStop { Val = new W.TabStopValues(alignment), Position = stop * 20 }),
+                new W.SpacingBetweenLines { Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Exact },
+                new W.Indentation { Right = (rightIndent * 20).ToString(System.Globalization.CultureInfo.InvariantCulture) });
+            foreach (string part in System.Text.RegularExpressions.Regex.Split(fields, @"([|\n])").Where(part => part.Length > 0))
+                p.Append(new W.Run(part == "|" ? new W.TabChar() : part == "\n" ? new W.Break() : (OpenXmlElement)new W.Text(part)));
+        });
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+        var words = pdf.GetPage(1).GetWords().ToDictionary(word => word.Text, word => word.Letters);
+        double top = words["ab"][0].StartBaseLine.Y;
+        string[] places = expected.Split(' ');
+        string[] texts = fields.Split('|', '\n').Where(text => text.Length > 0).ToArray();
+        for (int index = 0; index < texts.Length; index++) {
+            var letters = words[texts[index]];
+            double x = double.Parse(places[index].Split(':')[1], System.Globalization.CultureInfo.InvariantCulture);
+            Assert.Equal(int.Parse(places[index].Split(':')[0], System.Globalization.CultureInfo.InvariantCulture), (top - letters[0].StartBaseLine.Y) / 12D, 1);
+            Assert.InRange((places[index].Contains('-') ? -letters[letters.Count - 1].EndBaseLine.X + 72 : letters[0].StartBaseLine.X - 72) - x, -0.6, 0.6);
+        }
     }
 
     // The distance between the lines around a paragraph of tabs; without the paragraph for a negative count.

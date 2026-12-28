@@ -148,6 +148,8 @@ internal static partial class PdfWriter {
         double currentLineHeight = Math.Max(lineHeight, minimumLineHeight ?? 0) + (currentFrame?.Gap ?? 0);
         double tabPastLineEnd = 0D;
         int tabPastLineEndLine = -1;
+        List<(bool Tab, bool Text, bool Nothing)>? tabsFollowedBy = null;
+        int tabIndex = 0;
         double CurrentMaxWidth() => (currentFrame?.Width ?? (lines.Count == 1 ? firstLineWidthPts ?? maxWidthPts : maxWidthPts)) +
             (tabPastLineEndLine == lines.Count - 1 ? tabPastLineEnd : 0D);
         double CurrentLineOriginOffset() => currentFrame?.Origin ?? (lines.Count == 1 ? firstLineOriginOffsetPts ?? 0D : 0D);
@@ -724,14 +726,62 @@ internal static partial class PdfWriter {
 
         PdfTabStop? ResolveNextExplicitTabStop() {
             PdfTabStop? stop = TakeNextParagraphTabStop(explicitTabStops, CurrentLineOriginOffset() + lineWidth, ref nextExplicitTabStopIndex);
-            if (stop is { Alignment: PdfTabAlignment.Right, LineEndAllowance: > 0D } && tabPastLineEndLine != lines.Count - 1) {
-                double past = stop.Position.ToPoints() - CurrentLineOriginOffset() - CurrentMaxWidth();
-                if (past > 0D && past <= stop.LineEndAllowance + RichTextWidthTolerance) {
-                    tabPastLineEnd = past;
+            if (stop is { LineEndAllowance: > 0D } && tabPastLineEndLine != lines.Count - 1) {
+                double past = PastLineEnd(stop);
+                bool startsText = stop is { KeepsTabsOnFullLine: true, Alignment: PdfTabAlignment.Left } && past > -RichTextWidthTolerance;
+                if ((past > 0D || startsText) && past <= stop.LineEndAllowance + RichTextWidthTolerance) {
+                    // Text before a right tab ends at the stop; other text goes on up to the margin.
+                    tabPastLineEnd = stop.Alignment == PdfTabAlignment.Right ? past : stop.LineEndAllowance;
                     tabPastLineEndLine = lines.Count - 1;
                 }
             }
             return stop;
+        }
+        double PastLineEnd(PdfTabStop stop) => stop.Position.ToPoints() - CurrentLineOriginOffset() - CurrentMaxWidth();
+
+        // Word has no room on a line for a tab whose stop lies past the margin. Only the last tab of the line, when it
+        // aligns text that ends or centers at its stop, brings that text up to the margin instead. A stop at the margin
+        // itself has room for the tab, but not for text right after it.
+        bool LeavesLine(PdfTabStop? stop, (bool Tab, bool Text, bool Nothing) followed) => followsWordLines && stop is { KeepsTabsOnFullLine: false } &&
+            tabPastLineEndLine != lines.Count - 1 && (stop.Alignment == PdfTabAlignment.Left
+                ? PastLineEnd(stop) > stop.LineEndAllowance + (followed.Text ? -RichTextWidthTolerance : RichTextWidthTolerance)
+                : followed.Tab && PastLineEnd(stop) > stop.LineEndAllowance + RichTextWidthTolerance);
+
+        // Before Word 2013 tabs that end a line stay on it when one of the paragraph's stops stands at its end or past it.
+        bool HoldsEndingTabs() {
+            double end = CurrentLineOriginOffset() + CurrentMaxWidth() - RichTextWidthTolerance;
+            return explicitTabStops?.Any(stop => stop.KeepsTabsOnFullLine && stop.Position.ToPoints() >= end) == true;
+        }
+
+        // For the tabs of the paragraph in turn: whether another one stands before the next line break, whether text comes
+        // right after, and whether nothing but tabs and spaces is left on the line.
+        (bool Tab, bool Text, bool Nothing) TakeTabFollower() {
+            if (explicitTabStops == null) return default;
+            if (tabsFollowedBy == null) {
+                tabsFollowedBy = new List<(bool, bool, bool)>();
+                bool sameLine = false, adjacent = false;
+                int ending = 0;
+                foreach (PdfTextRun run in effectiveRuns) {
+                    foreach (char character in run.InlineElement != null ? "\uFFFC" : run.Text ?? string.Empty) {
+                        int last = tabsFollowedBy.Count - 1;
+                        if (character == '\t') {
+                            if (sameLine) tabsFollowedBy[last] = (true, tabsFollowedBy[last].Text, tabsFollowedBy[last].Nothing);
+                            tabsFollowedBy.Add((false, false, true));
+                            sameLine = adjacent = true;
+                            continue;
+                        }
+                        if (character is '\n' or '\r') {
+                            sameLine = false;
+                            ending = last + 1;
+                        } else if (character != ' ') {
+                            for (; ending <= last; ending++)
+                                tabsFollowedBy[ending] = (tabsFollowedBy[ending].Tab, adjacent && ending == last, false);
+                        }
+                        adjacent = false;
+                    }
+                }
+            }
+            return tabIndex < tabsFollowedBy.Count ? tabsFollowedBy[tabIndex++] : default;
         }
         PdfTabStop? ResolveRelativeTabStop(PdfTextRun? run) => run?.RelativeTabStop is { } relative
             ? new PdfTabStop(global::OfficeIMO.OfficeLength.Points(Math.Max(0.001D, maxWidthPts * relative.Fraction + relative.Offset)), run.TabAlignment, run.TabLeader)
@@ -857,6 +907,7 @@ internal static partial class PdfWriter {
                 : null;
 
         void SetPendingSeparator(bool hadTab, double spaceW, PdfTabAlignment tabAlignment, PdfTabLeaderStyle tabLeader) {
+            (bool Tab, bool Text, bool Nothing) followed = default;
             if (hadTab) {
                 // Spaces before a tab are part of the line, also when they run past its end.
                 if (preserveWhitespace && pendingSpaceFragments.Count > 0 && pendingLeadingAdvance > 0D &&
@@ -864,7 +915,8 @@ internal static partial class PdfWriter {
                     AppendRetainedSpaceFragments(ref pendingLeadingAdvance);
                     ResetPendingLeading();
                 } else if (pendingLeadingIsTab || pendingTabSourceStyle?.LeadingIsTab == true) CommitPendingTab();
-                if (StartsPastLineEnd() || StartsPastRelativeTab()) StartNewLine();
+                followed = TakeTabFollower();
+                if (!(followed.Nothing && HoldsEndingTabs()) && StartsPastLineEnd() || StartsPastRelativeTab()) StartNewLine();
             }
             oversizedWordContinuation = false;
             pendingLeadingSeparator = true;
@@ -905,6 +957,12 @@ internal static partial class PdfWriter {
             }
             pendingRelativeTabRun = currentTextRun?.RelativeTabStop.HasValue == true ? currentTextRun : null;
             PdfTabStop? explicitTabStop = ResolveRelativeTabStop(pendingRelativeTabRun) ?? ResolveNextExplicitTabStop();
+            bool leavesLine = pendingRelativeTabRun == null && LeavesLine(explicitTabStop, followed);
+            if (leavesLine && lines[lines.Count - 1].Count > 0) {
+                StartNewLine();
+                explicitTabStop = ResolveNextExplicitTabStop();
+                leavesLine = LeavesLine(explicitTabStop, followed);
+            }
             if (explicitTabStop is { IsHangingIndent: true }) explicitTabStop = new PdfTabStop(explicitTabStop.Position, tabAlignment, tabLeader);
             pendingSpaceFragments.Clear();
             pendingLeadingSpaceCount = 0;
@@ -920,6 +978,8 @@ internal static partial class PdfWriter {
             pendingLeadingIsTab = true;
             pendingTabSourceStyle = currentSpaceStyle?.WithSourceTabRun(currentTextRun);
             pendingTabSourceLine = lines.Count - 1;
+            // The tab takes a line of its own when its stop is out of reach there too, and what follows starts the next.
+            if (leavesLine) CommitPendingTab();
         }
 
         RichSeg? BufferedTabStyle() =>
