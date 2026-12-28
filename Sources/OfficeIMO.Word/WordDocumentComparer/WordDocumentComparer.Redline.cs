@@ -291,8 +291,7 @@ namespace OfficeIMO.Word {
             stories.FillDeletedBlockControls();
             HashSet<WordComparisonFinding> trackedHyperlinks = ApplyHyperlinkFindings(target, sourceHyperlinks, targetHyperlinks, result, options);
             stories.VerifyMixedCells();
-            stories.Write();
-            ShowRunningStoriesFromFirstSection(target);
+            stories.Write(TargetForSourceParagraph);
             AddStoryTrackedHyperlinks(stories, sourceHyperlinks, targetHyperlinkRoots, result, options, trackedHyperlinks);
             AddReportOnlyFindingsLimitation(result, trackedHyperlinks, options);
             FinishCarryingComments(target);

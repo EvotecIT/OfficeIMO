@@ -1576,9 +1576,8 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Keeps the section break of a deleted source paragraph on its deleted copy, as Word's compare does, so the pages
-        /// keep the source's sections until the change is accepted. Its header and footer references are left out, so the
-        /// section uses the previous section's: Word can't open a document whose deleted section break names a header or
-        /// footer holding a field such as a page number.
+        /// keep the source's sections until the change is accepted. Its header and footer references point into the source
+        /// package and are left out: the section gets copies of the stories it needs once all sections are in place.
         /// </summary>
         private static void KeepDeletedSectionBreak(OfficeXmlNode properties, OfficeXmlNode sourceParagraph) {
             OfficeXmlNode section = properties.Child(W, "sectPr");
@@ -1589,42 +1588,6 @@ namespace OfficeIMO.Word {
             }
             foreach (string name in new[] { "sectPrChange", "headerReference", "footerReference" }) section.RemoveChildren(W, name);
         }
-
-        /// <summary>
-        /// Word's compare names the headers and footers on the first section break when the sections before the first
-        /// one that names its own are deleted section breaks, so every page shows them. A part with a field stays off a
-        /// deleted section break, which Word can't open.
-        /// </summary>
-        private static void ShowRunningStoriesFromFirstSection(WordPackageView target) {
-            if (target.Main is not { } mainPart) return;
-            List<OfficeXmlNode> sections = GetSections(mainPart);
-            if (sections.Count < 2 || !IsDeletedSectionBreak(sections[0])) return;
-            foreach (string referenceName in new[] { "headerReference", "footerReference" }) {
-                foreach (string type in new[] { "default", "first", "even" }) {
-                    OfficeXmlNode reference = default;
-                    for (int index = 0; index < sections.Count && !reference.Exists; index++) {
-                        reference = sections[index].Children(W, referenceName).ToList()
-                            .FirstOrDefault(candidate => (candidate.Attribute(W, "type") ?? "default") == type);
-                        if (!reference.Exists && !IsDeletedSectionBreak(sections[index])) break;
-                    }
-                    if (!reference.Exists || reference.Parent == sections[0] ||
-                        reference.Attribute(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.Relationships, "id") is not { Length: > 0 } id ||
-                        mainPart.GetPartById(id) is not { } part || HasField(part.Root)) {
-                        continue;
-                    }
-                    OfficeXmlNode copy = reference.Clone(preserveMarkup: true);
-                    OfficeXmlNode before = sections[0].FirstChild;
-                    while (before.Exists && (before.Is(W, "headerReference") || before.Is(W, "footerReference"))) before = before.NextSibling;
-                    sections[0].InsertBefore(copy, before);
-                }
-            }
-        }
-
-        private static bool IsDeletedSectionBreak(OfficeXmlNode section) =>
-            section.Parent.Is(W, "pPr") && section.Parent.Child(W, "rPr").Child(W, "del").Exists;
-
-        private static bool HasField(OfficeXmlNode root) =>
-            root.DescendantElements(excludeUnknownContent: false).Any(element => element.NamespaceId == W && element.LocalName is "fldSimple" or "fldChar" or "instrText");
 
         private static bool TargetDefinesNumbering(WordPackageView targetDocument, string numId) {
             OfficeXmlNode root = targetDocument.Main?.FirstPart(WordPackageView.NumberingRelationshipType)?.RootNamed(W, "numbering") ?? default;

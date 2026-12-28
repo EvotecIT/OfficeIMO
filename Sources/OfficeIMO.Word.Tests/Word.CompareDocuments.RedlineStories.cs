@@ -761,10 +761,13 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.Image && finding.ChangeKind == WordComparisonChangeKind.Deleted);
             using (WordprocessingDocument output = WordprocessingDocument.Open(outputPath, false)) {
-                DeletedRun deleted = Assert.Single(output.MainDocumentPart!.Document!.Body!.Descendants<DeletedRun>(),
+                // The last sections of both documents are one section, so its removed header shows the picture.
+                int last = output.MainDocumentPart!.Document!.Body!.Descendants<SectionProperties>().Count() - 1;
+                HeaderPart header = SectionHeaderPart(output, last);
+                DeletedRun deleted = Assert.Single(header.Header!.Descendants<DeletedRun>(),
                     run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
                 DocumentFormat.OpenXml.Drawing.Blip blip = Assert.Single(deleted.Descendants<DocumentFormat.OpenXml.Drawing.Blip>());
-                Assert.IsAssignableFrom<ImagePart>(output.MainDocumentPart.GetPartById(blip.Embed!.Value!));
+                Assert.IsAssignableFrom<ImagePart>(header.GetPartById(blip.Embed!.Value!));
             }
 
             AssertValidRedline(outputPath);
