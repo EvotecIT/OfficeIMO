@@ -88,6 +88,9 @@ namespace OfficeIMO.Excel {
             }
 
             private void ReleaseCurrentValueReferences() {
+                // A blank row never holds values and the slots were cleared when it became current. One stray cell in the
+                // last column would otherwise clear 16,384 slots for each of a million blank rows.
+                if (ReferenceEquals(_currentRow, _blankRow)) return;
                 if (_currentRow != null && !ReferenceEquals(_currentRow, _currentValues)) {
                     _currentRow.AsSpan().Clear();
                 }

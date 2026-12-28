@@ -1,0 +1,7 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Row-by-row reading of an XLSX sheet with one stray value in its last cell takes about 0.1 seconds instead of 6 or more, because the blank rows in between no longer clear every column."
+}
