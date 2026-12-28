@@ -737,6 +737,21 @@ public sealed partial class ReaderMediaAdapterTests {
     }
 
     [Fact]
+    public void NotebookAdapter_ReportsATracebackThatTheLimitHidesCompletely() {
+        const string notebook = """
+            {"cells":[{"cell_type":"code","source":"","outputs":[{"output_type":"error","ename":"E","evalue":"","traceback":["\u001b[31mat main()"]}]}],"metadata":{},"nbformat":4,"nbformat_minor":0}
+            """;
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
+            .AddJupyterHandler(new ReaderJupyterOptions { MaxOutputCharactersPerCell = 5 })
+            .Build();
+
+        ReaderChunk chunk = Assert.Single(reader.ReadDocument(Encoding.UTF8.GetBytes(notebook), "hidden.ipynb").Chunks);
+
+        Assert.Equal("E", chunk.Text);
+        Assert.Contains(chunk.Warnings!, warning => warning.Contains("MaxOutputCharactersPerCell", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void NotebookAdapter_FallsBackToPlainTextWhenMarkdownOutputIsEmpty() {
         const string notebook = """
             {

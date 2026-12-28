@@ -78,6 +78,8 @@ public sealed class JupyterExportFidelityTests {
     // A traceback can hold the call stack alone, or the message only as part of the code.
     [InlineData("ValueError", "bad input", "[\"at check()\",\"at main()\"]", "ValueError: bad input\nat check()\nat main()")]
     [InlineData("ValueError", "bad", "[\"ValueError\",\"raise ValueError('bad')\"]", "ValueError: bad\nValueError\nraise ValueError('bad')")]
+    [InlineData("ValueError", " bad input", "[\"ValueError:  bad input\"]", "ValueError:  bad input")]
+    [InlineData("ValueError", "aba", "[\"ValueError: ababa\",\"aba\"]", "ValueError: ababa\naba")]
     [InlineData("KeyboardInterrupt", "", "[\"KeyboardInterrupt: \"]", "KeyboardInterrupt:")]
     public void ErrorOutputsShowTheMessageOnce(string name, string value, string traceback, string expected) {
         using JupyterDocument notebook = JupyterDocument.Load(Encoding.UTF8.GetBytes(

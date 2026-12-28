@@ -13,9 +13,11 @@ public sealed partial class JupyterOutput {
         AppendTraceback(text, maxChars, ref truncated, cancellationToken);
         string traceback = JupyterTerminalText.Render(text.ToString());
         bool hasTraceback = !string.IsNullOrWhiteSpace(traceback);
-        if (hasTraceback && ContainsErrorSummary(traceback)) return traceback;
+        if (hasTraceback && ContainsErrorSummary(traceback, cancellationToken)) return traceback;
 
         text.Clear();
+        // A limit reached before any visible traceback text still left content out.
+        bool omittedTraceback = truncated && !hasTraceback;
         truncated = false;
         if (!string.IsNullOrWhiteSpace(ErrorName)) AppendLimited(text, ErrorName!, maxChars, ref truncated);
         if (!string.IsNullOrWhiteSpace(ErrorValue)) {
@@ -23,17 +25,31 @@ public sealed partial class JupyterOutput {
             AppendLimited(text, ErrorValue!, maxChars, ref truncated);
         }
         if (hasTraceback) AppendTraceback(text, maxChars, ref truncated, cancellationToken);
+        truncated |= omittedTraceback;
         return JupyterTerminalText.Render(text.ToString());
     }
 
-    private bool ContainsErrorSummary(string traceback) {
+    private bool ContainsErrorSummary(string traceback, CancellationToken cancellationToken) {
         string name = JupyterTerminalText.Render(ErrorName ?? string.Empty).Trim();
-        string value = JupyterTerminalText.Render(ErrorValue ?? string.Empty).Trim();
+        string value = JupyterTerminalText.Render(ErrorValue ?? string.Empty).TrimEnd();
         if (traceback.IndexOf(name, StringComparison.OrdinalIgnoreCase) < 0) return false;
         if (value.Length == 0) return true;
         // The message stands on its own lines or after a label such as "ValueError: ", not somewhere inside the listed code.
-        for (int start = 0; (start = traceback.IndexOf(value, start, StringComparison.Ordinal)) >= 0; start++) {
-            int end = start + value.Length;
+        if (value.Length > traceback.Length) return false;
+        // For each prefix of the message, the length of its longest proper prefix that is also its suffix. Repetitive messages
+        // are then found in one pass over the traceback.
+        var borders = new int[value.Length];
+        for (int index = 1, matched = 0; index < value.Length; index++) {
+            while (matched > 0 && value[index] != value[matched]) matched = borders[matched - 1];
+            if (value[index] == value[matched]) matched++;
+            borders[index] = matched;
+        }
+        for (int index = 0, matched = 0; index < traceback.Length; index++) {
+            if ((index & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
+            while (matched > 0 && (matched == value.Length || traceback[index] != value[matched])) matched = borders[matched - 1];
+            if (traceback[index] == value[matched]) matched++;
+            if (matched < value.Length) continue;
+            int end = index + 1, start = end - value.Length;
             bool starts = start == 0 || traceback[start - 1] == '\n' || start > 1 && traceback[start - 1] == ' ' && traceback[start - 2] == ':';
             while (end < traceback.Length && (traceback[end] == ' ' || traceback[end] == '\t')) end++;
             if (starts && (end == traceback.Length || traceback[end] == '\n')) return true;
