@@ -341,7 +341,7 @@ internal sealed partial class ZstandardDecoder {
     /// reports a limit in place of the cancellation.</summary>
     private void Charge(long expanded, long work) {
         _settings.CancellationToken.ThrowIfCancellationRequested();
-        _settings.Budget.Charge(expanded, work);
+        _settings.Budget.Charge(_settings.ChargeExpansion ? expanded : 0, work);
     }
 
     private void Publish(int start) {
@@ -629,7 +629,8 @@ internal sealed partial class ZstandardDecoder {
 
 internal sealed class ZstandardDecoderSettings {
     internal ZstandardDecoderSettings(long maximumOutput, string outputLimitName, long maximumWindow, ArchiveBlockBudget budget,
-        Action<long>? select, ZstandardDictionaryData? dictionary, CancellationToken cancellationToken) {
+        Action<long>? select, ZstandardDictionaryData? dictionary, CancellationToken cancellationToken, bool chargeExpansion = true) {
+        ChargeExpansion = chargeExpansion;
         MaximumOutput = maximumOutput;
         OutputLimitName = outputLimitName;
         MaximumWindow = maximumWindow;
@@ -639,6 +640,8 @@ internal sealed class ZstandardDecoderSettings {
         CancellationToken = cancellationToken;
     }
 
+    /// <summary>False when the caller has already charged the declared output.</summary>
+    internal bool ChargeExpansion { get; }
     internal long MaximumOutput { get; }
     internal string OutputLimitName { get; }
     internal long MaximumWindow { get; }

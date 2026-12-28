@@ -82,7 +82,7 @@ What to know before you rely on the package. The tables below have the details.
 | Container | Supported read profile | Boundaries |
 | --- | --- | --- |
 | ZIP | Single-disk archives with stored, Shrink (method 1), Reduce (methods 2–5), Implode (method 6), Deflate (method 8), Deflate64 (method 9), bzip2 (method 12), LZMA (method 14), Zstandard (method 93), XZ (method 95) or PPMd (method 98) members. Members of every method can use traditional ZipCrypto or WinZip AES (AE-1 and AE-2, 128, 192 and 256-bit keys) when `Password` is set. The [ZIP volume and prefix APIs](#split-zip-and-passive-prefixes) support qualified split sets and opt-in passive prefixes. | PKWARE strong encryption and central-directory encryption, patched data sets, reserved flag profiles, compression-level flags on stored members, other compression methods, and ambiguous directory layouts (including distant ZIP64 locators with saturated classic counts) are unsupported. Unflagged names use a matching Info-ZIP Unicode Path field (0x7075) when present, as 7-Zip and WinRAR write it, including when the legacy name is an ASCII fallback; otherwise non-ASCII names require an explicit `ZipLegacyCodePage`. Invalid flagged UTF-8 names are rejected. Reads check central-directory counts, ZIP64 coordinates, matching local metadata, exact stream framing, EOF, length, CRC-32 or AE-2 authentication, and expansion bounds. Directory members must have verified empty payloads. |
-| 7z | Copy, LZMA or LZMA2, optionally followed by Delta, x86, PowerPC, IA-64, ARM, ARM Thumb, SPARC, ARM64 or RISC-V in data folders. PPMd (variant H), optionally followed by the same filters. BZip2, Deflate and Deflate64 in simple one-coder data folders. BCJ2 in independent and solid data folders, with direct streams or one Copy, LZMA or LZMA2 coder per data input. The BCJ2 service stream can be direct or use LZMA2 when it is the only upstream coder. Encoded headers, UTF-16 names, numeric split volumes and opt-in prepended archives. AES payloads and headers in the profiles below. | Encrypted BCJ2 folders, external metadata, anti-items, other filter graphs, and encoded headers using BZip2, Deflate, Deflate64, PPMd or branch filters are unsupported. |
+| 7z | Copy, LZMA or LZMA2, optionally followed by Delta, x86, PowerPC, IA-64, ARM, ARM Thumb, SPARC, ARM64 or RISC-V in data folders. PPMd (variant H) or Zstandard, optionally followed by the same filters. BZip2, Deflate and Deflate64 in simple one-coder data folders. BCJ2 in independent and solid data folders, with direct streams or one Copy, LZMA or LZMA2 coder per data input. The BCJ2 service stream can be direct or use LZMA2 when it is the only upstream coder. Encoded headers, UTF-16 names, numeric split volumes and opt-in prepended archives. AES payloads and headers in the profiles below. | Encrypted BCJ2 folders, external metadata, anti-items, other filter graphs, and encoded headers using BZip2, Deflate, Deflate64, PPMd, Zstandard or branch filters are unsupported. |
 | ar | Ordinary System V/GNU and BSD files, including long names and the outer container of a Debian binary package, which opens as its three members by default | Linker indexes and name tables are structural metadata. Thin archives, which reference external files, are unsupported. |
 | cpio | ASCII newc, crc and odc. The crc variant verifies the declared byte sum. Reads GNU/V7 binary headers with either word byte order | Links and special files remain metadata. Binary records allow up to 2,147,483,647 body bytes within caller limits. Chained archives are unsupported. [Binary header format and independent fixtures](../../Build/Archives/BinaryCpio/WIRE.md). |
 | RPM | Package formats 3, 4 and 6, binary and source: the files of the cpio payload, described by the package header. | [RPM and Debian packages](#rpm-and-debian-packages). |
@@ -372,12 +372,14 @@ those limits and not by memory. A folder needing more than 256 MiB of LZMA
 history also requires `MaxWindowBytes` to cover it, and combined encoded-header
 metadata is capped at 64 MiB. The retained portable-path index also observes MaxMetadataBytes. Work accounting includes compressed input, decoded output and
 LZMA and LZMA2 probability-table initialization and resets. A folder can apply Delta
-after Copy, LZMA, LZMA2 or PPMd. A data folder can instead apply x86, PowerPC, IA-64, ARM, ARM Thumb, SPARC, ARM64 or RISC-V.
+after Copy, LZMA, LZMA2, PPMd or Zstandard. A data folder can instead apply x86, PowerPC, IA-64, ARM, ARM Thumb, SPARC, ARM64 or RISC-V.
 A branch filter can also consume packed or decrypted bytes directly, without a compression coder.
 Only ARM64 and RISC-V accept a four-byte start property in 7z, aligned to four and two bytes respectively.
 The filter runs across the entire folder, including its unselected members. Member and folder CRCs apply to the reconstructed bytes.
 Deflate and Deflate64 data folders require one complete raw stream. Their history is capped at
 32 KiB and 64 KiB respectively and also observes `MaxWindowBytes`.
+Zstandard data folders (method `04F71101`, as libarchive and 7-Zip builds with Zstandard write them) take one or more frames.
+Their windows are bounded by `MaxWindowBytes`.
 BCJ2 follows the folder's packed input indices and bind pairs. It requires exact
 consumption of all four inputs and a zero terminal range code. LZMA and LZMA2
 inputs observe MaxWindowBytes and spill to private temporary files above 8 MiB.
@@ -404,6 +406,7 @@ The [split and prepended archive replay](../../Build/Archives/SevenZipEnvelope/R
 covers seams in the signature, input offsets, packed data and encoded metadata.
 The [Deflate fixture replay](../../Build/Archives/SevenZipDeflate/README.md) covers solid substream boundaries,
 exact packed and decoded lengths, and the Deflate64 length and distance extensions.
+The [Zstandard fixtures](../OfficeIMO.Archives.Tests/Fixtures/IndependentSevenZipZstandard/README.md) come from libarchive.
 The [BCJ2 wire specification and replay](../../Build/Archives/SevenZipBcj2/README.md)
 cover the four input lanes, terminal checks and verified native folder layouts.
 Set `OFFICEIMO_7Z_TOOL` to an independent 7-Zip executable to run the opt-in writer check.
@@ -452,7 +455,7 @@ without a credential. An encrypted header needs the password before names
 are available. A single password is used throughout an operation.
 
 Data folders support 7z AES-256-CBC alone or followed by Copy, LZMA, LZMA2,
-PPMd or BZip2. AES, then Copy, LZMA, LZMA2 or PPMd, then one simple branch filter
+PPMd, Zstandard or BZip2. AES, then Copy, LZMA, LZMA2, PPMd or Zstandard, then one simple branch filter
 is also supported in that coder order. Encrypted headers support AES alone or followed by LZMA. Selected
 solid folders verify every declared CRC, including those of unselected
 members. Encrypted data requires decoded CRC coverage for all nonempty

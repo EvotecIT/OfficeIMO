@@ -13,10 +13,11 @@ internal sealed class SevenZipFolder {
     internal const int BZip2 = 0x040202;
     internal const int Deflate = 0x040108;
     internal const int Deflate64 = 0x040109;
+    internal const int Zstandard = 0x04F71101;
     private const int Bcj2 = 0x0303011b;
     // LZMA history and PPMd model memory that is decoded whatever MaxWindowBytes says: 7-Zip's ultra levels use up to 256 MiB.
     private const long AlwaysAllowedHistoryBytes = 256L * 1024 * 1024;
-    private const string DeclaredFolderLength = "SevenZipBZip2DeclaredLength";
+    private const string DeclaredFolderLength = "SevenZipDeclaredLength";
     private readonly SevenZipBcj2Folder? _bcj2;
 
     internal SevenZipFolder(int method, byte[] properties, int? deltaDistance, SevenZipBranchFilter? branchFilter,
@@ -65,6 +66,7 @@ internal sealed class SevenZipFolder {
         Deflate => ArchiveCompression.Deflate,
         Deflate64 => ArchiveCompression.Deflate64,
         Ppmd => ArchiveCompression.Ppmd,
+        Zstandard => ArchiveCompression.Zstandard,
         Bcj2 => ArchiveCompression.Bcj2,
         _ => ArchiveCompression.Unknown
     };
@@ -87,6 +89,9 @@ internal sealed class SevenZipFolder {
                 throw SevenZipInput.Invalid("The 7z PPMd coder has an invalid packed size, model order or memory size.");
             case BZip2 when packedSize < 14 || properties.Length != 0:
                 throw SevenZipInput.Invalid("The 7z BZip2 coder needs one complete member and empty properties.");
+            // The properties only name the encoder's version and level.
+            case Zstandard when packedSize < 9:
+                throw SevenZipInput.Invalid("The 7z Zstandard coder needs one complete frame.");
             case Deflate or Deflate64 when properties.Length != 0:
                 throw new NotSupportedException("The 7z Deflate coder needs empty properties.");
             case Deflate or Deflate64 when packedSize < 2:
@@ -193,6 +198,8 @@ internal sealed class SevenZipFolder {
             DecodeDeflate(packed, sink.Write, token);
         } else if (Method == Ppmd) {
             PpmdDecoder.DecodeSevenZip(packed, Properties, Size, sink.Write, budget, token);
+        } else if (Method == Zstandard) {
+            DecodeZstandard(packed, sink, budget, token);
         } else {
             var decoder = LzmaFolderDecoder.CreateStreaming(HistorySize, sink, budget, chargeChunkExpansion: false);
             if (Method == Lzma) decoder.DecodeLzmaStreaming(packed, Properties[0], budget, token);
@@ -251,6 +258,23 @@ internal sealed class SevenZipFolder {
         }
     }
 
+    private void DecodeZstandard(Stream packed, SevenZipFolderSink sink, ArchiveBlockBudget budget, CancellationToken token) {
+        try {
+            using var output = new SinkStream(sink);
+            // Multithreaded encoders write several frames, and skippable ones between them.
+            long length = ZstandardDecoder.Decode(packed, output, new ZstandardDecoderSettings(Size, DeclaredFolderLength,
+                budget.MaximumWindow, budget, null, null, token, chargeExpansion: false)).Length;
+            if (length != Size) throw SevenZipInput.Invalid("The 7z Zstandard output is shorter than its declared folder size.");
+        } catch (OfficeLimitExceededException failure) when (failure.LimitName == DeclaredFolderLength) {
+            throw ArchiveCorruption.Create("The 7z Zstandard output exceeds its declared folder size.", failure);
+        }
+    }
+
+    private sealed class SinkStream(SevenZipFolderSink sink) : OfficeForwardWriteStream {
+        public override void Flush() { }
+        public override void Write(byte[] buffer, int offset, int count) => sink.Write(buffer, offset, count);
+    }
+
     internal readonly record struct CoderLayout(int Method, byte[] Properties, int? DeltaDistance = null,
         SevenZipBranchFilter? BranchFilter = null, SevenZipAes? Aes = null, int? AesOutput = null,
         SevenZipBcj2Layout? Bcj2 = null, bool DirectBranch = false);
@@ -289,7 +313,7 @@ internal sealed class SevenZipFolder {
         if (bcj >= 0)
             return new CoderLayout(Bcj2, Array.Empty<byte>(), Bcj2: SevenZipBcj2Layout.Read(input, coders, bcj));
         if (simple && count == 3 && coders[0].Method == SevenZipAes.MethodId &&
-            coders[1].Method is Copy or Lzma or Lzma2 or Ppmd) {
+            coders[1].Method is Copy or Lzma or Lzma2 or Ppmd or Zstandard) {
             var terminal = SevenZipBranchFilter.Read(coders[2].Method, coders[2].Properties);
             long firstInput = input.Size(), firstOutput = input.Size();
             long lastInput = input.Size(), lastOutput = input.Size();
@@ -321,12 +345,12 @@ internal sealed class SevenZipFolder {
             if (SevenZipBranchFilter.TryIdentify(filter.Method, out _))
                 return new CoderLayout(Copy, Array.Empty<byte>(), BranchFilter: SevenZipBranchFilter.Read(filter.Method, filter.Properties),
                     Aes: new SevenZipAes(compression.Properties), AesOutput: (int)boundOutput, DirectBranch: true);
-            if (filter.Method is not (Copy or Lzma or Lzma2 or BZip2 or Ppmd))
+            if (filter.Method is not (Copy or Lzma or Lzma2 or BZip2 or Ppmd or Zstandard))
                 throw new NotSupportedException("The downstream 7z coder for AES is unsupported.");
             return new CoderLayout(filter.Method, filter.Properties, Aes: new SevenZipAes(compression.Properties),
                 AesOutput: (int)boundOutput);
         }
-        if (compression.Method is not (Copy or Lzma or Lzma2 or Ppmd))
+        if (compression.Method is not (Copy or Lzma or Lzma2 or Ppmd or Zstandard))
             throw new NotSupportedException("The upstream 7z coder for a filter is unsupported.");
         if (filter.Method == Delta) {
             if (filter.Properties.Length != 1)

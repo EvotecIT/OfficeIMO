@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Archives"
+  ],
+  "description": "7z files with members compressed with Zstandard open, as `tar.exe` in Windows, libarchive and 7-Zip builds with Zstandard write them, also with a filter for programs or encrypted."
+}
