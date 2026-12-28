@@ -250,17 +250,20 @@ namespace OfficeIMO.Excel.Pdf {
 
         /// <summary>Which drawings of a worksheet a PDF leaves out: those in hidden cells alone and those outside the exported range.</summary>
         private sealed class WorksheetDrawingFilter {
-            internal WorksheetDrawingFilter(ExcelWorksheetGeometryIndex? hiddenCells, ISet<string>? exportedCells) {
+            internal WorksheetDrawingFilter(ExcelWorksheetGeometryIndex? hiddenCells, bool defaultRowsHidden, ISet<string>? exportedCells) {
                 HiddenCells = hiddenCells;
+                DefaultRowsHidden = defaultRowsHidden;
                 ExportedCells = exportedCells;
             }
 
             /// <summary>The sheet's cells when the PDF leaves out hidden rows and columns.</summary>
             internal ExcelWorksheetGeometryIndex? HiddenCells { get; }
+            /// <summary>Whether the rows that the sheet does not define are hidden.</summary>
+            internal bool DefaultRowsHidden { get; }
             private ISet<string>? ExportedCells { get; }
             internal int HiddenDrawings { get; set; }
 
-            internal bool Exports(int row, int column) => ExportedCells == null || ExportedCells.Contains(ExcelA1.CellReference(row, column));
+            internal bool Exports(int row, int column) => ExportedCells == null || row > 0 && column > 0 && ExportedCells.Contains(ExcelA1.CellReference(row, column));
         }
 
         private sealed class WorksheetChartExportData {

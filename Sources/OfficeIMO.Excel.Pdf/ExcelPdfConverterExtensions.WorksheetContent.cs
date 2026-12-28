@@ -53,7 +53,7 @@ namespace OfficeIMO.Excel.Pdf {
             foreach (ExcelImage image in workbookSheet.Images.OrderBy(image => image.RowIndex).ThenBy(image => image.ColumnIndex)) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 bool isAbsolute = image.HasAbsoluteAnchor;
-                ExcelVisibleDrawingAnchor cells = image.ReadCellAnchor(isAbsolute ? null : filter.HiddenCells);
+                ExcelVisibleDrawingAnchor cells = image.ReadCellAnchor(isAbsolute ? null : filter.HiddenCells, filter.DefaultRowsHidden);
                 if (cells.IsHidden) {
                     filter.HiddenDrawings++;
                     continue;
@@ -157,7 +157,7 @@ namespace OfficeIMO.Excel.Pdf {
 
             foreach (ExcelObjectPreview preview in workbookSheet.GetObjectPreviews()) {
                 options.CancellationToken.ThrowIfCancellationRequested();
-                ExcelVisibleDrawingAnchor cells = preview.ReadCellAnchor(filter.HiddenCells);
+                ExcelVisibleDrawingAnchor cells = preview.ReadCellAnchor(filter.HiddenCells, filter.DefaultRowsHidden);
                 if (cells.IsHidden) {
                     filter.HiddenDrawings++;
                     continue;

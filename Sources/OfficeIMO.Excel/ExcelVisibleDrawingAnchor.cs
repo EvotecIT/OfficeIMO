@@ -63,7 +63,8 @@ namespace OfficeIMO.Excel {
         private static Axis ResolveAxis((int From, long Offset, int? To, long ToOffset) marker, long size, ExcelWorksheetGeometryIndex? cells,
             bool horizontal, bool defaultRowsHidden, bool staysInPlace) {
             var authored = new Axis(marker.From, marker.Offset, marker.To, marker.ToOffset, size, false, false);
-            if (cells == null) return authored;
+            int sheetEnd = horizontal ? ExcelA1.MaxColumns : ExcelA1.MaxRows;
+            if (cells == null || marker.From < 1 || marker.From > sheetEnd) return authored;
             bool IsHiddenCell(int index) => cells.IsHidden(index, horizontal, defaultRowsHidden);
             bool moved = IsHiddenCell(marker.From);
             int? to = marker.To >= marker.From ? marker.To : null;
@@ -73,23 +74,26 @@ namespace OfficeIMO.Excel {
             // An offset into a hidden cell has no length left.
             long offset = moved ? 0L : marker.Offset, toOffset = endsHidden ? 0L : marker.ToOffset;
             int start = marker.From;
+            var hidden = new Axis(marker.From, marker.Offset, marker.To, marker.ToOffset, size, true, true);
             if (moved) {
-                var hidden = new Axis(marker.From, marker.Offset, marker.To, marker.ToOffset, size, true, true);
-                int limit = Math.Min(horizontal ? ExcelA1.MaxColumns : ExcelA1.MaxRows, marker.From + ExcelImageExportLimits.MaximumAnchorSpanCells);
+                // A file can name any ending cell, so the search ends with the sheet or the longest supported anchor.
+                int limit = Math.Min(Math.Min(sheetEnd, marker.From + ExcelImageExportLimits.MaximumAnchorSpanCells), to ?? int.MaxValue);
                 decimal remaining = (decimal)marker.Offset + size;
                 while (IsHiddenCell(start)) {
                     // A drawing with its own size reaches as far as it would with the hidden cells shown.
                     if (to == null && !staysInPlace && (remaining -= cells.GetShownLength(start, horizontal).ToEmus()) <= 0M) return hidden;
-                    if (++start > (to ?? limit)) return hidden;
+                    if (++start > limit) return hidden;
                 }
                 if (start == to && toOffset <= 0L) return hidden;
             }
-            if (to is int last && ExcelImageExportLimits.IsValidMarkerSpan(start - 1, last - 1, horizontal ? ExcelA1.MaxColumns : ExcelA1.MaxRows)) {
+            if (to is int last && ExcelImageExportLimits.IsValidMarkerSpan(start - 1, last - 1, sheetEnd)) {
                 decimal visible = (decimal)toOffset - offset;
                 for (int index = start; index < last; index++) {
                     if (!IsHiddenCell(index)) visible += (horizontal ? cells.GetColumnLength(index) : cells.GetRowLength(index)).ToEmus();
                 }
-                size = (long)Math.Max(1M, Math.Min(long.MaxValue, visible));
+                // What is left lies in the hidden cells the drawing ends in.
+                if (visible <= 0M) return hidden;
+                size = (long)Math.Min(long.MaxValue, visible);
             }
             return new Axis(start, offset, to, toOffset, size, false, true);
         }

@@ -141,8 +141,8 @@ namespace OfficeIMO.Excel.Utilities {
         /// <summary>Whether a row or column takes no space. <paramref name="defaultRowsHidden"/> covers rows the sheet does not define.</summary>
         internal bool IsHidden(int index, bool horizontal, bool defaultRowsHidden = false) {
             if (horizontal) return GetColumn(index).Hidden;
-            if (_rows.TryGetValue(index, out double height)) return height < 0D;
-            return defaultRowsHidden && !_rowIndexMayBeTruncated || GetOverflowRowHeight(index) < 0D;
+            if (!_rows.TryGetValue(index, out double height)) height = GetOverflowRowHeight(index);
+            return height < 0D || defaultRowsHidden && double.IsNaN(height);
         }
 
         /// <summary>The length a hidden row or column has once it is shown.</summary>
@@ -171,9 +171,10 @@ namespace OfficeIMO.Excel.Utilities {
             return height > 0D && row.BooleanAttribute("customHeight") == true ? height.Value : 0D;
         }
 
+        // Not a number for a row the sheet does not define.
         private double GetOverflowRowHeight(int rowIndex) {
             if (!_rowIndexMayBeTruncated || rowIndex <= 0 || rowIndex > 1048576) {
-                return 0D;
+                return double.NaN;
             }
 
             EnsureOverflowRowsIndexed();
@@ -186,7 +187,7 @@ namespace OfficeIMO.Excel.Utilities {
             }
 
             var heights = new double[1048577];
-            var assigned = new bool[1048577];
+            for (int index = 0; index < heights.Length; index++) heights[index] = double.NaN;
             int processedRowDefinitions = 0;
             foreach (OfficeXmlNode row in _sheetData.Children(Spreadsheet, "row")) {
                 if (processedRowDefinitions >= MaximumOverflowRowDefinitionWork) {
@@ -195,11 +196,10 @@ namespace OfficeIMO.Excel.Utilities {
                 processedRowDefinitions++;
 
                 if (row.UInt32Attribute("r") is not uint rowIndex || rowIndex == 0U || rowIndex > 1048576U ||
-                    _rows.ContainsKey((int)rowIndex) || assigned[rowIndex]) {
+                    _rows.ContainsKey((int)rowIndex) || !double.IsNaN(heights[rowIndex])) {
                     continue;
                 }
 
-                assigned[rowIndex] = true;
                 heights[rowIndex] = ReadRowHeight(row);
             }
 

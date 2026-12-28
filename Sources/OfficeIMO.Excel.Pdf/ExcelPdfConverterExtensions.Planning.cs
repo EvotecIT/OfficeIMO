@@ -452,9 +452,10 @@ namespace OfficeIMO.Excel.Pdf {
                     var geometry = CreateWorksheetGeometry(metadataSheet, normalizedExportRange, options);
                     // A drawing in hidden rows or columns alone is left out; one that reaches visible cells is drawn over those.
                     // Drawings beside the used cells stay, which only a print area or a row limit leaves out.
+                    bool defaultRowsHidden = metadataSheet?.DefaultRowsHidden == true;
                     var filter = new WorksheetDrawingFilter(metadataSheet != null && options.Uses(ExcelPdfWorksheetFeatures.HiddenRowsAndColumns)
-                            && HasHiddenRowsOrColumns(metadataSheet, options.CancellationToken) ? ExcelPartRef.Worksheet(metadataSheet).CreateWorksheetGeometry() : null,
-                        limitedToRange ? exportedCellReferences : null);
+                            && (defaultRowsHidden || HasHiddenRowsOrColumns(metadataSheet, options.CancellationToken)) ? ExcelPartRef.Worksheet(metadataSheet).CreateWorksheetGeometry() : null,
+                        defaultRowsHidden, limitedToRange ? exportedCellReferences : null);
                     IReadOnlyList<WorksheetImageExportData> images = boundedRead
                         ? Array.Empty<WorksheetImageExportData>()
                         : ReadWorksheetImages(workbookSheet, options, sheetName, filter, imageBudget, geometry);
@@ -499,7 +500,7 @@ namespace OfficeIMO.Excel.Pdf {
             var placed = new List<WorksheetChartExportData>(charts.Count);
             foreach (WorksheetChartExportData chart in charts) {
                 ExcelChartInfo snapshot = chart.Snapshot;
-                if (filter.HiddenCells != null && chart.Source?.TryPlaceInVisibleCells(filter.HiddenCells, false, ref snapshot) == false) {
+                if (filter.HiddenCells != null && chart.Source?.TryPlaceInVisibleCells(filter.HiddenCells, filter.DefaultRowsHidden, ref snapshot) == false) {
                     filter.HiddenDrawings++;
                     continue;
                 }

@@ -95,6 +95,27 @@ public class ExcelDrawingsInHiddenCellsTests {
     }
 
     [Fact]
+    public void RowsHiddenByDefaultCountAsHidden() {
+        using ExcelDocument authored = ExcelDocument.Create();
+        ExcelSheet sheet = authored.AddSheet("Data");
+        foreach (int row in new[] { 1, 2, 6, 7, 8 }) {
+            sheet.Cell(row, 1).Value(row);
+            sheet.RowHeight(row, OfficeLength.Points(15));
+        }
+        sheet.DefaultRowHeight(OfficeLength.Points(15), hidden: true);
+        sheet.AddImage("B3:C8", Png);
+        // Row 20 and those after it are hidden up to an end far below the sheet.
+        sheet.AddImage("B20:C21", Png);
+        // Nothing of row 2 is left below the offset, and the picture ends in row 3.
+        sheet.AddImage("E2:E3", Png, new ExcelImageOptions { OffsetY = OfficeLength.Pixels(20) });
+        using ExcelDocument document = WithDrawingMarkup(authored, markup => markup.Replace("row>21</", "row>900000000</"));
+
+        ExcelVisualImage picture = Assert.Single(document.Sheets[0].CreateVisualSnapshot().Images);
+        Assert.Equal((40D, 60D), (Math.Round(picture.Y), Math.Round(picture.Height)));
+        Assert.Equal(45D, Assert.Single(PdfPictureHeights(document)), 0);
+    }
+
+    [Fact]
     public void DrawingFromHiddenRowsContinuesOverPageBreaksAndTheEdgeOfARange() {
         using ExcelDocument fromHidden = CreatePagedWorkbook(3), fromVisible = CreatePagedWorkbook(6);
         ExcelVisualImage below = Assert.Single(fromHidden.Sheets[0].Range("A8:D12").CreateVisualSnapshot().Images);
@@ -127,36 +148,38 @@ public class ExcelDrawingsInHiddenCellsTests {
     }
 
     private static ExcelDocument CreateWorkbook(int startRow, string hiddenBy) {
-        using var stream = new MemoryStream();
         // An offset into a hidden row has no length left.
         OfficeLength inset = OfficeLength.Pixels(startRow == 3 ? 7 : 0);
-        using (ExcelDocument document = CreateGrid()) {
-            ExcelSheet sheet = document.Sheets[0];
-            sheet.AddImage("B" + startRow + ":C8", Png, new ExcelImageOptions { OffsetY = inset });
-            sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B8", new ExcelChartOptions {
-                Row = startRow, Column = 5, Width = OfficeLength.Pixels(256), Height = OfficeLength.Pixels(60), Title = "Chart"
-            });
-            sheet.AddShape("J" + startRow + ":J8", new ExcelShapeOptions { Text = "Boxed", OffsetY = inset });
-            sheet.AddShape("K" + startRow + ":K8", new ExcelShapeOptions { Text = "Turned", Rotation = 90 });
-            sheet.GroupShapes(new ExcelDrawingObject[] {
-                sheet.AddShape("L" + startRow + ":L8", new ExcelShapeOptions { Text = "One" }), sheet.AddShape("M" + startRow + ":M8", new ExcelShapeOptions { Text = "Two" })
-            });
-            if (hiddenBy == "collapsed") {
-                sheet.GroupRows(3, 5, collapsed: true);
-            } else {
-                sheet.Range("A1:B12").AutoFilter();
-                HideRows(sheet, 3, 5);
-            }
-            document.Save(stream);
+        using ExcelDocument document = CreateGrid();
+        ExcelSheet sheet = document.Sheets[0];
+        sheet.AddImage("B" + startRow + ":C8", Png, new ExcelImageOptions { OffsetY = inset });
+        sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B8", new ExcelChartOptions {
+            Row = startRow, Column = 5, Width = OfficeLength.Pixels(256), Height = OfficeLength.Pixels(60), Title = "Chart"
+        });
+        sheet.AddShape("J" + startRow + ":J8", new ExcelShapeOptions { Text = "Boxed", OffsetY = inset });
+        sheet.AddShape("K" + startRow + ":K8", new ExcelShapeOptions { Text = "Turned", Rotation = 90 });
+        sheet.GroupShapes(new ExcelDrawingObject[] {
+            sheet.AddShape("L" + startRow + ":L8", new ExcelShapeOptions { Text = "One" }), sheet.AddShape("M" + startRow + ":M8", new ExcelShapeOptions { Text = "Two" })
+        });
+        if (hiddenBy == "collapsed") {
+            sheet.GroupRows(3, 5, collapsed: true);
+        } else {
+            sheet.Range("A1:B12").AutoFilter();
+            HideRows(sheet, 3, 5);
         }
-
         // Excel anchors charts to two cells.
+        return WithDrawingMarkup(document, markup => Regex.Replace(markup, "<(\\w+):oneCellAnchor>(.*?</\\w+:from>)<\\w+:ext [^>]*/>(.*?)</\\w+:oneCellAnchor>",
+            "<$1:twoCellAnchor>$2<$1:to><$1:col>8</$1:col><$1:colOff>0</$1:colOff><$1:row>8</$1:row><$1:rowOff>0</$1:rowOff></$1:to>$3</$1:twoCellAnchor>"));
+    }
+
+    private static ExcelDocument WithDrawingMarkup(ExcelDocument document, Func<string, string> change) {
+        using var stream = new MemoryStream();
+        document.Save(stream);
         using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
             ZipArchiveEntry entry = archive.Entries.Single(item => Regex.IsMatch(item.FullName, "drawings/drawing[0-9]*\\.xml$"));
             string markup;
             using (var reader = new StreamReader(entry.Open())) markup = reader.ReadToEnd();
-            string changed = Regex.Replace(markup, "<(\\w+):oneCellAnchor>(.*?</\\w+:from>)<\\w+:ext [^>]*/>(.*?)</\\w+:oneCellAnchor>",
-                "<$1:twoCellAnchor>$2<$1:to><$1:col>8</$1:col><$1:colOff>0</$1:colOff><$1:row>8</$1:row><$1:rowOff>0</$1:rowOff></$1:to>$3</$1:twoCellAnchor>");
+            string changed = change(markup);
             Assert.NotEqual(markup, changed);
             entry.Delete();
             using var writer = new StreamWriter(archive.CreateEntry(entry.FullName).Open());
