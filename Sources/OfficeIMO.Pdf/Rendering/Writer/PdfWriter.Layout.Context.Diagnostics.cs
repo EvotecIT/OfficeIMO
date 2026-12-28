@@ -22,7 +22,7 @@ internal static partial class PdfWriter {
             // frames can expand it deliberately and are outside this bounded check.
             if (cell.NoWrap && lines.LineXOffsets == null) {
                 TableCellContentFrame clip = GetTableCellInkClipFrame(style, row, cell.Column, x, top, cellWidth, cellHeight);
-                double bleed = style.ClipTextToCellBounds ? 0D : TableCellClipBleed;
+                double bleed = GetTableCellClipBleed(style, currentOpts);
                 double textX = x + GetTableCellPaddingLeft(style, row, cell.Column);
                 for (int line = startLine; line < Math.Min(lines.Lines.Count, startLine + visibleLines); line++) {
                     double effectiveAdvance = MeasureRichLineWidth(lines.Lines[line]);

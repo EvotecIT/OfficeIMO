@@ -344,7 +344,7 @@ internal static partial class PdfWriter {
         private void RenderCanvasTableCellText(PdfCanvasTableItem item, PdfTableStyle style, TableCellLayout cell, int rowIndex, int columnIndex, bool rowIsHeader, bool rowIsFooter, bool rowUsesBold, double cellX, double cellTop, double cellBottom, double cellWidth, double cellHeight, double fontSize, double leading, double runFontSizeScale, double cellYFromTop) {
             string headerScope = GetTableCellHeaderScope(style, rowIndex, columnIndex, rowIsHeader);
             bool cellIsHeader = headerScope.Length != 0;
-            double textClipBleed = style.ClipTextToCellBounds ? 0D : TableCellClipBleed;
+            double textClipBleed = GetTableCellClipBleed(style, currentOpts);
             TableCellContentFrame contentFrame = GetTableCellContentFrame(cell, cellX, cellTop, cellWidth, cellHeight);
             if (cell.TextRotation != 0) {
                 OfficeAlignment orientedAlign = GetTableCellAlignment(style, rowIndex, columnIndex, cell.ColumnSpan, cell.Text);

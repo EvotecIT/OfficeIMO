@@ -17,7 +17,7 @@ internal static partial class PdfWriter {
         StringBuilder? pairedBorders = null;
         var collapsedBorders = tableStyle.CollapseHorizontalCellBorders ? new CollapsedTableBorders(null) : null;
         using TableLineScope tableLineScope = CollectTableLines();
-        double textClipBleed = tableStyle.ClipTextToCellBounds ? 0D : TableCellClipBleed;
+        double textClipBleed = GetTableCellClipBleed(tableStyle, currentOpts);
         bool tableStartedInThisColumn = state.Line == 0 && state.Subline == 0;
         double flowYBeforeTable = state.Y;
         double flowRemainingBeforeTable = state.Remaining;

@@ -46,7 +46,7 @@ internal static partial class PdfWriter {
                 RenderContainedCellTable(tb, style, blockList, blockIndex, nextBlock);
                 return;
             }
-            double textClipBleed = style.ClipTextToCellBounds ? 0D : TableCellClipBleed;
+            double textClipBleed = GetTableCellClipBleed(style, currentOpts);
             double flowYBeforeTable = y;
             LayoutResult.Page? pageBeforeTable = currentPage;
             int cols = GetTableColumnCount(tb);

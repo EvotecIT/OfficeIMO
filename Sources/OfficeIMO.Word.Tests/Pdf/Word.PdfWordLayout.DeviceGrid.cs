@@ -240,6 +240,23 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(letters[letters.Length - 1].EndBaseLine.X, box.Right, 0);
     }
 
+    // Rounding moves the text by up to one step and not the clip of its cell, so letters that just fit their row are not cut off.
+    [Fact]
+    public void TextThatFitsItsRowIsNotReportedAsClipped() {
+        const string Cell = "<w:tc><w:tcPr><w:tcW w:w=\"3000\" w:type=\"dxa\"/></w:tcPr><w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr>" +
+            "<w:r><w:rPr><w:rFonts w:ascii=\"Flat\" w:hAnsi=\"Flat\"/><w:sz w:val=\"{0}\"/></w:rPr><w:t>aaaa</w:t></w:r></w:p></w:tc>";
+        string rows = string.Concat(Enumerable.Range(16, 24).Select(size => "<w:tr>" + string.Format(Cell, size) + "</w:tr>"));
+        using var document = Load("<w:tbl><w:tblPr><w:tblW w:w=\"3000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid>" + rows + "</w:tbl><w:p/>");
+        // Letters of this font stand on the bottom edge of their line.
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Flat", OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFontWithLayoutMetrics(2048, 1854, 0, 1854, 0, new Dictionary<int, ushort> { ['a'] = 1139 })));
+        OfficeConversionReport? report = null;
+        document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, WordEdition = WordPdfWordEdition.WordForWindows, UseExactPlacement = false, PdfOptions = options })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report, OnReport = value => report = value });
+
+        Assert.DoesNotContain(report!.Diagnostics, diagnostic => diagnostic.Code == "table-cell-paint-clipped");
+    }
+
     [Theory]
     [InlineData("", 0)]
     [InlineData("<w:u w:val=\"single\"/>", 1)]

@@ -39,7 +39,7 @@ internal static partial class PdfWriter {
             int c = cell.Column;
             string headerScope = GetTableCellHeaderScope(style, rowIndex, c, renderAsHeader);
             renderAsHeader = headerScope.Length != 0;
-            double textClipBleed = style.ClipTextToCellBounds ? 0D : TableCellClipBleed;
+            double textClipBleed = GetTableCellClipBleed(style, currentOpts);
             double cellPadLeft = GetTableCellPaddingLeft(style, rowIndex, c);
             double cellPadRight = GetTableCellPaddingRight(style, rowIndex, c);
             FlowTableCellTextFrame textFrame = PrepareFlowTableCellTextFrame(style, cell, lines, rowIndex,
