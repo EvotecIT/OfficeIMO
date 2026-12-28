@@ -1350,8 +1350,8 @@ internal static partial class TextContentParser {
             if (textRenderingMode != 0 || !markedContentKeepsText || !fillColorResolved || fillColorSpace.SuppressesPaint ||
                 !reader.TryRead(font, bytes, kerningAfterByte, textOutputBudget.GetRemainingDecodedTextCharacters(), size, charSpacing,
                     wordSpacing, hScale, cancellationCheck, out string text, out double advance)) return false;
-            // The order of right-to-left letters needs the glyphs they came from.
-            if (text.Length > 1 && OfficeTextElements.ContainsRightToLeft(text)) return false;
+            // The order of right-to-left letters needs the glyphs they came from, and a raised one the line it belongs to.
+            if ((text.Length > 1 || textRise != 0D) && OfficeTextElements.ContainsRightToLeft(text)) return false;
             textOutputBudget.ChargeDecodedText(reader.Length);
             (double originX, double originY) = textMatrix.Transform(0, textRise);
             (double x, double y) = ctm.Transform(originX, originY);
@@ -1939,6 +1939,10 @@ internal static partial class TextContentParser {
                     adoptEvidenceArrays: true,
                     drawingFontSource: drawingFontForResource?.Invoke(font));
                 span.HorizontalScale = hScale;
+                // Joined letters of some Arabic styles step above and below their line. The line is still where the text matrix is.
+                if (textRise != 0D && spanText.Any(PdfArabicPaintedForms.IsArabicLetterOrForm)) {
+                    span.SetLogicalLayoutBaselineOffset(unitDeterminant * hScale < 0D ? textRise * unitYLength : -textRise * unitYLength);
+                }
                 if (PaintsRightToLeftGlyphsFromTheLeft()) span.VisualGlyphLengths = GetVisualGlyphLengths(rightToLeftGlyphs!, spanText);
                 if (!wordSpacingApplied && Math.Abs(wordSpacing) > 0.000001D && Math.Abs(charSpacing) <= 0.000001D) {
                     span.MarkUnusedWordSpacing();

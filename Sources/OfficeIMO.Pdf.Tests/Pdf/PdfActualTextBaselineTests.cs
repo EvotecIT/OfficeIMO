@@ -24,6 +24,27 @@ public sealed class PdfActualTextBaselineTests {
     }
 
     [Fact]
+    public void ArabicLettersThatStepAboveTheLineOrLeanOverEachOtherStayInTheirWord() {
+        // Ruqaa styles join each letter above the next one and lean the alef of a lam-alef over the lam, which starts first.
+        const string cmap = "/CIDInit /ProcSet findresource begin 12 dict begin begincmap 1 begincodespacerange <00> <FF> endcodespacerange " +
+            "6 beginbfchar <01> <0627> <02> <0644> <03> <0645> <04> <062D> <05> <062F> <06> <0020> endbfchar endcmap end end";
+        const string content = "BT /F1 20 Tf 1 0 0 1 20 100 Tm [<01> 520 <02>] TJ <06> Tj <05> Tj 1 Ts <03> Tj 6 Ts <04> Tj " +
+            "/Span << /ActualText <FEFF0645> >> BDC 13 Ts <03> Tj EMC ET";
+        string pdf = string.Join("\n", "%PDF-1.4", "1 0 obj", "<< /Type /Catalog /Pages 2 0 R >>", "endobj",
+            "2 0 obj", "<< /Type /Pages /Count 1 /Kids [3 0 R] >>", "endobj",
+            "3 0 obj", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 240 180] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>", "endobj",
+            "4 0 obj", "<< /Length " + content.Length + " >>", "stream", content, "endstream", "endobj",
+            "5 0 obj", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /FirstChar 1 /LastChar 6 /Widths [500 800 500 500 500 250] /ToUnicode 6 0 R >>", "endobj",
+            "6 0 obj", "<< /Length " + cmap.Length + " >>", "stream", cmap, "endstream", "endobj",
+            "trailer", "<< /Root 1 0 R /Size 7 >>", "%%EOF", "");
+        byte[] bytes = System.Text.Encoding.ASCII.GetBytes(pdf);
+
+        Assert.Equal("محمد لا", PdfReadDocument.Open(bytes).ExtractText().Trim());
+        using var loaded = PdfDocument.Load(bytes);
+        Assert.Equal("محمد لا", loaded.Read().Text.Trim());
+    }
+
+    [Fact]
     public void DefaultMarkedArabicExtractsOneLogicalLineAndDescribesLettersWithTheirMarks() {
         const string source = "لَا لَأ السَّلَامُ";
         byte[] font = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
