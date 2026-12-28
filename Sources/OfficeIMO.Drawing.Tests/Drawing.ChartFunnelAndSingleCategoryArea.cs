@@ -49,15 +49,16 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
     }
 
     [Theory]
-    [InlineData(false)] // on a white label box
-    [InlineData(true)] // on a tile without a fill
-    public void NestedNamesStayReadableOnWhatLiesBelowThem(bool noFill) {
+    [InlineData(false, false)] // on a white label box
+    [InlineData(true, false)] // on a tile without a fill
+    [InlineData(true, true)] // on a chart without a background
+    public void NestedNamesStayReadableOnWhatLiesBelowThem(bool noFill, bool transparent) {
         var series = new OfficeSeries("Sales", new[] { 2d, 1d }) {
             Color = OfficeColor.Parse("#1F3864"), SeriesStyle = noFill ? new OfficeChartPointStyle(noFill: true) : null
         };
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Treemap,
             new OfficeChartData(new[] { "North", "South" }, new[] { series })) {
-            Style = new OfficeChartStyle { DataLabelFillColor = noFill ? null : OfficeColor.White },
+            Style = new OfficeChartStyle { DataLabelFillColor = noFill ? null : OfficeColor.White, BackgroundColor = transparent ? OfficeColor.Transparent : OfficeColor.White },
             Layout = new OfficeChartLayout { ShowDataLabels = true, ShowDataLabelCategoryNames = true, ShowLegend = false }
         }, null, null);
 

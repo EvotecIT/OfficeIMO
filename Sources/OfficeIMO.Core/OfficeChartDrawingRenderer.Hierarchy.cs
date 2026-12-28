@@ -276,9 +276,10 @@ public static partial class OfficeChartDrawingRenderer {
             return BreakOfficeLabelText(text, available, out _);
         }
 
-        // What a label lies on: its own box, over its tile, over the plot area and the chart.
+        // What a label lies on: its own box, over its tile, over the plot area and the chart, which is shown on white where it is transparent.
         private static OfficeColor GetLabelBackdrop(HierarchyNode node, OfficeChartStyle style) {
-            OfficeColor backdrop = CompositeLabelFill(style.PlotAreaBackgroundColor ?? style.BackgroundColor, style.BackgroundColor);
+            OfficeColor backdrop = CompositeLabelFill(style.BackgroundColor, OfficeColor.White);
+            if (style.PlotAreaBackgroundColor is OfficeColor plot) backdrop = CompositeLabelFill(plot, backdrop);
             if (node.Style?.NoFill != true) backdrop = CompositeLabelFill(node.Color, backdrop);
             return CompositeLabelFill(style.DataLabelFillColor ?? backdrop, backdrop);
         }
