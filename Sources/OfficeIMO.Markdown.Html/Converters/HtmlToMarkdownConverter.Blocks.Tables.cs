@@ -9,6 +9,11 @@ internal sealed partial class HtmlToMarkdownConverter {
     private static TableBlock ConvertTableElement(IElement element, ConversionContext context) {
         var table = new TableBlock();
         bool headerWritten = false;
+        IElement? headerGroup = null;
+        bool explicitHeaderGroup = false;
+        int firstRowBelowHeader = 0;
+        IElement? rowGroup = null;
+        var groupRows = new List<List<TableCell>>();
         var headerCells = new List<TableCell>();
         var rowCells = new List<IReadOnlyList<TableCell>>();
         var columnAlignments = new List<OfficeAlignment?>();
@@ -25,6 +30,11 @@ internal sealed partial class HtmlToMarkdownConverter {
             bool allHeaderCells = CollectRowCells(row, context, cells);
             if (cells.Count == 0) {
                 continue;
+            }
+
+            if (!ReferenceEquals(row.ParentElement, rowGroup)) {
+                EndRowGroup(groupRows, activeRowSpans);
+                rowGroup = row.ParentElement;
             }
 
             bool isHeaderRow = !headerWritten && allHeaderCells;
@@ -65,19 +75,26 @@ internal sealed partial class HtmlToMarkdownConverter {
             }
 
             DecrementActiveCellRowSpans(activeRowSpans);
+            groupRows.Add(structuredCells);
             if (isHeaderRow) {
-                ClampHeaderRowSpans(structuredCells);
+                firstRowBelowHeader = rowCells.Count;
+                if (firstRowBelowHeader == 0) headerGroup = rowGroup;
+                explicitHeaderGroup = rowGroup != null && HasEffectiveTagName(rowGroup, context, "THEAD");
                 foreach (var value in renderedCells) {
                     table.HeaderList.Add(value);
                 }
                 headerCells.AddRange(structuredCells);
                 headerWritten = true;
             } else {
+                // The header ends with its row group. Without a thead it also ends at the first row with a data cell.
+                if (!ReferenceEquals(rowGroup, headerGroup) || !explicitHeaderGroup && !allHeaderCells) headerGroup = null;
+                if (headerGroup != null) table.AdditionalHeaderRowCount++;
                 table.RowList.Add(renderedCells);
                 rowCells.Add(structuredCells);
             }
         }
 
+        EndRowGroup(groupRows, activeRowSpans);
         if (!headerWritten && table.Rows.Count > 0) {
             var firstRow = table.Rows[0];
             table.RowList.RemoveAt(0);
@@ -86,9 +103,12 @@ internal sealed partial class HtmlToMarkdownConverter {
             foreach (var value in firstRow) {
                 table.HeaderList.Add(value);
             }
-            ClampHeaderRowSpans(firstStructuredRow);
             headerCells.AddRange(firstStructuredRow);
         }
+
+        // A table of header rows only keeps the ones below the first as its content.
+        if (table.AdditionalHeaderRowCount == table.Rows.Count) table.AdditionalHeaderRowCount = 0;
+        SplitTallHeaderCells(headerCells, rowCells, table.RowList, firstRowBelowHeader, table.AdditionalHeaderRowCount);
 
         ApplyColumnAlignments(table, columnAlignments);
         ApplyColumnWidths(table, columnWidthPoints, columnWidthWeights);
@@ -140,11 +160,65 @@ internal sealed partial class HtmlToMarkdownConverter {
         return result;
     }
 
-    private static void ClampHeaderRowSpans(IReadOnlyList<TableCell> cells) {
-        for (int cellIndex = 0; cellIndex < cells.Count; cellIndex++) {
-            if (cells[cellIndex].RowSpan > 1) {
-                cells[cellIndex].RowSpan = 1;
+    // A merged cell ends with its row group.
+    private static void EndRowGroup(List<List<TableCell>> rows, List<int> activeRowSpans) {
+        for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
+            foreach (TableCell cell in rows[rowIndex]) cell.RowSpan = Math.Min(cell.RowSpan, rows.Count - rowIndex);
+        }
+
+        rows.Clear();
+        activeRowSpans.Clear();
+    }
+
+    // The first header row stands alone in the table model, and merged cells of the header rows below it end with the header.
+    // The rows that a shortened cell covered get an empty cell, so that their own cells keep their columns.
+    private static void SplitTallHeaderCells(List<TableCell> headerCells, List<IReadOnlyList<TableCell>> rowCells, List<IReadOnlyList<string>> rowTexts, int firstRow, int additionalHeaderRows) {
+        // Per column, the first row that a shortened cell didn't cover.
+        var uncoveredFrom = new List<int>();
+        int headerEnd = firstRow + additionalHeaderRows;
+        int lastRow = headerEnd;
+        int headerColumn = 0;
+        foreach (TableCell cell in headerCells) {
+            Shorten(cell, headerColumn, firstRow - 1, firstRow);
+            headerColumn += cell.ColumnSpan;
+        }
+
+        var activeRowSpans = new List<int>();
+        for (int rowIndex = firstRow; rowIndex < Math.Min(lastRow, rowCells.Count); rowIndex++) {
+            var cells = new List<TableCell>();
+            var texts = new List<string>();
+            int next = 0;
+            for (int column = 0; next < rowCells[rowIndex].Count || column < uncoveredFrom.Count;) {
+                if (column < activeRowSpans.Count && activeRowSpans[column] > 0) {
+                    column++;
+                } else if (column < uncoveredFrom.Count && uncoveredFrom[column] > rowIndex) {
+                    cells.Add(new TableCell());
+                    texts.Add(string.Empty);
+                    column++;
+                } else if (next == rowCells[rowIndex].Count) {
+                    column++;
+                } else {
+                    TableCell cell = rowCells[rowIndex][next];
+                    cells.Add(cell);
+                    texts.Add(rowTexts[rowIndex][next++]);
+                    if (rowIndex < headerEnd) Shorten(cell, column, rowIndex, headerEnd);
+                    UpdateActiveCellRowSpans(activeRowSpans, column, cell.ColumnSpan, cell.RowSpan);
+                    column += cell.ColumnSpan;
+                }
             }
+
+            DecrementActiveCellRowSpans(activeRowSpans);
+            rowCells[rowIndex] = cells;
+            rowTexts[rowIndex] = texts;
+        }
+
+        void Shorten(TableCell cell, int column, int rowIndex, int end) {
+            int covered = rowIndex + cell.RowSpan;
+            if (covered <= end) return;
+            while (uncoveredFrom.Count < column + cell.ColumnSpan) uncoveredFrom.Add(0);
+            for (int offset = 0; offset < cell.ColumnSpan; offset++) uncoveredFrom[column + offset] = covered;
+            lastRow = Math.Max(lastRow, covered);
+            cell.RowSpan = end - rowIndex;
         }
     }
 

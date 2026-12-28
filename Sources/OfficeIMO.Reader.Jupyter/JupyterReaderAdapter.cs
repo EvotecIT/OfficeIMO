@@ -210,10 +210,10 @@ internal static class JupyterReaderAdapter {
         if (sourceOutputCount == 0) return Array.Empty<ProjectedOutput>();
         var projected = new List<ProjectedOutput>(cell.Outputs.Count);
         int totalCharacters = 0;
-        foreach (JupyterOutput output in cell.Outputs) {
+        for (int outputIndex = 0; outputIndex < cell.Outputs.Count; outputIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
             int remaining = options.MaxOutputCharactersPerCell - totalCharacters;
-            ProjectedOutput? value = ProjectOutput(output, Math.Max(2, remaining), out bool truncated, cancellationToken);
+            ProjectedOutput? value = ProjectOutput(cell.Outputs, ref outputIndex, Math.Max(2, remaining), out bool truncated, cancellationToken);
             if (!value.HasValue || (string.IsNullOrWhiteSpace(value.Value.Text) && !truncated)) continue;
             if (remaining <= 0) {
                 warnings.Add("Notebook output text was truncated at MaxOutputCharactersPerCell.");
@@ -231,21 +231,23 @@ internal static class JupyterReaderAdapter {
         return projected;
     }
 
-    private static ProjectedOutput? ProjectOutput(JupyterOutput output, int maxCharacters, out bool truncated,
+    private static ProjectedOutput? ProjectOutput(IReadOnlyList<JupyterOutput> outputs, ref int index, int maxCharacters, out bool truncated,
         CancellationToken cancellationToken) {
         truncated = false;
+        JupyterOutput output = outputs[index];
         if (output.Kind == JupyterOutputKind.Stream) {
-            return new ProjectedOutput(output.GetText(maxCharacters, out truncated), false);
+            return new ProjectedOutput(JupyterTerminalText.ReadStream(outputs, ref index, maxCharacters, out truncated), false);
         }
         if (output.Kind == JupyterOutputKind.Error) {
-            return new ProjectedOutput(output.GetErrorText(maxCharacters, out truncated, cancellationToken, preferTraceback: true), false);
+            return new ProjectedOutput(JupyterTerminalText.Render(
+                output.GetErrorText(maxCharacters, out truncated, cancellationToken, preferTraceback: true)), false);
         }
         if (output.Data.TryGetValue("text/markdown", out JsonElement markdown)) {
             string markdownText = JupyterJson.ReadText(markdown, maxCharacters, out truncated);
             if (!string.IsNullOrWhiteSpace(markdownText) || truncated) return new ProjectedOutput(markdownText, true);
         }
         if (output.Data.TryGetValue("text/plain", out JsonElement plain)) {
-            return new ProjectedOutput(JupyterJson.ReadText(plain, maxCharacters, out truncated), false);
+            return new ProjectedOutput(JupyterTerminalText.Render(JupyterJson.ReadText(plain, maxCharacters, out truncated)), false);
         }
         return null;
     }

@@ -31,6 +31,8 @@
     <Using Include="System.Globalization" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Jupyter" />
     <InternalsVisibleTo Include="OfficeIMO.Jupyter.Markdown" />
+    <InternalsVisibleTo Include="OfficeIMO.Jupyter.Pdf" />
+    <InternalsVisibleTo Include="OfficeIMO.Jupyter.Word" />
     <InternalsVisibleTo Include="OfficeIMO.Jupyter.Import" />
   </ItemGroup>
 </Project>

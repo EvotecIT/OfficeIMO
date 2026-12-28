@@ -1,0 +1,11 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Jupyter.Markdown",
+    "OfficeIMO.Jupyter.Html",
+    "OfficeIMO.Jupyter.Pdf",
+    "OfficeIMO.Jupyter.Word",
+    "OfficeIMO.Reader.Jupyter"
+  ],
+  "description": "Saved terminal output shows the last state of progress bars, joins the pieces of a stream and no longer contains control sequences."
+}
