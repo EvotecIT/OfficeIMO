@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "Word to PDF export follows `w:position` for text and pictures in a line. Lines, gaps and frames match Word for adjacent full-width marks, character grids, emoji split over runs, embedded East Asian fonts, larger letters of another font, lines kept together beside a picture, and bordered paragraphs with a page break.",
+  "pr": 5028
+}
