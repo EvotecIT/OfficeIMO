@@ -1,5 +1,6 @@
 {
   "kind": "performance",
   "packages": ["OfficeIMO.Excel"],
-  "description": "Creating large Excel workbooks takes less processor time, most of all when rows are formatted while they are written. Programs that save one workbook and end, or run on a single processor, gain the most."
+  "description": "Creating large Excel workbooks takes less processor time, most of all when rows are formatted while they are written. Programs that save one workbook and end, or run on a single processor, gain the most.",
+  "pr": 5081
 }
