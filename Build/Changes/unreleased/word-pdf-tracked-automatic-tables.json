@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf"],
+  "description": "Word to PDF export fits the columns of an automatic table whose width has a tracked change as Word does, so the table no longer runs off the page."
+}
