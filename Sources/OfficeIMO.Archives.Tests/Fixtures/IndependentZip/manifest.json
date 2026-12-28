@@ -10,7 +10,8 @@
         {
           "name": "zażółć-gęślą-jaźń.txt",
           "sha256": "8dd3fd133f46b851a92ba369df6329c69bced4753400b66a56694f9beccb6cd2",
-          "length": 57
+          "length": 57,
+          "modifiedUtc": "2026-10-17T15:02:50.7947323Z"
         }
       ],
       "sha256": "3331c79451dfae4c73712991d5f2fe49468fdec5f85b17222cad6bfc1e5e67ca"
@@ -49,11 +50,13 @@
       "command": "7zz a -tzip -mcl=on -mcp=1250 output.zip zażółć-gęślą-jaźń.txt",
       "note": "POSIX local encoding is UTF-8 despite the requested numeric code page. Recorded bytes are unflagged UTF-8, not CP1250.",
       "legacyCodePage": 65001,
+      "readableWithoutCodePage": true,
       "entries": [
         {
           "name": "zażółć-gęślą-jaźń.txt",
           "sha256": "8dd3fd133f46b851a92ba369df6329c69bced4753400b66a56694f9beccb6cd2",
-          "length": 57
+          "length": 57,
+          "modifiedUtc": "2026-10-17T15:02:50.7947323Z"
         }
       ],
       "sha256": "e0545d79ecab4bfb57e3d3abad375493f9387c1d3ef2f9c3147b39409296eaf8"
@@ -63,6 +66,7 @@
       "producer": "CPython 3.9.6 zipfile with explicit CP1250 filename encoder",
       "command": "ZipFile.writestr(ZipInfo subclass overriding _encodeFilenameFlags to cp1250, payload)",
       "legacyCodePage": 1250,
+      "readableWithoutCodePage": false,
       "entries": [
         {
           "name": "zażółć-gęślą-jaźń.txt",

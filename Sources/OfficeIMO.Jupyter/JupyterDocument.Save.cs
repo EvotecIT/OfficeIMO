@@ -106,9 +106,11 @@ public sealed partial class JupyterDocument {
             cancellationToken.ThrowIfCancellationRequested();
             validation.CheckSaveCell(_cells[i], i, legacy, effective.PreserveMalformedSource, allowOpaqueMime, cancellationToken);
         }
-        OfficeDiagnostic[] losses = Diagnostics.Where(static diagnostic => !JupyterStructureValidation.IsStructureFinding(diagnostic)).ToArray();
-        if (effective.LossPolicy == OfficeLossPolicy.Fail) diagnostics.AddRange(losses);
-        else saved.Add(losses);
+        foreach (OfficeDiagnostic finding in Diagnostics) {
+            if (JupyterStructureValidation.IsStructureFinding(finding)) continue;
+            if (effective.LossPolicy == OfficeLossPolicy.Fail && finding.LossKind != OfficeConversionLossKind.None) diagnostics.Add(finding);
+            else saved.Add(finding);
+        }
         if (diagnostics.Count != 0) {
             new OfficeConversionReport("Jupyter Notebook", "Jupyter Notebook", diagnostics: diagnostics).ThrowIfLoss();
         }

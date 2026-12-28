@@ -1,0 +1,21 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvdbatoolsimport",
+  "title": "CSV million-row typed import",
+  "page": {
+    "title": "Import a million typed CSV rows",
+    "why": "check"
+  },
+  "libraries": ["OfficeIMO", "Dataplat.Dbatools.Csv"],
+  "notPublishable": "Lanes compare Id, score and date values but names only by length; not published until names are compared.",
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvDbatoolsExportBenchmarks.*_TypedRead",
+  "suite": "OfficeIMO.CSV.DbatoolsTypedImport",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "expectedCases": [
+    {
+      "methods": ["Dataplat_TypedRead", "OfficeIMO_TypedRead"],
+      "parameters": { "RowCount": ["1000000"] }
+    }
+  ]
+}

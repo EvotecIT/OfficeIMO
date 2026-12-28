@@ -322,7 +322,7 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
         return (underline, scripts);
     }
 
-    private static bool HasScriptCharacter(string text) =>
+    internal static bool HasScriptCharacter(string text) =>
         text.Any(character => character >= '\u0590' && character is not (>= '\u1E00' and <= '\u218F'));
 
     private static readonly ConditionalWeakTable<OfficeXmlTree, TextUseSearch> TextUses = new();
@@ -332,7 +332,7 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
         internal volatile Tuple<int, bool, bool>? Result;
     }
 
-    private static bool IsSameTypeface(string? latinTypeface, string? scriptTypeface) =>
+    internal static bool IsSameTypeface(string? latinTypeface, string? scriptTypeface) =>
         !string.IsNullOrWhiteSpace(latinTypeface) && string.Equals(latinTypeface, scriptTypeface, StringComparison.OrdinalIgnoreCase) ||
         IsSameThemeFontGroup(latinTypeface, scriptTypeface);
 

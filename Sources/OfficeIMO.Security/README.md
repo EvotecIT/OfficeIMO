@@ -185,9 +185,11 @@ accept `application/timestamp-reply`. Configure the HTTP client's timeout and
 enforce a response-size limit before buffering data. The timestamp client rechecks its response limit and validates
 the nonce, message imprint, TSA signature, certificate profile and trust policy.
 
-On .NET Framework, a trust policy with the default `DisableCertificateDownloads = true` can't confirm the certificate chain,
-because the platform has no such switch. The timestamp client then throws `CryptographicException`. Set
-`DisableCertificateDownloads = false` in `tsaTrustPolicy` there, which lets Windows download missing certificates.
+.NET Framework has no switch that stops Windows from downloading missing issuer certificates. The timestamp client, and the
+check that follows VBA signing, allow these downloads there by default, so signing works as on .NET 10. Set
+`DisableCertificateDownloads = true` explicitly to refuse them; the timestamp client then throws `CryptographicException` there.
+Verifying a file that is already signed never downloads by default: on .NET Framework its certificate chain stays
+`Indeterminate` until you set `DisableCertificateDownloads = false`.
 
 Use `Rfc3161TimestampClient.CreateWithFailover(new[] { primaryTsa, backupTsa }, tsaTrustPolicy)`
 with ordered transports. Connection, I/O and timeout failures advance to the next transport.

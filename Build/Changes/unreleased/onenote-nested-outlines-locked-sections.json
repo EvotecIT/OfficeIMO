@@ -1,8 +1,0 @@
-{
-  "kind": "fixed",
-  "pr": 4954,
-  "packages": [
-    "OfficeIMO.OneNote"
-  ],
-  "description": "Deeply nested OneNote outlines render quickly, and a password-protected section is skipped with a diagnostic, so that the rest of the notebook is read when `ContinueOnSectionError` is on."
-}

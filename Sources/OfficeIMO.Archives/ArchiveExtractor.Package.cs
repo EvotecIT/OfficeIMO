@@ -65,7 +65,7 @@ internal static partial class ArchiveExtractor {
                 index.CopyPayload(entry.Ordinal, output, limits.StagingBuffer, token);
                 ApplyFileMetadata(output, staging, path, entry.LastWriteTime, entry.UnixMode, limits);
             }
-            Record(files, new ExtractedArchiveFile(path, entry.Length), limits);
+            Record(files, new ExtractedArchiveFile(path, entry.Length, entry.LastWriteTime), limits);
         }
         PublishDirectories(staging, directories, token);
     }

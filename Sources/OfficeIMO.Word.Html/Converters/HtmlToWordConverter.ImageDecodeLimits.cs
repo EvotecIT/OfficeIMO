@@ -7,7 +7,7 @@ namespace OfficeIMO.Word.Html {
             if (!options.MaxDecodedImagePixels.HasValue) return;
             if (OfficeImageReader.TryIdentifyByContent(stream, null, out OfficeImageInfo info)
                 && info.Format is OfficeImageFormat.Webp or OfficeImageFormat.Avif
-                && (long)info.Width * info.Height > options.MaxDecodedImagePixels.Value) {
+                && info.DecodedPixels > options.MaxDecodedImagePixels.Value) {
                 throw new HtmlResourceLimitException("Image dimensions exceed the configured decoded-pixel limit.");
             }
         }

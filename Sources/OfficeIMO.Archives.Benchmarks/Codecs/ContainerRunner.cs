@@ -50,6 +50,7 @@ internal static class ContainerRunner {
                     foreach (ReadLane reader in formatReaders) _ = Check(reader, archives[index], input, formatCreators[index].Library, notes);
                 }
                 byte[] archive = reference.Create(input);
+                for (int index = 0; index < archives.Length; index++) RequireCompression(format, input, formatCreators[index].Library, archives[index], archive);
                 if (format.StartsWith("zip", StringComparison.Ordinal)) RequireChecksums(formatReaders, archive);
                 ListLane[] listers = ContainerLanes.Listers().Where(lane => lane.Format == format && CheckListing(lane, archive, input, format, notes)).ToArray();
                 Console.Error.WriteLine($"validated {format} {input.Name}: {formatCreators.Length} writers x {formatReaders.Length} readers, {listers.Length} listers");
@@ -152,6 +153,13 @@ internal static class ContainerRunner {
         if (lister.Library == "OfficeIMO") throw new InvalidDataException(problem);
         notes.Add(problem);
         return false;
+    }
+
+    /// <summary>Stops the run if a writer's archive is far larger than the reference writer's, which means that it stored what
+    /// the others compress. Readers accept that, but the lane would be timed for work it did not do.</summary>
+    private static void RequireCompression(string format, ContainerInput input, string writer, byte[] archive, byte[] reference) {
+        if (archive.Length > 4096 + reference.Length * 1.5)
+            throw new InvalidDataException($"{writer} wrote {archive.Length} bytes of {format} for {input.Name}, where the reference writer needs {reference.Length}.");
     }
 
     /// <summary>Stops the run if a ZIP lane returns a file whose recorded CRC-32 is wrong, so that all lanes do the same work.</summary>

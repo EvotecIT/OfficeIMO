@@ -104,7 +104,7 @@ internal static partial class OfficeVbaSignatureService {
             string sourceHash = OfficePackageFileSnapshot.ComputeSha256(stagingPath, options.Package.MaxPackageBytes);
             OfficeVbaPackageSignatureWriter.Write(stagingPath, source.MacroProjectUri!, profileParts);
 
-            OfficeVbaSignatureValidationResult validation = Validate(stagingPath, securityProvider, options);
+            OfficeVbaSignatureValidationResult validation = ValidateCore(stagingPath, securityProvider, options, profileParts);
             bool hasAllProfiles = validation.SignatureInfo.Signatures
                 .Select(signature => signature.Profile).Distinct().Count() == 3;
             if (!hasAllProfiles || !validation.IsValidUnderPolicy) {

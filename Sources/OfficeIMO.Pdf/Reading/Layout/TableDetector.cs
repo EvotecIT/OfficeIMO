@@ -127,7 +127,7 @@ internal static partial class TableDetector {
         // A slice of the page's column layout goes back to the paragraph flow; callers keep its lines out of
         // their per-line table fallback so the same prose is not split into cells again.
         tables.RemoveAll(table => {
-            if (table.Kind == "leaders" || !IsPageColumnFlowProse(table, pageLines)) return false;
+            if (table.Kind == "leaders" || !IsPageColumnFlowProse(table, pageLines) && !IsPageOfIndexColumns(table, pageLines, consumeWork)) return false;
             columnFlowLines?.UnionWith(table.SourceLines);
             return true;
         });

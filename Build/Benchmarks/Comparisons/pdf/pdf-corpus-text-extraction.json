@@ -1,0 +1,31 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "pdfcorpusread",
+  "title": "Independent PDF corpus text extraction",
+  "page": {
+    "title": "Extract the text of large PDF documents",
+    "task": "read",
+    "work": "Opens a PDF of 85 to 500 pages and extracts the text of every page.",
+    "values": {
+      "Document": {
+        "NIST-492p": "492-page NIST standard",
+        "OfficeIMO-500p": "500 pages made by OfficeIMO",
+        "PDFA-258p-12MB": "258-page archive file, 12 MB",
+        "Type3-85p": "85 pages with drawn fonts"
+      },
+      "Case": { "Default": "" }
+    },
+    "modes": { "Parallel": "4 pages at once" },
+    "note": "The libraries order and space text differently, so the check asks for most of the expected words rather than identical text."
+  },
+  "libraries": ["OfficeIMO", "PdfPig", "iText", "OnePDF", "Meziantou.Framework.Pdf"],
+  "project": "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj",
+  "filter": "*PdfCorpusReadBenchmarks*",
+  "suite": "OfficeIMO.Pdf.CorpusTextExtraction",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "PdfPig", "IText", "OnePdf", "OnePdfParallel", "Meziantou"],
+      "parameters": { "Document": ["OfficeIMO-500p", "NIST-492p", "Type3-85p", "PDFA-258p-12MB"] }
+    }
+  ]
+}

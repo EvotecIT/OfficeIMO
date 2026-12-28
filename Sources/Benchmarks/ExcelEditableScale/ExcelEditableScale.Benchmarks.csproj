@@ -14,7 +14,7 @@
     <IsPackable>false</IsPackable>
     <!-- NPOI's build target warns, without a warning code, unless AcceptNPOIOSMFLicense is true. The property only
          silences that warning; the project does not accept NPOI's OSMF binary terms for anyone. NPOI itself is
-         Apache-2.0 and open in Build/benchmark-libraries.json. The warning does not fail the build. -->
+         Apache-2.0 and open in Build/Benchmarks/Libraries. The warning does not fail the build. -->
     <RunAnalyzers>false</RunAnalyzers>
     <ServerGarbageCollection>false</ServerGarbageCollection>
   </PropertyGroup>

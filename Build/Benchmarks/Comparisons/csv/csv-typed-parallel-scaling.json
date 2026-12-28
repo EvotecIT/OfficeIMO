@@ -1,0 +1,24 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvparallelscaling",
+  "title": "CSV ordered parallel typed materialization",
+  "page": {
+    "title": "Read 100,000 CSV rows into objects on several threads",
+    "task": "read",
+    "work": "Turns 100,000 rows with 10 columns into typed objects and keeps their order.",
+    "values": {
+      "DegreeOfParallelism": { "1": "1 thread", "*": "up to {0} threads" }
+    }
+  },
+  "libraries": ["OfficeIMO", "Sep", "RecordParser"],
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvParallelScalingBenchmarks*",
+  "suite": "OfficeIMO.CSV.TypedParallelScaling",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMOParallel", "RecordParserParallel", "SepParallel"],
+      "parameters": { "DegreeOfParallelism": ["1", "4", "8", "16"] }
+    }
+  ]
+}

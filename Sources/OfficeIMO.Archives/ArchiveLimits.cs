@@ -55,7 +55,6 @@ internal sealed partial class ArchiveLimits {
         OpenPackagesAsInstalledFiles = options.OpenPackagesAsInstalledFiles;
         ArgumentOutOfRangeException.ThrowIfNegative(options.MaxTemporaryBytes, nameof(options.MaxTemporaryBytes));
         TemporaryBytes = options.MaxTemporaryBytes;
-        DeferSizeLimitsUntilRead = options.DeferSizeLimitsUntilRead;
     }
     internal ArchiveOperationBudget Operation { get; }
     internal int? ZipLegacyCodePage { get; }
@@ -64,7 +63,6 @@ internal sealed partial class ArchiveLimits {
     internal string? ZipPassword { get; }
     internal string? SevenZipPassword { get; private set; }
     internal string? Rar5Password { get; private set; }
-    internal bool DeferSizeLimitsUntilRead { get; }
     internal bool OpenPackagesAsInstalledFiles { get; }
     /// <summary>Bytes allowed before the archive; zero expects it at the start.</summary>
     internal int Prefix { get; }

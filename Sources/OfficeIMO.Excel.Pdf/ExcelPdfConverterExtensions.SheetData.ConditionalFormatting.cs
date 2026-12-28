@@ -16,6 +16,7 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             var fills = new Dictionary<(int Row, int Column), string>();
+            var scalePriorities = new Dictionary<(int Row, int Column), long>();
             var dataBars = new Dictionary<(int Row, int Column), ConditionalDataBarCell>();
             var icons = new Dictionary<(int Row, int Column), ConditionalIconCell>();
             var hiddenValues = new HashSet<(int Row, int Column)>();
@@ -55,6 +56,7 @@ namespace OfficeIMO.Excel.Pdf {
                 }
                 foreach (var candidate in candidates) {
                     fills[(candidate.Row, candidate.Column)] = colorScale.GetRgbHex(candidate.Value);
+                    scalePriorities[(candidate.Row, candidate.Column)] = rule.Priority > 0 ? rule.Priority : long.MaxValue;
                 }
             }
 
@@ -128,7 +130,7 @@ namespace OfficeIMO.Excel.Pdf {
                 }
             }
 
-            AddRuleConditionalFormats(workbookSheet, cellReferences, rules, fills, ref styles, options);
+            AddRuleConditionalFormats(workbookSheet, cellReferences, rules, fills, scalePriorities, ref styles, options);
 
             // Empty strings suppress the value even when the caller supplies custom empty-cell text.
             foreach (var key in hiddenValues) values[key.Row, key.Column] = string.Empty;
@@ -137,11 +139,12 @@ namespace OfficeIMO.Excel.Pdf {
 
         /// <summary>
         /// Applies the fills, fonts, borders and number formats of rule-based formats (cell value, text, dates, duplicates, top/bottom,
-        /// average and formula rules) through the same evaluator the image exporter uses. Colour
-        /// scales already filled above keep their colour.
+        /// average and formula rules) through the same evaluator the image exporter uses. A fill
+        /// replaces the colour of a scale only when its rule comes first.
         /// </summary>
         private static void AddRuleConditionalFormats(ExcelSheet sheet, string?[,] cellReferences,
-            IReadOnlyList<ExcelConditionalFormat> rules, Dictionary<(int Row, int Column), string> fills, ref ExcelCellStyleInfo?[,]? styles,
+            IReadOnlyList<ExcelConditionalFormat> rules, Dictionary<(int Row, int Column), string> fills,
+            Dictionary<(int Row, int Column), long> scalePriorities, ref ExcelCellStyleInfo?[,]? styles,
             ExcelPdfExportOptions exportOptions) {
             if (!rules.Any(rule => !IsScaleBarOrIconRule(rule.Type))) return;
             int rows = cellReferences.GetLength(0), columns = cellReferences.GetLength(1);
@@ -196,7 +199,7 @@ namespace OfficeIMO.Excel.Pdf {
                     !int.TryParse(format.Key.Substring(0, separator), NumberStyles.Integer, CultureInfo.InvariantCulture, out int sourceRow) ||
                     !int.TryParse(format.Key.Substring(separator + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out int sourceColumn) ||
                     !positions.TryGetValue((sourceRow, sourceColumn), out var position)) continue;
-                if (fill != null && !fills.ContainsKey(position)) fills[position] = fill.ToUpperInvariant();
+                if (fill != null && (!scalePriorities.TryGetValue(position, out long scale) || format.Value.FillPriority < scale)) fills[position] = fill.ToUpperInvariant();
                 // The fill is painted on its own, below data bars and icons.
                 ExcelConditionalCellFormat look = format.Value;
                 look.FillColorArgb = null;

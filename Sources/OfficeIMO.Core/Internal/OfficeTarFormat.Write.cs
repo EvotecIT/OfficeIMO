@@ -120,6 +120,15 @@ internal static partial class OfficeTarFormat {
     private static TarPaxRecord DecimalRecord(string key, long value) =>
         new(key, Encoding.ASCII.GetBytes(value.ToString(CultureInfo.InvariantCulture)));
 
+    /// <summary>Adds a pax modification time with its fraction of a second after a member's other pax records.</summary>
+    internal static byte[] AppendTime(byte[]? extensions, DateTimeOffset time) {
+        long ticks = (time - DateTimeOffset.FromUnixTimeSeconds(0)).Ticks, positive = Math.Abs(ticks);
+        string text = (ticks < 0 ? "-" : string.Empty) + (positive / TimeSpan.TicksPerSecond).ToString(CultureInfo.InvariantCulture)
+            + "." + (positive % TimeSpan.TicksPerSecond).ToString("D7", CultureInfo.InvariantCulture).TrimEnd('0');
+        byte[] record = PaxRecords(new List<TarPaxRecord> { new("mtime", Encoding.ASCII.GetBytes(text)) }, null);
+        return extensions == null ? record : extensions.Concat(record).ToArray();
+    }
+
     private static byte[] PaxRecords(List<TarPaxRecord> records, byte[]? extensions) {
         var output = new MemoryStream();
         foreach (TarPaxRecord record in records) {

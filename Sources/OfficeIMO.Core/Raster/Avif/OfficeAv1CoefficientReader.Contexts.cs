@@ -26,7 +26,7 @@ internal sealed partial class OfficeAv1CoefficientReader {
         return mag+(pos==0?0:(txClass==0?row<2 && col<2:txClass==1?col==0:row==0)?7:14);
     }
     private int Border(int plane,bool above,int absolute,int component) {
-        int sub=plane==0?0:1;
+        int sub=above?_subX[plane]:_subY[plane];
         int max=(above?_geometry.MiCols:_geometry.MiRows)>>sub;
         if(absolute>=max) return 0;
         int origin=(above?_block.MiCol:_block.MiRow)>>sub,local=absolute-origin;
@@ -49,7 +49,7 @@ internal sealed partial class OfficeAv1CoefficientReader {
         }
         if(b.Plane==0) return _block.Width==b.Width && _block.Height==b.Height?0:above==0 && left==0?1:
             above==0 || left==0?2+(Math.Max(above,left)>3?1:0):Math.Max(above,left)<=3?4:Math.Min(above,left)<=3?5:6;
-        return 7+(above!=0?1:0)+(left!=0?1:0)+(Math.Max(4,_block.Width/2)*Math.Max(4,_block.Height/2)>b.Width*b.Height?3:0);
+        return 7+(above!=0?1:0)+(left!=0?1:0)+(Math.Max(4,_block.Width>>_subX[b.Plane])*Math.Max(4,_block.Height>>_subY[b.Plane])>b.Width*b.Height?3:0);
     }
     private int DcContext(OfficeAv1TransformBlock b) {
         int sign=0;
@@ -59,15 +59,15 @@ internal sealed partial class OfficeAv1CoefficientReader {
     }
     private static int Sign(int category) => category==1?-1:category==2?1:0;
     private void WriteBorders(OfficeAv1TransformBlock b,int level,int dc) {
-        int sub=b.Plane==0?0:1,x=b.X/4-(_block.MiCol>>sub),y=b.Y/4-(_block.MiRow>>sub);
+        int x=b.X/4-(_block.MiCol>>_subX[b.Plane]),y=b.Y/4-(_block.MiRow>>_subY[b.Plane]);
         for(int i=x;i<x+b.Width/4;i++) Write(_localAbove[b.Plane],i,level,dc);
         for(int i=y;i<y+b.Height/4;i++) Write(_localLeft[b.Plane],i,level,dc);
     }
     private void ResetSkipped() {
         for(int p=0;p<(_modes.HasChroma?3:1);p++) {
-            int sub=p==0?0:1;
-            int cols=((_block.MiCol+_block.Width/4)>>sub)-(_block.MiCol>>sub);
-            int rows=((_block.MiRow+_block.Height/4)>>sub)-(_block.MiRow>>sub);
+            int subX=_subX[p],subY=_subY[p];
+            int cols=((_block.MiCol+_block.Width/4)>>subX)-(_block.MiCol>>subX);
+            int rows=((_block.MiRow+_block.Height/4)>>subY)-(_block.MiRow>>subY);
             for(int i=0;i<cols;i++) Write(_localAbove[p],i,0,0);
             for(int i=0;i<rows;i++) Write(_localLeft[p],i,0,0);
         }

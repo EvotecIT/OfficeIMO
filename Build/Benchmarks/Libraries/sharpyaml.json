@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "SharpYaml",
+  "packages": [{ "id": "SharpYaml", "version": "3.17.0" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://licenses.nuget.org/MIT"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT.",
+  "about": "YAML parser and serializer",
+  "link": "https://github.com/xoofx/SharpYaml"
+}

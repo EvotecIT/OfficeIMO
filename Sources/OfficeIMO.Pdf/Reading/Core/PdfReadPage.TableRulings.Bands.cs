@@ -66,7 +66,6 @@ public sealed partial class PdfReadPage {
                 rule, halfStroke, coveragePad, opacity, color));
         }
 
-        internal void Invalidate() => _unsupported = true;
 
         internal IReadOnlyList<PdfTableRuling> Build(PdfUnderstandingPageContext context,
             Func<double, double, (double X, double Y)> toReadingPoint) {

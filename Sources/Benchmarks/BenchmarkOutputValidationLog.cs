@@ -17,7 +17,7 @@ internal static class BenchmarkOutputValidationLog {
 
     /// <summary>
     /// Records that <paramref name="library"/>'s output matched the expected result. <paramref name="library"/> is
-    /// the id in Build/benchmark-declarations.json; an empty <paramref name="caseName"/> covers every case of it.
+    /// its name in Build/Benchmarks/Libraries; an empty <paramref name="caseName"/> covers every case of it.
     /// </summary>
     internal static void Passed(string library, string detail, string caseName = "") => Write(library, caseName, "passed", detail);
 

@@ -1,8 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": [
-    "OfficeIMO.Email"
-  ],
-  "description": "Exports from Maildir, EMLX, DBX and Zimbra stores read each message once instead of twice, so an mbox export from a Maildir folder is about as fast as before exports kept the original message. An attached message with a line that starts with `>From ` no longer loses the `>` in `Mboxo` and `Mboxcl` files: it is written as base64, or reported as `EMAIL_MBOX_CONTENT_CHANGED` when that is not possible.",
-  "pr": 4990
-}

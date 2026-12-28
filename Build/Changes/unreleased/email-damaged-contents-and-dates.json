@@ -1,8 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": [
-    "OfficeIMO.Email",
-    "OfficeIMO.Security"
-  ],
-  "description": "Damaged mail no longer ends reading with unexpected exceptions. In a PST whose folder lists an item that is missing or listed twice, reminders, conversations and exports report that item and go on with the others. Outlook fields with a damaged name count as corrupt, an OpenPGP message with an unknown packet version is reported as malformed, and saving a message dated before 1601 as TNEF says which property cannot be stored."
-}

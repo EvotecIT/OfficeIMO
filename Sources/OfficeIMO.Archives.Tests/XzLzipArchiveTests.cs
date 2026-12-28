@@ -78,9 +78,9 @@ public sealed class XzLzipArchiveTests {
     [InlineData("text-preset6-crc64.xz")]
     [InlineData("text-level6.lz")]
     public void OutputBeyondTheEntryLimitIsRefused(string fixture) {
-        var options = new ArchiveDecompressionOptions { MaxEntryBytes = 64 * 1024 };
+        var options = new ArchiveDecompressionOptions { MaxExpandedBytes = 64 * 1024 };
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => Decompress(fixture, options));
-        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxEntryBytes), error.LimitName);
+        Assert.Equal(nameof(ArchiveDecompressionOptions.MaxExpandedBytes), error.LimitName);
     }
 
     [Theory]
@@ -119,7 +119,7 @@ public sealed class XzLzipArchiveTests {
         byte[] original = ReadFixture(fixture);
         byte[] expected = ReadInput(input);
         var random = new Random(11);
-        var options = new ArchiveDecompressionOptions { MaxEntryBytes = 1024 * 1024, MaxWindowBytes = 16L * 1024 * 1024 };
+        var options = new ArchiveDecompressionOptions { MaxExpandedBytes = 1024 * 1024, MaxWindowBytes = 16L * 1024 * 1024 };
         for (int trial = 0; trial < 400; trial++) {
             byte[] damaged = (byte[])original.Clone();
             int position = trial < 48 ? trial : random.Next(damaged.Length);
@@ -397,7 +397,6 @@ public sealed class XzLzipArchiveTests {
         const int dictionary = 8 * 1024 * 1024;
         const int output = 64 * 1024 * 1024;
         var options = new ArchiveDecompressionOptions {
-            MaxEntryBytes = output,
             MaxExpandedBytes = output,
             MaxInputBytes = 2L * output,
             MaxDecompressionWorkBytes = 3L * output + 2L * dictionary

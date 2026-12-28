@@ -1,0 +1,23 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "wordreadtables",
+  "title": "DOCX table cell reading",
+  "page": {
+    "title": "Read the table of a Word document",
+    "task": "read",
+    "work": "Opens a report and reads every table cell.",
+    "values": {
+      "RowCount": { "*": "{0} table rows" }
+    }
+  },
+  "libraries": ["OfficeIMO", "DocX", "NPOI", "Open XML SDK", "OneDocument.Documents"],
+  "project": "Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj",
+  "filter": "*WordReadTableComparisonBenchmarks*",
+  "suite": "OfficeIMO.Word.ReadTables",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "DocX", "NPOI", "OpenXmlSdk", "OneDocument"],
+      "parameters": { "RowCount": ["100", "1000"] }
+    }
+  ]
+}

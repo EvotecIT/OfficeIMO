@@ -1,8 +1,8 @@
 ---
 title: "OpenDocument benchmarks"
-description: "OpenDocument benchmarks comparing OfficeIMO with other .NET libraries on ODS spreadsheet creation and reading, with separate Windows, Linux and macOS runs."
+description: "Creating and reading ODS spreadsheets in .NET: how long OfficeIMO and OpenStandardLibrary take, with the memory each one uses."
 meta.seo_title: "OpenDocument benchmarks for .NET libraries"
-layout: page
+layout: benchmarks
 meta.raw_html: true
 meta.content_engine: scriban
 ---

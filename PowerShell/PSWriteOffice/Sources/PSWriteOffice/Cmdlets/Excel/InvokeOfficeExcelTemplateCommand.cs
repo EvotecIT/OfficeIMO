@@ -37,6 +37,19 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Fills the header markers, repeats row 12 once per incident and removes the escalation block because nothing was escalated this month.</para>
 /// </example>
 /// <example>
+/// <summary>Repeat an order with its lines and total</summary>
+/// <code>$orders = @(
+///     @{ Number = 'SO-1001'; Lines = @(@{ Product = 'Desk'; Amount = 420 }, @{ Product = 'Lamp'; Amount = 60 }) }
+///     @{ Number = 'SO-1002'; Lines = @(@{ Product = 'Chair'; Amount = 180 }) }
+/// )
+/// New-OfficeExcel -Path .\Reports\Orders.xlsx -Template .\Templates\Orders.xltx {
+///     ExcelSheet 'Orders' {
+///         Invoke-OfficeExcelTemplate -TemplateRow 4 -RowCount 3 -InputObject $orders
+///     }
+/// }</code>
+/// <para>Repeats rows 4 to 6 once per order. The row with {{Lines.Product}} and {{Lines.Amount}} repeats for each line, and a formula such as SUM(B5) in the row below it adds the lines of its own order.</para>
+/// </example>
+/// <example>
 /// <summary>Create one sheet per site from a template sheet</summary>
 /// <code>$sites = Import-OfficeCsv -Path .\Facilities\Sites.csv
 /// Open-OfficeExcel -Path .\Facilities\Inspections-2026.xlsx {
@@ -79,7 +92,7 @@ public sealed class InvokeOfficeExcelTemplateCommand : PSCmdlet {
     [Parameter()]
     public SwitchParameter PassThru { get; set; }
 
-    /// <summary>1-based row number that contains template markers to repeat.</summary>
+    /// <summary>1-based number of the row to repeat, or of the first row when -RowCount repeats several rows together.</summary>
     [Parameter(ParameterSetName = "Rows", Mandatory = true)]
     [ValidateRange(1, 1048576)]
     public int? TemplateRow { get; set; }
@@ -87,6 +100,7 @@ public sealed class InvokeOfficeExcelTemplateCommand : PSCmdlet {
     /// <summary>Objects, dictionaries or native tabular data supplied directly or through the pipeline.</summary>
     [Parameter(ParameterSetName = "Rows", Mandatory = true, Position = 1, ValueFromPipeline = true)]
     [Parameter(ParameterSetName = "Sheets", Mandatory = true, Position = 1, ValueFromPipeline = true)]
+    [AllowEmptyCollection]
     public object InputObject { get; set; } = null!;
 
     /// <summary>Template worksheet name. Defaults to the current sheet inside an ExcelSheet block or the first sheet for path/document use.</summary>
@@ -103,7 +117,8 @@ public sealed class InvokeOfficeExcelTemplateCommand : PSCmdlet {
     [ValidateRange(1, 1048576)]
     public int? OptionalRow { get; set; }
 
-    /// <summary>Number of rows in the optional block.</summary>
+    /// <summary>Number of rows in the optional block, or rows that repeat together for each input object.</summary>
+    [Parameter(ParameterSetName = "Rows")]
     [Parameter(ParameterSetName = "OptionalRows")]
     [ValidateRange(1, 1048576)]
     public int RowCount { get; set; } = 1;
@@ -139,8 +154,10 @@ public sealed class InvokeOfficeExcelTemplateCommand : PSCmdlet {
         } else {
             var selectors = Sheet;
             foreach (var sheet in ExcelSheetResolver.ResolveMany(document, selectors, Document == null ? ExcelDslContext.Current?.CurrentSheet : null)) {
-                if (ParameterSetName == "Rows") replacements += sheet.ApplyTemplateRows(TemplateRow!.Value, ExcelTemplateValueService.ConvertRows(_rows), options);
-                else if (ParameterSetName == "OptionalRows") replacements += Remove ? sheet.RemoveTemplateOptionalRows(OptionalRow!.Value, RowCount) : sheet.ApplyTemplateOptionalRows(OptionalRow!.Value, RowCount, true, Value == null ? new Dictionary<string, object?>() : ExcelTemplateValueService.ConvertValues(Value), options);
+                if (ParameterSetName == "Rows") {
+                    options.RowsPerItem = RowCount;
+                    replacements += sheet.ApplyTemplateRows(TemplateRow!.Value, ExcelTemplateValueService.ConvertRows(_rows), options);
+                } else if (ParameterSetName == "OptionalRows") replacements += Remove ? sheet.RemoveTemplateOptionalRows(OptionalRow!.Value, RowCount) : sheet.ApplyTemplateOptionalRows(OptionalRow!.Value, RowCount, true, Value == null ? new Dictionary<string, object?>() : ExcelTemplateValueService.ConvertValues(Value), options);
                 else replacements += sheet.ApplyTemplate(ExcelTemplateValueService.ConvertValues(Value!), options);
             }
         }

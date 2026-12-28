@@ -2,7 +2,7 @@ namespace OfficeIMO.Archives;
 
 public sealed partial class ArchiveReader {
     /// <summary>Validates authored paths for portable output and returns normalized names indexed by source ordinal.
-    /// An explicit TAR, cpio or package root directory and data associated with another file have no output path. Links are checked by name only, and no content is read.
+    /// An explicit ZIP, TAR, cpio or package root directory and data associated with another file have no output path. Links are checked by name only, and no content is read.
     /// MSI target aliases retain their own extraction contract.</summary>
     /// <param name="normalizeContainedZipPaths">Normalize contained ZIP dot segments before checking collisions. Traversal
     /// above the archive root is always refused.</param>
@@ -24,6 +24,7 @@ public sealed partial class ArchiveReader {
                     else if (Kind == ArchiveFormatKind.Zip) {
                         if (entry.IsDirectory) name = name.Substring(0, name.Length - 1);
                         if (normalizeContainedZipPaths) name = NormalizeContainedZipPath(name);
+                        else if (entry.IsDirectory && ArchivePaths.IsRoot(name)) name = null;
                     }
                     if (name == null && entry.IsDirectory) continue;
                     if (name == null) throw ArchiveCorruption.Create("A regular archive member is missing its relative path.");

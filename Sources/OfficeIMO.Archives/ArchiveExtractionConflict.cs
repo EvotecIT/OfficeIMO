@@ -13,6 +13,8 @@ public enum ArchiveExtractionConflict {
     /// <summary>Merges into the destination and replaces existing files.</summary>
     Overwrite,
     /// <summary>Merges into the destination and replaces an existing file only when the archived file is newer. A
-    /// member without a stored time counts as newer.</summary>
+    /// member without a stored time never replaces a file, and one that stores only a local time, as CAB, legacy RAR and
+    /// many ZIP members do, has to be newer by more than that time's two-second precision.
+    /// A local time is read in this computer's time zone, because the archive does not record the one it was written in.</summary>
     OverwriteIfNewer
 }

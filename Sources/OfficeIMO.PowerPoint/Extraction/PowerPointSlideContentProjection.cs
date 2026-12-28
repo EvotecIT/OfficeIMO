@@ -14,7 +14,7 @@ internal static class PowerPointSlideContentProjection {
     private const int Drawing = OfficeXmlNamespaces.DrawingML;
 
     internal static IEnumerable<PowerPointShapeContent> ProjectShapes(PowerPointSlide slide, bool includeHidden) {
-        foreach (PowerPointShape shape in slide.EnumerateShownShapes(includeHidden)) {
+        foreach (PowerPointShape shape in slide.EnumerateShownShapes(includeHidden, drawnCharts: false)) {
             if (shape is PowerPointTextBox textBox) {
                 yield return new PowerPointShapeContent(PowerPointShapeContentType.TextBox, null, null, null, false,
                     isVisible: true, depth: 0, textBox.ShapePlaceholderType, ProjectParagraphs(textBox), null, null);

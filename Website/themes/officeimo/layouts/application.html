@@ -64,7 +64,7 @@
       {{ else if app.proofShowcase }}
       {{ include "sections/surface-proof" }}
       {{ else if app.terminal }}
-      {{ agent_version = data.agent_integrations.pluginVersion }}
+      {{ agent_version = data.cli.commands.tool.version }}
       <figure class="imo-workbench__stage imo-workbench__stage--single">
         <div class="imo-terminal imo-terminal--hero">
           <p class="imo-terminal__bar"><span class="imo-terminal__dots" aria-hidden="true"><i></i><i></i><i></i></span><span>{{ app.terminalTitle }}</span></p>

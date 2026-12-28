@@ -20,7 +20,7 @@ if (args.Length > 0 && string.Equals(args[0], "validate-openxml", StringComparis
 }
 
 if (args.Length > 0 && string.Equals(args[0], "validate", StringComparison.OrdinalIgnoreCase)) {
-    // DocX is validated only when the caller enabled it; see Build/benchmark-libraries.json.
+    // DocX is validated only when the caller enabled it; see Build/Benchmarks/Libraries.
     if (!BenchmarkLibrarySelection.IsEnabled("docx")) {
         Console.WriteLine(BenchmarkLibrarySelection.SkippedMessage("docx"));
     }

@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelworksheetcopy",
+  "title": "XLSX worksheet copy between workbooks",
+  "page": {
+    "title": "Copy a sheet to another workbook",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only copy-mode variants; not a library comparison.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelWorksheetCopyBenchmarks.*",
+  "suite": "OfficeIMO.Excel.WorksheetCopy",
+  "expectedCases": [
+    {
+      "methods": ["PackageCopy", "ValuesCopy"],
+      "parameters": { "RowCount": ["100", "2500", "25000"] }
+    }
+  ]
+}

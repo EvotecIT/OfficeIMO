@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>Integer Main-8/Main-10 inverse transforms; output samples are signed residuals in paint order.</summary>
+/// <summary>Integer inverse transforms for every AV1 sample depth; output samples are signed residuals in paint order.</summary>
 /// <remarks>AV1 sections 7.12–7.13. No floating-point approximation or native codec is used.</remarks>
 internal static partial class OfficeAv1InverseTransform {
     internal static readonly byte[] RowKinds={0,0,1,1,0,1,1,1,1,2,2,0,2,1,2,1};
@@ -20,7 +20,7 @@ internal static partial class OfficeAv1InverseTransform {
     // The caller supplies a full-sized dequantized/output buffer and two bounded line buffers.
     internal static void Apply(int[] values,int size,int type,bool lossless,int bitDepth,int[] line,int[] copy,System.Threading.CancellationToken cancellation) {
         Validate(size,type,lossless);
-        if(bitDepth!=8 && bitDepth!=10) throw new FormatException("Unsupported AV1 inverse transform bit depth.");
+        if(bitDepth is not (8 or 10 or 12)) throw new FormatException("Unsupported AV1 inverse transform bit depth.");
         int w=OfficeAv1TransformSize.Width(size),h=OfficeAv1TransformSize.Height(size);
         int rowRange=bitDepth+8,colRange=Math.Max(bitDepth+6,16);
         int rowShift=lossless?0:RowShifts[size],colShift=lossless?0:4;

@@ -6,6 +6,8 @@ $ErrorActionPreference = 'Stop'
 $SiteRoot = (Resolve-Path -LiteralPath $SiteRoot).Path
 # Git ignores these files because earlier pipeline steps write them, so a plain checkout has to produce them first.
 $producers = [ordered]@{
+    'content/docs/pswriteoffice/index.md' = './scripts/Sync-PSWriteOfficeApiDocs.ps1 -GuidesOnly'
+    'data/pswriteoffice_command_catalog.json' = './scripts/Sync-PSWriteOfficeApiDocs.ps1 -GuidesOnly'
     'static/data/aot-compatibility.json' = '../Build/Test-AotProjectCoverage.ps1 -JsonOutputPath ./static/data/aot-compatibility.json'
     'content/docs/capabilities/packages/index.md' = './scripts/Build-CapabilityCatalog.ps1'
     'data/office_conversion_routes.json' = './scripts/Build-CapabilityCatalog.ps1'
@@ -19,6 +21,7 @@ if ($missing.Count -gt 0) {
 $null = & (Join-Path $PSScriptRoot 'Test-PSWriteOfficeCatalog.ps1') -SiteRoot $SiteRoot
 . (Join-Path $PSScriptRoot 'PSWriteOfficeApiDocs.Checkout.ps1')
 # The module is the configured PSWriteOffice source; when the reference is current, both have the same version.
+# The site build always has the reference here; a checkout with only the guides skips the checks of its files.
 $snapshot = Get-PSWriteOfficeSnapshotState -SiteRoot $SiteRoot
 $failures = [System.Collections.Generic.List[string]]::new()
 
@@ -423,22 +426,14 @@ $apiAssemblies = @($pipeline.steps | Where-Object task -eq 'apidocs' | ForEach-O
         [System.IO.Path]::GetFileNameWithoutExtension([string] $source.assembly)
     }
 } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Sort-Object -Unique)
-$expectedApiReferenceCount = $apiAssemblies.Count
-if (Test-Path -LiteralPath (Join-Path $SiteRoot 'data/apidocs/powershell/command-metadata.json') -PathType Leaf) {
-    $expectedApiReferenceCount++
-}
+# The PowerShell command reference is one more.
+$expectedApiReferenceCount = $apiAssemblies.Count + 1
 if ([int] $catalog.repository.apiReferenceCount -ne $expectedApiReferenceCount) {
     Add-Failure 'The generated API reference total does not match the configured API sources.'
 }
-$psWriteOfficeModule = Import-PowerShellDataFile -LiteralPath (Join-Path $SiteRoot 'data/apidocs/powershell/PSWriteOffice.psd1')
-$psWriteOfficeVersion = [string] $psWriteOfficeModule.ModuleVersion
-$apiEvidence = Get-Content -LiteralPath (Join-Path $SiteRoot 'data/apidocs/powershell/bundle-manifest.json') -Raw | ConvertFrom-Json
-$psWriteOfficeSource = @([pscustomobject]@{ Ref = $apiEvidence.sourceCommit })
-$moduleSource = Join-Path (Split-Path -Parent $SiteRoot) 'PowerShell/PSWriteOffice'
-if (-not (Test-Path -LiteralPath (Join-Path $moduleSource 'PSWriteOffice.psd1')) -or
-    $psWriteOfficeVersion -notmatch '^\d+\.\d+\.\d+$' -or
-    $apiEvidence.sourceCommit -cnotmatch '^[0-9a-f]{40}$') {
-    Add-Failure 'The PowerShell API must identify its OfficeIMO source revision and public module version.'
+$psWriteOfficeVersion = [string] $snapshot.Module.ModuleVersion
+if ($psWriteOfficeVersion -notmatch '^\d+\.\d+\.\d+$') {
+    Add-Failure 'The PSWriteOffice module must have a public three-part version.'
 }
 $expectedApiDocsHomes = [ordered]@{
     'build-apidocs-html-rtf' = '/docs/html/'
@@ -498,7 +493,7 @@ if (@($aotMatrix.components).Count -ne $catalog.repository.productionComponentCo
 $powerShellCatalogPath = Join-Path $SiteRoot 'data\pswriteoffice_command_catalog.json'
 $powerShellCatalog = Get-Content -LiteralPath $powerShellCatalogPath -Raw | ConvertFrom-Json
 if ($powerShellCatalog.module.version -cne $psWriteOfficeVersion) {
-    Add-Failure 'The PSWriteOffice catalog version must match the imported module manifest.'
+    Add-Failure 'The PSWriteOffice catalog version must match the module manifest. Run ./scripts/Sync-PSWriteOfficeApiDocs.ps1 to refresh it.'
 }
 $examplesPrefix = "https://github.com/EvotecIT/OfficeIMO/tree/master/PowerShell/PSWriteOffice/Examples"
 foreach ($family in @($powerShellCatalog.families)) {
@@ -519,28 +514,30 @@ if ($powerShellCatalog.module.aliasCount -lt 0) {
     Add-Failure 'The PSWriteOffice snapshot alias count cannot be negative.'
 }
 
-$apiSnapshotRoot = Join-Path $SiteRoot 'data/apidocs/powershell'
-$apiBundle = Get-Content -LiteralPath (Join-Path $apiSnapshotRoot 'bundle-manifest.json') -Raw | ConvertFrom-Json
-if ($apiBundle.schemaVersion -ne 1 -or $apiBundle.moduleName -cne 'PSWriteOffice' -or
-    $apiBundle.moduleVersion -cne $psWriteOfficeVersion -or
-    $apiBundle.sourceCommit -cne $psWriteOfficeSource[0].Ref) {
-    Add-Failure 'The PowerShell API bundle provenance must identify the imported release.'
-}
-$apiSnapshotFileNames = @(Get-ChildItem -LiteralPath $apiSnapshotRoot -File | ForEach-Object Name)
-foreach ($component in @(
-    @{ Key = 'manifest'; File = 'PSWriteOffice.psd1' },
-    @{ Key = 'help'; File = 'PSWriteOffice-Help.xml' },
-    @{ Key = 'metadata'; File = 'command-metadata.json' }
-)) {
-    $path = Join-Path $apiSnapshotRoot $component.File
-    $file = Get-Item -LiteralPath $path
-    if ($apiSnapshotFileNames -cnotcontains $component.File) {
-        Add-Failure "The PowerShell API $($component.Key) filename must use the canonical casing '$($component.File)'."
+if ($snapshot.IsCurrent) {
+    $apiSnapshotRoot = Join-Path $SiteRoot 'data/apidocs/powershell'
+    $apiBundle = Get-Content -LiteralPath (Join-Path $apiSnapshotRoot 'bundle-manifest.json') -Raw | ConvertFrom-Json
+    if ($apiBundle.schemaVersion -ne 1 -or $apiBundle.moduleName -cne 'PSWriteOffice' -or
+        $apiBundle.moduleVersion -cne $psWriteOfficeVersion -or
+        $apiBundle.sourceCommit -cnotmatch '^[0-9a-f]{40}$') {
+        Add-Failure 'The PowerShell API bundle must identify its module version and source revision.'
     }
-    $evidence = $apiBundle.components.($component.Key)
-    if ($null -eq $evidence -or $file.Length -ne $evidence.bytes -or
-        (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ine $evidence.sha256) {
-        Add-Failure "The PowerShell API $($component.Key) must match its release fingerprint."
+    $apiSnapshotFileNames = @(Get-ChildItem -LiteralPath $apiSnapshotRoot -File | ForEach-Object Name)
+    foreach ($component in @(
+        @{ Key = 'manifest'; File = 'PSWriteOffice.psd1' },
+        @{ Key = 'help'; File = 'PSWriteOffice-Help.xml' },
+        @{ Key = 'metadata'; File = 'command-metadata.json' }
+    )) {
+        $path = Join-Path $apiSnapshotRoot $component.File
+        $file = Get-Item -LiteralPath $path
+        if ($apiSnapshotFileNames -cnotcontains $component.File) {
+            Add-Failure "The PowerShell API $($component.Key) filename must use the canonical casing '$($component.File)'."
+        }
+        $evidence = $apiBundle.components.($component.Key)
+        if ($null -eq $evidence -or $file.Length -ne $evidence.bytes -or
+            (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ine $evidence.sha256) {
+            Add-Failure "The PowerShell API $($component.Key) must match its recorded fingerprint."
+        }
     }
 }
 
@@ -560,23 +557,31 @@ if ($powerShellExample.Count -ne 1) {
         Add-Failure "The home PowerShell example does not parse: $($parseError.Message)"
     }
 
-    $commandMetadataPath = Join-Path $SiteRoot 'data\apidocs\powershell\command-metadata.json'
-    $commandMetadata = Get-Content -LiteralPath $commandMetadataPath -Raw | ConvertFrom-Json
-    $sourcePrefix = "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/"
-    foreach ($command in @($commandMetadata.commands | Where-Object sourcePath)) {
-        $relativeSourcePath = (($command.sourcePath -replace '\\', '/') -split '/' |
-            ForEach-Object { [Uri]::EscapeDataString($_) }) -join '/'
-        $expectedSourceUrl = $sourcePrefix + $relativeSourcePath
-        if ([int] $command.sourceLine -gt 0) { $expectedSourceUrl += "#L$($command.sourceLine)" }
-        if ($command.sourceUrl -cne $expectedSourceUrl) {
-            Add-Failure "PowerShell command '$($command.name)' must link to its source path and line on the master branch."
-        }
-    }
     $commandByName = @{}
-    foreach ($command in @($commandMetadata.commands)) {
-        $commandByName[[string] $command.name] = [string] $command.name
-        foreach ($alias in @($command.aliases)) {
-            $commandByName[[string] $alias] = [string] $command.name
+    if ($snapshot.IsCurrent) {
+        $commandMetadataPath = Join-Path $SiteRoot 'data\apidocs\powershell\command-metadata.json'
+        $commandMetadata = Get-Content -LiteralPath $commandMetadataPath -Raw | ConvertFrom-Json
+        $sourcePrefix = "https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/"
+        foreach ($command in @($commandMetadata.commands | Where-Object sourcePath)) {
+            $relativeSourcePath = (($command.sourcePath -replace '\\', '/') -split '/' |
+                ForEach-Object { [Uri]::EscapeDataString($_) }) -join '/'
+            $expectedSourceUrl = $sourcePrefix + $relativeSourcePath
+            if ([int] $command.sourceLine -gt 0) { $expectedSourceUrl += "#L$($command.sourceLine)" }
+            if ($command.sourceUrl -cne $expectedSourceUrl) {
+                Add-Failure "PowerShell command '$($command.name)' must link to its source path and line on the master branch."
+            }
+        }
+        foreach ($command in @($commandMetadata.commands)) {
+            $commandByName[[string] $command.name] = [string] $command.name
+            foreach ($alias in @($command.aliases)) {
+                $commandByName[[string] $alias] = [string] $command.name
+            }
+        }
+    } else {
+        $checkoutHelp = Get-PSWriteOfficeCheckoutHelp -ModuleRoot $snapshot.ModuleRoot -Commands $snapshot.Commands
+        foreach ($name in $checkoutHelp.Keys) {
+            $commandByName[$name] = $name
+            foreach ($alias in $checkoutHelp[$name].Aliases) { $commandByName[$alias] = $name }
         }
     }
 
@@ -609,19 +614,11 @@ if ($powerShellExample.Count -ne 1) {
         }
     }
 
-    [xml] $help = Get-Content -LiteralPath (Join-Path $SiteRoot 'data\apidocs\powershell\PSWriteOffice-Help.xml') -Raw
-    $helpNamespaces = [System.Xml.XmlNamespaceManager]::new($help.NameTable)
-    $helpNamespaces.AddNamespace('command', 'http://schemas.microsoft.com/maml/dev/command/2004/10')
-    $helpNamespaces.AddNamespace('maml', 'http://schemas.microsoft.com/maml/2004/10')
-
-    # Between releases the example may use commands and parameters that the committed help does not have yet.
-    if (-not $snapshot.IsCurrent) {
-        $checkoutHelp = Get-PSWriteOfficeCheckoutHelp -ModuleRoot $snapshot.ModuleRoot -Commands $snapshot.Commands
-        $commandByName = @{}
-        foreach ($name in $checkoutHelp.Keys) {
-            $commandByName[$name] = $name
-            foreach ($alias in $checkoutHelp[$name].Aliases) { $commandByName[$alias] = $name }
-        }
+    if ($snapshot.IsCurrent) {
+        [xml] $help = Get-Content -LiteralPath (Join-Path $SiteRoot 'data\apidocs\powershell\PSWriteOffice-Help.xml') -Raw
+        $helpNamespaces = [System.Xml.XmlNamespaceManager]::new($help.NameTable)
+        $helpNamespaces.AddNamespace('command', 'http://schemas.microsoft.com/maml/dev/command/2004/10')
+        $helpNamespaces.AddNamespace('maml', 'http://schemas.microsoft.com/maml/2004/10')
     }
     $commandAsts = @($exampleAst.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] }, $true))
     foreach ($commandAst in $commandAsts) {

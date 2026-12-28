@@ -1,0 +1,19 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "pdftables",
+  "title": "PDF ruled table extraction",
+  "page": {
+    "title": "Extract tables from a PDF",
+    "why": "waiting"
+  },
+  "libraries": ["OfficeIMO", "Tabula"],
+  "project": "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj",
+  "filter": "OfficeIMO.Pdf.Benchmarks.Comparisons.PdfTableExtractionBenchmarks.*",
+  "suite": "OfficeIMO.Pdf.TableExtraction",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "Tabula"],
+      "parameters": { "Producer": ["PeachPDF", "MigraDoc", "IText"], "Scale": ["Easy", "Medium"] }
+    }
+  ]
+}

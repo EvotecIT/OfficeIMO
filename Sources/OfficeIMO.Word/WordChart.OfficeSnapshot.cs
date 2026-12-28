@@ -1,6 +1,7 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -21,9 +22,11 @@ public partial class WordChart {
         failureReason = null;
         projectionNotice = null;
         try {
-            if (IsChartEx) return Fail("Image and PDF export cannot draw the Office 2016 chart type '" + ReadChartExKind() + "'. Its data and formatting are kept.", out failureReason);
-            IOfficeChartPart? part = SharedChartPart;
-            OfficeXmlNode chart = ResolvedForReading(CurrentChart, part);
+            WordPartView? chartEx = ChartExPart;
+            if (chartEx != null && !OfficeOpenXmlChartExReader.IsDrawnType(chartEx.Root)) return Fail("Image and PDF export cannot draw the Office 2016 chart type '" + ReadChartExKind() + "'. Its data and formatting are kept.", out failureReason);
+            WordOwnedChartPart? waterfall = chartEx != null ? WordOwnedChartPart.ForReading(_document, chartEx) : null;
+            IOfficeChartPart? part = waterfall != null ? OfficeOpenXmlChartExReader.Restate(waterfall, chartEx!.Root) : SharedChartPart;
+            OfficeXmlNode chart = chartEx != null ? part!.ChartSpace.Child(NsC, "chart") : ResolvedForReading(CurrentChart, part);
             if (part == null || chart.IsNone) return Fail("The chart part is missing or has no chart.", out failureReason);
             // A formula-linked title without a usable cache cannot be rendered
             // faithfully from the chart part alone.
@@ -47,7 +50,7 @@ public partial class WordChart {
                 }
             }
             if (groups?.Count > 10000) return Fail("The chart has too many chart groups.", out failureReason);
-            OfficeXmlNode scheme = ThemeColorScheme;
+            OfficeXmlNode scheme = waterfall?.ThemeColorScheme ?? ThemeColorScheme;
             bool flatFallback = groups != null && groups.Count == 1 && groups[0].NamespaceId == NsC && groups[0].LocalName is "bar3DChart" or "line3DChart" or "area3DChart" or "pie3DChart";
             int checkpoint = OfficeOpenXmlChartFidelityScope.Checkpoint;
             if (flatFallback && groups != null) {
@@ -82,7 +85,7 @@ public partial class WordChart {
                 var data = OfficeOpenXmlChartSeriesReader.ReadPlot(part, chart, scheme, (int)MaxCachedChartPoints,
                     out var kind, out var bubbleScale, out var bubbleMode);
                 if (data == null) return Fail("The chart family, series appearance or cached data has no shared chart projection.", out failure);
-                var textReader = new OfficeOpenXmlChartTextReader(ThemeFontScheme);
+                var textReader = new OfficeOpenXmlChartTextReader(part.HostFontScheme);
                 OfficeChartStyle? textStyle = null;
                 string? axisTitleFont = null;
                 if (textReader.TryReadSharedTextStyle(chart, out var sharedText) &&
@@ -106,6 +109,7 @@ public partial class WordChart {
                     BubbleSizeMode = bubbleMode,
                     RadialLayout = OfficeOpenXmlChartRadialLayout.Read(chart)
                 };
+                if (chartEx != null) result = OfficeOpenXmlChartExReader.AsStoredType(result, chartEx.Root);
                 if (OfficeChartDrawingRenderer.HasUnsupportedAxisUnitBudget(result)) {
                     result = null!;
                     return Fail("The axis units produce more ticks than the shared chart renderer draws.", out failure);

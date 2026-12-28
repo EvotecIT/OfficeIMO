@@ -62,7 +62,8 @@ dotnet run -c Release -f net10.0 --project Sources/OfficeIMO.Archives.Benchmarks
 
 The `codecs` and `containers` commands compare whole-payload compression and
 archive reading and writing. Every output is decoded and compared with the input
-bytes before timing.
+bytes before timing. An archive far larger than the reference writer's fails too,
+because that writer stored the content instead of compressing it.
 
 ```sh
 dotnet run -c Release -f net10.0 --project Sources/OfficeIMO.Archives.Benchmarks -- codecs --codec xz --no-large

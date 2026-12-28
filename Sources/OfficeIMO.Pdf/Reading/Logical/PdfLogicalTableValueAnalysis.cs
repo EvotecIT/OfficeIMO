@@ -159,7 +159,7 @@ internal static class PdfLogicalTableValueAnalysis {
 
             return PdfLogicalTableValueKind.Text;
         }
-        if (!values.Any(static value => PdfLogicalTableValueParser.LooksLikePlausibleNumericDate(value)) &&
+        if (!values.Any(static value => PdfLogicalTableValueParser.LooksLikePlausibleNumericDate(value) || IsZeroPaddedCode(value)) &&
             values.All(PdfLogicalTableAnalysis.LooksLikeNumericValue) &&
             values.All(value => PdfLogicalTableAnalysis.TryParseNumericValue(value, numericCulture, out _))) return PdfLogicalTableValueKind.Number;
         return PdfLogicalTableValueKind.Text;
@@ -190,7 +190,11 @@ internal static class PdfLogicalTableValueAnalysis {
         PdfLogicalTableValueParser.TryParseTime(value, dateTimeCulture, out _) ||
         PdfLogicalTableValueParser.TryParseDateTime(value, dateTimeCulture, out _) ||
         PdfLogicalTableValueParser.TryParseCurrency(value, numericCulture, out _, out _) ||
-        (!PdfLogicalTableValueParser.LooksLikePlausibleNumericDate(value) &&
+        (!PdfLogicalTableValueParser.LooksLikePlausibleNumericDate(value) && !IsZeroPaddedCode(value) &&
          PdfLogicalTableAnalysis.TryParseNumericValue(value, numericCulture, out _));
+
+    /// <summary>Whether the value is digits behind a zero, such as "00420". As a number it would lose its zeros.</summary>
+    private static bool IsZeroPaddedCode(string value) =>
+        value.Length > 1 && char.IsDigit(value[0]) && char.GetNumericValue(value[0]) == 0D && value.All(char.IsDigit);
 
 }

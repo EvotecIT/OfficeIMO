@@ -1,9 +1,6 @@
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
-using OfficeIMO.Html;
 using OfficeIMO.Markdown;
-using OfficeIMO.Markdown.Html;
 
 namespace OfficeIMO.Jupyter.Markdown;
 
@@ -13,13 +10,6 @@ internal sealed partial class JupyterMarkdownProjection {
 
     private void AddOutput(JupyterOutput output, string location) {
         switch (output.Kind) {
-            case JupyterOutputKind.Stream:
-                string text = output.GetText(MaxCellTextCharacters, out bool truncated);
-                if (truncated) AddUnsupported("notebook-output-text-limit", location, "Stream output text was truncated to the conversion limit.");
-                if (text.Length > 0) {
-                    AddLiteralOutput(text, output.Name == "stderr" ? "stderr" : "stdout");
-                }
-                break;
             case JupyterOutputKind.Error:
                 string error = output.GetErrorText(MaxCellTextCharacters, out bool errorTruncated, _cancellationToken);
                 if (errorTruncated) AddUnsupported("notebook-output-text-limit", location, "Error output text was truncated to the conversion limit.");
@@ -43,30 +33,11 @@ internal sealed partial class JupyterMarkdownProjection {
         }
     }
 
-    private void AddLiteralOutput(string value, string label) {
-        // Jupyter traceback and stream strings can include ANSI SGR sequences. Strip only their
-        // formatting, keeping visible data and line boundaries for PDF, Markdown, and Word.
-        _blocks.Add(new CodeBlock(label, StripSgr(value)));
-    }
+    private void AddLiteralOutput(string value, string label) => AddOutputText(JupyterTerminalText.Render(value), label);
 
-    private static string StripSgr(string value) {
-        int escape = value.IndexOf('\u001b');
-        if (escape < 0) return value;
-        var output = new StringBuilder(value.Length);
-        output.Append(value, 0, escape);
-        for (int index = escape; index < value.Length; index++) {
-            if (value[index] == '\u001b' && index + 1 < value.Length && value[index + 1] == '[') {
-                int end = index + 2;
-                while (end < value.Length && (char.IsDigit(value[end]) || value[end] is ';' or ':')) end++;
-                if (end < value.Length && value[end] == 'm') {
-                    index = end;
-                    continue;
-                }
-            }
-            if (value[index] != '\u001b') output.Append(value[index]);
-        }
-        return output.ToString();
-    }
+    // The line break that ends the last line isn't an empty line of its own.
+    private void AddOutputText(string text, string label) =>
+        _blocks.Add(new CodeBlock(label, text.EndsWith("\n", StringComparison.Ordinal) ? text.Substring(0, text.Length - 1) : text));
 
     private void AddDisplay(IReadOnlyDictionary<string, JsonElement> data, string location) {
         if (data.Count == 0) return;
@@ -97,15 +68,15 @@ internal sealed partial class JupyterMarkdownProjection {
         foreach (string mime in preferredTypes) {
             if (!data.TryGetValue(mime, out JsonElement item)) continue;
             _cancellationToken.ThrowIfCancellationRequested();
-            if (TryAddDisplay(mime, item, location)) return true;
+            if (TryAddDisplay(mime, item, data, location)) return true;
             AddUnsupported("notebook-output-representation", location, "The saved " + mime + " representation is unsupported, invalid, or exceeds the conversion limit.");
         }
         return false;
     }
 
-    private bool TryAddDisplay(string mime, JsonElement item, string location) {
+    private bool TryAddDisplay(string mime, JsonElement item, IReadOnlyDictionary<string, JsonElement> data, string location) {
         if (mime.StartsWith("image/", StringComparison.Ordinal)) {
-            if (!TryGetImageUri(mime, item, out string imageUri)) return false;
+            if (!TryGetImageUri(mime, item, location, out string imageUri)) return false;
             _blocks.Add(new ImageBlock(imageUri, "Notebook output image", null));
             return true;
         }
@@ -113,55 +84,18 @@ internal sealed partial class JupyterMarkdownProjection {
         if (!TryReadMultiline(item, limit, out string value)) return false;
         switch (mime) {
             case "text/html":
-                return TryAddHtmlTable(value, location);
+                return !NeedsScript(value, data) && TryAddHtml(value, new CellImages(this, null, location), location, authored: false);
             case "text/latex":
                 _blocks.Add(new MathBlock(TrimMathDelimiters(value)));
                 break;
             case "text/markdown":
-                AddMarkdown(value, images: null, location);
+                AddMarkdown(value, new CellImages(this, null, location), location);
                 break;
             case "text/plain":
                 AddLiteralOutput(value, string.Empty);
                 break;
         }
         return true;
-    }
-
-    private bool TryAddHtmlTable(string value, string location) {
-        // Render the bounded semantic table subset through the shared inert HTML importer.
-        // An interactive graph usually provides HTML with no actual data table. Prefer its other MIME representations.
-        if (value.IndexOf("<table", StringComparison.OrdinalIgnoreCase) < 0) return false;
-        HtmlLoadOptions settings = HtmlLoadOptions.UntrustedDefaults;
-        settings.IncludeNormalizedHtml = false;
-        settings.Limits.MaxInputCharacters = MaxHtmlOutputCharacters;
-        settings.Limits.MaxHtmlNodes = 30_000;
-        settings.Limits.MaxHtmlDepth = 64;
-        HtmlUrlPolicy resourcePolicy = HtmlUrlPolicy.CreateEmbeddedResourceProfile();
-        resourcePolicy.ResolvedUrlTransform = _ => null;
-        settings.ResourceUrlPolicy = resourcePolicy;
-        try {
-            HtmlConversionDocument html = HtmlConversionDocument.Parse(value, settings, _cancellationToken);
-            OfficeConversionReport report = null!;
-            using MarkdownDocument converted = html.ToMarkdown(new HtmlMarkdownExportOptions {
-                RemoveScriptsAndStyles = true,
-                UnknownBlockHandling = MarkdownHtmlUnknownTagHandling.Bypass,
-                UnknownInlineHandling = MarkdownHtmlUnknownTagHandling.Bypass,
-                UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
-                ResourceUrlPolicy = resourcePolicy,
-                MaxInputCharacters = MaxHtmlOutputCharacters,
-                MaxTableExpandedColumns = 256,
-                OnReport = r => report = r
-            }, _cancellationToken);
-            if (!converted.HasDescendantOfType<TableBlock>()) return false;
-            foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
-                _diagnostics.Add(new OfficeDiagnostic(diagnostic.Code, diagnostic.Severity, diagnostic.Message,
-                    location, diagnostic.Format, diagnostic.LossKind));
-            }
-            _blocks.AddRange(converted.Blocks);
-            return true;
-        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html) {
-            return false;
-        }
     }
 
     private static bool IsInteractive(string mime) => mime is "application/javascript" or "text/javascript"

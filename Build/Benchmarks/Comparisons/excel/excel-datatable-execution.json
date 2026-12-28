@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "exceldatatableexecution",
+  "title": "XLSX DataTable loading by execution mode",
+  "page": {
+    "title": "Load an XLSX sheet into a DataTable in different ways",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only execution-mode variants; not a library comparison.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelDataTableExecutionBenchmarks.*",
+  "suite": "OfficeIMO.Excel.DataTableExecution",
+  "expectedCases": [
+    {
+      "methods": ["Automatic", "Sequential", "Parallel"],
+      "parameters": { "RowCount": ["25000"] }
+    }
+  ]
+}

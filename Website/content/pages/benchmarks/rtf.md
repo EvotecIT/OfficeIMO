@@ -1,8 +1,8 @@
 ---
 title: "RTF benchmarks"
-description: "RTF benchmarks comparing OfficeIMO with other .NET libraries on converting RTF documents to HTML, with separate Windows, Linux and macOS runs."
+description: "Converting RTF documents to HTML in .NET: how long OfficeIMO and RtfPipe take for the same files, on both Windows and macOS."
 meta.seo_title: "RTF benchmarks for .NET libraries"
-layout: page
+layout: benchmarks
 meta.raw_html: true
 meta.content_engine: scriban
 ---

@@ -11,17 +11,19 @@ internal sealed partial class OfficeAvifContainerReader {
     private readonly Dictionary<uint, List<(int Index, bool Essential)>> _associations = new();
     private readonly List<Box> _properties = new();
     private readonly List<Box> _dataBoxes = new();
-    private readonly List<(uint From, uint To)> _alphaReferences = new();
+    private readonly Dictionary<uint, List<uint>> _auxiliaryItems = new();
+    private readonly Dictionary<uint, List<uint>> _derivations = new();
     private readonly HashSet<uint> _premultipliedItems = new();
+    private Box? _itemData;
     private uint _primaryId;
-    private int _boxCount;
+    private int _boxCount, _auxiliaryCount;
 
     private OfficeAvifContainerReader(byte[] bytes, OfficeRasterDecodeOptions options) {
         _bytes = bytes;
         _options = options;
     }
 
-    /// <summary>Reads whole, untransformed Main 8/10-bit color/alpha items. Container support is distinct from pixels.</summary>
+    /// <summary>Reads whole or tiled color/alpha items of every AV1 profile. Container support is distinct from pixels.</summary>
     internal static bool TryRead(byte[]? bytes, OfficeRasterDecodeOptions options, out OfficeAvifContainer? container) {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
@@ -58,29 +60,30 @@ internal sealed partial class OfficeAvifContainerReader {
                 throw new FormatException("Image sequences are outside the still-item path.");
             }
         }
-        Require(hasFileType && brand && meta != null && _dataBoxes.Count > 0);
+        Require(hasFileType && brand && meta != null);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         int children = FullBox(meta!.Value, 0, out uint flags);
         Require(flags == 0);
+        Box locations = default;
         foreach (Box box in Boxes(children, meta.Value.End)) {
-            if (box.Type is "pitm" or "iloc" or "iinf" or "iprp" or "iref") Require(seen.Add(box.Type));
+            if (box.Type is "pitm" or "iloc" or "iinf" or "iprp" or "iref" or "idat") Require(seen.Add(box.Type));
             switch (box.Type) {
                 case "pitm": ReadPrimary(box); break;
-                case "iloc": ReadLocations(box); break;
+                case "iloc": locations = box; break;
+                case "idat": _itemData = box; break;
                 case "iinf": ReadItemTypes(box); break;
                 case "iprp": ReadProperties(box); break;
                 case "iref": ReadReferences(box); break;
             }
         }
         Require(seen.Contains("pitm") && seen.Contains("iloc") && seen.Contains("iinf") && seen.Contains("iprp"));
-        Require(!_premultipliedItems.Contains(_primaryId));
-        OfficeAvifImageItem color = ResolveItem(_primaryId, alpha: false);
-        OfficeAvifImageItem? alpha = null;
-        foreach (var reference in _alphaReferences) {
-            if (reference.To != _primaryId) continue;
-            Require(reference.From != _primaryId && alpha == null);
-            alpha = ResolveItem(reference.From, alpha: true);
+        ReadLocations(locations); // Needs the item data box, which can follow it.
+        OfficeAvifImageItem color = ResolveItem(_primaryId, ItemRole.Color);
+        OfficeAvifImageItem? alpha = FindAlpha(_primaryId) is uint alphaId ? ResolveItem(alphaId, ItemRole.Alpha) : ResolveTileAlpha(color);
+        if (alpha != null) {
             Require(alpha.Width == color.Width && alpha.Height == color.Height && alpha.BitDepth == color.BitDepth);
+            // Transparency belongs to the stored pixels. Files repeat the transforms of the picture on it or leave them out.
+            Require(alpha.Presentation.IsIdentity || alpha.Presentation.Matches(color.Presentation));
         }
         return new OfficeAvifContainer(color, alpha);
     }

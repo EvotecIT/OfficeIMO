@@ -1,0 +1,13 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "miPDFlib",
+  "packages": [{ "id": "miPDFlib", "version": "1.11.1" }, { "id": "miPDFlib.Rendering", "version": "1.11.1" }],
+  "declare": [{ "id": "miPDFlib", "package": "miPDFlib", "version": "1.11.1" }],
+  "license": {
+    "expression": "Apache-2.0",
+    "url": "https://licenses.nuget.org/Apache-2.0"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "Apache-2.0."
+}

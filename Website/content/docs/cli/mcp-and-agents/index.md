@@ -49,6 +49,7 @@ Without an installation, clients launch a pinned package through `dotnet dnx`; t
 | `officeimo_convert` | Markdown or Reader JSON, Apple packages, data files and every catalog route the CLI runs |
 | `officeimo_list_capabilities` | Supported formats and operations |
 | `officeimo_inspect_hidden_data`, `officeimo_remove_hidden_data` | The [hidden data](/docs/cli/before-sharing/) report and cleanup |
+| `officeimo_view_page` | One page, slide or worksheet as a picture in the answer, without saving a file |
 | `officeimo_export_images` | Pages, slides or worksheets of Word, Excel, PowerPoint, PDF, Visio, OpenDocument, RTF, email and EPUB files as images |
 | `officeimo_extract_pdf_pages`, `officeimo_decrypt_pdf`, `officeimo_flatten_pdf`, `officeimo_optimize_pdf`, `officeimo_sanitize_pdf` | Extract pages, decrypt, flatten, optimize (also to a target size) or sanitize into a separate PDF |
 | `officeimo_add_pdf_page_numbers`, `officeimo_add_pdf_watermark`, `officeimo_crop_pdf` | Number, watermark or crop the pages of a separate PDF |

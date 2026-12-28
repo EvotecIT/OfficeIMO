@@ -94,7 +94,7 @@ internal sealed partial class OfficeImoAgentService {
     }
 
     private byte[] ReadPdf(string path, long maximumBytes) {
-        using FileStream file = File.OpenRead(_pathPolicy.ResolveInput(path));
+        using FileStream file = _pathPolicy.OpenInput(path);
         if (file.Length > maximumBytes) throw new AgentUsageException("The PDF is larger than the input limit.");
         var bytes = new byte[file.Length];
         file.ReadExactly(bytes);

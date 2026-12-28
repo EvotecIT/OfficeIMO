@@ -37,7 +37,7 @@ over their owning OfficeIMO engines.
 
 ## Supported formats
 
-This table describes the NuGet 3.6.2 packages. `AddAllOfficeIMOHandlers()` registers the local preset in one isolated builder. The All column shows which handlers the default preset includes. Use a selective builder to register individual handlers such as `AddWordHandler()`, `AddPdfHandler()` or `AddEmailHandlers()`.
+`AddAllOfficeIMOHandlers()` registers the local preset in one isolated builder. The All column shows which handlers the default preset includes. Use a selective builder to register individual handlers such as `AddWordHandler()`, `AddPdfHandler()` or `AddEmailHandlers()`.
 
 ```csharp
 using OfficeIMO.Reader;
@@ -59,15 +59,18 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
 | OpenDocument | Reader.OpenDocument | odt, ods, odp, odg and flat fodt, fods, fodp, fodg | ✓ |
 | Apple iWork | Reader.IWork | pages, numbers, key | ✓ |
 | OneNote | Reader.OneNote | one, onetoc2, onepkg | ✓² |
+| Project | Reader.Project | mpp, mpt, mpx | ✓³ |
+| Access | Reader.Access | mdb, accdb | ✓ |
 | Visio | Reader.Visio | vsdx, vsdm, vsd, vdx +8 more | ✓ |
 | Publisher | Reader.Publisher | pub | ✓ |
 | XPS | Reader.Xps | xps, oxps | ✓ |
 | DjVu | Reader.DjVu | djvu, djv | ✓ |
 | Email, calendars, contacts | Reader.Email | eml, msg, oft, tnef, mbox, ics, vcf +5 more | ✓ |
-| Mailbox stores | Reader.Email | pst, ost, olm, emlx, dbx, nsf³, oab | ✓ |
+| Mailbox stores | Reader.Email | pst, ost, olm, emlx, dbx, nsf, oab | ✓ |
 | MHTML | Reader.Email | mht, mhtml | ✓ |
 | HTML | Reader.Html | html, htm, xhtml | ✓ |
 | EPUB | Reader.Epub | epub | ✓ |
+| FictionBook, Mobipocket, comics | Reader.All only | fb2, mobi, azw, azw3, prc, pdb, cbz, cbr, cb7, cbt | ✓ |
 | Compiled HTML Help | Reader.Chm | chm | ✓ |
 | RTF | Reader.Rtf | rtf | ✓ |
 | Markdown | Reader.Markdown | md, markdown, mdown, mkd, mdx | ✓ |
@@ -75,7 +78,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
 | LaTeX | Reader.Latex | tex | ✓ |
 | DocBook | Reader.DocBook | dbk, docbook | ✓ |
 | OPML | Reader.Opml | opml | ✓ |
-| Jupyter notebooks | Reader.Notebook | ipynb | ✓ |
+| Jupyter notebooks | Reader.Jupyter | ipynb | ✓ |
 | Subtitles | Reader.Subtitles | srt, vtt | ✓ |
 | CSV and TSV | Reader.Csv | csv, tsv | ✓ |
 | dBASE / xBase | Reader.Dbf | dbf | ✓ |
@@ -84,13 +87,13 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
 | TOML | Reader.Toml | toml | ✓ |
 | YAML | Reader.Yaml | yaml, yml | ✓ |
 | Images | Reader.Image | png, jpg, gif, tiff, webp, svg +7 more | ✓ |
-| ZIP archives | Reader.Zip | zip. Entries go to the other registered handlers, including supported nested entries. | ✓ |
+| Archives | Reader.Archives | zip, 7z, rar, cab, tar, gz, zst, xz, br, bz2, iso, deb, rpm and more. Entries go to the other registered handlers, including supported nested entries. | ✓ |
 | Plain text | Reader.Core | txt, log; plus a fallback for unknown payloads | ✓ |
 | Source code | Reader.Core | cs, ps1, py, js, ts, java, go, rs, c, cpp, sql, sh +62 more; extensionless scripts by their `#!` line | ✓ |
 | OCR enrichment | Reader.Ocr | Adds recognized text to other handlers' candidates | |
 | HTTP input | Reader.Web | `reader.CreateWebReader(...)` with your `HttpClient` | |
 
-¹ Turn off with `IncludeLegacyWord` or `IncludeLegacySpreadsheet`. ² `Reader.All` leaves sibling-section reads from a `.onetoc2` off. ³ Available in the release after 4.0.1. The [Reader API reference](/api/reader/) lists every extension each handler claims.
+¹ Turn off with `IncludeLegacyWord` or `IncludeLegacySpreadsheet`. ² `Reader.All` leaves sibling-section reads from a `.onetoc2` off. ³ Turn off with `IncludeProject`. The [Reader API reference](/api/reader/) lists every extension each handler claims.
 `OfficeIMO.Reader.All` deliberately leaves out OCR engines, process adapters, network clients and hosted providers. Detection still uses content signatures, so a known format with a wrong extension can be routed when the host enables content-first detection.
 
 ## Choose the result you need
@@ -130,7 +133,7 @@ Console.WriteLine($"{document.Assets.Count} assets");
 string json = OfficeDocumentReadResultJson.ToJson(document, indented: true);
 ```
 
-NuGet 3.6.2 writes document result schema version 15 and reads versions 5 through 15. Use `OfficeDocumentReadResultSchema.CurrentVersion` to discover the version your installed library writes. `OfficeDocumentReadResultSchema.GetJsonSchema(document.SchemaVersion)` loads the matching schema for the result. The [repository Reader guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.reader.md) describes the source checkout's contract.
+The document result schema has its own version, which grows when a release adds fields. A library reads the schema versions of earlier releases too. `OfficeDocumentReadResultSchema.CurrentVersion` is the version your installed library writes. `OfficeDocumentReadResultSchema.GetJsonSchema(document.SchemaVersion)` loads the matching schema for the result. The [repository Reader guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.reader.md) describes the source checkout's contract.
 
 Source locations depend on the input and what its adapter could recover. They can identify a page, slide, worksheet range, heading or ZIP member. Check diagnostics and truncation flags before using extracted content as complete source evidence.
 

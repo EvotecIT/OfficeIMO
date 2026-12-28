@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelutf8inlinetextread",
+  "title": "XLSX inline text reading",
+  "page": {
+    "title": "Read XLSX text stored inside cells",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only inline-text markup profile; not a library comparison.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelUtf8InlineTextReadBenchmarks.*",
+  "suite": "OfficeIMO.Excel.InlineTextRead",
+  "expectedCases": [
+    {
+      "methods": ["Read"],
+      "parameters": { "RowCount": ["20000"], "LineEndings": ["LF", "CRLF"], "Coordinates": ["Explicit", "ImplicitRows"] }
+    }
+  ]
+}

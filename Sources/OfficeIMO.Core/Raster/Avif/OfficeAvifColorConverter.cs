@@ -1,25 +1,30 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>Composes bounded Main-8/Main10 YUV420 or monochrome planes into owned straight-alpha RGBA.</summary>
+/// <summary>Composes bounded YUV 4:2:0, 4:2:2, 4:4:4, identity RGB or monochrome planes into owned straight-alpha RGBA, cropped and turned for display.</summary>
 /// <remarks>Converts channel values using CICP range/matrix metadata, then wide-gamut and HDR pictures to sRGB. ICC transforms are not applied.</remarks>
 internal static partial class OfficeAvifColorConverter {
     internal static OfficeRasterImage Compose(OfficeAv1ReconstructedFrame frame, OfficeAvifColorDescription color,
-        OfficeAv1ReconstructedFrame? alpha, OfficeRasterDecodeOptions options, int chromaSamplePosition = 0) {
+        OfficeAv1ReconstructedFrame? alpha, OfficeRasterDecodeOptions options, int chromaSamplePosition = 0,
+        OfficeAvifPresentation? presentation = null) {
         options.Validate(); options.CancellationToken.ThrowIfCancellationRequested();
-        if((frame.BitDepth!=8 && frame.BitDepth!=10) || (alpha!=null && alpha.BitDepth!=frame.BitDepth))
+        if(frame.BitDepth is not (8 or 10 or 12) || (alpha!=null && alpha.BitDepth!=frame.BitDepth))
             throw new FormatException("Invalid or inconsistent AVIF composition bit depth.");
         if (!OfficeRasterGuards.TryEnsurePixelCount(frame.Width, frame.Height, options.MaxDecodedPixels, out int pixels) ||
             (frame.PlaneCount != 1 && frame.PlaneCount != 3) ||
             (alpha != null && (alpha.Width != frame.Width || alpha.Height != frame.Height || alpha.PlaneCount != 1)) ||
             pixels > options.MaximumInspectionWorkPixels)
             throw new FormatException("Invalid or unbounded AVIF composition planes.");
+        presentation ??= new OfficeAvifPresentation(frame.Width, frame.Height);
+        pixels = checked(presentation.Width * presentation.Height);
         long storage = frame.StorageBytes + (alpha?.StorageBytes ?? 0) + (long)pixels * 4;
         if (options.RetainedManagedBytes > OfficeRasterGuards.MaxDecodedBytes - storage)
             throw new FormatException("AVIF composition exceeds retained memory.");
         if (frame.PlaneCount == 3 && chromaSamplePosition != 0)
             throw new NotSupportedException("AVIF vertical and colocated chroma positions require a caller codec.");
-        double kr, kb;
+        double kr = 0, kb = 0;
+        bool identity = false;
         switch (color.Matrix) {
+            case 0 when frame.PlaneCount == 3 && frame.SubsamplingX == 0 && frame.SubsamplingY == 0: identity = true; break;
             case 1: kr = .2126; kb = .0722; break;
             case 2: case 5: case 6: kr = .299; kb = .114; break;
             case 4: kr = .30; kb = .11; break;
@@ -32,7 +37,7 @@ internal static partial class OfficeAvifColorConverter {
         int biasY = color.FullRange ? 0 : 16*rangeScale;
         byte[] rgba = new byte[checked(pixels * 4)];
         if (options.DeepSamples != null) options.DeepSamples.SourceBits = frame.BitDepth;
-        ushort[]? deep = OfficeDeepSamples.Allocate(options.DeepSamples, frame.Width, frame.Height,
+        ushort[]? deep = OfficeDeepSamples.Allocate(options.DeepSamples, presentation.Width, presentation.Height,
             options.RetainedManagedBytes + rgba.LongLength, storage - rgba.LongLength);
         // Other SDR code points keep their samples: BT.709 and unspecified pictures are shown as sRGB.
         // HDR with primaries that have no conversion is still tone-mapped, with its primaries taken as BT.709: a slightly
@@ -40,19 +45,27 @@ internal static partial class OfficeAvifColorConverter {
         bool hdr = OfficeCodedColorConverter.IsHdr(color.Transfer);
         bool convert = hdr || (color.Primaries is 9 or 12 && OfficeCodedColorConverter.IsSupported(color.Primaries, color.Transfer));
         var converter = convert ? new OfficeCodedColorConverter(color.Primaries, color.Transfer) : null;
+        int left = presentation.Left, right = presentation.Right, bottom = presentation.Bottom, step = presentation.Step * 4;
         for (int pass = hdr ? 0 : 1; pass < 2; pass++) {
-            for (int y = 0; y < frame.Height; y++) {
+            for (int y = presentation.Top; y < bottom; y++) {
                 options.CancellationToken.ThrowIfCancellationRequested();
-                for (int x = 0; x < frame.Width; x++) {
+                int index = presentation.Index(left, y) * 4;
+                for (int x = left; x < right; x++, index += step) {
                     double luma = (frame.Value(0, x, y) - biasY) / yRange, cb = 0, cr = 0;
                     if (frame.PlaneCount == 3) {
-                        cb = (Chroma(frame, 1, x, y) - biasUV) / uvRange;
-                        cr = (Chroma(frame, 2, x, y) - biasUV) / uvRange;
+                        cb = Chroma(frame, 1, x, y);
+                        cr = Chroma(frame, 2, x, y);
                     }
-                    int index = (y * frame.Width + x) * 4;
-                    double r = luma + 2 * (1 - kr) * cr;
-                    double g = luma - 2 * (kr * (1 - kr) * cr + kb * (1 - kb) * cb) / kg;
-                    double b = luma + 2 * (1 - kb) * cb;
+                    double r, g, b;
+                    if (identity) {
+                        // The planes hold green, blue and red, all with the luma range.
+                        g = luma; b = (cb - biasY) / yRange; r = (cr - biasY) / yRange;
+                    } else {
+                        if (frame.PlaneCount == 3) { cb = (cb - biasUV) / uvRange; cr = (cr - biasUV) / uvRange; }
+                        r = luma + 2 * (1 - kr) * cr;
+                        g = luma - 2 * (kr * (1 - kr) * cr + kb * (1 - kb) * cb) / kg;
+                        b = luma + 2 * (1 - kb) * cb;
+                    }
                     byte opacity = alpha == null ? (byte)255 : (byte)((alpha.Value(0, x, y) * 255 + maximumSample / 2) / maximumSample);
                     if (pass == 0) {
                         if (deep == null ? opacity > 0 : alpha == null || alpha.Value(0, x, y) > 0) converter!.Measure(r, g, b);
@@ -72,12 +85,14 @@ internal static partial class OfficeAvifColorConverter {
         }
         options.CancellationToken.ThrowIfCancellationRequested();
         if (options.DeepSamples != null) options.DeepSamples.Rgba = deep;
-        return OfficeRasterImage.FromOwnedRgba32(frame.Width, frame.Height, rgba);
+        return OfficeRasterImage.FromOwnedRgba32(presentation.Width, presentation.Height, rgba);
     }
 
     private static double Chroma(OfficeAv1ReconstructedFrame frame, int plane, int x, int y) {
+        if (frame.SubsamplingX == 0) return frame.Value(plane, x, y);
         int cx = x >> 1, cy = y >> 1, width = (frame.Width + 1) / 2, height = (frame.Height + 1) / 2;
         int ax = Math.Max(0, Math.Min(width - 1, cx + ((x & 1) == 0 ? -1 : 1)));
+        if (frame.SubsamplingY == 0) return (3 * frame.Value(plane, cx, y) + frame.Value(plane, ax, y)) / 4.0;
         int ay = Math.Max(0, Math.Min(height - 1, cy + ((y & 1) == 0 ? -1 : 1)));
         return (9 * frame.Value(plane, cx, cy) + 3 * frame.Value(plane, ax, cy) +
             3 * frame.Value(plane, cx, ay) + frame.Value(plane, ax, ay)) / 16.0;

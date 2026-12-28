@@ -259,7 +259,7 @@ public sealed partial class ZipExtractionTests {
     }
 
     [Fact]
-    public void NonAsciiNamesRequireTheUtf8Flag() {
+    public void UnflaggedNamesAreReadAsUtf8OnlyWhenTheyAreValidUtf8() {
         using (var fixture = new ArchiveFixtures()) {
             ArchiveExtractionResult result = ArchiveReader.Extract(
                 fixture.Package(Zip(("Szablony/zażółć.admx", "A", CompressionLevel.Optimal))), fixture.Destination);
@@ -267,7 +267,22 @@ public sealed partial class ZipExtractionTests {
         }
         using (var fixture = new ArchiveFixtures()) {
             byte[] unflagged = PatchHeaders(Zip(("Szablony/zażółć.admx", "A", CompressionLevel.Optimal)), flagsToClear: 0x0800);
-            Assert.Throws<NotSupportedException>(() => ArchiveReader.Extract(fixture.Package(unflagged), fixture.Destination));
+            ArchiveExtractionResult result = ArchiveReader.Extract(fixture.Package(unflagged), fixture.Destination);
+            Assert.Equal("Szablony/zażółć.admx", Assert.Single(result.Files).RelativePath);
+        }
+    }
+
+    [Fact]
+    public void DotSegmentsAreLeftOutOfNamesAndStillCollide() {
+        using (var fixture = new ArchiveFixtures()) {
+            string path = fixture.Package(Zip(("./", "", CompressionLevel.NoCompression), ("./docs/./a.txt", "A", CompressionLevel.Optimal)));
+            ArchiveEditor.Update(path, edit => edit.Add(ArchiveWriteEntry.File("b.txt", new byte[] { 66 })));
+            Assert.Equal(new[] { "b.txt", "docs/a.txt" }, ArchiveReader.Extract(path, fixture.Destination).Files.Select(file => file.RelativePath).OrderBy(name => name));
+        }
+        foreach (string[] names in new[] { new[] { "./a.txt", "a.txt" }, new[] { "./../a.txt" }, new[] { "./docs/./../a.txt" }, new[] { ".//a.txt" } }) {
+            using var fixture = new ArchiveFixtures();
+            string path = fixture.Package(Zip(names.Select(name => (name, "A", CompressionLevel.Optimal)).ToArray()));
+            Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Extract(path, fixture.Destination));
             Assert.False(Directory.Exists(fixture.Destination));
         }
     }

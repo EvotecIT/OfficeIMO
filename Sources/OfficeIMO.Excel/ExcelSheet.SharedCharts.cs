@@ -31,6 +31,8 @@ namespace OfficeIMO.Excel {
                 OfficeSeries source = SingleCalculatedSeries(type, data.Series, series => series.ChartType);
                 if (source.PointExplosions != null)
                     throw new NotSupportedException("Point explosions require a pie or doughnut chart.");
+                if (source.Totals is { Count: > 0 })
+                    throw new NotSupportedException("A classic waterfall chart calculates its total. Set Waterfall.IncludeTotal, or leave out UseClassicChart to mark totals.");
                 return AddCalculatedChart(type, data.Categories, source.Values,
                     source.Color.HasValue ? _excelDocument.ResolveColor(source.Color.Value)?.ToArgbHex() : null, options, source.ShowInLegend);
             }

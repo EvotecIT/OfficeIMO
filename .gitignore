@@ -392,8 +392,10 @@ nul
 Website/_site/
 Website/_temp/
 Website/_reports/
-Website/data/apidocs/powershell/examples/*
-!Website/data/apidocs/powershell/examples/.gitkeep
+Website/data/apidocs/powershell/
+Website/data/pswriteoffice_command_catalog.json
+Website/content/docs/pswriteoffice/
+Website/data/release-hub.json
 Website/.powerforge/git-sync-manifest.json
 Website/Build/
 Website/projects/
@@ -416,5 +418,9 @@ Website/static/data/*
 Website/static/data/benchmarks/*
 !Website/static/data/benchmarks/evidence/
 !Website/static/data/benchmarks/evidence/*.json
+# Built from Build/Benchmarks by Build/Build-BenchmarkData.ps1.
+Website/static/data/benchmarks/evidence/index.json
 Website/static/data/benchmarks/evidence/.index.json.*.lock
+Website/data/benchmark_wording.json
+Build/benchmark-declarations.json
 Website/data/ecosystem/stats.json

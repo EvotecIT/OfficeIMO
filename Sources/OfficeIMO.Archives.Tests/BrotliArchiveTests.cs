@@ -106,7 +106,6 @@ public sealed class BrotliArchiveTests {
         byte[] encoded = Fixture("metadata.br");
         Check(new() { MaxInputBytes = encoded.Length - 1 }, "MaxInputBytes");
         Check(new() { MaxWindowBytes = (1 << 22) - 17 }, "MaxWindowBytes");
-        Check(new() { MaxEntryBytes = 10 }, "MaxEntryBytes");
         Check(new() { MaxExpandedBytes = 10 }, "MaxExpandedBytes");
         Check(new() { MaxDecompressionWorkBytes = 3 }, "MaxDecompressionWorkBytes");
         Check(new() { OperationBudget = new(new() { MaxSelectedBytes = 10 }) }, "Operation.MaxSelectedBytes");

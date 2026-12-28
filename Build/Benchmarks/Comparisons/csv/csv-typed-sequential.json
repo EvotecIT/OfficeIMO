@@ -1,0 +1,27 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvtypedsequential",
+  "title": "CSV sequential typed materialization",
+  "page": {
+    "title": "Read CSV rows into objects on one thread",
+    "task": "read",
+    "work": "Turns rows with 10 columns and quoted text into typed objects on a single thread.",
+    "values": {
+      "RowCount": { "*": "{0} rows" }
+    }
+  },
+  "libraries": ["OfficeIMO", "Sep", "RecordParser"],
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvTypedSequentialBenchmarks*",
+  "suite": "OfficeIMO.CSV.TypedSequential",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "methods": {
+    "OfficeIMOManual": { "library": "OfficeIMO", "case": "Sequential" }
+  },
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMOManual", "RecordParserSequential", "SepSequential"],
+      "parameters": { "RowCount": ["25000", "100000"] }
+    }
+  ]
+}

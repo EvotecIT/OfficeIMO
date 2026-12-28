@@ -9,8 +9,11 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal ExcelDocumentReader CreateReader(ExcelReaderOptions? options = null) {
             ExcelReaderOptions resolved = options ?? new ExcelReaderOptions();
-            if (IsPackageDeferred && AcquireReadSnapshot() is { } snapshot) {
-                return ExcelDocumentReader.Wrap(snapshot, resolved, readOnlySnapshot: FileOpenAccess == FileAccess.Read);
+            // An unchanged read-only workbook keeps reading its stored bytes after the package opened. Reading loaded cells
+            // instead would write the worksheet out again for every scan.
+            bool readOnly = FileOpenAccess == FileAccess.Read;
+            if ((IsPackageDeferred || readOnly) && AcquireReadSnapshot() is { } snapshot) {
+                return ExcelDocumentReader.Wrap(snapshot, resolved, readOnlySnapshot: readOnly);
             }
             MaterializeDeferredDataSetImport();
             return ExcelDocumentReader.Wrap(ExcelPartRef.Workbook(this), resolved);

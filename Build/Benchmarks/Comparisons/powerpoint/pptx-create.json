@@ -1,0 +1,26 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "pptxcreate",
+  "title": "PPTX create and save",
+  "page": {
+    "title": "Create a presentation",
+    "task": "write",
+    "work": "Builds a deck and saves it. Every slide has a title, three lines of text, a small table and a picture.",
+    "values": {
+      "SlideCount": { "*": "{0} slides" }
+    },
+    "note": "The Open XML SDK works at file level and starts from an empty deck prepared before the clock starts."
+  },
+  "libraries": ["OfficeIMO", "ShapeCrawler", "Open XML SDK", "OneDocument.Presentations"],
+  "project": "Sources/OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler/OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler.csproj",
+  "filter": "*PowerPointCreateComparisonBenchmarks*",
+  "suite": "OfficeIMO.PowerPoint.Create",
+  "runnerArguments": ["bench"],
+  "frameworks": ["net10.0"],
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "ShapeCrawler", "OpenXmlSdk", "OneDocument"],
+      "parameters": { "SlideCount": ["20", "200"] }
+    }
+  ]
+}

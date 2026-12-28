@@ -202,8 +202,8 @@ public static partial class OfficeChartDrawingRenderer {
                 }
 
                 if (series[s].StackBases is { } bases) {
-                    if (bases[category] + value >= 0D) positive = bases[category] + value;
-                    else negative = bases[category] + value;
+                    if (bases[category] + value >= 0D) positive = Math.Max(positive, bases[category] + value);
+                    else negative = Math.Min(negative, bases[category] + value);
                 } else if (value >= 0D) {
                     positive += value;
                 } else {
@@ -407,7 +407,7 @@ public static partial class OfficeChartDrawingRenderer {
         double min = 0D;
         double max = 0D;
         foreach (OfficeSeries item in series) {
-            IReadOnlyList<double> extents = item.Values;
+            IReadOnlyList<double> extents = item.Boxes == null ? item.Values : item.Boxes.Where(box => box != null).SelectMany(box => box!.Extents).ToList();
             if (item.ErrorBars != null) {
                 var withBars = new List<double>(item.Values);
                 for (int index = 0; index < item.Values.Count; index++)
@@ -615,6 +615,7 @@ public static partial class OfficeChartDrawingRenderer {
         horizontal ? layout.HorizontalAxisMinorUnit : layout.VerticalAxisMinorUnit;
 
     internal static bool HasUnsupportedAxisUnitBudget(OfficeChartSnapshot snapshot) {
+        snapshot = ApplyCalculation(ApplyWaterfall(snapshot));
         if (IsRadarChart(snapshot.ChartType))
             return snapshot.Layout.HorizontalAxisMajorUnit.HasValue || snapshot.Layout.HorizontalAxisMinorUnit.HasValue ||
                 snapshot.Layout.VerticalAxisMajorUnit.HasValue || snapshot.Layout.VerticalAxisMinorUnit.HasValue;

@@ -1,8 +1,0 @@
-{
-  "kind": "performance",
-  "pr": 4955,
-  "packages": [
-    "OfficeIMO.AsciiDoc"
-  ],
-  "description": "AsciiDoc attributes that refer to each other many times are expanded once for each reference in the text. A document whose references need more than 256 million characters of work stops with the same limit error as one that grows too large."
-}

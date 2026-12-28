@@ -44,12 +44,6 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        // Excel compares text without regard to case, and a blank cell equals empty text. A number never equals text, whatever it shows.
-        private static bool MatchesTextOperand(ExcelVisualCell cell, ExcelConditionalFormat rule, string text) =>
-            cell.ValueKind != ExcelVisualCellValueKind.Error &&
-            (cell.ValueKind is ExcelVisualCellValueKind.Text or ExcelVisualCellValueKind.Blank &&
-                string.Equals(cell.RuleText ?? string.Empty, text, StringComparison.OrdinalIgnoreCase)) == (rule.Operator == ExcelConditionalFormattingOperator.Equal);
-
         private static bool TextRuleMatches(string? value, ExcelConditionalFormat rule) {
             string cellText = value ?? string.Empty;
             string text = rule.Text ?? string.Empty;

@@ -74,7 +74,7 @@ public sealed partial class ArchiveReader {
             entries.Add(new ArchiveEntry(entries.Count, member.Name, null, member.RelativePath, member.Length,
                 null, null, null, compression,
                 member.Method, null, null, null, null, null, diagnostic, compressedLength: member.PackedLength,
-                kind: member.Kind, linkTarget: linkTarget) {
+                lastWriteTime: member.LastWriteTime.Value, kind: member.Kind, linkTarget: linkTarget) {
                 LinkKind = member.Kind == ArchiveEntryKind.SymbolicLink ? ArchiveLinkKind.SymbolicLink : null
             });
         }

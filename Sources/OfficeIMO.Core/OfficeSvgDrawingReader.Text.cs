@@ -37,7 +37,7 @@ public static partial class OfficeSvgDrawingReader {
             }
         }
         ApplyTextAnchors(runs);
-        ApplyTextPaths(runs, textPaths, references, drawing.Fonts, viewX, viewY, observer: null, ref unsupported);
+        ApplyTextPaths(runs, textPaths, references, drawing.Fonts, viewX, viewY, observer: null, cursor.OptionalRuns, ref unsupported);
         foreach (SvgTextRun run in runs) {
             AddTextRun(
                 drawing,
@@ -83,7 +83,7 @@ public static partial class OfficeSvgDrawingReader {
             unsupported++;
             return;
         }
-        if (runs.Count >= MaximumTextRuns) {
+        if (cursor.IsFull(runs)) {
             ReportTextRunLimit(ref cursor, ref unsupported);
             return;
         }
@@ -118,7 +118,7 @@ public static partial class OfficeSvgDrawingReader {
         bool adjustLength = TryReadTextLengthAdjustment(element, out double authoredLength, out bool adjustGlyphs, ref unsupported);
 
         foreach (XNode node in element.Nodes()) {
-            if (runs.Count >= MaximumTextRuns) {
+            if (cursor.IsFull(runs)) {
                 ReportTextRunLimit(ref cursor, ref unsupported);
                 return;
             }
@@ -135,7 +135,7 @@ public static partial class OfficeSvgDrawingReader {
                 }
                 int firstTextRun = runs.Count;
                 foreach (SvgCoveredText covered in SplitSvgTextByFontCoverage(text, style, fonts, references)) {
-                    if (runs.Count >= MaximumTextRuns) {
+                    if (cursor.IsFull(runs)) {
                         ReportTextRunLimit(ref cursor, ref unsupported);
                         return;
                     }
@@ -164,6 +164,7 @@ public static partial class OfficeSvgDrawingReader {
                 if (cursor.HasText) {
                     // Every path starts its own line of text.
                     cursor.Chunk++;
+                    cursor.Shift = 0D;
                     cursor.X = -viewX;
                     cursor.Baseline = cursor.LineY = -viewY;
                 }
@@ -181,6 +182,7 @@ public static partial class OfficeSvgDrawingReader {
                         && path!.TryResolve(path.Length, out OfficePoint end, out _)) {
                         // Text after the path continues at its end.
                         cursor.Chunk++;
+                        cursor.Shift = 0D;
                         cursor.X = end.X;
                         cursor.Baseline = cursor.LineY = end.Y;
                     }
@@ -206,7 +208,7 @@ public static partial class OfficeSvgDrawingReader {
     private static void EndSvgTextLine(
         in SvgPaintContext style, OfficeFontFaceCollection fonts, SvgElementReferenceRegistry references, OfficeTransform transform,
         double baselineShift, SvgTextPositioning? positioning, double viewX, double viewY, IList<SvgTextRun> runs, ref SvgTextCursor cursor, ref int unsupported) {
-        if (!cursor.PendingSpace || !cursor.HasText || runs.Count >= MaximumTextRuns) return;
+        if (!cursor.PendingSpace || !cursor.HasText || cursor.IsFull(runs)) return;
         cursor.PendingSpace = false;
         if (style.WritingMode != SvgWritingMode.HorizontalTb) AddVerticalTextRuns(" ", style, fonts, references, transform, baselineShift, positioning, viewX, viewY, runs, ref cursor, ref unsupported);
         else AddHorizontalTextRuns(" ", style, fonts, references, transform, baselineShift, positioning, viewX, viewY, runs, ref cursor, ref unsupported);
@@ -281,32 +283,42 @@ public static partial class OfficeSvgDrawingReader {
             AddWordSpacedTextRuns(text, style, fonts, references, transform, baselineShift, positioning, viewX, viewY, runs, ref cursor, ref unsupported);
             return;
         }
+        if (TryAddShapedTextRuns(text, style, fonts, references, transform, baselineShift, positioning, viewX, viewY, runs, ref cursor, ref unsupported, trailingSpace)) return;
         if (positioning?.RequiresPerCharacterRuns != true && letterSpacing == 0D) {
             double rotation = positioning?.Apply(ref cursor, viewX, viewY) ?? 0D;
             double width = MeasureSvgText(text, fontSize, style, fonts, out IOfficeFontProgram? fontProgram, references.CancellationToken);
             double baseline = ResolveTextBaseline(cursor.Baseline, fontSize, style.AlignmentBaseline ?? style.DominantBaseline) - baselineShift;
             runs.Add(new SvgTextRun(text, cursor.X, baseline, width, fontSize, cursor.Chunk, style.TextAnchor, style, transform, fontProgram, rotation,
-                inlineAdvance: width + trailingSpace));
+                inlineAdvance: width + trailingSpace) { InlineShift = cursor.Shift });
             cursor.X += width + trailingSpace;
             cursor.HasText = true;
-            positioning?.Advance(OfficeTextElements.Split(text).Count);
+            positioning?.Advance(CountSvgCharacters(text));
             return;
         }
+        SvgTextRun? previous = null;
         foreach (string glyph in OfficeTextElements.Split(text)) {
-            if (runs.Count >= MaximumTextRuns) {
+            if (cursor.IsFull(runs)) {
                 ReportTextRunLimit(ref cursor, ref unsupported);
                 return;
             }
-            double rotation = positioning?.Apply(ref cursor, viewX, viewY) ?? 0D;
             double width = MeasureSvgText(glyph, fontSize, style, fonts, out IOfficeFontProgram? fontProgram, references.CancellationToken);
+            int chunk = cursor.Chunk;
+            double rotation = positioning?.Apply(ref cursor, viewX, viewY) ?? 0D;
+            // A letter with its own x or y starts new text, without kerning to the letter before it.
+            if (cursor.Chunk == chunk && previous != null) {
+                double kerning = SvgLetterKerning(previous, glyph, fontProgram, width);
+                previous.InlineAdvance += kerning;
+                cursor.X += kerning;
+            }
             double baseline = ResolveTextBaseline(cursor.Baseline, fontSize, style.AlignmentBaseline ?? style.DominantBaseline) - baselineShift;
-            runs.Add(new SvgTextRun(
+            previous = new SvgTextRun(
                 glyph, cursor.X, baseline, width, fontSize, cursor.Chunk, style.TextAnchor,
                 style, transform, fontProgram, rotation, cursor.X, baseline,
-                inlineAdvance: width + letterSpacing + (glyph == " " ? wordSpacing : 0D)));
+                inlineAdvance: width + letterSpacing + (glyph == " " ? wordSpacing : 0D)) { InlineShift = cursor.Shift };
+            runs.Add(previous);
             cursor.X += width + letterSpacing + (glyph == " " ? wordSpacing : 0D);
             cursor.HasText = true;
-            positioning?.Advance(1);
+            positioning?.Advance(CountSvgCharacters(glyph));
         }
     }
 
@@ -329,7 +341,7 @@ public static partial class OfficeSvgDrawingReader {
         double fontSize = Math.Max(0.1D, style.FontSize);
         foreach (string glyph in SplitVerticalSvgText(text, whole: positioning?.RequiresPerCharacterRuns != true && style.LetterSpacing.Value == 0D,
                      alwaysSideways, style.TextOrientation == SvgTextOrientation.Upright)) {
-            if (runs.Count >= MaximumTextRuns) {
+            if (cursor.IsFull(runs)) {
                 ReportTextRunLimit(ref cursor, ref unsupported);
                 return;
             }
@@ -358,8 +370,16 @@ public static partial class OfficeSvgDrawingReader {
                 inlineAdvance: advance));
             cursor.Baseline += advance + style.LetterSpacing.Value;
             cursor.HasText = true;
-            positioning?.Advance(OfficeTextElements.Split(glyph).Count);
+            positioning?.Advance(CountSvgCharacters(glyph));
         }
+    }
+
+    /// <summary>The kerning between two letters that are measured on their own, which browsers keep when they move letters apart.</summary>
+    private static double SvgLetterKerning(SvgTextRun previous, string next, IOfficeFontProgram? program, double width) {
+        if (program == null || !ReferenceEquals(previous.FontProgram, program) || program.ProvidesComplexTextLayout ||
+            OfficeManagedTextShaper.RequiresComplexLayout(previous.Text) || OfficeManagedTextShaper.RequiresComplexLayout(next)) return 0D;
+        double kerning = program.Measure(previous.Text + next, previous.FontSize) - previous.Width - width;
+        return double.IsNaN(kerning) || Math.Abs(kerning) > previous.FontSize ? 0D : kerning;
     }
 
     private static double EstimateSvgTextWidth(string text, double fontSize) {
@@ -447,14 +467,18 @@ public static partial class OfficeSvgDrawingReader {
             unsupported++;
             return;
         }
+        // The distance that dx moved the start of the element is not part of its length.
+        double inheritedShift = adjusted[0].InlineShift;
         foreach (SvgTextRun run in adjusted) {
             run.X = origin + ((run.X - origin) * scale);
             run.Width *= scale;
             run.InlineAdvance *= scale;
+            run.InlineShift = inheritedShift + (run.InlineShift - inheritedShift) * scale;
             run.GlyphScale *= scale;
             run.HasExplicitAdvance = true;
         }
         cursor.X = origin + ((cursor.X - origin) * scale);
+        cursor.Shift = inheritedShift + (cursor.Shift - inheritedShift) * scale;
     }
 
     private static bool TryParseSvgBaseline(string value, out SvgDominantBaseline baseline) {
@@ -541,25 +565,19 @@ public static partial class OfficeSvgDrawingReader {
             SvgTextRun[] horizontalRuns = chunk.ToArray();
             string logicalText = string.Concat(horizontalRuns.Select(run => run.Text));
             string physicalAnchor = first.Anchor;
-            OfficeTextDirection direction = first.Style.PlaintextBidi || first.Style.AncestorPlaintextBidi ||
-                first.Style.TextDirection == OfficeTextDirection.Auto
-                ? OfficeTextElements.ResolveBaseDirection(logicalText)
-                : first.Style.TextDirection;
-            double left = horizontalRuns.Min(run => run.X);
-            double right = horizontalRuns.Max(run => run.X + run.InlineAdvance);
+            OfficeTextDirection direction = ResolveSvgLineDirection(first.Style, logicalText);
+            // SVG text children stay in logical source order until here. Their advances and authored
+            // distances stay the same when the line is put into the order it is seen in.
+            ReorderSvgTextRuns(horizontalRuns, logicalText, direction);
+            double left = horizontalRuns.Min(run => run.X - run.LeadingSpace);
+            double right = horizontalRuns.Max(run => run.X - run.LeadingSpace + run.InlineAdvance);
             if (direction == OfficeTextDirection.RightToLeft) {
-                // SVG text children stay in logical source order while the inline axis runs from
-                // right to left. Mirror the already measured run slots so separate tspans and
-                // per-character runs preserve their widths and authored spacing in visual order.
-                foreach (SvgTextRun run in horizontalRuns) {
-                    run.X = left + right - run.X - run.Width;
-                }
                 if (physicalAnchor == "start") physicalAnchor = "end";
                 else if (physicalAnchor == "end") physicalAnchor = "start";
             }
             if (physicalAnchor == "start") continue;
             double shift = physicalAnchor == "middle" ? -(right - left) / 2D : -(right - left);
-            foreach (SvgTextRun run in horizontalRuns) run.X += shift;
+            foreach (SvgTextRun run in horizontalRuns) run.MoveHorizontally(shift);
         }
     }
 
@@ -651,6 +669,7 @@ public static partial class OfficeSvgDrawingReader {
                         run.Text, x, y, naturalWidth, height, font, color, height, run.TextDirection);
                 }
             }
+            if (run.Shaping != null) target.MarkLastTextWithPreparedShaping(run.Shaping);
         } catch (ArgumentOutOfRangeException) {
             unsupported++;
         }
@@ -689,7 +708,20 @@ public static partial class OfficeSvgDrawingReader {
         internal XElement? LengthOwner { get; set; }
         /// <summary>The distance of text on a path from the path, downwards.</summary>
         internal double PathShift { get; set; }
-        internal OfficeTextDirection TextDirection { get; }
+        internal OfficeTextDirection TextDirection { get; set; }
+        /// <summary>The one direction of all letters of the run, where it is known.</summary>
+        internal OfficeTextDirection? ResolvedDirection { get; set; }
+        /// <summary>The joined letters and placed marks of the run.</summary>
+        internal OfficePreparedTextShaping? Shaping { get; set; }
+        /// <summary>The word spacing after a word that reads from right to left. It lies on the left, before the letters.</summary>
+        internal double LeadingSpace { get; set; }
+        /// <summary>How far dx moved the run from the place its line gives it.</summary>
+        internal double InlineShift { get; set; }
+
+        internal void MoveHorizontally(double distance) {
+            X += distance;
+            RotationCenterX += distance;
+        }
 
         internal SvgTextRun(string text, double x, double baseline, double width, double fontSize, int chunk, string anchor, in SvgPaintContext style, OfficeTransform transform, IOfficeFontProgram? fontProgram,
             double rotationDegrees = 0D, double? rotationCenterX = null, double? rotationCenterY = null, bool isVertical = false, double inlineAdvance = 0D) {
@@ -730,12 +762,18 @@ public static partial class OfficeSvgDrawingReader {
         internal double Baseline;
         /// <summary>The last authored y, without dy.</summary>
         internal double LineY;
+        /// <summary>The dx values since the text last started at a position.</summary>
+        internal double Shift;
         internal int Chunk;
         internal bool HasText;
         internal bool PendingSpace;
         /// <summary>True after a space that already ends the text, so another one collapses into it.</summary>
         internal bool EndsWithSpace;
         internal bool LimitReported;
+        /// <summary>The runs that only exist because text was cut into pieces of one direction and font.</summary>
+        internal int OptionalRuns;
+        /// <summary>Pieces have their own limit, so they never take the place of later text.</summary>
+        internal readonly bool IsFull(ICollection<SvgTextRun> runs) => runs.Count - OptionalRuns >= MaximumTextRuns;
         /// <summary>Text on a path only has a position along the path, so it ignores the other coordinate.</summary>
         internal bool IgnoresX, IgnoresY;
     }

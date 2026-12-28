@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excellargetypedfirstrow",
+  "title": "XLSX first-row access up to a million rows",
+  "page": {
+    "title": "Reach the first row of a very large XLSX file",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only first-row contract; not a library comparison.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelLargeTypedFirstRowBenchmarks.*",
+  "suite": "OfficeIMO.Excel.LargeTypedFirstRow",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO"],
+      "parameters": { "RowCount": ["25000", "250000", "1000000"] }
+    }
+  ]
+}

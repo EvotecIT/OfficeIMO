@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Archives;
 
 internal static partial class ArchiveExtractor {
@@ -37,9 +39,15 @@ internal static partial class ArchiveExtractor {
                 return;
             }
             WriteStream(staging, path, payload, record.UncompressedSize, limits, files, ref written, token,
-                ArchiveTimestamp.ReadZipDos(record.DosDate, record.DosTime), ZipArchiveContent.UnixMode(record));
-        }, token, (path, record) => directories.Add((path, ArchiveTimestamp.ReadZipDos(record.DosDate, record.DosTime))), volumeStarts);
+                ReadTime(record, limits.Overwrite == ArchiveExtractionConflict.OverwriteIfNewer), ZipArchiveContent.UnixMode(record));
+        }, token, (path, record) => directories.Add((path, ReadTime(record, compared: false).Value)), volumeStarts);
         PublishDirectories(staging, directories, token);
         total = written;
+
+        // Only a comparison with an existing file needs the local header, and only when the directory has no UTC time.
+        ArchiveMemberTime ReadTime(OfficeArchiveSafety.ZipCentralDirectoryRecord record, bool compared) =>
+            ArchiveTimestamp.ReadZip(record.DosDate, record.DosTime, record.CentralExtra,
+                localExtra: compared && ArchiveTimestamp.ReadZipUtc(record.DosDate, record.CentralExtra) == null
+                    ? OfficeArchiveSafety.ReadZipLocalExtra(source, record) : null);
     }
 }

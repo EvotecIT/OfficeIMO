@@ -32,7 +32,7 @@ internal static partial class ZipArchiveContent {
         long work = 0;
         foreach (var (record, path) in SelectFiles(source, limits, ref work, token, volumeStarts: volumeStarts)) {
             token.ThrowIfCancellationRequested();
-            ArchiveLimits.Check(record.UncompressedSize, Math.Min(limits.Entry, int.MaxValue), nameof(ArchiveDecompressionOptions.MaxEntryBytes));
+            ArchiveLimits.Check(record.UncompressedSize, Math.Min(limits.Entry, int.MaxValue), nameof(ArchiveReaderOptions.MaxEntryBytes));
             Charge(record, limits, ref work);
             consume(path, ReadVerified(source, record, limits, path, ref work, token, fromStrictReader: true));
         }
@@ -69,8 +69,8 @@ internal static partial class ZipArchiveContent {
                     directory?.Invoke(directoryPath, record);
                 continue;
             }
-            limits.CheckEntry(length);
             if (paths.Select(name, IsSymbolicLink(record) ? ArchiveEntryKind.SymbolicLink : ArchiveEntryKind.File) is not { } path) continue;
+            limits.CheckEntry(length);
             // Declared lengths are binding: WriteStream never writes more than them and rejects short members.
             ArchiveLimits.Add(ref declared, length, limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
             selected.Add((record, path));
@@ -99,10 +99,15 @@ internal static partial class ZipArchiveContent {
         return records;
     }
 
+    /// <summary>Tells what to do with one part of a split ZIP.</summary>
+    internal const string SplitArchive = OfficeArchiveSafety.SplitZipError
+        + " Pass their paths in order, ending with the .zip file, to the ArchiveReader.Open or ArchiveReader.Extract overload that takes a list.";
+
     /// <summary>Throws for a directory that the scan did not accept.</summary>
     internal static void RequireDirectory(OfficeArchiveSafety.ZipCentralDirectoryScanResult scan, ArchiveLimits limits) {
         if (scan.LimitExceeded) throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), limits.Entries);
         if (!scan.IsValid) {
+            if (scan.Error == OfficeArchiveSafety.SplitZipError) throw new NotSupportedException(SplitArchive);
             string message = scan.Error ?? "The ZIP central directory is malformed.";
             throw scan.ErrorOffset is long offset ? ArchiveCorruption.At(offset, message) : ArchiveCorruption.Create(message);
         }
@@ -216,7 +221,7 @@ internal static partial class ZipArchiveContent {
         ref long work, CancellationToken token, bool fromStrictReader = false) {
         if (record.UncompressedSize > int.MaxValue) throw ArchiveLimits.Exceeded("MaxEntryBytes", int.MaxValue);
         if (ReadDirect(source, record, token) is { } direct) return direct;
-        bool smallMember = record.UncompressedSize <= ArchiveDecompressionOptions.DefaultMaxEntryBytes;
+        bool smallMember = record.UncompressedSize <= ArchiveMemberReadOptions.DefaultMaxEntryBytes;
         ZipMemberScheme scheme = ZipEncryption.Describe(record, allowReadOnlyMethods: true);
         if (IsFramedMethod(scheme.Method)) {
             if (smallMember) {

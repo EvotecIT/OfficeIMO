@@ -191,6 +191,12 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
         (".tar.lz", TarLzip), (".tar.Z", TarUnixCompress), (".taz", TarUnixCompress), (".tar.br", TarBrotli),
         (".tar", Tar), (".zip", Zip), (".7z", SevenZip), (".rar", Rar5), (".cab", Cab), (".msi", Msi), (".a", Ar),
         (".ar", Ar), (".deb", Ar), (".rpm", Rpm), (".cpio", Cpio), (".iso", Iso9660), (".wim", Wim), (".swm", Wim), (".esd", Wim),
+        // Packages and documents that are ZIP files under another name.
+        (".jar", Zip), (".war", Zip), (".ear", Zip), (".aar", Zip), (".apk", Zip), (".ipa", Zip), (".nupkg", Zip), (".snupkg", Zip),
+        (".vsix", Zip), (".whl", Zip), (".xpi", Zip), (".appx", Zip), (".msix", Zip), (".cbz", Zip), (".kmz", Zip), (".epub", Zip),
+        (".docx", Zip), (".docm", Zip), (".dotx", Zip), (".dotm", Zip), (".xlsx", Zip), (".xlsm", Zip), (".xltx", Zip), (".xltm", Zip),
+        (".xlsb", Zip), (".pptx", Zip), (".pptm", Zip), (".potx", Zip), (".potm", Zip), (".ppsx", Zip), (".ppsm", Zip), (".vsdx", Zip),
+        (".odt", Zip), (".ods", Zip), (".odp", Zip), (".odg", Zip),
         (".xar", Xar), (".pkg", Xar), (".mpkg", Xar), (".xip", Xar),
         (".gz", GZip), (".bz2", BZip2), (".xz", Xz),
         (".zst", Zstandard), (".lz4", Lz4), (".lz", Lzip), (".lzma", LzmaAlone), (".Z", UnixCompress), (".br", Brotli)
@@ -210,7 +216,8 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
     /// <summary>Returns the format its file name's extension conventionally names, such as <see cref="TarGZip"/> for
     /// <c>.tar.gz</c> and <c>.tgz</c>, or null when the extension is not an archive's. A <c>.rar</c> name maps to
     /// <see cref="Rar5"/>; reading detects the RAR generation from content. A <c>.deb</c> name maps to <see cref="Ar"/> and
-    /// a <c>.pkg</c> name to <see cref="Xar"/>, the formats they open as by default.</summary>
+    /// a <c>.pkg</c> name to <see cref="Xar"/>, the formats they open as by default. Packages and documents that are ZIP files,
+    /// such as <c>.jar</c>, <c>.nupkg</c>, <c>.whl</c>, <c>.docx</c> and <c>.epub</c>, map to <see cref="Zip"/>.</summary>
     public static ArchiveFormat? FromFileName(string fileName) {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         foreach ((string suffix, ArchiveFormat format) in FileSuffixes) {

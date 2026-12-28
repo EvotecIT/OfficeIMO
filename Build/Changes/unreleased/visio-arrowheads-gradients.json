@@ -1,8 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": [
-    "OfficeIMO.Visio",
-    "OfficeIMO.Visio.Pdf"
-  ],
-  "description": "Visio drawings show the less common arrowheads, such as bars, squares, circles and crow's feet, with their own shape. Radial and rectangular gradient fills start at the corner or side Visio uses instead of always at the middle."
-}

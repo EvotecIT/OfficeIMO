@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "exceldefaulttextwrite",
+  "title": "XLSX text export on default options",
+  "page": {
+    "title": "Write text to XLSX with default settings",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only default-options profile; not a library comparison.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelDefaultTextWriteBenchmarks.*",
+  "suite": "OfficeIMO.Excel.DefaultTextWrite",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO"],
+      "parameters": { "TextLength": ["64", "4096"], "TextShape": ["Plain", "Escaped", "Markup"] }
+    }
+  ]
+}

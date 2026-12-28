@@ -26,7 +26,7 @@ namespace OfficeIMO.Archives.Tests {
         }
 
         [Fact]
-        public void InspectionKeepsTheDosWallTimeWithoutAZone() {
+        public void InspectionReadsADosTimeAsTheLocalClock() {
             using var source = new MemoryStream();
             var wallTime = new DateTime(2024, 1, 2, 3, 4, 6, DateTimeKind.Unspecified);
             using (var writer = new ZipArchive(source, ZipArchiveMode.Create, true)) {
@@ -35,7 +35,7 @@ namespace OfficeIMO.Archives.Tests {
             source.Position = 0;
             using var inspection = ArchiveReader.Open(source);
             Assert.Equal(wallTime, inspection.Entries[0].LastWriteTime!.Value.DateTime);
-            Assert.Equal(TimeSpan.Zero, inspection.Entries[0].LastWriteTime!.Value.Offset);
+            Assert.Equal(TimeZoneInfo.Local.GetUtcOffset(wallTime), inspection.Entries[0].LastWriteTime!.Value.Offset);
             Assert.Equal(inspection.Entries[0].LastWriteTime, Assert.Single(inspection.Traverse().Entries).LastWriteTime);
         }
 
@@ -105,7 +105,12 @@ namespace OfficeIMO.Archives.Tests {
             byte[] name = { 0xa3, 0xf3, (byte)'d', 0x9f, (byte)'.', (byte)'t', (byte)'x', (byte)'t' };
             byte[] bytes = Zip(("12345678", "content"));
             name.CopyTo(bytes, 30); name.CopyTo(bytes, Central(bytes) + 46);
-            Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(new MemoryStream(bytes)));
+            using (var undeclared = ArchiveReader.Open(new MemoryStream(bytes))) {
+                ArchiveEntry listed = Assert.Single(undeclared.Entries);
+                Assert.Equal("ZIP_NAME_ENCODING", listed.Diagnostic?.Code);
+                Assert.Equal(7, listed.Length);
+                Assert.Contains(nameof(ArchiveReaderOptions.ZipLegacyCodePage), Assert.Throws<NotSupportedException>(() => undeclared.OpenRead(0)).Message);
+            }
             using var inspection = ArchiveReader.Open(new MemoryStream(bytes), new() { ZipLegacyCodePage = 1250 });
             Assert.Equal("Łódź.txt", inspection.Entries[0].RawName);
             using var content = inspection.OpenRead(0);

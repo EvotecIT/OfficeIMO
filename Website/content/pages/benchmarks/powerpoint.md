@@ -1,8 +1,8 @@
 ---
 title: "PowerPoint benchmarks"
-description: "PowerPoint benchmarks comparing OfficeIMO with other .NET libraries on PPTX presentation creation and editing, with separate Windows, Linux and macOS runs."
+description: "How fast OfficeIMO creates, reads, changes and copies PPTX slides next to ShapeCrawler, the Open XML SDK and OneDocument."
 meta.seo_title: "PowerPoint benchmarks for .NET libraries"
-layout: page
+layout: benchmarks
 meta.raw_html: true
 meta.content_engine: scriban
 ---

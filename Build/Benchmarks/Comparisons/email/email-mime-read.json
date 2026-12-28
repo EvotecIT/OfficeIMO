@@ -1,0 +1,24 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "emailmimeread",
+  "title": "MIME email reading",
+  "page": {
+    "title": "Read an email message",
+    "task": "read",
+    "work": "Reads one EML message with its subject, recipients, text, HTML and every attachment byte.",
+    "values": {
+      "Scale": { "Small": "one 4 KB attachment", "Normal": "four 32 KB attachments" }
+    }
+  },
+  "libraries": ["OfficeIMO", "MimeKit", "OneMail", "Meziantou.Framework.Email"],
+  "project": "Sources/OfficeIMO.Email.Benchmarks.Comparisons/OfficeIMO.Email.Benchmarks.Comparisons.csproj",
+  "filter": "*EmailMimeReadBenchmarks*",
+  "suite": "OfficeIMO.Email.MimeRead",
+  "validatedSizeEvidence": true,
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "MimeKit", "OneMail", "Meziantou"],
+      "parameters": { "Scale": ["Small", "Normal"] }
+    }
+  ]
+}

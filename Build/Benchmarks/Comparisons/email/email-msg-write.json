@@ -1,0 +1,19 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "emailmsgwrite",
+  "title": "Outlook MSG writing",
+  "page": {
+    "title": "Write an Outlook MSG file",
+    "why": "waiting"
+  },
+  "libraries": ["OfficeIMO", "OneMail", "Meziantou.Framework.Email"],
+  "project": "Sources/OfficeIMO.Email.Benchmarks.Comparisons/OfficeIMO.Email.Benchmarks.Comparisons.csproj",
+  "filter": "*EmailMsgWriteBenchmarks*",
+  "suite": "OfficeIMO.Email.MsgWrite",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "OneMail", "Meziantou"],
+      "parameters": { "Scale": ["Small", "Normal"] }
+    }
+  ]
+}

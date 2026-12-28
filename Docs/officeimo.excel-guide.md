@@ -1516,6 +1516,15 @@ members; the series, axis, label and style members of classic charts throw `NotS
 available only when the chart's formulas resolve to OfficeIMO's owned hidden chart-data sheet; visible imported business
 data is never claimed as writable chart storage.
 
+Mark the columns of a waterfall chart that are totals with their zero-based positions. The same property works in Word and
+PowerPoint:
+
+```csharp
+sheet.AddChart(OfficeChartType.Waterfall, new OfficeChartData(new[] { "Start", "Sales", "Costs", "End" }, new[] {
+    new OfficeSeries("Profit", new[] { 120d, 45d, -30d, 135d }) { Totals = new[] { 0, 3 } }
+}));
+```
+
 Set `ExcelChartOptions.UseClassicChart` to calculate histogram, Pareto, funnel and waterfall charts from one series of
 in-memory values and write them as classic charts that every version of Excel can edit and the PDF, HTML and image
 exports draw. A histogram counts the series values and ignores the categories. Their settings are on `ExcelChartOptions`:
@@ -2480,6 +2489,75 @@ var template = document.InspectTemplate(new {
 template.EnsureAllMarkersBound();
 document.Save("invoice.xlsx");
 ```
+
+A marker that fills a whole cell writes its value: numbers, dates, times and
+booleans stay what they are and take the number format of the template cell.
+A marker inside other text writes text. So does a whole-cell marker when a
+cell cannot show the value the same way: a format without a match in Excel, such
+as `{{Date:MMMM yyyy}}` or `{{Amount:0.##}}`, a date in a calendar that is not
+Gregorian, a number with more than 15 digits, or a `DateTimeOffset` while
+`DateTimeOffsetWriteMode` is `Text`. Totals skip text, so give amounts a format
+such as `{{Amount:0.00}}`.
+
+`ApplyTemplateRows` repeats a row for each item. With `{{Name}}` and
+`{{Amount}}` in row 2 and the formula `SUM(B2)` in B3, the total covers every
+copied row:
+
+```csharp
+using var document = ExcelDocument.Load("invoice-template.xlsx");
+
+document["Invoice"].ApplyTemplateRows(2, new[] {
+    new { Name = "Desk", Amount = 420m },
+    new { Name = "Lamp", Amount = 60m },
+    new { Name = "Chair", Amount = 180m }
+});
+
+document.Save("invoice.xlsx"); // the total moved to B5 and reads SUM(B2:B4)
+```
+
+Set `RowsPerItem` to repeat several rows together. Here row 2 holds
+`Order {{Number}}`, row 3 holds `{{Lines.Product}}` and `{{Lines.Amount}}`, and
+row 4 holds `SUBTOTAL(9,B3)`. Row 3 repeats for each entry of `Lines`, and each
+total covers the lines of its own order. `SUBTOTAL(9,B2:B4)` below the block
+adds all orders without counting their totals twice.
+
+```csharp
+document["Orders"].ApplyTemplateRows(2, new[] {
+    new { Number = "SO-1001", Lines = new[] {
+        new { Product = "Desk", Amount = 420m },
+        new { Product = "Lamp", Amount = 60m } } },
+    new { Number = "SO-1002", Lines = new[] {
+        new { Product = "Chair", Amount = 180m } } }
+}, new ExcelTemplateOptions { RowsPerItem = 3 });
+```
+
+- Ranges that end on the repeated rows cover all copies, in formulas of any
+  sheet, defined names, charts, conditional formats, validations and print
+  areas. So does a single cell where the function reads a range, as in `SUM(B2)`.
+- When a reference covers only some rows of a block, functions such as `SUM`
+  and defined names get a list of the repeated cells. `SUMIF`, `COUNTIF`,
+  `VLOOKUP` and similar functions, print areas and filters cover everything
+  from the first to the last copy, headings and totals included. A formula that
+  would need more than Excel's 255 arguments or 8,192 characters, or 255 characters
+  in a data validation, is rejected before the sheet changes.
+- Whatever takes a single range, such as `SUMPRODUCT`, `AGGREGATE` with
+  function 14 to 19, chart data, sparklines and pivot sources, has to cover all
+  rows of a block. With only some of them, `ApplyTemplateRows` throws before it
+  changes the sheet.
+- These keep the first copy: other references to one cell, such as `B2*2` or
+  `=B2`, names for one cell, series names, chart titles, and chart data that
+  runs along a row.
+- Formulas in the repeated rows use the cells of their own copy. A conditional
+  format or validation is split where items with different numbers of lines need
+  different formulas; otherwise one rule covers all copies.
+- Without items, one copy of the rows stays with its marker cells empty, so
+  totals give 0. A list without entries does the same inside its block.
+  An item that has no such property at all follows `MissingValueBehavior`.
+- `{{Lines.Count}}` gives the number of entries. One row can repeat for one
+  list, and lists inside list entries do not repeat.
+- Row heights, styles, merged cells, conditional formats and validations are
+  repeated. Pictures, shapes, sparklines, comments and hyperlinks stay with the
+  first copy; use an `ExcelTemplateImage` value for a picture in every row.
 
 ### Comments and conditional formatting
 

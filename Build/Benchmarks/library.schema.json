@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Compared library",
+  "description": "One library the benchmarks compare with. The file name is its id for -IncludeLibrary, -ExcludeLibrary and -AcceptLibraryLicense.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "packages",
+    "license",
+    "licenseSource",
+    "restriction",
+    "reason"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Name in results and in the libraries list of a comparison."
+    },
+    "aliases": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Other names that mean this library."
+    },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "declare": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "package",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "package": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "frameworks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "about": {
+            "type": "string",
+            "minLength": 1
+          },
+          "link": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "description": "The package and pinned version the comparisons measure, when packages lists more than one."
+    },
+    "license": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url"
+      ],
+      "properties": {
+        "expression": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "binaries": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Licence of the published packages when it differs from the source."
+        }
+      }
+    },
+    "licenseSource": {
+      "type": "string",
+      "minLength": 1
+    },
+    "restriction": {
+      "enum": [
+        "open",
+        "publish-restricted",
+        "acceptance-required",
+        "excluded"
+      ],
+      "description": "Only results of open libraries are published. The others run locally after the caller enables them, or never."
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Why the library has this restriction."
+    },
+    "acceptance": {
+      "type": "object",
+      "description": "What the caller supplies to run a library that needs a licence acceptance."
+    },
+    "environmentVariables": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Method name patterns of the library's cases, so they can be left out."
+    },
+    "about": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the library is, for visitors."
+    },
+    "link": {
+      "type": "string",
+      "pattern": "^https://",
+      "description": "Its project page."
+    }
+  }
+}
