@@ -123,6 +123,30 @@ public sealed class HtmlPdfContentBlockTests {
     }
 
     [Fact]
+    public void FramesInHtmlFollowTheSettingsOfTheDocument() {
+        const string Html = "<iframe width='300' height='40' srcdoc='<p>Inside a frame</p>'></iframe>"
+            + "<svg width='300' height='40'><foreignObject width='300' height='40'><p>Inside a drawing</p></foreignObject></svg>";
+        byte[] pdf = PdfDocument.Create(document => document.Content(content => content.Html(Html)),
+            new PdfCreateOptions { PageWidth = OfficeLength.Points(400), PageHeight = OfficeLength.Points(500) }).ToBytes();
+
+        string text = PdfReadDocument.Open(pdf).ExtractText();
+        Assert.Contains("Inside a frame", text, StringComparison.Ordinal);
+        Assert.Contains("Inside a drawing", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ALossInTheActualPlaceIsLeftToTheSaveWhenTheHtmlRefusesLoss() {
+        var options = new HtmlPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail };
+        PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content => content.Row(row => {
+            row.Column(PdfColumnWidth.Relative(1), left => left.Html("<div style='width:500px;height:20px;background:red'></div>", options));
+            row.Column(PdfColumnWidth.Relative(1), right => right.Paragraph("Right"));
+        })));
+
+        Assert.ThrowsAny<OfficeConversionException>(() => document.ToBytes());
+        Assert.NotEmpty(document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+    }
+
+    [Fact]
     public void FieldsWithTheSameNameInTwoPiecesOfHtmlStaySeparate() {
         const string Html = "<input name='customer' value='A'>"
             + "<input type='radio' name='size' value='s'><input type='radio' name='size' value='l' checked>";

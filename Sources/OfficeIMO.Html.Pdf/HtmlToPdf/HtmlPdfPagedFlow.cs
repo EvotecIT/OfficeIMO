@@ -14,6 +14,7 @@ internal sealed class HtmlPdfPagedFlow : PdfCore.PdfPagedFlow {
     private readonly PdfCore.PdfCreateOptions _fonts;
     private readonly bool _createOutline;
     private readonly string _prefix;
+    private readonly bool _refusesLoss;
     private readonly HtmlPdfRenderedConverter.PdfImageResourceCache _images;
     private readonly Dictionary<(Uri Uri, HtmlResourceKind Kind), HtmlResolvedResource?> _resources = new();
     private readonly List<(double StartOffset, PdfCore.PdfPagedFlowFrame[] Frames, int Repeating, HtmlPdfPagedFlowLayout Layout)> _layouts = new();
@@ -48,6 +49,9 @@ internal sealed class HtmlPdfPagedFlow : PdfCore.PdfPagedFlow {
         // Laying out once at full page width finds the fonts and reports what the HTML cannot keep.
         var first = (HtmlPdfPagedFlowLayout)Layout(0D, page, 1, CancellationToken.None);
         Report = first.Report;
+        // Later layouts can be mere measurements, so only what the layout that is used loses counts.
+        _refusesLoss = _options.LossPolicy == OfficeLossPolicy.Fail;
+        _options.LossPolicy = OfficeLossPolicy.Report;
         PreflightItems = first.Fragments.SelectMany(fragment => fragment.Items).ToArray();
         AddFontsTo(host);
     }
@@ -83,10 +87,10 @@ internal sealed class HtmlPdfPagedFlow : PdfCore.PdfPagedFlow {
     }
 
     internal override void AddDiagnostics(PdfCore.PdfPagedFlowLayout layout, PdfCore.PdfCreateOptions options) {
-        // The loss policy of this content was applied when it was laid out, so the findings do not refuse a save.
+        // Without a stricter loss policy for this content, its findings are reported and do not refuse a save.
         foreach (PdfCore.PdfConversionWarning warning in ((HtmlPdfPagedFlowLayout)layout).Report.Warnings)
             options.AddContentDiagnostic(new PdfCore.PdfConversionWarning(warning.Converter, warning.Code, warning.Source,
-                warning.Message, warning.Severity, OfficeConversionLossKind.None, details: warning.Details));
+                warning.Message, warning.Severity, _refusesLoss ? warning.LossKind : OfficeConversionLossKind.None, details: warning.Details));
     }
 
     private static HtmlRenderFlowPlacement CreatePlacement(double startOffset, IReadOnlyList<PdfCore.PdfPagedFlowFrame> frames, int repeating) =>

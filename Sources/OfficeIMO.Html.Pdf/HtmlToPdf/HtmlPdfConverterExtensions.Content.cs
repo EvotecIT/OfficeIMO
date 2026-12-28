@@ -24,7 +24,8 @@ public static partial class HtmlPdfConverterExtensions {
     /// <para>
     /// <c>OnReport</c> gets what the HTML cannot keep at the full width of the page. The report of each save has what it could not keep in
     /// its place, such as a box wider than its column. With
-    /// <c>LossPolicy</c> set to <c>Fail</c> this method throws <see cref="HtmlConversionException"/> instead of calling <c>OnReport</c>.
+    /// <c>LossPolicy</c> set to <c>Fail</c> this method throws
+    /// <see cref="HtmlConversionException"/> after it called <c>OnReport</c>, and a loss in the actual place counts for the loss policy of the save.
     /// </para>
     /// <para>
     /// Form fields keep their names. A name that the document uses already gets a number, for example <c>customer-2</c>.
