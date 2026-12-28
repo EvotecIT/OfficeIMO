@@ -31,16 +31,16 @@ public static partial class WordRtfConverterExtensions {
             "Word tab stops to the left of the paragraph margin have no representation in the RTF bridge and are omitted.",
             RtfConversionAction.Omitted, feature: "tab-negative", count: negativeTabs);
         OfficeXmlNode numbering = document.NumberingNode();
-        var toneMapped = new HashSet<int>();
-        IReadOnlyDictionary<int, (RtfImage Picture, int Index)> pictures = ReadWordPictureBullets(document, toneMapped);
+        var colorNotes = new Dictionary<int, string>();
+        IReadOnlyDictionary<int, (RtfImage Picture, int Index)> pictures = ReadWordPictureBullets(document, colorNotes);
         int?[] bullets = numbering.IsNone ? Array.Empty<int?>() : numbering.ModelChildren("abstractNum")
             .Concat(numbering.ModelChildren("num").SelectMany(instance => instance.ModelChildren("lvlOverride")))
             .SelectMany(list => list.ModelChildren("lvl")).Select(level => level.ModelChild("lvlPicBulletId")).Where(bullet => bullet.Exists)
             .Select(bullet => WordXml.ParseInt32(bullet.WVal())).ToArray();
-        int toneMappedBullets = bullets.Count(id => id is int known && toneMapped.Contains(known));
-        if (toneMappedBullets > 0) report.Add(OfficeDiagnosticSeverity.Warning, global::OfficeIMO.OfficeDiagnosticCodes.ContentApproximated,
-            "HDR picture bullets were tone-mapped to sRGB; highlights and colors outside the sRGB range are approximated.",
-            RtfConversionAction.Flattened, feature: "list-picture", count: toneMappedBullets);
+        foreach (IGrouping<string, int?> notes in bullets.Where(id => id is int known && colorNotes.ContainsKey(known)).GroupBy(id => colorNotes[id!.Value])) {
+            report.Add(OfficeDiagnosticSeverity.Warning, global::OfficeIMO.OfficeDiagnosticCodes.ContentApproximated, notes.Key,
+                RtfConversionAction.Flattened, feature: "list-picture", count: notes.Count());
+        }
         int pictureBullets = bullets.Count(id => !(id is int known && pictures.ContainsKey(known)));
         if (pictureBullets > 0) report.Add(OfficeDiagnosticSeverity.Warning, "WordRtfPictureBulletsFlattened",
             "Word picture bullets whose picture is missing, too large or has a format RTF does not store are written as their text character.",

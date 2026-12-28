@@ -97,7 +97,7 @@ public static partial class HtmlExcelConverterExtensions {
         }
         AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.ContentApproximated,
             "A static raster image was normalized to PNG for native Excel storage." +
-                (decoded.HdrToneMapped ? " " + OfficeRasterDecodeInfo.HdrToneMappedMessage : string.Empty),
+                (decoded.ColorNote != null ? " " + decoded.ColorNote : string.Empty),
             lossKind: OfficeConversionLossKind.Approximation, source: source,
             detail: "sourceMediaType=" + contentType + "; nativeMediaType=image/png");
         bytes = png;

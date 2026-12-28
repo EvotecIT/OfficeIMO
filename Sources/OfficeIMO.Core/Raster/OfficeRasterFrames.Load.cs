@@ -77,7 +77,7 @@ public sealed partial class OfficeRasterFrames {
     public static bool TryLoad(ReadOnlyMemory<byte> bytes, out OfficeRasterFrames? frames, OfficeRasterDecodeOptions? options = null,
         CancellationToken cancellationToken = default) {
         if (!OfficeRasterImage.TryReadEncoded(bytes, options, cancellationToken, out byte[] array, out OfficeRasterDecodeOptions effective, allFrames: true) ||
-            !OfficeRasterImageDecoder.TryDecodeFrames(array, effective, out frames, out OfficeRasterDecodeInfo info) || frames == null) {
+            !OfficeRasterImageDecoder.TryDecodeFrames(array, effective.WithSourceColors(), out frames, out OfficeRasterDecodeInfo info) || frames == null) {
             frames = null;
             return false;
         }
@@ -161,7 +161,7 @@ public sealed partial class OfficeRasterFrames {
     }
 
     private static OfficeRasterFrames LoadCore(byte[] bytes, OfficeRasterDecodeOptions options) {
-        if (!OfficeRasterImageDecoder.TryDecodeFrames(bytes, options, out OfficeRasterFrames? frames, out OfficeRasterDecodeInfo info) || frames == null) {
+        if (!OfficeRasterImageDecoder.TryDecodeFrames(bytes, options.WithSourceColors(), out OfficeRasterFrames? frames, out OfficeRasterDecodeInfo info) || frames == null) {
             throw OfficeRasterImageDecoder.DecodeException(info, options);
         }
         frames.DecodeInfo = info;

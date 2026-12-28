@@ -131,7 +131,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             // PNG keeps every pixel of the raster formats BIFF8 has no type for, such as GIF and WebP.
             if (!OfficeRasterImageDecoder.TryDecodeFrames(bytes, out OfficeRasterFrames? frames) || frames == null || frames.Count == 0) return 0;
             if (frames.Count > 1) Approximate(sheet, "animated pictures, which keep their first frame");
-            return images.Add(OfficePngWriter.Encode(frames[0].Image), "image/png");
+            int added = images.Add(OfficePngWriter.Encode(frames[0].Image), "image/png");
+            // The note of an animation can be about a later frame than the saved one.
+            if (added != 0 && frames.DecodeInfo?.ColorNote != null) Approximate(sheet, "the exact colors of pictures that are converted to PNG and have a color profile that cannot be applied or HDR content");
+            return added;
         }
 
         private static void ReportLostFormatting(ExcelSheet sheet, ExcelImage picture) {

@@ -1,0 +1,65 @@
+namespace OfficeIMO.Drawing;
+
+internal static partial class OfficeRasterImageDecoder {
+    /// <summary>Converts the pixels of a PNG, JPEG, WebP, TIFF or JPEG XR picture from its embedded ICC profile to sRGB. GIF and BMP only report it, and a JPEG 2000 picture with one is not decoded here.</summary>
+    /// <returns>Null, or the reason to report when the picture has a profile that cannot be applied.</returns>
+    internal static string? ApplyEmbeddedColorProfile(byte[] bytes, OfficeImageFormat format, OfficeRasterDecodeOptions options, ref OfficeRasterImage image) {
+        if (options.KeepSourceColors) return null;
+        if (format is OfficeImageFormat.Gif or OfficeImageFormat.Bmp)
+            return (OfficeImageMetadataInspector.Inspect(bytes, format, options.RetainedManagedBytes + image.PixelBuffer.LongLength, options.CancellationToken).Kinds &
+                OfficeImageMetadataKinds.Icc) != 0 ? OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage : null;
+        if (format is not (OfficeImageFormat.Png or OfficeImageFormat.Jpeg or OfficeImageFormat.Webp or
+            OfficeImageFormat.Tiff or OfficeImageFormat.JpegXr)) return null;
+        long retained = options.RetainedManagedBytes + bytes.LongLength;
+        long live = retained + image.PixelBuffer.LongLength + (options.DeepSamples?.Rgba?.LongLength ?? 0L) * sizeof(ushort);
+        byte[]? profile = OfficeImageMetadataInspector.ReadIccProfile(bytes, format, OfficeIccPixelConverter.GetMaximumProfileBytes(live),
+            options.CancellationToken, out bool hasProfile, options.FrameIndex);
+        if (!hasProfile) return null;
+        bool inks = OfficeIccPixelConverter.HasColorSpace(profile, "CMYK");
+        if (!inks && format != OfficeImageFormat.JpegXr) {
+            int components = CountComponents(bytes, format, options);
+            // A gray picture with an sRGB profile, which many programs write, already has the right colors.
+            if (components == 1 && OfficeIccPixelConverter.HasColorSpace(profile, "RGB ") &&
+                live + OfficeIccPixelConverter.GetWorkingBytes(profile) <= OfficeRasterGuards.MaxDecodedBytes && OfficeIccPixelConverter.Create(profile) is { IsSrgb: true }) return null;
+            return components == 4 || components == 1 && OfficeIccPixelConverter.HasColorSpace(profile, "RGB ") ? OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage
+                : OfficeIccPixelConverter.Apply(image, options.DeepSamples, profile, retained, options.CancellationToken);
+        }
+        // The decoded pixels are already an approximation of the inks, or of JPEG XR samples beyond the range of a byte,
+        // so the picture is decoded again through its profile.
+        if (live + OfficeIccPixelConverter.GetWorkingBytes(profile) > OfficeRasterGuards.MaxDecodedBytes ||
+            profile == null || !OfficeIccColorProfile.TryCreate(profile, out OfficeIccColorProfile? source) || source == null) return OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage;
+        if (!inks) {
+            OfficeJpegXrDecoder.Container container = OfficeJpegXrDecoder.ReadContainer(bytes, options.CancellationToken);
+            // Only a multichannel picture can use a profile of another model, such as 3CLR.
+            if (!container.Multichannel && !OfficeIccPixelConverter.HasColorSpace(profile, container.Gray ? "GRAY" : "RGB ")) return OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage;
+            if (container.BitDepth < 3 && container.ColorComponents == source.ComponentCount && OfficeIccPixelConverter.Create(profile) is { IsSrgb: true }) return null;
+        }
+        if (!OfficeIccRasterConverter.TryDecodeToSrgb(bytes, source, options.WithAdditionalRetainedManagedBytes(live - retained), out OfficeRasterImage? converted) ||
+            converted == null || converted.Width != image.Width || converted.Height != image.Height) return OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage;
+        image = converted;
+        if (options.DeepSamples != null) options.DeepSamples.Rgba = null;
+        return null;
+    }
+
+    /// <summary>Converts all frames of an animated WebP, which share one profile. An animated GIF only reports its profile.</summary>
+    private static string? ApplyEmbeddedColorProfile(byte[] bytes, OfficeImageFormat format, OfficeRasterDecodeOptions options, OfficeRasterImage[] frames) {
+        if (format != OfficeImageFormat.Webp) return ApplyEmbeddedColorProfile(bytes, format, options, ref frames[0]);
+        if (options.KeepSourceColors) return null;
+        long live = options.RetainedManagedBytes + bytes.LongLength;
+        foreach (OfficeRasterImage frame in frames) live += frame.PixelBuffer.LongLength;
+        byte[]? profile = OfficeImageMetadataInspector.ReadIccProfile(bytes, format, OfficeIccPixelConverter.GetMaximumProfileBytes(live), options.CancellationToken, out bool hasProfile);
+        return hasProfile ? OfficeIccPixelConverter.Apply(frames, null, profile, options.RetainedManagedBytes + bytes.LongLength, options.CancellationToken) : null;
+    }
+
+    /// <summary>Color channels of the file: 1 for gray, 4 for the inks of a CMYK JPEG or TIFF page, otherwise 3. The decoded pixels no longer tell.</summary>
+    private static int CountComponents(byte[] bytes, OfficeImageFormat format, OfficeRasterDecodeOptions options) {
+        const int pngColorType = 25, photometricInterpretation = 262;
+        if (format == OfficeImageFormat.Png) return bytes.Length > pngColorType && (bytes[pngColorType] & 2) == 0 ? 1 : 3;
+        if (format == OfficeImageFormat.Jpeg)
+            return OfficeImageReader.TryIdentifyByContent(bytes, null, options.CancellationToken, out OfficeImageInfo info) ? info.JpegComponentCount ?? 3 : 3;
+        if (format != OfficeImageFormat.Tiff ||
+            !OfficeTiffCodec.TryFindTag(bytes, photometricInterpretation, options.FrameIndex, options.CancellationToken, out int type, out int count, out int offset) ||
+            type != 3 || count != 1) return 3;
+        return (bytes[0] == (byte)'I' ? bytes[offset] | bytes[offset + 1] << 8 : bytes[offset] << 8 | bytes[offset + 1]) switch { 0 or 1 => 1, 5 => 4, _ => 3 };
+    }
+}

@@ -519,7 +519,8 @@ public sealed partial class OfficeIccColorProfile {
             high += parameters[5];
             low += parameters[6];
         }
-        return IsFinite(high) && IsFinite(low) && high >= low;
+        // The branches of published profiles, such as ROMM RGB, miss each other by less than an eight-bit step.
+        return IsFinite(high) && IsFinite(low) && high >= low - 1D / 4096D;
     }
 
     private static bool IsD50Illuminant(XyzValue value) =>

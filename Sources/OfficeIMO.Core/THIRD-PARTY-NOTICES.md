@@ -94,7 +94,7 @@ The metrics were reduced to advance widths keyed by Unicode; no AFM file is redi
 
 The managed AVIF decoder implements a bounded AV1 still-image subset. The generated default
 probability tables (`Raster/Avif/*.Cdfs*.cs`) are checked against hash-pinned AOM v3.13.1 numeric
-data; the quantizer and intra-prediction tables (`Raster/Avif/*.Generated.cs` and
+data; the quantizer, intra-prediction and film grain tables (`Raster/Avif/*.Generated.cs` and
 `Raster/Avif/OfficeAv1QuantizerMatrices.bin`) are generated from the AV1 1.0.0 Errata 1
 specification. The AOM BSD-2-Clause license and the AOMedia patent license are retained in
 `Licenses/aom-LICENSE.txt` and `Licenses/aom-PATENTS.txt`.

@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "AVIF pictures with film grain now open, and the grain is added as the file describes it.",
+  "pr": 5016
+}
