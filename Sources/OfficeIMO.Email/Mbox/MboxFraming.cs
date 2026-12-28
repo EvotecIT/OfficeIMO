@@ -6,6 +6,7 @@ internal static class MboxFraming {
     internal const int TailLength = 9;
     private const string Separator = "From ";
     private const string FieldName = "Content-Length";
+    private static readonly char[] Blanks = { ' ', '\t' };
 
     internal static bool RequiresLength(MboxVariant variant) => variant is MboxVariant.Mboxcl or MboxVariant.Mboxcl2;
 
@@ -175,7 +176,16 @@ internal static class MboxFraming {
         bool dated = IsDatedSeparator(data, start, end);
         if (variant == MboxVariant.Mboxcl2) return dated;
         // Some programs do not escape a sentence that starts with "From ".
-        return HasEnvelopeDate(data, start, end) || precedesHeader();
+        return HasEnvelopeDate(data, start, end) || !IsSentence(data, start, end) && precedesHeader();
+    }
+
+    // Several words without an address or any part of a date. The line after them can look like a header field by chance.
+    private static bool IsSentence(byte[] data, int start, int end) {
+        ReadDateParts(data, start, end, out bool time, out bool year);
+        if (time || year) return false;
+        string line = Encoding.ASCII.GetString(data, start, end - start);
+        EmailMailboxReader.ParseEnvelope(line, out string? sender, out _);
+        return (sender == "-" || !IsEnvelopeSender(sender)) && line.Substring(Separator.Length).Trim().IndexOfAny(Blanks) >= 0;
     }
 
     /// <summary>Selects the escaping convention of one message.</summary>
@@ -205,8 +215,13 @@ internal static class MboxFraming {
 
     // Separators carry a time and a year; prose that starts with "From " rarely has both.
     private static bool IsDatedSeparator(byte[] data, int start, int end) {
-        bool time = false;
-        bool year = false;
+        ReadDateParts(data, start, end, out bool time, out bool year);
+        return time && year;
+    }
+
+    private static void ReadDateParts(byte[] data, int start, int end, out bool time, out bool year) {
+        time = false;
+        year = false;
         int position = start + Separator.Length;
         while (position < end && !(time && year)) {
             while (position < end && IsBlank(data[position])) position++;
@@ -215,7 +230,6 @@ internal static class MboxFraming {
             time |= IsTime(data, tokenStart, position);
             year |= position - tokenStart == 4 && AreDigits(data, tokenStart, position);
         }
-        return time && year;
     }
 
     private static bool HasIsoDate(byte[] data, int start, int end) {

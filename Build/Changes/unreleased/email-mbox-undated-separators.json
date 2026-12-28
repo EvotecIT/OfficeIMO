@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Email"],
+  "description": "Reading a mailbox no longer splits a message at a sentence that starts with \"From \" when the line below it looks like a header. Bare `From -` separators still start the next message."
+}

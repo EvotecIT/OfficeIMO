@@ -43,7 +43,7 @@ internal static class MsgValueWriter {
             case MapiPropertyType.Unicode:
                 return Encoding.Unicode.GetBytes(Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty);
             case MapiPropertyType.Time:
-                return EncodeInt64(ConvertDateTime(value).ToUniversalTime().ToFileTimeUtc());
+                return EncodeInt64(ToFileTime(value));
             case MapiPropertyType.Guid:
                 return value is Guid guid ? guid.ToByteArray() : Guid.Parse(Convert.ToString(value, CultureInfo.InvariantCulture)!).ToByteArray();
             case MapiPropertyType.Binary:
@@ -82,11 +82,15 @@ internal static class MsgValueWriter {
             EmailBinary.WriteUInt32(destination, offset, unchecked((uint)number));
         } else if (property.PropertyType == MapiPropertyType.Boolean && property.Value is bool flag) {
             EmailBinary.WriteUInt16(destination, offset, flag ? (ushort)1 : (ushort)0);
+        } else if (property.PropertyType == MapiPropertyType.Time && property.Value != null) {
+            EmailBinary.WriteUInt64(destination, offset, unchecked((ulong)ToFileTime(property.Value)));
         } else {
             byte[] value = EncodeScalar(property);
             Buffer.BlockCopy(value, 0, destination, offset, Math.Min(8, value.Length));
         }
     }
+
+    private static long ToFileTime(object? value) => EmailFileTime.FromUtc(ConvertDateTime(value).ToUniversalTime());
 
     private static DateTime ConvertDateTime(object? value) {
         if (value is DateTimeOffset offset) return offset.UtcDateTime;
