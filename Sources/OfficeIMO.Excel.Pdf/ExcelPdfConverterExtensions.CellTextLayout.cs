@@ -85,10 +85,17 @@ namespace OfficeIMO.Excel.Pdf {
                 for (int index = FindPart(starts, start); index < starts.Length && starts[index] < end; index++) {
                     CellTextPart part = parts[index];
                     int from = Math.Max(start, starts[index]), to = Math.Min(end, starts[index] + part.Text.Length);
-                    if (to > from) width += Measure(part.Text.Substring(from - starts[index], to - from), part.Style);
+                    if (to > from) {
+                        // Word wrapping measures the space between every two words.
+                        string text = to - from == 1 && part.Text[from - starts[index]] == ' ' ? " " : part.Text.Substring(from - starts[index], to - from);
+                        width += Measure(text, part.Style);
+                    }
                 }
                 return width;
             }
+
+            /// <summary>The line height for text in one format.</summary>
+            public double GetLineHeight(ExcelCellStyleInfo? style) => Math.Max(GetLineHeight(GetFontSize(style)), DefaultFontSize);
 
             /// <summary>The line height for the largest font in the text.</summary>
             public double GetLineHeight(IReadOnlyList<CellTextPart> parts) => GetLineHeight(parts, GetPartStarts(parts), 0, int.MaxValue);
@@ -233,6 +240,14 @@ namespace OfficeIMO.Excel.Pdf {
                     MergeRegion? region = data.MergedCells?.GetRegion(row, column);
                     if (region != null && region.Span.RowSpan > 1) continue;
                     if (region != null && (region.Row != row || region.Column != column)) continue;
+
+                    // The height of text that neither wraps nor turns depends only on its font.
+                    if (style.WrapText != true && style.TextRotation is null or 0 && data.RichText == null) {
+                        double plainHeight = measurer.GetLineHeight(style);
+                        if (GetWorksheetCellInsets(options, plan.SheetName, references[row, column]) is { } plainInsets) plainHeight += plainInsets.Top + plainInsets.Bottom;
+                        height = Math.Max(height, plainHeight);
+                        continue;
+                    }
 
                     string text = data.Values[row, column] is { } value
                         ? FormatCellValue(value, style, string.Empty, dateSystem, options.Culture) : string.Empty;

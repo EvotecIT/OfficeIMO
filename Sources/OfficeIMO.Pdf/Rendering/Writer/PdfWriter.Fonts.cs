@@ -148,7 +148,22 @@ internal static partial class PdfWriter {
         return max;
     }
 
+    // Text from the font's plain-text tables has nothing to report, so it is measured without being analysed or remembered.
+    private static bool TryMeasurePlainText(string text, PdfTrueTypeFontProgram font, double fontSize, PdfCreateOptions options,
+        OfficeTextFeatureSettings? featureSettings, out double width) {
+        width = 0D;
+        if (!UsesPlainText(options, featureSettings) || !font.TryMeasurePlainText(text, out int advance)) return false;
+        width = advance * fontSize / 1000D;
+        return true;
+    }
+
+    private static bool UsesPlainText(PdfCreateOptions options, OfficeTextFeatureSettings? featureSettings) =>
+        options.TextShapingModeSnapshot == PdfTextShapingMode.OpenTypeLigatures && options.TextShapingProviderSnapshot == null &&
+        !options.UseFontUnitTextLayout && options.ResolveTextFeatureSettings(featureSettings).IsDefault;
+
     private static double EstimateSimpleTextWidthForOptions(string? text, PdfStandardFont font, double fontSize, PdfCreateOptions? options, OfficeTextFeatureSettings? featureSettings = null) {
+        if (options != null && !string.IsNullOrEmpty(text) && options.TryGetEmbeddedStandardFontProgram(font, out PdfTrueTypeFontProgram? plainFont) &&
+            plainFont != null && TryMeasurePlainText(text!, plainFont, fontSize, options, featureSettings, out double plainWidth)) return plainWidth;
         // Layout measures the same words many times; a width measured before, with nothing to report, is reused as it is.
         if (options != null && text != null && options.TryGetRememberedTextWidth(text, font, fontSize, featureSettings, out double remembered)) {
             return remembered;
@@ -252,6 +267,7 @@ internal static partial class PdfWriter {
             options.TryGetNamedFontProgram(namedFont.Value, out PdfTrueTypeFontProgram? fontProgram) &&
             fontProgram != null) {
             string value = text ?? string.Empty;
+            if (TryMeasurePlainText(value, fontProgram, fontSize, options, featureSettings, out double plainWidth)) return plainWidth;
             // Only run the allocating diagnostic scans when a diagnostics report needs them; MeasureTextWidth
             // already throws on a missing glyph. Layout measures the same words many times, and text this
             // font has already proved clean adds nothing to the report, so it is analysed once.
