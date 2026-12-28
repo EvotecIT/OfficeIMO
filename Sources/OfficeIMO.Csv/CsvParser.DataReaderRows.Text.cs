@@ -64,8 +64,7 @@ internal static partial class CsvParser
             // probing an unused batch on every Read. The container remains available
             // to the existing scalar parallel producer.
             _useSerialBatches = _batch is not null
-                && CanUseTextDataReaderBatchSimd(options, sourceColumnCount)
-                && (System.Runtime.Intrinsics.X86.Avx2.IsSupported || !_state.TextMayContainQuote);
+                && CanUseTextDataReaderBatchSimd(options, sourceColumnCount);
         }
 
         internal int PreferredParallelBatchSize => GetPreferredTextParallelBatchSize();
@@ -163,15 +162,12 @@ internal static partial class CsvParser
                 return true;
             }
 
-            // The existing ARM scalar producer validates the whole requested
-            // batch before factories run. Keep that failure boundary; serial
-            // readers may still use SIMD to deliver a completed valid prefix.
-            if (!(System.Runtime.Intrinsics.X86.Avx2.IsSupported && TryFillTextDataReaderBatchSimd(
+            if (!TryFillTextDataReaderBatchSimd(
                     _text.AsSpan(0, _endPosition),
                     _options,
                     ref _state,
                     _batch,
-                    cancellationToken)) &&
+                    cancellationToken) &&
                 !TryFillTextDataReaderBatchScalar(
                     _text,
                     _options,

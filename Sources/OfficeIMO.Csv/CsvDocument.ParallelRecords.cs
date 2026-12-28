@@ -191,12 +191,7 @@ public readonly ref struct CsvRecord
         }
         ReadOnlySpan<char> value = GetNonNullSpan(ordinal);
         CultureInfo culture = RecordCulture;
-        if (ReferenceEquals(culture, CultureInfo.InvariantCulture) &&
-            CsvDataProjectionConverter.TryParseInvariantInt32(value, out int result))
-        {
-            return result;
-        }
-        if (int.TryParse(value, NumberStyles.Any, culture, out result))
+        if (CsvDataProjectionConverter.TryParseInt32(value, culture, out int result))
         {
             return result;
         }
@@ -212,7 +207,7 @@ public readonly ref struct CsvRecord
             return _reader.GetInt64(ordinal);
         }
         CultureInfo culture = RecordCulture;
-        if (long.TryParse(GetNonNullSpan(ordinal), NumberStyles.Any, culture, out long result))
+        if (CsvDataProjectionConverter.TryParseInt64(GetNonNullSpan(ordinal), culture, out long result))
         {
             return result;
         }
@@ -229,12 +224,7 @@ public readonly ref struct CsvRecord
         }
         ReadOnlySpan<char> value = GetNonNullSpan(ordinal);
         CultureInfo culture = RecordCulture;
-        if (ReferenceEquals(culture, CultureInfo.InvariantCulture) &&
-            CsvDataProjectionConverter.TryParseInvariantDecimal(value, out decimal result))
-        {
-            return result;
-        }
-        if (decimal.TryParse(value, NumberStyles.Any, culture, out result))
+        if (CsvDataProjectionConverter.TryParseDecimal(value, culture, out decimal result))
         {
             return result;
         }
@@ -250,7 +240,7 @@ public readonly ref struct CsvRecord
             return _reader.GetDouble(ordinal);
         }
         CultureInfo culture = RecordCulture;
-        if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(GetNonNullSpan(ordinal), NumberStyles.Any, culture, out double result))
+        if (CsvDataProjectionConverter.TryParseDouble(GetNonNullSpan(ordinal), culture, out double result))
         {
             return result;
         }
@@ -312,7 +302,7 @@ public sealed partial class CsvDocument
     /// <remarks>
     /// Headers ordinals are resolved once by <paramref name="factoryBuilder"/>. The returned factory can
     /// run concurrently and must not mutate shared state. Eligible text is supplied as span-backed record
-    /// batches by the AVX2 producer when available and by the scalar producer on other architectures.
+    /// batches by a vectorized producer on x64 and ARM64 and by the scalar producer elsewhere.
     /// Unsupported records continue correctly on the calling thread. Enumeration owns and disposes the
     /// underlying reader.
     /// </remarks>

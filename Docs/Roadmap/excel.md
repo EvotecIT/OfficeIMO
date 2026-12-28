@@ -45,13 +45,11 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 - **Arrow to XLSX**: Add a direct writer from Arrow `RecordBatch` to XLSX in the existing Arrow and Excel packages. Define the schema, null and empty text, date and time units, ownership and batch boundaries, and reuse the public row writer.
 - **Parquet conversion**: Add Parquet to the [structured-data conversions](../officeimo.data-conversions-design.md). The Parquet package reads and writes through ADO.NET today.
 - **Mapping to `ref struct` models**: Map rows to `ref struct` models without the factory that `RowsAsBorrowed<T>` needs on .NET 10. First define constructor and property binding, conversions, borrowed-field lifetime, supported types and target frameworks. Ordinary model mapping stays portable.
-- **PostgreSQL null marker in TSV**: Tell the null marker `\N` apart from the escaped text `\\N` when reading with `CsvEscapeMode.Backslash`. Both read as the text `\N` today.
 
 ## Speed and memory
 
 - **Opening and scanning XLSX**: Lower first-row delay for worksheets with large shared-string tables, the cost of the first workbook opened in a process, and the allocation for styles and the ZIP index in small workbooks. The checks that run before the first row stay the same.
 - **Large typed reads**: Speed up typed scans of up to one million rows, worksheets without cell references and scans of text-heavy worksheets. For `DataTable` loads, reduce the time to read decimals.
-- **CSV writing**: Reduce time and allocation for mixed fields, file output and first use without losing the gains for long notes and heavily quoted text. Measure on Windows, Linux and macOS.
-- **Backslash-escaped TSV**: Read escaped TSV through the span and UTF-8 fast paths instead of creating a string for every field.
+- **CSV first use**: Shorten the first write in a new process, which is mostly just-in-time compilation. Measure CSV reading and writing on Windows and Linux too.
 - **Tabular benchmarks**: Extend the Windows .NET 10 reading benchmarks to native Linux and macOS and the remaining sizes, covering first-row delay, peak memory and high-cardinality strings. Compared readers must return equivalent, validated output.
 - **Database pipelines**: Benchmark SQL query results to Excel and CSV, and Excel and CSV into bulk copy for SQL Server, PostgreSQL, MySQL and SQLite, against common alternatives. DbaClientX is a benchmark reference only.

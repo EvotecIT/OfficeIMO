@@ -6,30 +6,6 @@ namespace OfficeIMO.Csv;
 internal static partial class CsvDataProjectionConverter
 {
 #if NET8_0_OR_GREATER
-    private static readonly decimal[] InvariantDecimalPowers =
-    {
-        1m,
-        10m,
-        100m,
-        1_000m,
-        10_000m,
-        100_000m,
-        1_000_000m,
-        10_000_000m,
-        100_000_000m,
-        1_000_000_000m,
-        10_000_000_000m,
-        100_000_000_000m,
-        1_000_000_000_000m,
-        10_000_000_000_000m,
-        100_000_000_000_000m,
-        1_000_000_000_000_000m,
-        10_000_000_000_000_000m,
-        100_000_000_000_000_000m,
-        1_000_000_000_000_000_000m,
-        10_000_000_000_000_000_000m
-    };
-
     internal static object ConvertTextSpan(
         ReadOnlySpan<char> text,
         CsvDataColumnProjection column,
@@ -55,7 +31,7 @@ internal static partial class CsvDataProjectionConverter
                 }
 
                 break;
-            case CsvDataConversionKind.Int64 when long.TryParse(text, NumberStyles.Any, culture, out var int64):
+            case CsvDataConversionKind.Int64 when TryParseInt64(text, culture, out var int64):
                 return int64;
             case CsvDataConversionKind.Int16 when short.TryParse(text, NumberStyles.Any, culture, out var int16):
                 return int16;
@@ -73,9 +49,9 @@ internal static partial class CsvDataProjectionConverter
                 }
 
                 break;
-            case CsvDataConversionKind.Double when double.TryParse(text, NumberStyles.Any, culture, out double doubleValue):
+            case CsvDataConversionKind.Double when TryParseDouble(text, culture, out double doubleValue):
                 return doubleValue;
-            case CsvDataConversionKind.Decimal when decimal.TryParse(text, NumberStyles.Any, culture, out var decimalValue):
+            case CsvDataConversionKind.Decimal when TryParseDecimal(text, culture, out var decimalValue):
                 return decimalValue;
             case CsvDataConversionKind.Single when float.TryParse(text, NumberStyles.Any, culture, out float singleValue):
                 return singleValue;
@@ -102,22 +78,30 @@ internal static partial class CsvDataProjectionConverter
         CultureInfo culture,
         [NotNullWhen(true)] out object? value)
     {
+        if (ReferenceEquals(culture, CultureInfo.InvariantCulture))
+        {
+            switch (kind)
+            {
+                case CsvDataConversionKind.Int32 when CsvInvariantNumber.TryParse(text, out int plainInt32):
+                    value = plainInt32;
+                    return true;
+                case CsvDataConversionKind.Int64 when CsvInvariantNumber.TryParse(text, out long plainInt64):
+                    value = plainInt64;
+                    return true;
+                case CsvDataConversionKind.Double when CsvInvariantNumber.TryParse(text, out double plainDouble):
+                    value = plainDouble;
+                    return true;
+                case CsvDataConversionKind.Decimal when CsvInvariantNumber.TryParse(text, out decimal plainDecimal):
+                    value = plainDecimal;
+                    return true;
+            }
+        }
+
         switch (kind)
         {
-            case CsvDataConversionKind.Int32:
-                if (ReferenceEquals(culture, CultureInfo.InvariantCulture) && TryParseInvariantInt32(text, out var invariantInt32))
-                {
-                    value = invariantInt32;
-                    return true;
-                }
-
-                if (int.TryParse(text, NumberStyles.Any, culture, out var int32))
-                {
-                    value = int32;
-                    return true;
-                }
-
-                break;
+            case CsvDataConversionKind.Int32 when int.TryParse(text, NumberStyles.Any, culture, out var int32):
+                value = int32;
+                return true;
             case CsvDataConversionKind.Int64 when long.TryParse(text, NumberStyles.Any, culture, out var int64):
                 value = int64;
                 return true;
@@ -146,109 +130,21 @@ internal static partial class CsvDataProjectionConverter
         or CsvDataConversionKind.Int16 or CsvDataConversionKind.Byte or CsvDataConversionKind.Double
         or CsvDataConversionKind.Decimal or CsvDataConversionKind.Single;
 
-    /// <summary>Accepts exactly the text <see cref="TryParseInvariantInt32(ReadOnlySpan{char}, out int)"/> accepts.</summary>
-    private static bool TryParseInvariantInt32(ReadOnlySpan<byte> text, out int value)
-    {
-        value = 0;
-        if (text.Length == 0)
-        {
-            return false;
-        }
+    internal static bool TryParseInt32(ReadOnlySpan<char> text, CultureInfo culture, out int value) =>
+        (ReferenceEquals(culture, CultureInfo.InvariantCulture) && CsvInvariantNumber.TryParse(text, out value)) ||
+        int.TryParse(text, NumberStyles.Any, culture, out value);
 
-        var index = 0;
-        var negative = false;
-        if (text[0] == (byte)'-')
-        {
-            negative = true;
-            index = 1;
-        }
-        else if (text[0] == (byte)'+')
-        {
-            index = 1;
-        }
+    internal static bool TryParseInt64(ReadOnlySpan<char> text, CultureInfo culture, out long value) =>
+        (ReferenceEquals(culture, CultureInfo.InvariantCulture) && CsvInvariantNumber.TryParse(text, out value)) ||
+        long.TryParse(text, NumberStyles.Any, culture, out value);
 
-        if (index == text.Length)
-        {
-            return false;
-        }
+    internal static bool TryParseDecimal(ReadOnlySpan<char> text, CultureInfo culture, out decimal value) =>
+        (ReferenceEquals(culture, CultureInfo.InvariantCulture) && CsvInvariantNumber.TryParse(text, out value)) ||
+        decimal.TryParse(text, NumberStyles.Any, culture, out value);
 
-        var result = 0u;
-        var limit = negative ? 2147483648u : int.MaxValue;
-        for (; index < text.Length; index++)
-        {
-            var digit = (uint)(text[index] - '0');
-            if (digit > 9 || result > (limit - digit) / 10)
-            {
-                return false;
-            }
-
-            result = (result * 10) + digit;
-        }
-
-        value = negative
-            ? result == 2147483648u ? int.MinValue : -(int)result
-            : (int)result;
-        return true;
-    }
-
-    private static bool TryParseInt32(ReadOnlySpan<char> text, CultureInfo culture, out int value)
-    {
-        if (!ReferenceEquals(culture, CultureInfo.InvariantCulture))
-        {
-            return int.TryParse(text, NumberStyles.Any, culture, out value);
-        }
-
-        if (TryParseInvariantInt32(text, out value))
-        {
-            return true;
-        }
-
-        return int.TryParse(text, NumberStyles.Any, culture, out value);
-    }
-
-    internal static bool TryParseInvariantInt32(ReadOnlySpan<char> text, out int value)
-    {
-        value = 0;
-        if (text.Length == 0)
-        {
-            return false;
-        }
-
-        var index = 0;
-        var negative = false;
-        if (text[0] == '-')
-        {
-            negative = true;
-            index = 1;
-        }
-        else if (text[0] == '+')
-        {
-            index = 1;
-        }
-
-        if (index == text.Length)
-        {
-            return false;
-        }
-
-        var result = 0u;
-        var limit = negative ? 2147483648u : int.MaxValue;
-        for (; index < text.Length; index++)
-        {
-            var digit = (uint)(text[index] - '0');
-            if (digit > 9 || result > (limit - digit) / 10)
-            {
-                return false;
-            }
-
-            result = (result * 10) + digit;
-        }
-
-        value = negative
-            ? result == 2147483648u ? int.MinValue : -(int)result
-            : (int)result;
-        return true;
-    }
+    internal static bool TryParseDouble(ReadOnlySpan<char> text, CultureInfo culture, out double value) =>
+        (ReferenceEquals(culture, CultureInfo.InvariantCulture) && CsvInvariantNumber.TryParse(text, out value)) ||
+        double.TryParse(text, NumberStyles.Any, culture, out value);
 
     internal static bool TryParseDateTime(
         ReadOnlySpan<char> text,
@@ -262,9 +158,7 @@ internal static partial class CsvDataProjectionConverter
             return true;
         }
 
-        if (dateTimeFormats is not { Count: > 0 } &&
-            ReferenceEquals(culture, CultureInfo.InvariantCulture) &&
-            TryParseDefaultInvariantDateTime(text, out dateTime))
+        if (TryParsePlainDateTime(text, culture, dateTimeFormats, out dateTime))
         {
             return true;
         }
@@ -278,80 +172,17 @@ internal static partial class CsvDataProjectionConverter
         return DateTime.TryParse(text, culture, DateTimeStyles.RoundtripKind, out dateTime);
     }
 
-    internal static bool TryParseInvariantDecimal(ReadOnlySpan<char> text, out decimal value)
+    /// <summary>Reads the common invariant date spellings without the framework parser; false leaves the text to it.</summary>
+    internal static bool TryParsePlainDateTime(
+        ReadOnlySpan<char> text,
+        CultureInfo culture,
+        IReadOnlyList<string>? dateTimeFormats,
+        out DateTime dateTime)
     {
-        value = 0m;
-        if (text.Length == 0)
-        {
-            return false;
-        }
-
-        int index = 0;
-        bool negative = false;
-        if (text[0] == '-' || text[0] == '+')
-        {
-            negative = text[0] == '-';
-            index = 1;
-            if (index == text.Length)
-            {
-                return false;
-            }
-        }
-
-        bool sawDigit = false;
-        bool sawDecimalPoint = false;
-        int fractionalDigits = 0;
-        ulong significand = 0;
-        for (; index < text.Length; index++)
-        {
-            char current = text[index];
-            if (current == '.')
-            {
-                if (sawDecimalPoint)
-                {
-                    return false;
-                }
-
-                sawDecimalPoint = true;
-                continue;
-            }
-
-            uint digit = (uint)(current - '0');
-            if (digit > 9)
-            {
-                return false;
-            }
-
-            if (significand > (ulong.MaxValue - digit) / 10UL)
-            {
-                return false;
-            }
-
-            sawDigit = true;
-            significand = (significand * 10UL) + digit;
-            if (sawDecimalPoint)
-            {
-                fractionalDigits++;
-                if (fractionalDigits >= InvariantDecimalPowers.Length)
-                {
-                    return false;
-                }
-            }
-        }
-
-        if (!sawDigit)
-        {
-            value = 0m;
-            return false;
-        }
-
-        value = new decimal(
-            unchecked((int)(uint)significand),
-            unchecked((int)(uint)(significand >> 32)),
-            0,
-            negative,
-            (byte)fractionalDigits);
-        return true;
+        dateTime = default;
+        return dateTimeFormats is not { Count: > 0 } &&
+            ReferenceEquals(culture, CultureInfo.InvariantCulture) &&
+            TryParseDefaultInvariantDateTime(text, out dateTime);
     }
 
     private static bool TryParseDefaultInvariantDateTime(ReadOnlySpan<char> text, out DateTime dateTime)
