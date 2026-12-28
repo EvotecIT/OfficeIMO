@@ -880,6 +880,7 @@ namespace OfficeIMO.Word.Pdf {
             string.Equals(left.LayoutAnchor, right.LayoutAnchor, StringComparison.Ordinal) &&
             left.LinkUri == null &&
             left.FootnoteReference == null && right.FootnoteReference == null &&
+            !left.ShowsPageNumber && !right.ShowsPageNumber &&
             left.LinkDestinationName == null &&
             right.LinkUri == null &&
             right.LinkDestinationName == null &&

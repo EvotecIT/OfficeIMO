@@ -31,18 +31,19 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(expected, pdf.GetPages().Select(page => page.GetWords().OrderByDescending(word => word.BoundingBox.Bottom).First().Text));
     }
 
-    // A page reference shows where its bookmark stands in the PDF, in the body and in a table, whatever number it stores.
+    // A page reference shows where its bookmark stands in the PDF, in the body and in a table, whatever number it stores and also
+    // between text of the same formatting.
     [Theory]
     [InlineData("PAGEREF target \\h", "12")]
     [InlineData("PAGEREF target \\* roman", "xii")]
     [InlineData("PAGEREF missing \\h", "STORED")]
     public void SaveAsPdf_PageReferenceShowsThePageOfItsBookmark(string field, string expected) {
-        string reference = "<w:p>" + FieldRuns(field, "STORED") + "</w:p>";
+        string reference = "<w:p><w:r><w:t xml:space=\"preserve\">SEE </w:t></w:r>" + FieldRuns(field, "STORED") + "<w:r><w:t xml:space=\"preserve\"> END</w:t></w:r></w:p>";
         using PdfPigDocument pdf = Render(reference + Table(200D, Row(Cell(200D, reference))) +
             string.Concat(Enumerable.Range(2, 11).Select(page => "<w:p><w:pPr><w:pageBreakBefore/></w:pPr>" +
                 (page == 12 ? "<w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/>" : "") + "<w:r><w:t>TEXT</w:t></w:r></w:p>")));
         Assert.Equal(12, pdf.NumberOfPages);
-        Assert.Equal(new[] { expected, expected }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+        Assert.Equal(new[] { "SEE", expected, "END", "SEE", expected, "END" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
 
     // The picture reaches from 61 to 121 points, over the second line of 20 points. Up to Word 2010 layout, lines that stay together
