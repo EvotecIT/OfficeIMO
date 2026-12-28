@@ -174,6 +174,19 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(42D, Baseline(pdf, "A") - Baseline(pdf, "C"), 0);
     }
 
+    // A run that names only an hAnsi font draws its ASCII letters with the ascii font of its style.
+    [Fact]
+    public void SaveAsPdf_RunNamingOnlyAnHAnsiFontKeepsTheAsciiFontOfItsStyle() {
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Wide Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, 'A', 0xE9)));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Thin Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 500, 'A', 0xE9)));
+        using WordDocument document = Load("<w:p><w:pPr><w:pStyle w:val=\"WideText\"/></w:pPr><w:r><w:rPr><w:rFonts w:hAnsi=\"Thin Face\"/></w:rPr><w:t>A\u00E9</w:t></w:r></w:p>",
+            styles: "<w:style w:type=\"paragraph\" w:styleId=\"WideText\"><w:name w:val=\"Wide Text\"/><w:rPr><w:rFonts w:ascii=\"Wide Face\" w:hAnsi=\"Wide Face\"/><w:sz w:val=\"40\"/></w:rPr></w:style>");
+        using PdfPigDocument pdf = Export(document, options);
+        Assert.Equal(20D, pdf.GetPage(1).Letters.First(letter => letter.Value == "A").Width, 1);
+        Assert.Equal(10D, pdf.GetPage(1).Letters.First(letter => letter.Value == "\u00E9").Width, 1);
+    }
+
     // A joiner makes one emoji of several characters. When editing split it into two runs, its font is that of the first one.
     [Fact]
     public void SaveAsPdf_EmojiSplitIntoRunsKeepsTheFontOfItsFirstCharacter() {

@@ -221,7 +221,7 @@ namespace OfficeIMO.Word.Pdf {
             var conditionalDefaults = nativeDefaults with {
                 FontSize = fontSize ?? nativeDefaults.FontSize,
                 FontFamily = fontFamily ?? nativeDefaults.FontFamily,
-                FontFamilies = fontFamilies.Primary != null ? fontFamilies : nativeDefaults.FontFamilies
+                FontFamilies = fontFamilies.Inherit(nativeDefaults.FontFamilies)
             };
             var conditionalFontDefaults = ResolveNativeConditionalFontDefaults(styleChain, table.Document, conditionalDefaults);
             foreach (OfficeXmlNode style in styleChain) {
