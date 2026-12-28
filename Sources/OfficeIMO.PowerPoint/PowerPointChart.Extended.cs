@@ -205,7 +205,10 @@ namespace OfficeIMO.PowerPoint {
                     if (!double.TryParse(numbers[i], NumberStyles.Float, CultureInfo.InvariantCulture, out values[i]) ||
                         double.IsInfinity(values[i]) || double.IsNaN(values[i])) return false;
                 string name = item.Child(Cx, "tx").Child(Cx, "txData").Child(Cx, "v").InnerText;
-                series.Add(new OfficeSeries(name, values));
+                series.Add(new OfficeSeries(name, values) {
+                    Totals = kind != OfficeChartType.Waterfall ? null : ExtendedChildren(item.Child(Cx, "layoutPr").Child(Cx, "subtotals"), "idx")
+                        .Select(point => point.IntVal()).OfType<int>().Where(point => point >= 0 && point < values.Length).ToArray()
+                });
             }
             if (categories == null) return false;
             snapshot = new OfficeChartSnapshot(kind.Value, new OfficeChartData(categories, series)) {

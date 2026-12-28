@@ -168,7 +168,9 @@ internal static class OfficeOpenXmlChartExReader {
         };
     }
 
+    // Only a chart restated here has notes; the same extension in a file means nothing.
     private static List<OfficeXmlNode> ReadNotes(OfficeXmlNode plot) {
+        if (OfficeOpenXmlChartTextReader.ChartPartOf(plot.Parent) is not RestatedPart) return new List<OfficeXmlNode>();
         OfficeXmlNode note = plot.Child(OfficeXmlNamespaces.Chart, "extLst").Child(OfficeXmlNamespaces.Chart, "ext");
         return note.Attribute("uri") == NoteUri ? note.Children().ToList() : new List<OfficeXmlNode>();
     }

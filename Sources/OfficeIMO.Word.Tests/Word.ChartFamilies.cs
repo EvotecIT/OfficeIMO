@@ -299,9 +299,10 @@ public sealed class WordChartFamilyTests {
     [InlineData(OfficeChartType.Pareto, true)]
     [InlineData(OfficeChartType.BoxWhisker, true)]
     [InlineData(OfficeChartType.Treemap, true)]
-    public void ChartExChart_IsDrawnInsteadOfItsFallback(OfficeChartType kind, bool drawn) {
+    [InlineData(OfficeChartType.BoxWhisker, false, 257)] // more series than PDF export draws
+    public void ChartExChart_IsDrawnInsteadOfItsFallback(OfficeChartType kind, bool drawn, int series = 1) {
         using WordDocument document = WordDocument.Create();
-        document.AddChart(kind, Data(new[] { "Sales" }, 0));
+        document.AddChart(kind, Data(Enumerable.Range(1, series).Select(number => "Sales " + number).ToArray(), 0));
         byte[] saved = PackageEntries.RewriteXml(document.ToBytes(), "word/document.xml", root =>
             root.Descendants().Single(element => element.Name.LocalName == "Fallback").Add(
                 new System.Xml.Linq.XElement(root.Name.Namespace + "t", "Fallback")));
@@ -313,7 +314,7 @@ public sealed class WordChartFamilyTests {
 
         Assert.Equal(drawn, text.Contains("Tue"));
         Assert.Equal(!drawn, text.Contains("Fallback"));
-        Assert.Equal(drawn, reopened.Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot) && snapshot.ChartType == kind);
+        if (series == 1) Assert.Equal(drawn, reopened.Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot) && snapshot.ChartType == kind);
     }
 
     // The stored picture is closer to Word than a chart that leaves out or changes one of its settings.

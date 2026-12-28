@@ -44,6 +44,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { 100.25d, 40.5d, 0d, 0d }, waterfallInfo.Data.Series[1].Values);
                 Assert.Equal(new[] { 0d, 0d, 30.1d, 0d }, waterfallInfo.Data.Series[2].Values);
                 Assert.Equal(new[] { 0d, 0d, 0d, 110.65d }, waterfallInfo.Data.Series[3].Values);
+                Assert.Throws<NotSupportedException>(() => waterfall.UpdateData(new OfficeChartData(new[] { "Start", "End" }, new[] { new OfficeSeries("Value", new[] { 1d, 1d }) { Totals = new[] { 1 } } })));
 
                 document.Save();
             }
