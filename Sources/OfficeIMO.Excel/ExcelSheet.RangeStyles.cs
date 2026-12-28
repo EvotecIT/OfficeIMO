@@ -74,11 +74,30 @@ public partial class ExcelSheet {
     private void StyleArea(int firstRow, int firstColumn, int lastRow, int lastColumn, RangeStyle style) {
         ExcelStyleOperation? operation = style.Operation;
         for (int row = firstRow; row <= lastRow; row++) {
-            for (int column = firstColumn; column <= lastColumn; column++) {
+            for (int column = StyleBufferedCells(row, firstColumn, lastColumn, style); column <= lastColumn; column++) {
                 if (operation != null && TryDeferCellStyle(row, column, operation)) continue;
                 WriteCellStyle(row, column, ApplyRangeStyleToCell, style);
             }
         }
+    }
+
+    /// <summary>
+    /// Styles the buffered cells that start the range's part of a row, finding their place once, and returns the first
+    /// column left for <see cref="WriteCellStyle(int, int, ExcelStyleOperation)"/>.
+    /// </summary>
+#if NETCOREAPP3_0_OR_GREATER
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+#endif
+    private int StyleBufferedCells(int row, int firstColumn, int lastColumn, RangeStyle style) {
+        if (_pendingCellValueDirectSaveBuffer is not { } buffer || !CanAcceptPendingDirectCell()) return firstColumn;
+        int first = buffer.FindAdjacentCells(row, firstColumn, lastColumn, out int count);
+        // The worksheet holds the first cells of the buffer as well, and they take their style there.
+        if (count == 0 || buffer.IsMirrored(first)) return firstColumn;
+        for (int cell = first; cell < first + count; cell++) {
+            buffer.SetStyle(cell, style.Resolve(_excelDocument, GetEffectiveBufferedStyle(buffer, cell)));
+        }
+
+        return firstColumn + count;
     }
 
     /// <summary>

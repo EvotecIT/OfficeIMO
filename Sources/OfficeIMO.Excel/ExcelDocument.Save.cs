@@ -157,6 +157,7 @@ namespace OfficeIMO.Excel {
 
         private SaveReportScope BeginSaveReport(CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
+            KeepPooledCellsForSave();
             return new SaveReportScope(this);
         }
 
@@ -182,7 +183,10 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            public void Dispose() => _document._saveReport = _outer;
+            public void Dispose() {
+                _document._saveReport = _outer;
+                _document.EndPooledCellsSave();
+            }
         }
     }
 }

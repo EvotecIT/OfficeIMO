@@ -16,6 +16,9 @@ namespace OfficeIMO.Excel {
         private TablelessMetadata? _tableless;
 
         private bool HasTableDefinitions {
+#if NETCOREAPP3_0_OR_GREATER
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+#endif
             get {
                 OfficeXmlNode metadata = WorksheetMetadataRoot;
                 if (_tableless is { } known && known.Tree == metadata.Tree && known.Version == metadata.Tree?.Version) return false;
@@ -200,6 +203,9 @@ namespace OfficeIMO.Excel {
             return index;
         }
 
+#if NETCOREAPP3_0_OR_GREATER
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
+#endif
         private bool TryGetTableHeader(int row, int column, out OfficeXmlNode table, out int headerIndex) {
             table = default;
             headerIndex = -1;
