@@ -185,18 +185,25 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(15D, Baseline(pdf.GetPage(2), "CCC") - Baseline(pdf.GetPage(2), "DDD"), 1);
     }
 
-    // A joiner makes one emoji of several characters. When editing split it into two runs, its font is that of the first one.
-    [Fact]
-    public void SaveAsPdf_EmojiSplitIntoRunsKeepsTheFontOfItsFirstCharacter() {
+    // A joiner makes one emoji of several characters. When editing split it into two runs, its font is that of the first one. A link
+    // on the runs covers all of their text.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_EmojiSplitIntoRunsKeepsTheFontOfItsFirstCharacter(bool linked) {
         static string Letter(string font, string text) => $"<w:r><w:rPr><w:rFonts w:ascii=\"{font}\" w:hAnsi=\"{font}\" w:eastAsia=\"{font}\" w:cs=\"{font}\"/><w:sz w:val=\"40\"/></w:rPr><w:t>{text}</w:t></w:r>";
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Emoji Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, blankSpace: true, ' ', 0x1F9B8, 0x200D, 0x2642, 0xFE0F)));
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Text Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 500, blankSpace: true, ' ', 'A', 0x200D, 0x2642, 0xFE0F)));
-        using WordDocument document = Load("<w:p>" + Letter("Emoji Face", "\U0001F9B8") + Letter("Text Face", "\u200D\u2642\uFE0FA") + "</w:p>");
+        string runs = Letter("Emoji Face", "\U0001F9B8") + Letter("Text Face", "\u200D\u2642\uFE0FA");
+        using WordDocument document = Load("<w:p><w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/>" +
+            (linked ? "<w:hyperlink w:anchor=\"target\">" + runs + "</w:hyperlink>" : runs) + "</w:p>");
         using PdfPigDocument pdf = Export(document, options);
         var letters = pdf.GetPage(1).Letters;
         Assert.Equal(20D, letters.First(letter => letter.Value.Contains('\u2642')).Width, 1);
         Assert.Equal(10D, letters.First(letter => letter.Value == "A").Width, 1);
+        var links = pdf.GetPage(1).GetAnnotations().Where(annotation => annotation.Type == UglyToad.PdfPig.Annotations.AnnotationType.Link).ToList();
+        Assert.Equal(linked ? letters.First(letter => letter.Value == "A").EndBaseLine.X - letters[0].StartBaseLine.X : 0D, links.Sum(link => link.Rectangle.Width), 1);
     }
 
     // A numbering level can take the font of its label from the theme, whatever font the text of the paragraph has.
