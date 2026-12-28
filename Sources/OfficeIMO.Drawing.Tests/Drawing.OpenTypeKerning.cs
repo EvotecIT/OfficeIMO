@@ -1,4 +1,5 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.TestAssets;
 using Xunit;
 
 namespace OfficeIMO.Drawing.Tests;
@@ -229,6 +230,21 @@ public sealed class DrawingOpenTypeKerningTests {
         Assert.Equal(-10, positioning[0].XAdvance);
         Assert.Equal(-20, positioning[1].XAdvance);
         Assert.Equal(0, positioning[2].XAdvance);
+        Assert.False(kerning.TryGetIndependentPairAdvance(1, 2, 0, 0, out _));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PlainTextIsMeasuredAsItsPositionedRun(bool adjustsBothGlyphs) {
+        byte[] data = adjustsBothGlyphs
+            ? ManagedTextShapingTestAssets.CreateFontWithPairPositioning('A', 'V', includeSpace: true)
+            : ManagedTextShapingTestAssets.CreateFontWithKerning('A', 'V', -120, includeSpace: true, reciprocal: true);
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(data)!;
+        foreach (string text in new[] { "A", "AV", "AVAV", "VA AV", "AAVV VA" }) {
+            double run = font.MeasureTextElements(text.Select(character => character.ToString()).ToArray(), 11D).Sum();
+            Assert.Equal(run, font.Measure(text, 11D), 9);
+        }
     }
 
     [Fact]

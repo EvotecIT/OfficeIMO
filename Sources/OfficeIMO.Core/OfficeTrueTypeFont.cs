@@ -385,21 +385,24 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
 
     private double MeasureText(string text, double fontSize) {
         var scale = ScaleFor(fontSize);
+        if (_variations == null && _tracking == null && TryMeasurePlainText(text, scale, out double plainWidth)) return plainWidth;
         var width = 0.0;
         double tracking = HorizontalTracking(fontSize);
         OfficeTrueTypeVariations.WorkBudget? variationWorkBudget = _variations?.CreateWorkBudget();
-        var glyphs = new List<int>();
-        var scalars = new List<int>();
-        var textIndexes = new List<int>();
+        // Sized for an ordinary run; long text can consist of characters that map to no glyph.
+        int capacity = Math.Min(text.Length, 256);
+        var glyphs = new List<int>(capacity);
+        var scalars = new List<int>(capacity);
+        List<int>? textIndexes = _tracking == null ? null : new List<int>(capacity);
         for (int index = 0; index < text.Length;) {
             int textIndex = index;
             int glyph = ReadMappedGlyph(text, ref index, out int scalar);
             if (glyph < 0) continue;
-            textIndexes.Add(textIndex);
+            textIndexes?.Add(textIndex);
             glyphs.Add(glyph);
             scalars.Add(scalar);
         }
-        bool[]? boundaries = TrackingBoundaries(text, textIndexes);
+        bool[]? boundaries = textIndexes == null ? null : TrackingBoundaries(text, textIndexes);
         bool[]? missingSpaces = FindMissingEmSpaces(glyphs, scalars);
         OfficeOpenTypeGlyphPositioning[] positioning = _kerning.PositionRun(glyphs, scalars, synthesizedSpaces: missingSpaces);
         for (int index = 0; index < glyphs.Count; index++) {
