@@ -115,6 +115,53 @@ public sealed class EmailStoreMessageFlagExportTests {
     });
 
     [Fact]
+    public void ValuesOnlyTheAppleMailTrailerHasAreLostInACopyAndKeptInARebuiltMessage() => WithFolder(root => {
+        // An mbox file would change the line ends of this attachment, so the message is written again.
+        const string message = "From: a@example.com\r\nMIME-Version: 1.0\r\nContent-Type: application/octet-stream; name=data.bin\r\n" +
+            "Content-Disposition: attachment; filename=data.bin\r\n\r\none\r\ntwo\r\n";
+        string path = Path.Combine(root, "source.emlx");
+        File.WriteAllText(path, message.Length + "\n" + message + "<plist version=\"1.0\"><dict><key>subject</key><string>Only here</string>" +
+            "<key>date-sent</key><integer>1767605400</integer><key>message-id</key><string>only@example.com</string></dict></plist>", new UTF8Encoding(false));
+        using EmailStore store = EmailStore.Open(path);
+
+        EmailStoreExportReport copied = store.SaveAsMessages(Path.Combine(root, "messages"));
+        store.SaveAsMbox(Path.Combine(root, "rebuilt.mbox"), new EmailStoreMboxExportOptions { LossPolicy = OfficeLossPolicy.Fail });
+
+        Assert.Contains(copied.Diagnostics, diagnostic => diagnostic.Message.EndsWith(": date-sent, message-id, subject.", StringComparison.Ordinal));
+        using EmailStore mailbox = EmailStore.Open(Path.Combine(root, "rebuilt.mbox"));
+        EmailDocument rebuilt = mailbox.ReadItem(Assert.Single(mailbox.EnumerateItems())).Document;
+        Assert.Equal(("Only here", DateTimeOffset.FromUnixTimeSeconds(1767605400), "only@example.com"), (rebuilt.Subject, rebuilt.Date, rebuilt.MessageId));
+    });
+
+    [Theory]
+    [InlineData(EmailFileFormat.OutlookMsg)]
+    [InlineData(EmailFileFormat.Tnef)]
+    [InlineData(null)]
+    public void AFlagFromTheMailboxKeepsRawFollowUpProperties(EmailFileFormat? messageFile) => WithFolder(root => {
+        var due = new DateTimeOffset(2026, 1, 9, 0, 0, 0, TimeSpan.Zero);
+        EmailDocument document = EmailDocument.Create().Subject("Raw follow-up");
+        document.Properties[MboxStatusFlags.FlaggedProperty] = true;
+        document.Mapi.Set(MapiKnownProperties.PidLid.FlagRequest, "Call back");
+        document.Mapi.Set(MapiKnownProperties.PidLid.TaskDueDate, due);
+        document.Mapi.Set(MapiKnownProperties.PidTag.FollowupIcon, (int)OutlookFollowUpIcon.Blue);
+
+        OutlookFollowUp saved = Save().MessageMetadata.FollowUp;
+
+        Assert.Equal((OutlookFollowUpStatus.Flagged, "Call back", due, OutlookFollowUpIcon.Blue), (saved.Status, saved.Request, saved.Due, saved.Icon));
+
+        EmailDocument Save() {
+            if (messageFile is EmailFileFormat format) return EmailDocument.Load(new EmailDocumentWriter().ToBytes(document, format));
+            string path = Path.Combine(root, "raw.pst");
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
+                writer.AddItem(writer.AddFolder("Inbox"), document);
+                writer.Complete();
+            }
+            using EmailStore store = EmailStore.Open(path);
+            return store.ReadItem(store.EnumerateItems().Single()).Document;
+        }
+    });
+
+    [Fact]
     public void EmlExportOfOutlookItemsStillNamesWhatAFlagDoesNotSay() => WithFolder(root => {
         string path = Path.Combine(root, "source.pst");
         using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {

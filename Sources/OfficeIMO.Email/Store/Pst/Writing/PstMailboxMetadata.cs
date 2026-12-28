@@ -30,9 +30,13 @@ internal static class PstMailboxMetadata {
     /// <summary>Writes the flagged, answered and forwarded state of a mailbox message as Outlook properties.</summary>
     internal static void AddMessageState(MsgPropertyBuilder properties, EmailDocument document) {
         if (CreatesFollowUp(document)) {
-            var followUp = new OutlookFollowUp();
-            followUp.SetFlagged(icon: OutlookFollowUpIcon.Red);
-            OutlookMessageSemanticsWriter.WriteFollowUp(properties, followUp);
+            // The mailbox knows no more than the flag. Texts, dates and a color the message already has stay.
+            properties.Set(MapiKnownProperties.PidTag.FlagStatus, (int)OutlookFollowUpStatus.Flagged);
+            properties.SetDefault(MapiKnownProperties.PidTag.FollowupIcon, (int)OutlookFollowUpIcon.Red);
+            // Every open flag has these, and PST verification expects them.
+            properties.SetDefault(MapiKnownProperties.PidLid.TaskComplete, false);
+            properties.SetDefault(MapiKnownProperties.PidLid.TaskStatus, 0);
+            properties.SetDefault(MapiKnownProperties.PidLid.PercentComplete, 0d);
         }
         AddLastVerb(properties, document);
         // A property the caller set or removed goes last.
@@ -51,9 +55,11 @@ internal static class PstMailboxMetadata {
     /// <summary>
     /// Names the values of the Apple Mail trailer that belong to the message and that the target does not keep, or returns null
     /// when the trailer could not be read. Apple Mail's own values are left to <see cref="ReportBookkeeping"/>, and with
-    /// <paramref name="reportsFlags"/> false the flags with a name of their own are left to the caller.
+    /// <paramref name="reportsFlags"/> false the flags with a name of their own are left to the caller. A message whose stored
+    /// bytes are copied does not get a subject, date or identifier that only the trailer has.
     /// </summary>
-    internal static IReadOnlyList<string>? FindTrailerLosses(EmailDocument document, EmailFileFormat target, bool reportsFlags) {
+    internal static IReadOnlyList<string>? FindTrailerLosses(EmailDocument document, EmailFileFormat target, bool reportsFlags,
+        bool copiesSource) {
         if (!document.Properties.TryGetValue("Emlx:Metadata", out object? catalog)) {
             // A trailer without a property list loses nothing when it holds nothing but white space.
             return document.Properties.TryGetValue("Emlx:RawMetadata", out object? raw) && raw is byte[] bytes &&
@@ -63,7 +69,7 @@ internal static class PstMailboxMetadata {
         var lost = new List<string>();
         foreach (KeyValuePair<string, object?> pair in values.OrderBy(pair => pair.Key, StringComparer.Ordinal)) {
             if (pair.Key == "flags" && pair.Value is long flags) lost.AddRange(FindLostFlagValues(document, flags));
-            else if (!IsRepresented(document, pair.Key, pair.Value, target)) lost.Add(FormatValue(pair.Key));
+            else if (!IsRepresented(document, pair.Key, pair.Value, target, copiesSource)) lost.Add(FormatValue(pair.Key));
         }
         if (reportsFlags) {
             lost.AddRange(FindFlags(document, flag => target == EmailFileFormat.Eml
@@ -228,21 +234,19 @@ internal static class PstMailboxMetadata {
         if (!isPriorityKept) yield return "priority";
     }
 
-    // The bytes of a stored message are copied, so a value only the trailer had is not in them.
-    private static bool IsInMessage(EmailDocument document, string header, EmailFileFormat target) => target != EmailFileFormat.Eml ||
-        document.StoredSource == null || document.Headers.Any(item => item.Name.Equals(header, StringComparison.OrdinalIgnoreCase));
+    private static bool IsInMessage(EmailDocument document, string header, bool copiesSource) => !copiesSource || document.Headers.Any(item => item.Name.Equals(header, StringComparison.OrdinalIgnoreCase));
 
     private static bool IsReceivedDateKept(EmailDocument document, long received, EmailFileFormat target) =>
         target != EmailFileFormat.Eml || document.MailboxStateHeldByTarget?.Contains(ReceivedDate) == true ||
         MimeParser.ReadReceivedDate(document.Headers, new List<EmailDiagnostic>(), "headers")?.ToUnixTimeSeconds() == received;
 
-    private static bool IsRepresented(EmailDocument document, string key, object? value, EmailFileFormat target) => key switch {
+    private static bool IsRepresented(EmailDocument document, string key, object? value, EmailFileFormat target, bool copiesSource) => key switch {
         "date-received" => value is long received && document.ReceivedDate?.ToUnixTimeSeconds() == received &&
             IsReceivedDateKept(document, received, target),
-        "date-sent" => value is long sent && document.Date?.ToUnixTimeSeconds() == sent && IsInMessage(document, "Date", target),
-        "subject" => value is string subject && subject == document.Subject && IsInMessage(document, "Subject", target),
+        "date-sent" => value is long sent && document.Date?.ToUnixTimeSeconds() == sent && IsInMessage(document, "Date", copiesSource),
+        "subject" => value is string subject && subject == document.Subject && IsInMessage(document, "Subject", copiesSource),
         "message-id" => value is string identifier &&
-            identifier.Trim().Trim('<', '>') == document.MessageId?.Trim().Trim('<', '>') && IsInMessage(document, "Message-ID", target),
+            identifier.Trim().Trim('<', '>') == document.MessageId?.Trim().Trim('<', '>') && IsInMessage(document, "Message-ID", copiesSource),
         _ => IsBookkeeping(key, value)
     };
 }

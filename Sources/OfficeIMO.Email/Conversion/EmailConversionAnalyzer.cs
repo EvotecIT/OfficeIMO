@@ -15,7 +15,7 @@ internal static class EmailConversionAnalyzer {
                 diagnostics.Add(EmailTransportIntegrity.CreateSignatureDiagnostic(options.GetSignaturePolicy(writesMime: true), "headers", writesMime: true));
             }
             // The state a store keeps outside the message, and the Bcc recipients, are still missing from the EML.
-            diagnostics.AddRange(AnalyzeArchiveMetadata(document, targetFormat, preservesAppleMailMetadata, options.LossPolicy));
+            diagnostics.AddRange(AnalyzeArchiveMetadata(document, targetFormat, preservesAppleMailMetadata, options.LossPolicy, copiesSource: true));
             diagnostics.AddRange(EmlSourceMetadata.Analyze(document, options, preservesAppleMailMetadata));
         } else if (FindReusableSource(document, targetFormat, options) == null && MimeSubjectEditSource.FindEligible(document, targetFormat, options) == null) {
             EmailTransportIntegrity.Analyze(document, options, diagnostics, targetFormat == EmailFileFormat.Eml);
@@ -312,7 +312,8 @@ internal static class EmailConversionAnalyzer {
     }
 
     internal static IReadOnlyList<EmailDiagnostic> AnalyzeArchiveMetadata(EmailDocument document, EmailFileFormat targetFormat,
-        bool preservesAppleMailMetadata = false, OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, bool reportsFlagsAndBookkeeping = true) {
+        bool preservesAppleMailMetadata = false, OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, bool reportsFlagsAndBookkeeping = true,
+        bool copiesSource = false) {
         var diagnostics = new List<EmailDiagnostic>();
         if (document.Properties.TryGetValue("Olm:ProjectionIssues", out object? projection) && projection is string[] issues && issues.Length > 0) {
             diagnostics.Add(CreateLossDiagnostic(lossPolicy, "EMAIL_OLM_PROJECTION_INCOMPLETE",
@@ -324,7 +325,7 @@ internal static class EmailConversionAnalyzer {
                 key.StartsWith("Emlx:Metadata:", StringComparison.OrdinalIgnoreCase))) {
             const int maximumNames = 10;
             IReadOnlyList<string>? lost = PstMailboxMetadata.FindTrailerLosses(document, targetFormat,
-                reportsFlagsAndBookkeeping && document.MailboxStateHeldByTarget == null);
+                reportsFlagsAndBookkeeping && document.MailboxStateHeldByTarget == null, copiesSource);
             if (lost == null || lost.Count > 0) {
                 diagnostics.Add(CreateLossDiagnostic(lossPolicy, "EMAIL_EMLX_METADATA_NOT_REPRESENTED", lost == null
                     ? "The Apple Mail plist trailer, including mailbox flags and source-specific fields, has no representation in this message artifact."
