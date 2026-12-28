@@ -32,8 +32,9 @@ The export shows that:
 The exports of this library differ in these points: gradients between two colours change evenly,
 while PowerPoint eases them; circular gradients from a corner are not bent; and a repeated picture
 without a stored resolution counts 96 pixels for an inch, as elsewhere in the library, where
-PowerPoint for Mac counts 72. Reflections, bevels, recoloured pictures, compound lines, curved
-text, effects of single letters and a few preset shapes are not drawn and are reported.
+PowerPoint for Mac counts 72. Reflections, bevels, compound lines, curved text and effects of
+single letters are not drawn and are reported. The colours of recoloured pictures follow the
+descriptions in ECMA-376 and were not measured in the export.
 
 Run `python3 Sources/OfficeIMO.TestAssets/Documents/SlideAppearance/generate.py` from the
 repository root to recreate the presentation. It uses only the Python standard library and

@@ -335,7 +335,11 @@ public static partial class PowerPointPdfConverterExtensions {
             }
             string? destination = ResolveSlideLinkDestination(hyperlink, slideNumber, options, "picture");
 
-            byte[] imageBytes = picture.GetImageBytes(options.ImageBudget.Read);
+            var diagnostics = new List<OfficeDiagnostic>();
+            PptCore.PowerPointShapePaintContext context = CreatePaintContext(picture, x, y, diagnostics, options);
+            byte[] storedBytes = picture.GetImageBytes(options.ImageBudget.Read);
+            byte[] imageBytes = PptCore.PowerPointSlideImageRenderer.RecolorPicture(picture, storedBytes, context,
+                () => picture.TryGetRasterFallback(options.ImageBudget.Read, out byte[] raster) ? raster : null);
             // An SVG picture is parsed once here and drawn as vectors. One the PDF writer cannot draw
             // still exports through its raster fallback, read within what remains of the conversion's image budget.
             // A damaged SVG part that no longer identifies as SVG takes the fallback too.
@@ -343,7 +347,7 @@ public static partial class PowerPointPdfConverterExtensions {
             if (PdfCore.PdfDocument.IsSvgImage(imageBytes, out _) &&
                 PdfCore.PdfDocument.TryPrepareImageKeepingSvg(imageBytes, default, out byte[] svg, out _, out svgReason)) {
                 imageBytes = svg;
-            } else if (picture.TryGetRasterFallback(options.ImageBudget.Read, out byte[] fallback)) {
+            } else if (ReferenceEquals(imageBytes, storedBytes) && picture.TryGetRasterFallback(options.ImageBudget.Read, out byte[] fallback)) {
                 imageBytes = fallback;
                 AddWarning(options, slideNumber, OfficeDiagnosticCodes.SvgImageRasterFallback,
                     "A PowerPoint SVG picture could not be drawn as vectors, so its stored raster fallback was exported. " + svgReason,
@@ -351,8 +355,6 @@ public static partial class PowerPointPdfConverterExtensions {
             }
             AddPowerPointImageAspectRatioDiagnostic(options, slideNumber, imageBytes, crop, style.Fit, x, y, width, height);
 
-            var diagnostics = new List<OfficeDiagnostic>();
-            PptCore.PowerPointShapePaintContext context = CreatePaintContext(picture, x, y, diagnostics, options);
             if (PptCore.PowerPointSlideImageRenderer.HasPictureAppearance(picture)) {
                 if (!PdfCore.PdfDocument.TryPrepareImageKeepingSvg(imageBytes, options.CancellationToken, out byte[] prepared, out OfficeImageInfo? info, out string? invalid) || info == null)
                     throw new NotSupportedException(invalid);
@@ -371,7 +373,6 @@ public static partial class PowerPointPdfConverterExtensions {
                 if (destination != null) RenderSlideLinkFrame(canvas, picture, destination, x, y, width, height);
                 return;
             }
-            PptCore.PowerPointSlideImageRenderer.ReportPictureRecolor(picture, context);
             AddShapeDiagnostics(diagnostics, slideNumber, options);
 
             canvas.Image(

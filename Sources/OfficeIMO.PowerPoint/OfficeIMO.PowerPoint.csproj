@@ -65,6 +65,7 @@
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeChartOpenXmlViews.Generated.cs" Link="SharedSource\OpenXml\OfficeChartOpenXmlViews.Generated.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\IOfficeChartPart.cs" Link="SharedSource\OpenXml\IOfficeChartPart.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeXmlThemeColors.cs" Link="SharedSource\OpenXml\OfficeXmlThemeColors.cs" />
+        <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeXmlPictureColorEffects.cs" Link="SharedSource\OpenXml\OfficeXmlPictureColorEffects.cs" />
     </ItemGroup>
 
     <ItemGroup>

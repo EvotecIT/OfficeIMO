@@ -10,8 +10,7 @@ internal static partial class PowerPointSlideImageRenderer {
         List<OfficeDiagnostic> diagnostics, PowerPointEmbeddedImageReadBudget imageBudget) {
         PowerPointSlideBackground background;
         try {
-            int readLimit = imageBudget.GetBackgroundReadLimit();
-            background = slide.GetBackground(readLimit);
+            background = slide.GetBackground(imageBudget.GetBackgroundReadLimit);
             if (background.Kind == PowerPointSlideBackgroundKind.Image || background.Tiles != null) {
                 imageBudget.Consume(background.ImageByteLength);
             }

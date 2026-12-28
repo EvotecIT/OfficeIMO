@@ -65,7 +65,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode picture = properties.Child(drawing, "blipFill");
             if (picture.Exists) {
                 return includeImageData
-                    ? GetBackgroundImage(picture, owner, imageReadLimit?.Invoke() ?? maximumImageBytes)
+                    ? GetBackgroundImage(picture, owner, imageReadLimit?.Invoke() ?? maximumImageBytes, recolor: imageReadLimit != null)
                     : PowerPointSlideBackground.None();
             }
 
@@ -115,8 +115,9 @@ namespace OfficeIMO.PowerPoint {
             return default;
         }
 
-        private static PowerPointSlideBackground GetBackgroundImage(
-            OfficeXmlNode blipFill, PowerPointPartRef owner, int? maximumImageBytes) {
+        // Exports show the picture with its color changes. The public snapshot holds the stored picture.
+        private PowerPointSlideBackground GetBackgroundImage(
+            OfficeXmlNode blipFill, PowerPointPartRef owner, int? maximumImageBytes, bool recolor) {
             const int drawing = OfficeXmlNamespaces.DrawingML;
             string? relationshipId = blipFill.Child(drawing, "blip").Attribute(OfficeXmlNamespaces.Relationships, "embed");
             if (string.IsNullOrWhiteSpace(relationshipId)) {
@@ -135,12 +136,18 @@ namespace OfficeIMO.PowerPoint {
             }
 
             byte[] imageBytes = image.ReadBytes(maximumImageBytes);
+            byte[] storedBytes = imageBytes;
+            if (recolor && PowerPointSlideImageRenderer.ReadPictureColors(blipFill.Child(drawing, "blip"), this) is { IsEmpty: false } effects
+                && effects.Apply(imageBytes, default) is { } recolored) {
+                imageBytes = recolored;
+                if (OfficeImageReader.TryIdentifyByContent(recolored, null, out OfficeImageInfo drawn)) contentType = drawn.ContentType;
+            }
             OfficeXmlNode crop = blipFill.Child(drawing, "srcRect");
             OfficeXmlNode tile = blipFill.Child(drawing, "tile");
             if (tile.Exists) {
                 const string reason = "The slide background image uses tiled placement, which is not currently supported by OfficeIMO exporters.";
                 if (tile.Attribute("flip") is not (null or "none") || crop.Exists && crop.Attributes().Any() ||
-                    !OfficeImageReader.TryIdentifyByContent(imageBytes, null, out OfficeImageInfo info)) return PowerPointSlideBackground.Unsupported(reason);
+                    !OfficeImageReader.TryIdentifyByContent(storedBytes, null, out OfficeImageInfo info)) return PowerPointSlideBackground.Unsupported(reason);
                 // A resolution declared on the fill replaces that of the picture.
                 double dpi = blipFill.Int32Attribute("dpi") ?? 0;
                 return PowerPointSlideBackground.Tiled(new PowerPointBackgroundTiles(imageBytes, contentType,

@@ -2561,6 +2561,13 @@ public partial class DrawingTests {
     [InlineData("chevron", 200, 40, null, 0, 1, "180,0 200,20 20,20")]
     [InlineData("leftArrow", 200, 40, null, 0, 1, "200,10 20,30 0,20")]
     [InlineData("chevron", 200, 100, "adj", 28000, 2, "144,0")] // a group that stretches a square twice as wide stretches its tip too
+    [InlineData("circularArrow", 100, 100, null, 0, 1, "87.5,50")]
+    [InlineData("curvedRightArrow", 100, 100, null, 0, 1, "100,75")]
+    [InlineData("curvedDownArrow", 100, 100, null, 0, 1, "75,100")]
+    [InlineData("ribbon", 160, 60, "adj1", 20000, 1, "140,24 160,48 40,48")]
+    [InlineData("ribbon2", 160, 60, "adj1", 20000, 1, "140,36 160,12 40,12")]
+    [InlineData("verticalScroll", 100, 200, "adj", 25000, 1, "75,25 25,175")]
+    [InlineData("actionButtonForwardNext", 200, 100, null, 0, 1, "137.5,50 62.5,12.5 62.5,87.5")]
     public void OfficeShapePresetsFollowStoredAdjustments(string preset, double width, double height, string? name, long value, double scaleX, string corners) {
         var adjustments = new Dictionary<string, long>();
         if (name != null) adjustments[name] = value;

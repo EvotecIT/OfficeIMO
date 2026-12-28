@@ -1,0 +1,12 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.Pdf",
+    "OfficeIMO.Word",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Pdf"
+  ],
+  "description": "Images and PDF draw the remaining preset shapes: curved and circular arrows, ribbons, scrolls, gears, funnels, tabs and the icons of action buttons. Transparent areas of a picture fill also stay clear on the shaded sides of cubes and similar shapes."
+}

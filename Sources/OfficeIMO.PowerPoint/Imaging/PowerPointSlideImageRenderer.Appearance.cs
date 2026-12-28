@@ -24,6 +24,7 @@ namespace OfficeIMO.PowerPoint {
             double frameWidth = Math.Max(width, 0.01D), frameHeight = Math.Max(height, 0.01D);
             ShapeFill fill = geometry!.Parts.Any(part => part.Fill != OfficePresetPartFill.None) ? ResolveShapeFill(shape, frameWidth, frameHeight, context) : default;
             var body = new OfficeDrawing(frameWidth, frameHeight);
+            bool translucentPicture = picture != null && ResolvePictureOpacity(PictureBlip((PowerPointImage)shape)) < 1D;
             foreach (OfficePresetPart part in geometry.Parts) {
                 OfficeClipPath? clip = null;
                 bool filled = part.Fill != OfficePresetPartFill.None && part.Shape.Kind != OfficeShapeKind.Line;
@@ -32,13 +33,21 @@ namespace OfficeIMO.PowerPoint {
                 vector.StrokeWidth = 0D;
                 if (filled) ApplyVectorFill(vector, part, fill);
                 if (clip != null) {
+                    // The parts of a picture or pattern fill differ by black or white laid over them, or mixed into them where they let something through.
+                    bool toned = part.Fill != OfficePresetPartFill.Normal, veiled = false;
                     if (HasPaint(vector)) body.AddShapeForRendering(vector);
-                    if (fill.Painted != null) body.AddClippedDrawingForRendering(fill.Painted, 0D, 0D, clip, 0D, 0D);
-                    if (picture != null) body.AddClippedDrawingForRendering(picture, 0D, 0D, clip, 0D, 0D);
+                    Paint(fill.Painted, fill.IsPaintedTranslucent || picture != null);
+                    Paint(picture, translucentPicture);
                     vector = part.Shape.Clone();
                     vector.StrokeWidth = 0D;
-                    // The parts of a picture or pattern fill differ by black or white laid over them.
-                    if (part.Fill != OfficePresetPartFill.Normal) vector.FillColor = part.Veil;
+                    if (veiled) vector.FillColor = part.Veil;
+
+                    void Paint(OfficeDrawing? painted, bool translucent) {
+                        if (painted == null) return;
+                        OfficeDrawing? mixed = toned ? ToneTransparentPicture(painted, part, translucent, context.CancellationToken) : null;
+                        veiled = toned && mixed == null;
+                        body.AddClippedDrawingForRendering(mixed ?? painted, 0D, 0D, clip, 0D, 0D);
+                    }
                 }
                 if (part.Stroked && picture == null) ApplyShapeLine(vector, shape, frameWidth, frameHeight, context);
                 if (HasPaint(vector)) body.AddShapeForRendering(vector);
@@ -294,7 +303,8 @@ namespace OfficeIMO.PowerPoint {
                 return null;
             }
 
-            ReportPictureRecolor(blip, shape, context);
+            bytes = RecolorPicture(blip, shape, bytes, context);
+            string? contentType = OfficeImageReader.TryIdentifyByContent(bytes, null, out OfficeImageInfo drawn) ? drawn.ContentType : info.ContentType;
             double opacity = ResolvePictureOpacity(blip);
             OfficeXmlNode source = fill.Child(D, "srcRect"), tile = fill.Child(D, "tile");
             OfficeImageSourceCrop crop = OfficeImageSourceCrop.FromClampedFractions(Fraction(source, "l"), Fraction(source, "t"), Fraction(source, "r"), Fraction(source, "b"));
@@ -303,12 +313,12 @@ namespace OfficeIMO.PowerPoint {
                 OfficeXmlNode inset = fill.Child(D, "stretch").Child(D, "fillRect");
                 double left = Fraction(inset, "l"), top = Fraction(inset, "t"), shareX = 1D - left - Fraction(inset, "r"), shareY = 1D - top - Fraction(inset, "b");
                 if (shareX <= 0D || shareY <= 0D) return null;
-                return result.AddDrawingForClippedRendering(CreateImageDrawing(bytes, info.ContentType, area.Width * shareX, area.Height * shareY, opacity: opacity, crop: crop),
+                return result.AddDrawingForClippedRendering(CreateImageDrawing(bytes, contentType, area.Width * shareX, area.Height * shareY, opacity: opacity, crop: crop),
                     area.Width * left, area.Height * top, null);
             }
 
             double dpi = fill.Int32Attribute("dpi") ?? 0;
-            var tiles = new PowerPointBackgroundTiles(bytes, info.ContentType,
+            var tiles = new PowerPointBackgroundTiles(bytes, contentType,
                 info.Width * (1D - crop.Left - crop.Right) * 72D / (dpi > 0D ? dpi : info.DpiX) * (tile.Int32Attribute("sx") ?? 100000) / 100000D,
                 info.Height * (1D - crop.Top - crop.Bottom) * 72D / (dpi > 0D ? dpi : info.DpiY) * (tile.Int32Attribute("sy") ?? 100000) / 100000D,
                 tile.Attribute("algn"), PowerPointUnits.ToPoints(tile.Int64Attribute("tx") ?? 0L), PowerPointUnits.ToPoints(tile.Int64Attribute("ty") ?? 0L));
@@ -321,7 +331,7 @@ namespace OfficeIMO.PowerPoint {
             var variants = new OfficeDrawing?[4];
             foreach (OfficePoint corner in corners) {
                 bool flipX = flip is "x" or "xy" && IsOdd((corner.X - firstX - tiles.OffsetX) / tiles.Width), flipY = flip is "y" or "xy" && IsOdd((corner.Y - firstY - tiles.OffsetY) / tiles.Height);
-                OfficeDrawing single = variants[(flipX ? 1 : 0) + (flipY ? 2 : 0)] ??= CreateImageDrawing(bytes, info.ContentType, tiles.Width, tiles.Height, opacity: opacity,
+                OfficeDrawing single = variants[(flipX ? 1 : 0) + (flipY ? 2 : 0)] ??= CreateImageDrawing(bytes, contentType, tiles.Width, tiles.Height, opacity: opacity,
                     crop: crop, flipHorizontal: flipX, flipVertical: flipY);
                 result.AddDrawingForClippedRendering(single, corner.X, corner.Y, null);
             }
@@ -333,13 +343,5 @@ namespace OfficeIMO.PowerPoint {
 
         private static double ResolvePictureOpacity(OfficeXmlNode blip) =>
             Math.Max(0D, Math.Min(1D, (OfficeDrawingColorTransforms.ParsePercentage(blip.Child(D, "alphaModFix").Attribute("amt")) ?? 100000) / 100000D));
-
-        private static void ReportPictureRecolor(OfficeXmlNode blip, PowerPointShape shape, PowerPointShapePaintContext context) {
-            foreach (OfficeXmlNode effect in blip.Children()) {
-                if (effect.NamespaceId != D || effect.LocalName is "alphaModFix" or "extLst") continue;
-                AddUnsupportedShapeDiagnostic(context.Diagnostics, shape, "Rendered a PowerPoint picture in its own colors, without its '" + effect.LocalName + "' recoloring.",
-                    OfficeConversionLossKind.Approximation);
-            }
-        }
     }
 }
