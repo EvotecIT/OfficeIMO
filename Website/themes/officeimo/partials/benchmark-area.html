@@ -45,7 +45,7 @@ bench_filter_area = benchmark_area_id
   <p class="imo-bm-lead">There is no comparison of OfficeIMO's {{ area.title | html.escape }} code with other libraries to show here. Choose another format above.</p>
   {{~ else ~}}
   <section class="imo-bm-answer" aria-label="Summary">
-    <p class="imo-bm-lead">{{ if items.size == 1 }}One {{ area.title | html.escape }} job{{ else }}{{ items.size }} {{ area.title | html.escape }} jobs{{ end }}, timed with OfficeIMO and {{ bench_filter_libraries.size }} other .NET {{ if bench_filter_libraries.size == 1 }}library{{ else }}libraries{{ end }}{{ if platform_ids.size > 1 }}, on Windows and on macOS{{ else }} on {{ bench_filter_platforms[0].title }}{{ end }}. OfficeIMO against <span data-bench-rival>the fastest other library</span> each time:</p>
+    <p class="imo-bm-lead"><span data-bench-jobs="{{ area.title | html.escape }}">{{ if items.size == 1 }}One {{ area.title | html.escape }} job{{ else }}{{ items.size }} {{ area.title | html.escape }} jobs{{ end }}</span><span data-bench-scope>, timed with OfficeIMO and {{ bench_filter_libraries.size }} other .NET {{ if bench_filter_libraries.size == 1 }}library{{ else }}libraries{{ end }}{{ if platform_ids.size > 1 }}, on Windows and on macOS{{ else }} on {{ bench_filter_platforms[0].title }}{{ end }}</span>. OfficeIMO against <span data-bench-rival>the fastest other library</span> each time:</p>
     {{ include "benchmarks/bar" tally }}
     <p class="imo-bm-small"><span data-bench-status role="status">{{ tally.total }} results.</span> Measured {{ if (bench_date first_date) != (bench_date last_date) }}{{ bench_date first_date }} to {{ end }}{{ bench_date last_date }}; newer versions can give other times. <a href="/benchmarks/method/">How we measure</a></p>
   </section>

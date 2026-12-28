@@ -36,8 +36,8 @@
 
 /* Format page: the same share against each library. */
 .imo-bm .imo-bm-rivals h2 { margin-bottom: .2rem; font-size: 1.15rem; }
-.imo-bm-rivals ul { max-width: 760px; margin: .6rem 0 0; padding: 0; list-style: none; }
-.imo-bm-rivals li { position: relative; display: grid; grid-template-columns: 13rem minmax(0, 1fr) 17.5rem; gap: .1rem 1rem; align-items: center; margin: 0; padding: .32rem .5rem; border-radius: 6px; font-size: .9rem; }
+.imo-bm-rivals ul { max-width: 830px; margin: .6rem 0 0; padding: 0; list-style: none; }
+.imo-bm-rivals li { position: relative; display: grid; grid-template-columns: minmax(8rem, 13rem) minmax(5rem, 1fr) minmax(0, 21rem); gap: .1rem 1rem; align-items: center; margin: 0; padding: .32rem .5rem; border-radius: 6px; font-size: .9rem; }
 .imo-bm-rivals li:hover, .imo-bm-rivals li.is-chosen { background: var(--imo-primary-light); }
 .imo-bm-rivals li.is-chosen a { font-weight: 700; }
 .imo-bm-rivals li > a { overflow-wrap: anywhere; text-decoration: none; }

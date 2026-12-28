@@ -56,26 +56,37 @@
     return tally;
   }
 
-  function applyOverview(chosen) {
-    var all = [];
+  // The page's own words describe all jobs; a view counts only the jobs it shows.
+  function showJobs(label, jobs, set) {
+    if (label.dataset.all === undefined) label.dataset.all = label.textContent;
+    var format = label.dataset.benchJobs;
+    label.textContent = set ? jobs + (format ? " " + format : "") + (jobs === 1 ? " job" : " jobs") : label.dataset.all;
+  }
+
+  function applyOverview(chosen, set) {
+    var all = [], total = 0;
     each("[data-bench-format]", function (row) {
-      var verdicts = [], matches = 0;
+      var verdicts = [], jobs = {}, matches = 0;
       results.forEach(function (result) {
         if (result.area !== row.dataset.benchFormat || (chosen.task && result.task !== chosen.task) ||
           (chosen.platform && result.platform !== chosen.platform)) return;
         var verdict = chosen.against ? result.against[chosen.against] : result.verdict;
         if (!verdict) return;
-        matches++;
+        if (!jobs[result.job]) matches++;
+        jobs[result.job] = true;
         verdicts.push(verdict);
       });
       row.hidden = !matches;
+      total += matches;
+      showJobs(row.querySelector("[data-bench-jobs]"), matches, set);
       // The sentence about the libraries describes all results, not a part of them.
-      row.querySelector("[data-bench-rivals]").hidden = !!(chosen.task || chosen.against || chosen.platform);
+      row.querySelector("[data-bench-rivals]").hidden = set;
       show(row.querySelector("[data-bench-share]"), count(verdicts));
       var link = row.querySelector("a");
       link.href = link.pathname + query(chosen);
       all = all.concat(verdicts);
     });
+    showJobs(page.querySelector(".imo-bm-answer [data-bench-jobs]"), total, set);
     return all;
   }
 
@@ -147,15 +158,18 @@
       set = set || on;
     });
     form.classList.toggle("is-set", set);
-    var verdicts = overview ? applyOverview(chosen) : applyArea(chosen);
+    var verdicts = overview ? applyOverview(chosen, set) : applyArea(chosen);
     if (!overview) {
       applyRivals(chosen);
+      showJobs(page.querySelector(".imo-bm-answer [data-bench-jobs]"),
+        page.querySelectorAll("[data-bench-task]:not([hidden]) [data-bench-card]:not([hidden])").length, set);
       each(".imo-bm-formats a", function (link) { link.href = link.pathname + query(chosen); });
     }
     var tally = count(verdicts);
     show(page.querySelector(".imo-bm-answer [data-bench-share]"), tally);
     status.textContent = tally.total + (tally.total === 1 ? " result" : " results") +
       (chosen.against ? " against " + chosen.against : "") + (set ? " in this view." : ".");
+    page.querySelector("[data-bench-scope]").hidden = set;
     rival.textContent = chosen.against || anyRival;
     empty.hidden = verdicts.length > 0;
   }
