@@ -150,6 +150,7 @@ internal static partial class PdfWriter {
         private void DrawImageShadow(PageImage image, OfficeShadow? shadow, bool onCanvas, TableCellContentFrame? viewport = null) {
             if (!CastsShadow(shadow)) return;
             (double left, double low, double right, double high) = GetShownImageArea(image);
+            (double centerX, double centerY) = GetImageRotationCenter(image);
             if (image.Outline is { } line) {
                 left -= line.Width; low -= line.Width; right += line.Width; high += line.Width;
             }
@@ -166,7 +167,7 @@ internal static partial class PdfWriter {
                 } else {
                     outline = CreateBoxOutline(clip.Width, clip.Height, clip.CornerRadius);
                 }
-                double centerX = image.RotationCenterX ?? left, centerY = image.RotationCenterY ?? low, angle = image.RotationAngle * Math.PI / 180D;
+                double angle = image.RotationAngle * Math.PI / 180D;
                 OfficePoint Corner(double x, double y) => new(
                     centerX + (x - centerX) * Math.Cos(angle) - (y - centerY) * Math.Sin(angle) - image.ClipX,
                     clipLow + clip.Height - centerY - (x - centerX) * Math.Sin(angle) - (y - centerY) * Math.Cos(angle));
@@ -187,7 +188,7 @@ internal static partial class PdfWriter {
             outline = CreateBoxOutline(right - left, high - low, 0D);
             // Picture angles count in page space, where y points up; outlines have y pointing down.
             if (image.RotationAngle != 0D)
-                outline.Transform = OfficeTransform.RotateDegrees(-image.RotationAngle, (image.RotationCenterX ?? left) - left, high - (image.RotationCenterY ?? low));
+                outline.Transform = OfficeTransform.RotateDegrees(-image.RotationAngle, centerX - left, high - centerY);
             DrawBlockShadow(shadow, outline, left, low, opaque, onCanvas, viewport: viewport);
         }
 

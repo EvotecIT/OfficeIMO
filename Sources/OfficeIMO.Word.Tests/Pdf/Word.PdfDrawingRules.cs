@@ -220,6 +220,30 @@ public partial class Word {
         Assert.Equal(struckLikeText, Enumerable.Range(1, 32).Any(offset => !IsRed(page.GetPixel((left + right) / 2, bottom - offset))));
     }
 
+    // The line and the shadow of a cropped picture stay around the part that is shown when it is mirrored.
+    [Theory]
+    [InlineData("flipH=\"1\"")]
+    [InlineData("flipV=\"1\"")]
+    public void SaveAsPdf_DrawsTheLineOfAMirroredCropAroundIt(string flip) {
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:r>" + Regex.Replace(Regex.Replace(FloatDrawing(drawing), "<a:stretch", "<a:srcRect l=\"50000\" t=\"50000\"/><a:stretch"), "<pic:spPr.*?(<a:prstGeom.*?</a:prstGeom>).*?</pic:spPr>",
+                "<pic:spPr><a:xfrm " + flip + "><a:off x=\"0\" y=\"0\"/><a:ext cx=\"762000\" cy=\"508000\"/></a:xfrm>$1<a:ln w=\"38100\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></a:ln>" +
+                "<a:effectLst><a:outerShdw dist=\"63500\" dir=\"0\" rotWithShape=\"0\"><a:srgbClr val=\"FFFF00\"/></a:outerShdw></a:effectLst></pic:spPr>", RegexOptions.Singleline) + "</w:r></w:p>");
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+        var picture = FindColor(page, IsRed);
+        var line = FindColor(page, IsBlue);
+        var shadow = FindColor(page, IsYellow);
+
+        Assert.InRange((picture.Left - line.Left) / 4D, 2D, 4D);
+        Assert.InRange((line.Right - picture.Right) / 4D, 2D, 4D);
+        Assert.InRange((line.Bottom - picture.Bottom) / 4D, 2D, 4D);
+        Assert.InRange((shadow.Right - line.Right) / 4D, 4D, 6D);
+    }
+
+    /// <summary>Places an inline drawing in front of the text, below and to the right of the page margins.</summary>
+    private static string FloatDrawing(string drawing) => Regex.Replace(Regex.Replace(drawing, "<wp:inline[^>]*>", "<wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" " +
+            "behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"margin\"><wp:posOffset>254000</wp:posOffset></wp:positionH>" +
+            "<wp:positionV relativeFrom=\"margin\"><wp:posOffset>254000</wp:posOffset></wp:positionV>").Replace("</wp:inline>", "</wp:anchor>"), "<wp:docPr", "<wp:wrapNone/><wp:docPr");
+
     private static string DrawingRuleVmlPicture(string drawing, string attributes = "") =>
         "<w:pict xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\">" +
         "<v:shape id=\"picture\" type=\"#_x0000_t75\" style=\"width:60pt;height:40pt\" " + attributes + "><v:imagedata r:id=\"" +

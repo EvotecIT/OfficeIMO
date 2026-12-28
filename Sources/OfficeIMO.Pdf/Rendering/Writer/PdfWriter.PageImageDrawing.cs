@@ -88,17 +88,24 @@ internal static partial class PdfWriter {
     /// <summary>The part of a page the picture shows, before it is turned: a crop leaves out what it cuts off.</summary>
     private static (double Left, double Bottom, double Right, double Top) GetShownImageArea(PageImage image) {
         OfficeImageSourceCrop crop = image.SourceCrop;
-        return (image.X + image.W * (image.HorizontalFlip ? crop.Right : crop.Left),
-            image.Y + image.H * (image.VerticalFlip ? crop.Top : crop.Bottom),
-            image.X + image.W * (1D - (image.HorizontalFlip ? crop.Left : crop.Right)),
-            image.Y + image.H * (1D - (image.VerticalFlip ? crop.Bottom : crop.Top)));
+        double left = image.X + image.W * crop.Left, right = image.X + image.W * (1D - crop.Right);
+        double bottom = image.Y + image.H * crop.Bottom, top = image.Y + image.H * (1D - crop.Top);
+        (double centerX, double centerY) = GetImageRotationCenter(image);
+        if (image.HorizontalFlip) (left, right) = (2D * centerX - right, 2D * centerX - left);
+        if (image.VerticalFlip) (bottom, top) = (2D * centerY - top, 2D * centerY - bottom);
+        return (left, bottom, right, top);
     }
+
+    /// <summary>The point a picture is turned and flipped around.</summary>
+    private static (double X, double Y) GetImageRotationCenter(PageImage image) =>
+        (image.RotationCenterX ?? image.X + image.W / 2D, image.RotationCenterY ?? image.Y + image.H / 2D);
 
     private static void AppendPageImageOutline(StringBuilder sb, PageImage image, PdfImageOutline outline) {
         (double left, double bottom, double right, double top) = GetShownImageArea(image);
+        (double centerX, double centerY) = GetImageRotationCenter(image);
         double half = outline.Width / 2D;
         OfficeTransform transform = image.RotationAngle == 0D ? OfficeTransform.Identity
-            : OfficeTransform.RotateDegrees(image.RotationAngle, image.RotationCenterX ?? left, image.RotationCenterY ?? bottom);
+            : OfficeTransform.RotateDegrees(image.RotationAngle, centerX, centerY);
         if (image.IsForeground) transform = transform.Then(image.ForegroundTransform);
         ContentStreamBuilder content = new ContentStreamBuilder(sb).SaveState();
         if (!string.IsNullOrEmpty(image.GraphicsStateName)) content.GraphicsState(image.GraphicsStateName!);
