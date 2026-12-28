@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "Adding a cell format to an existing `.xls` workbook no longer makes Excel drop the theme and RGB colors of the other cells, and a new cell color is kept when the workbook's 56-color palette has no free entry, where saving failed before."
+  "description": "Adding a cell format to an existing `.xls` workbook no longer makes Excel drop the theme and RGB colors of the other cells, and a new cell color is kept when the workbook's 56-color palette has no free entry, where saving failed before.",
+  "pr": 5067
 }
