@@ -15,6 +15,9 @@ internal sealed class PdfPageNumberText {
         _text = text;
     }
 
+    /// <summary>The number as it is written without the capitals of its run.</summary>
+    internal string PlainText => _text;
+
     /// <summary>The number as its run shows it.</summary>
     internal string Text => InCapitals ? _text.ToUpperInvariant() : _text;
 

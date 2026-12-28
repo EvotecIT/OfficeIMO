@@ -61,6 +61,29 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { "1", "END", "1" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
 
+    // A header field shows the current number of a page reference in its heading, as the heading does.
+    [Fact]
+    public void SaveAsPdf_HeaderFieldShowsTheCurrentPageReferenceOfAHeading() {
+        using PdfPigDocument pdf = Render("<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t xml:space=\"preserve\">SEE </w:t></w:r>" + FieldRuns("PAGEREF target", "9") + "</w:p>" +
+            "<w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/><w:r><w:t>TEXT</w:t></w:r></w:p>",
+            "<w:p>" + FieldRuns("STYLEREF 1", "STORED") + "</w:p>");
+        Assert.Equal("SEE 2 SEE 2", string.Join(" ", pdf.GetPage(1).GetWords().Select(word => word.Text)));
+    }
+
+    // A heading that starts with a form field, or holds nothing else, counts for the pages from its own on.
+    [Theory]
+    [InlineData("FORMCHECKBOX", "<w:checkBox><w:sizeAuto/><w:default w:val=\"1\"/></w:checkBox>", "END")]
+    [InlineData("FORMCHECKBOX", "<w:checkBox><w:sizeAuto/><w:default w:val=\"1\"/></w:checkBox>", "")]
+    [InlineData("FORMDROPDOWN", "<w:ddList><w:listEntry w:val=\"FIRST\"/></w:ddList>", "")]
+    public void SaveAsPdf_HeaderFieldShowsAHeadingThatStartsWithAFormField(string code, string state, string text) {
+        string heading = "<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/><w:pageBreakBefore/></w:pPr>" + FormField(code, state, "") + "<w:r><w:t>" + text + "</w:t></w:r></w:p>";
+        foreach (string body in new[] { heading, Table(200D, Row(Cell(200D, heading.Replace("<w:pageBreakBefore/>", "")))) }) {
+            using PdfPigDocument pdf = Render("<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>EARLIER</w:t></w:r></w:p>" + Line("<w:pageBreakBefore/>", "TEXT") + body + Line("<w:pageBreakBefore/>", "LAST"),
+                "<w:p>" + FieldRuns("STYLEREF 1", "STORED") + "<w:r><w:t>;</w:t></w:r></w:p>");
+            Assert.Equal(text + ";", pdf.GetPages().Last().GetWords().First().Text);
+        }
+    }
+
     // A shape beside the last line of a header stands where it does without the field, whose stored text is shorter than the heading.
     [Fact]
     public void SaveAsPdf_LineRelativeShapeInAHeaderCountsTheTextThatAFieldShows() {
