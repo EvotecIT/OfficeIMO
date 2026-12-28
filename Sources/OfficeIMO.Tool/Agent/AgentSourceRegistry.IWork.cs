@@ -32,7 +32,7 @@ internal sealed partial class AgentSourceRegistry {
         return source;
     }
 
-    private static AgentSourceRegistration CreateIWorkSnapshot(string path, bool directoryPackage, string contentHash,
+    private AgentSourceRegistration CreateIWorkSnapshot(string path, bool directoryPackage, string contentHash,
         DateTime capturedLastWriteUtc, CancellationToken token, long maxPackageBytes, long? capturedLengthBytes) {
         if (!IsIWorkPackagePath(path) || contentHash.Length != 64 || !contentHash.All(Uri.IsHexDigit))
             throw new ArgumentException("A captured iWork source SHA-256 is required.");
@@ -47,7 +47,7 @@ internal sealed partial class AgentSourceRegistry {
 
     internal static bool IsIWorkPackagePath(string path) => Path.GetExtension(path).ToLowerInvariant() is ".pages" or ".numbers" or ".key";
 
-    private static string ComputeIWorkSourceHash(string path, bool directoryPackage, long? maxPackageBytes, CancellationToken token) {
+    private string ComputeIWorkSourceHash(string path, bool directoryPackage, long? maxPackageBytes, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         long maximum = maxPackageBytes ?? ReaderToolArguments.DefaultMaxInputBytes;
         if (directoryPackage) {
@@ -56,7 +56,7 @@ internal sealed partial class AgentSourceRegistry {
             }, token);
             return source.ComputePackageContentHash();
         }
-        using var input = OfficeImoToolPathSafety.OpenRegularFileForRead(path);
+        using FileStream input = _pathPolicy.OpenFile(path);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = new byte[64 * 1024]; long total = 0;
         while (true) {

@@ -6,13 +6,14 @@ using OfficeIMO.Reader.Email;
 namespace OfficeIMO.Tool.Agent;
 
 internal sealed partial class OfficeImoAgentService {
-    private static AgentInspectResult InspectEmailStore(
+    private AgentInspectResult InspectEmailStore(
         AgentSourceRegistration source,
         int maxCharacters,
         CancellationToken cancellationToken) {
         using EmailStore session = EmailStore.Open(
             source.Path,
             CreateEmailStoreOptions(),
+            _pathPolicy.OpenFile,
             cancellationToken);
         int folderSampleLimit = Math.Min(
             session.Folders.Count,
@@ -54,7 +55,7 @@ internal sealed partial class OfficeImoAgentService {
         };
     }
 
-    private static AgentSearchResult SearchEmailStore(
+    private AgentSearchResult SearchEmailStore(
         AgentSourceRegistration source,
         string? query,
         string? subject,
@@ -72,6 +73,7 @@ internal sealed partial class OfficeImoAgentService {
         using EmailStore session = EmailStore.Open(
             source.Path,
             CreateEmailStoreOptions(),
+            _pathPolicy.OpenFile,
             cancellationToken);
         ValidateReadStateFilter(session, isRead);
         int requested = checked(cursor + take + 1);
@@ -116,7 +118,7 @@ internal sealed partial class OfficeImoAgentService {
             throw new AgentUsageException("The read-state filter is not available for NSF databases, because their read state is not read.");
     }
 
-    private static AgentFetchResult FetchEmailStoreItem(
+    private AgentFetchResult FetchEmailStoreItem(
         AgentSourceRegistration source,
         string itemId,
         string id,
@@ -128,7 +130,8 @@ internal sealed partial class OfficeImoAgentService {
             itemId,
             new ReaderOptions {
                 MaxChars = DefaultFetchOutputCharacters,
-                ComputeHashes = false
+                ComputeHashes = false,
+                OpenFile = _pathPolicy.OpenFile
             },
             new ReaderEmailStoreOptions {
                 ConcealedTextPolicy = EmailConcealedTextPolicy.ExcludeRemovable,

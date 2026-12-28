@@ -172,6 +172,12 @@ public sealed class OneNoteLoadOptions {
     /// <summary>Resolves an external file-data name such as <c>{guid}.onebin</c>; set by package and round-trip readers.</summary>
     internal Func<string, OneNoteBinaryPayload?>? ExternalFileResolver { get; set; }
 
+    /// <summary>Opens each notebook file read from a path. Set by hosts that limit which folders may be read; attachment files use <see cref="ExternalFilePathFilter"/>.</summary>
+    internal Func<string, FileStream>? OpenFile { get; set; }
+
+    internal FileStream OpenForRead(string path) => OpenFile?.Invoke(path)
+        ?? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+
     internal void Validate() {
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxInputBytes, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxFileNodeListFragments, 1);

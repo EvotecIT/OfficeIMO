@@ -39,13 +39,8 @@ internal static partial class PdfWriter {
             return false;
         }
 
-        // The metadata inspector accounts for the encoded source separately. Report only
-        // the decoded raster retained beside it so the shared aggregate budget is additive.
-        long retainedBeforeMetadata = checked(pixelCount * 4L + 24L);
-        OfficeImageMetadataSnapshot metadata = OfficeImageMetadataInspector.Inspect(
-            sourceBytes,
-            decodeInfo.Format,
-            retainedBeforeMetadata);
+        // The decoder has applied an embedded profile, so the pixels are sRGB.
+        image.ColorNote ??= decodeInfo.ColorNote;
         int channels = transform == null ? 3 : 4;
         long baseRowLengthValue = checked(1L + raster.Width * (long)channels);
         long cmykLengthValue = checked(baseRowLengthValue * raster.Height);
@@ -56,33 +51,9 @@ internal static partial class PdfWriter {
             unsupportedReason = "Raster image conversion exceeds the bounded managed-memory limit.";
             return false;
         }
-        OfficeIccColorProfile? sourceProfile = null;
-        if ((metadata.Kinds & OfficeImageMetadataKinds.Icc) != 0) {
-            if (metadata.Icc == null ||
-                !TryGetIccParseAllocationUpperBound(metadata.Icc.LongLength, out long profileParseUpperBound) ||
-                !IsPdfXImageWorkingSetWithinLimit(
-                    sourceBytes.LongLength,
-                    raster.PixelBuffer.LongLength,
-                    metadata.Icc.LongLength,
-                    profileParseUpperBound,
-                    cmykLengthValue,
-                    alphaLengthValue)) {
-                unsupportedReason = "The raster image ICC profile exceeds the bounded managed-memory limit before parsing.";
-                return false;
-            }
-            if (!OfficeIccColorProfile.TryCreate(metadata.Icc, out sourceProfile) ||
-                sourceProfile == null ||
-                sourceProfile.ComponentCount is not (1 or 3)) {
-                unsupportedReason = "The raster image carries an embedded ICC profile that cannot be normalized to sRGB.";
-                return false;
-            }
-        }
-
         if (!IsPdfXImageWorkingSetWithinLimit(
                 sourceBytes.LongLength,
                 raster.PixelBuffer.LongLength,
-                metadata.Icc?.LongLength ?? 0L,
-                sourceProfile?.RetainedByteCount ?? 0L,
                 cmykLengthValue,
                 alphaLengthValue)) {
             unsupportedReason = "Raster image conversion exceeds the bounded managed-memory limit.";
@@ -97,8 +68,6 @@ internal static partial class PdfWriter {
         var components = new double[4];
         int stencilRowLength = (raster.Width + 7) / 8;
         byte[]? stencil = null;
-        OfficeIccRenderingIntent intent = transform?.RenderingIntent ?? OfficeIccRenderingIntent.RelativeColorimetric;
-        var sourceComponents = sourceProfile == null ? null : new double[sourceProfile.ComponentCount];
         bool hasTransparency = false;
 
         for (int row = 0; row < raster.Height; row++) {
@@ -113,21 +82,7 @@ internal static partial class PdfWriter {
                 int source = sourceRow + column * 4;
                 byte alpha = flattenedOpacity >= 1D ? pixels[source + 3] : (byte)Math.Round(pixels[source + 3] * flattenedOpacity);
                 hasTransparency |= alpha != 255;
-                OfficeColor color;
-                if (sourceProfile != null) {
-                    sourceComponents![0] = pixels[source] / 255D;
-                    // A decoded gray image has equal components, so a gray profile reads the first one.
-                    if (sourceComponents.Length == 3) {
-                        sourceComponents[1] = pixels[source + 1] / 255D;
-                        sourceComponents[2] = pixels[source + 2] / 255D;
-                    }
-                    if (!sourceProfile.TryConvert(sourceComponents, intent, out color)) {
-                        unsupportedReason = "The raster image ICC profile could not normalize a source pixel to sRGB.";
-                        return false;
-                    }
-                } else {
-                    color = OfficeColor.FromRgb(pixels[source], pixels[source + 1], pixels[source + 2]);
-                }
+                OfficeColor color = OfficeColor.FromRgb(pixels[source], pixels[source + 1], pixels[source + 2]);
                 if (flattenTransparency && alpha == 0) {
                     stencil ??= new byte[checked(stencilRowLength * raster.Height)];
                     stencil[row * stencilRowLength + (column >> 3)] |= (byte)(0x80 >> (column & 7));
@@ -191,16 +146,12 @@ internal static partial class PdfWriter {
     internal static bool IsPdfXImageWorkingSetWithinLimit(
         long sourceBytes,
         long rasterBytes,
-        long profileBytes,
-        long profileTransformBytes,
         long cmykBytes,
         long alphaBytes) {
         try {
             long baseline = checked(
                 sourceBytes + 24L +
                 rasterBytes + 24L +
-                (profileBytes == 0L ? 0L : profileBytes + 24L) +
-                profileTransformBytes +
                 cmykBytes + 24L +
                 (alphaBytes == 0L ? 0L : alphaBytes + 24L));
             long cmykCompressedBound = GetDeflateZlibMaximumLength(cmykBytes);
@@ -211,20 +162,6 @@ internal static partial class PdfWriter {
                     baseline + cmykCompressedBound + 24L +
                     GetDeflateZlibMaximumLength(alphaBytes) * 3L + 48L);
             return Math.Max(cmykCompressionPeak, alphaCompressionPeak) <= OfficeRasterGuards.MaxDecodedBytes;
-        } catch (OverflowException) {
-            return false;
-        }
-    }
-
-    internal static bool TryGetIccParseAllocationUpperBound(long profileBytes, out long upperBound) {
-        upperBound = 0L;
-        if (profileBytes <= 0L) return false;
-        try {
-            // Supported ICC LUT and curve payloads can expand from compact byte/ushort samples
-            // into doubles and multiple intent transforms. Bound the parser before it materializes
-            // those structures; the post-parse check below uses the exact retained count.
-            upperBound = checked(1_048_576L + profileBytes * 64L);
-            return upperBound <= OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }

@@ -4,16 +4,15 @@ using System.Globalization;
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
-    /// <summary>Retains the source device profile without requiring a managed color transform.</summary>
-    private static bool TryAttachImageIccProfile(byte[] data, OfficeImageFormat format, PdfImageStream image,
-        int components, CancellationToken cancellationToken, out string? reason) {
+    /// <summary>Retains the source device profile without requiring a managed color transform. An unusable profile is left out and noted.</summary>
+    private static void AttachImageIccProfile(byte[] data, OfficeImageFormat format, PdfImageStream image,
+        int components, CancellationToken cancellationToken) {
         byte[]? profile = OfficeImageMetadataInspector.ReadIccProfile(data, format, 4 * 1024 * 1024,
             cancellationToken, out bool hasProfile);
-        reason = null;
-        if (!hasProfile) return true;
+        if (!hasProfile) return;
         if (profile == null || !OfficeIccProfileValidator.TryValidate(profile, 0, profile.Length, cancellationToken)) {
-            reason = "The embedded image ICC profile is invalid or exceeds the supported profile size limit.";
-            return false;
+            image.ColorNote = OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage;
+            return;
         }
         string space = Encoding.ASCII.GetString(profile, 16, 4);
         string profileClass = Encoding.ASCII.GetString(profile, 12, 4);
@@ -22,12 +21,11 @@ internal static partial class PdfWriter {
         if (profileComponents != components || profileComponents == 0 ||
             (profileClass != "scnr" && profileClass != "mntr" && profileClass != "prtr" && profileClass != "spac") ||
             (pcs != "XYZ " && pcs != "Lab ")) {
-            reason = "The embedded ICC profile is not a compatible Gray, RGB, or CMYK image profile.";
-            return false;
+            image.ColorNote = OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage;
+            return;
         }
         image.IccProfile = profile;
         image.IccComponents = components;
-        return true;
     }
 
     internal static string BuildImageIccDictionary(PdfImageStream image) =>

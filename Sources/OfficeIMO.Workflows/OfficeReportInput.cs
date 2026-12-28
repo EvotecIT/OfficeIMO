@@ -22,7 +22,7 @@ internal static class OfficeReportInput {
         if (options.DataPath is { } path) {
             if (!string.Equals(Path.GetExtension(path), ".json", StringComparison.OrdinalIgnoreCase))
                 throw new NotSupportedException("Expected a JSON data file.");
-            using var source = File.OpenRead(path);
+            using var source = (options.OpenDataFile ?? File.OpenRead)(path);
             int limit = options.UseUntrustedLimits ? MaxUntrustedFileBytes : MaxFileBytes;
             if (source.Length > limit) throw new InvalidDataException($"The report data file exceeds {limit / (1024 * 1024)} MiB.");
             using var json = JsonDocument.Parse(source, new JsonDocumentOptions { MaxDepth = 6 });

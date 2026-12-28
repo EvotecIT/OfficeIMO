@@ -27,9 +27,9 @@ internal static class OfficeImageExportDiagnostics {
             format,
             lossKind ?? InferLossKind(severity));
 
-    /// <summary>Creates the finding for an embedded PQ or HLG picture shown in sRGB.</summary>
-    internal static OfficeDiagnostic CreateHdrToneMapped(string? location) => Create(OfficeDiagnosticSeverity.Warning,
-        global::OfficeIMO.OfficeDiagnosticCodes.ContentApproximated, OfficeRasterDecodeInfo.HdrToneMappedMessage, location);
+    /// <summary>Creates the finding for a picture whose colors are only approximated.</summary>
+    internal static OfficeDiagnostic CreateColorNote(string note, string? location) => Create(OfficeDiagnosticSeverity.Warning,
+        global::OfficeIMO.OfficeDiagnosticCodes.ContentApproximated, note, location);
 
     /// <summary>Returns the finding with <paramref name="format"/> as its producing format when it names none.</summary>
     internal static OfficeDiagnostic WithFormat(OfficeDiagnostic diagnostic, string? format) =>

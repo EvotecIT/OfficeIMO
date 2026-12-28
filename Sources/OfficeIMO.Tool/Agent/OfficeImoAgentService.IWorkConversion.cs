@@ -28,7 +28,7 @@ internal sealed partial class OfficeImoAgentService {
         settings.ConversionOptions.Culture = culture;
         long maxPackageBytes = Math.Min(maxInputBytes, settings.ReadOptions.MaxInputBytes);
         var request = new OfficeWorkflowRequest {
-            InputPath = input, OutputPath = destination, Operation = OfficeWorkflowOperation.Convert,
+            InputPath = input, OpenLocalInput = _pathPolicy.OpenFile, OutputPath = destination, Operation = OfficeWorkflowOperation.Convert,
             ConversionRouteId = route,
             FileConflict = overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,
             Limits = new OfficeOperationLimits { MaxInputBytes = maxInputBytes, MaxOutputBytes = maxOutputBytes },

@@ -47,14 +47,16 @@ internal static partial class DocumentReaderEngine {
 
         ReaderOptions opt = NormalizeOptions(options);
         using var readScope = ReaderReadScope.Enter(opt, captureDiagnostics: true);
-        string logicalSourceName = NormalizeLogicalSourceName(sourceName, "memory");
+        string logicalSourceName = NormalizeLogicalSourceName(sourceName, "memory", opt.LocalPath);
+        bool readInPlace = opt.LocalPath != null && opt.LocalPath == sourceName;
         Stream readStream = ReaderInputLimits.EnsureSeekableReadStream(
             stream,
             ResolveStreamMaxInputBytes(logicalSourceName, opt,
                 stream.CanSeek),
             ResolveStreamInputLimitProbe(logicalSourceName, opt),
             cancellationToken,
-            out bool ownsReadStream);
+            out bool ownsReadStream,
+            readInPlace);
         try {
             bool hasCustomStreamHandler = TryResolveStreamHandler(
                 readStream,
@@ -67,11 +69,12 @@ internal static partial class DocumentReaderEngine {
                 throw CreateUnsupportedInputException(logicalSourceName, detection);
             }
             if (customStreamHandler.ReadDocumentStream != null) {
+                SourceInfo source = BuildSourceInfoFromStream(readStream, logicalSourceName,
+                    ShouldComputeSourceHash(customStreamHandler, opt), cancellationToken);
                 OfficeDocumentReadResult result = ValidateDocumentResult(
                     customStreamHandler.ReadDocumentStream(readStream, logicalSourceName, opt, cancellationToken),
                     customStreamHandler.Id);
-                SourceInfo source = BuildSourceInfoFromStream(readStream, logicalSourceName,
-                    ShouldComputeSourceHash(customStreamHandler, opt), cancellationToken);
+                if (readInPlace) ValidateUnchangedOpenedSource(source, readStream, cancellationToken);
                 return ReaderReadScope.Complete(ApplyDetectionDiagnostics(FinalizeHandlerDocumentResult(result, source, opt.ComputeHashes), detection));
             }
 
@@ -83,6 +86,7 @@ internal static partial class DocumentReaderEngine {
                 customStreamHandler,
                 cancellationToken,
                 out SourceInfo chunkSource);
+            if (readInPlace) ValidateUnchangedOpenedSource(chunkSource, readStream, cancellationToken);
             if (readStream.CanSeek) readStream.Position = position;
             return ReaderReadScope.Complete(BuildChunkDocumentResult(
                 chunks,
@@ -553,7 +557,9 @@ internal static partial class DocumentReaderEngine {
         return result;
     }
 
-    private static string NormalizeLogicalSourceName(string? sourceName, string fallback) {
+    // A file name can end in a space, so the path of an opened file stays as it is.
+    private static string NormalizeLogicalSourceName(string? sourceName, string fallback, string? localPath = null) {
+        if (localPath != null && localPath == sourceName) return localPath;
         if (!string.IsNullOrWhiteSpace(sourceName)) {
             return sourceName!.Trim();
         }
