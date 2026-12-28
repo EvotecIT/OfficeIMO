@@ -267,6 +267,27 @@ public partial class PdfOutputIntentRenderingTests {
     }
 
     [Fact]
+    public void ExtractText_DoesNotDrawType3GlyphsToApplyTheOutputIntent() {
+        byte[] profileBytes = IccMabTestProfiles.CreateRgbXyz16WithDistinctOutputIntents();
+        const string glyphContent = "500 0 d0 0.2 0.4 0.8 rg 0 0 500 700 re f";
+        string extraObjects =
+            "5 0 obj\n<< /Type /Font /Subtype /Type3 /PaintType 1 /FontBBox [0 0 500 700] " +
+            "/FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /A 7 0 R >> " +
+            "/Encoding << /Differences [65 /A] >> /FirstChar 65 /LastChar 65 /Widths [500] /Resources << >> >>\nendobj\n" +
+            "7 0 obj\n<< /Length " + Encoding.ASCII.GetByteCount(glyphContent).ToString(CultureInfo.InvariantCulture) +
+            " >>\nstream\n" + glyphContent + "\nendstream\nendobj\n";
+        var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxType3GlyphInvocationsPerPage = 2 } };
+
+        // Three glyphs exceed the drawing limit, which text extraction never reaches because it returns no colors.
+        PdfReadPage page = PdfReadDocument.Open(
+            BuildPdf(profileBytes, "BT /F3 40 Tf 10 10 Td (AAA) Tj ET", "/Font << /F3 5 0 R >>", extraObjects), options).Pages[0];
+
+        Assert.Equal("AAA", page.ExtractText().Trim());
+        Assert.Equal(nameof(PdfReadLimits.MaxType3GlyphInvocationsPerPage),
+            Assert.Throws<OfficeLimitExceededException>(() => page.ToDrawing()).LimitName);
+    }
+
+    [Fact]
     public void ExtractImages_AppliesDestinationProfileToDeviceRgbAndIndexedSamples() {
         byte[] profileBytes = IccMabTestProfiles.CreateRgbXyz16WithDistinctOutputIntents();
         OfficeColor expected = ExpectedOutputConversion(
