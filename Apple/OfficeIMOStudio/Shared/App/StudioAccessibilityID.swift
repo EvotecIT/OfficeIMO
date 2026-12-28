@@ -18,6 +18,4 @@ enum StudioAccessibilityID {
     static let compareChoose = "studio.compare.choose"
     static let compareList = "studio.compare.list"
     static let compareNext = "studio.compare.next"
-
-    static func tool(_ tool: StudioTool) -> String { "studio.tool.\(tool.rawValue)" }
 }

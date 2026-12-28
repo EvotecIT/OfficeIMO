@@ -174,8 +174,8 @@ final class StartAnchorView: UIView {
         guard window != nil else { return }
         install()
         Task { [weak self] in
-            // The browser joins the screen shortly after its background.
-            for _ in 0..<40 where self?.window != nil && self?.startView?.superview == nil {
+            // The browser joins the screen shortly after its background, and again after each document closes.
+            for _ in 0..<40 where self?.window != nil {
                 try? await Task.sleep(for: .milliseconds(50))
                 self?.install()
             }
@@ -183,9 +183,12 @@ final class StartAnchorView: UIView {
     }
 
     func install() {
-        guard window != nil, startView?.superview == nil, let launch = documentViewController,
+        guard window != nil, let launch = documentViewController,
               let browser = launch.launchOptions.browserViewController.viewIfLoaded,
               let (container, ownBranch, browserBranch) = commonContainer(with: browser) else { return }
+        // The system puts the browser back underneath the start view when a document closes, which would hide it.
+        if let startView, startView.superview === container, let own = container.subviews.firstIndex(of: startView),
+           let front = container.subviews.firstIndex(of: browserBranch), own < front { return }
         // A content view rather than a hosting controller, whose parent would have to be the system's own controller.
         let view = startView ?? UIHostingConfiguration { StartView(area: area) }.margins(.all, 0).makeContentView()
         startView = view

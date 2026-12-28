@@ -175,3 +175,8 @@ enum StudioTool: String, CaseIterable, Identifiable {
         query.isEmpty || String(localized: title).localizedStandardContains(query) || String(localized: detail).localizedStandardContains(query)
     }
 }
+
+/// Kept out of StudioAccessibilityID, which the capture tests compile without the app's own types.
+extension StudioAccessibilityID {
+    static func tool(_ tool: StudioTool) -> String { "studio.tool.\(tool.rawValue)" }
+}

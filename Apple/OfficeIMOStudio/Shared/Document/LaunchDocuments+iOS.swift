@@ -29,8 +29,7 @@ enum LaunchDocuments {
         Task {
             let types = tool == nil ? [.pdf] + ViewerFormats.identifiers.map { UTType(importedAs: $0) } : [UTType.pdf]
             guard let url = await DocumentPickerSession(types: types, allowsMultiple: false, asCopy: false).run().first,
-                  let browser = documentBrowser() else { return }
-            await waitUntilUncovered(browser)
+                  let browser = await uncoveredBrowser() ?? documentBrowser() else { return }
             if let tool { ToolRequest.shared.set(tool, for: url) } else { ToolRequest.shared.cancel(for: url) }
             browser.delegate?.documentBrowser?(browser, didPickDocumentsAt: [url])
         }
@@ -41,12 +40,12 @@ enum LaunchDocuments {
             do {
                 guard let output = try await prepare() else { return }
                 defer { StudioTemporaryFiles.removeGeneratedPDF(output) }
-                guard let browser = documentBrowser() else { throw CocoaError(.featureUnsupported) }
-                await waitUntilUncovered(browser)
+                let uncovered = await uncoveredBrowser()
+                guard uncovered != nil || documentBrowser() != nil else { throw CocoaError(.featureUnsupported) }
                 let kept = try keep(output)
                 let saved = String(localized: "Saved to OfficeIMO Studio in Files.")
                 // Still covered after the wait: the PDF stays in Files rather than opening under another window.
-                guard browser.presentedViewController == nil else {
+                guard let browser = uncovered else {
                     let alert = UIAlertController(title: nil, message: saved, preferredStyle: .alert)
                     alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
                     _ = await ScanSources.present(alert)
@@ -62,11 +61,34 @@ enum LaunchDocuments {
         }
     }
 
-    /// A picker, or a document window that is closing, such as a viewed document's after Edit as PDF, must be gone before
-    /// the browser opens the next document.
-    private static func waitUntilUncovered(_ browser: UIDocumentBrowserViewController) async {
-        for _ in 0..<30 where browser.presentedViewController != nil {
+    /// The document browser once nothing covers it. A picker, or a document window that is closing, such as a viewed
+    /// document's after Edit as PDF, must be gone before the browser opens the next document: iOS otherwise closes the
+    /// next document along with the last one and shows the last one again.
+    private static func uncoveredBrowser() async -> UIDocumentBrowserViewController? {
+        // The last document leaves the screen a moment before iOS has finished closing it.
+        var settled = 0
+        for _ in 0..<60 {
+            if let browser = documentBrowser(), !isCovered(browser) {
+                settled += 1
+                if settled > 5 { return browser }
+            } else {
+                settled = 0
+            }
             try? await Task.sleep(for: .milliseconds(100))
+        }
+        return nil
+    }
+
+    /// Whether a presented controller or an open document hides the browser. The system's document controller holds the
+    /// launch screen, which presents the browser, and shows an open document beside that launch screen.
+    private static func isCovered(_ browser: UIDocumentBrowserViewController) -> Bool {
+        guard browser.viewIfLoaded?.window != nil else { return true }
+        var path: [UIViewController] = [browser]
+        while let last = path.last, let next = last.parent ?? last.presentingViewController { path.append(next) }
+        return path.contains { controller in
+            if let presented = controller.presentedViewController, !path.contains(presented) { return true }
+            guard controller is UIDocumentViewController else { return false }
+            return controller.children.contains { !path.contains($0) }
         }
     }
 
@@ -86,10 +108,12 @@ enum LaunchDocuments {
         return kept
     }
 
+    /// The start screen's browser, not the one inside a document picker that is still on screen.
     private static func documentBrowser() -> UIDocumentBrowserViewController? {
         let roots = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).compactMap(\.rootViewController)
         var pending = roots
         while let controller = pending.popLast() {
+            if controller is UIDocumentPickerViewController { continue }
             if let browser = controller as? UIDocumentBrowserViewController { return browser }
             pending += controller.children
             if let presented = controller.presentedViewController { pending.append(presented) }
