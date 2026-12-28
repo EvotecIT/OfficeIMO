@@ -325,7 +325,13 @@ internal static class AsciiDocTableParser {
     private static bool HasSpan(string source, int start, int end) {
         int index = start;
         while (index < end && (char.IsDigit(source[index]) || source[index] == '.')) index++;
-        return index > start && index < end && source[index] == '+' && char.IsDigit(source[index - 1]);
+        if (index == start || index == end || source[index] != '+' || !char.IsDigit(source[index - 1])) return false;
+        index++;
+        // Only an alignment and a style can follow, so "1+2" is text.
+        if (index < end && source[index] is '<' or '>' or '^') index++;
+        if (index + 1 < end && source[index] == '.' && source[index + 1] is '<' or '>' or '^') index += 2;
+        if (index < end && char.IsLetter(source[index])) index++;
+        return index == end;
     }
 
     private static bool IsSpecifierCharacter(char value) =>

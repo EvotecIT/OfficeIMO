@@ -58,9 +58,9 @@ public sealed class AsciiDocTableParsingTests {
 
     [Fact]
     public void WordsBeforeASeparatorAreNotACellSpecifier() {
-        AsciiDocTable table = Assert.Single(AsciiDocDocument.Parse("[cols=2*]\n|===\n|see a|b and C++|c 2*|e |d\n|===\n").BlocksOfType<AsciiDocTableBlock>()).Table;
+        AsciiDocTable table = Assert.Single(AsciiDocDocument.Parse("[cols=2*]\n|===\n|see a|b and C++|c 2*|e 1+2|3 |d\n|===\n").BlocksOfType<AsciiDocTableBlock>()).Table;
 
-        Assert.Equal(new[] { "see a|b and C++|c 2*|e", "d" }, table.Cells.Select(static cell => cell.Content.Trim()));
+        Assert.Equal(new[] { "see a|b and C++|c 2*|e 1+2|3", "d" }, table.Cells.Select(static cell => cell.Content.Trim()));
     }
 
     [Fact]
