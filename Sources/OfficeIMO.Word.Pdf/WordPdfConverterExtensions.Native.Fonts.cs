@@ -223,6 +223,11 @@ namespace OfficeIMO.Word.Pdf {
             public double? MeasureText(PdfCore.PdfTextRun run) => _resolvedOptions == null
                 ? null : PdfCore.PdfWriter.MeasurePositionedText(run, _resolvedOptions);
 
+            /// <summary>The size a run is painted at, which is smaller for subscript and superscript text.</summary>
+            public double MeasureFontSize(PdfCore.PdfTextRun run, double defaultSize) =>
+                run.Baseline == OfficeTextBaseline.Normal || run.FontSize == null || _resolvedOptions == null ? run.FontSize?.ToPoints() ?? defaultSize
+                : PdfCore.PdfWriter.MeasureRenderedFontSize(run, _resolvedOptions);
+
             /// <summary>What each character of a bold run gains when its font has no bold face.</summary>
             public double MeasureSyntheticBoldAdvance(PdfCore.PdfTextRun run) => _resolvedOptions == null
                 ? 0D : PdfCore.PdfWriter.MeasureSyntheticBoldAdvance(run, _resolvedOptions);
