@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "Defined names of several ranges, such as `'Data'!A1:A3,'Data'!C1:C3`, are written so that Excel reads them, and names can cover whole columns or rows. A drop-down list refuses a source of several ranges, which Excel does not accept. Images and PDFs apply conditional formatting rules whose worksheet names or texts contain `<`, `>` or `=`, and rules that compare with a text, `TRUE` or `FALSE`."
+  "description": "Defined names of several ranges, such as `'Data'!A1:A3,'Data'!C1:C3`, are written so that Excel reads them, and names can cover whole columns or rows. A drop-down list refuses a source of several ranges, which Excel does not accept. Images and PDFs apply conditional formatting rules whose worksheet names or texts contain `<`, `>` or `=`, and rules that compare with a text, `TRUE` or `FALSE`.",
+  "pr": 5020
 }
