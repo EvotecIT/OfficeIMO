@@ -26,7 +26,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         // Record the finalized border box even when it has no background or border paint.
         // Descendant geometry then follows the normal overflow/effect/fragmentation path.
-        if (CapturePrintLayoutBoxes && width > 0.0001D && height > 0.0001D) {
+        if ((CapturePrintLayoutBoxes || _options.FlowPlacement != null) && width > 0.0001D && height > 0.0001D) {
             visuals.Add(new HtmlRenderLayoutBox(x, y, width, height, visuals.Count,
                 HtmlRenderStyleResolver.DescribeSource(source)));
         }

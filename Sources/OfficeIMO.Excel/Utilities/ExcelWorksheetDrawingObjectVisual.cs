@@ -43,7 +43,8 @@ namespace OfficeIMO.Excel.Utilities {
                     source) {
                 Fill = drawing.Paint,
                 StartArrow = drawing.StartArrow,
-                EndArrow = drawing.EndArrow
+                EndArrow = drawing.EndArrow,
+                SmartArt = drawing.SmartArt
             };
     }
 }

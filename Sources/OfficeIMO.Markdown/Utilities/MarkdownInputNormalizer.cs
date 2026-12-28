@@ -129,7 +129,7 @@ public static partial class MarkdownInputNormalizer {
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex ColonListBoundaryRegex = new Regex(
-        @":\s*(?<marker>[-+*])\s+(?=(\*\*|`|\[|\p{L}|\p{N}))",
+        @":[ \t]*(?<marker>[-+*])[ \t]+(?=(\*\*|`|\[|\p{L}|\p{N}))",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly string[] CompactFenceLanguages = {

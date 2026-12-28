@@ -122,6 +122,8 @@ internal static partial class PdfWriter {
             double leading = item.LineHeight ?? size * 1.2D;
             var block = new RichParagraphBlock(item);
             var lines = new List<List<RichSeg>> { segments };
+            // Right-to-left text can come letter by letter. A reader that sees another size in each letter splits the word.
+            if (item.PositionedAdvanceWidth is double advance && Math.Abs(advance - advance / scale) <= MaximumJoinedWidthDifference && ContainsRightToLeftText(item)) scale = 1D;
             if (Math.Abs(scale - 1D) > 0.000001D) {
                 RenderOpaqueEffectGroupInline(new OfficeTransform(scale, 0D, 0D, 1D, item.X * (1D - scale), 0D),
                     () => WriteCanvasText(item, size, leading, block, lines, heights, item.Width / scale, resolvedRuns));
@@ -142,6 +144,11 @@ internal static partial class PdfWriter {
                     || run.Text.Contains('\u200B') || OfficeUnicodeBidi.ContainsRightToLeft(run.Text)) return false;
             }
             return true;
+        }
+
+        private static bool ContainsRightToLeftText(PdfCanvasTextItem item) {
+            foreach (PdfTextRun run in item.Runs) if (OfficeUnicodeBidi.ContainsRightToLeft(run.Text)) return true;
+            return false;
         }
 
         // Dashes and waves start again with each piece, so joining would move them.

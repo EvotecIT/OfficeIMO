@@ -60,7 +60,7 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>Proves full-line loss from the composed font envelope; advances alone do not establish clipping.</summary>
-        private void ReportFullyClippedFrameLine(string code, string source,
+        private void ReportFullyClippedFrameLine(string code, PaintDiagnosticSource source,
             IReadOnlyList<List<RichSeg>> lines, IReadOnlyList<double> heights,
             double firstBaseline, double fontSize, double leading, PdfStandardFont font,
             double clipBottom, double clipHeight, double x, double top, double itemWidth, double itemHeight) {
@@ -68,15 +68,12 @@ internal static partial class PdfWriter {
             double baseline = firstBaseline;
             for (int index = 0; index < lines.Count; index++) {
                 List<RichSeg> line = lines[index];
-                if (line.Any(segment => !segment.IsLineBoxStrut &&
-                    (segment.InlineElement is PdfInlineBox box
-                        ? box.Background.HasValue || box.BorderColor.HasValue && box.BorderWidth.ToPoints() > 0D
-                        : segment.InlineElement == null && !string.IsNullOrWhiteSpace(segment.Text)))) {
+                if (PaintsLineInk(line)) {
                     double inkBaseline = AdjustRichLineBaseline(baseline, line, currentOpts, fontSize, font);
                     GetRichLineInkMetrics(line, currentOpts, out double ascent, out double descent);
                     if (inkBaseline + ascent < clipBottom - .001D ||
                         inkBaseline - descent > clipBottom + clipHeight + .001D) {
-                        ReportAuthoredLayoutDiagnostic(code, source,
+                        ReportAuthoredLayoutDiagnostic(code, source.ToString(),
                             "A visible composed text line lies wholly outside the authored text frame and was clipped.",
                             PdfLayoutDiagnosticKind.ClippedContent, x, top, itemWidth, itemHeight);
                         return;
@@ -84,6 +81,17 @@ internal static partial class PdfWriter {
                 }
                 baseline -= GetRichLineHeight(heights, index, leading);
             }
+        }
+
+        private static bool PaintsLineInk(List<RichSeg> line) {
+            for (int index = 0; index < line.Count; index++) {
+                RichSeg segment = line[index];
+                if (segment.IsLineBoxStrut) continue;
+                if (segment.InlineElement is PdfInlineBox box
+                    ? box.Background.HasValue || box.BorderColor.HasValue && box.BorderWidth.ToPoints() > 0D
+                    : segment.InlineElement == null && !string.IsNullOrWhiteSpace(segment.Text)) return true;
+            }
+            return false;
         }
 
         // The source cell of the canvas table cell whose text is being rendered, when its findings are summarized.

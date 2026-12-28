@@ -42,6 +42,14 @@ public sealed class OdsChart {
     public bool IsPercentage { get; }
     /// <summary>Whether the plot style requests a three-dimensional chart.</summary>
     public bool IsThreeDimensional { get; }
+    /// <summary>Whether the series of a three-dimensional chart stand behind each other.</summary>
+    internal bool IsDeep { get; private set; }
+    /// <summary>The shape of three-dimensional bars, such as <c>cylinder</c>, when the plot style names one.</summary>
+    internal string? SolidType { get; private set; }
+    /// <summary>What the plot style says about empty value cells: <c>ignore</c>, <c>leave-gap</c> or <c>use-zero</c>.</summary>
+    internal string? EmptyCells { get; private set; }
+    /// <summary>Whether bars instead of ticks show the opening and closing values of a stock chart.</summary>
+    internal bool HasCandleSticks { get; private set; }
     /// <summary>For bar charts, true means horizontal bars; false means vertical columns.</summary>
     public bool? VerticalBars { get; }
     /// <summary>Frame position and size in the parent worksheet.</summary>
@@ -71,6 +79,11 @@ public sealed class OdsChart {
                 .Elements(OdfNamespaces.Text + "p").ToArray() ?? Array.Empty<XElement>();
             string? title = titleCellRangeAddress != null || titleParagraphs.Length == 0 ? null :
                 OdfTextCodec.ReadJoined(titleParagraphs);
+            // A series on the second value axis names it. Other axes of a series are the first ones.
+            string[] valueAxes = plot.Elements(chart + "axis")
+                .Where(axis => (string?)axis.Attribute(chart + "dimension") == "y")
+                .Select(axis => (string?)axis.Attribute(chart + "name") ?? string.Empty).Take(2).ToArray();
+            string? secondaryAxis = valueAxes.Length == 2 && valueAxes[1].Length > 0 ? valueAxes[1] : null;
             string[] categoryAddresses = plot.Elements(chart + "axis")
                 .Select(axis => (string?)axis.Element(chart + "categories")?.Attribute(OdfNamespaces.Table + "cell-range-address"))
                 .Where(value => !string.IsNullOrWhiteSpace(value)).Select(value => value!).ToArray();
@@ -87,6 +100,8 @@ public sealed class OdsChart {
             XElement? defaultStyle = FindChartDefaultStyle(part)
                 ?? (stylesPart == null ? null : FindChartDefaultStyle(stylesPart));
             IReadOnlyDictionary<string, XElement> hatches = OdsChartPointStyles.IndexHatches(part, stylesPart);
+            string? DomainAt(XElement element, int index) => (string?)element.Elements(chart + "domain").ElementAtOrDefault(index)?
+                .Attribute(OdfNamespaces.Table + "cell-range-address");
             IReadOnlyList<OdsChartSeries> series = Array.AsReadOnly(seriesElements.Select(element => {
                 string? seriesClass = NormalizeChartClass(element,
                     (string?)element.Attribute(chart + "class")) ?? chartClass;
@@ -101,7 +116,10 @@ public sealed class OdsChart {
                     (string?)element.Attribute(chart + "label-cell-address"),
                     seriesClass,
                     pointStyles, unprojectedAppearance,
-                    (string?)element.Element(chart + "domain")?.Attribute(OdfNamespaces.Table + "cell-range-address"));
+                    DomainAt(element, 0)) {
+                    SecondDomainAddress = DomainAt(element, 1),
+                    IsSecondary = secondaryAxis != null && (string?)element.Attribute(chart + "attached-axis") == secondaryAxis
+                };
             }).ToArray());
             var allProperties = new List<XElement>();
             bool AddStyleChain(string? name) {
@@ -130,8 +148,10 @@ public sealed class OdsChart {
                 if (effective.HasAttributes) allProperties.Add(effective);
                 return true;
             }
-            if (!AddStyleChain((string?)chartElement.Attribute(chart + "style-name"))
-                || !AddStyleChain((string?)plot.Attribute(chart + "style-name"))) return null;
+            if (!AddStyleChain((string?)chartElement.Attribute(chart + "style-name"))) return null;
+            int chartProperties = allProperties.Count;
+            if (!AddStyleChain((string?)plot.Attribute(chart + "style-name"))) return null;
+            XElement? plotProperties = allProperties.Count > chartProperties ? allProperties[chartProperties] : null;
             foreach (XElement element in seriesElements) {
                 if (!AddStyleChain((string?)element.Attribute(chart + "style-name"))) return null;
             }
@@ -141,7 +161,7 @@ public sealed class OdsChart {
             });
             bool stacked = UnsafeFlag("stacked");
             bool percentage = UnsafeFlag("percentage");
-            bool threeDimensional = UnsafeFlag("three-dimensional") || UnsafeFlag("deep");
+            bool threeDimensional = UnsafeFlag("three-dimensional");
             bool? vertical = null;
             foreach (XElement element in allProperties) {
                 string? token = (string?)element.Attribute(chart + "vertical");
@@ -154,7 +174,12 @@ public sealed class OdsChart {
             }
             var template = new OdsChart(string.Empty,
                 chartClass, title, titleCellRangeAddress, categories, series, stacked, percentage,
-                threeDimensional, vertical, default, null, null);
+                threeDimensional, vertical, default, null, null) {
+                IsDeep = threeDimensional && UnsafeFlag("deep"),
+                EmptyCells = (string?)plotProperties?.Attribute(chart + "treat-empty-cells"),
+                HasCandleSticks = OdfBoolean.TryParseXml((string?)plotProperties?.Attribute(chart + "japanese-candle-stick") ?? "false", out bool candles) && candles,
+                SolidType = allProperties.Select(element => (string?)element.Attribute(chart + "solid-type")).FirstOrDefault(static value => value != null)
+            };
             return template.WithFrame(frame, anchorRow, anchorColumn);
         } catch (Exception exception) when (exception is InvalidDataException ||
             exception is OfficeInvalidFileException { Owner: OfficeLimitOwners.OpenDocument } ||
@@ -185,7 +210,9 @@ public sealed class OdsChart {
             NonNegative(ReadFrameLength(frame, "height")));
         return new OdsChart((string?)frame.Attribute(OdfNamespaces.Draw + "name") ?? string.Empty,
             ChartClass, Title, TitleCellRangeAddress, CategoriesAddress, Series, IsStacked, IsPercentage,
-            IsThreeDimensional, VerticalBars, bounds, anchorRow, anchorColumn);
+            IsThreeDimensional, VerticalBars, bounds, anchorRow, anchorColumn) {
+            IsDeep = IsDeep, SolidType = SolidType, EmptyCells = EmptyCells, HasCandleSticks = HasCandleSticks
+        };
     }
 
     private static OfficeLength ReadFrameLength(XElement frame, string name) =>
@@ -257,16 +284,33 @@ public sealed class OdsChartSeries {
     /// <summary>Supported native per-point fill, hatch, and outline overrides, when present.</summary>
     public IReadOnlyList<OfficeChartPointStyle?>? PointStyles { get; }
     internal bool HasUnprojectedAppearance { get; }
+    /// <summary>The X values of a scatter series, or the Y values of a bubble series.</summary>
     internal string? DomainAddress { get; }
+    /// <summary>The X values of a bubble series, whose own values are the sizes.</summary>
+    internal string? SecondDomainAddress { get; init; }
     /// <summary>Whether a line connects the points of a scatter chart, which has only symbols otherwise.</summary>
     internal bool ConnectsPoints { get; private set; }
     /// <summary>Whether the points of a scatter chart have symbols.</summary>
     internal bool ShowsSymbols { get; private set; } = true;
 
+    /// <summary>The kind of this series in a chart that combines several, or none for the kind of the chart.</summary>
+    internal OfficeChartType? Kind { get; private set; }
+    /// <summary>Whether the series belongs to the second value axis.</summary>
+    internal bool IsSecondary { get; init; }
+
     internal OdsChartSeries WithLines(bool connectsPoints, bool showsSymbols) =>
-        new OdsChartSeries(ValuesAddress, LabelAddress, ChartClass, PointStyles) { ConnectsPoints = connectsPoints, ShowsSymbols = showsSymbols };
+        new OdsChartSeries(ValuesAddress, LabelAddress, ChartClass, PointStyles) {
+            ConnectsPoints = connectsPoints, ShowsSymbols = showsSymbols, Kind = Kind, IsSecondary = IsSecondary
+        };
+
+    internal OdsChartSeries WithKind(OfficeChartType? kind, bool secondary) =>
+        new OdsChartSeries(ValuesAddress, LabelAddress, ChartClass, PointStyles) {
+            ConnectsPoints = ConnectsPoints, ShowsSymbols = ShowsSymbols, Kind = kind, IsSecondary = secondary
+        };
 
     /// <summary>Returns a series with native per-point appearance overrides.</summary>
     public OdsChartSeries WithPointStyles(IReadOnlyList<OfficeChartPointStyle?>? styles) =>
-        new OdsChartSeries(ValuesAddress, LabelAddress, ChartClass, styles) { ConnectsPoints = ConnectsPoints, ShowsSymbols = ShowsSymbols };
+        new OdsChartSeries(ValuesAddress, LabelAddress, ChartClass, styles) {
+            ConnectsPoints = ConnectsPoints, ShowsSymbols = ShowsSymbols, Kind = Kind, IsSecondary = IsSecondary
+        };
 }

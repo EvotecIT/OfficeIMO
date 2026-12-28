@@ -465,12 +465,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private double MeasureInlineText(string value, HtmlRenderBoxStyle style, bool preserveContextualFallback = false) {
         if (style.Font.Size <= 0D) return 0D;
         _fontUsage?.Observe(value, style.Font.FamilyName, style.FontDescriptor);
-        if (UsesUprightVerticalText(style)) {
-            OfficeFontInfo uprightFont = GetEffectiveTextFont(style);
-            IReadOnlyList<string> letters = OfficeTextElements.Split(value);
-            return Math.Max(0D, letters.Sum(letter => MeasureUprightAdvance(letter, uprightFont, style.FontDescriptor))
-                + style.LetterSpacing * letters.Count + style.WordSpacing * letters.Count(IsWordSpacingSeparator));
-        }
+        if (UsesUprightVerticalText(style)) return MeasureUprightInlineText(value, style);
         double measured = !preserveContextualFallback && TryMeasureWithConfiguredProvider(value, style, out double shapedWidth)
             ? shapedWidth
             : MeasureText(value, GetEffectiveTextFont(style), style.FontDescriptor);
@@ -485,6 +480,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // Word spacing includes no-break separators independently of collapsing.
         measured += style.WordSpacing * elements.Count(IsWordSpacingSeparator);
         return measured;
+    }
+
+    // Kept apart from MeasureInlineText so horizontal text does not allocate the closure that only this path uses.
+    private double MeasureUprightInlineText(string value, HtmlRenderBoxStyle style) {
+        OfficeFontInfo uprightFont = GetEffectiveTextFont(style);
+        IReadOnlyList<string> letters = OfficeTextElements.Split(value);
+        return Math.Max(0D, letters.Sum(letter => MeasureUprightAdvance(letter, uprightFont, style.FontDescriptor))
+            + style.LetterSpacing * letters.Count + style.WordSpacing * letters.Count(IsWordSpacingSeparator));
     }
 
     private double MeasureInlineText(string value, HtmlRenderBoxStyle style, HtmlInlineRun run) =>

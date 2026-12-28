@@ -14,9 +14,9 @@ namespace OfficeIMO.Excel.Pdf {
 
             IReadOnlyList<string> sheetNames = GetSheetNames(document, options);
             ExcelDocument? pivotCopy = CreatePivotRenderedCopy(document, options);
-            if (pivotCopy == null) return ConvertToPdfDocument(document, options, document.FilePath, sheetNames);
+            if (pivotCopy == null) return ConvertToPdfDocument(document, options, document.HeaderFooterFilePath, sheetNames);
             using (pivotCopy) {
-                return ConvertToPdfDocument(pivotCopy, options, document.FilePath, sheetNames);
+                return ConvertToPdfDocument(pivotCopy, options, document.HeaderFooterFilePath, sheetNames);
             }
         }
 

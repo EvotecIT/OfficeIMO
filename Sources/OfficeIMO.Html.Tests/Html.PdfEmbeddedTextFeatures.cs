@@ -126,13 +126,15 @@ public sealed class HtmlPdfEmbeddedTextFeatureTests {
     }
 
     [Fact]
-    public void DrawingOfARightToLeftRunKeepsItsSourceText() {
+    public void RightToLeftRunReadsAsPaintedWithoutReplacementText() {
         const string text = "\u05E9\u05DC\u05D5\u05DD";
         var options = new HtmlPdfExportOptions { SystemFontFallback = false };
         options.Fonts.Add("Hebrew", ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(true, text.Select(character => (int)character).ToArray()));
         byte[] pdf = HtmlConversionDocument.Parse("<p dir='rtl' style='margin:0;font:32px Hebrew'>" + text + "</p>").ConvertToPdfWithEvidence(options).ToBytes();
 
-        Assert.Contains(PdfCore.PdfDocument.Load(pdf).Render.Drawing(1).Elements, element => element is OfficeDrawingGroup { ActualText: text });
+        Assert.Equal(text, PdfCore.PdfReadDocument.Open(pdf).ExtractText().Trim());
+        // Other readers turn the letters of a replacement text around once more.
+        Assert.DoesNotContain(PdfCore.PdfReadDocument.Open(pdf).Pages[0].GetTextSpans(), static span => span.HasActualText);
     }
 
     [Fact]

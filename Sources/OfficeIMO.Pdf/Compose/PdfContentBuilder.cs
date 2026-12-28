@@ -12,6 +12,11 @@ public sealed partial class PdfContentBuilder {
     internal PdfContentBuilder(PdfDocument doc) { _doc = doc; }
     /// <summary>Builds flow blocks without adding them to the document, for content placed elsewhere.</summary>
     internal IReadOnlyList<IPdfBlock> CaptureBlocks(System.Action<PdfContentBuilder> build) => _doc.BuildFlowBlocks(build);
+    /// <summary>The settings and fonts of the page this content belongs to.</summary>
+    internal PdfCreateOptions CompositionOptions => _doc.CompositionOptions;
+    internal int NextPagedFlowNumber() => _doc.NextPagedFlowNumber();
+    /// <summary>Adds content that another layout engine breaks over pages.</summary>
+    internal PdfContentBuilder PagedFlow(PdfPagedFlow flow) { _doc.AddPagedFlow(flow); return this; }
     /// <summary>Captures reusable footnote flow without inserting it into the body. Associate its handle with a styled text run.</summary>
     /// <param name="build">Static paragraphs, lists, panels, supported eager inline tables, images, rules, and spacers forming the footnote.</param>
     /// <param name="options">Placement and optional separator flow, snapshotted during this call.</param>

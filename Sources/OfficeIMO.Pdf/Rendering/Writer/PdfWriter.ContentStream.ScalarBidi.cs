@@ -1,31 +1,20 @@
-using OfficeIMO.Drawing;
-
 namespace OfficeIMO.Pdf;
 
 internal sealed partial class ContentStreamBuilder {
-    // Flat LTR/RTL letter runs have an unambiguous ToUnicode representation when each
-    // direction has its own show operator. This avoids broad ActualText being reordered
-    // twice by common readers. Nested/numeric or non-letter contexts retain ActualText:
-    // visual fragment geometry alone cannot recover their original logical sequence.
-    private bool TryWriteScalarBidiGlyphs(IReadOnlyList<PdfGlyphInfo> glyphs, string text,
-        PdfTextShowCommand command, double fontSize, double textRise) {
-        // Multi-character glyph mappings (including opt-in Latin ligatures) do not
-        // have scalar fragment geometry; keep the exact logical replacement scope.
-        foreach (PdfGlyphInfo glyph in glyphs)
-            if (glyph.UnicodeText.Length != 1 && !(glyph.UnicodeText.Length == 2 && char.IsSurrogatePair(glyph.UnicodeText, 0))) return false;
-        int[] scalars = OfficeUnicodeBidi.ToScalars(text, out _);
-        foreach (int scalar in scalars)
-            if (OfficeUnicodeBidi.GetClass(scalar) is not (OfficeBidiClass.L or OfficeBidiClass.R or OfficeBidiClass.AL)) return false;
-        int[] levels = PdfUnicodeScalarTextShaper.ResolveGlyphLevels(text, glyphs);
-        foreach (int level in levels) if (level > 1) return false;
+    /// <summary>Whether the text being written is part of right-to-left text, so its numbers and brackets belong to that.</summary>
+    internal bool HasRightToLeftLetters { get; set; }
+
+    // Readers put painted text in reading order themselves, and turn the letters of a replacement text around with it.
+    // So text with right-to-left letters has no replacement for a whole run. Each direction gets its own show operator,
+    // its glyphs name their letters, and only a letter that its glyphs cannot name gets a replacement text.
+    private void WriteDirectionalGlyphs(IReadOnlyList<PdfGlyphInfo> glyphs, PdfTextShowCommand command, double fontSize, double textRise) {
+        T._showsRightToLeft = true;
         for (int start = 0; start < glyphs.Count;) {
-            int end = start + 1;
-            while (end < glyphs.Count && levels[end] == levels[start]) end++;
+            int end = PdfGlyphClusters.EndOfDirection(glyphs, start);
             T._showEnd = -1;
-            WriteLogicalGlyphs(glyphs, command, fontSize, textRise, start, end);
-            T._showEnd = -1;
+            WriteLogicalGlyphs(glyphs, command, fontSize, textRise, start, end, directional: true);
             start = end;
         }
-        return true;
+        T._showEnd = -1;
     }
 }

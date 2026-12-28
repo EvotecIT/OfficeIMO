@@ -79,6 +79,8 @@ namespace OfficeIMO.Excel {
             container.Append(container.NewText(C, "formatCode", "General"));
             container.Append(container.NewVal(C, "ptCount", (uint)values.Count));
             for (int i = 0; i < values.Count; i++) {
+                // A missing value has no point.
+                if (double.IsNaN(values[i])) continue;
                 OfficeXmlNode point = container.New(C, "pt").Attr("idx", (uint)i);
                 point.Append(point.NewText(C, "v", InvariantNumberText.Get(values[i])));
                 container.Append(point);

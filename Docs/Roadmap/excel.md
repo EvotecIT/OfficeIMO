@@ -37,11 +37,11 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 ## PDF export
 
 - **Excel to PDF fidelity**: Improve charts, pivot table snapshots, conditional formatting, stored values from external links and advanced page setup, checked against Excel-produced pages.
-- **Large sheets to PDF**: Reduce the work and memory per table cell when the shared PDF table code wraps, checks and paints text, which is still close to half of the conversion. Pages, text and geometry stay identical, with time and allocation recorded on Windows, Linux and macOS.
+- **Large sheets to PDF**: Reduce the time and memory for text that never repeats, such as amounts, identifiers and wrapped notes, which is still measured, checked and painted cell by cell. Pages, text and geometry stay identical, with time and allocation recorded on Windows, Linux and macOS.
 
 ## Other formats and data sources
 
-- **Excel and ODS**: Convert pivot tables with page filters, groups or several values, three-dimensional and combined charts, chart series that lie apart, averages with standard deviations and advanced styles from Excel to ODS, beyond the [current subsets](../../Sources/OfficeIMO.Excel.OpenDocument/README.md), checked with files from several producers.
+- **Excel and ODS**: Convert pivot tables with label, value or date filters and hand-picked groups, chart series that lie apart, rotated pies, doughnut hole sizes, averages with standard deviations and advanced styles from Excel to ODS, beyond the [current subsets](../../Sources/OfficeIMO.Excel.OpenDocument/README.md), checked with files from several producers.
 - **Arrow to XLSX**: Add a direct writer from Arrow `RecordBatch` to XLSX in the existing Arrow and Excel packages. Define the schema, null and empty text, date and time units, ownership and batch boundaries, and reuse the public row writer.
 - **Parquet conversion**: Add Parquet to the [structured-data conversions](../officeimo.data-conversions-design.md). The Parquet package reads and writes through ADO.NET today.
 - **Mapping to `ref struct` models**: Map rows to `ref struct` models without the factory that `RowsAsBorrowed<T>` needs on .NET 10. First define constructor and property binding, conversions, borrowed-field lifetime, supported types and target frameworks. Ordinary model mapping stays portable.

@@ -1271,7 +1271,10 @@ public sealed partial class PdfReadPage {
                 initialFillPatternBaseColorSpace: initialFillPatternBaseColorSpace,
                 initialStrokePattern: initialStrokePattern,
                 initialStrokePatternBaseColorSpace: initialStrokePatternBaseColorSpace,
-                type3PaintChannelResolver: glyph => ResolveType3PaintChannels(
+                // Skipped letters matter here only for the pattern they are painted with.
+                type3PaintChannelResolver: glyph => skipType3Text && glyph.FillPattern == null && glyph.StrokePattern == null
+                    ? PdfType3PaintChannels.Both
+                    : ResolveType3PaintChannels(
                     glyph,
                     type3PaintChannelCache,
                     activeType3PaintChannelStreams,
@@ -1518,7 +1521,9 @@ public sealed partial class PdfReadPage {
                       initialStrokePatternBaseColorSpace: initialStrokePatternBaseColorSpace,
                       tilingPatterns: tilingPatternResources,
                       shadingPatterns: shadingPatternResources,
-                      type3PaintChannelResolver: glyph => ResolveType3PaintChannels(
+                      // What a glyph program paints with matters only to the observers and the drawn glyphs.
+                      type3PaintChannelResolver: skipType3Text && !requireSupportedType3Content &&
+                          unrenderedPatternVisitor == null && graphicsStateVisitor == null ? null : glyph => ResolveType3PaintChannels(
                           glyph,
                           type3PaintChannelCache,
                           activeType3PaintChannelStreams,

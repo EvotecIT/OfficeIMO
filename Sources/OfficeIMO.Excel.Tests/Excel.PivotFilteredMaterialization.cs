@@ -13,6 +13,42 @@ namespace OfficeIMO.Tests
             "Documents", "ExcelPivotCorpus", "filtered-blank-conformance.xlsx");
 
         [Fact]
+        public void Test_PivotPageFilterReportsTheItemExcelSelected() {
+            // The first product of the source is A, while the filter shows the blank one.
+            using var blank = ExcelDocument.Load(PivotFilteredBlankOraclePath);
+            Assert.Equal(string.Empty, Assert.Single(blank.GetSheet("Filtered").GetPivotTables()).Fields.Single(field => field.FieldName == "Product").SelectedItem);
+            using var named = ExcelDocument.Load(PivotFilteredOraclePath);
+            Assert.Equal("B", Assert.Single(named.GetSheet("Filtered").GetPivotTables()).Fields.Single(field => field.FieldName == "Product").SelectedItem);
+        }
+
+        [Theory]
+        [InlineData("item")]
+        [InlineData("caption")]
+        [InlineData("record")]
+        public void Test_RefusedPivotLeavesNoPartsBehind(string refused) {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("Sales");
+            sheet.Cell(2, 1).Value("North");
+            sheet.Cell(2, 2).Value(10d);
+            // No field shows this column, so only the stored records contain its text.
+            sheet.Cell(1, 3).Value("Note");
+            sheet.Cell(2, 3).Value(refused == "record" ? "Bad\u0001" : "Fine");
+            Assert.ThrowsAny<ArgumentException>(() => sheet.AddPivotTable("A1:C2", "E1", new ExcelPivotTableOptions {
+                RowFields = new[] { "Region" },
+                SaveSourceData = refused == "record",
+                RowHeaderCaption = refused == "caption" ? "Bad\u0001" : null,
+                FieldOptions = refused == "item" ? new[] { new ExcelPivotFieldOptions("Region", hiddenItems: new[] { "West" }) } : null
+            }));
+
+            using var package = new System.IO.Compression.ZipArchive(new MemoryStream(document.ToBytes()));
+            Assert.DoesNotContain(package.Entries, entry => entry.FullName.Contains("pivot", StringComparison.OrdinalIgnoreCase));
+            using var workbook = new StreamReader(package.GetEntry("xl/workbook.xml")!.Open());
+            Assert.DoesNotContain("pivotCache", workbook.ReadToEnd());
+        }
+
+        [Fact]
         public void Test_PivotFilteredMaterialization_MatchesExcelViewAndLookupsAfterReopen() {
             string output = Path.Combine(_directoryWithFiles, "Filtered.Materialized.xlsx");
             using var oracle = ExcelDocumentReader.Open(PivotFilteredOraclePath);

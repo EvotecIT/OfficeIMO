@@ -206,8 +206,9 @@ namespace OfficeIMO.Excel.Pdf {
 
             foreach (WorksheetPdfExportPlan plan in exportPlans) {
                 foreach (var drawing in plan.DrawingObjects) {
-                    RegisterWorksheetFontCandidate(drawing.TextFontFamily, pdfOptions, registeredFamilies,
-                        registeredFontSlots, options, plan.SheetName);
+                    foreach (string? family in drawing.FontFamilies) {
+                        RegisterWorksheetFontCandidate(family, pdfOptions, registeredFamilies, registeredFontSlots, options, plan.SheetName);
+                    }
                 }
             }
 

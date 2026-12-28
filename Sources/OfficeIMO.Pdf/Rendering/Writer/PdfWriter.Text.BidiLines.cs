@@ -262,8 +262,8 @@ internal static partial class PdfWriter {
     // L2 can place another style between two visual pieces of the same segment.
     // Split only those segments, keeping their parts in logical order for PDF text extraction.
     private static List<RichSeg> SplitInterleavedBidiSegments(List<RichSeg> segments, BidiParagraphLine? line,
-        bool retainGlyphLevels, PdfCreateOptions options, bool reorderTabs) {
-        if (line == null || segments.Count < 2 || !line.Stated && (!retainGlyphLevels || !CanReorderRichBidiLine(segments, reorderTabs))) return segments;
+        PdfCreateOptions options, bool reorderTabs) {
+        if (line == null || segments.Count < 2 || !line.Stated && !CanReorderRichBidiLine(segments, reorderTabs)) return segments;
         byte[] levels = ResolveRichBidiLineLevels(segments, line, true,
             out _, out int[] starts, out int[] ends);
         var itemSegments = new int[levels.Length];
@@ -312,36 +312,38 @@ internal static partial class PdfWriter {
     }
 
     // Positioning a line right-to-left in the content stream looks like repeated
-    // line breaks to some extractors. Emit increasing x coordinates only when
-    // ToUnicode can recover every source letter from its visual glyph.
+    // line breaks to some extractors. Emit increasing x coordinates when the
+    // glyphs name their source letters.
     private static PdfTextShowCommand[]? GetVisualRtlCommands(List<RichSeg> segments, BidiLineLayout layout, PdfCreateOptions options) {
         if (segments.Count < 2 || !CanReorderRichBidiLine(segments) || options.TextShapingProviderSnapshot != null) return null;
         for (int i = 0; i < segments.Count; i++) {
             var word = segments[i];
-            if (word.Text.Length == 0 || word.IsLineBoxStrut || word.ReplacementText != null || word.PreservesPaintedGlyphs ||
+            if (word.Text.Length == 0 && !word.LeadingSpace || word.IsLineBoxStrut || word.ReplacementText != null || word.PreservesPaintedGlyphs ||
                 word.FormField != null || word.LayoutAnchor != null || word.LeadingIsTab || word.LeadingTabLeader != PdfTabLeaderStyle.None ||
                 word.LeadingUnderlineStyle != OfficeTextDecorationStyle.None ||
-                word.LeadingStrikethroughStyle != OfficeTextDecorationStyle.None || word.LeadingSpace != (i != 0) ||
-                i > 0 && (word.LeadingSpaceCount != 1 || layout.VisualX[i] >= layout.VisualX[i - 1])) return null;
+                word.LeadingStrikethroughStyle != OfficeTextDecorationStyle.None || word.LeadingSpace && (i == 0 || word.LeadingSpaceCount != 1) ||
+                i > 0 && layout.VisualX[i] > layout.VisualX[i - 1]) return null;
             foreach (char letter in word.Text) {
-                if (OfficeUnicodeTextData.GetBidiClass(letter) is not (OfficeBidiClass.R or OfficeBidiClass.AL) ||
-                    !char.IsLetter(letter)) return null;
+                if (OfficeUnicodeTextData.GetBidiClass(letter) is not (OfficeBidiClass.R or OfficeBidiClass.AL or OfficeBidiClass.NSM) ||
+                    !char.IsLetter(letter) && !OfficeTextElements.ContainsCombiningMark(letter.ToString())) return null;
             }
         }
         var commands = new PdfTextShowCommand[segments.Count];
         for (int i = 0; i < segments.Count; i++) {
             var word = segments[i];
             var command = layout.Commands?[i] ?? EncodeRichSegmentText(word, options, null, null);
-            if (command.ActualText != null || command.LogicalGlyphs is not { } glyphs ||
-                glyphs.Count != word.Text.Length || command.Pinner is not PdfGlyphTextPins pins ||
-                !PdfExternalTextShaper.IsReversedLogicalRun(word.Text, glyphs)) return null;
-            foreach (var glyph in glyphs) {
-                if (glyph.UnicodeText.Length != 1 || !pins.CanMapDirectionalLetter(glyph.GlyphId, glyph.UnicodeText)) return null;
+            if (word.Text.Length != 0) {
+                // Letters with marks and joined letters that their glyphs cannot name are described one by one.
+                if (command.Pinner is not PdfGlyphTextPins pins || command.ActualText == null && command.LogicalGlyphs == null) return null;
+                if (command.ActualText == null) command = command.ForDirectionalLetters(pins);
             }
-            commands[i] = command.ForDirectionalLetters(pins);
+            commands[i] = command;
         }
         return commands;
     }
+
+    private static bool HasRightToLeftLetters(List<RichSeg> segments) =>
+        segments.Any(static segment => PdfExternalTextShaper.ContainsRightToLeftCharacter(segment.Text));
 
     private static string? GetReorderedLineActualText(List<RichSeg> segments) {
         var text = new StringBuilder();
@@ -397,8 +399,9 @@ internal static partial class PdfWriter {
                 if ((levels[position] & 1) == 1) hasOddLevel = true;
                 else hasEvenLevel = true;
             }
-            // Automatic, wholly RTL segments already use their own directional shaper.
-            if (!hasOddLevel || !authoredDirection && !hasEvenLevel) continue;
+            // Automatic, wholly RTL segments already use their own directional shaper. A bracket parted from its word does not know its direction.
+            if (!hasOddLevel || !authoredDirection && !hasEvenLevel &&
+                (PdfExternalTextShaper.ContainsRightToLeftCharacter(segment.Text) || !segment.Text.Any(static character => OfficeBidiMirroring.Mirror(character) != character))) continue;
             var slice = new byte[end - start];
             Array.Copy(levels, start, slice, 0, slice.Length);
             if (!authoredDirection && MatchesStandaloneBidiLevels(segment.Text, slice)) continue;

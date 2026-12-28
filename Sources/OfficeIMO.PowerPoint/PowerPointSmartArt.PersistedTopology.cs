@@ -1,12 +1,12 @@
 using System.Globalization;
 using System.Xml.Linq;
 using OfficeIMO.Drawing;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSmartArt {
-        private const string PersistedDiagramNamespace =
-            "http://schemas.microsoft.com/office/drawing/2008/diagram";
+        private const string PersistedDiagramNamespace = OfficeSmartArtDrawing.Namespace;
 
         private bool TrySynchronizePersistedBasicProcessTopology(
             XDocument dataDocument,

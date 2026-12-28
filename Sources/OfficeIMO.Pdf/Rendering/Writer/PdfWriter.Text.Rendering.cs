@@ -236,7 +236,7 @@ internal static partial class PdfWriter {
         BidiLineLayout?[]? bidiLayouts = null;
         string?[]? reorderedLineActualText = null;
         for (int index = 0; index < lines.Count; index++) {
-            List<RichSeg> paintLine = SplitInterleavedBidiSegments(lines[index], bidiParagraphLevels[index], block.ExplicitBidiLevel.HasValue, opts, block.InheritsRightToLeft);
+            List<RichSeg> paintLine = SplitInterleavedBidiSegments(lines[index], bidiParagraphLevels[index], opts, block.InheritsRightToLeft);
             if (!ReferenceEquals(paintLine, lines[index])) {
                 reorderedLineActualText ??= new string[lines.Count];
                 reorderedLineActualText[index] = GetReorderedLineActualText(lines[index]);
@@ -379,7 +379,15 @@ internal static partial class PdfWriter {
 
             double xCursor = dx;
             double currentTextRise = 0;
+            bool hasRightToLeftLetters = bidi != null && HasRightToLeftLetters(segs);
             string? lineActualText = suppressActualText ? null : reorderedLineActualText?[li];
+            // Readers order right-to-left letters themselves, and would turn those of a replacement text around once more.
+            // Only a line that reads otherwise, such as a number before a left-to-right word, needs one.
+            if (!suppressActualText && hasRightToLeftLetters) {
+                lineActualText ??= GetReorderedLineActualText(segs);
+                if (lineActualText != null &&
+                    PdfTextDirectionAnalysis.ReadsAsPainted(segs.Select((segment, index) => (bidi!.VisualX[index], segment.Text)), lineActualText)) lineActualText = null;
+            }
             // Tagged content closes and reopens the paragraph's marked content around links, inline elements and tab
             // leaders, and the line span must not interleave with it; those lines keep each run's ActualText instead.
             if (lineActualText != null && markedContentId.HasValue &&
@@ -630,6 +638,7 @@ internal static partial class PdfWriter {
                     content.TextMatrix(lineXOrigin + xCursor, lineY);
                 }
                 double segmentStartX = xCursor;
+                content.HasRightToLeftLetters = hasRightToLeftLetters;
                 PdfTextShowCommand textCommand = (visualRtl?[si] ?? bidi?.Commands?[si] ?? EncodeRichSegmentText(s, opts, null, null)).WithSourceText(s.ReplacementText);
                 // Imported layout uses design-unit advances while PDF widths are
                 // rounded. Anchor each run before those differences accumulate

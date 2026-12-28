@@ -29,7 +29,11 @@ public static partial class HtmlPdfConverterExtensions {
         return CreateResult(rendered);
     }
 
-    private static HtmlPdfExportOptions Normalize(HtmlPdfExportOptions? options) => HtmlPdfExportOptions.CreateEffective(options);
+    private static HtmlPdfExportOptions Normalize(HtmlPdfExportOptions? options) {
+        // Copying the options is the first work of a conversion, so a first one prepares the style engine from here on.
+        HtmlComputedStyleEngine.BeginInitialization();
+        return HtmlPdfExportOptions.CreateEffective(options);
+    }
 
     /// <summary>Serializes a completed conversion while honoring the supplied cancellation token.</summary>
     internal static byte[] SerializeToBytes(PdfCore.PdfDocumentConversionResult result, CancellationToken cancellationToken) {
@@ -43,9 +47,11 @@ public static partial class HtmlPdfConverterExtensions {
         return new PdfCore.PdfDocumentConversionResult(rendered.Document, CollectRenderDiagnostics(rendered));
     }
 
-    internal static PdfCore.PdfConversionReport CollectRenderDiagnostics(HtmlPdfRenderResult rendered) {
-        PdfCore.PdfConversionReport report = rendered.ConversionReport;
-        foreach (HtmlDiagnostic diagnostic in rendered.Diagnostics) {
+    internal static PdfCore.PdfConversionReport CollectRenderDiagnostics(HtmlPdfRenderResult rendered) =>
+        CollectRenderDiagnostics(rendered.Diagnostics, rendered.ConversionReport);
+
+    internal static PdfCore.PdfConversionReport CollectRenderDiagnostics(IEnumerable<HtmlDiagnostic> diagnostics, PdfCore.PdfConversionReport report) {
+        foreach (HtmlDiagnostic diagnostic in diagnostics) {
             var details = string.IsNullOrWhiteSpace(diagnostic.Detail)
                 ? null
                 : new Dictionary<string, string> { ["Detail"] = diagnostic.Detail! };

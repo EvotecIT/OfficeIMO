@@ -96,6 +96,9 @@ public sealed class HtmlRenderDocument : OfficeConversionReport {
     internal HtmlRenderDocument Project(IEnumerable<HtmlRenderPage> pages, HtmlRenderMode mode) =>
         new(mode, pages, _diagnosticReport, _fonts, Metadata, _bookmarks, SourceImagesMissingNames);
 
+    internal HtmlRenderDocument WithFonts(OfficeFontFaceCollection fonts, IEnumerable<HtmlRenderPage> pages) =>
+        new(Mode, pages, _diagnosticReport, fonts, Metadata, _bookmarks, SourceImagesMissingNames);
+
     internal HtmlRenderDocument WithAdditionalDiagnostics(IEnumerable<HtmlDiagnostic> diagnostics) {
         ArgumentNullException.ThrowIfNull(diagnostics);
         HtmlDiagnosticReport report = _diagnosticReport.Clone();

@@ -39,7 +39,6 @@ internal sealed partial class HtmlToMarkdownConverter {
             }
 
             bool isHeaderRow = !headerWritten && allHeaderCells && cells.Count > 0;
-            var renderedCells = new List<string>(cells.Count);
             var structuredCells = new List<TableCell>(cells.Count);
             int logicalColumn = 0;
             for (int cellIndex = 0; cellIndex < cells.Count; cellIndex++) {
@@ -68,7 +67,6 @@ internal sealed partial class HtmlToMarkdownConverter {
                 structuredCell.ColumnSpan = columnSpan;
                 OfficeAlignment? cellAlignment = structuredCell.Alignment;
                 structuredCells.Add(structuredCell);
-                renderedCells.Add(RenderTableCellToMarkdown(structuredCell));
                 CaptureSpannedColumnAlignment(columnAlignments, logicalColumn, structuredCell.ColumnSpan, cellAlignment, replaceExisting: isHeaderRow, maxExpandedColumns: maxExpandedColumns);
                 CaptureSpannedColumnWidth(columnWidthPoints, columnWidthWeights, logicalColumn, structuredCell.ColumnSpan, ParseColumnWidth(cell), replaceExisting: false, maxExpandedColumns: maxExpandedColumns);
                 UpdateActiveCellRowSpans(activeRowSpans, logicalColumn, structuredCell.ColumnSpan, structuredCell.RowSpan);
@@ -81,16 +79,14 @@ internal sealed partial class HtmlToMarkdownConverter {
                 firstRowBelowHeader = rowCells.Count;
                 if (firstRowBelowHeader == 0) headerGroup = rowGroup;
                 explicitHeaderGroup = rowGroup != null && HasEffectiveTagName(rowGroup, context, "THEAD");
-                foreach (var value in renderedCells) {
-                    table.HeaderList.Add(value);
-                }
+                table.HeaderList.AddRange(new TableCellTextRow(structuredCells));
                 headerCells.AddRange(structuredCells);
                 headerWritten = true;
             } else {
                 // The header ends with its row group. Without a thead it also ends at the first row with a data cell.
                 if (!ReferenceEquals(rowGroup, headerGroup) || !explicitHeaderGroup && !allHeaderCells) headerGroup = null;
                 if (headerGroup != null) table.AdditionalHeaderRowCount++;
-                table.RowList.Add(renderedCells);
+                table.RowList.Add(new TableCellTextRow(structuredCells));
                 rowCells.Add(structuredCells);
             }
         }
@@ -101,9 +97,7 @@ internal sealed partial class HtmlToMarkdownConverter {
             table.RowList.RemoveAt(0);
             var firstStructuredRow = rowCells[0];
             rowCells.RemoveAt(0);
-            foreach (var value in firstRow) {
-                table.HeaderList.Add(value);
-            }
+            table.HeaderList.AddRange(firstRow);
             headerCells.AddRange(firstStructuredRow);
         }
 
@@ -114,7 +108,6 @@ internal sealed partial class HtmlToMarkdownConverter {
         ApplyColumnAlignments(table, columnAlignments);
         ApplyColumnWidths(table, columnWidthPoints, columnWidthWeights);
         table.SetOwnedStructuredCells(headerCells, rowCells, table.ComputeContentSignature());
-
         return table;
     }
 
@@ -187,21 +180,18 @@ internal sealed partial class HtmlToMarkdownConverter {
         var activeRowSpans = new List<int>();
         for (int rowIndex = firstRow; rowIndex < Math.Min(lastRow, rowCells.Count); rowIndex++) {
             var cells = new List<TableCell>();
-            var texts = new List<string>();
             int next = 0;
             for (int column = 0; next < rowCells[rowIndex].Count || column < uncoveredFrom.Count;) {
                 if (column < activeRowSpans.Count && activeRowSpans[column] > 0) {
                     column++;
                 } else if (column < uncoveredFrom.Count && uncoveredFrom[column] > rowIndex) {
                     cells.Add(new TableCell());
-                    texts.Add(string.Empty);
                     column++;
                 } else if (next == rowCells[rowIndex].Count) {
                     column++;
                 } else {
-                    TableCell cell = rowCells[rowIndex][next];
+                    TableCell cell = rowCells[rowIndex][next++];
                     cells.Add(cell);
-                    texts.Add(rowTexts[rowIndex][next++]);
                     if (rowIndex < headerEnd) Shorten(cell, column, rowIndex, headerEnd);
                     UpdateActiveCellRowSpans(activeRowSpans, column, cell.ColumnSpan, cell.RowSpan);
                     column += cell.ColumnSpan;
@@ -210,7 +200,7 @@ internal sealed partial class HtmlToMarkdownConverter {
 
             DecrementActiveCellRowSpans(activeRowSpans);
             rowCells[rowIndex] = cells;
-            rowTexts[rowIndex] = texts;
+            rowTexts[rowIndex] = new TableCellTextRow(cells);
         }
 
         void Shorten(TableCell cell, int column, int rowIndex, int end) {
@@ -816,14 +806,6 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
 
         return new TableCell(new ParagraphBlock(inlineSequence));
-    }
-
-    private static string RenderTableCellToMarkdown(TableCell cell) {
-        if (cell == null || cell.ChildBlocks.Count == 0) {
-            return string.Empty;
-        }
-
-        return cell.Markdown.Replace("  \n", "<br>");
     }
 
     private sealed class ColumnWidthHint {

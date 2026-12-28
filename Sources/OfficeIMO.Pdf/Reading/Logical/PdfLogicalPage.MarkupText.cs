@@ -20,7 +20,7 @@ public sealed partial class PdfLogicalPage {
         PdfReadPage? page = Volatile.Read(ref _markupTextSource);
         if (page is null) return null;
         IReadOnlyList<PdfPageInteractionRegion> regions = _markupTextRegions.GetOrCreate(page,
-            static (source, token) => PdfPageInteractionMap.CreateMarkupTextRegions(source, token), cancellationToken);
+            (source, token) => PdfPageInteractionMap.CreateMarkupTextRegions(source, Annotations, token), cancellationToken);
         string text = PdfPageInteractionMap.GetMarkupText(page, regions, annotation, cancellationToken);
         return text.Length == 0 ? null : text;
     }

@@ -111,6 +111,7 @@ public abstract class MarkdownRewriter {
 
     /// <summary>Rewrites blocks contained by the table's header and body cells.</summary>
     protected virtual void RewriteTable(TableBlock table) {
+        table.KeepRowTexts();
         RewriteTableCells(table.StructuredHeaders);
         if (table.StructuredRows == null) {
             return;

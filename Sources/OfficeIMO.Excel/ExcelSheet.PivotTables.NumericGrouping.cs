@@ -16,12 +16,7 @@ namespace OfficeIMO.Excel {
                 double value = raw.Number.Value;
                 if (double.IsNaN(value) || double.IsInfinity(value))
                     throw new NotSupportedException("Numeric pivot grouping requires finite source keys.");
-                int index = value < Start ? 0 : value > End ? Labels.Items.Count - 1
-                    : IntegerRange ? Math.Min((int)Math.Floor((value - Start) / Interval) + 1,
-                        Labels.Items.Count - 2)
-                    : Math.Min((int)decimal.Floor((OfficeDecimalConversion.FromDouble(value) - DecimalStart) / DecimalInterval) + 1,
-                        Labels.Items.Count - 2);
-                return Labels.Items[index];
+                return Labels.Items[GetNumericGroupIndex(Start, End, Interval, Labels.Items.Count, value)];
             }
 
             internal bool TryResolveBoundary(object? criterion, out string? label) {
@@ -111,16 +106,33 @@ namespace OfficeIMO.Excel {
             return new PivotFieldValues(labels);
         }
 
+        /// <summary>The group names that an authored grouping with complete bounds gets, in their stored order.</summary>
+        internal static IReadOnlyList<string>? GetPivotGroupLabels(ExcelPivotGrouping grouping) =>
+            grouping.GroupBy == ExcelPivotGroupBy.Range ? BuildAuthorNumericGroupLabels(grouping)?.TextValues
+                : grouping.StartDate is DateTime start && grouping.EndDate is DateTime end && end >= start
+                    && grouping.GroupBy is ExcelPivotGroupBy.Years or ExcelPivotGroupBy.Quarters or ExcelPivotGroupBy.Months
+                    ? new NativePivotDateGrouping(grouping.FieldName, grouping.GroupBy, start, end).Labels.TextValues : null;
+
         private static string FormatIntegerGroupNumber(double number) =>
             ((long)number).ToString(CultureInfo.InvariantCulture);
 
         private static bool IsSupportedGroupNumber(double number) => !double.IsNaN(number)
             && !double.IsInfinity(number) && Math.Abs(number) <= 9_000_000_000_000_000d;
 
-        private static bool IsIntegerNumericGroup(double start, double end, double interval) =>
+        internal static bool IsIntegerNumericGroup(double start, double end, double interval) =>
             start == Math.Truncate(start) && end == Math.Truncate(end) && interval == Math.Truncate(interval);
 
-        private static bool TryGetNumericGroupSpan(double start, double end, double interval, out int span) {
+        /// <summary>The position of a number among the labels of a group range: below it, its groups, above it.</summary>
+        internal static int GetNumericGroupIndex(double start, double end, double interval, int labelCount, double number) {
+            if (number < start) return 0;
+            if (number > end) return labelCount - 1;
+            int index = IsIntegerNumericGroup(start, end, interval) ? (int)Math.Floor((number - start) / interval)
+                : (int)decimal.Floor((OfficeDecimalConversion.FromDouble(number) - OfficeDecimalConversion.FromDouble(start))
+                    / OfficeDecimalConversion.FromDouble(interval));
+            return Math.Min(index + 1, labelCount - 2);
+        }
+
+        internal static bool TryGetNumericGroupSpan(double start, double end, double interval, out int span) {
             span = 0;
             if (!IsSupportedGroupNumber(start) || !IsSupportedGroupNumber(end)
                 || !IsSupportedGroupNumber(interval) || interval <= 0 || end <= start)

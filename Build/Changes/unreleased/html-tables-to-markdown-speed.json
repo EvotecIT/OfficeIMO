@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Markdown",
+    "OfficeIMO.Markdown.Html"
+  ],
+  "description": "HTML with tables converts to Markdown about a fifth faster and uses a little less memory.",
+  "pr": 5040
+}

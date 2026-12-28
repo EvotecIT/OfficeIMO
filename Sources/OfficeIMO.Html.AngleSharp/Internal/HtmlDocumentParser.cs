@@ -97,9 +97,18 @@ internal static class HtmlDocumentParser {
         }
     }
 
+#if NET8_0_OR_GREATER
+    private static readonly System.Buffers.SearchValues<char> RemovedCharacters = System.Buffers.SearchValues.Create(
+        Enumerable.Range(0, char.MaxValue + 1).Select(value => (char)value).Where(IsRemovedCharacter).ToArray());
+#endif
+
     private static bool HasControlCharacter(string value) {
+#if NET8_0_OR_GREATER
+        return value.AsSpan().ContainsAny(RemovedCharacters);
+#else
         foreach (char character in value) if (IsRemovedCharacter(character)) return true;
         return false;
+#endif
     }
 
     private static string WithoutControlCharacters(string value, char? replacement, bool removeAtEnds = false) {

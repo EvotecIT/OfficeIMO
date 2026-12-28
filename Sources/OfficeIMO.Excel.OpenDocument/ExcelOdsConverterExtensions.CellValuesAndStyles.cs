@@ -132,17 +132,18 @@ public static partial class ExcelOdsConverterExtensions {
         string? vertical = ToOdfVerticalAlignment(style.VerticalAlignmentToken);
         if (vertical != null) targetStyle.CellVerticalAlign = vertical;
         if (style.WrapText) targetStyle.CellWrapOption = "wrap";
+        string? formatCode = GetNumberFormatCode(style);
         if (!string.IsNullOrEmpty(text) && AddTextStyle(document, style, textStyles) is string textStyle) {
             targetStyle.DataStyleName = textStyle;
-            target.ShowStringAs(SpreadsheetNumberFormatDisplay.FormatTextValue(text!, style.NumberFormatCode));
-        } else if (!string.IsNullOrWhiteSpace(style.NumberFormatCode) && style.NumberFormatCode != "General") {
+            target.ShowStringAs(SpreadsheetNumberFormatDisplay.FormatTextValue(text!, formatCode));
+        } else if (!string.IsNullOrWhiteSpace(formatCode) && formatCode != "General") {
             if (!dataStyles.TryGetValue(style.StyleIndex, out string? name)) {
                 name = "xlData" + style.StyleIndex.ToString(CultureInfo.InvariantCulture);
-                SpreadsheetNumberFormatSyntax format = SpreadsheetNumberFormatSyntax.Parse(style.NumberFormatCode!);
+                SpreadsheetNumberFormatSyntax format = SpreadsheetNumberFormatSyntax.Parse(formatCode!);
                 bool timeOnly = IsTimeOnly(format);
                 bool literalsKept = false;
                 if (style.IsDateLike) {
-                    if (timeOnly) document.AddTimeStyle(name); else document.AddDateStyle(name);
+                    literalsKept = WriteDateTimeParts(timeOnly ? document.AddTimeStyle(name) : document.AddDateStyle(name), format);
                 } else if (format.IsPercentage) {
                     document.AddPercentageStyle(name, format.DecimalPlaces, format.UsesGrouping);
                 } else if (!string.IsNullOrWhiteSpace(format.CurrencySymbol)) {
@@ -150,12 +151,12 @@ public static partial class ExcelOdsConverterExtensions {
                 } else {
                     literalsKept = AddLiterals(document.AddNumberStyle(name, format.DecimalPlaces, format.UsesGrouping), format);
                 }
-                if (HasUnsupportedNumberFormatProjection(style, format, timeOnly, literalsKept)) unsupported++;
+                if (HasUnsupportedNumberFormatProjection(style.IsDateLike, formatCode, format, timeOnly, literalsKept)) unsupported++;
                 dataStyles.Add(style.StyleIndex, name);
             }
             targetStyle.DataStyleName = name;
         }
-        if (HasUnsupportedExcelStyle(style)) unsupported++;
+        if (HasUnsupportedExcelStyle(style) || HasUnsupportedBuiltInFormat(style)) unsupported++;
     }
 
     /// <summary>Adds the text style of a format that shows words around text, or null when the format shows the text alone.</summary>
@@ -194,23 +195,52 @@ public static partial class ExcelOdsConverterExtensions {
         return true;
     }
 
+    /// <summary>
+    /// Finds the format of a style. Files leave out the codes of the formats that are built into Excel. Text and the short
+    /// date of the system need none, because ODS cells without a format show both that way.
+    /// </summary>
+    private static string? GetNumberFormatCode(ExcelCellStyleInfo style) =>
+        style.NumberFormatCode ?? (style.NumberFormatId is 14U or 49U || HasUnsupportedBuiltInFormat(style) ? null : ExcelBuiltInNumberFormats.GetCode(style.NumberFormatId));
+
+    /// <summary>Whether a style has one of the built-in fraction and exponent formats. As plain numbers they would hide small values.</summary>
+    private static bool HasUnsupportedBuiltInFormat(ExcelCellStyleInfo style) =>
+        style.NumberFormatCode == null && style.NumberFormatId is (11U or 12U or 13U or 48U);
+
+    /// <summary>Turns the date that stands for a time of day or a duration into that time, when its format shows no date.</summary>
+    private static object? GetOdsValue(ExcelCellInfo cell, Dictionary<uint, (bool TimeOnly, bool Elapsed)> timeStyles) {
+        if (cell.Value is not DateTime date || cell.Style == null) return cell.Value;
+        if (!timeStyles.TryGetValue(cell.Style.StyleIndex, out (bool TimeOnly, bool Elapsed) shown)) {
+            SpreadsheetNumberFormatSyntax format = SpreadsheetNumberFormatSyntax.Parse(GetNumberFormatCode(cell.Style) ?? "General");
+            shown = (IsTimeOnly(format), HasElapsedUnit(format));
+            timeStyles.Add(cell.Style.StyleIndex, shown);
+        }
+        return shown.TimeOnly && (shown.Elapsed || date.Year < 1900) ? date - ExcelDayZero : cell.Value;
+    }
+
+    private static readonly DateTime ExcelDayZero = new DateTime(1899, 12, 30);
+
+    private static bool HasElapsedUnit(SpreadsheetNumberFormatSyntax format) =>
+        format.Tokens.Any(static token => SpreadsheetNumberFormatDisplay.ElapsedUnit(token) != '\0');
+
     private static bool IsTimeOnly(SpreadsheetNumberFormatSyntax format) =>
-        format.Tokens.Any(token => token.Kind == SpreadsheetNumberFormatTokenKind.DateTimeSymbol &&
+        (HasElapsedUnit(format) || format.Tokens.Any(token => token.Kind == SpreadsheetNumberFormatTokenKind.DateTimeSymbol &&
                 (token.Value.IndexOf("h", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                 token.Value.IndexOf("s", StringComparison.OrdinalIgnoreCase) >= 0)) &&
+                 token.Value.IndexOf("s", StringComparison.OrdinalIgnoreCase) >= 0))) &&
         !format.Tokens.Any(token => token.Kind == SpreadsheetNumberFormatTokenKind.DateTimeSymbol &&
                 (token.Value.IndexOf("y", StringComparison.OrdinalIgnoreCase) >= 0 ||
                  token.Value.IndexOf("d", StringComparison.OrdinalIgnoreCase) >= 0));
 
     private static bool HasUnsupportedNumberFormatProjection(
-        ExcelCellStyleInfo style,
+        bool isDateLike,
+        string? formatCode,
         SpreadsheetNumberFormatSyntax format,
         bool timeOnly,
         bool literalsKept) {
-        if (style.IsDateLike) {
+        if (isDateLike) {
+            if (literalsKept) return false;
             string projected = timeOnly ? "hh:mm:ss" : "yyyy-mm-dd";
             return !format.IsValid || format.SectionCount > 1 ||
-                !string.Equals(style.NumberFormatCode, projected, StringComparison.OrdinalIgnoreCase);
+                !string.Equals(formatCode, projected, StringComparison.OrdinalIgnoreCase);
         }
         return !format.IsValid || format.SectionCount > 1 || HasUnsupportedPlaceholderSemantics(format) ||
             format.Tokens.Any(token =>
@@ -276,6 +306,7 @@ public static partial class ExcelOdsConverterExtensions {
         Dictionary<(uint BaseStyle, ExcelHorizontalAlignment? Horizontal,
             ExcelVerticalAlignment? Vertical, bool? Wrap), uint> layoutStyleIndexes,
         out bool unsupportedDataStyleFormat,
+        ref int approximatedDataStyleFormats,
         ref int approximatedFontFamilyLists,
         ref int unsupportedFontFamilies,
         ref int approximatedTextDecorations,
@@ -359,8 +390,12 @@ public static partial class ExcelOdsConverterExtensions {
         }
         target.Sheet.CellLayout(target.Row, target.Column, horizontal, vertical, wrap, layoutStyleIndexes);
         if (style.NumberFormatName != null && dataStyles.TryGetValue(style.NumberFormatName, out OdsDataStyle? dataStyle)) {
-            if (dataStyle.TryGetExcelNumberFormatCode(out string formatCode)) target.NumberFormat(formatCode);
-            else unsupportedDataStyleFormat = true;
+            if (dataStyle.TryGetExcelNumberFormatCode(dataStyle.ShowsNamesOfCellLanguage ? style.LanguageTag : null, out string formatCode, out bool approximated)) {
+                target.NumberFormat(formatCode);
+                if (approximated) approximatedDataStyleFormats++;
+            } else {
+                unsupportedDataStyleFormat = true;
+            }
         } else if (style.NumberFormatName != null && textFormats.TryGetValue(style.NumberFormatName, out string? textFormat)) {
             if (textFormat.Length > 0) target.NumberFormat(textFormat);
             else unsupportedDataStyleFormat = true;

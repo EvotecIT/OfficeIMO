@@ -5,6 +5,40 @@ using Xunit;
 namespace OfficeIMO.Tests.Pdf;
 
 public class PdfMergerPolicyTests {
+    [Theory]
+    [InlineData("First", "Second", false, "First")]
+    [InlineData(null, "Second", false, "Second")]
+    [InlineData(null, null, false, null)]
+    // Tagged files need a title.
+    [InlineData(null, null, true, "Merged PDF")]
+    public void MergeUsesTheTitleOfTheFirstDocumentThatHasOne(string? first, string? second, bool tagged, string? expected) {
+        byte[] Source(string? title, string author) {
+            PdfDocument document = PdfDocument.Create().WithInfo(title: title, author: author).Paragraph(p => p.AddText("Text"));
+            return (tagged ? document.TaggedPdfCatalogMarkers() : document).ToBytes();
+        }
+
+        PdfDocumentProperties merged = PdfInspector.Inspect(PdfDocument.MergeToBytes(Source(first, "First author"), Source(second, "Second author"))).Properties;
+
+        Assert.Equal(expected, merged.Title);
+        Assert.Equal("First author", merged.Author);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void PagesPutIntoADocumentDoNotNameIt(int insertBeforePage) {
+        byte[] target = PdfDocument.Create().Paragraph(p => p.AddText("First")).PageBreak().Paragraph(p => p.AddText("Second")).ToBytes();
+        // Pages of a source with attachments are merged into the target.
+        byte[] source = PdfDocument.Create().WithInfo(title: "Source").AttachFile("data.txt", new byte[] { 1 }, "text/plain")
+            .Paragraph(p => p.AddText("Source")).ToBytes();
+
+        PdfDocumentInfo result = PdfInspector.Inspect(PdfPageImporter.InsertPages(target, source, insertBeforePage));
+
+        Assert.Equal(3, result.PageCount);
+        Assert.Null(result.Properties.Title);
+    }
+
     [Fact]
     public void PolicyMergeCancellationPreventsInputEnumeration() {
         bool enumerated = false;
