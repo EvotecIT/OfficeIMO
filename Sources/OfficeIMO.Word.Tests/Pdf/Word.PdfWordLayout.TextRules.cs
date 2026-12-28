@@ -157,19 +157,21 @@ public sealed partial class WordPdfWordLayoutTests {
         if (raised < 0D) Assert.InRange(Baseline(pdf, "TEXT") - Baseline(pdf, "AFTER"), 20D + 5D, 20D + 15D);
     }
 
-    // At one and a half lines the default font asks for 21 points and so does the larger letter, whose face has a line box of 1 em.
-    [Fact]
-    public void SaveAsPdf_LargerLetterOfALowerFaceBringsItsOwnLineBox() {
-        static byte[] Font(ushort ascent, ushort descent) => ManagedTextShapingTestAssets.CreateFontWithLayoutMetrics(1000, (short)ascent, (short)-descent, ascent, descent,
-            new Dictionary<int, ushort> { ['A'] = 600, ['B'] = 600, ['C'] = 600 });
-        static string Letter(string font, int size, string text) =>
-            $"<w:r><w:rPr><w:rFonts w:ascii=\"{font}\" w:hAnsi=\"{font}\"/><w:sz w:val=\"{size}\"/></w:rPr><w:t>{text}</w:t></w:r>";
-        static string Spaced(string runs) => "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"360\" w:lineRule=\"auto\"/>" +
-            "<w:rPr><w:rFonts w:ascii=\"Tall Face\" w:hAnsi=\"Tall Face\"/><w:sz w:val=\"20\"/></w:rPr></w:pPr>" + runs + "</w:p>";
+    // At one and a half lines the text asks for 21 points. The larger symbol asks for less, because the line box of its font is only 0.9 em.
+    [Theory]
+    [InlineData("Symbol", 0xF061, 0x03B1)]
+    [InlineData("Wingdings", 0xF0A7, 0x25AA)]
+    public void SaveAsPdf_LargerSymbolOfALowerFontBringsItsOwnLineBox(string font, int code, int character) {
+        static byte[] Font(short ascent, short descent, params int[] characters) => ManagedTextShapingTestAssets.CreateFontWithLayoutMetrics(1000, ascent, (short)-descent,
+            (ushort)ascent, (ushort)descent, characters.ToDictionary(value => value, _ => (ushort)600));
+        static string Line(string text, string symbol = "") => "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"360\" w:lineRule=\"auto\"/></w:pPr>" +
+            Run(20, "<w:t>" + text + "</w:t>") + symbol + "</w:p>";
+        static string Run(int size, string content) =>
+            $"<w:r><w:rPr><w:rFonts w:ascii=\"Tall Face\" w:hAnsi=\"Tall Face\"/><w:sz w:val=\"{size}\"/></w:rPr>{content}</w:r>";
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
-        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Tall Face", Font(1000, 400)));
-        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Low Face", Font(700, 200)));
-        using WordDocument document = Load(Spaced(Letter("Tall Face", 20, "A")) + Spaced(Letter("Tall Face", 20, "B") + Letter("Low Face", 28, "B")) + Spaced(Letter("Tall Face", 20, "C")));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Tall Face", Font(1000, 400, 'A', 'B', 'C')));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(font, Font(700, 200, code, character)));
+        using WordDocument document = Load(Line("A") + Line("B", Run(28, $"<w:sym w:font=\"{font}\" w:char=\"{code:X4}\"/>")) + Line("C"));
         using PdfPigDocument pdf = Export(document, options);
         Assert.Equal(42D, Baseline(pdf, "A") - Baseline(pdf, "C"), 0);
     }
