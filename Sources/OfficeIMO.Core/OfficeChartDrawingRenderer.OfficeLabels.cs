@@ -364,6 +364,7 @@ public static partial class OfficeChartDrawingRenderer {
     private static void AddOfficeBarLabel(OfficeDrawing drawing, OfficeChartSnapshot snapshot, OfficeChartLayout layout, OfficeChartStyle style, string category,
         OfficeSeries series, OfficeColor pointColor, double left, double top, double width, double height, int seriesIndex, int pointIndex, bool horizontal, bool forward, bool stacked) {
         if (CreateOfficeLabel(drawing, snapshot, layout, style, series, seriesIndex, pointIndex, FormatOfficeLabelCategory(layout, category, series, pointIndex), pointColor, OfficeChartType.ColumnClustered) is not { } label) return;
+        if (layout.PlotDetails?.FitsLabelsInBars == true && label.Width - 2D * OfficeLabelSideInset > width) return;
         OfficeChartDataLabelPosition position = label.Layout.DataLabelPosition;
         if (position == OfficeChartDataLabelPosition.BestFit) position = stacked ? OfficeChartDataLabelPosition.Center : OfficeChartDataLabelPosition.OutsideEnd;
         // Along the bar, with its end first.

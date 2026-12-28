@@ -23,7 +23,7 @@ public partial class WordChart {
         projectionNotice = null;
         try {
             WordPartView? chartEx = ChartExPart;
-            if (chartEx != null && !OfficeOpenXmlChartExReader.IsWaterfall(chartEx.Root)) return Fail("Image and PDF export cannot draw the Office 2016 chart type '" + ReadChartExKind() + "'. Its data and formatting are kept.", out failureReason);
+            if (chartEx != null && !OfficeOpenXmlChartExReader.IsDrawnType(chartEx.Root)) return Fail("Image and PDF export cannot draw the Office 2016 chart type '" + ReadChartExKind() + "'. Its data and formatting are kept.", out failureReason);
             WordOwnedChartPart? waterfall = chartEx != null ? WordOwnedChartPart.ForReading(_document, chartEx) : null;
             IOfficeChartPart? part = waterfall != null ? OfficeOpenXmlChartExReader.Restate(waterfall, chartEx!.Root) : SharedChartPart;
             OfficeXmlNode chart = chartEx != null ? part!.ChartSpace.Child(NsC, "chart") : ResolvedForReading(CurrentChart, part);
@@ -109,7 +109,7 @@ public partial class WordChart {
                     BubbleSizeMode = bubbleMode,
                     RadialLayout = OfficeOpenXmlChartRadialLayout.Read(chart)
                 };
-                if (chartEx != null) result = OfficeOpenXmlChartExReader.AsWaterfall(result, chartEx.Root);
+                if (chartEx != null) result = OfficeOpenXmlChartExReader.AsStoredType(result, chartEx.Root);
                 if (OfficeChartDrawingRenderer.HasUnsupportedAxisUnitBudget(result)) {
                     result = null!;
                     return Fail("The axis units produce more ticks than the shared chart renderer draws.", out failure);

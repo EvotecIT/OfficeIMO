@@ -160,9 +160,9 @@ public class PowerPointExtendedCharts {
         Assert.Equal(PowerPointImportedChartSupport.EditableAndRenderable, chart.InspectImportedContent().Support);
         chart.UpdateData(snapshot.Data);
 
-        var funnel = deck.AddSlide().AddChart(OfficeChartType.Funnel, data);
-        Assert.Equal(PowerPointImportedChartSupport.EditableWithoutRendering, funnel.InspectImportedContent().Support);
-        Assert.False(global::OfficeIMO.PowerPoint.LegacyPpt.Write.LegacyPptWriter.TryRenderChartPicture(funnel, out _, out var reason));
+        var treemap = deck.AddSlide().AddChart(OfficeChartType.Treemap, data);
+        Assert.Equal(PowerPointImportedChartSupport.EditableWithoutRendering, treemap.InspectImportedContent().Support);
+        Assert.False(global::OfficeIMO.PowerPoint.LegacyPpt.Write.LegacyPptWriter.TryRenderChartPicture(treemap, out _, out var reason));
         Assert.Contains("ChartEx", reason);
         var workbook = Assert.Single(chart.SharedChartPart.EmbeddedPackages(2));
         using var buffer = new MemoryStream();

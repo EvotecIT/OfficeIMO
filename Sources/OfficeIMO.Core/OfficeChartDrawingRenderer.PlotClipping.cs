@@ -247,8 +247,10 @@ public static partial class OfficeChartDrawingRenderer {
     private static void AddClippedPlotGeometry(OfficeDrawing drawing, OfficeDrawing geometry,
         ChartPlotBounds bounds) {
         MoveShadowsBelow(geometry, 0);
-        drawing.AddClippedDrawing(geometry, bounds.Left, bounds.Top,
-            OfficeClipPath.Rectangle(bounds.Width, bounds.Height), -bounds.Left, -bounds.Top);
+        // The plot of a tiny chart reaches past the drawing.
+        double left = Math.Max(0D, bounds.Left), top = Math.Max(0D, bounds.Top);
+        double width = Math.Min(drawing.Width, bounds.Left + bounds.Width) - left, height = Math.Min(drawing.Height, bounds.Top + bounds.Height) - top;
+        if (width > 0D && height > 0D) drawing.AddClippedDrawing(geometry, left, top, OfficeClipPath.Rectangle(width, height), -left, -top);
     }
 
     private static void AddClippedPlotGeometry(OfficeDrawing drawing, OfficeDrawing geometry,

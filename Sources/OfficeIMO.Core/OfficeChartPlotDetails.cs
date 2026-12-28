@@ -198,6 +198,35 @@ internal sealed record OfficeChartWaterfall(IReadOnlyList<IReadOnlyCollection<in
     internal bool HasLines(int series) => Lines == null || series >= Lines.Count || Lines[series];
 }
 
+/// <summary>How the stored values of a funnel, histogram, Pareto or box and whisker chart become what is drawn.</summary>
+internal sealed record OfficeChartCalculation(OfficeChartType Kind) {
+    /// <summary>The bins of a histogram or Pareto chart; null when the values of equal names are added up instead.</summary>
+    internal OfficeChartBinning? Binning { get; init; }
+
+    /// <summary>The look of the cumulative line of a Pareto chart.</summary>
+    internal OfficeSeries? Line { get; init; }
+
+    /// <summary>What each series of a box and whisker chart shows.</summary>
+    internal IReadOnlyList<OfficeChartBoxSettings>? Boxes { get; init; }
+
+    /// <summary>The lines inside and around the boxes of each series that has no outline of its own.</summary>
+    internal IReadOnlyList<OfficeChartPointStyle>? BoxLines { get; init; }
+
+    /// <summary>Whether a box and whisker chart has no names, so all values of a series belong to one box.</summary>
+    internal bool Unnamed { get; init; }
+}
+
+/// <summary>The bins of a histogram. Without a width or count the values decide.</summary>
+internal sealed record OfficeChartBinning(double? Width = null, int? Count = null, bool LeftClosed = false, double? Underflow = null, double? Overflow = null);
+
+internal sealed record OfficeChartBoxSettings(bool Inclusive = false, bool MeanLine = false, bool MeanMarker = true, bool Points = false, bool Outliers = true);
+
+/// <summary>The statistics of one box. The points are the shown ones.</summary>
+internal sealed record OfficeChartBox(double Low, double FirstQuartile, double Median, double ThirdQuartile, double High, double Mean,
+    IReadOnlyList<double> Points, OfficeChartBoxSettings Settings, OfficeChartPointStyle? Lines) {
+    internal IEnumerable<double> Extents => Points.Concat(new[] { Low, High, FirstQuartile, ThirdQuartile, Settings.MeanMarker || Settings.MeanLine ? Mean : Median });
+}
+
 /// <summary>Chart-wide native plot details that only the readers set and only the static renderer draws.</summary>
 internal sealed record OfficeChartPlotDetails {
     /// <summary>The lines and bars of the chart groups on the secondary axes; the ones below belong to the primary axes.</summary>
@@ -225,6 +254,12 @@ internal sealed record OfficeChartPlotDetails {
 
     /// <summary>The totals and colours of a waterfall chart; its connector lines are the series lines.</summary>
     internal OfficeChartWaterfall? Waterfall { get; init; }
+
+    /// <summary>What has to be calculated from the values before they are drawn.</summary>
+    internal OfficeChartCalculation? Calculation { get; init; }
+
+    /// <summary>Whether bars leave out the labels that are wider than they are.</summary>
+    internal bool FitsLabelsInBars { get; init; }
 
     internal OfficeChartSecondPlot? SecondPlot { get; init; }
 

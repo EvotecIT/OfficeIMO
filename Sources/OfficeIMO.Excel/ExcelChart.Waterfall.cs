@@ -11,11 +11,11 @@ public sealed partial class ExcelChart {
     private ExcelChart(ExcelChart waterfall, ExcelChartExPart part) : this(part.Frame, part.DrawingsPart, part.Sheet) => _waterfall = waterfall;
 
     /// <summary>Whether the shared chart renderer draws this kind of chart: a classic chart or an Excel 2016 waterfall.</summary>
-    internal bool IsDrawn => _chartEx == null || OfficeOpenXmlChartExReader.IsWaterfall(_chartEx.ReadPart().Root);
+    internal bool IsDrawn => _chartEx == null || OfficeOpenXmlChartExReader.IsDrawnType(_chartEx.ReadPart().Root);
 
     /// <summary>The points of each series that are totals, for a waterfall chart.</summary>
-    internal IReadOnlyList<IReadOnlyList<int>> WaterfallTotals {
-        get => _chartEx?.WaterfallTotals ?? Array.Empty<IReadOnlyList<int>>();
+    internal IReadOnlyList<IReadOnlyList<int>?> WaterfallTotals {
+        get => _chartEx?.WaterfallTotals ?? Array.Empty<IReadOnlyList<int>?>();
         set {
             if (_chartEx != null) _chartEx.WaterfallTotals = value;
         }

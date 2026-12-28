@@ -57,7 +57,7 @@ namespace OfficeIMO.PowerPoint {
         public PowerPointImportedChartReport InspectImportedContent() {
             if (IsExtended) {
                 bool editable = TryGetExtendedEdit(out _, out _, out _);
-                bool drawn = IsWaterfall && TryGetOfficeSnapshot(null, null, out _, out _, out _);
+                bool drawn = IsDrawnExtended && TryGetOfficeSnapshot(null, null, out _, out _, out _);
                 string[] notices = drawn ? Array.Empty<string>() : new[] { ExtendedRenderNotice };
                 return new PowerPointImportedChartReport("chartEx", !editable
                     ? PowerPointImportedChartSupport.PreservationOnly

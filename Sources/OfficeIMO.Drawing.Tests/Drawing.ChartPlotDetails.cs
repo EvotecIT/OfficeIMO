@@ -508,6 +508,26 @@ public sealed class DrawingChartPlotDetailsTests {
             : element is OfficeDrawingShape { Shape.Shadow: not null } ? 1 : 0);
     }
 
+    // The columns and connector lines of totals given with the series are those of totals stored with the chart.
+    [Theory]
+    [InlineData(new[] { 2 })]
+    [InlineData(new int[0])]
+    public void WaterfallTotalsOfTheSeriesCountForColumnsAndLines(int[] totals) {
+        string expected = Draw(null, totals);
+
+        Assert.Equal(expected, Draw(totals, null));
+        Assert.Equal(expected, Draw(totals, new[] { 1 }));
+
+        static string Draw(int[]? own, int[]? stored) => OfficeDrawingSvgExporter.ToSvg(OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Waterfall,
+            new OfficeChartData(new[] { "A", "B", "C" }, new[] { new OfficeSeries("S", new[] { 100D, 20D, 120D }) { Totals = own } })) {
+            Width = OfficeLength.Points(480D),
+            Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout { PlotDetails = new OfficeChartPlotDetails {
+                SeriesLines = new OfficeChartPointStyle(), Waterfall = new OfficeChartWaterfall(stored == null ? null : new[] { stored })
+            } }
+        }));
+    }
+
     [Fact]
     public void WaterfallTotalsStayWhenTheLayoutIsReplaced() {
         OfficeColor plum = OfficeColor.Parse("#8E4585");
