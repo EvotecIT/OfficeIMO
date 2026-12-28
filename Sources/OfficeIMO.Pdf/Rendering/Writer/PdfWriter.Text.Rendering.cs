@@ -75,6 +75,7 @@ internal static partial class PdfWriter {
                 pageImage.RotationCenterX = x + inlineElement.Width.ToPoints() / 2D;
                 pageImage.RotationCenterY = bottom + inlineElement.Height.ToPoints() / 2D;
             }
+            if (block.Style?.Shadow is { } shadow) page.PaintInlineShadow?.Invoke(sb, page, pageImage, shadow, suppressAccessibility);
             pageImage.IsInlineDecoration = string.IsNullOrWhiteSpace(inlineElement.AltText);
             pageImage.SuppressAccessibilityWrapper = suppressAccessibility;
             page.Images.Add(pageImage);

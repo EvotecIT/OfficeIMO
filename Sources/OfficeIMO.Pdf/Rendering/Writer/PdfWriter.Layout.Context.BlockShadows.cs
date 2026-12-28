@@ -146,6 +146,17 @@ internal static partial class PdfWriter {
         private Action<PageImage, OfficeShadow?> ViewportImageShadowWriter(TableCellContentFrame clip) =>
             (image, shadow) => DrawImageShadow(image, shadow, onCanvas: false, clip);
 
+        /// <summary>Writes the shadow of a picture in a line of text, which any story of the page may hold, over what the line has painted so far.</summary>
+        private void DrawInlineImageShadow(StringBuilder target, LayoutResult.Page page, PageImage image, OfficeShadow shadow, bool suppressAccessibility) {
+            (StringBuilder content, LayoutResult.Page? current, bool suppressed) = (sb, currentPage, _suppressCanvasAccessibilityWrappers);
+            (sb, currentPage, _suppressCanvasAccessibilityWrappers) = (target, page, suppressed || suppressAccessibility);
+            try {
+                DrawImageShadow(image, shadow, onCanvas: true);
+            } finally {
+                (sb, currentPage, _suppressCanvasAccessibilityWrappers) = (content, current, suppressed);
+            }
+        }
+
         /// <summary>Paints the shadow of a placed picture around the area it shows.</summary>
         private void DrawImageShadow(PageImage image, OfficeShadow? shadow, bool onCanvas, TableCellContentFrame? viewport = null) {
             if (!CastsShadow(shadow)) return;

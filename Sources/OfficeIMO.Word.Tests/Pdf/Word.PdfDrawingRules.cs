@@ -294,6 +294,24 @@ public partial class Word {
         Assert.InRange((shadow.Right - line.Right) / 4D, 4D, 6D);
     }
 
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("<w:r><w:t>X</w:t></w:r>", false)]
+    [InlineData("", true)]
+    public void SaveAsPdf_PaintsTheShadowOfAPictureInALine(string before, bool table) {
+        string Paragraph(string drawing) => "<w:p>" + before + "<w:r>" + drawing.Replace("</a:prstGeom>",
+            "</a:prstGeom><a:effectLst><a:outerShdw dist=\"63500\" dir=\"2700000\"><a:srgbClr val=\"FFFF00\"/></a:outerShdw></a:effectLst>") + "</w:r></w:p>";
+        using WordDocument document = LoadPictureRuleDocument(drawing => table
+            ? "<w:tbl><w:tblPr><w:tblW w:w=\"5000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"5000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"5000\" w:type=\"dxa\"/></w:tcPr>" + Paragraph(drawing) + "</w:tc></w:tr></w:tbl><w:p/>"
+            : Paragraph(drawing));
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+        var picture = FindColor(page, IsRed);
+        var shadow = FindColor(page, IsYellow);
+
+        Assert.Equal(5D * Math.Sqrt(0.5D), (shadow.Right - picture.Right) / 4D, 0.5D);
+        Assert.Equal(5D * Math.Sqrt(0.5D), (shadow.Bottom - picture.Bottom) / 4D, 0.5D);
+    }
+
     /// <summary>Places an inline drawing in front of the text, below and to the right of the page margins.</summary>
     private static string FloatDrawing(string drawing) => Regex.Replace(Regex.Replace(drawing, "<wp:inline[^>]*>", "<wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" " +
             "behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"margin\"><wp:posOffset>254000</wp:posOffset></wp:positionH>" +
