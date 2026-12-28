@@ -154,6 +154,13 @@ internal static class OfficeOpenXmlChartExReader {
             .Where(series => series.Attribute("hidden")?.Value is not ("1" or "true") &&
                 !(stored && Numbers(space, series)?.Element(Cx + "lvl") is { } level && level.Attribute("ptCount")?.Value is null or "0" && !level.Elements(Cx + "pt").Any())).ToList();
 
+    /// <summary>The totals stored with each waterfall series that a snapshot of the chart has.</summary>
+    internal static IReadOnlyList<IReadOnlyList<int>> ReadStoredTotals(OfficeXmlNode chartSpace) => ShownSeries(Parse(chartSpace), stored: true)
+        .Where(series => series.Attribute("layoutId")?.Value == "waterfall")
+        .Select(series => (IReadOnlyList<int>)(series.Element(Cx + "layoutPr")?.Element(Cx + "subtotals")?.Elements(Cx + "idx") ?? Enumerable.Empty<XElement>())
+            .Select(item => int.TryParse(item.Attribute("val")?.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int point) ? point : -1)
+            .Where(point => point >= 0).ToArray()).ToArray();
+
     private static XElement? SeriesData(XElement space, XElement series) => space.Element(Cx + "chartData")?.Elements(Cx + "data")
         .FirstOrDefault(item => item.Attribute("id")?.Value == series.Element(Cx + "dataId")?.Attribute("val")?.Value);
 
@@ -216,7 +223,13 @@ internal static class OfficeOpenXmlChartExReader {
             if (data.Any(item => Attribute(item, "layoutId") != own)) throw new NotSupportedException("The chart mixes series of several types.");
             if (data.Count > 1 && _type is not (OfficeChartType.Waterfall or OfficeChartType.BoxWhisker))
                 throw new NotSupportedException("The chart has several series that are drawn over each other.");
-            XElement? values = plot.Elements(Cx + "axis").FirstOrDefault(axis => axis.Element(Cx + "valScaling") != null);
+            List<XElement> scales = plot.Elements(Cx + "axis").Where(axis => axis.Element(Cx + "valScaling") != null).ToList();
+            // A series names its axes; the order of the axes only counts where it does not.
+            XElement? Scale(XElement item) => scales.Find(axis => item.Elements(Cx + "axisId").Any(id => Attribute(id, "val") is string named && named == Attribute(axis, "id")));
+            XElement? share = line == null ? null : Scale(line);
+            XElement? values = Scale(data[0]) ?? scales.Find(axis => axis != share) ?? scales.FirstOrDefault();
+            if (line != null && line.Element(Cx + "axisId") == null) share = scales.Find(axis => axis != values);
+            if (share == values) share = null;
             XElement? categories = plot.Elements(Cx + "axis").FirstOrDefault(axis => axis.Element(Cx + "catScaling") != null);
 
             bool waterfall = _type == OfficeChartType.Waterfall, funnel = _type == OfficeChartType.Funnel;
@@ -244,11 +257,7 @@ internal static class OfficeOpenXmlChartExReader {
             if (connector != null) bars.Add(new XElement(C + "serLines", new XElement(C + "spPr", connector)));
             bars.Add(Val("axId", "1"), Val("axId", "2"));
 
-            XElement? share = null, lines = line == null ? null : RestateLine(line, bars.Element(C + "ser")!);
-            if (line != null) {
-                string? named = Attribute(line.Element(Cx + "axisId"), "val");
-                share = plot.Elements(Cx + "axis").FirstOrDefault(axis => axis != values && axis.Element(Cx + "valScaling") != null && (named == null || Attribute(axis, "id") == named));
-            }
+            XElement? lines = line == null ? null : RestateLine(line, bars.Element(C + "ser")!);
             XElement? heading = RestateTitle(chart.Element(Cx + "title"), "title", 1400, "Chart Title");
             return new XElement(C + "chartSpace", new XAttribute(XNamespace.Xmlns + "c", C), new XAttribute(XNamespace.Xmlns + "a", A),
                 Rename(space.Element(Cx + "clrMapOvr"), C + "clrMapOvr"),

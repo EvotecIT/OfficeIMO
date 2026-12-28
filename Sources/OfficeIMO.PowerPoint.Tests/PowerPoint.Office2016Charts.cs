@@ -42,6 +42,20 @@ public sealed class PowerPointOffice2016ChartTests {
     public void WhatIsNotDrawnIsReported(int number, string code) =>
         Assert.Contains(Render(number).Diagnostics, diagnostic => diagnostic.Code == code);
 
+    // A series names its axis, so the order of the axes means nothing.
+    [Fact]
+    public void ParetoAxesAreFoundByTheirSeries() {
+        byte[] deck = PackageEntries.RewriteXml(File.ReadAllBytes(Fixture), "ppt/charts/chart26.xml", root => {
+            var scales = root.Descendants().Where(element => element.Name.LocalName == "valScaling").Select(element => element.Parent!).ToArray();
+            Assert.Equal(2, scales.Length);
+            scales[1].Remove();
+            scales[0].AddBeforeSelf(scales[1]);
+        });
+        using PowerPointDocument document = PowerPointDocument.Load(new MemoryStream(deck));
+
+        Assert.Equal(Render(26).Bytes, document.Slides[25].ToImage().Bytes);
+    }
+
     [Fact]
     public void TotalsOfAWaterfallAreWrittenKeptAndReplaced() {
         static OfficeChartData Data(params int[]? totals) => new(new[] { "Start", "Costs", "End" }, new[] { new OfficeSeries("Amount", new[] { 90D, -40D, 50D }) { Totals = totals } });

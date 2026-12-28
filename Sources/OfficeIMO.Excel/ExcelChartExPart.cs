@@ -101,12 +101,17 @@ namespace OfficeIMO.Excel {
 
         /// <summary>The points of each drawn waterfall series that are totals. Setting them replaces the stored ones; null keeps those of a series.</summary>
         internal IReadOnlyList<IReadOnlyList<int>?> WaterfallTotals {
-            get => Locking.ExecuteRead(_sheet.Document.EnsureLock(), () => WaterfallSeries(GetChartPart())
-                .Select(series => (IReadOnlyList<int>?)series.Child(ChartExUri, "layoutPr").Child(ChartExUri, "subtotals").Children().ToList()
-                    .Where(item => item.Is(ChartExUri, "idx")).Select(item => item.IntAttr("val") ?? -1).Where(point => point >= 0).ToArray()).ToArray());
-            set => Locking.ExecuteWrite(_sheet.Document.EnsureLock(), () => {
+            get => Locking.ExecuteRead(_sheet.Document.EnsureLock(), () => WaterfallSeries(GetChartPart(), hidden: false).Select(ReadTotals).ToArray());
+            set => WriteTotals(value, hidden: false);
+        }
+
+        private static IReadOnlyList<int>? ReadTotals(OfficeXmlNode series) => series.Child(ChartExUri, "layoutPr").Child(ChartExUri, "subtotals").Children().ToList()
+            .Where(item => item.Is(ChartExUri, "idx")).Select(item => item.IntAttr("val") ?? -1).Where(point => point >= 0).ToArray();
+
+        private void WriteTotals(IReadOnlyList<IReadOnlyList<int>?> value, bool hidden) =>
+            Locking.ExecuteWrite(_sheet.Document.EnsureLock(), () => {
                 ExcelPartRef part = GetChartPart();
-                List<OfficeXmlNode> series = WaterfallSeries(part);
+                List<OfficeXmlNode> series = WaterfallSeries(part, hidden);
                 for (int index = 0; index < series.Count && index < value.Count; index++) {
                     if (value[index] is not { } points) continue;
                     OfficeXmlNode layout = series[index].Child(ChartExUri, "layoutPr");
@@ -125,18 +130,18 @@ namespace OfficeIMO.Excel {
                 part.SaveRoot();
                 _sheet.MarkRequiresSavePreparation();
             });
-        }
 
-        internal void SetTotals(OfficeChartData data) {
-            IReadOnlyList<IReadOnlyList<int>?> stored = WaterfallTotals;
+        /// <summary>Marks the totals of data that was just written, which includes hidden series.</summary>
+        internal void SetTotals(OfficeChartData data) => Locking.ExecuteWrite(_sheet.Document.EnsureLock(), () => {
+            IReadOnlyList<int>?[] stored = WaterfallSeries(GetChartPart(), hidden: true).Select(ReadTotals).ToArray();
             // Totals of values that no longer exist are left out.
             IReadOnlyList<int>?[] totals = data.Series.Select((series, index) => series.Totals ??
-                (index < stored.Count && stored[index]!.Any(point => point >= series.Values.Count) ? stored[index]!.Where(point => point < series.Values.Count).ToArray() : null)).ToArray();
-            if (stored.Count > 0 && totals.Any(points => points != null)) WaterfallTotals = totals;
-        }
+                (index < stored.Length && stored[index]!.Any(point => point >= series.Values.Count) ? stored[index]!.Where(point => point < series.Values.Count).ToArray() : null)).ToArray();
+            if (stored.Length > 0 && totals.Any(points => points != null)) WriteTotals(totals, hidden: true);
+        });
 
-        private static List<OfficeXmlNode> WaterfallSeries(ExcelPartRef part) => Descendants(part.Root, "series")
-            .Where(series => series.Attribute("layoutId") == "waterfall" && series.BooleanAttribute("hidden") != true).ToList();
+        private static List<OfficeXmlNode> WaterfallSeries(ExcelPartRef part, bool hidden) => Descendants(part.Root, "series")
+            .Where(series => series.Attribute("layoutId") == "waterfall" && (hidden || series.BooleanAttribute("hidden") != true)).ToList();
 
         /// <summary>Changes the native series layout while preserving data, formatting, and unknown siblings.</summary>
         internal ExcelChartExPart SetChartType(OfficeChartType chartType) {
@@ -157,9 +162,12 @@ namespace OfficeIMO.Excel {
         /// <summary>Updates data for an OfficeIMO-authored chart while preserving unrelated ChartEx siblings and formatting.</summary>
         internal ExcelChartExPart UpdateData(OfficeChartData data) {
             ArgumentNullException.ThrowIfNull(data);
-            UpdateData(_sheet.ToExcelChartData(data, OfficeChartType.ColumnClustered, keepChartType: true));
-            SetTotals(data);
-            return this;
+            ExcelChartData cells = _sheet.ToExcelChartData(data, OfficeChartType.ColumnClustered, keepChartType: true);
+            return Locking.ExecuteWrite(_sheet.Document.EnsureLock(), () => {
+                UpdateData(cells);
+                SetTotals(data);
+                return this;
+            });
         }
 
         private ExcelChartExPart UpdateData(ExcelChartData data) {

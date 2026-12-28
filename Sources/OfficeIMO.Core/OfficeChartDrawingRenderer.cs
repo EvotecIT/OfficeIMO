@@ -1432,7 +1432,7 @@ public static partial class OfficeChartDrawingRenderer {
                 if (currentSeries.Boxes?[category] is { } box) {
                     ValueRange boxRange = verticalRange;
                     // Boxes beside each other leave a small gap; one alone fills its place.
-                    double place = plotLeft + slot * GetCategorySlotIndex(category, categories.Count, layout) + (slot - groupWidth) / 2D +
+                    double place = plotLeft + slot * GetCategorySlotIndex(category, categories.Count, layout) + ((onTickMarks ? 0D : slot) - groupWidth) / 2D +
                         barWidth * GetColumnSeriesSlot(clusteredSlots[sourceSeriesIndex], barSeriesCount, layout);
                     OfficeColor boxColor = GetSeriesColor(style, series, sourceSeriesIndex);
                     double boxWidth = barSeriesCount > 1 ? barWidth * BoxShare : barWidth;

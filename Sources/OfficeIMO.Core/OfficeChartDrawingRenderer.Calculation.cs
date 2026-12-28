@@ -23,6 +23,11 @@ public static partial class OfficeChartDrawingRenderer {
             });
         }
         if (snapshot.Data.Series.Count == 0) return snapshot;
+        // The second series of a Pareto chart can be its line, which is calculated.
+        int drawn = calculation.Kind == OfficeChartType.BoxWhisker ? snapshot.Data.Series.Count
+            : calculation.Kind == OfficeChartType.Pareto && snapshot.Data.Series.Count > 1 && snapshot.Data.Series[1].ChartType == OfficeChartType.Line ? 2 : 1;
+        if (snapshot.Data.Series.Count > drawn)
+            ReportRenderApproximation(snapshot.Name, "Only the first series of a " + calculation.Kind.ToString().ToLowerInvariant() + " chart is drawn.");
         OfficeChartLayout layout = snapshot.Layout with {
             BlankDisplay = OfficeChartBlankDisplay.Gap, VaryColorsByPoint = false,
             PlotDetails = (snapshot.Layout.PlotDetails ?? new OfficeChartPlotDetails()) with { Calculation = null }
@@ -70,7 +75,7 @@ public static partial class OfficeChartDrawingRenderer {
             }
         };
         if (pareto) {
-            OfficeSeries line = (snapshot.Data.Series.Count > 1 ? snapshot.Data.Series[1] : calculation.Line) ??
+            OfficeSeries line = (snapshot.Data.Series.Count > 1 && snapshot.Data.Series[1].ChartType == OfficeChartType.Line ? snapshot.Data.Series[1] : calculation.Line) ??
                 new OfficeSeries(string.Empty, new[] { 0D }) { Color = GetSeriesColor(snapshot.Style, 1) };
             // Shares of the largest value keep the sum finite.
             double largest = columns.Max(column => column.Value), sum = 0D;
@@ -106,14 +111,23 @@ public static partial class OfficeChartDrawingRenderer {
         // Halves keep the distance of the largest numbers finite.
         double width = binning.Width ?? (binning.Count is int parts ? (end / 2D - start / 2D) / parts * 2D : GetAutomaticBinWidth(values));
         if (!IsFiniteChartValue(width) || width <= 0D) width = 5D;
-        double needed = end > start ? Math.Ceiling(end / width - start / width - 1E-9D) : 0D;
+        // Adding up widths leaves digits behind that no value has, so a value this close to an edge lies on it.
+        double nearness = Math.Min(width * 1E-3D, Math.Max(Math.Abs(start), Math.Abs(end)) * 1E-14D);
+        double From(int bin) => start + bin * width;
+        bool Reaches(double value, double edge) => value >= edge - nearness;
+        bool Exceeds(double value, double edge) => value > edge + nearness;
         bool Below(double value) => binning.Underflow is double low && (binning.LeftClosed ? value < low : value <= low);
         bool Above(double value) => binning.Overflow is double high && (binning.LeftClosed ? value >= high : value > high);
         // Limits without room between them still leave a bin for the values on the edge.
-        int count = end < start ? 0 : (int)Math.Max(1D, Math.Min(MaximumBins, needed));
-        if (needed > MaximumBins) {
+        double needed = end > start ? (end / 2D - start / 2D) / width * 2D : 0D;
+        int count = end < start ? 0 : (int)Math.Max(1D, Math.Min(MaximumBins + 1D, Math.Ceiling(needed)));
+        if (count > 1 && !Exceeds(end, From(count - 1))) count--;
+        else if (count > 0 && Exceeds(end, From(count))) count++;
+        if (count > MaximumBins) {
+            count = MaximumBins;
             ReportRenderApproximation(name ?? string.Empty, "The histogram has more than " + MaximumBins.ToString(CultureInfo.InvariantCulture) + " bins and is drawn with wider ones.");
-            width = end / count - start / count;
+            width = (end / 2D - start / 2D) / count * 2D;
+            nearness = Math.Min(nearness, width * 1E-3D);
         }
         var counts = new int[count];
         int below = 0, above = 0;
@@ -122,13 +136,16 @@ public static partial class OfficeChartDrawingRenderer {
             else if (Above(value)) above++;
             else if (count > 0) {
                 // A value on the edge of two bins belongs to the one that is closed there.
-                double place = value / width - start / width;
-                counts[(int)Math.Max(0D, Math.Min(count - 1, binning.LeftClosed ? Math.Floor(place + 1E-9D) : Math.Ceiling(place - 1E-9D) - 1D))]++;
+                int bin = (int)Math.Max(0D, Math.Min(count - 1, Math.Floor((value / 2D - start / 2D) / width * 2D)));
+                bool Follows(int edge) => binning.LeftClosed ? Reaches(value, From(edge)) : Exceeds(value, From(edge));
+                if (bin > 0 && !Follows(bin)) bin--;
+                else if (bin < count - 1 && Follows(bin + 1)) bin++;
+                counts[bin]++;
             }
         }
         if (binning.Underflow is double lower) bins.Add(((binning.LeftClosed ? "< " : "\u2264 ") + Edge(lower), below));
         for (int bin = 0; bin < count; bin++) {
-            double from = start + bin * width, to = start + (bin + 1) * width;
+            double from = From(bin), to = From(bin + 1);
             bool first = bin == 0 && binning.Underflow == null, last = bin == count - 1;
             if (last && (binning.Overflow != null || binning.Count != null && end > start)) to = end;
             bins.Add(((binning.LeftClosed || first ? "[" : "(") + Edge(from) + ", " + Edge(to) + (binning.LeftClosed && !(last && binning.Overflow == null) ? ")" : "]"), counts[bin]));
@@ -136,7 +153,6 @@ public static partial class OfficeChartDrawingRenderer {
         if (binning.Overflow is double upper) bins.Add(((binning.LeftClosed ? "\u2265 " : "> ") + Edge(upper), above));
         return bins;
 
-        // Adding up widths leaves digits behind that no value has.
         string Edge(double value) => FormatAxisValue(double.Parse(value.ToString("G15", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture),
             layout, percentDefault: false, series.LineDetails?.ValueFormats?.Shared ?? "General");
     }

@@ -96,7 +96,9 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Whether the Office 2016 chart of a <c>w:drawing</c> can be drawn, read from its package alone.</summary>
-        internal static bool CanProject(OfficeXmlNode drawing) => new WordChart(null!, null!, drawing).TryGetOfficeSnapshot(out _);
+        /// <remarks>PDF export draws no more points, and the choice of the picture stored with a chart is the same for every export.</remarks>
+        internal static bool CanProject(OfficeXmlNode drawing) =>
+            new WordChart(null!, null!, drawing).TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot) && snapshot.Data.Categories.Count <= 4096;
 
         internal static WordPartView? FindChartExPart(OfficeXmlNode drawing) {
             if (drawing.Tree == null) return null;
@@ -137,13 +139,8 @@ namespace OfficeIMO.Word {
 
         // A series that names no totals keeps those of the chart whose values still exist.
         private static OfficeChartData KeepTotals(WordPartView part, OfficeChartData data) {
-            string cx = OfficeOpenXmlChartExWriter.Namespace;
-            int[][] stored = part.Root.Child(cx, "chart").Child(cx, "plotArea").Child(cx, "plotAreaRegion").Children().ToList()
-                .Where(series => series.Is(cx, "series") && series.Attribute("layoutId") == "waterfall" && series.Attribute("hidden") is not ("1" or "true"))
-                .Select(series => series.Child(cx, "layoutPr").Child(cx, "subtotals").Children().ToList().Where(item => item.Is(cx, "idx"))
-                    .Select(item => int.TryParse(item.Attribute("val"), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int point) ? point : -1)
-                    .Where(point => point >= 0).ToArray()).ToArray();
-            return new OfficeChartData(data.Categories, data.Series.Select((series, index) => series.Totals != null || index >= stored.Length ? series
+            IReadOnlyList<IReadOnlyList<int>> stored = OfficeOpenXmlChartExReader.ReadStoredTotals(part.Root);
+            return new OfficeChartData(data.Categories, data.Series.Select((series, index) => series.Totals != null || index >= stored.Count ? series
                 : series with { Totals = stored[index].Where(point => point < series.Values.Count).ToArray() }));
         }
 

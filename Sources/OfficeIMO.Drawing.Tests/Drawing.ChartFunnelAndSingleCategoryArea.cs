@@ -63,6 +63,45 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
     }
 
     [Theory]
+    [InlineData(1E9D, 1E9D + 4.6D, 2.3D, false, 2)] // the largest value lies on the edge of the second bin
+    [InlineData(1E9D, 1E9D + 4.6D, 2.3D, true, 2)]
+    [InlineData(0D, 0.3D, 0.1D, false, 3)]
+    [InlineData(1E10D, 1E10D + 1D, 1E-300D, false, 2000)] // drawn with wider bins
+    public void HistogramKeepsValuesOnTheEdgesOfItsBins(double low, double high, double width, bool leftClosed, int bins) {
+        var calculation = new OfficeChartCalculation(OfficeChartType.Histogram) { Binning = new OfficeChartBinning(Width: width, LeftClosed: leftClosed) };
+        var columns = new List<OfficeChartPointPlacement>();
+        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Histogram, new OfficeChartData(new[] { "", "" }, new[] { new OfficeSeries("Marks", new[] { low, high }) })) {
+            Width = OfficeLength.Points(8000D), Height = OfficeLength.Points(300D),
+            Layout = new OfficeChartLayout { ShowLegend = false, BarGapWidthPercent = 0, PlotDetails = new OfficeChartPlotDetails { Calculation = calculation } }
+        }, null, null, columns.Add);
+
+        OfficeChartPointPlacement[] filled = columns.Where(column => column.Height > 2D).ToArray();
+        Assert.Equal(2, filled.Length);
+        Assert.Equal(bins, (int)Math.Round((filled[1].X + filled[1].Width - filled[0].X) / filled[0].Width));
+    }
+
+    [Theory]
+    [InlineData(OfficeChartType.Histogram)]
+    [InlineData(OfficeChartType.Pareto)]
+    public void SeriesThatAreNotDrawnAreReported(OfficeChartType kind) {
+        var diagnostics = new List<OfficeDiagnostic>();
+        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("One", new[] { 1D, 2D }), new OfficeSeries("Two", new[] { 100D, 200D }) })), null, diagnostics);
+
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
+    }
+
+    [Fact]
+    public void BoxesOnTickMarksStandOnTheirNames() {
+        var boxes = new List<OfficeChartPointPlacement>();
+        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.BoxWhisker, new OfficeChartData(new[] { "A", "A", "A", "B", "B", "B" }, new[] { new OfficeSeries("Marks", new[] { 1D, 2D, 3D, 4D, 5D, 6D }) })) {
+            Width = OfficeLength.Points(400D), Height = OfficeLength.Points(300D), Layout = new OfficeChartLayout { ShowLegend = false, CategoryPointsOnTickMarks = true }
+        }, null, null, boxes.Add);
+
+        Assert.Equal(2, boxes.Count);
+        Assert.InRange(boxes[1].X + boxes[1].Width / 2D, 200D, 400D); // at the right end of the plot
+    }
+
+    [Theory]
     [InlineData(null, 1D, false, "[1, 1]", "> 1")]
     [InlineData(3D, null, true, "< 3", "[3, 5.4]")]
     [InlineData(null, 1D, true, "[1, 1)", "\u2265 1")] // empty, but shown

@@ -305,7 +305,7 @@ public sealed class WordChartFamilyTests {
         byte[] saved = PackageEntries.RewriteXml(document.ToBytes(), "word/document.xml", root =>
             root.Descendants().Single(element => element.Name.LocalName == "Fallback").Add(
                 new System.Xml.Linq.XElement(root.Name.Namespace + "t", "Fallback")));
-        if (!drawn) saved = PackageEntries.RewriteXml(saved, "word/charts/chartEx1.xml", root =>
+        if (!drawn && kind == OfficeChartType.Waterfall) saved = PackageEntries.RewriteXml(saved, "word/charts/chartEx1.xml", root =>
             root.Descendants().Single(element => element.Name.LocalName == "numDim").Elements().Single(element => element.Name.LocalName == "lvl").Remove());
         using WordDocument reopened = WordDocument.Load(new MemoryStream(saved));
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(reopened.ToPdf().ToBytes());
@@ -400,6 +400,23 @@ public sealed class WordChartFamilyTests {
         OfficeChartWaterfall waterfall = snapshot.Layout.PlotDetails!.Waterfall!;
         Assert.False(waterfall.IsTotal(0, 0));
         Assert.True(waterfall.IsTotal(0, 1));
+
+        reopened.Charts.Single().UpdateData(Data(new[] { "Sales" }, 10));
+        Assert.True(reopened.Charts.Single().TryGetOfficeSnapshot(out snapshot));
+        Assert.Equal(new[] { 1 }, snapshot.Data.Series.Single().Totals);
+    }
+
+    // PDF export draws no chart with this many values, so the picture stored with it stays.
+    [Fact]
+    public void ChartExChart_WithTooManyValuesForPdfKeepsItsFallback() {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Histogram, new OfficeChartData(Enumerable.Repeat("", 4097), new[] { new OfficeSeries("Marks", Enumerable.Range(0, 4097).Select(value => (double)value)) }));
+        byte[] saved = PackageEntries.RewriteXml(document.ToBytes(), "word/document.xml", root =>
+            root.Descendants().Single(element => element.Name.LocalName == "Fallback").Add(new System.Xml.Linq.XElement(root.Name.Namespace + "t", "Fallback")));
+        using WordDocument reopened = WordDocument.Load(new MemoryStream(saved));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(reopened.ToPdf().ToBytes());
+
+        Assert.Contains("Fallback", pdf.GetPage(1).Text);
     }
 
     [Fact]

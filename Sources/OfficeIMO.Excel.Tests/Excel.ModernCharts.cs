@@ -192,6 +192,25 @@ namespace OfficeIMO.Tests {
             Assert.Empty(chart.WaterfallTotals.Single()!);
         }
 
+        [Fact]
+        public void Test_ModernCharts_WaterfallTotalsStayWithTheirSeriesBesideAHiddenOne() {
+            static OfficeChartData Steps(int[]? first, int[]? second) => new(new[] { "Start", "Costs", "End" },
+                new[] { new OfficeSeries("A", new[] { 90D, -40D, 50D }) { Totals = first }, new OfficeSeries("B", new[] { 9D, -4D, 5D }) { Totals = second } });
+            byte[] bytes;
+            using (ExcelDocument document = ExcelDocument.Create()) {
+                document.AddSheet("Steps").AddChart(OfficeChartType.Waterfall, Steps(null, null));
+                bytes = document.ToBytes();
+            }
+            string part = Assert.Single(PackageEntries.Names(bytes), name => name.Contains("/extendedCharts/chart") && !name.Contains("_rels"));
+            bytes = PackageEntries.RewriteXml(bytes, part, root => root.Descendants().First(element => element.Name.LocalName == "series").SetAttributeValue("hidden", "1"));
+            using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(bytes));
+            ExcelChart chart = reopened.Sheets.Single(sheet => sheet.Name == "Steps").Charts.Single();
+
+            chart.UpdateData(Steps(new[] { 0 }, new[] { 2 }));
+
+            Assert.Equal(new[] { 2 }, chart.WaterfallTotals.Single()); // of the shown series
+        }
+
         // Excel refuses the whole workbook when any of these is wrong, though the parts satisfy the schema.
         private static void AssertExcelAccepts(ExtendedChartPart part, OfficeChartType chartType) {
             Assert.Single(part.ChartStyleParts);
