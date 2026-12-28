@@ -27,6 +27,10 @@ internal static class IcsSystemTimeZones {
     /// <summary>Twice the length of the longest name.</summary>
     private const int MaximumNameLength = 64;
 
+    // Windows names have up to six cities and less than 80 characters in English.
+    private const int MaximumDisplayNameLength = 256;
+    private const int MaximumCities = 10;
+
     /// <summary>RFC 5545 section 3.8.3.1: a leading slash marks a unique name, such as "/example.org/Europe/Warsaw".</summary>
     private static bool TryFindGloballyUnique(string id, out TimeZoneInfo zone) {
         zone = null!;
@@ -50,7 +54,7 @@ internal static class IcsSystemTimeZones {
         int close = id.IndexOf(')');
         if (close < 0 || !TryParseOffset(id.Substring(1, close - 1), out TimeSpan offset)) return false;
         string places = id.Substring(close + 1).Trim();
-        if (places.Length == 0) return false;
+        if (places.Length is 0 or > MaximumDisplayNameLength) return false;
         foreach (TimeZoneInfo system in TimeZoneInfo.GetSystemTimeZones()) {
             int start = system.DisplayName.IndexOf(')') + 1;
             if (system.BaseUtcOffset != offset || start == 0 ||
@@ -58,7 +62,7 @@ internal static class IcsSystemTimeZones {
             zone = system;
             return true;
         }
-        foreach (string place in places.Split(',')) {
+        foreach (string place in places.Split(',').Take(MaximumCities)) {
             string name = place.Trim().Replace(' ', '_');
             if (name.Length == 0 || !name.All(character => char.IsLetter(character) || character is '_' or '-')) {
                 if (TryFindRegion(place.Trim(), out zone) && zone.BaseUtcOffset == offset) return true;
@@ -104,6 +108,10 @@ internal static class IcsSystemTimeZones {
     }
 
     private static bool TryFindIdentifier(string id, out TimeZoneInfo zone) {
+#if NET8_0_OR_GREATER
+        // A display name can take many attempts, and an exception for each would be slow.
+        return TimeZoneInfo.TryFindSystemTimeZoneById(id, out zone!);
+#else
         zone = null!;
         try {
             zone = TimeZoneInfo.FindSystemTimeZoneById(id);
@@ -123,6 +131,7 @@ internal static class IcsSystemTimeZones {
         }
 #endif
         return false;
+#endif
     }
 
     /// <summary>

@@ -420,6 +420,23 @@ public sealed class EmailMailboxTests {
         Assert.Equal(count, reader.ReadEntries(new MemoryStream(source)).Count());
     }
 
+    [Theory]
+    [InlineData("", 20)]
+    [InlineData("Content-Length: 6\r\n", 0)]
+    public void LookingForTheNextMessageReadsNoMoreThanItNeeds(string framing, int remaining) {
+        byte[] start = Encoding.ASCII.GetBytes("From -\r\nSubject: First\r\n" + framing + "\r\nbody\r\nFrom -\r\n");
+        byte[] source = start.Concat(Enumerable.Repeat((byte)'X', 10_000)).ToArray();
+        var input = new ForwardOnlyStream(source);
+        var options = new EmailMailboxLoadOptions { MaxInputBytes = start.Length + 20 };
+
+        using IEnumerator<EmailMailboxEntryReadResult> entries = new EmailMailboxReader(options).ReadEntries(input).GetEnumerator();
+
+        // The declared length ends the first message. Without one, the next line decides.
+        if (framing.Length > 0) Assert.True(entries.MoveNext());
+        else Assert.Throws<OfficeLimitExceededException>(() => { while (entries.MoveNext()) { } });
+        Assert.InRange(input.BytesRead, start.Length, start.Length + remaining + 1);
+    }
+
     [Fact]
     public void AcceptsUtf8BomAndKeepsAnUnescapedSentenceInItsMessage() {
         byte[] source = new byte[] { 0xEF, 0xBB, 0xBF }.Concat(Encoding.ASCII.GetBytes(
@@ -557,6 +574,7 @@ public sealed class EmailMailboxTests {
 
     private sealed class ForwardOnlyStream : MemoryStream {
         internal ForwardOnlyStream(byte[] bytes) : base(bytes) { }
+        internal long BytesRead => base.Position;
         public override bool CanSeek => false;
         public override long Length => throw new NotSupportedException();
         public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }

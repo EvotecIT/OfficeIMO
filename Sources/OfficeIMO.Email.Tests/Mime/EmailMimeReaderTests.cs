@@ -512,6 +512,45 @@ public sealed class EmailMimeReaderTests {
         Assert.True(output.IndexOf(last, StringComparison.Ordinal) > image);
     }
 
+    [Theory]
+    [InlineData("{html:a}{html:b}", 2)]
+    [InlineData("{alternative:a}{alternative:b}", 2)]
+    [InlineData("{html:a}{file}{alternative:b}{text}", 3)]
+    [InlineData("{text}{html:a}{html:b}", 2)]
+    [InlineData("{rtf}{file}{text}", 1)]
+    public void AMessageWithSeveralBodiesCanBeSavedAgainAndAgain(string layout, int files) {
+        string Related(string id) => "Content-Type: multipart/related; boundary=r" + id + "; type=\"text/html\"\r\n\r\n" +
+            "--r" + id + "\r\nContent-Type: text/html\r\n\r\n<p>Body " + id + " <img src=\"cid:" + id + "@example.test\"></p>\r\n" +
+            "--r" + id + "\r\nContent-Type: image/png; name=" + id + ".png\r\nContent-ID: <" + id + "@example.test>\r\n\r\nPNG\r\n--r" + id + "--\r\n";
+        string parts = Regex.Replace(layout, @"\{(\w+):?(\w?)\}", match => "--x\r\n" + (match.Groups[1].Value switch {
+            "html" => Related(match.Groups[2].Value),
+            "alternative" => "Content-Type: multipart/alternative; boundary=v" + match.Groups[2].Value + "\r\n\r\n--v" + match.Groups[2].Value +
+                "\r\nContent-Type: text/plain\r\n\r\nBody " + match.Groups[2].Value + "\r\n--v" + match.Groups[2].Value + "\r\n" +
+                Related(match.Groups[2].Value) + "--v" + match.Groups[2].Value + "--\r\n",
+            "file" => "Content-Type: application/pdf; name=file.pdf\r\nContent-Disposition: attachment; filename=file.pdf\r\n\r\nPDF\r\n",
+            "rtf" => "Content-Type: text/rtf\r\n\r\n{\\rtf1 Rich}\r\n",
+            _ => "Content-Type: text/plain\r\n\r\nPlain\r\n"
+        }));
+        byte[] source = Encoding.ASCII.GetBytes("Subject: Bodies\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n" + parts + "--x--\r\n");
+        var strict = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = false, LossPolicy = OfficeLossPolicy.Fail });
+        EmailDocument original = EmailDocument.Load(source);
+
+        // No single form of a joined body may hide a part of the message.
+        Assert.Null(original.Body.Rtf);
+        EmailDocument read = original;
+        for (int round = 0; round < 3; round++) {
+            byte[] written = strict.ToBytes(read);
+            Assert.Equal(layout.Contains("{rtf}", StringComparison.Ordinal), Encoding.ASCII.GetString(written).Contains("Content-Type: text/rtf", StringComparison.Ordinal));
+            read = EmailDocument.Load(written);
+            Assert.Equal(original.Body.Text, read.Body.Text);
+            Assert.Equal(original.Body.Html, read.Body.Html);
+            Assert.Equal(files, read.Attachments.Count);
+            Assert.Equal(original.Attachments.Select(Describe), read.Attachments.Select(Describe));
+        }
+
+        static string Describe(EmailAttachment attachment) => attachment.FileName + attachment.ContentId + attachment.IsInline + attachment.IsMimeRelated;
+    }
+
     [Fact]
     public void EveryBodyKeepsItsOwnFormsAndResourcesWhenWrittenAgain() {
         const string eml = "Subject: Three bodies\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n" +

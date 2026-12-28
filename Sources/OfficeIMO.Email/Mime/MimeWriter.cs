@@ -6,13 +6,15 @@ internal static partial class MimeWriter {
         internal MimeBodyPlan[] Bodies { get; set; } = Array.Empty<MimeBodyPlan>();
         internal EmailAttachment[] RegularAttachments { get; set; } = Array.Empty<EmailAttachment>();
         internal bool HasUnrelatedAttachments { get; set; }
-        internal ulong? BoundaryContentHash { get; set; }
+        /// <summary>End of every boundary of the message. The bodies can be many, so its content is searched only once.</summary>
+        internal string? BoundarySuffix { get; set; }
         internal HashSet<EmailAttachment> RelatedResources { get; set; } = new HashSet<EmailAttachment>();
     }
 
     /// <summary>One body with its alternative forms and the resources that it shows.</summary>
     private sealed class MimeBodyPlan {
-        internal MimeBodyPlan(EmailBody body, int index, int attachmentsBefore) {
+        internal MimeBodyPlan(EmailBody body, int index, int attachmentsBefore, bool isRelatedRoot) {
+            IsRelatedRoot = isRelatedRoot || body.IsHtmlRelatedRoot;
             Body = body;
             Index = index;
             AttachmentsBefore = attachmentsBefore;
@@ -22,6 +24,7 @@ internal static partial class MimeWriter {
         internal EmailBody Body { get; }
         internal int Index { get; }
         internal int AttachmentsBefore { get; }
+        internal bool IsRelatedRoot { get; }
         internal MimeRelatedResourceReferences HtmlReferences { get; }
         internal bool IncludeTextBody { get; set; }
         internal string? GeneratedText { get; set; }
@@ -172,8 +175,16 @@ internal static partial class MimeWriter {
         }
         EmailAttachment[] regularAttachments = regularAttachmentList.ToArray();
         MimeBodySequence? sequence = document.Body.Sequence;
-        MimeBodyPlan[] bodies = sequence?.Blocks.Select((block, index) => new MimeBodyPlan(block.Body, index, block.AttachmentsBefore)).ToArray()
-            ?? new[] { new MimeBodyPlan(document.Body, 0, 0) };
+        MimeBodyPlan[] bodies = sequence?.Blocks.Select((block, index) =>
+                new MimeBodyPlan(block.Body, index, block.AttachmentsBefore, block.IsRelatedRoot)).ToArray()
+            ?? new[] { new MimeBodyPlan(document.Body, 0, 0, isRelatedRoot: false) };
+        if (LooksLikeFormsOfOneBody(document, bodies, regularAttachments)) {
+            // A reader could take the text for another form of the HTML after it. With HTML of its own it stands alone.
+            var body = new EmailBody();
+            bodies[0].Body.CopyTo(body);
+            body.Html = MimeBodySequence.TextToHtml(body.Text!);
+            bodies[0] = new MimeBodyPlan(body, 0, bodies[0].AttachmentsBefore, bodies[0].IsRelatedRoot);
+        }
         bodies[0].CalendarContent = calendarContent;
         bodies[0].CalendarAttachment = calendarSourceReused ? calendarAttachment : null;
         bodies[0].ContactBodyPart = contactBodyPart;
@@ -210,6 +221,12 @@ internal static partial class MimeWriter {
         };
     }
 
+    /// <summary>Whether plain text is followed by HTML at once, which older mailers write for two forms of one body.</summary>
+    private static bool LooksLikeFormsOfOneBody(EmailDocument document, MimeBodyPlan[] bodies, EmailAttachment[] attachments) =>
+        bodies.Length > 1 && bodies[0].Body is { Text: not null, Html: null, Rtf: null } && bodies[1].Body is { Text: null, Html: not null } &&
+        attachments.Where(attachment => FindPosition(document, attachment) < bodies[1].AttachmentsBefore)
+            .All(attachment => FindRelatedBody(document, bodies, attachment) != null);
+
     /// <summary>
     /// Finds the body that shows an attachment, or null when none does. The last one in front of it wins, because a related
     /// set starts with its root.
@@ -217,7 +234,7 @@ internal static partial class MimeWriter {
     private static MimeBodyPlan? FindRelatedBody(EmailDocument document, MimeBodyPlan[] bodies, EmailAttachment attachment) {
         MimeBodyPlan[] owners = bodies.Where(body => body.HtmlReferences.Contains(attachment)).ToArray();
         if (owners.Length == 0 && attachment.IsMimeRelated) {
-            owners = bodies.Where(body => body.Body.IsHtmlRelatedRoot).ToArray();
+            owners = bodies.Where(body => body.IsRelatedRoot).ToArray();
             if (owners.Length == 0) owners = bodies.Take(1).ToArray();
         }
         if (owners.Length < 2) return owners.FirstOrDefault();
@@ -660,36 +677,32 @@ internal static partial class MimeWriter {
         }
     }
 
-    private static string CreateBoundary(EmailDocument document, MimeContentPlan plan, MimeWriterState state, int depth, string kind) {
-        ulong hash;
-        if (plan.BoundaryContentHash.HasValue) {
-            hash = plan.BoundaryContentHash.Value;
-        } else {
-            hash = 14695981039346656037UL;
-            Hash(ref hash, document.Subject);
-            Hash(ref hash, document.MessageId);
-            // The same UTF-8 bytes seed the boundary and the default transfer-encoded bodies.
-            foreach (MimeBodyPlan body in plan.Bodies) {
-                string? text = body.GeneratedText ?? body.Body.Text;
-                body.TextUtf8 = text == null ? null : Encoding.UTF8.GetBytes(text);
-                body.HtmlUtf8 = body.Body.Html == null ? null : Encoding.UTF8.GetBytes(body.Body.Html);
-                HashBytes(ref hash, body.TextUtf8);
-                HashBytes(ref hash, body.HtmlUtf8);
-                Hash(ref hash, body.Body.Rtf);
-            }
-            Hash(ref hash, plan.RegularAttachments.Length.ToString(CultureInfo.InvariantCulture));
-            plan.BoundaryContentHash = hash;
+    private static string CreateBoundary(EmailDocument document, MimeContentPlan plan, MimeWriterState state, int depth, string kind) =>
+        string.Concat(BoundaryPrefix, kind, plan.BoundarySuffix ??= CreateBoundarySuffix(document, plan, state, depth));
+
+    private static string CreateBoundarySuffix(EmailDocument document, MimeContentPlan plan, MimeWriterState state, int depth) {
+        ulong hash = 14695981039346656037UL;
+        Hash(ref hash, document.Subject);
+        Hash(ref hash, document.MessageId);
+        // The same UTF-8 bytes seed the boundary and the default transfer-encoded bodies.
+        foreach (MimeBodyPlan body in plan.Bodies) {
+            string? text = body.GeneratedText ?? body.Body.Text;
+            body.TextUtf8 = text == null ? null : Encoding.UTF8.GetBytes(text);
+            body.HtmlUtf8 = body.Body.Html == null ? null : Encoding.UTF8.GetBytes(body.Body.Html);
+            HashBytes(ref hash, body.TextUtf8);
+            HashBytes(ref hash, body.HtmlUtf8);
+            Hash(ref hash, body.Body.Rtf);
         }
+        Hash(ref hash, plan.RegularAttachments.Length.ToString(CultureInfo.InvariantCulture));
         Hash(ref hash, depth.ToString(CultureInfo.InvariantCulture));
-        Hash(ref hash, kind);
-        string prefix = string.Concat(BoundaryPrefix, kind, "_", hash.ToString("x16", CultureInfo.InvariantCulture));
+        string suffix = string.Concat("_", hash.ToString("x16", CultureInfo.InvariantCulture));
         var collisions = new bool[256];
-        CollectBoundaryCollisions(document, plan, prefix, state, collisions, new HashSet<EmailDocument>());
+        CollectBoundaryCollisions(document, plan, suffix, state, collisions, new HashSet<EmailDocument>());
         for (int attempt = 0; attempt < 256; attempt++) {
             if (collisions[attempt]) continue;
             return attempt == 0
-                ? prefix
-                : string.Concat(prefix, "_", attempt.ToString("x2", CultureInfo.InvariantCulture));
+                ? suffix
+                : string.Concat(suffix, "_", attempt.ToString("x2", CultureInfo.InvariantCulture));
         }
         throw new InvalidDataException("A collision-free MIME boundary could not be generated for the message payload.");
     }
@@ -697,7 +710,7 @@ internal static partial class MimeWriter {
     private static void CollectBoundaryCollisions(
         EmailDocument document,
         MimeContentPlan plan,
-        string boundaryPrefix,
+        string boundarySuffix,
         MimeWriterState state,
         bool[] collisions,
         ISet<EmailDocument> activeDocuments) {
@@ -705,7 +718,7 @@ internal static partial class MimeWriter {
             throw new InvalidOperationException("The embedded-message graph contains a cycle.");
         }
         try {
-            byte[] markerPrefix = Encoding.ASCII.GetBytes("--" + boundaryPrefix);
+            byte[] marker = Encoding.ASCII.GetBytes(boundarySuffix);
             if (document.Body.Html != null && document.Body.PreserveHtmlMimeHeadersOnWrite &&
                 ShouldScanTransferEncodedPayload(document.Body.HtmlTransferEncoding)) {
                 Encoding encoding = document.Body.HtmlEncodingOverride ??
@@ -714,19 +727,19 @@ internal static partial class MimeWriter {
                     .EscapeUnrepresentableCharacters(document.Body.Html, encoding);
                 byte[] htmlBytes = encoding.GetBytes(encodableHtml);
                 using var htmlInput = new MemoryStream(htmlBytes, writable: false);
-                CollectBoundaryCollisions(htmlInput, markerPrefix, collisions, state.Options.MaxOutputBytes);
+                CollectBoundaryCollisions(htmlInput, marker, collisions, state.Options.MaxOutputBytes);
             }
             foreach (MimeUndecodedBody? undecoded in plan.Bodies.SelectMany(body =>
                          new[] { body.Body.UndecodedText, body.Body.UndecodedHtml, body.Body.UndecodedRtf })) {
                 if (undecoded == null) continue;
                 using var undecodedInput = new MemoryStream(undecoded.Payload, writable: false);
-                CollectBoundaryCollisions(undecodedInput, markerPrefix, collisions, state.Options.MaxOutputBytes);
+                CollectBoundaryCollisions(undecodedInput, marker, collisions, state.Options.MaxOutputBytes);
             }
             if (plan.Bodies[0].ContactBodyPart is { } contact) {
-                CollectBoundaryCollisions(contact, boundaryPrefix, markerPrefix, state, collisions, activeDocuments);
+                CollectBoundaryCollisions(contact, boundarySuffix, marker, state, collisions, activeDocuments);
             }
             foreach (EmailAttachment attachment in plan.RegularAttachments) {
-                CollectBoundaryCollisions(attachment, boundaryPrefix, markerPrefix, state, collisions, activeDocuments);
+                CollectBoundaryCollisions(attachment, boundarySuffix, marker, state, collisions, activeDocuments);
             }
         } finally {
             activeDocuments.Remove(document);
@@ -735,8 +748,8 @@ internal static partial class MimeWriter {
 
     private static void CollectBoundaryCollisions(
         EmailAttachment attachment,
-        string boundaryPrefix,
-        byte[] markerPrefix,
+        string boundarySuffix,
+        byte[] marker,
         MimeWriterState state,
         bool[] collisions,
         ISet<EmailDocument> activeDocuments) {
@@ -755,31 +768,31 @@ internal static partial class MimeWriter {
         if (regeneratedMessage != null && preservePartHeaders) {
             if (attachment.Content != null) {
                 using var preservedInput = new MemoryStream(attachment.Content, writable: false);
-                CollectBoundaryCollisions(preservedInput, markerPrefix, collisions, state.Options.MaxOutputBytes);
+                CollectBoundaryCollisions(preservedInput, marker, collisions, state.Options.MaxOutputBytes);
                 return;
             }
             if (attachment.ContentSource != null || EmailAttachmentStreamScope.HasStagedContent(attachment)) {
                 Stream preservedInput = state.PrepareAttachmentStream(attachment);
-                CollectBoundaryCollisions(preservedInput, markerPrefix, collisions, state.Options.MaxOutputBytes);
+                CollectBoundaryCollisions(preservedInput, marker, collisions, state.Options.MaxOutputBytes);
                 return;
             }
         }
         bool writesUndecodedContent = WritesUndecodedContent(attachment);
         if (regeneratedMessage != null && !writesUndecodedContent) {
             MimeContentPlan embeddedPlan = CreateContentPlan(regeneratedMessage, state);
-            CollectBoundaryCollisions(regeneratedMessage, embeddedPlan, boundaryPrefix, state, collisions, activeDocuments);
+            CollectBoundaryCollisions(regeneratedMessage, embeddedPlan, boundarySuffix, state, collisions, activeDocuments);
             return;
         }
         if (!contentType.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase) && !IsUnencodedMessageType(contentType) &&
             !preservePartHeaders && !writesUndecodedContent) return;
         if (attachment.Content != null) {
             using var input = new MemoryStream(attachment.Content, writable: false);
-            CollectBoundaryCollisions(input, markerPrefix, collisions, state.Options.MaxOutputBytes);
+            CollectBoundaryCollisions(input, marker, collisions, state.Options.MaxOutputBytes);
             return;
         }
         if (attachment.ContentSource == null && !EmailAttachmentStreamScope.HasStagedContent(attachment)) return;
         Stream prepared = state.PrepareAttachmentStream(attachment);
-        CollectBoundaryCollisions(prepared, markerPrefix, collisions, state.Options.MaxOutputBytes);
+        CollectBoundaryCollisions(prepared, marker, collisions, state.Options.MaxOutputBytes);
     }
 
     private static bool ShouldScanTransferEncodedPayload(string? transferEncoding) {
@@ -791,23 +804,23 @@ internal static partial class MimeWriter {
 
     private static void CollectBoundaryCollisions(
         string? value,
-        byte[] markerPrefix,
+        byte[] marker,
         bool[] collisions,
         long maximumInputBytes) {
         if (string.IsNullOrEmpty(value)) return;
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(value), writable: false);
-        CollectBoundaryCollisions(input, markerPrefix, collisions, maximumInputBytes);
+        CollectBoundaryCollisions(input, marker, collisions, maximumInputBytes);
     }
 
     private static void CollectBoundaryCollisions(
         Stream input,
-        byte[] markerPrefix,
+        byte[] marker,
         bool[] collisions,
         long maximumInputBytes) {
-        var prefixTable = new int[markerPrefix.Length];
-        for (int index = 1, matched = 0; index < markerPrefix.Length; index++) {
-            while (matched > 0 && markerPrefix[index] != markerPrefix[matched]) matched = prefixTable[matched - 1];
-            if (markerPrefix[index] == markerPrefix[matched]) matched++;
+        var prefixTable = new int[marker.Length];
+        for (int index = 1, matched = 0; index < marker.Length; index++) {
+            while (matched > 0 && marker[index] != marker[matched]) matched = prefixTable[matched - 1];
+            if (marker[index] == marker[matched]) matched++;
             prefixTable[index] = matched;
         }
 
@@ -837,9 +850,9 @@ internal static partial class MimeWriter {
                     }
                 }
 
-                while (current > 0 && value != markerPrefix[current]) current = prefixTable[current - 1];
-                if (value == markerPrefix[current]) current++;
-                if (current != markerPrefix.Length) continue;
+                while (current > 0 && value != marker[current]) current = prefixTable[current - 1];
+                if (value == marker[current]) current++;
+                if (current != marker.Length) continue;
                 collisions[0] = true;
                 suffixLength = 0;
                 current = prefixTable[current - 1];

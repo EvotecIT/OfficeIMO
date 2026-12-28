@@ -96,49 +96,56 @@ public sealed class PstMimeSourceFidelityTests {
             conversionOptions: new EmailStorePstExportOptions { ContinueOnError = false }));
     });
 
+    public static TheoryData<string, string, string, string, bool, bool> Placements => new TheoryData<string, string, string, string, bool, bool> {
+        // Body, file, part headers, container, rendering position, inline
+        { "<img src=\"cid:part@example.test\">", "picture.png", "Content-ID: <part@example.test>\r\nContent-Disposition: attachment\r\n", "mixed", false, false },
+        { "<img src=\"cid:part@example.test\">", "picture.png", "Content-ID: <part@example.test>\r\n", "mixed", false, true },
+        { "<img src=\"cid:part@example.test\">", "picture.png", "Content-ID: <part@example.test>\r\n", "related", false, true },
+        { "<p>Text</p>", "picture.png", "Content-ID: <part@example.test>\r\n", "related", false, true },
+        { "<p>Text</p>", "picture.png", "Content-ID: <part@example.test>\r\n", "mixed", false, false },
+        { "<p>Text</p>", "picture.png", "Content-Disposition: inline\r\n", "mixed", false, true },
+        { "<p>Text</p>", "picture.png", "", "mixed", true, false },
+        { "{\\rtf1 Text}", "picture.png", "", "mixed", true, true },
+        { "{\\rtf1 Text}", "picture.png", "Content-Disposition: attachment\r\n", "mixed", true, false },
+        { "{\\rtf1 Text}", "report.pdf", "", "mixed", true, false },
+    };
+
     [Theory]
-    [InlineData("picture.png", true, true)]
-    [InlineData("report.pdf", true, false)]
-    [InlineData("picture.png", false, false)]
-    public void A_rendering_position_places_a_picture_in_a_rich_text_body_only(string fileName, bool isRichText, bool inline) => WithRoot(root => {
-        EmailDocument source = EmailDocument.Create().Subject("Placed");
-        if (isRichText) source.Body.Rtf = "{\\rtf1 See \\objattph  here}";
-        else source.Body.Html = "<p>See here</p>";
-        source.AddAttachment(new EmailAttachment { FileName = fileName, Content = Png, Length = Png.Length, RenderingPosition = 4 });
-        string path = Path.Combine(root, "placed.pst");
-        using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
-            writer.AddItem(writer.AddFolder("Inbox"), source);
-            writer.Complete();
-        }
-        using EmailStore store = EmailStore.Open(path);
+    [MemberData(nameof(Placements))]
+    public void Every_format_agrees_whether_the_body_shows_an_attachment(string body, string fileName, string headers, string container,
+        bool hasPosition, bool inline) => WithRoot(root => {
+            bool isRichText = body.StartsWith("{", StringComparison.Ordinal);
+            EmailDocument source = EmailDocument.Load(Encoding.ASCII.GetBytes("Subject: Placed\r\nMIME-Version: 1.0\r\n" +
+                "Content-Type: multipart/" + container + "; boundary=x\r\n\r\n--x\r\nContent-Type: text/" + (isRichText ? "rtf" : "html") + "\r\n\r\n" + body +
+                "\r\n--x\r\nContent-Type: " + (fileName == "picture.png" ? "image/png" : "application/pdf") + "; name=" + fileName + "\r\n" + headers + "\r\nData\r\n--x--\r\n"));
+            if (hasPosition) source.Attachments[0].RenderingPosition = 4;
+            string path = Path.Combine(root, "placed.pst");
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
+                writer.AddItem(writer.AddFolder("Inbox"), source);
+                writer.Complete();
+            }
+            using EmailStore store = EmailStore.Open(path);
+            EmailStoreItemReference item = Assert.Single(store.EnumerateItems());
+            EmailDocument stored = store.ReadItem(item).Document;
+            var readings = new List<(string Name, EmailDocument Document)> {
+                ("PST", stored),
+                ("PST metadata", store.ReadItem(item, new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.AttachmentMetadata }).Document),
+                ("TNEF", Reopen(source, EmailFileFormat.Tnef)),
+                ("MSG", Reopen(source, EmailFileFormat.OutlookMsg)),
+                ("EML of the PST item", Reopen(stored, EmailFileFormat.Eml)),
+                ("MSG of the PST item", Reopen(stored, EmailFileFormat.OutlookMsg))
+            };
+            // A MIME part has no rendering position, which only an Outlook item can carry.
+            if (!hasPosition) readings.Add(("EML", Reopen(source, EmailFileFormat.Eml)));
 
-        foreach (EmailDocument read in new[] {
-            store.ReadItem(Assert.Single(store.EnumerateItems())).Document,
-            EmailDocument.Load(source.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Tnef })),
-            EmailDocument.Load(source.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg }))
-        }) {
-            EmailAttachment attachment = Assert.Single(read.Attachments);
-            Assert.Equal(4, attachment.RenderingPosition);
-            Assert.Equal(inline, attachment.IsInline);
-        }
-    });
+            Assert.All(readings, reading => Assert.True(inline == Assert.Single(reading.Document.Attachments).IsInline, reading.Name));
+            // The body that was read only to place the attachment is not part of the answer.
+            Assert.Null(readings[1].Document.Body.Html);
+            Assert.Null(readings[1].Document.Body.Rtf);
 
-    [Fact]
-    public void Reading_only_attachment_metadata_still_tells_inline_files() => WithRoot(root => {
-        EmailDocument source = EmailDocument.Create().Subject("Inline");
-        source.AddAttachment(Png, "picture.png", new EmailAttachmentOptions { IsInline = true });
-        string path = Path.Combine(root, "inline.pst");
-        using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
-            writer.AddItem(writer.AddFolder("Inbox"), source);
-            writer.Complete();
-        }
-        using EmailStore store = EmailStore.Open(path);
-
-        EmailDocument read = store.ReadItem(Assert.Single(store.EnumerateItems()),
-            new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.AttachmentMetadata }).Document;
-
-        Assert.True(Assert.Single(read.Attachments).IsInline);
-    });
+            static EmailDocument Reopen(EmailDocument document, EmailFileFormat format) => EmailDocument.Load(
+                document.ToBytes(new EmailSaveOptions { Format = format, LossPolicy = OfficeLossPolicy.Report }));
+        });
 
     [Fact]
     public void Mime_details_of_an_attachment_survive_a_pst() => WithRoot(root => {

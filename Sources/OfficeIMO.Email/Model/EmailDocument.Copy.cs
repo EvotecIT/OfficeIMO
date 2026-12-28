@@ -23,7 +23,6 @@ public sealed partial class EmailDocument {
             ComposedAt = ComposedAt,
             ReceivedDate = ReceivedDate,
             MimeRegenerationLosses = MimeRegenerationLosses == null ? null : new List<MimeRegenerationLoss>(MimeRegenerationLosses),
-            MimeHasRelatedScope = MimeHasRelatedScope,
             MimeRelatedHtmlAlternativeLocation = MimeRelatedHtmlAlternativeLocation,
             MimeHasMessageBody = MimeHasMessageBody,
             MimeSemanticSourceHasTextBody = MimeSemanticSourceHasTextBody

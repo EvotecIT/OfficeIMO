@@ -41,6 +41,10 @@ internal static partial class MimeParser {
             RecordStructureRegenerationLoss(document, location,
                 "Body parts that follow each other inside one alternative form are written as one part.");
         }
+        foreach (string scope in state.Bodies.FindMixedScopes(document)) {
+            RecordStructureRegenerationLoss(document, scope,
+                "Separate multipart/related scopes cannot share one regenerated resource set without changing resource ownership.");
+        }
         state.Bodies = enclosingBodies;
         EmailAttachmentPlacement.Apply(document);
         MimeProtectionProjection.Apply(document, headers);
@@ -136,13 +140,6 @@ internal static partial class MimeParser {
             string? rawRelatedRootContentId = isRelated ? contentType.GetParameter("start") : null;
             if (isRelated) {
                 ReportInvalidRelatedRootIdentifier(rawRelatedRootContentId, state.Diagnostics, location);
-                if (parts.Count > 0) {
-                    if (document.MimeHasRelatedScope) {
-                        RecordStructureRegenerationLoss(document, location,
-                            "Separate multipart/related scopes cannot share one regenerated resource set without changing resource ownership.");
-                    }
-                    document.MimeHasRelatedScope = true;
-                }
             }
             if (isRelated && document.Body.RelatedContentTypeParameters.Count == 0) {
                 foreach (KeyValuePair<string, string> parameter in contentType.Parameters) {
@@ -159,7 +156,8 @@ internal static partial class MimeParser {
                 ? FindDefaultRelatedRoot(contentType, parts.Count, index => ReadPartType(data, parts[index], state, location))
                 : -1;
             if (isAlternative) state.Bodies.EnterAlternative();
-            if (isRelated) state.Bodies.EnterRelated();
+            bool hadRelatedScope = state.Bodies.HasRelatedScope;
+            if (isRelated && parts.Count > 0) state.Bodies.EnterRelated(location, document.Attachments.Count);
             for (int i = 0; i < parts.Count; i++) {
                 state.ThrowIfCancellationRequested();
                 string partLocation = string.Concat(location, "/part[", i.ToString(CultureInfo.InvariantCulture), "]");
@@ -169,9 +167,10 @@ internal static partial class MimeParser {
                 int partBodyOffset = MimeHeaderParser.Parse(data, part.Offset, part.Count, state.Options,
                     partHeaders, state.Diagnostics, partLocation, state.MessageCharset);
                 string? alternativeMediaType = isAlternative ? GetAlternativeMediaType(partHeaders) : null;
-                bool hadTextBody = document.Body.Text != null;
+                bool hadTextBody = state.Bodies.AlternativeBody?.Text != null;
                 bool couldAddRelatedHtml = hasPlainTextAlternative && parts.Count == 2 &&
-                    alternativeMediaType == "multipart/related" && !document.MimeHasRelatedScope && document.Body.Html == null;
+                    alternativeMediaType == "multipart/related" && state.Bodies.AlternativeBody is { Html: null } body &&
+                    (!ReferenceEquals(body, document.Body) || !hadRelatedScope);
                 int partEnd = part.Offset + part.Count;
                 bool partIsExplicitRelatedRoot = hasExplicitRelatedRoot
                     && ContentIdentifiersMatch(
@@ -245,19 +244,20 @@ internal static partial class MimeParser {
                     if (string.Equals(last.MimeLocation, partLocation, StringComparison.Ordinal)) last.IsDetachedSignature = true;
                 }
                 if (alternativeMediaType != null) {
-                    if (couldAddRelatedHtml && document.Body.IsHtmlRelatedRoot &&
-                        document.OutlookItemKind == OutlookItemKind.Message && state.Diagnostics.Count == diagnosticStart) {
-                        document.MimeRelatedHtmlAlternativeLocation = GetRelativeMimeLocation(partLocation);
+                    if (couldAddRelatedHtml && state.Bodies.AlternativeBody is { IsHtmlRelatedRoot: true } related &&
+                        document.OutlookItemKind == OutlookItemKind.Message &&
+                        !state.HasDiagnosticSince(diagnosticStart, diagnostic => diagnostic.Code != MultipleHtmlBodyDiagnosticCode)) {
+                        if (ReferenceEquals(related, document.Body)) document.MimeRelatedHtmlAlternativeLocation = GetRelativeMimeLocation(partLocation);
                         alternativeMediaType = "text/html";
                     }
                     previousAlternativeOrder = RecordAlternativeRegenerationLoss(
                         document, alternativeMediaType, partLocation, previousAlternativeOrder);
                     hasPlainTextAlternative = i == 0 && alternativeMediaType == "text/plain" &&
-                        !hadTextBody && document.Body.Text != null;
+                        !hadTextBody && state.Bodies.AlternativeBody?.Text != null;
                 }
             }
             if (isAlternative) state.Bodies.LeaveAlternative();
-            if (isRelated) state.Bodies.LeaveRelated();
+            if (isRelated && parts.Count > 0) state.Bodies.LeaveRelated(document.Attachments.Count);
             if (hasExplicitRelatedRoot && !explicitRelatedRootMatched) {
                 state.Diagnostics.Add(new EmailDiagnostic(
                     RelatedRootMissingDiagnosticCode,
@@ -353,10 +353,12 @@ internal static partial class MimeParser {
             document.MimeHasMessageBody = true;
             bool undecodedBody = state.HasDiagnosticSince(payloadDiagnosticStart, IsUndecodedPayloadDiagnostic);
             string? charset = contentType.GetParameter("charset");
-            string text = IsByteRtf(contentType.Value, charset) ? MimeTextCodec.DecodeLatin1(decoded)
-                : string.Equals(contentType.Value, "text/html", StringComparison.OrdinalIgnoreCase)
+            bool isRtf = string.Equals(contentType.Value, "text/rtf", StringComparison.OrdinalIgnoreCase);
+            string text = string.Equals(contentType.Value, "text/html", StringComparison.OrdinalIgnoreCase)
                 ? MimeTextCodec.DecodeHtml(decoded, charset, state.Diagnostics, location)
                 : MimeTextCodec.DecodeText(decoded, charset, state.Diagnostics, location);
+            // Bytes of RTF have the character set that it names itself. Text with other characters could not be written again.
+            if (isRtf && text.Any(character => character > '\u00FF') && text.IndexOf('\0') < 0) text = MimeTextCodec.DecodeLatin1(decoded);
             if (string.Equals(contentType.Value, "text/plain", StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(contentType.GetParameter("format"), "flowed", StringComparison.OrdinalIgnoreCase)) {
                 bool deleteSpace = string.Equals(contentType.GetParameter("delsp"), "yes",
@@ -369,7 +371,7 @@ internal static partial class MimeParser {
                     transferEncoding!)
                 : null;
             EmailBody body = bodyBlock!.Body;
-            if (string.Equals(contentType.Value, "text/rtf", StringComparison.OrdinalIgnoreCase)) {
+            if (isRtf) {
                 bodyBlock.Start(contentType.Value);
                 body.Rtf = text;
                 body.UndecodedRtfSource = undecodedSource;
@@ -517,10 +519,6 @@ internal static partial class MimeParser {
             return;
         }
     }
-
-    // RTF names its code page itself. Each character of the body stands for one byte of it.
-    private static bool IsByteRtf(string contentType, string? charset) => charset != null &&
-        contentType.Equals("text/rtf", StringComparison.OrdinalIgnoreCase) && MimeTextCodec.NormalizeCharset(charset) == "iso-8859-1";
 
     private static bool NeedsLineBreak(byte[] decoded) => decoded.Length > 0 && decoded[decoded.Length - 1] != '\n';
 

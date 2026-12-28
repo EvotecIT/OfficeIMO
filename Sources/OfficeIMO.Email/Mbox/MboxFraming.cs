@@ -165,9 +165,9 @@ internal static class MboxFraming {
     /// <param name="variant">Convention requested by the caller.</param>
     /// <param name="insideDeclaredBody">Whether a usable Content-Length covers the line.</param>
     /// <param name="afterDeclaredBody">Whether a usable Content-Length ended before the line.</param>
-    /// <param name="precedesHeader">Whether the next line is a header field.</param>
+    /// <param name="precedesHeader">Tells whether the next line is a header field. It is asked only when nothing else decides.</param>
     internal static bool StartsNextMessage(byte[] data, int start, int end, MboxVariant variant,
-        bool insideDeclaredBody, bool afterDeclaredBody, bool precedesHeader) {
+        bool insideDeclaredBody, bool afterDeclaredBody, Func<bool> precedesHeader) {
         if (afterDeclaredBody) return true;
         // Without a stated variant, a stale length that happens to reach a later separator must not hide the messages before it.
         if (insideDeclaredBody) return variant == MboxVariant.Auto && IsDatedSeparator(data, start, end);
@@ -175,7 +175,7 @@ internal static class MboxFraming {
         bool dated = IsDatedSeparator(data, start, end);
         if (variant == MboxVariant.Mboxcl2) return dated;
         // Some programs do not escape a sentence that starts with "From ".
-        return precedesHeader || HasEnvelopeDate(data, start, end);
+        return HasEnvelopeDate(data, start, end) || precedesHeader();
     }
 
     /// <summary>Selects the escaping convention of one message.</summary>

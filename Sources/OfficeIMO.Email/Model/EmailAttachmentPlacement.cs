@@ -17,16 +17,23 @@ internal static class EmailAttachmentPlacement {
     internal static readonly MapiPropertyKey<string> ContentDispositionField = CreateHeaderKey("content-disposition");
 
     /// <summary>Completes <see cref="EmailAttachment.IsInline"/> once the body and all attachments of a message were read.</summary>
-    internal static void Apply(EmailDocument document) {
+    /// <param name="document">Message with its attachments.</param>
+    /// <param name="body">Body of the message, when the document itself does not get it.</param>
+    internal static void Apply(EmailDocument document, EmailBody? body = null) {
+        body ??= document.Body;
         MimeRelatedResourceReferences? references = null;
         foreach (EmailAttachment attachment in document.Attachments) {
             if (attachment.IsMimeAttachment) attachment.IsInline = false;
             if (attachment.IsMimeAttachment || attachment.IsInline) continue;
-            if (IsPlacedInRichText(document.Body, attachment)) attachment.IsInline = true;
+            if (IsPlacedInRichText(body, attachment)) attachment.IsInline = true;
             else if (HasIdentity(attachment)) attachment.IsInline = attachment.IsMimeRelated || attachment.IsHidden ||
-                (references ??= new MimeRelatedResourceReferences(document.Body.Html)).Contains(attachment);
+                (references ??= new MimeRelatedResourceReferences(body.Html)).Contains(attachment);
         }
     }
+
+    /// <summary>Whether only the body tells the role of an attachment.</summary>
+    internal static bool DependsOnBody(EmailAttachment attachment) => !attachment.IsMimeAttachment && !attachment.IsInline &&
+        (attachment.RenderingPosition >= 0 || HasIdentity(attachment) && !attachment.IsHidden && !attachment.IsMimeRelated);
 
     /// <summary>
     /// A rich-text body shows a picture or an object at its rendering position. Of any other file it shows only the icon, and a
@@ -78,7 +85,7 @@ internal static class EmailAttachmentPlacement {
             attachment.IsHidden || attachment.IsInline && HasIdentity(attachment));
         // Only an attachment that a reader could take for a body resource needs its declared role.
         properties.Set(ContentDispositionField,
-            attachment.IsMimeAttachment && !attachment.IsInline && HasIdentity(attachment) ? "attachment" : null);
+            attachment.IsMimeAttachment && !attachment.IsInline && (HasIdentity(attachment) || attachment.RenderingPosition >= 0) ? "attachment" : null);
         properties.Set(ContentTypeField, FormatContentType(attachment));
     }
 

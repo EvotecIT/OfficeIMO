@@ -580,6 +580,22 @@ public sealed class EmailMimeWriterTests {
         Assert.True(roundTrip.IsInline);
     }
 
+    [Theory]
+    [InlineData("iso-8859-1")]
+    [InlineData("latin1")]
+    [InlineData("Latin-1")]
+    public void BytesOfARichTextPartStayTheSameWhateverItsCharsetIsCalled(string charset) {
+        byte[] rtf = Encoding.ASCII.GetBytes("{\\rtf1\\ansicpg1250 ").Concat(new byte[] { 0x80, 0x9C, 0xE9, (byte)'}' }).ToArray();
+        byte[] source = Encoding.ASCII.GetBytes("Subject: RTF\r\nMIME-Version: 1.0\r\nContent-Type: text/rtf; charset=" + charset +
+            "\r\nContent-Transfer-Encoding: base64\r\n\r\n" + Convert.ToBase64String(rtf) + "\r\n");
+
+        EmailDocument read = EmailDocument.Load(source);
+        EmailDocument reopened = EmailDocument.Load(read.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Eml, PreserveRawSource = false }));
+
+        Assert.Equal(rtf, read.Body.Rtf!.Select(character => (byte)character));
+        Assert.Equal(read.Body.Rtf, reopened.Body.Rtf);
+    }
+
     [Fact]
     public void WritesRtfOnlyBodyAsAPreservedMimeAlternative() {
         string rtf = string.Concat("{\\rtf1\\ansi RTF-only body ", (char)0xE9, "\\par}");

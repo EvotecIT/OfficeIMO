@@ -38,7 +38,7 @@ internal sealed class MimeBodySequence {
 
     /// <summary>The same bodies at their places among the attachments that are left. Copies of a message share a sequence.</summary>
     internal MimeBodySequence WithoutAttachment(int index) => new MimeBodySequence(this, Blocks.Select(block =>
-        new MimeBodyBlock(block.Body, block.AttachmentsBefore > index ? block.AttachmentsBefore - 1 : block.AttachmentsBefore)).ToArray());
+        block.With(block.Body, block.AttachmentsBefore > index ? block.AttachmentsBefore - 1 : block.AttachmentsBefore)).ToArray());
 
     internal MimeBodySequence? IfUnchanged(EmailBody body) =>
         string.Equals(body.Text, _text, StringComparison.Ordinal) && string.Equals(body.Html, _html, StringComparison.Ordinal) &&
@@ -176,6 +176,11 @@ internal sealed class MimeBodyBlock {
     /// <summary>Number of attachments that come before this body in the message.</summary>
     internal int AttachmentsBefore { get; }
 
+    /// <summary>True when the body is the root of a multipart/related entity, or is inside it.</summary>
+    internal bool IsRelatedRoot { get; set; }
+
+    internal MimeBodyBlock With(EmailBody body, int attachmentsBefore) => new MimeBodyBlock(body, attachmentsBefore) { IsRelatedRoot = IsRelatedRoot };
+
     internal bool Supplies(string contentType) => _forms.Contains(contentType);
 
     /// <summary>Returns true for the first part of a form. Later ones continue it.</summary>
@@ -209,13 +214,18 @@ internal sealed class MimeBodyAssembler {
     private readonly List<MimeBodyBlock> _blocks = new List<MimeBodyBlock>();
     private readonly Stack<Alternative> _alternatives = new Stack<Alternative>();
     private readonly Stack<RelatedScope> _related = new Stack<RelatedScope>();
+    private readonly List<RelatedScope> _scopes = new List<RelatedScope>();
     private MimeBodyBlock? _alternativeBlock;
-    private int _claimed;
     private bool _firstIsAlternative;
 
     internal static bool IsBodyType(string contentType) => contentType.ToLowerInvariant() is PlainText or Html or RichText;
 
     internal bool HasHtml => _blocks.Any(block => block.Supplies(Html));
+
+    internal bool HasRelatedScope => _scopes.Count > 0;
+
+    /// <summary>The body whose forms the current multipart/alternative entity holds, or null when none was read yet.</summary>
+    internal EmailBody? AlternativeBody => _alternativeBlock?.Body;
 
     internal void EnterAlternative() => _alternatives.Push(new Alternative());
 
@@ -231,12 +241,39 @@ internal sealed class MimeBodyAssembler {
         if (_alternatives.Count == 0) _alternativeBlock = null;
     }
 
-    internal void EnterRelated() => _related.Push(new RelatedScope { ClaimedBefore = _claimed });
+    internal void EnterRelated(string location, int attachments) {
+        _related.Push(new RelatedScope { Location = location, FirstAttachment = attachments });
+        _scopes.Add(_related.Peek());
+    }
 
     /// <summary>Ends a root of the current multipart/related entity. Once a root was shown, the other parts are its resources.</summary>
-    internal void EndRelatedRoot() => _related.Peek().HasRoot = _claimed > _related.Peek().ClaimedBefore;
+    internal void EndRelatedRoot() {
+        RelatedScope scope = _related.Peek();
+        scope.HasRoot = scope.Block != null;
+        if (scope.Block != null) scope.Block.IsRelatedRoot = true;
+    }
 
-    internal void LeaveRelated() => _related.Pop();
+    internal void LeaveRelated(int attachments) => _related.Pop().EndAttachment = attachments;
+
+    /// <summary>
+    /// Finds the related sets that a writer would mix up. It writes one for every body, so each needs an HTML body of its own,
+    /// and no two may use one identifier: the message shows all bodies as one.
+    /// </summary>
+    internal IEnumerable<string> FindMixedScopes(EmailDocument document) {
+        if (_scopes.Count < 2) yield break;
+        var roots = new HashSet<MimeBodyBlock>();
+        var identifiers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        bool haveRoots = true;
+        foreach (RelatedScope scope in _scopes) {
+            haveRoots &= scope.Block?.Supplies(Html) == true && roots.Add(scope.Block);
+            string[] own = document.Attachments.Skip(scope.FirstAttachment).Take(scope.EndAttachment - scope.FirstAttachment)
+                .SelectMany(attachment => new[] { attachment.ContentId, attachment.ContentLocation })
+                .Where(identifier => !string.IsNullOrWhiteSpace(identifier)).Select(identifier => identifier!.Trim()).ToArray();
+            bool repeats = own.Any(identifiers.Contains);
+            identifiers.UnionWith(own);
+            if (!ReferenceEquals(scope, _scopes[0]) && (!haveRoots || repeats)) yield return scope.Location;
+        }
+    }
 
     /// <summary>
     /// Finds the body that a displayable part belongs to, or null when the message already has another form of its content or
@@ -249,7 +286,9 @@ internal sealed class MimeBodyAssembler {
         joinsHtml = false;
         if (_related.Any(scope => scope.HasRoot)) return null;
         MimeBodyBlock? block = Find(contentType.ToLowerInvariant(), document, ref joinsHtml);
-        if (block != null) _claimed++;
+        if (block != null) {
+            foreach (RelatedScope scope in _related) scope.Block ??= block;
+        }
         return block;
     }
 
@@ -292,10 +331,12 @@ internal sealed class MimeBodyAssembler {
 
         var first = new EmailBody();
         document.Body.CopyTo(first);
-        _blocks[0] = new MimeBodyBlock(first, _blocks[0].AttachmentsBefore);
+        _blocks[0] = _blocks[0].With(first, _blocks[0].AttachmentsBefore);
         int root = _blocks.FindIndex(block => block.Body.Html != null);
         if (root > 0) UseHtmlOf(_blocks[root].Body, document.Body);
-        if (_blocks.Any(block => block.Body.Text != null)) {
+        // The rich text of one body lacks the others, and a program that prefers it would not show them.
+        document.Body.Rtf = null;
+        if (root < 0 || _blocks.Any(block => block.Body.Text != null)) {
             document.Body.Text = MimeBodySequence.JoinText(_blocks.Select(GetText));
         }
         if (root >= 0) {
@@ -329,7 +370,10 @@ internal sealed class MimeBodyAssembler {
     }
 
     private sealed class RelatedScope {
-        internal int ClaimedBefore { get; set; }
+        internal string Location { get; set; } = string.Empty;
+        internal int FirstAttachment { get; set; }
+        internal int EndAttachment { get; set; }
+        internal MimeBodyBlock? Block { get; set; }
         internal bool HasRoot { get; set; }
     }
 
