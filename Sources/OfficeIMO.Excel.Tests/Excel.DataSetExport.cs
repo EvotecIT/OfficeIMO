@@ -207,7 +207,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void EditableDataSet_SharedStringPlannerRejectsOverLimitSharedValue()
+        public void EditableDataSet_RejectsOverLimitSharedValue()
         {
             using var memory = new MemoryStream();
             var dataSet = new DataSet("Export");

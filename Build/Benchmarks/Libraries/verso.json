@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "Verso",
+  "packages": [{ "id": "Verso", "version": "1.2.3" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://github.com/DataficationSDK/Verso/blob/6f2e3dd9103be27931340bcb0bba2e326590f992/LICENSE.md"
+  },
+  "licenseSource": "package-file",
+  "restriction": "open",
+  "reason": "MIT.",
+  "about": "Notebook engine that opens Jupyter files",
+  "link": "https://github.com/DataficationSDK/Verso"
+}

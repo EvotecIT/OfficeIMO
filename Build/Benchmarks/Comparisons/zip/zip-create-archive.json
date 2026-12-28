@@ -1,0 +1,42 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "archivecreate",
+  "title": "Archive creation in memory",
+  "page": {
+    "title": "Create an archive",
+    "task": "write",
+    "work": "Packs files from memory into one archive at the usual compression level of its format.",
+    "values": {
+      "Format": { "Zip": "ZIP", "TarGzip": "tar.gz", "TarZstandard": "tar.zst", "SevenZip": "7z" },
+      "Files": { "Documents": "96 office documents, 6 MB", "SourceCode": "1,500 source files" }
+    },
+    "note": "Archives of a format differ by less than 10% in size. System.IO.Compression and ZstdSharp write tar files together with System.Formats.Tar.",
+    "why": "waiting"
+  },
+  "libraries": ["OfficeIMO", "System.IO.Compression", "SharpCompress", "SharpZipLib", "ZstdSharp", "OneArchive", "Meziantou.Framework.Compression"],
+  "project": "Sources/OfficeIMO.Archives.Benchmarks/OfficeIMO.Archives.Benchmarks.csproj",
+  "filter": "*ArchiveCreateBenchmarks*",
+  "suite": "OfficeIMO.Archives.Create",
+  "methods": {
+    "SystemIOCompression": { "library": "System.IO.Compression", "case": "Default" },
+    "Meziantou": { "library": "Meziantou.Framework.Compression", "case": "Default" }
+  },
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "SystemIOCompression", "SharpCompress", "SharpZipLib", "OneArchive", "Meziantou"],
+      "parameters": { "Format": ["Zip"], "Files": ["Documents", "SourceCode"] }
+    },
+    {
+      "methods": ["OfficeIMO", "SystemIOCompression", "SharpCompress", "SharpZipLib", "OneArchive"],
+      "parameters": { "Format": ["TarGzip"], "Files": ["Documents", "SourceCode"] }
+    },
+    {
+      "methods": ["OfficeIMO", "ZstdSharp", "OneArchive"],
+      "parameters": { "Format": ["TarZstandard"], "Files": ["Documents", "SourceCode"] }
+    },
+    {
+      "methods": ["OfficeIMO", "OneArchive", "Meziantou"],
+      "parameters": { "Format": ["SevenZip"], "Files": ["Documents", "SourceCode"] }
+    }
+  ]
+}

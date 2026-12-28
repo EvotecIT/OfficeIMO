@@ -67,8 +67,13 @@
     },
     {
       "id": "zip",
-      "title": "ZIP",
-      "summary": "Archive traversal with path and size safety checks."
+      "title": "Archives and compression",
+      "summary": "Reading and creating ZIP, tar.gz, tar.zst and 7z archives, and compressing and decompressing gzip, Zstandard, bzip2, xz and Brotli streams."
+    },
+    {
+      "id": "notebook",
+      "title": "Jupyter notebook",
+      "summary": "Reading and editing Jupyter notebooks."
     },
     {
       "id": "yaml",
