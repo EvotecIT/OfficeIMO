@@ -1,8 +1,10 @@
 """Check that links to files in this repository lead to a file.
 
 Reads the guides in Docs, the package READMEs and support files, and the website content and data. The website's own
-link check covers its pages, but not links to files on GitHub, so moving a guide could leave them broken.
+link check covers its pages, but not links to files on GitHub, so moving a guide could leave them broken. A file that
+Git ignores doesn't count, even after a build has written it: on GitHub that link leads nowhere.
 """
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -23,6 +25,8 @@ def tracked(root, patterns):
 
 def broken_links(root):
     documents = tracked(root, DOCUMENTS)
+    files = tracked(root, [])
+    known = {parent.as_posix() for path in files for parent in Path(path).parents} | set(files)
     broken = []
     for path in documents + tracked(root, WEBSITE):
         text = (root / path).read_text(encoding="utf-8", errors="replace")
@@ -30,14 +34,15 @@ def broken_links(root):
             # Code samples can contain text that looks like a link.
             text = re.sub(r"^(\s*)(`{3,}|~{3,}).*?^\s*\2", "", text, flags=re.M | re.S)
             text = re.sub(r"(`+)(?:(?!\n\s*\n).)*?(?<!`)\1(?!`)", "", text, flags=re.S)
-        targets = [root / unquote(m) for m in re.findall(REPOSITORY + r"([^\s\"'<>()#?\\]+)", text)]
+        targets = [unquote(m) for m in re.findall(REPOSITORY + r"([^\s\"'<>()#?\\]+)", text)]
         if path in documents:
             inline = re.findall(r"\]\(\s*<?([^)\s>]+)", text) + re.findall(r"^\[[^\]]+\]:\s*(\S+)", text, flags=re.M)
             local = [link for link in inline if not re.match(r"[a-z][a-z0-9+.-]*:|[#/]", link, flags=re.I)]
-            targets += [(root / path).parent / unquote(re.split("[#?]", link)[0]) for link in local]
+            targets += [os.path.join(os.path.dirname(path), unquote(re.split("[#?]", link)[0])) for link in local]
         for target in targets:
-            if not target.exists():
-                broken.append(f"{path}: {target.resolve().relative_to(root)}")
+            target = os.path.normpath(target).replace(os.sep, "/")
+            if target not in known:
+                broken.append(f"{path}: {target}")
     return broken
 
 
