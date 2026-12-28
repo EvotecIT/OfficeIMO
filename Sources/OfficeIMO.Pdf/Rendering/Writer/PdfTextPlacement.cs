@@ -21,6 +21,7 @@ internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double 
     /// <summary>The number of characters in a block of a run.</summary>
     internal const int RunBlockLength = 256;
     private const double TwipsPerPoint = 20D;
+    private const double LengthsPerPoint = 65536D;
     private const double WrittenStretch = 0.04D * 72D / 25.4D;
 
     /// <summary>
@@ -52,9 +53,14 @@ internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double 
     internal double GetWrittenSteps(double steps) => WrittenUnit > 0D && PageScale != 1D
         ? GetWrittenDistance(steps, 0D, PageWidth) / PageScale / Unit : steps;
 
-    internal double GetGridLine(double position) => Math.Floor(position / Unit + 0.5D + 1E-6D);
+    /// <summary>
+    /// Returns the grid line nearest to a position. Word for Windows holds a length in 1/65536 of a point, so what lies halfway
+    /// between two lines goes to the lower one for some lengths and to the upper one for others.
+    /// </summary>
+    internal double GetGridLine(double position) =>
+        Math.Floor((WholeAdvances ? Math.Floor(position * LengthsPerPoint + 0.5D + 1E-6D) / LengthsPerPoint : position) / Unit + 0.5D + 1E-6D);
 
-    /// <summary>Returns the column of the left edge of text: the nearest one, and the lower one from exactly between two.</summary>
+    /// <summary>Returns the column of the left edge of text in Word for Mac: the nearest one, and the lower one from exactly between two.</summary>
     internal double GetEdgeColumn(double x) => Math.Ceiling(x / Unit - 0.5D - 1E-6D);
 
     /// <summary>
@@ -62,7 +68,7 @@ internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double 
     /// cell they are in, which is rounded to a column first.
     /// </summary>
     internal double GetColumn(double x, double origin) =>
-        WholeAdvances ? GetEdgeColumn(origin) + GetGridLine(x - origin) : GetGridLine(x);
+        WholeAdvances ? GetGridLine(origin) + GetGridLine(x - origin) : GetGridLine(x);
 
     /// <summary>The page size the device has for a layout's page: whole steps.</summary>
     internal double GetPageLength(double length) => Math.Max(1D, GetGridLine(length)) * Unit;

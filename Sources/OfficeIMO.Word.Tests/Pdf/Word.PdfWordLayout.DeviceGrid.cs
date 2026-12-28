@@ -207,6 +207,24 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(letters[1].StartBaseLine.X - letters[0].StartBaseLine.X, letters[block].StartBaseLine.X - letters[block - 1].StartBaseLine.X, 2);
     }
 
+    // The margins, indents and spacing here all lie halfway between two steps. Word goes up from 102, 426 and 990 twips and down from 414, 714 and 1134.
+    [Theory]
+    [InlineData(1440, 102, 643, 43)]
+    [InlineData(1440, 414, 772, 172)]
+    [InlineData(1440, 426, 778, 178)]
+    [InlineData(1440, 714, 897, 297)]
+    [InlineData(1134, 714, 769, 297)]
+    [InlineData(990, 990, 826, 413)]
+    public void LengthsHalfwayBetweenTwoStepsRoundAsInWord(int margin, int length, int column, int rows) {
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText("A", 20), ExactSpacing(0)) + GridParagraph(GridText("B", 20), ExactSpacing(length) + $"<w:ind w:left=\"{length}\"/>"), margin);
+
+        Assert.Equal(new[] { column }, Columns(pdf, "B"));
+        int[] lines = Rows(pdf, 2);
+        Assert.Equal(100 + rows, lines[1] - lines[0]);
+
+        static string ExactSpacing(int before) => $"<w:spacing w:before=\"{before}\" w:after=\"0\" w:line=\"240\" w:lineRule=\"exact\"/>";
+    }
+
     // The blocks are those of the run, wherever its words, its lines and the changes of direction in it fall, and whatever run follows.
     [Theory]
     [InlineData("", 256, "A", "")]
