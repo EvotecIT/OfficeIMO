@@ -256,6 +256,21 @@ public sealed partial class WordPdfWordLayoutTests {
         });
     }
 
+    // The shadow of a glyph starts from the step that the glyph stands on.
+    [Fact]
+    public void AShadowStandsAtTheSameDistanceFromEveryGlyph() {
+        string shadow = $"<w14:shadow xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" w14:blurRad=\"0\" w14:dist=\"{Emus(6D)}\" w14:dir=\"0\" w14:sx=\"100000\" w14:sy=\"100000\" " +
+            "w14:kx=\"0\" w14:ky=\"0\" w14:algn=\"tl\"><w14:srgbClr w14:val=\"FF0000\"/></w14:shadow>";
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText(new string('I', 40), 27, formatting: shadow)), 1440);
+        var page = pdf.GetPage(1);
+        double[] letters = page.Letters.Select(letter => letter.StartBaseLine.X).ToArray();
+        double[] shadows = page.Paths.Where(path => path.IsFilled).Select(path => path.GetBoundingRectangle()!.Value.Left).ToArray();
+
+        Assert.Equal(letters.Length, shadows.Length);
+        double[] distances = shadows.Zip(letters, (cast, letter) => cast - letter).ToArray();
+        Assert.InRange(distances.Max() - distances.Min(), 0D, 0.05D);
+    }
+
     // The margin of 56.7 points lies halfway between columns 472 and 473. What follows a picture or a leader counts from the lower one as well.
     [Theory]
     [InlineData("picture", 1305)]

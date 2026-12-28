@@ -160,6 +160,22 @@ public partial class Word {
         Assert.All(expected.Zip(drawn, (word, own) => Math.Abs(word - own)), difference => Assert.InRange(difference, 0, 3));
     }
 
+    // The threshold sees the gray that a translucent white makes on black, not the white and the black.
+    [Theory]
+    [InlineData("<rect x=\"30\" width=\"30\" height=\"40\" fill=\"#FFFFFF\" fill-opacity=\"0.75\"/><rect width=\"30\" height=\"40\" fill=\"#FFFFFF\" fill-opacity=\"0.25\"/>", 0, 255)]
+    [InlineData("<defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"#000000\"/><stop offset=\"1\" stop-color=\"#FFFFFF\"/></linearGradient></defs><rect width=\"60\" height=\"40\" fill=\"url(#g)\"/>", 0, 255)]
+    public void SaveAsPdf_AppliesTheThresholdOfAPictureToItsFinishedColors(string shapes, int left, int right) {
+        using var source = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"40\" viewBox=\"0 0 60 40\">" +
+            "<rect width=\"60\" height=\"40\" fill=\"#000000\"/>" + shapes + "</svg>"));
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:r>" +
+            Regex.Replace(drawing, "(<a:blip [^>]*?)>", "$1><a:biLevel thresh=\"50000\"/>") + "</w:r></w:p>", vector: source);
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+
+        // The second picture is black up to its middle and white after it.
+        Assert.InRange(page.GetPixel((72 + 28) * 4, (72 + 20) * 4).G, left, left + 3);
+        Assert.InRange(page.GetPixel((72 + 33) * 4, (72 + 20) * 4).G, right - 3, right);
+    }
+
     // Groups with opacity need more pixels to look for paint outside the line than one picture may take. The vectors themselves need none.
     [Fact]
     public void SaveAsPdf_DrawsAVectorPictureWhosePaintIsTooLargeToInspect() {
@@ -182,6 +198,17 @@ public partial class Word {
 
         Assert.Single(document.ConvertToPdfWithEvidence(DrawingRuleOptions()).Report.Warnings, warning => warning.Code == "native-image-effect-unsupported");
         Assert.True(IsRed(RenderDrawingRulePage(document).GetPixel((72 + 30) * 4, (72 + 20) * 4)));
+    }
+
+    // Every color of a vector picture counts like a pixel.
+    [Fact]
+    public void SaveAsPdf_LeavesOutMoreVectorPictureEffectsThanItsColorsAllow() {
+        string effects = string.Concat(Enumerable.Repeat("<a:grayscl/>", 100_001));
+        using var source = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"60\" height=\"40\" viewBox=\"0 0 60 40\">" +
+            string.Concat(Enumerable.Repeat("<rect width=\"60\" height=\"40\" fill=\"#FF0000\"/>", 4_000)) + "</svg>"));
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:r>" + Regex.Replace(drawing, "(<a:blip [^>]*?)>", "$1>" + effects) + "</w:r></w:p>", vector: source);
+
+        Assert.Single(document.ConvertToPdfWithEvidence(DrawingRuleOptions()).Report.Warnings, warning => warning.Code == "native-image-effect-unsupported");
     }
 
     // Since Word 2013 a picture that text runs around does not rise into the top margin with its paragraph.
@@ -219,6 +246,76 @@ public partial class Word {
         Assert.InRange(middle, minimum, maximum);
         Assert.Equal(struckLikeText, Enumerable.Range(1, 32).Any(offset => !IsRed(page.GetPixel((left + right) / 2, bottom - offset))));
     }
+
+    // Only a deleted chart has a bar through its middle, not the shape before it in the same run.
+    [Fact]
+    public void SaveAsPdf_CrossesOutOnlyTheChartOfARunWithAShape() {
+        using var package = new MemoryStream();
+        using (WordDocument source = WordDocument.Create()) {
+            source.AddChart(OfficeIMO.OfficeChartType.Pie, new OfficeIMO.OfficeChartData(new[] { "A", "B" }, new[] { new OfficeIMO.OfficeSeries("Values", new[] { 4D, 2D }) }),
+                new WordChartOptions { Width = OfficeLength.Points(250D), Height = OfficeLength.Points(160D) });
+            source.Save(package);
+        }
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            string xml = ReadReviewMarkupEntry(archive, "word/document.xml");
+            Match chart = Regex.Match(xml, "<w:drawing.*?</w:drawing>", RegexOptions.Singleline);
+            Match paragraph = Regex.Match(xml, "<w:p[ >](?:(?!</w:p>).)*<w:drawing.*?</w:p>", RegexOptions.Singleline);
+            const string shape = "<w:drawing><wp:inline xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\"><wp:extent cx=\"508000\" cy=\"508000\"/><wp:docPr id=\"77\" name=\"Shape\"/>" +
+                "<a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:cNvSpPr/><wps:spPr>" +
+                "<a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"508000\" cy=\"508000\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"FFFF00\"/></a:solidFill></wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:inline></w:drawing>";
+            ReplaceReviewMarkupEntry(archive, "word/document.xml", xml.Substring(0, paragraph.Index) + "<w:p><w:r><w:t>X</w:t></w:r><w:del w:id=\"5\" w:author=\"Reviewer\" w:date=\"2026-12-03T21:09:00Z\"><w:r>" +
+                shape + chart.Value + "</w:r></w:del></w:p>" + xml.Substring(paragraph.Index + paragraph.Length));
+        }
+        package.Position = 0;
+        using WordDocument document = WordDocument.Load(package);
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+        (int left, int top, int right, int bottom) = FindColor(page, IsYellow);
+
+        Assert.InRange(left / 4D, 72D, 85D);
+        Assert.All(Enumerable.Range(-8, 17), offset => Assert.True(IsYellow(page.GetPixel((left + right) / 2, (top + bottom) / 2 + offset))));
+    }
+
+    // The line and the shadow of a cropped picture stay around the part that is shown when it is mirrored.
+    [Theory]
+    [InlineData("flipH=\"1\"")]
+    [InlineData("flipV=\"1\"")]
+    public void SaveAsPdf_DrawsTheLineOfAMirroredCropAroundIt(string flip) {
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:r>" + Regex.Replace(Regex.Replace(FloatDrawing(drawing), "<a:stretch", "<a:srcRect l=\"50000\" t=\"50000\"/><a:stretch"), "<pic:spPr.*?(<a:prstGeom.*?</a:prstGeom>).*?</pic:spPr>",
+                "<pic:spPr><a:xfrm " + flip + "><a:off x=\"0\" y=\"0\"/><a:ext cx=\"762000\" cy=\"508000\"/></a:xfrm>$1<a:ln w=\"38100\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></a:ln>" +
+                "<a:effectLst><a:outerShdw dist=\"63500\" dir=\"0\" rotWithShape=\"0\"><a:srgbClr val=\"FFFF00\"/></a:outerShdw></a:effectLst></pic:spPr>", RegexOptions.Singleline) + "</w:r></w:p>");
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+        var picture = FindColor(page, IsRed);
+        var line = FindColor(page, IsBlue);
+        var shadow = FindColor(page, IsYellow);
+
+        Assert.InRange((picture.Left - line.Left) / 4D, 2D, 4D);
+        Assert.InRange((line.Right - picture.Right) / 4D, 2D, 4D);
+        Assert.InRange((line.Bottom - picture.Bottom) / 4D, 2D, 4D);
+        Assert.InRange((shadow.Right - line.Right) / 4D, 4D, 6D);
+    }
+
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("<w:r><w:t>X</w:t></w:r>", false)]
+    [InlineData("", true)]
+    public void SaveAsPdf_PaintsTheShadowOfAPictureInALine(string before, bool table) {
+        string Paragraph(string drawing) => "<w:p>" + before + "<w:r>" + drawing.Replace("</a:prstGeom>",
+            "</a:prstGeom><a:effectLst><a:outerShdw dist=\"63500\" dir=\"2700000\"><a:srgbClr val=\"FFFF00\"/></a:outerShdw></a:effectLst>") + "</w:r></w:p>";
+        using WordDocument document = LoadPictureRuleDocument(drawing => table
+            ? "<w:tbl><w:tblPr><w:tblW w:w=\"5000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"5000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"5000\" w:type=\"dxa\"/></w:tcPr>" + Paragraph(drawing) + "</w:tc></w:tr></w:tbl><w:p/>"
+            : Paragraph(drawing));
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+        var picture = FindColor(page, IsRed);
+        var shadow = FindColor(page, IsYellow);
+
+        Assert.Equal(5D * Math.Sqrt(0.5D), (shadow.Right - picture.Right) / 4D, 0.5D);
+        Assert.Equal(5D * Math.Sqrt(0.5D), (shadow.Bottom - picture.Bottom) / 4D, 0.5D);
+    }
+
+    /// <summary>Places an inline drawing in front of the text, below and to the right of the page margins.</summary>
+    private static string FloatDrawing(string drawing) => Regex.Replace(Regex.Replace(drawing, "<wp:inline[^>]*>", "<wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" " +
+            "behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"margin\"><wp:posOffset>254000</wp:posOffset></wp:positionH>" +
+            "<wp:positionV relativeFrom=\"margin\"><wp:posOffset>254000</wp:posOffset></wp:positionV>").Replace("</wp:inline>", "</wp:anchor>"), "<wp:docPr", "<wp:wrapNone/><wp:docPr");
 
     private static string DrawingRuleVmlPicture(string drawing, string attributes = "") =>
         "<w:pict xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\">" +

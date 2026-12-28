@@ -142,6 +142,7 @@ public partial class Word {
             box.RelativeHeightPercentage = 0;
             box.Width = OfficeLength.Points(200D);
             box.Height = OfficeLength.Points(60D);
+            box.AutoFit = WordTextBoxAutoFitType.NoAutoFit;
             OfficeXmlNode properties = box.ShapePropertiesNode();
             if (rounded) properties.Child(WordXml.A, "prstGeom").SetAttribute("prst", "roundRect");
             OfficeXmlNode outline = properties.Append(properties.CreateElement(WordXml.A, "ln"));

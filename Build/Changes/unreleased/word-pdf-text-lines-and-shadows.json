@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "Word to PDF export draws text shadows, double underlines and strikethroughs, underlined positional tabs, and the lines to comments as Word does. Deleted pictures, shapes and charts are struck out, and neighboring deleted paragraphs share their border.",
+  "pr": 5028
+}

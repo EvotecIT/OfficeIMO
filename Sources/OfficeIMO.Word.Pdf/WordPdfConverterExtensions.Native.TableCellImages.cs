@@ -54,23 +54,23 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>
         /// Gives inline pictures the font, colour, underline, strike and review markup of the run that holds them.
         /// </summary>
-        private static List<PdfCore.PdfTextRun> StyleNativeInlinePictures(IEnumerable<PdfCore.PdfTextRun> pictures, WordParagraph run,
+        private static List<PdfCore.PdfTextRun> StyleNativeInlinePictures(IEnumerable<(OfficeXmlNode Node, PdfCore.PdfTextRun Object)> pictures, WordParagraph run,
             NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap, bool drawnObjects = false) {
             PdfCore.PdfTextRun style = CreateNativeCellTextRun(string.Empty, run, tableStyleDefaults, nativeDefaults, nativeFontMap);
             // Word crosses a VML picture out like text, but through its middle. A deleted DrawingML picture has the strike where
             // text has it and a bar through its middle.
             // The strike of a chart, shape or group lies behind it, only a chart has the bar, and a VML shape has neither.
-            OfficeXmlNode node = run.RunNode();
-            PdfCore.PdfInlineImageStrike strike;
-            if (!node.Descendants(WordXml.W, "drawing").Any()) {
-                strike = drawnObjects ? PdfCore.PdfInlineImageStrike.None : PdfCore.PdfInlineImageStrike.Middle;
-            } else {
-                strike = PdfCore.PdfInlineImageStrike.Text;
+            bool deleted = IsNativeDeletedRevisionRun(run.RunNode());
+            PdfCore.PdfInlineImageStrike Strike(OfficeXmlNode node) {
+                if (!node.IsW("drawing") && node.Ancestor(WordXml.W, "drawing").IsNone)
+                    return drawnObjects ? PdfCore.PdfInlineImageStrike.None : PdfCore.PdfInlineImageStrike.Middle;
+                PdfCore.PdfInlineImageStrike strike = PdfCore.PdfInlineImageStrike.Text;
                 if (drawnObjects) strike |= PdfCore.PdfInlineImageStrike.Behind;
-                if (IsNativeDeletedRevisionRun(node) && (!drawnObjects || run.EnumerateCharts().Any())) strike |= PdfCore.PdfInlineImageStrike.Bar;
+                if (deleted && (!drawnObjects || run.EnumerateCharts().Any(chart => chart.DrawingNode() == node))) strike |= PdfCore.PdfInlineImageStrike.Bar;
+                return strike;
             }
-            return pictures.Select(picture => picture.InlineElement is PdfCore.PdfInlineImage image
-                ? PdfCore.PdfTextRun.Inline(image.WithStrike(strike), style).WithLayoutAnchor(style.LayoutAnchor) : picture).ToList();
+            return pictures.Select(picture => picture.Object.InlineElement is PdfCore.PdfInlineImage image
+                ? PdfCore.PdfTextRun.Inline(image.WithStrike(Strike(picture.Node)), style).WithLayoutAnchor(style.LayoutAnchor) : picture.Object).ToList();
         }
 
         private static bool TryCreateNativeCellInlineImage(WordImage image, out PdfCore.PdfTextRun? run, WordPdfExportOptions? options = null,
