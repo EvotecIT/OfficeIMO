@@ -39,7 +39,7 @@ namespace OfficeIMO.Word {
             var placed = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
             foreach (OfficeXmlNode shape in originals) {
                 OfficeXmlNode refilled = RefilledParagraph(AncestorW(shape, "p"), out bool inRemovedControl);
-                if (restored.Contains(shape) || !TryGetBoxCopies(shape, inRemovedControl, deletedParagraphCopies, out List<OfficeXmlNode> boxCopies)) continue;
+                if (restored.Contains(shape) || !TryGetBoxCopies(shape, inRemovedControl, deletedParagraphCopies, targetForSourceParagraph, out List<OfficeXmlNode> boxCopies)) continue;
                 var entry = new RedlineImageEntry(0, 0, BodyPartKey, 0, sourceMain, BodyOf(sourceMain), shape.Parent, shape);
                 OfficeXmlNode run = CloneImageRunForPart(container.Container, entry, targetMain, target);
                 if (run.IsNone) continue;
@@ -78,7 +78,7 @@ namespace OfficeIMO.Word {
         /// controls in a box of a removed control.
         /// </summary>
         private static bool TryGetBoxCopies(OfficeXmlNode shape, bool inRemovedControl,
-            Dictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphCopies, out List<OfficeXmlNode> copies) {
+            Dictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphCopies, Func<OfficeXmlNode, OfficeXmlNode> targetForSourceParagraph, out List<OfficeXmlNode> copies) {
             copies = new List<OfficeXmlNode>();
             foreach (OfficeXmlNode box in shape.DescendantElements(W, "txbxContent")) {
                 if (box.DescendantElements(W, "tbl").Any() || !inRemovedControl && box.DescendantElements(W, "sdt").Any()) return false;
@@ -87,7 +87,8 @@ namespace OfficeIMO.Word {
                         if (inRemovedControl && !copy.IsAttached) continue;
                         if (!copy.IsAttached || HasAncestorW(copy, "txbxContent") || HasPictures(copy) || HasDescendant(copy, W, "ins")) return false;
                         copies.Add(copy);
-                    } else if (GetParagraphText(paragraph).Length != 0 && !InFallback(paragraph)) {
+                    } else if (GetParagraphText(paragraph).Length != 0 && !InFallback(paragraph) &&
+                        (!inRemovedControl || targetForSourceParagraph(paragraph).Exists)) {
                         return false;
                     }
                 }
