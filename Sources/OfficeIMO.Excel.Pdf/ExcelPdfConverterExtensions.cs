@@ -29,7 +29,8 @@ namespace OfficeIMO.Excel.Pdf {
             // Styled output needs the original serial, including negative sub-day durations
             // and precision that a DateTime carrier cannot preserve.
             using ExcelDocumentReader reader = document.CreateReader(new ExcelReaderOptions {
-                TreatDatesUsingNumberFormat = !options.Uses(ExcelPdfWorksheetFeatures.CellStyles)
+                TreatDatesUsingNumberFormat = !options.Uses(ExcelPdfWorksheetFeatures.CellStyles),
+                MaxRangeCells = options.MaxMaterializedWorksheetCells
             });
             bool hasExplicitSheetSelection = HasExplicitSheetSelection(options);
             IReadOnlyList<WorksheetPdfExportPlan> exportPlans = BuildWorksheetExportPlans(document, reader, sheetNames, options, hasExplicitSheetSelection, defaultFontFamily);
