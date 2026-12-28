@@ -70,6 +70,21 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal("SEE 2 SEE 2", string.Join(" ", pdf.GetPage(1).GetWords().Select(word => word.Text)));
     }
 
+    // Word keeps the stored result of a heading or page reference that a tracked change deleted, and brings an inserted one up to date.
+    [Theory]
+    [InlineData("del", "delInstrText", "delText", "OLD SEE 9 TEXT")]
+    [InlineData("moveFrom", "instrText", "t", "OLD SEE 9 TEXT")]
+    [InlineData("ins", "instrText", "t", "TEXT SEE 1 TEXT")]
+    public void SaveAsPdf_DeletedReferenceKeepsItsStoredResult(string change, string code, string text, string expected) {
+        string Tracked(string field) => "<w:" + change + " w:id=\"7\" w:author=\"A\" w:date=\"2024-01-01T00:00:00Z\">" +
+            field.Replace("w:instrText", "w:" + code).Replace("<w:t>", "<w:" + text + ">").Replace("</w:t>", "</w:" + text + ">") + "</w:" + change + ">";
+        using WordDocument document = Load("<w:p><w:r><w:t xml:space=\"preserve\">SEE </w:t></w:r>" + Tracked(FieldRuns("PAGEREF target", "9")) + "</w:p>" +
+            "<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/><w:r><w:t>TEXT</w:t></w:r></w:p>",
+            "<w:p>" + Tracked(FieldRuns("STYLEREF 1", "OLD")) + "</w:p>");
+        using PdfPigDocument pdf = Export(document, markup: WordPdfMarkupView.Inline);
+        Assert.Equal(expected, string.Join(" ", pdf.GetPage(1).GetWords().Select(word => word.Text)));
+    }
+
     // A heading that starts with a form field, or holds nothing else, counts for the pages from its own on.
     [Theory]
     [InlineData("FORMCHECKBOX", "<w:checkBox><w:sizeAuto/><w:default w:val=\"1\"/></w:checkBox>", "END")]

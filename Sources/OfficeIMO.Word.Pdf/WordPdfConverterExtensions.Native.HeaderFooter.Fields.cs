@@ -52,7 +52,7 @@ namespace OfficeIMO.Word.Pdf {
                     state.FieldCode.Append(code);
                     return false;
                 }
-                if (!TryGetNativeHeaderFooterFieldToken(state, code, out _, out _)) continue;
+                if (!TryGetNativeHeaderFooterFieldToken(state, field.BeginMarker, code, out _, out _)) continue;
                 state.ReplacedField = field.BeginMarker;
                 return true;
             }
@@ -97,7 +97,7 @@ namespace OfficeIMO.Word.Pdf {
 
             if (element.IsW("fldSimple")) {
                 string fieldCode = element.WAttr("instr") ?? string.Empty;
-                if (state.IsShown && TryGetNativeHeaderFooterFieldToken(state, fieldCode, out string? token, out PdfCore.PdfPageNumberStyle? style)) {
+                if (state.IsShown && TryGetNativeHeaderFooterFieldToken(state, element, fieldCode, out string? token, out PdfCore.PdfPageNumberStyle? style)) {
                     hasFieldToken = true;
                     state.Fields.ObserveDescendantRuns(element);
                     OfficeXmlNode[] runs = EnumerateNativeStoryContent(element).Where(node => node.IsW("r")).ToArray();
@@ -146,7 +146,7 @@ namespace OfficeIMO.Word.Pdf {
                         state.FieldCode.Clear();
                         state.FieldCodeRun = default;
                     } else if (fieldCharType == "separate" && wasInCode) {
-                        if (TryGetNativeHeaderFooterFieldToken(state, state.FieldCode.ToString(), out string? token, out PdfCore.PdfPageNumberStyle? style)) {
+                        if (TryGetNativeHeaderFooterFieldToken(state, field, state.FieldCode.ToString(), out string? token, out PdfCore.PdfPageNumberStyle? style)) {
                             bool visibleResult = TryGetVisibleNativeHeaderFooterFieldResult(child, state.FieldCodeRun, state.Paragraph,
                                 ref state.FieldScanWork, out OfficeXmlNode resultRun);
                             if (visibleResult) {
@@ -160,7 +160,7 @@ namespace OfficeIMO.Word.Pdf {
                     } else if (fieldCharType == "end") {
                         if (field.Exists && field == state.ReplacedField) state.ReplacedField = default;
                         // The separator is optional when a complex field has no cached result.
-                        if (wasInCode && TryGetNativeHeaderFooterFieldToken(state, state.FieldCode.ToString(),
+                        if (wasInCode && TryGetNativeHeaderFooterFieldToken(state, field, state.FieldCode.ToString(),
                             out string? token, out PdfCore.PdfPageNumberStyle? style)) {
                             hasFieldToken = true;
                             if (!hidden) AppendNativeHeaderFooterVisibleFieldToken(builder,
@@ -260,10 +260,13 @@ namespace OfficeIMO.Word.Pdf {
             return false;
         }
 
-        /// <summary>What a field shows on the page being drawn: a page number to fill in, or the text a STYLEREF field finds.</summary>
-        private static bool TryGetNativeHeaderFooterFieldToken(NativeHeaderFooterFieldState state, string fieldCode, out string? token, out PdfCore.PdfPageNumberStyle? style) {
+        /// <summary>
+        /// What a field shows on the page being drawn: a page number to fill in, or the text a STYLEREF field finds. A STYLEREF field
+        /// that a tracked change removed keeps its stored result.
+        /// </summary>
+        private static bool TryGetNativeHeaderFooterFieldToken(NativeHeaderFooterFieldState state, OfficeXmlNode field, string fieldCode, out string? token, out PdfCore.PdfPageNumberStyle? style) {
             style = null;
-            token = state.Context is { } context ? CurrentNativeStyleReferences?.Resolve(fieldCode, context) : null;
+            token = state.Context is { } context && !field.Ancestors().Any(IsNativeRemovedContent) ? CurrentNativeStyleReferences?.Resolve(fieldCode, context) : null;
             if (token != null) return true;
             if (!TryGetNativeHeaderFooterFieldToken(fieldCode, out token, out style)) return false;
             token = state.ShowPageTokens(token!, style);
