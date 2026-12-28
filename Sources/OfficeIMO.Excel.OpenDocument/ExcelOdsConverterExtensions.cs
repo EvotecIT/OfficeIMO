@@ -29,7 +29,7 @@ public static partial class ExcelOdsConverterExtensions {
 
         int cells = 0, formulas = 0, formulaTranslationFailures = 0, styles = 0, hyperlinks = 0, unsupportedHyperlinks = 0, hyperlinkTooltips = 0, comments = 0, richComments = 0, threadedComments = 0, merges = 0;
         int rows = 0, columns = 0, convertedValidations = 0, skippedValidations = 0, overlappingValidationAssignments = 0;
-        int tables = 0, filters = 0, formulasWithoutResult = 0, unsupportedStyles = 0, skippedStyles = 0, convertedConditionalRules = 0, incompleteConditionalRules = 0, unsupportedConditionalRules = 0;
+        int tables = 0, filters = 0, formulasWithoutResult = 0, unsupportedStyles = 0, skippedStyles = 0, convertedConditionalRules = 0, incompleteConditionalRules = 0, unsupportedConditionalRules = 0, unmappedConditionalRules = 0;
         var conditionalStyleNames = new Dictionary<string, string>(StringComparer.Ordinal);
         var conditionalFormats = new List<(OdsSheet Sheet, XElement Formats)>();
         var shapeStyles = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -310,6 +310,7 @@ public static partial class ExcelOdsConverterExtensions {
             convertedConditionalRules += conditions.Converted;
             incompleteConditionalRules += conditions.Incomplete;
             unsupportedConditionalRules += conditions.Unsupported;
+            unmappedConditionalRules += conditions.Unmapped;
             if (conditions.Formats != null) conditionalFormats.Add((sheet, conditions.Formats));
             convertedCellsBySheet.Add(worksheet.Name, materializedCoordinates);
             ConvertExcelTextOutsideCells(source.Sheets[worksheetOrdinal - 1], worksheetOrdinal, target, sheet, effective, shapeStyles,
@@ -349,6 +350,8 @@ public static partial class ExcelOdsConverterExtensions {
             "Conditional-formatting rules are listed with their sheet the way LibreOffice stores them, and comparisons and formulas also as ODF style maps. Of several conditions on the same cells only the first true one applies.");
         if (incompleteConditionalRules > 0) report.Add("conditional-formatting-looks", OdfConversionMappingStatus.Approximated, incompleteConditionalRules,
             "Borders and number formats of conditional-formatting rules, and borders and right-to-left direction of data bars, were not transferred.");
+        if (unmappedConditionalRules > 0) report.Add("conditional-formatting-style-maps", OdfConversionMappingStatus.Approximated, unmappedConditionalRules,
+            "These rules cover too many cells to repeat them as ODF style maps, so only applications that read the list of LibreOffice show them.");
         AddUnsupported(report, "conditional-formatting", unsupportedConditionalRules,
             "Reversed and custom icon sets, averages with standard deviations and conditional-formatting rules whose formula OpenDocument cannot hold were not transferred.");
         AddConverted(report, "cells", cells);
@@ -904,7 +907,8 @@ public static partial class ExcelOdsConverterExtensions {
                                     if (styledCellRun.TextCase is { } textCase and not global::OfficeIMO.Drawing.OfficeTextCase.None) converted.TransformTextCase(textCase, textCaseCulture);
                                 }
                             }
-                            if (cellRun.ValidationName != null) {
+                            // Blank cells were added above as ranges.
+                            if (cellRun.ValidationName != null && IsSignificant(cellRun)) {
                                 validations++;
                                 AddValidationTarget(cellRun.ValidationName, SpreadsheetAddressConverter.ToA1(excelRow, excelColumn));
                             }

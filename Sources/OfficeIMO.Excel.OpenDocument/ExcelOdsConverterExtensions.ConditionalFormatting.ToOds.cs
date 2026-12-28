@@ -86,7 +86,7 @@ public static partial class ExcelOdsConverterExtensions {
         }
         if (formats.Count > 0) export.Formats = new XElement(OdfNamespaces.CalcExt + "conditional-formats",
             new XAttribute(XNamespace.Xmlns + "calcext", OdfNamespaces.CalcExt.NamespaceName), formats);
-        RepeatAsStyleMaps(document, targetSheet, groups.Where(static range => range.Maps.Count > 0).ToArray(), options, materializedCoordinates, ref materializedCells);
+        export.Unmapped = RepeatAsStyleMaps(document, targetSheet, groups.Where(static range => range.Maps.Count > 0).ToArray(), options, materializedCoordinates, ref materializedCells);
         return export;
     }
 
@@ -272,11 +272,12 @@ public static partial class ExcelOdsConverterExtensions {
 
     /// <summary>
     /// Repeats conditions as maps of the styles of the cells they cover. The list of the sheet has them all, so this stops where it
-    /// would add far more cells or maps than the sheet has cells.
+    /// would add far more cells or maps than the sheet has cells. Returns how many conditions cells in use lack.
     /// </summary>
-    private static void RepeatAsStyleMaps(OdsDocument document, OdsSheet sheet, IReadOnlyList<ExcelConditionalRange> ranges, ExcelOdsExportOptions options,
+    private static int RepeatAsStyleMaps(OdsDocument document, OdsSheet sheet, IReadOnlyList<ExcelConditionalRange> ranges, ExcelOdsExportOptions options,
         HashSet<(int Row, int Column)> materialized, ref long materializedCells) {
-        if (ranges.Count == 0) return;
+        if (ranges.Count == 0) return 0;
+        int unmapped = 0;
         long blanksLeft = Math.Min(materialized.Count + 4096L, options.MaxCells - materializedCells), mapsLeft = 16L * (materialized.Count + 4096L);
         var rowsByColumn = new SortedList<int, List<int>>();
         foreach ((int column, List<int> rows) in materialized.GroupBy(static cell => cell.Column).Select(static group => (group.Key, group.Select(static cell => cell.Row).ToList()))) {
@@ -289,7 +290,11 @@ public static partial class ExcelOdsConverterExtensions {
         var cells = new Dictionary<(int Row, int Column), int>();
         for (int index = 0; index < ranges.Count; index++) {
             ExcelConditionalRange range = ranges[index];
-            List<(int Row, int Column)> filled = FindMaterialized(rowsByColumn, range.Areas, mapsLeft / range.Maps.Count);
+            List<(int Row, int Column)>? filled = FindMaterialized(rowsByColumn, range.Areas, mapsLeft / range.Maps.Count);
+            if (filled == null) {
+                unmapped += range.Maps.Count;
+                continue;
+            }
             long blanks = range.CellCount - filled.Count;
             bool withBlanks = blanks <= blanksLeft && range.CellCount <= mapsLeft / range.Maps.Count;
             if (withBlanks) blanksLeft -= blanks;
@@ -323,6 +328,7 @@ public static partial class ExcelOdsConverterExtensions {
             }
             cell.StyleName = styles[entry.Value];
         }
+        return unmapped;
 
         void AddMaps(OdfStyle style, int combination) {
             var order = new Stack<int>();
@@ -333,8 +339,8 @@ public static partial class ExcelOdsConverterExtensions {
         }
     }
 
-    /// <summary>The cells of the sheet within areas, or none when there are more than <paramref name="limit"/>.</summary>
-    private static List<(int Row, int Column)> FindMaterialized(SortedList<int, List<int>> rowsByColumn, IReadOnlyList<(int Row, int Column, int LastRow, int LastColumn)> areas, long limit) {
+    /// <summary>The cells of the sheet within areas, or null when there are more than <paramref name="limit"/>.</summary>
+    private static List<(int Row, int Column)>? FindMaterialized(SortedList<int, List<int>> rowsByColumn, IReadOnlyList<(int Row, int Column, int LastRow, int LastColumn)> areas, long limit) {
         var found = new List<(int Row, int Column)>();
         foreach ((int firstRow, int firstColumn, int lastRow, int lastColumn) in areas) {
             int low = 0, high = rowsByColumn.Count;
@@ -347,7 +353,7 @@ public static partial class ExcelOdsConverterExtensions {
                 List<int> rows = rowsByColumn.Values[low];
                 int start = rows.BinarySearch(firstRow);
                 for (start = start < 0 ? ~start : start; start < rows.Count && rows[start] <= lastRow; start++) {
-                    if (found.Count >= limit) return new List<(int Row, int Column)>();
+                    if (found.Count >= limit) return null;
                     found.Add((rows[start], rowsByColumn.Keys[low]));
                 }
             }
@@ -359,6 +365,8 @@ public static partial class ExcelOdsConverterExtensions {
         internal int Converted { get; set; }
         internal int Incomplete { get; set; }
         internal int Unsupported { get; set; }
+        /// <summary>Conditions that the style maps of cells in use lack.</summary>
+        internal int Unmapped { get; set; }
         /// <summary>The list for the end of the sheet, once all its rows are written.</summary>
         internal XElement? Formats { get; set; }
     }

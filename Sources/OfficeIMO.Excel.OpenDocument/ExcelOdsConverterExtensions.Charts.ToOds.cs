@@ -27,7 +27,7 @@ public static partial class ExcelOdsConverterExtensions {
                     OfficeChartType type = default;
                     if (chart.IsPivotChart || chart.HasAbsoluteAnchor
                         || !OdsSheet.IsSupportedChartType(type = chart.ChartType)
-                        || chart.GetSourceDataRange(OdsChart.MaximumSeries) is not ExcelChartDataRange range
+                        || chart.GetSourceDataRange(OdsChart.MaximumSeries, (OdsChart.MaximumSeries + 1L) * OdsSheet.MaximumChartPoints) is not ExcelChartDataRange range
                         || !range.HasHeaderRow
                         || range.CategoryCount < 1 || range.CategoryCount > OdsSheet.MaximumChartPoints
                         || range.SeriesCount < 1 || range.SeriesCount > OdsChart.MaximumSeries
@@ -37,12 +37,12 @@ public static partial class ExcelOdsConverterExtensions {
                             StringComparison.OrdinalIgnoreCase)) is not ExcelSheet dataSourceSheet
                         || !convertedCellsBySheet.TryGetValue(dataSourceSheet.Name,
                             out HashSet<(int Row, int Column)>? dataCells)
-                        || target.GetSheet(dataSourceSheet.Name) is not OdsSheet dataSheet
-                        || !HasChartSourceCoordinates(range, dataCells)) continue;
+                        || target.GetSheet(dataSourceSheet.Name) is not OdsSheet dataSheet) continue;
                     long chartCells = (range.CategoryCount + 1L) * (range.SeriesCount + 1);
                     if (chartCells > chartCellsLeft) { truncated = true; continue; }
+                    if (!HasChartSourceCoordinates(range, dataCells)) continue;
                     chartCellsLeft -= chartCells;
-                    if ( !chart.TryGetSnapshot(out ExcelChartInfo snapshot)) continue;
+                    if (!chart.TryGetSnapshot(out ExcelChartInfo snapshot)) continue;
                     if ((type == OfficeChartType.Pie || type == OfficeChartType.Doughnut) &&
                         (snapshot.RadialLayout.FirstSliceAngleDegrees != OfficeChartRadialLayout.Default.FirstSliceAngleDegrees ||
                          type == OfficeChartType.Doughnut && snapshot.RadialLayout.DoughnutHolePercent !=

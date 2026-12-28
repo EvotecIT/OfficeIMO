@@ -54,8 +54,10 @@ public static partial class ExcelOdsConverterExtensions {
             return true;
 
             // A plain number that the kind of rule cannot hold is no formula.
-            string? Read(string? formula) => readConstant(formula)
-                ?? (IsInvariantValidationNumber(formula, OdsValidationValueKind.DecimalNumber) || IsTemporalConstant(formula, ',') ? null : TranslateExcelValidationFormula(validation, formula, finishFormula));
+            string? Read(string? formula) {
+                formula = formula?.Trim().TrimStart('=').TrimStart();
+                return readConstant(formula) ?? (IsInvariantValidationNumber(formula, OdsValidationValueKind.DecimalNumber) || IsTemporalConstant(formula, ',') ? null : TranslateExcelValidationFormula(validation, formula, finishFormula));
+            }
         }
     }
 

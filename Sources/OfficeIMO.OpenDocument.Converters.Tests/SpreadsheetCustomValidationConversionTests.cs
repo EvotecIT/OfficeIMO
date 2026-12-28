@@ -136,4 +136,61 @@ public sealed class SpreadsheetCustomValidationConversionTests {
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "validations"
             && mapping.Status == OdfConversionMappingStatus.Unsupported);
     }
+
+    [Fact]
+    public void ConstantsBesideFormulasFollowTheRulesOfConstants() {
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Data");
+        source.AddSheet("Limits)");
+        string[] conditions = {
+            "of:cell-content-is-date() and cell-content-is-between(DATE(2024;1;1),[.$A$1])",
+            // The two formats read a year of two digits differently.
+            "of:cell-content-is-date() and cell-content-is-between(DATE (99;1;1),[.$A$1])",
+            "of:cell-content-is-decimal-number() and cell-content-is-between([$'Limits)'.$A$1],10)"
+        };
+        for (int index = 0; index < conditions.Length; index++) {
+            OdsValidation rule = source.AddValidation("Rule" + index, OdsValidationConditionSyntax.CreateFormula("1=1"));
+            rule.Condition = conditions[index];
+            sheet.Cell(index, 1).SetNumber(1);
+            sheet.Cell(index, 1).ValidationName = rule.Name;
+        }
+
+        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
+        using ExcelDocument excel = result.Value;
+        Assert.Contains(result.Report.Mappings, mapping => mapping is { Feature: "validations", Status: OdfConversionMappingStatus.Unsupported, Count: 1 });
+        Assert.Equal(new[] { "B1|DATE(2024,1,1)|$A$1", "B3|'Limits)'!$A$1|10" }, excel["Data"].GetDataValidations()
+            .Select(rule => string.Join("|", rule.Range, rule.Formula1?.TrimStart('='), rule.Formula2?.TrimStart('='))).OrderBy(text => text, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void ExcelConstantsWithAnEqualsSignStayConstants() {
+        using ExcelDocument source = ExcelDocument.Create();
+        ExcelSheet sheet = source.AddSheet("Data");
+        sheet.AddFormulaDataValidation("A1", ExcelDataValidationType.Whole, ExcelDataValidationOperator.GreaterThan, "=5", null, true);
+        // Neither is a whole number or a date that both formats read alike.
+        sheet.AddFormulaDataValidation("A2", ExcelDataValidationType.Whole, ExcelDataValidationOperator.GreaterThan, "=1.5", null, true);
+        sheet.AddFormulaDataValidation("A3", ExcelDataValidationType.Date, ExcelDataValidationOperator.GreaterThan, "= DATE(99,1,1)", null, true);
+
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
+        Assert.EndsWith(">5", Assert.Single(result.Value.Validations).Condition);
+        Assert.Contains(result.Report.Mappings, mapping => mapping is { Feature: "validations", Status: OdfConversionMappingStatus.Unsupported, Count: 2 });
+    }
+
+    [Fact]
+    public void RelativeRuleOnBlankCellsWithAColumnStyleKeepsItsRange() {
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Data");
+        source.Styles.CreateNamed("Yellow", OdfStyleFamily.TableCell).BackgroundColor = OfficeIMO.OfficeColor.Parse("#FFFF00");
+        sheet.Column(0).DefaultCellStyleName = "Yellow";
+        OdsValidation rule = source.AddValidation("Relative", OdsValidationConditionSyntax.CreateFormula("[.B1]>0"));
+        rule.BaseCellAddress = "$'Data'.$A$1";
+        sheet.Cell(0, 0).ValidationName = rule.Name;
+        sheet.Cell(1, 1).SetNumber(1);
+        source.Package.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-row").First().SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 3);
+        source.Package.MarkXmlDirty("content.xml");
+        source = OdsDocument.Load(new MemoryStream(source.ToBytes()));
+
+        using ExcelDocument excel = source.ToExcel();
+        Assert.Equal("A1:A3", Assert.Single(excel["Data"].GetDataValidations()).Range);
+    }
 }

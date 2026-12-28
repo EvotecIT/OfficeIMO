@@ -234,17 +234,18 @@ public sealed class OdsValidationConditionSyntax {
         first = null;
         second = null;
         int depth = 0;
-        bool quoted = false;
+        // The mark that ends a text or a quoted sheet name, which doubles it to hold one.
+        char quote = '\0';
         for (int index = 0; index < value.Length; index++) {
             char current = value[index];
-            if (quoted) {
-                if (current == '"') {
-                    if (index + 1 < value.Length && value[index + 1] == '"') { index++; continue; }
-                    quoted = false;
+            if (quote != '\0') {
+                if (current == quote) {
+                    if (index + 1 < value.Length && value[index + 1] == quote) { index++; continue; }
+                    quote = '\0';
                 }
                 continue;
             }
-            if (current == '"') { quoted = true; continue; }
+            if (current is '"' or '\'') { quote = current; continue; }
             if (current == '(' || current == '[') { depth++; continue; }
             if (current == ')' || current == ']') { if (depth == 0) return false; depth--; continue; }
             if (depth == 0 && current == ',') {
@@ -254,7 +255,7 @@ public sealed class OdsValidationConditionSyntax {
                 break;
             }
         }
-        return !quoted && depth == 0 && !string.IsNullOrWhiteSpace(first) && !string.IsNullOrWhiteSpace(second);
+        return quote == '\0' && depth == 0 && !string.IsNullOrWhiteSpace(first) && !string.IsNullOrWhiteSpace(second);
     }
 
     private static bool TryParseStringList(string value, out IReadOnlyList<string>? values) {

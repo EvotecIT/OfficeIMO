@@ -5,7 +5,7 @@ using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 
 namespace OfficeIMO.Excel {
     internal static partial class ExcelChartUtils {
-        private const int MaxChartDataPoints = 1_000_000;
+        internal const int MaxChartDataPoints = 1_000_000;
 
         private sealed class ChartDataPointBudget {
             private long _remaining;
@@ -55,7 +55,7 @@ namespace OfficeIMO.Excel {
         private static string? ReferenceFormula(OfficeXmlNode source, string referenceName) =>
             source.Child(C, referenceName).ChildText(C, "f");
 
-        internal static ExcelChartDataRange? TryExtractDataRange(ExcelPartRef chartPart, int maximumSeries = int.MaxValue) {
+        internal static ExcelChartDataRange? TryExtractDataRange(ExcelPartRef chartPart, int maximumSeries = int.MaxValue, long maximumPoints = MaxChartDataPoints) {
             OfficeXmlNode plotArea = GetPlotArea(chartPart);
             if (plotArea.IsNone) return null;
 
@@ -91,7 +91,7 @@ namespace OfficeIMO.Excel {
                 valC1 == c1 && valC2 == c2 && valR1 == r1 + 1;
             int categoryCount = horizontal ? categoryColumns : categoryRows;
             if (categoryCount <= 0 ||
-                (long)categoryCount + ((long)categoryCount * seriesList.Count) > MaxChartDataPoints) return null;
+                (long)categoryCount + ((long)categoryCount * seriesList.Count) > maximumPoints) return null;
 
             if (horizontal) {
                 if (valR1 != r1 + 1 || !HorizontalSeriesRangesAreContiguous(seriesList, sheetName, valR1, c1, c2)) {
@@ -321,10 +321,11 @@ namespace OfficeIMO.Excel {
         /// <param name="sheet">The worksheet holding the range.</param>
         /// <param name="range">The chart's source range.</param>
         /// <param name="keepBlankCells">Whether an empty value cell becomes NaN (missing) instead of zero, as a plotted chart needs.</param>
-        internal static ExcelChartData? TryReadChartData(ExcelSheet sheet, ExcelChartDataRange range, bool keepBlankCells = false) {
+        /// <param name="maximumPoints">How many points are read at most.</param>
+        internal static ExcelChartData? TryReadChartData(ExcelSheet sheet, ExcelChartDataRange range, bool keepBlankCells = false, long maximumPoints = MaxChartDataPoints) {
             try {
                 if (range.CategoryCount <= 0 || range.SeriesCount <= 0 ||
-                    (long)range.CategoryCount + ((long)range.CategoryCount * range.SeriesCount) > MaxChartDataPoints) return null;
+                    (long)range.CategoryCount + ((long)range.CategoryCount * range.SeriesCount) > maximumPoints) return null;
                 if (sheet.Document.TryReadDeferredTabularChartData(sheet, range, out ExcelChartData? deferred, keepBlankCells)) return deferred;
                 var categories = new List<string>(range.CategoryCount);
                 for (int i = 0; i < range.CategoryCount; i++) {
@@ -695,13 +696,13 @@ namespace OfficeIMO.Excel {
             return OfficeChartAxisGroup.Primary;
         }
 
-        internal static ExcelChartData ApplyScatterSeriesXValues(ExcelPartRef chartPart, ExcelChartData data, ExcelSheet contextSheet) {
+        internal static ExcelChartData ApplyScatterSeriesXValues(ExcelPartRef chartPart, ExcelChartData data, ExcelSheet contextSheet, long maximumPoints = MaxChartDataPoints) {
             OfficeXmlNode plotArea = GetPlotArea(chartPart);
             if (plotArea.IsNone || data.Series.Count == 0) {
                 return data;
             }
 
-            var pointBudget = new ChartDataPointBudget();
+            var pointBudget = new ChartDataPointBudget(maximumPoints);
             var scatterValuesByIndex = new Dictionary<int, (IReadOnlyList<double> XValues, IReadOnlyList<double> YValues)>();
             int seriesOrder = 0;
             foreach (OfficeXmlNode scatterSeries in GetChartSeries(plotArea)) {

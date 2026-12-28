@@ -197,6 +197,8 @@ namespace OfficeIMO.Excel {
                 DataBarColor = ConditionalChildren(rule.Child(WorksheetMarkup, "dataBar"), "color", extended: false)
                     .Select(color => ExcelColor.TryFromArgb(color.Attribute("rgb"))).FirstOrDefault(color => color.HasValue),
                 DataBarThresholds = ReadConditionalThresholds(rule.Child(WorksheetMarkup, "dataBar"), extended: false),
+                DataBarMinimumLength = rule.Child(WorksheetMarkup, "dataBar").UInt32Attribute("minLength"),
+                DataBarMaximumLength = rule.Child(WorksheetMarkup, "dataBar").UInt32Attribute("maxLength"),
                 DataBarShowValue = rule.Child(WorksheetMarkup, "dataBar").BooleanAttribute("showValue") ?? true,
                 IconSetShowValue = rule.Child(WorksheetMarkup, "iconSet").BooleanAttribute("showValue") ?? true,
                 IconSetReverse = rule.Child(WorksheetMarkup, "iconSet").BooleanAttribute("reverse") ?? false,

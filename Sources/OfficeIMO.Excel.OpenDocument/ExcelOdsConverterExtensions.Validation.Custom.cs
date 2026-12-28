@@ -46,8 +46,13 @@ public static partial class ExcelOdsConverterExtensions {
     private static bool? TryApplyOdsFormulaValidation(ExcelSheet sheet, string sourceSheetName,
         string references, OdsValidation validation, OdsValidationConditionSyntax condition, Func<string, string> finishFormula) {
         string? first = condition.FirstOperand, second = condition.SecondOperand;
-        if (first == null || condition.ValueKind is not (OdsValidationValueKind.CustomFormula or OdsValidationValueKind.List)
-            && IsConstantOperand(first) && (second == null || IsConstantOperand(second))) return null;
+        if (first == null) return null;
+        if (condition.ValueKind is not (OdsValidationValueKind.CustomFormula or OdsValidationValueKind.List)) {
+            bool firstIsConstant = IsConstantOperand(first), secondIsConstant = second != null && IsConstantOperand(second);
+            if (firstIsConstant && (second == null || secondIsConstant)) return null;
+            // A constant beside a formula has to be one that both formats read alike as well.
+            if (firstIsConstant && !HoldsConstant(condition.ValueKind, first) || secondIsConstant && !HoldsConstant(condition.ValueKind, second!)) return false;
+        }
         string range = references;
         if (HasRelativeReference(first) || second != null && HasRelativeReference(second)) {
             // Excel counts from the first cell of the range, so the rule needs one range that starts at the cell ODF counts from.
@@ -81,6 +86,12 @@ public static partial class ExcelOdsConverterExtensions {
     // A constant that the kind cannot hold is no formula either.
     private static bool IsConstantOperand(string operand) =>
         IsInvariantValidationNumber(operand, OdsValidationValueKind.DecimalNumber) || IsTemporalConstant(operand, ';');
+
+    private static bool HoldsConstant(OdsValidationValueKind kind, string operand) => kind switch {
+        OdsValidationValueKind.Date => TryParseDateOperand(operand, out _),
+        OdsValidationValueKind.Time => TryParseTimeOperand(operand, out _),
+        _ => IsInvariantValidationNumber(operand, kind)
+    };
 
     private static bool TryGetRectangularValidationRange(string references, SpreadsheetCellReference baseCell,
         out string? range) {

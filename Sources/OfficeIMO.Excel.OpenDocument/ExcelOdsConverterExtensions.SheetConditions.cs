@@ -21,7 +21,7 @@ public static partial class ExcelOdsConverterExtensions {
             string? range = ReadConditionalRange((string?)format.Attribute(OdfNamespaces.CalcExt + "target-range-address"),
                 (string?)format.Elements(OdfNamespaces.CalcExt + "condition").FirstOrDefault()?.Attribute(OdfNamespaces.CalcExt + "base-cell-address"), options,
                 areas, referencesLeft, out string origin);
-            int unsupported = result.Unsupported, rules = result.Rules.Count + conditions.Count;
+            int unsupported = result.Unsupported, listed = conditions.Count;
             foreach (XElement entry in format.Elements()) {
                 bool incomplete = false;
                 ExcelConditionalFormat? rule = null;
@@ -40,7 +40,8 @@ public static partial class ExcelOdsConverterExtensions {
                 if (incomplete || rule == null) result.Unsupported++;
                 else result.Converted++;
             }
-            if (result.Rules.Count + conditions.Count > rules) result.Replaced.Add(areas);
+            // A scale, bar or icon set says nothing about the conditions of the cell styles.
+            if (conditions.Count > listed) result.Replaced.Add(areas);
             if (result.Unsupported > unsupported) result.Incomplete.Add(areas);
         }
         result.Rules.AddRange(conditions);

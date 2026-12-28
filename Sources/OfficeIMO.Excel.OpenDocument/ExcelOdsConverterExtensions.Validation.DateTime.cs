@@ -123,11 +123,11 @@ public static partial class ExcelOdsConverterExtensions {
     private static bool TrySplitTemporalFunction(string? operand, string name, char separator,
         out string[]? arguments) {
         arguments = null;
-        if (operand == null || operand.Length > 64
-            || !operand.StartsWith(name + "(", StringComparison.OrdinalIgnoreCase)
-            || !operand.EndsWith(")", StringComparison.Ordinal)) return false;
-        string body = operand.Substring(name.Length + 1, operand.Length - name.Length - 2);
-        string[] parts = body.Split(separator);
+        string text = operand?.Trim() ?? string.Empty;
+        if (!text.StartsWith(name, StringComparison.OrdinalIgnoreCase)) return false;
+        text = text.Substring(name.Length).TrimStart();
+        if (text.Length < 2 || text[0] != '(' || text[text.Length - 1] != ')') return false;
+        string[] parts = text.Substring(1, text.Length - 2).Split(separator);
         if (parts.Length != 3) return false;
         for (int index = 0; index < parts.Length; index++) {
             parts[index] = parts[index].Trim();

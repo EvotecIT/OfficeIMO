@@ -183,4 +183,38 @@ public sealed class SpreadsheetConditionalFormatRoundTripTests {
         Assert.Contains(report.Mappings, mapping => mapping is { Feature: "conditional-formatting", Status: OdfConversionMappingStatus.Approximated } && mapping.Count == rules);
         Assert.DoesNotContain(report.Mappings, mapping => mapping is { Feature: "conditional-formatting", Status: OdfConversionMappingStatus.Unsupported });
     }
+
+    [Fact]
+    public void ListedBarKeepsTheConditionsOfTheCellStylesAndItsLengths() {
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Sheet1");
+        source.Styles.CreateNamed("Bad", OdfStyleFamily.TableCell).BackgroundColor = Fill;
+        source.Styles.CreateNamed("Mapped", OdfStyleFamily.TableCell).AddConditionalMap("cell-content()>5", "Bad");
+        sheet.Cell(0, 0).SetNumber(7);
+        sheet.Cell(0, 0).StyleName = "Mapped";
+        XDocument content = source.Package.GetXml("content.xml");
+        content.Descendants().Single(element => element.Name.LocalName == "table").Add(XElement.Parse(
+            $"<c:conditional-formats xmlns:c='{CalcExt}'><c:conditional-format c:target-range-address='Sheet1.A1:Sheet1.A1'>" +
+            "<c:data-bar c:min-length='20' c:max-length='70' c:positive-color='#00ff00'><c:formatting-entry c:value='0' c:type='minimum'/><c:formatting-entry c:value='0' c:type='maximum'/></c:data-bar>" +
+            "</c:conditional-format></c:conditional-formats>"));
+        source.Package.MarkXmlDirty("content.xml");
+
+        using ExcelDocument excel = source.ToExcel();
+        Assert.Contains(excel.Sheets.Single().GetConditionalFormattingRules(), rule => rule.Type == ExcelConditionalFormatType.CellIs);
+
+        using ExcelDocument ordinary = ExcelDocument.Create();
+        ordinary.AddSheet("Data").AddConditionalFormattingRule(new ExcelConditionalFormat {
+            Source = ExcelConditionalFormattingSource.Standard, Type = ExcelConditionalFormatType.DataBar, Range = "A1:A3", DataBarColor = Fill,
+            DataBarMinimumLength = 20, DataBarMaximumLength = 70,
+            DataBarThresholds = new[] {
+                new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.Minimum },
+                new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.Maximum }
+            }
+        });
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(ordinary.ToBytes()));
+        Assert.Empty(reopened.ValidateDocument());
+        XElement bar = Assert.Single(reopened.ToOds().Package.GetXml("content.xml").Descendants(CalcExt + "data-bar"));
+        Assert.Equal("20", (string?)bar.Attribute(CalcExt + "min-length"));
+        Assert.Equal("70", (string?)bar.Attribute(CalcExt + "max-length"));
+    }
 }

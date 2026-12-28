@@ -21,6 +21,8 @@ namespace OfficeIMO.Excel {
         private string _sheetName => _chartSheet != null ? _chartSheet.Name : _drawingHandle!.Sheet.Name;
         private string _lastKnownSheetName;
         private ExcelChartDataRange? _dataRange;
+        // Converters that count the cells themselves read larger charts.
+        private long _maximumDataPoints = ExcelChartUtils.MaxChartDataPoints;
         private bool _dataRangeNeedsRefresh;
         // Set for an Excel 2016 (ChartEx) chart, which has its own part and supports a subset of the members.
         private readonly ExcelChartExPart? _chartEx;
@@ -130,11 +132,13 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        internal ExcelChartDataRange? GetSourceDataRange(int maximumSeries) {
+        /// <summary>The cells a chart shows, if there are no more than stated. The data of this chart is then read up to the same number of points.</summary>
+        internal ExcelChartDataRange? GetSourceDataRange(int maximumSeries, long maximumPoints) {
+            _maximumDataPoints = maximumPoints;
             ExcelChartDataRange? range = DataRange;
             return range != null
                 ? range.SeriesCount <= maximumSeries ? range : null
-                : ExcelChartUtils.TryExtractDataRange(ChartPartRef(), maximumSeries);
+                : ExcelChartUtils.TryExtractDataRange(ChartPartRef(), maximumSeries, maximumPoints);
         }
 
         internal bool HasCanonicalWorksheetReferences() {
@@ -205,18 +209,18 @@ namespace OfficeIMO.Excel {
             try {
                 ExcelPartRef chartPart = ChartPartRef();
                 bool pivot = ExcelChartUtils.UsesPivotPoints(chartPart);
-                ExcelChartDataRange? range = pivot ? null : _dataRange ?? ExcelChartUtils.TryExtractDataRange(chartPart);
+                ExcelChartDataRange? range = pivot ? null : _dataRange ?? ExcelChartUtils.TryExtractDataRange(chartPart, maximumPoints: _maximumDataPoints);
                 ExcelSheet sheet = DataContextSheet(range);
                 ExcelChartData? chartData = range == null
                     ? ExcelChartUtils.TryReadChartData(chartPart, sheet)
-                    : ExcelChartUtils.TryReadChartData(sheet, range, keepBlankCells: true);
+                    : ExcelChartUtils.TryReadChartData(sheet, range, keepBlankCells: true, _maximumDataPoints);
                 if (chartData == null) {
                     data = null!;
                     return false;
                 }
 
                 chartData = ExcelChartUtils.ApplyChartSeriesTypes(chartPart, chartData, ChartType);
-                chartData = ExcelChartUtils.ApplyScatterSeriesXValues(chartPart, chartData, sheet);
+                chartData = ExcelChartUtils.ApplyScatterSeriesXValues(chartPart, chartData, sheet, _maximumDataPoints);
                 bool[]? hiddenSeries = null;
                 // Custom error amounts lose the same hidden cells as the values, whenever the values lost any.
                 ExcelSheet? selectVisibleAmountsFrom = null;
