@@ -298,6 +298,8 @@ public static partial class WordPdfConverterExtensions {
 
     private sealed class NativeBodyTextBoxPlacementResult {
         internal WordPdfExportOptions? Options;
+            if (defaults.RunningContentContext == null && box.DrawingNode() is { Exists: true } boxDrawing)
+                SetNativeAnchorCharacter(items, GetNativeAnchorLineCharacter(box.Document, boxDrawing));
         internal bool Computed, Result;
     }
 

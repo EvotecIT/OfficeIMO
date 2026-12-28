@@ -171,7 +171,7 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
                 AddNativeGroupCanvas(style, canvas, paragraphRelative, layout.RelativeHeight, horizontalMarginOrigin,
-                    inFrontOfText: !layout.BehindDocument, followsLine: FollowsNativeLine(paragraph._document, drawing, layout), verticalMargins: verticalMargins);
+                    inFrontOfText: !layout.BehindDocument, lineCharacter: GetNativeAnchorLineCharacter(paragraph._document, drawing), followsLine: FollowsNativeLine(paragraph._document, drawing, layout), verticalMargins: verticalMargins);
             }
             return renderedFlowObject;
         }
@@ -247,9 +247,11 @@ namespace OfficeIMO.Word.Pdf {
                 items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasMarginAnchorItem(items, horizontalMarginOrigin.Value) { FollowsLine = followsLine } };
             if (paragraphRelative)
                 items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasParagraphAnchorItem(items, fromFirstLine, lineCharacter) };
-            combined.AddItems(new PdfCore.PdfCanvasItem[] { inFrontOfText
+            items = new PdfCore.PdfCanvasItem[] { inFrontOfText
                 ? new PdfCore.PdfCanvasInFrontOfTextItem(items, zOrder)
-                : new PdfCore.PdfCanvasBehindTextItem(items, zOrder) });
+                : new PdfCore.PdfCanvasBehindTextItem(items, zOrder) };
+            SetNativeAnchorCharacter(items, lineCharacter);
+            combined.AddItems(items);
             style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(combined.Items);
         }
 

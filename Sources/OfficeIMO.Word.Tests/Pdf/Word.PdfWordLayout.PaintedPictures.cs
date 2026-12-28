@@ -39,4 +39,17 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(Margin + 300D, picture.Left, 0.1D);
         Assert.Equal(PageHeight - 25D, picture.Top, 0.1D);
     }
+
+    // The page holds 38 lines of 20 points. A drawing belongs to the page of the line with its anchor, not to the one where the paragraph starts.
+    [Theory]
+    [InlineData(30, 1)]
+    [InlineData(42, 2)]
+    public void SaveAsPdf_PaintsADrawingOnThePageOfItsAnchor(int lines, int page) {
+        string text = string.Concat(Enumerable.Range(1, 50).Select(line => (line == lines ? $"<w:r>{AnchoredPicture(40D, 8D, 200D, 0D, "<wp:wrapNone/>", 0).Replace("relativeFrom=\"paragraph\"", "relativeFrom=\"page\"")}</w:r>" : null) +
+            $"<w:r><w:t>L{line}</w:t></w:r><w:r><w:br/></w:r>"));
+        using PdfPigDocument pdf = Render($"<w:p><w:pPr>{Exact20}</w:pPr>{text}</w:p>");
+        Assert.Contains(pdf.GetPage(page).GetWords(), word => word.Text == "L" + lines);
+        Assert.Equal(page == 1 ? 1 : 0, pdf.GetPage(1).NumberOfImages);
+        Assert.Equal(page == 2 ? 1 : 0, pdf.GetPage(2).NumberOfImages);
+    }
 }
