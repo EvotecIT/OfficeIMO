@@ -13,17 +13,16 @@ public sealed class ArchiveDecompressionOptions {
     /// <summary>Receives the decompressed byte count as output is written.</summary>
     public IProgress<ArchiveProgress>? Progress { get; set; }
 
-    internal const int DefaultMaxEntryBytes = 16 * 1024 * 1024;
     internal const long DefaultMaxWindowBytes = 64L * 1024 * 1024;
     /// <summary>Optional cumulative budget shared with related and nested archive operations.</summary>
     public ArchiveOperationBudget? OperationBudget { get; set; }
 
-    /// <summary>Maximum compressed input bytes. Defaults to 64 MiB.</summary>
-    public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
-    /// <summary>Maximum decoded output of one stream. Defaults to 16 MiB.</summary>
-    public long MaxEntryBytes { get; set; } = DefaultMaxEntryBytes;
-    /// <summary>Maximum decoded output across the operation. Defaults to 64 MiB.</summary>
-    public long MaxExpandedBytes { get; set; } = 64L * 1024 * 1024;
+    /// <summary>Maximum compressed input bytes. Defaults to 512 MiB.</summary>
+    public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;
+    /// <summary>Maximum decoded output of the stream. Decoding stops with <see cref="OfficeLimitExceededException"/> as soon as
+    /// the output passes it, whatever size the stream declares. Defaults to 1 GiB; set a lower value when the result is held in
+    /// memory and the input is not trusted.</summary>
+    public long MaxExpandedBytes { get; set; } = 1024L * 1024 * 1024;
     /// <summary>Maximum decompression work for 7z, RAR5, Zstandard, xz, lzip, LZ4 and bzip2. RAR5 charges packed and decoded bytes,
     /// retained history, verification, table setup and filter processing. Zstandard charges each block before decoding it: its input
     /// plus its largest possible output (the block maximum for a compressed block), at least 4 KiB per block. It also
@@ -54,7 +53,7 @@ public sealed class ArchiveDecompressionOptions {
     public long MaxWindowBytes { get; set; } = DefaultMaxWindowBytes;
 
     internal ArchiveLimits Limits() => new(new ArchiveExtractionOptions {
-        OperationBudget = OperationBudget, MaxWindowBytes = MaxWindowBytes, MaxInputBytes = MaxInputBytes, MaxEntryBytes = MaxEntryBytes,
+        OperationBudget = OperationBudget, MaxWindowBytes = MaxWindowBytes, MaxInputBytes = MaxInputBytes, MaxEntryBytes = long.MaxValue,
         MaxExpandedBytes = MaxExpandedBytes, MaxDecompressionWorkBytes = MaxDecompressionWorkBytes
     });
 }

@@ -203,9 +203,7 @@ internal static partial class ArchiveReaderAdapter {
         foreach (var entry in traversal.Entries) {
             context.Token.ThrowIfCancellationRequested();
             if (entry.IsDirectory) continue;
-            // ZIP stores DOS wall time without a zone. Interpret it in the local zone, as ZipArchive does.
-            var lastWriteTime = new DateTimeOffset(entry.LastWriteTime.HasValue
-                ? new DateTimeOffset(entry.LastWriteTime.Value.DateTime).UtcDateTime : DateTime.MinValue, TimeSpan.Zero);
+            var lastWriteTime = entry.LastWriteTime?.ToUniversalTime() ?? DateTimeOffset.MinValue;
             string entryArchivePath = duplicatePathSet.Contains(entry.Path)
                 ? DuplicatePath(archivePath, entry.Ordinal) : archivePath;
             foreach (var chunk in EmitMember(entry.Path, entryArchivePath, entry.Length, lastWriteTime,

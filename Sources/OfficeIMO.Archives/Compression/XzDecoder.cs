@@ -39,7 +39,7 @@ internal sealed class XzDecoder {
     private static OfficeInvalidFileException Corrupt(long offset, string expected) => ArchiveCorruption.Create(FormatName, offset, expected);
 
     private NotSupportedException UnsupportedProfile(string message) =>
-        _singleStream ? new XzUnsupportedProfileException(message) : new NotSupportedException(message);
+        _singleStream ? ArchiveUnsupported.Create(ArchiveUnsupported.XzProfile, message) : new NotSupportedException(message);
 
     private XzDecodeResult DecodeAll() {
         int streams = 0, blocks = 0;

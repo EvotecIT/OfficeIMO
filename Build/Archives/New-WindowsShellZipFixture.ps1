@@ -106,6 +106,8 @@ $producer = Join-Path $env:WINDIR 'System32/zipfldr.dll'
 @{
     file = [IO.Path]::GetFileName($zipPath); sha256 = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
     legacyCodePage = $policy
+    # The authored names are Polish, so the bytes of a legacy code page are not valid UTF-8.
+    readableWithoutCodePage = $null -eq $policy -or $policy -eq 65001
     entries = @($decoded | ForEach-Object { @{ name = $_; sha256 = $payloadHash; length = $payload.Length } })
     producer = @{ mechanism = 'Shell.Application compressed-folder CopyHere'; windows = [Environment]::OSVersion.VersionString
         zipfldrVersion = (Get-Item $producer).VersionInfo.FileVersion; zipfldrSha256 = (Get-FileHash $producer -Algorithm SHA256).Hash.ToLowerInvariant()

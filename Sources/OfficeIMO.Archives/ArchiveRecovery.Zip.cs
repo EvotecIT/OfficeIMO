@@ -16,8 +16,14 @@ public static partial class ArchiveRecovery {
         string? gapReason = null;
         var header = new byte[LocalHeaderBytes];
         var scanner = new SignatureScanner(data, length);
-        var index = limits.Include != null || limits.Links != ArchiveExtractionLink.Refuse
-            ? LocalRecords(data, limits, cancellationToken) : null;
+        bool readsLinks = limits.Include != null || limits.Links != ArchiveExtractionLink.Refuse;
+        Dictionary<long, (long End, bool Link, DateTimeOffset? Time)> index;
+        try {
+            index = LocalRecords(data, limits, cancellationToken);
+        } catch (OfficeLimitExceededException) when (!readsLinks) {
+            // Without the directory only its times are missing. The local headers, which have limits of their own, still count.
+            index = new();
+        }
         while (true) {
             cancellationToken.ThrowIfCancellationRequested();
             long candidate = scanner.Find(position, cancellationToken);
@@ -31,10 +37,10 @@ public static partial class ArchiveRecovery {
                 reason = error.Message;
             }
             if (member != null) {
-                (long End, bool Link) record = default;
-                index?.TryGetValue(candidate, out record);
+                // A member the directory still lists keeps the time that the reader shows for it.
+                if (index.TryGetValue(candidate, out var record)) member.Time = record.Time?.ToLocalTime();
                 var kind = member.IsDirectory ? ArchiveEntryKind.Directory :
-                    record.Link ? ArchiveEntryKind.SymbolicLink : ArchiveEntryKind.File;
+                    readsLinks && record.Link ? ArchiveEntryKind.SymbolicLink : ArchiveEntryKind.File;
                 bool selected = sink.Select(member.Path, kind);
                 try {
                     if (!selected && record.End > candidate) {
@@ -85,20 +91,26 @@ public static partial class ArchiveRecovery {
         return (null, null);
     }
 
-    // Unix file types live only in the directory. Associate them with a local record only
+    // Unix file types and some UTC times live only in the directory. Associate them with a local record only
     // when the directory and its corresponding local header both pass validation.
-    private static Dictionary<long, (long End, bool Link)> LocalRecords(Stream data, ArchiveLimits limits, CancellationToken token) {
-        var index = new Dictionary<long, (long, bool)>();
+    private static Dictionary<long, (long End, bool Link, DateTimeOffset? Time)> LocalRecords(Stream data, ArchiveLimits limits, CancellationToken token) {
+        var index = new Dictionary<long, (long, bool, DateTimeOffset?)>();
         var records = new List<OfficeArchiveSafety.ZipCentralDirectoryRecord>();
         var scan = OfficeArchiveSafety.ScanZipCentralDirectoryForExtraction(data, data.Length, limits.Entries, records, token, limits.Metadata);
         if (!scan.IsValid) return index;
+        long metadata = 0;
+        var lengths = new byte[4];
         foreach (var record in records) {
             token.ThrowIfCancellationRequested();
-            bool link = ZipArchiveContent.IsSymbolicLink(record);
-            if (!link && limits.Include == null) continue;
             try {
+                // Several records can name one local header, or headers that overlap, and each reads its name and extra field.
+                if (record.LocalHeaderOffset > data.Length - LocalHeaderBytes) continue;
+                Read(data, record.LocalHeaderOffset + 26, lengths);
+                ArchiveLimits.Add(ref metadata, LocalHeaderBytes + (long)ArchiveLittleEndian.Read16(lengths, 0) + ArchiveLittleEndian.Read16(lengths, 2),
+                    limits.Metadata, nameof(ArchiveExtractionOptions.MaxMetadataBytes));
                 ZipEncryption.ValidatePayload(data, record, ZipEncryption.Describe(record, allowReadOnlyMethods: true), out long end);
-                index[record.LocalHeaderOffset] = (end, link);
+                index[record.LocalHeaderOffset] = (end, ZipArchiveContent.IsSymbolicLink(record),
+                    ArchiveTimestamp.ReadZip(record.DosDate, record.DosTime, record.CentralExtra).Value);
             } catch (Exception error) when (error is InvalidDataException or NotSupportedException or OfficeInvalidFileException) {
                 // A damaged index cannot identify the type of this local record.
             }
@@ -150,10 +162,12 @@ public static partial class ArchiveRecovery {
                 return "The ZIP64 extra field is missing or malformed.";
         }
         bool directory = ZipArchiveContent.IsDirectory(path);
+        if (directory && ArchivePaths.IsRoot(path)) return "The member names the archive's root, which holds nothing of its own.";
         string normalized = sink.Normalize(directory ? path.Substring(0, path.Length - 1) : path);
         sink.AdmitZipRecord();
         member = new Member {
-            Path = normalized, IsDirectory = directory, Time = DosTime(ArchiveLittleEndian.Read16(header, 12), ArchiveLittleEndian.Read16(header, 10)),
+            Path = normalized, IsDirectory = directory,
+            Time = ArchiveTimestamp.ReadZip(ArchiveLittleEndian.Read16(header, 12), ArchiveLittleEndian.Read16(header, 10), extra).Value?.ToLocalTime(),
             Payload = payload, Packed = packed, Plain = plain, Method = method, Descriptor = descriptor, Encrypted = (flags & 1) != 0, Crc = crc
         };
         return null;
@@ -325,13 +339,6 @@ public static partial class ArchiveRecovery {
             index += 4 + size;
         }
         return false;
-    }
-
-    private static DateTimeOffset? DosTime(ushort date, ushort time) {
-        int year = 1980 + (date >> 9), month = (date >> 5) & 15, day = date & 31;
-        int hour = time >> 11, minute = (time >> 5) & 63, second = (time & 31) * 2;
-        if (month is < 1 or > 12 || day < 1 || day > DateTime.DaysInMonth(year, month) || hour > 23 || minute > 59 || second > 59) return null;
-        return new DateTimeOffset(year, month, day, hour, minute, second, TimeSpan.Zero);
     }
 
     private static string DescribeZip(Stream data, long offset) {

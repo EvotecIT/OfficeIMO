@@ -62,8 +62,6 @@ public sealed class ArchiveStagedSelectionTests {
             ArchiveWriteEntry.File("ignore.bin", new byte[8])
         }, new ZipArchiveWriterOptions { Compression = ArchiveCompression.Stored });
         var limits = new ArchiveReaderOptions { MaxEntryBytes = 3, MaxExpandedBytes = 4 };
-        Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(source, limits));
-        limits.DeferSizeLimitsUntilRead = true;
         using var inspection = ArchiveReader.Open(source, limits);
         Assert.Equal(2, inspection.Entries.Count);
         int[] oversized = { 1 };
@@ -81,14 +79,10 @@ public sealed class ArchiveStagedSelectionTests {
     }
 
     [Fact]
-    public void SevenZipDefersOnlyMemberSizeAndStillVerifiesTheContainingFolder() {
+    public void SevenZipChecksMemberSizeOnReadAndStillVerifiesTheContainingFolder() {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentSevenZip", "streaming-solid.7z");
         const long folderBytes = 80L * 65_536 + 513;
         var limits = new ArchiveReaderOptions { MaxEntryBytes = 513, MaxExpandedBytes = folderBytes };
-        Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes),
-            Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(path, limits)).LimitName);
-
-        limits.DeferSizeLimitsUntilRead = true;
         using var inspection = ArchiveReader.Open(path, limits);
         int small = inspection.Entries.Single(entry => entry.RawName == "a-small.bin").Ordinal;
         int large = inspection.Entries.Single(entry => entry.RawName == "z-large.bin").Ordinal;

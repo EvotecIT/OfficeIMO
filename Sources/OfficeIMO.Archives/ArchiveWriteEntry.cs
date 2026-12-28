@@ -52,7 +52,8 @@ public sealed class ArchiveWriteEntry {
     /// <paramref name="archivePath"/> names another.</summary>
     /// <param name="sourceFile">The file to archive.</param>
     /// <param name="preserveFileTimes">Records the file's last write time. Off by default so that checkout and copy times
-    /// do not change the archive bytes.</param>
+    /// do not change the archive bytes. ZIP stores the local time that other programs show and the UTC time beside it, and CAB
+    /// stores only the local time, so those bytes also depend on this computer's time zone.</param>
     /// <param name="preserveUnixPermissions">Records the file's Unix permission bits on supported .NET Unix hosts. Off by
     /// default, which writes rw-r--r--.</param>
     /// <param name="archivePath">The member path inside the archive. Null uses the file's name.</param>
@@ -64,7 +65,7 @@ public sealed class ArchiveWriteEntry {
     /// opened when the writer reaches them. Reparse points other than symbolic links are refused.</summary>
     /// <param name="sourceDirectory">The folder to archive. Its contents go under <paramref name="archiveDirectory"/>.</param>
     /// <param name="preserveFileTimes">Records each file's last write time. Off by default so that checkout and copy times
-    /// do not change the archive bytes.</param>
+    /// do not change the archive bytes. See <see cref="FromFile"/> for how ZIP and CAB store it.</param>
     /// <param name="preserveUnixPermissions">Records each file's and folder's Unix permission bits on supported .NET Unix
     /// hosts, including <paramref name="sourceDirectory"/>'s own when <paramref name="archiveDirectory"/> records it. Off by
     /// default, which writes rw-r--r-- files and rwxr-xr-x folders.</param>
@@ -139,13 +140,20 @@ public sealed class ArchiveWriteEntry {
 
     /// <summary>The same entry with its content replaced, for staging content read ahead of the writer.</summary>
     internal ArchiveWriteEntry WithContent(Func<Stream> openContent) =>
-        new(Path, Kind, null, openContent, LastWriteTime, UnixMode, Compression, LinkTarget) { TarExtensions = TarExtensions };
+        new(Path, Kind, null, openContent, LastWriteTime, UnixMode, Compression, LinkTarget) {
+            TarExtensions = TarExtensions, IsKeptTarMember = IsKeptTarMember
+        };
 
     /// <summary>Pax records a TAR member carried that only its producer interprets, written back as stored.</summary>
     internal byte[]? TarExtensions { get; private set; }
 
+    /// <summary>Whether this entry repeats a member of an existing TAR, whose fraction of a second is kept too. New members
+    /// store whole seconds, because the fraction takes a pax header of its own.</summary>
+    internal bool IsKeptTarMember { get; private set; }
+
     internal ArchiveWriteEntry WithTarExtensions(byte[]? extensions) {
         TarExtensions = extensions;
+        IsKeptTarMember = true;
         return this;
     }
 

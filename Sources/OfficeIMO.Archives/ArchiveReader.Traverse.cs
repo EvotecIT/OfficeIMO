@@ -42,6 +42,8 @@ public sealed partial class ArchiveReader {
             if (entry.IsAssociatedFile) continue;
             string path = entry.Path;
             if (entry.Diagnostic != null) { Report(entry.Diagnostic); continue; }
+            // The archive's own root folder is not a member of it.
+            if (path.Length == 0 && entry.IsDirectory) continue;
             if (path.Length == 0) { Warn("ARCHIVE_PATH_EMPTY", path, "Skipped entry because its path is empty."); continue; }
             bool isDirectory = entry.IsDirectory || path.EndsWith("/", StringComparison.Ordinal);
             if (isDirectory && !policy.IncludeDirectories) continue;

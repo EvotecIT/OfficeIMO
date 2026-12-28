@@ -156,8 +156,8 @@ internal static class ZstandardArchive {
 
     /// <summary>Decompresses every frame from the current position of <paramref name="source"/> into
     /// <paramref name="destination"/>, passing over skippable frames and verifying content sizes and checksums.</summary>
-    /// <remarks>Input is bounded by <see cref="ArchiveDecompressionOptions.MaxInputBytes"/>; output by the smaller of
-    /// <see cref="ArchiveDecompressionOptions.MaxEntryBytes"/> and <see cref="ArchiveDecompressionOptions.MaxExpandedBytes"/>, and it is
+    /// <remarks>Input is bounded by <see cref="ArchiveDecompressionOptions.MaxInputBytes"/>; output by
+    /// <see cref="ArchiveDecompressionOptions.MaxExpandedBytes"/>, and it is
     /// charged to the operation budget as selected bytes, and decode work by
     /// <see cref="ArchiveDecompressionOptions.MaxDecompressionWorkBytes"/>. Windows, including the declared content
     /// size of a single-segment frame, and dictionary content are bounded by <see cref="ArchiveDecompressionOptions.MaxWindowBytes"/>.
@@ -194,10 +194,9 @@ internal static class ZstandardArchive {
             throw ArchiveLimits.Exceeded(nameof(ArchiveDecompressionOptions.MaxWindowBytes), maxWindow);
         var limits = effective.Limits();
         using CompressedInput input = CompressedInput.Open(source, limits, ZstandardDecoder.FormatName, cancellationToken);
-        bool entryLimit = limits.Entry <= limits.Expanded;
         var settings = new ZstandardDecoderSettings(
-            entryLimit ? limits.Entry : limits.Expanded,
-            entryLimit ? nameof(ArchiveDecompressionOptions.MaxEntryBytes) : nameof(ArchiveDecompressionOptions.MaxExpandedBytes),
+            limits.Expanded,
+            nameof(ArchiveDecompressionOptions.MaxExpandedBytes),
             maxWindow,
             new ArchiveBlockBudget(limits),
             bytes => limits.Operation.Select(bytes),

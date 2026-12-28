@@ -55,17 +55,12 @@ public sealed class RarLegacyArchiveTests {
     }
 
     [Fact]
-    public void DeferringTheLegacyRarInventoryLimitStillCapsEverySelectedRead() {
+    public void LegacyRarEntryLimitCapsEverySelectedReadButNotTheListing() {
         string fixture = Fixture("stored-290.rar");
         const int length = 105600;
-        var defaults = Assert.Throws<OfficeLimitExceededException>(() =>
-            ArchiveReader.Open(fixture, new ArchiveReaderOptions { MaxEntryBytes = length - 1 }));
-        Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes), defaults.LimitName);
-
         var budget = new ArchiveOperationBudget();
         using var inspection = ArchiveReader.Open(fixture, new ArchiveReaderOptions {
             MaxEntryBytes = length - 1,
-            DeferSizeLimitsUntilRead = true,
             OperationBudget = budget
         });
         var entry = Assert.Single(inspection.Entries);

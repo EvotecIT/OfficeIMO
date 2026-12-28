@@ -78,7 +78,7 @@ internal sealed partial class MsiPackageReader {
             // allocating each target; only collision registration waits for aliases.
             string path = directory.Length == 0 ? filename : directory + "/" + filename;
             int length = RequiredInteger(row[3], "File.FileSize");
-            _limits.CheckEntry(length);
+            if (!inspection) _limits.CheckEntry(length);
             int sequence = RequiredInteger(row[7], "File.Sequence");
             if (sequence <= 0 || !sequences.Add(sequence)) throw ArchiveCorruption.Create("MSI file sequences are invalid or duplicated.");
             string rawCabinet = FindCabinet(media, sequence);

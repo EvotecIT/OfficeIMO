@@ -132,6 +132,23 @@ public sealed class ArchiveEverydayUseTests {
         Assert.Equal("inner.7z", Assert.Single(reader.Entries).Path);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(ushort.MaxValue)]
+    public void TheLastPartOfASplitZip64IsRecognizedWhateverItsCommentLength(int comment) {
+        using var part = new MemoryStream();
+        using var writer = new BinaryWriter(part);
+        writer.Write(new byte[64]); // the end of a member that starts in an earlier part
+        writer.Write(0x07064b50u); writer.Write(1u); writer.Write(0ul); writer.Write(2u);
+        writer.Write(0x06054b50u); writer.Write(ulong.MaxValue); writer.Write(ulong.MaxValue); writer.Write((ushort)comment);
+        writer.Write(new byte[comment]);
+
+        var error = Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(new MemoryStream(part.ToArray())));
+
+        Assert.DoesNotContain("MaxPrefixBytes", error.Message);
+        Assert.Contains("ArchiveReader.Open", error.Message);
+    }
+
 #if NET8_0_OR_GREATER
     [Fact]
     [Trait("Category", "Performance")]
