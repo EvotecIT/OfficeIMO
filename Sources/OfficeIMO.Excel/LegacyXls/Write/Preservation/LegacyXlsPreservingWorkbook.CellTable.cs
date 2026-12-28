@@ -37,6 +37,7 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
             else layout.InsertBefore(globalsEnd, layout.New(0x0092, encoding.Palette));
         }
         AppendAfter(0x0031, encoding.Fonts); AppendAfter(0x041e, encoding.Formats); AppendAfter(0x00e0, encoding.Styles);
+        if (encoding.Styles.Count != 0) ExtendStyles(layout, encoding, globalsEnd);
         int externIndex = -1;
         for (int i = 0; i < globalsEnd; i++) if (_records[i].Type == 0x0017) externIndex = i;
         int externPosition = externIndex >= 0 ? externIndex : _sstIndex >= 0 ? _sstIndex : globalsEnd;
@@ -152,6 +153,23 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
             }
         }
         return layout;
+    }
+
+    /// <summary>Adds the XFExt records of the new formats and renews the checksum that covers every XF record.</summary>
+    private void ExtendStyles(EditingLayout layout, LegacyXlsEditEncoding encoding, int globalsEnd) {
+        int checksum = -1, lastFormat = -1, lastExtension = -1;
+        var formats = new List<byte[]>();
+        for (int i = 0; i < globalsEnd; i++) {
+            if (_records[i].Type == 0x00e0) { lastFormat = i; formats.Add(_records[i].Payload); }
+            else if (_records[i].Type == LegacyXlsStyleExtensions.ChecksumRecord) checksum = i;
+            else if (_records[i].Type == LegacyXlsStyleExtensions.ExtensionRecord) lastExtension = i;
+        }
+        if (checksum < 0 && encoding.StyleExtensions.Count == 0) return;
+        byte[] payload = LegacyXlsStyleExtensions.BuildChecksum(formats.Concat(encoding.Styles));
+        if (checksum >= 0) layout.Replace[checksum] = new[] { new OutputRecord(checksum, LegacyXlsStyleExtensions.ChecksumRecord, payload) };
+        else layout.InsertBefore(lastFormat + 1, layout.New(LegacyXlsStyleExtensions.ChecksumRecord, payload));
+        int before = Math.Max(lastExtension, Math.Max(checksum, lastFormat)) + 1;
+        foreach (byte[] extension in encoding.StyleExtensions) layout.InsertBefore(before, layout.New(LegacyXlsStyleExtensions.ExtensionRecord, extension));
     }
 
     private sealed class EditingLayout {

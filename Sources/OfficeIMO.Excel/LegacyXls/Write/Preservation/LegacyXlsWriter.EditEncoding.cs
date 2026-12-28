@@ -127,6 +127,7 @@ internal static partial class LegacyXlsWriter {
         result.Fonts.AddRange(fonts.FontRecords.Skip(source.Fonts.Count));
         result.Formats.AddRange(styles.FormatRecords);
         result.Styles.AddRange(styles.CellFormatRecords);
+        result.StyleExtensions.AddRange(styles.CellFormatExtensionRecords);
         return result;
     }
 
@@ -162,4 +163,5 @@ internal sealed class LegacyXlsEditEncoding {
     internal List<byte[]> Fonts { get; } = new();
     internal List<byte[]> Formats { get; } = new();
     internal List<byte[]> Styles { get; } = new();
+    internal List<byte[]> StyleExtensions { get; } = new();
 }

@@ -44,6 +44,12 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         internal IReadOnlyList<byte[]> CellFormatRecords { get; }
 
+        /// <summary>The XFExt records of the cell formats whose colors the palette has no room for.</summary>
+        internal IReadOnlyList<byte[]> CellFormatExtensionRecords { get; private init; } = Array.Empty<byte[]>();
+
+        // The XFExt properties of a style, by its Open XML index.
+        private Dictionary<uint, byte[]> ExtendedProperties { get; init; } = new();
+
         internal IReadOnlyList<byte[]> StyleRecords { get; }
 
         private HashSet<uint> VisibleOnBlankCells { get; init; } = new();
@@ -86,6 +92,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             var formatRecordsById = new Dictionary<ushort, byte[]>();
             var cellFormatRecords = new List<byte[]>(BuildRequiredStyleXfPayloads());
             var visibleOnBlankCells = new HashSet<uint>();
+            var extendedProperties = new Dictionary<uint, byte[]>();
 
             foreach (uint openXmlStyleIndex in openXmlStyleIndexes) {
                 OfficeXmlNode cellFormat = openXmlStyleIndex < openXmlCellFormats.Count
@@ -107,14 +114,19 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 ProtectionInfo protection = ResolveProtection(cellFormat, parentCellFormat);
                 if (fill.HasFill || border.HasBorder) visibleOnBlankCells.Add(openXmlStyleIndex);
                 map[openXmlStyleIndex] = checked((ushort)cellFormatRecords.Count);
-                cellFormatRecords.Add(BuildXfPayload(numberFormatId, fontIndex, applyFont, fill, alignment, border, protection));
+                byte[] payload = BuildXfPayload(numberFormatId, fontIndex, applyFont, fill, alignment, border, protection);
+                if (fontTable.ExtendedColors?.TakeProperties() is byte[] properties) {
+                    payload[LegacyXlsStyleExtensions.ExtendedFormatFlagOffset] |= LegacyXlsStyleExtensions.ExtendedFormatFlag;
+                    extendedProperties.Add(openXmlStyleIndex, properties);
+                }
+                cellFormatRecords.Add(payload);
             }
 
             return new LegacyXlsStyleTable(
                 map,
                 formatRecordsById.OrderBy(pair => pair.Key).Select(pair => pair.Value).ToArray(),
                 cellFormatRecords,
-                [BuildNormalStylePayload()]) { VisibleOnBlankCells = visibleOnBlankCells };
+                [BuildNormalStylePayload()]) { VisibleOnBlankCells = visibleOnBlankCells, ExtendedProperties = extendedProperties };
         }
 
         private static List<OfficeXmlNode> ReadStyleCollection(OfficeXmlNode stylesheet, string collection, string element) {
@@ -248,7 +260,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             OfficeXmlNode font = openXmlFonts[(int)fontId];
             OmitStyleExtensions(openXmlStyleIndex, font, "font style");
-            if (!fontTable.TryGetFontIndex(font, out ushort fontIndex, out string? reason)) {
+            if (!fontTable.TryGetCellFormatFontIndex(font, out ushort fontIndex, out string? reason)) {
                 OmitStyle($"Native XLS saving does not yet support {reason ?? "cell font settings"} for Open XML style index {openXmlStyleIndex}.");
                 return 0;
             }
@@ -349,7 +361,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             LegacyXlsFontTable fontTable) {
             // A color BIFF8 can't hold falls back to the system color of its role.
             ushort systemColor = role == "foreground" ? (ushort)0x0040 : (ushort)0x0041;
-            if (!fontTable.TryGetColorIndex(color, $"cell fill {role}", "colors", out ushort colorIndex, out string? reason)) {
+            ushort property = role == "foreground" ? (ushort)0x0004 : (ushort)0x0005;
+            if (!fontTable.TryGetCellFormatColorIndex(color, property, $"cell fill {role}", "colors", out ushort colorIndex, out string? reason)) {
                 OmitStyle($"Native XLS saving does not yet support {reason ?? "cell fill colors"} for Open XML style index {openXmlStyleIndex}.");
                 return systemColor;
             }
@@ -571,7 +584,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             OmitMultipleStyleChildren(openXmlStyleIndex, side, $"border {role} side", "color", "color");
             OfficeXmlNode color = StyleCollection(side, "color");
-            if (!fontTable.TryGetColorIndex(color, $"cell border {role}", "colors", out ushort colorIndex, out string? reason)) {
+            ushort property = role switch { "top" => 0x0007, "bottom" => 0x0008, "left" => 0x0009, "right" => 0x000a, _ => 0x000b };
+            if (!fontTable.TryGetCellFormatColorIndex(color, property, $"cell border {role}", "colors", out ushort colorIndex, out string? reason)) {
                 // The border keeps its line with the automatic color.
                 OmitStyle($"Native XLS saving does not yet support {reason ?? "cell border colors"} for Open XML style index {openXmlStyleIndex}.");
                 colorIndex = 0x0040;
