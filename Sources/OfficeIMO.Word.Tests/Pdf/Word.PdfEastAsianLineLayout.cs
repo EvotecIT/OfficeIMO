@@ -82,6 +82,18 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(20D, starts[2] - starts[1], 1);
     }
 
+    // A proportional font has no empty half beside its marks, so Word leaves them where they are.
+    [Theory]
+    [InlineData("\u300C\u300C\u6F22", 500)]
+    [InlineData("\u3002\u300C\u6F22", 800)]
+    public void KernedTextKeepsAdjacentMarksOfProportionalFonts(string text, int width) {
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithLayoutMetrics(1000, 800, -200, 800, 200, new Dictionary<int, ushort> {
+            [' '] = 500, [text[0]] = (ushort)width, [text[1]] = (ushort)width, [0x6F22] = 1000
+        });
+        double[] starts = Letters(text, true, null, font: font, kerned: true).Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(width / 50D, starts[1] - starts[0], 1);
+    }
+
     // Two opening marks that closed up touch each other, so the line takes the room before the first one. A closing mark leaves the room before the
     // opening one after it, which can give that up as well. These are the positions of Word's own PDF.
     [Theory]
