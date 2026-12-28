@@ -9,8 +9,9 @@ namespace OfficeIMO.Excel.OpenDocument;
 public static partial class ExcelOdsConverterExtensions {
     private static int ConvertOdsCharts(OdsDocument source,
         IReadOnlyList<(OdsSheet Source, ExcelSheet Target)> chartTargets,
-        OdsExcelExportOptions options, ref long expandedCells, ref bool truncated) {
+        OdsExcelExportOptions options, ref long expandedCells, ref bool truncated, out int changedStockMarks) {
         int converted = 0;
+        changedStockMarks = 0;
         long nextChartDataRow = 1;
         // Many charts can show the same cells, so what they read shares one budget.
         long chartReadsLeft = options.MaxCells;
@@ -22,29 +23,43 @@ public static partial class ExcelOdsConverterExtensions {
             foreach (OdsChart chart in charts) {
                 (long Row, long Column, OfficeLength X, OfficeLength Y) anchor = FindChartAnchor(odsSheet, chart);
                 if (!TryCreateExcelChartData(source, odsSheet.Name, chart, anchor.Row, anchor.Column, options, readers, ref chartReadsLeft,
-                    out OfficeChartData? data, out OfficeChartType chartType, out string? title,
+                    out OfficeChartData? data, out List<(string Name, double[] X, double[] Y, double[] Sizes)> bubbles,
+                    out OfficeChartType chartType, out string? title,
                     out OfficeLength width, out OfficeLength height, out bool sourceLimitExceeded)) {
                     if (sourceLimitExceeded) truncated = true;
                     continue;
                 }
-                if (data!.Series.Count + 1 > options.MaxColumns) {
+                // The numbers of a chart move to a hidden sheet: the names and one row for every point.
+                bool isBubble = chartType == OfficeChartType.Bubble;
+                int chartColumns = isBubble ? bubbles.Count * 3 : data!.Series.Count + 1;
+                long points = isBubble ? bubbles.Max(static item => item.Sizes.Length) : data!.Categories.Count;
+                if (chartColumns > options.MaxColumns) {
                     truncated = true;
                     continue;
                 }
-                long chartCells = ((long)data!.Categories.Count + 1) * (data.Series.Count + 1);
+                long chartCells = (points + 1) * chartColumns;
                 if (chartCells > options.MaxCells - expandedCells) {
                     truncated = true;
                     continue;
                 }
-                long reservedRows = (long)data.Categories.Count + 3;
+                long reservedRows = points + 3;
                 if (nextChartDataRow + reservedRows - 1 > options.MaxRows) {
                     truncated = true;
                     continue;
                 }
                 int row = checked((int)anchor.Row + 1), column = checked((int)anchor.Column + 1);
-                ExcelChart added = excelSheet.AddChart(chartType, data!, new OfficeIMO.Excel.ExcelChartOptions { Row = row, Column = column, Width = width, Height = height, Title = title });
+                var placement = new OfficeIMO.Excel.ExcelChartOptions { Row = row, Column = column, Width = width, Height = height, Title = title };
+                ExcelChart added = isBubble ? excelSheet.AddBubbleChart(bubbles, placement) : excelSheet.AddChart(chartType, data!, placement);
                 if (anchor.X > OfficeLength.Zero || anchor.Y > OfficeLength.Zero) added.SetAt(ExcelA1.CellReference(row, column), anchor.X, anchor.Y);
                 added.ApplyDepthForm(new ExcelChartDepthForm(chart.IsDeep, chart.SolidType is "cylinder" or "cone" or "pyramid" ? chart.SolidType : null));
+                added.BlankDisplay = chart.EmptyCells switch {
+                    "use-zero" => OfficeChartBlankDisplay.Zero,
+                    "leave-gap" => OfficeChartBlankDisplay.Gap,
+                    "ignore" => OfficeChartBlankDisplay.Span,
+                    // Only scatter charts go on over an empty cell when the file says nothing.
+                    _ => chartType == OfficeChartType.Scatter ? OfficeChartBlankDisplay.Span : OfficeChartBlankDisplay.Gap
+                };
+                if (chartType == OfficeChartType.Stock && !chart.HasCandleSticks && data!.Series.Count == 4) changedStockMarks++;
                 expandedCells += chartCells;
                 nextChartDataRow += reservedRows;
                 converted++;
@@ -83,10 +98,11 @@ public static partial class ExcelOdsConverterExtensions {
 
     private static bool TryCreateExcelChartData(OdsDocument document, string hostSheetName, OdsChart chart, long anchorRow, long anchorColumn,
         OdsExcelExportOptions options, Dictionary<string, ChartCellReader> readers, ref long chartReadsLeft,
-        out OfficeChartData? data,
+        out OfficeChartData? data, out List<(string Name, double[] X, double[] Y, double[] Sizes)> bubbles,
         out OfficeChartType type, out string? title, out OfficeLength width, out OfficeLength height,
         out bool sourceLimitExceeded) {
         data = null;
+        bubbles = new List<(string Name, double[] X, double[] Y, double[] Sizes)>();
         title = chart.Title;
         type = OfficeChartType.ColumnClustered;
         width = height = OfficeLength.Zero;
@@ -111,6 +127,10 @@ public static partial class ExcelOdsConverterExtensions {
         static bool TryReadNumbers(OdsCellValue[] cells, out double[] numbers) {
             numbers = new double[cells.Length];
             for (int index = 0; index < cells.Length; index++) {
+                if (cells[index].Kind == OdsCellValueKind.Empty) {
+                    numbers[index] = double.NaN;
+                    continue;
+                }
                 if (cells[index].Kind is not (OdsCellValueKind.Number or OdsCellValueKind.Percentage or OdsCellValueKind.Currency)
                     || !OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(cells[index].LexicalValue, NumberStyles.Float, CultureInfo.InvariantCulture, out numbers[index])
                     || double.IsNaN(numbers[index]) || double.IsInfinity(numbers[index])) return false;
@@ -122,53 +142,88 @@ public static partial class ExcelOdsConverterExtensions {
             title = string.Join(" ", titleCells.Select(ReadText).Where(static text => text.Length > 0));
         }
         string[]? labels = null;
-        if (type != OfficeChartType.Scatter && !string.IsNullOrEmpty(chart.CategoriesAddress)) {
+        if (type is not (OfficeChartType.Scatter or OfficeChartType.Bubble) && !string.IsNullOrEmpty(chart.CategoriesAddress)) {
             if (!TryReadCells(chart.CategoriesAddress, out OdsCellValue[] categories, ref sourceLimitExceeded, ref chartReadsLeft)) return false;
             labels = categories.Select(ReadText).ToArray();
         }
         var series = new List<OfficeSeries>(chart.Series.Count);
-        double[]? sharedX = null;
+        double[]? sharedX = null, sharedY = null;
         bool hasSharedX = false;
+        // ODF names the lowest value of a stock chart before the highest one, Excel after it.
+        int[]? stockOrder = type != OfficeChartType.Stock ? null : chart.Series.Count == 3 ? new[] { 1, 0, 2 } : new[] { 0, 2, 1, 3 };
         for (int seriesIndex = 0; seriesIndex < chart.Series.Count; seriesIndex++) {
-            OdsChartSeries sourceSeries = chart.Series[seriesIndex];
+            OdsChartSeries sourceSeries = chart.Series[stockOrder?[seriesIndex] ?? seriesIndex];
             if (!TryReadCells(sourceSeries.ValuesAddress, out OdsCellValue[] values, ref sourceLimitExceeded, ref chartReadsLeft)
                 || !TryReadNumbers(values, out double[] numbers)) return false;
-            // A chart without a category range counts its points.
-            labels ??= Enumerable.Range(1, values.Length).Select(static number => number.ToString(CultureInfo.InvariantCulture)).ToArray();
-            if (values.Length != labels.Length) return false;
             string name = "Series " + (seriesIndex + 1).ToString(CultureInfo.InvariantCulture);
             if (sourceSeries.LabelAddress != null) {
                 if (!TryReadCells(sourceSeries.LabelAddress, out OdsCellValue[] nameCells, ref sourceLimitExceeded, ref chartReadsLeft)) return false;
                 string text = string.Join(" ", nameCells.Select(ReadText).Where(static part => part.Length > 0));
                 if (!string.IsNullOrWhiteSpace(text)) name = text;
             }
-            // The series colors are the application's own when a point has a look that Excel cannot take over.
-            bool keepsPoints = !sourceSeries.HasUnprojectedAppearance && sourceSeries.PointStyles?.Count == labels.Length
-                && OdsSheet.TakesPointStyles(combined?[seriesIndex].Type ?? type);
-            var target = new OfficeSeries(name, numbers) { PointStyles = keepsPoints ? sourceSeries.PointStyles : null };
-            if (combined != null) target = target with { ChartType = combined[seriesIndex].Type, AxisGroup = combined[seriesIndex].Axis };
+            if (type == OfficeChartType.Bubble) {
+                // The first domain has the Y values and the second one the X values. Series without them use the ones before.
+                if (sourceSeries.DomainAddress != null) {
+                    if (!TryReadCells(sourceSeries.DomainAddress, out OdsCellValue[] domain, ref sourceLimitExceeded, ref chartReadsLeft)
+                        || !TryReadNumbers(domain, out sharedY)) return false;
+                }
+                if (sourceSeries.SecondDomainAddress != null) {
+                    if (!TryReadCells(sourceSeries.SecondDomainAddress, out OdsCellValue[] domain, ref sourceLimitExceeded, ref chartReadsLeft)) return false;
+                    sharedX = TryReadNumbers(domain, out double[] xValues) && !xValues.All(double.IsNaN) ? xValues : null;
+                    hasSharedX = true;
+                }
+                if (sharedY == null || !hasSharedX) return false;
+                double[] bubbleX = sharedX ?? CountPoints(numbers.Length);
+                if (sharedY.Length != numbers.Length || bubbleX.Length != numbers.Length) return false;
+                bubbles.Add((name, bubbleX, sharedY, numbers));
+                continue;
+            }
+            // A chart without a category range counts its points.
+            labels ??= Enumerable.Range(1, values.Length).Select(static number => number.ToString(CultureInfo.InvariantCulture)).ToArray();
+            if (values.Length != labels.Length) return false;
+            double[]? scatterX = null;
             if (type == OfficeChartType.Scatter) {
                 // Series without X values of their own use the first ones that the chart names.
                 double[]? x = sharedX;
                 if (sourceSeries.DomainAddress != null) {
                     if (!TryReadCells(sourceSeries.DomainAddress, out OdsCellValue[] domain, ref sourceLimitExceeded, ref chartReadsLeft)) return false;
                     // Text cannot be placed on an axis of numbers, so the points are counted instead.
-                    x = TryReadNumbers(domain, out double[] xValues) ? xValues : null;
+                    x = TryReadNumbers(domain, out double[] xValues) && !xValues.All(double.IsNaN) ? xValues : null;
                     if (!hasSharedX) sharedX = x;
                     hasSharedX = true;
                 }
-                x ??= Enumerable.Range(1, numbers.Length).Select(static number => (double)number).ToArray();
+                x ??= CountPoints(numbers.Length);
                 if (x.Length != numbers.Length) return false;
-                target = target with { XValues = x };
+                if (x.Any(double.IsNaN)) {
+                    // A point without an X value has no place. Excel would put it at zero, so it loses its Y value.
+                    numbers = numbers.Select((number, index) => double.IsNaN(x[index]) ? double.NaN : number).ToArray();
+                    double first = x.First(static number => !double.IsNaN(number));
+                    x = x.Select(number => double.IsNaN(number) ? first : number).ToArray();
+                }
+                scatterX = x;
             }
+            // The series colors are the application's own when a point has a look that Excel cannot take over.
+            bool keepsPoints = !sourceSeries.HasUnprojectedAppearance && sourceSeries.PointStyles?.Count == labels.Length
+                && OdsSheet.TakesPointStyles(combined?[seriesIndex].Type ?? type);
+            var target = new OfficeSeries(name, numbers) { PointStyles = keepsPoints ? sourceSeries.PointStyles : null };
+            if (combined != null) target = target with { ChartType = combined[seriesIndex].Type, AxisGroup = combined[seriesIndex].Axis };
+            // The lines between highest and lowest values and the bars make a stock chart. Without bars a dash marks the closing value.
+            if (type == OfficeChartType.Stock) target = target with {
+                ConnectLine = false, ShowMarkers = chart.Series.Count == 3 && seriesIndex == 2, MarkerShape = OfficeChartMarkerShape.Dash
+            };
+            if (scatterX != null) target = target with { XValues = scatterX };
             series.Add(target);
         }
-        if (labels == null || labels.Length < 1) return false;
-        data = new OfficeChartData(labels, series);
+        if (type != OfficeChartType.Bubble) {
+            if (labels == null || labels.Length < 1) return false;
+            data = new OfficeChartData(labels, series);
+        }
         width = OfficeLength.Points(widthPoints);
         height = OfficeLength.Points(heightPoints);
         return true;
     }
+
+    private static double[] CountPoints(int count) => Enumerable.Range(1, count).Select(static number => (double)number).ToArray();
 
     private static bool TryGetExcelChartType(OdsChart chart, out OfficeChartType type) {
         type = OfficeChartType.ColumnClustered;
@@ -198,6 +253,8 @@ public static partial class ExcelOdsConverterExtensions {
             case "chart:radar" when !deep && !chart.IsStacked && !chart.IsPercentage: type = OfficeChartType.Radar; return true;
             case "chart:ring" when !deep: type = OfficeChartType.Doughnut; return true;
             case "chart:scatter" when !deep: type = OfficeChartType.Scatter; return true;
+            case "chart:stock" when !deep && chart.Series.Count is 3 or 4: type = OfficeChartType.Stock; return true;
+            case "chart:bubble" when !deep: type = OfficeChartType.Bubble; return true;
             default: return false;
         }
     }

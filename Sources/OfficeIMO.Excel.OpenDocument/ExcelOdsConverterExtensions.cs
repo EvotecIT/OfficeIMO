@@ -328,10 +328,10 @@ public static partial class ExcelOdsConverterExtensions {
         // Charts and pivots copy text from the converted cells, so it is made writable first.
         int replacedTexts = target.ReplaceInvalidXmlCharacters();
         var omittedCharts = new Dictionary<string, int>(StringComparer.Ordinal);
-        int changedBarShapes = 0;
+        int changedBarShapes = 0, changedBubbleSizes = 0;
         int convertedCharts = ConvertExcelCharts(source, target, effective, convertedCellsBySheet,
             ref materializedCells, ref truncated, out int sourceChartFrames,
-            out int unsupportedRadialGeometry, omittedCharts, ref replacedTexts, ref changedBarShapes);
+            out int unsupportedRadialGeometry, omittedCharts, ref replacedTexts, ref changedBarShapes, ref changedBubbleSizes);
         var omittedPivots = new Dictionary<string, int>(StringComparer.Ordinal);
         int convertedPivots = ConvertExcelPivots(source, snapshot, target, effective, convertedCellsBySheet, omittedPivots);
         // The conditional formats follow the rows of their sheet, which are complete now.
@@ -398,9 +398,11 @@ public static partial class ExcelOdsConverterExtensions {
         AddUnsupported(report, "named-expressions", unsupportedNamedExpressions,
             "Excel defined names that contain constants or formulas instead of representable A1 ranges are not translated to ODS.");
         if (convertedCharts > 0) report.Add("charts", OdfConversionMappingStatus.Approximated, convertedCharts,
-            "Column, bar, line, area, pie, doughnut, radar and scatter charts keep their linked cells, title, approximate placement, series kinds, second value axis, depth, and point fills, hatches and outlines. Other styling, axis settings, viewing angles, legends and interactions are not transferred.");
+            "Column, bar, line, area, pie, doughnut, radar, scatter, stock and bubble charts keep their linked cells, empty cells, title, approximate placement, series kinds, second value axis, depth, and point fills, hatches and outlines. Other styling, axis settings, viewing angles, legends and interactions are not transferred.");
         if (changedBarShapes > 0) report.Add("chart-bar-shapes", OdfConversionMappingStatus.Approximated, changedBarShapes,
             "Cones and pyramids that taper towards the largest value of the chart became complete cones and pyramids, the only form ODF has.");
+        if (changedBubbleSizes > 0) report.Add("chart-bubble-sizes", OdfConversionMappingStatus.Approximated, changedBubbleSizes,
+            "ODF always sizes bubbles by their area. A bubble scale, sizes shown as widths and bubbles with negative sizes are not kept.");
         int sourceChartObjects = sourceChartFrames +
             Math.Max(0, snapshot.ChartPartCount - source.CountReferencedClassicChartParts());
         foreach (KeyValuePair<string, int> omission in omittedCharts) AddUnsupported(report, "charts", omission.Value, omission.Key);
@@ -1037,7 +1039,7 @@ public static partial class ExcelOdsConverterExtensions {
         if (activeTarget != null) target.ActiveSheet(activeTarget);
 
         expandedCells += effective.MaxCells - cellBudget;
-        int convertedCharts = ConvertOdsCharts(source, chartTargets, effective, ref expandedCells, ref truncated);
+        int convertedCharts = ConvertOdsCharts(source, chartTargets, effective, ref expandedCells, ref truncated, out int changedStockMarks);
         var omittedPivots = new Dictionary<string, int>(StringComparer.Ordinal);
         int convertedPivots = ConvertOdsDataPilots(source, chartTargets, effective, pivotConvertedCells, omittedPivots);
 
@@ -1101,7 +1103,9 @@ public static partial class ExcelOdsConverterExtensions {
             forcedVisibleWorksheets, "The first worksheet was made visible because XLSX requires at least one visible worksheet.");
         AddConverted(report, "validations", convertedValidations);
         if (convertedCharts > 0) report.Add("charts", OdfConversionMappingStatus.Approximated, convertedCharts,
-            "Column, bar, line, area, pie, doughnut, radar and scatter charts keep their categories, numbers, title, approximate placement, series kinds, second value axis, depth, and point fills, hatches and outlines. Combined three-dimensional charts become flat. Other styling, axis settings, viewing angles, legends and live source links are not transferred.");
+            "Column, bar, line, area, pie, doughnut, radar, scatter, stock and bubble charts keep their categories, numbers, empty cells, title, approximate placement, series kinds, second value axis, depth, and point fills, hatches and outlines. Combined three-dimensional charts become flat. Other styling, axis settings, viewing angles, legends and live source links are not transferred.");
+        if (changedStockMarks > 0) report.Add("chart-stock-marks", OdfConversionMappingStatus.Approximated, changedStockMarks,
+            "Excel shows opening and closing values together only as bars, so the ticks of these ODF stock charts became bars.");
         if (convertedPivots > 0) report.Add("pivot-tables", OdfConversionMappingStatus.Approximated, convertedPivots,
             "Data pilots become Excel pivot tables with their fields, values, page filters, hidden items, and number and date groups. ODF subtotal, sort, layout, and filter-button presentation settings are not transferred.");
         foreach (KeyValuePair<string, int> omission in omittedPivots) AddUnsupported(report, "pivot-tables", omission.Value, omission.Key);
