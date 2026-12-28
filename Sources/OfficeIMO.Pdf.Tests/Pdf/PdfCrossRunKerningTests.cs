@@ -204,6 +204,25 @@ public sealed class PdfCrossRunKerningTests {
         Assert.Equal(2048, pdf.GetPage(1).Letters.Count);
     }
 
+    // The last word follows one that used up what a paragraph measures of its kerning between runs.
+    [Theory]
+    [InlineData(-200)]
+    [InlineData(200)]
+    public void WordOfManyRunsStaysWithinItsLinesAfterALongOne(short adjustment) {
+        PdfTextRun Run(string text) => new PdfTextRun(text, fontSize: OfficeLength.Points(20D), fontFamily: ManagedTextShapingTestAssets.FamilyName)
+            .WithFeatureSettings(OfficeTextFeatureSettings.Default.With("kern", 1));
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithFontUnitKerning(1000, 'A', 'B', adjustment);
+        PdfTextRun[] Word(int pairs) => Enumerable.Range(0, pairs * 2).Select(index => Run(index % 2 == 0 ? "A" : "B")).ToArray();
+        Letter[] Last(PdfTextRun[] before, PdfTextRun[] word) {
+            using var pdf = PdfPigDocument.Open(Create(1_002D, OfficeAlignment.Left, before.Append(Run("\n")).Concat(word).ToArray(), font));
+            return pdf.GetPages().SelectMany(page => page.Letters).Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).Skip(before.Length).ToArray();
+        }
+        Letter[] actual = Last(Word(400), Word(100));
+        Letter[] expected = Last(new[] { Run("A") }, new[] { Run(string.Concat(Enumerable.Repeat("AB", 100))) });
+        Assert.Equal(expected.Select(letter => Math.Round(letter.StartBaseLine.X, 2)), actual.Select(letter => Math.Round(letter.StartBaseLine.X, 2)));
+        Assert.All(actual, letter => Assert.True(letter.EndBaseLine.X <= 1_022.01D));
+    }
+
     [Fact]
     public void LongKernedWordFillsEveryLine() {
         var word = new PdfTextRun(string.Concat(Enumerable.Repeat("AV", 500)), fontSize: OfficeLength.Points(20D),

@@ -12,17 +12,19 @@ internal static partial class PdfWriter {
         private Dictionary<RichSeg, PdfTextShowCommand>? _commands;
         private Dictionary<(PdfStandardFont, PdfNamedFontFace?), RunKerningFont?>? _fonts;
         private Dictionary<(RichSeg, RichSeg, int), double>? _adjustments;
+        private Dictionary<RichSeg, double>? _followingMeetings;
 
         public RichRunKerning(PdfCreateOptions? options) => _options = options;
 
-        // Measuring a word of many runs reads its start again for every run. A paragraph past the limit is measured without
-        // kerning between runs; its finished lines are still kerned, which reads each of them once.
-        private bool StopsMeasuring => _work >= MaximumKerningWork;
+        // Measuring a word of many runs reads its start again for every run. A paragraph past the limit is measured by the
+        // characters that meet between runs, so that its lines stay as wide as they are when they are drawn.
+        private bool MeasuresMeetingsOnly => _work >= MaximumKerningWork;
 
         private void SpendWork(long amount) => _work = Math.Min(MaximumKerningWork, _work + amount);
 
         public double MeasureBoundary(IReadOnlyList<RichSeg> line, RichSeg? right) {
-            if (StopsMeasuring || right == null || line.Count == 0 || !Compatible(line[line.Count - 1], right)) return 0D;
+            if (right == null || line.Count == 0 || !Compatible(line[line.Count - 1], right)) return 0D;
+            if (MeasuresMeetingsOnly) return MeasureMeeting(line[line.Count - 1], right);
             int start = line.Count - 1;
             while (start > 0 && Compatible(line[start - 1], line[start])) start--;
             SpendWork(line.Count - start);
@@ -32,7 +34,7 @@ internal static partial class PdfWriter {
         }
 
         public double MeasureJoin(IReadOnlyList<RichSeg>? left, IReadOnlyList<RichSeg>? right) {
-            if (StopsMeasuring || left == null || right == null || left.Count == 0 || right.Count == 0
+            if (left == null || right == null || left.Count == 0 || right.Count == 0
                 || !Compatible(left[left.Count - 1], right[0])) return 0D;
             SpendWork((long)left.Count + right.Count);
             return GetAdjustment(left.Concat(right).ToArray()) - GetAdjustment(left) - GetAdjustment(right);
@@ -54,7 +56,7 @@ internal static partial class PdfWriter {
         /// after it, in points, when both words share the kerned font. Zero when the pairs do not apply.
         /// </summary>
         public double MeasureSpaceKerning(RichSeg left, RichSeg right) {
-            if (StopsMeasuring || _options == null || left.InlineElement != null || right.InlineElement != null || left.IsLineBoxStrut ||
+            if (_options == null || left.InlineElement != null || right.InlineElement != null || left.IsLineBoxStrut ||
                 left.PreservesPaintedGlyphs || right.PreservesPaintedGlyphs || left.EndsWithHardBreak || left.EndsWithTextSeparator ||
                 left.Text.Length == 0 || right.Text.Length == 0 ||
                 char.IsWhiteSpace(left.Text, left.Text.Length - 1) || char.IsWhiteSpace(right.Text, 0) ||
@@ -86,13 +88,28 @@ internal static partial class PdfWriter {
         }
 
         public double MeasureWordAdjustment(RichSeg first, IReadOnlyList<RichSeg>? remaining) {
-            if (StopsMeasuring || remaining == null || remaining.Count == 0) return 0D;
+            if (remaining == null || remaining.Count == 0) return 0D;
+            if (MeasuresMeetingsOnly) return MeasureCompatibleMeeting(first, remaining[0]) + MeasureMeetings(remaining);
             if (!HasKerningFeature(first) && !remaining.Any(HasKerningFeature)) return 0D;
             SpendWork((long)remaining.Count + 1);
             var segments = new RichSeg[remaining.Count + 1];
             segments[0] = first;
             for (int index = 0; index < remaining.Count; index++) segments[index + 1] = remaining[index];
             return GetAdjustment(segments);
+        }
+
+        private double MeasureCompatibleMeeting(RichSeg left, RichSeg right) => Compatible(left, right) ? MeasureMeeting(left, right) : 0D;
+
+        // What follows a run of a word ends with what follows its next run, so one pass from the end measures all of them.
+        private double MeasureMeetings(IReadOnlyList<RichSeg> parts) {
+            _followingMeetings ??= new();
+            if (_followingMeetings.TryGetValue(parts[0], out double known)) return known;
+            double total = 0D;
+            for (int index = parts.Count - 1; index >= 0; index--) {
+                if (index < parts.Count - 1) total += MeasureCompatibleMeeting(parts[index], parts[index + 1]);
+                _followingMeetings[parts[index]] = total;
+            }
+            return total;
         }
 
         private double GetAdjustment(IReadOnlyList<RichSeg> segments) {
