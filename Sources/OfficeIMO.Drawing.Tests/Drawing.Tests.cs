@@ -2573,6 +2573,25 @@ public partial class DrawingTests {
         }
     }
 
+    // Rounding in the size of a group makes the two scales differ in the last digits.
+    [Fact]
+    public void AFullyRoundedRectangleSurvivesNearlyEqualScales() {
+        Assert.True(OfficeShapePresets.TryCreate("roundRect", 200D, 100D, new Dictionary<string, long> { ["adj"] = 50000 }, out OfficeShape? shape, scaleX: 1D, scaleY: 0.9999999D));
+        Assert.Equal(OfficeShapeKind.RoundedRectangle, shape!.Kind);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TurnedTextFitsInATurnedDrawing(bool rich) {
+        var inner = new OfficeDrawing(120D, 120D);
+        var mirror = new OfficeImageFrameTransform(0D, 60D, 60D, flipVertical: true);
+        if (rich) inner.AddRichText(new[] { new OfficeRichTextRun("Axis", OfficeLength.Points(8), OfficeColor.Black) }, 10D, 10D, 100D, 10D, rotationDegrees: 90D, rotationCenterX: 60D, rotationCenterY: 60D);
+        else inner.AddText("Axis", 10D, 10D, 100D, 10D, rotationDegrees: 90D, rotationCenterX: 60D, rotationCenterY: 60D);
+
+        Assert.Single(new OfficeDrawing(120D, 120D).AddDrawing(inner, 0D, 0D, mirror).Elements);
+    }
+
     [Theory]
     [InlineData("quadArrow")]
     [InlineData("leftUpArrow")]

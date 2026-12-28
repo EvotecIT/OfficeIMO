@@ -753,6 +753,10 @@ public sealed partial class OfficeDrawing {
     private void AddNestedText(OfficeDrawingText text, double offsetX, double offsetY, OfficeImageFrameTransform? frameTransform, bool allowOverflow) {
         double x = offsetX + text.X;
         double y = offsetY + text.Y;
+        // The turn of the frame moves the box of text that has a turn of its own, so the box is checked before.
+        if (!allowOverflow && (x + text.Width > Width || y + text.Height > Height)) {
+            throw new ArgumentOutOfRangeException(nameof(text), "Drawing text must fit inside the drawing bounds.");
+        }
         double rotationDegrees = text.RotationDegrees;
         double rotationCenterX = text.RotationCenterX + offsetX;
         double rotationCenterY = text.RotationCenterY + offsetY;
@@ -801,16 +805,16 @@ public sealed partial class OfficeDrawing {
             item.GlyphTransform = OfficeTransform.Translate(-offsetX, -offsetY).Then(glyphTransform)
                 .Then(OfficeTransform.Translate(offsetX, offsetY));
         }
-        if (!allowOverflow && (item.X + item.Width > Width || item.Y + item.Height > Height)) {
-            throw new ArgumentOutOfRangeException(nameof(text), "Drawing text must fit inside the drawing bounds.");
-        }
-
         _elements.Add(item);
     }
 
     private void AddNestedRichText(OfficeDrawingRichText richText, double offsetX, double offsetY, OfficeImageFrameTransform? frameTransform, bool allowOverflow) {
         double x = offsetX + richText.X;
         double y = offsetY + richText.Y;
+        // The turn of the frame moves the box of text that has a turn of its own, so the box is checked before.
+        if (!allowOverflow && (x < 0D || y < 0D || x + richText.Width > Width || y + richText.Height > Height)) {
+            throw new ArgumentOutOfRangeException(nameof(richText), "Drawing rich text must fit inside the drawing bounds.");
+        }
         double rotationDegrees = richText.RotationDegrees;
         double rotationCenterX = richText.RotationCenterX + offsetX;
         double rotationCenterY = richText.RotationCenterY + offsetY;
@@ -839,13 +843,9 @@ public sealed partial class OfficeDrawing {
             flipVertical,
             richText.Padding,
             richText.ParagraphIndent,
-            allowOverflow).WithParagraphs(richText.Paragraphs).WithTextAreaAlignment(richText.TextAreaAlignment);
+            allowOverflow: true).WithParagraphs(richText.Paragraphs).WithTextAreaAlignment(richText.TextAreaAlignment);
         item.NormalizeHorizontalPaint = richText.NormalizeHorizontalPaint;
         item.NativePublisherFrame = richText.NativePublisherFrame;
-        if (!allowOverflow && (item.X + item.Width > Width || item.Y + item.Height > Height)) {
-            throw new ArgumentOutOfRangeException(nameof(richText), "Drawing rich text must fit inside the drawing bounds.");
-        }
-
         _elements.Add(item);
     }
 

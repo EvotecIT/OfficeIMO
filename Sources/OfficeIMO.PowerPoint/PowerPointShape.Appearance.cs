@@ -193,10 +193,11 @@ namespace OfficeIMO.PowerPoint {
             return default;
         }
 
-        // A reference (a:fillRef, a:lnRef, a:effectRef) in the style of a shape or connector, or none.
+        // A reference (a:fillRef, a:lnRef, a:effectRef) in the style of a shape or connector, or none. A picture takes only its effects from there.
         private OfficeXmlNode ShapeStyleReference(string localName) {
             OfficeXmlNode element = XmlElement;
-            if (!element.Is(OfficeXmlNamespaces.PresentationML, "sp") && !element.Is(OfficeXmlNamespaces.PresentationML, "cxnSp")) return default;
+            if (!element.Is(OfficeXmlNamespaces.PresentationML, "sp") && !element.Is(OfficeXmlNamespaces.PresentationML, "cxnSp")
+                && !(localName == "effectRef" && element.Is(OfficeXmlNamespaces.PresentationML, "pic"))) return default;
             return element.Child(OfficeXmlNamespaces.PresentationML, "style").Child(D, localName);
         }
 

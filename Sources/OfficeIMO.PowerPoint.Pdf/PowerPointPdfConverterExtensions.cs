@@ -360,7 +360,13 @@ public static partial class PowerPointPdfConverterExtensions {
                 OfficeDrawing? drawing = PptCore.PowerPointSlideImageRenderer.CreatePictureDrawing(picture, prepared, null, placement, width, height, context, null, out string? reason);
                 if (drawing == null) throw new NotSupportedException(reason);
                 RenderShapeDrawing(canvas, drawing, x, y, string.IsNullOrWhiteSpace(frame.AltText) ? null : frame.AltText);
-                if (linkUri != null) canvas.DrawingForClippedRendering(new OfficeDrawing(width, height).AddHyperlink(linkUri, 0D, 0D, width, height, frame.AltText), x, y, width, height);
+                if (linkUri != null) {
+                    void Link(PdfCore.PdfPageCanvas target) =>
+                        target.DrawingForClippedRendering(new OfficeDrawing(width, height).AddHyperlink(linkUri, 0D, 0D, width, height, frame.AltText), x, y, width, height);
+                    var turn = new OfficeImageFrameTransform(picture.Rotation ?? 0D, x + width / 2D, y + height / 2D);
+                    if (turn.HasTransform) canvas.Effect(turn.CreateDestinationTransform(), 1D, Link);
+                    else Link(canvas);
+                }
                 AddShapeDiagnostics(diagnostics, slideNumber, options);
                 if (destination != null) RenderSlideLinkFrame(canvas, picture, destination, x, y, width, height);
                 return;

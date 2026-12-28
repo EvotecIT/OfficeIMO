@@ -47,6 +47,7 @@ namespace OfficeIMO.PowerPoint {
             (OfficeXmlNode properties, owner, group) = FillSourceForExport();
             if (properties.IsNone) {
                 placeholder = ShapeStyleReference("fillRef");
+                if (OwnerSlide != null) owner = PowerPointThemeScope.For(OwnerSlide.PartRef).FormatPart;
                 return ResolveThemeFill();
             }
             for (OfficeXmlNode child = properties.FirstChild; !child.IsNone; child = child.NextSibling) {

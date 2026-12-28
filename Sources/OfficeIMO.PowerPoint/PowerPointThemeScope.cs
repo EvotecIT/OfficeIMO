@@ -95,13 +95,14 @@ namespace OfficeIMO.PowerPoint {
     /// its layout's, then the theme of the master. Read through <see cref="PowerPointPartRef"/>.
     /// </summary>
     internal readonly struct PowerPointThemeScope {
-        private PowerPointThemeScope(PowerPointPartRef master, OfficeXmlNode theme, OfficeXmlNode colors, OfficeXmlNode fonts, OfficeXmlNode format, OfficeXmlNode colorMap) {
+        private PowerPointThemeScope(PowerPointPartRef master, OfficeXmlNode theme, OfficeXmlNode colors, OfficeXmlNode fonts, OfficeXmlNode format, PowerPointPartRef formatPart, OfficeXmlNode colorMap) {
             Master = master;
             ColorMap = colorMap;
             Theme = theme;
             ColorScheme = colors;
             FontScheme = fonts;
             FormatScheme = format;
+            FormatPart = formatPart;
         }
 
         /// <summary>The master part, or none when the part has no master.</summary>
@@ -115,6 +116,9 @@ namespace OfficeIMO.PowerPoint {
         internal OfficeXmlNode FontScheme { get; }
 
         internal OfficeXmlNode FormatScheme { get; }
+
+        /// <summary>The theme or theme override that holds the format scheme and the pictures of its fills.</summary>
+        internal PowerPointPartRef FormatPart { get; }
 
         /// <summary>
         /// The color map scheme colors go through: the slide's override, else its layout's, else the master's.
@@ -141,10 +145,13 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode theme = master.IsNone ? default : master.RelatedPart(PowerPointPartRef.ThemeRelationshipType).Root;
             OfficeXmlNode elements = theme.Child(OfficeXmlNamespaces.DrawingML, "themeElements");
             OfficeXmlNode slideOverride = Override(slide), layoutOverride = Override(layout);
+            PowerPointPartRef formatPart = !slideOverride.Child(OfficeXmlNamespaces.DrawingML, "fmtScheme").IsNone ? slide.RelatedPart(PowerPointPartRef.ThemeOverrideRelationshipType)
+                : !layoutOverride.Child(OfficeXmlNamespaces.DrawingML, "fmtScheme").IsNone ? layout.RelatedPart(PowerPointPartRef.ThemeOverrideRelationshipType)
+                : master.IsNone ? default : master.RelatedPart(PowerPointPartRef.ThemeRelationshipType);
             return new PowerPointThemeScope(master, theme,
                 First(slideOverride, layoutOverride, elements, "clrScheme"),
                 First(slideOverride, layoutOverride, elements, "fontScheme"),
-                First(slideOverride, layoutOverride, elements, "fmtScheme"),
+                First(slideOverride, layoutOverride, elements, "fmtScheme"), formatPart,
                 ColorMapFor(slide, layout, master));
         }
 

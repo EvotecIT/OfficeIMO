@@ -122,7 +122,7 @@ internal sealed class OfficePresetPen {
     internal OfficePresetPen WholeBox() => Whole(OfficeShape.Rectangle(FrameWidth, FrameHeight)).Box(0D, 0D, W, H);
     /// <summary>A group that stretches one side more than the other makes the corners elliptical, which only a path can draw.</summary>
     internal OfficePresetPen WholeRounded(double radius) =>
-        radius > 0D && Math.Abs(_scaleX - _scaleY) < 1e-6D ? Whole(OfficeShape.RoundedRectangle(FrameWidth, FrameHeight, radius * _scaleX)) : this;
+        radius > 0D && Math.Abs(_scaleX - _scaleY) < 1e-6D ? Whole(OfficeShape.RoundedRectangle(FrameWidth, FrameHeight, Math.Min(radius * _scaleX, Math.Min(FrameWidth, FrameHeight) / 2D))) : this;
     internal OfficePresetPen WholeOval() => Whole(OfficeShape.Ellipse(FrameWidth, FrameHeight)).Oval(W / 2D, H / 2D, W / 2D, H / 2D);
 
     /// <summary>Where the text goes, in the shape's own size.</summary>

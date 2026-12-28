@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Xml.Linq;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
@@ -73,6 +75,60 @@ public sealed class PowerPointSlideAppearanceTests {
             warnings = presentation.SaveAsPdf(pdf, options).Diagnostics.Select(diagnostic => diagnostic.Code).ToList();
             Assert.True(OfficePngReader.TryDecode(PdfDocument.Load(new MemoryStream(pdf.ToArray())).ToImages()[0].Bytes, out OfficeRasterImage? raster));
             return raster!;
+        }
+    }
+
+    // PowerPoint draws both: a picture stored in the theme as the fill of a shape, and the theme shadow a picture refers to.
+    [Fact]
+    public void PicturesOfTheThemeAndThemeEffectsOfPicturesAreDrawn() {
+        using var package = new MemoryStream();
+        using (PowerPointDocument created = PowerPointDocument.Create()) {
+            PowerPointSlide slide = created.AddSlide(PowerPointSlideLayoutType.Blank);
+            slide.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(80), OfficeLength.Points(60));
+            slide.AddImage(new MemoryStream(OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.Parse("#00B050")))),
+                OfficeLength.Points(150), OfficeLength.Points(20), OfficeLength.Points(80), OfficeLength.Points(60));
+            created.Save(package);
+        }
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            const string a = "http://schemas.openxmlformats.org/drawingml/2006/main", r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+            string media = archive.Entries.Single(entry => entry.FullName.StartsWith("ppt/media/", StringComparison.Ordinal)).Name;
+            string theme = archive.Entries.Single(entry => entry.FullName.StartsWith("ppt/theme/theme", StringComparison.Ordinal)).FullName;
+            Edit(archive, theme, root => {
+                root.Descendants(XName.Get("fillStyleLst", a)).Single().Elements().First().ReplaceWith(XElement.Parse(
+                    $"<a:blipFill xmlns:a='{a}' xmlns:r='{r}'><a:blip r:embed='rId1'/><a:stretch><a:fillRect/></a:stretch></a:blipFill>"));
+                root.Descendants(XName.Get("effectStyleLst", a)).Single().Elements().First().ReplaceWith(XElement.Parse(
+                    $"<a:effectStyle xmlns:a='{a}'><a:effectLst><a:outerShdw dist='127000' dir='5400000'><a:srgbClr val='C00000'/></a:outerShdw></a:effectLst></a:effectStyle>"));
+            });
+            using (var writer = new StreamWriter(archive.CreateEntry(theme.Replace("theme/theme", "theme/_rels/theme") + ".rels").Open()))
+                writer.Write($"<Relationships xmlns='http://schemas.openxmlformats.org/package/2006/relationships'><Relationship Id='rId1' Type='{r}/image' Target='../media/{media}'/></Relationships>");
+            Edit(archive, "ppt/slides/slide1.xml", root => {
+                foreach (XElement properties in root.Descendants().Where(element => element.Name.LocalName == "spPr").ToList()) {
+                    bool picture = properties.Parent!.Name.LocalName == "pic";
+                    properties.Elements().Where(element => element.Name.LocalName is not ("xfrm" or "prstGeom")).Remove();
+                    properties.Parent.Elements().Where(element => element.Name.LocalName == "style").Remove();
+                    properties.AddAfterSelf(new XElement(properties.Name.Namespace + "style", new[] { ("lnRef", 0), ("fillRef", picture ? 0 : 1), ("effectRef", picture ? 1 : 0) }
+                        .Select(item => new XElement(XName.Get(item.Item1, a), new XAttribute("idx", item.Item2), new XElement(XName.Get("schemeClr", a), new XAttribute("val", "accent1"))))
+                        .Append(new XElement(XName.Get("fontRef", a), new XAttribute("idx", "minor")))));
+                }
+            });
+        }
+
+        package.Position = 0;
+        using PowerPointDocument presentation = PowerPointDocument.Load(package);
+        PowerPointSlide shown = presentation.Slides[0];
+        Assert.True(OfficePngReader.TryDecode(shown.ToImage().Bytes, out OfficeRasterImage? raster));
+        double scale = raster!.Width / presentation.SlideSize.Width.ToPoints();
+        Assert.Equal(OfficeColor.Parse("#00B050"), raster.GetPixel((int)(60 * scale), (int)(50 * scale)));
+        Assert.Equal(OfficeColor.Parse("#C00000"), raster.GetPixel((int)(190 * scale), (int)(85 * scale)));
+
+        static void Edit(ZipArchive archive, string name, Action<XElement> change) {
+            ZipArchiveEntry entry = archive.GetEntry(name)!;
+            XElement root;
+            using (Stream stream = entry.Open()) root = XElement.Load(stream);
+            change(root);
+            entry.Delete();
+            using Stream target = archive.CreateEntry(name).Open();
+            root.Save(target);
         }
     }
 

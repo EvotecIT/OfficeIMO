@@ -175,11 +175,12 @@ namespace OfficeIMO.PowerPoint {
             internal OfficeRadialGradient? Radial;
             internal IReadOnlyList<OfficeGradientStop>? Stops;
             internal OfficeDrawing? Painted;
+            internal bool IsPaintedTranslucent;
 
             internal bool IsEmpty => Color == null && Painted == null;
 
             /// <summary>Whether the text shows in the shadow of its shape.</summary>
-            internal bool IsTranslucent => Painted == null && Color is not { A: 255 } || Stops?.Any(stop => stop.Color.A < 255) == true;
+            internal bool IsTranslucent => IsPaintedTranslucent || Painted == null && Color is not { A: 255 } || Stops?.Any(stop => stop.Color.A < 255) == true;
         }
 
         private static ShapeFill ResolveShapeFill(PowerPointShape shape, double width, double height, PowerPointShapePaintContext context) {
@@ -199,10 +200,11 @@ namespace OfficeIMO.PowerPoint {
                     if (result.IsEmpty) AddUnsupportedShapeDiagnostic(context.Diagnostics, shape, "Skipped a PowerPoint shape gradient without usable colors.");
                     return result;
                 case "pattFill":
-                    result.Painted = CreatePatternFill(fill, placeholder, shape, width, height, context);
+                    result.Painted = CreatePatternFill(fill, placeholder, shape, width, height, context, out result.IsPaintedTranslucent);
                     return result;
                 case "blipFill":
                     if (CreatePictureFill(fill, owner, shape, area, context) is { } picture) result.Painted = Place(picture, area, width, height);
+                    result.IsPaintedTranslucent = ResolvePictureOpacity(fill.Child(D, "blip")) < 1D;
                     return result;
                 default:
                     AddUnsupportedShapeDiagnostic(context.Diagnostics, shape, "Skipped a PowerPoint group fill because the group has no fill.", OfficeConversionLossKind.None);
@@ -237,10 +239,12 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Draws the 8 by 8 pixel tiles of a pattern at one pixel for each point, aligned to the slide as PowerPoint does.</summary>
-        private static OfficeDrawing? CreatePatternFill(OfficeXmlNode fill, OfficeXmlNode placeholder, PowerPointShape shape, double width, double height, PowerPointShapePaintContext context) {
+        private static OfficeDrawing? CreatePatternFill(OfficeXmlNode fill, OfficeXmlNode placeholder, PowerPointShape shape, double width, double height, PowerPointShapePaintContext context,
+            out bool translucent) {
             OfficeXmlNode colors = shape.OwnerSlide == null ? default : GetSlideColorScheme(shape.OwnerSlide), map = GetSlideColorMap(shape.OwnerSlide);
             OfficeColor foreground = OfficeXmlThemeColors.ResolveColor(fill.Child(D, "fgClr"), colors, placeholder, map) ?? OfficeColor.Black;
             OfficeColor background = OfficeXmlThemeColors.ResolveColor(fill.Child(D, "bgClr"), colors, placeholder, map) ?? OfficeColor.White;
+            translucent = foreground.A < 255 || background.A < 255;
             if (!PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(fill.Attribute("prst") ?? "pct5", out OfficePresetPatternType pattern)) pattern = OfficePresetPatternType.Percent5;
             double left = Math.Floor(context.X), top = Math.Floor(context.Y);
             double columns = Math.Ceiling(context.X - left + width), rows = Math.Ceiling(context.Y - top + height);

@@ -66,6 +66,7 @@ namespace OfficeIMO.PowerPoint {
             }
             double textWidth = area.Width - marginLeft - marginRight;
             double textHeight = area.Height - marginTop - marginBottom;
+            double insetTop = marginTop, insetBottom = marginBottom;
             marginLeft += areaLeft;
             marginRight += width - areaLeft - area.Width;
             marginTop += area.Y;
@@ -108,8 +109,17 @@ namespace OfficeIMO.PowerPoint {
             double paintedBottom = TextBoxPaintedBottom(measured);
             bool growsShape = textBox.TextAutoFit == PowerPointTextAutoFit.Shape;
             if (growsShape) {
-                height = Math.Max(height, marginTop + Math.Max(flowHeight, paintedBottom) + marginBottom);
-                textHeight = height - marginTop - marginBottom;
+                // The text area of a shape such as an ellipse is a share of its height, so it gains less than the shape grows.
+                double needed = insetTop + Math.Max(flowHeight, paintedBottom) + insetBottom, share = 1D;
+                for (int step = 0; step < 8 && needed - area.Height > 0.001D && share > 0.01D; step++) {
+                    double grow = (needed - area.Height) / share, before = area.Height;
+                    height += grow;
+                    area = ResolveTextArea(textBox, width, height, scaleX, scaleY);
+                    share = (area.Height - before) / grow;
+                }
+                marginTop = insetTop + area.Y;
+                marginBottom = insetBottom + height - area.Y - area.Height;
+                textHeight = area.Height - insetTop - insetBottom;
                 if (!wrap) {
                     width = Math.Max(width, marginLeft + measured.Max(paragraph => paragraph.MeasuredWidth) + marginRight);
                     textWidth = width - marginLeft - marginRight;

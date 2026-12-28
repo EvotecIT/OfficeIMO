@@ -365,6 +365,11 @@ public class PowerPointPdfThemeColorTests {
         Assert.Empty(diagnostics);
         // The glow and the shadow show through the transparent end of the fill, so they are painted below the shape.
         Assert.Equal(2, drawing.Images.Count);
+        Assert.All(drawing.Images, effect => {
+            Assert.True(OfficePngReader.TryDecode(effect.EncodedBytes, out OfficeRasterImage? raster));
+            OfficeColor strongest = Enumerable.Range(0, raster!.Width * raster.Height).Select(index => raster.GetPixel(index % raster.Width, index / raster.Width)).OrderByDescending(color => color.A).First();
+            Assert.Equal((0x50, 0x78, 0xA0), (strongest.R, strongest.G, strongest.B));
+        });
         OfficeShape appearance = Assert.Single(drawing.Shapes).Shape;
         // A transparent placeholder stop must not suppress the matrix's fixed-color stop.
         Assert.Equal(OfficeColor.FromRgba(56, 86, 116, 0), appearance.FillGradient!.Stops[0].Color);
