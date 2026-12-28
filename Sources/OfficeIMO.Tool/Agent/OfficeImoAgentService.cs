@@ -65,7 +65,7 @@ internal sealed partial class OfficeImoAgentService {
             result = InspectEmailStore(source, maxOutputCharacters, cancellationToken);
         } else {
             var captured = await ReadDocumentSourceAsync(inputPath, source, cancellationToken).ConfigureAwait(false);
-            result = CreateDocumentInspectResult(captured.Source, captured.Document);
+            result = CreateDocumentInspectResult(captured.Source, captured.Document, maxOutputCharacters);
         }
         TrimInspect(result, maxOutputCharacters);
         return result;
