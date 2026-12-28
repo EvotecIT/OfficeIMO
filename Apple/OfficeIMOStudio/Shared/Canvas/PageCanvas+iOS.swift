@@ -148,6 +148,8 @@ final class PageScrollView: UIScrollView, UIScrollViewDelegate {
     }
 
     private func holdPlace() {
+        // Scrolling moves on from the place.
+        if isDragging { heldPlace = nil }
         guard let heldPlace, !isTracking else { return }
         let moved = heldPlace.content - convert(heldPlace.window, from: nil).y
         guard abs(moved) > 0.5 else { return }

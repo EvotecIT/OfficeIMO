@@ -64,6 +64,13 @@ enum LaunchDocuments {
         return nil
     }
 
+    /// Called before a document closes. One that leads back to the document it was made from stays in sight until then.
+    static func documentWillClose(_ url: URL?) {
+        guard let url, let origin, case .document = origin.place,
+              url.standardizedFileURL == origin.opened.standardizedFileURL else { return }
+        DocumentHandover.begin()
+    }
+
     /// Leads back to where a closed document was opened from.
     static func documentClosed(_ url: URL?) {
         NotificationCenter.default.post(name: StartAnchorView.documentClosed, object: nil)
@@ -77,7 +84,7 @@ enum LaunchDocuments {
             case .tools(let tools): _ = await ScanSources.present(tools)
             case .document(let bookmark):
                 var isStale = false
-                guard let source = try? URL(resolvingBookmarkData: bookmark, bookmarkDataIsStale: &isStale) else { return }
+                guard let source = try? URL(resolvingBookmarkData: bookmark, bookmarkDataIsStale: &isStale) else { return DocumentHandover.end(after: .zero) }
                 browser.delegate?.documentBrowser?(browser, didPickDocumentsAt: [source])
             }
         }
@@ -98,6 +105,7 @@ enum LaunchDocuments {
                 let saved = String(localized: "Saved to OfficeIMO Studio in Files.")
                 // Still covered after the wait: the PDF stays in Files rather than opening under another window.
                 guard let browser = uncovered else {
+                    DocumentHandover.end(after: .zero)
                     let alert = UIAlertController(title: nil, message: saved, preferredStyle: .alert)
                     alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
                     _ = await ScanSources.present(alert)
@@ -109,6 +117,7 @@ enum LaunchDocuments {
                 origin = from.map { ($0, kept) }
                 browser.delegate?.documentBrowser?(browser, didPickDocumentsAt: [kept])
             } catch {
+                DocumentHandover.end(after: .zero)
                 let alert = UIAlertController(title: nil, message: error.localizedDescription, preferredStyle: .alert)
                 alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
                 _ = await ScanSources.present(alert)

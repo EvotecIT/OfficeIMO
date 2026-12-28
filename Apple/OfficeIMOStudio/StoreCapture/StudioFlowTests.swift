@@ -14,7 +14,7 @@ final class StudioFlowTests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
         refreshSamples()
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-DarkPages", "NO", "-ReadingLayout", "continuous"]
         launch()
     }
 
@@ -132,8 +132,12 @@ final class StudioFlowTests: XCTestCase {
         edit.tap()
         let pages = app.descendants(matching: .any)[StudioAccessibilityID.pages].firstMatch
         XCTAssertTrue(pages.waitForExistence(timeout: 15), app.debugDescription)
+        // The document stays in sight until the PDF is there, and the other way round.
+        let handover = app.descendants(matching: .any)[StudioAccessibilityID.handover].firstMatch
+        XCTAssertTrue(handover.waitForNonExistence(timeout: 10), app.debugDescription)
         app.navigationBars.buttons["Back"].firstMatch.tap()
         XCTAssertTrue(edit.waitForExistence(timeout: 30), app.debugDescription)
+        XCTAssertTrue(handover.waitForNonExistence(timeout: 10), app.debugDescription)
         snap("document-again")
         // From there, Back leads to the start screen.
         app.navigationBars.buttons["Back"].firstMatch.tap()

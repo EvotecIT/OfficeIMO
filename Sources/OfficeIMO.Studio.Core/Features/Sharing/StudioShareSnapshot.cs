@@ -70,7 +70,7 @@ internal sealed record StudioShareSnapshot(byte[] Bytes, string FileName, string
             // Comments in a PDF include the highlights, drawings and text boxes readers see on its pages.
             bool selected = category.Selected && !(category.Kind == OfficeHiddenDataKinds.Comments && isPdf);
             items.Add(new StudioShareItem(category.Id, findings.Length, selected, category.CanRemove,
-                findings.Select(static finding => finding.Value).OfType<string>().Distinct(StringComparer.Ordinal).Take(MaxExamples).ToArray()));
+                findings.SelectMany(static finding => new[] { PdfCommentAuthor(finding), finding.Value }).OfType<string>().Distinct(StringComparer.Ordinal).Take(MaxExamples).ToArray()));
         }
         return new StudioShareSnapshot(bytes, fileName, report.Format, items.ToArray(), report.Findings.Any(static finding =>
             IsCredential(finding) && finding.Scope == OfficeHiddenDataScope.Package));
@@ -105,6 +105,13 @@ internal sealed record StudioShareSnapshot(byte[] Bytes, string FileName, string
             outcomes.Add(new StudioShareOutcome(category.Id, Math.Max(0, before - kept), kept, chosen.Contains(category)));
         }
         return new StudioShareCopy(cleaned, outcomes.ToArray());
+    }
+
+    /// <summary>The author of a comment on a PDF page, which has no finding of its own as in Office files.</summary>
+    private static string? PdfCommentAuthor(OfficeHiddenDataFinding finding) {
+        const string by = " annotation by ";
+        int at = finding.Kind == OfficeHiddenDataKinds.Comments ? finding.Description.IndexOf(by, StringComparison.Ordinal) : -1;
+        return at < 0 ? null : finding.Description[(at + by.Length)..];
     }
 
     private static bool IsCredential(OfficeHiddenDataFinding finding) =>

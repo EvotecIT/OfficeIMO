@@ -33,7 +33,16 @@ struct ViewerWindow: View {
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .task { await model.load() }
+            .task {
+                #if os(iOS)
+                // A long conversion shows its progress.
+                DocumentHandover.end(after: .seconds(1.5))
+                #endif
+                await model.load()
+                #if os(iOS)
+                DocumentHandover.end()
+                #endif
+            }
             .onDisappear {
                 place.keep(for: fileURL)
                 model.close()
@@ -119,6 +128,7 @@ struct ViewerWindow: View {
             openPDF(copy)
             return
         }
+        DocumentHandover.begin()
         dismiss()
         LaunchDocuments.open(from: fileURL, at: place.current) { copy }
         #endif
@@ -133,20 +143,46 @@ final class ViewerPlace {
 
     func follow(_ view: PDFView, from start: ReadingPlace?) {
         self.view = view
-        guard let start else { return }
+        guard let start, start.page > 1 || start.y > 0.01 || abs(start.zoom - 1) > 0.02 else { return }
         last = start
-        // The PDF view goes to a place only once it has laid its pages out.
+        // The PDF view goes to a place only once it has laid its pages out, so it stays hidden rather than jump there.
+        show(view, false)
         Task { [weak view] in
-            guard let view, let page = view.document?.page(at: start.page - 1) else { return }
-            let box = page.bounds(for: .cropBox)
-            // A zoom that was chosen, rather than the width of the window.
-            if abs(start.zoom - 1) > 0.02, view.scaleFactorForSizeToFit > 0 {
-                view.autoScales = false
-                view.scaleFactor = min(max(view.scaleFactorForSizeToFit * start.zoom, view.minScaleFactor), view.maxScaleFactor)
+            for _ in 0..<40 {
+                guard let view, !go(to: start, in: view) else { break }
+                try? await Task.sleep(for: .milliseconds(25))
             }
-            view.go(to: PDFDestination(page: page, at: CGPoint(x: box.minX, y: box.maxY - max(start.y, 0) * box.height)))
+            if let view { show(view, true) }
         }
     }
+
+    private func show(_ view: PDFView, _ isShown: Bool) {
+        #if os(macOS)
+        view.alphaValue = isShown ? 1 : 0
+        #else
+        view.alpha = isShown ? 1 : 0
+        #endif
+    }
+
+    /// Whether the view has moved to the place.
+    private func go(to start: ReadingPlace, in view: PDFView) -> Bool {
+        guard let page = view.document?.page(at: start.page - 1) else { return true }
+        guard view.window != nil, !view.bounds.isEmpty else { return false }
+        view.layoutDocumentView()
+        let before = view.currentDestination
+        let box = page.bounds(for: .cropBox)
+        // A zoom that was chosen, rather than the width of the window.
+        if abs(start.zoom - 1) > 0.02, view.scaleFactorForSizeToFit > 0 {
+            view.autoScales = false
+            view.scaleFactor = min(max(view.scaleFactorForSizeToFit * start.zoom, view.minScaleFactor), view.maxScaleFactor)
+        }
+        let left = box.midX + start.x * box.width - visibleWidth(of: view) / 2
+        view.go(to: PDFDestination(page: page, at: CGPoint(x: left, y: box.maxY - max(start.y, 0) * box.height)))
+        guard let before, let after = view.currentDestination else { return false }
+        return after.page !== before.page || hypot(after.point.x - before.point.x, after.point.y - before.point.y) > 1
+    }
+
+    private func visibleWidth(of view: PDFView) -> CGFloat { view.bounds.width / max(view.scaleFactor, 0.01) }
 
     var current: ReadingPlace? {
         guard let view, view.window != nil, let document = view.document, let destination = view.currentDestination,
@@ -155,6 +191,7 @@ final class ViewerPlace {
         let fit = view.scaleFactorForSizeToFit
         var place = ReadingPlace(page: document.index(for: page) + 1, zoom: fit > 0 ? view.scaleFactor / fit : 1)
         place.y = min(max((box.maxY - destination.point.y) / max(box.height, 1), 0), 1)
+        place.x = (destination.point.x + visibleWidth(of: view) / 2 - box.midX) / max(box.width, 1)
         last = place
         return place
     }

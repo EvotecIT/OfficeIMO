@@ -34,6 +34,9 @@ internal static partial class PdfEpubConversion {
             IncludeLinkAnnotations = true,
             RegisterImageAsset = (bytes, mediaType) => saveImage(bytes, mediaType) is { } name ? imagePrefix + name : null
         }, token);
+        // The source names the page of each picture the conversion had to leave out.
+        var missingPictures = new HashSet<string>(html.Report.Warnings.Where(warning => warning.LossKind == OfficeConversionLossKind.Omission)
+            .Select(warning => warning.Source), StringComparer.Ordinal);
         HtmlConversionDocument.Parse(html.Value, new HtmlLoadOptions { IncludeNormalizedHtml = false }, token).Edit(content => {
             content.QuerySelector("section.pdf-metadata")?.Remove();
             HtmlElement[] pages = PreparePageSections(content, snapshot, unresolved, new string[snapshot.Pages.Count],
@@ -44,6 +47,8 @@ internal static partial class PdfEpubConversion {
                 int page = snapshot.Pages[index].PageNumber;
                 if (unresolved.Contains(page)) blocks.Add(new PdfReadingBlock(page, PdfReadingBlock.NoText));
                 else foreach (HtmlElement element in pages[index].Children) AddBlocks(blocks, element, page, 0, imagePrefix);
+                if (missingPictures.Contains("Page " + page.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/Image"))
+                    blocks.Add(new PdfReadingBlock(page, PdfReadingBlock.MissingPicture));
             }
         });
         return blocks;
@@ -124,7 +129,7 @@ internal static partial class PdfEpubConversion {
 
 /// <summary>One part of a PDF read as flowing text, and the page it is on.</summary>
 /// <param name="Page">The page number, from 1.</param>
-/// <param name="Kind">heading, paragraph, item, table, image, footnote or noText for a page without readable text.</param>
+/// <param name="Kind">heading, paragraph, item, table, image, footnote, noText for a page without readable text, or missingImage for a page with a picture that was left out.</param>
 /// <param name="Level">A heading's level from 1, or how deep a list item is nested from 0.</param>
 /// <param name="Text">The text, or a picture's description.</param>
 /// <param name="Marker">A list item's bullet or number.</param>
@@ -133,7 +138,7 @@ internal static partial class PdfEpubConversion {
 internal sealed record PdfReadingBlock(int Page, string Kind, int Level = 0, IReadOnlyList<PdfReadingRun>? Text = null,
     string? Marker = null, IReadOnlyList<IReadOnlyList<string>>? Rows = null, string? Image = null) {
     internal const string Heading = "heading", Paragraph = "paragraph", ListItem = "item", Table = "table", Picture = "image",
-        Footnote = "footnote", NoText = "noText";
+        Footnote = "footnote", NoText = "noText", MissingPicture = "missingImage";
 }
 
 /// <summary>Text in one style.</summary>

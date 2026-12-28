@@ -18323,6 +18323,46 @@
         }
       }
     },
+    "Page %lld has a picture that can’t be shown here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seite %lld enthält ein Bild, das hier nicht angezeigt werden kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La página %lld tiene una imagen que no se puede mostrar aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La page %lld contient une image qui ne peut pas être affichée ici."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pagina %lld contiene un’immagine che non può essere mostrata qui."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strona %lld zawiera obraz, którego nie można tu pokazać."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A página %lld tem uma imagem que não pode ser mostrada aqui."
+          }
+        }
+      }
+    },
     "Page %lld is a picture without text." : {
       "localizations" : {
         "de" : {

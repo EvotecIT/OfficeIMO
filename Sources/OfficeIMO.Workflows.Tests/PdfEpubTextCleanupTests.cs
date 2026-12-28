@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using OfficeIMO.Drawing;
 using OfficeIMO.Epub;
 using OfficeIMO.Pdf;
 using OfficeIMO.TestAssets;
@@ -49,6 +50,23 @@ public sealed class PdfEpubTextCleanupTests {
 
         PdfReadingBlock note = Assert.Single(blocks, block => block.Kind == PdfReadingBlock.Footnote);
         Assert.EndsWith("Measured at low tide.", string.Concat(note.Text!.Select(run => run.Text)).TrimEnd());
+    }
+
+    [Fact]
+    public void ReadingFlowSaysWhichPageHasAPictureItLeftOut() {
+        byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(40, 40, OfficeColor.Red));
+        byte[] upright = Page(canvas => {
+            Text(canvas, "The harbour at dawn.", 74);
+            canvas.Image(png, Pt(46), Pt(131), Pt(40), Pt(40));
+        });
+        byte[] turned = PdfPageEditor.RotatePages(upright, 90, 1);
+
+        IReadOnlyList<PdfReadingBlock> shown = PdfEpubConversion.ReadFlow(PdfDocument.Load(upright), (_, _) => "harbour.png", default);
+        IReadOnlyList<PdfReadingBlock> left = PdfEpubConversion.ReadFlow(PdfDocument.Load(turned), (_, _) => "harbour.png", default);
+
+        Assert.Contains(shown, block => block.Kind == PdfReadingBlock.Picture);
+        Assert.DoesNotContain(shown, block => block.Kind == PdfReadingBlock.MissingPicture);
+        Assert.Equal(1, Assert.Single(left, block => block.Kind == PdfReadingBlock.MissingPicture).Page);
     }
 
     [Theory]

@@ -17,6 +17,7 @@ struct DocumentWindow: View {
     @State private var importPassword = ""
     @Environment(\.undoManager) private var undoManager
     #if os(iOS)
+    @State private var isClosing = false
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
     #endif
@@ -297,10 +298,23 @@ struct DocumentWindow: View {
             .modifier(OptionalTitle(title: title))
             #if os(iOS)
             // Back leaves Markup or Pages for reading first, and closes the document only from there.
-            .background { BackToReading(isActive: session.isReady && session.task != .read) { session.task = .read } }
+            .background {
+                BackToReading(isActive: session.isReady && session.task != .read) { session.task = .read } willClose: {
+                    LaunchDocuments.documentWillClose(fileURL)
+                    isClosing = true
+                }
+            }
+            .task(id: isClosing) {
+                // The document can stay open, when it couldn't be saved.
+                guard isClosing, (try? await Task.sleep(for: .seconds(3))) != nil else { return }
+                isClosing = false
+            }
+            .onChange(of: isLoaded, initial: true) { _, loaded in if loaded { DocumentHandover.end() } }
             .toolbarTitleDisplayMode(.inline)
             // Without its bars the document fills the screen, until a tap or anything but reading brings them back.
-            .toolbarVisibility(session.isFullScreen ? .hidden : .automatic, for: .navigationBar, .bottomBar)
+            .toolbarVisibility(session.isFullScreen ? .hidden : .automatic, for: .navigationBar)
+            // iOS leaves a closing document's bottom bar over the start screen for a moment.
+            .toolbarVisibility(session.isFullScreen || isClosing ? .hidden : .automatic, for: .bottomBar)
             .statusBarHidden(session.isFullScreen)
             .persistentSystemOverlays(session.isFullScreen ? .hidden : .automatic)
             .animation(.default, value: session.isFullScreen)
@@ -308,6 +322,11 @@ struct DocumentWindow: View {
             .onChange(of: session.isJustReading) { _, reading in if !reading { session.leaveFullScreen() } }
             #endif
     }
+
+    #if os(iOS)
+    /// Whether there is something to show: the pages, a question for the password or what went wrong.
+    private var isLoaded: Bool { if case .loading = session.state { false } else { true } }
+    #endif
 
     @ViewBuilder private var detail: some View {
         switch session.state {
@@ -323,15 +342,22 @@ struct DocumentWindow: View {
         case .ready:
             VStack(spacing: 0) {
                 taskHeader
-                switch session.task {
-                case .read, .markup: ReadView(session: session)
-                case .pages: PagesTaskView(session: session, isCompact: isCompact)
+                Group {
+                    switch session.task {
+                    case .read, .markup: ReadView(session: session)
+                    case .pages: PagesTaskView(session: session, isCompact: isCompact)
+                    }
                 }
+                // Over the pages, which would otherwise move when the notice comes and goes.
+                .overlay(alignment: .top) { notice }
             }
             .onChange(of: session.task) { _, task in
                 if task != .read { session.endEditingForm() }
+                let formHint = String(localized: "To fill in the form, go back to Read.")
                 if task == .markup, session.formFields(session.currentPage)?.fields.contains(where: \.isFillable) == true {
-                    session.transientNotice = String(localized: "To fill in the form, go back to Read.")
+                    session.transientNotice = formHint
+                } else if session.transientNotice == formHint {
+                    session.transientNotice = nil
                 }
             }
             .task(id: session.transientNotice) {
@@ -342,7 +368,7 @@ struct DocumentWindow: View {
         }
     }
 
-    /// What sits above the pages: the tasks on iPad and iPhone, search when it is open, and short notices.
+    /// What sits above the pages: the tasks on iPad and iPhone, and search when it is open.
     @ViewBuilder private var taskHeader: some View {
         #if os(iOS)
         if !session.isFullScreen {
@@ -356,14 +382,23 @@ struct DocumentWindow: View {
         }
         if session.isSearchFocused, session.task != .pages { SearchField(session: session) }
         #endif
-        if let notice = session.transientNotice {
-            Label(notice, systemImage: "info.circle")
-                .font(.callout)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .glassEffect(.regular, in: .capsule)
-                .padding(.vertical, 6)
+    }
+
+    /// A short notice that goes away by itself.
+    private var notice: some View {
+        ZStack {
+            if let notice = session.transientNotice {
+                Label(notice, systemImage: "info.circle")
+                    .font(.callout)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .glassEffect(.regular, in: .capsule)
+                    .padding(.vertical, 6)
+                    .transition(.opacity)
+            }
         }
+        .animation(.default, value: session.transientNotice)
+        .allowsHitTesting(false)
     }
 
     #if os(macOS)

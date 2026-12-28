@@ -49,9 +49,10 @@ public sealed class StudioShareSnapshotTests {
     public void Markup_readers_see_on_a_pdf_page_stays_unless_it_is_chosen() {
         const string page = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n" +
             "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Annots [4 0 R] >>\nendobj\n" +
-            "4 0 obj\n<< /Type /Annot /Subtype /Square /Rect [20 20 80 80] /C [1 0 0] /Contents (Check) >>\nendobj\ntrailer\n<< /Root 1 0 R /Size 5 >>\n%%EOF";
+            "4 0 obj\n<< /Type /Annot /Subtype /Square /Rect [20 20 80 80] /C [1 0 0] /Contents (Check) /T (Alex Morgan) >>\nendobj\ntrailer\n<< /Root 1 0 R /Size 5 >>\n%%EOF";
         StudioShareSnapshot file = StudioShareSnapshot.Inspect(Encoding.ASCII.GetBytes(page), "Plan.pdf", default);
         Assert.False(Item(file, "comments").Selected);
+        Assert.Equal(["Alex Morgan", "Check"], Item(file, "comments").Examples);
         Assert.DoesNotContain(file.Clean(["comments"], default).Items, static item => item is { Id: "comments", Kept: > 0 });
     }
 

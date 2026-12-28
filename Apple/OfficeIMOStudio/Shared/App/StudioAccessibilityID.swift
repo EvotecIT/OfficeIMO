@@ -16,6 +16,7 @@ enum StudioAccessibilityID {
     static let textMode = "studio.document.text"
     static let markupDone = "studio.toolbar.markupDone"
     static let viewerPages = "studio.viewer.pages"
+    static let handover = "studio.handover"
     static let convertStart = "studio.convert.start"
     static let cleanStart = "studio.clean.start"
     static let cleanSave = "studio.clean.save"

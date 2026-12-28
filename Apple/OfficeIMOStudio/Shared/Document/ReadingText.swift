@@ -30,6 +30,7 @@ struct ReadingText {
             case table([[String]])
             case picture(URL, size: CGSize, description: String?)
             case noText
+            case missingPicture
         }
 
         let id: Int
@@ -76,6 +77,7 @@ struct ReadingText {
             guard let size = pixelSize(url), min(size.width, size.height) >= 24 else { return nil }
             return .picture(url, size: size, description: block.text?.map(\.text).joined())
         case "noText": return .noText
+        case "missingImage": return .missingPicture
         default: return nil
         }
     }

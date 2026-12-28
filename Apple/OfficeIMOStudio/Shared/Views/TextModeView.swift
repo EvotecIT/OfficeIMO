@@ -165,14 +165,19 @@ private struct ReadingPart: View {
             ReadingPicture(url: url, pixels: pixels)
                 .accessibilityLabel(description.map { Text(verbatim: $0) } ?? Text("Picture"))
         case .noText:
-            HStack {
-                Label("Page \(part.page) is a picture without text.", systemImage: "photo")
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Button("Show Page", action: showPage)
-            }
-            .font(.callout)
+            pageNote("Page \(part.page) is a picture without text.")
+        case .missingPicture:
+            pageNote("Page \(part.page) has a picture that can’t be shown here.")
         }
+    }
+
+    private func pageNote(_ text: LocalizedStringKey) -> some View {
+        HStack {
+            Label(text, systemImage: "photo").foregroundStyle(.secondary)
+            Spacer()
+            Button("Show Page", action: showPage)
+        }
+        .font(.callout)
     }
 }
 

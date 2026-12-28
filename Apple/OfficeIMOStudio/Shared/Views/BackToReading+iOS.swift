@@ -2,11 +2,12 @@
 import SwiftUI
 import UIKit
 
-/// Makes the document's own Back button lead from Markup or Pages to reading first. The system's document controller owns
-/// the button, which SwiftUI can neither hide nor replace.
+/// Makes the document's own Back button lead from Markup or Pages to reading first, and closes the document from there.
+/// The system's document controller owns the button, which SwiftUI can neither hide nor replace.
 struct BackToReading: UIViewRepresentable {
     let isActive: Bool
     let action: () -> Void
+    let willClose: () -> Void
     @Environment(\.dismiss) private var dismiss
 
     func makeUIView(context: Context) -> BackAnchorView { BackAnchorView() }
@@ -14,7 +15,10 @@ struct BackToReading: UIViewRepresentable {
     func updateUIView(_ view: BackAnchorView, context: Context) {
         view.isActive = isActive
         view.toReading = action
-        view.close = { dismiss() }
+        view.close = {
+            willClose()
+            dismiss()
+        }
         view.apply()
     }
 }
@@ -23,8 +27,7 @@ final class BackAnchorView: UIView {
     var isActive = false
     var toReading: () -> Void = {}
     var close: () -> Void = {}
-    /// Stays on the button once it has been needed: the system's own action no longer closes the document when it is put
-    /// back, so this one closes it from reading.
+    /// Stays on the button: the system's own action no longer closes the document when it is put back.
     private lazy var back = UIAction { [weak self] _ in
         guard let self else { return }
         if isActive { toReading() } else { close() }
@@ -45,7 +48,7 @@ final class BackAnchorView: UIView {
     }
 
     private func take() {
-        guard isActive, window != nil, let item = documentItem, item.backAction !== back else { return }
+        guard window != nil, let item = documentItem, item.backAction !== back else { return }
         item.backAction = back
     }
 
