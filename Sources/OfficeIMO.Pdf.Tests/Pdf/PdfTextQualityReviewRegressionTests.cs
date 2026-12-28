@@ -96,6 +96,28 @@ public sealed class PdfTextQualityReviewRegressionTests {
         void Paint(PdfPageCanvas canvas) => canvas.Text(painted, OfficeLength.Points(40), OfficeLength.Points(60), OfficeLength.Points(200), OfficeLength.Points(20));
     }
 
+    [Theory]
+    [InlineData(0D, true)]
+    [InlineData(4D, false)]
+    public void RightToLeftPiecesNeedAReplacementTextWhereNoGapPartsTheirWords(double gap, bool replaced) {
+        const string first = "\u05D0\u05D1", second = "\u05D2\u05D3";
+        byte[] data = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs((first + second + " ").Select(character => (int)character).ToArray());
+        PdfReadDocument Write(double x) => PdfReadDocument.Open(PdfDocument.Create(new PdfCreateOptions().FontFamily(new PdfEmbeddedFontFamily("Bidi", data)))
+            .Canvas(canvas => canvas.ActualText(first + " " + second, line => {
+                Paint(line, second, 40D);
+                Paint(line, first, x);
+            })).ToBytes());
+        double end = Write(300D).Pages[0].GetGlyphTextSpans(includeHiddenOptionalContent: false, ignoreActualText: true)
+            .Where(static span => span.X < 200D).Max(static span => span.X + span.LogicalLayoutAdvance);
+
+        PdfReadDocument document = Write(end + gap);
+
+        Assert.Equal(first + " " + second, document.ExtractText().Trim());
+        Assert.Equal(replaced, document.Pages[0].GetTextSpans().Any(static span => span.HasActualText));
+
+        static void Paint(PdfPageCanvas canvas, string text, double x) => canvas.Text(text, OfficeLength.Points(x), OfficeLength.Points(60), OfficeLength.Points(100), OfficeLength.Points(20));
+    }
+
     [Fact]
     public void ADirectionStartsWithTheWholeClusterWhereTheOrderTurns() {
         // A Latin letter, then a pointed Hebrew letter painted after its mark, then the letter before it.
@@ -135,20 +157,33 @@ public sealed class PdfTextQualityReviewRegressionTests {
         Assert.Equal(letters, PdfReadDocument.Open(pdf).ExtractText().Trim());
     }
 
-    [Fact]
-    public void RedactingATaggedRightToLeftLineRemovesItsTextFromTheStructureTree() {
-        const string text = "\u05D0\u05D1\u05D2\u05D3";
+    [Theory]
+    [InlineData("ActualText", false)]
+    [InlineData("ActualText", true)]
+    [InlineData("Alt", false)]
+    [InlineData("E", false)]
+    public void RedactingAWordOfATaggedRightToLeftLineRemovesItsTextFromTheStructureTree(string key, bool search) {
+        const string kept = "\u05D0\u05D1", removed = "\u05D2\u05D3", text = kept + " " + removed;
         byte[] data = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(text.Select(character => (int)character).ToArray());
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions { TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers }
                 .FontFamily(new PdfEmbeddedFontFamily("Bidi", data)))
             .Canvas(canvas => canvas.ActualText(text, line => line.Text(text, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(30))))
             .ToBytes();
-        string stored = string.Concat(Encoding.BigEndianUnicode.GetBytes(text).Select(value => value.ToString("X2")));
+        // The replacement keeps the length, so the cross-reference table stays right.
+        pdf = PdfEncoding.Latin1GetBytes(PdfEncoding.Latin1GetString(pdf).Replace("/ActualText ", ("/" + key).PadRight("/ActualText ".Length)));
+        string stored = string.Concat(Encoding.BigEndianUnicode.GetBytes(removed).Select(value => value.ToString("X2")));
         Assert.Contains(stored, PdfTestContentText.ReadDecoded(pdf), StringComparison.OrdinalIgnoreCase);
+        PdfTextSpan[] word = PdfReadDocument.Open(pdf).Pages[0].GetGlyphTextSpans(includeHiddenOptionalContent: false, ignoreActualText: true)
+            .Where(static span => span.Text.Length > 0 && removed.IndexOf(span.Text[0]) >= 0).ToArray();
+        double left = word.Min(static span => span.X), right = word.Max(static span => span.X + span.LogicalLayoutAdvance);
 
-        byte[] redacted = PdfRedactionApplier.Apply(pdf, new[] { new PdfRedactionArea(1, 0D, 0D, 612D, 792D) });
+        byte[] redacted = search
+            ? PdfRedactionApplier.Apply(pdf, PdfRedactionPlanner.Search(pdf, new PdfRedactionSearchOptions().AddLiteral(removed)))
+            : PdfRedactionApplier.Apply(pdf, new[] { new PdfRedactionArea(1, left + 0.1D, word[0].Y, right - left - 0.2D, 5D) });
 
         Assert.DoesNotContain(stored, PdfTestContentText.ReadDecoded(redacted), StringComparison.OrdinalIgnoreCase);
+        // A search removes the whole line by default.
+        Assert.Equal(search ? string.Empty : kept, PdfReadDocument.Open(redacted).ExtractText().Trim());
     }
 
     [Fact]

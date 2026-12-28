@@ -77,13 +77,15 @@ internal static partial class PdfWriter {
             pageDirty = true;
         }
 
-        private static bool PaintsRightToLeftText(PdfCanvasActualTextItem item) {
+        private bool PaintsRightToLeftText(PdfCanvasActualTextItem item) {
             if (!PdfExternalTextShaper.ContainsRightToLeftCharacter(item.Text)) return false;
-            // Only a replacement text can carry a position of its own. A number beside Latin words can belong to either direction.
+            // Only a replacement text can carry a position chosen by the caller. The rectangle a converter gives to clipped text is
+            // left out, because readers would reverse the words again. A number beside Latin words can belong to either direction.
             if (item.IsCallerText && (item.HasPosition || item.Text.Any(char.IsDigit) &&
                 item.Text.Any(static character => char.IsLetter(character) && !PdfExternalTextShaper.ContainsRightToLeftCharacter(character.ToString())))) return false;
             var painted = new List<(double X, double Y, string Text)>();
             if (!TryAddPaintedText(item.Items, painted)) return false;
+            if (item.IsCallerText) AddPaintedGaps(item.Items, painted);
             return painted.Count > 0 && painted.All(fragment => Math.Abs(fragment.Y - painted[0].Y) < MaximumLineOffset) &&
                 (item.IsCallerText || GetSortedLetters(string.Concat(painted.Select(static fragment => fragment.Text))) == GetSortedLetters(item.Text)) &&
                 PdfTextDirectionAnalysis.ReadsAsPainted(painted.Select(static fragment => (fragment.X, fragment.Text)), item.Text, exact: item.IsCallerText);
@@ -99,6 +101,31 @@ internal static partial class PdfWriter {
         }
 
         private const double MaximumLineOffset = 1D;
+        private const double MinimumGapEm = 0.25D;
+
+        // Readers part two pieces of a line where a gap as wide as a space is left between them. Pieces that touch read as one word.
+        private void AddPaintedGaps(IReadOnlyList<PdfCanvasItem> items, List<(double X, double Y, string Text)> painted) {
+            if (painted.Count < 2) return;
+            var pieces = new List<(double X, double Start, double End, double Y, double Size)>();
+            Measure(items);
+            pieces.Sort(static (left, right) => left.X.CompareTo(right.X));
+            for (int index = 1; index < pieces.Count; index++) {
+                var (x, start, _, y, size) = pieces[index];
+                if (start - pieces[index - 1].End >= Math.Max(size, pieces[index - 1].Size) * MinimumGapEm) painted.Add(((pieces[index - 1].X + x) / 2D, y, " "));
+            }
+
+            void Measure(IReadOnlyList<PdfCanvasItem> children) {
+                foreach (PdfCanvasItem child in children) {
+                    if (child is PdfCanvasClipItem clip) Measure(clip.Items);
+                    else if (child is PdfCanvasStructureItem structure) Measure(structure.Items);
+                    else if (child is PdfCanvasTextItem text) {
+                        double width = text.PositionedAdvanceWidth ?? MeasureCanvasText(text).Width;
+                        double start = text.X + (text.Alignment switch { OfficeAlignment.Right => text.Width - width, OfficeAlignment.Center => (text.Width - width) / 2D, _ => 0D });
+                        pieces.Add((text.X, start, start + width, text.Y, text.FontSize ?? currentOpts.DefaultFontSize.ToPoints()));
+                    }
+                }
+            }
+        }
 
         private static bool TryAddPaintedText(IReadOnlyList<PdfCanvasItem> items, List<(double X, double Y, string Text)> painted) {
             foreach (PdfCanvasItem item in items) {

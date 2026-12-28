@@ -142,7 +142,10 @@ internal static class PdfTextDirectionAnalysis {
 
     private static bool IsSignedNumber(string text) {
         string number = text.Trim();
-        return number.Length > 1 && number[0] is '-' or '+' or '\u2212' && char.IsDigit(number[1]);
+        if (number.Length < 2 || number[0] is not ('-' or '+' or '\u2212')) return false;
+        // "-.5" is signed too, while "-." ends a sentence.
+        int first = number[1] is '.' or ',' or '\u066B' ? 2 : 1;
+        return first < number.Length && char.IsDigit(number[first]);
     }
 
     /// <summary>
@@ -211,33 +214,29 @@ internal static class PdfTextDirectionAnalysis {
     /// <paramref name="exact"/>, for a text that comes from the caller, punctuation and word boundaries have to agree too.
     /// </summary>
     internal static bool ReadsAsPainted(IEnumerable<(double X, string Text)> line, string text, bool exact = false) {
-        var fragments = new List<(string Text, bool RightToLeft, int Run)>();
-        int run = 0;
-        foreach ((_, string fragment) in line.OrderBy(static item => item.X)) AddPaintedFragments(fragments, fragment, run++);
-        (string Text, bool RightToLeft, int Run)[] letters = fragments.Where(static fragment => fragment.Text.Any(char.IsLetter)).ToArray();
+        var fragments = new List<(string Text, bool RightToLeft)>();
+        foreach ((_, string fragment) in line.OrderBy(static item => item.X)) AddPaintedFragments(fragments, fragment);
+        (string Text, bool RightToLeft)[] letters = fragments.Where(static fragment => fragment.Text.Any(char.IsLetter)).ToArray();
         if (letters.Length == 0) return !exact;
         bool sameEnds = letters[0].RightToLeft == letters[letters.Length - 1].RightToLeft;
         OfficeTextDirection direction = !sameEnds ? GetDominantDirection(text)
             : letters[0].RightToLeft ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight;
-        (string Text, bool RightToLeft, int Run)[] read = RestoreLogicalFragmentOrder(fragments, static fragment => fragment.Text, ToReadingDirection(direction));
+        (string Text, bool RightToLeft)[] read = RestoreLogicalFragmentOrder(fragments, static fragment => fragment.Text, ToReadingDirection(direction));
         return exact ? HasSameText(read, text) : KeepLettersAndDigits(string.Concat(read.Select(static fragment => fragment.Text))) == KeepLettersAndDigits(text);
     }
 
-    // Runs can be painted apart where the text has a space, but a space inside a run has to be in the text, and the other way around.
-    private static bool HasSameText(IEnumerable<(string Text, bool RightToLeft, int Run)> pieces, string text) {
+    private static bool HasSameText(IEnumerable<(string Text, bool RightToLeft)> pieces, string text) {
         text = Normalize(text).Trim();
-        int position = 0, previousRun = -1;
-        foreach ((string painted, _, int run) in pieces) {
+        int position = 0;
+        foreach ((string painted, _) in pieces) {
             string piece = Normalize(painted);
             for (int index = 0; index < piece.Length; index++) {
                 bool space = piece[index] == ' ';
-                if (index == 0 && !space && run != previousRun && position < text.Length && text[position] == ' ') position++;
                 // The space after one piece can be painted again before the next one, or at an end of the line.
                 if (space && (index == 0 || index == piece.Length - 1) && (position == 0 || position == text.Length || text[position - 1] == ' ')) continue;
                 if (position == text.Length || text[position] != piece[index]) return false;
                 position++;
             }
-            previousRun = run;
         }
         return position == text.Length;
 
@@ -257,9 +256,9 @@ internal static class PdfTextDirectionAnalysis {
     }
 
     // Adds the pieces of one direction, from left to right.
-    private static void AddPaintedFragments(List<(string Text, bool RightToLeft, int Run)> fragments, string text, int run) {
+    private static void AddPaintedFragments(List<(string Text, bool RightToLeft)> fragments, string text) {
         if (!OfficeTextElements.ContainsRightToLeft(text)) {
-            fragments.Add((text, false, run));
+            fragments.Add((text, false));
             return;
         }
         int[] scalars = OfficeUnicodeBidi.ToScalars(text, out _);
@@ -269,7 +268,7 @@ internal static class PdfTextDirectionAnalysis {
             byte level = levels[order[start]];
             for (end = start + 1; end < order.Length && levels[order[end]] == level;) end++;
             string piece = string.Concat(order.Skip(start).Take(end - start).OrderBy(static index => index).Select(index => char.ConvertFromUtf32(scalars[index])));
-            fragments.Add((piece, (level & 1) == 1, run));
+            fragments.Add((piece, (level & 1) == 1));
         }
     }
 

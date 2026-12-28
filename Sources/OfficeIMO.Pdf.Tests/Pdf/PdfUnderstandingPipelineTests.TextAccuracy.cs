@@ -111,6 +111,7 @@ public partial class PdfUnderstandingPipelineTests {
     [InlineData(".2026", "2026.")]
     [InlineData("12-", "-12")]
     [InlineData("-12", "-12")]
+    [InlineData("-.5", "-.5")]
     [InlineData("3.5", "3.5")]
     public void NumbersOfARightToLeftLineKeepTheirSignAndEndTheSentence(string painted, string logical) =>
         Assert.Equal(logical, PdfTextDirectionAnalysis.RestoreNumberPunctuation(painted));
