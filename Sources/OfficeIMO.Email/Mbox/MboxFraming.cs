@@ -185,7 +185,7 @@ internal static class MboxFraming {
     /// </summary>
     internal static bool IsSentence(byte[] data, int start, int end) {
         ReadDateParts(data, start, end, out bool time, out bool year);
-        if (time || year) return false;
+        if (time || year || HasEnvelopeDate(data, start, end)) return false;
         string line = Encoding.ASCII.GetString(data, start, end - start);
         EmailMailboxReader.ParseEnvelope(line, out string? sender, out _);
         return (sender == "-" || !IsEnvelopeSender(sender)) && line.Substring(Separator.Length).Trim().IndexOfAny(Blanks) >= 0;

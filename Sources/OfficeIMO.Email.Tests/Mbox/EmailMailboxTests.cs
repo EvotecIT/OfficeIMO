@@ -4,9 +4,10 @@ using Xunit;
 namespace OfficeIMO.Email.Tests;
 
 public sealed class EmailMailboxTests {
-    [Fact]
-    public void ReadWritePreservesAnUnparseableRawEnvelopeLine() {
-        const string rawFromLine = "From vendor@example.test Vendor-Date-Token";
+    [Theory]
+    [InlineData("From vendor@example.test Vendor-Date-Token", false)]
+    [InlineData("From root 2026-03-02T10:00:00+01:00", true)]
+    public void ReadWritePreservesAnUnusualRawEnvelopeLine(string rawFromLine, bool hasDate) {
         byte[] source = Encoding.ASCII.GetBytes(rawFromLine +
             "\nDate: Fri, 17 Jul 2026 09:00:00 +0000\nSubject: Vendor envelope\n\nBody\n");
 
@@ -16,11 +17,11 @@ public sealed class EmailMailboxTests {
         EmailMailboxEntry reparsed = Assert.Single(EmailMailbox.Load(serialized).Messages);
 
         Assert.Equal(rawFromLine, entry.RawFromLine);
-        Assert.Null(entry.EnvelopeDate);
+        Assert.Equal(hasDate, entry.EnvelopeDate.HasValue);
         Assert.StartsWith(rawFromLine + "\n", Encoding.ASCII.GetString(serialized),
             StringComparison.Ordinal);
         Assert.Equal(rawFromLine, reparsed.RawFromLine);
-        Assert.Null(reparsed.EnvelopeDate);
+        Assert.Equal(hasDate, reparsed.EnvelopeDate.HasValue);
     }
 
     [Theory]
