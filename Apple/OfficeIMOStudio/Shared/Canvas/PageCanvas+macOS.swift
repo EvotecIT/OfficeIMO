@@ -15,6 +15,7 @@ struct PageCanvas: NSViewRepresentable {
         if let engine = session.engine, let facts = session.facts { view.show(engine, facts: facts) }
         view.tiles.highlight(session.searchHits, current: session.currentHit?.occurrence)
         view.setReadingLayout(session.readingLayout, page: session.currentPage, rotation: session.viewRotation)
+        view.setDark(session.darkPages && session.task == .read)
         if let request = session.canvasRequest { view.handle(request) }
         let dragTool = session.pageDragTool
         view.setMarkupActive(session.task == .markup && session.canEditAnnotations)
@@ -97,6 +98,13 @@ final class PageScrollView: NSScrollView {
     /// Lays the pages out for reading: Single Page shows the given page, the others ignore it.
     func setReadingLayout(_ mode: ReadingLayout, page: Int, rotation: Int) {
         if tiles.setLayout(mode, shownPage: page, rotation: rotation) { layoutChanged() }
+    }
+
+    /// Shows the pages dark for reading, on a background darker still.
+    func setDark(_ dark: Bool) {
+        guard tiles.setDark(dark) else { return }
+        backgroundColor = dark ? .black : .underPageBackgroundColor
+        updateTiles()
     }
 
     /// Sizes the views to a new layout; the next layout pass fits the zoom and shows the current page.

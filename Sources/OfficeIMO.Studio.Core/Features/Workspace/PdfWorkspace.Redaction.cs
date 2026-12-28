@@ -97,7 +97,9 @@ internal sealed partial class PdfWorkspace {
     private static bool ContinuesLine(PdfRedactionMatch previous, PdfRedactionMatch next) {
         if (previous.Kind != PdfRedactionMatchKind.TextBlock || next.Kind != PdfRedactionMatchKind.TextBlock) return false;
         double height = Math.Max(previous.Height, next.Height);
-        return Math.Abs(next.Y - previous.Y) < height / 2 && Math.Abs(next.X - previous.X - previous.Width) < height / 6;
+        double gap = next.X - previous.X - previous.Width;
+        // The search reads a gap above 0.18 of the font size as a space; a match is 1.25 times the font size high.
+        return Math.Abs(next.Y - previous.Y) < height / 2 && gap > -height / 2 && gap <= Math.Max(1D, height / 1.25D * 0.18D);
     }
 
     internal Task<PdfRedactionPlan> PlanRedactionsAsync(IReadOnlyList<PdfRedactionArea> areas, CancellationToken cancellationToken) {

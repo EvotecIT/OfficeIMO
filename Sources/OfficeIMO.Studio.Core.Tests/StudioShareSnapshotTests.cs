@@ -46,6 +46,24 @@ public sealed class StudioShareSnapshotTests {
     }
 
     [Fact]
+    public void Markup_readers_see_on_a_pdf_page_stays_unless_it_is_chosen() {
+        const string page = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n" +
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Annots [4 0 R] >>\nendobj\n" +
+            "4 0 obj\n<< /Type /Annot /Subtype /Square /Rect [20 20 80 80] /C [1 0 0] /Contents (Check) >>\nendobj\ntrailer\n<< /Root 1 0 R /Size 5 >>\n%%EOF";
+        StudioShareSnapshot file = StudioShareSnapshot.Inspect(Encoding.ASCII.GetBytes(page), "Plan.pdf", default);
+        Assert.False(Item(file, "comments").Selected);
+        Assert.DoesNotContain(file.Clean(["comments"], default).Items, static item => item is { Id: "comments", Kept: > 0 });
+    }
+
+    [Fact]
+    public void An_author_already_called_Author_counts_as_kept_when_people_were_not_chosen() {
+        StudioShareSnapshot file = StudioShareSnapshot.Inspect(CommentedLetter("Author"), "Letter.docx", default);
+        int people = Item(file, "people").Count;
+        StudioShareOutcome outcome = file.Clean(["custom-properties", "properties"], default).Items.Single(static item => item.Id == "people");
+        Assert.True(outcome.Kept > 0 && outcome.Removed < people, outcome.ToString());
+    }
+
+    [Fact]
     public void Unknown_files_and_choices_are_refused() {
         Assert.Throws<NotSupportedException>(() => StudioShareSnapshot.Inspect([1], "notes.txt", default));
         StudioShareSnapshot file = StudioShareSnapshot.Inspect(CommentedLetter(), "Letter.docx", default);
@@ -96,11 +114,11 @@ public sealed class StudioShareSnapshotTests {
 
     private static StudioShareItem Item(StudioShareSnapshot file, string id) => file.Items.Single(item => item.Id == id);
 
-    private static byte[] CommentedLetter() {
+    private static byte[] CommentedLetter(string reviewer = "Alex Morgan") {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
             document.Properties.Author = "Alex Morgan";
-            document.AddParagraph("Dear customer").AddComment("Check the price first", "Alex Morgan", "AM");
+            document.AddParagraph("Dear customer").AddComment("Check the price first", reviewer, "AM");
             document.Save(stream);
         }
         return stream.ToArray();

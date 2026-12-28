@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO Studio"],
+  "description": "Studio on Mac, iPad and iPhone opens a document where you left it, and going back returns to the page, tool or file you came from.",
+  "pr": 5036
+}

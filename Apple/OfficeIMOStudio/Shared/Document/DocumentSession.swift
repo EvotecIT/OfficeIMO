@@ -98,6 +98,16 @@ final class DocumentSession {
             zoomToFit = 1
         }
     }
+    /// Whether the pages are shown dark for reading; the choice is kept for new windows, and marking up shows the
+    /// document's own colours.
+    var darkPages = UserDefaults.standard.bool(forKey: "DarkPages") {
+        didSet { UserDefaults.standard.set(darkPages, forKey: "DarkPages") }
+    }
+    /// Whether reading shows the text alone, set for the screen.
+    var isTextMode = false
+    @ObservationIgnored var readingText: ReadingText?
+    /// Whether the bars are hidden while reading on iPad and iPhone.
+    private(set) var isFullScreen = false
     private(set) var canvasRequest: CanvasRequest?
     /// The last request carried out, so a page view made later, such as after the Pages task, doesn't repeat it.
     @ObservationIgnored var handledCanvasRequest: UUID?
@@ -298,6 +308,15 @@ final class DocumentSession {
 
     func showNextPage() { show(page: currentPage + 1) }
     func showPreviousPage() { show(page: currentPage - 1) }
+
+    /// Whether nothing but reading is going on, so the bars can go and Text Mode can stand in for the pages.
+    var isJustReading: Bool {
+        isReady && task == .read && pageDragTool == nil && !isEditingForm && pendingSignature == nil && !isSearching
+            && searchResult == nil && !isSearchFocused
+    }
+
+    func toggleFullScreen() { isFullScreen = !isFullScreen && isJustReading }
+    func leaveFullScreen() { isFullScreen = false }
 
     func zoom(_ kind: CanvasRequest.Kind) {
         canvasRequest = CanvasRequest(kind: kind)

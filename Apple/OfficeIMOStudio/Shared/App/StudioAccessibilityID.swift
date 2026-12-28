@@ -12,6 +12,8 @@ enum StudioAccessibilityID {
     static let sidebarMode = "studio.sidebar.mode"
     static let inspectorToggle = "studio.toolbar.inspector"
     static let inspectorFileSize = "studio.inspector.fileSize"
+    static let readingLayout = "studio.toolbar.layout"
+    static let textMode = "studio.document.text"
     static let markupDone = "studio.toolbar.markupDone"
     static let viewerPages = "studio.viewer.pages"
     static let convertStart = "studio.convert.start"

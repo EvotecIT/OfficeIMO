@@ -88,8 +88,12 @@ final class StudioFlowTests: XCTestCase {
         XCTAssertTrue(flatten.waitForExistence(timeout: 20), app.debugDescription)
         flatten.tap()
         XCTAssertTrue(flatten.waitForNonExistence(timeout: 20), app.debugDescription)
-        // The recovery copy is written shortly after the change.
-        Thread.sleep(forTimeInterval: 5)
+        // The recovery copy is written before the change can be undone.
+        app.segmentedControls[StudioAccessibilityID.taskPicker].firstMatch.buttons["Pages"].tap()
+        let undo = app.navigationBars.buttons["Undo"].firstMatch
+        XCTAssertTrue(undo.waitForExistence(timeout: 20), app.debugDescription)
+        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: undo)
+        waitForExpectations(timeout: 60)
         app.terminate()
         launch()
 
@@ -143,9 +147,7 @@ final class StudioFlowTests: XCTestCase {
         pick("Travel Guide, pdf")
         let pages = app.descendants(matching: .any)[StudioAccessibilityID.pages].firstMatch
         XCTAssertTrue(pages.waitForExistence(timeout: 20), app.debugDescription)
-        app.swipeUp()
-        app.swipeUp()
-        Thread.sleep(forTimeInterval: 2)
+        leaveTheFirstPage()
         let left = pageInView
         XCTAssertNotEqual(left, "", app.debugDescription)
         XCTAssertFalse(left.hasPrefix("Page 1 "), left)
@@ -168,8 +170,114 @@ final class StudioFlowTests: XCTestCase {
         snap("opened-again")
     }
 
+    /// Opens the reading menu and chooses one of its commands.
+    private func read(_ command: String) {
+        app.buttons[StudioAccessibilityID.readingLayout].firstMatch.tap()
+        let item = app.buttons[command].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 10), app.debugDescription)
+        item.tap()
+        Thread.sleep(forTimeInterval: 1.5)
+    }
+
+    /// The share of the middle of the screen that is dark, from its pixels.
+    private var darkness: Double {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage,
+              let context = CGContext(data: nil, width: 40, height: 40, bitsPerComponent: 8, bytesPerRow: 40, space: CGColorSpaceCreateDeviceGray(),
+                                      bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return -1 }
+        let area = CGRect(x: image.width / 4, y: image.height * 3 / 10, width: image.width / 2, height: image.height * 4 / 10)
+        guard let middle = image.cropping(to: area) else { return -1 }
+        context.draw(middle, in: CGRect(x: 0, y: 0, width: 40, height: 40))
+        let pixels = UnsafeRawBufferPointer(start: context.data, count: 1600)
+        return Double(pixels.filter { $0 < 100 }.count) / 1600
+    }
+
+    func testDarkPagesAreForReadingOnly() {
+        start("open")
+        pick("Sample Form, pdf")
+        let pages = app.descendants(matching: .any)[StudioAccessibilityID.pages].firstMatch
+        XCTAssertTrue(pages.waitForExistence(timeout: 20), app.debugDescription)
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertLessThan(darkness, 0.4)
+        read("Dark Pages")
+        snap("dark-pages")
+        XCTAssertGreaterThan(darkness, 0.6)
+        let task = app.segmentedControls[StudioAccessibilityID.taskPicker].firstMatch
+        task.buttons["Markup"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        snap("markup-keeps-colours")
+        XCTAssertLessThan(darkness, 0.4)
+        task.buttons["Read"].tap()
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertGreaterThan(darkness, 0.6)
+        read("Dark Pages")
+        XCTAssertLessThan(darkness, 0.4)
+    }
+
+    func testATapHidesAndShowsTheBars() {
+        start("open")
+        pick("Travel Guide, pdf")
+        let pages = app.descendants(matching: .any)[StudioAccessibilityID.pages].firstMatch
+        XCTAssertTrue(pages.waitForExistence(timeout: 20), app.debugDescription)
+        Thread.sleep(forTimeInterval: 2)
+        let back = app.navigationBars.buttons["Back"].firstMatch
+        let task = app.segmentedControls[StudioAccessibilityID.taskPicker].firstMatch
+        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        leaveTheFirstPage()
+        snap("bars-before")
+        middle.tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        snap("bars-hidden")
+        XCTAssertFalse(task.exists, app.debugDescription)
+        XCTAssertFalse(back.exists && back.isHittable, app.debugDescription)
+        middle.tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        snap("bars-shown")
+        XCTAssertTrue(task.exists, app.debugDescription)
+        back.tap()
+        XCTAssertTrue(app.buttons["studio.start.open"].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+    }
+
+    func testTextModeKeepsThePage() {
+        start("open")
+        pick("Travel Guide, pdf")
+        let pages = app.descendants(matching: .any)[StudioAccessibilityID.pages].firstMatch
+        XCTAssertTrue(pages.waitForExistence(timeout: 20), app.debugDescription)
+        leaveTheFirstPage()
+        let left = pageInView
+        XCTAssertFalse(left.hasPrefix("Page 1 "), left)
+        read("Text Mode")
+        let text = app.descendants(matching: .any)[StudioAccessibilityID.textMode].firstMatch
+        XCTAssertTrue(text.waitForExistence(timeout: 20), app.debugDescription)
+        Thread.sleep(forTimeInterval: 2)
+        snap("text-mode")
+        XCTAssertGreaterThan(text.staticTexts.count, 1, app.debugDescription)
+        XCTAssertEqual(pageInView, left)
+        app.swipeDown(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+        Thread.sleep(forTimeInterval: 2)
+        snap("text-mode-start")
+        XCTAssertTrue(pageInView.hasPrefix("Page 1 "), pageInView)
+        read("Text Mode")
+        Thread.sleep(forTimeInterval: 1)
+        snap("pages-again")
+        XCTAssertFalse(text.exists, app.debugDescription)
+        XCTAssertTrue(pageInView.hasPrefix("Page 1 "), pageInView)
+    }
+
+    /// Scrolls on until another page is in view, which takes more swipes on a large screen.
+    private func leaveTheFirstPage() {
+        Thread.sleep(forTimeInterval: 1)
+        for _ in 0..<6 where pageInView.hasPrefix("Page 1 ") {
+            app.swipeUp()
+            Thread.sleep(forTimeInterval: 2)
+        }
+    }
+
     private var pageInView: String {
-        app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES 'Page [0-9]+ of [0-9]+'")).firstMatch.label
+        // The thumbnails beside the page on iPad have such labels too.
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN %@ AND label BEGINSWITH 'Page '",
+                                                             [StudioAccessibilityID.pages, StudioAccessibilityID.textMode])).firstMatch.label
     }
 
     /// Closing a document with the drawing tools or the keyboard open must leave the start screen complete.

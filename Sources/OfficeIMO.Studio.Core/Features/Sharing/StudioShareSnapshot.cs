@@ -62,11 +62,14 @@ internal sealed record StudioShareSnapshot(byte[] Bytes, string FileName, string
         if (!OfficeDocument.SupportsHiddenData(fileName)) throw new NotSupportedException("Files of this kind can't be cleaned.");
         OfficeHiddenDataReport report = OfficeDocument.InspectHiddenData(bytes, fileName);
         cancellationToken.ThrowIfCancellationRequested();
+        bool isPdf = System.IO.Path.GetExtension(fileName).Equals(".pdf", StringComparison.OrdinalIgnoreCase);
         var items = new List<StudioShareItem>();
         foreach (Category category in Categories) {
             OfficeHiddenDataFinding[] findings = report.Findings.Where(category.Covers).ToArray();
             if (findings.Length == 0) continue;
-            items.Add(new StudioShareItem(category.Id, findings.Length, category.Selected, category.CanRemove,
+            // Comments in a PDF include the highlights, drawings and text boxes readers see on its pages.
+            bool selected = category.Selected && !(category.Kind == OfficeHiddenDataKinds.Comments && isPdf);
+            items.Add(new StudioShareItem(category.Id, findings.Length, selected, category.CanRemove,
                 findings.Select(static finding => finding.Value).OfType<string>().Distinct(StringComparer.Ordinal).Take(MaxExamples).ToArray()));
         }
         return new StudioShareSnapshot(bytes, fileName, report.Format, items.ToArray(), report.Findings.Any(static finding =>
@@ -95,8 +98,9 @@ internal sealed record StudioShareSnapshot(byte[] Bytes, string FileName, string
         foreach (Category category in Categories) {
             int before = Items.FirstOrDefault(item => item.Id == category.Id)?.Count ?? 0;
             // A name replaced with the anonymous author is still an author name, but no longer anyone's.
+            bool anonymized = chosen.Contains(category);
             int kept = after.Findings.Count(finding => category.Covers(finding) &&
-                !(finding.Kind == OfficeHiddenDataKinds.PersonalIdentities && finding.Value == options.AnonymousAuthor));
+                !(anonymized && finding.Kind == OfficeHiddenDataKinds.PersonalIdentities && finding.Value == options.AnonymousAuthor));
             if (before == 0 && kept == 0) continue;
             outcomes.Add(new StudioShareOutcome(category.Id, Math.Max(0, before - kept), kept, chosen.Contains(category)));
         }

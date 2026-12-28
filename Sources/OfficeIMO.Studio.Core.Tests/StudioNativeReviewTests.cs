@@ -258,9 +258,11 @@ public sealed class StudioNativeReviewTests : IDisposable {
         Assert.Equal(copied, verification.TextCopies);
     }
 
-    [Fact]
-    public async Task Redaction_marks_read_as_words_when_a_pdf_writes_them_letter_by_letter() {
-        const string content = "BT /F1 14 Tf 72 200 Td [(g) -0.2 (o) -0.2 (o) -0.2 (d) -0.2 ( ) 0.2 (w) -0.2 (a) -0.2 (lk) -0.2 (i) -0.2 (n) -0.2 (g)] TJ ET";
+    [Theory]
+    [InlineData("(g) -0.2 (o) -0.2 (o) -0.2 (d) -0.2 ( ) 0.2 (w) -0.2 (a) -0.2 (lk) -0.2 (i) -0.2 (n) -0.2 (g)")]
+    [InlineData("(good) -200 (walking)")]
+    public async Task Redaction_marks_read_as_words_when_a_pdf_writes_them_in_pieces(string pieces) {
+        string content = $"BT /F1 14 Tf 72 200 Td [{pieces}] TJ ET";
         string path = Path.Combine(_root, "kerned.pdf");
         await File.WriteAllTextAsync(path, string.Join("\n", "%PDF-1.4", "1 0 obj", "<< /Type /Catalog /Pages 2 0 R >>", "endobj",
             "2 0 obj", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "endobj",

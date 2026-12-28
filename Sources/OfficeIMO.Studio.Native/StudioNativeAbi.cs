@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json.Serialization;
 using OfficeIMO.Pdf;
+using OfficeIMO.Workflows;
 using OfficeIMO.Studio.Features.Conversion;
 using OfficeIMO.Studio.Features.Workspace;
 
@@ -83,6 +84,7 @@ internal static class StudioNativeAbi {
 [JsonSerializable(typeof(StudioNativeFormFields))]
 [JsonSerializable(typeof(StudioNativeFormFill))]
 [JsonSerializable(typeof(StudioNativeStructure))]
+[JsonSerializable(typeof(IReadOnlyList<PdfReadingBlock>))]
 [JsonSerializable(typeof(StudioNativeEditRequest))]
 [JsonSerializable(typeof(StudioNativeWriteRequest))]
 [JsonSerializable(typeof(StudioNativeWriteResult))]

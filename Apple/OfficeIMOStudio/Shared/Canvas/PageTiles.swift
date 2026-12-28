@@ -67,18 +67,43 @@ final class PageTiles {
         self.facts = facts
         shownRevision = nil
         if keepsLayout {
-            withoutAnimation {
-                for layer in Array(previews.values) + Array(tiles.values) {
-                    layer.zPosition = 3
-                    staleLayers.append(layer)
-                }
-            }
-            previews.removeAll()
-            tiles.removeAll()
-            needed.removeAll()
+            replaceImages()
             return
         }
         apply(newLayout)
+    }
+
+    /// Whether the pages are shown dark for reading.
+    private(set) var isDark = false
+
+    /// Shows the pages dark or in their own colours. Returns whether that changed, so the host asks for new images.
+    @discardableResult
+    func setDark(_ dark: Bool) -> Bool {
+        guard dark != isDark else { return false }
+        isDark = dark
+        cancelAll()
+        shownRevision = nil
+        replaceImages()
+        withoutAnimation {
+            pageLayers.forEach { $0.backgroundColor = paper }
+            drawHighlights()
+        }
+        return true
+    }
+
+    private var paper: CGColor { isDark ? DarkPage.paper : CGColor(gray: 1, alpha: 1) }
+
+    /// Keeps the images over the new ones until those cover the view.
+    private func replaceImages() {
+        withoutAnimation {
+            for layer in Array(previews.values) + Array(tiles.values) {
+                layer.zPosition = 3
+                staleLayers.append(layer)
+            }
+        }
+        previews.removeAll()
+        tiles.removeAll()
+        needed.removeAll()
     }
 
     /// Lays the pages out in a reading layout, Single Page showing one page. Returns whether the layout changed, so
@@ -113,7 +138,7 @@ final class PageTiles {
             for (index, frame) in layout.frames.enumerated() {
                 let page = CALayer()
                 page.frame = frame
-                page.backgroundColor = CGColor(gray: 1, alpha: 1)
+                page.backgroundColor = paper
                 page.shadowOpacity = 0.2
                 page.shadowRadius = 3
                 page.shadowOffset = CGSize(width: 0, height: 1)
@@ -212,7 +237,8 @@ final class PageTiles {
                 mark.frame = line.cgRect.insetBy(dx: -1.5, dy: -1)
                 mark.cornerRadius = 2
                 // Multiplying keeps the text legible under the mark, as a highlighter does.
-                mark.compositingFilter = "multiplyBlendMode"
+                if !isDark { mark.compositingFilter = "multiplyBlendMode" }
+                mark.opacity = isDark ? 0.55 : 1
                 mark.backgroundColor = isCurrent ? CGColor(red: 1, green: 0.62, blue: 0, alpha: 0.75)
                                                  : CGColor(red: 1, green: 0.87, blue: 0.2, alpha: 0.55)
                 mark.zPosition = 10
@@ -297,7 +323,7 @@ final class PageTiles {
         let size = facts.pageImageSize(page: page, scale: scale)
         let revision = facts.revision
         previewTasks[page] = Task {
-            let image: CGImage
+            var image: CGImage
             do { image = try await engine.renderRegion(page, scale: scale, x: 0, y: 0, width: size.width, height: size.height) }
             catch {
                 guard !Task.isCancelled, revision == self.facts?.revision else { return }
@@ -305,6 +331,7 @@ final class PageTiles {
                 fail(page: page, error: error)
                 return
             }
+            if isDark { image = await DarkPage.image(image) }
             guard !Task.isCancelled, revision == self.facts?.revision else { return }
             previewTasks[page] = nil
             let preview = imageLayer(image, frame: CGRect(x: 0, y: 0, width: Double(size.width) / scale, height: Double(size.height) / scale))
@@ -377,7 +404,7 @@ final class PageTiles {
         guard let engine, !failedPages.contains(key.page), let pixels = pixelRect(key), pixels.width > 0, pixels.height > 0 else { return }
         let revision = facts?.revision
         tileTasks[key] = Task {
-            let image: CGImage
+            var image: CGImage
             do { image = try await engine.renderRegion(key.page, scale: key.scale, x: pixels.x, y: pixels.y,
                                                       width: pixels.width, height: pixels.height) }
             catch {
@@ -386,6 +413,7 @@ final class PageTiles {
                 fail(page: key.page, error: error)
                 return
             }
+            if isDark { image = await DarkPage.image(image) }
             guard !Task.isCancelled, revision == self.facts?.revision else { return }
             tileTasks[key] = nil
             let tile = imageLayer(image, frame: pageRect(key))

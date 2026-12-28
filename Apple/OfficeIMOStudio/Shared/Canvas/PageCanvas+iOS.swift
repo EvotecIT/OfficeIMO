@@ -15,6 +15,8 @@ struct PageCanvas: UIViewRepresentable {
         if let engine = session.engine, let facts = session.facts { view.show(engine, facts: facts) }
         view.tiles.highlight(session.searchHits, current: session.currentHit?.occurrence)
         view.setReadingLayout(session.readingLayout, page: session.currentPage, rotation: session.viewRotation)
+        view.barsChange(hidden: session.isFullScreen)
+        view.setDark(session.darkPages && session.task == .read)
         if let request = session.canvasRequest { view.handle(request) }
         let dragTool = session.pageDragTool
         let drawing = session.task == .markup && session.canEditAnnotations && dragTool == nil
@@ -58,6 +60,8 @@ final class PageScrollView: UIScrollView, UIScrollViewDelegate {
     var contentView: UIView { content }
     private(set) lazy var markup = MarkupController(session: session, scrollView: self)
     let doubleTap = UITapGestureRecognizer()
+    /// A tap on the page itself hides the bars, and the next one shows them again.
+    private let singleTap = UITapGestureRecognizer()
     /// In Single Page, a swipe left shows the next page and a swipe right the previous one.
     private let swipes = [UISwipeGestureRecognizer(), UISwipeGestureRecognizer()]
     private(set) lazy var textSelection = TextSelectionController(session: session, scrollView: self)
@@ -94,6 +98,9 @@ final class PageScrollView: UIScrollView, UIScrollViewDelegate {
         doubleTap.addTarget(self, action: #selector(doubleTapped(_:)))
         doubleTap.numberOfTapsRequired = 2
         addGestureRecognizer(doubleTap)
+        singleTap.addTarget(self, action: #selector(tapped))
+        singleTap.require(toFail: doubleTap)
+        addGestureRecognizer(singleTap)
         _ = textSelection
         _ = forms
         content.session = session
@@ -119,6 +126,37 @@ final class PageScrollView: UIScrollView, UIScrollViewDelegate {
     func setReadingLayout(_ mode: ReadingLayout, page: Int, rotation: Int) {
         for swipe in swipes { swipe.isEnabled = mode == .singlePage }
         if tiles.setLayout(mode, shownPage: page, rotation: rotation) { layoutChanged() }
+    }
+
+    /// The point of the pages held still while the bars come and go: a place in the window and what is there.
+    private var heldPlace: (window: CGPoint, content: CGFloat)?
+    private var barsHidden = false
+
+    func barsChange(hidden: Bool) {
+        guard hidden != barsHidden else { return }
+        barsHidden = hidden
+        guard let window else { return }
+        let point = CGPoint(x: window.bounds.midX, y: window.bounds.midY)
+        heldPlace = (point, convert(point, from: nil).y)
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(700))
+            self?.heldPlace = nil
+        }
+    }
+
+    private func holdPlace() {
+        guard let heldPlace, !isTracking else { return }
+        let moved = heldPlace.content - convert(heldPlace.window, from: nil).y
+        guard abs(moved) > 0.5 else { return }
+        let bottom = max(-adjustedContentInset.top, contentSize.height + adjustedContentInset.bottom - bounds.height)
+        contentOffset.y = min(max(contentOffset.y + moved, -adjustedContentInset.top), bottom)
+    }
+
+    /// Shows the pages dark for reading, on a background darker still.
+    func setDark(_ dark: Bool) {
+        guard tiles.setDark(dark) else { return }
+        backgroundColor = dark ? .black : .secondarySystemBackground
+        updateTiles(settled: true)
     }
 
     /// Sizes the content to a new layout; the next layout pass fits the width and shows the current page.
@@ -168,6 +206,7 @@ final class PageScrollView: UIScrollView, UIScrollViewDelegate {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        holdPlace()
         let available = bounds.width - safeAreaInsets.left - safeAreaInsets.right
         guard tiles.layout.size.width > 0, available > 0 else { return }
         if available != laidOutWidth {
@@ -232,6 +271,15 @@ final class PageScrollView: UIScrollView, UIScrollViewDelegate {
         // Only while the page fits the width; zoomed in, a swipe scrolls across the page.
         guard contentSize.width <= bounds.width - safeAreaInsets.left - safeAreaInsets.right + 1 else { return }
         if gesture.direction == .left { session.showNextPage() } else { session.showPreviousPage() }
+    }
+
+    @objc private func tapped() { session.toggleFullScreen() }
+
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard gestureRecognizer === singleTap else { return super.gestureRecognizerShouldBegin(gestureRecognizer) }
+        // A tap that ends a selection, fills a field or comes from VoiceOver isn't about the bars.
+        return session.isJustReading && session.textSelection == nil && !UIAccessibility.isVoiceOverRunning
+            && !forms.hasField(under: singleTap)
     }
 
     @objc private func doubleTapped(_ gesture: UITapGestureRecognizer) {

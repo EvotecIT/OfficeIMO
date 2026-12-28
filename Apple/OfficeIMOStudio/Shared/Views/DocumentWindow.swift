@@ -94,6 +94,7 @@ struct DocumentWindow: View {
             .onDisappear {
                 toolLaunch?.cancel()
                 keepPlace()
+                session.forgetReadingText()
                 #if os(iOS)
                 LaunchDocuments.documentClosed(fileURL)
                 #endif
@@ -294,6 +295,12 @@ struct DocumentWindow: View {
             // Back leaves Markup or Pages for reading first, and closes the document only from there.
             .background { BackToReading(isActive: session.isReady && session.task != .read) { session.task = .read } }
             .toolbarTitleDisplayMode(.inline)
+            // Without its bars the document fills the screen, until a tap or anything but reading brings them back.
+            .toolbarVisibility(session.isFullScreen ? .hidden : .automatic, for: .navigationBar, .bottomBar)
+            .statusBarHidden(session.isFullScreen)
+            .persistentSystemOverlays(session.isFullScreen ? .hidden : .automatic)
+            .animation(.default, value: session.isFullScreen)
+            .onChange(of: session.isJustReading) { _, reading in if !reading { session.leaveFullScreen() } }
             #endif
     }
 
@@ -333,13 +340,15 @@ struct DocumentWindow: View {
     /// What sits above the pages: the tasks on iPad and iPhone, search when it is open, and short notices.
     @ViewBuilder private var taskHeader: some View {
         #if os(iOS)
-        Picker("Task", selection: $session.task) {
-            ForEach(StudioTask.allCases) { Text($0.title).tag($0) }
+        if !session.isFullScreen {
+            Picker("Task", selection: $session.task) {
+                ForEach(StudioTask.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier(StudioAccessibilityID.taskPicker)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
         }
-        .pickerStyle(.segmented)
-        .accessibilityIdentifier(StudioAccessibilityID.taskPicker)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 6)
         if session.isSearchFocused, session.task != .pages { SearchField(session: session) }
         #endif
         if let notice = session.transientNotice {
@@ -393,13 +402,13 @@ struct ReadView: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverEnabled
 
     var body: some View {
-        PageCanvas(session: session)
+        pages
             #if os(macOS)
             // The scroll view runs under the toolbar and insets itself for it; the sidebar keeps its own column.
-            .ignoresSafeArea(edges: .vertical)
+            .ignoresSafeArea(edges: showsText ? [] : .vertical)
             #else
             // The scroll view runs under the bars and the floating sidebar and insets the pages by the safe area.
-            .ignoresSafeArea()
+            .ignoresSafeArea(edges: showsText ? [] : .all)
             #endif
             .overlay(alignment: .bottom) {
                 // The page number and the find controls float over the pages as glass that samples them together.
@@ -461,7 +470,14 @@ struct ReadView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Page \(session.currentPage) of \(session.pageCount)")
-            .accessibilityIdentifier(StudioAccessibilityID.pages)
+            .accessibilityIdentifier(showsText ? StudioAccessibilityID.textMode : StudioAccessibilityID.pages)
+    }
+
+    /// Search, forms, signatures and marking up happen on the pages, so those show again meanwhile.
+    private var showsText: Bool { session.isTextMode && session.isJustReading }
+
+    @ViewBuilder private var pages: some View {
+        if showsText { TextModeView(session: session) } else { PageCanvas(session: session) }
     }
 
     /// The shape a drag draws on iPad and iPhone, where the banner over the pages names it; the Mac's toolbar does.
