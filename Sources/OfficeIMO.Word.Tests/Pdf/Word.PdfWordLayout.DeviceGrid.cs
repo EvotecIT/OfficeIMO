@@ -196,6 +196,7 @@ public sealed partial class WordPdfWordLayoutTests {
 
     // The blocks are those of the run, wherever its words, its lines and the changes of direction in it fall, and whatever run follows.
     [Theory]
+    [InlineData("", 256, "A", "")]
     [InlineData("a ", 254, "AB", "")]
     public void EveryBlockStartsOnAWholeStepWhereverItLiesInItsRun(string before, int count, string blocks, string next, string direction = "") {
         string text = before + new string('i', count) + string.Join(new string('i', 255), blocks.Select(block => block.ToString())) + new string('i', 20);
