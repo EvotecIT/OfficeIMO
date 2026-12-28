@@ -9,11 +9,12 @@ internal static partial class PdfWriter {
             (tabStops == null || tabStops.Count == 0) &&
             (textWhitespaceMode ?? options?.TextWhitespaceMode ?? PdfTextWhitespaceMode.Collapse) == PdfTextWhitespaceMode.Collapse &&
             runs is System.Collections.Generic.IReadOnlyList<PdfTextRun> { Count: 1 } single &&
-            IsSingleLineCandidate(single[0], firstLineWidthPts ?? maxWidthPts, fontSize)) {
+            IsPlainWordRun(single[0]) &&
+            (WrapsAtSpacesAndHyphens(single[0], maxWidthPts, firstLineWidthPts, options) || CanFitOneLine(single[0], firstLineWidthPts ?? maxWidthPts, fontSize))) {
             cancellationToken.ThrowIfCancellationRequested();
             System.Collections.Generic.IReadOnlyList<PdfTextRun> effectiveRuns = NormalizeFallbackRuns(runs, baseFont, options);
-            if (TryWrapSingleLineRun(effectiveRuns, maxWidthPts, fontSize, baseFont, lineHeight, firstLineWidthPts,
-                    options, minimumLineHeight, out var wrapped)) {
+            if (TryWrapPlainRun(effectiveRuns, maxWidthPts, fontSize, baseFont, lineHeight, firstLineWidthPts,
+                    options, minimumLineHeight, out var wrapped, cancellationToken)) {
                 return wrapped;
             }
             runs = effectiveRuns;
@@ -24,14 +25,21 @@ internal static partial class PdfWriter {
             inlineRuleWidth, firstLineInlineRuleWidth, wordJustificationMode, rowLayout, normalized, cancellationToken);
     }
 
-    // Plain words separated by single spaces, short enough that one line can hold them.
-    private static bool IsSingleLineCandidate(PdfTextRun run, double width, double fontSize) {
+    // Text that cannot fit even in very narrow glyphs goes straight to the wrapper.
+    private static bool CanFitOneLine(PdfTextRun run, double width, double fontSize) =>
+        run.Text!.Length * (run.FontSize?.ToPoints() ?? fontSize) * 0.2D <= width;
+
+    // Hyphenation, the run's own line-break rules and the marks on its first and last piece need the general wrapper once a line ends.
+    private static bool WrapsAtSpacesAndHyphens(PdfTextRun run, double maxWidthPts, double? firstLineWidthPts, PdfCreateOptions? options) =>
+        (firstLineWidthPts == null || firstLineWidthPts == maxWidthPts) && options?.TextHyphenationCallbackSnapshot == null &&
+        run.Hyphenation == null && run.LineBreakRules == null && run.Embedding == null && !run.IsLabel && run.LayoutAnchor == null &&
+        run.Text!.IndexOf(PdfTextLineBreakRules.OptionalHyphen) < 0;
+
+    // Plain words separated by single spaces.
+    private static bool IsPlainWordRun(PdfTextRun run) {
         string? text = run.Text;
         if (run.InlineElement != null || run.IsLineBoxStrut || run.FootnoteReference != null ||
             string.IsNullOrEmpty(text) || text![0] == ' ' || text[text.Length - 1] == ' ') return false;
-        // Text that cannot fit even in very narrow glyphs goes straight to the wrapper.
-        double size = (run.FontSize?.ToPoints()) ?? fontSize;
-        if (text.Length * size * 0.2D > width) return false;
         for (int index = 0; index < text.Length; index++) {
             char ch = text[index];
             if (ch is '\n' or '\r' or '\t' || ch == ' ' && text[index - 1] == ' ') return false;
@@ -40,18 +48,18 @@ internal static partial class PdfWriter {
     }
 
     /// <summary>
-    /// Lays out one plain run that fits on its first line, producing exactly the segments, height and
+    /// Lays out one plain run whose words each fit a line, producing exactly the segments, heights and
     /// line placement the general wrapper produces for it, without its per-call wrapping state.
     /// Returns false, having measured only cached-equivalent text, when anything needs the general wrapper.
     /// </summary>
-    private static bool TryWrapSingleLineRun(System.Collections.Generic.IReadOnlyList<PdfTextRun> effectiveRuns, double maxWidthPts,
+    private static bool TryWrapPlainRun(System.Collections.Generic.IReadOnlyList<PdfTextRun> effectiveRuns, double maxWidthPts,
         double fontSize, PdfStandardFont baseFont, double lineHeight, double? firstLineWidthPts, PdfCreateOptions? options,
         double? minimumLineHeight,
-        out (System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>> Lines, System.Collections.Generic.List<double> LineHeights) result) {
+        out (System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>> Lines, System.Collections.Generic.List<double> LineHeights) result, System.Threading.CancellationToken cancellationToken) {
         result = default;
         if (effectiveRuns.Count != 1) return false;
         PdfTextRun run = effectiveRuns[0];
-        if (!IsSingleLineCandidate(run, double.MaxValue, fontSize)) return false;
+        if (!IsPlainWordRun(run)) return false;
         string text = run.Text!;
 
         bool bold = run.Bold, italic = run.Italic, underline = run.Underline, strike = run.Strikethrough;
@@ -80,6 +88,7 @@ internal static partial class PdfWriter {
         GetRichRunLineMetrics(font, namedFont, runFontSize, baseline, options, null, out double runAscent, out double runDescent);
         if (!contributesDescent) runDescent = 0D;
 
+        bool mayWrap = WrapsAtSpacesAndHyphens(run, maxWidthPts, firstLineWidthPts, options);
         int tokenCount = 1;
         for (int index = 0; index < text.Length; index++) {
             if (text[index] == ' ') tokenCount++;
@@ -92,34 +101,60 @@ internal static partial class PdfWriter {
         if (tokenCount > 1 && !(spaceWidth > 0D)) return false;
         double currentMaxWidth = firstLineWidthPts ?? maxWidthPts;
         double tokenCapacity = Math.Min(currentMaxWidth, maxWidthPts) + RichTextWidthTolerance;
-        var line = new RichLine(tokenCount);
+        var line = new RichLine(mayWrap && !CanFitOneLine(run, currentMaxWidth, fontSize) ? 0 : tokenCount);
+        var lines = new System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>>(1) { line };
         double lineWidth = 0D;
+        bool separated = false;
         int start = 0;
         while (start < text.Length) {
             int end = text.IndexOf(' ', start);
             if (end < 0) end = text.Length;
             string token = text.Substring(start, end - start);
             double tokenWidth = MeasureRichText(token, font, namedFont, runFontSize, baseline, options, featureSettings, horizontalTextScaling, characterSpacing);
-            bool first = line.Count == 0;
-            // A word that needs breaking or moving to another line takes the general wrapper.
-            if (!(tokenWidth > 0D) || tokenWidth > tokenCapacity ||
-                !first && lineWidth + (spaceWidth + tokenWidth) > currentMaxWidth + RichTextWidthTolerance) return false;
-            double leadingAdvance = first ? 0D : spaceWidth;
-            line.Add(new RichSeg(token, bold, italic, underline, strike, color, run.BackgroundColor, run.LinkUri, run.LinkDestinationName, run.LinkContents,
-                font, runFontSize, baseline, tokenWidth, !first, leadingAdvance, true, PdfTabLeaderStyle.None,
+            // A word that needs breaking inside a line of its own takes the general wrapper.
+            if (!(tokenWidth > 0D) || tokenWidth > tokenCapacity) return false;
+            if (separated && lineWidth + (spaceWidth + tokenWidth) > currentMaxWidth + RichTextWidthTolerance) {
+                if (!mayWrap || lines.Count >= MaximumTextLayoutLines) return false;
+                cancellationToken.ThrowIfCancellationRequested();
+                if (token.Length > 1 && options?.SplitWordsAtLineEnd != false && !IsUnbreakableWord(token) &&
+                    TrySplitPlainWord(token, currentMaxWidth + RichTextWidthTolerance - lineWidth - spaceWidth, options, font, namedFont,
+                        runFontSize, baseline, featureSettings, horizontalTextScaling, characterSpacing, cancellationToken,
+                        out string head, out double headWidth, out int consumed)) {
+                    AddWord(head, headWidth);
+                    token = token.Substring(consumed);
+                    tokenWidth = MeasureRichText(token, font, namedFont, runFontSize, baseline, options, featureSettings, horizontalTextScaling, characterSpacing);
+                    if (!(tokenWidth > 0D)) return false;
+                    // The rest of the word follows no space.
+                    separated = false;
+                } else {
+                    line[line.Count - 1].EndWithOwnTextSeparator();
+                }
+                line = new RichLine(line.Count);
+                lines.Add(line);
+                lineWidth = 0D;
+            }
+            AddWord(token, tokenWidth);
+            separated = true;
+            start = end + 1;
+        }
+
+        void AddWord(string word, double width) {
+            bool spaced = separated && line.Count > 0;
+            double leadingAdvance = spaced ? spaceWidth : 0D;
+            line.Add(new RichSeg(word, bold, italic, underline, strike, color, run.BackgroundColor, run.LinkUri, run.LinkDestinationName, run.LinkContents,
+                font, runFontSize, baseline, width, spaced, leadingAdvance, true, PdfTabLeaderStyle.None,
                 namedFont: namedFont, underlineStyle: underlineStyle, strikethroughStyle: strikethroughStyle, decorationColor: run.DecorationColor,
                 featureSettings: featureSettings, horizontalTextScaling: horizontalTextScaling, characterSpacing: characterSpacing,
                 contributesLineBoxDescent: contributesDescent, formField: run.FormField, layoutAnchor: run.LayoutAnchor, sourceText: run.SourceText, baselineShift: run.BaselineShift, scriptLineBox: run.ScriptLineBox,
                 footnoteReference: null, leadingTabStop: null,
-                leadingUnderlineStyle: first ? OfficeIMO.OfficeTextDecorationStyle.None : runUnderlineStyle,
-                leadingDecorationColor: first ? null : runUnderlineColor,
-                leadingDecorationFontSize: first ? 0D : decorationFontSize,
-                leadingDecorationTextRise: first ? 0D : decorationTextRise,
-                leadingStrikethroughStyle: first || !strike ? OfficeIMO.OfficeTextDecorationStyle.None : RunStrikethroughStyle(strikethroughStyle),
-                leadingIsTab: false, leadingTabAlignment: PdfTabAlignment.Left, leadingSpaceCount: first ? 0 : 1,
-                leadingIsOrdinarySpace: !first) { StartsRun = first, Effects = run.Effects }.WithSourceTabRun(null));
-            lineWidth += tokenWidth + leadingAdvance;
-            start = end + 1;
+                leadingUnderlineStyle: spaced ? runUnderlineStyle : OfficeIMO.OfficeTextDecorationStyle.None,
+                leadingDecorationColor: separated ? runUnderlineColor : null,
+                leadingDecorationFontSize: separated ? decorationFontSize : 0D,
+                leadingDecorationTextRise: separated ? decorationTextRise : 0D,
+                leadingStrikethroughStyle: separated && strike ? RunStrikethroughStyle(strikethroughStyle) : OfficeIMO.OfficeTextDecorationStyle.None,
+                leadingIsTab: false, leadingTabAlignment: PdfTabAlignment.Left, leadingSpaceCount: separated ? 1 : 0,
+                leadingIsOrdinarySpace: separated) { StartsRun = lines.Count == 1 && line.Count == 0, Effects = run.Effects }.WithSourceTabRun(null));
+            lineWidth += width + leadingAdvance;
         }
 
         // The general wrapper's line height for this run: its leading-scaled advance, raised for a face
@@ -137,11 +172,30 @@ internal static partial class PdfWriter {
             if (ink > runAdvance && ink > baseInk) height = Math.Max(height, ink + Math.Max(0D, runAdvance - baseInk));
         }
 
-        RefreshRichLinePlacementMetrics(line, baseFont, fontSize, options, null);
-        line.IsFirstParagraphLine = true;
+        var heights = new System.Collections.Generic.List<double>(lines.Count);
+        foreach (System.Collections.Generic.List<RichSeg> wrapped in lines) {
+            RefreshRichLinePlacementMetrics((RichLine)wrapped, baseFont, fontSize, options, null);
+            heights.Add(height);
+        }
+        ((RichLine)lines[0]).IsFirstParagraphLine = true;
         line.IsLastParagraphLine = true;
-        result = (new System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>>(1) { line },
-            new System.Collections.Generic.List<double>(1) { height });
+        result = (lines, heights);
         return true;
     }
+
+    // Letters and digits, with or without a mark after them, offer no place to end a line.
+    private static bool IsUnbreakableWord(string word) {
+        int length = word[word.Length - 1] is '.' or ',' or ';' or ':' or '!' or '?' or ')' ? word.Length - 1 : word.Length;
+        for (int index = 0; index < length; index++) {
+            if (word[index] is not (>= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9')) return false;
+        }
+        return true;
+    }
+
+    private static bool TrySplitPlainWord(string word, double available, PdfCreateOptions? options, PdfStandardFont font, PdfNamedFontFace? namedFont,
+        double fontSize, OfficeTextBaseline baseline, OfficeIMO.Drawing.OfficeTextFeatureSettings featureSettings, double horizontalTextScaling, double characterSpacing,
+        System.Threading.CancellationToken cancellationToken, out string head, out double headWidth, out int consumed) =>
+        TrySplitTokenAtLineEnd(word, available, options, dashBreaksOnly: false,
+            part => MeasureRichText(part, font, namedFont, fontSize, baseline, options, featureSettings, horizontalTextScaling, characterSpacing),
+            out head, out headWidth, out consumed, out _, cancellationToken: cancellationToken);
 }
