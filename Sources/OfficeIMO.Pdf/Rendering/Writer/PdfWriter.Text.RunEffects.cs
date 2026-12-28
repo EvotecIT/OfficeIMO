@@ -40,10 +40,12 @@ internal static partial class PdfWriter {
 
     /// <summary>
     /// Paints a soft shadow behind a run as shapes, so that searching and copying find the text once. Faint copies of the
-    /// glyphs around the place of the shadow add up to its strength and blur its edge.
+    /// glyphs around the place of the shadow add up to its strength and blur its edge. Glyphs that the device grid moved cast
+    /// their shadow from where they are painted.
     /// </summary>
     private static void AppendRunSoftShadow(StringBuilder sb, RichSeg segment, PdfRunSoftShadow shadow, PdfTextShowCommand command, PdfCreateOptions options,
-        string fontResource, double fontSize, bool syntheticOblique, bool syntheticBold, double textRise, double x, double y) {
+        string fontResource, double fontSize, bool syntheticOblique, bool syntheticBold, double textRise, double x, double y,
+        List<(PdfGlyphInfo Glyph, double X, double FontSize)> gridGlyphs) {
         PdfTrueTypeFontProgram? program = null;
         if (segment.NamedFont is { } named) options.TryGetNamedFontProgram(named, out program);
         else options.TryGetEmbeddedStandardFontProgram(segment.Font, out program);
@@ -70,7 +72,9 @@ internal static partial class PdfWriter {
         var content = new ContentStreamBuilder(sb) { GlyphArtCopies = copies }.BeginText();
         content.TextMatrix(x, y).Font(fontResource, fontSize, syntheticOblique, syntheticBold: syntheticBold).FillColor(color);
         ApplyRichTextSpacing(content, segment.HorizontalTextScaling, segment.CharacterSpacing, 0D);
-        content.PaintGlyphOutlines(outlines, fontSize, textRise);
+        if (gridGlyphs.Count == command.GlyphCount)
+            content.PaintGlyphOutlines(gridGlyphs.Select(glyph => (program.GetGlyphOutline(glyph.Glyph.GlyphId), glyph.X, glyph.FontSize)), textRise);
+        else content.PaintGlyphOutlines(outlines, fontSize, textRise);
         // Spacing is graphics state, which outlasts the text object and would reach the text painted next.
         ResetRichTextSpacing(content, segment.HorizontalTextScaling, segment.CharacterSpacing, 0D);
         content.EndText();

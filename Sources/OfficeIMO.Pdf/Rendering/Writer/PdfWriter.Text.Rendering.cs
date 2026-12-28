@@ -653,8 +653,8 @@ internal static partial class PdfWriter {
                 bool outlined = s.Effects is { Outline: true };
                 if (s.Effects is { Shadow: true } && s.Text.Length > 0)
                     AppendRunShadow(runShadows ??= new StringBuilder(), s, textCommand, fontRes, runFontSize, syntheticOblique, syntheticBold, textRise, lineXOrigin + xCursor, lineY);
-                if (s.Effects?.SoftShadow is { } softShadow && s.Text.Length > 0)
-                    AppendRunSoftShadow(runShadows ??= new StringBuilder(), s, softShadow, textCommand, opts, fontRes, runFontSize, syntheticOblique, syntheticBold, textRise, lineXOrigin + xCursor, lineY);
+                PdfRunSoftShadow? softShadow = s.Text.Length > 0 ? s.Effects?.SoftShadow : null;
+                if (softShadow != null) content.GridGlyphs = new List<(PdfGlyphInfo, double, double)>();
                 if (linkMarkedContentId.HasValue) {
                     content.EndText();
                     if (textMarkedContentOpen) {
@@ -693,6 +693,12 @@ internal static partial class PdfWriter {
                 } else {
                     content.TextOutline(outlined).ShowText(textCommand, runFontSize, textRise, suppressRunActualText).TextOutline(false);
                     ResetRichTextSpacing(content, s.HorizontalTextScaling, s.CharacterSpacing, pdfWordSpacing);
+                }
+
+                if (softShadow != null) {
+                    AppendRunSoftShadow(runShadows ??= new StringBuilder(), s, softShadow, textCommand, opts, fontRes, runFontSize, syntheticOblique, syntheticBold, textRise,
+                        lineXOrigin + segmentStartX, lineY, content.GridGlyphs!);
+                    content.GridGlyphs = null;
                 }
 
                 double baselineY = lineY + textRise;

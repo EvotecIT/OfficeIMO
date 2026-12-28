@@ -16,6 +16,12 @@ internal sealed partial class ContentStreamBuilder {
     private double _gridOrigin;
 
     /// <summary>
+    /// When set, takes where each glyph shown on the grid starts on the page and the font size it is painted in, for a shadow of
+    /// the same glyphs. Text that is not on a grid adds nothing.
+    /// </summary>
+    internal List<(PdfGlyphInfo Glyph, double X, double FontSize)>? GridGlyphs { get; set; }
+
+    /// <summary>
     /// Paints glyphs the way a layout made for a fixed-resolution device does: the font size and every advance are whole
     /// steps of the grid, and single-step corrections keep the line on its layout. The tracked text position stays the
     /// unrounded layout position. Returns false, writing nothing, for text that is not on a grid or not upright.
@@ -105,6 +111,7 @@ internal sealed partial class ContentStreamBuilder {
                     pen -= adjustment * painted / 1000D * scale;
                 }
                 tolerance = GridPenTolerance * unit;
+                GridGlyphs?.Add((glyph, pen, painted));
                 ShowGlyphElement(codes[glyphIndex - clusterStart]);
                 double advance = glyph.NominalWidth1000 * painted / 1000D * scale + T._textCharacterSpacing * scale;
                 pen += advance;
