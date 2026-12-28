@@ -63,7 +63,7 @@ public sealed class WordPdfThemeFontPrecedenceTests {
         }
         WordParagraph paragraph = document.AddParagraph("Font slot");
         paragraph.EditRun(run => run.RunProperties = new RunProperties(new RunFonts {
-            Ascii = primaryLiteral ? "Arial" : null, HighAnsi = "Arial", HighAnsiTheme = ThemeFontValues.MajorHighAnsi
+            Ascii = "Arial", AsciiTheme = primaryLiteral ? null : ThemeFontValues.MajorHighAnsi, HighAnsi = "Arial", HighAnsiTheme = ThemeFontValues.MajorHighAnsi
         }));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,

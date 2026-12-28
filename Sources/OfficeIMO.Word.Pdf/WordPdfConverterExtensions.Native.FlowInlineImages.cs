@@ -74,7 +74,7 @@ namespace OfficeIMO.Word.Pdf {
                 (double above, double below) = GetNativeInlineImageRoom(image, height, line);
                 PdfCore.PdfImageStyle style = CreateNativeImageStyle(image, options, "inline image");
                 style.ScaleDownToFit = false;
-                inline = PdfCore.PdfTextRun.Inline(WithNativeInlineImageMargin(image, new PdfCore.PdfInlineImage(prepared, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height), style, global::OfficeIMO.OfficeLength.Points(below),
+                inline = PdfCore.PdfTextRun.Inline(WithNativeInlineImageMargin(image, new PdfCore.PdfInlineImage(prepared, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height), style, global::OfficeIMO.OfficeLength.Points(below + ReadNativeInlinePosition(image.OccurrenceNode())),
                     linkUri: GetNativeImageLink(image)) {
                     AllowFrameOverflow = true,
                     PaintsAboveExactLine = paintsAboveExactLine,

@@ -21,7 +21,7 @@ namespace OfficeIMO.Word.Pdf {
                     OfficeXmlNode drawingNode = chart.DrawingNode();
                     if (drawingNode.Child(Wp, "inline").IsNone || objects.ContainsKey(drawingNode)) continue;
                     if (PrepareNativeChart(chart, options, "body paragraph chart") is { Width: > 0D, Height: > 0D } drawing)
-                        objects[drawingNode] = CreateNativeInlineDrawingRun(drawing);
+                        objects[drawingNode] = CreateNativeInlineDrawingRun(drawing, drawingNode);
                 }
                 foreach (OfficeXmlNode groupDrawing in EnumerateNativeInlineGroups(run)) {
                     if (objects.ContainsKey(groupDrawing) || IsNativeHiddenShapeGroupDrawing(groupDrawing) ||
@@ -32,8 +32,8 @@ namespace OfficeIMO.Word.Pdf {
                     OfficeXmlNode group = GetNativeDrawingShapeGroup(groupDrawing);
                     var scene = new NativeGroupScene(layout.WidthPoints, layout.HeightPoints, layOutText: null);
                     if (TryAddNativeGroup(scene, group, run, groupDrawing, options, ref imageCount))
-                        objects[groupDrawing] = CreateNativeInlineDrawingRun(scene.Drawing,
-                            lines.Value?.TryGetValue(groupDrawing, out NativeInlineObjectLine line) == true ? line : default, groupDrawing.Child(Wp, "inline"));
+                        objects[groupDrawing] = CreateNativeInlineDrawingRun(scene.Drawing, groupDrawing,
+                            lines.Value?.TryGetValue(groupDrawing, out NativeInlineObjectLine line) == true ? line : default);
                 }
                 foreach (WordShape shape in run.EnumerateShapes()) {
                     OfficeXmlNode key = GetNativeInlineShapeKey(shape);
@@ -43,7 +43,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (CreateNativeShape(shape) is not { } nativeShape) continue;
                     OfficeDrawing drawing = CreateNativePictureFilledShape(shape, nativeShape, options, ref imageCount) ??
                         new OfficeDrawing(Math.Max(size.Width, MinimumNativeShapeSceneExtent), Math.Max(size.Height, MinimumNativeShapeSceneExtent)).AddShape(nativeShape, 0D, 0D);
-                    objects[key] = CreateNativeInlineDrawingRun(TurnNativeInlineShape(drawing, shape), inline: key.Child(Wp, "inline"));
+                    objects[key] = CreateNativeInlineDrawingRun(TurnNativeInlineShape(drawing, shape), key);
                 }
             }
             return objects;
@@ -59,14 +59,15 @@ namespace OfficeIMO.Word.Pdf {
             run.EffectiveRunContentNodes().Where(node => node.IsW("drawing") && node.Child(Wp, "inline").Exists && IsNativeShapeGroupDrawing(node));
 
         /// <summary>
-        /// Places a drawing in its line of text. Like an inline picture, it stands on its bottom effect extent, and the other
-        /// extents keep the text around it clear.
+        /// Places a drawing in its line of text. Like an inline picture, it stands on its bottom effect extent, raised or lowered
+        /// with its run, and the other extents keep the text around it clear.
         /// </summary>
-        private static PdfCore.PdfTextRun CreateNativeInlineDrawingRun(OfficeDrawing drawing, NativeInlineObjectLine line = default, OfficeXmlNode inline = default) {
+        private static PdfCore.PdfTextRun CreateNativeInlineDrawingRun(OfficeDrawing drawing, OfficeXmlNode node, NativeInlineObjectLine line = default) {
+            OfficeXmlNode inline = node.Child(Wp, "inline");
             double top = GetNativeInlineEffectExtent(inline, "t"), bottom = GetNativeInlineEffectExtent(inline, "b");
             return PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing,
                 global::OfficeIMO.OfficeLength.Points(drawing.Width), global::OfficeIMO.OfficeLength.Points(drawing.Height),
-                null, global::OfficeIMO.OfficeLength.Points(bottom)) { SpaceAbove = Math.Max(0D, line.Height - drawing.Height - top - bottom), LeadingBelow = line.Leading }
+                null, global::OfficeIMO.OfficeLength.Points(bottom + ReadNativeInlinePosition(node))) { SpaceAbove = Math.Max(0D, line.Height - drawing.Height - top - bottom), LeadingBelow = line.Leading }
                 .WithFrameMargin(GetNativeInlineEffectExtent(inline, "l"), top, GetNativeInlineEffectExtent(inline, "r"), 0D));
         }
 

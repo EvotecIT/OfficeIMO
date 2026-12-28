@@ -121,7 +121,8 @@ namespace OfficeIMO.Word.Pdf {
         /// </summary>
         private static double GetNativeUndrawnBorderSpace(WordParagraph paragraph, NativeParagraphBorderSide side, bool next) {
             if (side.Style != "none" || side.Space is not > 0U) return 0D;
-            OfficeXmlNode neighbor = next ? paragraph.Node().NextSibling : paragraph.Node().PreviousSibling;
+            OfficeXmlNode neighbor = GetNativeBorderNeighbor(paragraph.Node(), next, out bool sameParagraph);
+            if (sameParagraph) return 0D;
             if (neighbor.IsW("p")) {
                 NativeParagraphBorders other = GetNativeEffectiveParagraphBorders(paragraph._document.ParagraphView(neighbor));
                 NativeParagraphBorderSide same = next ? other.Bottom : other.Top;

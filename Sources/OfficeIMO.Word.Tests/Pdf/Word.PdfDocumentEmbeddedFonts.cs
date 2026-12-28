@@ -1,8 +1,12 @@
 using System.IO.Compression;
 using OfficeIMO.Pdf;
+using OfficeIMO.TestAssets;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word.Pdf;
 using Xunit;
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+using W = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Tests;
 
@@ -19,6 +23,47 @@ public partial class Word {
         // A face with a TrueType signature and nothing else: no table directory the PDF engine can read.
         var face = new byte[32];
         face[1] = 0x01;
+        EmbedFont(package, family, face, string.Empty);
+        package.Position = 0;
+        using WordDocument document = WordDocument.Load(package);
+        using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions());
+
+        Assert.Contains("Hello", PdfDocument.Load(new MemoryStream(pdf.ToBytes())).Reader.Text(), StringComparison.Ordinal);
+    }
+
+    // An installed East Asian font makes its lines 30 percent taller. One that comes with the document does so by the character set of
+    // its font table entry, not by its code pages, and never in complex script text.
+    [Theory]
+    [InlineData("80", false, 26D)]
+    [InlineData("80", true, 20D)]
+    [InlineData("00", false, 20D)]
+    public void SaveAsPdf_CharacterSetDecidesTheLineHeightOfAnEmbeddedEastAsianFont(string characterSet, bool rightToLeft, double advance) {
+        const string family = "OfficeIMO Embedded East Asian Face";
+        var package = new MemoryStream();
+        using (WordDocument source = WordDocument.Create()) {
+            foreach (string text in new[] { "AAA", "BBB" }) {
+                WordParagraph paragraph = source.AddParagraph(text);
+                paragraph.SpacingBefore = paragraph.SpacingAfter = OfficeLength.Zero;
+                paragraph.LineSpacing = OfficeLineSpacing.Multiple(1);
+                paragraph.EditRun(run => {
+                    run.RunProperties = new W.RunProperties(new W.RunFonts { Ascii = family, HighAnsi = family, ComplexScript = family },
+                        new W.FontSize { Val = "40" }, new W.FontSizeComplexScript { Val = "40" });
+                    if (rightToLeft) run.RunProperties.AppendChild(new W.RightToLeftText());
+                });
+            }
+            source.Save(package);
+        }
+        EmbedFont(package, family, ManagedTextShapingTestAssets.CreateEastAsianFontWithLineBoxMetrics(800, -200, 0, 200, 'A', 'B'),
+            "<w:charset w:val=\"" + characterSet + "\"/>");
+
+        package.Position = 0;
+        using WordDocument document = WordDocument.Load(package);
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions()).ToBytes());
+        double Baseline(string letter) => pdf.GetPage(1).Letters.First(item => item.Value == letter).StartBaseLine.Y;
+        Assert.Equal(advance, Baseline("A") - Baseline("B"), 1);
+    }
+
+    private static void EmbedFont(Stream package, string family, byte[] face, string declaration) {
         using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
             using (Stream entry = archive.CreateEntry("word/fonts/font1.odttf").Open()) entry.Write(face, 0, face.Length);
             string types = ReadReviewMarkupEntry(archive, "[Content_Types].xml");
@@ -32,14 +77,8 @@ public partial class Word {
             int end = fonts.LastIndexOf("</w:fonts>", StringComparison.Ordinal);
             Assert.True(end > 0);
             ReplaceReviewMarkupEntry(archive, "word/fontTable.xml", fonts.Insert(end,
-                "<w:font w:name=\"" + family + "\"><w:embedRegular xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" r:id=\"rIdFont1\"/></w:font>"));
+                "<w:font w:name=\"" + family + "\">" + declaration + "<w:embedRegular xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" r:id=\"rIdFont1\"/></w:font>"));
         }
-
-        package.Position = 0;
-        using WordDocument document = WordDocument.Load(package);
-        using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions());
-
-        Assert.Contains("Hello", PdfDocument.Load(new MemoryStream(pdf.ToBytes())).Reader.Text(), StringComparison.Ordinal);
     }
 
     [Fact]

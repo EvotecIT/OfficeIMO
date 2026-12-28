@@ -1,0 +1,241 @@
+using OfficeIMO.Pdf;
+using OfficeIMO.TestAssets;
+using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
+using OfficeIMO.Word.Pdf;
+using Xunit;
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+using W = DocumentFormat.OpenXml.Wordprocessing;
+
+namespace OfficeIMO.Tests;
+
+// Fields, lists and lines whose content or place depends on where the text around them stands.
+public sealed partial class WordPdfWordLayoutTests {
+    private static string FieldRuns(string code, string stored) => "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> " + code +
+        " </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>" + stored + "</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
+
+    // The first page has two headings, the second one and the third none. A field shows the first heading of its page, with \l the
+    // last one, and on a page without any the one before it. A style the document does not have keeps the stored text.
+    [Theory]
+    [InlineData("STYLEREF \"heading 1\"", "ALPHA", "GAMMA", "GAMMA")]
+    [InlineData("STYLEREF 1 \\* MERGEFORMAT", "ALPHA", "GAMMA", "GAMMA")]
+    [InlineData("STYLEREF \"Heading 1\" \\l", "BETA", "GAMMA", "GAMMA")]
+    [InlineData("STYLEREF \"No such style\"", "STORED", "STORED", "STORED")]
+    [InlineData("STYLEREF \"heading 1\" \\n", "STORED", "STORED", "STORED")]
+    public void SaveAsPdf_HeaderFieldShowsTheHeadingOfItsPage(string field, params string[] expected) {
+        static string Heading(string text, bool newPage = false) =>
+            Line("<w:pStyle w:val=\"Heading1\"/>" + (newPage ? "<w:pageBreakBefore/>" : null), text);
+        using PdfPigDocument pdf = Render(Heading("ALPHA") + Heading("BETA") + Heading("GAMMA", newPage: true) + Line("<w:pageBreakBefore/>", "TEXT"),
+            "<w:p>" + FieldRuns(field, "STORED") + "</w:p>");
+        Assert.Equal(3, pdf.NumberOfPages);
+        Assert.Equal(expected, pdf.GetPages().Select(page => page.GetWords().OrderByDescending(word => word.BoundingBox.Bottom).First().Text));
+    }
+
+    // A page reference shows where its bookmark stands in the PDF, in the body and in a table, whatever number it stores.
+    [Theory]
+    [InlineData("PAGEREF target \\h", "12")]
+    [InlineData("PAGEREF target \\* roman", "xii")]
+    [InlineData("PAGEREF missing \\h", "STORED")]
+    public void SaveAsPdf_PageReferenceShowsThePageOfItsBookmark(string field, string expected) {
+        string reference = "<w:p>" + FieldRuns(field, "STORED") + "</w:p>";
+        using PdfPigDocument pdf = Render(reference + Table(200D, Row(Cell(200D, reference))) +
+            string.Concat(Enumerable.Range(2, 11).Select(page => "<w:p><w:pPr><w:pageBreakBefore/></w:pPr>" +
+                (page == 12 ? "<w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/>" : "") + "<w:r><w:t>TEXT</w:t></w:r></w:p>")));
+        Assert.Equal(12, pdf.NumberOfPages);
+        Assert.Equal(new[] { expected, expected }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
+    // The picture reaches from 61 to 121 points, over the second line of 20 points. Up to Word 2010 layout, lines that stay together
+    // start at the top of a picture that would cut into them; when the picture ends before them, they go down below it.
+    [Theory]
+    [InlineData(WordCompatibilityMode.Word2010, true, 1, 5D)]
+    [InlineData(WordCompatibilityMode.Word2010, true, 200, 65D)]
+    [InlineData(WordCompatibilityMode.Word2010, false, 200, 0D)]
+    [InlineData(WordCompatibilityMode.Word2013, true, 200, 0D)]
+    public void SaveAsPdf_KeptLinesOfOlderDocumentsStandBesideAPictureTogether(WordCompatibilityMode mode, bool keep, int words, double moved) {
+        string text = Exact("START " + string.Join(" ", Enumerable.Repeat("word", words)), 20D, keep ? "<w:keepLines/>" : "");
+        using PdfPigDocument plain = RenderIn(mode, Exact("ANCHOR", 20D) + text);
+        using PdfPigDocument pdf = RenderIn(mode,
+            Exact("ANCHOR", 20D, content: "<w:r>" + AnchoredPicture(150D, 60D, 0D, 25D, WrapSquare, 0) + "</w:r>") + text);
+        Assert.Equal(moved, Baseline(plain, "START") - Baseline(pdf, "START"), 1);
+    }
+
+    // A picture that floats in a cell of the header stands 10 points right of the cell's text and 5 below its top, whatever holds it.
+    [Theory]
+    [InlineData("drawing")]
+    [InlineData("pict")]
+    [InlineData("object")]
+    public void SaveAsPdf_PictureFloatsInACellOfTheHeader(string holder) {
+        string picture = holder != "drawing"
+            ? "<w:" + holder + "><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" type=\"#_x0000_t75\" style=\"position:absolute;margin-left:10pt;margin-top:5pt;width:40pt;height:30pt;z-index:1;" +
+                "mso-position-horizontal-relative:text;mso-position-vertical-relative:text\"><v:imagedata r:id=\"{image}\" gain=\"105703f\"/></v:shape></w:" + holder + ">"
+            : AnchoredPicture(40D, 30D, 10D, 5D, "<wp:wrapNone/>", 0, "column");
+        using PdfPigDocument pdf = Render(Paragraph("BODY", 240),
+            Table(300D, Row(Cell(300D, Exact("HEAD", 20D) + Exact("ANCHOR", 20D, content: "<w:r>" + picture + "</w:r>")))) + Exact("END", 20D));
+        var page = pdf.GetPage(1);
+        var box = Assert.Single(page.GetImages()).BoundingBox;
+        Assert.Equal(10D, box.Left - Assert.Single(page.GetWords(), word => word.Text == "ANCHOR").Letters[0].StartBaseLine.X, 1);
+        // The header starts at 20 points and the anchor's line 20 points below that.
+        Assert.Equal(45D, page.Height - box.Top, 1);
+        Assert.Equal(40D, Baseline(pdf, "HEAD") - Baseline(pdf, "END"), 1);
+    }
+
+    // The compatibility option draws the rule under the spaces that end a paragraph or stand before a line break.
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("", false)]
+    [InlineData("<w:br/>", true)]
+    [InlineData("<w:br/>", false)]
+    public void SaveAsPdf_UnderlineCoversEndingSpacesOnlyWithTheCompatibilityOption(string after, bool option) {
+        using WordDocument document = Load("<w:p><w:r><w:rPr><w:u w:val=\"single\"/></w:rPr><w:t xml:space=\"preserve\">TEXT          </w:t>" + after + "</w:r></w:p>");
+        WordPartXml.EditSettings(document, settings => {
+            W.Compatibility compatibility = settings.GetFirstChild<W.Compatibility>() ?? settings.AppendChild(new W.Compatibility());
+            if (option) compatibility.PrependChild(new W.UnderlineTrailingSpaces());
+        });
+        using PdfPigDocument pdf = Export(document);
+        var page = pdf.GetPage(1);
+        double end = Assert.Single(page.GetWords()).BoundingBox.Right;
+        double rule = page.Paths.Select(path => path.GetBoundingRectangle()).Where(box => box != null).Max(box => box!.Value.Right);
+        if (option) Assert.InRange(rule - end, 15D, 60D);
+        else Assert.InRange(rule - end, -1D, 1D);
+    }
+
+    // Word draws the state of a form field, whatever result the field stores.
+    [Theory]
+    [InlineData("<w:result w:val=\"1\"/>", "<w:t>STORED</w:t>", "SECOND")]
+    [InlineData("<w:default w:val=\"2\"/>", "<w:rPr><w:vanish/></w:rPr><w:t>STORED</w:t>", "THIRD")]
+    [InlineData("", "<w:noBreakHyphen/>", "FIRST")]
+    [InlineData("", "<w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" type=\"#_x0000_t75\" style=\"width:20pt;height:20pt\"><v:imagedata r:id=\"{image}\"/></v:shape></w:pict>", "FIRST")]
+    [InlineData("", "</w:r><w:del w:id=\"1\" w:author=\"A\" w:date=\"2024-01-01T00:00:00Z\"><w:r><w:delText>STORED</w:delText></w:r></w:del><w:r>", "FIRST")]
+    public void SaveAsPdf_DropDownFieldShowsItsSelectedEntry(string selection, string stored, string expected) {
+        using PdfPigDocument pdf = Render("<w:p><w:r><w:t xml:space=\"preserve\">BEFORE </w:t></w:r>" + FormField("FORMDROPDOWN", "<w:ddList>" + selection +
+            "<w:listEntry w:val=\"FIRST\"/><w:listEntry w:val=\"SECOND\"/><w:listEntry w:val=\"THIRD\"/></w:ddList>", stored) + "<w:r><w:t xml:space=\"preserve\"> AFTER</w:t></w:r></w:p>");
+        Assert.Equal(new[] { "BEFORE", expected, "AFTER" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+        Assert.Equal(0, pdf.GetPage(1).NumberOfImages);
+    }
+
+    [Fact]
+    public void SaveAsPdf_CheckBoxFieldIgnoresAStoredResult() {
+        using PdfPigDocument pdf = Render("<w:p>" + FormField("FORMCHECKBOX", "<w:checkBox><w:sizeAuto/><w:default w:val=\"1\"/></w:checkBox>", "<w:t>STORED</w:t>") +
+            "<w:r><w:t>AFTER</w:t></w:r></w:p>");
+        Assert.DoesNotContain("STORED", pdf.GetPage(1).Text, StringComparison.Ordinal);
+        Assert.InRange(pdf.GetPage(1).Letters.Single(letter => letter.Value == "F").StartBaseLine.X, Margin + 15D, Margin + 30D);
+    }
+
+    private static string FormField(string code, string state, string stored) => "<w:r><w:fldChar w:fldCharType=\"begin\"><w:ffData><w:enabled/>" + state + "</w:ffData></w:fldChar></w:r>" +
+        "<w:r><w:instrText xml:space=\"preserve\"> " + code + " </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r>" + stored +
+        "</w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
+
+    // A picture in a line of text stands on the raised or lowered baseline of its run, and the line makes room for it on that side.
+    [Theory]
+    [InlineData(0, 0D)]
+    [InlineData(12, 6D)]
+    [InlineData(-40, -20D)]
+    public void SaveAsPdf_PictureInALineFollowsThePositionOfItsRun(int position, double raised) {
+        static string Content(int position) => Line("", "BEFORE") + "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr><w:r><w:t>TEXT</w:t></w:r>" +
+            "<w:r><w:rPr><w:position w:val=\"" + position + "\"/></w:rPr><w:pict><v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" type=\"#_x0000_t75\" " +
+            "style=\"width:30pt;height:40pt\"><v:imagedata r:id=\"{image}\"/></v:shape></w:pict></w:r></w:p>" + Line("", "AFTER");
+        using PdfPigDocument plain = Render(Content(0));
+        using PdfPigDocument pdf = Render(Content(position));
+        Assert.Equal(raised, Assert.Single(pdf.GetPage(1).GetImages()).BoundingBox.Bottom - Baseline(pdf, "TEXT"), 1);
+        Assert.Equal(Baseline(plain, "BEFORE") - Baseline(plain, "TEXT") + raised, Baseline(pdf, "BEFORE") - Baseline(pdf, "TEXT"), 1);
+        if (raised < 0D) Assert.InRange(Baseline(pdf, "TEXT") - Baseline(pdf, "AFTER"), 20D + 5D, 20D + 15D);
+    }
+
+    // At one and a half lines the text asks for 21 points. The larger symbol asks for less, because the line box of its font is only 0.9 em.
+    [Theory]
+    [InlineData("Symbol", 0xF061, 0x03B1)]
+    [InlineData("Wingdings", 0xF0A7, 0x25AA)]
+    public void SaveAsPdf_LargerSymbolOfALowerFontBringsItsOwnLineBox(string font, int code, int character) {
+        static byte[] Font(short ascent, short descent, params int[] characters) => ManagedTextShapingTestAssets.CreateFontWithLayoutMetrics(1000, ascent, (short)-descent,
+            (ushort)ascent, (ushort)descent, characters.ToDictionary(value => value, _ => (ushort)600));
+        static string Line(string text, string symbol = "") => "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"360\" w:lineRule=\"auto\"/></w:pPr>" +
+            Run(20, "<w:t>" + text + "</w:t>") + symbol + "</w:p>";
+        static string Run(int size, string content) =>
+            $"<w:r><w:rPr><w:rFonts w:ascii=\"Tall Face\" w:hAnsi=\"Tall Face\"/><w:sz w:val=\"{size}\"/></w:rPr>{content}</w:r>";
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Tall Face", Font(1000, 400, 'A', 'B', 'C')));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(font, Font(700, 200, code, character)));
+        using WordDocument document = Load(Line("A") + Line("B", Run(28, $"<w:sym w:font=\"{font}\" w:char=\"{code:X4}\"/>")) + Line("C"));
+        using PdfPigDocument pdf = Export(document, options);
+        Assert.Equal(42D, Baseline(pdf, "A") - Baseline(pdf, "C"), 0);
+    }
+
+    // A run that names only an hAnsi font draws its ASCII letters with the ascii font of its style.
+    [Fact]
+    public void SaveAsPdf_RunNamingOnlyAnHAnsiFontKeepsTheAsciiFontOfItsStyle() {
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Wide Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, 'A', 0xE9)));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Thin Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 500, 'A', 0xE9)));
+        using WordDocument document = Load("<w:p><w:pPr><w:pStyle w:val=\"WideText\"/></w:pPr><w:r><w:rPr><w:rFonts w:hAnsi=\"Thin Face\"/></w:rPr><w:t>A\u00E9</w:t></w:r></w:p>",
+            styles: "<w:style w:type=\"paragraph\" w:styleId=\"WideText\"><w:name w:val=\"Wide Text\"/><w:rPr><w:rFonts w:ascii=\"Wide Face\" w:hAnsi=\"Wide Face\"/><w:sz w:val=\"40\"/></w:rPr></w:style>");
+        using PdfPigDocument pdf = Export(document, options);
+        Assert.Equal(20D, pdf.GetPage(1).Letters.First(letter => letter.Value == "A").Width, 1);
+        Assert.Equal(10D, pdf.GetPage(1).Letters.First(letter => letter.Value == "\u00E9").Width, 1);
+    }
+
+    // Paragraphs with the same frame share it, and a page break in one of them does not end the frame.
+    [Fact]
+    public void SaveAsPdf_PageBreakLeavesAParagraphInItsBorderGroup() {
+        static string Framed(string text, string ending) => "<w:p><w:pPr><w:pBdr><w:top w:val=\"single\" w:sz=\"8\" w:space=\"6\"/><w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"6\"/></w:pBdr>" +
+            $"<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"300\" w:lineRule=\"exact\"/></w:pPr><w:r><w:t>{text}</w:t>{ending}</w:r></w:p>";
+        using PdfPigDocument pdf = Render(Framed("AAA", string.Empty) + Framed("BBB", "<w:br w:type=\"page\"/><w:t>CCC</w:t>") + Framed("DDD", string.Empty));
+        Assert.Equal(15D, Baseline(pdf, "AAA") - Baseline(pdf, "BBB"), 1);
+        Assert.Equal(15D, Baseline(pdf.GetPage(2), "CCC") - Baseline(pdf.GetPage(2), "DDD"), 1);
+    }
+
+    // A joiner makes one emoji of several characters. When editing split it into two runs, its font is that of the first one.
+    [Fact]
+    public void SaveAsPdf_EmojiSplitIntoRunsKeepsTheFontOfItsFirstCharacter() {
+        static string Letter(string font, string text) => $"<w:r><w:rPr><w:rFonts w:ascii=\"{font}\" w:hAnsi=\"{font}\" w:eastAsia=\"{font}\" w:cs=\"{font}\"/><w:sz w:val=\"40\"/></w:rPr><w:t>{text}</w:t></w:r>";
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Emoji Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, blankSpace: true, ' ', 0x1F9B8, 0x200D, 0x2642, 0xFE0F)));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Text Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 500, blankSpace: true, ' ', 'A', 0x200D, 0x2642, 0xFE0F)));
+        using WordDocument document = Load("<w:p>" + Letter("Emoji Face", "\U0001F9B8") + Letter("Text Face", "\u200D\u2642\uFE0FA") + "</w:p>");
+        using PdfPigDocument pdf = Export(document, options);
+        var letters = pdf.GetPage(1).Letters;
+        Assert.Equal(20D, letters.First(letter => letter.Value.Contains('\u2642')).Width, 1);
+        Assert.Equal(10D, letters.First(letter => letter.Value == "A").Width, 1);
+    }
+
+    // A numbering level can take the font of its label from the theme, whatever font the text of the paragraph has.
+    [Fact]
+    public void ListLabelsUseTheThemeFontOfTheirLevel() {
+        using WordDocument document = WordDocument.Create();
+        document.Theme.MinorFont = "Wide Face";
+        WordList list = document.AddList(WordListStyle.Numbered);
+        list.AddItem("A").EditRun(run => run.RunProperties = new W.RunProperties(new W.RunFonts { Ascii = "Thin Face", HighAnsi = "Thin Face" }, new W.FontSize { Val = "40" }));
+        WordPartXml.EditNumbering(document, numbering => {
+            foreach (W.Level level in numbering.Descendants<W.Level>()) level.NumberingSymbolRunProperties = new W.NumberingSymbolRunProperties(
+                new W.RunFonts { AsciiTheme = W.ThemeFontValues.MinorHighAnsi, HighAnsiTheme = W.ThemeFontValues.MinorHighAnsi }, new W.FontSize { Val = "40" });
+        });
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Wide Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, 'A', '1', '.')));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Thin Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 500, 'A', '1', '.')));
+        using PdfPigDocument pdf = Export(document, options);
+        Assert.Equal(20D, pdf.GetPage(1).Letters.First(letter => letter.Value == "1").Width, 1);
+        Assert.Equal(10D, pdf.GetPage(1).Letters.First(letter => letter.Value == "A").Width, 1);
+    }
+
+    // Numbers in circles go up to 20; Word writes larger ones without a circle.
+    [Fact]
+    public void ListLabelsUseNumbersInCircles() {
+        using WordDocument document = WordDocument.Create();
+        WordList list = document.AddList(WordListStyle.Numbered);
+        for (int item = 1; item <= 21; item++) list.AddItem("Item " + item);
+        WordPartXml.EditNumbering(document, numbering => {
+            foreach (W.Level level in numbering.Descendants<W.Level>()) {
+                level.NumberingFormat = new W.NumberingFormat { Val = W.NumberFormatValues.DecimalEnclosedCircle };
+                level.LevelText = new W.LevelText { Val = "%" + (level.LevelIndex! + 1) };
+                level.NumberingSymbolRunProperties = new W.NumberingSymbolRunProperties(new W.RunFonts { Ascii = "Circle Face", HighAnsi = "Circle Face", EastAsia = "Circle Face" });
+            }
+        });
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Circle Face",
+            ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, blankSpace: true, ' ', '1', '2', 0x2460, 0x2473)));
+        using PdfPigDocument pdf = Export(document, options);
+        var labels = pdf.GetPage(1).GetWords().Select(word => word.Text).Where(text => text != "Item").ToList();
+        Assert.Equal("\u2460", labels[0]);
+        Assert.Equal("\u2473 20 21 21", string.Join(" ", labels.Skip(labels.Count - 4)));
+    }
+}

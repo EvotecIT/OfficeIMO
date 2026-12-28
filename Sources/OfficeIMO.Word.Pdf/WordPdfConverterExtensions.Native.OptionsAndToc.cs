@@ -25,6 +25,8 @@ namespace OfficeIMO.Word.Pdf {
             pdfOptions.KeepsLinesOfDeferredFootnotes = !UsesModernNativeWordLayout(document);
             if (UsesNativeWordPerfectJustification(document))
                 pdfOptions.WordJustificationOverflowEms = NativeWordPerfectJustificationOverflowEms;
+            pdfOptions.PageNumberTexts = CurrentNativeStyleReferences?.PageNumbers ?? Array.Empty<PdfCore.PdfPageNumberText>();
+            pdfOptions.RulesEndingSpaces = ReadNativeOnOff(document.SettingsNode().WChild("compat").WChild("ulTrailSpace")) == true;
             // With font fallbacks turned off the caller asked for strict output, so uncovered text still fails.
             pdfOptions.ReportsMissingFontFeatures = false;
             pdfOptions.SubstituteUncoveredText = pdfOptions.TextFallbacks != PdfCore.PdfTextFallbackFeatures.None;
@@ -69,7 +71,7 @@ namespace OfficeIMO.Word.Pdf {
                                               pdfOptions.ResourcePolicy.AllowDocumentFontEmbedding;
             // Embedded families are registered before the default font is chosen, so an embedded default family wins over
             // a substitute while caller-registered and installed families keep precedence.
-            if (allowDocumentFontEmbedding) RegisterNativeDocumentEmbeddedFonts(document, pdfOptions);
+            if (allowDocumentFontEmbedding) RegisterNativeDocumentEmbeddedFonts(document, pdfOptions, nativeFontMap);
             bool appliedNativeDefaultFont = false;
             if (!hasConfiguredPdfOptions || !string.IsNullOrWhiteSpace(pdfOptions.FontFamily)) {
                 appliedNativeDefaultFont = ApplyNativeDefaultFont(

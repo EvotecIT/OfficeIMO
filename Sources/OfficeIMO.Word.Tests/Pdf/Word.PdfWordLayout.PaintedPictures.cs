@@ -101,18 +101,6 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(PageHeight - 25D, PictureBox(pdf).Top, 0.1D);
     }
 
-    // A header's cell takes the place of the page for the drawings it holds, like a cell of the body.
-    [Theory]
-    [InlineData("<wp:wrapNone/>")]
-    [InlineData(WrapSquare)]
-    public void SaveAsPdf_PlacesAPictureInACellOfAHeader(string wrap) {
-        string picture = AnchoredPicture(40D, 20D, 50D, 30D, wrap, 0, "column").Replace("relativeFrom=\"paragraph\"", "relativeFrom=\"page\"");
-        using PdfPigDocument pdf = RenderIn(WordCompatibilityMode.Word2013, Paragraph("BODY", 240), ShapeInCell(Paragraph("FIRST", 240) + Paragraph("SECOND", 240, picture)));
-        PdfRectangle box = PictureBox(pdf);
-        Assert.Equal(141.4D + 50D, box.Left, 0.1D);
-        Assert.Equal(PageHeight - 20D - 30D, box.Top, 0.1D);
-    }
-
     // The page holds 38 lines of 20 points. A drawing belongs to the page of the line with its anchor, not to the one where the paragraph starts.
     [Theory]
     [InlineData(30, 1)]

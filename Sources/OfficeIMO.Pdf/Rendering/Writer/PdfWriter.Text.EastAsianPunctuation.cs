@@ -23,7 +23,19 @@ internal enum PdfPunctuationFit {
     /// <summary>A space is as wide as half of the character size, whatever the font's own space is.</summary>
     WideSpaces = 128,
     /// <summary>The run's last character carries the space that separates East Asian from Latin text.</summary>
-    EndsWithGap = 256
+    EndsWithGap = 256,
+    /// <summary>The run is one mark that gives up half of its width to the mark after it, unless the line ends between the two.</summary>
+    Narrowed = 512
+}
+
+/// <summary>Which pairs of adjacent full-width marks close up in kerned text. The language of the text decides, not its font.</summary>
+internal enum PdfMarkPairs {
+    None = 0,
+    /// <summary>Two closing or two opening brackets, and a closing one before an opening one.</summary>
+    Brackets,
+    Japanese,
+    SimplifiedChinese,
+    TraditionalChinese
 }
 
 internal static partial class PdfWriter {
@@ -55,7 +67,7 @@ internal static partial class PdfWriter {
         return false;
     }
 
-    private static double MarkCompression(IReadOnlyList<RichSeg> line, int index) =>
+    private static double MarkCompression(IReadOnlyList<RichSeg> line, int index) => Permits(line[index], PdfPunctuationFit.Narrowed) ? 0D :
         CountCompressibleMarks(line[index].Text, !line[index].LeadingSpace && EndsWithCharacter(line, index)) * MarkCompression(line[index]);
 
     /// <summary>Whether a segment ends with the space Word adds where East Asian and Latin text meet.</summary>

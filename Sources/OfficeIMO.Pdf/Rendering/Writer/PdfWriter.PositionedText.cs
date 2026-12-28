@@ -24,6 +24,18 @@ internal static partial class PdfWriter {
         return new PositionedTextBoxMeasurement(width, ascent, descent);
     }
 
+    /// <summary>One unit of a bold run's font when it has no bold face and its square has no more than 256 units, and otherwise zero.</summary>
+    internal static double MeasureSyntheticBoldAdvance(PdfTextRun run, PdfCreateOptions options) {
+        PdfStandardFont font = ResolveFontForRun(run, ChooseNormal(options.DefaultFont));
+        PdfNamedFontFace? namedFont = options.TryResolveNamedFontFace(run.FontFamily, run.Bold, run.Italic, out PdfNamedFontFace resolved) ? resolved : null;
+        if (!options.NeedsSyntheticBold(font, namedFont)) return 0D;
+        PdfTrueTypeFontProgram? program = null;
+        if (namedFont.HasValue) options.TryGetNamedFontProgram(namedFont.Value, out program);
+        else options.TryGetEmbeddedStandardFontProgram(font, out program);
+        return program is { UnitsPerEm: > 0 and <= 256 }
+            ? (run.FontSize ?? options.DefaultFontSize).ToPoints() * run.HorizontalTextScaling / 100D / program.UnitsPerEm : 0D;
+    }
+
     private static List<PdfTextRun>? GetPositionedTextMeasurementRuns(PdfTextRun run, PdfCreateOptions options) {
         PdfStandardFont baseFont = ChooseNormal(options.DefaultFont);
         var parts = NormalizeFallbackRuns(new[] { run }, baseFont, options).ToList();

@@ -28,7 +28,7 @@ namespace OfficeIMO.Word.Pdf {
         /// marks: a run without one reads left-to-right, whatever its letters.
         /// </summary>
         private static List<PdfCore.PdfTextRun> StateNativeTextDirections(WordParagraph paragraph, List<PdfCore.PdfTextRun> runs) {
-            runs = JoinNativeArabicLetters(runs);
+            runs = JoinNativeEmoji(JoinNativeArabicLetters(runs));
             bool rightToLeft = IsNativeBiDiParagraph(paragraph);
             if (!rightToLeft && !runs.Any(run => run.Embedding.HasValue)) return runs;
             foreach (PdfCore.PdfTextRun run in runs)
@@ -53,14 +53,60 @@ namespace OfficeIMO.Word.Pdf {
             return joined ?? runs;
         }
 
+        /// <summary>
+        /// An emoji that a joiner builds from several characters is one glyph in the font of its first character, also when editing
+        /// split it into runs of different fonts.
+        /// </summary>
+        private static List<PdfCore.PdfTextRun> JoinNativeEmoji(List<PdfCore.PdfTextRun> runs) {
+            const char joiner = '\u200D';
+            List<PdfCore.PdfTextRun>? joined = null;
+            for (int index = 1; index < runs.Count; index++) {
+                PdfCore.PdfTextRun previous = (joined ?? runs)[index - 1], run = (joined ?? runs)[index];
+                if (previous.InlineElement != null || run.InlineElement != null || run.Text.Length < 2 || run.Text[0] != joiner || !EndsInEmoji(previous.Text)) continue;
+                int end = 0;
+                while (end + 1 < run.Text.Length && run.Text[end] == joiner) {
+                    end += char.IsHighSurrogate(run.Text[end + 1]) && end + 2 < run.Text.Length ? 3 : 2;
+                    if (end + 1 < run.Text.Length && run.Text[end] == '\uD83C' && run.Text[end + 1] is >= '\uDFFB' and <= '\uDFFF') end += 2;
+                    if (end < run.Text.Length && run.Text[end] == '\uFE0F') end++;
+                }
+                joined ??= new List<PdfCore.PdfTextRun>(runs);
+                joined[index - 1] = WithNativeCellText(previous, previous.Text + run.Text.Substring(0, end));
+                joined[index] = WithNativeCellText(run, run.Text.Substring(end));
+            }
+            return joined ?? runs;
+        }
+
+        private static bool EndsInEmoji(string text) => text.Length > 1 && (text[text.Length - 1] == '\uFE0F' ||
+            char.IsLowSurrogate(text[text.Length - 1]) && text[text.Length - 2] is '\uD83C' or '\uD83D' or '\uD83E');
+
         /// <summary>Adds the space of autoSpaceDE (letters) and autoSpaceDN (digits) where East Asian and Latin text meet.</summary>
         private static List<PdfCore.PdfTextRun> ApplyNativeEastAsianSpacing(WordParagraph paragraph, List<PdfCore.PdfTextRun> runs,
-            NativeDocumentDefaults nativeDefaults, NativeTableStyleDefaults? table = null) {
+            NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap, NativeTableStyleDefaults? table = null) =>
+            WidenNativeSyntheticBold(SpaceNativeEastAsianText(paragraph, runs, nativeDefaults, nativeFontMap, table), nativeFontMap);
+
+        /// <summary>
+        /// Without a bold face Windows thickens the letters of the regular one, and each becomes a font unit wider. That shows in
+        /// East Asian fonts whose square has only 256 units.
+        /// </summary>
+        private static List<PdfCore.PdfTextRun> WidenNativeSyntheticBold(List<PdfCore.PdfTextRun> runs, NativeFontMap? fonts) {
+            if (fonts == null) return runs;
+            List<PdfCore.PdfTextRun>? widened = null;
+            for (int index = 0; index < runs.Count; index++) {
+                PdfCore.PdfTextRun run = runs[index];
+                if (!run.Bold || run.InlineElement != null || string.IsNullOrEmpty(run.Text) || fonts.MeasureSyntheticBoldAdvance(run) is not (> 0D and var advance)) continue;
+                (widened ??= new List<PdfCore.PdfTextRun>(runs))[index] = run.WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() + advance));
+            }
+            return widened ?? runs;
+        }
+
+        private static List<PdfCore.PdfTextRun> SpaceNativeEastAsianText(WordParagraph paragraph, List<PdfCore.PdfTextRun> runs,
+            NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap, NativeTableStyleDefaults? table) {
             runs = WidenNativeBalancedSpaces(runs, nativeDefaults);
-            if (!runs.Any(run => run.InlineElement == null && ContainsNativeIdeograph(run.Text)) ||
+            if (!runs.Any(run => run.InlineElement == null && ContainsNativeDoubleByteText(run.Text)) ||
                 !UsesNativeEastAsianLayout(paragraph._document)) return runs;
             if (BalancesNativeCharacterWidths(paragraph._document))
                 runs = DoubleNativeEastAsianCharacterSpacing(runs);
+            runs = NarrowNativeMarkPairs(runs, nativeDefaults, nativeFontMap);
             NativeParagraphSpacing spacing = ResolveNativeParagraphSpacing(paragraph, GetNativeParagraphStyleDefaults(paragraph), nativeDefaults, table);
             bool letters = spacing.AutoSpaceLetters ?? true;
             bool digits = spacing.AutoSpaceDigits ?? true;
@@ -117,28 +163,107 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
+        // Full-width brackets with an empty half before (opening) or after them (closing), and the marks that fill the first half
+        // of their square in Japanese and Simplified Chinese text.
+        private const string NativeOpeningBrackets = "\u3008\u300A\u300C\u300E\u3010\u3014\uFF08\uFF3B\uFF5B";
+        private const string NativeClosingBrackets = "\u3009\u300B\u300D\u300F\u3011\u3015\uFF09\uFF3D\uFF5D";
+        private const string NativePauseMarks = "\u3001\u3002\uFF0C\uFF0E";
+        private const string NativeColons = "\uFF1A\uFF1B";
+
         /// <summary>
-        /// Balancing single and double byte characters counts an East Asian character as two, so it takes the run's
+        /// In kerned text Word closes up two adjacent full-width marks when an empty half of the first one meets the second or
+        /// both leave one: the first mark gives up half of its width, its character spacing included.
+        /// </summary>
+        private static List<PdfCore.PdfTextRun> NarrowNativeMarkPairs(List<PdfCore.PdfTextRun> runs, NativeDocumentDefaults nativeDefaults, NativeFontMap? fonts) {
+            if (nativeDefaults.LineBreaks == null || !runs.Any(IsKerned)) return runs;
+            var result = new List<PdfCore.PdfTextRun>(runs.Count);
+            for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
+                PdfCore.PdfTextRun run = runs[runIndex];
+                if (!IsKerned(run)) {
+                    result.Add(run);
+                    continue;
+                }
+                string text = run.Text;
+                int start = 0;
+                for (int index = 0; index < text.Length; index++) {
+                    PdfCore.PdfTextRun? next = index + 1 < text.Length ? run : NextTextRun(runIndex);
+                    if (next == null || !IsKerned(next) ||
+                        !ClosesNativeMarkPair(text[index], next.Text[index + 1 < text.Length ? index + 1 : 0], run.LineBreakRules!.MarkPairs) ||
+                        !IsFullWidth(run, text[index]) || !IsFullWidth(next, next.Text[index + 1 < text.Length ? index + 1 : 0])) continue;
+                    if (index > start) result.Add(run.WithText(text.Substring(start, index - start)));
+                    double size = run.FontSize?.ToPoints() ?? nativeDefaults.FontSize, spacing = run.CharacterSpacing.ToPoints();
+                    PdfCore.PdfTextRun mark = run.WithText(text.Substring(index, 1)).WithCharacterSpacing(
+                        global::OfficeIMO.OfficeLength.Points(spacing - (size * run.HorizontalTextScaling / 100D + spacing) / 2D));
+                    mark.LineBreakRules = nativeDefaults.LineBreaks.WithNarrowedMark(run.LineBreakRules!);
+                    result.Add(mark);
+                    start = index + 1;
+                }
+                if (start < text.Length) result.Add(start == 0 ? run : run.WithText(text.Substring(start)));
+            }
+            return result;
+
+            static bool IsKerned(PdfCore.PdfTextRun run) => run.InlineElement == null && run.Text.Length > 0 &&
+                run.LineBreakRules is { MarkPairs: not PdfCore.PdfMarkPairs.None } && run.FeatureSettings.TryGetValue("kern", out int kerning) && kerning != 0;
+
+            // Runs without text, such as a paragraph mark's strut, do not separate two marks.
+            PdfCore.PdfTextRun? NextTextRun(int index) {
+                while (++index < runs.Count && runs[index].InlineElement == null)
+                    if (runs[index].Text.Length > 0) return runs[index];
+                return null;
+            }
+
+            // Quotation marks take part only where the East Asian font draws them as wide as an ideograph.
+            bool IsFullWidth(PdfCore.PdfTextRun run, char mark) => mark is not (>= '\u2018' and <= '\u201D') ||
+                fonts?.MeasureText(run.WithText(mark.ToString()).WithCharacterSpacing(default)) is { } width &&
+                width >= (run.FontSize?.ToPoints() ?? nativeDefaults.FontSize) * run.HorizontalTextScaling / 100D * .99D;
+        }
+
+        private static bool ClosesNativeMarkPair(char first, char second, PdfCore.PdfMarkPairs pairs) {
+            bool quotes = pairs is PdfCore.PdfMarkPairs.Japanese or PdfCore.PdfMarkPairs.SimplifiedChinese;
+            bool opens = Opens(second);
+            if (Opens(first)) return opens;
+            bool closing = Closes(first), pauses = NativePauseMarks.IndexOf(first) >= 0, colon = NativeColons.IndexOf(first) >= 0;
+            return pairs switch {
+                PdfCore.PdfMarkPairs.Brackets => closing && (opens || Closes(second)),
+                PdfCore.PdfMarkPairs.TraditionalChinese => opens && (closing || pauses || colon) ||
+                    closing && (Closes(second) || NativePauseMarks.IndexOf(second) >= 0 || NativeColons.IndexOf(second) >= 0),
+                PdfCore.PdfMarkPairs.Japanese => opens && (colon || first == '\u30FB') || (closing || pauses) &&
+                    (opens || Closes(second) || NativePauseMarks.IndexOf(second) >= 0 || NativeColons.IndexOf(second) >= 0 || second == '\u30FB'),
+                PdfCore.PdfMarkPairs.SimplifiedChinese => (closing || pauses || colon || first == '\uFF01') &&
+                    (opens || Closes(second) || NativePauseMarks.IndexOf(second) >= 0 || NativeColons.IndexOf(second) >= 0 || second == '\uFF01'),
+                _ => false
+            };
+
+            bool Opens(char mark) => NativeOpeningBrackets.IndexOf(mark) >= 0 || quotes && mark is '\u2018' or '\u201C';
+            bool Closes(char mark) => NativeClosingBrackets.IndexOf(mark) >= 0 || quotes && mark is '\u2019' or '\u201D';
+        }
+
+        /// <summary>
+        /// Balancing single and double byte characters counts an East Asian character or full-width mark as two, so it takes the run's
         /// character spacing twice.
         /// </summary>
         private static List<PdfCore.PdfTextRun> DoubleNativeEastAsianCharacterSpacing(List<PdfCore.PdfTextRun> runs) {
-            if (!runs.Any(run => run.InlineElement == null && run.CharacterSpacing.ToPoints() != 0D && ContainsNativeIdeograph(run.Text))) return runs;
+            if (!runs.Any(run => run.InlineElement == null && run.CharacterSpacing.ToPoints() != 0D && run.Text.Any(IsNativeDoubleByte))) return runs;
             var result = new List<PdfCore.PdfTextRun>(runs.Count);
             foreach (PdfCore.PdfTextRun run in runs) {
-                if (run.InlineElement != null || run.CharacterSpacing.ToPoints() == 0D || !ContainsNativeIdeograph(run.Text)) {
+                if (run.InlineElement != null || run.CharacterSpacing.ToPoints() == 0D || !run.Text.Any(IsNativeDoubleByte)) {
                     result.Add(run);
                     continue;
                 }
                 for (int start = 0, end; start < run.Text.Length; start = end) {
-                    bool wide = IsNativeIdeographOrKana(NativeCodePoint(run.Text, start));
+                    bool wide = IsNativeDoubleByte(run.Text[start]);
                     for (end = start + NativeCharacterLength(run.Text, start);
-                         end < run.Text.Length && IsNativeIdeographOrKana(NativeCodePoint(run.Text, end)) == wide;) end += NativeCharacterLength(run.Text, end);
+                         end < run.Text.Length && IsNativeDoubleByte(run.Text[end]) == wide;) end += NativeCharacterLength(run.Text, end);
                     PdfCore.PdfTextRun part = run.WithText(run.Text.Substring(start, end - start));
                     result.Add(wide ? part.WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() * 2D)) : part);
                 }
             }
             return result;
         }
+
+        // Ideographs, kana and full-width forms with their marks; dashes, ellipses, quotation marks and half-width kana count once.
+        private static bool IsNativeDoubleByte(char value) => char.IsSurrogate(value) ? value is >= '\uD840' and <= '\uD8BF' or >= '\uDC00'
+            : IsNativeIdeographOrKana(value) || value is >= '\u3000' and <= '\u303F' or '\u30FB' or >= '\uFF01' and <= '\uFF60';
 
         private static bool BalancesNativeCharacterWidths(WordDocument document) =>
             ReadNativeOnOff(document.SettingsNode().WChild("compat").WChild("balanceSingleByteDoubleByteWidth")) == true;
@@ -192,10 +317,10 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
-        private static bool ContainsNativeIdeograph(string? text) {
+        private static bool ContainsNativeDoubleByteText(string? text) {
             if (text == null) return false;
             for (int index = 0; index < text.Length; index += NativeCharacterLength(text, index))
-                if (IsNativeIdeographOrKana(NativeCodePoint(text, index))) return true;
+                if (text[index] >= '\u2E80' && IsNativeDoubleByte(text[index])) return true;
             return false;
         }
 

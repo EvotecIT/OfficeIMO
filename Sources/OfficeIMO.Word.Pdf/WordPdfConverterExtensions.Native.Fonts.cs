@@ -155,6 +155,18 @@ namespace OfficeIMO.Word.Pdf {
             private readonly Dictionary<string, HashSet<int>> _uncoveredEastAsian = new(StringComparer.OrdinalIgnoreCase);
             private readonly Dictionary<string, NativeEastAsianFont?> _eastAsianCandidates = new(StringComparer.OrdinalIgnoreCase);
 
+            // The fonts that come with the document as registered names, with whether the font table gives them an East Asian character set.
+            private readonly Dictionary<string, bool> _embeddedFonts = new(StringComparer.OrdinalIgnoreCase);
+
+            public void AddEmbeddedFont(string family, bool eastAsian) => _embeddedFonts[NormalizeNativeFontFamily(OfficeFontFamilyParser.Quote(family))] = eastAsian;
+
+            /// <summary>
+            /// Word leaves more room between lines of an East Asian font. An installed font counts as one by its code pages; a font
+            /// that comes with the document by the character set of its font table entry, and never in complex script text.
+            /// </summary>
+            public bool OmitsEastAsianLeading(string? family, bool complexScript) => _embeddedFonts.Count > 0 && family != null &&
+                _embeddedFonts.TryGetValue(NormalizeNativeFontFamily(family), out bool eastAsian) && (complexScript || !eastAsian);
+
             public IReadOnlyList<NativeEastAsianFont> GetEastAsianFonts(string? declaredFamily) =>
                 _eastAsianFonts.TryGetValue(NormalizeNativeFontFamily(declaredFamily ?? string.Empty), out List<NativeEastAsianFont>? fonts)
                     ? fonts : Array.Empty<NativeEastAsianFont>();
@@ -210,6 +222,10 @@ namespace OfficeIMO.Word.Pdf {
 
             public double? MeasureText(PdfCore.PdfTextRun run) => _resolvedOptions == null
                 ? null : PdfCore.PdfWriter.MeasurePositionedText(run, _resolvedOptions);
+
+            /// <summary>What each character of a bold run gains when its font has no bold face.</summary>
+            public double MeasureSyntheticBoldAdvance(PdfCore.PdfTextRun run) => _resolvedOptions == null
+                ? 0D : PdfCore.PdfWriter.MeasureSyntheticBoldAdvance(run, _resolvedOptions);
 
             public PdfCore.PdfWriter.PositionedTextBoxMeasurement? MeasureTextBox(PdfCore.PdfTextRun run) => _resolvedOptions == null
                 ? null : PdfCore.PdfWriter.MeasurePositionedTextBox(run, _resolvedOptions);
@@ -290,14 +306,15 @@ namespace OfficeIMO.Word.Pdf {
                 return true;
             }
 
-            public bool TryResolveLineSpacingRatio(string? familyName, bool bold, bool italic, out double ratio) {
+            public bool TryResolveLineSpacingRatio(string? familyName, bool bold, bool italic, bool complexScript, out double ratio) {
                 ratio = 0D;
                 if (_resolvedOptions == null || string.IsNullOrWhiteSpace(familyName)) {
                     return false;
                 }
 
                 if (_namedFontFamilies.TryGetValue(NormalizeNativeFontFamily(familyName!), out string? registeredFamilyName) &&
-                    TryResolveNamedLineSpacingRatio(_resolvedOptions, registeredFamilyName, bold, italic, out ratio)) {
+                    TryResolveNamedLineSpacingRatio(_resolvedOptions, registeredFamilyName, bold, italic,
+                        OmitsEastAsianLeading(OfficeFontFamilyParser.Quote(registeredFamilyName), complexScript), out ratio)) {
                     return true;
                 }
 
@@ -320,6 +337,7 @@ namespace OfficeIMO.Word.Pdf {
                 string? registeredFamilyName,
                 bool bold,
                 bool italic,
+                bool omitsEastAsianLeading,
                 out double ratio) {
                 ratio = 0D;
                 if (string.IsNullOrWhiteSpace(registeredFamilyName)) {
@@ -331,7 +349,7 @@ namespace OfficeIMO.Word.Pdf {
                         out PdfCore.PdfEmbeddedFontFamily? family)) {
                     // The faces of a family can differ in height: Book Antiqua Bold has a shorter line than the regular face.
                     byte[]? face = bold && italic ? family.BoldItalicSnapshot : bold ? family.BoldSnapshot : italic ? family.ItalicSnapshot : null;
-                    return TryResolveEmbeddedLineSpacingRatio(face ?? family.RegularSnapshot, options, out ratio);
+                    return TryResolveEmbeddedLineSpacingRatio(face ?? family.RegularSnapshot, options, out ratio, omitsEastAsianLeading);
                 }
 
                 if (!options.TryGetRenderingProfileFamilyFallbacks(
@@ -376,10 +394,12 @@ namespace OfficeIMO.Word.Pdf {
             // Embedded font data is an immutable snapshot, so its metrics are read once per array rather than per paragraph.
             private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<byte[], StrongBox<OfficeOpenTypeLineMetrics?>> EmbeddedLineMetrics = new();
 
-            private static bool TryResolveEmbeddedLineSpacingRatio(byte[] fontData, PdfCore.PdfCreateOptions options, out double ratio) {
+            private static bool TryResolveEmbeddedLineSpacingRatio(byte[] fontData, PdfCore.PdfCreateOptions options, out double ratio,
+                bool omitsEastAsianLeading = false) {
                 OfficeOpenTypeLineMetrics? metrics = EmbeddedLineMetrics.GetValue(fontData,
                     static data => new StrongBox<OfficeOpenTypeLineMetrics?>(OfficeOpenTypeLineMetrics.TryRead(data))).Value;
                 if (options.UseHorizontalHeaderLineMetrics) metrics = metrics?.WithHorizontalHeaderLine();
+                if (omitsEastAsianLeading) metrics = metrics?.WithoutEastAsianLeading();
                 ratio = metrics?.HorizontalAdvanceRatio ?? 0D;
                 return ratio >= 0.8D && ratio <= 2D;
             }

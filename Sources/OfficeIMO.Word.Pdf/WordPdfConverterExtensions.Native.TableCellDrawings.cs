@@ -14,14 +14,11 @@ public static partial class WordPdfConverterExtensions {
         Func<WordParagraph, (int Level, string Marker)?>? getMarker, NativeNoteNumbering? notes, WordPdfExportOptions? options,
         NativeDocumentDefaults defaults, NativeFontMap fontMap) {
         var result = new Dictionary<OfficeXmlNode, NativeCellDrawings>();
-        if (GetNativeCellTextRotation(cell.TextDirection) != 0 ||
-            !cell.Node().HasDescendant(WordXml.Wp, "anchor")) return result;
-        // The text boxes in the cells of a header or footer keep the bounded flow.
-        bool running = defaults.RunningContentContext != null;
+        if (GetNativeCellTextRotation(cell.TextDirection) != 0 || !HasDrawing(cell.Node())) return result;
         foreach (WordParagraph paragraph in EnumerateNativeTableCellElements(cell).OfType<WordParagraph>()) {
             options?.CancellationToken.ThrowIfCancellationRequested();
             OfficeXmlNode node = paragraph.Node();
-            if (node.IsNone || !node.HasDescendant(WordXml.Wp, "anchor") || paragraph._document.EquationOccurrences(node).Count > 0 ||
+            if (node.IsNone || !HasDrawing(node) || paragraph._document.EquationOccurrences(node).Count > 0 ||
                 (paragraph.GetBodySection() ?? defaults.RunningContentSection) is not { } section) continue;
             var style = new PdfCore.PdfParagraphStyle();
             var drawings = new HashSet<OfficeXmlNode>();
@@ -29,19 +26,28 @@ public static partial class WordPdfConverterExtensions {
             foreach (WordParagraph run in GetNativeRuns(paragraph, includeInlineContentControls: true)) {
                 if (IsNativeHiddenTextRun(run, paragraph)) continue;
                 foreach (OfficeXmlNode child in run.EffectiveRunContentNodes())
-                    if (child.IsW("drawing") && !(running && child.HasDescendant(WordXml.W, "txbxContent")) && IsNativeCellFloatingDrawing(paragraph._document, child, out PdfCore.PdfCellAnchor? anchor) &&
+                    if (IsNativeCellFloatingDrawing(paragraph._document, child, out PdfCore.PdfCellAnchor? anchor) &&
                         TryAddNativeCellDrawing(anchor!, pdf, cell, paragraph, CreateNativeRunContentView(run, new[] { child }), child, section,
                             style, getMarker, notes, options, defaults, fontMap, ref imageCount)) drawings.Add(child);
             }
             if (style.AnchoredCanvas is { } canvas) result[node] = new NativeCellDrawings(canvas, drawings, imageCount);
         }
         return result;
+
+        static bool HasDrawing(OfficeXmlNode node) => node.HasDescendant(WordXml.Wp, "anchor") || node.HasDescendant(WordXml.V, "imagedata");
     }
 
-    /// <summary>True for a floating drawing that is placed from its cell, or in older layout from the page although a cell anchors it.</summary>
+    /// <summary>
+    /// True for a floating drawing, or the element of a floating legacy picture, that is placed from its cell, or in older
+    /// layout from the page although a cell anchors it.
+    /// </summary>
     private static bool IsNativeCellFloatingDrawing(WordDocument document, OfficeXmlNode drawing, out PdfCore.PdfCellAnchor? anchor) {
         anchor = null;
-        return drawing.Child(WordXml.Wp, "anchor").Exists && TryReadNativeDrawingLayout(document, drawing, out _, out anchor) && anchor != null;
+        if (drawing.IsW("pict") || drawing.IsW("object")) {
+            OfficeXmlNode shape = drawing.Child(WordXml.V, "shape");
+            return IsNativeFloatingVmlPicture(shape) && TryReadNativeDrawingLayout(document, shape, out _, out anchor) && anchor != null;
+        }
+        return drawing.IsW("drawing") && drawing.Child(WordXml.Wp, "anchor").Exists && TryReadNativeDrawingLayout(document, drawing, out _, out anchor) && anchor != null;
     }
 
     /// <summary>Reads where a drawing is placed; for one in a table cell its offsets from the frame its anchor names.</summary>
@@ -56,7 +62,8 @@ public static partial class WordPdfConverterExtensions {
     /// </summary>
     private static bool TryReadNativeDrawingLayout(WordDocument document, OfficeXmlNode drawing, out WordDrawingLayoutInfo layout, out PdfCore.PdfCellAnchor? anchor) {
         anchor = null;
-        if (!WordConverterNodes.TryReadDrawingLayout(drawing, out layout)) return false;
+        if (!(drawing.Is(WordXml.V, "shape") ? TryReadNativeFloatingPictureLayout(drawing, out layout) : WordConverterNodes.TryReadDrawingLayout(drawing, out layout)))
+            return false;
         OfficeXmlNode paragraph = GetNativeDrawingOwner(drawing, "p");
         // A content control or custom XML around the paragraph changes nothing.
         OfficeXmlNode cell = paragraph.IsNone ? paragraph : GetNativeBlockContainer(paragraph);
@@ -143,6 +150,9 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode drawing, WordSection section, PdfCore.PdfParagraphStyle style, Func<WordParagraph, (int Level, string Marker)?>? getMarker,
         NativeNoteNumbering? notes, WordPdfExportOptions? options, NativeDocumentDefaults defaults, NativeFontMap fontMap, ref int imageCount) {
         PdfCore.PdfCanvasBlock? before = style.AnchoredCanvas;
+        bool runningStory = defaults.RunningContentContext != null;
+        // Headers and footers place their text boxes and groups themselves.
+        if (runningStory && (IsNativeShapeGroupDrawing(drawing) || drawing.HasDescendant(WordXml.W, "txbxContent"))) return false;
         if (IsNativeShapeGroupDrawing(drawing)) {
             ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, new[] { view }, options, style, null, ref imageCount, anchorSection: section,
                 layOutText: CreateNativeGroupTextLayout(pdf, section, getMarker, notes, options, defaults, fontMap));
@@ -166,7 +176,7 @@ public static partial class WordPdfConverterExtensions {
             return ResolveNativeTableCellImageAnchor(cell, drawing, picture.Rotation ?? 0D) == null &&
                 TryPrepareNativeBodyImage(picture, options, "table cell image", out byte[] bytes) &&
                 TryAddNativeAnchoredImage(pdf, picture, bytes, picture.Width?.ToPoints() ?? 144D, picture.Height?.ToPoints() ?? 144D,
-                    style, null, paragraph, options, "table cell image", section, runningStory: defaults.RunningContentContext != null);
+                    style, null, paragraph, options, "table cell image", section, runningStory);
         return view.Shape is { } shape && view.Chart == null && TryAddNativeAnchoredShape(pdf, shape, style, section, options, ref imageCount);
     }
 

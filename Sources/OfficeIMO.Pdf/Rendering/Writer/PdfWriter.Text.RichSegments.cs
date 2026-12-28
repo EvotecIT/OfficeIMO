@@ -127,6 +127,7 @@ internal static partial class PdfWriter {
             internal RichLineJustificationPolicy? JustificationPolicy;
             internal WordCompressionPlan? CompressionPlan;
             internal RichSeg? TextSeparatorStyle;
+            internal IReadOnlyList<RichSeg>? EndingSpaces;
             internal PdfRunEffects? Effects;
         }
 
@@ -246,6 +247,7 @@ internal static partial class PdfWriter {
             LeadingIsOrdinarySpace = source.LeadingIsOrdinarySpace;
             CompressionPlan = source.CompressionPlan;
             TextSeparatorStyle = source.TextSeparatorStyle;
+            EndingSpaces = source.EndingSpaces;
             return this;
         }
 
@@ -363,6 +365,11 @@ internal static partial class PdfWriter {
             new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents, Font, FontSize, Baseline, MeasuredWidth, LeadingSpace, LeadingAdvance, LeadingSpaceIsExpandable, LeadingTabLeader, true, true, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingStrikethroughStyle, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);
 
         /// <summary>The run a line-ending word space came from, when it is formatted unlike this segment.</summary>
+        /// <summary>The underlined or struck spaces after the last text of a line, for a document that rules them.</summary>
+        internal IReadOnlyList<RichSeg>? EndingSpaces {
+            get => _extras?.EndingSpaces;
+            set { if (value != null || _extras != null) Extras().EndingSpaces = value; }
+        }
         internal RichSeg? TextSeparatorStyle {
             get => _extras?.TextSeparatorStyle;
             private set { if (value != null || _extras != null) Extras().TextSeparatorStyle = value; }
@@ -414,6 +421,7 @@ internal static partial class PdfWriter {
             slice.KerningAdvance = 0D;
             slice.CompressionPlan = null;
             slice.TextSeparatorStyle = last ? TextSeparatorStyle : null;
+            slice.EndingSpaces = last ? EndingSpaces : null;
             slice.StartsRun = first && StartsRun;
             slice.BlockStart = first && BlockStart < text.Length ? BlockStart : null;
             slice.EndsWithAddedHyphen = last && EndsWithAddedHyphen;
