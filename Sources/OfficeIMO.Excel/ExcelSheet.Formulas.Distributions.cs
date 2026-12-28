@@ -33,11 +33,15 @@ namespace OfficeIMO.Excel {
             for (int index = 0; index < count; index++) {
                 if (!scalarTransform && string.IsNullOrWhiteSpace(tokens[index])) return false;
                 if (!TryResolveFormulaValueArgument(tokens[index], out FormulaArgumentValue value)) return false;
-                if (scalarTransform && value.IsUnevaluatedFormulaCache) return false;
-                if (scalarTransform && !value.IsError && !value.Number.HasValue) {
-                    if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(
+                if (value.IsUnresolvedFormula || scalarTransform && value.IsUnevaluatedFormulaCache) return false;
+                if (!value.IsError && !value.Number.HasValue && (scalarTransform || value.HasValue)) {
+                    if (index == count - 1 && function is "NORM.DIST" or "NORMDIST" or "NORM.S.DIST" or "T.DIST" or "CHISQ.DIST")
+                        value = bool.TryParse(value.Text, out bool cumulative) ? FormulaArgumentValue.FromNumber(cumulative ? 1 : 0)
+                            : FormulaArgumentValue.Error("#VALUE!");
+                    else if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(
                         value.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double converted))
                         value = FormulaArgumentValue.FromNumber(converted);
+                    else if (!scalarTransform && MayBeNumberText(value.Text)) return false;
                     else
                         value = FormulaArgumentValue.Error("#VALUE!");
                 }
