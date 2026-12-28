@@ -1,5 +1,4 @@
 {
-  "pluginVersion": "4.1.0",
   "roadmapBase": "/roadmap/",
   "pluginUrl": "https://github.com/EvotecIT/OfficeIMO/tree/master/.agents/plugins/officeimo-document-tools",
   "mcpConfig": "{\"name\":\"officeimo\",\"type\":\"stdio\",\"command\":\"dotnet\",\"args\":[\"dnx\",\"OfficeIMO.Tool@{version}\",\"mcp\",\"serve\",\"--stdio\",\"--yes\"],\"env\":{\"OFFICEIMO_MCP_ALLOWED_ROOTS\":\"${workspaceFolder}\"}}",
@@ -89,7 +88,7 @@
       "id": "mcp-registry",
       "name": "Official MCP Registry",
       "state": "listed",
-      "detail": "io.github.EvotecIT/officeimo, verified against the NuGet package. The registry lists version 3.5.1; use the install commands on this page for the current one.",
+      "detail": "io.github.EvotecIT/officeimo, verified against the NuGet package.",
       "url": "https://registry.modelcontextprotocol.io/?q=io.github.EvotecIT%2Fofficeimo"
     },
     {

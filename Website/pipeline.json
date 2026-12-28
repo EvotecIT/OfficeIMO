@@ -197,6 +197,7 @@
       "task": "exec",
       "id": "test-agent-integrations",
       "dependsOn": [
+        "update-cli-catalog",
         "test-studio-feature-matrix"
       ],
       "command": "pwsh",

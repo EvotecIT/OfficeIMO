@@ -1,6 +1,7 @@
 {{~ agents = data.agent_integrations ~}}
 {{~ if agents ~}}
-{{~ version = agents.pluginVersion ~}}
+{{~ # The release sets one version for the tool and the plugin, and Test-AgentIntegrations.ps1 checks that they match. ~}}
+{{~ version = data.cli.commands.tool.version ~}}
 {{~ state_labels = {} ~}}{{~ for state in agents.states ~}}{{~ state_labels[state.id] = state.label ~}}{{~ end ~}}
 {{~ vscode_url = "vscode:mcp/install?" + (agents.mcpConfig | string.replace "{version}" version | html.url_encode) ~}}
 {{~ cursor_url = "cursor://anysphere.cursor-deeplink/mcp/install?name=officeimo&amp;config=" + (agents.cursorConfig | string.replace "{version}" version | string.base64_encode | html.url_encode) ~}}
