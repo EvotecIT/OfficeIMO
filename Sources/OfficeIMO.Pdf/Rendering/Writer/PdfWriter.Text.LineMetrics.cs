@@ -43,9 +43,11 @@ internal static partial class PdfWriter {
         double inlineAscent, double inlineDescent, bool hasInline, RaisedTextExtent raised) {
         if (spacing?.IsExact == true) return contentHeight;
         // An inline object that stands inside the text's own box, such as the gap after a list label, leaves the raised text its room.
-        if (raised.IsPresent && inlineAscent <= textAscent && inlineDescent <= textDescent)
+        if (raised.IsPresent && inlineAscent <= textAscent && inlineDescent <= textDescent) {
+            raised.AddInline(inlineAscent, inlineDescent);
             contentHeight = Math.Max(contentHeight, raised.ExtraAscent(textAscent) + raised.ExtraDescent(textDescent) +
                 ResolveRichContentHeight(0D, spacing, textAscent, textDescent, bodyAscent, inlineAscent, inlineDescent, false, raised.WithoutShift()));
+        }
         double combined = Math.Max(textAscent, inlineAscent) + Math.Max(textDescent, inlineDescent);
         if (spacing?.FontLineBoxMultiplier is not double natural)
             return hasInline ? Math.Max(contentHeight, combined) : contentHeight;
@@ -81,6 +83,12 @@ internal static partial class PdfWriter {
             TallestRun = Math.Max(TallestRun, ascent + descent);
             _ascent = Math.Max(_ascent, ascent + shift);
             _descent = Math.Max(_descent, descent - shift);
+        }
+
+        /// <summary>Has the line keep room for an inline object, which does not move with the raised text beside it.</summary>
+        internal void AddInline(double ascent, double descent) {
+            _ascent = Math.Max(_ascent, ascent);
+            _descent = Math.Max(_descent, descent);
         }
 
         internal readonly RaisedTextExtent WithoutShift() => new() { TallestRun = TallestRun };
@@ -165,6 +173,7 @@ internal static partial class PdfWriter {
             }
         }
         if (inlineAscent <= textAscent && inlineDescent <= textDescent) {
+            raised.AddInline(inlineAscent, inlineDescent);
             extraAscent = raised.ExtraAscent(ascent);
             extraDescent = raised.ExtraDescent(descent);
         }

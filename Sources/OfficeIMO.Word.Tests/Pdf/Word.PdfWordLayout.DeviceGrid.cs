@@ -1,4 +1,5 @@
 using OfficeIMO.Pdf;
+using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
@@ -71,11 +72,15 @@ public sealed partial class WordPdfWordLayoutTests {
     private static string GridParagraph(string runs, string properties = SingleSpacing) => "<w:p><w:pPr>" + properties + "</w:pPr>" + runs + "</w:p>";
 
     // Puts the content on a page of its own whose left margin is the given number of twentieths of a point.
-    private static PdfPigDocument RenderOnDeviceGrid(string body, int left, WordPdfWordEdition edition = WordPdfWordEdition.WordForWindows) {
+    private static PdfPigDocument RenderOnDeviceGrid(string body, int left, WordPdfWordEdition edition = WordPdfWordEdition.WordForWindows,
+        WordCompatibilityMode mode = WordCompatibilityMode.Word2013, bool tagged = false) {
         using var document = Load(body + "<w:p><w:pPr><w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/>" +
             $"<w:pgMar w:top=\"720\" w:right=\"1134\" w:bottom=\"720\" w:left=\"{left}\" w:header=\"300\" w:footer=\"300\" w:gutter=\"0\"/></w:sectPr></w:pPr></w:p>");
+        document.CompatibilitySettings.CompatibilityMode = mode;
+        PdfCreateOptions options = WordPdfTestFonts.CreateOptions();
+        if (tagged) options.TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers;
         return PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, WordEdition = edition, UseExactPlacement = false, PdfOptions = WordPdfTestFonts.CreateOptions()
+            IncludePageNumbers = false, WordEdition = edition, UseExactPlacement = false, PdfOptions = options
         }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
@@ -192,6 +197,87 @@ public sealed partial class WordPdfWordLayoutTests {
         var letters = pdf.GetPage(1).Letters;
         int block = letters.ToList().FindIndex(letter => letter.Value == "A");
         Assert.InRange((letters[block].StartBaseLine.X - letters[block - 1].StartBaseLine.X) / 0.12D, 21.5D, 21.8D);
+    }
+
+    // The layouts of Word 2010 and before paint a run in one piece, so its 257th letter follows the one before it like any other.
+    [Fact]
+    public void OlderLayoutsPaintALongRunInOnePiece() {
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText(new string('i', 256) + "A" + new string('i', 40), 17, "Times New Roman")), 1440, mode: WordCompatibilityMode.Word2010);
+
+        var letters = pdf.GetPage(1).Letters;
+        int block = letters.ToList().FindIndex(letter => letter.Value == "A");
+        Assert.Equal(letters[1].StartBaseLine.X - letters[0].StartBaseLine.X, letters[block].StartBaseLine.X - letters[block - 1].StartBaseLine.X, 2);
+    }
+
+    // The margins, indents and spacing here all lie halfway between two steps. Word goes up from 102, 426 and 990 twips and down from 414, 714 and 1134.
+    [Theory]
+    [InlineData(1440, 102, 643, 43)]
+    [InlineData(1440, 414, 772, 172)]
+    [InlineData(1440, 426, 778, 178)]
+    [InlineData(1440, 714, 897, 297)]
+    [InlineData(1134, 714, 769, 297)]
+    [InlineData(990, 990, 826, 413)]
+    public void LengthsHalfwayBetweenTwoStepsRoundAsInWord(int margin, int length, int column, int rows) {
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText("A", 20), ExactSpacing(0)) + GridParagraph(GridText("B", 20), ExactSpacing(length) + $"<w:ind w:left=\"{length}\"/>"), margin);
+
+        Assert.Equal(new[] { column }, Columns(pdf, "B"));
+        int[] lines = Rows(pdf, 2);
+        Assert.Equal(100 + rows, lines[1] - lines[0]);
+
+        static string ExactSpacing(int before) => $"<w:spacing w:before=\"{before}\" w:after=\"0\" w:line=\"240\" w:lineRule=\"exact\"/>";
+    }
+
+    // 7.5, 13.5 and 19.5 points are 62.5, 112.5 and 162.5 steps, and Word paints the larger size.
+    [Theory]
+    [InlineData(15, 7.56D)]
+    [InlineData(27, 13.56D)]
+    [InlineData(39, 19.56D)]
+    public void FontSizesHalfwayBetweenTwoStepsRoundUp(int halfPoints, double size) {
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText("E", halfPoints)), 1440);
+
+        Assert.Equal(size, Assert.Single(pdf.GetPage(1).Letters).FontSize, 3);
+    }
+
+    // The blocks are those of the run, wherever its words, its lines and the changes of direction in it fall, and whatever run follows.
+    [Theory]
+    [InlineData("", 256, "A", "")]
+    [InlineData("a ", 254, "AB", "")]
+    [InlineData("a ", 254, "A", "E")]
+    [InlineData(".", 255, "A", "", "<w:bidi/>")]
+    public void EveryBlockStartsOnAWholeStepWhereverItLiesInItsRun(string before, int count, string blocks, string next, string direction = "") {
+        string text = before + new string('i', count) + string.Join(new string('i', 255), blocks.Select(block => block.ToString())) + new string('i', 20);
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText(text, 5, "Times New Roman") + (next.Length > 0 ? GridText(next, 5) : ""), SingleSpacing + direction), 1440);
+
+        var page = pdf.GetPage(1);
+        var grid = new PdfTextPlacement(0.12D, WholeAdvances: true, 0.024D, page.Width);
+        Assert.All(blocks, block => {
+            double x = Assert.Single(page.Letters, letter => letter.Value == block.ToString()).StartBaseLine.X;
+            Assert.Equal(grid.GetX(Step(x, page.Width), page.Width), x, 2);
+        });
+    }
+
+    // The margin of 56.7 points lies halfway between columns 472 and 473. What follows a picture or a leader counts from the lower one as well.
+    [Theory]
+    [InlineData("picture", 1305)]
+    [InlineData("leader", 1305)]
+    public void TextCountsFromTheRoundedMarginBehindOtherContent(string content, int column) {
+        string before = content == "picture" ? "<w:r>" + InlinePicture(0D) + "</w:r>" : GridRun("<w:tab/>", 20);
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(before + GridText("E", 20), "<w:tabs><w:tab w:val=\"left\" w:leader=\"dot\" w:pos=\"2000\"/></w:tabs>" + SingleSpacing), 1134);
+
+        Assert.Equal(new[] { column }, Columns(pdf, "E"));
+    }
+
+    // A link is a text object of its own in a tagged file. The text after it still goes on where the link ends.
+    [Fact]
+    public void TextAfterALinkStandsInTheSamePlaceInATaggedFile() {
+        Assert.Equal(Places(false), Places(true));
+
+        static int[] Places(bool tagged) {
+            using PdfPigDocument pdf = RenderOnDeviceGrid("<w:p><w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/></w:p>" + string.Concat(Enumerable.Range(1, 8).Select(count =>
+                GridParagraph("<w:hyperlink w:anchor=\"target\">" + GridText(new string('A', count), 20) + "</w:hyperlink>" + GridText("E", 20), SingleSpacing))), 1440, tagged: tagged);
+            var page = pdf.GetPage(1);
+            return page.Letters.Where(letter => letter.Value == "E").Select(letter => Step(letter.StartBaseLine.X, page.Width)).ToArray();
+        }
     }
 
     // Margins of 56.7 and 72.6 points are 236.25 and 302.5 of the 1/300 inch steps of Word for Mac.

@@ -27,7 +27,7 @@ internal sealed partial class ContentStreamBuilder {
             if (glyph.OffsetY1000 != 0 || glyph.AdvanceWidth1000 < 0) return false;
         }
         double unit = placement.Unit;
-        double device = placement.SnapLength(fontSize), painted = placement.GetWrittenFontSize(device);
+        double device = placement.GetDeviceSize(fontSize), painted = placement.GetWrittenFontSize(device);
         UsePaintedFontSize(painted);
 
         double scale = T._textScale;
@@ -85,7 +85,7 @@ internal sealed partial class ContentStreamBuilder {
                 bool hyphen = glyph.UnicodeText == "-";
                 if (placement.WholeAdvances && (T._gridRestart || hyphen || glyph.TextIndex >= T._gridBlockStart)) {
                     continues = false;
-                    if (glyph.TextIndex >= T._gridBlockStart) T._gridBlockStart = int.MaxValue;
+                    if (glyph.TextIndex >= T._gridBlockStart) T._gridBlockStart += PdfTextPlacement.RunBlockLength;
                     tolerance = GridStartTolerance * unit;
                 }
                 T._gridRestart = hyphen;
@@ -137,7 +137,10 @@ internal sealed partial class ContentStreamBuilder {
     /// <summary>Has the next glyph start exactly on its grid position, as the first one of a source run does.</summary>
     public void RestartGlyphGrid() => T._gridRestart = true;
 
-    /// <summary>Has the glyph of the character at <paramref name="textIndex"/> in the next text start exactly on its grid position.</summary>
+    /// <summary>
+    /// Has the glyph of the character at <paramref name="textIndex"/> in the next text start exactly on its grid position, and the one
+    /// at the start of every further block of a run. A block that starts in the space before the text has a negative index.
+    /// </summary>
     public void RestartGlyphGridAt(int textIndex) => T._gridBlockStart = textIndex;
 
     // Widens or narrows the last glyph's advance.

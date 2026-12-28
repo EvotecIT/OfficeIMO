@@ -212,10 +212,12 @@ namespace OfficeIMO.Word.Pdf {
                 return null;
             }
 
-            // Quotation marks take part only where the East Asian font draws them as wide as an ideograph.
-            bool IsFullWidth(PdfCore.PdfTextRun run, char mark) => mark is not (>= '\u2018' and <= '\u201D') ||
-                fonts?.MeasureText(run.WithText(mark.ToString()).WithCharacterSpacing(default)) is { } width &&
-                width >= MeasureNativeFontSize(run, nativeDefaults, fonts) * run.HorizontalTextScaling / 100D * .99D;
+            // Marks take part only where their font draws them as wide as an ideograph. A proportional font has no empty half to give up.
+            // Without the font, quotation marks count as narrow and the others as wide.
+            bool IsFullWidth(PdfCore.PdfTextRun run, char mark) =>
+                fonts?.MeasureText(run.WithText(mark.ToString()).WithCharacterSpacing(default)) is { } width
+                    ? width >= MeasureNativeFontSize(run, nativeDefaults, fonts) * run.HorizontalTextScaling / 100D * .99D
+                    : mark is not (>= '\u2018' and <= '\u201D');
         }
 
         private static double MeasureNativeFontSize(PdfCore.PdfTextRun run, NativeDocumentDefaults nativeDefaults, NativeFontMap? fonts) =>

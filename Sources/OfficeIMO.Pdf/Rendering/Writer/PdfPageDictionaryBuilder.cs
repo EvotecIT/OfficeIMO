@@ -22,8 +22,8 @@ internal static class PdfPageDictionaryBuilder {
         ValidatePositiveFinite(pageHeight, nameof(pageHeight));
         // A page laid out for a device has that device's size. Its content is placed from the top, so the difference is at the bottom.
         bool deviceSize = placement != null && printProductionPageBoxes == null;
-        string serializedPageBottom = deviceSize ? FormatNumber(pageHeight - placement!.GetPageLength(pageHeight)) : "0";
-        string serializedPageWidth = FormatNumber(deviceSize ? placement!.GetPageLength(pageWidth) : pageWidth);
+        string serializedPageBottom = deviceSize ? FormatNumber(pageHeight - placement!.GetDeviceSize(pageHeight)) : "0";
+        string serializedPageWidth = FormatNumber(deviceSize ? placement!.GetDeviceSize(pageWidth) : pageWidth);
         string serializedPageHeight = FormatNumber(pageHeight);
         ValidateSerializedBox("MediaBox", "0", serializedPageBottom, serializedPageWidth, serializedPageHeight);
 

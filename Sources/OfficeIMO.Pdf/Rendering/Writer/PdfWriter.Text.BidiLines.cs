@@ -304,7 +304,7 @@ internal static partial class PdfWriter {
                 int utf16Start = start == starts[index] ? 0 : utf16Starts[start - starts[index]];
                 int utf16End = last ? segment.Text.Length : utf16Starts[end - starts[index]];
                 result.Add(segment.WithBidiPaintSlice(segment.Text.Substring(utf16Start, utf16End - utf16Start),
-                    start == starts[index], last, options));
+                    utf16Start, last, options));
                 start = end;
             }
         }

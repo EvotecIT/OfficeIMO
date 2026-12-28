@@ -91,6 +91,16 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.Equal(new[] { 792D, 667.3D, 0D }, new[] { 0D, 1039D, 6599D }.Select(line => Math.Round(WholeSteps.GetY(line, 792D), 3)));
         }
 
+        // A shrunk page is written in steps that are coarse beside its rows. A rule still finds the row its text was written on.
+        [Fact]
+        public void WrittenRowsOfAShrunkPageAreFoundAgain() {
+            var shrunk = new PdfTextPlacement(0.12D, WholeAdvances: true, 0.024D, 792D, PageScale: 0.8D, PageTop: 122.4D);
+            double[] rows = Enumerable.Range(0, 10200).Select(row => (double)row).ToArray();
+            Assert.Equal(rows.Select(Written), rows.Select(row => Written(shrunk.GetWrittenGridLine(Written(row), 1224D))));
+
+            double Written(double row) => shrunk.GetY(row, 1224D);
+        }
+
         private static readonly PdfTextPlacement WholeSteps = new(72D / 600D, WholeAdvances: true, 72D / 3000D, 612D);
 
         private static PdfTextShowCommand Glyphs(string text, int advance) => new PdfGlyphRun(

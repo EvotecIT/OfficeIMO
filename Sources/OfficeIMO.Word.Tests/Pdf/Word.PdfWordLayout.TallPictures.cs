@@ -24,4 +24,15 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(top, PageHeight - drawn.Top, .2D);
         Assert.Equal(height, drawn.Height, .2D);
     }
+
+    // The first line shares its page with the picture only. The rest of its paragraph and the next one go on together on the page after it.
+    [Theory]
+    [InlineData("")]
+    [InlineData("<w:pStyle w:val=\"Heading1\"/>")]
+    public void SaveAsPdf_LinesAfterAPictureWithAPageOfItsOwnGoOnTogether(string style) {
+        string picture = $"<w:r>{AnchoredPicture(100D, 800D, 0D, 0D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0)}</w:r>";
+        using PdfPigDocument pdf = RenderIn(WordCompatibilityMode.Word2013, Exact("TOP", 600D) + "<w:p><w:pPr>" + style +
+            "<w:spacing w:before=\"0\" w:after=\"0\"/></w:pPr>" + picture + "<w:r><w:t>ANCHOR</w:t><w:br/><w:t>SECOND</w:t></w:r></w:p>" + Exact("NEXT", 20D));
+        Assert.Equal((2, 3, 3), (PageOf(pdf, "ANCHOR"), PageOf(pdf, "SECOND"), PageOf(pdf, "NEXT")));
+    }
 }

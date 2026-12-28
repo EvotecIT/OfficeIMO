@@ -109,6 +109,7 @@ internal static partial class PdfWriter {
             }
 
             PageStructElement? logicalHeading = null;
+            bool endsPage = false;
             while (lineIndex < lines.Count) {
                 double available = y - FootnoteBodyBottom;
                 int take = 0;
@@ -141,6 +142,12 @@ internal static partial class PdfWriter {
                 if (TryApplyWidowControl(headingStyle?.LinePagination, lines.Count, lineIndex, ref take, ref heightSum, lineHeights, y < frameStart - 0.001)) {
                     NewHeadingFrame();
                     continue;
+                }
+                // Only that line stays on the page of a picture that runs past its text area.
+                endsPage = picturePastTextArea && firstLogicalLine;
+                if (endsPage) {
+                    take = 1;
+                    heightSum = lineHeights[lineIndex];
                 }
                 var sliceLines = lines.GetRange(lineIndex, take);
                 var sliceHeights = lineHeights.GetRange(lineIndex, take);
@@ -200,7 +207,7 @@ internal static partial class PdfWriter {
                 if (lineIndex < lines.Count && (!admittedNewFootnote || y - GetRichLineFrameFitHeight(lines[lineIndex], lineHeights[lineIndex], lineGaps[lineIndex]) < FootnoteBodyBottom - .001D)) NewHeadingFrame();
             }
             y -= spacingAfter;
-            if (picturePastTextArea) y = Math.Min(y, FootnoteBodyBottom);
+            if (endsPage) y = Math.Min(y, FootnoteBodyBottom);
         }
 
     }

@@ -46,6 +46,7 @@ internal static partial class PdfWriter {
         }
         if (!hasDescent)
             GetRichRunLineMetrics(baseFont, null, fontSize, OfficeTextBaseline.Normal, options, spacing, out _, out descent);
+        raised.AddInline(0D, inlineDescent);
         return Math.Max(0D, line.BaselineOffset + descent + (inlineAscent <= textAscent && inlineDescent <= textDescent ? raised.ExtraDescent(descent) : 0D));
     }
 

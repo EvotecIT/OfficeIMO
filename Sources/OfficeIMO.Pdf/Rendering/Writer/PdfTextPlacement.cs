@@ -16,10 +16,12 @@ namespace OfficeIMO.Pdf;
 /// full size; positions and font sizes are rounded to the written unit after they are scaled.
 /// </param>
 /// <param name="PageTop">Where the shrunk page starts below the top of the paper, in points.</param>
-internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double WrittenUnit = 0D, double PageWidth = 0D, double PageScale = 1D, double PageTop = 0D) {
-    /// <summary>A run is painted in blocks of this many characters, and each block starts exactly on the grid.</summary>
+/// <param name="RunBlocks">Whether a run is painted in blocks of <see cref="RunBlockLength"/> characters, each of which starts exactly on the grid.</param>
+internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double WrittenUnit = 0D, double PageWidth = 0D, double PageScale = 1D, double PageTop = 0D, bool RunBlocks = false) {
+    /// <summary>The number of characters in a block of a run.</summary>
     internal const int RunBlockLength = 256;
     private const double TwipsPerPoint = 20D;
+    private const double LengthsPerPoint = 65536D;
     private const double WrittenStretch = 0.04D * 72D / 25.4D;
 
     /// <summary>
@@ -51,9 +53,14 @@ internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double 
     internal double GetWrittenSteps(double steps) => WrittenUnit > 0D && PageScale != 1D
         ? GetWrittenDistance(steps, 0D, PageWidth) / PageScale / Unit : steps;
 
-    internal double GetGridLine(double position) => Math.Floor(position / Unit + 0.5D + 1E-6D);
+    /// <summary>
+    /// Returns the grid line nearest to a position. Word for Windows holds a length in 1/65536 of a point, so what lies halfway
+    /// between two lines goes to the lower one for some lengths and to the upper one for others.
+    /// </summary>
+    internal double GetGridLine(double position) =>
+        Math.Floor((WholeAdvances ? Math.Floor(position * LengthsPerPoint + 0.5D + 1E-6D) / LengthsPerPoint : position) / Unit + 0.5D + 1E-6D);
 
-    /// <summary>Returns the column of the left edge of text: the nearest one, and the lower one from exactly between two.</summary>
+    /// <summary>Returns the column of the left edge of text in Word for Mac: the nearest one, and the lower one from exactly between two.</summary>
     internal double GetEdgeColumn(double x) => Math.Ceiling(x / Unit - 0.5D - 1E-6D);
 
     /// <summary>
@@ -61,10 +68,10 @@ internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double 
     /// cell they are in, which is rounded to a column first.
     /// </summary>
     internal double GetColumn(double x, double origin) =>
-        WholeAdvances ? GetEdgeColumn(origin) + GetGridLine(x - origin) : GetGridLine(x);
+        WholeAdvances ? GetGridLine(origin) + GetGridLine(x - origin) : GetGridLine(x);
 
-    /// <summary>The page size the device has for a layout's page: whole steps.</summary>
-    internal double GetPageLength(double length) => Math.Max(1D, GetGridLine(length)) * Unit;
+    /// <summary>Returns the size the device gives a page or a font: whole steps.</summary>
+    internal double GetDeviceSize(double length) => Math.Max(1D, GetGridLine(length)) * Unit;
 
     /// <summary>Returns where a vertical grid line is written on a page of the given width, before the page is shrunk.</summary>
     internal double GetX(double gridLine, double pageWidth) => WrittenUnit > 0D ? WriteDigits(GetWrittenDistance(gridLine, 0D, pageWidth)) / PageScale : gridLine * Unit;
@@ -75,16 +82,22 @@ internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double 
     /// </summary>
     internal double GetY(double gridLine, double pageHeight) {
         if (WrittenUnit <= 0D) return pageHeight - gridLine * Unit;
-        double devicePage = GetPageLength(pageHeight);
+        double devicePage = GetDeviceSize(pageHeight);
         double below = WriteDigits(devicePage - GetWrittenDistance(gridLine, PageTop, pageHeight)) - devicePage;
         return (below + PageTop) / PageScale + pageHeight;
     }
 
     /// <summary>Returns the horizontal grid line that <see cref="GetY"/> wrote at a position.</summary>
-    internal double GetWrittenGridLine(double y, double pageHeight) => WrittenUnit > 0D
-        ? GetGridLine((((pageHeight - y) * PageScale + PageTop) / GetStretch(pageHeight) - PageTop) / PageScale) : GetGridLine(pageHeight - y);
+    internal double GetWrittenGridLine(double y, double pageHeight) {
+        if (WrittenUnit <= 0D) return GetGridLine(pageHeight - y);
+        double line = GetGridLine((((pageHeight - y) * PageScale + PageTop) / GetStretch(pageHeight) - PageTop) / PageScale);
+        // The rounding of a written position can reach past the middle between two lines of a shrunk page.
+        double distance = Math.Abs(GetY(line, pageHeight) - y);
+        if (Math.Abs(GetY(line - 1D, pageHeight) - y) < distance) return line - 1D;
+        return Math.Abs(GetY(line + 1D, pageHeight) - y) < distance ? line + 1D : line;
+    }
 
-    private double GetStretch(double pageExtent) => 1D + WrittenStretch / GetPageLength(pageExtent);
+    private double GetStretch(double pageExtent) => 1D + WrittenStretch / GetDeviceSize(pageExtent);
 
     // The page is written 0.04 mm larger than it is. A position is rounded to a sixteenth of the written unit first and then to a whole one.
     private double GetWrittenDistance(double gridLine, double pageStart, double pageExtent) {

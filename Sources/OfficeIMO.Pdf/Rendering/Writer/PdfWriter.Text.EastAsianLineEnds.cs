@@ -129,14 +129,14 @@ internal static partial class PdfWriter {
                 // Half of the mark is what it has left, so it gets as much back at the end of the line.
                 if (narrowed && last) width += MeasureRichText(piece, part.Font, part.NamedFont, part.FontSize, part.Baseline, options, part.FeatureSettings,
                     part.HorizontalTextScaling, part.CharacterSpacing, part.TextDirection);
-                int marks = narrowed && !last ? 0 : CountCompressibleMarks(piece, followsCharacter);
+                int marks = narrowed && !last && !IsClosedUpOpeningMark(part) ? 0 : CountCompressibleMarks(piece, followsCharacter);
                 if (fit.HasFlag(PdfPunctuationFit.Compresses)) {
                     compresses = true;
                     compression += marks * MarkCompression(part);
                 }
                 markSizes += marks * MarkCompression(part) * 2D;
                 expansion += piece.Length * (GetWordPreferredCharacterCapacity(part, options) ?? 0D);
-                followsCharacter = true;
+                followsCharacter = !IsClosedUpOpeningMark(part);
                 start += taken;
                 if (!last) continue;
                 // A line that ends at an optional hyphen shows it.

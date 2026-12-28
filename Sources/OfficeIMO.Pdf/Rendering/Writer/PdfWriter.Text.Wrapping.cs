@@ -488,13 +488,13 @@ internal static partial class PdfWriter {
                        && trailing.Text.Length == 0 && trailing.InlineElement == null
                        && trailing.LeadingSpace && !trailing.LeadingIsTab) {
                     trailingSpace = trailing;
-                    if (IsRuledSpace(trailing)) (endingSpaces ??= new List<RichSeg>()).Insert(0, trailing);
+                    (endingSpaces ??= new List<RichSeg>()).Insert(0, trailing);
                     line.RemoveAt(line.Count - 1);
                 }
                 // The line-ending space keeps the formatting of its own run, as in Word.
                 // A line that ends between two runs of one word has none.
                 if (trailingSpace != null || pendingLeadingSeparator) MarkRichLineTextSeparator(line, trailingSpace ?? PendingSeparatorStyle());
-                if (endingSpaces != null && line.Count > 0) line[line.Count - 1].EndingSpaces = endingSpaces;
+                if (endingSpaces?.Any(IsRuledSpace) == true && line.Count > 0) line[line.Count - 1].EndingSpaces = endingSpaces;
             }
             StartNewLine();
         }
@@ -531,7 +531,7 @@ internal static partial class PdfWriter {
         // Marks where the run just wrapped starts and gives its segments its hyphenation, line break rules and stated direction.
         void RetainRunProvenance() {
             if (PdfTextRun.HasLayoutAnchorEdges(currentRunAnchor)) KeepRunAnchorEdges();
-            if (options?.TextPlacement is { WholeAdvances: true } && currentTextRun is { Text.Length: > PdfTextPlacement.RunBlockLength } run) MarkRunBlocks(run.Text);
+            if (options?.TextPlacement is { RunBlocks: true } && currentTextRun is { Text.Length: > PdfTextPlacement.RunBlockLength } run) MarkRunBlocks(run.Text);
             bool started = false;
             for (int line = runStartLine; line < lines.Count; line++) {
                 for (int index = line == runStartLine ? runStartSegment : 0; index < lines[line].Count; index++) {
@@ -560,7 +560,7 @@ internal static partial class PdfWriter {
                     if (string.CompareOrdinal(text, position, segment.Text, 0, segment.Text.Length) != 0) return;
                     int end = position + segment.Text.Length;
                     if (block < end) {
-                        segment.BlockStart = Math.Max(0, block - position);
+                        segment.BlockStart = block - position;
                         while (block < end) block += PdfTextPlacement.RunBlockLength;
                     }
                     position = end;
@@ -588,7 +588,7 @@ internal static partial class PdfWriter {
             RichSeg last = line[line.Count - 1];
             if (last.EndsWithHardBreak || last.EndsWithTextSeparator || last.InlineElement != null || last.Text.Length == 0 ||
                 last.Text[last.Text.Length - 1] != PdfTextLineBreakRules.OptionalHyphen) return;
-            RichSeg hyphenated = last.WithBidiPaintSlice(last.Text + "-", first: true, last: true, options);
+            RichSeg hyphenated = last.WithBidiPaintSlice(last.Text + "-", start: 0, last: true, options);
             // A part of a word that fills the line by itself leaves no room for the hyphen, and Word shows none there.
             if (lineWidth + hyphenated.MeasuredWidth - last.MeasuredWidth > CurrentMaxWidth() + RichTextWidthTolerance &&
                 line.All(segment => !segment.LeadingSpace && !segment.Text.Any(IsEastAsianText))) return;
@@ -723,6 +723,7 @@ internal static partial class PdfWriter {
                 RaisedTextExtent raised = currentLineRaised;
                 if (includeCurrentRun && !currentRunIsInline) raised.Add(currentRunAscent, currentRunContributesDescent ? currentRunDescent : 0D, currentRunShift, lineSpacing);
                 raised.Add(tab.Ascent, tab.Descent, 0D, lineSpacing);
+                raised.AddInline(inlineAscent, inlineDescent);
                 extra = raised.ExtraAscent(ascent) + raised.ExtraDescent(descent);
             }
             if (lineSpacing.LineGridPitch.HasValue)
@@ -1089,6 +1090,7 @@ internal static partial class PdfWriter {
 
         for (int runIndex = 0; runIndex < effectiveRuns.Count; runIndex++) {
             PdfTextRun run = effectiveRuns[runIndex];
+            RetainRunProvenance();
             currentTextRun = run;
             string text = (run.Text ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n');
             bool bold = run.Bold;
@@ -1123,7 +1125,6 @@ internal static partial class PdfWriter {
                 : null;
             double runFontSize = (run.FontSize?.ToPoints()) ?? fontSize;
             currentRunScriptLineBox = run.ScriptLineBox;
-            RetainRunProvenance();
             currentRunHyphenation = run.Hyphenation;
             currentRunEffects = run.Effects;
             runStartLine = lines.Count - 1;

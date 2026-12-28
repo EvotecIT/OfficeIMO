@@ -172,7 +172,10 @@ internal static partial class PdfWriter {
         internal PdfTextHyphenation? Hyphenation { get; set; }
         /// <summary>Whether this is the first segment of a source run.</summary>
         internal bool StartsRun { get; set; }
-        /// <summary>The character of <see cref="Text"/> that starts the next block of a long source run, which a device grid places anew.</summary>
+        /// <summary>
+        /// Where in <see cref="Text"/> the next block of a long source run starts, which a device grid places anew. Further blocks follow
+        /// at their fixed length, and a block that starts in the space before the text has a negative place.
+        /// </summary>
         internal int? BlockStart { get; set; }
         /// <summary>Whether this segment has its own position on a line joined from positioned pieces.</summary>
         internal bool StartsPositionedPiece { get; set; }
@@ -402,7 +405,8 @@ internal static partial class PdfWriter {
         public RichSeg WithLeadingAdvance(double advance) =>
             new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents, Font, FontSize, Baseline, MeasuredWidth, advance > 0, advance, LeadingSpaceIsExpandable, LeadingTabLeader, EndsWithHardBreak, EndsWithTextSeparator, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingStrikethroughStyle, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);
 
-        internal RichSeg WithBidiPaintSlice(string text, bool first, bool last, PdfCreateOptions options) {
+        internal RichSeg WithBidiPaintSlice(string text, int start, bool last, PdfCreateOptions options) {
+            bool first = start == 0;
             double width = MeasureRichText(text, Font, NamedFont, FontSize, Baseline, options, FeatureSettings,
                 HorizontalTextScaling, CharacterSpacing, TextDirection, FontMetricScale);
             var slice = new RichSeg(text, Bold, Italic, Underline, Strike, Color, BackgroundColor,
@@ -423,7 +427,9 @@ internal static partial class PdfWriter {
             slice.TextSeparatorStyle = last ? TextSeparatorStyle : null;
             slice.EndingSpaces = last ? EndingSpaces : null;
             slice.StartsRun = first && StartsRun;
-            slice.BlockStart = first && BlockStart < text.Length ? BlockStart : null;
+            int? block = BlockStart - start;
+            while (!first && block < 0) block += PdfTextPlacement.RunBlockLength;
+            slice.BlockStart = block < text.Length ? block : null;
             slice.EndsWithAddedHyphen = last && EndsWithAddedHyphen;
             slice.LeadingIsOrdinarySpace = first && LeadingIsOrdinarySpace;
             slice.FootnoteReference = first ? FootnoteReference : null;
