@@ -25,6 +25,34 @@ public partial class PdfUnderstandingPipelineTests {
     }
 
     [Fact]
+    public void TaggedNotesBecomeMarkdownFootnotesWithTheirContinuations() {
+        using PdfDocument document = PdfDocument.Load(new MemoryStream(BuildNotesPdf("and goes on over the page", "First note")));
+        var linked = new PdfLogicalMarkdownOptions { IncludeLinkAnnotations = true, PageSeparator = "***" };
+
+        Assert.Equal(new[] { "Body text[^1]", "***", "Later text", "[^1]: [First note](https://officeimo.com/notes) and goes on over the page" },
+            Blocks(document.ExtractMarkdown(linked)));
+
+        // A page on its own has no place for text from other pages, and its labels stay unique when pages are joined.
+        PdfDocumentReadResult read = document.Read();
+        Assert.Equal(new[] { "Body text[^1-1]", "[^1-1]: First note" }, Blocks(read.Pages[0].ExtractMarkdown()));
+        Assert.Equal(new[] { "Later text", "and goes on over the page" }, Blocks(read.Pages[1].ExtractMarkdown()));
+    }
+
+    [Theory]
+    [InlineData("richnote-two-notes-one-page", "FIRST REFERENCE[^1] FIRST TAIL", "SECOND REFERENCE[^2] SECOND TAIL",
+        "[^1]: NOTE FIRST LINE", "    NOTE FIRST LAST", "[^2]: NOTE SECOND LINE")]
+    // The printed mark stands right against the text of this note.
+    [InlineData("continuation-notice-compat15-short-note", "LONG REFERENCE[^1] REFERENCE TAIL", "[^1]: NOTE SHORT BODY")]
+    public void NotesInAWordPdfBecomeMarkdownFootnotes(string file, params string[] expected) {
+        using PdfDocument document = PdfDocument.Load(Path.Combine(AppContext.BaseDirectory, "Footnotes", file + ".microsoft-word.pdf"));
+
+        Assert.Equal(expected, Blocks(document.ExtractMarkdown()).Where(static block => block.Contains("[^") || block.StartsWith("    ", StringComparison.Ordinal)));
+    }
+
+    private static string[] Blocks(string markdown) =>
+        markdown.Replace("\r\n", "\n").Split(new[] { "\n\n" }, StringSplitOptions.RemoveEmptyEntries);
+
+    [Fact]
     public void LinkInATaggedNoteStaysALinkInTheWordFootnote() {
         using WordprocessingDocument word = ConvertNotesToWord("2 Separate note");
 
@@ -39,13 +67,19 @@ public partial class PdfUnderstandingPipelineTests {
         note => note.Type == null || note.Type.Value == FootnoteEndnoteValues.Normal);
 
     private static WordprocessingDocument ConvertNotesToWord(string secondPageNote, string firstNote = "First note") {
+        using PdfDocument document = PdfDocument.Load(new MemoryStream(BuildNotesPdf(secondPageNote, firstNote)));
+        using OfficeIMO.Word.WordDocument word = document.ToWord();
+        return WordprocessingDocument.Open(new MemoryStream(word.ToBytes()), false);
+    }
+
+    private static byte[] BuildNotesPdf(string secondPageNote, string firstNote) {
         string first = "/P << /MCID 0 >> BDC BT /F1 12 Tf 50 700 Td (Body text) Tj ET EMC\n" +
             "/Reference << /MCID 1 >> BDC BT /F1 7 Tf 103 705 Td (1) Tj ET EMC\n" +
             "/Note << /MCID 2 >> BDC BT /F1 10 Tf 50 80 Td (1 " + firstNote + ") Tj ET EMC\n";
         string second = "/P << /MCID 0 >> BDC BT /F1 12 Tf 50 700 Td (Later text) Tj ET EMC\n" +
             "/Note << /MCID 1 >> BDC BT /F1 10 Tf 50 80 Td (" + secondPageNote + ") Tj ET EMC\n";
         const string page = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 7 0 R >> >> ";
-        byte[] pdf = BuildClassicPdf(new[] {
+        return BuildClassicPdf(new[] {
             "<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /StructTreeRoot 8 0 R >>",
             "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
             page + "/Contents 5 0 R /StructParents 0 /Annots [16 0 R] >>",
@@ -63,8 +97,5 @@ public partial class PdfUnderstandingPipelineTests {
             "<< /Nums [0 [10 0 R 11 0 R 12 0 R] 1 [13 0 R 14 0 R]] >>",
             "<< /Type /Annot /Subtype /Link /Rect [57 76 110 92] /Border [0 0 0] /A << /S /URI /URI (https://officeimo.com/notes) >> >>"
         });
-        using PdfDocument document = PdfDocument.Load(new MemoryStream(pdf));
-        using OfficeIMO.Word.WordDocument word = document.ToWord();
-        return WordprocessingDocument.Open(new MemoryStream(word.ToBytes()), false);
     }
 }

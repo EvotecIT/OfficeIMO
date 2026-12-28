@@ -238,7 +238,8 @@ namespace OfficeIMO.Pdf.Word {
             string text = string.Concat(segments.Select(static segment => segment.Text));
             int skip = text.Length - text.TrimStart().Length;
             if (string.CompareOrdinal(text, skip, mark, 0, mark.Length) == 0 &&
-                (text.Length == skip + mark.Length || !char.IsLetterOrDigit(text[skip + mark.Length]))) {
+                (text.Length == skip + mark.Length || !char.IsLetterOrDigit(text[skip + mark.Length]) ||
+                 segments.First(static segment => !string.IsNullOrWhiteSpace(segment.Text)).Text.Trim() == mark)) {
                 skip += mark.Length;
                 while (skip < text.Length && (char.IsWhiteSpace(text[skip]) || text[skip] is '.' or ')')) skip++;
             }
