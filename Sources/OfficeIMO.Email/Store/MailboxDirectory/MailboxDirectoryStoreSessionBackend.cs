@@ -144,7 +144,8 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
                 document = result.Document;
                 ValidateFileSource(file, stream, cancellationToken);
                 // An Outlook file has no original message to fall back on, so an export would write an empty message for a damaged one.
-                if ((isOutlookItem || HasOutlookName(file.Path)) && document.Format is EmailFileFormat.Unknown or EmailFileFormat.Mbox) {
+                if ((isOutlookItem || HasOutlookName(file.Path)) && (document.Format is EmailFileFormat.Unknown or EmailFileFormat.Mbox ||
+                    result.Diagnostics.Any(IsUnreadableItem))) {
                     throw new InvalidDataException(string.Concat("The Outlook item '", file.RelativePath, "' could not be read. ",
                         result.Diagnostics.LastOrDefault(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)?.Message));
                 }
@@ -183,7 +184,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
             ? EmlxStoreReader.ReadOriginalMessage(stream, Path.GetFileName(file.Path), _options, cancellationToken)
             : EmailByteReader.ReadAll(stream, _options.MaxMessageBytes, cancellationToken);
         ValidateFileSource(file, stream, cancellationToken);
-        if (HasOutlookName(file.Path) && EmailDocumentReader.DetectFormat(message!) != EmailFileFormat.Eml) return null;
+        if (HasOutlookName(file.Path) && EmailDocumentReader.DetectMessageFormat(message!, cancellationToken) != EmailFileFormat.Eml) return null;
         return message;
     }
 
@@ -226,6 +227,10 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
         }
         return true;
     }
+
+    /// <summary>Whether the properties of the item itself are missing, and not only those of one of its attachments.</summary>
+    private static bool IsUnreadableItem(EmailDiagnostic diagnostic) =>
+        diagnostic.Code == "EMAIL_MSG_PROPERTIES_TRUNCATED" && diagnostic.Location == "__properties_version1.0";
 
     private void ApplyDirectoryProperties(EmailDocument document, string id, string folderId, string relativePath) {
         document.Properties["EmailStore:ContainerFormat"] = Format.ToString();

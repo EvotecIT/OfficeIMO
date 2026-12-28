@@ -175,6 +175,14 @@ internal sealed partial class EmailDocumentReader {
         }
     }
 
+    /// <summary>Detects the format in which the data is read as one message.</summary>
+    internal static EmailFileFormat DetectMessageFormat(byte[] data, CancellationToken cancellationToken) {
+        EmailFileFormat format = DetectFormat(data);
+        // Some programs save one message with the separator of the mailbox it came from.
+        return format == EmailFileFormat.Mbox && LooksLikeMessage(data) &&
+            !MboxFraming.HasSecondMessage(new MemoryStream(data, writable: false), cancellationToken) ? EmailFileFormat.Eml : format;
+    }
+
     /// <summary>Whether a file starts like an MSG, OFT or TNEF file, which hold fields and no internet message.</summary>
     internal static bool HasOutlookSignature(Stream stream) {
         long position = stream.Position;
@@ -257,10 +265,7 @@ internal sealed partial class EmailDocumentReader {
                 processingBudget: budget.Snapshot());
         }
 
-        EmailFileFormat format = DetectFormat(data);
-        // Some programs save one message with the separator of the mailbox it came from.
-        if (format == EmailFileFormat.Mbox && LooksLikeMessage(data) &&
-            !MboxFraming.HasSecondMessage(new MemoryStream(data, writable: false), cancellationToken)) format = EmailFileFormat.Eml;
+        EmailFileFormat format = DetectMessageFormat(data, cancellationToken);
         switch (format) {
             case EmailFileFormat.Eml:
                 document = MimeParser.Parse(data, _options, diagnostics, cancellationToken, budget);

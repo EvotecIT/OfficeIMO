@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Email.Tests;
 
 namespace OfficeIMO.Email.Store.Tests;
@@ -48,6 +49,7 @@ public sealed class OutlookMessageDirectoryTests {
         byte[] whole = File.ReadAllBytes(Native("html"));
         File.WriteAllBytes(Path.Combine(mail, "cut.msg"), whole.Take(whole.Length / 3).ToArray());
         File.WriteAllBytes(Path.Combine(mail, "zeros.MSG"), new byte[4096]);
+        File.WriteAllBytes(Path.Combine(mail, "short.msg"), OfficeCompoundFileWriter.Write(new[] { new OfficeCompoundStream("__properties_version1.0", new byte[1]) }));
         const string text = "From: ada@example.com\r\nSubject: Internet message\r\n\r\nBody\r\n";
         File.WriteAllText(Path.Combine(mail, "a.eml"), text);
         File.WriteAllText(Path.Combine(mail, "b.emlx"), text.Length + "\n" + text);
@@ -55,7 +57,7 @@ public sealed class OutlookMessageDirectoryTests {
 
         EmailStoreSearchReport found = store.Search(new EmailStoreQuery());
         Assert.Equal(new[] { "a.eml", "b.emlx", "contact.msg", "nested.msg", "plain.msg" }, found.Results.Select(result => FileName(result.Reference)));
-        Assert.Equal(2, found.ItemsSkipped);
+        Assert.Equal(3, found.ItemsSkipped);
         Assert.Equal(new[] { "a.eml", "b.emlx" }, store.EnumerateItems().Where(item => store.TryReadOriginalMessage(item, out _)).Select(FileName));
 
         EmailStoreExportReport[] exports = {
@@ -63,13 +65,13 @@ public sealed class OutlookMessageDirectoryTests {
             store.SaveAsMbox(Path.Combine(root, "mail.mbox")),
             store.SaveAsMailDirectory(Path.Combine(root, "maildir"), new EmailStoreMailDirectoryExportOptions())
         };
-        Assert.All(exports, export => Assert.Equal(new[] { "cut.msg", "zeros.MSG" },
+        Assert.All(exports, export => Assert.Equal(new[] { "cut.msg", "short.msg", "zeros.MSG" },
             export.Entries.Where(entry => !entry.Succeeded).Select(entry => FileName(entry.Reference))));
         EmailStoreFolderExportReport zimbra = store.SaveAsZimbraArchive(Path.Combine(root, "mail.tgz"));
-        Assert.Equal((5, 2), (zimbra.ItemsWritten, zimbra.ItemsFailed));
+        Assert.Equal((5, 3), (zimbra.ItemsWritten, zimbra.ItemsFailed));
         string pst = Path.Combine(root, "mail.pst");
         EmailStorePstExportReport converted = store.SaveAsPst(pst);
-        Assert.Equal((5L, 2L), ((long)converted.ItemsWritten, (long)converted.ItemsSkipped));
+        Assert.Equal((5L, 3L), ((long)converted.ItemsWritten, (long)converted.ItemsSkipped));
         using EmailStore reopened = EmailStore.Open(pst);
         Assert.Single(reopened.EnumerateItems(), item => reopened.ReadSummary(item).OutlookItemKind == OutlookItemKind.Contact);
     });
@@ -82,6 +84,7 @@ public sealed class OutlookMessageDirectoryTests {
             Message("Draft").Save(Path.Combine(root, file), new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg });
         }
         foreach (string text in new[] { Path.Combine("cur", "2.msg"), "saved.msg" }) File.WriteAllText(Path.Combine(root, text), "Subject: Text\r\n\r\nBody\r\n");
+        File.WriteAllText(Path.Combine(root, "separator.msg"), "From ada@example.com Mon Mar  2 10:00:00 2026\nSubject: Text\n\nBody\n");
         using EmailStore store = EmailStore.Open(root);
 
         foreach (EmailStoreItemReference item in store.EnumerateItems()) {
@@ -92,7 +95,7 @@ public sealed class OutlookMessageDirectoryTests {
             // The time of a Maildir file is a received time, and a draft was never received.
             Assert.Equal(FileName(item) == "2.msg", document.ReceivedDate != null);
         }
-        Assert.Equal(4, store.EnumerateItems().Count());
+        Assert.Equal(5, store.EnumerateItems().Count());
     });
 
     [Fact]
