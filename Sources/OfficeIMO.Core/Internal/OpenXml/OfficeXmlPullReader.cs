@@ -22,8 +22,8 @@ internal enum OfficeXmlNodeKind : byte {
 internal sealed partial class OfficeXmlPullReader {
     private const int MaxDepth = 1024;
 
-    private readonly byte[] _data;
-    private readonly int _end;
+    private byte[] _data;
+    private int _end;
     private readonly OfficeXmlNamespaces.Table _namespaces;
     private readonly bool _processMarkupCompatibility;
     private readonly Func<string, bool>? _supportsCompatibilityNamespace;
@@ -170,6 +170,11 @@ internal sealed partial class OfficeXmlPullReader {
                 continue;
             }
             if (_position >= _end) {
+                // The end of a part read in pieces is also where its length and checksum are checked.
+                if (_frameCount == 0 && _rowSource != null) {
+                    LoadRest();
+                    continue;
+                }
                 if (_frameCount != 0) throw Malformed("The part ends inside an element.");
                 if (!_rootSeen) throw Malformed("The part has no root element.");
                 NodeKind = OfficeXmlNodeKind.None;
