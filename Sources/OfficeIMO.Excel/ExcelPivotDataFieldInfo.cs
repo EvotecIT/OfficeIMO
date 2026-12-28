@@ -16,6 +16,9 @@ namespace OfficeIMO.Excel {
             BaseItem = baseItem;
         }
 
+        /// <summary>Whether the value is shown in a way that Excel 2010 added, such as a share of its parent, and keeps in an extension.</summary>
+        internal bool HasNewerShowDataAs { get; set; }
+
         /// <summary>
         /// Gets the source field name.
         /// </summary>

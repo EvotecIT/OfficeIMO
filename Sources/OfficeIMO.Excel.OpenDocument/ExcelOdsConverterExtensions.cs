@@ -326,10 +326,13 @@ public static partial class ExcelOdsConverterExtensions {
 
         // Charts and pivots copy text from the converted cells, so it is made writable first.
         int replacedTexts = target.ReplaceInvalidXmlCharacters();
+        var omittedCharts = new Dictionary<string, int>(StringComparer.Ordinal);
+        int changedBarShapes = 0;
         int convertedCharts = ConvertExcelCharts(source, target, effective, convertedCellsBySheet,
             ref materializedCells, ref truncated, out int sourceChartFrames,
-            out int unsupportedRadialGeometry, ref replacedTexts);
-        int convertedPivots = ConvertExcelPivots(source, snapshot, target, effective, convertedCellsBySheet);
+            out int unsupportedRadialGeometry, omittedCharts, ref replacedTexts, ref changedBarShapes);
+        var omittedPivots = new Dictionary<string, int>(StringComparer.Ordinal);
+        int convertedPivots = ConvertExcelPivots(source, snapshot, target, effective, convertedCellsBySheet, omittedPivots);
         // The conditional formats follow the rows of their sheet, which are complete now.
         foreach ((OdsSheet sheet, XElement formats) in conditionalFormats) sheet.Element.Add(formats);
         foreach (NamedRangeConversionEntry named in namedRangePlan.Entries) {
@@ -394,17 +397,21 @@ public static partial class ExcelOdsConverterExtensions {
         AddUnsupported(report, "named-expressions", unsupportedNamedExpressions,
             "Excel defined names that contain constants or formulas instead of representable A1 ranges are not translated to ODS.");
         if (convertedCharts > 0) report.Add("charts", OdfConversionMappingStatus.Approximated, convertedCharts,
-            "Bounded column, bar, line, pie, and doughnut charts retain worksheet-linked categories, numeric series, title, approximate placement, and supported point fills, hatches, and outlines; other styling, axes, legends, and interactions are not transferred.");
+            "Column, bar, line, area, pie, doughnut, radar and scatter charts keep their linked cells, title, approximate placement, series kinds, second value axis, depth, and point fills, hatches and outlines. Other styling, axis settings, viewing angles, legends and interactions are not transferred.");
+        if (changedBarShapes > 0) report.Add("chart-bar-shapes", OdfConversionMappingStatus.Approximated, changedBarShapes,
+            "Cones and pyramids that taper towards the largest value of the chart became complete cones and pyramids, the only form ODF has.");
         int sourceChartObjects = sourceChartFrames +
             Math.Max(0, snapshot.ChartPartCount - source.CountReferencedClassicChartParts());
-        AddUnsupported(report, "charts", Math.Max(0, sourceChartObjects - convertedCharts),
-            "Excel charts outside the bounded worksheet-linked column, bar, line, pie, and doughnut subset, including unsupported point appearances, are not translated to ODS.");
+        foreach (KeyValuePair<string, int> omission in omittedCharts) AddUnsupported(report, "charts", omission.Value, omission.Key);
+        AddUnsupported(report, "charts", Math.Max(0, sourceChartObjects - convertedCharts - unsupportedRadialGeometry - omittedCharts.Values.Sum()),
+            "Excel 2016 charts, charts that no worksheet shows, and charts beyond the configured limits are not translated.");
         AddUnsupported(report, "chart-radial-layout", unsupportedRadialGeometry,
             "The current ODS chart model does not preserve a nondefault pie rotation or doughnut hole size; these charts were not translated.");
         if (convertedPivots > 0) report.Add("pivot-tables", OdfConversionMappingStatus.Approximated, convertedPivots,
-            "Worksheet-source pivots with row/column fields and one aggregate become ODF data pilots. Excel cache, style, sorting, subtotal, and interaction details are not transferred.");
-        AddUnsupported(report, "pivot-tables", Math.Max(0, snapshot.PivotTablePartCount - convertedPivots),
-            "Pivots with page filters, grouping, calculated fields, multiple values, cross-sheet sources, or clipped source cells are not translated.");
+            "Pivots become ODF data pilots with their fields, values, page filters, hidden items, and number and date groups. Excel cache, style, layout, sorting, subtotal, value caption and interaction details are not transferred.");
+        foreach (KeyValuePair<string, int> omission in omittedPivots) AddUnsupported(report, "pivot-tables", omission.Value, omission.Key);
+        AddUnsupported(report, "pivot-tables", Math.Max(0, snapshot.PivotTablePartCount - convertedPivots - omittedPivots.Values.Sum()),
+            "Pivots that belong to no worksheet or whose definition cannot be read are not translated.");
         AddUnsupported(report, "slicers", snapshot.SlicerPartCount, null);
         AddUnsupported(report, "timelines", snapshot.TimelinePartCount, null);
         AddUnsupported(report, "slicer-binding-metadata", snapshot.SlicerBindingMetadataPartCount,
@@ -466,12 +473,11 @@ public static partial class ExcelOdsConverterExtensions {
         var headerFields = new HashSet<XElement>();
         var chartTargets = new List<(OdsSheet Source, ExcelSheet Target)>();
         var pivotConvertedCells = new Dictionary<string, List<long>>(StringComparer.Ordinal);
-        var pivotSourceSheets = new HashSet<string>(StringComparer.Ordinal);
+        var pivotSheets = new HashSet<string>(StringComparer.Ordinal);
         foreach (OdsDataPilotTable pivot in source.DataPilotTables) {
-            if (SpreadsheetRangeReference.TryParse(pivot.SourceRangeAddress, SpreadsheetAddressDialect.OpenDocument,
-                    out SpreadsheetRangeReference? range) && range != null
-                && !string.IsNullOrEmpty(range.Start.SheetName)) {
-                pivotSourceSheets.Add(range.Start.SheetName!);
+            foreach (string? address in new[] { pivot.SourceRangeAddress, pivot.TargetRangeAddress }) {
+                if (SpreadsheetRangeReference.TryParse(address, SpreadsheetAddressDialect.OpenDocument, out SpreadsheetRangeReference? range)
+                    && !string.IsNullOrEmpty(range?.Start.SheetName)) pivotSheets.Add(range!.Start.SheetName!);
             }
         }
         bool truncated = false;
@@ -507,7 +513,7 @@ public static partial class ExcelOdsConverterExtensions {
             sheetPosition++;
             chartTargets.Add((odsSheet, sheet));
             List<long>? pivotCells = null;
-            if (pivotSourceSheets.Contains(odsSheet.Name) && !pivotConvertedCells.ContainsKey(odsSheet.Name)) {
+            if (pivotSheets.Contains(odsSheet.Name) && !pivotConvertedCells.ContainsKey(odsSheet.Name)) {
                 pivotCells = new List<long>();
                 pivotConvertedCells.Add(odsSheet.Name, pivotCells);
             }
@@ -1031,7 +1037,8 @@ public static partial class ExcelOdsConverterExtensions {
 
         expandedCells += effective.MaxCells - cellBudget;
         int convertedCharts = ConvertOdsCharts(source, chartTargets, effective, ref expandedCells, ref truncated);
-        int convertedPivots = ConvertOdsDataPilots(source, chartTargets, effective, pivotConvertedCells);
+        var omittedPivots = new Dictionary<string, int>(StringComparer.Ordinal);
+        int convertedPivots = ConvertOdsDataPilots(source, chartTargets, effective, pivotConvertedCells, omittedPivots);
 
         foreach (NamedRangeConversionEntry named in namedRangePlan.Entries) {
             target.SetNamedRange(named.OutputName, named.Address, save: false,
@@ -1093,11 +1100,10 @@ public static partial class ExcelOdsConverterExtensions {
             forcedVisibleWorksheets, "The first worksheet was made visible because XLSX requires at least one visible worksheet.");
         AddConverted(report, "validations", convertedValidations);
         if (convertedCharts > 0) report.Add("charts", OdfConversionMappingStatus.Approximated, convertedCharts,
-            "Bounded ODS column, bar, line, area, radar, pie, doughnut, and scatter charts retain cached categories, numeric series, title, approximate placement, and supported point fills, hatches, and outlines; other styling, axis settings, legends, and live source links are not transferred.");
+            "Column, bar, line, area, pie, doughnut, radar and scatter charts keep their categories, numbers, title, approximate placement, series kinds, second value axis, depth, and point fills, hatches and outlines. Combined three-dimensional charts become flat. Other styling, axis settings, viewing angles, legends and live source links are not transferred.");
         if (convertedPivots > 0) report.Add("pivot-tables", OdfConversionMappingStatus.Approximated, convertedPivots,
-            "Local-range ODS row and column data pilots with one aggregate field become Excel pivot tables. ODF subtotal, sort, layout, and filter-button presentation settings are not transferred.");
-        AddUnsupported(report, "pivot-tables", source.DataPilotTables.Count - convertedPivots,
-            "Data pilots with advanced fields, nonlocal sources, unsupported aggregation, or ranges outside conversion limits are not translated.");
+            "Data pilots become Excel pivot tables with their fields, values, page filters, hidden items, and number and date groups. ODF subtotal, sort, layout, and filter-button presentation settings are not transferred.");
+        foreach (KeyValuePair<string, int> omission in omittedPivots) AddUnsupported(report, "pivot-tables", omission.Value, omission.Key);
         int convertedConditionalMapCount = convertedConditionalStyles.Sum(styleName => conditionalPlans[styleName]!.Count);
         if (convertedConditionalMapCount > 0) report.Add("source-conditional-style-maps",
             OdfConversionMappingStatus.Approximated, convertedConditionalMapCount,
