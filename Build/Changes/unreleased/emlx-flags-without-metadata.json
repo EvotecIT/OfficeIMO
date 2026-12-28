@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "Saving a flagged, answered, forwarded or deleted message as `.emlx` with `IncludeEmlxMetadata = false` reports the state that the file does not keep. It was lost without a word. The message is still saved, unless you set `LossPolicy = OfficeLossPolicy.Fail` yourself."
+}
