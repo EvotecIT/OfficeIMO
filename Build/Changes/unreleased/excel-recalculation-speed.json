@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "Opening a workbook, changing its inputs and recalculating takes less time and about half the memory, most of all for large sheets with few formulas."
+  "description": "Opening a workbook, changing its inputs and recalculating takes less time and about half the memory, most of all for large sheets with few formulas.",
+  "pr": 5060
 }
