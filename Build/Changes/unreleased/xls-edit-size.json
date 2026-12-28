@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Editing an existing `.xls` workbook keeps numbers and blank cells grouped as Excel does, so the file no longer grows, in some cases to twice its size, after a small change."
+}
