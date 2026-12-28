@@ -106,11 +106,7 @@ namespace OfficeIMO.Excel {
                     throw new XlsxTabularFastPathNotSupportedException(
                         $"Worksheet '{owner._sheetName}' requires the general worksheet projection.");
                 } else {
-                    _stream = owner.OpenReaderWorksheetStream(ct);
-                    RewindWorksheetStream(_stream);
-                    _reader = OpenWorksheetXmlReader(_stream);
-                    _xmlTextBudget = new XmlDataReaderTextBudget(options.MaxXmlDataReaderBufferedCharacters,
-                        ThrowIfReadCancellationRequested);
+                    OpenXmlRows(options, ct);
                 }
 
                 try {
@@ -147,6 +143,15 @@ namespace OfficeIMO.Excel {
                     _utf8Source?.Dispose();
                     throw;
                 }
+            }
+
+            // Kept out of the constructor so that sheets read from their UTF-8 bytes do not load System.Xml.
+            private void OpenXmlRows(ExcelReaderOptions options, CancellationToken ct) {
+                _stream = _owner.OpenReaderWorksheetStream(ct);
+                RewindWorksheetStream(_stream);
+                _reader = OpenWorksheetXmlReader(_stream);
+                _xmlTextBudget = new XmlDataReaderTextBudget(options.MaxXmlDataReaderBufferedCharacters,
+                    ThrowIfReadCancellationRequested);
             }
 
             /// <inheritdoc />
