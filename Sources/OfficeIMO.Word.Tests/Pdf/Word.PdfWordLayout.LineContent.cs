@@ -125,6 +125,17 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(hidden, Next("<w:hideMark/>") - Next(null), 0.1D);
     }
 
+    // A row with turned text is as high as the line of its first paragraph, also when that stands in a content control.
+    [Fact]
+    public void SaveAsPdf_TurnedTextInAContentControlKeepsTheHeightOfItsRow() {
+        static double After(string start, string end) {
+            string text = Line("<w:rPr><w:sz w:val=\"60\"/></w:rPr>", "X");
+            using PdfPigDocument pdf = Render(Table(200D, Row(Cell(200D, start + text + end, "<w:textDirection w:val=\"btLr\"/>"))) + Exact("AFTER", 20D));
+            return Baseline(pdf, "AFTER");
+        }
+        Assert.Equal(After("", ""), After("<w:sdt><w:sdtContent>", "</w:sdtContent></w:sdt>"), 0.1D);
+    }
+
     // A content control bound to a property shows its tracked text as typed, not the value of the property.
     [Theory]
     [InlineData("ins", "t")]
