@@ -108,12 +108,22 @@ internal static class AsciiDocTableParser {
         var syntaxNodes = new List<AsciiDocSyntaxNode>(descriptors.Count);
         int logicalRow = 0;
         int logicalColumn = 0;
+        // Per column, the first row that no cell from above covers.
+        int[]? coveredUntil = null;
         for (int index = 0; index < descriptors.Count; index++) {
             if ((index & 1023) == 0) factory.CancellationToken.ThrowIfCancellationRequested();
             CellDescriptor descriptor = descriptors[index];
             if (configuration.Format != AsciiDocTableFormat.Psv) {
                 logicalRow = descriptor.Row;
                 logicalColumn = descriptor.Column;
+            } else if (coveredUntil != null) {
+                while (coveredUntil[logicalColumn] > logicalRow) {
+                    if (++logicalColumn < columns) continue;
+                    logicalRow++;
+                    logicalColumn = 0;
+                    // A row without cells of its own still counts.
+                    factory.ReserveTableCell();
+                }
             }
             AsciiDocSyntaxNode cellSyntax = CreateCellSyntax(factory, descriptor, configuration);
             string leading = factory.Source.Text.Substring(descriptor.Start, descriptor.ContentStart - descriptor.Start);
@@ -133,6 +143,11 @@ internal static class AsciiDocTableParser {
             cells.Add(cell);
             syntaxNodes.Add(cellSyntax);
             if (configuration.Format == AsciiDocTableFormat.Psv) {
+                if (cell.RowSpan > 1) {
+                    coveredUntil ??= new int[columns];
+                    for (int column = logicalColumn; column < Math.Min(columns, (long)logicalColumn + cell.ColumnSpan); column++)
+                        coveredUntil[column] = checked(logicalRow + cell.RowSpan);
+                }
                 logicalColumn = checked(logicalColumn + cell.ColumnSpan);
                 if (logicalColumn >= columns) { logicalRow++; logicalColumn = 0; }
             }
@@ -270,6 +285,8 @@ internal static class AsciiDocTableParser {
         var groups = cells.GroupBy(static cell => cell.RowIndex).OrderBy(static group => group.Key);
         var rows = new List<AsciiDocTableRow>();
         foreach (IGrouping<int, AsciiDocTableCell> group in groups) {
+            // Rows that cells from above cover completely.
+            while (rows.Count < group.Key) rows.Add(new AsciiDocTableRow(rows.Count, false, Array.Empty<AsciiDocTableCell>()));
             rows.Add(new AsciiDocTableRow(group.Key, header && group.Key == 0, group.ToArray()));
         }
         return rows;
