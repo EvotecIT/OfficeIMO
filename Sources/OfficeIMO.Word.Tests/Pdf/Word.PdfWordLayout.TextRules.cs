@@ -31,6 +31,14 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(expected, pdf.GetPages().Select(page => page.GetWords().OrderByDescending(word => word.BoundingBox.Bottom).First().Text));
     }
 
+    // The heading that a header field shows is text, also where it looks like a placeholder for a page number.
+    [Fact]
+    public void SaveAsPdf_HeaderFieldShowsAHeadingWithBracesAsItIsWritten() {
+        using PdfPigDocument pdf = Render("<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>USE {page} LABELS</w:t></w:r></w:p>",
+            "<w:p>" + FieldRuns("STYLEREF 1", "STORED") + "<w:r><w:t xml:space=\"preserve\"> ON </w:t></w:r>" + FieldRuns("PAGE", "7") + "</w:p>");
+        Assert.Equal("USE {page} LABELS ON 1", string.Join(" ", pdf.GetPage(1).GetWords().Take(5).Select(word => word.Text)));
+    }
+
     // A page reference shows where its bookmark stands in the PDF, in the body and in a table, whatever number it stores and also
     // between text of the same formatting.
     [Theory]

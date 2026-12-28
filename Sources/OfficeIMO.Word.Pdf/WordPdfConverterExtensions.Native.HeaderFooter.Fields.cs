@@ -153,7 +153,7 @@ namespace OfficeIMO.Word.Pdf {
 
                 if (child.IsW("pgNum")) {
                     hasFieldToken = true;
-                    if (!hidden) AppendNativeHeaderFooterVisibleFieldToken(builder, run, "{page}", null, state,
+                    if (!hidden) AppendNativeHeaderFooterVisibleFieldToken(builder, run, state.ShowPageTokens("{page}", null), null, state,
                         ref pageNumberStyle, ref hasConflictingStyles);
                     continue;
                 }
@@ -228,7 +228,10 @@ namespace OfficeIMO.Word.Pdf {
         private static bool TryGetNativeHeaderFooterFieldToken(NativeHeaderFooterFieldState state, string fieldCode, out string? token, out PdfCore.PdfPageNumberStyle? style) {
             style = null;
             token = state.Context is { } context ? CurrentNativeStyleReferences?.Resolve(fieldCode, context) : null;
-            return token != null || TryGetNativeHeaderFooterFieldToken(fieldCode, out token, out style);
+            if (token != null) return true;
+            if (!TryGetNativeHeaderFooterFieldToken(fieldCode, out token, out style)) return false;
+            token = state.ShowPageTokens(token!, style);
+            return true;
         }
 
         private static bool TryGetNativeHeaderFooterFieldToken(string fieldCode, out string? token, out PdfCore.PdfPageNumberStyle? style) {
@@ -338,6 +341,9 @@ namespace OfficeIMO.Word.Pdf {
             public bool SkippingFieldResult { get; set; }
             /// <summary>The page being drawn, or null when only the story's own text is read.</summary>
             public PdfCore.PdfRunningContentContext? Context { get; set; }
+            /// <summary>Fills in the page numbers of a field while a page is drawn. The text a STYLEREF field finds can look like one and stays.</summary>
+            public string ShowPageTokens(string token, PdfCore.PdfPageNumberStyle? style) =>
+                Context == null ? token : FormatNativeRunningPageTokens(token, Context, style);
             /// <summary>How many fields are open inside the code of the current one.</summary>
             public int CodeFieldDepth { get; set; }
             public int FieldScanWork;
