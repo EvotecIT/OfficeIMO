@@ -52,7 +52,7 @@ public static partial class ArchiveRecovery {
             long resume;
             using (var window = new SeekableReadWindowStream(tar, position, length - position, cancellationToken: token)) {
                 // The entry-count and metadata limits span the whole scan, not each resynchronized reader.
-                var reader = new TarArchiveContent.TarHeaderReader(window, limits, checkEntrySize: false, attempted, metadata);
+                var reader = new TarArchiveContent.TarHeaderReader(window, limits, attempted, metadata);
                 while (true) {
                     long start = position + reader.Position;
                     TarArchiveEntry? entry;

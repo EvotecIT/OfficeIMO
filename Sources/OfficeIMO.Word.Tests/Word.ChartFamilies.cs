@@ -291,6 +291,177 @@ public sealed class WordChartFamilyTests {
         });
     }
 
+    // Word stores a picture of the chart for older versions, which stays for the kinds that are not drawn.
+    [Theory]
+    [InlineData(OfficeChartType.Waterfall, true)]
+    [InlineData(OfficeChartType.Waterfall, false)] // its values are not stored
+    [InlineData(OfficeChartType.Funnel, true)]
+    [InlineData(OfficeChartType.Pareto, true)]
+    [InlineData(OfficeChartType.BoxWhisker, true)]
+    [InlineData(OfficeChartType.Treemap, false)]
+    public void ChartExChart_IsDrawnInsteadOfItsFallback(OfficeChartType kind, bool drawn) {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(kind, Data(new[] { "Sales" }, 0));
+        byte[] saved = PackageEntries.RewriteXml(document.ToBytes(), "word/document.xml", root =>
+            root.Descendants().Single(element => element.Name.LocalName == "Fallback").Add(
+                new System.Xml.Linq.XElement(root.Name.Namespace + "t", "Fallback")));
+        if (!drawn && kind == OfficeChartType.Waterfall) saved = PackageEntries.RewriteXml(saved, "word/charts/chartEx1.xml", root =>
+            root.Descendants().Single(element => element.Name.LocalName == "numDim").Elements().Single(element => element.Name.LocalName == "lvl").Remove());
+        using WordDocument reopened = WordDocument.Load(new MemoryStream(saved));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(reopened.ToPdf().ToBytes());
+        string text = pdf.GetPage(1).Text;
+
+        Assert.Equal(drawn, text.Contains("Tue"));
+        Assert.Equal(!drawn, text.Contains("Fallback"));
+        Assert.Equal(drawn, reopened.Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot) && snapshot.ChartType == kind);
+    }
+
+    // The stored picture is closer to Word than a chart that leaves out or changes one of its settings.
+    [Theory]
+    [InlineData("unchanged", true)]
+    [InlineData("nested categories", false)]
+    [InlineData("different connector lines", false)]
+    [InlineData("a setting without a place", false)]
+    [InlineData("raised title", false)]
+    [InlineData("a font for East Asian names", false)]
+    [InlineData("a font for East Asian names that the chart does not have", true)]
+    public void ChartExWaterfall_KeepsItsFallbackWhenASettingWouldBeLost(string change, bool drawn) {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Waterfall, Data(new[] { "Sales", "Costs" }, 0));
+        byte[] saved = PackageEntries.RewriteXml(document.ToBytes(), "word/document.xml", root =>
+            root.Descendants().Single(element => element.Name.LocalName == "Fallback").Add(new System.Xml.Linq.XElement(root.Name.Namespace + "t", "Fallback")));
+        saved = PackageEntries.RewriteXml(saved, "word/charts/chartEx1.xml", root => {
+            System.Xml.Linq.XNamespace cx = root.Name.Namespace, a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            if (change == "nested categories") {
+                System.Xml.Linq.XElement level = root.Descendants(cx + "strDim").First().Element(cx + "lvl")!;
+                level.AddAfterSelf(new System.Xml.Linq.XElement(level));
+            } else if (change == "different connector lines") {
+                System.Xml.Linq.XElement series = root.Descendants(cx + "series").Last();
+                series.Element(cx + "spPr")?.Remove();
+                series.Element(cx + "tx")!.AddAfterSelf(new System.Xml.Linq.XElement(cx + "spPr", new System.Xml.Linq.XElement(a + "ln", new System.Xml.Linq.XAttribute("w", "38100"),
+                    new System.Xml.Linq.XElement(a + "solidFill", new System.Xml.Linq.XElement(a + "srgbClr", new System.Xml.Linq.XAttribute("val", "C00000"))))));
+            } else if (change == "a setting without a place") {
+                root.Descendants(cx + "plotArea").Single().Add(new System.Xml.Linq.XElement(cx + "spPr"));
+            } else if (change.StartsWith("a font for East Asian names", StringComparison.Ordinal)) {
+                if (!drawn) foreach (System.Xml.Linq.XElement names in root.Descendants(cx + "strDim")) names.Descendants(cx + "pt").First().Value = "\u58F2\u4E0A";
+                System.Xml.Linq.XElement axis = root.Descendants(cx + "axis").Single(element => element.Element(cx + "catScaling") != null);
+                axis.Element(cx + "txPr")?.Remove();
+                axis.Element(cx + "tickLabels")!.AddAfterSelf(new System.Xml.Linq.XElement(cx + "txPr", new System.Xml.Linq.XElement(a + "bodyPr"), new System.Xml.Linq.XElement(a + "p",
+                    new System.Xml.Linq.XElement(a + "pPr", new System.Xml.Linq.XElement(a + "defRPr", new System.Xml.Linq.XElement(a + "ea", new System.Xml.Linq.XAttribute("typeface", "MS Mincho")))))));
+            } else if (change == "raised title") {
+                root.Element(cx + "chart")!.Element(cx + "title")?.Remove();
+                root.Element(cx + "chart")!.AddFirst(new System.Xml.Linq.XElement(cx + "title", new System.Xml.Linq.XElement(cx + "tx", new System.Xml.Linq.XElement(cx + "rich",
+                    new System.Xml.Linq.XElement(a + "bodyPr"), new System.Xml.Linq.XElement(a + "p",
+                        new System.Xml.Linq.XElement(a + "pPr", new System.Xml.Linq.XElement(a + "defRPr", new System.Xml.Linq.XAttribute("baseline", "30000"))),
+                        new System.Xml.Linq.XElement(a + "r", new System.Xml.Linq.XElement(a + "t", "Steps")))))));
+            }
+        });
+        using WordDocument reopened = WordDocument.Load(new MemoryStream(saved));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(reopened.ToPdf().ToBytes());
+
+        Assert.Equal(!drawn, pdf.GetPage(1).Text.Contains("Fallback"));
+    }
+
+    // Compatibility markup inside a chart's own drawing is not where Office puts it, and must not be followed in a circle.
+    [Fact]
+    public void ChartExWaterfall_ReadsCompatibilityMarkupInsideItsDrawing() {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Waterfall, Data(new[] { "Sales" }, 0));
+        byte[] saved = PackageEntries.RewriteXml(document.ToBytes(), "word/document.xml", root => {
+            System.Xml.Linq.XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+            System.Xml.Linq.XElement data = root.Descendants().Single(element => element.Name.LocalName == "graphicData");
+            data.ReplaceWith(new System.Xml.Linq.XElement(mc + "AlternateContent",
+                new System.Xml.Linq.XElement(mc + "Choice", new System.Xml.Linq.XAttribute("Requires", "cx1"), data), new System.Xml.Linq.XElement(mc + "Fallback")));
+        });
+        using WordDocument reopened = WordDocument.Load(new MemoryStream(saved));
+
+        Assert.NotEmpty(reopened.ToPdf().ToBytes());
+    }
+
+    // Series without values are left out, and the totals stay with the series they belong to.
+    [Fact]
+    public void ChartExWaterfall_KeepsTheTotalsOfASeriesAfterAnEmptyOne() {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Waterfall, Data(new[] { "Empty", "Sales" }, 0));
+        byte[] saved = PackageEntries.RewriteXml(document.ToBytes(), "word/charts/chartEx1.xml", root => {
+            System.Xml.Linq.XNamespace cx = root.Name.Namespace;
+            System.Xml.Linq.XElement level = root.Descendants(cx + "numDim").First().Element(cx + "lvl")!;
+            level.RemoveNodes();
+            level.SetAttributeValue("ptCount", "0");
+            System.Xml.Linq.XElement series = root.Descendants(cx + "series").Last();
+            series.Element(cx + "layoutPr")?.Remove();
+            series.Element(cx + "dataId")!.AddAfterSelf(new System.Xml.Linq.XElement(cx + "layoutPr", new System.Xml.Linq.XElement(cx + "subtotals",
+                new System.Xml.Linq.XElement(cx + "idx", new System.Xml.Linq.XAttribute("val", "1")))));
+        });
+        using WordDocument reopened = WordDocument.Load(new MemoryStream(saved));
+
+        Assert.True(reopened.Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+        Assert.Equal("Sales", snapshot.Data.Series.Single().Name);
+        OfficeChartWaterfall waterfall = snapshot.Layout.PlotDetails!.Waterfall!;
+        Assert.False(waterfall.IsTotal(0, 0));
+        Assert.True(waterfall.IsTotal(0, 1));
+
+        reopened.Charts.Single().UpdateData(Data(new[] { "Sales" }, 10));
+        Assert.True(reopened.Charts.Single().TryGetOfficeSnapshot(out snapshot));
+        Assert.Equal(new[] { 1 }, snapshot.Data.Series.Single().Totals);
+    }
+
+    // PDF export draws no chart with this many values, so the picture stored with it stays.
+    [Fact]
+    public void ChartExChart_WithTooManyValuesForPdfKeepsItsFallback() {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Histogram, new OfficeChartData(Enumerable.Repeat("", 4097), new[] { new OfficeSeries("Marks", Enumerable.Range(0, 4097).Select(value => (double)value)) }));
+        byte[] saved = PackageEntries.RewriteXml(document.ToBytes(), "word/document.xml", root =>
+            root.Descendants().Single(element => element.Name.LocalName == "Fallback").Add(new System.Xml.Linq.XElement(root.Name.Namespace + "t", "Fallback")));
+        using WordDocument reopened = WordDocument.Load(new MemoryStream(saved));
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(reopened.ToPdf().ToBytes());
+
+        Assert.Contains("Fallback", pdf.GetPage(1).Text);
+    }
+
+    [Fact]
+    public void ChartExWaterfall_KeepsItsTotalsWhenItsDataChanges() {
+        static OfficeChartData Steps(int count, params int[]? totals) => new(new[] { "Start", "Costs", "End" }.Take(count),
+            new[] { new OfficeSeries("Amount", new[] { 90D, -40D, 50D }.Take(count)) { Totals = totals } });
+        using WordDocument created = WordDocument.Create();
+        created.AddChart(OfficeChartType.Waterfall, Steps(3, 0, 2));
+        using WordDocument document = WordDocument.Load(new MemoryStream(created.ToBytes()));
+        WordChart chart = document.Charts.Single();
+        IReadOnlyList<int>? Totals() => chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot) ? snapshot.Data.Series[0].Totals : null;
+
+        chart.UpdateData(Steps(3, null));
+        Assert.Equal(new[] { 0, 2 }, Totals());
+        chart.UpdateData(Steps(2, null));
+        chart.UpdateData(Steps(3, null)); // the last value came back as a change
+        Assert.Equal(new[] { 0 }, Totals());
+        chart.UpdateData(Steps(3));
+        Assert.Empty(Totals()!);
+    }
+
+    // A title is drawn in one format, so a waterfall whose title mixes several keeps the stored picture.
+    [Theory]
+    [InlineData("0", true)]
+    [InlineData("1", false)]
+    public void ChartExWaterfall_IsDrawnOnlyWhenItsTitleHasOneFormat(string secondRunBold, bool drawn) {
+        using WordDocument document = WordDocument.Create();
+        document.AddChart(OfficeChartType.Waterfall, Data(new[] { "Sales" }, 0), new WordChartOptions { Title = "Steps" });
+        byte[] saved = PackageEntries.RewriteXml(document.ToBytes(), "word/charts/chartEx1.xml", root => {
+            System.Xml.Linq.XNamespace cx = root.Name.Namespace, a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            System.Xml.Linq.XElement Run(string text, string bold) => new(a + "r",
+                new System.Xml.Linq.XElement(a + "rPr", new System.Xml.Linq.XAttribute("sz", "1800"), new System.Xml.Linq.XAttribute("b", bold), new System.Xml.Linq.XAttribute("cap", "none")),
+                new System.Xml.Linq.XElement(a + "t", text));
+            root.Descendants(cx + "title").First().Element(cx + "tx")!.ReplaceNodes(new System.Xml.Linq.XElement(cx + "rich", new System.Xml.Linq.XElement(a + "bodyPr"),
+                new System.Xml.Linq.XElement(a + "p", new System.Xml.Linq.XElement(a + "pPr", new System.Xml.Linq.XAttribute("algn", "ctr"), new System.Xml.Linq.XElement(a + "defRPr")),
+                    Run("Profit ", "0"), Run("bridge", secondRunBold))));
+        });
+        using WordDocument reopened = WordDocument.Load(new MemoryStream(saved));
+
+        Assert.Equal(drawn, reopened.Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+        if (!drawn) return;
+        Assert.Equal("Profit bridge", snapshot.Title);
+        Assert.Equal(18D, snapshot.Style.TitleFontSize.ToPoints());
+    }
+
     [Fact]
     public void ChartExChart_KeepsSeriesColorsAndRejectsAnUnwritableTitleBeforeChanging() {
         using WordDocument document = WordDocument.Create();

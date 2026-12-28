@@ -34,12 +34,18 @@ internal static partial class ArchiveReaderAdapter {
         if (!File.Exists(zipPath)) throw new FileNotFoundException($"Archive file '{zipPath}' doesn't exist.", zipPath);
 
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
-        var effectiveZipOptions = zipOptions ?? new ArchiveTraversalOptions();
-        ReaderArchiveOptions archiveOptions = Normalize(readerArchiveOptions);
         ReaderInputLimits.EnforceFileSize(zipPath, effectiveReaderOptions.MaxInputBytes);
-        // The archive is read in place, without a copy: only its directory and the selected members are read. Other
-        // processes may keep reading or writing the file, so a change in its length or write time during the read fails it.
         using var archiveStream = new FileStream(zipPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        foreach (var chunk in ReadFile(zipPath, archiveStream, effectiveReaderOptions, zipOptions ?? new ArchiveTraversalOptions(),
+                     Normalize(readerArchiveOptions), cancellationToken)) {
+            yield return chunk;
+        }
+    }
+
+    // The archive is read in place, without a copy: only its directory and the selected members are read. Other
+    // processes may keep reading or writing the file, so a change in its length or write time during the read fails it.
+    private static IEnumerable<ReaderChunk> ReadFile(string zipPath, Stream archiveStream, ReaderOptions effectiveReaderOptions,
+        ArchiveTraversalOptions effectiveZipOptions, ReaderArchiveOptions archiveOptions, CancellationToken cancellationToken) {
         ReaderInputLimits.EnforceSeekableStreamSize(archiveStream, InputLimit(effectiveReaderOptions, archiveOptions));
         long length = archiveStream.Length;
         DateTime lastWrite = File.GetLastWriteTimeUtc(zipPath);
@@ -57,7 +63,7 @@ internal static partial class ArchiveReaderAdapter {
         context.PublishSkippedMembers();
     }
 
-    private static void ThrowIfChanged(string path, FileStream stream, long length, DateTime lastWrite) {
+    private static void ThrowIfChanged(string path, Stream stream, long length, DateTime lastWrite) {
         if (stream.Length != length || File.GetLastWriteTimeUtc(path) != lastWrite)
             throw new IOException($"Archive file '{path}' changed while it was being read.");
     }
@@ -86,6 +92,12 @@ internal static partial class ArchiveReaderAdapter {
         var effectiveReaderOptions = readerOptions ?? new ReaderOptions();
         var effectiveZipOptions = zipOptions ?? new ArchiveTraversalOptions();
         ReaderArchiveOptions archiveOptions = Normalize(readerArchiveOptions);
+        if (effectiveReaderOptions.LocalPath is { } localPath && localPath == sourceName) {
+            foreach (var chunk in ReadFile(localPath, zipStream, effectiveReaderOptions, effectiveZipOptions, archiveOptions, cancellationToken)) {
+                yield return chunk;
+            }
+            yield break;
+        }
         string logicalSourceName = string.IsNullOrWhiteSpace(sourceName) ? "archive.zip" : sourceName!.Trim();
         var archiveStream = ReaderInputLimits.EnsureSeekableReadStream(zipStream, InputLimit(effectiveReaderOptions, archiveOptions), out var ownsArchiveStream,
             cancellationToken);
@@ -203,9 +215,7 @@ internal static partial class ArchiveReaderAdapter {
         foreach (var entry in traversal.Entries) {
             context.Token.ThrowIfCancellationRequested();
             if (entry.IsDirectory) continue;
-            // ZIP stores DOS wall time without a zone. Interpret it in the local zone, as ZipArchive does.
-            var lastWriteTime = new DateTimeOffset(entry.LastWriteTime.HasValue
-                ? new DateTimeOffset(entry.LastWriteTime.Value.DateTime).UtcDateTime : DateTime.MinValue, TimeSpan.Zero);
+            var lastWriteTime = entry.LastWriteTime?.ToUniversalTime() ?? DateTimeOffset.MinValue;
             string entryArchivePath = duplicatePathSet.Contains(entry.Path)
                 ? DuplicatePath(archivePath, entry.Ordinal) : archivePath;
             foreach (var chunk in EmitMember(entry.Path, entryArchivePath, entry.Length, lastWriteTime,

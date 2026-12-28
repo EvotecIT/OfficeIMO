@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>Checks low-overhead OBU boundaries and Main 8/10-bit still headers, without allocating planes.</summary>
+/// <summary>Checks low-overhead OBU boundaries and still headers of every AV1 profile, without allocating planes.</summary>
 internal static class OfficeAv1StillSequenceReader {
     internal static bool TryRead(byte[] bytes, OfficeAvifImageItem item, OfficeRasterDecodeOptions options,
         out OfficeAv1StillSequence? sequence) {
@@ -36,14 +36,23 @@ internal static class OfficeAv1StillSequenceReader {
                         Require(size == 0 && !hasFrame);
                         break;
                     case 6:
+                    case 3: // The header alone, with its tiles in the tile groups that follow.
                         Require(result != null && !hasFrame && size > 0);
                         result!.FrameOffset = p;
                         result.FrameLength = (int)size;
+                        if (type == 3) result.TileGroups = new List<(int, int)>();
                         hasFrame = true;
                         break;
-                    case 3: case 4: case 5: case 7: case 8:
-                        throw new FormatException("Separate tile groups, metadata and layered frames require another AV1 path.");
-                    // Padding and reserved OBUs have no picture semantics in this path.
+                    case 4:
+                        Require(result?.TileGroups != null && size > 0);
+                        result!.TileGroups!.Add((p, (int)size));
+                        break;
+                    case 7:
+                        Require(result?.TileGroups != null); // A copy of the frame header that was already read.
+                        break;
+                    case 8:
+                        throw new FormatException("Tile lists belong to large-scale tile coding, not to pictures.");
+                    // Metadata, padding and reserved OBUs do not change the pixels.
                 }
                 p = next;
             }
@@ -74,8 +83,12 @@ internal static class OfficeAv1StillSequenceReader {
     private static OfficeAv1StillSequence ReadSequence(byte[] bytes, int offset, int length,
         OfficeAvifImageItem item, OfficeRasterDecodeOptions options) {
         var bits = new OfficeAv1Bits(bytes, offset, length, options.CancellationToken);
-        Require(bits.Read(3) == 0 && bits.Flag()); // Main profile, still picture (not a video sequence).
-        var result = new OfficeAv1StillSequence { ReducedStillHeader = bits.Flag() };
+        int profile = bits.Read(3);
+        Require(profile <= 2); // Main, High or Professional.
+        // Encoders made for video leave still_picture unset. The one shown key frame is a complete picture either way.
+        bool stillPicture = bits.Flag();
+        var result = new OfficeAv1StillSequence { Profile = profile, ReducedStillHeader = bits.Flag() };
+        Require(stillPicture || !result.ReducedStillHeader);
         if (!result.ReducedStillHeader) {
             Require(!bits.Flag()); // Timing/decoder-model syntax requires a separately qualified path.
             bool initialDisplayDelay = bits.Flag();
@@ -112,26 +125,40 @@ internal static class OfficeAv1StillSequenceReader {
         result.SuperResolution = bits.Flag();
         result.Cdef = bits.Flag();
         result.Restoration = bits.Flag();
-        result.BitDepth = bits.Flag() ? 10 : 8; // Main profile has no twelve_bit field.
-        result.Monochrome = bits.Flag();
+        bool highDepth = bits.Flag();
+        result.BitDepth = !highDepth ? 8 : profile == 2 && bits.Flag() ? 12 : 10; // Only Professional has twelve_bit.
+        result.Monochrome = profile != 1 && bits.Flag();
         int primaries = 2, transfer = 2, matrix = 2;
         if (bits.Flag()) { primaries = bits.Read(8); transfer = bits.Read(8); matrix = bits.Read(8); }
-        Require(matrix != 0); // MC_IDENTITY requires both subsampling flags zero, including for monochrome streams.
         bool fullRange;
         if (result.Monochrome) {
             fullRange = bits.Flag();
         } else {
-            fullRange = bits.Flag();
-            result.ChromaSamplePosition = bits.Read(2);
-            Require(result.ChromaSamplePosition != 3);
+            // sRGB declared with the identity matrix is always full range 4:4:4 and codes neither fact.
+            bool srgb = primaries == 1 && transfer == 13 && matrix == 0;
+            fullRange = srgb || bits.Flag();
+            if (srgb) {
+                Require(profile == 1 || result.BitDepth == 12);
+                result.SubsamplingX = result.SubsamplingY = 0;
+            } else if (profile != 0) {
+                result.SubsamplingX = profile == 1 ? 0 : result.BitDepth == 12 ? bits.Read(1) : 1;
+                result.SubsamplingY = result.BitDepth == 12 && result.SubsamplingX == 1 ? bits.Read(1) : 0;
+            }
+            if (result.SubsamplingX == 1 && result.SubsamplingY == 1) {
+                result.ChromaSamplePosition = bits.Read(2);
+                Require(result.ChromaSamplePosition != 3);
+            }
             result.SeparateUvDeltaQ = bits.Flag();
         }
+        // MC_IDENTITY requires both subsampling flags zero, including for monochrome streams.
+        Require(matrix != 0 || (result.SubsamplingX == 0 && result.SubsamplingY == 0));
         result.Color = new OfficeAvifColorDescription(primaries, transfer, matrix, fullRange);
         result.FilmGrain = bits.Flag();
         bits.TrailingBits();
         byte[] config = item.Configuration;
-        Require(config.Length == 4 && config[0] == 0x81 && config[1] == result.Level);
-        int format = (result.BitDepth == 10 ? 64 : 0) | (result.Monochrome ? 16 : 0) | 12 | result.ChromaSamplePosition;
+        Require(config.Length == 4 && config[0] == 0x81 && config[1] == (profile << 5 | result.Level));
+        int format = (highDepth ? 64 : 0) | (result.BitDepth == 12 ? 32 : 0) | (result.Monochrome ? 16 : 0) |
+            result.SubsamplingX << 3 | result.SubsamplingY << 2 | result.ChromaSamplePosition;
         Require(config[2] == format && config[3] == 0);
         Require(result.BitDepth == item.BitDepth);
         Require(result.Monochrome == item.Monochrome && (!item.IsAlpha || (result.Monochrome && fullRange)));

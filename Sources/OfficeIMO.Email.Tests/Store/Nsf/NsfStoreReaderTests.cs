@@ -421,12 +421,12 @@ public sealed class NsfStoreReaderTests {
             Header("From", "From", "Ada <ada@example.com>"), Header("SendTo", "To", "grace@example.com"),
             MimePart(2, string.Empty, "Content-Type: text/html\r\n\r\n", "<p>Text</p>")
         });
-        // The first text is the body and the second an attachment without a name.
+        // The first part is the body and the second an attachment without a name.
         builder.AddNote(new[] {
             Header("From", "From", "Ada <ada@example.com>"), Header("SendTo", "To", "grace@example.com"),
             MimePart(1, string.Empty, "Content-Type: multipart/mixed; boundary=part\r\n\r\n", string.Empty),
             MimePart(2, "--part\r\n", "Content-Type: text/plain\r\n\r\n", "Text"),
-            MimePart(2, "\r\n--part\r\n", "Content-Type: text/plain\r\n\r\n", "More text"),
+            MimePart(2, "\r\n--part\r\n", "Content-Type: application/json\r\n\r\n", "{}"),
             MimePart(1, "\r\n--part--\r\n", string.Empty, string.Empty)
         });
         builder.AddNote(new[] {

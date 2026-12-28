@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Email",
+    "OfficeIMO.Email.Pdf"
+  ],
+  "description": "Saved EML messages use plain or quoted-printable text where it is safe and shorter than base64, keep encoded header lines within 76 characters, and have a `Date` when `EmailDocument.Create` made the message. Mail headers in PDF and image exports show the sender's local time."
+}

@@ -114,7 +114,8 @@ public sealed class McpOutputSchemaTests {
     }
 
     private static Dictionary<string, JsonElement> PublishedSchemas(OfficeImoMcpTools tools) => McpToolRegistration.Create(tools)
-        .Select(tool => tool.ProtocolTool).ToDictionary(tool => tool.Name, tool => tool.OutputSchema!.Value);
+        .Select(tool => tool.ProtocolTool).Where(tool => tool.Name != "officeimo_view_page") // Its answer is a picture.
+        .ToDictionary(tool => tool.Name, tool => tool.OutputSchema!.Value);
 
     // The JSON Schema keywords the published output schemas use.
     private static void Check(JsonElement root, JsonElement schema, JsonElement value, string path, List<string> problems) {

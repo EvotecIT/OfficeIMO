@@ -18,18 +18,14 @@ internal sealed class ZstandardFseTable {
     internal byte[] Bits { get; }
     internal int[] Baselines { get; }
 
-    private ulong[]? _sequenceEntries;
-
-    /// <summary>The table for decoding sequences: per state, the successor baseline in bits 0-15, its bit count in bits
-    /// 16-23, the extra bit count of the state's code in bits 24-31, and the code's baseline in the upper half.</summary>
-    internal ulong[] SequenceEntries(int[] baselines, byte[] extraBits) {
-        if (_sequenceEntries is { } known) return known;
-        var entries = new ulong[Symbols.Length];
-        for (int state = 0; state < entries.Length; state++) {
+    /// <summary>Writes the table for decoding sequences to <paramref name="entries"/> from <paramref name="start"/> on. A
+    /// state's entry holds its state bit count in bits 0-7, the extra bit count of its code in bits 8-15, the place in
+    /// <paramref name="entries"/> that its state bits are added to in bits 16-31 and the code's baseline in the upper half.</summary>
+    internal void WriteSequenceEntries(ulong[] entries, int start, int[] baselines, byte[] extraBits) {
+        for (int state = 0; state < Symbols.Length; state++) {
             int code = Symbols[state];
-            entries[state] = (ulong)(uint)baselines[code] << 32 | (uint)extraBits[code] << 24 | (uint)Bits[state] << 16 | (uint)Baselines[state];
+            entries[start + state] = (ulong)(uint)baselines[code] << 32 | (uint)(start + Baselines[state]) << 16 | (uint)extraBits[code] << 8 | Bits[state];
         }
-        return _sequenceEntries = entries;
     }
 
     internal static ZstandardFseTable Rle(byte symbol) =>

@@ -1,0 +1,35 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelread",
+  "title": "XLSX sales report reading into objects and DataTables",
+  "page": {
+    "title": "Read a sales report into rows or a DataTable",
+    "task": "read",
+    "work": "Reads a workbook with 8 columns, once as one dictionary per row and once as a .NET DataTable.",
+    "values": {
+      "RowCount": { "*": "{0} rows" },
+      "Case": {
+        "Read_Objects": "dictionary per row",
+        "Read_DataTable": "DataTable",
+        "Read_DataTableCount": "DataTable, checked and closed"
+      }
+    }
+  },
+  "libraries": ["OfficeIMO", "ClosedXML"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelReadBenchmarks.*",
+  "suite": "OfficeIMO.Excel.SalesRead",
+  "expectedCases": [
+    {
+      "methods": [
+        "OfficeIMO_Read_Objects",
+        "OfficeIMO_Read_DataTable",
+        "OfficeIMO_Read_DataTableCount",
+        "ClosedXML_Read_DataTableCount",
+        "ClosedXML_Read_Objects",
+        "ClosedXML_Read_DataTable"
+      ],
+      "parameters": { "RowCount": ["250", "2500", "25000"] }
+    }
+  ]
+}

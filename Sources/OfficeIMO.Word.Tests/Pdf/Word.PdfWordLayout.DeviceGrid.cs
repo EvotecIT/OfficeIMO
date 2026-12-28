@@ -59,6 +59,7 @@ public sealed partial class WordPdfWordLayoutTests {
     }
 
     // The positions in the tests below are the ones Word for Windows writes for the same text, in steps of 1/600 inch from the page's top left corner.
+    // The tests bring fonts with the metrics Word used.
     private const string SingleSpacing = "<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/>";
 
     private static string GridRun(string text, int halfPoints, string font = "Arial", string? formatting = null) =>
@@ -74,7 +75,7 @@ public sealed partial class WordPdfWordLayoutTests {
         using var document = Load(body + "<w:p><w:pPr><w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/>" +
             $"<w:pgMar w:top=\"720\" w:right=\"1134\" w:bottom=\"720\" w:left=\"{left}\" w:header=\"300\" w:footer=\"300\" w:gutter=\"0\"/></w:sectPr></w:pPr></w:p>");
         return PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, WordEdition = edition, UseExactPlacement = false
+            IncludePageNumbers = false, WordEdition = edition, UseExactPlacement = false, PdfOptions = WordPdfTestFonts.CreateOptions()
         }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 

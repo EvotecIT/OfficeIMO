@@ -95,13 +95,23 @@ internal static partial class PdfWriter {
             PdfPageOverlay? overlay = callback(context);
             if (overlay == null) return;
 
+            double scale = overlay.ContentScale;
+            bool placed = scale > 0D && !double.IsInfinity(scale) &&
+                (Math.Abs(scale - 1D) > 1e-9 || Math.Abs(overlay.ContentLeft) > 1e-9 || Math.Abs(overlay.ContentTop) > 1e-9);
+            // Top-left placement in PDF space: the page's top edge lands ContentTop below the paper's top.
+            OfficeTransform transform = placed
+                ? new OfficeTransform(scale, 0D, 0D, scale, overlay.ContentLeft, pageHeight - overlay.ContentTop - scale * pageHeight)
+                : OfficeTransform.Identity;
+
             if (overlay.Items.Count > 0) {
                 int start = sb.Length;
                 // The items lie on the page at full size and may reach beyond it, onto the paper a shrunk page leaves free.
                 _canvasClipDepth++;
+                _overlayPaper = PaperOnPage(transform, pageWidth, pageHeight);
                 try {
                     RenderCanvasItems(overlay.Items);
                 } finally {
+                    _overlayPaper = null;
                     _canvasClipDepth--;
                 }
                 CompleteTableShadows(start);
@@ -111,12 +121,7 @@ internal static partial class PdfWriter {
                 page.Annotations.RemoveAll(static annotation => annotation.LayoutAnchor != null);
             }
 
-            double scale = overlay.ContentScale;
-            if (scale > 0D && !double.IsInfinity(scale) &&
-                (Math.Abs(scale - 1D) > 1e-9 || Math.Abs(overlay.ContentLeft) > 1e-9 || Math.Abs(overlay.ContentTop) > 1e-9)) {
-                // Top-left placement in PDF space: the page's top edge lands ContentTop below the paper's top.
-                var transform = new OfficeTransform(scale, 0D, 0D, scale, overlay.ContentLeft,
-                    pageHeight - overlay.ContentTop - scale * pageHeight);
+            if (placed) {
                 page.ContentTransform = transform;
                 TransformCanvasRectangles(page.Annotations, 0, transform);
                 TransformCanvasRectangles(page.TextAnnotations, 0, transform);
@@ -133,6 +138,15 @@ internal static partial class PdfWriter {
                 }
                 foreach (PageSection section in page.Sections) section.Y = transform.M22 * section.Y + transform.OffsetY;
             }
+        }
+
+        /// <summary>The paper around the overlay that is being drawn, on the page at full size, or null for page content.</summary>
+        private TableCellContentFrame? _overlayPaper;
+
+        private static TableCellContentFrame? PaperOnPage(OfficeTransform pageToPaper, double paperWidth, double paperHeight) {
+            if (!pageToPaper.TryInvert(out OfficeTransform paperToPage)) return null;
+            (double left, double bottom, double right, double top) = paperToPage.TransformRectangleBounds(0D, 0D, paperWidth, paperHeight);
+            return new TableCellContentFrame(left, top, right - left, top - bottom);
         }
     }
 

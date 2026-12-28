@@ -698,7 +698,7 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         if (IsStackedLineChart(snapshot.ChartType) || IsStackedAreaChart(snapshot.ChartType) || IsStackedBarOrColumnChart(snapshot.ChartType)) {
-            return GetStackedSeriesRange(snapshot.Data.Series, snapshot.Data.Categories.Count, IsOfficeChart(snapshot.Layout));
+            return GetStackedSeriesRange(snapshot.Data.Series, snapshot.Data.Categories.Count, MayLeaveOutZero(snapshot.Layout));
         }
 
         return GetBaselineRange(GetFiniteSeriesRange(snapshot.Data.Series), IsOfficeChart(snapshot.Layout));
@@ -766,7 +766,7 @@ public static partial class OfficeChartDrawingRenderer {
             if (isPercentStacked(group.Key)) {
                 ranges.Add(GetPercentStackedSeriesRange(groupedSeries, categoryCount));
             } else if (isStacked(group.Key)) {
-                ranges.Add(GetStackedSeriesRange(groupedSeries, categoryCount, IsOfficeChart(snapshot.Layout)));
+                ranges.Add(GetStackedSeriesRange(groupedSeries, categoryCount, MayLeaveOutZero(snapshot.Layout)));
             } else {
                 ranges.Add(GetBaselineRange(GetFiniteSeriesRange(groupedSeries), IsOfficeChart(snapshot.Layout)));
             }

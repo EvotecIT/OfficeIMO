@@ -52,7 +52,8 @@ internal static partial class PdfWriter {
             int columns = prepared.Columns, footerStart = table.Rows.Count - style.FooterRowCount;
             var start = position ?? new TableFlowCursor(0, 0, CreateTableSpanFlow(prepared));
             TableSpanFlow spans = start.Spans.CloneCursor();
-            PreparedFlowTableRows rows = ReferenceEquals(style, prepared.Style) ? prepared.Rows.WithIndependentHeights()
+            bool opensRow = style.BreakRow is { } opening && !spans.CoversRow(opening) && GetTableCellLayouts(table, opening, columns).All(cell => cell.RowSpan <= 1);
+            PreparedFlowTableRows rows = ReferenceEquals(style, prepared.Style) || opensRow ? prepared.Rows.WithIndependentHeights()
                 : PrepareFlowTableRows(table, style, columns, prepared.Widths, prepared.Gap, prepared.Gap,
                     style.HeaderRowCount, footerStart, prepared.Rows, start.Row, start.Line, spanFlow: spans);
             // Ordered cells retain the original width-bound contained layouts. Border
@@ -60,6 +61,14 @@ internal static partial class PdfWriter {
             foreach (int cellRow in prepared.CellFlows.Keys) {
                 rows.Heights[cellRow] = prepared.Rows.Heights[cellRow];
                 rows.IntrinsicHeights[cellRow] = prepared.Rows.IntrinsicHeights[cellRow];
+            }
+            if (style.BreakRow is { } opened && prepared.CellFlows.ContainsKey(opened)) {
+                double shift = GetTableRowFixedHeight(style, opened).HasValue ? style.BreakBorders!.FixedHeightShifts[opened] : style.BreakBorders!.MinimumHeightShifts[opened];
+                rows.Heights[opened] += shift;
+                rows.IntrinsicHeights[opened] += shift;
+            } else if (opensRow) {
+                rows.Heights[start.Row] = rows.IntrinsicHeights[start.Row] = MeasurePreparedTableRowSegmentHeight(table, style, rows, columns, prepared.Widths,
+                    prepared.Gap, start.Row, 0, rows.LineCounts[start.Row], suppressCellObjects: false, refreshHeight: true);
             }
             var geometry = new PreparedTableGeometry(table, style, rows, prepared.Widths, prepared.Width, prepared.CornerRadius, prepared.CellFlows, prepared.SpanFlows);
             var slices = new List<TableRowSlice>();
@@ -266,7 +275,7 @@ internal static partial class PdfWriter {
             int? structure = RegisterStructureContainer("Table", parent, alternativeText: style.AltText);
             StringBuilder? paired = null;
             top -= plan.Before;
-            var collapsedBorders = style.CollapseHorizontalCellBorders ? new CollapsedTableBorders() : null;
+            var collapsedBorders = style.CollapseHorizontalCellBorders ? new CollapsedTableBorders(style.BreakBorders) : null;
             using TableLineScope lines = CollectTableLines();
             foreach (TableRowSlice slice in plan.Slices) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -289,7 +298,8 @@ internal static partial class PdfWriter {
                 left, structure, ref paired, cornerRadius: geometry.CornerRadius, fullFrameHeight: plan.FullHeight,
                 acceptedLineCounts: plan.FinalSpans, collapsedBorders: collapsedBorders);
             if (paired != null) sb.Append(paired);
-            collapsedBorders?.Flush(sb);
+            bool within = plan.Next.Line > 0 || plan.Next.SpanTail || plan.Next.Cells != null;
+            collapsedBorders?.Flush(sb, plan.Continues && (within || plan.Next.Row > 0) ? plan.Next.Row - (within ? 0 : 1) : null);
             top -= plan.After;
         }
     }

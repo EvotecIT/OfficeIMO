@@ -135,6 +135,10 @@ public sealed class OutlookTimeZoneRule {
     public TimeSpan StandardUtcOffset => TimeSpan.FromMinutes(-(BiasMinutes + StandardBiasMinutes));
     /// <summary>UTC offset during daylight time.</summary>
     public TimeSpan DaylightUtcOffset => TimeSpan.FromMinutes(-(BiasMinutes + DaylightBiasMinutes));
+    /// <summary>Whether a <see cref="DateTimeOffset"/> can hold the offsets that apply. Damaged rules have others.</summary>
+    internal bool HasPossibleOffsets => StandardUtcOffset.Duration() <= MaximumOffset &&
+        (!HasDaylightSaving || DaylightUtcOffset.Duration() <= MaximumOffset);
+    private static readonly TimeSpan MaximumOffset = TimeSpan.FromHours(14);
     /// <summary>Whether this rule declares daylight transitions.</summary>
     public bool HasDaylightSaving => !StandardTransition.IsDisabled && !DaylightTransition.IsDisabled &&
         StandardUtcOffset != DaylightUtcOffset;
@@ -339,6 +343,10 @@ internal static class OutlookTimeZoneResolver {
     internal static bool TryConvertUtc(OutlookTimeZoneRule rule, DateTimeOffset utcValue,
         out DateTimeOffset result) {
         DateTimeOffset utc = utcValue.ToUniversalTime();
+        if (!rule.HasPossibleOffsets) {
+            result = default;
+            return false;
+        }
         foreach (TimeSpan offset in new[] { rule.StandardUtcOffset, rule.DaylightUtcOffset }.Distinct()) {
             DateTime local;
             try {

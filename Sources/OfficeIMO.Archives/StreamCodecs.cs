@@ -139,7 +139,9 @@ internal static class StreamCodecs {
     };
 
     internal static string FileName(StreamCodec codec, string? storedName, string? sourceName) {
-        if (!string.IsNullOrEmpty(storedName)) return storedName!;
+        // The gzip specification leaves out directories, but some programs store them.
+        string stored = storedName == null ? string.Empty : storedName.Substring(storedName.LastIndexOfAny(new[] { '/', '\\' }) + 1);
+        if (stored.Length != 0) return stored;
         string suffix = Suffix(codec);
         return sourceName != null && sourceName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) && sourceName.Length > suffix.Length
             ? sourceName.Substring(0, sourceName.Length - suffix.Length) : "content";

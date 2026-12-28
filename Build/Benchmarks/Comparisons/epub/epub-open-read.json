@@ -1,0 +1,27 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "epubread",
+  "title": "EPUB opening and reading",
+  "page": {
+    "title": "Open and read an e-book",
+    "task": "read",
+    "work": "Opens an EPUB book and reads its title, author, language and the text of every chapter in reading order.",
+    "values": {
+      "Scale": { "Small": "8 chapters", "Normal": "48 chapters" }
+    },
+    "note": "VersOne.Epub is used together with HtmlAgilityPack, which extracts the plain text."
+  },
+  "libraries": ["OfficeIMO", "VersOne.Epub"],
+  "dependencies": ["HtmlAgilityPack"],
+  "project": "Sources/OfficeIMO.Epub.Benchmarks.Comparisons/OfficeIMO.Epub.Benchmarks.Comparisons.csproj",
+  "filter": "*EpubReadComparisonBenchmarks*",
+  "suite": "OfficeIMO.Epub.OpenRead",
+  "validatedSizeEvidence": true,
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "VersOneEpub"],
+      "parameters": { "Scale": ["Small", "Normal"] }
+    }
+  ],
+  "remarks": "VersOne.Epub's timed workflow uses HtmlAgilityPack; its package is recorded with the run, not measured on its own."
+}

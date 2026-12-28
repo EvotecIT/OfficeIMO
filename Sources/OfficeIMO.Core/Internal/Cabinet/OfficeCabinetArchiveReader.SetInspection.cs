@@ -184,7 +184,7 @@ internal static partial class OfficeCabinetArchiveReader {
                     throw Error("CAB_ENTRY_RANGE", "A cabinet member extends beyond its logical folder.");
                 entries.Add(new OfficeCabinetMemberInfo(entries.Count, file.Name, file.Length, member.Folder,
                     folder.Compression, folder.CompressedBytes, folder.ExpandedBytes, folder.FrameCount,
-                    folder.ChecksumFrames, folder.WorkBytes, folder.Unsupported));
+                    folder.ChecksumFrames, folder.WorkBytes, folder.Unsupported, file.Timestamp));
             }
             return entries.AsReadOnly();
         }

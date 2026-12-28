@@ -144,14 +144,27 @@ public sealed class ArchiveReaderFormatTests {
 
     [Fact]
     public void CabinetMembersRespectTheTraversalExpansionLimits() {
-        byte[] cabinet = ArchiveFixtures.StoredCab(("big.txt", Encoding.UTF8.GetBytes(new string('b', 2048))));
+        byte[] cabinet = ArchiveFixtures.StoredCab(("big.txt", Encoding.UTF8.GetBytes(new string('b', 2048))), ("small.txt", Encoding.UTF8.GetBytes("small")));
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
             .AddArchiveHandler(new ReaderArchiveOptions { Traversal = new ArchiveTraversalOptions { MaxEntryBytes = 1024 } }).Build();
-        Assert.Throws<OfficeLimitExceededException>(() => reader.Enumerate(new MemoryStream(cabinet), "big.cab").ToArray());
+        ReaderChunk[] chunks = reader.Enumerate(new MemoryStream(cabinet), "big.cab").ToArray();
+        Assert.Contains(chunks, chunk => chunk.Text == "small");
+        Assert.DoesNotContain(chunks, chunk => chunk.Text?.Contains("bbb") == true);
 
         reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers()
             .AddArchiveHandler(new ReaderArchiveOptions { Traversal = new ArchiveTraversalOptions { MaxExpandedBytes = 1024 } }).Build();
         Assert.Throws<OfficeLimitExceededException>(() => reader.Enumerate(new MemoryStream(cabinet), "big.cab").ToArray());
+    }
+
+    [Fact]
+    public void AZipMemberWithAnUndeclaredNameIsSkippedWithAWarning() {
+        byte[] zip = ArchiveZipInspectionTests.Zip(("a.txt", "lost"), ("b.txt", "read"));
+        zip[30] = zip[ArchiveZipInspectionTests.Central(zip) + 46] = 0xa3; // "Ł" in code page 1250, not valid UTF-8
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler().Build();
+        ReaderChunk[] chunks = reader.Enumerate(new MemoryStream(zip), "names.zip").ToArray();
+        Assert.Contains(chunks, chunk => chunk.Text == "read");
+        Assert.DoesNotContain(chunks, chunk => chunk.Text == "lost");
+        Assert.Contains(chunks, chunk => chunk.Warnings?.Any(warning => warning.Contains("ZipLegacyCodePage")) == true);
     }
 
     [Fact]

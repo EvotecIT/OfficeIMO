@@ -177,22 +177,6 @@ namespace OfficeIMO.Excel {
             });
         }
 
-        private string RewriteCopiedFormulaReferences(string formula, int rowOffset, string? sheetName) {
-            if (rowOffset == 0 || string.IsNullOrEmpty(formula)) {
-                return formula;
-            }
-
-            return ExcelFormulaReferenceRewriter.RewriteReferences(formula, match => {
-                if (IsFormulaFunctionReferenceToken(formula, match)
-                    || match.Reference.Kind is not (ExcelReferenceKind.Cell or ExcelReferenceKind.Range)) return match.Text;
-                int startRow = CopyRow(match.Reference.Start, rowOffset, out bool startChanged);
-                int endRow = CopyRow(match.Reference.End, rowOffset, out bool endChanged);
-                return startChanged || endChanged
-                    ? FormatFormulaReference(match, startRow, endRow)
-                    : match.Text;
-            });
-        }
-
         private string RewriteShiftedFormulaReferences(
             string formula,
             int firstAffectedRow,

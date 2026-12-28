@@ -20,11 +20,13 @@ internal sealed partial class ZipArchiveWriter {
         long upperBound, int? legacyCodePage, CancellationToken token) {
         ThrowIfUnavailable();
         if (_volumeSize > 0) throw new NotSupportedException("Copying ZIP members without recompression does not write split archives.");
-        ZipMemberScheme scheme = ZipEncryption.Describe(entry, allowReadOnlyMethods: false);
+        ZipMemberScheme scheme = ZipEncryption.Describe(entry, allowReadOnlyMethods: true);
         long dataStart = ZipEncryption.ValidatePayload(source, entry, scheme, out long localEnd, upperBound);
         bool isDirectory = oldName.EndsWith("/", StringComparison.Ordinal) || oldName.EndsWith("\\", StringComparison.Ordinal);
         string path = newName ?? oldName;
-        path = isDirectory ? _paths.AddDirectory(path.TrimEnd('/', '\\')) + "/" : _paths.Add(path);
+        // A kept record of the archive's root, such as "./", holds no name to register.
+        if (!isDirectory) path = _paths.Add(path);
+        else if (newName != null || !ArchivePaths.IsRoot(path)) path = _paths.AddDirectory(path.TrimEnd('/', '\\')) + "/";
         long destinationOffset = _sink.Written;
         byte[] name = newName == null ? entry.NameBytes : Encoding.UTF8.GetBytes(path);
         if (name.Length > ushort.MaxValue) throw new ArgumentException("The ZIP member name exceeds 65,535 UTF-8 bytes.", nameof(newName));
@@ -57,7 +59,7 @@ internal sealed partial class ZipArchiveWriter {
             remaining -= read;
         }
 
-        _records.Add(new CentralRecord(name, entry.Flags, entry.CompressionMethod, (entry.DosTime, entry.DosDate), isDirectory, destinationOffset) {
+        _records.Add(new CentralRecord(name, entry.Flags, entry.CompressionMethod, null, isDirectory, destinationOffset) {
             RawHeader = newCentral
         });
     }
@@ -95,7 +97,7 @@ internal sealed partial class ZipArchiveWriter {
     }
 
     private static byte[] EncodeUtf8Comment(byte[] comment, byte[] extra, int? legacyCodePage) {
-        for (int field = 0; field < extra.Length;) {
+        for (int field = 0; field <= extra.Length - 4;) {
             ushort id = U16(extra, field);
             int length = U16(extra, field + 2);
             int start = field + 4;
@@ -116,7 +118,8 @@ internal sealed partial class ZipArchiveWriter {
         if (!rename && !zip64Offset.HasValue) return original;
         using var output = new MemoryStream(original.Length + 12);
         bool foundZip64 = false;
-        for (int field = 0; field < original.Length;) {
+        // One to three zero bytes of padding can follow the last field. They only aligned the old content, so they are dropped.
+        for (int field = 0; field <= original.Length - 4;) {
             ushort id = U16(original, field);
             int length = U16(original, field + 2);
             int value = field + 4;

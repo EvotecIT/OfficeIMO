@@ -456,21 +456,8 @@ public class PdfXGroundworkTests {
         Assert.DoesNotContain("/DCTDecode", raw, StringComparison.Ordinal);
     }
 
-    // A profile that the writer cannot apply does not keep a document converter from showing the picture: its inks are converted through it.
     [Fact]
-    public void ConvertersShowACmykJpegThroughItsProfile() {
-        byte[] plain = Convert.FromBase64String(
-            "/9j/7gAOQWRvYmUAZAAAAAAA/9sAQwABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB/8AAFAgAAQABBEMRAE0RAFkRAEsRAP/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/aAA4EQwBNAFkASwAAPwD+/iv8/wDr/P8A6/v4r//Z");
-        byte[] tagged = AddJpegIccProfile(plain, IccMabTestProfiles.CreateCmykLab8Bidirectional());
-        Assert.True(PdfDocument.TryPrepareImageKeepingSvg(tagged, default, out byte[] shown, out OfficeImageInfo? info, out _));
-        Assert.Equal(OfficeImageFormat.Jpeg, info!.Format);
-        Assert.True(PdfWriter.TryGetJpegComponentCount(shown, out int components));
-        Assert.Equal(3, components);
-        Assert.NotEqual(OfficeRasterImageDecoder.Decode(plain).GetPixel(0, 0), OfficeRasterImageDecoder.Decode(shown).GetPixel(0, 0));
-    }
-
-    [Fact]
-    public void PdfXRasterConversionUsesSupportedEmbeddedRgbProfileAndRejectsUnsupportedProfiles() {
+    public void PdfXRasterConversionUsesSupportedEmbeddedRgbProfileAndLeavesOutUnsupportedOnes() {
         var raster = new OfficeRasterImage(1, 1, OfficeColor.FromRgb(180, 80, 30));
         byte[] untaggedJpeg = OfficeJpegCodec.Encode(raster);
         byte[] taggedRgbJpeg = OfficeJpegCodec.Encode(raster, new OfficeJpegEncodeOptions {
@@ -495,20 +482,18 @@ public class PdfXGroundworkTests {
 
         byte[] pdf = PdfDocument.Create(options).Image(taggedRgbJpeg, 12, 12).ToBytes();
         byte[] untaggedPdf = PdfDocument.Create(options).Image(untaggedJpeg, 12, 12).ToBytes();
-        NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
-            PdfDocument.Create(options).Image(taggedCmykJpeg, 12, 12).ToBytes());
+        byte[] mislabeledPdf = PdfDocument.Create(options).Image(taggedCmykJpeg, 12, 12).ToBytes();
+        byte[] taggedGifPdf = PdfDocument.Create(options).Image(taggedGif, 12, 12).ToBytes();
         NotSupportedException publicPathException = Assert.Throws<NotSupportedException>(() =>
             PdfDocument.Create(options).Image(taggedFourComponentJpeg, 12, 12).ToBytes());
-        NotSupportedException taggedGifException = Assert.Throws<NotSupportedException>(() =>
-            PdfDocument.Create(options).Image(taggedGif, 12, 12).ToBytes());
         byte[] taggedPixels = Assert.Single(PdfImageExtractor.ExtractImages(pdf)).Bytes;
         byte[] untaggedPixels = Assert.Single(PdfImageExtractor.ExtractImages(untaggedPdf)).Bytes;
 
         Assert.Contains("/ColorSpace /DeviceCMYK", Encoding.ASCII.GetString(pdf), StringComparison.Ordinal);
         Assert.False(taggedPixels.SequenceEqual(untaggedPixels));
-        Assert.Contains("embedded ICC profile", exception.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(untaggedPixels, Assert.Single(PdfImageExtractor.ExtractImages(mislabeledPdf)).Bytes);
+        Assert.Contains("/ColorSpace /DeviceCMYK", Encoding.ASCII.GetString(taggedGifPdf), StringComparison.Ordinal);
         Assert.Contains("four-component JPEG", publicPathException.Message, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("embedded ICC profile", taggedGifException.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -516,20 +501,13 @@ public class PdfXGroundworkTests {
         Assert.True(PdfWriter.IsPdfXImageWorkingSetWithinLimit(
             sourceBytes: 1_024,
             rasterBytes: 4_096,
-            profileBytes: 512,
-            profileTransformBytes: 1_024,
             cmykBytes: 4_096,
             alphaBytes: 1_024));
         Assert.False(PdfWriter.IsPdfXImageWorkingSetWithinLimit(
             sourceBytes: 1_024,
             rasterBytes: 200_000_000,
-            profileBytes: 512,
-            profileTransformBytes: 1_024,
             cmykBytes: 200_000_000,
             alphaBytes: 50_000_000));
-        Assert.True(PdfWriter.TryGetIccParseAllocationUpperBound(1_024, out long boundedProfileBytes));
-        Assert.True(boundedProfileBytes > 1_024);
-        Assert.False(PdfWriter.TryGetIccParseAllocationUpperBound(long.MaxValue, out _));
     }
 
     [Fact]

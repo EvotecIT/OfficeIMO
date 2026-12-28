@@ -27,7 +27,7 @@ internal sealed class GZipReadResult {
     internal GZipReadResult(string? fileName, DateTimeOffset? modificationTime, int members, long length) {
         FileName = fileName; ModificationTime = modificationTime; MemberCount = members; Length = length;
     }
-    /// <summary>The first member's FNAME field, or null when absent.</summary>
+    /// <summary>The first member's FNAME field, read as UTF-8 when it is valid UTF-8 and as Latin-1 otherwise, or null when absent.</summary>
     public string? FileName { get; }
     /// <summary>The first member's MTIME field, or null when it is zero.</summary>
     public DateTimeOffset? ModificationTime { get; }
@@ -60,8 +60,8 @@ internal static class GZipArchive {
     }
 
     /// <summary>Decompresses every member of a gzip stream into the destination, verifying checksums and lengths.
-    /// Input is bounded by <see cref="ArchiveDecompressionOptions.MaxInputBytes"/>; output by the smaller of
-    /// <see cref="ArchiveDecompressionOptions.MaxEntryBytes"/> and <see cref="ArchiveDecompressionOptions.MaxExpandedBytes"/>, and it is charged to
+    /// Input is bounded by <see cref="ArchiveDecompressionOptions.MaxInputBytes"/>; output by
+    /// <see cref="ArchiveDecompressionOptions.MaxExpandedBytes"/>, and it is charged to
     /// the operation budget as selected bytes.
     /// Nonseekable input is snapshotted first. The source stays open.</summary>
     /// <exception cref="OfficeInvalidFileException">The input is not gzip, is truncated, or fails a checksum.</exception>
@@ -77,9 +77,8 @@ internal static class GZipArchive {
             ArchiveLimits.Check(input.Length - input.Position, limits.Input, nameof(ArchiveDecompressionOptions.MaxInputBytes));
             limits.Operation.AdmitInput(input.Length - input.Position);
         }
-        bool entryLimit = limits.Entry <= limits.Expanded;
-        return GZipContent.Decompress(input, destination, entryLimit ? limits.Entry : limits.Expanded, limits,
-            entryLimit ? nameof(ArchiveDecompressionOptions.MaxEntryBytes) : nameof(ArchiveDecompressionOptions.MaxExpandedBytes), cancellationToken, selected: true, singleBuffer: options?.OperationBudget == null);
+        return GZipContent.Decompress(input, destination, limits.Expanded, limits,
+            nameof(ArchiveDecompressionOptions.MaxExpandedBytes), cancellationToken, selected: true, singleBuffer: options?.OperationBudget == null);
     }
 }
 
@@ -170,13 +169,14 @@ internal static class GZipContent {
     }
 
     private static string ReadText(Func<int> next, Func<string, OfficeInvalidFileException> corrupt, string field) {
-        var text = new StringBuilder();
+        var text = new List<byte>();
         int value;
         while ((value = next()) != 0) {
-            if (text.Length == HeaderTextLimit) throw corrupt("The gzip " + field + " is too long.");
-            text.Append((char)value);
+            if (text.Count == HeaderTextLimit) throw corrupt("The gzip " + field + " is too long.");
+            text.Add((byte)value);
         }
-        return text.ToString();
+        // The specification says Latin-1, but gzip itself stores the bytes of the file system, which are UTF-8 today.
+        return LinuxPackages.LinuxPackageText.Decode(text.ToArray(), 0, text.Count);
     }
 
     // A standalone in-memory member can use the same bounded decoder as package parts.
@@ -220,7 +220,8 @@ internal static class GZipContent {
             complete = true;
             return true;
         } finally {
-            System.Buffers.ArrayPool<byte>.Shared.Return(packed, clearArray: true);
+            Array.Clear(packed, 0, (int)payload);
+            System.Buffers.ArrayPool<byte>.Shared.Return(packed);
             if (!complete) {
                 target.SetLength(0);
                 source.Position = start;

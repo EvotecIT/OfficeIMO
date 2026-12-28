@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>One-shot Main-8/Main10 reconstruction into owned padded planes through the selected pipeline stage.</summary>
+/// <summary>One-shot reconstruction into owned padded planes through the selected pipeline stage.</summary>
 /// <remarks>Only a completely terminated set of tiles publishes a result. All partial pixels stay private.
 /// Color/alpha composition and public raster integration are separate owners.</remarks>
 internal sealed partial class OfficeAv1FrameReconstructor : IOfficeAv1TileConsumer {
@@ -31,8 +31,9 @@ internal sealed partial class OfficeAv1FrameReconstructor : IOfficeAv1TileConsum
         ArgumentNullException.ThrowIfNull(frame);
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();options.CancellationToken.ThrowIfCancellationRequested();
-        if((sequence.BitDepth!=8 && sequence.BitDepth!=10) || frame.BitDepth!=sequence.BitDepth)
-            throw new FormatException("Invalid or inconsistent AV1 reconstruction bit depth.");
+        if(sequence.BitDepth is not (8 or 10 or 12) || frame.BitDepth!=sequence.BitDepth ||
+           frame.SubsamplingX!=sequence.SubsamplingX || frame.SubsamplingY!=sequence.SubsamplingY)
+            throw new FormatException("Invalid or inconsistent AV1 reconstruction bit depth or chroma layout.");
         if(stage<OfficeAv1ReconstructionStage.Unfiltered || stage>OfficeAv1ReconstructionStage.Restored)
             throw new ArgumentOutOfRangeException(nameof(stage));
         if(frame.Width<1 || frame.Width>65536 || frame.UpscaledWidth<frame.Width || frame.UpscaledWidth>65536 || frame.Height<1 || frame.Height>65536 ||
@@ -42,16 +43,16 @@ internal sealed partial class OfficeAv1FrameReconstructor : IOfficeAv1TileConsum
         _frame=frame;_sequence=sequence;_cancellation=options.CancellationToken;_sb=sequence.Use128Superblock?128:64;
         _maximumSample=(1<<sequence.BitDepth)-1;
         _stride=(frame.Width+_sb-1)/_sb*_sb;_rows=(frame.Height+_sb-1)/_sb*_sb;
-        long tileContext=ValidateTiles(frame,_sb),storage=(long)_stride*_rows*(sequence.Monochrome?2:3)+
+        long tileContext=ValidateTiles(frame,_sb),storage=frame.PlaneSamples((long)_stride*_rows,sequence.Monochrome)*2+
             (long)frame.MiRows*frame.MiCols*2;
         // Reserve edges/maps/CfL and the live prediction/residual results, including array/object overhead.
         const long scratch=131072;
         long deblock=stage>=OfficeAv1ReconstructionStage.Deblocked?OfficeAv1Deblocker.ContextBytes(frame,sequence.Monochrome):0;
-        long cdef=stage>=OfficeAv1ReconstructionStage.Cdef && sequence.Cdef && !frame.CodedLossless && !frame.AllowIntraBlockCopy?
-            OfficeAv1Cdef.ContextBytes(frame,sequence.Monochrome,_sb):0;
         long restoration=stage>=OfficeAv1ReconstructionStage.Restored &&
             (frame.RestorationTypes[0]!=0 || frame.RestorationTypes[1]!=0 || frame.RestorationTypes[2]!=0)?
             OfficeAv1Restorer.ContextBytes(frame,sequence.Monochrome,_sb):0;
+        long cdef=stage>=OfficeAv1ReconstructionStage.Cdef && sequence.Cdef && !frame.CodedLossless && !frame.AllowIntraBlockCopy?
+            OfficeAv1Cdef.ContextBytes(frame,sequence.Monochrome,_sb,sharedSnapshot:restoration!=0):0;
         long upscale=stage>=OfficeAv1ReconstructionStage.Upscaled && frame.Width!=frame.UpscaledWidth?
             OfficeAv1Upscaler.ContextBytes(frame,sequence.Monochrome,_sb):0;
         long filter=deblock+cdef+restoration+upscale;
@@ -66,13 +67,13 @@ internal sealed partial class OfficeAv1FrameReconstructor : IOfficeAv1TileConsum
         if(deblock!=0) _deblocker=new OfficeAv1Deblocker(frame,sequence.Monochrome,
             options.WithAdditionalRetainedManagedBytes(owned-deblock+tileContext+bytes.LongLength));
         if(cdef!=0) _cdef=new OfficeAv1Cdef(frame,sequence.Monochrome,_sb,
-            options.WithAdditionalRetainedManagedBytes(owned-cdef+tileContext+bytes.LongLength));
+            options.WithAdditionalRetainedManagedBytes(owned-cdef+tileContext+bytes.LongLength),sharedSnapshot:restoration!=0);
         if(upscale!=0) _upscaler=new OfficeAv1Upscaler(frame,sequence,_sb,
             options.WithAdditionalRetainedManagedBytes(owned-upscale+tileContext+bytes.LongLength));
         if(restoration!=0) _restorer=new OfficeAv1Restorer(frame,sequence,_sb,
             options.WithAdditionalRetainedManagedBytes(owned-restoration+tileContext+bytes.LongLength));
         _pixels=new ushort[sequence.Monochrome?1:3][];
-        for(int p=0;p<_pixels.Length;p++) _pixels[p]=new ushort[checked((_stride>>(p>0?1:0))*(_rows>>(p>0?1:0)))];
+        for(int p=0;p<_pixels.Length;p++) _pixels[p]=new ushort[checked((_stride>>frame.SubX(p))*(_rows>>frame.SubY(p)))];
         _yModes=new byte[frame.MiRows*frame.MiCols];_uvModes=new byte[_yModes.Length];
         _decoded=new[] {new bool[34*34],new bool[34*34],new bool[34*34]};
         _above=new ushort[128];_left=new ushort[128];_luma=new ushort[4096];
@@ -90,7 +91,7 @@ internal sealed partial class OfficeAv1FrameReconstructor : IOfficeAv1TileConsum
         }
         owner._deblocker?.Apply(owner._pixels,owner._stride);
         owner._restorer?.CaptureDeblocked(owner._pixels,owner._stride);
-        owner._cdef?.Apply(owner._pixels,owner._stride);
+        owner._cdef?.Apply(owner._pixels,owner._stride,owner._restorer?.Deblocked);
         ushort[][] pixels=owner._pixels;int stride=owner._stride,rows=owner._rows,width=frame.Width;
         if(owner._upscaler!=null) {
             owner._restorer?.UpscaleDeblocked(owner._upscaler,owner._stride);
@@ -99,7 +100,7 @@ internal sealed partial class OfficeAv1FrameReconstructor : IOfficeAv1TileConsum
         }
         owner._restorer?.Apply(pixels,stride);
         owner._cancellation.ThrowIfCancellationRequested();
-        return new OfficeAv1ReconstructedFrame(width,frame.Height,stride,rows,sequence.BitDepth,pixels);
+        return new OfficeAv1ReconstructedFrame(width,frame.Height,stride,rows,sequence.BitDepth,pixels,frame.SubsamplingX,frame.SubsamplingY);
     }
 
     private static long ValidateTiles(OfficeAv1StillFrame f,int sb) {
@@ -132,13 +133,13 @@ internal sealed partial class OfficeAv1FrameReconstructor : IOfficeAv1TileConsum
             throw new FormatException("AV1 reconstruction residual order mismatch.");
         OfficeAv1Prediction? prediction=_block.Modes.UseIntraBlockCopy?null:Predict(b);
         var residual=coefficients.EndOfBlock==0?null:_residual.Reconstruct(coefficients,_block.Prelude);
-        int sub=b.Plane==0?0:1,stride=_stride>>sub;
+        int stride=_stride>>_frame.SubX(b.Plane);ushort[] pixels=_pixels[b.Plane];
         for(int y=0;y<b.Height;y++) {
-            _cancellation.ThrowIfCancellationRequested();
+            _cancellation.ThrowIfCancellationRequested();int row=(b.Y+y)*stride+b.X;
             for(int x=0;x<b.Width;x++) {
                 int v=prediction==null?CopySample(b,x,y):prediction.Value(y*b.Width+x);
                 if(residual!=null) v+=residual.Value(y*b.Width+x);
-                _pixels[b.Plane][(b.Y+y)*stride+b.X+x]=(ushort)Math.Max(0,Math.Min(_maximumSample,v));
+                pixels[row+x]=(ushort)Math.Max(0,Math.Min(_maximumSample,v));
             }
         }
         if(b.Plane==0) {_maxLumaX=b.X+b.Width;_maxLumaY=b.Y+b.Height;}
@@ -164,25 +165,38 @@ internal sealed partial class OfficeAv1FrameReconstructor : IOfficeAv1TileConsum
 /// <summary>Internal pipeline boundary; later frame filtering remains a separate stage.</summary>
 internal enum OfficeAv1ReconstructionStage { Unfiltered, Deblocked, Cdef, Upscaled, Restored }
 
-/// <summary>Immutable owned reconstructed planes. Padded samples are retained for subsequent filter owners.</summary>
+/// <summary>Owned reconstructed planes. Padded samples are retained for subsequent filter owners.</summary>
 internal sealed class OfficeAv1ReconstructedFrame {
     private readonly ushort[][] _planes;
-    private readonly int _stride,_rows;
-    internal OfficeAv1ReconstructedFrame(int width,int height,int stride,int rows,int bitDepth,ushort[][] planes) {
-        Width=width;Height=height;BitDepth=bitDepth;_stride=stride;_rows=rows;_planes=planes;
+    private readonly int _stride,_rows,_chromaStride,_chromaRows;
+    internal OfficeAv1ReconstructedFrame(int width,int height,int stride,int rows,int bitDepth,ushort[][] planes,int subX=1,int subY=1) {
+        SubsamplingX=subX;SubsamplingY=subY;_chromaStride=stride>>subX;_chromaRows=rows>>subY;Width=width;Height=height;BitDepth=bitDepth;_stride=stride;_rows=rows;_planes=planes;
     }
     internal int Width {get;}
     internal int Height {get;}
     internal int BitDepth {get;}
+    internal int SubsamplingX {get;}
+    internal int SubsamplingY {get;}
     internal int PlaneCount=>_planes.Length;
     /// <summary>Owned plane storage charged while another decode/composition owner is live.</summary>
     internal long StorageBytes {
         get { long bytes=0;foreach(ushort[] plane in _planes)bytes+=plane.LongLength*2;return bytes; }
     }
+    /// <summary>Direct access for the owner of the picture, which adds film grain in place.</summary>
+    internal ushort[] Samples(int plane)=>_planes[plane];
+    internal int Stride(int plane)=>plane==0?_stride:_chromaStride;
     internal ushort Value(int plane,int x,int y) {
         if((uint)plane>=(uint)_planes.Length) throw new ArgumentOutOfRangeException(nameof(plane));
-        int sub=plane==0?0:1;
-        if((uint)x>=(uint)(_stride>>sub) || (uint)y>=(uint)(_rows>>sub)) throw new ArgumentOutOfRangeException();
-        return _planes[plane][y*(_stride>>sub)+x];
+        int stride=plane==0?_stride:_chromaStride,rows=plane==0?_rows:_chromaRows;
+        if((uint)x>=(uint)stride || (uint)y>=(uint)rows) throw new ArgumentOutOfRangeException();
+        return _planes[plane][y*stride+x];
+    }
+    /// <summary>Copies the picture, without its padding, into a larger one of the same layout; what lies beyond that one is left out.</summary>
+    internal void CopyTo(OfficeAv1ReconstructedFrame target,int left,int top) {
+        for(int plane=0;plane<_planes.Length;plane++) {
+            int subX=plane==0?0:SubsamplingX,subY=plane==0?0:SubsamplingY,stride=plane==0?_stride:_chromaStride,targetStride=plane==0?target._stride:target._chromaStride;
+            int width=(Math.Min(Width,target.Width-left)+subX)>>subX,height=(Math.Min(Height,target.Height-top)+subY)>>subY;
+            for(int y=0;y<height;y++) Array.Copy(_planes[plane],y*stride,target._planes[plane],((top>>subY)+y)*targetStride+(left>>subX),width);
+        }
     }
 }

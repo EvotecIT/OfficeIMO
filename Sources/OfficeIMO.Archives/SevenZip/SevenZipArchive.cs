@@ -260,6 +260,7 @@ internal sealed partial class SevenZipArchive : IDisposable {
             if (member.Entry.Kind == ArchiveEntryKind.Directory || !(select?.Invoke(member.Entry) ?? _limits.Select(member.Entry.RelativePath))) continue;
             if (member.Entry.Kind != ArchiveEntryKind.File && !(allowSymbolicLinks && member.Entry.Kind == ArchiveEntryKind.SymbolicLink))
                 throw new NotSupportedException("A selected 7z member is a link or special file: " + member.Entry.Name);
+            _limits.CheckEntry(member.Entry.Length);
             ArchiveLimits.Add(ref selectedBytes, member.Entry.Length, _limits.Expanded,
                 nameof(ArchiveExtractionOptions.MaxExpandedBytes));
             if (member.Folder < 0) empty.Add(member);

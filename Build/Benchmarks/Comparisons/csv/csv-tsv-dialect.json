@@ -1,0 +1,21 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvtsvdialect",
+  "title": "CSV and TSV dialect reading",
+  "page": {
+    "title": "Read tab-separated and other delimited files",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only dialect variants; not a library comparison.",
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvTsvDialectBenchmarks*",
+  "suite": "OfficeIMO.CSV.TsvDialect",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "expectedCases": [
+    {
+      "methods": ["Csv_FieldSpans", "Csv_PathReader", "Csv_TextReader", "Tsv_FieldSpans", "Tsv_PathReader", "Tsv_TextReader"],
+      "parameters": { "RowCount": ["100000"] }
+    }
+  ]
+}

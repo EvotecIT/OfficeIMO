@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "wordevidenceparagraphs",
+  "title": "DOCX paragraph creation with OfficeIMO's package parts",
+  "page": {
+    "title": "Create a Word document of plain paragraphs",
+    "why": "repeat"
+  },
+  "libraries": ["OfficeIMO", "Open XML SDK"],
+  "notPublishable": "Same workload as word-docx-create-paragraphs; kept as an evidence suite.",
+  "project": "Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj",
+  "filter": "*WordParagraphOpenXmlEvidenceBenchmarks*",
+  "suite": "OfficeIMO.Word.EvidenceParagraphs",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "OpenXmlSdk"],
+      "parameters": { "ItemCount": ["100", "1000"] }
+    }
+  ]
+}

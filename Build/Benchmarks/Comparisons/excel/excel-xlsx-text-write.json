@@ -1,0 +1,24 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "exceltextwrite",
+  "title": "XLSX export of short and long text",
+  "page": {
+    "title": "Write short and long text to Excel",
+    "task": "write",
+    "work": "Writes 1,000 rows with two text columns to an XLSX file in memory.",
+    "values": {
+      "TextLength": { "*": "about {0} characters" },
+      "TextShape": { "Plain": "plain text", "Escaped": "text with a few special characters", "Markup": "text full of tags" }
+    }
+  },
+  "libraries": ["OfficeIMO", "SpreadCheetah"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelTextWriteBenchmarks.*",
+  "suite": "OfficeIMO.Excel.TextWrite",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "SpreadCheetah"],
+      "parameters": { "TextLength": ["64", "4096"], "TextShape": ["Plain", "Escaped", "Markup"] }
+    }
+  ]
+}

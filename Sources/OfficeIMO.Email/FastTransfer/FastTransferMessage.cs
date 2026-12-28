@@ -69,15 +69,13 @@ public sealed class FastTransferMessage {
             MapiProperty[] properties = source.Properties.Select(Store.MapiPropertySnapshot.Clone).ToArray();
             var content = properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachData) as byte[];
             EmailAttachment attachment = Store.PstAttachmentProjection.Create(properties, content?.LongLength ?? 0, content);
-            attachment.IsInline = attachment.IsInline || !string.IsNullOrWhiteSpace(attachment.ContentId) ||
-                ((properties.GetNullableMapiValue(MapiKnownProperties.PidTag.AttachFlags) ?? 0) & 0x4) != 0;
-            attachment.IsContactPhoto = properties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.AttachmentContactPhoto);
             attachment.EmbeddedDocument = source.EmbeddedMessage?.Project(state,
                 string.Concat(location, "/attachment/", i.ToString(CultureInfo.InvariantCulture), "/message"));
             document.AttachmentList.Add(attachment);
         }
 
         EmailMapiProjection.Apply(document, state, CodePage, location);
+        EmailAttachmentPlacement.Apply(document);
         return document;
     }
 }

@@ -1,8 +1,8 @@
 ---
 title: "TOML benchmarks"
-description: "TOML benchmarks comparing OfficeIMO with other .NET libraries on parsing, loading, saving and serialization, with separate Windows, Linux and macOS runs."
+description: "Loading, scanning, saving and serializing TOML files in .NET: how long OfficeIMO takes next to Tomlyn, Tomlet and CsToml."
 meta.seo_title: "TOML benchmarks for .NET libraries"
-layout: page
+layout: benchmarks
 meta.raw_html: true
 meta.content_engine: scriban
 ---

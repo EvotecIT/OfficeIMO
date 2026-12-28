@@ -18,10 +18,10 @@ internal sealed class OabDiscoveryResult {
 
 internal static class OabFileDiscovery {
     internal static OabDiscoveryResult Discover(string path, OfflineAddressBookReaderOptions options,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken, Func<string, FileStream>? open = null) {
         ArgumentNullException.ThrowIfNull(path);
         string fullPath = Path.GetFullPath(path);
-        if (File.Exists(fullPath)) return DiscoverFile(fullPath, options);
+        if (File.Exists(fullPath)) return DiscoverFile(fullPath, options, open);
         if (!Directory.Exists(fullPath)) throw new FileNotFoundException("OAB path does not exist.", fullPath);
 
         var diagnostics = new List<EmailDiagnostic>();
@@ -95,14 +95,14 @@ internal static class OabFileDiscovery {
         var sources = new List<OabSource>();
         foreach (string filePath in paths.OrderBy(value => value, StringComparer.OrdinalIgnoreCase)) {
             cancellationToken.ThrowIfCancellationRequested();
-            OfflineAddressBookFileInfo info = InspectFile(filePath);
+            OfflineAddressBookFileInfo info = InspectFile(filePath, open);
             files.Add(info);
             if (info.Format == OfflineAddressBookFormat.Version4FullDetails) {
                 if (info.Length > options.MaxInputBytes) {
                     throw OfflineAddressBookLimit.Exceeded(
                         nameof(options.MaxInputBytes), info.Length, options.MaxInputBytes, filePath);
                 }
-                sources.Add(OabSource.FromFile(filePath));
+                sources.Add(OabSource.FromFile(filePath, open));
             }
         }
         return new OabDiscoveryResult(files, sources, diagnostics);
@@ -120,23 +120,23 @@ internal static class OabFileDiscovery {
         }
     }
 
-    private static OabDiscoveryResult DiscoverFile(string path, OfflineAddressBookReaderOptions options) {
-        OfflineAddressBookFileInfo info = InspectFile(path);
+    private static OabDiscoveryResult DiscoverFile(string path, OfflineAddressBookReaderOptions options, Func<string, FileStream>? open) {
+        OfflineAddressBookFileInfo info = InspectFile(path, open);
         if (info.Length > options.MaxInputBytes && info.Format == OfflineAddressBookFormat.Version4FullDetails) {
             throw OfflineAddressBookLimit.Exceeded(
                 nameof(options.MaxInputBytes), info.Length, options.MaxInputBytes, path);
         }
         IReadOnlyList<OabSource> sources = info.Format == OfflineAddressBookFormat.Version4FullDetails
-            ? new[] { OabSource.FromFile(path) }
+            ? new[] { OabSource.FromFile(path, open) }
             : Array.Empty<OabSource>();
         return new OabDiscoveryResult(new[] { info }, sources, Array.Empty<EmailDiagnostic>());
     }
 
-    private static OfflineAddressBookFileInfo InspectFile(string path) {
+    private static OfflineAddressBookFileInfo InspectFile(string path, Func<string, FileStream>? open) {
         var file = new FileInfo(path);
         uint version = 0;
         if (file.Length >= 4) {
-            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read,
+            using (FileStream stream = open?.Invoke(path) ?? new FileStream(path, FileMode.Open, FileAccess.Read,
                 FileShare.ReadWrite | FileShare.Delete)) {
                 version = OabBinary.ReadUInt32(stream, path);
             }

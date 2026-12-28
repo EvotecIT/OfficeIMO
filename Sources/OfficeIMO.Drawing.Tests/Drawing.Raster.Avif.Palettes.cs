@@ -114,7 +114,7 @@ public sealed class DrawingAv1PaletteTests {
         var tile = new OfficeAv1Tile(0, 1, 0, 16, 0, 16);
         var options = new OfficeRasterDecodeOptions();
         Assert.Throws<FormatException>(() => new OfficeAv1PaletteReader(frame, sequence, tile, options));
-        frame.BitDepth = sequence.BitDepth = 12;
+        frame.BitDepth = sequence.BitDepth = 14;
         Assert.Throws<FormatException>(() => new OfficeAv1PaletteReader(frame, sequence, tile, options));
         frame.BitDepth = sequence.BitDepth = 10;
         var context = new OfficeAv1PaletteReader(frame, sequence, tile, options);

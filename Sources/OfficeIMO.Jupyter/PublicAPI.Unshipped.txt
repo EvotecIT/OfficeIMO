@@ -21,6 +21,11 @@ OfficeIMO.Jupyter.JupyterCellKind.Code = 2 -> OfficeIMO.Jupyter.JupyterCellKind
 OfficeIMO.Jupyter.JupyterCellKind.Markdown = 1 -> OfficeIMO.Jupyter.JupyterCellKind
 OfficeIMO.Jupyter.JupyterCellKind.Raw = 3 -> OfficeIMO.Jupyter.JupyterCellKind
 OfficeIMO.Jupyter.JupyterCellKind.Unknown = 0 -> OfficeIMO.Jupyter.JupyterCellKind
+OfficeIMO.Jupyter.JupyterCellParts
+OfficeIMO.Jupyter.JupyterCellParts.All = OfficeIMO.Jupyter.JupyterCellParts.Input | OfficeIMO.Jupyter.JupyterCellParts.Outputs -> OfficeIMO.Jupyter.JupyterCellParts
+OfficeIMO.Jupyter.JupyterCellParts.Input = 1 -> OfficeIMO.Jupyter.JupyterCellParts
+OfficeIMO.Jupyter.JupyterCellParts.None = 0 -> OfficeIMO.Jupyter.JupyterCellParts
+OfficeIMO.Jupyter.JupyterCellParts.Outputs = 2 -> OfficeIMO.Jupyter.JupyterCellParts
 OfficeIMO.Jupyter.JupyterDocument
 OfficeIMO.Jupyter.JupyterDocument.AddCodeCell(string! source) -> OfficeIMO.Jupyter.JupyterCell!
 OfficeIMO.Jupyter.JupyterDocument.AddCodeCell(string! source, string! language) -> OfficeIMO.Jupyter.JupyterCell!

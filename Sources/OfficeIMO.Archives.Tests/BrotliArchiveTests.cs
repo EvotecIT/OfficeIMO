@@ -106,7 +106,6 @@ public sealed class BrotliArchiveTests {
         byte[] encoded = Fixture("metadata.br");
         Check(new() { MaxInputBytes = encoded.Length - 1 }, "MaxInputBytes");
         Check(new() { MaxWindowBytes = (1 << 22) - 17 }, "MaxWindowBytes");
-        Check(new() { MaxEntryBytes = 10 }, "MaxEntryBytes");
         Check(new() { MaxExpandedBytes = 10 }, "MaxExpandedBytes");
         Check(new() { MaxDecompressionWorkBytes = 3 }, "MaxDecompressionWorkBytes");
         Check(new() { OperationBudget = new(new() { MaxSelectedBytes = 10 }) }, "Operation.MaxSelectedBytes");
@@ -137,9 +136,9 @@ public sealed class BrotliArchiveTests {
     [Theory]
     [InlineData(ArchiveCompressionLevel.Fastest, "DE10D99C8159B01FE98ABE4F7503A964EE1BDD12574ADF9F609E787225864642")]
     [InlineData(ArchiveCompressionLevel.Fast, "1B93057A92C46794AA238F83378B06058F00B76CDDF8E7AE046A699E7523525F")]
-    [InlineData(ArchiveCompressionLevel.Default, "8690C6E9253C8044B4E1F5BE73BCBD14A20C7E491F07735174FDB334759B2A3B")]
-    [InlineData(ArchiveCompressionLevel.Best, "F009FC778798125E8242CFC898FAF158132B997BDB5F30EBD083134F0A542DE7")]
-    [InlineData(ArchiveCompressionLevel.Smallest, "9DD3D8A0D5DCDA49841607923FA78CBC06EF3B57745FE3AFD07EBE4E4AD9C526")]
+    [InlineData(ArchiveCompressionLevel.Default, "57A061AF8D5F3636474919DFBD037373289CBFFA8B709E8513BC3107EDA4A9A6")]
+    [InlineData(ArchiveCompressionLevel.Best, "1812BC8E0412AB4B8884ABF6B63C183F0BB7AFF8B64FCDDECBB45AF24740E83B")]
+    [InlineData(ArchiveCompressionLevel.Smallest, "FEA833F0543ECA941DCBEB593348492807B2850545795FEBD80E7E8C28C6E86C")]
     public void EncoderDigestAndOutputAreIndependentOfWriteBoundaries(ArchiveCompressionLevel level, string sha256) {
         byte[] plain = WriterPayload();
         using var input = new MemoryStream(plain);

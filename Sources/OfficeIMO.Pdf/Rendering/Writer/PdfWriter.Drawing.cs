@@ -844,7 +844,7 @@ internal static partial class PdfWriter {
         if (border.PaintInsideFrame) {
             InsetCellBorderToFrame(border, ref x, ref y, ref w, ref h);
         }
-        if (!border.Color.HasValue &&
+        if (collapsedBorders?.Breaks == null && !border.Color.HasValue &&
             border.TopBorderSnapshot == null &&
             border.RightBorderSnapshot == null &&
             border.BottomBorderSnapshot == null &&
@@ -888,6 +888,19 @@ internal static partial class PdfWriter {
             collapsedBorders.Add(false, border.BottomPriority, border.Bottom, bottom, x, x2, y,
                 (output, start, end) => DrawCellHBorder(output, bottom, start, end, y, 1D, artifact,
                     start == x ? left : null, end == x2 ? right : null, grid: grid, frameEdge: collapsedBorders.PaintsFrameEdge), border.HiddenBottomColumnSegments, columnSegmentWidths);
+            if (collapsedBorders.Breaks != null && border.BottomPriority == PdfCellBorderPriority.Cell) collapsedBorders.AddClosing(y, null);
+            else if (collapsedBorders.Breaks != null) {
+                PdfCellBorderSide? lastLeft = border.HiddenLeftRowSegments?.Contains((rowSegmentHeights?.Length ?? 1) - 1) == true ? null : left;
+                PdfCellBorderSide? lastRight = border.HiddenRightRowSegments?.Contains((rowSegmentHeights?.Length ?? 1) - 1) == true ? null : right;
+                collapsedBorders.AddClosing(y, (output, side, closingY) => {
+                    // A thick line lies below the row, so the lines at its sides go on to meet it.
+                    if (closingY < y) {
+                        DrawCellVBorder(output, lastLeft, x, y, closingY, 1D, artifact, null, side, grid);
+                        DrawCellVBorder(output, lastRight, x2, y, closingY, -1D, artifact, null, side, grid);
+                    }
+                    DrawCellHBorder(output, side, x, x2, closingY, 1D, artifact, lastLeft, lastRight, grid, frameEdge: true);
+                });
+            }
         } else if (border.Top) DrawCellHBorderSegments(sb, top, x, x2, y2, -1D, border.HiddenTopColumnSegments, columnSegmentWidths, artifact, left, right, grid: grid);
         if (border.Right) DrawCellVBorderSegments(sb, right, x2, y2, y, -1D, border.HiddenRightRowSegments, rowSegmentHeights, artifact, top, bottom, grid: grid);
         if (collapsedBorders == null && border.Bottom) DrawCellHBorderSegments(sb, bottom, x, x2, y, 1D, border.HiddenBottomColumnSegments, columnSegmentWidths, artifact, left, right, grid: grid);

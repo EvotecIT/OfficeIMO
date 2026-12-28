@@ -47,7 +47,7 @@ internal static partial class ExcelLibraryComparisonRunner {
     private static readonly XlsxStyle LargeXlsxDateTimeStyle = XlsxStyle.Default.With(new XlsxNumberFormat("yyyy-mm-dd hh:mm"));
     private static IReadOnlySet<string>? _libraryFilter;
 
-    // Case library names that belong to restricted libraries in Build/benchmark-libraries.json, by library id.
+    // Case library names that belong to restricted libraries in Build/Benchmarks/Libraries, by library id.
     private static readonly IReadOnlyDictionary<string, string> RestrictedLibraries =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["EPPlus"] = "epplus" };
 
@@ -701,7 +701,7 @@ internal static partial class ExcelLibraryComparisonRunner {
         if (scenarios.Count == 0) {
             if (RestrictedOnlyScenarios.Count > 0) {
                 throw new ArgumentException(
-                    $"The requested libraries in {string.Join(", ", RestrictedOnlyScenarios)} are restricted and not enabled; see Build/benchmark-libraries.json.");
+                    $"The requested libraries in {string.Join(", ", RestrictedOnlyScenarios)} are restricted and not enabled; see Build/Benchmarks/Libraries.");
             }
             throw new ArgumentException("No comparison scenarios matched the requested --scenario filter.");
         }

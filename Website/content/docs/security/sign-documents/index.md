@@ -161,7 +161,7 @@ Validation separates "the signature matches the content" from "the signer is tru
 | `ValidateChain` | `true` | Build the platform certificate chain. |
 | `ChainEvaluator` | none | Decide trust yourself, for example by pinning a thumbprint or a private root. |
 | `RevocationMode` | `NoCheck` | Turn on online or offline revocation checking. |
-| `DisableCertificateDownloads` | `true` | Allow the platform to fetch missing issuer certificates. |
+| `DisableCertificateDownloads` | `true` | Set it to `false` to let the platform fetch missing issuer certificates. .NET Framework cannot turn that off, so signing allows it there unless you set `true` yourself. |
 | `VerificationTime` | now | Validate the chain as of the signing time. |
 | `ExtraCertificates` | empty | Supply intermediates. They are chain-building candidates, not trust anchors. |
 

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>Tile-owned quantization snapshot and reusable Main-8/Main-10 residual transform scratch.</summary>
+/// <summary>Tile-owned quantization snapshot and reusable residual transform scratch.</summary>
 /// <remarks>Sequential use only. Returned residuals are immutable; callers budget retained results separately.
 /// Prediction and final sample clipping belong to the reconstruction consumer.</remarks>
 internal sealed class OfficeAv1ResidualTransform {
@@ -21,7 +21,7 @@ internal sealed class OfficeAv1ResidualTransform {
         if(options.RetainedManagedBytes>OfficeRasterGuards.MaxDecodedBytes-context)
             throw new FormatException("AV1 residual contexts exceed the retained-memory limit.");
         if(frame.Width<1 || frame.Width>65536 || frame.Height<1 || frame.Height>65536 ||
-           (long)frame.Width*frame.Height>options.MaxDecodedPixels || (uint)frame.BaseQIndex>255 || (frame.BitDepth!=8 && frame.BitDepth!=10))
+           (long)frame.Width*frame.Height>options.MaxDecodedPixels || (uint)frame.BaseQIndex>255 || frame.BitDepth is not (8 or 10 or 12))
             throw new FormatException("Invalid AV1 residual frame geometry or quantizer.");
         _retained=options.RetainedManagedBytes+context;_cancellation=options.CancellationToken;
         _dc=new int[3];_ac=new int[3];_altQ=new int[8];_matrix=new int[3];_lossless=new bool[8];
@@ -60,8 +60,8 @@ internal sealed class OfficeAv1ResidualTransform {
         if(storage>OfficeRasterGuards.MaxDecodedBytes-_retained)
             throw new FormatException("AV1 coefficient and residual storage exceed the retained-memory limit.");
         int qindex=ClipQ((_deltaQ?prelude.CurrentQIndex:_baseQ)+_altQ[prelude.SegmentId]);
-        var dcTable=_bitDepth==8?OfficeAv1QuantizationTables.Dc:OfficeAv1QuantizationTables.Dc10;
-        var acTable=_bitDepth==8?OfficeAv1QuantizationTables.Ac:OfficeAv1QuantizationTables.Ac10;
+        var dcTable=_bitDepth==8?OfficeAv1QuantizationTables.Dc:_bitDepth==10?OfficeAv1QuantizationTables.Dc10:OfficeAv1QuantizationTables.Dc12;
+        var acTable=_bitDepth==8?OfficeAv1QuantizationTables.Ac:_bitDepth==10?OfficeAv1QuantizationTables.Ac10:OfficeAv1QuantizationTables.Ac12;
         int dc=dcTable[ClipQ(qindex+_dc[plane])],ac=acTable[ClipQ(qindex+_ac[plane])];
         int denom=w*h>1024?4:w*h>256?2:1;
         int level=lossless || type>=9?15:_matrix[plane];

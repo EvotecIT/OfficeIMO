@@ -83,6 +83,7 @@ public static partial class OfficeSvgDrawingReader {
 
         private readonly SvgDefinitionRegistry _definitions;
         private readonly ISet<string> _activeIds = new HashSet<string>(StringComparer.Ordinal);
+        private readonly Dictionary<IOfficeFontProgram, byte[]> _shapingFonts = new Dictionary<IOfficeFontProgram, byte[]>();
         private const int MaximumExpandedTextCharacters = 131_072;
         private int _expandedTextCharacters;
         private int _patternStrokeOperations;
@@ -141,6 +142,7 @@ public static partial class OfficeSvgDrawingReader {
             _foreignObjectSerializedCharacters = other._foreignObjectSerializedCharacters;
             _foreignObjectPixels = other._foreignObjectPixels;
             _markerScenePixels = other._markerScenePixels;
+            _textPieces = other._textPieces;
         }
 
         internal SvgElementReferenceRegistry(
@@ -420,6 +422,22 @@ public static partial class OfficeSvgDrawingReader {
             if (_activeIds.Count >= MaximumElementReferenceDepth) return SvgElementReferenceEntryResult.DepthExceeded;
             _activeIds.Add(id);
             return SvgElementReferenceEntryResult.Entered;
+        }
+
+        /// <summary>Counts the pieces that text is cut into because its direction or font changes, over the whole document.</summary>
+        internal bool TryChargeTextPieces(int count) {
+            if (count > MaximumTextRuns * 16 - _textPieces) return false;
+            _textPieces += count;
+            return true;
+        }
+
+        private int _textPieces;
+
+        /// <summary>The font file for the shared shaper, copied at most once per font and document.</summary>
+        internal byte[] FontDataForShaping(IOfficeFontProgram program) {
+            if (program is OfficeTrueTypeFont trueType) return trueType.FontDataForShaping;
+            if (!_shapingFonts.TryGetValue(program, out byte[]? data)) _shapingFonts[program] = data = program.GetFontDataForShaping();
+            return data;
         }
 
         internal void Exit(string id) {

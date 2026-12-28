@@ -70,7 +70,11 @@ internal enum ArchiveFormatKind {
 
 /// <summary>A verified file published by an extraction operation.</summary>
 public sealed class ExtractedArchiveFile {
-    internal ExtractedArchiveFile(string relativePath, long length) { RelativePath = relativePath; Length = length; }
+    internal ExtractedArchiveFile(string relativePath, long length, ArchiveMemberTime lastWriteTime = default) {
+        RelativePath = relativePath; Length = length; StoredTime = lastWriteTime;
+    }
+    /// <summary>The member's time in the archive, which the published file has only as far as its filesystem can hold it.</summary>
+    internal ArchiveMemberTime StoredTime { get; }
     /// <summary>Portable relative path, using forward slashes and preserving case.
     /// MSI uses installed filename spelling; equivalent aliases use the ordinal-smallest normalized path in their group.</summary>
     public string RelativePath { get; }

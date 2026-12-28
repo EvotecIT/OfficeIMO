@@ -48,7 +48,7 @@ internal static partial class ArchiveExtractor {
                 // The archived time lets OverwriteIfNewer compare against the member, not the extraction time.
                 ApplyFileMetadata(output, staging, path, lastWriteTime, null, limits);
             }
-            Record(files, new ExtractedArchiveFile(path, length), limits);
+            Record(files, new ExtractedArchiveFile(path, length, lastWriteTime), limits);
         }, path => {
             string target = Path.GetFullPath(Path.Combine(staging, path.Replace('/', Path.DirectorySeparatorChar)));
             ArchivePaths.RejectLinks(target, staging);

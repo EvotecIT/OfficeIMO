@@ -103,9 +103,8 @@ internal static class MimeTextCodec {
                 case "utf-16be":
                     return DecodeUtf16(bytes, bigEndian: true);
                 case "iso-8859-1":
-                case "latin1":
-                case "latin-1":
-                    return DecodeLatin1(bytes);
+                // Mailers use this name for text in the Windows code page. The bytes that differ are control characters
+                // in ISO 8859-1, so the WHATWG encoding standard reads both names the same way.
                 case "windows-1252":
                 case "cp1252":
                     return DecodeWindows1252(bytes);
@@ -243,6 +242,7 @@ internal static class MimeTextCodec {
             "cp950" or "ms950" or "x-big5" or "big5-hkscs" or "big5hkscs" => "big5",
             "x-euc-jp" => "euc-jp",
             "utf8" or "utf_8" or "x-utf-8" or "utf-8n" or "cp65001" or "windows-65001" => "utf-8",
+            "latin1" or "latin-1" or "latin_1" or "iso-latin-1" or "l1" or "cp819" or "ibm819" => "iso-8859-1",
             "usascii" or "us_ascii" or "ascii-us" or "7bit" or "7-bit" => "us-ascii",
             "x-mac-roman" or "x-macroman" or "macroman" or "mac" => "macintosh",
             _ => NormalizeNumberedCharset(normalized)
@@ -267,6 +267,10 @@ internal static class MimeTextCodec {
 
     internal static bool TryDecodeTextStrict(byte[] bytes, string? charset, out string value) {
         value = string.Empty;
+        if (charset != null && NormalizeCharset(charset) == "iso-8859-1") {
+            value = DecodeWindows1252(bytes);
+            return true;
+        }
         try {
             value = ResolveStrictEncoding(charset).GetString(bytes);
             return true;
@@ -306,8 +310,6 @@ internal static class MimeTextCodec {
                 encoding = new UnicodeEncoding(true, false, true);
                 break;
             case "iso-8859-1":
-            case "latin1":
-            case "latin-1":
                 encoding = OfficeCodePages.GetEncoding(28591,
                     EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
                 break;
@@ -649,7 +651,7 @@ internal static class MimeTextCodec {
         return false;
     }
 
-    private static string DecodeLatin1(byte[] bytes) => DecodeLatin1(bytes, bytes.Length);
+    internal static string DecodeLatin1(byte[] bytes) => DecodeLatin1(bytes, bytes.Length);
 
     private static string DecodeLatin1(byte[] bytes, int count) {
         char[] characters = new char[count];

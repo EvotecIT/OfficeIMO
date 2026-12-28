@@ -13,7 +13,7 @@ try {
     $snapshot = Get-PSWriteOfficeSnapshotState -SiteRoot $SiteRoot
     if (-not $snapshot.IsCurrent) {
         Write-Warning $snapshot.Message
-        # Between releases the committed catalog and guides are not a matching set, so check the set the sources produce.
+        # Without a current reference there is no matching set of files on disk, so check the set the sources produce.
         $SiteRoot = New-PSWriteOfficeCheckoutSite -SiteRoot $SiteRoot -Snapshot $snapshot -Destination (Join-Path $temporaryRoot 'checkout')
     }
     $apiRoot = Join-Path $SiteRoot 'data/apidocs/powershell'
@@ -56,7 +56,7 @@ try {
         $cases.Add($case)
     }
 
-    # The same checked-in content remains valid in Windows and Linux checkouts.
+    # The same content remains valid in Windows and Linux checkouts.
     $content = [IO.File]::ReadAllText($catalogPath).Replace("`r`n", "`n")
     [IO.File]::WriteAllText($temporaryCatalog, $content.Replace("`n", "`r`n"), [Text.UTF8Encoding]::new($true))
     $null = Assert-DocumentationCatalogSnapshot -CatalogPath $temporaryCatalog -EvidencePath $temporaryEvidence @expected

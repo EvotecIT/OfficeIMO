@@ -17,7 +17,7 @@ public sealed class ReaderArchiveOptions {
     public string? Password { get; set; }
 
     /// <summary>Code page for ZIP names without the UTF-8 flag and legacy RAR names that are not valid UTF-8, such as 437.
-    /// Without one, an archive with such a name is refused.</summary>
+    /// Without one, a ZIP member with such a name is skipped with a warning, and a legacy RAR archive is refused.</summary>
     public int? ZipLegacyCodePage { get; set; }
 
     /// <summary>Code page for TAR names that are not valid UTF-8. Without one, such an archive is refused.</summary>

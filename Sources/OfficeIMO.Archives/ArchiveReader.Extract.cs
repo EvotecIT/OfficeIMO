@@ -5,14 +5,17 @@ public sealed partial class ArchiveReader {
     /// ZIP, 7z, RAR5, legacy RAR, CAB, ordinary MSI, ar, ASCII cpio, ISO 9660, WIM and TAR archives are supported, as are gzip,
     /// Zstandard, xz, lzip, LZ4, bzip2, LZMA-alone, Unix compress and Brotli streams, which extract to one file under their
     /// stored name or the archive name without its compression suffix. TAR and cpio links and device records are never
-    /// created; selecting one fails the extraction. Files are staged beside the destination and published together.</summary>
+    /// created; selecting one fails the extraction. Files are staged beside the destination and published together.
+    /// A <c>.001</c> path also opens the numbered parts that follow it in the same folder.</summary>
     /// <exception cref="OfficeLimitExceededException">A configured or fixed managed admission ceiling is exhausted.</exception>
     /// <exception cref="OfficeInvalidFileException">The input is corrupt, unsafe or conflicting.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported format or extraction feature.</exception>
     /// <exception cref="IOException">The destination is occupied, contains links, or cannot be published.</exception>
     public static ArchiveExtractionResult Extract(string path, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) =>
-        ArchiveExtractor.Extract(path, destinationDirectory, options, cancellationToken);
+        path != null && ArchiveVolumeStream.IsNumberedStart(path)
+            ? ArchiveExtractor.Extract(new[] { path }, destinationDirectory, options, cancellationToken)
+            : ArchiveExtractor.Extract(path!, destinationDirectory, options, cancellationToken);
 
     /// <summary>Extracts an archive read from a stream, from its current position through EOF, under the input limit.
     /// The stream stays open. <see cref="ArchiveReaderOptions.SourceName"/> names a stream whose format or extracted file

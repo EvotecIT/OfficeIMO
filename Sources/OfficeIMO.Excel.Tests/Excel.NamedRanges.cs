@@ -39,6 +39,67 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void NamesOfSeveralRangesKeepEveryRangeAndItsWorksheet() {
+            using var stream = new MemoryStream();
+            using (var document = ExcelDocument.Create()) {
+                ExcelSheet sheet = document.AddSheet("Data");
+                document.AddSheet("O'Brien, x");
+                document.SetNamedRange("Global", "Data!A1:A3,'O''Brien, x'!C:D", save: false);
+                sheet.SetNamedRange("Local", "A1:A3,Data!C1", save: false);
+                sheet.SetNamedFormula("Label", "'Data'!$A$1&\",Data!B1\"", save: false);
+                sheet.SetNamedRange("Mixed", "Data!A1:A3,C1:C3", save: false);
+                Assert.True(document.RenameNamedRange("Mixed", "Renamed", sheet, save: false));
+                document.Save(stream);
+            }
+
+            stream.Position = 0;
+            using (var document = ExcelDocument.Load(stream)) {
+                Assert.Empty(document.ValidateDocument());
+                Dictionary<string, string> names = document.GetNamedRanges().ToDictionary(name => name.Name, name => name.Reference);
+                Assert.Equal("'Data'!$A$1:$A$3,'O''Brien, x'!$C:$D", names["Global"]);
+                Assert.Equal("'Data'!$A$1:$A$3,'Data'!$C$1", names["Local"]);
+                Assert.Equal("'Data'!$A$1:$A$3,'Data'!$C$1:$C$3", names["Renamed"]);
+                Assert.Equal("$A$1:$A$3,$C$1", document.Sheets[0].GetNamedRangeText("Local"));
+                Assert.Equal("$A$1&\",Data!B1\"", document.Sheets[0].GetNamedRangeText("Label"));
+                Assert.Null(document.GetNamedRange("Global"));
+            }
+        }
+
+        [Fact]
+        public void XlsKeepsPrintTitlesOfAWorksheetWithACommaInItsName() {
+            string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xls");
+            try {
+                using (var document = ExcelDocument.Create(filePath)) {
+                    document.AddSheet("North, south").PageSetup.PrintTitles(firstRow: 1, lastRow: 2, firstColumn: 1, lastColumn: 2);
+                    document.Save();
+                }
+
+                using (var document = ExcelDocument.Load(filePath)) {
+                    ExcelPrintTitles titles = document.Sheets[0].ReadPrintTitles();
+                    Assert.Equal((1, 2, 1, 2), (titles.FirstRow, titles.LastRow, titles.FirstColumn, titles.LastColumn));
+                }
+            } finally {
+                File.Delete(filePath);
+            }
+        }
+
+        [Theory]
+        [InlineData("A1:A3,C1:C3")]
+        [InlineData("Data!A1:A3,C1:C3")]
+        [InlineData("Data!A1:A3,")]
+        [InlineData("Data!A1,nonsense")]
+        [InlineData("Data!A1:Data!B2")]
+        [InlineData("Data!A1 Data!B2")]
+        [InlineData("#REF!A1")]
+        public void WorkbookNamesRefuseWhatIsNoListOfRanges(string range) {
+            using var document = ExcelDocument.Create();
+            document.AddSheet("Data");
+
+            Assert.Throws<ArgumentException>(() => document.SetNamedRange("Name", range, save: false));
+            Assert.Empty(document.GetNamedRanges());
+        }
+
+        [Fact]
         public void CanDeleteNamedRange() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (var document = ExcelDocument.Create(filePath)) {

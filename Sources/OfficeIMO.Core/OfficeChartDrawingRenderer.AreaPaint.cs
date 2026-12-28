@@ -32,11 +32,13 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeColor? outline = paint?.ShowOutline == false || !showStroke ? null :
             paint?.OutlineColor ?? (paint?.FillGradient == null || paint.ShowOutline == true ? color : null);
         double width = paint?.OutlineWidth?.ToPoints() ?? strokeWidth;
-        if (areaPoints.Count >= 3) {
-            // Paint only the original boundary below: clipping an area must not invent an outline on the clip edge.
-            OfficeChartPointStyle fillPaint = paint?.FillOnly() ?? new OfficeChartPointStyle(showOutline: false);
-            AddStyledPointPolygon(drawing, areaPoints, color, fillPaint, null, 0);
-        }
+        // Paint only the original boundary below: clipping an area must not invent an outline on the clip edge.
+        OfficeChartPointStyle fillPaint = paint?.FillOnly() ?? new OfficeChartPointStyle(showOutline: false);
+        // A bevel needs to know the inside, which changes sides where the area crosses its baseline.
+        IEnumerable<List<OfficePoint>> parts = paint?.Effects?.Bevel == null || paint.FillGradient != null || paint.Hatch != null ? new[] { areaPoints }
+            : SplitAreaAtBaseline(topPoints, bottomPoints).Select(part => clipped ? ClipValuePolygon(part, range, bounds) : part);
+        foreach (List<OfficePoint> part in parts)
+            if (part.Count >= 3) AddStyledPointPolygon(drawing, part, color, fillPaint, null, 0);
         if (outline.HasValue) {
             if (openStart || openEnd) {
                 IEnumerable<OfficePoint> back = bottomPoints.Reverse();
@@ -71,4 +73,35 @@ public static partial class OfficeChartDrawingRenderer {
         }
     }
 
+    // The outlines of the parts of an area that lie on one side of its baseline.
+    private static IEnumerable<List<OfficePoint>> SplitAreaAtBaseline(IReadOnlyList<OfficePoint> top, IReadOnlyList<OfficePoint> bottom) {
+        var part = new List<OfficePoint> { top[0] };
+        var back = new List<OfficePoint> { bottom[0] };
+        for (int index = 1; index < top.Count; index++) {
+            OfficePoint before = top[index - 1], point = top[index];
+            double from = before.Y - bottom[index - 1].Y, to = point.Y - bottom[index].Y;
+            if (from < 0D && to > 0D || from > 0D && to < 0D) {
+                double share = 1D / (1D - to / from);
+                yield return Close(new OfficePoint(before.X + (point.X - before.X) * share, before.Y * (1D - share) + point.Y * share));
+            }
+            part.Add(point);
+            back.Add(bottom[index]);
+            if (to == 0D) yield return Close(point);
+        }
+        if (part.Count > 1) yield return Close(null);
+
+        List<OfficePoint> Close(OfficePoint? crossing) {
+            List<OfficePoint> closed = part;
+            if (crossing is OfficePoint end && !end.Equals(part[part.Count - 1])) closed.Add(end);
+            back.Reverse();
+            closed.AddRange(back);
+            part = new List<OfficePoint>();
+            back = new List<OfficePoint>();
+            if (crossing is OfficePoint start) {
+                part.Add(start);
+                back.Add(start);
+            }
+            return closed;
+        }
+    }
 }

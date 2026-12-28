@@ -53,6 +53,17 @@ public sealed class PdfLogicalTableValueAnalysisTests {
     }
 
     [Fact]
+    public void ZeroPaddedCodesStayTextButDecimalsAndZeroAreNumbers() {
+        IReadOnlyList<IReadOnlyList<string>> rows = new[] {
+            (IReadOnlyList<string>) new[] { "00420", "0.5" },
+            new[] { "1375", "0" }
+        };
+
+        Assert.Equal(new[] { PdfLogicalTableValueKind.Text, PdfLogicalTableValueKind.Number },
+            PdfLogicalTableValueAnalysis.Analyze(new[] { "Code", "Rate" }, rows).Select(static profile => profile.Kind));
+    }
+
+    [Fact]
     public void Analyze_MixedTypedAndTextValuesReportEvidenceBasedConfidence() {
         IReadOnlyList<IReadOnlyList<string>> rows = new[] {
             (IReadOnlyList<string>) new[] { "1" },

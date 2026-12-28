@@ -10,10 +10,13 @@ namespace OfficeIMO.PowerPoint {
         /// and, at their place in the drawing order, the shapes of the markup-compatibility branch PowerPoint picks, which
         /// <see cref="Shapes"/> leaves out. PowerPoint stores text boxes with equations and newer charts that way.
         /// </summary>
-        internal IEnumerable<PowerPointShape> EnumerateShownShapes(bool includeHidden = false) =>
+        /// <param name="includeHidden">Whether hidden shapes are included.</param>
+        /// <param name="drawnCharts">Whether an Office 2016 chart that can be drawn replaces its fallback. Text extraction reads
+        /// the fallback, as it does when it streams the slide.</param>
+        internal IEnumerable<PowerPointShape> EnumerateShownShapes(bool includeHidden = false, bool drawnCharts = true) =>
             CountAlternateContentShapes().Shapes == 0
                 ? EnumerateShapesDeep(Shapes, includeHidden)
-                : EnumerateShownShapes(ShapeTreeNode, PartRef, includeHidden, 0, new int[1]);
+                : EnumerateShownShapes(ShapeTreeNode, PartRef, includeHidden, 0, new int[1], drawnCharts);
 
         /// <summary>The visible shapes of the layout and master the slide shows, with the shapes of their groups.</summary>
         internal IEnumerable<PowerPointShape> EnumerateShownInheritedShapes() {
@@ -22,11 +25,11 @@ namespace OfficeIMO.PowerPoint {
                 .Where(shape => !shape.HasPlaceholderShape);
         }
 
-        /// <summary>The top-level shapes among <see cref="EnumerateShownShapes(bool)"/>, hidden ones included.</summary>
+        /// <summary>The top-level shapes among <see cref="EnumerateShownShapes(bool, bool)"/>, hidden ones included.</summary>
         internal IReadOnlyList<PowerPointShape> ShownTopLevelShapes =>
             CountAlternateContentShapes().Shapes == 0
                 ? Shapes.OrderBy(shape => shape.DrawingOrder).ToArray()
-                : ShownElements(ShapeTreeNode).Select(element => WrapSlideShape(element, PartRef)).OfType<PowerPointShape>().ToArray();
+                : ShownElements(ShapeTreeNode, PartRef).Select(element => WrapSlideShape(element, PartRef)).OfType<PowerPointShape>().ToArray();
 
         /// <summary>The top-level shapes a PDF or image draws; group members come from <c>GetGroupChildren</c> with <c>shown</c>.</summary>
         internal IReadOnlyList<PowerPointShape> ShapesForExport =>
@@ -56,7 +59,7 @@ namespace OfficeIMO.PowerPoint {
             foreach (OfficeXmlNode child in container.Children()) {
                 bool alternate = child.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent");
                 OfficeXmlNode[] shown = alternate
-                    ? ShownElements(PowerPointMarkupCompatibility.SelectBranch(child, OfficeOpenXmlFileFormatVersion.Microsoft365)).ToArray()
+                    ? ShownElements(ShownBranch(child, owner), owner).ToArray()
                     : new[] { child };
                 if (shown.Length == 0) omitted++;
                 foreach (OfficeXmlNode element in shown) {
@@ -77,31 +80,40 @@ namespace OfficeIMO.PowerPoint {
 
         private OfficeXmlNode ShapeTreeNode => ShapeTree(PartRef);
 
-        private IEnumerable<PowerPointShape> EnumerateShownShapes(OfficeXmlNode container, PowerPointPartRef owner, bool includeHidden, int depth, int[] count) {
+        private IEnumerable<PowerPointShape> EnumerateShownShapes(OfficeXmlNode container, PowerPointPartRef owner, bool includeHidden, int depth, int[] count, bool drawnCharts = true) {
             if (depth > PowerPointSlideReader.MaxGroupDepth) {
                 throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxGroupDepth", PowerPointSlideReader.MaxGroupDepth, message: "The grouped-shape nesting depth exceeds the configured limit.");
             }
-            foreach (OfficeXmlNode element in ShownElements(container)) {
+            foreach (OfficeXmlNode element in ShownElements(container, drawnCharts ? owner : default)) {
                 if (WrapSlideShape(element, owner) is not { } shape || (!includeHidden && shape.Hidden)) continue;
                 if (++count[0] > PowerPointSlideReader.MaxShapeCount) {
                     throw new OfficeLimitExceededException(OfficeLimitOwners.PowerPoint, "MaxShapeCount", PowerPointSlideReader.MaxShapeCount, message: "The shape count exceeds the configured inspection limit.");
                 }
                 yield return shape;
                 if (shape is not PowerPointGroupShape) continue;
-                foreach (PowerPointShape child in EnumerateShownShapes(element, owner, includeHidden, depth + 1, count)) yield return child;
+                foreach (PowerPointShape child in EnumerateShownShapes(element, owner, includeHidden, depth + 1, count, drawnCharts)) yield return child;
             }
         }
 
         /// <summary>The children of a shape tree or group, with the branch PowerPoint picks in place of alternate content.</summary>
-        internal static IEnumerable<OfficeXmlNode> ShownElements(OfficeXmlNode container) {
+        internal static IEnumerable<OfficeXmlNode> ShownElements(OfficeXmlNode container, PowerPointPartRef owner = default) {
             foreach (OfficeXmlNode child in container.Children()) {
                 if (!child.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
                     yield return child;
                     continue;
                 }
-                OfficeXmlNode branch = PowerPointMarkupCompatibility.SelectBranch(child, OfficeOpenXmlFileFormatVersion.Microsoft365);
-                foreach (OfficeXmlNode selected in ShownElements(branch)) yield return selected;
+                foreach (OfficeXmlNode selected in ShownElements(ShownBranch(child, owner), owner)) yield return selected;
             }
+        }
+
+        // An Office 2016 chart keeps the picture of its fallback unless the chart itself can be drawn.
+        private static OfficeXmlNode ShownBranch(OfficeXmlNode alternate, PowerPointPartRef owner) {
+            OfficeXmlNode chart = OfficeOpenXmlChartExReader.FindDrawnChoice(alternate,
+                data => data.Child(PowerPointChart.Cx, "chart").Attribute(OfficeXmlNamespaces.Relationships, "id") is { } id &&
+                    owner.TryGetRelationship(id, out PowerPointRelationship relationship) && !relationship.TargetPart.IsNone ? relationship.TargetPart.Root : default,
+                data => data.Ancestor(OfficeXmlNamespaces.PresentationML, "graphicFrame") is { Exists: true } frame &&
+                    new PowerPointChart(owner, frame).TryGetOfficeSnapshot(null, null, out _, out _, out _));
+            return chart.Exists ? chart : PowerPointMarkupCompatibility.SelectBranch(alternate, OfficeOpenXmlFileFormatVersion.Microsoft365);
         }
     }
 

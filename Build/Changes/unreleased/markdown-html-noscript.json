@@ -1,7 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": [
-    "OfficeIMO.Markdown.Html"
-  ],
-  "description": "Markup in a `<noscript>` that replaces an image now follows the depth and node limits of the conversion, so deep markup is refused instead of ending the process with a stack overflow. Each `<noscript>` is read once, also with many images beside it, and a `<noscript>` inside such a replacement is not followed."
-}

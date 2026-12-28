@@ -60,7 +60,7 @@ function Assert-DocumentationCatalogSnapshot {
             return $evidence
         }
     } catch { }
-    throw 'The checked-in PSWriteOffice documentation catalog does not match its pinned source/derived evidence.'
+    throw 'The PSWriteOffice documentation catalog does not match its pinned source/derived evidence.'
 }
 
 function Test-CompleteSourceDocumentation {

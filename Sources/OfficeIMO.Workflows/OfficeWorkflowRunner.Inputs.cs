@@ -212,6 +212,7 @@ public sealed partial class OfficeWorkflowRunner {
         if (localDirectoryPackage && OfficeStorageIdentity.GetLocalPath(outputPath ?? string.Empty) is { } localOutput &&
             OfficePathIdentity.IsSameOrDescendant(localOutput, inputPath))
             throw new ArgumentException("A conversion output cannot be placed inside its source directory package.", nameof(request));
+        Func<string, FileStream>? openLocal = request.InputStream is null && providerPackage is null && !localDirectoryPackage ? request.OpenLocalInput : null;
         OfficeWorkflowStreamInput? inputStream = localDirectoryPackage
             ? registration!.DirectoryPackageInput!(inputPath, limits.CloneAndValidate(), registeredSettings)
             : request.InputStream;
@@ -220,7 +221,7 @@ public sealed partial class OfficeWorkflowRunner {
         if ((request.Operation is OfficeWorkflowOperation.ExtractPages or OfficeWorkflowOperation.ScanCleanup || securityOutput || pdfA || signing || IsPageEdit(request.Operation) || registration is not null || wordImages) && inputStream is null && providerPackage is null) {
             inputStream = new OfficeWorkflowStreamInput(Path.GetFileName(inputPath), token => {
                 token.ThrowIfCancellationRequested();
-                return Task.FromResult<Stream>(OfficeWorkflowInputReader.OpenLocalRead(inputPath));
+                return Task.FromResult<Stream>((openLocal ?? OfficeWorkflowInputReader.OpenLocalRead)(inputPath));
             });
         }
 
@@ -242,7 +243,7 @@ public sealed partial class OfficeWorkflowRunner {
             request.OutputSigner, signatureOptions, request.OutputSignatureValidator, conversionOptions, scanCleanup, registration, registeredSettings, wordImageOptimization, providerPackage,
             request.PageSelector, request.MaxExtractedPages, request.ComparisonExpectedPages, request.ComparisonActualPages, unifiedOptions,
             pdfAConversion, request.PageNumbers?.Clone(), request.Watermark?.Clone(), request.PageCrop,
-            request.PdfOptimization?.Clone());
+            request.PdfOptimization?.Clone(), inputStream is null ? openLocal : null);
     }
 
     private static bool IsPdfAProfile(OfficeIMO.Pdf.PdfComplianceProfile profile) => profile is OfficeIMO.Pdf.PdfComplianceProfile.PdfA1B or OfficeIMO.Pdf.PdfComplianceProfile.PdfA2B or

@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Tool"
+  ],
+  "description": "The MCP tools check each input file as they open it, and refuse it when it is outside the allowed folders. This also covers the certificate, picture, font and ICC files of the PDF tools and the data files of reports.",
+  "pr": 5018
+}

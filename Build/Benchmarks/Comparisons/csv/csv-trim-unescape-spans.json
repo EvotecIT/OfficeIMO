@@ -1,0 +1,24 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvtrimunescapespans",
+  "title": "CSV trim and unescape to spans",
+  "page": {
+    "title": "Trim and unquote CSV fields without creating strings",
+    "task": "read",
+    "work": "Reads 50,000 rows with 5 fields, trims outer spaces and removes quotes. Each field is viewed in place."
+  },
+  "libraries": ["OfficeIMO", "Sep"],
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvTrimUnescapeSpanBenchmarks*",
+  "suite": "OfficeIMO.CSV.TrimUnescapeSpans",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "methods": {
+    "OfficeIMOFieldSpans": { "library": "OfficeIMO", "case": "Spans" }
+  },
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMOFieldSpans", "SepSpans"],
+      "parameters": { "RowCount": ["50000"] }
+    }
+  ]
+}

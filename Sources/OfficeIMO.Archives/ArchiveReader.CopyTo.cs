@@ -57,7 +57,7 @@ namespace OfficeIMO.Archives {
         /// <summary>Decodes and verifies one member into private storage charged to MaxTemporaryBytes and returns
         /// it positioned at the start. The caller disposes it, which deletes a temporary file.</summary>
         private Stream SpoolMember(ArchiveEntry entry, CancellationToken token, bool reserved = false) {
-            if (_sevenZip != null || _rarLegacy != null) _limits.CheckEntry(entry.Length);
+            _limits.CheckEntry(entry.Length);
             long temporaryBytes = entry.Length;
             ArchiveLimits.Add(ref temporaryBytes, SpoolFolderTemporaryBytes(entry), _limits.TemporaryBytes,
                 nameof(ArchiveReaderOptions.MaxTemporaryBytes));

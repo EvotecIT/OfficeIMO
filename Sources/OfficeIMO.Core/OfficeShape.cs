@@ -93,6 +93,9 @@ public sealed partial class OfficeShape {
     /// <summary>Optional shadow intent rendered behind the shape when supported by a format-specific renderer.</summary>
     public OfficeShadow? Shadow { get; set; }
 
+    /// <summary>The bevel that the chart renderer still has to draw on this shape.</summary>
+    internal OfficeChartBevel? ChartBevel { get; set; }
+
     /// <summary>Optional glow intent rendered around the shape when supported by a format-specific renderer.</summary>
     public OfficeGlow? Glow { get; set; }
 
@@ -425,6 +428,7 @@ public sealed partial class OfficeShape {
         StrokeGradient = StrokeGradient?.Clone(),
         StrokeRadialGradient = StrokeRadialGradient?.Clone(),
         Shadow = Shadow?.Clone(),
+        ChartBevel = ChartBevel,
         Glow = Glow?.Clone(),
         FillOpacity = FillOpacity,
         StrokeOpacity = StrokeOpacity,

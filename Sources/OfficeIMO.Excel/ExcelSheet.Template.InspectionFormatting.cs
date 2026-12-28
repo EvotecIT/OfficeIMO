@@ -131,6 +131,156 @@ namespace OfficeIMO.Excel {
                 || type == typeof(decimal);
         }
 
+        /// <summary>Whether a cell can hold the value only as text, which no number format changes.</summary>
+        private bool WritesTemplateValueAsText(object? value) => value switch {
+            DateTimeOffset => WritesDateTimeOffsetAsText,
+            decimal number => !ExcelExactNumber.FitsNumberCell(number),
+            long number => !ExcelExactNumber.FitsNumberCell(number),
+            ulong number => !ExcelExactNumber.FitsNumberCell(number),
+            _ => false
+        };
+
+        /// <summary>Whether a value that fills a whole cell is written as a number, date, time or boolean instead of text.</summary>
+        private static bool IsTypedTemplateValue(object? value) => value switch {
+            null => false,
+            bool => true,
+            // Excel has no dates before 1900 and shows no negative times.
+            DateTime date => date >= CellValueExcelMinimumSupportedDate,
+            DateTimeOffset date => date.UtcDateTime >= CellValueExcelMinimumSupportedDate,
+            TimeSpan time => time >= TimeSpan.Zero,
+#if NET6_0_OR_GREATER
+            DateOnly date => date.ToDateTime(TimeOnly.MinValue) >= CellValueExcelMinimumSupportedDate,
+            TimeOnly => true,
+#endif
+            _ => IsNumericTemplateValue(value.GetType())
+        };
+
+        /// <summary>
+        /// Finds the Excel number format that shows the same text as a .NET format string does with this provider. Only the
+        /// decimal and group separators and the size of the digit groups follow the region of whoever opens the workbook, as in
+        /// any Excel format. Anything else keeps the formatted text.
+        /// </summary>
+        private static bool TryGetTemplateNumberFormat(object value, string format, IFormatProvider? provider, out string? numberFormat) {
+            numberFormat = null;
+            if (value is bool) return true;
+            if (IsNumericTemplateValue(value.GetType())) {
+                numberFormat = IsSharedNumberPattern(format)
+                    ? TranslateNumberPattern(format, NumberFormatInfo.GetInstance(provider))
+                    : TranslateStandardNumberFormat(format, provider ?? CultureInfo.CurrentCulture);
+                return numberFormat != null;
+            }
+
+            if (value is TimeSpan || !IsSharedDatePattern(format)) return false;
+            // .NET puts the separators of the culture in place of these two characters.
+            DateTimeFormatInfo separators = DateTimeFormatInfo.GetInstance(provider);
+            if (separators.Calendar is not GregorianCalendar) return false;
+            if (!IsPlainSeparator(separators.DateSeparator) || !IsPlainSeparator(separators.TimeSeparator)) return false;
+            numberFormat = string.Concat(format.Select(character => character switch {
+                '/' => separators.DateSeparator,
+                ':' => separators.TimeSeparator,
+                _ => char.ToLowerInvariant(character).ToString()
+            }));
+            return true;
+
+            static bool IsPlainSeparator(string separator) =>
+                separator.Length > 0 && separator.All(static character => character is '-' or '/' or ':' or '.' or ' ');
+        }
+
+        private static string? TranslateNumberPattern(string pattern, NumberFormatInfo culture) {
+            if (pattern.IndexOf('%') >= 0 && culture.PercentSymbol != "%") return null;
+            if (culture.NegativeSign == "-") return pattern;
+            return TranslateNumberAffix(culture.NegativeSign, keepsPercent: false) is { } sign ? pattern + ";" + sign + pattern : null;
+        }
+
+        /// <summary>
+        /// Translates N, F, P and C with their optional digits. What the culture puts around the digits, such as a currency
+        /// symbol, percent sign, minus or parentheses, is read from a formatted number.
+        /// </summary>
+        private static string? TranslateStandardNumberFormat(string format, IFormatProvider provider) {
+            char kind = char.ToUpperInvariant(format[0]);
+            if (kind is not ('N' or 'F' or 'P' or 'C') || format.Length > 2 || format.Length == 2 && format[1] is not (>= '0' and <= '9')) return null;
+            NumberFormatInfo culture = NumberFormatInfo.GetInstance(provider);
+            (int decimals, int[] groups) = kind switch {
+                'P' => (culture.PercentDecimalDigits, culture.PercentGroupSizes),
+                'C' => (culture.CurrencyDecimalDigits, culture.CurrencyGroupSizes),
+                'N' => (culture.NumberDecimalDigits, culture.NumberGroupSizes),
+                _ => (culture.NumberDecimalDigits, Array.Empty<int>())
+            };
+            if (format.Length == 2) decimals = format[1] - '0';
+            string digits = (groups.Length > 0 && groups[0] > 0 ? "#,##0" : "0") + (decimals > 0 ? "." + new string('0', decimals) : string.Empty);
+
+            string? positive = Translate(1m);
+            string? negative = Translate(-1m);
+            if (positive == null || negative == null) return null;
+            return negative == "-" + positive ? positive : positive + ";" + negative;
+
+            string? Translate(decimal sample) {
+                string text = sample.ToString(format, provider);
+                int first = 0;
+                while (first < text.Length && text[first] is not (>= '0' and <= '9')) first++;
+                int last = text.Length - 1;
+                while (last > first && text[last] is not (>= '0' and <= '9')) last--;
+                if (first == text.Length || kind == 'P' && text.Count(static character => character == '%') != 1) return null;
+                string? before = TranslateNumberAffix(text.Substring(0, first), kind == 'P');
+                string? after = TranslateNumberAffix(text.Substring(last + 1), kind == 'P');
+                return before == null || after == null ? null : before + digits + after;
+            }
+        }
+
+        /// <summary>Writes the text before or after a number as part of an Excel number format.</summary>
+        private static string? TranslateNumberAffix(string text, bool keepsPercent) {
+            if (text.IndexOf('"') >= 0) return null;
+            var format = new StringBuilder();
+            bool quoted = false;
+            foreach (char character in text) {
+                bool plain = character is '-' or ' ' or '(' or ')' || keepsPercent && character == '%';
+                if (plain == quoted) {
+                    format.Append('"');
+                    quoted = !quoted;
+                }
+                format.Append(character);
+            }
+            if (quoted) format.Append('"');
+            return format.ToString();
+        }
+
+        /// <summary>Whether a digit pattern such as <c>#,##0.00</c> or <c>0%</c> means the same in .NET and Excel, which leaves the point of <c>0.#</c> after a whole number.</summary>
+        private static bool IsSharedNumberPattern(string format) {
+            string digits = format.Trim('%');
+            if (format.Length - digits.Length > 1) return false;
+            int point = digits.IndexOf('.');
+            string whole = point < 0 ? digits : digits.Substring(0, point);
+            string fraction = point < 0 ? "0" : digits.Substring(point + 1);
+            return (whole.Length > 0 ? whole[0] is '0' or '#' : point == 0)
+                && whole.All(static character => character is '0' or '#' or ',')
+                && fraction.Length > 0 && fraction[0] == '0' && fraction.All(static character => character is '0' or '#');
+        }
+
+        /// <summary>
+        /// Whether a date pattern shows the same in .NET and Excel. Excel has one letter for months and minutes: after hours
+        /// or before seconds it means minutes, anywhere else months.
+        /// </summary>
+        private static bool IsSharedDatePattern(string format) {
+            if (format.Length < 2) return false;
+            var parts = new List<string>();
+            for (int index = 0; index < format.Length;) {
+                char character = format[index];
+                int start = index;
+                while (index < format.Length && format[index] == character) index++;
+                int length = index - start;
+                if (character is '-' or '/' or ':' or '.' or ' ') continue;
+                if (character is not ('y' or 'M' or 'd' or 'H' or 'm' or 's')) return false;
+                if (character == 'y' ? length is not (2 or 4) : length > 2) return false;
+                parts.Add(format.Substring(start, length));
+            }
+            for (int index = 0; index < parts.Count; index++) {
+                if (parts[index][0] is not ('M' or 'm')) continue;
+                bool isMinute = index > 0 && parts[index - 1][0] == 'H' || index + 1 < parts.Count && parts[index + 1][0] == 's';
+                if (isMinute != (parts[index][0] == 'm')) return false;
+            }
+            return parts.Count > 0;
+        }
+
         private static string FormatTemplateValue(object? value, string? format, ExcelTemplateOptions options) {
             if (!string.IsNullOrWhiteSpace(format)
                 && options.Formatters.TryGetValue(format!.Trim(), out ExcelTemplateValueFormatter? formatter)) {

@@ -21,7 +21,7 @@ internal static partial class ZipArchiveContent {
     /// the ordinary path then decodes it again and reports what is wrong and where.</summary>
     private static byte[]? ReadDirect(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record, CancellationToken token) {
         if ((record.Flags & 1) != 0 || record.CompressionMethod is not (0 or 8) || record.CompressedSize > int.MaxValue
-            || record.UncompressedSize > ArchiveDecompressionOptions.DefaultMaxEntryBytes
+            || record.UncompressedSize > ArchiveMemberReadOptions.DefaultMaxEntryBytes
             || source is not MemoryStream memory || !memory.TryGetBuffer(out ArraySegment<byte> archive)) return null;
         ZipMemberScheme scheme = ZipEncryption.Describe(record, allowReadOnlyMethods: true);
         long payload = ZipEncryption.ValidatePayload(source, record, scheme, out _);

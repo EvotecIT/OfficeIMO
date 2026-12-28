@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelpublicparallelprojection",
+  "title": "65K workbook sequential and ordered parallel projection",
+  "page": {
+    "title": "Read selected columns on one or several threads",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only sequential and parallel projection variants; not a library comparison.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelPublicParallelProjectionBenchmarks.*",
+  "suite": "OfficeIMO.Excel.PublicParallelProjection",
+  "expectedCases": [
+    {
+      "methods": ["Sequential", "OrderedParallel"],
+      "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "ProjectionRounds": ["4096"] }
+    }
+  ]
+}

@@ -189,7 +189,7 @@ internal static partial class ArchiveExtractor {
                 && Directory.EnumerateFileSystemEntries(destination).Any();
             limits.LinkPlan.Validate(files, distinctNames: !merge && limits.LinkPlan.Names is { FoldsNames: false });
             if (merge) {
-                limits.LinkPlan.CheckMerge(staging, destination, limits.Overwrite);
+                limits.LinkPlan.CheckMerge(staging, destination, files, limits.Overwrite);
                 IReadOnlyList<string> skipped = Merge(staging, destination, files, limits.Overwrite, cancellationToken);
                 if (skipped.Count != 0) {
                     var kept = new HashSet<string>(skipped, StringComparer.Ordinal);
@@ -248,7 +248,7 @@ internal static partial class ArchiveExtractor {
             ArchivePaths.RejectLinks(target, destination);
             if (Directory.Exists(target)) throw new IOException("A folder is in the way of an archived file: " + target);
             if (File.Exists(target)) {
-                if (!Replaces(policy, staged, target)) {
+                if (!Replaces(policy, file, staged, target)) {
                     skipped.Add(file.RelativePath);
                     continue;
                 }
@@ -260,10 +260,14 @@ internal static partial class ArchiveExtractor {
         return skipped.AsReadOnly();
     }
 
-    /// <summary>Whether a merge replaces an existing destination file with the staged one.</summary>
-    internal static bool Replaces(ArchiveExtractionConflict policy, string staged, string existing) =>
-        policy == ArchiveExtractionConflict.Overwrite
-        || policy == ArchiveExtractionConflict.OverwriteIfNewer && File.GetLastWriteTimeUtc(staged) > File.GetLastWriteTimeUtc(existing);
+    /// <summary>Whether a merge replaces an existing destination file with the staged one. The archived file counts as newer
+    /// only when that is certain: a member without a time never does, and a local time counts from the earliest instant it can
+    /// stand for. The staged file's own time matters too, because the filesystem may have rounded it down.</summary>
+    internal static bool Replaces(ArchiveExtractionConflict policy, ExtractedArchiveFile file, string staged, string existing) {
+        if (policy != ArchiveExtractionConflict.OverwriteIfNewer) return policy == ArchiveExtractionConflict.Overwrite;
+        DateTime current = File.GetLastWriteTimeUtc(existing);
+        return file.StoredTime.EarliestUtc > current && File.GetLastWriteTimeUtc(staged) > current;
+    }
 
     private static void CheckDestination(string destination) {
         if (File.Exists(destination) || Directory.Exists(destination) && Directory.EnumerateFileSystemEntries(destination).Any())
@@ -316,8 +320,8 @@ internal static partial class ArchiveExtractor {
             if (cpio) return ArchiveFormatKind.Cpio;
             if (TarArchiveContent.MayBeEmptyArchive(source, header, headerLength)) return ArchiveFormatKind.Tar;
             // The end record of a ZIP closes the file, so looking for it reads the last 64 KiB at most.
-            if (prefix == 0 && OfficeArchiveSafety.HasTerminalZipEndRecord(source, token))
-                throw new NotSupportedException("The file is a ZIP archive with other data in front of it, such as a self-extracting program. Set ArchiveReaderOptions.MaxPrefixBytes to the number of bytes that may come before the archive.");
+            if (prefix == 0 && OfficeArchiveSafety.HasTerminalZipEndRecord(source, token, out bool split))
+                throw new NotSupportedException(split ? ZipArchiveContent.SplitArchive : "The file is a ZIP archive with other data in front of it, such as a self-extracting program. Set ArchiveReaderOptions.MaxPrefixBytes to the number of bytes that may come before the archive.");
             throw new NotSupportedException("The package is not a supported ZIP, 7z, RAR5, legacy RAR, Cabinet, Windows Installer, RPM, XAR, TAR, ar, cpio, ISO 9660, WIM, gzip, Zstandard, xz, lzip or LZ4 container.");
         } finally {
             source.Position = originalPosition;
@@ -376,16 +380,16 @@ internal static partial class ArchiveExtractor {
             }, limits.DecompressionWork);
         for (int index = 0; index < entries.Count; index++) {
             token.ThrowIfCancellationRequested();
-            WriteBytes(staging, selected[index], entries[index].Data, limits, files, ref total, token);
+            WriteCabinetFile(staging, selected[index], entries[index].Data, entries[index].Timestamp, limits, files, ref total, token);
         }
     }
-    private static void WriteBytes(string staging, string path, byte[] bytes, ArchiveLimits limits,
+    private static void WriteCabinetFile(string staging, string path, byte[] bytes, uint timestamp, ArchiveLimits limits,
         List<ExtractedArchiveFile> files, ref long total, CancellationToken token) {
         using var memory = new MemoryStream(bytes, writable: false);
-        WriteStream(staging, path, memory, bytes.LongLength, limits, files, ref total, token);
+        WriteStream(staging, path, memory, bytes.LongLength, limits, files, ref total, token, ArchiveTimestamp.ReadCabinet(timestamp));
     }
     private static void WriteStream(string staging, string path, Stream payload, long length, ArchiveLimits limits,
-        List<ExtractedArchiveFile> files, ref long total, CancellationToken token, DateTimeOffset? lastWriteTime = null, int? unixMode = null) {
+        List<ExtractedArchiveFile> files, ref long total, CancellationToken token, ArchiveMemberTime lastWriteTime = default, int? unixMode = null) {
         limits.CheckEntry(length);
         ArchiveLimits.Add(ref total, length, limits.Expanded, "MaxExpandedBytes");
         using FileStream output = OpenStagedArchiveFile(staging, path, limits);
@@ -400,8 +404,8 @@ internal static partial class ArchiveExtractor {
         }
         token.ThrowIfCancellationRequested();
         if (payload.ReadByte() != -1) throw ArchiveCorruption.Create("Archive member exceeds its declared length.");
-        ApplyFileMetadata(output, staging, path, lastWriteTime, unixMode, limits);
-        Record(files, new ExtractedArchiveFile(path, length), limits);
+        ApplyFileMetadata(output, staging, path, lastWriteTime.Value, unixMode, limits);
+        Record(files, new ExtractedArchiveFile(path, length, lastWriteTime), limits);
     }
 
     private static FileStream OpenStagedArchiveFile(string staging, string path, ArchiveLimits limits, Action<FileStream>? closing = null) {

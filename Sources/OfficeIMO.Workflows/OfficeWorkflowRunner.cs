@@ -873,5 +873,6 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         PdfPageNumberOptions? PageNumbers = null,
         PdfWatermarkOptions? Watermark = null,
         PdfPageAttributeEdit? PageCrop = null,
-        PdfOptimizationOptions? PdfOptimization = null);
+        PdfOptimizationOptions? PdfOptimization = null,
+        Func<string, FileStream>? OpenLocalInput = null);
 }

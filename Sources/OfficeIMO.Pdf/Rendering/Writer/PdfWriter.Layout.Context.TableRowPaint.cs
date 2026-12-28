@@ -230,10 +230,10 @@ internal static partial class PdfWriter {
                 double roundedOuterBorder = (style.BorderColor is not null && style.BorderWidth.ToPoints() > 0) ? style.BorderWidth.ToPoints() : 0D;
                 double borderX = xOrigin;
                 for (int borderColumn = 0; borderColumn < cols; borderColumn++) {
-                    if (!spanFlow.Contains(rowIndex, borderColumn) && style.CellBorders.TryGetValue((rowIndex, borderColumn), out PdfCellBorder? cellBorder) &&
+                    if (!spanFlow.Contains(rowIndex, borderColumn) && GetTableCellBorder(style, rowIndex, borderColumn) is { } cellBorder &&
                         TryGetTableCellLayoutAtColumn(cells, borderColumn, out TableCellLayout borderCell) &&
                         (borderColumn >= rowFillSkips.Length || !rowFillSkips[borderColumn]) &&
-                        HasRenderableCellBorder(cellBorder)) {
+                        (HasRenderableCellBorder(cellBorder) || collapsedBorders?.Breaks != null)) {
                         int span = wholeRowSegment || cellBorder.HasHiddenSegments ? borderCell.ColumnSpan : 1;
                         double borderHeight = hRect;
                         double borderBottom = yRect;

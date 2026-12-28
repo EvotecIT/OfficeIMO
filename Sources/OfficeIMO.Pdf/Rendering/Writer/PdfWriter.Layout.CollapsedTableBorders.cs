@@ -19,6 +19,13 @@ internal static partial class PdfWriter {
         }
 
         private readonly List<Edge> edges = new();
+        private readonly List<Action<StringBuilder, PdfCellBorderSide, double>> closing = new();
+        private double closingY = double.PositiveInfinity;
+
+        public CollapsedTableBorders(PdfTableBreakBorders? breaks) => Breaks = breaks;
+
+        /// <summary>The lines that close the table where a page ends, or null where the lines between the rows do.</summary>
+        public PdfTableBreakBorders? Breaks { get; }
 
         /// <summary>Whether the rule being painted is the first or last one of the table on this page, which closes the frame there.</summary>
         public bool PaintsFrameEdge { get; private set; }
@@ -39,7 +46,27 @@ internal static partial class PdfWriter {
             }
         }
 
-        public void Flush(StringBuilder output) {
+        /// <summary>Records the lower side of a cell, which the table's own line takes when the page ends below it. A side of the cell's own has no paint here.</summary>
+        public void AddClosing(double y, Action<StringBuilder, PdfCellBorderSide, double>? paint) {
+            if (y < closingY - .001D) {
+                closing.Clear();
+                closingY = y;
+            }
+            if (paint != null && y < closingY + .001D) closing.Add(paint);
+        }
+
+        /// <summary>Paints the rules of a page, which ends below <paramref name="closingRow"/> when the table goes on.</summary>
+        public void Flush(StringBuilder output, int? closingRow = null) {
+            if (Breaks != null && closingRow is { } last && closing.Count > 0) {
+                edges.RemoveAll(edge => !edge.Top && edge.Priority == PdfCellBorderPriority.Table && Math.Abs(edge.Y - closingY) < .001D);
+                if (Breaks.Bottoms[last] is { } side && IsRenderableCellBorderSide(side)) {
+                    PaintsFrameEdge = true;
+                    double y = closingY + Breaks.RulesAbove[last] - side.PaintThickness + side.Width.ToPoints() / 2D;
+                    foreach (var paint in closing) paint(output, side, y);
+                }
+            }
+            closing.Clear();
+            closingY = double.PositiveInfinity;
             if (edges.Count == 0) return;
             var ordered = edges.OrderBy(edge => edge.Y).ToArray();
             double lowest = ordered[0].Y + .001D, highest = ordered[ordered.Length - 1].Y - .001D;

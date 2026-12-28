@@ -1,8 +1,8 @@
 ---
 title: "MHTML benchmarks"
-description: "MHTML benchmarks comparing OfficeIMO with MimeKit on web archive reading and writing, with separate Windows, Linux and macOS runs."
+description: "Saving a web page as one MHTML file in .NET: how long OfficeIMO and MimeKit take for the same page, on Windows and on macOS."
 meta.seo_title: "MHTML benchmarks for .NET libraries"
-layout: page
+layout: benchmarks
 meta.raw_html: true
 meta.content_engine: scriban
 ---

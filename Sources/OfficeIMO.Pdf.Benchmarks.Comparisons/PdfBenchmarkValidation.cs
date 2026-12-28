@@ -19,7 +19,7 @@ internal sealed record PdfExpectedPage(IReadOnlyList<string> RequiredFragments);
 internal static partial class PdfBenchmarkValidation {
     /// <summary>
     /// Runs <paramref name="validate"/> outside timing and records the outcome for the benchmark evidence catalog.
-    /// <paramref name="library"/> is the id declared in Build/benchmark-declarations.json.
+    /// <paramref name="library"/> is the name in Build/Benchmarks/Libraries.
     /// </summary>
     internal static void Record(string library, string caseName, string detail, Action validate) {
         try {
@@ -32,7 +32,7 @@ internal static partial class PdfBenchmarkValidation {
         BenchmarkOutputValidationLog.Passed(library, detail, caseName);
     }
 
-    /// <summary>Maps a benchmark lane name to the library id declared in Build/benchmark-declarations.json.</summary>
+    /// <summary>Maps a benchmark lane name to the library name in Build/Benchmarks/Libraries.</summary>
     internal static string LibraryId(string lane) => lane switch {
         "IText" => "iText",
         "ITextPdfHtml" => "iText pdfHTML",
@@ -43,7 +43,7 @@ internal static partial class PdfBenchmarkValidation {
         _ => lane
     };
 
-    /// <summary>Maps a benchmark lane name to the case declared for it in Build/benchmark-declarations.json.</summary>
+    /// <summary>Maps a benchmark lane name to the case declared for it in Build/Benchmarks/Comparisons.</summary>
     internal static string CaseId(string lane) => lane switch {
         "OnePdfParallel" => "Parallel",
         "OnePdfLayout" => "Layout",

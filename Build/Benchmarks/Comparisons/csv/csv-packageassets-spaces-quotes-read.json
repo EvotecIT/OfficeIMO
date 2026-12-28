@@ -1,0 +1,16 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvpackageassetsspaces",
+  "title": "CSV PackageAssets trimmed spaces and quotes reading",
+  "page": {
+    "title": "Read a wide CSV and trim spaces around quotes",
+    "task": "read",
+    "work": "Reads 50,000 lines with 25 columns where quoted fields also have spaces around them, removing the outer spaces and the quotes."
+  },
+  "libraries": ["OfficeIMO", "Sep", "CsvHelper"],
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*PackageAssetsSpacesQuotesCsvBenchmarks*",
+  "suite": "OfficeIMO.CSV.PackageAssetsSpacesQuotes",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "expectedCases": [{ "methods": ["CsvHelper", "OfficeIMO", "Sep"] }]
+}

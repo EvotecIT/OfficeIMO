@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelformattedreport",
+  "title": "XLSX formatted report writing",
+  "page": {
+    "title": "Write a formatted Excel report",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only formatted report profile; not a library comparison.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelFormattedReportBenchmarks.*",
+  "suite": "OfficeIMO.Excel.FormattedReportWrite",
+  "expectedCases": [
+    {
+      "methods": ["WriteFormattedReport", "WriteValidatedFormattedReport"],
+      "parameters": { "RowCount": ["5000", "25000"], "StyleInBatch": ["False", "True"] }
+    }
+  ]
+}

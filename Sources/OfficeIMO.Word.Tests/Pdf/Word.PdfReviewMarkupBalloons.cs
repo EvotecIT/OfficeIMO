@@ -22,9 +22,14 @@ public partial class Word {
         "<w:comment w:id=\"" + id + "\" w:author=\"Anna Smith\" w:initials=\"AS\">" +
         string.Concat(text.Split('|').Select(line => "<w:p><w:pPr>" + properties + "</w:pPr><w:r><w:t>" + line + "</w:t></w:r></w:p>")) + "</w:comment>";
 
-    private static PdfPigDocument RenderBalloons(string body, string comments, WordPdfWordEdition edition = WordPdfWordEdition.WordForWindows, string? section = null, bool? exact = null) {
+    private static PdfPigDocument RenderBalloons(string body, string comments, WordPdfWordEdition edition = WordPdfWordEdition.WordForWindows, string? section = null, bool onWordsGrid = false) {
         using WordDocument document = LoadReviewMarkupDocument(body, "<w:comments " + ReviewMarkupWordNamespaces + ">" + comments + "</w:comments>", sectionXml: section);
-        return PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { Markup = WordPdfMarkupView.AllMarkup, WordEdition = edition, UseExactPlacement = exact })
+        var options = new WordPdfExportOptions { Markup = WordPdfMarkupView.AllMarkup, WordEdition = edition };
+        if (onWordsGrid) {
+            options.UseExactPlacement = false;
+            options.PdfOptions = WordPdfTestFonts.CreateOptions();
+        }
+        return PdfPigDocument.Open(document.ToPdf(options)
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
@@ -42,6 +47,20 @@ public partial class Word {
         var pane = pdf.GetPage(1).Paths.Select(path => path.GetBoundingRectangle()).Where(box => box.HasValue).Select(box => box!.Value).OrderByDescending(box => box.Height).First();
         Assert.Equal(top, height - pane.Top, 0.05D);
         Assert.Equal(paneWidth, pane.Width, 0.1D);
+    }
+
+    // A balloon lies beside the full-size page, on paper that the shrunk page leaves free, so nothing is lost.
+    [Theory]
+    [InlineData(WordPdfWordEdition.WordForWindows)]
+    [InlineData(WordPdfWordEdition.WordForMac)]
+    public void SaveAsPdf_BalloonsBesideAShrunkPageAreNotReportedAsClipped(WordPdfWordEdition edition) {
+        using WordDocument document = LoadReviewMarkupDocument(BalloonParagraph(CommentStart, BalloonRun("Reviewed"), CommentEnd, CommentMark),
+            "<w:comments " + ReviewMarkupWordNamespaces + ">" + BalloonComment(1, "Check") + "</w:comments>");
+        OfficeConversionReport? report = null;
+        document.ToPdf(new WordPdfExportOptions { Markup = WordPdfMarkupView.AllMarkup, WordEdition = edition })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report, OnReport = value => report = value });
+
+        Assert.DoesNotContain(report!.Diagnostics, diagnostic => diagnostic.Code.Contains("page-bounds", StringComparison.Ordinal));
     }
 
     // Word for Windows keeps the thinnest line it has at every page scale; Word for Mac shrinks the line with the page.
@@ -72,7 +91,7 @@ public partial class Word {
         using PdfPigDocument pdf = RenderBalloons(
             BalloonParagraph(BalloonLine, CommentStart, BalloonRun("A" + new string('m', 30) + "B", BalloonArial), CommentEnd, CommentMark) +
             BalloonParagraph(BalloonLine, BalloonRun("C", BalloonArial)) + BalloonParagraph(BalloonLine, BalloonRun("D", BalloonArial + "<w:u w:val=\"single\"/>")),
-            BalloonComment(1, "Check"), exact: false);
+            BalloonComment(1, "Check").Replace("<w:r>", "<w:r><w:rPr>" + BalloonArial + "</w:rPr>"), onWordsGrid: true);
 
         var page = pdf.GetPage(1);
         var letters = page.Letters.ToList();
@@ -99,7 +118,7 @@ public partial class Word {
             BalloonParagraph(new[] { BalloonLine }.Concat(ids.Select(id => $"<w:commentRangeStart w:id=\"{id}\"/>" + BalloonRun("x", BalloonArial) +
                 $"<w:commentRangeEnd w:id=\"{id}\"/><w:r><w:commentReference w:id=\"{id}\"/></w:r>")).ToArray()),
             string.Concat(ids.Select(id => $"<w:comment w:id=\"{id}\" w:author=\"Anna Smith\" w:initials=\"AS\"><w:p>" +
-                BalloonLine.Replace("</w:pPr>", Times + "</w:pPr>") + $"<w:r>{Times}<w:t>Note{(char)('A' + id - 1)}</w:t></w:r></w:p></w:comment>")), exact: false);
+                BalloonLine.Replace("</w:pPr>", Times + "</w:pPr>") + $"<w:r>{Times}<w:t>Note{(char)('A' + id - 1)}</w:t></w:r></w:p></w:comment>")), onWordsGrid: true);
 
         Assert.Equal(341.33D - 159.12D, BalloonBaseline(pdf, "NoteA") - BalloonBaseline(pdf, "NoteO"), 0.1D);
     }

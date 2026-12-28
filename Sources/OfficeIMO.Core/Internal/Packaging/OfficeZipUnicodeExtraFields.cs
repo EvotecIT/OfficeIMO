@@ -10,6 +10,8 @@ namespace OfficeIMO.Core.Internal;
 internal static class OfficeZipUnicodeExtraFields {
     internal const ushort UnicodePathId = 0x7075;
     internal const ushort UnicodeCommentId = 0x6375;
+    internal const ushort ExtendedTimestampId = 0x5455;
+    internal const ushort NtfsId = 0x000A;
 
     internal static bool TryReadUnicodePath(byte[] extraField, byte[] rawName, out string? name) {
         name = null;

@@ -168,7 +168,7 @@ internal static partial class TextContentParser {
         public string Decode(TextOutputBudget budget) {
             if (_bytes != null) {
                 budget.EnsureActualTextMayFit(PdfTextString.GetDecodedCharacterCount(_bytes));
-                return PdfTextString.Decode(_bytes);
+                return PdfGlyphClusters.SplitLamAlef(PdfTextString.Decode(_bytes));
             }
 
             string text = _text ?? string.Empty;
@@ -179,7 +179,7 @@ internal static partial class TextContentParser {
         /// <summary>Decodes a text of at most this many characters, or returns null for a longer one.</summary>
         internal string? DecodeUpTo(int maximumCharacters) =>
             (_bytes != null ? PdfTextString.GetDecodedCharacterCount(_bytes) : _text?.Length ?? 0) > maximumCharacters ? null
-                : _bytes != null ? PdfTextString.Decode(_bytes) : _text ?? string.Empty;
+                : _bytes != null ? PdfGlyphClusters.SplitLamAlef(PdfTextString.Decode(_bytes)) : _text ?? string.Empty;
     }
 
     internal sealed partial class MarkedContentState {
@@ -1843,7 +1843,8 @@ internal static partial class TextContentParser {
                 Matrix2D spanTextMatrix = textMatrix;
                 IReadOnlyList<double>? spanCharacterAdvances = string.Equals(spanText, paintedText, StringComparison.Ordinal)
                     ? transformedCharacterAdvances
-                    : GetTrailingTrimmedAdvances(paintedText, spanText, transformedCharacterAdvances);
+                    : GetTrailingTrimmedAdvances(paintedText, spanText, transformedCharacterAdvances) ??
+                        (actualTextState is null ? PdfTextAdvanceProjection.GetCollapsedAdvances(paintedText, spanText, transformedCharacterAdvances) : null);
                 List<int> spanGlyphCharacterLengths = decodedGlyphCharacterLengths;
                 List<byte[]> spanGlyphBytes = decodedGlyphBytes;
                 List<string> spanLogicalGlyphTexts = decodedGlyphLogicalTexts;
@@ -1943,7 +1944,7 @@ internal static partial class TextContentParser {
                     span.MarkUnusedWordSpacing();
                 }
                 if (actualTextState is null && spanCharacterAdvances is null && transformedCharacterAdvances != null) {
-                    span.LeadingTrimmedCharacterBoundaries = PdfTextAdvanceProjection.GetLeadingTrimmedBoundaries(
+                    span.LeadingTrimmedCharacterBoundaries = PdfTextAdvanceProjection.GetCollapsedBoundaries(
                         paintedText, spanText, transformedCharacterAdvances, characterAdvanceDirection);
                 }
                 if (useLogicalTextFilters && (!span.CanScaleAggregateAdvance || kerningAfterByte != null)

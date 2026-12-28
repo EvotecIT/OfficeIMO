@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "Magick.NET",
+  "packages": [{ "id": "Magick.NET-Q8-AnyCPU", "version": "14.16.0" }],
+  "license": {
+    "expression": "Apache-2.0",
+    "url": "https://licenses.nuget.org/Apache-2.0"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "Apache-2.0.",
+  "about": ".NET wrapper for ImageMagick",
+  "link": "https://github.com/dlemstra/Magick.NET"
+}

@@ -1212,7 +1212,7 @@ Workload: RowCount=25000 · Case=Default
 
 EPPlus 8 is licensed under PolyForm Noncommercial unless you buy a commercial
 licence, so it is a restricted library in
-[`Build/benchmark-libraries.json`](../../Build/benchmark-libraries.json). Its cases
+[`Build/Benchmarks/Libraries`](../../Build/Benchmarks/Libraries). Its cases
 run only when `OFFICEIMO_BENCHMARK_ENABLED_LIBRARIES` lists `epplus` (the shared
 runners set it from `-AcceptLibraryLicense epplus`) and `EPPlusLicense` holds
 your own EPPlus licence declaration. Otherwise they are left out of every run.

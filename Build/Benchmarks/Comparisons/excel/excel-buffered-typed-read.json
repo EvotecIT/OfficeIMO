@@ -1,0 +1,25 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelbufferedtypedread",
+  "title": "XLSX buffered typed reading by execution mode",
+  "page": {
+    "title": "Read typed XLSX values in different ways",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only execution-mode and first-row variants; not a library comparison.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelBufferedTypedReadBenchmarks.*",
+  "suite": "OfficeIMO.Excel.BufferedTypedRead",
+  "expectedCases": [
+    {
+      "methods": ["Read", "ReadAutomatic", "ReadSequential", "ReadParallel", "FirstRow"],
+      "parameters": {
+        "RowCount": ["1000", "5000"],
+        "ColumnCount": ["4", "65"],
+        "ReverseRows": ["False", "True"],
+        "Utf16": ["False", "True"]
+      }
+    }
+  ]
+}

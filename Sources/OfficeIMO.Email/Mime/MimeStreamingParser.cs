@@ -18,9 +18,6 @@ internal sealed class MimeStreamingParser {
     private int _analyzedPartCount;
     private int _analyzedAttachmentCount;
     private long _totalAttachmentBytes;
-    private bool _hasTextBody;
-    private bool _hasHtmlBody;
-    private bool _hasRtfBody;
 
     private MimeStreamingParser(Stream input, EmailLoadOptions options,
         IList<EmailDiagnostic> diagnostics, CancellationToken cancellationToken, EmailReadWorkspace? workspace,
@@ -128,37 +125,19 @@ internal sealed class MimeStreamingParser {
             return;
         }
 
-        bool isBodyCandidate = !attachmentDisposition && !isNamedFile && (!isRelatedSibling || isPreferredRelatedBody) &&
-            (string.Equals(contentType.Value, "text/plain", StringComparison.OrdinalIgnoreCase) ||
-             string.Equals(contentType.Value, "text/html", StringComparison.OrdinalIgnoreCase) ||
-             string.Equals(contentType.Value, "text/rtf", StringComparison.OrdinalIgnoreCase));
-        bool isBody = isBodyCandidate && ClaimBodySlot(contentType.Value);
-        if (!isBody) CountAnalyzedAttachment();
+        // The parser decides which of these are shown. It counts the others as attachments.
+        if (!attachmentDisposition && !isNamedFile && (!isRelatedSibling || isPreferredRelatedBody) &&
+            MimeBodyAssembler.IsBodyType(contentType.Value)) return;
+        CountAnalyzedAttachment();
 
         bool embedded = string.Equals(contentType.Value, "message/rfc822", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(contentType.Value, "message/global", StringComparison.OrdinalIgnoreCase);
         bool semantic = string.Equals(contentType.Value, "text/calendar", StringComparison.OrdinalIgnoreCase) ||
             VCardCodec.IsVCardContentType(contentType.Value, contentType.GetParameter("profile"));
-        if (isBody || (!attachmentDisposition && string.IsNullOrWhiteSpace(fileName)) || embedded || semantic) return;
+        if ((!attachmentDisposition && string.IsNullOrWhiteSpace(fileName)) || embedded || semantic) return;
 
         _externalParts.Add(new ExternalPart(bodyStart, end,
             MimeHeaderParser.GetValue(headers, "Content-Transfer-Encoding"), location));
-    }
-
-    private bool ClaimBodySlot(string contentType) {
-        if (string.Equals(contentType, "text/plain", StringComparison.OrdinalIgnoreCase)) {
-            if (_hasTextBody) return false;
-            _hasTextBody = true;
-            return true;
-        }
-        if (string.Equals(contentType, "text/html", StringComparison.OrdinalIgnoreCase)) {
-            if (_hasHtmlBody) return false;
-            _hasHtmlBody = true;
-            return true;
-        }
-        if (_hasRtfBody) return false;
-        _hasRtfBody = true;
-        return true;
     }
 
     private void CountAnalyzedAttachment() {

@@ -172,9 +172,10 @@ public sealed class SevenZipSolidWriterTests {
             SolidBlockSize = long.MaxValue, Compression = ArchiveCompression.Lzma2, CompressionLevel = ArchiveCompressionLevel.Fastest
         });
 
-        // The default member limit still refuses the declared size before anything is decoded.
+        // The default member limit refuses to read the declared size.
+        using ArchiveReader defaults = ArchiveReader.Open(archive);
         Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes),
-            Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(archive)).LimitName);
+            Assert.Throws<OfficeLimitExceededException>(() => defaults.OpenRead(0)).LimitName);
         var options = new ArchiveReaderOptions();
         options.UseTrustedInputLimits();
         using ArchiveReader reader = ArchiveReader.Open(archive, options);

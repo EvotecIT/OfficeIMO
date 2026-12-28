@@ -151,7 +151,8 @@ internal static partial class OfficeCabinetArchiveReader {
                 // Even an entirely excluded folder is decoded and verified, without retaining its expansion.
                 byte[][] payloads = ReadFolderMembers(frames, selectedFiles, _cancellationToken);
                 for (int index = 0; index < payloads.Length; index++)
-                    decodedEntries[selectedIndexes[index]] = new OfficeCabinetEntry(selectedFiles[index].Name, payloads[index]);
+                    decodedEntries[selectedIndexes[index]] = new OfficeCabinetEntry(selectedFiles[index].Name, payloads[index],
+                        selectedFiles[index].Timestamp);
             }
             var entries = new List<OfficeCabinetEntry>(files.Length);
             foreach (OfficeCabinetEntry? entry in decodedEntries) if (entry != null) entries.Add(entry);

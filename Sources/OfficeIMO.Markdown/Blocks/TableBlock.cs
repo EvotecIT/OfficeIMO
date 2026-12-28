@@ -143,6 +143,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
     public void RemoveRow(int index) {
         if (index < 0 || index >= RowList.Count) throw new ArgumentOutOfRangeException(nameof(index));
         RowList.RemoveAt(index);
+        if (index < AdditionalHeaderRowCount) AdditionalHeaderRowCount--;
         InvalidateRealizedCellCache();
     }
 
@@ -252,8 +253,11 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
             builder.Append(" |\n");
         }
 
-        int columnCount = GetEffectiveColumnCount();
         bool useStructuredCells = StructuredContentSignature.HasValue && StructuredContentSignature.Value == ComputeContentSignature();
+        // Pipe tables have no merged cells: the text stays in the first covered cell and the others are written empty.
+        IReadOnlyList<int[]>? layout = useStructuredCells && HasMergedCells() ? LayOutMergedCellsCore() : null;
+        int layoutRow = 0;
+        int columnCount = layout is { Count: > 0 } ? layout[0].Length : GetEffectiveColumnCount();
         bool preserveMarkdownEscapes = useStructuredCells || CellsContainRenderedMarkdown;
 
         var sb = MarkdownStringBuilderCache.Acquire();
@@ -264,7 +268,8 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
                 HeaderList.AsReadOnlyList(),
                 columnCount,
                 preserveMarkdownEscapes,
-                withTableAttributes: true);
+                withTableAttributes: true,
+                layout?[layoutRow++]);
 
             var alignRow = new string[columnCount];
             for (int i = 0; i < columnCount; i++) {
@@ -286,7 +291,8 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
                 Rows[rowIndex],
                 columnCount,
                 preserveMarkdownEscapes,
-                withTableAttributes: rowIndex == 0 && Headers.Count == 0);
+                withTableAttributes: rowIndex == 0 && Headers.Count == 0,
+                layout?[layoutRow++]);
         }
 
         while (sb.Length > 0 && sb[sb.Length - 1] == '\n') {
@@ -302,8 +308,13 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
         IReadOnlyList<string>? fallbackRow,
         int columnCount,
         bool preserveMarkdownEscapes,
-        bool withTableAttributes) {
-        IReadOnlyList<TableCell>? cells = structuredRow != null && structuredRow.Count == columnCount && HasOnlySingleColumnCells(structuredRow)
+        bool withTableAttributes,
+        int[]? layout) {
+        if (structuredRow != null && layout != null) {
+            structuredRow = Array.ConvertAll(layout, cellIndex => cellIndex < 0 ? new TableCell() : structuredRow[cellIndex]);
+        }
+
+        IReadOnlyList<TableCell>? cells = structuredRow != null && structuredRow.Count == columnCount && (layout != null || HasOnlySingleColumnCells(structuredRow))
             ? structuredRow
             : null;
         string[]? texts = cells == null
@@ -339,7 +350,9 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
     void IHtmlAppendableMarkdownBlock.AppendHtml(StringBuilder builder) => AppendHtml(builder);
 
     private void AppendHtml(StringBuilder sb) {
-        bool[] numericColumns = ResolveNumericColumns();
+        IReadOnlyList<int[]>? layout = LayOutMergedCells();
+        int headerRowCount = HeaderRowCount;
+        bool[] numericColumns = ResolveNumericColumns(layout);
         sb.Append("<table").Append(MarkdownHtmlAttributes.Render(Attributes, null)).Append(">");
         int columnCount = GetEffectiveColumnCount();
         AppendColumnGroupHtml(sb, columnCount);
@@ -357,14 +370,13 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
             var htmlHeaders = GetHtmlRowCells(currentStructuredHeaders, columnCount, UseHeaderColumnCountForRendering)
                 ?? GetHtmlRowCells(headerCells, columnCount);
             int headerRenderCount = Math.Min(GetPreparedCellCount(HeaderList.AsReadOnlyList(), columnCount), htmlHeaders.Count);
-            for (int i = 0; i < headerRenderCount; i++) {
-                AppendCellHtml(sb, "th", htmlHeaders[i], GetHtmlAlignment(i, numericColumns));
-            }
-            sb.Append("</tr></thead>");
+            AppendRowHtml(sb, "th", htmlHeaders, headerRenderCount, layout?[0], numericColumns);
+            sb.Append(headerRowCount > 1 ? "</tr>" : "</tr></thead>");
         }
         if (Rows.Count > 0) {
-            sb.Append("<tbody>");
+            if (headerRowCount <= 1) sb.Append("<tbody>");
             for (int rowIndex = 0; rowIndex < Rows.Count; rowIndex++) {
+                bool isHeaderRow = rowIndex + 1 < headerRowCount;
                 var row = Rows[rowIndex];
                 var currentStructuredRow = structuredCellsAreCurrent && StructuredRows != null && rowIndex < StructuredRows.Count
                     ? StructuredRows[rowIndex]
@@ -374,9 +386,8 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
                 sb.Append("<tr>");
                 if (structuredCells != null) {
                     int renderCellCount = Math.Min(GetPreparedCellCount(row, columnCount), structuredCells.Count);
-                    for (int i = 0; i < renderCellCount; i++) {
-                        AppendCellHtml(sb, "td", structuredCells[i], GetHtmlAlignment(i, numericColumns));
-                    }
+                    AppendRowHtml(sb, isHeaderRow ? "th" : "td", structuredCells, renderCellCount,
+                        layout?[rowIndex + (Headers.Count > 0 ? 1 : 0)], numericColumns);
                 } else {
                     var cells = PrepareRowCells(row, columnCount);
                     rowInlines ??= BuildRowInlines(contentSignature, columnCount);
@@ -390,10 +401,19 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
                     }
                 }
                 sb.Append("</tr>");
+                if (isHeaderRow && rowIndex + 2 == headerRowCount) sb.Append(rowIndex + 1 < Rows.Count ? "</thead><tbody>" : "</thead>");
             }
-            sb.Append("</tbody>");
+            if (Rows.Count >= headerRowCount) sb.Append("</tbody>");
         }
         sb.Append("</table>");
+    }
+
+    private void AppendRowHtml(StringBuilder sb, string tag, IReadOnlyList<TableCell> cells, int count, int[]? layout, bool[] numericColumns) {
+        int column = 0;
+        for (int i = 0; i < count; i++, column++) {
+            while (layout != null && column < layout.Length && layout[column] != i) column++;
+            AppendCellHtml(sb, tag, cells[i], GetHtmlAlignment(column, numericColumns));
+        }
     }
 
     private static void AppendCellHtml(StringBuilder sb, string tag, TableCell cell, OfficeAlignment? alignment) {
@@ -538,19 +558,22 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
 
     // Styled HTML right-aligns columns of numbers that the source left unaligned, as the visual design asks.
     // Plain and GitHub-compatible output keep the source alignment exactly.
-    private bool[] ResolveNumericColumns() {
+    private bool[] ResolveNumericColumns(IReadOnlyList<int[]>? layout) {
         var options = HtmlRenderContext.Options;
         if (options == null || HtmlRenderer.GetEffectiveStyle(options) == OfficeHtmlStyle.Plain || options.GitHubTaskListHtml || Rows.Count == 0) {
             return Array.Empty<bool>();
         }
 
-        int columnCount = GetEffectiveColumnCount();
+        int headerRowCount = Headers.Count > 0 ? 1 : 0;
+        int columnCount = layout is { Count: > 0 } ? layout[0].Length : GetEffectiveColumnCount();
         var numeric = new bool[columnCount];
         for (int column = 0; column < columnCount; column++) {
             bool any = false;
             bool all = true;
-            foreach (IReadOnlyList<string> row in Rows) {
-                string value = column < row.Count ? row[column] ?? string.Empty : string.Empty;
+            for (int rowIndex = Math.Max(0, HeaderRowCount - 1); rowIndex < Rows.Count; rowIndex++) {
+                IReadOnlyList<string> row = Rows[rowIndex];
+                int cell = layout == null ? column : layout[rowIndex + headerRowCount][column];
+                string value = cell >= 0 && cell < row.Count ? row[cell] ?? string.Empty : string.Empty;
                 if (value.Trim().Length == 0) continue;
                 any = true;
                 if (!global::OfficeIMO.Internal.OfficeThemeCssTokens.IsNumericText(value.Replace("\\", string.Empty).Replace("*", string.Empty))) {

@@ -1,0 +1,21 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvparallelcrossovertuning",
+  "title": "CSV 25K parallel batch-size tuning",
+  "page": {
+    "title": "Batch sizes for a small CSV on several threads",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only tuning sweep; not a library comparison.",
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvParallelCrossoverTuningBenchmarks*",
+  "suite": "OfficeIMO.CSV.ParallelCrossoverTuning",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMORecordParallel"],
+      "parameters": { "BatchSize": ["1024", "2048", "3072", "3584", "4096"], "DegreeOfParallelism": ["16"] }
+    }
+  ]
+}

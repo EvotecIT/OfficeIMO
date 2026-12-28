@@ -171,6 +171,14 @@ public sealed class OutlookTimeZoneTests {
             occurrence.ResolveStart(definition).UtcDateTime);
     }
 
+    [Fact]
+    public void AFixedZoneAtTheLastPossibleOffsetIgnoresItsUnusedDaylightBias() {
+        var definition = new OutlookTimeZoneDefinition();
+        definition.Rules.Add(new OutlookTimeZoneRule { BiasMinutes = -840, DaylightBiasMinutes = -60 });
+
+        Assert.Equal(TimeSpan.FromHours(14), definition.ConvertUtc(new DateTimeOffset(2026, 7, 1, 0, 0, 0, TimeSpan.Zero)).Offset);
+    }
+
     [Theory]
     [InlineData(2020, 12, 31, 23, 30, 300, 360, 2020, 12, 31, 18, 30, -5)]
     [InlineData(2021, 1, 1, 5, 30, 300, 360, 2020, 12, 31, 23, 30, -6)]

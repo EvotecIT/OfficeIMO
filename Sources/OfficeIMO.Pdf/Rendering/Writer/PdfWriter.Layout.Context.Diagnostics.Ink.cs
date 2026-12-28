@@ -66,7 +66,7 @@ internal static partial class PdfWriter {
                     pageWidth, pageHeight), OfficeTransform.Identity));
                 _diagnosticPageClip = cachedPage;
             }
-            OfficeTextInkClip pageClip = cachedPage.Clip;
+            OfficeTextInkClip pageClip = _overlayPaper is { } paper ? DiagnosticRectangleClip(paper, OfficeTransform.Identity) : cachedPage.Clip;
             // The inspection state is reused across paragraphs, so its glyph callbacks are created once.
             PaintGlyphInspection inspection = _paintGlyphInspection ?? new PaintGlyphInspection(this);
             _paintGlyphInspection = null;

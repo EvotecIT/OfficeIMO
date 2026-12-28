@@ -23,7 +23,12 @@ public static partial class OfficeDocument {
     /// <param name="fileConflict">What to do when <paramref name="outputPath"/> exists. The report's <see cref="OfficeHiddenDataReport.OutputPath"/> is the file written.</param>
     public static OfficeHiddenDataReport RemoveHiddenData(string inputPath, string outputPath, OfficeHiddenDataOptions? options = null,
         OfficeSignatureMutationPolicy signatureMutationPolicy = OfficeSignatureMutationPolicy.BlockSave,
-        OfficeFileConflictPolicy fileConflict = OfficeFileConflictPolicy.Replace) {
+        OfficeFileConflictPolicy fileConflict = OfficeFileConflictPolicy.Replace) =>
+        RemoveHiddenData(inputPath, outputPath, File.OpenRead, options, signatureMutationPolicy, fileConflict);
+
+    /// <summary>Cleans a file that <paramref name="open"/> opens, for hosts that limit which folders may be read.</summary>
+    internal static OfficeHiddenDataReport RemoveHiddenData(string inputPath, string outputPath, Func<string, FileStream> open, OfficeHiddenDataOptions? options,
+        OfficeSignatureMutationPolicy signatureMutationPolicy, OfficeFileConflictPolicy fileConflict = OfficeFileConflictPolicy.Replace) {
         ArgumentException.ThrowIfNullOrWhiteSpace(inputPath);
         ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
         string input = Path.GetFullPath(inputPath);
@@ -32,7 +37,7 @@ public static partial class OfficeDocument {
         if (!string.Equals(Path.GetExtension(input), Path.GetExtension(output), StringComparison.OrdinalIgnoreCase)) {
             throw new ArgumentException("The output must keep the input's extension.", nameof(outputPath));
         }
-        OfficeHiddenDataResult result = RemoveHiddenData(File.ReadAllBytes(input), input, options, signatureMutationPolicy);
+        OfficeHiddenDataResult result = RemoveHiddenData(ReadAllBytes(open(input)), input, options, signatureMutationPolicy);
         byte[] cleaned = result.ToBytes();
         string written = OfficeFile.Write(output, stream => stream.Write(cleaned, 0, cleaned.Length), fileConflict);
         result.Report.Path = input;
@@ -121,12 +126,19 @@ public static partial class OfficeDocument {
     /// Only the format's own hidden-data inspection runs; use <see cref="Inspect(string, OfficeInspectOptions?, CancellationToken)"/> for content and summaries too.
     /// </summary>
     /// <param name="path">A Word, Excel, PowerPoint, Visio, OpenDocument, EPUB, PDF or image file.</param>
-    public static OfficeHiddenDataReport InspectHiddenData(string path) {
+    public static OfficeHiddenDataReport InspectHiddenData(string path) => InspectHiddenData(path, File.OpenRead);
+
+    /// <summary>Inspects a file that <paramref name="open"/> opens, for hosts that limit which folders may be read.</summary>
+    internal static OfficeHiddenDataReport InspectHiddenData(string path, Func<string, FileStream> open) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string source = Path.GetFullPath(path);
-        OfficeHiddenDataReport report = InspectHiddenData(File.ReadAllBytes(source), source);
+        OfficeHiddenDataReport report = InspectHiddenData(ReadAllBytes(open(source)), source);
         report.Path = source;
         return report;
+    }
+
+    private static byte[] ReadAllBytes(FileStream source) {
+        using (source) return OfficeStreamReader.ReadAllBytes(source);
     }
 
     /// <summary>

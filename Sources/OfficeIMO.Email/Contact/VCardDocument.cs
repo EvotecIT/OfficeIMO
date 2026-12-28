@@ -90,21 +90,24 @@ public sealed partial class VCardDocument : IOfficeDocument {
     /// <param name="text">The vCard text.</param>
     /// <param name="options">Limits, or null for the bounded defaults.</param>
     /// <param name="cancellationToken">Cancels the parse.</param>
-    public static VCardDocument Parse(string text, ContentLineLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("vCard", options?.OnReport, () => {
+    public static VCardDocument Parse(string text, ContentLineLoadOptions? options = null, CancellationToken cancellationToken = default) => ContentLineDocumentIO.Load("vCard", options, diagnostics => {
         cancellationToken.ThrowIfCancellationRequested();
-        return FromComponents(ContentLineCodec.Parse(text, (options ?? ContentLineLoadOptions.Defaults).Validated(),
-            decodeRfc6868Parameters: false));
+        return Parse(text, options, diagnostics);
     });
+
+    internal static VCardDocument Parse(string text, ContentLineLoadOptions? options, ICollection<EmailDiagnostic> diagnostics) =>
+        FromComponents(ContentLineCodec.Parse(text, (options ?? ContentLineLoadOptions.Defaults).Validated(),
+            decodeRfc6868Parameters: false, diagnostics));
 
     /// <summary>Loads a vCard stream from memory.</summary>
     /// <param name="bytes">The encoded vCard bytes.</param>
     /// <param name="options">Limits and the source encoding, or null for the bounded defaults.</param>
     /// <param name="cancellationToken">Cancels the load.</param>
     public static VCardDocument Load(ReadOnlyMemory<byte> bytes, ContentLineLoadOptions? options = null,
-        CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadValue("vCard", options?.OnReport, () => {
+        CancellationToken cancellationToken = default) => ContentLineDocumentIO.Load("vCard", options, diagnostics => {
         cancellationToken.ThrowIfCancellationRequested();
         return OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => FromComponents(ContentLineCodec.Parse(EmailBytes.AsArray(bytes), (options ?? ContentLineLoadOptions.Defaults).Validated(),
-            decodeRfc6868Parameters: false)));
+            decodeRfc6868Parameters: false, diagnostics)));
     });
 
     /// <summary>Loads a vCard file.</summary>

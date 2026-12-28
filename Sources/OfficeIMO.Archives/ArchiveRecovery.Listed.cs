@@ -52,9 +52,9 @@ public static partial class ArchiveRecovery {
                 continue;
             }
             ArchiveWriteEntry? written = entry.Kind switch {
-                ArchiveEntryKind.Directory => ArchiveWriteEntry.Directory(entry.Path, entry.LastWriteTime, Mode(entry)),
-                ArchiveEntryKind.SymbolicLink when PortableTarget(entry) is { } target => ArchiveWriteEntry.SymbolicLink(entry.Path, target, entry.LastWriteTime),
-                ArchiveEntryKind.HardLink when entry.LinkTarget != null => ArchiveWriteEntry.HardLink(entry.Path, entry.LinkTarget, entry.LastWriteTime),
+                ArchiveEntryKind.Directory => ArchiveWriteEntry.Directory(entry.Path, entry.LastWriteTime?.ToLocalTime(), Mode(entry)),
+                ArchiveEntryKind.SymbolicLink when PortableTarget(entry) is { } target => ArchiveWriteEntry.SymbolicLink(entry.Path, target, entry.LastWriteTime?.ToLocalTime()),
+                ArchiveEntryKind.HardLink when entry.LinkTarget != null => ArchiveWriteEntry.HardLink(entry.Path, entry.LinkTarget, entry.LastWriteTime?.ToLocalTime()),
                 _ => null
             };
             string? reason = written == null ? "The member's kind or link target cannot be recovered."
@@ -80,8 +80,9 @@ public static partial class ArchiveRecovery {
                     ArchiveEntry entry = member.Entry;
                     Stream content = member.Content;
                     // The batch owns the content stream; the writer disposes only this view of it.
+                    // Local time, which is what a ZIP's DOS fields hold.
                     ArchiveWriteEntry written = ArchiveWriteEntry.File(entry.Path,
-                        () => new SeekableReadWindowStream(content, 0, content.Length, cancellationToken: token), entry.LastWriteTime, Mode(entry));
+                        () => new SeekableReadWindowStream(content, 0, content.Length, cancellationToken: token), entry.LastWriteTime?.ToLocalTime(), Mode(entry));
                     string? reason = sink.TryAdd(written, null, entry.Length, verified[entry.Ordinal], charged: false, token);
                     if (reason != null) sink.SkippedMembers.Add(new ArchiveSkippedMember(entry.Ordinal, entry.Path, reason, null, null));
                 }

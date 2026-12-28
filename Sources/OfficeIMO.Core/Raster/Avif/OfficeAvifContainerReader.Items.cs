@@ -32,7 +32,7 @@ internal sealed partial class OfficeAvifContainerReader {
         Require(found == count);
     }
 
-    /// <summary>Retains whole in-file extents only; external data and derived/stitched items require another decode path.</summary>
+    /// <summary>Retains items stored whole in this file. Others are left out, so only a picture that needs one is refused.</summary>
     private void ReadLocations(Box box) {
         int p = FullBox(box, 2, out uint flags);
         Require(flags == 0);
@@ -50,21 +50,32 @@ internal sealed partial class OfficeAvifContainerReader {
             _options.CancellationToken.ThrowIfCancellationRequested();
             uint id = cursor.Id(version == 2);
             Require(id != 0 && !_locations.ContainsKey(id));
-            if (version != 0) Require(cursor.Integer(2) == 0); // In-file construction method 0, reserved bits zero.
-            Require(cursor.Integer(2) == 0); // No external data reference.
+            int method = version == 0 ? 0 : (int)cursor.Integer(2) & 15; // 0 is the file and 1 the item data box.
+            bool external = cursor.Integer(2) != 0;
             ulong baseOffset = cursor.Integer(baseSize);
-            Require(cursor.Integer(2) == 1); // One complete extent, no concatenation or item derivation.
-            if (version != 0 && indexSize > 0) Require(cursor.Integer(indexSize) == 0);
-            ulong offset = checked(baseOffset + cursor.Integer(offsetSize));
-            ulong length = cursor.Integer(lengthSize);
-            Require(length > 0 && offset <= (ulong)_bytes.Length && length <= (ulong)_bytes.Length - offset);
-            int start = checked((int)offset), end = checked(start + (int)length);
-            bool inMediaData = false;
-            foreach (Box data in _dataBoxes) inMediaData |= start >= data.Start && end <= data.End;
-            Require(inMediaData);
-            _locations.Add(id, (start, (int)length));
+            int extents = (int)cursor.Integer(2);
+            Require(extents <= MaxItems); // Extents without fields take no bytes, so the file size does not bound them.
+            ulong offset = 0, length = 0;
+            for (int extent = 0; extent < extents; extent++) {
+                if (version != 0) cursor.Integer(indexSize);
+                offset = checked(baseOffset + cursor.Integer(offsetSize));
+                length = cursor.Integer(lengthSize);
+            }
+            if (external || extents != 1 || length == 0) continue;
+            if (method == 0) {
+                foreach (Box data in _dataBoxes) if (TryLocate(id, data, 0, offset, length)) break;
+            } else if (method == 1 && _itemData is Box items) {
+                TryLocate(id, items, items.Start, offset, length);
+            }
         }
         cursor.End();
+    }
+
+    private bool TryLocate(uint id, Box data, int origin, ulong offset, ulong length) {
+        ulong end = (ulong)(data.End - origin);
+        if (offset < (ulong)(data.Start - origin) || offset > end || length > end - offset) return false;
+        _locations.Add(id, (origin + (int)offset, (int)length));
+        return true;
     }
 
     private static bool IntegerSize(int size) => size is 0 or 4 or 8;
@@ -78,15 +89,21 @@ internal sealed partial class OfficeAvifContainerReader {
             uint from = cursor.Id(large);
             int count = (int)cursor.Integer(2);
             Require(from != 0 && count > 0 && count <= MaxItems);
+            List<uint>? tiles = null;
+            if (reference.Type == "dimg") {
+                Require(!_derivations.ContainsKey(from));
+                _derivations.Add(from, tiles = new List<uint>(count));
+            }
+            if (reference.Type == "prem") _premultipliedItems.Add(from);
             for (int i = 0; i < count; i++) {
                 _options.CancellationToken.ThrowIfCancellationRequested();
                 uint to = cursor.Id(large);
                 Require(to != 0);
-                if (reference.Type == "auxl") {
-                    Require(_alphaReferences.Count < MaxItems);
-                    _alphaReferences.Add((from, to));
-                }
-                if (reference.Type == "prem") _premultipliedItems.Add(from);
+                tiles?.Add(to);
+                if (reference.Type != "auxl") continue;
+                if (!_auxiliaryItems.TryGetValue(to, out var auxiliaries)) _auxiliaryItems.Add(to, auxiliaries = new List<uint>());
+                Require(++_auxiliaryCount <= MaxItems);
+                auxiliaries.Add(from);
             }
             cursor.End();
         }

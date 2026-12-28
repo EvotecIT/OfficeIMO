@@ -118,4 +118,38 @@ public class HtmlOfficeAdaptersExcelSemantics {
         Assert.Contains("href=\"#sheet-g\"", namespaced, StringComparison.Ordinal);
         Assert.Contains("xlink:href='#sheet-c'", namespaced, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void ExcelWaterfallChartsSurviveTheSemanticRoundTrip() {
+        using var workbook = OfficeIMO.Excel.ExcelDocument.Create();
+        workbook.AddSheet("Steps").AddChart(OfficeChartType.Waterfall, new OfficeChartData(new[] { "Start", "Costs", "End" }, new[] { new OfficeSeries("Amount", new[] { 90D, -40D, 50D }) { Totals = new[] { 0, 2 } }, new OfficeSeries("Plan", new[] { 80D, -30D, 50D }) }));
+
+        HtmlToExcelResult result = OfficeIMO.Html.HtmlConversionDocument.Parse(workbook.ToHtml()).ConvertToExcelWithEvidence();
+
+        using OfficeIMO.Excel.ExcelDocument imported = result.RequireValue();
+        OfficeIMO.Excel.ExcelChart chart = Assert.Single(imported.Sheets.SelectMany(sheet => sheet.Charts));
+        Assert.Equal(OfficeChartType.Waterfall, chart.ChartType);
+        Assert.Equal(new[] { new[] { 0, 2 }, Array.Empty<int>() }, chart.WaterfallTotals);
+    }
+
+    // The table holds the values of the file, not the bins, shares and quartiles that the picture shows.
+    [Theory]
+    [InlineData(OfficeChartType.Funnel)]
+    [InlineData(OfficeChartType.Histogram)]
+    [InlineData(OfficeChartType.Pareto)]
+    [InlineData(OfficeChartType.BoxWhisker)]
+    public void ExcelStatisticalChartsSurviveTheSemanticRoundTrip(OfficeChartType type) {
+        using var workbook = OfficeIMO.Excel.ExcelDocument.Create();
+        workbook.AddSheet("Marks").AddChart(type, new OfficeChartData(new[] { "A", "B", "C" }, new[] { new OfficeSeries("Amount", new[] { 20D, 50D, 30D }) }));
+        string html = workbook.ToHtml();
+
+        HtmlToExcelResult result = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToExcelWithEvidence();
+
+        Assert.Contains("<svg", html);
+        using OfficeIMO.Excel.ExcelDocument imported = result.RequireValue();
+        OfficeIMO.Excel.ExcelChart chart = Assert.Single(imported.Sheets.SelectMany(sheet => sheet.Charts));
+        Assert.Equal(type, chart.ChartType);
+        Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+        Assert.Equal(new[] { 20D, 50D, 30D }, Assert.Single(snapshot.Data.Series).Values);
+    }
 }

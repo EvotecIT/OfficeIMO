@@ -32,6 +32,8 @@ namespace OfficeIMO.Excel {
             if (!normalizedNamedRange.StartsWith("=", StringComparison.Ordinal)) {
                 normalizedNamedRange = "=" + normalizedNamedRange;
             }
+            string sourceName = normalizedNamedRange.Substring(1).Trim();
+            if (sourceName.Length > 0) EnsureOneListRange(_excelDocument.GetNamedRangeText(sourceName, this), nameof(namedRange));
             if (normalizedNamedRange.Length > MaxDataValidationFormulaLength) {
                 throw new ArgumentException(
                     $"The validation source exceeds Excel's {MaxDataValidationFormulaLength}-character formula limit.",
@@ -53,6 +55,8 @@ namespace OfficeIMO.Excel {
             if (normalizedSourceRange.StartsWith("=", StringComparison.Ordinal)) {
                 normalizedSourceRange = normalizedSourceRange.Substring(1).Trim();
             }
+
+            EnsureOneListRange(normalizedSourceRange, nameof(sourceA1Range));
 
             string formulaRange;
             if (string.IsNullOrWhiteSpace(sourceSheetName)) {
@@ -182,6 +186,36 @@ namespace OfficeIMO.Excel {
             uint count = 0U;
             foreach (OfficeXmlNode _ in container.Children(ValidationNamespace, "dataValidation")) count++;
             return count;
+        }
+
+        /// <summary>Excel accepts one range only as the source of a list.</summary>
+        private static void EnsureOneListRange(string? source, string parameterName) {
+            if (source != null && HasTopLevelComma(source)) {
+                throw new ArgumentException("A validation list reads one range. Put the items next to each other, or pass them as a list.", parameterName);
+            }
+        }
+
+        /// <summary>True for a comma that joins references, which can be names too. One in quotes, a call, an array or a table reference does not.</summary>
+        private static bool HasTopLevelComma(string formula) {
+            char quote = '\0';
+            int depth = 0, brackets = 0;
+            for (int index = 0; index < formula.Length; index++) {
+                char current = formula[index];
+                if (quote != '\0') {
+                    // A doubled quote closes and opens again.
+                    if (current == quote) quote = '\0';
+                } else if (brackets > 0) {
+                    // A column name holds any character; an apostrophe there escapes the one after it.
+                    if (current == '\'') index++;
+                    else if (current == '[') brackets++;
+                    else if (current == ']') brackets--;
+                } else if (current is '\'' or '"') quote = current;
+                else if (current == '[') brackets++;
+                else if (current is '(' or '{') depth++;
+                else if (current is ')' or '}') depth--;
+                else if (current == ',' && depth == 0) return true;
+            }
+            return false;
         }
 
         private static string BuildInlineValidationListFormula(IEnumerable<string> items) {

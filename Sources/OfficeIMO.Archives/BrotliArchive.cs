@@ -49,9 +49,7 @@ internal static class BrotliArchive {
         cancellationToken.ThrowIfCancellationRequested();
         ArchiveLimits limits = (options ?? new ArchiveDecompressionOptions()).Limits();
         using CompressedInput input = CompressedInput.Open(source, limits, FormatName, cancellationToken);
-        bool entryLimit = limits.Entry <= limits.Expanded;
-        long length = Decode(input.Stream, destination, entryLimit ? limits.Entry : limits.Expanded,
-            entryLimit ? nameof(ArchiveDecompressionOptions.MaxEntryBytes) : nameof(ArchiveDecompressionOptions.MaxExpandedBytes),
+        long length = Decode(input.Stream, destination, limits.Expanded, nameof(ArchiveDecompressionOptions.MaxExpandedBytes),
             limits, new ArchiveBlockBudget(limits), select: true, cancellationToken);
         input.Complete();
         return length;
