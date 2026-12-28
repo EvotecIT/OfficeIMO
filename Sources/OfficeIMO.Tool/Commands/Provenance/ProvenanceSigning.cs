@@ -24,8 +24,8 @@ internal static class ProvenanceSigning {
         try {
             TimestampServer? timestamps = parsed.TimestampServer == null ? null
                 : new TimestampServer(TimestampServer.ParseAddress(parsed.TimestampServer), timestampTrust, cancellationToken);
-            certificates = OfficeImoAgentService.LoadCertificates(File.OpenRead(parsed.CertificatePath!),
-                EnvironmentVariablePassword.Read(parsed.CertificatePasswordEnvironmentVariable, "--certificate-password-env"));
+            string? password = EnvironmentVariablePassword.Read(parsed.CertificatePasswordEnvironmentVariable, "--certificate-password-env");
+            certificates = OfficeImoAgentService.LoadCertificates(File.OpenRead(parsed.CertificatePath!), password);
             X509Certificate2 certificate = OfficeImoAgentService.SigningCertificate(certificates);
             var signer = new OfficeC2paSigner(certificate, certificates.Where(item => !ReferenceEquals(item, certificate)), timestamps?.Client);
             result = signer.Sign(CreateRequest(parsed), new OfficeProvenanceSigningOptions {

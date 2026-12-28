@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace OfficeIMO.Reader;
@@ -16,8 +17,14 @@ public static class ReaderInputLimits {
 
     internal static bool IsSnapshotStream(Stream stream) {
         return stream is ReaderSnapshotStream
-            || stream is ReaderSnapshotFileStream;
+            || stream is ReaderSnapshotFileStream
+            || stream is FileStream && InPlaceFiles.TryGetValue(stream, out _);
     }
+
+    private static readonly ConditionalWeakTable<Stream, object> InPlaceFiles = new();
+
+    /// <summary>Lets a file that the host opened be read in place, without the copy that other streams get.</summary>
+    internal static void ReadInPlace(FileStream file) => InPlaceFiles.Add(file, file.Name);
 
     /// <summary>
     /// Transfers the exact input window of an internal Reader snapshot to a trusted format adapter.

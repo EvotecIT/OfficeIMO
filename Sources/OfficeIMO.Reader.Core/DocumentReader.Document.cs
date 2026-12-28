@@ -47,7 +47,7 @@ internal static partial class DocumentReaderEngine {
 
         ReaderOptions opt = NormalizeOptions(options);
         using var readScope = ReaderReadScope.Enter(opt, captureDiagnostics: true);
-        string logicalSourceName = NormalizeLogicalSourceName(sourceName, "memory");
+        string logicalSourceName = NormalizeLogicalSourceName(sourceName, "memory", opt.LocalPath);
         Stream readStream = ReaderInputLimits.EnsureSeekableReadStream(
             stream,
             ResolveStreamMaxInputBytes(logicalSourceName, opt,
@@ -553,7 +553,9 @@ internal static partial class DocumentReaderEngine {
         return result;
     }
 
-    private static string NormalizeLogicalSourceName(string? sourceName, string fallback) {
+    // A file name can end in a space, so the path of an opened file stays as it is.
+    private static string NormalizeLogicalSourceName(string? sourceName, string fallback, string? localPath = null) {
+        if (localPath != null && localPath == sourceName) return localPath;
         if (!string.IsNullOrWhiteSpace(sourceName)) {
             return sourceName!.Trim();
         }

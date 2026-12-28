@@ -53,8 +53,8 @@ internal sealed partial class OfficeImoAgentService {
         string certificatePath = _pathPolicy.ResolveInput(signing.Certificate);
         if (!File.Exists(certificatePath)) throw new AgentUsageException("Select one local certificate file (.pfx or .p12).");
         string? imagePath = signing.Image is null ? null : _pathPolicy.ResolveInput(signing.Image);
-        X509Certificate2Collection certificates = LoadCertificates(_pathPolicy.OpenFile(certificatePath),
-            PdfPassword(signing.CertificatePasswordEnvironmentVariable, "certificatePasswordEnvironmentVariable"), settings.MaxInputBytes);
+        string? certificatePassword = PdfPassword(signing.CertificatePasswordEnvironmentVariable, "certificatePasswordEnvironmentVariable");
+        X509Certificate2Collection certificates = LoadCertificates(_pathPolicy.OpenFile(certificatePath), certificatePassword, settings.MaxInputBytes);
         try {
             X509Certificate2 certificate = SigningCertificate(certificates);
             string name = certificate.GetNameInfo(X509NameType.SimpleName, forIssuer: false);

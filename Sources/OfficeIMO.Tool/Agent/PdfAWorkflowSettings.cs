@@ -34,11 +34,11 @@ internal sealed class PdfAWorkflowSettings {
         ParseFonts(Fonts).Select(font => font.Path).Concat(OutputIntent is null ? [] : [OutputIntent]);
 
     /// <summary>Builds library options from files that the host opens through its path policy.</summary>
-    internal PdfAExportOptions ToOptions(Func<string, FileStream> open) {
+    internal PdfAExportOptions ToOptions(Func<string, FileStream> openFont, Func<string, FileStream> openProfile) {
         Validate();
         var families = new List<PdfEmbeddedFontFamily>();
         foreach (IGrouping<string, FontFace> family in ParseFonts(Fonts).GroupBy(font => font.Family, StringComparer.OrdinalIgnoreCase)) {
-            byte[]? Face(string name) => family.SingleOrDefault(font => font.Face == name) is { } font ? ReadFont(open(font.Path)) : null;
+            byte[]? Face(string name) => family.SingleOrDefault(font => font.Face == name) is { } font ? ReadFont(openFont(font.Path)) : null;
             byte[] regular = Face("regular") ?? throw new AgentUsageException("Font family '" + family.Key + "' needs a regular face.");
             families.Add(new PdfEmbeddedFontFamily(family.First().Family, regular, Face("bold"), Face("italic"), Face("bold-italic")));
         }
@@ -50,7 +50,7 @@ internal sealed class PdfAWorkflowSettings {
             Profile = ParseProfile(Profile),
             Attachments = ParseAttachments(Attachments),
             FontSubstitution = substitution,
-            OutputIntent = OutputIntent is null ? null : new PdfOutputIntent(ReadIccProfile(open(OutputIntent)), OutputConditionIdentifier!)
+            OutputIntent = OutputIntent is null ? null : new PdfOutputIntent(ReadIccProfile(openProfile(OutputIntent)), OutputConditionIdentifier!)
         };
     }
 

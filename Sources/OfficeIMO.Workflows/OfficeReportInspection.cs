@@ -34,6 +34,7 @@ public sealed record OfficeReportInspection(
         } else {
             format = useUntrustedLimits ? RdlReport.CreateFormat(RdlReportLoadOptions.UntrustedDefaults) : RdlReport.Format;
         }
+        cancellationToken.ThrowIfCancellationRequested();
         using FileStream source = open(path);
         var entry = ReportInventory.Inspect(source, format, cancellationToken: cancellationToken);
         return new OfficeReportInspection(entry.Format, entry.Profile, entry.SourceSha256,

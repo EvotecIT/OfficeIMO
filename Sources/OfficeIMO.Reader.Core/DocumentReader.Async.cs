@@ -141,6 +141,7 @@ internal static partial class DocumentReaderEngine {
         options.LocalPath = path;
         SourceInfo source = BuildSourceInfoFromPath(path, computeHash: false, cancellationToken);
         using FileStream stream = options.OpenFile!(path);
+        ReaderInputLimits.ReadInPlace(stream);
         OfficeDocumentReadResult result = await ReadDocumentAsync(stream, path, options, cancellationToken).ConfigureAwait(false);
         ValidateUnchangedPathSource(source, cancellationToken);
         ApplyExternalSourceMetadata(result, source.SourceId, source.LastWriteUtc, source.Length, options.ComputeHashes, path);
@@ -158,7 +159,7 @@ internal static partial class DocumentReaderEngine {
         ValidateReadableStream(stream);
         ReaderOptions opt = NormalizeOptions(options);
         using var readScope = ReaderReadScope.Enter(opt);
-        string logicalSourceName = NormalizeLogicalSourceName(sourceName, "memory");
+        string logicalSourceName = NormalizeLogicalSourceName(sourceName, "memory", opt.LocalPath);
 
         cancellationToken.ThrowIfCancellationRequested();
         Stream readStream = await ReaderInputLimits.EnsureSeekableReadStreamAsync(

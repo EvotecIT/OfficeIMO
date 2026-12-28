@@ -17,7 +17,7 @@ public sealed partial class OfficeWorkflowRunner {
             OpenLocalInput = null,
             InputStream = new OfficeWorkflowStreamInput(Path.GetFileName(path), token => {
                 token.ThrowIfCancellationRequested();
-                return Task.FromResult<Stream>(request.OpenLocalInput?.Invoke(path) ?? AccessDocument.OpenRegularInput(path, token));
+                return Task.FromResult<Stream>(AccessDocument.OpenSourceInput(path, request.OpenLocalInput, token));
             })
         };
     }

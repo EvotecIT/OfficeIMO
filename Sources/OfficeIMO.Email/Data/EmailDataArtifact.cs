@@ -112,10 +112,9 @@ public sealed partial class EmailDataArtifact : IDisposable {
 
     private static EmailDataArtifact OpenDirectory(string path, EmailDataOpenOptions options,
         Func<string, FileStream>? open, CancellationToken cancellationToken) {
-        OfflineAddressBookDiscoveryReport discovery;
+        OabDiscoveryResult discovery;
         try {
-            discovery = OfflineAddressBook.Discover(
-                path, options.AddressBook, cancellationToken);
+            discovery = OabFileDiscovery.Discover(path, options.AddressBook.Validated(), cancellationToken, open);
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.OfflineAddressBook &&
             string.Equals(
                 exception.LimitName,
@@ -126,7 +125,7 @@ public sealed partial class EmailDataArtifact : IDisposable {
             boundedStore.Dispose();
             throw;
         }
-        if (discovery.ReadableFullDetailsCount > 0)
+        if (discovery.Files.Any(static file => file.CanEnumerateEntries))
             return OpenAddressBook(path, options, open, cancellationToken);
         EmailDataArtifact store = OpenStore(path, options, open, cancellationToken);
         if (discovery.Files.Count == 0 || store.Store!.EnumerateItems().Any()) {
