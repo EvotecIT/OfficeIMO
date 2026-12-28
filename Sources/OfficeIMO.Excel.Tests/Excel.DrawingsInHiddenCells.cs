@@ -108,15 +108,18 @@ public class ExcelDrawingsInHiddenCellsTests {
         sheet.AddImage("B20:C21", Png);
         // Nothing of row 2 is left below the offset, and the picture ends in row 3.
         sheet.AddImage("E2:E3", Png, new ExcelImageOptions { OffsetY = OfficeLength.Pixels(20) });
+        // Rows 3 to 5 lie between the visible ends of this one.
+        sheet.AddImage("G2:G7", Png);
         using ExcelDocument document = WithDrawingMarkup(authored, markup => markup.Replace("row>21</", "row>900000000</"));
 
-        ExcelVisualImage picture = Assert.Single(document.Sheets[0].CreateVisualSnapshot().Images);
-        Assert.Equal((40D, 60D), (Math.Round(picture.Y), Math.Round(picture.Height)));
+        Assert.Equal(new[] { (40D, 60D), (20D, 60D) }, document.Sheets[0].CreateVisualSnapshot().Images.Select(picture => (Math.Round(picture.Y), Math.Round(picture.Height))));
         // The PDF gives those rows no height either: the picture covers rows 6 to 8, which follow row 2.
         PdfMark[] marks = PdfMarks(document);
-        PdfMark drawn = Assert.Single(marks, mark => mark.Text == "picture");
+        PdfMark[] pictures = marks.Where(mark => mark.Text == "picture").ToArray();
+        Assert.Equal(2, pictures.Length);
+        Assert.All(pictures, mark => Assert.Equal(45D, mark.Height, 0));
+        PdfMark drawn = pictures.OrderBy(mark => mark.X).First();
         double Bottom(string text) => marks.Single(mark => mark.Text == text).Y;
-        Assert.Equal(45D, drawn.Height, 0);
         Assert.Equal(60D, Bottom("Row1") - Bottom("Row8"), 0);
         Assert.InRange(Bottom("Row8") - drawn.Y, 0D, 15D);
     }

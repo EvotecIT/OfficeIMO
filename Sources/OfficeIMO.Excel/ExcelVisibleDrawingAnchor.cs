@@ -69,7 +69,9 @@ namespace OfficeIMO.Excel {
             bool moved = IsHiddenCell(marker.From);
             int? to = marker.To >= marker.From ? marker.To : null;
             bool endsHidden = to is int end && IsHiddenCell(end);
-            if (!moved && !endsHidden) return authored;
+            // The size that the file gives leaves out rows hidden by themselves, but not those hidden by default.
+            bool spansUndefinedRows = defaultRowsHidden && !horizontal && to > marker.From;
+            if (!moved && !endsHidden && !spansUndefinedRows) return authored;
 
             // An offset into a hidden cell has no length left.
             long offset = moved ? 0L : marker.Offset, toOffset = endsHidden ? 0L : marker.ToOffset;
