@@ -13,7 +13,7 @@ public sealed partial class JupyterOutput {
         AppendTraceback(text, maxChars, ref truncated, cancellationToken);
         string traceback = JupyterTerminalText.Render(text.ToString());
         bool hasTraceback = !string.IsNullOrWhiteSpace(traceback);
-        if (hasTraceback && ContainsErrorSummary(traceback, cancellationToken)) return traceback;
+        if (hasTraceback && ContainsErrorSummary(traceback, maxChars, cancellationToken)) return traceback;
 
         text.Clear();
         // A limit reached before any visible traceback text still left content out.
@@ -29,30 +29,40 @@ public sealed partial class JupyterOutput {
         return JupyterTerminalText.Render(text.ToString());
     }
 
-    private bool ContainsErrorSummary(string traceback, CancellationToken cancellationToken) {
+    private bool ContainsErrorSummary(string traceback, int maxChars, CancellationToken cancellationToken) {
+        // The traceback is no longer than the limit, so it can't hold a name or message that is.
+        if (ErrorName?.Length > maxChars || ErrorValue?.Length > maxChars) return false;
         string name = JupyterTerminalText.Render(ErrorName ?? string.Empty).Trim();
         string value = JupyterTerminalText.Render(ErrorValue ?? string.Empty).TrimEnd();
-        if (traceback.IndexOf(name, StringComparison.OrdinalIgnoreCase) < 0) return false;
-        if (value.Length == 0) return true;
+        if (!Find(traceback.ToUpperInvariant(), name.ToUpperInvariant(), static (_, _) => true, cancellationToken)) return false;
         // The message stands on its own lines or after a label such as "ValueError: ", not somewhere inside the listed code.
-        if (value.Length > traceback.Length) return false;
-        // For each prefix of the message, the length of its longest proper prefix that is also its suffix. Repetitive messages
-        // are then found in one pass over the traceback.
+        return Find(traceback, value, (start, end) => {
+            while (end < traceback.Length && traceback[end] is ' ' or '\t') end++;
+            if (end < traceback.Length && traceback[end] != '\n') return false;
+            if (start == 0 || traceback[start - 1] == '\n') return true;
+            int label = start;
+            while (label > 0 && traceback[label - 1] is ' ' or '\t') label--;
+            return label < start && label > 0 && traceback[label - 1] == ':';
+        }, cancellationToken);
+    }
+
+    // Looks for an accepted occurrence of the value, given its start and end, in one pass over the text even when both are repetitive.
+    private static bool Find(string text, string value, Func<int, int, bool> accept, CancellationToken cancellationToken) {
+        if (value.Length == 0) return true;
+        if (value.Length > text.Length) return false;
+        // For each prefix of the value, the length of its longest proper prefix that is also its suffix.
         var borders = new int[value.Length];
         for (int index = 1, matched = 0; index < value.Length; index++) {
+            if ((index & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
             while (matched > 0 && value[index] != value[matched]) matched = borders[matched - 1];
             if (value[index] == value[matched]) matched++;
             borders[index] = matched;
         }
-        for (int index = 0, matched = 0; index < traceback.Length; index++) {
+        for (int index = 0, matched = 0; index < text.Length; index++) {
             if ((index & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
-            while (matched > 0 && (matched == value.Length || traceback[index] != value[matched])) matched = borders[matched - 1];
-            if (traceback[index] == value[matched]) matched++;
-            if (matched < value.Length) continue;
-            int end = index + 1, start = end - value.Length;
-            bool starts = start == 0 || traceback[start - 1] == '\n' || start > 1 && traceback[start - 1] == ' ' && traceback[start - 2] == ':';
-            while (end < traceback.Length && (traceback[end] == ' ' || traceback[end] == '\t')) end++;
-            if (starts && (end == traceback.Length || traceback[end] == '\n')) return true;
+            while (matched > 0 && (matched == value.Length || text[index] != value[matched])) matched = borders[matched - 1];
+            if (text[index] == value[matched]) matched++;
+            if (matched == value.Length && accept(index + 1 - value.Length, index + 1)) return true;
         }
         return false;
     }

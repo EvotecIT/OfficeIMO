@@ -79,6 +79,8 @@ public sealed class JupyterExportFidelityTests {
     [InlineData("ValueError", "bad input", "[\"at check()\",\"at main()\"]", "ValueError: bad input\nat check()\nat main()")]
     [InlineData("ValueError", "bad", "[\"ValueError\",\"raise ValueError('bad')\"]", "ValueError: bad\nValueError\nraise ValueError('bad')")]
     [InlineData("ValueError", " bad input", "[\"ValueError:  bad input\"]", "ValueError:  bad input")]
+    [InlineData("ValueError", "bad input", "[\"ValueError:  bad input\"]", "ValueError:  bad input")]
+    [InlineData("ValueError", "bad input", "[\"ValueError:\\tbad input\"]", "ValueError:\tbad input")]
     [InlineData("ValueError", "aba", "[\"ValueError: ababa\",\"aba\"]", "ValueError: ababa\naba")]
     [InlineData("KeyboardInterrupt", "", "[\"KeyboardInterrupt: \"]", "KeyboardInterrupt:")]
     public void ErrorOutputsShowTheMessageOnce(string name, string value, string traceback, string expected) {
