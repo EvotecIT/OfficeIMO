@@ -36,14 +36,7 @@ public static partial class OfficeMathMarkup {
                 else if (!TryAppendAlphabet(builder, number, digits: true)) AppendStyledLatexToken(builder, "mathrm", number);
                 break;
             case OfficeMathKind.Operator: AppendLatexOperator(builder, expression); break;
-            case OfficeMathKind.Row:
-                for (int index = 0; index < children.Count; index++) {
-                    if (index > 0) builder.Append(' ');
-                    // In a group of its own, a function keeps the spacing the row already states.
-                    if (children[index].Kind == OfficeMathKind.Function && index > 0) AppendLatexGroup(builder, children[index]);
-                    else AppendLatex(builder, children[index]);
-                }
-                break;
+            case OfficeMathKind.Row: AppendLatexRow(builder, children, first: true); break;
             case OfficeMathKind.Fraction:
                 AppendLatexCommand(builder, expression.LayoutHint == OfficeMathLayoutHint.NoBar ? "\\genfrac{}{}{0pt}{}" : "\\frac", children[0], children[1]);
                 break;
@@ -83,7 +76,7 @@ public static partial class OfficeMathMarkup {
                     string separator = expression.SeparatorCharacter ?? ",";
                     if (index > 0 && LatexParser.IsDelimiter(separator)) builder.Append("\\middle").Append(DelimiterToLatex(separator));
                     else if (index > 0 && separator.Length > 0) AppendStyledLatexToken(builder, "mathpunct", separator);
-                    else if (index > 0) builder.Append(' ');
+                    else if (index > 0) builder.Append("\\mathpunct{}");
                     AppendLatex(builder, children[index]);
                 }
                 builder.Append("\\right").Append(DelimiterToLatex(expression.SecondaryCharacter ?? ")"));
@@ -145,6 +138,21 @@ public static partial class OfficeMathMarkup {
         }
     }
 
+    private static bool AppendLatexRow(StringBuilder builder, IReadOnlyList<OfficeMathExpression> children, bool first) {
+        foreach (OfficeMathExpression child in children) {
+            if (child.Kind == OfficeMathKind.Row && child.Color == null) {
+                first = AppendLatexRow(builder, child.Children, first);
+                continue;
+            }
+            if (!first) builder.Append(' ');
+            // In a group of its own, a function keeps the spacing the row already states.
+            if (child.Kind == OfficeMathKind.Function && !first) AppendLatexGroup(builder, child);
+            else AppendLatex(builder, child);
+            first = false;
+        }
+        return first;
+    }
+
     private static void AppendLatexGroup(StringBuilder builder, OfficeMathExpression expression) {
         builder.Append('{'); AppendLatex(builder, expression); builder.Append('}');
     }
@@ -187,8 +195,8 @@ public static partial class OfficeMathMarkup {
         bool latin = text.Length > 0 && text.All(letter => letter is >= 'a' and <= 'z' or >= 'A' and <= 'Z');
         if (OfficeMathSymbols.TryGetValue(text, out string command, out OfficeMathSymbolClass kind) && command.Length > 0 &&
             kind is OfficeMathSymbolClass.Ordinary or OfficeMathSymbolClass.Upright) {
-            if (upright || kind == OfficeMathSymbolClass.Ordinary) builder.Append('\\').Append(command);
-            else builder.Append("\\mathit{\\").Append(command).Append('}');
+            if (upright == (kind == OfficeMathSymbolClass.Upright)) builder.Append('\\').Append(command);
+            else builder.Append(upright ? "\\mathrm{\\" : "\\mathit{\\").Append(command).Append('}');
         } else if (upright && latin) {
             builder.Append("\\mathrm{").Append(text).Append('}');
         } else if (upright) {
@@ -277,7 +285,7 @@ public static partial class OfficeMathMarkup {
 
     private static void AppendLatexText(StringBuilder builder, string text) {
         string? space = text switch {
-            " " or "\u00A0" => "\\ ", "\u2009" => "\\,", "\u205F" => "\\:", "\u2004" => "\\;", "\u2002" => "\\enspace", "\u2003" => "\\quad", "\u2003\u2003" => "\\qquad", _ => null
+            "\u00A0" => "\\ ", "\u2009" => "\\,", "\u205F" => "\\:", "\u2004" => "\\;", "\u2002" => "\\enspace", "\u2003" => "\\quad", "\u2003\u2003" => "\\qquad", _ => null
         };
         if (space != null) builder.Append(space);
         else builder.Append("\\text{").Append(EscapeLatexText(text)).Append('}');

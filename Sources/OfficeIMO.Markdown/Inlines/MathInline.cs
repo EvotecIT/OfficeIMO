@@ -25,6 +25,9 @@ public sealed class MathInline : MarkdownInline, IRenderableMarkdownInline, IPla
     /// <summary>Whether the math uses display style (<c>$$...$$</c>).</summary>
     public bool IsDisplay { get; }
 
+    /// <summary>Whether the source is a display environment, which takes no delimiters: it starts display math itself.</summary>
+    internal bool IsEnvironment { get; init; }
+
     /// <summary>Source span for the TeX source between the delimiters when parsed from Markdown.</summary>
     public MarkdownSourceSpan? ContentSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 0); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 0, 1, value); }
 
@@ -32,7 +35,7 @@ public sealed class MathInline : MarkdownInline, IRenderableMarkdownInline, IPla
 
     // TeX ignores spaces at the edges of math, while the Markdown reader requires non-space characters
     // next to a single $, so the edges are trimmed to keep projected math reparsable.
-    string IRenderableMarkdownInline.RenderMarkdown() => Delimiter + TrimEdges(Source) + Delimiter;
+    string IRenderableMarkdownInline.RenderMarkdown() => IsEnvironment ? Source : Delimiter + TrimEdges(Source) + Delimiter;
 
     private static string TrimEdges(string source) {
         string trimmed = source.Trim();
@@ -45,6 +48,7 @@ public sealed class MathInline : MarkdownInline, IRenderableMarkdownInline, IPla
 
     string IRenderableMarkdownInline.RenderHtml() {
         string source = HtmlTextEncoder.Encode(Source, HtmlRenderContext.Options);
+        if (IsEnvironment) return "<span class=\"math math-display\">" + source + "</span>";
         return IsDisplay
             ? "<span class=\"math math-display\">\\[" + source + "\\]</span>"
             : "<span class=\"math math-inline\">\\(" + source + "\\)</span>";

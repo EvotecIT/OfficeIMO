@@ -263,12 +263,14 @@ public class DrawingMathTests {
         for (int index = 0; index < 400; index++) {
             OfficeMathExpression expression = generator.Next(4);
             string latex = OfficeMathMarkup.ToLatex(expression), mathMl = OfficeMathMarkup.ToMathMl(expression);
-            Assert.True(Flat(expression).Equals(Flat(OfficeMathMarkup.FromLatex(latex))), index + ": " + latex);
+            Assert.True(Signs(Flat(expression)).Equals(Flat(OfficeMathMarkup.FromLatex(latex))), index + ": " + latex);
             Assert.True(Flat(expression).Equals(Flat(OfficeMathMarkup.FromMathMl(mathMl))), index + ": " + mathMl);
 
-            // Office Math has no empty limits and roots, but keeps everything else a formula says.
+            string browser = OfficeMathMarkup.ToBrowserMathMl(expression, display: false);
+            Assert.Equal(browser, OfficeMathMarkup.ToBrowserMathMl(expression, display: false, browser.Length));
+
             OfficeMathExpression office = WordMathMarkup.FromOmml(WordMathMarkup.ToOmml(expression));
-            Assert.True(HasEmptyText(expression) || expression.ToPlainText() == office.ToPlainText(), index + ": " + office.ToPlainText() + " " + latex);
+            Assert.True(OfficeForm(expression).Equals(OfficeForm(office)), index + ": " + OfficeMathMarkup.ToLatex(OfficeForm(office)) + " instead of " + OfficeMathMarkup.ToLatex(OfficeForm(expression)));
 
             painted = 0;
             OfficeMathRenderer.Render(expression, options);
@@ -284,7 +286,38 @@ public class DrawingMathTests {
             children = children.SelectMany(child => child.Kind == OfficeMathKind.Row && child.Color == null ? child.Children : new[] { child }).ToArray();
             return children.Length == 1 && expression.Color == null ? children[0] : expression.WithStructure(children, expression.LayoutHint);
         }
-        static bool HasEmptyText(OfficeMathExpression expression) => expression.Text?.Length == 0 || expression.Children.Any(HasEmptyText);
+        // TeX reads a sign that follows another operator as the sign of a number.
+        static OfficeMathExpression Signs(OfficeMathExpression expression) {
+            OfficeMathExpression[] children = expression.Children.Select(Signs).ToArray();
+            OfficeMathExpression? before = null;
+            for (int index = 0; expression.Kind == OfficeMathKind.Row && index < children.Length; index++) {
+                if (children[index].Text is "\u00A0" or "\u2009") continue;
+                if (children[index] is { Kind: OfficeMathKind.Operator, Text: "+" } && before is { Kind: OfficeMathKind.Operator, Text: not ("\u2032" or "/") }) children[index] = children[index].WithLayoutHint(OfficeMathLayoutHint.Unspaced);
+                before = children[index];
+            }
+            return expression.WithStructure(children, expression.LayoutHint);
+        }
+        // What a formula shows in Word: every sign has a color of its own.
+        static OfficeMathExpression OfficeForm(OfficeMathExpression expression) => Flat(Paint(expression, null));
+        static OfficeMathExpression Paint(OfficeMathExpression expression, OfficeColor? color) {
+            color = expression.Color ?? color;
+            OfficeMathExpression painted = expression.WithStructure(expression.Children.Select(child => Paint(child, color)), expression.LayoutHint);
+            // Office Math has no empty degrees and limits, signs of a run keep their size, and a matrix has its brackets around it.
+            if (expression.Kind == OfficeMathKind.Radical && painted.Children.Count == 2 && painted.Children[1].ToPlainText().Length == 0) painted = OfficeMath.Radical(painted.Children[0]);
+            if (expression.Kind == OfficeMathKind.Nary) {
+                OfficeMathExpression? lower = Limit(painted.NaryLowerLimit), upper = Limit(painted.NaryUpperLimit);
+                painted = OfficeMath.Nary(painted.Character!, painted.Children[0], lower, upper)
+                    .WithLayoutHint(lower == null && upper == null ? OfficeMathLayoutHint.None : painted.LayoutHint);
+            }
+            if (expression.Kind == OfficeMathKind.Delimited && expression.Character == "[" && expression.SecondaryCharacter == "]" &&
+                painted.Children[0] is { Kind: OfficeMathKind.Matrix, ColumnAlignment: "ccc" } matrix && matrix.Color == color) painted = matrix.WithColumnAlignment(null);
+            if (expression.Kind == OfficeMathKind.Operator) painted = painted.WithStretchy(null);
+            return painted.WithColor(DrawsNothing(expression) ? null : color);
+        }
+        static OfficeMathExpression? Limit(OfficeMathExpression? limit) => limit?.ToPlainText().Length > 0 ? limit : null;
+        static bool DrawsNothing(OfficeMathExpression expression) => expression.Text?.Length == 0 || expression.Kind is OfficeMathKind.Row or OfficeMathKind.Superscript
+            or OfficeMathKind.Subscript or OfficeMathKind.SubSuperscript or OfficeMathKind.LeftSubSuperscript or OfficeMathKind.LowerLimit or OfficeMathKind.UpperLimit
+            or OfficeMathKind.Phantom or OfficeMathKind.EquationArray;
         // The separators of a list are signs without a node.
         static int CountNodes(OfficeMathExpression expression) =>
             (expression.Kind == OfficeMathKind.DelimiterList ? expression.Children.Count : 1) + expression.Children.Sum(CountNodes);
@@ -522,6 +555,15 @@ public class DrawingMathTests {
         Assert.Equal(measured.Height + 8, drawing.Height, 6);
         Assert.Contains(drawing.Elements, element => element is OfficeDrawingText);
         Assert.Contains(drawing.Elements, element => element is OfficeDrawingShape);
+    }
+
+    [Fact]
+    public void LimitsBesideAnIntegralStandAboveAndBelowItsBaselineWithoutAMathFont() {
+        OfficeDrawingText[] texts = OfficeMathRenderer.Render(OfficeMathMarkup.FromLatex(@"\int_0^1 x")).Elements.OfType<OfficeDrawingText>().ToArray();
+        OfficeDrawingText sign = Assert.Single(texts, text => text.Text == "∫"), lower = Assert.Single(texts, text => text.Text == "0"), upper = Assert.Single(texts, text => text.Text == "1");
+
+        Assert.True(lower.Y + lower.Height > sign.Y + sign.Height);
+        Assert.True(upper.Y + upper.Height < lower.Y + lower.Height / 2);
     }
 
     [Fact]

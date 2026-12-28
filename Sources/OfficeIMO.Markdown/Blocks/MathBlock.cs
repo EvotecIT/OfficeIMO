@@ -43,6 +43,20 @@ public sealed class MathBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdownBl
     /// <summary>The number of characters after an environment on its last line, all white space.</summary>
     internal int TrailingCharacters { get; set; }
 
+    /// <summary>Whether an environment that starts display math on its own in TeX begins here. Others, such as <c>bmatrix</c>, need math around them.</summary>
+    internal static bool StartsDisplayEnvironment(string text, int index, out string name) {
+        name = string.Empty;
+        int nameStart = index + 7, nameEnd;
+        if (string.CompareOrdinal(text, index, "\\begin{", 0, 7) != 0 || (nameEnd = text.IndexOf('}', nameStart)) < 0) return false;
+        name = text.Substring(nameStart, nameEnd - nameStart);
+        string plainName = name.EndsWith("*", StringComparison.Ordinal) ? name.Substring(0, name.Length - 1) : name;
+        return plainName is "equation" or "align" or "gather" or "multline" or "eqnarray" or "alignat" or "flalign" or "displaymath" or "math";
+    }
+
+    /// <summary>Whether the whole TeX source is such an environment.</summary>
+    internal static bool IsDisplayEnvironment(string source) =>
+        StartsDisplayEnvironment(source, 0, out string name) && source.EndsWith("\\end{" + name + "}", StringComparison.Ordinal);
+
     string IMarkdownBlock.RenderMarkdown() =>
         IsEnvironment ? Content
             : IsSingleLine && Content.IndexOf('\n') < 0

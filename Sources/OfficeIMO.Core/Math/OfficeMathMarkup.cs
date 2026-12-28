@@ -20,18 +20,45 @@ public static partial class OfficeMathMarkup {
     public static string ToMathMl(OfficeMathExpression expression, bool display = false) =>
         WriteMathMl(expression, display, browser: false);
 
-    internal static string ToBrowserMathMl(OfficeMathExpression expression, bool display) =>
-        WriteMathMl(expression, display, browser: true);
+    /// <summary>Serializes an expression for a browser, and stops with an <see cref="OfficeLimitExceededException"/> at the character limit.</summary>
+    internal static string ToBrowserMathMl(OfficeMathExpression expression, bool display, long maximumCharacters = long.MaxValue) =>
+        WriteMathMl(expression, display, browser: true, maximumCharacters);
 
-    private static string WriteMathMl(OfficeMathExpression expression, bool display, bool browser) {
+    private static string WriteMathMl(OfficeMathExpression expression, bool display, bool browser, long maximumCharacters = long.MaxValue) {
         ArgumentNullException.ThrowIfNull(expression);
+        var output = new BoundedStringWriter(maximumCharacters);
+        // Elements take memory before they are written, so what they need at least counts first.
+        if (maximumCharacters < long.MaxValue) output.Require(CountMathMlCharacters(expression, output));
         var root = new XElement(MathMlNamespace + "math", ToMathMlElement(expression));
         if (display) root.SetAttributeValue("display", "block");
         if (browser) {
             UseBrowserPresentation(root);
             ExpandMathMlFences(root);
         }
-        return root.ToString(SaveOptions.DisableFormatting);
+        using (XmlWriter writer = XmlWriter.Create(output, new XmlWriterSettings { OmitXmlDeclaration = true })) root.WriteTo(writer);
+        return output.ToString();
+    }
+
+    /// <summary>The characters the markup of an expression has at least: an element for every node, and its text.</summary>
+    private static long CountMathMlCharacters(OfficeMathExpression expression, BoundedStringWriter output, long characters = 0) {
+        characters += "<mi />".Length + (expression.Text?.Length ?? 0);
+        output.Require(characters);
+        foreach (OfficeMathExpression child in expression.Children) characters = CountMathMlCharacters(child, output, characters);
+        return characters;
+    }
+
+    private sealed class BoundedStringWriter : StringWriter {
+        private readonly long _maximum;
+
+        internal BoundedStringWriter(long maximum) : base(System.Globalization.CultureInfo.InvariantCulture) => _maximum = maximum;
+
+        internal void Require(long characters) {
+            if (characters > _maximum) throw new OfficeLimitExceededException(OfficeLimitOwners.Output, "MaximumMathMlCharacters", _maximum, characters);
+        }
+
+        public override void Write(char value) { Require(GetStringBuilder().Length + 1L); base.Write(value); }
+        public override void Write(char[] buffer, int index, int count) { Require((long)GetStringBuilder().Length + count); base.Write(buffer, index, count); }
+        public override void Write(string? value) { Require(GetStringBuilder().Length + (value?.Length ?? 0L)); base.Write(value); }
     }
 
     /// <summary>The character that stands on its own for a combining accent; other text is returned as it is.</summary>
@@ -107,7 +134,7 @@ public static partial class OfficeMathMarkup {
         ValidateXmlDepth(mathMl, maxDepth);
         XDocument document;
         try {
-            document = XDocument.Parse(mathMl, LoadOptions.None);
+            document = XDocument.Parse(mathMl, LoadOptions.PreserveWhitespace);
         } catch (Exception exception) when (exception is System.Xml.XmlException || exception is ArgumentException) {
             throw new FormatException("The MathML is not well formed.", exception);
         }

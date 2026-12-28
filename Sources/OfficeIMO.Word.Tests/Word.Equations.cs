@@ -347,14 +347,34 @@ namespace OfficeIMO.Tests {
             "\\frac{2 x + y ₀}{\\mathit{\\text{𝑛}}}", "<mfrac><mrow><mn>2</mn><mi>x</mi><mo>+</mo><mi>y</mi>", "(2x+y₀)/(𝑛)", null)]
         [InlineData("<m:d><m:dPr><m:begChr m:val=\"[\"/><m:endChr m:val=\"]\"/></m:dPr><m:e><m:d><m:dPr><m:begChr m:val=\"[\"/><m:endChr m:val=\"]\"/></m:dPr><m:e><m:m><m:mr><m:e><m:r><m:t>1</m:t></m:r></m:e></m:mr></m:m></m:e></m:d></m:e></m:d>",
             "\\left[\\begin{bmatrix}1\\end{bmatrix}\\right]", "<mn>1</mn>", "[[matrix(1)]]", null)]
+        // The sign after a letter or a closing bracket is a prime, also in a run of its own; in text it is an apostrophe.
+        [InlineData("<m:r><m:t>x'=f</m:t></m:r><m:d><m:e><m:r><m:t>x</m:t></m:r></m:e></m:d><m:r><m:t>''</m:t></m:r><m:r><m:rPr><m:nor/></m:rPr><m:t>it's</m:t></m:r>",
+            "x' = f \\left(x\\right)'' \\text{it's}", "<msup><mi>x</mi><mo>\u2032</mo></msup>", "x'=f(x)''it's", null)]
+        // The colors of runs and of the signs a structure draws, whoever wrote them.
+        [InlineData("<m:r><w:rPr><w:color w:val=\"FF0000\"/></w:rPr><m:t>a+</m:t></m:r><m:r><w:rPr><w:color w:val=\"FF0000\"/></w:rPr><m:t>b</m:t></m:r><m:r><w:rPr><w:color w:val=\"auto\"/></w:rPr><m:t>c</m:t></m:r><m:rad><m:radPr><m:degHide m:val=\"1\"/><m:ctrlPr><w:rPr><w:color w:val=\"0000FF\"/></w:rPr></m:ctrlPr></m:radPr><m:deg/><m:e><m:r><w:rPr><w:color w:val=\"0000FF\"/></w:rPr><m:t>d</m:t></m:r></m:e></m:rad>",
+            "\\textcolor[HTML]{FF0000}{a + b} c \\textcolor[HTML]{0000FF}{\\sqrt{d}}", "<mrow mathcolor=\"#FF0000\"><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mi>c</mi><msqrt mathcolor=\"#0000FF\">", "a+bcsqrt(d)", null)]
         public void EquationIsExportedAsWordShowsIt(string omml, string latex, string mathMl, string text, string? field) {
             using WordDocument document = WordDocument.Create();
-            WordEquation equation = document.AddParagraph().AddEquation("<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\">" + omml + "</m:oMath>");
+            WordEquation equation = document.AddParagraph().AddEquation("<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">" + omml + "</m:oMath>");
 
             Assert.Equal(latex, equation.ToLatex());
             Assert.Contains(mathMl, equation.ToMathMl(), StringComparison.Ordinal);
             Assert.Equal(text, equation.Text);
             if (field != null) Assert.Contains(field, equation.ToEquationFieldInstruction(), StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void MathMlStopsAtItsCharacterLimit() {
+            using WordDocument document = WordDocument.Create();
+            WordEquation equation = document.AddParagraph().AddEquation(OfficeMathMarkup.FromLatex(string.Join("+", Enumerable.Repeat(@"\frac{a}{b}", 5000))));
+            int length = equation.ToMathMl().Length;
+
+            Assert.Equal(length, equation.ToMathMl(length, 100).Length);
+            // The elements alone go over a small limit before any is made; text that XML escapes is known only once written.
+            foreach (int limit in new[] { 1000, length - 1 }) {
+                var failure = Assert.Throws<OfficeIMO.OpenXml.Internal.OfficeMathOutputLimitExceededException>(() => equation.ToMathMl(limit, 100));
+                Assert.InRange(failure.Actual, limit + 1, limit + 100);
+            }
         }
 
         [Fact]
@@ -548,7 +568,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("\\int_{i}^{n} {z}", latex, StringComparison.Ordinal);
             Assert.Contains("\\left(a\\middle|b\\right)", latex, StringComparison.Ordinal);
             Assert.Contains("\\left(c\\middle|d\\right)", latex, StringComparison.Ordinal);
-            Assert.Contains("\\left(e f\\right)", latex, StringComparison.Ordinal);
+            Assert.Contains("\\left(e\\mathpunct{}f\\right)", latex, StringComparison.Ordinal);
 
             string mathMl = equation.ToMathMl();
             Assert.Contains("<mover accent=\"true\"><mi>x</mi><mo>^</mo></mover>", mathMl, StringComparison.Ordinal);

@@ -387,6 +387,11 @@ public static partial class OfficeMathRenderer {
         private LayoutBox Scripts(OfficeMathExpression expression, double scale, LayoutBox basis, (LayoutBox? Sub, LayoutBox? Sup) scripts) {
             (LayoutBox? sub, LayoutBox? sup) = scripts;
             if (_mathConstants != null) return FontScripts(basis, sub, sup, scale, left: false, PrimeShift(sup == null ? null : expression.Children[expression.Children.Count - 1], scale));
+            return PlainScripts(basis, sub, sup, scale);
+        }
+
+        // Without a math font the places of scripts follow from the font size.
+        private LayoutBox PlainScripts(LayoutBox basis, LayoutBox? sub, LayoutBox? sup, double scale) {
             double scriptWidth = Math.Max(sub?.Width ?? 0D, sup?.Width ?? 0D);
             double supHeight = sup?.Height ?? 0D;
             double baseline = Math.Max(basis.Baseline, sup == null ? 0D : sup.Baseline + FontSize(scale) * 0.48D);
@@ -453,14 +458,7 @@ public static partial class OfficeMathRenderer {
             LayoutBox? lower = expression.NaryLowerLimit != null ? CompactLayout(expression.NaryLowerLimit, ScriptScale(scale), script: true, cramped: true) : null;
             LayoutBox? upper = expression.NaryUpperLimit != null ? CompactLayout(expression.NaryUpperLimit, ScriptScale(scale), script: true) : null;
             if (expression.LayoutHint == OfficeMathLayoutHint.SideLimits && (lower ?? upper) != null) {
-                if (_mathConstants != null) symbol = FontScripts(symbol, lower, upper, scale, left: false);
-                else {
-                    var side = new LayoutBox(symbol.Width + Math.Max(lower?.Width ?? 0D, upper?.Width ?? 0D), symbol.Height, symbol.Baseline);
-                    side.Add(symbol, 0D, 0D);
-                    if (upper != null) side.Add(upper, symbol.Width, 0D);
-                    if (lower != null) side.Add(lower, symbol.Width, Math.Max(upper?.Height ?? 0D, symbol.Height - lower.Height));
-                    symbol = side;
-                }
+                symbol = _mathConstants != null ? FontScripts(symbol, lower, upper, scale, left: false) : PlainScripts(symbol, lower, upper, scale);
                 return CombineOnBaseline(symbol, Layout(expression.Children[0], scale), 2D * scale);
             }
             if (_mathConstants != null) {

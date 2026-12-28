@@ -191,8 +191,9 @@ public static partial class OfficeMathMarkup {
                         continue;
                     }
                     if (NeedsThinSpace(previous, !group && item.Kind == OfficeMathKind.Function ? Atom.Function : current, item)) items.Add(OfficeMath.Text(ThinSpace));
-                    if (items.Count > 0 && current == Atom.Binary && item.Kind == OfficeMathKind.Operator && item.Text is "+" or "-" or "−" or "±" or "∓" &&
-                        previous is not (Atom.Ordinary or Atom.Closing)) {
+                    // The renderer sees by itself that a sign starts the row, also after a space.
+                    if (current == Atom.Binary && item.Kind == OfficeMathKind.Operator && item.Text is "+" or "-" or "−" or "±" or "∓" &&
+                        previous is not (Atom.Ordinary or Atom.Closing) && items.Exists(before => before.Kind != OfficeMathKind.Text)) {
                         item = item.WithLayoutHint(OfficeMathLayoutHint.Unspaced);
                     }
                     if (color != colors[colors.Count - 1].Color) {
@@ -284,6 +285,8 @@ public static partial class OfficeMathMarkup {
                 atom = OfficeMath.Superscript(atom, superscript);
             }
             if (large) kind = atom.Children[0].Kind == OfficeMathKind.Text && atom.Children[0].Text!.Length == 0 ? Atom.Large : Atom.Ordinary;
+            // A space that carries a script is a symbol like any other.
+            if (kind == Atom.Space && atom.Kind != OfficeMathKind.Text) kind = Atom.Ordinary;
             (_atom, _takesLimits, _isLargeOperator) = (kind, false, false);
             return atom;
         }
@@ -394,7 +397,7 @@ public static partial class OfficeMathMarkup {
                         if (bold != text) return OfficeMath.Identifier(bold);
                     }
                     OfficeMathExpression letter = OfficeMath.Identifier(text);
-                    return kind == OfficeMathSymbolClass.Upright && _letters.Style != LetterStyle.Word ? letter.WithLayoutHint(OfficeMathLayoutHint.Upright) : letter;
+                    return _letters.Style == LetterStyle.Upright || kind == OfficeMathSymbolClass.Upright && _letters.Style != LetterStyle.Word ? letter.WithLayoutHint(OfficeMathLayoutHint.Upright) : letter;
                 case OfficeMathSymbolClass.Large:
                     _isLargeOperator = true;
                     _atom = Atom.Large;

@@ -45,14 +45,8 @@ internal static partial class MarkdownReader {
         }
 
         private static bool TryParseEnvironment(MarkdownSourceLines lines, ref int i, int indent, MarkdownDocument doc, MarkdownReaderState state) {
-            string line = lines[i];
-            int nameStart = indent + 7, nameEnd = line.IndexOf('}', nameStart);
-            if (nameEnd < 0) return false;
-            string name = line.Substring(nameStart, nameEnd - nameStart);
-            // The environments that start display math on their own in TeX.
-            string plainName = name.EndsWith("*", StringComparison.Ordinal) ? name.Substring(0, name.Length - 1) : name;
-            if (plainName is not ("equation" or "align" or "gather" or "multline" or "eqnarray" or "alignat" or "flalign" or "displaymath" or "math")) return false;
-            string opening = line.Substring(indent, nameEnd + 1 - indent), closing = "\\end{" + name + "}";
+            if (!MathBlock.StartsDisplayEnvironment(lines[i], indent, out string name)) return false;
+            string opening = "\\begin{" + name + "}", closing = "\\end{" + name + "}";
             int lineLimit = lines.Length - (state.HasSyntheticTerminalLine ? 1 : 0);
             var content = new System.Text.StringBuilder();
             for (int j = i; j < lineLimit && !lines.IsBlank(j); j++) {
