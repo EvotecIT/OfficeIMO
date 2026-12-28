@@ -337,4 +337,17 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(1 + crossLines, strokes.Length);
         Assert.All(strokes, stroke => { Assert.Equal(stroke.Width, stroke.Height, 0.1D); Assert.InRange(stroke.Width, 19D, 23D); });
     }
+
+    // A group whose text box is empty, above a paragraph that shows no text either, leaves the header without text.
+    [Fact]
+    public void SaveAsPdf_HeaderWithAnEmptyGroupedTextBoxIsExported() {
+        string group = AnchoredShape(1, 0, 40D, "339382", "<w:p/>", "t")
+            .Replace("2010/wordprocessingShape\"><wps:wsp>", "2010/wordprocessingGroup\"><wpg:wgp xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:cNvGrpSpPr/>" +
+                $"<wpg:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{Emus(200D)}\" cy=\"{Emus(40D)}\"/><a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"{Emus(200D)}\" cy=\"{Emus(40D)}\"/></a:xfrm></wpg:grpSpPr><wps:wsp>")
+            .Replace("</wps:wsp></a:graphicData>", "</wps:wsp></wpg:wgp></a:graphicData>");
+        Assert.Contains("wpg:wgp", group);
+        using PdfPigDocument pdf = Render(Exact("BODY", 20D), $"<w:p><w:r>{group}</w:r></w:p>" +
+            "<w:p><w:pPr><w:jc w:val=\"right\"/></w:pPr><w:del w:id=\"1\" w:author=\"A\"><w:r><w:delText>OLD</w:delText></w:r></w:del></w:p>");
+        Assert.Equal(new[] { "BODY", "OLD" }, pdf.GetPage(1).GetWords().Select(word => word.Text).OrderBy(text => text));
+    }
 }

@@ -140,7 +140,8 @@ namespace OfficeIMO.Word.Pdf {
                 return clone;
             }
 
-            private string Append(string? current, string text, PdfCore.PdfPageNumberStyle? pageNumberStyle, List<PdfCore.PdfFooterSegment> segments, PdfCore.PdfTextRun? markerRun, PdfCore.PdfTextRun? contentStyleRun, IReadOnlyList<NativeHeaderFooterStyledReplacement>? replacements, ref int paragraphCount, ref bool previousHasText) {
+            // A zone that holds only an empty paragraph stays without text.
+            private string? Append(string? current, string text, PdfCore.PdfPageNumberStyle? pageNumberStyle, List<PdfCore.PdfFooterSegment> segments, PdfCore.PdfTextRun? markerRun, PdfCore.PdfTextRun? contentStyleRun, IReadOnlyList<NativeHeaderFooterStyledReplacement>? replacements, ref int paragraphCount, ref bool previousHasText) {
                 text = NormalizeNativeHeaderFooterText(text);
                 string plainText = (markerRun?.Text ?? string.Empty) + text;
                 bool currentHasText = !string.IsNullOrWhiteSpace(plainText);
@@ -169,7 +170,7 @@ namespace OfficeIMO.Word.Pdf {
                 string combined = paragraphCount == 0 ? plainText : (current ?? string.Empty) + separator + plainText;
                 paragraphCount++;
                 previousHasText = currentHasText;
-                return combined;
+                return combined.Length == 0 ? null : combined;
             }
 
             private static void AppendNativeHeaderFooterSegments(List<PdfCore.PdfFooterSegment> segments, string text, PdfCore.PdfPageNumberStyle? pageNumberStyle, PdfCore.PdfTextRun? styleRun, IReadOnlyList<NativeHeaderFooterStyledReplacement>? replacements) {
