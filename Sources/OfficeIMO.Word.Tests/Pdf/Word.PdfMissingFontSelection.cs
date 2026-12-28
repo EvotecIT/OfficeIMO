@@ -55,17 +55,19 @@ public sealed class WordPdfMissingFontSelectionTests {
     }
 
     // Word draws only the ANSI characters of Times New Roman CYR with Times New Roman, once the font table lists the font.
-    [Fact]
-    public void CyrillicTextInTimesNewRomanCyrIsDrawnWithCalibri() {
+    [Theory]
+    [InlineData("Times New Roman CYR", "Times Times Calib")]
+    [InlineData("Arial", "Arial Times Calib")]
+    public void CyrillicTextInTimesNewRomanCyrIsDrawnWithCalibri(string ascii, string expected) {
         if (!PdfEmbeddedFontFamily.TryFromSystem("Calibri", out _) || !PdfEmbeddedFontFamily.TryFromSystem("Times New Roman", out _)) return;
         const string name = "Times New Roman CYR";
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditFonts(document, fonts => fonts.Append(new W.Font(new W.Panose1Number { Val = "02020603050405020304" },
             new W.FontCharSet { Val = "CC" }, new W.FontFamily { Val = W.FontFamilyValues.Roman }) { Name = name }));
-        document.AddParagraph("A\u00E9\u0416").EditRun(run => run.RunProperties = new W.RunProperties(new W.RunFonts { Ascii = name, HighAnsi = name }));
+        document.AddParagraph("A\u00E9\u0416").EditRun(run => run.RunProperties = new W.RunProperties(new W.RunFonts { Ascii = ascii, HighAnsi = name }));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
-        Assert.Equal(new[] { "Times", "Times", "Calib" }, pdf.GetPage(1).Letters.Select(letter =>
-            letter.FontName!.Substring(letter.FontName.IndexOf('+') + 1).Substring(0, 5)));
+        Assert.Equal(expected, string.Join(" ", pdf.GetPage(1).Letters.Select(letter =>
+            letter.FontName!.Substring(letter.FontName.IndexOf('+') + 1).Substring(0, 5))));
     }
 }
