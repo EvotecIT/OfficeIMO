@@ -71,6 +71,18 @@ public sealed class AdfResourceContractsTests {
     }
 
     [Fact]
+    public void MergedTableCellsCannotExpandBeyondTheOutputLimit() {
+        static AdfNode Cell(string type) => new AdfNode(type, new[] { new AdfNode("paragraph") });
+        var rows = new List<AdfNode> { new AdfNode("tableRow", new[] { Cell("tableHeader").SetAttribute("colspan", 4000).SetAttribute("rowspan", 1000), Cell("tableHeader") }) };
+        for (int row = 1; row < 1000; row++) rows.Add(new AdfNode("tableRow", new[] { Cell("tableCell") }));
+        var document = AdfDocuments.Of(new[] { new AdfNode("table", rows) });
+
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
+            document.ToMarkdown(new AdfMarkdownExportOptions { Limits = { MaxOutputCharacters = 20000 } }));
+        Assert.Equal("MaxOutputCharacters", error.LimitName);
+    }
+
+    [Fact]
     public void SemanticFallbackAndUnknownJsonTextShareTheTextBudget() {
         var node = new AdfNode("mention").SetAttribute("text", "long label");
         var document = AdfDocuments.Of(new[] { new AdfNode("paragraph", new[] { node }) });

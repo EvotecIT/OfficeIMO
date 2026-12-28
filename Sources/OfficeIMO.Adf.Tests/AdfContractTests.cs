@@ -743,6 +743,35 @@ public sealed class AdfContractTests {
     }
 
     [Fact]
+    public void MergedTableCells_AreRestoredInTheirOwnTableOnly() {
+        static AdfNode Row(params AdfNode[] cells) => new AdfNode("tableRow", cells);
+        static AdfNode Merged(string text) => new AdfNode("table", new[] {
+            Row(TableCell("tableHeader", text).SetAttribute("colspan", 2)), Row(TableCell("tableCell", "1"), TableCell("tableCell", "2")) });
+        var document = AdfDocument.Create();
+        document.AddContent(new AdfNode("table", new[] { Row(TableCell("tableHeader", "Outer")), Row(new AdfNode("tableCell", new[] { Merged("Nested") })) }));
+        document.AddContent(new AdfNode("extension"));
+        document.AddContent(Merged("Last"));
+
+        AdfConverted<MarkdownDocument> result = AdfCapture.ToMarkdownDocument(document, new AdfMarkdownExportOptions {
+            ExtensionResolver = static _ => MarkdownDocument.Parse("| X | Y |\n| --- | --- |\n| 1 | 2 |\n")
+        });
+
+        TableBlock[] tables = result.Value.DescendantsOfType<TableBlock>().ToArray();
+        Assert.Equal(new[] { "Outer", "X,Y", "Last" }, tables.Select(static table => string.Join(",", table.Headers)));
+        Assert.Equal(2, Assert.Single(tables[2].HeaderCells, static cell => cell.ColumnSpan > 1).ColumnSpan);
+        Assert.Contains("$.content[0]", Assert.Single(result.Report.NativeDiagnostics, static item => item.Code == "ADF_TABLE_MERGED_CELLS_FLATTENED").Path, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MergedTableCells_ThatReachBelowTheTableAreReported() {
+        var document = AdfDocument.Create();
+        document.AddContent(new AdfNode("table", new[] {
+            new AdfNode("tableRow", new[] { TableCell("tableHeader", "A") }), new AdfNode("tableRow", new[] { TableCell("tableCell", "B").SetAttribute("rowspan", 2) }) }));
+
+        Assert.Contains(AdfCapture.ToMarkdown(document).Report.NativeDiagnostics, static item => item.Code == "ADF_TABLE_CELL_ATTRIBUTES_DROPPED");
+    }
+
+    [Fact]
     public void TableProjection_ReportsDroppedCellAttributes() {
         var document = AdfDocument.Create();
         document.AddContent(new AdfNode("table", new[] {

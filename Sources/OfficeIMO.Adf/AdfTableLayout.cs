@@ -7,6 +7,11 @@ namespace OfficeIMO.Adf;
 /// covered column and <see cref="TryApply"/> restores the merged cells in the parsed Markdown model.
 /// </summary>
 internal sealed class AdfTableLayout {
+    // A table nested in a table cell becomes text of that cell.
+    internal bool IsNested { get; set; }
+    /// <summary>The table as Markdown text, which identifies it among the parsed tables.</summary>
+    internal string Text { get; set; } = string.Empty;
+
     private AdfTableLayout(string path, List<Cell>[] rows, int columnCount, int headerRowCount, bool hasMergedCells) {
         Path = path;
         Rows = rows;
@@ -23,7 +28,7 @@ internal sealed class AdfTableLayout {
     internal bool HasMergedCells { get; }
     internal bool NeedsModel => HasMergedCells || HeaderRowCount > 1;
 
-    internal static AdfTableLayout Create(IReadOnlyList<AdfNode> sourceRows, string path) {
+    internal static AdfTableLayout Create(IReadOnlyList<AdfNode> sourceRows, string path, AdfProcessingOptions limits) {
         int headerRowCount = 0;
         while (headerRowCount < sourceRows.Count && sourceRows[headerRowCount].Content.All(static cell => cell.Type == "tableHeader")) headerRowCount++;
         if (headerRowCount == 0 || headerRowCount == sourceRows.Count) headerRowCount = 1;
@@ -34,6 +39,9 @@ internal sealed class AdfTableLayout {
         var modelEnd = new List<int>();
         bool merged = false;
         for (int rowIndex = 0; rowIndex < rows.Length; rowIndex++) {
+            limits.CancellationToken.ThrowIfCancellationRequested();
+            // Merged cells can cover far more columns than the source has cells. Each takes at least three characters of a row.
+            if ((rowIndex + 1L) * sourceEnd.Count * 3 > limits.MaxOutputCharacters) throw AdfGraphGuard.Limit("MaxOutputCharacters", limits.MaxOutputCharacters);
             var row = rows[rowIndex] = new List<Cell>();
             int column = 0;
             for (int index = 0; index < sourceRows[rowIndex].Content.Count; index++) {
@@ -48,7 +56,7 @@ internal sealed class AdfTableLayout {
                 // The first header row stands alone in the Markdown model, and merged cells of the ones below it end with the header.
                 int rowSpan = rowIndex == 0 ? 1 : rowIndex < headerRowCount ? Math.Min(sourceRowSpan, headerRowCount - rowIndex) : sourceRowSpan;
                 merged |= columnSpan > 1 || rowSpan > 1;
-                row.Add(new Cell(node, index, column, columnSpan, rowSpan, columnSpan < declaredColumns || rowSpan < sourceRowSpan));
+                row.Add(new Cell(node, index, column, columnSpan, rowSpan, columnSpan < declaredColumns || rowSpan < declaredRows));
                 for (int offset = 0; offset < columnSpan; offset++) {
                     while (sourceEnd.Count <= column + offset) {
                         sourceEnd.Add(0);
@@ -73,6 +81,14 @@ internal sealed class AdfTableLayout {
                 if (modelEnd[column] <= rowIndex) row.Add(new Cell(null, -1, column, 1, 1, false));
             }
         }
+    }
+
+    /// <summary>Whether <paramref name="table"/> was parsed from <see cref="Text"/> and not from other content, such as a resolver's.</summary>
+    internal bool IsSourceOf(TableBlock table, ref TableBlock? parsed) {
+        if (table.Headers.Count != ColumnCount || table.Rows.Count != Rows.Count - 1) return false;
+        parsed ??= MarkdownDocument.Parse(Text, new MarkdownLoadOptions { MaxInputCharacters = Text.Length }).Blocks.OfType<TableBlock>().FirstOrDefault();
+        return parsed != null && table.Headers.SequenceEqual(parsed.Headers) && table.Rows.Count == parsed.Rows.Count
+            && table.Rows.Zip(parsed.Rows, static (left, right) => left.SequenceEqual(right)).All(static equal => equal);
     }
 
     /// <summary>Restores merged cells and header rows in the table parsed from this layout's text, unless its shape differs.</summary>

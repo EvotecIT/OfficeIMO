@@ -178,8 +178,11 @@ internal static class AdfToMarkdownConverter {
         var rows = table.Content.Where(node => node.Type == "tableRow").ToList();
         if (rows.Count == 0 || rows.All(static row => row.Content.Count == 0)) return;
 
-        AdfTableLayout layout = AdfTableLayout.Create(rows, path);
+        AdfTableLayout layout = AdfTableLayout.Create(rows, path, options.Limits);
         options.TableLayouts.Add(layout);
+        layout.IsNested = options.OpenTables > 0;
+        options.OpenTables++;
+        int textStart = builder.Length;
         bool hasHeader = rows[0].Content.Any(cell => cell.Type == "tableHeader");
         bool hasMixedFirstRow = hasHeader && rows[0].Content.Any(cell => cell.Type != "tableHeader");
         bool hasHeaderBelowHeaderRows = rows.Skip(layout.HeaderRowCount).Any(row => row.Content.Any(cell => cell.Type == "tableHeader"));
@@ -196,6 +199,8 @@ internal static class AdfToMarkdownConverter {
             AppendTableRow(builder, layout, row, path, options, diagnostics);
             if (builder.Length > options.Limits.MaxOutputCharacters) throw AdfGraphGuard.Limit("MaxOutputCharacters");
         }
+        options.OpenTables--;
+        if (layout.NeedsModel && !layout.IsNested) layout.Text = builder.ToString(textStart, builder.Length - textStart);
     }
 
     private static void AppendTableRow(StringBuilder builder, AdfTableLayout layout, int row, string path, AdfConversionOptions options, List<AdfConversionDiagnostic> diagnostics) {

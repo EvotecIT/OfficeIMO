@@ -77,18 +77,27 @@ internal static class AdfConversionRuntime {
         MarkdownDocument value = MarkdownDocument.Parse(markdown, new MarkdownLoadOptions {
             MaxInputCharacters = effective.Limits.MaxOutputCharacters, MaxNestingDepth = effective.Limits.MaxDepth
         });
-        ApplyTableLayouts(value, effective.TableLayouts, diagnostics);
+        ApplyTableLayouts(value, effective, diagnostics);
         effective.Limits.CancellationToken.ThrowIfCancellationRequested();
         return value;
     }
 
     // Markdown text can't carry merged cells or a second header row, so they are set on the parsed tables.
-    private static void ApplyTableLayouts(MarkdownDocument document, List<AdfTableLayout> layouts, List<AdfConversionDiagnostic> diagnostics) {
+    private static void ApplyTableLayouts(MarkdownDocument document, AdfConversionOptions options, List<AdfConversionDiagnostic> diagnostics) {
+        List<AdfTableLayout> layouts = options.TableLayouts;
         if (!layouts.Exists(static layout => layout.NeedsModel)) return;
         TableBlock[] tables = document.DescendantsOfType<TableBlock>().ToArray();
-        for (int index = 0; index < layouts.Count; index++) {
-            AdfTableLayout layout = layouts[index];
-            if (!layout.NeedsModel || tables.Length == layouts.Count && layout.TryApply(tables[index])) continue;
+        int next = 0;
+        foreach (AdfTableLayout layout in layouts) {
+            if (!layout.NeedsModel) continue;
+            options.Limits.CancellationToken.ThrowIfCancellationRequested();
+            int index = layout.IsNested ? tables.Length : next;
+            TableBlock? parsed = null;
+            while (index < tables.Length && !layout.IsSourceOf(tables[index], ref parsed)) index++;
+            if (index < tables.Length && layout.TryApply(tables[index])) {
+                next = index + 1;
+                continue;
+            }
             diagnostics.Add(new AdfConversionDiagnostic("ADF_TABLE_MERGED_CELLS_FLATTENED", layout.Path,
                 "The table is not a plain Markdown table where it stands, so its merged cells and header rows were flattened.", OfficeDiagnosticSeverity.Warning));
         }

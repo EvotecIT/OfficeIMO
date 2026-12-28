@@ -134,6 +134,8 @@ internal sealed class AdfConversionOptions {
     internal long MaxOutputBytes { get; set; } = OfficeOutputOptions.DefaultMaxOutputBytes;
     /// <summary>The tables this conversion has written as Markdown text, in document order.</summary>
     internal List<AdfTableLayout> TableLayouts { get; } = new List<AdfTableLayout>();
+    /// <summary>The number of tables around the content that is being written.</summary>
+    internal int OpenTables { get; set; }
 
     /// <summary>Validates the caller's options and returns the snapshot one conversion works on, with the operation's token on its limits.</summary>
     internal static AdfConversionOptions Create(OfficeOutputOptions? options, AdfProcessingOptions? limits, CancellationToken cancellationToken) {
