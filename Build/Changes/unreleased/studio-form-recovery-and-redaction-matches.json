@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO Studio"],
+  "description": "Form fields can be filled in after a recovery copy is discarded on Mac, iPad and iPhone, and the list of redaction matches shows whole words when a PDF places its letters one by one.",
+  "pr": 5036
+}

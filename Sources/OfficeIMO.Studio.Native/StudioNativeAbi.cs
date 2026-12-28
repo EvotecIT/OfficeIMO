@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json.Serialization;
 using OfficeIMO.Pdf;
+using OfficeIMO.Workflows;
 using OfficeIMO.Studio.Features.Conversion;
 using OfficeIMO.Studio.Features.Workspace;
 
@@ -83,6 +84,7 @@ internal static class StudioNativeAbi {
 [JsonSerializable(typeof(StudioNativeFormFields))]
 [JsonSerializable(typeof(StudioNativeFormFill))]
 [JsonSerializable(typeof(StudioNativeStructure))]
+[JsonSerializable(typeof(IReadOnlyList<PdfReadingBlock>))]
 [JsonSerializable(typeof(StudioNativeEditRequest))]
 [JsonSerializable(typeof(StudioNativeWriteRequest))]
 [JsonSerializable(typeof(StudioNativeWriteResult))]
@@ -93,6 +95,8 @@ internal static class StudioNativeAbi {
 [JsonSerializable(typeof(StudioNativeRedactionResult))]
 [JsonSerializable(typeof(StudioNativeComments))]
 [JsonSerializable(typeof(StudioNativeProjectInfo))]
+[JsonSerializable(typeof(StudioNativeShareReport))]
+[JsonSerializable(typeof(StudioNativeShareResult))]
 internal sealed partial class StudioNativeJson : JsonSerializerContext;
 
 internal sealed record StudioNativeScanWord(string? Text, double X, double Y, double Width, double Height, double? Confidence = null);

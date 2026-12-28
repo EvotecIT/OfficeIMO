@@ -68,8 +68,7 @@ internal sealed partial class PdfWorkspace {
                     cancellationToken.ThrowIfCancellationRequested();
                     PdfLogicalPage page = logical.Pages.Single(candidate => candidate.PageNumber == area.PageNumber);
                     PdfSelectionQuad bounds = page.MapUserSpaceRectangleToVisual(area.X, area.Y, area.Right, area.Top);
-                    string preview = string.Join(" ", plan.Matches.Where(match => ReferenceEquals(match.Area, area) && match.Text is not null)
-                        .Select(match => match.Text).Distinct());
+                    string preview = JoinMatchText(plan.Matches.Where(match => ReferenceEquals(match.Area, area)));
                     if (string.IsNullOrWhiteSpace(preview)) preview = text;
                     if (preview.Length > 180) preview = preview[..180] + "…";
                     return new PdfRedactionCandidate(area,
@@ -77,6 +76,30 @@ internal sealed partial class PdfWorkspace {
                             bounds.BottomRight.X - bounds.TopLeft.X, bounds.BottomRight.Y - bounds.TopLeft.Y), preview);
                 }).ToArray();
         }, cancellationToken);
+    }
+
+    /// <summary>The matched text as it reads on the page. A word can be written in several pieces, such as one per kerned letter.</summary>
+    private static string JoinMatchText(IEnumerable<PdfRedactionMatch> matches) {
+        var text = new System.Text.StringBuilder();
+        PdfRedactionMatch? previous = null;
+        foreach (PdfRedactionMatch match in matches) {
+            if (string.IsNullOrEmpty(match.Text)) continue;
+            if (previous is not null && !ContinuesLine(previous, match)) {
+                if (previous.Text == match.Text) continue;
+                if (!char.IsWhiteSpace(text[^1]) && !char.IsWhiteSpace(match.Text[0])) text.Append(' ');
+            }
+            text.Append(match.Text);
+            previous = match;
+        }
+        return text.ToString();
+    }
+
+    private static bool ContinuesLine(PdfRedactionMatch previous, PdfRedactionMatch next) {
+        if (previous.Kind != PdfRedactionMatchKind.TextBlock || next.Kind != PdfRedactionMatchKind.TextBlock) return false;
+        double height = Math.Max(previous.Height, next.Height);
+        double gap = next.X - previous.X - previous.Width;
+        // The search reads a gap above 0.18 of the font size as a space; a match is 1.25 times the font size high.
+        return Math.Abs(next.Y - previous.Y) < height / 2 && gap > -height / 2 && gap <= Math.Max(1D, height / 1.25D * 0.18D);
     }
 
     internal Task<PdfRedactionPlan> PlanRedactionsAsync(IReadOnlyList<PdfRedactionArea> areas, CancellationToken cancellationToken) {

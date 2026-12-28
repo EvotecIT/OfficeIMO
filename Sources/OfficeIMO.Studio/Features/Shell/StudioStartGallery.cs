@@ -18,7 +18,7 @@ public sealed class StudioStartGallery {
         ("Forms", "Forms", ["Forms", "CreateSignature", "PlaceDate", "FlattenForms"]),
         ("Scan", "Scan and recognize text", ["Ocr", "DetectPageOrientation"]),
         ("Convert", "Convert", ["Convert", "Export", "Project"]),
-        ("Security", "Protect and sign", ["Protect", "Redact", "ValidateSignatures", "BatesNumbers"]),
+        ("Security", "Protect and sign", ["CleanForSharing", "Protect", "Redact", "ValidateSignatures", "BatesNumbers"]),
         ("Output", "Print and automate", ["Print", "InspectReport", "Jobs"]),
         ("Workbenches", "Workbenches for larger jobs", ["Assemble", "Inspect", "Compare", "Optimize", "Repair", "Sanitize", "PublishBook", "Invoices", "Provenance"])
     ];
