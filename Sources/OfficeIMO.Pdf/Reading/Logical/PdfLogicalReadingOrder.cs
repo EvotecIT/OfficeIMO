@@ -280,8 +280,7 @@ internal static partial class PdfLogicalReadingOrderAnalysis {
         if (page.Analysis.ReadingOrder.Count == 0 ||
             items.Length < 2) return items;
 
-        Dictionary<(long BaselineBucket, long XBucket, string Text), IReadOnlyList<CanonicalLinePosition>> canonicalLines =
-            IndexCanonicalLines(page.Analysis.ReadingOrder, consumeWork, cancellationCheck);
+        CanonicalLineIndex canonicalLines = IndexCanonicalLines(page.Analysis.ReadingOrder, consumeWork, cancellationCheck);
         var ranked = new CanonicalRank[items.Length];
         var matchedIndexes = new List<int>();
         for (int index = 0; index < items.Length; index++) {
@@ -366,7 +365,7 @@ internal static partial class PdfLogicalReadingOrderAnalysis {
     private static bool TryGetCanonicalPosition(
         PdfLogicalPage page,
         PdfLogicalReadingOrderItem item,
-        Dictionary<(long BaselineBucket, long XBucket, string Text), IReadOnlyList<CanonicalLinePosition>> canonicalLines,
+        CanonicalLineIndex canonicalLines,
         Action<long> consumeWork,
         out long position) {
         position = 0L;
@@ -383,14 +382,14 @@ internal static partial class PdfLogicalReadingOrderAnalysis {
 
         long best = long.MaxValue;
         foreach (var block in positions) {
-            string text = PdfTextSimilarity.NormalizeSignature(block.Text);
+            if (!canonicalLines.TryGetTextId(block.Text, out int text)) continue;
             long baselineBucket = GetCanonicalBucket(block.BaselineY, 0.25D);
             long xBucket = GetCanonicalBucket(block.XStart, 0.5D);
             for (long baselineOffset = -1; baselineOffset <= 1; baselineOffset++) {
                 for (long xOffset = -1; xOffset <= 1; xOffset++) {
-                    if (!canonicalLines.TryGetValue(
+                    if (!canonicalLines.Positions.TryGetValue(
                             (baselineBucket + baselineOffset, xBucket + xOffset, text),
-                            out IReadOnlyList<CanonicalLinePosition>? candidates)) continue;
+                            out List<CanonicalLinePosition>? candidates)) continue;
                     for (int candidateIndex = 0; candidateIndex < candidates.Count; candidateIndex++) {
                         consumeWork(1);
                         CanonicalLinePosition candidate = candidates[candidateIndex];
@@ -407,10 +406,9 @@ internal static partial class PdfLogicalReadingOrderAnalysis {
         return true;
     }
 
-    private static Dictionary<(long BaselineBucket, long XBucket, string Text), IReadOnlyList<CanonicalLinePosition>>
-        IndexCanonicalLines(IReadOnlyList<PdfUnderstandingRegion> regions, Action<long> consumeWork,
+    private static CanonicalLineIndex IndexCanonicalLines(IReadOnlyList<PdfUnderstandingRegion> regions, Action<long> consumeWork,
             Action? cancellationCheck) {
-        var index = new Dictionary<(long BaselineBucket, long XBucket, string Text), List<CanonicalLinePosition>>();
+        var index = new CanonicalLineIndex();
         for (int regionIndex = 0; regionIndex < regions.Count; regionIndex++) {
             IReadOnlyList<PdfUnderstandingLine> lines = regions[regionIndex].Lines;
             for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
@@ -420,10 +418,10 @@ internal static partial class PdfLogicalReadingOrderAnalysis {
                 var key = (
                     GetCanonicalBucket(line.BaselineY, 0.25D),
                     GetCanonicalBucket(line.XStart, 0.5D),
-                    PdfTextSimilarity.NormalizeSignature(line.Text));
-                if (!index.TryGetValue(key, out List<CanonicalLinePosition>? positions)) {
+                    index.AddText(line.Text));
+                if (!index.Positions.TryGetValue(key, out List<CanonicalLinePosition>? positions)) {
                     positions = new List<CanonicalLinePosition>();
-                    index.Add(key, positions);
+                    index.Positions.Add(key, positions);
                 }
                 positions.Add(new CanonicalLinePosition(
                     line.BaselineY,
@@ -431,9 +429,29 @@ internal static partial class PdfLogicalReadingOrderAnalysis {
                     checked((long)regionIndex * 100_000L + lineIndex)));
             }
         }
-        return index.ToDictionary(
-            static pair => pair.Key,
-            static pair => (IReadOnlyList<CanonicalLinePosition>)pair.Value.AsReadOnly());
+        return index;
+    }
+
+    /// <summary>
+    /// Lines by place and text. Texts with the same signature share a number, so a lookup compares numbers, and the text
+    /// of a line that was indexed as written needs no signature of its own.
+    /// </summary>
+    private sealed class CanonicalLineIndex {
+        private readonly Dictionary<string, int> _textIds = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, int> _signatureIds = new(StringComparer.Ordinal);
+
+        internal Dictionary<(long BaselineBucket, long XBucket, int Text), List<CanonicalLinePosition>> Positions { get; } = new();
+
+        internal int AddText(string text) {
+            if (_textIds.TryGetValue(text, out int id)) return id;
+            string signature = PdfTextSimilarity.NormalizeSignature(text);
+            if (!_signatureIds.TryGetValue(signature, out id)) _signatureIds.Add(signature, id = _signatureIds.Count);
+            _textIds.Add(text, id);
+            return id;
+        }
+
+        internal bool TryGetTextId(string text, out int id) =>
+            _textIds.TryGetValue(text, out id) || _signatureIds.TryGetValue(PdfTextSimilarity.NormalizeSignature(text), out id);
     }
 
     private static long GetCanonicalBucket(double value, double width) {

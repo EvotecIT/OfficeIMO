@@ -50,6 +50,7 @@ internal static class PdfTextDirectionAnalysis {
         PdfTextSpan? first = null;
         OfficeTextDirection firstDirection = OfficeTextDirection.Auto;
         FindFirstStrongInSourceOrder(spans, ref first, ref firstDirection);
+        if (!MayHoldRightToLeftLetters(spans)) return ToReadingDirection(firstDirection);
         var painted = new PaintedDirection();
         for (int index = 0; index < spans.Count; index++) painted.Add(spans[index]);
         return painted.Resolve(ToReadingDirection(firstDirection));
@@ -66,11 +67,29 @@ internal static class PdfTextDirectionAnalysis {
         for (int index = 0; index < sources.Count; index++) {
             FindFirstStrongInSourceOrder(spans(sources[index]), ref first, ref firstDirection);
         }
+        bool mayHoldRightToLeft = false;
+        for (int index = 0; index < sources.Count && !mayHoldRightToLeft; index++) mayHoldRightToLeft = MayHoldRightToLeftLetters(spans(sources[index]));
+        if (!mayHoldRightToLeft) return ToReadingDirection(firstDirection);
         var painted = new PaintedDirection();
         for (int index = 0; index < sources.Count; index++) {
             foreach (PdfTextSpan span in spans(sources[index])) painted.Add(span);
         }
         return painted.Resolve(ToReadingDirection(firstDirection));
+    }
+
+    /// <summary>
+    /// Whether any span can hold a right-to-left letter. Without one, <see cref="PaintedDirection"/> always gives the
+    /// source direction, so most pages need no look at how their words are painted.
+    /// </summary>
+    internal static bool MayHoldRightToLeftLetters(IReadOnlyList<PdfTextSpan> spans) {
+        for (int index = 0; index < spans.Count; index++) {
+            foreach (char character in spans[index].Text) {
+                // Right-to-left scripts lie between Hebrew and Arabic Extended-A, among the presentation forms and
+                // outside the basic plane.
+                if (character >= '\u0590' && character is <= '\u08FF' or >= '\uFB1D' || char.IsSurrogate(character)) return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>The direction most text of a page has. A watermark or a foreign title does not turn its columns around.</summary>
