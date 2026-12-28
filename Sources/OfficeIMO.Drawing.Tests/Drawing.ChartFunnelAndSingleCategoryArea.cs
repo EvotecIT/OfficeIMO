@@ -38,6 +38,17 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
     }
 
     [Theory]
+    [InlineData(OfficeChartType.Treemap)]
+    [InlineData(OfficeChartType.Sunburst)]
+    public void NestedNamesTakeTheColourOfTheirSeries(OfficeChartType kind) {
+        OfficeColor red = OfficeColor.Parse("#C00000");
+        OfficeDrawing drawing = Render(kind, new[] { "North", "South" }, new OfficeSeries("Sales", new[] { 2d, 1d }) { Color = red });
+
+        Assert.True(drawing.Shapes.Count(shape => shape.Shape.FillColor == red) >= 2);
+        Assert.DoesNotContain(drawing.Shapes, shape => shape.Shape.FillColor == OfficeChartDrawingRenderer.GetSeriesColor(1));
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void SingleCategoryAreaDrawsOnlyItsExplicitMarker(bool showMarkers) {

@@ -109,6 +109,49 @@ public sealed class PowerPointOffice2016ChartTests {
         Assert.Contains(document.Slides[number - 1].ToImage().Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.UnsupportedChart);
     }
 
+    // Stored longer than the reader takes, or longer than the part may be at all.
+    [Theory]
+    [InlineData(20_000)]
+    [InlineData(1_000_000)]
+    public void ChartsWithAnOversizedColourPartAreReported(int length) {
+        byte[] deck = PackageEntries.RewriteXml(File.ReadAllBytes(Hierarchy), "ppt/charts/colors1.xml", root => root.Add(new System.Xml.Linq.XComment(new string('x', length))));
+        using PowerPointDocument document = PowerPointDocument.Load(new MemoryStream(deck));
+
+        Assert.Contains(document.Slides[0].ToImage().Diagnostics, diagnostic => diagnostic.Code is OfficeDiagnosticCodes.ChartApproximation or OfficeDiagnosticCodes.UnsupportedChart);
+    }
+
+    // Labels over pale fills are dark unless a single label has its own colour.
+    [Fact]
+    public void ALabelOverAPaleFillKeepsItsOwnColour() {
+        byte[] deck = PackageEntries.RewriteXml(File.ReadAllBytes(Hierarchy), "ppt/charts/chart66.xml", root => {
+            System.Xml.Linq.XElement labels = root.Descendants().Single(element => element.Name.LocalName == "dataLabels");
+            System.Xml.Linq.XNamespace cx = labels.Name.Namespace, a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+            labels.Add(new System.Xml.Linq.XElement(cx + "dataLabel", new System.Xml.Linq.XAttribute("idx", 6), new System.Xml.Linq.XElement(cx + "txPr",
+                new System.Xml.Linq.XElement(a + "bodyPr"), new System.Xml.Linq.XElement(a + "p", new System.Xml.Linq.XElement(a + "pPr", new System.Xml.Linq.XElement(a + "defRPr",
+                    new System.Xml.Linq.XElement(a + "solidFill", new System.Xml.Linq.XElement(a + "srgbClr", new System.Xml.Linq.XAttribute("val", "0000FF")))))))));
+        });
+        using PowerPointDocument document = PowerPointDocument.Load(new MemoryStream(deck));
+        Assert.True(OfficePngReader.TryDecode(document.Slides[65].ToImage().Bytes, out OfficeRasterImage? raster));
+
+        Assert.Contains(Enumerable.Range(0, raster!.Width * raster.Height), index => raster.GetPixel(index % raster.Width, index / raster.Width) is { R: < 60, G: < 60, B: > 200 });
+    }
+
+    [Fact]
+    public void DarkLabelsFollowTheColourMapOfTheMaster() {
+        byte[] deck = PackageEntries.RewriteXml(CreateDeck(OfficeChartType.Sunburst, null, out string part), part, root =>
+            root.Descendants().Single(element => element.Name.LocalName == "dataLabels").Elements().Single(element => element.Name.LocalName == "txPr").Remove());
+        string master = PackageEntries.Names(deck).First(name => name.StartsWith("ppt/slideMasters/slideMaster", StringComparison.Ordinal));
+        byte[] mapped = PackageEntries.RewriteXml(deck, master, root => root.Elements().Single(element => element.Name.LocalName == "clrMap").SetAttributeValue("tx1", "lt1"));
+
+        Assert.True(DarkText(mapped).R > DarkText(deck).R + 100);
+
+        static OfficeColor DarkText(byte[] deck) {
+            using PowerPointDocument document = PowerPointDocument.Load(new MemoryStream(deck));
+            Assert.True(document.Slides[0].Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
+            return snapshot.Layout.PlotDetails!.Calculation!.Hierarchy!.DarkText!.Value;
+        }
+    }
+
     [Fact]
     public void TotalsOfAWaterfallThatIsNotDrawnAreRead() {
         byte[] deck = PackageEntries.RewriteXml(CreateDeck(OfficeChartType.Waterfall, new[] { 0, 2 }, out string part), part, root =>

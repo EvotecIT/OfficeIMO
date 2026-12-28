@@ -99,7 +99,7 @@ public static partial class OfficeChartDrawingRenderer {
             // A look counts for the members of a group too.
             OfficeChartPointStyle? own = look == null ? GetPointStyle(series, node.Row) : look.Styles.TryGetValue(node.Index, out OfficeChartPointStyle? stored) ? stored : null;
             node.Style = OfficeChartPointStyle.Inherit(own, node.Parent != null ? node.Parent.Style : series.SeriesStyle);
-            node.Color = node.Style?.FillColor ?? (look == null ? GetSeriesColor(style, node.Group)
+            node.Color = node.Style?.FillColor ?? (look == null ? series.Color ?? GetSeriesColor(style, node.Group)
                 : look.Colors.Count > 0 ? look.Colors[node.Group % look.Colors.Count] : GetSeriesColor(style, snapshot.Data.Series, 0));
         }
 
@@ -269,7 +269,7 @@ public static partial class OfficeChartDrawingRenderer {
             }
             if (text.All(run => string.IsNullOrWhiteSpace(run.Text))) return null;
             OfficeColor? readable = _look == null ? style.DataLabelTextColor.HasValue ? null : GetReadableDataLabelColor(CompositeLabelFill(node.Color, style.BackgroundColor))
-                : _look.DarkText is OfficeColor dark && IsPale(node.Style?.FillColor) ? dark : null;
+                : _look.DarkText is OfficeColor dark && style.DataLabelTextColor == _style.DataLabelTextColor && IsPale(node.Style?.FillColor) ? dark : null; // a single label can have a colour of its own
             if (readable is OfficeColor color) text = text.Select(run => run with { Color = color }).ToList();
             lineHeight = text.Max(run => run.FontSize) * LabelLineHeight;
             return BreakOfficeLabelText(text, available, out _);

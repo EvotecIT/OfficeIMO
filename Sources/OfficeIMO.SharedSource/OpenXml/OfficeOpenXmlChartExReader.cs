@@ -17,6 +17,8 @@ namespace OfficeIMO.OpenXml.Internal;
 /// <c>Sources/OfficeIMO.TestAssets/Documents/Charts</c>.</remarks>
 internal static class OfficeOpenXmlChartExReader {
     /// <summary>Marks the restated plot area and holds what the classic schema has no elements for.</summary>
+    // Every colour is copied with every variation. The colour parts of Office have fewer than 2000 characters.
+    private const int MaximumColorPartCharacters = 8192;
     private const string NoteUri = "urn:officeimo:chart:chartex:1";
 
     private static readonly XNamespace Cx = OfficeOpenXmlChartExWriter.Namespace;
@@ -113,7 +115,7 @@ internal static class OfficeOpenXmlChartExReader {
     internal static IOfficeChartPart Restate(IOfficeChartPart part, OfficeXmlNode chartSpace, Func<string, bool, string?>? resolve = null,
         Func<string, bool, IReadOnlyList<IReadOnlyList<string>>?>? resolveNames = null) {
         XElement classic = new Restatement(ReadStylePart(part.ChartStyles(1), "The chart style cannot be read; the default text and lines are used."), resolve, resolveNames,
-            () => ReadStylePart(part.ChartColors(1), "The colours of the chart cannot be read; the accent colours of the theme are used.")).Restate(Parse(chartSpace));
+            () => ReadStylePart(part.ChartColors(1), "The colours of the chart cannot be read; the accent colours of the theme are used.", MaximumColorPartCharacters)).Restate(Parse(chartSpace));
         byte[] markup = Encoding.UTF8.GetBytes(classic.ToString(SaveOptions.DisableFormatting));
         OfficeXmlTree tree = OfficeXmlTree.Parse(markup, markup.Length, new OfficeXmlNamespaces.Table());
         var restated = new RestatedPart(part, new OfficeXmlNode(tree, tree.Root));
@@ -141,7 +143,7 @@ internal static class OfficeOpenXmlChartExReader {
         double? Number(string name) => bins.Attribute(name) is string text ? double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture) : null;
         return new OfficeChartCalculation(type) {
             Unnamed = kind.Attribute("unnamed") == "1",
-            Hierarchy = type is OfficeChartType.Treemap or OfficeChartType.Sunburst ? ReadHierarchy(kind, entries, scheme) : null,
+            Hierarchy = type is OfficeChartType.Treemap or OfficeChartType.Sunburst ? ReadHierarchy(plot, kind, entries, scheme) : null,
             BoxLines = entries.Where(entry => entry.LocalName == "look").Select(look => OfficeOpenXmlChartPointStyles.ReadStyle(look, scheme) ?? new OfficeChartPointStyle()).ToArray(),
             Binning = bins.IsNone ? null : new OfficeChartBinning(Number("width"), (int?)Number("count"), bins.Attribute("left") == "1", Number("underflow"), Number("overflow")),
             Boxes = entries.Where(entry => entry.LocalName == "box").Select(box => new OfficeChartBoxSettings(box.Attribute("inclusive") == "1",
@@ -149,7 +151,7 @@ internal static class OfficeOpenXmlChartExReader {
         };
     }
 
-    private static OfficeChartHierarchyLook ReadHierarchy(OfficeXmlNode kind, List<OfficeXmlNode> entries, OfficeXmlNode scheme) {
+    private static OfficeChartHierarchyLook ReadHierarchy(OfficeXmlNode plot, OfficeXmlNode kind, List<OfficeXmlNode> entries, OfficeXmlNode scheme) {
         var styles = new Dictionary<int, OfficeChartPointStyle>();
         foreach (OfficeXmlNode point in entries.Where(entry => entry.LocalName == "point")) {
             OfficeXmlNode look = point.FirstChild;
@@ -157,7 +159,8 @@ internal static class OfficeOpenXmlChartExReader {
                 OfficeOpenXmlChartFidelityScope.Record("Some fills, lines or effects of single names are not drawn as stored.");
             if (point.IntAttr("idx") is int index && OfficeOpenXmlChartPointStyles.ReadStyle(look, scheme) is { } style) styles[index] = style;
         }
-        OfficeColor? Color(OfficeXmlNode entry) => OfficeOpenXmlThemeColorResolver.ResolveColor(entry.FirstChild, scheme);
+        OfficeXmlNode colorMap = OfficeOpenXmlChartTextReader.ChartPartOf(plot.Parent) is { } part ? OfficeOpenXmlThemeColorResolver.ResolveChartColorMap(part) : default;
+        OfficeColor? Color(OfficeXmlNode entry) => OfficeOpenXmlThemeColorResolver.ResolveColor(entry.FirstChild, scheme, colorMap: colorMap);
         List<OfficeColor?> colors = entries.Where(entry => entry.LocalName == "color").Select(Color).ToList();
         if (colors.Contains(null)) throw new NotSupportedException("The automatic colours of the chart cannot be resolved.");
         return new OfficeChartHierarchyLook(kind.Attribute("parents") switch {
@@ -204,11 +207,11 @@ internal static class OfficeOpenXmlChartExReader {
     }
 
     // Unlike in classic charts, Office takes the text and lines that an Office 2016 chart leaves out from its style part.
-    private static XElement? ReadStylePart(IReadOnlyList<Func<Stream>> parts, string notice) {
+    private static XElement? ReadStylePart(IReadOnlyList<Func<Stream>> parts, string notice, int limit = OfficeOpenXmlChartSeriesReader.MaximumChartStyleCharacters) {
         if (parts.FirstOrDefault() is not { } open) return null;
         try {
-            return Load(open(), OfficeOpenXmlChartSeriesReader.MaximumChartStyleCharacters);
-        } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
+            return Load(open(), limit);
+        } catch (Exception exception) when (exception is XmlException or InvalidDataException or OfficeLimitExceededException) {
             OfficeOpenXmlChartFidelityScope.Record(notice);
             return null;
         }
