@@ -298,6 +298,30 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(10D, pdf.GetPage(1).Letters.First(letter => letter.Value == "A").Width, 1);
     }
 
+    // A number takes the ASCII font of its level and a bullet the high-ANSI one, each of them from the theme or by name.
+    [Theory]
+    [InlineData("w:ascii=\"Wide Face\" w:hAnsiTheme=\"minorHAnsi\"", 20D, 10D)]
+    [InlineData("w:asciiTheme=\"minorHAnsi\" w:hAnsi=\"Wide Face\"", 10D, 20D)]
+    public void ListLabelsTakeTheFontOfTheirKindOfText(string fonts, double number, double bullet) {
+        using WordDocument document = WordDocument.Create();
+        document.Theme.MinorFont = "Thin Face";
+        document.AddList(WordListStyle.Numbered).AddItem("A");
+        document.AddList(WordListStyle.Bulleted).AddItem("A");
+        WordPartXml.EditNumbering(document, numbering => {
+            foreach (W.Level level in numbering.Descendants<W.Level>()) {
+                if (level.NumberingFormat?.Val?.Value == W.NumberFormatValues.Bullet) level.LevelText = new W.LevelText { Val = "\u2022" };
+                level.NumberingSymbolRunProperties = new W.NumberingSymbolRunProperties(
+                    "<w:rPr xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:rFonts " + fonts + "/><w:sz w:val=\"40\"/></w:rPr>");
+            }
+        });
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Wide Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, 'A', '1', '.', 0x2022)));
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Thin Face", ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 500, 'A', '1', '.', 0x2022)));
+        using PdfPigDocument pdf = Export(document, options);
+        Assert.Equal(number, pdf.GetPage(1).Letters.First(letter => letter.Value == "1").Width, 1);
+        Assert.Equal(bullet, pdf.GetPage(1).Letters.First(letter => letter.Value == "\u2022").Width, 1);
+    }
+
     // Numbers in circles go up to 20; Word writes larger ones without a circle.
     [Fact]
     public void ListLabelsUseNumbersInCircles() {
