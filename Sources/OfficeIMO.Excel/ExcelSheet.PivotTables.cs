@@ -460,6 +460,7 @@ namespace OfficeIMO.Excel {
                 if (options?.EnableDrill.HasValue == true) pivotDefinition.EnableDrill = options.EnableDrill.Value;
 
                 // Everything that can refuse the pivot has run by now, so a refused one leaves no part behind.
+                byte[]? cacheRecordContent = cacheRecords?.ToBytes();
                 cacheDef.Write(Stream.Null);
                 pivotDefinition.Write(Stream.Null);
                 var cacheDefPart = workbook.AddNewPart(ExcelPartKind.PivotCacheDefinition);
@@ -467,7 +468,7 @@ namespace OfficeIMO.Excel {
                 cacheDef.Id = cacheDefPart.GetIdOfPart(cacheRecordsPart);
                 cacheDefPart.WritePivotXml(cacheDef);
                 if (cacheRecords != null) {
-                    cacheRecordsPart.WritePivotXml(cacheRecords);
+                    cacheRecordsPart.WritePivotXml(cacheRecords, cacheRecordContent);
                 } else {
                     WritePivotCacheRecords(
                         cacheRecordsPart,

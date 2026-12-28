@@ -22,19 +22,24 @@ namespace OfficeIMO.Tests
         }
 
         [Theory]
-        [InlineData(false)]
-        [InlineData(true)]
-        public void Test_RefusedPivotLeavesNoPartsBehind(bool unwritableCaption) {
+        [InlineData("item")]
+        [InlineData("caption")]
+        [InlineData("record")]
+        public void Test_RefusedPivotLeavesNoPartsBehind(string refused) {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).Value("Region");
             sheet.Cell(1, 2).Value("Sales");
             sheet.Cell(2, 1).Value("North");
             sheet.Cell(2, 2).Value(10d);
-            Assert.ThrowsAny<ArgumentException>(() => sheet.AddPivotTable("A1:B2", "D1", new ExcelPivotTableOptions {
+            // No field shows this column, so only the stored records contain its text.
+            sheet.Cell(1, 3).Value("Note");
+            sheet.Cell(2, 3).Value(refused == "record" ? "Bad\u0001" : "Fine");
+            Assert.ThrowsAny<ArgumentException>(() => sheet.AddPivotTable("A1:C2", "E1", new ExcelPivotTableOptions {
                 RowFields = new[] { "Region" },
-                RowHeaderCaption = unwritableCaption ? "Bad\u0001" : null,
-                FieldOptions = unwritableCaption ? null : new[] { new ExcelPivotFieldOptions("Region", hiddenItems: new[] { "West" }) }
+                SaveSourceData = refused == "record",
+                RowHeaderCaption = refused == "caption" ? "Bad\u0001" : null,
+                FieldOptions = refused == "item" ? new[] { new ExcelPivotFieldOptions("Region", hiddenItems: new[] { "West" }) } : null
             }));
 
             using var package = new System.IO.Compression.ZipArchive(new MemoryStream(document.ToBytes()));

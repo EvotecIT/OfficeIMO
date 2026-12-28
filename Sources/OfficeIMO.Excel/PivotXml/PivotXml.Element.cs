@@ -282,6 +282,12 @@ internal partial class Element {
         return result;
     }
 
+    internal byte[] ToBytes() {
+        using var bytes = new MemoryStream();
+        Write(bytes);
+        return bytes.ToArray();
+    }
+
     internal void Write(Stream stream) {
         using XmlWriter writer = XmlWriter.Create(stream, new XmlWriterSettings { Encoding = new UTF8Encoding(false), NewLineHandling = NewLineHandling.Entitize });
         if (_standalone.HasValue) writer.WriteStartDocument(_standalone.Value);
