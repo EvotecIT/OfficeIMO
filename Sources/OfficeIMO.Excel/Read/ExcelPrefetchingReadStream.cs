@@ -10,8 +10,8 @@ namespace OfficeIMO.Excel {
     /// after the bytes read before them.
     /// </summary>
     internal sealed class ExcelPrefetchingReadStream : Stream {
-        private const int ChunkSize = 1024 * 1024;
-        // The first chunks are handed over sooner, so the caller starts parsing while the first megabyte is still read.
+        private const int ChunkSize = 256 * 1024;
+        // The first chunk is handed over sooner, so the caller starts parsing while the next one is still read.
         private const int FirstChunkSize = 128 * 1024;
         private const int ChunkCount = 4;
         private readonly Stream _source;
@@ -20,6 +20,7 @@ namespace OfficeIMO.Excel {
         private readonly Stack<byte[]> _free = new Stack<byte[]>(ChunkCount);
         private readonly Task _producer;
         private readonly CancellationToken _ct;
+        private int _rented;
         private byte[]? _current;
         private int _currentLength;
         private int _currentPosition;
@@ -31,7 +32,6 @@ namespace OfficeIMO.Excel {
         private ExcelPrefetchingReadStream(Stream source, CancellationToken ct) {
             _source = source;
             _ct = ct;
-            for (int index = 0; index < ChunkCount; index++) _free.Push(ArrayPool<byte>.Shared.Rent(ChunkSize));
             _producer = Task.Run(Produce, CancellationToken.None);
         }
 
@@ -52,9 +52,14 @@ namespace OfficeIMO.Excel {
                 while (true) {
                     byte[] chunk;
                     lock (_gate) {
-                        while (_free.Count == 0 && !_stopping) Monitor.Wait(_gate);
+                        while (_free.Count == 0 && _rented == ChunkCount && !_stopping) Monitor.Wait(_gate);
                         if (_stopping) return;
-                        chunk = _free.Pop();
+                        if (_free.Count > 0) {
+                            chunk = _free.Pop();
+                        } else {
+                            chunk = ArrayPool<byte>.Shared.Rent(ChunkSize);
+                            _rented++;
+                        }
                     }
                     int length = 0;
                     try {

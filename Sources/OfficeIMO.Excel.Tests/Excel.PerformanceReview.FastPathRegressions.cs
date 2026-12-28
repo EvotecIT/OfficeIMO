@@ -517,6 +517,33 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        [Fact]
+        public async Task PerformanceReview_FileSnapshotReadsNeverReturnClearedBytesAfterDisposal() {
+            string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO.Excel.Snapshot.{Guid.NewGuid():N}.xlsx");
+            try {
+                File.WriteAllBytes(path, Enumerable.Repeat((byte)0x5A, 64 * 1024).ToArray());
+                for (int attempt = 0; attempt < 20; attempt++) {
+                    var snapshot = SharedReadOnlyFileSnapshot.Open(path);
+                    using Stream view = snapshot.CreateView();
+                    using var started = new ManualResetEventSlim();
+                    Task reading = Task.Run(() => {
+                        var buffer = new byte[4096];
+                        while (true) {
+                            view.Position = 0;
+                            int read = view.Read(buffer, 0, buffer.Length);
+                            Assert.All(buffer.Take(read), value => Assert.Equal(0x5A, value));
+                            started.Set();
+                        }
+                    });
+                    started.Wait(TimeSpan.FromSeconds(30));
+                    snapshot.Dispose();
+                    await Assert.ThrowsAsync<ObjectDisposedException>(() => reading);
+                }
+            } finally {
+                File.Delete(path);
+            }
+        }
+
         private static byte[] ReadSnapshot(Stream stream) {
             using var output = new MemoryStream();
             stream.CopyTo(output);

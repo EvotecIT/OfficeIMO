@@ -21,4 +21,21 @@ public sealed class ExcelValueBoxCacheTests {
             cache.Release();
         }
     }
+
+    [Fact]
+    public void Fractions_keep_their_value_whether_they_repeat_or_not() {
+        var cache = new ExcelValueBoxCache();
+        try {
+            Assert.Same(cache.Box(19.99), cache.Box(19.99));
+            // Far more different fractions than the cache holds.
+            for (int index = 0; index < 10_000; index++) {
+                double value = index + 0.1 + index / 7e9;
+                Assert.Equal(BitConverter.DoubleToInt64Bits(value), BitConverter.DoubleToInt64Bits((double)cache.Box(value)));
+            }
+            Assert.Equal(19.99, cache.Box(19.99));
+            Assert.Equal(double.NaN, cache.Box(double.NaN));
+        } finally {
+            cache.Release();
+        }
+    }
 }

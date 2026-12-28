@@ -3,8 +3,8 @@ using System.Runtime.CompilerServices;
 
 namespace OfficeIMO.Excel {
     /// <summary>
-    /// Shares the boxes of repeated whole numbers and dates within one worksheet read, so a column of recurring
-    /// values (days, quantities, codes, flags) does not allocate a new box for every cell.
+    /// Shares the boxes of repeated numbers and dates within one worksheet read, so a column of recurring
+    /// values (days, quantities, prices, codes, flags) does not allocate a new box for every cell.
     /// </summary>
     /// <remarks>
     /// Each value maps to one slot, which holds the last box written to it and is replaced on a miss. A box is
@@ -17,30 +17,52 @@ namespace OfficeIMO.Excel {
         private const int NumberSlots = 8192;
         // Dates index by day number, so any eleven years of whole days fit without a collision.
         private const int DateSlots = 4096;
+        private const int FractionSlots = 2048;
         private const double LargestIndexedNumber = int.MaxValue;
+        // Measurements rarely repeat while prices and rates do, so a read stops looking once misses use up this
+        // allowance; every hit earns some back.
+        private const int FractionMissAllowance = 256;
+        private const int FractionHitCredit = 8;
 
         private object?[]? _numbers;
+        private object?[]? _fractions;
         private object?[]? _dates;
+        private int _fractionAllowance = FractionMissAllowance;
 
-        /// <summary>Returns a boxed <paramref name="value"/>, shared with earlier cells that held the same whole number.</summary>
+        /// <summary>Returns a boxed <paramref name="value"/>, shared with earlier cells that held the same number.</summary>
         internal object Box(double value) {
-            // Fractions rarely repeat in a way a single slot can keep, so they box as before.
-            if (!(value >= -LargestIndexedNumber && value <= LargestIndexedNumber)) return value;
-            int whole = (int)value;
-            if (whole != value) return value;
-
-            object?[] slots = _numbers ??= Rent(NumberSlots);
-            ref object? slot = ref slots[whole & (NumberSlots - 1)];
+            bool isWhole = TryGetWhole(value, out int whole);
+            if (!isWhole && _fractionAllowance <= 0) return value;
+            ref object? slot = ref GetNumberSlot(value, isWhole, whole);
             object? cached = slot;
             if (cached is double existing
                 && BitConverter.DoubleToInt64Bits(existing) == BitConverter.DoubleToInt64Bits(value)) {
+                if (!isWhole) CreditFractionHit();
                 return cached;
             }
 
+            if (!isWhole) _fractionAllowance--;
             object boxed = value;
             slot = boxed;
             return boxed;
         }
+
+        private static bool TryGetWhole(double value, out int whole) {
+            whole = 0;
+            if (!(value >= -LargestIndexedNumber && value <= LargestIndexedNumber)) return false;
+            whole = (int)value;
+            return whole == value;
+        }
+
+        private ref object? GetNumberSlot(double value, bool isWhole, int whole) {
+            if (isWhole) return ref (_numbers ??= Rent(NumberSlots))[whole & (NumberSlots - 1)];
+            // Nearby fractions differ in the low bits, so the multiplication spreads them over the slots.
+            ulong hash = (ulong)BitConverter.DoubleToInt64Bits(value) * 0x9E3779B97F4A7C15UL;
+            return ref (_fractions ??= Rent(FractionSlots))[(int)(hash >> 32) & (FractionSlots - 1)];
+        }
+
+        private void CreditFractionHit() =>
+            _fractionAllowance = Math.Min(FractionMissAllowance, _fractionAllowance + FractionHitCredit);
 
         /// <summary>Returns a boxed <paramref name="value"/>, shared with earlier cells that held the same date and time.</summary>
         internal object Box(DateTime value) {
@@ -66,6 +88,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Returns the slot arrays to the pool; the boxes already handed out stay valid.</summary>
         internal void Release() {
             Return(ref _numbers);
+            Return(ref _fractions);
             Return(ref _dates);
         }
 
