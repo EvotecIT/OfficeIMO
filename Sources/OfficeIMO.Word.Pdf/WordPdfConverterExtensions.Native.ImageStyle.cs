@@ -15,6 +15,10 @@ public static partial class WordPdfConverterExtensions {
         double top = ((image.CropTopRatio is double cropRatio4 ? (int?)System.Math.Round(cropRatio4 * 100000D, System.MidpointRounding.AwayFromZero) : null) ?? 0) / 100000D;
         double right = ((image.CropRightRatio is double cropRatio6 ? (int?)System.Math.Round(cropRatio6 * 100000D, System.MidpointRounding.AwayFromZero) : null) ?? 0) / 100000D;
         double bottom = ((image.CropBottomRatio is double cropRatio8 ? (int?)System.Math.Round(cropRatio8 * 100000D, System.MidpointRounding.AwayFromZero) : null) ?? 0) / 100000D;
+        if (image.VmlShapeNode().Child(WordXml.V, "imagedata") is { IsNone: false } legacy) {
+            double Crop(string name) => ParseNativeVmlFraction(GetNativeOpenXmlAttribute(legacy, name)) ?? 0D;
+            (left, top, right, bottom) = (Crop("cropleft"), Crop("croptop"), Crop("cropright"), Crop("cropbottom"));
+        }
         bool outset = left < 0D || top < 0D || right < 0D || bottom < 0D;
         // A side that reaches outside the picture does not undo the crop on the other sides.
         left = Math.Max(0D, left); top = Math.Max(0D, top); right = Math.Max(0D, right); bottom = Math.Max(0D, bottom);

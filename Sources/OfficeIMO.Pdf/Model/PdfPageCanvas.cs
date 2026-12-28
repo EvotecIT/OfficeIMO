@@ -655,6 +655,12 @@ internal abstract class PdfCanvasItem {
 
     public double X { get; }
     public double Y { get; }
+
+    /// <summary>
+    /// The paragraph character on whose line the drawing is anchored, counted as in <see cref="PdfCanvasParagraphAnchorItem.LineCharacter"/>.
+    /// The drawing goes on the page that holds this line. Zero stands for the first line.
+    /// </summary>
+    internal int AnchorCharacter { get; set; }
 }
 
 internal sealed class PdfCanvasOutlineItem : PdfCanvasItem {

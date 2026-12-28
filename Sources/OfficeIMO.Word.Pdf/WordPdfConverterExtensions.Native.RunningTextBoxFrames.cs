@@ -79,6 +79,7 @@ public static partial class WordPdfConverterExtensions {
         ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, groups, options, style, null, ref groupImages, runningStory: true, anchorSection: section,
             layOutText: CreateNativeGroupTextLayout(pdf, section, getMarker, notes, options, defaults, fontMap));
         KeepNativeAnchorsAboveLeadingSpace(style, startSpacing);
+        KeepNativeAnchorsAbovePreservedSpacing(pdf, style);
         WordParagraph[] selected = own.ToArray();
         bool visible = selected.Any(run => IsNativeRenderableTextRun(run, paragraph));
         if (!visible && defaults.RunningContentContext != null) ClearNativeUnusableRunningIndents(style, section, options);
@@ -226,12 +227,17 @@ public static partial class WordPdfConverterExtensions {
         List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, PdfCore.PdfPageCanvas anchored,
         Func<WordParagraph, (int Level, string Marker)?> getMarker, NativeNoteNumbering notes, WordPdfExportOptions? options,
         NativeDocumentDefaults defaults, NativeFontMap fontMap) {
+        int fillPictures = 0;
         foreach (var (box, frame) in boxes.OrderBy(entry => entry.Frame.ZOrder)) {
             options?.CancellationToken.ThrowIfCancellationRequested();
             // The box paints in its own coordinates, from its top-left corner.
             var content = new PdfCore.PdfPageCanvas(allowOutOfPageCoordinates: true);
             OfficeShape? decoration = CreateNativePlacedTextBoxDecoration(box, frame);
             double outline = GetNativePlacedTextBoxOutlineInset(decoration);
+            if (CreateNativeTextBoxPicture(box, frame, options, ref fillPictures) is { } picture) {
+                content.Drawing(picture, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(picture.Width), OfficeLength.Points(picture.Height));
+                decoration = null;
+            }
             double contentWidth = frame.Width - frame.LeftInset - frame.RightInset - 2D * outline;
             double contentHeight = frame.Height - frame.TopInset - frame.BottomInset - 2D * outline;
             // A box that resizes to fit its text keeps the side its position aligns, or its top, and takes its fill and outline along.
@@ -292,6 +298,8 @@ public static partial class WordPdfConverterExtensions {
             items = frame.BehindDocument
                 ? new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasBehindTextItem(items, frame.ZOrder) }
                 : new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasInFrontOfTextItem(items, frame.ZOrder) };
+            if (defaults.RunningContentContext == null && box.DrawingNode() is { Exists: true } boxDrawing)
+                SetNativeAnchorCharacter(items, GetNativeAnchorLineCharacter(box.Document, boxDrawing));
             anchored.AddItems(items);
         }
     }
@@ -485,7 +493,7 @@ public static partial class WordPdfConverterExtensions {
             return false;
         OfficeXmlNode inline = drawing.Child(WordXml.Wp, "inline");
         if (!TryReadNativeDrawingLayout(box.Document, drawing, out WordDrawingLayoutInfo layout) || layout.UsesSimplePosition ||
-            layout.Placement != WordDrawingPlacementKind.Anchored && (inline.IsNone || !bodyBox)) return false;
+            layout.Placement != WordDrawingPlacementKind.Anchored && inline.IsNone) return false;
         OfficeXmlNode body = box.TextBodyPropertiesNode();
         double rotation = GetNativeDrawingRotation(properties);
         if (body.Exists && (body.Int32Attr("rot") is > 0 or < 0 ||
@@ -571,7 +579,7 @@ public static partial class WordPdfConverterExtensions {
     private static bool CanLayOutNativePlacedTextBoxContent(OfficeXmlNode content, IReadOnlyList<WordParagraph> paragraphs, double contentWidth) {
         if (content.DescendantElements(WordXml.W, "br").Any(IsNativeFlowBreak) ||
             content.HasDescendant(WordXml.W, "framePr") || content.HasDescendant(WordXml.W, "sectPr") ||
-            content.HasDescendant(WordXml.Wp, "anchor") || content.HasDescendant(WordXml.V, "shape") ||
+            content.HasDescendant(WordXml.Wp, "anchor") || content.DescendantElements(WordXml.V, "shape").Any(shape => !IsNativeInlineVmlPicture(shape)) ||
             content.HasDescendant(WordXml.V, "group")) return false;
         foreach (WordParagraph inner in paragraphs) {
             if (HasNativePageBreakBefore(inner)) return false;
@@ -611,7 +619,8 @@ public static partial class WordPdfConverterExtensions {
     /// </summary>
     private static bool CanPaintNativePlacedTextBox(WordTextBox box, NativePlacedTextBoxFrame frame) {
         OfficeXmlNode properties = box.ShapePropertiesNode();
-        if (properties.Exists && (properties.Child(WordXml.A, "gradFill").Exists || properties.Child(WordXml.A, "blipFill").Exists ||
+        if (properties.Exists && (properties.Child(WordXml.A, "gradFill").Exists ||
+            properties.Child(WordXml.A, "blipFill") is { Exists: true } picture && picture.Child(WordXml.A, "stretch").IsNone ||
             properties.Child(WordXml.A, "pattFill").Exists || properties.Child(WordXml.A, "grpFill").Exists) ||
             HasNativeUnsupportedRunningTextBoxPaint(properties)) return false;
         if (CreateNativePlacedTextBoxDecoration(box, frame) is { StrokeOpacity: { } opacity } && opacity != 1D) return false;
@@ -737,12 +746,23 @@ public static partial class WordPdfConverterExtensions {
     private static OfficeShape? CreateNativePlacedTextBoxDecoration(WordTextBox box, NativePlacedTextBoxFrame frame) =>
         box.DrawingNode().IsNone ? CreateNativeVmlTextBoxDecoration(box, frame) : CreateNativeTextBoxDecoration(box, frame.Width, frame.Height, frame.CornerRadius);
 
-    private static OfficeShape? CreateNativeTextBoxDecoration(WordTextBox box, double width, double height, double cornerRadius) {
+    private static OfficeShape? CreateNativeTextBoxDecoration(WordTextBox box, double width, double height, double cornerRadius) =>
+        CreateNativeTextBoxShape(box, width, height, cornerRadius, out _) is { } shape &&
+        (shape.FillColor != null || shape.FillGradient != null || shape.StrokeColor != null && shape.StrokeWidth > 0D) ? shape : null;
+
+    /// <summary>The picture that fills a box, with the box's outline, or null for a box with any other fill.</summary>
+    private static OfficeDrawing? CreateNativeTextBoxPicture(WordTextBox box, NativePlacedTextBoxFrame frame, WordPdfExportOptions? options, ref int imageCount) =>
+        box.ShapePropertiesNode() is { Exists: true } properties && properties.Child(WordXml.A, "blipFill").Exists &&
+        CreateNativeTextBoxShape(box, frame.Width, frame.Height, frame.CornerRadius, out WordShape? source) is { } outline
+            ? CreateNativePictureFilledShape(source!, outline, options, ref imageCount) : null;
+
+    private static OfficeShape? CreateNativeTextBoxShape(WordTextBox box, double width, double height, double cornerRadius, out WordShape? wordShape) {
+        wordShape = null;
         OfficeXmlNode drawing = box.DrawingNode();
         OfficeXmlNode sourceRun = drawing.Ancestor(WordXml.W, "r");
         OfficeXmlNode sourceParagraph = sourceRun.Ancestor(WordXml.W, "p");
         if (sourceRun.IsNone || sourceParagraph.IsNone || drawing.IsNone) return null;
-        var wordShape = WordConverterNodes.CreateShape(box.Document, sourceParagraph, sourceRun, drawing);
+        wordShape = WordConverterNodes.CreateShape(box.Document, sourceParagraph, sourceRun, drawing);
         string? preset = box.ShapePropertiesNode().Child(WordXml.A, "prstGeom").Attr("prst");
         OfficeShape shape = cornerRadius > 0D
             ? OfficeShape.RoundedRectangle(width, height, cornerRadius)
@@ -755,6 +775,6 @@ public static partial class WordPdfConverterExtensions {
             shape.StrokeColor = OfficeColor.Black;
             shape.StrokeWidth = wordShape.StrokeWidthPoints ?? NativeTextBoxFallbackBorderPoints;
         }
-        return shape.FillColor != null || shape.FillGradient != null || shape.StrokeColor != null && shape.StrokeWidth > 0D ? shape : null;
+        return shape;
     }
 }

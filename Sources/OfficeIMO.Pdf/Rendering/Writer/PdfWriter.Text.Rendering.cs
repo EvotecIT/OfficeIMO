@@ -643,6 +643,8 @@ internal static partial class PdfWriter {
                 bool outlined = s.Effects is { Outline: true };
                 if (s.Effects is { Shadow: true } && s.Text.Length > 0)
                     AppendRunShadow(runShadows ??= new StringBuilder(), s, textCommand, fontRes, runFontSize, syntheticOblique, syntheticBold, textRise, lineXOrigin + xCursor, lineY);
+                if (s.Effects?.SoftShadow is { } softShadow && s.Text.Length > 0)
+                    AppendRunSoftShadow(runShadows ??= new StringBuilder(), s, softShadow, textCommand, opts, fontRes, runFontSize, syntheticOblique, syntheticBold, textRise, lineXOrigin + xCursor, lineY);
                 if (linkMarkedContentId.HasValue) {
                     content.EndText();
                     if (textMarkedContentOpen) {

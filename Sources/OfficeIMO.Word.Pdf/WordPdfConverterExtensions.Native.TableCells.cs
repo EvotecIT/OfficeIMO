@@ -156,11 +156,13 @@ namespace OfficeIMO.Word.Pdf {
                 return null;
             }
 
+            double[]? strokes = GetNativeCompoundBorderStrokes(borderStyle, size);
             return new PdfCore.PdfCellBorderSide {
                 Color = ParseNativeColor(NormalizeNativeBorderColor(color)) ?? global::OfficeIMO.OfficeColor.Black,
                 Width = global::OfficeIMO.OfficeLength.Points((size ?? 4U) / 8D),
                 DashStyle = ToNativeBorderDashStyle(borderStyle),
-                LineStyle = ToNativeBorderLineStyle(borderStyle),
+                LineStyle = strokes == null ? PdfCore.PdfCellBorderLineStyle.Standard : PdfCore.PdfCellBorderLineStyle.TwoLine,
+                Strokes = strokes,
                 StyleRank = GetNativeBorderStyleRank(borderStyle),
                 MinimumPairGap = 0D
             };
@@ -200,11 +202,6 @@ namespace OfficeIMO.Word.Pdf {
             "double" => PdfCore.PdfCellBorderSide.DoubleRank,
             _ => PdfCore.PdfCellBorderSide.DoubleRank + 1
         };
-
-        private static PdfCore.PdfCellBorderLineStyle ToNativeBorderLineStyle(string? borderStyle) =>
-            borderStyle == "double"
-                ? PdfCore.PdfCellBorderLineStyle.TwoLine
-                : PdfCore.PdfCellBorderLineStyle.Standard;
 
         private static string GetNativeCellText(WordTableCell cell) =>
             GetNativeCellText(cell, null);

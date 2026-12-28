@@ -91,6 +91,14 @@ public static partial class WordPdfConverterExtensions {
         return true;
     }
 
+    /// <summary>The first paragraph of a header, a footer or a section keeps its spacing before, and its drawings are measured from above it.</summary>
+    private static void KeepNativeAnchorsAbovePreservedSpacing(INativePdfFlow pdf, PdfCore.PdfParagraphStyle style) {
+        if (style.AnchoredCanvas == null || pdf is not NativeSpacingCollapseFlow preserving ||
+            preserving.EmitPreservedSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints()) is not double preserved) return;
+        KeepNativeAnchorsAboveLeadingSpace(style, preserved);
+        style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
+    }
+
     /// <summary>
     /// Drawings are measured from above everything their paragraph puts before its text: the space reserved for the
     /// document's or a section's first paragraph, or the border above a paragraph and the spacing on either side of it.

@@ -48,7 +48,7 @@ public static partial class WordPdfConverterExtensions {
             !TryGetNativeGroupAxis(vertical, layout.VerticalOffsetPoints, layout.VerticalAlignment,
                 pageSize.Height.ToPoints(), margins.Top.ToPoints(), margins.Bottom.ToPoints(), height, true, out double y)) return false;
         placement = new NativeAnchoredImagePlacement(x, y, marginX, paragraphY, layout.VerticalRelativeFrom == "line",
-            layout.VerticalRelativeFrom == "line" ? GetNativeAnchorLineCharacter(document, drawing) : 0, FollowsNativeLine(document, drawing, layout),
+            layout.WrapKind == WordDrawingWrapKind.None ? GetNativeAnchorLineCharacter(document, drawing) : 0, FollowsNativeLine(document, drawing, layout),
             CreateNativeVerticalMarginAnchor(vertical, layout.VerticalOffsetPoints.HasValue ? null : layout.VerticalAlignment, margins));
         return true;
     }
@@ -180,6 +180,11 @@ public static partial class WordPdfConverterExtensions {
         return separated && character > 0 ? character + 1 : character;
     }
 
+    /// <summary>Keeps drawings with the line that holds their anchor, in case the paragraph continues on another page.</summary>
+    private static void SetNativeAnchorCharacter(IReadOnlyList<PdfCore.PdfCanvasItem> items, int character) {
+        foreach (PdfCore.PdfCanvasItem item in items) item.AnchorCharacter = character;
+    }
+
     /// <summary>Retains picture anchors and supported rectangular wrapping on their source paragraph.</summary>
     private static bool TryAddNativeAnchoredImage(INativePdfFlow pdf, WordImage image, byte[] bytes,
         double width, double height, PdfCore.PdfParagraphStyle style, PdfCore.PdfPageCanvas? target,
@@ -237,6 +242,7 @@ public static partial class WordPdfConverterExtensions {
         if (placement.ParagraphY) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasParagraphAnchorItem(items, placement.FirstLineY, placement.LineCharacter) };
         if (behindText) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasBehindTextItem(items, layout.RelativeHeight) };
         else if (storyLayer) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasInFrontOfTextItem(items, layout.RelativeHeight) };
+        SetNativeAnchorCharacter(items, placement.LineCharacter);
         PdfCore.PdfPageCanvas canvas = target ?? new PdfCore.PdfPageCanvas();
         if (target == null && style.AnchoredCanvas != null) canvas.AddItems(style.AnchoredCanvas.Items);
         canvas.AddItems(items);

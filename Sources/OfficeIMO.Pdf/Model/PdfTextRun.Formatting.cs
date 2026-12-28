@@ -101,6 +101,7 @@ public sealed partial class PdfTextRun {
         LineBreakRules = defaults.LineBreakRules;
         Embedding = defaults.Embedding;
         if (defaults.EffectReach != default) ScriptLineBox = ScriptLineBox.WithEffectReach(Text, defaults.EffectReach.Above, defaults.EffectReach.Below);
+        Effects = defaults.Effects;
         return this;
     }
 

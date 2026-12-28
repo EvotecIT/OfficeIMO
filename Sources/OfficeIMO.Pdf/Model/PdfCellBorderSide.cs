@@ -37,6 +37,15 @@ public sealed class PdfCellBorderSide {
     // How far above the edge between two rows a horizontal side is painted, where a thicker one shares that edge.
     internal double PaintRise { get; set; }
 
+    /// <summary>
+    /// The widths of a compound line's strokes and of the gaps between them, from the top down or from the left. Their number is
+    /// odd. The line style is then <see cref="PdfCellBorderLineStyle.TwoLine"/>, and the width is that of the strokes a plain renderer shows.
+    /// </summary>
+    internal double[]? Strokes { get; set; }
+
+    // Whether the side lies between two cells instead of on the edge of the table. Known only in a prepared snapshot of a table with compound lines.
+    internal bool Interior { get; set; }
+
     // Where the source line style stands among the styles that can meet on a shared edge, see Outranks.
     internal int? StyleRank { get; set; }
 
@@ -72,7 +81,14 @@ public sealed class PdfCellBorderSide {
     // The least distance between the centers of two lines. Word keeps thin lines closer together than the default.
     internal double MinimumPairGap { get; set; } = 1D;
 
-    internal double PairGap => Math.Max(Width.ToPoints() * 2D, MinimumPairGap);
+    internal double PairGap => Strokes != null ? Strokes.Sum() - Width.ToPoints() : Math.Max(Width.ToPoints() * 2D, MinimumPairGap);
+
+    /// <summary>The strokes and gaps of the side, also for a single line and for the default double line.</summary>
+    internal double[] GetStrokes() {
+        if (Strokes != null) return Strokes;
+        double width = Width.ToPoints();
+        return LineStyle == PdfCellBorderLineStyle.TwoLine ? new[] { width, PairGap - width, width } : new[] { width };
+    }
 
     internal static double DoubleTrackGap(double width) => Math.Max(width * 2D, 1D);
 
@@ -86,6 +102,8 @@ public sealed class PdfCellBorderSide {
         MinimumPairGap = MinimumPairGap,
         DashPattern = DashPattern,
         PaintRise = PaintRise,
+        Strokes = Strokes,
+        Interior = Interior,
         StyleRank = StyleRank
     };
 }

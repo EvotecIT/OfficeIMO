@@ -20,7 +20,11 @@ internal sealed partial class PdfTrueTypeFontProgram {
     private sealed class ColorGlyphSource {
         private readonly Dictionary<(int Glyph, string? Palette), PdfColorGlyphArt?> _art = new();
 
+        private readonly Lazy<OfficeTrueTypeFont?> _outlineProgram;
+        private readonly Dictionary<int, PdfColorGlyphArt> _outlines = new();
+
         internal ColorGlyphSource(byte[] data, OfficeTrueTypeFont? instance, IReadOnlyDictionary<int, int> cmap) {
+            _outlineProgram = new(() => Program ?? instance ?? OfficeTrueTypeFont.LoadOrNull(data), LazyThreadSafetyMode.ExecutionAndPublication);
             if (instance != null) {
                 if (instance.HasPaintedColorGlyphs || instance.HasUnreadColorTable) Program = instance;
             } else if (HasAnyTable(data, "COLR", "CBDT", "sbix", "SVG ")) {
@@ -71,10 +75,27 @@ internal sealed partial class PdfTrueTypeFontProgram {
                 : null;
         }
 
-        internal PdfColorGlyphArt GetOutlineArt(int glyphId) {
-            OfficeTrueTypeFont program = Program!;
+        internal bool HasOutlines => _outlineProgram.Value != null;
+
+        internal PdfColorGlyphArt GetOutlineArt(int glyphId) => ReadOutlineArt(glyphId, thin: false);
+
+        /// <summary>The outline without the points that change it by less than a five-hundredth of the font size.</summary>
+        internal PdfColorGlyphArt GetThinOutlineArt(int glyphId) {
+            lock (_outlines) {
+                if (_outlines.TryGetValue(glyphId, out PdfColorGlyphArt? cached)) return cached;
+            }
+            PdfColorGlyphArt art = ReadOutlineArt(glyphId, thin: true);
+            lock (_outlines) {
+                if (_outlines.Count >= MaximumCachedColorGlyphs) _outlines.Clear();
+                _outlines[glyphId] = art;
+            }
+            return art;
+        }
+
+        private PdfColorGlyphArt ReadOutlineArt(int glyphId, bool thin) {
+            OfficeTrueTypeFont program = _outlineProgram.Value!;
             string path = program.TryGetGlyphOutline(glyphId, MaximumColorGlyphPoints, default, out List<List<OfficePoint>> contours)
-                ? PdfColorGlyphArt.ToPathOperators(contours) : string.Empty;
+                ? PdfColorGlyphArt.ToPathOperators(thin ? contours.ConvertAll(contour => PdfColorGlyphArt.Thin(contour, program.UnitsPerEm / 500D)) : contours) : string.Empty;
             return new PdfColorGlyphArt(program.UnitsPerEm, new[] { new PdfColorGlyphLayer(path, OfficeColor.Black, foreground: true) },
                 isPlainOutline: true);
         }
@@ -110,6 +131,13 @@ internal sealed partial class PdfTrueTypeFontProgram {
             art[index] ??= source.GetOutlineArt(run.Glyphs[index].GlyphId);
         }
         return command.WithColorArt(art);
+    }
+
+    /// <summary>Attaches the plain outline of every glyph, for painting the text as shapes. Null when the font has no readable outlines.</summary>
+    internal PdfTextShowCommand? WithGlyphOutlines(PdfTextShowCommand command) {
+        ColorGlyphSource source = _colorGlyphSource.Value;
+        return command.VisualGlyphs is { } glyphs && source.HasOutlines
+            ? command.WithColorArt(glyphs.Select(glyph => source.GetThinOutlineArt(glyph.GlyphId)).ToArray()) : null;
     }
 
     /// <summary>

@@ -1,4 +1,5 @@
 using System.Text;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Pdf;
 
@@ -36,6 +37,47 @@ internal static partial class PdfWriter {
             DrawPanelBorder(sb, style, box.Left, box.Bottom, box.Right - box.Left, box.Top - box.Bottom, grid: PaintGrid.For(options));
         }
     }
+
+    /// <summary>
+    /// Paints a soft shadow behind a run as shapes, so that searching and copying find the text once. Faint copies of the
+    /// glyphs around the place of the shadow add up to its strength and blur its edge.
+    /// </summary>
+    private static void AppendRunSoftShadow(StringBuilder sb, RichSeg segment, PdfRunSoftShadow shadow, PdfTextShowCommand command, PdfCreateOptions options,
+        string fontResource, double fontSize, bool syntheticOblique, bool syntheticBold, double textRise, double x, double y) {
+        PdfTrueTypeFontProgram? program = null;
+        if (segment.NamedFont is { } named) options.TryGetNamedFontProgram(named, out program);
+        else options.TryGetEmbeddedStandardFontProgram(segment.Font, out program);
+        if (shadow.Color.A == 0 || program?.WithGlyphOutlines(command) is not { } outlines) return;
+        double strength = shadow.Color.A / 255D;
+        OfficeColor color = shadow.Color;
+        // The edge falls off like a bell curve of this width, measured from the shadows Word paints.
+        double softness = shadow.Blur / 3D;
+        OfficePoint[] copies;
+        if (options.WritesOpaqueArtwork) {
+            // Without transparency the shadow is one copy in the color it has on the page.
+            color = CompositeOverBackground(color, strength, options.PdfXTransparencyBackground);
+            copies = new[] { new OfficePoint(shadow.OffsetX, -shadow.OffsetY) };
+        } else if (softness < 0.05D) {
+            copies = new[] { new OfficePoint(shadow.OffsetX, -shadow.OffsetY) };
+        } else {
+            copies = softness < 0.6D ? RunShadowCopies(shadow, (0D, 1), (softness * 1.5D, 8))
+                : RunShadowCopies(shadow, (0D, 1), (softness * 0.84D, 6), (softness * 1.68D, 12));
+            // Copies of this strength, one over the other, reach the strength of the whole. A full one would hardly fade at its
+            // edge, where half of the copies meet.
+            double share = 1D - Math.Pow(1D - Math.Min(0.9D, strength), 1D / copies.Length);
+            color = OfficeColor.FromRgba(color.R, color.G, color.B, (byte)Math.Max(1D, Math.Round(share * 255D)));
+        }
+        var content = new ContentStreamBuilder(sb) { GlyphArtCopies = copies }.BeginText();
+        content.TextMatrix(x, y).Font(fontResource, fontSize, syntheticOblique, syntheticBold: syntheticBold).FillColor(color);
+        ApplyRichTextSpacing(content, segment.HorizontalTextScaling, segment.CharacterSpacing, 0D);
+        content.PaintGlyphOutlines(outlines, fontSize, textRise).EndText();
+    }
+
+    private static OfficePoint[] RunShadowCopies(PdfRunSoftShadow shadow, params (double Radius, int Count)[] rings) =>
+        rings.SelectMany(ring => Enumerable.Range(0, ring.Count).Select(index => {
+            double angle = (index + 0.25D) * 2D * Math.PI / ring.Count;
+            return new OfficePoint(shadow.OffsetX + ring.Radius * Math.Cos(angle), -shadow.OffsetY + ring.Radius * Math.Sin(angle));
+        })).ToArray();
 
     /// <summary>Paints the gray copy that lies behind a shadowed run. It repeats the run's glyphs, so readers must skip it.</summary>
     private static void AppendRunShadow(StringBuilder sb, RichSeg segment, PdfTextShowCommand command, string fontResource, double fontSize,
