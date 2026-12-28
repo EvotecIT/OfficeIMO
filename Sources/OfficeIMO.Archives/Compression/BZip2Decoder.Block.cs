@@ -144,7 +144,7 @@ internal sealed partial class BZip2Decoder {
         ushort[] group = _group;
         long bit = _input.BufferedBit;
         int tokens = tree.ReadGroup(_input.Buffer, bit, group, count);
-        int capacity = _columnCapacity, length = state.Length, runLength = state.RunLength, runWeight = state.RunWeight;
+        int capacity = Math.Min(_columnCapacity, blockCapacity), length = state.Length, runLength = state.RunLength, runWeight = state.RunWeight;
         int runs = 0, token = 0;
         byte[] column = _column, symbols = _symbols;
         int[] occurrences = _occurrences;
