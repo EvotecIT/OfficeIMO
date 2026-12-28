@@ -58,7 +58,7 @@ public static partial class ExcelOdsConverterExtensions {
         foreach (OdsDataPilotTable pivot in pivots) {
             string? reason = pivot.HasUnreadSettings ? PivotSettingsReason
                 : string.IsNullOrWhiteSpace(pivot.Name) || pivot.Name != pivot.Name.Trim() || convertedNames.Contains(pivot.Name) ? PivotNameReason
-                : null;
+                : GetUnsupportedPilotSettings(pivot);
             if (reason != null) {
                 Omit(reason);
                 continue;
@@ -192,6 +192,40 @@ public static partial class ExcelOdsConverterExtensions {
         return nextColumn <= lastColumn ? null : headers;
     }
 
+    /// <summary>Why the settings of a data pilot cannot be translated whatever its cells hold, or null.</summary>
+    private static string? GetUnsupportedPilotSettings(OdsDataPilotTable pivot) {
+        int axisFields = 0;
+        bool hasData = false;
+        foreach (OdsDataPilotField item in pivot.Fields) {
+            if (item.Orientation == "hidden") continue;
+            if (item.ReadSettings() is not OdsDataPilotFieldSettings settings) return PivotSettingsReason;
+            bool onAxis = item.Orientation is "row" or "column";
+            if (settings.IsDataLayout) {
+                if (!onAxis) return PivotSettingsReason;
+            } else if (item.Orientation == "data") {
+                hasData = true;
+                if (!TryMapPivotFunction(item.Function, out _) || !TryMapFieldReference(settings.Reference, null, out _, out _, out _))
+                    return PivotSettingsReason;
+            } else {
+                if (!onAxis && item.Orientation != "page" || item.Function is not (null or "auto")) return PivotSettingsReason;
+                if (settings.Groups is OdsDataPilotFieldGroups groups && GetGroupLevel(groups) == null) return PivotGroupKindReason;
+                if (onAxis) axisFields++;
+            }
+        }
+        return !hasData ? PivotNoValuesReason : axisFields is 0 or > 16 ? PivotFieldReason : null;
+    }
+
+    private const string PivotNoValuesReason = "Data pilots without values are not translated.";
+    private const string PivotGroupKindReason = "Data pilots with named groups, or with dates grouped by days or parts of a day, are not translated.";
+
+    private static ExcelPivotGroupBy? GetGroupLevel(OdsDataPilotFieldGroups groups) => groups.GroupedBy switch {
+        null when groups.HasBounds => ExcelPivotGroupBy.Range,
+        "months" => ExcelPivotGroupBy.Months,
+        "quarters" => ExcelPivotGroupBy.Quarters,
+        "years" => ExcelPivotGroupBy.Years,
+        _ => null
+    };
+
     /// <summary>Plans the Excel pivot of a data pilot; returns why it cannot be translated, or null.</summary>
     private static string? PlanExcelPivot(OdsDataPilotTable pivot, Dictionary<string, int> headers, Func<int, PivotSourceColumn> readColumn,
         ExcelPivotTableOptions result, ref long remainingItems) {
@@ -228,14 +262,7 @@ public static partial class ExcelOdsConverterExtensions {
             Func<string, (bool IsClear, string? Item)> findItem = member => (values!.TryFindExcelItem(member, out string? item), item);
             if (settings.Groups is OdsDataPilotFieldGroups grouped) {
                 if (!headers.TryGetValue(grouped.SourceFieldName, out int column)) return PivotHeaderReason;
-                ExcelPivotGroupBy level;
-                switch (grouped.GroupedBy) {
-                    case null when grouped.HasBounds: level = ExcelPivotGroupBy.Range; break;
-                    case "months": level = ExcelPivotGroupBy.Months; break;
-                    case "quarters": level = ExcelPivotGroupBy.Quarters; break;
-                    case "years": level = ExcelPivotGroupBy.Years; break;
-                    default: return "Data pilots with named groups, or with dates grouped by days or parts of a day, are not translated.";
-                }
+                if (GetGroupLevel(grouped) is not ExcelPivotGroupBy level) return PivotGroupKindReason;
                 values = readColumn(column);
                 if (!TryReadPivotGroups(level, grouped, values, out ExcelPivotGrouping? bounds, out PivotGroupRange? range))
                     return PivotGroupReason;
@@ -287,7 +314,7 @@ public static partial class ExcelOdsConverterExtensions {
         }
         if (rows.Count + columns.Count == 0 || rows.Count + columns.Count > 16 || data.Count == 0 || plainFields.Overlaps(groups.Keys)
             || rows.Concat(columns).Concat(pages).Distinct(StringComparer.OrdinalIgnoreCase).Count() != rows.Count + columns.Count + pages.Count)
-            return data.Count == 0 ? "Data pilots without values are not translated." : PivotFieldReason;
+            return data.Count == 0 ? PivotNoValuesReason : PivotFieldReason;
         foreach (KeyValuePair<string, List<(ExcelPivotGroupBy Level, OdsDataPilotFieldGroups Groups)>> field in groups) {
             if (field.Value[0].Level == ExcelPivotGroupBy.Range) continue;
             _ = TryReadPivotDate(field.Value[0].Groups.Start, out DateTime? start);
@@ -345,7 +372,7 @@ public static partial class ExcelOdsConverterExtensions {
         return true;
     }
 
-    private static bool TryMapFieldReference(OdsDataPilotFieldReference? reference, Dictionary<string, int> headers,
+    private static bool TryMapFieldReference(OdsDataPilotFieldReference? reference, Dictionary<string, int>? headers,
         out ExcelPivotShowDataAs? showDataAs, out int? baseField, out uint? baseItem) {
         showDataAs = null;
         baseField = null;
@@ -362,8 +389,10 @@ public static partial class ExcelOdsConverterExtensions {
             case "member-percentage-difference": showDataAs = ExcelPivotShowDataAs.PercentageDifference; break;
             default: return false;
         }
-        if (!headers.TryGetValue(reference.FieldName, out int field)) return false;
-        baseField = field;
+        if (headers != null) {
+            if (!headers.TryGetValue(reference.FieldName, out int field)) return false;
+            baseField = field;
+        }
         if (reference.Type == "running-total") return true;
         if (reference.MemberType is not ("previous" or "next")) return false;
         baseItem = reference.MemberType == "next" ? NextPivotItem : PreviousPivotItem;

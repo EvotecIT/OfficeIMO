@@ -463,6 +463,30 @@ public sealed class ExcelOdsDataPilotConversionTests {
     }
 
     [Fact]
+    public void APivotWithNamedGroupsDoesNotConsumeTheNextPivotBudget() {
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Data");
+        sheet.Cell(0, 0).Text("Region");
+        sheet.Cell(0, 1).Text("Sales");
+        sheet.Cell(1, 0).Text("North");
+        sheet.Cell(1, 1).Number(10);
+        foreach ((string name, string targetRange) in new[] { ("Grouped", "Data.D1:Data.E350000"), ("Plain", "Data.G1:Data.H350000") }) {
+            OdsDataPilotTable pivot = source.AddDataPilotTable(name, "Data.A1:Data.B2", targetRange);
+            pivot.AddField("Region", "row");
+            pivot.AddField("Sales", "data", "sum");
+        }
+        XNamespace table = "urn:oasis:names:tc:opendocument:xmlns:table:1.0";
+        source.Package.GetXml("content.xml").Descendants(table + "data-pilot-field").First().Add(new XElement(table + "data-pilot-groups",
+            new XAttribute(table + "source-field-name", "Region"),
+            new XElement(table + "data-pilot-group", new XAttribute(table + "name", "Group1"),
+                new XElement(table + "data-pilot-group-member", new XAttribute(table + "name", "North")))));
+        source.MarkPartDirty("content.xml");
+
+        using ExcelDocument target = OdsDocument.Load(new MemoryStream(source.ToBytes())).ToExcel();
+        Assert.Equal("Plain", Assert.Single(target.Sheets.Single().GetPivotTables()).Name);
+    }
+
+    [Fact]
     public void RejectedOversizedPivotDoesNotConsumeTheNextPivotBudget() {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
