@@ -80,7 +80,7 @@ namespace OfficeIMO.Word.Pdf {
             }
             if (extendedCharts > 0) {
                 AddNativeExportWarning(options, OfficeDiagnosticCodes.UnsupportedChart, "charts",
-                    Count(extendedCharts) + " chart(s) of the newer chart types (such as waterfall, treemap or histogram) have no fallback picture and are not drawn.");
+                    Count(extendedCharts) + " chart(s) of the newer chart types (such as maps, or treemaps with several series) have no fallback picture and are not drawn.");
             }
             if (ruby > 0) {
                 AddNativeExportWarning(options, "content-omitted", "ruby",

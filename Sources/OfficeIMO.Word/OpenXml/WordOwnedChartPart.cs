@@ -83,10 +83,14 @@ internal sealed class WordOwnedChartPart : IOfficeChartPart {
 
     public OfficeXmlNode ChartSpace => _part.RootNamed(OfficeXmlNamespaces.Chart, "chartSpace");
 
-    public IReadOnlyList<Func<Stream>> ChartStyles(int limit) {
+    public IReadOnlyList<Func<Stream>> ChartStyles(int limit) => OpenRelated(OfficeOpcRelationshipTypes.ChartStyle, limit);
+
+    public IReadOnlyList<Func<Stream>> ChartColors(int limit) => OpenRelated(OfficeOpcRelationshipTypes.ChartColorStyle, limit);
+
+    private IReadOnlyList<Func<Stream>> OpenRelated(string relationshipType, int limit) {
         var styles = new List<Func<Stream>>();
         if (limit <= 0) return styles;
-        foreach (WordPartView style in _part.Parts(OfficeOpcRelationshipTypes.ChartStyle)) {
+        foreach (WordPartView style in _part.Parts(relationshipType)) {
             styles.Add(style.OpenRead);
             if (styles.Count >= limit) break;
         }

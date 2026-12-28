@@ -99,6 +99,8 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
     [Theory]
     [InlineData(OfficeChartType.Histogram)]
     [InlineData(OfficeChartType.Pareto)]
+    [InlineData(OfficeChartType.Treemap)]
+    [InlineData(OfficeChartType.Sunburst)]
     public void SeriesThatAreNotDrawnAreReported(OfficeChartType kind) {
         var diagnostics = new List<OfficeDiagnostic>();
         OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("One", new[] { 1D, 2D }), new OfficeSeries("Two", new[] { 100D, 200D }) })), null, diagnostics);

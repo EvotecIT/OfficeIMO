@@ -6,7 +6,7 @@ public static partial class OfficeChartDrawingRenderer {
     // Stacked points are judged by the top of their stack, as they are drawn.
     private static HashSet<(int Series, int Point)>? GetLabelsOverMaximum(OfficeChartSnapshot snapshot) {
         OfficeChartLayout layout = snapshot.Layout;
-        if (layout.ShowDataLabelsOverMaximum || !layout.ShowDataLabels || snapshot.ChartType == OfficeChartType.Funnel) return null;
+        if (layout.ShowDataLabelsOverMaximum || !layout.ShowDataLabels || snapshot.ChartType == OfficeChartType.Funnel || IsHierarchyChart(snapshot.ChartType)) return null;
         bool horizontalBars = IsBarChart(snapshot.ChartType);
         double? primaryMaximum = horizontalBars ? layout.HorizontalAxisMaximum : layout.VerticalAxisMaximum;
         double? secondaryMaximum = layout.SecondaryValueAxis?.Maximum;

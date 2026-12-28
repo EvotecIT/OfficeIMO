@@ -4,9 +4,10 @@ using Xunit;
 
 namespace OfficeIMO.Tests;
 
-/// <summary>Compares Office 2016 charts with the PowerPoint export described in Documents/Charts/Office2016/PROVENANCE.md.</summary>
+/// <summary>Compares Office 2016 charts with the PowerPoint exports described in Documents/Charts/Office2016 and Hierarchy/PROVENANCE.md.</summary>
 public sealed class PowerPointOffice2016ChartTests {
     private static readonly string Fixture = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "Charts", "Office2016", "office-2016-charts.pptx");
+    private static readonly string Hierarchy = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "Charts", "Hierarchy", "hierarchy-charts.pptx");
 
     // Pixels of the 960 x 540 slide with the colours of the PowerPoint export.
     [Theory]
@@ -26,9 +27,21 @@ public sealed class PowerPointOffice2016ChartTests {
     [InlineData(38, 227, 356, "156082")] // a whisker
     [InlineData(54, 268, 240, "FFFFFF")] // between the whisker and the outlier
     [InlineData(63, 190, 400, "2A2A2A")] // waterfall: the outline of the chart style
-    public void ChartsLookAsInOffice(int number, int x, int y, string expected) {
-        OfficeImageExportResult image = Render(number);
+    public void ChartsLookAsInOffice(int number, int x, int y, string expected) => AssertPixel(Render(number), x, y, expected);
 
+    [Theory]
+    [InlineData(36, 410, 340, "4EA72E")] // treemap: three tiles in the third column
+    [InlineData(4, 150, 131, "FFFFFF")] // a banner over its group
+    [InlineData(4, 150, 200, "156082")]
+    [InlineData(17, 480, 460, "00B050")] // names are counted with their groups
+    [InlineData(17, 250, 460, "7030A0")] // the fill of a group counts for its members
+    [InlineData(88, 560, 250, "196B24")] // sunburst: the last of equal groups comes first
+    [InlineData(88, 340, 250, "156082")]
+    [InlineData(70, 330, 340, "FFFFFF")] // a name without members leaves the outer rings empty
+    [InlineData(66, 320, 340, "00B050")]
+    public void NestedNamesLookAsInOffice(int number, int x, int y, string expected) => AssertPixel(Render(number, Hierarchy), x, y, expected);
+
+    private static void AssertPixel(OfficeImageExportResult image, int x, int y, string expected) {
         Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code is OfficeDiagnosticCodes.ChartApproximation or OfficeDiagnosticCodes.UnsupportedChart);
         Assert.True(OfficePngReader.TryDecode(image.Bytes, out OfficeRasterImage? raster));
         OfficeColor actual = raster!.GetPixel(x, y), wanted = OfficeColor.Parse("#" + expected);
@@ -81,8 +94,8 @@ public sealed class PowerPointOffice2016ChartTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => Data(3));
     }
 
-    private static OfficeImageExportResult Render(int number) {
-        using PowerPointDocument document = PowerPointDocument.Load(Fixture);
+    private static OfficeImageExportResult Render(int number, string? file = null) {
+        using PowerPointDocument document = PowerPointDocument.Load(file ?? Fixture);
         return document.Slides[number - 1].ToImage();
     }
 }

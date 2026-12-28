@@ -25,21 +25,46 @@ public sealed partial class ExcelChart {
     private ExcelPartRef RestateWaterfall() {
         if (_waterfallPart.IsNone) {
             ExcelPartRef part = _waterfall!._chartEx!.ReadPart();
-            _waterfallPart = part.WithChart(OfficeOpenXmlChartExReader.Restate(new ExcelOwnedChartPart(part), part.Root, ResolveCells));
+            _waterfallPart = part.WithChart(OfficeOpenXmlChartExReader.Restate(new ExcelOwnedChartPart(part), part.Root, ResolveCells, ResolveNames));
         }
         return _waterfallPart;
     }
 
     /// <summary>The worksheet cells of a chart formula, which Excel writes as a hidden workbook name; the inner names of nested categories.</summary>
     private string? ResolveCells(string formula, bool inRows) {
-        string? cells = ExcelChartUtils.TryParseSheetQualifiedRange(formula, out _, out _) ? formula : _document.GetNamedRangeText(formula, HostWorksheet);
-        // A name of the sheet itself comes without the sheet.
-        if (cells != null && HostWorksheet != null && cells.IndexOf('!') < 0) cells = ExcelChartUtils.BuildSheetQualifiedRange(HostWorksheet.Name, cells);
-        if (!ExcelChartUtils.TryParseSheetQualifiedRange(cells, out string sheet, out string range) ||
-            !ExcelReference.TryParse(range, out ExcelReference? address) || address is not { Start: { Row: > 0, Column: > 0 } start, End: { Row: > 0, Column: > 0 } end }) return null;
+        if (!TryResolveRange(formula, out string sheet, out ExcelReferencePoint start, out ExcelReferencePoint end)) return null;
         int row = inRows ? end.Row : start.Row, column = inRows ? start.Column : end.Column;
         if (row != start.Row || column != start.Column)
             OfficeOpenXmlChartFidelityScope.Record("Only the inner names of the nested categories are drawn.");
         return ExcelChartUtils.BuildSheetQualifiedRange(sheet, ExcelA1.CellReference(row, column) + ":" + ExcelA1.CellReference(end.Row, end.Column));
+    }
+
+    /// <summary>The texts of the cells of nested names, the innermost level first; null for a single level.</summary>
+    private IReadOnlyList<IReadOnlyList<string>>? ResolveNames(string formula, bool inRows) {
+        if (!TryResolveRange(formula, out string name, out ExcelReferencePoint start, out ExcelReferencePoint end)) return null;
+        int levels = inRows ? end.Row - start.Row + 1 : end.Column - start.Column + 1, count = inRows ? end.Column - start.Column + 1 : end.Row - start.Row + 1;
+        if (levels < 2) return null;
+        if (levels > 64) throw new NotSupportedException("The chart has too many levels of names.");
+        if ((long)levels * count > 200_000L) throw new NotSupportedException("The chart has too many values.");
+        ExcelSheet? sheet = _document.Sheets.FirstOrDefault(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (sheet == null) return null;
+        var texts = new string[levels][];
+        for (int level = 0; level < levels; level++) {
+            texts[level] = new string[count];
+            for (int index = 0; index < count; index++)
+                texts[level][index] = sheet.TryGetCellText(inRows ? end.Row - level : start.Row + index, inRows ? start.Column + index : end.Column - level, out string? text) ? text ?? string.Empty : string.Empty;
+        }
+        return texts;
+    }
+
+    private bool TryResolveRange(string formula, out string sheet, out ExcelReferencePoint start, out ExcelReferencePoint end) {
+        start = end = default!;
+        string? cells = ExcelChartUtils.TryParseSheetQualifiedRange(formula, out _, out _) ? formula : _document.GetNamedRangeText(formula, HostWorksheet);
+        // A name of the sheet itself comes without the sheet.
+        if (cells != null && HostWorksheet != null && cells.IndexOf('!') < 0) cells = ExcelChartUtils.BuildSheetQualifiedRange(HostWorksheet.Name, cells);
+        if (!ExcelChartUtils.TryParseSheetQualifiedRange(cells, out sheet, out string range) ||
+            !ExcelReference.TryParse(range, out ExcelReference? address) || address is not { Start: { Row: > 0, Column: > 0 } first, End: { Row: > 0, Column: > 0 } last }) return false;
+        (start, end) = (first, last);
+        return true;
     }
 }

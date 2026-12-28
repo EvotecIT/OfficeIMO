@@ -712,6 +712,9 @@ namespace OfficeIMO.Excel.OpenXml {
         public IReadOnlyList<Func<Stream>> ChartStyles(int limit) =>
             _part.PartsOfKind(ExcelPartKind.ChartStyle).Take(limit).Select(style => (Func<Stream>)style.OpenRead).ToList();
 
+        public IReadOnlyList<Func<Stream>> ChartColors(int limit) =>
+            _part.PartsOfKind(ExcelPartKind.ChartColorStyle).Take(limit).Select(colors => (Func<Stream>)colors.OpenRead).ToList();
+
         // Workbooks have no color map of their own: scheme colors map one to one.
         public OfficeXmlNode HostColorMap => default;
 

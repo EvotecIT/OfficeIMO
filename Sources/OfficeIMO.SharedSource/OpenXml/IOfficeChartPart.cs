@@ -15,6 +15,9 @@ namespace OfficeIMO.OpenXml.Internal {
         /// </summary>
         IReadOnlyList<Func<Stream>> ChartStyles(int limit);
 
+        /// <summary>Openers for the chart colour (<c>cs:colorStyle</c>) parts the chart relates to, like those for its styles.</summary>
+        IReadOnlyList<Func<Stream>> ChartColors(int limit);
+
         /// <summary>
         /// The color map of the slide, layout, master, notes or document that holds the chart, which scheme colors in
         /// the chart go through when the chart space has no color map override of its own. None when the host has none.

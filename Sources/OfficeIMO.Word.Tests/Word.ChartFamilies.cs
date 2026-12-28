@@ -298,7 +298,7 @@ public sealed class WordChartFamilyTests {
     [InlineData(OfficeChartType.Funnel, true)]
     [InlineData(OfficeChartType.Pareto, true)]
     [InlineData(OfficeChartType.BoxWhisker, true)]
-    [InlineData(OfficeChartType.Treemap, false)]
+    [InlineData(OfficeChartType.Treemap, true)]
     public void ChartExChart_IsDrawnInsteadOfItsFallback(OfficeChartType kind, bool drawn) {
         using WordDocument document = WordDocument.Create();
         document.AddChart(kind, Data(new[] { "Sales" }, 0));

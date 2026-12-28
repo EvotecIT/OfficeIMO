@@ -168,6 +168,12 @@ public static partial class OfficeChartDrawingRenderer {
             return drawing;
         }
 
+        if (IsHierarchyChart(snapshot.ChartType)) {
+            AddHierarchy(drawing, snapshot, layout, width, height, contentTop);
+            drawOverlayTitle?.Invoke();
+            return drawing;
+        }
+
         OfficeChartSurface? surface = layout.PlotDetails?.ThreeD?.Surface;
         IReadOnlyList<OfficeSeries> legendSeries = surface != null ? surfaceBands ?? Array.Empty<OfficeSeries>()
             : GetWaterfallLegend(snapshot) is IReadOnlyList<OfficeSeries> kinds ? kinds
