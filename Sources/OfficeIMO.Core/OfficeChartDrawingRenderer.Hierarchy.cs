@@ -268,7 +268,8 @@ public static partial class OfficeChartDrawingRenderer {
                 return null;
             }
             if (text.All(run => string.IsNullOrWhiteSpace(run.Text))) return null;
-            OfficeColor? readable = _look == null ? style.DataLabelTextColor.HasValue ? null : GetReadableDataLabelColor(CompositeLabelFill(node.Color, style.BackgroundColor))
+            OfficeColor tile = CompositeLabelFill(node.Color, style.BackgroundColor);
+            OfficeColor? readable = _look == null ? style.DataLabelTextColor.HasValue ? null : GetReadableDataLabelColor(CompositeLabelFill(style.DataLabelFillColor ?? tile, tile))
                 : _look.DarkText is OfficeColor dark && style.DataLabelTextColor == _style.DataLabelTextColor && IsPale(node.Style?.FillColor) ? dark : null; // a single label can have a colour of its own
             if (readable is OfficeColor color) text = text.Select(run => run with { Color = color }).ToList();
             lineHeight = text.Max(run => run.FontSize) * LabelLineHeight;

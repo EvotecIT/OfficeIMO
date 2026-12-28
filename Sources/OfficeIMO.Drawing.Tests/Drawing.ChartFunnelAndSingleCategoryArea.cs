@@ -48,6 +48,19 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
         Assert.DoesNotContain(drawing.Shapes, shape => shape.Shape.FillColor == OfficeChartDrawingRenderer.GetSeriesColor(1));
     }
 
+    [Fact]
+    public void NestedNamesInALabelBoxStayReadable() {
+        OfficeColor navy = OfficeColor.Parse("#1F3864");
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Treemap,
+            new OfficeChartData(new[] { "North", "South" }, new[] { new OfficeSeries("Sales", new[] { 2d, 1d }) { Color = navy } })) {
+            Style = new OfficeChartStyle { DataLabelFillColor = OfficeColor.White },
+            Layout = new OfficeChartLayout { ShowDataLabels = true, ShowDataLabelCategoryNames = true, ShowLegend = false }
+        }, null, null);
+
+        OfficeDrawingText label = drawing.Elements.OfType<OfficeDrawingText>().First(text => text.Text.Contains("North"));
+        Assert.True(label.Color!.Value.R < 128, $"The label on its white box is drawn in {label.Color}.");
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
