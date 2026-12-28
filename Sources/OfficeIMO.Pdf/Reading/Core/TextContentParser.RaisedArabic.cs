@@ -12,9 +12,10 @@ internal static partial class TextContentParser {
     /// raised as a whole, keeps its painted position.
     /// </summary>
     /// <param name="spans">The spans in the order they were painted.</param>
+    /// <param name="start">The first span of this content stream. Those before it belong to streams already read.</param>
     /// <param name="raised">The rise of each raised span, by index, along and across its baseline on the page.</param>
-    private static void KeepRaisedArabicLettersInTheirWord(List<PdfTextSpan> spans, Dictionary<int, (double Along, double Across)> raised) {
-        for (int first = 0, last; first < spans.Count; first = last + 1) {
+    private static void KeepRaisedArabicLettersInTheirWord(List<PdfTextSpan> spans, int start, Dictionary<int, (double Along, double Across)> raised) {
+        for (int first = start, last; first < spans.Count; first = last + 1) {
             last = first;
             double direction = 0D;
             bool steps = raised.ContainsKey(first);
@@ -51,16 +52,16 @@ internal static partial class TextContentParser {
 
             var coordinates = new PdfTextBaselineCoordinates(previous.RotationDegrees);
             if (Math.Abs(coordinates.Normal(previous) - Rise(left).Across - coordinates.Normal(next) + Rise(right).Across) > size * 0.01D) return false;
-            double start = coordinates.Along(previous) - Rise(left).Along, end = start + previous.LogicalLayoutAdvance;
+            double previousStart = coordinates.Along(previous) - Rise(left).Along, end = previousStart + previous.LogicalLayoutAdvance;
             double nextStart = coordinates.Along(next) - Rise(right).Along, nextEnd = nextStart + next.LogicalLayoutAdvance;
             // The alef of a lam-alef leans over its lam, so the two start at about the same place.
             if (IsAlef(previousLetter) && IsLam(nextLetter) || IsLam(previousLetter) && IsAlef(nextLetter))
-                return Math.Min(end, nextEnd) - Math.Max(start, nextStart) >= -size * RaisedLetterGap;
+                return Math.Min(end, nextEnd) - Math.Max(previousStart, nextStart) >= -size * RaisedLetterGap;
 
-            double step = nextStart + nextEnd > start + end ? 1D : -1D;
+            double step = nextStart + nextEnd > previousStart + end ? 1D : -1D;
             // Letters that turn back start another pass over the line, such as a raised copy of it.
             if (direction != 0D && step != direction) return false;
-            double gap = step > 0D ? nextStart - end : start - nextEnd;
+            double gap = step > 0D ? nextStart - end : previousStart - nextEnd;
             if (gap > size * RaisedLetterGap || gap < -0.5D * Math.Min(previous.LogicalLayoutAdvance, next.LogicalLayoutAdvance)) return false;
             direction = step;
             return true;

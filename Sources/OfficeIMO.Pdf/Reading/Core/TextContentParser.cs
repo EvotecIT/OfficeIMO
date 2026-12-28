@@ -529,6 +529,7 @@ internal static partial class TextContentParser {
         // A caller may collect into its own list. Span indexes below are absolute in that list, so earlier spans
         // are left alone.
         List<PdfTextSpan> spans = output ?? new List<PdfTextSpan>();
+        int firstSpanIndex = spans.Count;
         PdfTextStateSnapshot startingTextState = initialTextState ?? PdfTextStateSnapshot.Default;
         // Text state
         bool inText = false;
@@ -746,7 +747,7 @@ internal static partial class TextContentParser {
         ReturnGlyphMemos(glyphMemos);
         PlainRunReader.Return(plainRuns);
         ParseBuffers.Return(buffers);
-        if (raisedArabic != null) KeepRaisedArabicLettersInTheirWord(spans, raisedArabic);
+        if (raisedArabic != null) KeepRaisedArabicLettersInTheirWord(spans, firstSpanIndex, raisedArabic);
         return spans;
 
         // Helpers
@@ -2001,13 +2002,16 @@ internal static partial class TextContentParser {
                             span.SetLogicalGlyphTexts(spanLogicalGlyphTexts.ToArray());
                     }
                 }
+                int spanIndex = spans.Count;
                 if (replaceInvisibleAnchor) {
-                    actualTextState!.ReplaceInvisibleAnchor(spans, span);
-                } else {
-                    if (textRise != 0D && unitXLength > 0D && spanText.Any(PdfArabicPaintedForms.IsArabicLetterOrForm)) {
-                        double riseScale = textRise * characterAdvanceDirection / unitXLength;
-                        (raisedArabic ??= new Dictionary<int, (double Along, double Across)>()).Add(spans.Count, (unitDot * riseScale, unitDeterminant * riseScale));
-                    }
+                    spanIndex = actualTextState!.ReplaceInvisibleAnchor(spans, span);
+                    raisedArabic?.Remove(spanIndex);
+                }
+                if (textRise != 0D && unitXLength > 0D && spanText.Any(PdfArabicPaintedForms.IsArabicLetterOrForm)) {
+                    double riseScale = textRise * characterAdvanceDirection / unitXLength;
+                    (raisedArabic ??= new Dictionary<int, (double Along, double Across)>()).Add(spanIndex, (unitDot * riseScale, unitDeterminant * riseScale));
+                }
+                if (!replaceInvisibleAnchor) {
                     spans.Add(span);
                     actualTextState?.RememberLogicalLayoutSpan(spans, spans.Count - 1);
                     if (actualTextState is not null && textRenderingMode == 3 && string.IsNullOrWhiteSpace(paintedText))
