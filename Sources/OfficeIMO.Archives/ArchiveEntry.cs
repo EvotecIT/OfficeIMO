@@ -65,7 +65,8 @@ public sealed class ArchiveEntry {
     /// <summary>Modification time, or null when the member has none or an invalid one.</summary>
     /// <remarks>ZIP, CAB and legacy RAR store the local time of the computer that wrote them, to two seconds and without its
     /// zone. It is read in this computer's zone and has that offset. A ZIP member that also stores its UTC time uses that
-    /// instead, and every other format stores UTC; those times have a zero offset.</remarks>
+    /// instead. ISO 9660 and UDF store an offset with each time, which is kept, and the other formats store UTC. Use
+    /// <see cref="System.DateTimeOffset.UtcDateTime"/> to compare times.</remarks>
     public System.DateTimeOffset? LastWriteTime { get; }
     /// <summary>Zero-based ZIP central-directory, CAB CFFILE order or MSI File-table row order, used by OpenRead.</summary>
     public int Ordinal { get; }

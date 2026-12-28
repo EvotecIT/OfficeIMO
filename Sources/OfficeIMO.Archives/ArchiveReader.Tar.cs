@@ -17,7 +17,6 @@ public sealed partial class ArchiveReader {
         if (!source.IsTar) {
             string memberName = StreamCodecs.FileName(codec, source.StoredName, name);
             long size = source.Stream.Length;
-            _limits.CheckEntry(size);
             bool lzmaAlone = codec == StreamCodec.LzmaAlone;
             if (!lzmaAlone) _limits.Operation.AdmitEntries(1);
             return Array.AsReadOnly(new[] { TarEntry(0, memberName, size, ArchiveEntryKind.File, source.GZip?.ModificationTime,

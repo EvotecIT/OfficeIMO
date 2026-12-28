@@ -102,4 +102,22 @@ public sealed class ArchiveExtractionConflictTests {
         Assert.Equal("a.txt", Assert.Single(result.SkippedFiles));
         Assert.Equal("existing", File.ReadAllText(target));
     }
+
+    [Fact]
+    public void AnEarlierUtcTimeInTheLocalZipHeaderKeepsTheExistingFile() {
+        using var fixture = new ArchiveFixtures();
+        // The directory only has the DOS time, 1980. The local header says that the member is from 1974.
+        byte[] utc = { 0x55, 0x54, 5, 0, 1, 0, 0, 0, 8 };
+        string archive = fixture.Package(ArchiveZipUnicodePathTests.StoredZip(Encoding.ASCII.GetBytes("a.txt"), Array.Empty<byte>(), utc));
+        string target = Path.Combine(fixture.Destination, "a.txt");
+        Directory.CreateDirectory(fixture.Destination);
+        File.WriteAllText(target, "existing");
+        File.SetLastWriteTimeUtc(target, new DateTime(1976, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+
+        ArchiveExtractionResult result = ArchiveReader.Extract(archive, fixture.Destination,
+            new ArchiveExtractionOptions { FileConflict = ArchiveExtractionConflict.OverwriteIfNewer });
+
+        Assert.Equal("a.txt", Assert.Single(result.SkippedFiles));
+        Assert.Equal("existing", File.ReadAllText(target));
+    }
 }

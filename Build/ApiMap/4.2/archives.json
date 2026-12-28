@@ -17,7 +17,7 @@
       "new": [
         "ArchiveReaderOptions.MaxEntryBytes"
       ],
-      "replacement": "Delete the setting. An archive with a member over `MaxEntryBytes` can always be listed, and the limit applies when that member is read or extracted. Code that relied on `ArchiveReader.Open` refusing such an archive should compare `ArchiveEntry.Length` with its own limit.",
+      "replacement": "Delete the setting. An archive with a member over `MaxEntryBytes` can be listed, and the limit applies when that member is read or extracted. A compressed single file is decoded when it is opened, so there `MaxExpandedBytes` applies first. Code that relied on `ArchiveReader.Open` refusing such an archive should compare `ArchiveEntry.Length` with its own limit.",
       "example": {
         "language": "csharp",
         "before": "var options = new ArchiveReaderOptions { DeferSizeLimitsUntilRead = true };",

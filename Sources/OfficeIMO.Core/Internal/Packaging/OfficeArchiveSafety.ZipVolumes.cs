@@ -20,9 +20,14 @@ internal static partial class OfficeArchiveSafety {
             byte[] tail = ReadZipTerminalTail(source, length);
             int record = FindTerminalZipEndRecord(tail, 0, token);
             if (record < 0) return false;
-            split = ReadZipUInt16(tail, record + 4) is not (0 or ushort.MaxValue)
-                || record >= 20 && ReadZipUInt32(tail, record - 20) == Zip64EndOfCentralDirectoryLocatorSignature
-                    && ReadZipUInt32(tail, record - 4) > 1;
+            split = ReadZipUInt16(tail, record + 4) is not (0 or ushort.MaxValue);
+            // A long comment leaves no room in the tail for the ZIP64 locator in front of the end record.
+            long locatorOffset = length - tail.Length + record - 20;
+            if (!split && locatorOffset >= 0) {
+                var locator = new byte[20];
+                ReadExactlyAt(source, locatorOffset, locator, locator.Length);
+                split = ReadZipUInt32(locator, 0) == Zip64EndOfCentralDirectoryLocatorSignature && ReadZipUInt32(locator, 16) > 1;
+            }
             return true;
         } finally {
             source.Position = originalPosition;

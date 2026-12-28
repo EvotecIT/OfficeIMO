@@ -16,8 +16,8 @@ public static partial class ArchiveRecovery {
         string? gapReason = null;
         var header = new byte[LocalHeaderBytes];
         var scanner = new SignatureScanner(data, length);
-        var index = limits.Include != null || limits.Links != ArchiveExtractionLink.Refuse
-            ? LocalRecords(data, limits, cancellationToken) : null;
+        var index = LocalRecords(data, limits, cancellationToken);
+        bool readsLinks = limits.Include != null || limits.Links != ArchiveExtractionLink.Refuse;
         while (true) {
             cancellationToken.ThrowIfCancellationRequested();
             long candidate = scanner.Find(position, cancellationToken);
@@ -31,10 +31,10 @@ public static partial class ArchiveRecovery {
                 reason = error.Message;
             }
             if (member != null) {
-                (long End, bool Link) record = default;
-                index?.TryGetValue(candidate, out record);
+                // A member the directory still lists keeps the time that the reader shows for it.
+                if (index.TryGetValue(candidate, out var record)) member.Time = record.Time?.ToLocalTime();
                 var kind = member.IsDirectory ? ArchiveEntryKind.Directory :
-                    record.Link ? ArchiveEntryKind.SymbolicLink : ArchiveEntryKind.File;
+                    readsLinks && record.Link ? ArchiveEntryKind.SymbolicLink : ArchiveEntryKind.File;
                 bool selected = sink.Select(member.Path, kind);
                 try {
                     if (!selected && record.End > candidate) {
@@ -85,20 +85,19 @@ public static partial class ArchiveRecovery {
         return (null, null);
     }
 
-    // Unix file types live only in the directory. Associate them with a local record only
+    // Unix file types and some UTC times live only in the directory. Associate them with a local record only
     // when the directory and its corresponding local header both pass validation.
-    private static Dictionary<long, (long End, bool Link)> LocalRecords(Stream data, ArchiveLimits limits, CancellationToken token) {
-        var index = new Dictionary<long, (long, bool)>();
+    private static Dictionary<long, (long End, bool Link, DateTimeOffset? Time)> LocalRecords(Stream data, ArchiveLimits limits, CancellationToken token) {
+        var index = new Dictionary<long, (long, bool, DateTimeOffset?)>();
         var records = new List<OfficeArchiveSafety.ZipCentralDirectoryRecord>();
         var scan = OfficeArchiveSafety.ScanZipCentralDirectoryForExtraction(data, data.Length, limits.Entries, records, token, limits.Metadata);
         if (!scan.IsValid) return index;
         foreach (var record in records) {
             token.ThrowIfCancellationRequested();
-            bool link = ZipArchiveContent.IsSymbolicLink(record);
-            if (!link && limits.Include == null) continue;
             try {
                 ZipEncryption.ValidatePayload(data, record, ZipEncryption.Describe(record, allowReadOnlyMethods: true), out long end);
-                index[record.LocalHeaderOffset] = (end, link);
+                index[record.LocalHeaderOffset] = (end, ZipArchiveContent.IsSymbolicLink(record),
+                    ArchiveTimestamp.ReadZip(record.DosDate, record.DosTime, record.CentralExtra).Value);
             } catch (Exception error) when (error is InvalidDataException or NotSupportedException or OfficeInvalidFileException) {
                 // A damaged index cannot identify the type of this local record.
             }

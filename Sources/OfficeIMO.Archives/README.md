@@ -670,7 +670,8 @@ foreach (var member in verification.Members)
 
 Opening an archive checks the input and entry-count limits. `MaxEntryBytes`
 applies to the members you read or extract, so an archive with a larger member
-can still be listed. RAR5 inventory exposes `Rar5SolidGroupOrdinal`
+can still be listed. A compressed single file is decoded when it is opened,
+within `MaxExpandedBytes`. RAR5 inventory exposes `Rar5SolidGroupOrdinal`
 for members that share decoder state. Use `PlanRead` to include required
 predecessors and the actual source cost of a file-copy reference.
 

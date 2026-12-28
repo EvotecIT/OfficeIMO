@@ -130,7 +130,7 @@ public sealed partial class ArchiveReader : IDisposable {
                 _tar = TarSource.OpenContent(snapshot, limits, token,
                     format is ArchiveFormatKind.LzmaAlone or ArchiveFormatKind.Brotli or ArchiveFormatKind.TarBrotli
                         ? StreamCodecs.Of(format) : StreamCodec.None,
-                    namedBrotliTar: format == ArchiveFormatKind.TarBrotli, seekable: true);
+                    namedBrotliTar: format == ArchiveFormatKind.TarBrotli, inventory: true);
                 _tarWorkBytes = _tar.DecodeWork;
                 _seekableWork = _tar.SeekableWork;
                 StreamCodec codec = _tar.Codec;

@@ -6,7 +6,7 @@ Changes from OfficeIMO 4.1.0 for `OfficeIMO.Archives`. [All 4.2 changes](README.
 
 ## Large members no longer block listing
 
-Delete the setting. An archive with a member over `MaxEntryBytes` can always be listed, and the limit applies when that member is read or extracted. Code that relied on `ArchiveReader.Open` refusing such an archive should compare `ArchiveEntry.Length` with its own limit.
+Delete the setting. An archive with a member over `MaxEntryBytes` can be listed, and the limit applies when that member is read or extracted. A compressed single file is decoded when it is opened, so there `MaxExpandedBytes` applies first. Code that relied on `ArchiveReader.Open` refusing such an archive should compare `ArchiveEntry.Length` with its own limit.
 
 ```csharp
 // Before

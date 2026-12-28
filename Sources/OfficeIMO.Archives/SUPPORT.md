@@ -114,7 +114,7 @@ CAB Store, MSZIP and LZX decode incrementally through one shared core path for i
 
 For cabinet sets, the volume overloads of `ArchiveReader.Open` and `ArchiveReader.Extract` snapshot each part independently and leave it open. `MaxInputBytes` and `MaxCabinetCount` apply across the supplied set. Inventory and planning count logical members and decoder frames once. The directory budget counts every physical folder, file record and data fragment. A split frame uses one bounded join buffer, and verification checks each nonzero physical checksum. Extraction retains selected payloads for at most one logical folder at a time and publishes the completed staging directory after all folders verify.
 
-ZIP inspection preserves duplicate and unsafe raw paths without writing them. Supported ZIP members use the same local-header, length, exact framing and CRC verification as strict reading and extraction. Unsupported methods and flags remain visible with `ZIP_COMPRESSION` and `ZIP_FLAGS` diagnostics. A member's time comes from its NTFS (0x000A) or extended timestamp (0x5455) field in UTC, and otherwise from the DOS fields in the host's local zone. Listing, traversal, extraction, editing and recovery use the same time. Zero padding of one to three bytes in the local extra field, as `zipalign` writes, is accepted.
+ZIP inspection preserves duplicate and unsafe raw paths without writing them. Supported ZIP members use the same local-header, length, exact framing and CRC verification as strict reading and extraction. Unsupported methods and flags remain visible with `ZIP_COMPRESSION` and `ZIP_FLAGS` diagnostics. A member's time comes from its NTFS (0x000A) or extended timestamp (0x5455) field in UTC, and otherwise from the DOS fields in the host's local zone. Listing, traversal, extraction, editing and recovery use the same time, which comes from the central directory; recovery uses the local header for a member that the directory no longer lists. A UTC time that only the local header has isn't listed, but `OverwriteIfNewer` takes it into account. Zero padding of one to three bytes in the local extra field, as `zipalign` writes, is accepted.
 
 ### Split ZIP and passive prefixes
 
@@ -537,8 +537,8 @@ version 0.1.0 is written by `ArchiveCompressionOptions.ZstandardSeekTable` and r
   skips the frames before the requested position, decodes the whole frame holding it and keeps the most recent one.
   Each frame must decode to the size its entry lists, pass its content checksum when the frame has one and, when the
   table has checksums, match the entry's checksum; a frame with neither checksum is checked by size only. Otherwise the read raises `OfficeInvalidFileException` with the input offset of the frame, or of its content checksum when that checksum doesn't match. A frame
-  whose window exceeds `MaxWindowBytes` raises a limit error. The file's length counts against `MaxEntryBytes` and
-  `MaxExpandedBytes` when it is opened. Synchronous reads from `CopyTo` and `Verify`, and asynchronous reads, stop a
+  whose window exceeds `MaxWindowBytes` raises a limit error. The file's length counts against `MaxExpandedBytes`
+  when it is opened and against `MaxEntryBytes` when it is read. Synchronous reads from `CopyTo` and `Verify`, and asynchronous reads, stop a
   frame decode when cancelled. Frames listed as empty are decoded
   and checked by the read that reaches the end of the content, so a complete read, `CopyTo` and `Verify` check every
   frame; frames a partial read never reaches aren't verified.

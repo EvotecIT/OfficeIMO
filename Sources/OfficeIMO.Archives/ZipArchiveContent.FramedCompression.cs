@@ -27,13 +27,6 @@ internal static partial class ZipArchiveContent {
 
     private static void DecodeFramedMember(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record,
         ZipMemberScheme scheme, ArchiveLimits limits, string name, Stream destination, ref long work, CancellationToken token) {
-        // libarchive writes an empty LZMA member as the end of a range-coded stream without the properties in front of it.
-        // Fewer bytes than the header and the first coder block need cannot hold content that the zero size and CRC deny.
-        if (scheme.Method == ZipEncryption.Lzma && !scheme.Encrypted && record.UncompressedSize == 0 && record.Crc32 == 0
-            && record.CompressedSize < LzmaMemberDecoder.SmallestZipMember) {
-            ZipEncryption.ValidatePayload(source, record, scheme, out _);
-            return;
-        }
         using Stream compressed = scheme.Encrypted || scheme.Method == ZipEncryption.Ppmd
             ? ZipEncryption.Open(source, record, scheme, limits.ZipPassword, name, token)
             : new SeekableReadWindowStream(source, ZipEncryption.ValidatePayload(source, record, scheme, out _), record.CompressedSize,

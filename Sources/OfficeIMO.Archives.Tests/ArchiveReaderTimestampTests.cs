@@ -46,15 +46,16 @@ namespace OfficeIMO.Archives.Tests {
         private static ushort Time(int hour, int minute) => (ushort)(hour << 11 | minute << 5);
 
         [Theory]
-        [InlineData(7, 12, 0, 10, false)] // summer
-        [InlineData(1, 12, 0, 11, false)] // winter
-        [InlineData(10, 2, 30, 1, true)] // happens twice: read as standard time, compared as the earlier one
-        public void ADosTimeIsLocalAndComparesFromItsEarliestInstant(int month, int hour, int minute, int utcHour, bool twice) {
-            ArchiveMemberTime time = ArchiveTimestamp.ReadZip(Date(2024, month, 27), Time(hour, minute), Array.Empty<byte>(), Warsaw);
+        [InlineData(7, 27, 12, 0, 10, false)] // summer
+        [InlineData(1, 27, 12, 0, 11, false)] // winter
+        [InlineData(10, 27, 2, 30, 1, true)] // happens twice: read as standard time, compared as the earlier one
+        [InlineData(3, 31, 2, 30, 1, true)] // skipped by the clock: read as standard time, compared as daylight time
+        public void ADosTimeIsLocalAndComparesFromItsEarliestInstant(int month, int day, int hour, int minute, int utcHour, bool doubtful) {
+            ArchiveMemberTime time = ArchiveTimestamp.ReadZip(Date(2024, month, day), Time(hour, minute), Array.Empty<byte>(), Warsaw);
 
-            var expected = new DateTime(2024, month, 27, utcHour, minute, 0, DateTimeKind.Utc);
+            var expected = new DateTime(2024, month, day, utcHour, minute, 0, DateTimeKind.Utc);
             Assert.Equal(expected, time.Value!.Value.UtcDateTime);
-            Assert.Equal(expected.AddHours(twice ? -1 : 0).AddSeconds(-2), time.EarliestUtc);
+            Assert.Equal(expected.AddHours(doubtful ? -1 : 0).AddSeconds(-2), time.EarliestUtc);
         }
 
         [Theory]
@@ -86,6 +87,26 @@ namespace OfficeIMO.Archives.Tests {
 
             Assert.Equal(time, read.Value!.Value.UtcDateTime);
             Assert.Equal(extra.Contains("01f15365") && !extra.Contains("0001f15365") || extra.Contains("ff") ? time : time.AddSeconds(-2), read.EarliestUtc);
+        }
+
+        [Theory]
+        [InlineData(true)] // as 7-Zip writes it
+        [InlineData(false)]
+        public void AUtcTimeInOneHeaderGivesListingExtractionAndRecoveryTheSameTime(bool central) {
+            byte[] utc = { 0x55, 0x54, 5, 0, 1, 1, 0xf1, 0x53, 0x65 }, none = Array.Empty<byte>();
+            byte[] zip = ArchiveZipUnicodePathTests.StoredZip(Encoding.ASCII.GetBytes("a.txt"), central ? utc : none, central ? none : utc);
+            using var fixture = new ArchiveFixtures();
+            using var recovered = new MemoryStream();
+
+            using var listed = ArchiveReader.Open(new MemoryStream(zip));
+            ArchiveReader.Extract(fixture.Package(zip), fixture.Destination);
+            ArchiveRecovery.Recover(new MemoryStream(zip), recovered);
+            using var repaired = ArchiveReader.Open(recovered);
+
+            DateTime expected = central ? new DateTime(2023, 11, 14, 22, 13, 21, DateTimeKind.Utc) : new DateTime(1980, 1, 1).ToUniversalTime();
+            Assert.Equal(expected, Assert.Single(listed.Entries).LastWriteTime!.Value.UtcDateTime);
+            Assert.Equal(expected, File.GetLastWriteTimeUtc(Path.Combine(fixture.Destination, "a.txt")));
+            Assert.Equal(expected, Assert.Single(repaired.Entries).LastWriteTime!.Value.UtcDateTime);
         }
 
         [Fact]

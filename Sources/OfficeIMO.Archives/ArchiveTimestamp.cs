@@ -24,8 +24,17 @@ public static class ArchiveTimestamp {
     internal const int ExtendedSize = 9;
 
     /// <summary>Reads a ZIP member's modification time: the UTC time of its NTFS or extended timestamp field when it has a
-    /// valid one, otherwise the DOS fields.</summary>
-    internal static ArchiveMemberTime ReadZip(ushort date, ushort time, byte[] extra, TimeZoneInfo? zone = null) {
+    /// valid one, otherwise the DOS fields. A UTC time found only in the local header doesn't change the value, which is
+    /// listed without reading that header, but it can move the earliest instant back.</summary>
+    internal static ArchiveMemberTime ReadZip(ushort date, ushort time, byte[] extra, TimeZoneInfo? zone = null, byte[]? localExtra = null) {
+        if (ReadZipUtc(date, extra) is { } exact) return exact;
+        ArchiveMemberTime dos = ReadDos(date, time, zone);
+        return localExtra != null && ReadZipUtc(date, localExtra)?.UtcDateTime is { } local && local < dos.EarliestUtc
+            ? new ArchiveMemberTime(dos.Value, local) : dos;
+    }
+
+    /// <summary>Reads the UTC modification time of an extra field, or null when it has no valid one.</summary>
+    internal static DateTimeOffset? ReadZipUtc(ushort date, byte[] extra) {
         DateTimeOffset? extended = null;
         for (int field = 0; field <= extra.Length - 4;) {
             ushort id = ArchiveLittleEndian.Read16(extra, field);
@@ -42,7 +51,7 @@ public static class ArchiveTimestamp {
             }
             field = start + length;
         }
-        return extended ?? ReadDos(date, time, zone);
+        return extended;
     }
 
     private static DateTimeOffset? ReadNtfs(byte[] extra, int start, int length) {
@@ -70,9 +79,11 @@ public static class ArchiveTimestamp {
             return default;
         }
         zone ??= TimeZoneInfo.Local;
-        // An hour that occurs twice when daylight saving ends reads as its standard time, but may have been the earlier one.
-        TimeSpan offset = zone.GetUtcOffset(local);
-        TimeSpan earliest = zone.IsAmbiguousTime(local) ? zone.GetAmbiguousTimeOffsets(local).Max() : offset;
+        // An hour that occurs twice when daylight saving ends, or is skipped when it starts, reads as its standard time.
+        // The larger of the two offsets around that change gives the earliest instant it can stand for.
+        TimeSpan offset = zone.GetUtcOffset(local), earliest = offset;
+        if (zone.IsAmbiguousTime(local)) earliest = zone.GetAmbiguousTimeOffsets(local).Max();
+        else if (zone.IsInvalidTime(local)) earliest = new[] { zone.GetUtcOffset(local.AddDays(-1)), zone.GetUtcOffset(local.AddDays(1)) }.Max();
         // Some writers round an odd second up to the next even one.
         return new ArchiveMemberTime(new DateTimeOffset(local, offset),
             DateTime.SpecifyKind(local - earliest, DateTimeKind.Utc) - TimeSpan.FromSeconds(2));
@@ -85,7 +96,8 @@ public static class ArchiveTimestamp {
         if (time.Value is not { } value) return time;
         // makecab converts with the offset of the day it runs, so a winter file packed in summer is an hour ahead.
         TimeSpan largest = new[] { 1, 7 }.Max(month => zone.GetUtcOffset(new DateTime(value.Year, month, 1)));
-        return largest <= value.Offset ? time : new ArchiveMemberTime(value, time.EarliestUtc - (largest - value.Offset));
+        DateTime earliest = DateTime.SpecifyKind(value.DateTime - largest, DateTimeKind.Utc) - TimeSpan.FromSeconds(2);
+        return earliest < time.EarliestUtc ? new ArchiveMemberTime(value, earliest) : time;
     }
 
     /// <summary>Writes a time's own clock reading, so programs that know only the DOS fields show it unchanged.</summary>

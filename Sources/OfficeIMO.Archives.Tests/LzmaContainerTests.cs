@@ -40,6 +40,11 @@ public sealed class LzmaContainerTests {
         using var inspection = ArchiveReader.Open(new MemoryStream(zip));
         Assert.All(inspection.Verify().Members, member => Assert.Equal(ArchiveVerificationStatus.Verified, member.Status));
         Assert.Equal(new[] { "", "content\n" }, inspection.ReadFiles().Select(file => Encoding.ASCII.GetString(file.Bytes.ToArray())));
+
+        zip[71] = 0xff; // the first byte of the empty member's end marker
+        using var damaged = ArchiveReader.Open(new MemoryStream(zip));
+        Assert.Equal(new[] { ArchiveVerificationStatus.Invalid, ArchiveVerificationStatus.Verified },
+            damaged.Verify().Members.Select(member => member.Status));
     }
 
     [Theory]
@@ -308,7 +313,7 @@ public sealed class LzmaContainerTests {
 
     private static byte[] Expected(bool empty = false) => empty ? Array.Empty<byte>() : Fixture("sample.bin");
     private static int CentralOffset(byte[] zip) => BitConverter.ToInt32(zip, zip.Length - 6);
-    private static byte[] Fixture(string name) =>
+    internal static byte[] Fixture(string name) =>
         File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentLzmaContainers", name));
 
     private static MemoryStream Prefilled() {

@@ -171,11 +171,12 @@ internal sealed class TarSource : IDisposable {
     /// charged to <paramref name="limits"/> and bounded by MaxExpandedBytes plus 8 KiB of header, extended-header and
     /// padding allowance per permitted entry and 1 MiB for the end-of-archive record; the staged content is then
     /// classified as a TAR or a single file. Named Brotli input already identifies which structure to read.
-    /// A single file compressed as Zstandard with a seek table is opened in place when <paramref name="seekable"/> is set,
-    /// decoding each frame only when it is read; TAR content and streams without a usable seek table are staged as usual.</summary>
+    /// With <paramref name="inventory"/> a single file is bounded by MaxExpandedBytes alone, because MaxEntryBytes applies
+    /// when it is read, and one compressed as Zstandard with a seek table is opened in place, decoding each frame only when
+    /// it is read; TAR content and streams without a usable seek table are staged as usual.</summary>
     internal static TarSource OpenContent(Stream source, ArchiveLimits limits, CancellationToken token,
         StreamCodec knownWrapper = StreamCodec.None, ArchiveBlockBudget? budget = null, bool namedBrotliTar = false,
-        bool seekable = false) {
+        bool inventory = false) {
         source.Position = 0;
         budget ??= new ArchiveBlockBudget(limits);
         StreamCodec codec = knownWrapper;
@@ -192,28 +193,28 @@ internal sealed class TarSource : IDisposable {
                 return new TarSource(source, null, emptyTar);
             }
         }
-        if (seekable && codec == StreamCodec.Zstandard && OpenSeekable(source, limits, budget, token) is { } single) return single;
+        if (inventory && codec == StreamCodec.Zstandard && OpenSeekable(source, limits, budget, token) is { } single) return single;
         source.Position = 0;
+        var (fileLimit, fileLimitName) = SingleFileLimit(limits, inventory);
         var staged = new ArchiveSpillStream();
         try {
             if (codec == StreamCodec.LzmaAlone) {
-                LzmaMemberDecoder.DecodeAlone(source, staged, limits, budget, token);
+                limits.Operation.AdmitEntries(1);
+                LzmaMemberDecoder.DecodeAlone(source, staged, limits, budget, token, fileLimit, fileLimitName);
                 staged.Position = 0;
                 return new TarSource(staged, staged, isTar: false, codec, decodeWork: budget.Work);
             }
             long cap = Saturating(Saturating(limits.Expanded, 8192L * limits.Entries), 1024L * 1024);
             if (codec == StreamCodec.Brotli) {
-                bool entryLimit = !namedBrotliTar && limits.Entry <= limits.Expanded;
-                long maximum = namedBrotliTar ? cap : Math.Min(limits.Entry, limits.Expanded);
-                BrotliArchive.Decode(source, staged, maximum,
-                    entryLimit ? nameof(ArchiveReaderOptions.MaxEntryBytes) : nameof(ArchiveReaderOptions.MaxExpandedBytes),
+                BrotliArchive.Decode(source, staged, namedBrotliTar ? cap : fileLimit,
+                    namedBrotliTar ? nameof(ArchiveReaderOptions.MaxExpandedBytes) : fileLimitName,
                     limits, budget, select: false, token);
                 staged.Position = 0;
                 return new TarSource(staged, staged, isTar: namedBrotliTar, codec, decodeWork: budget.Work);
             }
             // The content is classified as it is decoded, so a single file is held to its own limit before it can use the
             // TAR allowance.
-            var classifier = new ClassifyingStream(staged, limits, token);
+            var classifier = new ClassifyingStream(staged, fileLimit, fileLimitName, token);
             long attempted = 0, before = budget.Work;
             if (codec == StreamCodec.GZip) {
                 GZipReadResult? once = GZipContent.TryDecompressOnce(source, classifier, cap, ArchiveSpillStream.DefaultMemoryLimit, budget, token, out byte[]? content, out attempted);
@@ -228,7 +229,7 @@ internal sealed class TarSource : IDisposable {
                     return new TarSource(staged, isTar, codec, once, budget.Work);
                 }
                 staged.Reset();
-                classifier = new ClassifyingStream(staged, limits, token);
+                classifier = new ClassifyingStream(staged, fileLimit, fileLimitName, token);
             }
             try {
                 var (gzip, work, checksummed) = StreamCodecs.Decompress(codec, source, classifier, cap, limits, budget, token);
@@ -242,6 +243,11 @@ internal sealed class TarSource : IDisposable {
             }
         } catch { staged.Dispose(); throw; }
     }
+
+    /// <summary>The limit that a compressed single file must keep while it is decoded, and its name.</summary>
+    private static (long Bytes, string Name) SingleFileLimit(ArchiveLimits limits, bool inventory) =>
+        inventory || limits.Entry > limits.Expanded ? (limits.Expanded, nameof(ArchiveReaderOptions.MaxExpandedBytes))
+            : (limits.Entry, nameof(ArchiveReaderOptions.MaxEntryBytes));
 
     /// <summary>Returns a single file read through its seek table, or null when the stream has no usable table or its
     /// first 512 decoded bytes could start a TAR, which is staged and classified as usual. The frames decoded to decide
@@ -267,7 +273,7 @@ internal sealed class TarSource : IDisposable {
     }
 
     /// <summary>Classifies decoded content as it arrives and stages it. A checksum-valid first header makes a TAR; any other
-    /// first block makes a single file, held to the smaller of MaxEntryBytes and MaxExpandedBytes. A zero first block is
+    /// first block makes a single file, held to the given limit. A zero first block is
     /// either an empty TAR or a single file, never a TAR with members, so its zeros are counted rather than staged until a
     /// nonzero byte makes it a file or the end shows an empty TAR: at least two whole zero blocks and nothing else.</summary>
     internal sealed class ClassifyingStream : OfficeForwardWriteStream {
@@ -284,12 +290,11 @@ internal sealed class TarSource : IDisposable {
 
         private enum State { Head, Zeros, Tar, Single }
 
-        internal ClassifyingStream(Stream inner, ArchiveLimits limits, CancellationToken token = default) {
+        internal ClassifyingStream(Stream inner, long limit, string limitName, CancellationToken token = default) {
             _inner = inner;
             _token = token;
-            bool entryLimit = limits.Entry <= limits.Expanded;
-            _limit = entryLimit ? limits.Entry : limits.Expanded;
-            _limitName = entryLimit ? nameof(ArchiveMemberReadOptions.MaxEntryBytes) : nameof(ArchiveMemberReadOptions.MaxExpandedBytes);
+            _limit = limit;
+            _limitName = limitName;
         }
 
         public override void Write(byte[] buffer, int offset, int count) {

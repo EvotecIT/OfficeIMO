@@ -66,6 +66,10 @@ public sealed class ZipArchiveWriterTests {
             ArchiveWriteEntry.File("newer.txt", new byte[] { 2 }, newer),
             ArchiveWriteEntry.File("unknown.txt", new byte[] { 3 })
         }, new ZipArchiveWriterOptions { Timestamp = epoch, ClampToTimestamp = true });
+        // The earliest time has no clock reading at this offset, and ZIP stores it as its own earliest date.
+        byte[] earliest = Write(new[] { ArchiveWriteEntry.File("a.txt", new byte[] { 1 }, DateTimeOffset.MinValue) },
+            new ZipArchiveWriterOptions { Timestamp = epoch.ToOffset(TimeSpan.FromHours(-5)), ClampToTimestamp = true });
+        Assert.Equal((ushort)0x21, BitConverter.ToUInt16(earliest, 12));
 
         using var runtime = new ZipArchive(new MemoryStream(zip), ZipArchiveMode.Read);
         Assert.Equal(older.DateTime, runtime.GetEntry("older.txt")!.LastWriteTime.DateTime);

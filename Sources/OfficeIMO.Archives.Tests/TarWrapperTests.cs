@@ -77,6 +77,33 @@ public sealed class TarWrapperTests {
         Assert.Equal(nameof(ArchiveReaderOptions.MaxExpandedBytes), aggregate.LimitName);
     }
 
+    [Theory]
+    [InlineData(".gz")]
+    [InlineData(".br")]
+    [InlineData(".lzma")]
+    public void ACompressedFileOverTheEntryLimitIsListedButNotRead(string extension) {
+        using var fixture = new ArchiveFixtures();
+        string path = Path.Combine(fixture.Root, "data" + extension);
+        byte[] content = new byte[5000];
+        using (FileStream output = File.Create(path)) {
+            if (extension == ".gz") GZipArchive.Compress(new MemoryStream(content), output);
+            else if (extension == ".br") BrotliArchive.Compress(new MemoryStream(content), output);
+            else new MemoryStream(LzmaContainerTests.Fixture("xz-unknown.lzma")).CopyTo(output);
+        }
+        long length;
+        using (var unlimited = ArchiveReader.Open(path)) length = Assert.Single(unlimited.Entries).Length;
+        var options = new ArchiveReaderOptions { MaxEntryBytes = length - 1, MaxExpandedBytes = length };
+
+        using var reader = ArchiveReader.Open(path, options);
+        Assert.Equal(length, Assert.Single(reader.Entries).Length);
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxEntryBytes),
+            Assert.Throws<OfficeLimitExceededException>(() => reader.OpenRead(0)).LimitName);
+
+        options.MaxExpandedBytes = length - 1;
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxExpandedBytes),
+            Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(path, options)).LimitName);
+    }
+
     [Fact]
     public void TarInspectionChargesActualCompressedWrapperExpansion() {
         using var source = new MemoryStream();
@@ -260,9 +287,8 @@ public sealed class TarWrapperTests {
     [InlineData(8192, true)]
     public void ZerosThatMayStillBeAnEmptyTarAreNotStagedBeyondTheSingleFileLimit(int zeros, bool nonzeroAfter) {
         // An unaligned zero-filled file, or a long zero prefix, stops at the single-file limit with nothing staged.
-        var limits = new ArchiveMemberReadOptions { MaxEntryBytes = 1024, MaxExpandedBytes = 1024 }.Limits();
         using var staged = new MemoryStream();
-        var classifier = new TarSource.ClassifyingStream(staged, limits);
+        var classifier = new TarSource.ClassifyingStream(staged, 1024, nameof(ArchiveMemberReadOptions.MaxEntryBytes));
         var chunk = new byte[4096];
         for (int written = 0; written < zeros; written += chunk.Length) classifier.Write(chunk, 0, Math.Min(chunk.Length, zeros - written));
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => {
@@ -275,9 +301,8 @@ public sealed class TarWrapperTests {
 
     [Fact]
     public void ZeroPaddingOfAnEmptyTarIsStagedAsItsEndMarker() {
-        var limits = new ArchiveMemberReadOptions { MaxEntryBytes = 1024, MaxExpandedBytes = 1024 }.Limits();
         using var staged = new MemoryStream();
-        var classifier = new TarSource.ClassifyingStream(staged, limits);
+        var classifier = new TarSource.ClassifyingStream(staged, 1024, nameof(ArchiveMemberReadOptions.MaxEntryBytes));
         classifier.Write(new byte[10240], 0, 10240);
         Assert.True(classifier.Complete());
         Assert.Equal(new byte[1024], staged.ToArray());

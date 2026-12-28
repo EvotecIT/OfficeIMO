@@ -205,6 +205,15 @@ internal static partial class OfficeArchiveSafety {
         return offset + headerLength;
     }
 
+    /// <summary>Reads the local extra field of a member whose local header has been validated.</summary>
+    internal static byte[] ReadZipLocalExtra(Stream source, ZipCentralDirectoryRecord record) {
+        var lengths = new byte[4];
+        ReadExactlyAt(source, record.LocalHeaderOffset + 26, lengths, lengths.Length);
+        byte[] extra = NewBytes(ReadZipUInt16(lengths, 2));
+        ReadExactlyAt(source, record.LocalHeaderOffset + 30 + ReadZipUInt16(lengths, 0), extra, extra.Length);
+        return extra;
+    }
+
     private static bool IsAsciiName(byte[] name) {
         foreach (byte value in name) if (value >= 0x80) return false;
         return true;
