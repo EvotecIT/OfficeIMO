@@ -11,7 +11,7 @@ internal static partial class LegacyXlsWriter {
         IReadOnlyList<BiffRecord> records, IReadOnlyDictionary<string, int> nativeSheets,
         IReadOnlyList<LegacyXlsCellEdit> edits, uint firstStringIndex, CancellationToken token, LegacyXlsSheetStructure? structure = null) {
         var sheets = document.Sheets.ToArray();
-        var fonts = LegacyXlsFontTable.CreatePreserving(document, source);
+        var fonts = LegacyXlsFontTable.CreatePreserving(document, source, records);
         if (source.Fonts.Count != records.Count(record => record.Type == 0x0031))
             throw new NotSupportedException("The original font table is incomplete.");
         var externs = LegacyXlsExternSheetTable.CreatePreserving(document, sheets, records, nativeSheets);
@@ -127,6 +127,7 @@ internal static partial class LegacyXlsWriter {
         result.Fonts.AddRange(fonts.FontRecords.Skip(source.Fonts.Count));
         result.Formats.AddRange(styles.FormatRecords);
         result.Styles.AddRange(styles.CellFormatRecords);
+        result.StyleExtensions.AddRange(styles.CellFormatExtensionRecords);
         return result;
     }
 
@@ -162,4 +163,5 @@ internal sealed class LegacyXlsEditEncoding {
     internal List<byte[]> Fonts { get; } = new();
     internal List<byte[]> Formats { get; } = new();
     internal List<byte[]> Styles { get; } = new();
+    internal List<byte[]> StyleExtensions { get; } = new();
 }
