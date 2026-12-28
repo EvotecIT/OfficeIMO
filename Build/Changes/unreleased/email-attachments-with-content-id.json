@@ -5,5 +5,5 @@
     "OfficeIMO.Email.Html",
     "OfficeIMO.Email.Pdf"
   ],
-  "description": "Files that a sender attached with a `Content-ID` or `Content-Location` are attachments again. `IsInline` is true only when the message says so, when the part belongs to a related set, or when the HTML body shows it. Saved MSG and PST files no longer hide such files, and PDF and HTML exports list them."
+  "description": "Files that a sender attached with a `Content-ID` or `Content-Location` are attachments again. `IsInline` is true only when the message says so, when the part belongs to a related set, when the HTML body shows it, or when it is a picture or an object placed in a rich-text body. Saved MSG and PST files no longer hide such files, and PDF and HTML exports list them."
 }
