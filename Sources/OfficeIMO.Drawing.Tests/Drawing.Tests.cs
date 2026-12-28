@@ -2592,6 +2592,22 @@ public partial class DrawingTests {
         Assert.Single(new OfficeDrawing(120D, 120D).AddDrawing(inner, 0D, 0D, mirror).Elements);
     }
 
+    // Formats that draw a preset as one shape fill the lid of a can and the eyes of a face too, and nothing beside a callout line.
+    [Theory]
+    [InlineData("can", 50, 10, true)]
+    [InlineData("smileyFace", 35, 35, true)]
+    [InlineData("foldedCorner", 88, 88, true)]
+    [InlineData("borderCallout3", 5, 5, true)]
+    [InlineData("borderCallout3", 5, 95, true)]
+    [InlineData("frame", 50, 50, false)]
+    public void TheOutlineOfAPresetFillsWhatItsPartsCover(string preset, int x, int y, bool filled) {
+        Assert.True(OfficeShapePresets.TryCreate(preset, 100D, 100D, out OfficeShape? shape));
+        shape!.FillColor = OfficeColor.Red;
+        shape.StrokeWidth = 0D;
+        OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(new OfficeDrawing(100D, 100D).AddShapeForRendering(shape));
+        Assert.Equal(filled, raster.GetPixel(x, y).A == 255);
+    }
+
     [Theory]
     [InlineData("quadArrow")]
     [InlineData("leftUpArrow")]

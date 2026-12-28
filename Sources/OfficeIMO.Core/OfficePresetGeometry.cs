@@ -141,8 +141,67 @@ internal sealed class OfficePresetPen {
         var parts = new List<OfficePresetPart>(_parts.Count);
         foreach (var part in _parts) if (part.Commands.Count > 0)
             parts.Add(new OfficePresetPart(parts.Count == 0 && _simple != null ? _simple : ToShape(part.Commands), part.Fill, part.Stroked));
-        OfficeShape outline = parts.Count == 1 ? parts[0].Shape : ToShape(_parts.SelectMany(part => part.Commands).ToList());
+        if (parts.Count == 1) return new OfficePresetGeometry(parts[0].Shape, parts, text);
+        // One path for all parts fills everything they cover: they turn the same way, and lines without a fill run back on themselves.
+        OfficeShape outline = ToShape(_parts.SelectMany(part => part.Fill == OfficePresetPartFill.None ? Retrace(part.Commands)
+            : SignedArea(part.Commands) < 0D ? Reverse(part.Commands) : part.Commands).ToList());
+        outline.FillRule = OfficeFillRule.NonZero;
         return new OfficePresetGeometry(outline, parts, text);
+    }
+
+    private static IEnumerable<(OfficePoint Start, List<OfficePathCommand> Segments, bool Closed)> Figures(List<OfficePathCommand> commands) {
+        for (int i = 0; i < commands.Count;) {
+            OfficePoint start = commands[i++].Point;
+            var segments = new List<OfficePathCommand>();
+            while (i < commands.Count && commands[i].Kind is OfficePathCommandKind.LineTo or OfficePathCommandKind.CubicBezierTo) segments.Add(commands[i++]);
+            bool closed = i < commands.Count && commands[i].Kind == OfficePathCommandKind.Close;
+            if (closed) i++;
+            yield return (start, segments, closed);
+        }
+    }
+
+    private static IEnumerable<OfficePathCommand> Backwards(OfficePoint start, List<OfficePathCommand> segments) {
+        for (int i = segments.Count - 1; i >= 0; i--) {
+            OfficePoint to = i == 0 ? start : segments[i - 1].Point;
+            OfficePathCommand segment = segments[i];
+            yield return segment.Kind == OfficePathCommandKind.LineTo ? OfficePathCommand.LineTo(to)
+                : OfficePathCommand.CubicBezierTo(segment.ControlPoint2, segment.ControlPoint1, to);
+        }
+    }
+
+    private static List<OfficePathCommand> Reverse(List<OfficePathCommand> commands) {
+        var result = new List<OfficePathCommand>(commands.Count);
+        foreach (var figure in Figures(commands)) {
+            result.Add(OfficePathCommand.MoveTo(figure.Segments.Count == 0 ? figure.Start : figure.Segments[figure.Segments.Count - 1].Point));
+            result.AddRange(Backwards(figure.Start, figure.Segments));
+            if (figure.Closed) result.Add(OfficePathCommand.Close());
+        }
+        return result;
+    }
+
+    private static List<OfficePathCommand> Retrace(List<OfficePathCommand> commands) {
+        var result = new List<OfficePathCommand>(commands.Count * 2);
+        foreach (var figure in Figures(commands)) {
+            if (figure.Closed) figure.Segments.Add(OfficePathCommand.LineTo(figure.Start));
+            result.Add(OfficePathCommand.MoveTo(figure.Start));
+            result.AddRange(figure.Segments);
+            result.AddRange(Backwards(figure.Start, figure.Segments));
+        }
+        return result;
+    }
+
+    private static double SignedArea(List<OfficePathCommand> commands) {
+        double area = 0D;
+        foreach (var figure in Figures(commands)) {
+            OfficePoint last = figure.Start;
+            void Add(OfficePoint next) { area += last.X * next.Y - next.X * last.Y; last = next; }
+            foreach (OfficePathCommand segment in figure.Segments) {
+                if (segment.Kind == OfficePathCommandKind.CubicBezierTo) { Add(segment.ControlPoint1); Add(segment.ControlPoint2); }
+                Add(segment.Point);
+            }
+            Add(figure.Start);
+        }
+        return area;
     }
 
     private OfficeShape ToShape(List<OfficePathCommand> commands) {

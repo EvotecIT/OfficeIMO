@@ -38,8 +38,7 @@ internal static class OfficeDrawingEffects {
 
     /// <summary>Adds the content with edges that fade out from <paramref name="inset"/> inside its silhouette.</summary>
     internal static void AddSoftened(OfficeDrawing target, OfficeDrawing content, double inset, double sigma, CancellationToken cancellationToken = default) {
-        if (!TryRenderCoverage(content, OfficeTransform.Identity, -inset, sigma, cancellationToken, out Coverage coverage)) return;
-        coverage.Normalize();
+        if (!TryRenderCoverage(content, OfficeTransform.Identity, -inset, sigma, cancellationToken, out Coverage coverage, solid: true)) return;
         var mask = new OfficeDrawing(coverage.Width, coverage.Height);
         mask.AddImage(coverage.ToPng(OfficeColor.White), "image/png", new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, coverage.Width, coverage.Height)),
             new OfficeDrawingImageOptions { Decorative = true });
@@ -57,7 +56,7 @@ internal static class OfficeDrawingEffects {
     }
 
     private static bool TryRenderCoverage(OfficeDrawing content, OfficeTransform placement, double spread, double sigma,
-        CancellationToken cancellationToken, out Coverage coverage, (double Left, double Top, double Right, double Bottom)? area = null, double? densitySigma = null) {
+        CancellationToken cancellationToken, out Coverage coverage, (double Left, double Top, double Right, double Bottom)? area = null, double? densitySigma = null, bool solid = false) {
         coverage = default;
         if (Measure(content) is not { } source) return false;
         (double left, double top, double right, double bottom) = area ?? placement.TransformRectangleBounds(source.Left, source.Top, source.Right - source.Left, source.Bottom - source.Top);
@@ -78,7 +77,7 @@ internal static class OfficeDrawingEffects {
         width = raster.Width; height = raster.Height;
         var alpha = new byte[width * height];
         byte[] pixels = raster.PixelBuffer;
-        for (int i = 0; i < alpha.Length; i++) alpha[i] = pixels[i * 4 + 3];
+        for (int i = 0; i < alpha.Length; i++) alpha[i] = solid && pixels[i * 4 + 3] > 0 ? (byte)255 : pixels[i * 4 + 3];
         if (spread != 0D) alpha = Spread(alpha, width, height, spread * density, cancellationToken);
         if (sigma > 0D) alpha = OfficeRasterFilters.GaussianBlurCoverage(alpha, width, height, sigma * density, cancellationToken);
         coverage = new Coverage(alpha, width, height, left, top, density);
@@ -201,14 +200,6 @@ internal static class OfficeDrawingEffects {
         internal double Y { get; }
         internal double Width { get; }
         internal double Height { get; }
-
-        /// <summary>Gives the inside of transparent content full strength, as a mask multiplies what it already has.</summary>
-        internal void Normalize() {
-            int highest = 0;
-            foreach (byte value in _alpha) highest = Math.Max(highest, value);
-            if (highest is 0 or 255) return;
-            for (int i = 0; i < _alpha.Length; i++) _alpha[i] = (byte)(_alpha[i] * 255 / highest);
-        }
 
         internal void Exclude(Coverage other) {
             for (int i = 0; i < _alpha.Length && i < other._alpha.Length; i++) _alpha[i] = (byte)(_alpha[i] * (255 - other._alpha[i]) / 255);
