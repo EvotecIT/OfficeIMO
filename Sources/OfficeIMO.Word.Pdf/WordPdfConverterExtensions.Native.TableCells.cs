@@ -888,6 +888,8 @@ namespace OfficeIMO.Word.Pdf {
             left.LineBreakRules == right.LineBreakRules &&
             left.Embedding == right.Embedding &&
             left.IsLabel == right.IsLabel &&
+            left.ScriptLineBox == right.ScriptLineBox &&
+            Equals(left.Effects, right.Effects) &&
             left.HorizontalTextScaling == right.HorizontalTextScaling &&
             (left.CharacterSpacing.ToPoints()) == (right.CharacterSpacing.ToPoints()) &&
             left.FeatureSettings.Equals(right.FeatureSettings) &&
