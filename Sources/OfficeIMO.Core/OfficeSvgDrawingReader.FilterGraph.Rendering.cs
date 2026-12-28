@@ -362,7 +362,7 @@ public static partial class OfficeSvgDrawingReader {
     }
 
     /// <summary>Whether paint can let what is under it show through.</summary>
-    private static bool ContainsTranslucentFilterPaint(OfficeDrawing drawing) => drawing.Elements.Any(element => element switch {
+    internal static bool ContainsTranslucentFilterPaint(OfficeDrawing drawing) => drawing.Elements.Any(element => element switch {
         OfficeDrawingShape { Shape: OfficeShape shape } => IsTranslucent(shape.FillColor) && shape.FillGradient == null && shape.FillRadialGradient == null
             || IsTranslucent(shape.StrokeColor) || shape.FillOpacity is > 0D and < 1D || shape.StrokeOpacity is > 0D and < 1D
             || shape.FillGradient?.Stops.Any(stop => stop.Color.A < 255) == true || shape.FillRadialGradient?.Stops.Any(stop => stop.Color.A < 255) == true,
