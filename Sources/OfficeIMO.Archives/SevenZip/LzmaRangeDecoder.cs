@@ -146,6 +146,25 @@ internal sealed class LzmaRangeDecoder {
         }
     }
 
+    /// <summary>The same as <see cref="Step"/> without a branch on the bit, for trees whose bits are hard to predict.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void StepEvenly(ref ushort model, ref nint node, ref uint interval, ref uint value, ref byte input, ref nint next) {
+        ref ushort entry = ref Unsafe.Add(ref model, node);
+        int weight = entry;
+        uint split = (interval / ProbabilityScale) * (uint)weight;
+        // All ones when the code lies in the lower part, which is a zero bit.
+        int lower = (int)(((long)value - split) >> 63);
+        // Rounds as the branches do: down towards one end of the scale, and up from the other.
+        entry = (ushort)(weight - ((weight + (lower & (31 - ProbabilityScale))) >> 5));
+        interval = split + ((interval - 2 * split) & (uint)~lower);
+        value -= split & (uint)~lower;
+        node += node + 1 + lower;
+        if (interval < MinimumRange) {
+            interval <<= 8;
+            value = (value << 8) | Unsafe.Add(ref input, next++);
+        }
+    }
+
     /// <summary>One bit of even odds, as in <see cref="Bypass"/>.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static uint BypassBit(ref uint interval, ref uint value, ref byte input, ref nint next) {
