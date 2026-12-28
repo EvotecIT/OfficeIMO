@@ -417,6 +417,8 @@ namespace OfficeIMO.Tests {
             Assert.Throws<ArgumentException>(() => target.Validation().ListRange("D1:D3,F1:F3", "Data (East)"));
             Assert.Throws<ArgumentException>(() => target.Validation().ListRange("'Data (East)'!D1:D3,'Data (East)'!F1:F3"));
             Assert.Throws<ArgumentException>(() => target.Validation().ListNamedRange("Options"));
+            Assert.Throws<ArgumentException>(() => target.Validation().ListRange("D1:D3,Options"));
+            target.Validation().ListRange("'North, south'!D1:D3");
             target.Validation().ListRange("OFFSET(D1,0,0,3,1)");
         }
 

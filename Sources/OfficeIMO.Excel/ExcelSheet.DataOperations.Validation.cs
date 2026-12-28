@@ -190,9 +190,25 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Excel accepts one range only as the source of a list.</summary>
         private static void EnsureOneListRange(string? source, string parameterName) {
-            if (source != null && TryReadSeveralRanges(source, out _)) {
+            if (source != null && HasTopLevelComma(source)) {
                 throw new ArgumentException("A validation list reads one range. Put the items next to each other, or pass them as a list.", parameterName);
             }
+        }
+
+        /// <summary>True for a comma that joins references, which can be names too. One in quotes, a call, an array or a table reference does not.</summary>
+        private static bool HasTopLevelComma(string formula) {
+            char quote = '\0';
+            int depth = 0;
+            foreach (char current in formula) {
+                if (quote != '\0') {
+                    // A doubled quote closes and opens again.
+                    if (current == quote) quote = '\0';
+                } else if (current is '\'' or '"') quote = current;
+                else if (current is '(' or '{' or '[') depth++;
+                else if (current is ')' or '}' or ']') depth--;
+                else if (current == ',' && depth == 0) return true;
+            }
+            return false;
         }
 
         private static string BuildInlineValidationListFormula(IEnumerable<string> items) {
