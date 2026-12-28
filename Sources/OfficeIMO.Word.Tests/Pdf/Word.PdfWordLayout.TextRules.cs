@@ -123,6 +123,15 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(0, pdf.GetPage(1).NumberOfImages);
     }
 
+    // Without markup, field marks that a tracked change removed do not take part.
+    [Fact]
+    public void SaveAsPdf_DropDownFieldIgnoresDeletedFieldMarksInItsResult() {
+        using WordDocument document = Load("<w:p>" + FormField("FORMDROPDOWN", "<w:ddList><w:listEntry w:val=\"FIRST\"/></w:ddList>",
+            "<w:t>STORED</w:t></w:r><w:del w:id=\"1\" w:author=\"A\" w:date=\"2024-01-01T00:00:00Z\"><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r></w:del><w:r>") + "</w:p>");
+        using PdfPigDocument pdf = Export(document, markup: WordPdfMarkupView.Final);
+        Assert.Equal("FIRST", pdf.GetPage(1).Text.Trim());
+    }
+
     [Fact]
     public void SaveAsPdf_CheckBoxFieldIgnoresAStoredResult() {
         using PdfPigDocument pdf = Render("<w:p>" + FormField("FORMCHECKBOX", "<w:checkBox><w:sizeAuto/><w:default w:val=\"1\"/></w:checkBox>", "<w:t>STORED</w:t>") +
