@@ -362,9 +362,9 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          foreach ($project in 'OfficeIMO.Fb2.Tests', 'OfficeIMO.Mobi.Tests', 'OfficeIMO.Comic.Tests') {
-            dotnet test "Sources/$project/$project.csproj" --configuration ${{ env.BUILD_CONFIGURATION }} --framework ${{ matrix.framework }} -m:1 --filter 'Category!=Performance' --logger "trx;LogFileName=$project.trx" --results-directory TestResults/Workflows
-          }
+          dotnet test Sources/OfficeIMO.Fb2.Tests/OfficeIMO.Fb2.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework ${{ matrix.framework }} -m:1 --filter 'Category!=Performance' --logger 'trx;LogFileName=OfficeIMO.Fb2.Tests.trx' --results-directory TestResults/Workflows
+          dotnet test Sources/OfficeIMO.Mobi.Tests/OfficeIMO.Mobi.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework ${{ matrix.framework }} -m:1 --filter 'Category!=Performance' --logger 'trx;LogFileName=OfficeIMO.Mobi.Tests.trx' --results-directory TestResults/Workflows
+          dotnet test Sources/OfficeIMO.Comic.Tests/OfficeIMO.Comic.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework ${{ matrix.framework }} -m:1 --filter 'Category!=Performance' --logger 'trx;LogFileName=OfficeIMO.Comic.Tests.trx' --results-directory TestResults/Workflows
       - name: Test the document converter on Windows
         # The Ubuntu matrix runs these tests too. File sharing and file identity only behave differently here.
         if: runner.os == 'Windows'

@@ -127,8 +127,8 @@ class SelectionTests(unittest.TestCase):
             text += "".join((repository / script).read_text(encoding="utf-8-sig")
                             for script in sorted(set(re.findall(r"\bBuild/[\w./-]+\.ps1\b", text))))
             for name in tests(config["suites"][suite]) - partitioned:
-                named = re.search(rf"(?<![\w.]){re.escape(name)}(?=['\"/])", text)
-                routes[name] = routes.get(name, False) or bool(named)
+                command = re.search(rf"\bdotnet test .*/{re.escape(name)}\.csproj\b", text)
+                routes[name] = routes.get(name, False) or bool(command)
         missing += sorted(name for name, found in routes.items() if not found)
         self.assertEqual([], missing)
 
