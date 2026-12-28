@@ -67,7 +67,7 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Tries to expose the current chart through the shared dependency-free chart contract.</summary>
         public bool TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot) {
-            bool drawn = !IsExtended || IsWaterfall;
+            bool drawn = !IsExtended || IsDrawnExtended;
             snapshot = null!;
             return drawn && TryGetOfficeSnapshot(null, null, out snapshot, out _, out _) || IsExtended && TryReadExtended(out snapshot);
         }
@@ -89,7 +89,7 @@ namespace OfficeIMO.PowerPoint {
             snapshot = PowerPointChartSnapshotMapper.ToOfficeSnapshot(powerPointSnapshot,
                 width ?? powerPointSnapshot.Width.ToPoints(), height ?? powerPointSnapshot.Height.ToPoints());
 
-            if (IsExtended) snapshot = OfficeOpenXmlChartExReader.AsWaterfall(snapshot, ChartSpaceNode);
+            if (IsExtended) snapshot = OfficeOpenXmlChartExReader.AsStoredType(snapshot, ChartSpaceNode);
             if (!IsExtended && HasUnprojectedNativeAxisUnits(snapshot.Layout) ||
                 OfficeChartDrawingRenderer.HasUnsupportedAxisUnitBudget(snapshot)) {
                 snapshot = null!;

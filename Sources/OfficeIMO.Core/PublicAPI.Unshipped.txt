@@ -3113,6 +3113,8 @@ OfficeIMO.OfficeSeries.ShowMarkerOutline.init -> void
 OfficeIMO.OfficeSeries.ShowMarkers.init -> void
 OfficeIMO.OfficeSeries.StrokeDashStyle.init -> void
 OfficeIMO.OfficeSeries.StrokeWidth.init -> void
+OfficeIMO.OfficeSeries.Totals.get -> System.Collections.Generic.IReadOnlyList<int>?
+OfficeIMO.OfficeSeries.Totals.init -> void
 OfficeIMO.OfficeSeries.Trendline.get -> OfficeIMO.OfficeChartTrendline?
 OfficeIMO.OfficeSeries.Trendline.init -> void
 OfficeIMO.OfficeSeries.XValues.init -> void
