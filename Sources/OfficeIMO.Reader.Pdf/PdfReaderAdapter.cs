@@ -202,7 +202,8 @@ internal static partial class PdfReaderAdapter {
             return string.Empty;
         }
 
-        return string.Join(Environment.NewLine + Environment.NewLine, pages.Select(page => page.ExtractMarkdown(markdownOptions)).Where(text => !string.IsNullOrWhiteSpace(text)));
+        // Rendered together, so a note that goes on over several pages is one footnote.
+        return PdfLogicalMarkdownExtensions.RenderPages(pages, markdownOptions);
     }
 
     private static ReaderChunkDiagnostics BuildChunkDiagnostics(PdfDocumentReadResult document, IReadOnlyList<PdfLogicalPage> selectedPages, PdfLogicalPage? page, IReadOnlyList<PdfLogicalTableExtraction> tableExtractions, IReadOnlyList<ReaderActionSummary>? actions) {

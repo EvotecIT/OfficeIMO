@@ -570,6 +570,22 @@ public sealed class PdfTaggedTableReconstructionTests {
     }
 
     [Fact]
+    public void SpanningHeaderLabelNamesEveryColumnItCoversOnEveryPage() {
+        // The title covers the whole table, so it tells no column from another and is not repeated.
+        string?[][] header = { new[] { "Prices", null, null }, new[] { "Product", "Price", null }, new[] { string.Empty, "Bid", "Ask" } };
+        byte[] bytes = CreateTaggedDocument(
+            canvas => GridPage(canvas, header, new[] { new[] { (0, "Alpha", 1), (1, "10", 1), (2, "11", 1) } }),
+            canvas => GridPage(canvas, Array.Empty<string[]>(), new[] { new[] { (0, "Beta", 1), (1, "20", 1), (2, "21", 1) } }));
+        using PdfDocument document = PdfDocument.Load(new MemoryStream(bytes));
+        string[] names = { "Prices Product", "Price Bid", "Price Ask" };
+
+        PdfDocumentReadResult read = document.Read();
+        Assert.All(read.Pages, page => Assert.Equal(names, PdfLogicalTableAnalysis.Extract(Assert.Single(page.Tables)).Columns));
+        PdfDocumentReadResult second = PdfDocumentReadResult.LoadPageRanges(bytes, null, PdfPageRange.From(2, 2));
+        Assert.Equal(names, PdfLogicalTableAnalysis.Extract(Assert.Single(Assert.Single(second.Pages).Tables)).Columns);
+    }
+
+    [Fact]
     public void WordExportPlacesBodySpansBelowAStackedHeader() {
         byte[] bytes = CreateTaggedDocument(canvas => GridPage(canvas,
             new[] { new[] { "Product", "Price", string.Empty }, new[] { string.Empty, "Bid", "Ask" } },
@@ -658,19 +674,25 @@ public sealed class PdfTaggedTableReconstructionTests {
         Assert.NotNull(south.RunProperties?.Italic);
     }
 
-    /// <summary>One page of a three-column tagged table whose Table, THead and TBody elements continue across pages.</summary>
-    private static void GridPage(PdfPageCanvas canvas, string[][] headerRows, (int Column, string Text, int RowSpan)[][] bodyRows) {
+    /// <summary>
+    /// One page of a three-column tagged table whose Table, THead and TBody elements continue across pages. The header cell
+    /// before a null text spans that column too.
+    /// </summary>
+    private static void GridPage(PdfPageCanvas canvas, string?[][] headerRows, (int Column, string Text, int RowSpan)[][] bodyRows) {
         canvas.Structure(PdfCanvasStructureRole.Table, table => {
             if (headerRows.Length > 0) table.Structure(PdfCanvasStructureRole.TableBody, head => {
                 for (int rowIndex = 0; rowIndex < headerRows.Length; rowIndex++) {
-                    string[] texts = headerRows[rowIndex];
+                    string?[] texts = headerRows[rowIndex];
                     double y = 100D + (rowIndex * 20D);
                     int headerRow = rowIndex;
                     head.Structure(PdfCanvasStructureRole.TableRow, row => {
                         for (int column = 0; column < texts.Length; column++) {
+                            if (texts[column] is not string text) continue;
                             int at = column;
-                            row.Structure(PdfCanvasStructureRole.TableHeaderCell, cell => Lines(cell, at, y, texts[at]),
-                                new PdfCanvasStructureOptions { StructureElementKey = "grid-h" + headerRow + "-" + at });
+                            int span = 1 + texts.Skip(column + 1).TakeWhile(static next => next is null).Count();
+                            var options = new PdfCanvasStructureOptions { StructureElementKey = "grid-h" + headerRow + "-" + at };
+                            if (span > 1) options.ColumnSpan = span;
+                            row.Structure(PdfCanvasStructureRole.TableHeaderCell, cell => Lines(cell, at, y, text), options);
                         }
                     }, new PdfCanvasStructureOptions { StructureElementKey = "grid-head-" + headerRow });
                 }

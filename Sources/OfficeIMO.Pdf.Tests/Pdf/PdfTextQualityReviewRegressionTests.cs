@@ -76,6 +76,29 @@ public sealed class PdfTextQualityReviewRegressionTests {
     }
 
     [Theory]
+    [InlineData("\u05D0\u05D1 (Hello World) \u05D2\u05D3", "(Hello World)")]
+    [InlineData("\u05D0\u05D1 \"Word 4.1\" \u05D2\u05D3", "\"Word 4.1\"")]
+    [InlineData("\u05D0\u05D1 4.1 Word \u05D2\u05D3", null)]
+    [InlineData("\u05D0\u05D1 ((\u05D2\u05D3)) \u05D4\u05D5", null)]
+    [InlineData("\u05D0) \u05D1\u05D2 (\u05D3\u05D4)", null)]
+    public void MixedPhrasesInRightToLeftTextKeepTheirOrder(string text, string? paintedPhrase) {
+        byte[] data = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs((text + " ").Select(character => (int)character).Distinct().ToArray());
+        PdfDocument Create() => PdfDocument.Create(new PdfCreateOptions().FontFamily(new PdfEmbeddedFontFamily("Bidi", data)));
+        byte[][] files = {
+            Create().Paragraph(paragraph => paragraph.AddText(text)).ToBytes(),
+            Create().Canvas(canvas => canvas.Text(text, OfficeLength.Points(40), OfficeLength.Points(60), OfficeLength.Points(400), OfficeLength.Points(20))).ToBytes()
+        };
+
+        foreach (byte[] pdf in files) {
+            PdfReadDocument document = PdfReadDocument.Open(pdf);
+            Assert.Equal(text, document.ExtractText().Trim());
+            if (paintedPhrase == null) continue;
+            string painted = string.Concat(document.Pages[0].GetTextSpans().Where(static span => !span.HasActualText).OrderBy(static span => span.X).Select(static span => span.Text));
+            Assert.Contains(paintedPhrase.Replace(" ", ""), painted.Replace(" ", ""));
+        }
+    }
+
+    [Theory]
     [InlineData("\u05D0\u05D1 \u05D2\u05D3", "\u05D0\u05D1\u05D2\u05D3", false, true)]
     [InlineData("\u05D0\u05D1,\u05D2\u05D3", "\u05D0\u05D1\u05D2\u05D3,", false, true)]
     [InlineData("\u05D0\u05D1, \u05D2\u05D3 (42)", "\u05D0\u05D1, \u05D2\u05D3 (42)", false, false)]
@@ -128,6 +151,17 @@ public sealed class PdfTextQualityReviewRegressionTests {
         Assert.Equal(1, PdfGlyphClusters.EndOfDirection(glyphs, 0));
         Assert.Equal(glyphs.Length, PdfGlyphClusters.EndOfDirection(glyphs, 1));
     }
+
+    [Theory]
+    // The phrase can go on with "f(x)" on the next line.
+    [InlineData("\u05D0\u05D1 (Word) f(", "\u05D0\u05D1 (Word) f(")]
+    [InlineData("word( \u05D0\u05D1", "word) \u05D0\u05D1")]
+    [InlineData("\u05D0\u05D1(", "\u05D0\u05D1)")]
+    [InlineData("\u05D0 ))\u05D1((", "\u05D0 ((\u05D1))")]
+    [InlineData("\u05D0 )\u05D1(\u05D2)\u05D3(", "\u05D0 (\u05D1)\u05D2(\u05D3)")]
+    [InlineData("\u05D0) \u05D1 (\u05D2) \u05D3", "\u05D0) \u05D1 (\u05D2) \u05D3")]
+    public void OnlyBracketsThatNameTheirPaintedShapeAreMirrored(string painted, string expected) =>
+        Assert.Equal(expected, PdfTextDirectionAnalysis.RestoreBrackets(painted));
 
     [Fact]
     public void PaintedBracketsAreMirroredBesideAReplacementTextWithBrackets() {

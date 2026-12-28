@@ -51,9 +51,21 @@ public class PdfMarkupAnnotationTextTests {
         Assert.Equal("Bravo", page.GetMarkupText(page.Annotations[0]));
     }
 
-    private static byte[] BuildPdf(bool unmappableRun, params string[] annotations) {
-        string content = "BT /F1 12 Tf 72 700 Td (Alpha Bravo Charlie) Tj ET" +
-            (unmappableRun ? " BT /F2 12 Tf 72 600 Td <00010002> Tj ET" : string.Empty);
+    [Fact]
+    public void GetMarkupText_ReadsHighlightsOnAPageWithMoreTextThanTheInteractionLimit() {
+        string dense = string.Concat(Enumerable.Repeat(" BT /F1 4 Tf 72 500 Td (" + new string('x', 100) + ") Tj ET", 1_001));
+        byte[] pdf = BuildPdf(dense, BravoHighlight);
+
+        PdfLogicalPage page = Assert.Single(PdfDocument.Load(new MemoryStream(pdf, writable: false)).Read().Pages);
+
+        Assert.Equal("Bravo", page.GetMarkupText(page.Annotations[0]));
+    }
+
+    private static byte[] BuildPdf(bool unmappableRun, params string[] annotations) =>
+        BuildPdf(unmappableRun ? " BT /F2 12 Tf 72 600 Td <00010002> Tj ET" : string.Empty, annotations);
+
+    private static byte[] BuildPdf(string moreContent, params string[] annotations) {
+        string content = "BT /F1 12 Tf 72 700 Td (Alpha Bravo Charlie) Tj ET" + moreContent;
         int firstAnnotation = 7;
         var objects = new List<string> {
             "<< /Type /Catalog /Pages 2 0 R >>",
