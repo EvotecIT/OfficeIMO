@@ -7,15 +7,17 @@ namespace OfficeIMO.Excel {
         /// Gets explicit worksheet row definitions such as custom heights and hidden rows.
         /// </summary>
         public IReadOnlyList<ExcelRowInfo> GetRowDefinitions() {
+            // On a sheet that hides rows by default, a stored row without settings is a visible one.
+            bool includesPlainRows = DefaultRowsHidden;
             if (_excelDocument.IsPackageDeferred) {
-                return _excelDocument.ReadWorksheetGridMarkup(this, worksheet => ReadRowDefinitions(worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetData")));
+                return _excelDocument.ReadWorksheetGridMarkup(this, worksheet => ReadRowDefinitions(worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetData"), includesPlainRows));
             }
 
             using Locking.ReadScope read = EnterCellReadLock();
-            return ReadRowDefinitions(WorksheetGridRoot);
+            return ReadRowDefinitions(WorksheetGridRoot, includesPlainRows);
         }
 
-        private static IReadOnlyList<ExcelRowInfo> ReadRowDefinitions(OfficeXmlNode sheetData) {
+        private static IReadOnlyList<ExcelRowInfo> ReadRowDefinitions(OfficeXmlNode sheetData, bool includesPlainRows) {
             if (sheetData.IsNone) {
                 return Array.Empty<ExcelRowInfo>();
             }
@@ -33,7 +35,7 @@ namespace OfficeIMO.Excel {
                 uint? styleIndex = ReadLayoutUInt32(row, "s");
                 byte? outlineLevel = ReadLayoutByte(row, "outlineLevel");
                 bool collapsed = ReadLayoutBoolean(row, "collapsed");
-                if (!hidden && !customHeight && !customFormat && styleIndex == null && row.Attribute("ht") == null && outlineLevel == null && !collapsed) {
+                if (!includesPlainRows && !hidden && !customHeight && !customFormat && styleIndex == null && row.Attribute("ht") == null && outlineLevel == null && !collapsed) {
                     continue;
                 }
 

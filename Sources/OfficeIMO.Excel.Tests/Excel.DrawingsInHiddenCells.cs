@@ -100,7 +100,8 @@ public class ExcelDrawingsInHiddenCellsTests {
         ExcelSheet sheet = authored.AddSheet("Data");
         foreach (int row in new[] { 1, 2, 6, 7, 8 }) {
             sheet.Cell(row, 1).Value("Row" + row);
-            sheet.RowHeight(row, OfficeLength.Points(15));
+            // Excel stores visible rows of such a sheet without a height too.
+            if (row != 7) sheet.RowHeight(row, OfficeLength.Points(15));
         }
         sheet.DefaultRowHeight(OfficeLength.Points(15), hidden: true);
         sheet.AddImage("B3:C8", Png);
@@ -119,6 +120,7 @@ public class ExcelDrawingsInHiddenCellsTests {
         Assert.Equal(2, pictures.Length);
         Assert.All(pictures, mark => Assert.Equal(45D, mark.Height, 0));
         PdfMark drawn = pictures.OrderBy(mark => mark.X).First();
+        Assert.Contains(marks, mark => mark.Text == "Row7");
         double Bottom(string text) => marks.Single(mark => mark.Text == text).Y;
         Assert.Equal(60D, Bottom("Row1") - Bottom("Row8"), 0);
         Assert.InRange(Bottom("Row8") - drawn.Y, 0D, 15D);

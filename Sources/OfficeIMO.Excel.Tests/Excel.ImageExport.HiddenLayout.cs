@@ -75,13 +75,13 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void ExcelRange_ImageExportOmitsDefaultHiddenRowsUnlessExplicitlyVisible() {
+        public void ExcelRange_ImageExportOmitsDefaultHiddenRowsUnlessStored() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("DefaultHidden");
-            sheet.Cell(1, 1).Value("Hidden by default");
             sheet.Cell(2, 1).Value("Visible override");
-            sheet.Cell(3, 1).Value("Hidden by default too");
+            // A stored row is visible unless it says otherwise; only the rows a file leaves out take the default.
+            sheet.Cell(3, 1).Value("Stored without settings");
             sheet.DefaultRowHeight(OfficeIMO.OfficeLength.Points(18D),hidden: true);
             sheet.RowHeight(2, OfficeIMO.OfficeLength.Points(18D));
 
@@ -89,10 +89,8 @@ namespace OfficeIMO.Tests {
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
             ExcelRangeVisualInfo includeHidden = range.CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null , HiddenContent = ExcelHiddenContent.RowsAndColumns });
 
-            ExcelVisualRow row = Assert.Single(snapshot.Rows);
-            Assert.Equal(2, row.Index);
-            ExcelVisualCell cell = Assert.Single(snapshot.Cells);
-            Assert.Equal("Visible override", cell.Text);
+            Assert.Equal(new[] { 2, 3 }, snapshot.Rows.Select(item => item.Index));
+            Assert.Equal(new[] { "Visible override", "Stored without settings" }, snapshot.Cells.Select(cell => cell.Text));
             AssertDiagnostic(snapshot.Diagnostics, ExcelImageExportDiagnosticCodes.HiddenRowsOmitted, "DefaultHidden!A1:A3");
             Assert.Equal(new[] { 1, 2, 3 }, includeHidden.Rows.Select(item => item.Index).ToArray());
         }
