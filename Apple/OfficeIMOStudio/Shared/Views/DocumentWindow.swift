@@ -422,15 +422,16 @@ struct ReadView: View {
             .onChange(of: session.searchText) { _, text in
                 if text.isEmpty { session.clearSearch() }
             }
-            .task(id: "\(session.currentPage)-\(session.revision)") {
-                // The page in view and its neighbours have their text ready for selection.
+            .task(id: "\(session.currentPage)-\(session.revision)-\(session.isReady)") {
+                // The page in view and its neighbours have their text ready for selection. Nothing is read while a
+                // recovery copy waits for a decision, and discarding it keeps the revision, so being ready counts too.
                 for page in [session.currentPage, session.currentPage + 1, session.currentPage - 1] where page >= 1 {
                     await session.loadPageText(page)
                     await session.loadFormFields(page)
                 }
             }
             // VoiceOver reads comments where they sit on the pages, also once it is turned on while a page is shown.
-            .task(id: "\(isVoiceOverEnabled)-\(session.revision)") {
+            .task(id: "\(isVoiceOverEnabled)-\(session.revision)-\(session.isReady)") {
                 if isVoiceOverEnabled { await session.loadComments() }
             }
             .task(id: "\(session.pageDragTool == .select)-\(session.currentPage)-\(session.revision)") {
