@@ -517,6 +517,7 @@ namespace OfficeIMO.Excel {
                     _isParallelIndexHelper = true,
                     _worksheetPrefixStart = _worksheetPrefixStart,
                     _worksheetPrefixLength = _worksheetPrefixLength,
+                    _prefixedCellTags = _prefixedCellTags,
                     _firstColumn = _firstColumn,
                     _fieldCount = _fieldCount,
                     _repeatedRowSuffixStart = _repeatedRowSuffixStart,
