@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Core", "OfficeIMO.Pdf", "OfficeIMO.Word.Pdf"],
-  "description": "Thin table borders are sharp and equally dark again in images of PDF pages and Word documents. Since 4.1.0 the outer borders were gray and the lines between rows were blurred over two pixels."
+  "description": "Thin table borders are sharp and equally dark again in images of PDF pages and Word documents. Since 4.1.0 the outer borders were gray and the lines between rows were blurred over two pixels.",
+  "pr": 5032
 }
