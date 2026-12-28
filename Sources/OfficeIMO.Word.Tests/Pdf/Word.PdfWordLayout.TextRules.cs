@@ -31,6 +31,18 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(expected, pdf.GetPages().Select(page => page.GetWords().OrderByDescending(word => word.BoundingBox.Bottom).First().Text));
     }
 
+    // A header field shows the heading as the page does, without the code of its fields and the text that was moved away.
+    [Fact]
+    public void SaveAsPdf_HeaderFieldShowsOnlyTheVisibleTextOfAHeading() {
+        string condition = "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> IF </w:instrText></w:r>" + FieldRuns("QUOTE INNER", "INNER") +
+            "<w:r><w:instrText xml:space=\"preserve\"> = 1 YES NO </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>NO</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
+        using WordDocument document = Load("<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t xml:space=\"preserve\">PRE </w:t></w:r>" + condition +
+            "<w:moveFrom w:id=\"1\" w:author=\"A\" w:date=\"2024-01-01T00:00:00Z\"><w:r><w:t>MOVED</w:t></w:r></w:moveFrom><w:r><w:t xml:space=\"preserve\"> END</w:t></w:r></w:p>",
+            "<w:p>" + FieldRuns("STYLEREF 1", "STORED") + "</w:p>");
+        using PdfPigDocument pdf = Export(document, markup: WordPdfMarkupView.Final);
+        Assert.Equal("PRE NO END PRE NO END", string.Join(" ", pdf.GetPage(1).GetWords().Select(word => word.Text)));
+    }
+
     // The heading that a header field shows is text, also where it looks like a placeholder for a page number.
     [Fact]
     public void SaveAsPdf_HeaderFieldShowsAHeadingWithBracesAsItIsWritten() {

@@ -123,11 +123,11 @@ public static partial class WordPdfConverterExtensions {
                     paragraph = next.IsW("p") ? next : next.DescendantElements().FirstOrDefault(node => node.IsW("p"));
             OfficeXmlNode target = paragraph;
             if (paragraph.Exists) {
-                WordParagraph view = document.ParagraphView(paragraph);
+                var drawn = new HashSet<OfficeXmlNode>(ReadRuns(document, paragraph).Select(run => run.Run));
                 bool passed = bookmark.Ancestor(WordXml.W, "p").IsNone;
                 foreach (OfficeXmlNode node in paragraph.DescendantElements()) {
                     passed |= node == bookmark;
-                    if (!node.IsW("r") || node.Ancestor(WordXml.W, "p") != paragraph || ReadText(node).Length == 0 || IsNativeHiddenTextRun(document.RunView(paragraph, node), view)) continue;
+                    if (!drawn.Contains(node)) continue;
                     target = node;
                     if (passed) break;
                 }
@@ -155,18 +155,14 @@ public static partial class WordPdfConverterExtensions {
         private void ReadParagraph(WordDocument document, OfficeXmlNode paragraph, HashSet<string> targets, string? defaultStyle) {
             string? style = paragraph.WChild("pPr").WChild("pStyle").WAttr("val") ?? defaultStyle;
             bool wanted = style != null && targets.Contains(style);
-            OfficeXmlNode[] runs = paragraph.DescendantElements().Where(node => node.IsW("r") && node.Ancestor(WordXml.W, "p") == paragraph).ToArray();
-            if (!wanted && !runs.Any(run => run.WChild("rPr").WChild("rStyle").WAttr("val") is { } own && targets.Contains(own))) return;
-            WordParagraph view = document.ParagraphView(paragraph);
+            if (!wanted && !paragraph.DescendantElements().Any(node => node.IsW("rStyle") && node.WAttr("val") is { } own && targets.Contains(own))) return;
             var whole = new StringBuilder();
             OfficeXmlNode first = default;
             // Neighbouring runs of one character style are one text, whatever else formats them.
             string? stretchStyle = null;
             OfficeXmlNode stretchStart = default;
             var stretch = new StringBuilder();
-            foreach (OfficeXmlNode run in runs) {
-                string text = ReadText(run);
-                if (text.Length == 0 || IsNativeHiddenTextRun(document.RunView(paragraph, run), view)) continue;
+            foreach ((OfficeXmlNode run, string text) in ReadRuns(document, paragraph)) {
                 if (first.IsNone) first = run;
                 whole.Append(text);
                 string? own = run.WChild("rPr").WChild("rStyle").WAttr("val");
@@ -186,7 +182,20 @@ public static partial class WordPdfConverterExtensions {
             }
         }
 
-        private static string ReadText(OfficeXmlNode run) => string.Concat(run.Elements().Select(child =>
+        // The runs that the body draws text of. Their text is that of the page, without field codes and what a tracked change removed.
+        private static List<(OfficeXmlNode Run, string Text)> ReadRuns(WordDocument document, OfficeXmlNode paragraph) {
+            WordParagraph view = document.ParagraphView(paragraph);
+            var sources = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
+            var runs = new List<(OfficeXmlNode Run, string Text)>();
+            foreach (WordParagraph run in GetNativeRuns(view, includeInlineContentControls: true, sources)) {
+                string text = ReadText(run.EffectiveRunContentNodes());
+                if (text.Length == 0 || IsNativeHiddenTextRun(run, view)) continue;
+                runs.Add((sources.TryGetValue(run.RunNode(), out OfficeXmlNode source) ? source : run.RunNode(), text));
+            }
+            return runs;
+        }
+
+        private static string ReadText(IEnumerable<OfficeXmlNode> content) => string.Concat(content.Select(child =>
             child.IsW("t") ? WordXml.VisibleText(child) : child.IsW("tab") ? "\t" : child.IsW("noBreakHyphen") ? "\u2011" : child.IsW("br") || child.IsW("cr") ? " " : string.Empty));
 
         private void Add(string style, string text, OfficeXmlNode start) {
