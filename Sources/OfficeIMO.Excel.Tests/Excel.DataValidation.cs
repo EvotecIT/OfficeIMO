@@ -408,6 +408,15 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ValidationListRefusesSeveralRanges() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelRange target = document.AddSheet("Data").Range("B2:B5");
+
+            Assert.Throws<ArgumentException>(() => target.Validation().ListRange("D1:D3,F1:F3"));
+            Assert.Throws<ArgumentException>(() => target.Validation().ListRange("D1:D3,F1:F3", "Data"));
+        }
+
+        [Fact]
         public void ValidationFormulaLimitsAreEnforcedBeforeInvalidOpenXmlIsWritten() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");

@@ -1312,10 +1312,8 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     scope.AddAutoFilterCore(autoFilterRange);
                 }
 
-                // SetNamedRange would read the error in #REF!$A$1 as the name of a sheet.
-                bool refersToDeletedSheet = definedName.Reference.StartsWith("#REF!", StringComparison.Ordinal);
-                // It would also make a reference that depends on the cell using the name absolute.
-                if (refersToDeletedSheet || ExcelFormulaDefinedName.ContainsRelativeReferences(definedName.Reference)
+                // SetNamedRange would make a reference that depends on the cell using the name absolute.
+                if (ExcelFormulaDefinedName.ContainsRelativeReferences(definedName.Reference)
                     || !TrySetNamedRange(document, definedName, scope)) {
                     AppendRawDefinedName(document, definedName);
                 }
@@ -1637,7 +1635,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             lastColumn = null;
 
             bool parsedAny = false;
-            foreach (string part in SplitDefinedNameReferenceList(reference)) {
+            foreach (string part in ExcelSheet.SplitDefinedNameParts(reference)) {
                 if (!SheetNameLookup.TryParseSheetQualifiedReference(part, out string sheetName, out string localReference, allowExternalWorkbookReferences: false)
                     || !SheetNameLookup.Matches(scope.Name, sheetName)) {
                     return false;
@@ -1684,44 +1682,6 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
             localRange = parsedReference.Replace("$", string.Empty);
             return localRange.Length > 0;
-        }
-
-        private static IReadOnlyList<string> SplitDefinedNameReferenceList(string text) {
-            var parts = new List<string>();
-            var current = new System.Text.StringBuilder(text.Length);
-            bool inQuote = false;
-
-            for (int i = 0; i < text.Length; i++) {
-                char ch = text[i];
-                if (ch == '\'') {
-                    current.Append(ch);
-                    if (inQuote && i + 1 < text.Length && text[i + 1] == '\'') {
-                        current.Append(text[++i]);
-                    } else {
-                        inQuote = !inQuote;
-                    }
-                    continue;
-                }
-
-                if (ch == ',' && !inQuote) {
-                    string part = current.ToString().Trim();
-                    if (part.Length > 0) {
-                        parts.Add(part);
-                    }
-
-                    current.Clear();
-                    continue;
-                }
-
-                current.Append(ch);
-            }
-
-            string finalPart = current.ToString().Trim();
-            if (finalPart.Length > 0) {
-                parts.Add(finalPart);
-            }
-
-            return parts;
         }
 
         private static void ProjectPageBreaks(LegacyXlsWorksheet legacySheet, ExcelSheet sheet) {

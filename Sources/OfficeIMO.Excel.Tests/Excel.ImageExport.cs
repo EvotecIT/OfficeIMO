@@ -1817,6 +1817,48 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ConditionalFormulasReadSheetNamesAndTextsThatHoldComparisons() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet limits = document.AddSheet("A>B='x'y");
+            limits.Cell(1, 1).Value(5);
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).Value(7);
+            sheet.Cell(2, 1).Value(3);
+            sheet.Cell(1, 2).Value("a>=b");
+            sheet.Cell(2, 2).Value("a");
+            OfficeColor fill = OfficeColor.Parse("C6EFCE");
+            sheet.Range("A1:A2").ConditionalFormat().Formula("'A>B=''x''y'!$A$1<A1", fillColor: fill);
+            sheet.Range("B1:B2").ConditionalFormat().Formula("\"a>=b\"=B1", fillColor: fill);
+
+            ExcelRangeVisualInfo snapshot = sheet.Range("A1:B2").CreateVisualSnapshot();
+
+            Assert.Equal(new[] { (1, 1), (1, 2) }, snapshot.Cells.Where(cell => cell.Style.FillColorArgb != null).Select(cell => (cell.Row, cell.Column)));
+        }
+
+        [Fact]
+        public void ConditionalRulesRankNumbersBelowTextBelowFalseBelowTrue() {
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            OfficeColor fill = OfficeColor.Parse("C6EFCE");
+            for (int column = 1; column <= 4; column++) {
+                sheet.Cell(1, column).Value(1000000);
+                sheet.Cell(2, column).Value("a");
+                sheet.Cell(3, column).Value(false);
+                sheet.Cell(4, column).Value(true);
+            }
+            string[] limits = { "1000000", "\"a\"", "FALSE", "TRUE" };
+            for (int column = 1; column <= 4; column++) {
+                sheet.Range(1, column, 4, column).ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, limits[column - 1], fillColor: fill);
+            }
+
+            ExcelRangeVisualInfo snapshot = sheet.Range("A1:D4").CreateVisualSnapshot();
+
+            for (int column = 1; column <= 4; column++) {
+                Assert.Equal(Enumerable.Range(column + 1, 4 - column), snapshot.Cells.Where(cell => cell.Column == column && cell.Style.FillColorArgb != null).Select(cell => cell.Row));
+            }
+        }
+
+        [Fact]
         public void ExcelRange_ImageExportReportsUnsupportedConditionalRuleShapes() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);

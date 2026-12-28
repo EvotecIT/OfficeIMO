@@ -297,9 +297,7 @@ namespace OfficeIMO.Excel {
                     && string.Equals(item.SheetName, scope?.Name, StringComparison.OrdinalIgnoreCase))?.Hidden ?? false;
 
             string validatedName = NormalizeDefinedName(newName, validationMode);
-            string validatedReference = scope == null
-                ? NormalizeRange(reference, validationMode)
-                : NormalizeLocalNamedRange(scope, reference, validationMode);
+            string validatedReference = NormalizeRange(reference, scope, validationMode);
 
             RemoveNamedRange(oldName, scope, save: false);
             SetNamedRange(validatedName, validatedReference, scope, save: save, hidden: hidden, validationMode: validationMode);

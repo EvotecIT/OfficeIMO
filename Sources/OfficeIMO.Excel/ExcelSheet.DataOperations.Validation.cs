@@ -54,6 +54,11 @@ namespace OfficeIMO.Excel {
                 normalizedSourceRange = normalizedSourceRange.Substring(1).Trim();
             }
 
+            // Excel accepts one range only as the source of a list.
+            if (normalizedSourceRange.IndexOf('(') < 0 && SplitDefinedNameParts(normalizedSourceRange).Skip(1).Any()) {
+                throw new ArgumentException("A validation list reads one range. Put the items next to each other, or pass them as a list.", nameof(sourceA1Range));
+            }
+
             string formulaRange;
             if (string.IsNullOrWhiteSpace(sourceSheetName)) {
                 formulaRange = normalizedSourceRange;

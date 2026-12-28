@@ -15,6 +15,11 @@ namespace OfficeIMO.Excel {
         }
         private static string StripSheetPrefixIfMatches(string text, ExcelSheet scope) {
             if (string.IsNullOrEmpty(text)) return text;
+            IEnumerable<string> areas = ExcelSheet.SplitDefinedNameParts(text);
+            if (areas.Skip(1).Any()) {
+                string[] local = areas.Select(area => StripSheetPrefixIfMatches(area, scope)).ToArray();
+                return local.Zip(areas, (stripped, area) => stripped.Length < area.Length).All(static changed => changed) ? string.Join(",", local) : text;
+            }
             string quoted = "'" + EscapeSheetName(scope.Name) + "'!";
             if (text.StartsWith(quoted, System.StringComparison.Ordinal)) {
                 return text.Substring(quoted.Length);
@@ -26,11 +31,11 @@ namespace OfficeIMO.Excel {
             return text;
         }
         /// <summary>
-        /// Creates or updates a defined name pointing to an A1 range. When <paramref name="scope"/> is provided,
+        /// Creates or updates a defined name pointing to an A1 range or to several ranges separated by commas. When <paramref name="scope"/> is provided,
         /// the name is local to that sheet; otherwise it is workbook‑global.
         /// </summary>
         /// <param name="name">Defined name to create or update.</param>
-        /// <param name="range">A1 range (e.g. "A1:B10"). Can include a sheet prefix.</param>
+        /// <param name="range">A1 range (e.g. "A1:B10"). Can include a sheet prefix. Without <paramref name="scope"/>, each of several ranges needs one, such as "'Data'!A1:A3,'Data'!C1:C3".</param>
         /// <param name="scope">Optional sheet scope for a local name.</param>
         /// <param name="save">When true, saves the workbook after the change.</param>
         /// <param name="hidden">When true, marks the defined name as hidden.</param>
@@ -46,8 +51,7 @@ namespace OfficeIMO.Excel {
 
             using DefinedNameEditScope edit = BeginDefinedNameEdit();
             name = NormalizeDefinedName(name, validationMode);
-            string reference = scope == null ? NormalizeRange(range, validationMode)
-                : NormalizeLocalNamedRange(scope, range, validationMode);
+            string reference = NormalizeRange(range, scope, validationMode);
             StoreDefinedName(name, reference, scope, save, hidden);
         }
 
@@ -107,18 +111,7 @@ namespace OfficeIMO.Excel {
                      || !string.Equals(sheetName, sheet.Name, StringComparison.OrdinalIgnoreCase))) {
                     throw new ArgumentException("A worksheet print area must reference the selected worksheet.", nameof(range));
                 }
-                if (ExcelReference.TryParse(part, out ExcelReference? reference) && reference != null) {
-                    string prefix = "'" + EscapeSheetName(sheet.Name) + "'!";
-                    if (reference.Kind == ExcelReferenceKind.WholeColumn) {
-                        return prefix + "$" + ExcelA1.ColumnIndexToLetters(Math.Min(reference.Start.Column, reference.End.Column))
-                            + ":$" + ExcelA1.ColumnIndexToLetters(Math.Max(reference.Start.Column, reference.End.Column));
-                    }
-                    if (reference.Kind == ExcelReferenceKind.WholeRow) {
-                        return prefix + "$" + Math.Min(reference.Start.Row, reference.End.Row).ToString(System.Globalization.CultureInfo.InvariantCulture)
-                            + ":$" + Math.Max(reference.Start.Row, reference.End.Row).ToString(System.Globalization.CultureInfo.InvariantCulture);
-                    }
-                }
-                return NormalizeLocalNamedRange(sheet, part, ExcelDefinedNameValidationMode.Sanitize);
+                return NormalizeArea(part, sheet, ExcelDefinedNameValidationMode.Sanitize);
             }).ToArray();
             if (areas.Length == 0) throw new ArgumentException("At least one print area is required.", nameof(range));
             string normalized = string.Join(",", areas);
@@ -396,7 +389,7 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            foreach (string part in SplitDefinedNameReferenceList(text)) {
+            foreach (string part in ExcelSheet.SplitDefinedNameParts(text)) {
                 if (!SheetNameLookup.TryParseSheetQualifiedReference(part, out string actualSheetName, out _, allowExternalWorkbookReferences: false)) {
                     return false;
                 }
@@ -422,60 +415,43 @@ namespace OfficeIMO.Excel {
             return ExcelFormulaSyntaxTree.Parse(text).Nodes.Any(node => node is ExcelFormulaNameSyntax name && name.Name.IndexOf('!') < 0);
         }
 
-        private static IReadOnlyList<string> SplitDefinedNameReferenceList(string text) {
-            var parts = new List<string>();
-            var current = new System.Text.StringBuilder(text.Length);
-            bool inQuote = false;
-
-            for (int i = 0; i < text.Length; i++) {
-                char ch = text[i];
-                if (ch == '\'') {
-                    current.Append(ch);
-                    if (inQuote && i + 1 < text.Length && text[i + 1] == '\'') {
-                        current.Append(text[++i]);
-                    } else {
-                        inQuote = !inQuote;
-                    }
-                    continue;
-                }
-
-                if (ch == ',' && !inQuote) {
-                    string part = current.ToString().Trim();
-                    if (part.Length > 0) {
-                        parts.Add(part);
-                    }
-                    current.Clear();
-                    continue;
-                }
-
-                current.Append(ch);
-            }
-
-            string finalPart = current.ToString().Trim();
-            if (finalPart.Length > 0) {
-                parts.Add(finalPart);
-            }
-
-            return parts;
-        }
-
         /// <summary>
-        /// Normalizes an A1-style range, ensuring absolute references and validating format.
-        /// Accepts an optional sheet prefix (e.g. '<c>'Sheet1'!A1:B2</c>').
+        /// Writes an A1 range, or several separated by commas, with absolute references. A range without a sheet name gets that of <paramref name="scope"/>.
         /// Throws <see cref="ArgumentException"/> if the input is not a valid A1 range or cell reference.
         /// </summary>
-        private string NormalizeRange(string range) {
-            return NormalizeRange(range, ExcelDefinedNameValidationMode.Sanitize);
+        private string NormalizeRange(string range, ExcelSheet? scope, ExcelDefinedNameValidationMode validationMode) {
+            // A sheet name that holds a comma can be given without quotes.
+            if (SheetNameLookup.TryParseSheetQualifiedReference(range, out string sheetName, out string reference) && reference.IndexOf(',') < 0 && TryGetSheet(sheetName, out _)) {
+                return NormalizeArea(range, scope, validationMode);
+            }
+
+            string[] areas = ExcelSheet.SplitDefinedNameParts(range, keepEmpty: true).ToArray();
+            if (areas.Length > 1 && scope == null && areas.Any(area => !SheetNameLookup.TryParseSheetQualifiedReference(area, out _, out _))) {
+                throw new ArgumentException($"'{range}' has several ranges, so each needs its worksheet, such as 'Data'!A1:A3,'Data'!C1:C3.", nameof(range));
+            }
+            return string.Join(",", areas.Select(area => NormalizeArea(area, scope, validationMode)));
         }
 
-        private string NormalizeRange(string range, ExcelDefinedNameValidationMode validationMode) {
-            string? sheetPrefix = null;
+        /// <summary>Writes one A1 range, cell, or run of whole rows or columns with absolute references.</summary>
+        private string NormalizeArea(string range, ExcelSheet? scope, ExcelDefinedNameValidationMode validationMode) {
+            string? sheetPrefix = scope == null ? null : $"'{EscapeSheetName(scope.Name)}'";
             string a1 = range;
             if (SheetNameLookup.TryParseSheetQualifiedReference(range, out string parsedSheet, out string parsedReference)) {
+                // The error of a deleted sheet and the start of another reference are no sheet names.
+                if (range.TrimStart().StartsWith("#REF!", StringComparison.OrdinalIgnoreCase) || SheetNameLookup.HasSeveralSheetSeparators(range) && !TryGetSheet(parsedSheet, out _)) {
+                    throw new ArgumentException($"'{range}' is not a valid range. Use a reference such as 'Data'!A1:B2, and separate several ranges with commas.", nameof(range));
+                }
                 sheetPrefix = NormalizeSheetPrefix(parsedSheet, validationMode);
                 a1 = parsedReference;
             }
             a1 = a1.Replace("$", string.Empty);
+            string prefix = sheetPrefix != null ? sheetPrefix + "!" : string.Empty;
+            if (ExcelA1.TryParseWholeColumnRange(a1, out int firstColumn, out int lastColumn)) {
+                return prefix + "$" + ExcelA1.ColumnIndexToLetters(Math.Min(firstColumn, lastColumn)) + ":$" + ExcelA1.ColumnIndexToLetters(Math.Max(firstColumn, lastColumn));
+            }
+            if (ExcelA1.TryParseWholeRowRange(a1, out int firstRow, out int lastRow)) {
+                return FormattableString.Invariant($"{prefix}${Math.Min(firstRow, lastRow)}:${Math.Max(firstRow, lastRow)}");
+            }
 
             int r1, c1, r2, c2;
             if (!ExcelA1.TryParseRangeCoordinates(a1,
@@ -509,17 +485,9 @@ namespace OfficeIMO.Excel {
             if (start != end) {
                 normalized += ":" + end;
             }
-            return (sheetPrefix != null ? sheetPrefix + "!" : string.Empty) + normalized;
+            return prefix + normalized;
         }
 
-        private string NormalizeLocalNamedRange(ExcelSheet scope, string range, ExcelDefinedNameValidationMode validationMode) {
-            if (SheetNameLookup.TryParseSheetQualifiedReference(range, out _, out _)) {
-                return NormalizeRange(range, validationMode);
-            }
-
-            string sheetQuoted = $"'{EscapeSheetName(scope.Name)}'!";
-            return NormalizeRange(sheetQuoted + range, validationMode);
-        }
         private string NormalizeSheetPrefix(string requestedSheetName, ExcelDefinedNameValidationMode validationMode) {
             // The caller has removed the quotes, so spaces at either end belong to the sheet name.
             if (string.IsNullOrWhiteSpace(requestedSheetName)) {
