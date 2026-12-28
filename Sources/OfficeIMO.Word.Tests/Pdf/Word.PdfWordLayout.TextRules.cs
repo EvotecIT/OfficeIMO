@@ -187,4 +187,26 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(20D, letters.First(letter => letter.Value.Contains('\u2642')).Width, 1);
         Assert.Equal(10D, letters.First(letter => letter.Value == "A").Width, 1);
     }
+
+    // Numbers in circles go up to 20; Word writes larger ones without a circle.
+    [Fact]
+    public void ListLabelsUseNumbersInCircles() {
+        using WordDocument document = WordDocument.Create();
+        WordList list = document.AddList(WordListStyle.Numbered);
+        for (int item = 1; item <= 21; item++) list.AddItem("Item " + item);
+        WordPartXml.EditNumbering(document, numbering => {
+            foreach (W.Level level in numbering.Descendants<W.Level>()) {
+                level.NumberingFormat = new W.NumberingFormat { Val = W.NumberFormatValues.DecimalEnclosedCircle };
+                level.LevelText = new W.LevelText { Val = "%" + (level.LevelIndex! + 1) };
+                level.NumberingSymbolRunProperties = new W.NumberingSymbolRunProperties(new W.RunFonts { Ascii = "Circle Face", HighAnsi = "Circle Face", EastAsia = "Circle Face" });
+            }
+        });
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Circle Face",
+            ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, blankSpace: true, ' ', '1', '2', 0x2460, 0x2473)));
+        using PdfPigDocument pdf = Export(document, options);
+        var labels = pdf.GetPage(1).GetWords().Select(word => word.Text).Where(text => text != "Item").ToList();
+        Assert.Equal("\u2460", labels[0]);
+        Assert.Equal("\u2473 20 21 21", string.Join(" ", labels.Skip(labels.Count - 4)));
+    }
 }
