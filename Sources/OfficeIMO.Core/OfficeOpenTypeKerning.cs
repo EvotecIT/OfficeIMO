@@ -268,7 +268,8 @@ internal sealed partial class OfficeOpenTypeKerning {
 
     /// <summary>
     /// The advance adjustment <see cref="PositionRun"/> gives the first glyph of a pair, when that is all the pair
-    /// changes. Returns false when a lookup also has a value for the second glyph, which makes the run skip the next pair.
+    /// changes. Returns false when a lookup also moves the first glyph, or has a value for the second glyph, which makes the
+    /// run skip the next pair.
     /// </summary>
     internal bool TryGetIndependentPairAdvance(ushort left, ushort right, int leftScalar, int rightScalar, out int advance) {
         advance = 0;
@@ -277,7 +278,7 @@ internal sealed partial class OfficeOpenTypeKerning {
         if (TryGetGposLayoutTables(out int scriptList, out int featureList, out int lookupList)) {
             foreach (ushort lookupIndex in GetKernLookups(scriptList, featureList, ResolveScriptTag(leftScalar, rightScalar), budget).Ordered) {
                 if (!TryCachedGposPairAdjustment(lookupList, lookupIndex, left, right, budget, out OfficeOpenTypePairPositioning adjustment)) continue;
-                if (adjustment.SecondValueRecordPresent) return false;
+                if (adjustment.SecondValueRecordPresent || adjustment.FirstGlyphXPlacement != 0) return false;
                 advance = checked(advance + adjustment.FirstGlyphXAdvance);
                 applied = true;
             }

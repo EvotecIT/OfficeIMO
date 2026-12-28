@@ -55,6 +55,10 @@ internal sealed partial class OfficeRasterCanvas {
         return measured;
     }
 
+    /// <summary>The TrueType font <see cref="MeasureText(string?, double, string?, OfficeFontStyle)"/> measures this text with, if it does.</summary>
+    internal OfficeTrueTypeFont? ResolveMeasuredFont(string text, double fontSize, string? fontFamily, OfficeFontStyle style) =>
+        ResolveTextFont(text, fontFamily, style, Math.Max(1D, fontSize)) as OfficeTrueTypeFont;
+
     internal double MeasurePositionedText(
         string? text,
         double fontSize,

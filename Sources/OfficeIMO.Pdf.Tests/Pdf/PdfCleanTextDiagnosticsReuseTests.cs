@@ -14,7 +14,7 @@ public sealed class PdfCleanTextDiagnosticsReuseTests {
 
         for (int index = 0; index < 200; index++) {
             using PdfDocument document = PdfDocument.Create(options)
-                .Paragraph(p => p.AddText($"Invoice {index:D5} for customer {index * 7:D6}, due on day {index % 28 + 1}."));
+                .Paragraph(p => p.AddText($"Invoice é{index:D5} for customer {index * 7:D6}, due on day {index % 28 + 1}."));
             byte[] pdf = document.ToBytes();
 
             Assert.NotEmpty(pdf);
