@@ -46,6 +46,24 @@ public sealed class SpreadsheetConditionalFormatRoundTripTests {
     }
 
     [Fact]
+    public void OverlappingRangesKeepTheOrderOfTheirRules() {
+        using ExcelDocument source = ExcelDocument.Create();
+        ExcelSheet sheet = source.AddSheet("Data");
+        for (int row = 1; row <= 3; row++) sheet.Cell(row, 1).Value(row);
+        // The rules of C1:C3 meet no others, so theirs stay together.
+        foreach ((string range, string bound) in new[] { ("A1:A3", "1"), ("C1:C3", "2"), ("A2:A3", "3"), ("A1:A3", "4"), ("C1:C3", "5") })
+            sheet.Range(range).ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, bound, null, Fill);
+
+        OdsDocument ods = OdsDocument.Load(new MemoryStream(source.ConvertToOdsWithEvidence().Value.ToBytes()));
+        Assert.Equal(new[] { ">1", ">2 >5", ">3", ">4" }, ods.Package.GetXml("content.xml").Descendants(CalcExt + "conditional-format")
+            .Select(format => string.Join(" ", format.Elements().Select(condition => (string?)condition.Attribute(CalcExt + "value")))));
+        OdfStyle second = ods.Styles.Find(OdfStyleFamily.TableCell, ods.Sheets.Single().Cell(1, 0).StyleName!)!;
+        Assert.Equal(new[] { "cell-content()>1", "cell-content()>3", "cell-content()>4" }, second.ConditionalMaps.Select(map => map.Condition));
+        Assert.Equal(new[] { "A1:A3 1", "A2:A3 3", "A1:A3 4" }, Reopen(ods).Where(rule => rule.Range.StartsWith("A", StringComparison.Ordinal))
+            .Select(rule => rule.Range + " " + rule.Formulas[0]));
+    }
+
+    [Fact]
     public void ScalesBarsAndIconsComeBackFromOds() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");

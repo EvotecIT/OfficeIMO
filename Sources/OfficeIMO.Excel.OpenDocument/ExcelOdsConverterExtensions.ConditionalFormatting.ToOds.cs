@@ -31,6 +31,9 @@ public static partial class ExcelOdsConverterExtensions {
 
         var ranges = new Dictionary<string, ExcelConditionalRange?>(StringComparer.Ordinal);
         var formats = new List<XElement>();
+        // The conditions in the order they are written: those of the same cells together where no overlapping ones lie between.
+        var groups = new List<ExcelConditionalRange>();
+        long comparisonsLeft = 256L * rules.Length;
         foreach (ExcelConditionalFormat rule in rules) {
             if (parts.Contains(rule)) continue;
             settings.TryGetValue(rule, out ExcelConditionalFormat? extension);
@@ -59,6 +62,11 @@ public static partial class ExcelOdsConverterExtensions {
                             new XAttribute(OdfNamespaces.CalcExt + "date", text.Substring(8)))
                         : new XElement(OdfNamespaces.CalcExt + "condition", new XAttribute(OdfNamespaces.CalcExt + "apply-style-name", style),
                             new XAttribute(OdfNamespaces.CalcExt + "value", text), new XAttribute(OdfNamespaces.CalcExt + "base-cell-address", range.BaseCell));
+                    if (range.Group >= 0 && IsOverlappedSince(groups, range, ref comparisonsLeft)) ranges[rule.Range] = range = range.Again();
+                    if (range.Group < 0) {
+                        range.Group = groups.Count;
+                        groups.Add(range);
+                    }
                     if (map != null) range.Maps.Add((map, style));
                     break;
             }
@@ -78,8 +86,18 @@ public static partial class ExcelOdsConverterExtensions {
         }
         if (formats.Count > 0) export.Formats = new XElement(OdfNamespaces.CalcExt + "conditional-formats",
             new XAttribute(XNamespace.Xmlns + "calcext", OdfNamespaces.CalcExt.NamespaceName), formats);
-        RepeatAsStyleMaps(document, targetSheet, ranges.Values.Where(static range => range?.Maps.Count > 0).ToArray()!, options, materializedCoordinates, ref materializedCells);
+        RepeatAsStyleMaps(document, targetSheet, groups.Where(static range => range.Maps.Count > 0).ToArray(), options, materializedCoordinates, ref materializedCells);
         return export;
+    }
+
+    /// <summary>Whether conditions written after those of a range cover some of its cells. Without comparisons left the answer is yes, which keeps the order too.</summary>
+    private static bool IsOverlappedSince(List<ExcelConditionalRange> groups, ExcelConditionalRange range, ref long comparisonsLeft) {
+        for (int index = groups.Count - 1; index > range.Group; index--) {
+            comparisonsLeft -= (long)groups[index].Areas.Count * range.Areas.Count;
+            if (comparisonsLeft < 0 || groups[index].Areas.Any(other => range.Areas.Any(area => area.Row <= other.LastRow && other.Row <= area.LastRow &&
+                area.Column <= other.LastColumn && other.Column <= area.LastColumn))) return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -347,7 +365,7 @@ public static partial class ExcelOdsConverterExtensions {
 
     /// <summary>The cells that conditional rules of Excel cover, with what is written for them.</summary>
     private sealed class ExcelConditionalRange {
-        private ExcelConditionalRange(List<(int Row, int Column, int LastRow, int LastColumn)> areas, string address, string baseCell) {
+        private ExcelConditionalRange(IReadOnlyList<(int Row, int Column, int LastRow, int LastColumn)> areas, string address, string baseCell) {
             Areas = areas;
             Address = address;
             BaseCell = baseCell;
@@ -362,6 +380,11 @@ public static partial class ExcelOdsConverterExtensions {
         internal List<(string Condition, string Style)> Maps { get; } = new();
         /// <summary>The format with the conditions of these cells. The first one that is true decides, in their order.</summary>
         internal XElement? Conditions { get; set; }
+        /// <summary>The place of these conditions among those of the sheet, or -1 before the first one.</summary>
+        internal int Group { get; set; } = -1;
+
+        /// <summary>The same cells, for the conditions that follow those of overlapping cells.</summary>
+        internal ExcelConditionalRange Again() => new(Areas, Address, BaseCell);
 
         internal XElement CreateFormat(XElement content) => new(OdfNamespaces.CalcExt + "conditional-format",
             new XAttribute(OdfNamespaces.CalcExt + "target-range-address", Address), content);
