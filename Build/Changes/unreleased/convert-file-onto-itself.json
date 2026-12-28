@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO"
+  ],
+  "description": "Converting a file into an open stream of the same file says on Windows too that the source and destination must differ."
+}

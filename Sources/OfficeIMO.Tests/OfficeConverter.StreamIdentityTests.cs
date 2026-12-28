@@ -82,7 +82,11 @@ public sealed class OfficeConverterStreamIdentityTests {
             }));
         Assert.Equal(2, destination.Position);
         Assert.Equal(original, File.ReadAllBytes(input));
-        Assert.Equal(existingOutput, File.ReadAllBytes(output));
+        // Windows lets nobody read the output through a new handle that doesn't allow the open one to write.
+        using var reader = new FileStream(output, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var published = new MemoryStream();
+        reader.CopyTo(published);
+        Assert.Equal(existingOutput, published.ToArray());
     }
 
     [Fact]
