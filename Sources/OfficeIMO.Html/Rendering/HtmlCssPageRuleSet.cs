@@ -34,11 +34,12 @@ internal sealed partial class HtmlCssPageRuleSet {
     internal double? InitialPageHeight => _baseHeight;
 
     internal HtmlCssPageGeometry ResolveGeometry(int pageNumber, string? pageName, HtmlRenderOptions options) {
+        if (options.FlowPlacement is { } flow) return flow.CreateGeometry(pageNumber);
         return ResolveGeometry(MatchingRules(pageNumber, pageName), options);
     }
 
     /// <summary>Resolves the shared unnamed page without applying first, left, right or named-page rules.</summary>
-    internal HtmlCssPageGeometry ResolveGenericGeometry(HtmlRenderOptions options) => ResolveGeometry(
+    internal HtmlCssPageGeometry ResolveGenericGeometry(HtmlRenderOptions options) => options.FlowPlacement?.CreateGeometry(1) ?? ResolveGeometry(
         _rules.Where(rule => rule.PageName == null && rule.Selector == HtmlCssPageSelector.Generic), options);
 
     internal void ApplyGenericGeometry(HtmlRenderOptions options) {

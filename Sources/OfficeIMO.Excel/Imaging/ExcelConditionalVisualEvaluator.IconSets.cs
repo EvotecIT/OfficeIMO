@@ -2,53 +2,37 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Excel {
     internal static partial class ExcelConditionalVisualEvaluator {
-        private static List<ExcelVisualConditionalIcon> BuildConditionalIcons(
-            ExcelSheet sheet,
-            IReadOnlyList<ExcelVisualCell> cells,
-            IReadOnlyList<ExcelConditionalFormat> rules,
-            IReadOnlyDictionary<string, int> firstStoppingPriorityByCell,
-            List<OfficeDiagnostic> diagnostics) {
+        private static List<ExcelVisualConditionalIcon> BuildConditionalIcons(Evaluation evaluation, IReadOnlyList<ExcelVisualCell> cells, List<OfficeDiagnostic> diagnostics) {
             var icons = new List<ExcelVisualConditionalIcon>();
-            var resolvedCells = new HashSet<string>(StringComparer.Ordinal);
-            foreach (ExcelConditionalFormat rule in rules
-                .Where(rule => rule.Type == ExcelConditionalFormatType.IconSet)
-                .OrderBy(rule => NormalizePriority(rule.Priority))) {
-                if (!TryGetIconCount(rule, out int iconCount) || !TryResolveIconSetFamily(rule, iconCount, out ExcelConditionalIconFamily family)) {
+            var resolvedCells = new HashSet<int>();
+            foreach (ExcelConditionalFormat rule in evaluation.OrderedRules) {
+                if (rule.Type != ExcelConditionalFormatType.IconSet || !TryGetIconCount(rule, out int iconCount) || !TryResolveIconSetFamily(rule, iconCount, out _)) {
                     continue;
                 }
 
-                int priority = NormalizePriority(rule.Priority);
-                List<ConditionalNumericCell> candidates = GetNumericCandidates(sheet, cells, rule.Range)
-                    .Where(candidate => !WasStoppedBeforePriority(firstStoppingPriorityByCell,
-                        Key(candidate.Cell.Row, candidate.Cell.Column), priority))
-                    .ToList();
+                List<(int Index, double Value)> candidates = evaluation.GetNumbersNotStoppedBefore(rule);
                 if (candidates.Count == 0) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                         OfficeDiagnosticSeverity.Warning,
                         ExcelImageExportDiagnosticCodes.ConditionalIconSetUnsupported,
                         "Conditional formatting icon set could not be rendered because no numeric cells were found in the formatted range.",
-                        sheet.Name + "!" + rule.Range));
+                        evaluation.Sheet.Name + "!" + rule.Range));
                     continue;
                 }
 
-                IReadOnlyList<double> values = GetRuleNumericValues(sheet, rule.Range);
-                if (values.Count == 0) {
-                    values = candidates.Select(candidate => candidate.Value).ToArray();
-                }
+                IconResolver resolver = CreateIconResolver(rule, evaluation.GetRuleNumbers(rule, candidates));
+                foreach ((int index, double value) in candidates) {
+                    if (!resolver.TryResolve(value, out OfficeConditionalIconKind? kind)) continue;
+                    if (!resolvedCells.Add(index)) continue;
 
-                double min = values.Min();
-                double max = values.Max();
-                foreach (ConditionalNumericCell candidate in candidates) {
-                    if (!TryResolveConditionalIcon(rule, candidate.Value, values, min, max, out OfficeConditionalIconKind? kind)) continue;
-                    if (!resolvedCells.Add(Key(candidate.Cell.Row, candidate.Cell.Column))) continue;
-
+                    ExcelVisualCell cell = cells[index];
                     icons.Add(new ExcelVisualConditionalIcon(
-                        candidate.Cell.Row,
-                        candidate.Cell.Column,
-                        candidate.Cell.X,
-                        candidate.Cell.Y,
-                        candidate.Cell.Width,
-                        candidate.Cell.Height,
+                        cell.Row,
+                        cell.Column,
+                        cell.X,
+                        cell.Y,
+                        cell.Width,
+                        cell.Height,
                         kind ?? OfficeConditionalIconKind.None,
                         rule.IconSetShowValue));
                 }
@@ -57,31 +41,50 @@ namespace OfficeIMO.Excel {
             return icons;
         }
 
-        // PDF and image export must evaluate the same thresholds and custom icon substitutions.
-        internal static IReadOnlyList<double> GetIconRuleNumericValues(ExcelSheet sheet, string range) =>
-            GetRuleNumericValues(sheet, range);
+        /// <summary>Resolves the thresholds and icons of a rule once. PDF and image export must choose the same icons, custom ones included.</summary>
+        internal static IconResolver CreateIconResolver(ExcelConditionalFormat rule, IReadOnlyList<double> values) => new(rule, values);
 
-        internal static bool TryResolveConditionalIcon(
-            ExcelConditionalFormat rule, double value, IReadOnlyList<double> values, double min, double max,
-            out OfficeConditionalIconKind? kind) {
-            kind = null;
-            if (values.Count == 0 || !TryGetIconCount(rule, out int count) ||
-                !TryResolveIconSetFamily(rule, count, out ExcelConditionalIconFamily family)) return false;
+        internal sealed class IconResolver {
+            private readonly (double Threshold, bool Above)[] _steps;
+            // By step: whether the icon is known, and the icon, null for none.
+            private readonly (bool Known, OfficeConditionalIconKind? Kind)[] _icons;
 
-            int index = ResolveIconIndex(value, values, min, max, count, rule.IconSetThresholds);
-            if (rule.IconSetReverse) index = count - 1 - index;
-            if (rule.CustomIcons.Count == count) {
-                ExcelConditionalFormatIcon custom = rule.CustomIcons[index];
-                if (custom.IconSet == ExcelIconSet.NoIcons) return true;
-                var customRule = new ExcelConditionalFormat { IconSet = custom.IconSet };
-                if (!TryGetIconCount(customRule, out int customCount) || custom.IconId >= customCount ||
-                    !TryResolveIconSetFamily(customRule, customCount, out family)) return false;
-                kind = MapIconKind(family, (int)custom.IconId, customCount);
-                return true;
+            internal IconResolver(ExcelConditionalFormat rule, IReadOnlyList<double> values) {
+                if (values.Count == 0 || !TryGetIconCount(rule, out int count) || !TryResolveIconSetFamily(rule, count, out ExcelConditionalIconFamily family)) {
+                    _steps = Array.Empty<(double, bool)>();
+                    _icons = new (bool, OfficeConditionalIconKind?)[1];
+                    return;
+                }
+
+                double min = values.Min(), max = values.Max();
+                IReadOnlyList<ExcelConditionalIconSetThreshold> thresholds = rule.IconSetThresholds;
+                _steps = new (double, bool)[count - 1];
+                for (int index = 1; index < count; index++) {
+                    _steps[index - 1] = (ResolveIconThreshold(values, min, max, count, thresholds, index), thresholds.Count == count && !thresholds[index].GreaterThanOrEqual);
+                }
+                _icons = new (bool, OfficeConditionalIconKind?)[count];
+                for (int index = 0; index < count; index++) _icons[index] = FindIcon(rule, family, count, rule.IconSetReverse ? count - 1 - index : index);
             }
 
-            kind = MapIconKind(family, index, count);
-            return true;
+            /// <summary>False when the icon is not known. The icon is null where the rule shows none.</summary>
+            internal bool TryResolve(double value, out OfficeConditionalIconKind? kind) {
+                int resolved = 0;
+                for (int index = 0; index < _steps.Length; index++) {
+                    if (_steps[index].Above ? value > _steps[index].Threshold : value >= _steps[index].Threshold) resolved = index + 1;
+                }
+                (bool known, kind) = _icons[resolved];
+                return known;
+            }
+
+            private static (bool Known, OfficeConditionalIconKind? Kind) FindIcon(ExcelConditionalFormat rule, ExcelConditionalIconFamily family, int count, int index) {
+                if (rule.CustomIcons.Count != count) return (true, MapIconKind(family, index, count));
+                ExcelConditionalFormatIcon custom = rule.CustomIcons[index];
+                if (custom.IconSet == ExcelIconSet.NoIcons) return (true, null);
+                var customRule = new ExcelConditionalFormat { IconSet = custom.IconSet };
+                return !TryGetIconCount(customRule, out int customCount) || custom.IconId >= customCount || !TryResolveIconSetFamily(customRule, customCount, out family)
+                    ? (false, null)
+                    : (true, MapIconKind(family, (int)custom.IconId, customCount));
+            }
         }
 
         private static bool CanRenderIconSet(ExcelConditionalFormat rule) =>
@@ -140,24 +143,6 @@ namespace OfficeIMO.Excel {
 
             count = 3;
             return true;
-        }
-
-        private static int ResolveIconIndex(double value, IReadOnlyList<double> values, double min, double max, int iconCount, IReadOnlyList<ExcelConditionalIconSetThreshold> thresholds) {
-            int resolved = 0;
-            for (int i = 1; i < iconCount; i++) {
-                double threshold = ResolveIconThreshold(values, min, max, iconCount, thresholds, i);
-                ExcelConditionalIconSetThreshold? thresholdInfo = thresholds.Count == iconCount && i < thresholds.Count
-                    ? thresholds[i]
-                    : null;
-                bool matches = thresholdInfo?.GreaterThanOrEqual == false
-                    ? value > threshold
-                    : value >= threshold;
-                if (matches) {
-                    resolved = i;
-                }
-            }
-
-            return Math.Max(0, Math.Min(iconCount - 1, resolved));
         }
 
         private static double ResolveIconThreshold(IReadOnlyList<double> values, double min, double max, int iconCount, IReadOnlyList<ExcelConditionalIconSetThreshold> thresholds, int index) {

@@ -43,9 +43,11 @@ public static partial class HtmlPdfConverterExtensions {
         return new PdfCore.PdfDocumentConversionResult(rendered.Document, CollectRenderDiagnostics(rendered));
     }
 
-    internal static PdfCore.PdfConversionReport CollectRenderDiagnostics(HtmlPdfRenderResult rendered) {
-        PdfCore.PdfConversionReport report = rendered.ConversionReport;
-        foreach (HtmlDiagnostic diagnostic in rendered.Diagnostics) {
+    internal static PdfCore.PdfConversionReport CollectRenderDiagnostics(HtmlPdfRenderResult rendered) =>
+        CollectRenderDiagnostics(rendered.Diagnostics, rendered.ConversionReport);
+
+    internal static PdfCore.PdfConversionReport CollectRenderDiagnostics(IEnumerable<HtmlDiagnostic> diagnostics, PdfCore.PdfConversionReport report) {
+        foreach (HtmlDiagnostic diagnostic in diagnostics) {
             var details = string.IsNullOrWhiteSpace(diagnostic.Detail)
                 ? null
                 : new Dictionary<string, string> { ["Detail"] = diagnostic.Detail! };

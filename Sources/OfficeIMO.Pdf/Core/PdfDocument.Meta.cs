@@ -399,6 +399,13 @@ public sealed partial class PdfDocument : IOfficeDocument {
         CurrentBlockSink(block);
     }
 
+    private int _pagedFlowCount;
+
+    /// <summary>Numbers the placed content of this document, so that its anchors and tags stay apart.</summary>
+    internal int NextPagedFlowNumber() => System.Threading.Interlocked.Increment(ref _pagedFlowCount);
+
+    internal void AddPagedFlow(PdfPagedFlow flow) => AddBlock(new PagedFlowBlock(flow));
+
     internal void AddPageBlock(PageBlock pageBlock) { Guard.NotNull(pageBlock, nameof(pageBlock)); AddBlock(pageBlock); }
 
     internal void AddComposedPage(System.Action<PdfPageBuilder> configure) {

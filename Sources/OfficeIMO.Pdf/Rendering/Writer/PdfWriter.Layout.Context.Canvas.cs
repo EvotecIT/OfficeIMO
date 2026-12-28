@@ -309,6 +309,10 @@ internal static partial class PdfWriter {
                 RenderCanvasItems(item.Items);
                 return;
             }
+            if (PaintsRightToLeftText(item)) {
+                RenderPaintedRightToLeftText(item);
+                return;
+            }
             EnsurePage();
             double actualTextX = item.HasPosition ? item.X : 0D;
             double actualTextY = item.HasPosition ? currentOpts.PageHeight.ToPoints() - item.Y - (item.UsesBounds ? item.Height : 0D) : 0D;

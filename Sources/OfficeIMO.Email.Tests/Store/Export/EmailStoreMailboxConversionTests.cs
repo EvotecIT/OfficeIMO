@@ -295,6 +295,13 @@ public sealed class EmailStoreMailboxConversionTests {
             string back = Path.Combine(root, "back");
 
             AssertCommitted(StoreConversion.ToMailbox(mbox, maildir, MailboxTarget.Maildir));
+            using (EmailStore source = EmailStore.Open(mbox)) {
+                // A PST item has a place for every one of these flags but the deleted one.
+                EmailStorePstExportReport pst = source.SaveAsPst(Path.Combine(root, "out.pst"),
+                    new EmailStorePstExportOptions { LossPolicy = OfficeLossPolicy.Report });
+                Assert.EndsWith(": Deleted.", Assert.Single(pst.Diagnostics,
+                    diagnostic => diagnostic.Code == "EMAIL_STORE_PST_MAILBOX_FLAGS_NOT_REPRESENTED").Message, StringComparison.Ordinal);
+            }
             if (Array.IndexOf(Path.GetInvalidFileNameChars(), ':') < 0) {
                 string[] names = Directory.EnumerateFiles(maildir, "*", SearchOption.AllDirectories)
                     .Select(Path.GetFileName).Where(name => name!.Contains(":2,", StringComparison.Ordinal)).ToArray()!;

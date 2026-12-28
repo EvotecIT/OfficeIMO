@@ -383,6 +383,8 @@ internal static partial class PdfWriter {
                 return MeasureTransformHeight(transform, frameWidth);
             }
 
+            if (block is PagedFlowBlock pagedFlow) return MeasurePagedFlow(pagedFlow, frameWidth).Height;
+
             if (block is RowBlock row) {
                 return MeasureRowBlockHeight(row, frameX, frameWidth, fontSize, firstVisualOnly: false);
             }
@@ -658,6 +660,8 @@ internal static partial class PdfWriter {
             if (block is TransformBlock transform) {
                 return MeasureTransformHeight(transform, frameWidth);
             }
+
+            if (block is PagedFlowBlock pagedFlow) return MeasurePagedFlow(pagedFlow, frameWidth).FirstPieceHeight;
 
             if (block is RowBlock row) {
                 return MeasureRowBlockHeight(row, frameX, frameWidth, fontSize, firstVisualOnly: true, closingSpace: closingSpace, allowTableFragments: allowTableFragments);

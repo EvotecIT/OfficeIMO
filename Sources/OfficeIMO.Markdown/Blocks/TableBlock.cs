@@ -21,6 +21,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
     private bool _cachedUsesStructuredCells;
     private int _cachedCellColumnCount = -1;
     private bool _structuredCellsAreOwned;
+    private bool _rowTextsKept;
 
     internal List<string> HeaderList { get; } = new List<string>();
     internal List<IReadOnlyList<string>> RowList { get; } = new List<IReadOnlyList<string>>();

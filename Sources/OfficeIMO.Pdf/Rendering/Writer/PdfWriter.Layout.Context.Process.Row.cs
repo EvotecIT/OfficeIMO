@@ -647,6 +647,9 @@ internal static partial class PdfWriter {
                         } else if (it is ColTransform transform) {
                             if (!TryRenderColumnTransform(transform, items, idx, activeGroups, xCol, closingPadding, ref yCol, ref remain, ref consumed)) break;
                             idx++;
+                        } else if (it is ColPagedFlow pagedFlow) {
+                            if (!TryRenderColumnPagedFlow(pagedFlow, ref line, activeGroups, xCol, closingPadding, ref yCol, ref remain, ref consumed)) break;
+                            idx++;
                         } else if (it is ColRepeat repeat) {
                             if (!TryRenderColumnRepeat(repeat, activeGroups, columnRepeats[ci], xCol, closingPadding, ref yCol, ref remain, ref consumed)) break;
                             idx++;

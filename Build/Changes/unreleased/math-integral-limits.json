@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Word"
+  ],
+  "description": "`OfficeMath.Nary` sets the limits of an integral beside the sign, as TeX and Word do. TeX `\\int\\limits` and MathML `munderover` keep them below and above it, also in Word documents."
+}

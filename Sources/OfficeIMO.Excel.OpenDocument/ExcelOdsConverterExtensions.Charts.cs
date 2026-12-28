@@ -44,6 +44,7 @@ public static partial class ExcelOdsConverterExtensions {
                 int row = checked((int)anchor.Row + 1), column = checked((int)anchor.Column + 1);
                 ExcelChart added = excelSheet.AddChart(chartType, data!, new OfficeIMO.Excel.ExcelChartOptions { Row = row, Column = column, Width = width, Height = height, Title = title });
                 if (anchor.X > OfficeLength.Zero || anchor.Y > OfficeLength.Zero) added.SetAt(ExcelA1.CellReference(row, column), anchor.X, anchor.Y);
+                added.ApplyDepthForm(new ExcelChartDepthForm(chart.IsDeep, chart.SolidType is "cylinder" or "cone" or "pyramid" ? chart.SolidType : null));
                 expandedCells += chartCells;
                 nextChartDataRow += reservedRows;
                 converted++;
@@ -98,7 +99,9 @@ public static partial class ExcelOdsConverterExtensions {
         if (chart.Series.Count < 1 || chart.Series.Count > OdsChart.MaximumSeries
             || widthPoints <= 0 || heightPoints <= 0
             || widthPoints > 1500 || heightPoints > 1500
-            || !TryGetExcelChartType(chart, out type)) return false;
+            || !TryPlanExcelCombinedChart(chart, out (OfficeChartType Type, OfficeChartAxisGroup Axis)[]? combined)) return false;
+        if (combined != null) type = combined[0].Type;
+        else if (!TryGetExcelChartType(chart, out type)) return false;
         bool TryReadCells(string? address, out OdsCellValue[] cells, ref bool exceeded, ref long left) {
             bool read = TryReadChartCells(document, hostSheetName, address, options, readers, ref left, out cells, out bool limitExceeded);
             exceeded |= limitExceeded;
@@ -128,8 +131,6 @@ public static partial class ExcelOdsConverterExtensions {
         bool hasSharedX = false;
         for (int seriesIndex = 0; seriesIndex < chart.Series.Count; seriesIndex++) {
             OdsChartSeries sourceSeries = chart.Series[seriesIndex];
-            string expectedSeriesClass = chart.ChartClass == "chart:ring" ? "chart:circle" : chart.ChartClass;
-            if (sourceSeries.ChartClass != null && sourceSeries.ChartClass != expectedSeriesClass) return false;
             if (!TryReadCells(sourceSeries.ValuesAddress, out OdsCellValue[] values, ref sourceLimitExceeded, ref chartReadsLeft)
                 || !TryReadNumbers(values, out double[] numbers)) return false;
             // A chart without a category range counts its points.
@@ -143,8 +144,9 @@ public static partial class ExcelOdsConverterExtensions {
             }
             // The series colors are the application's own when a point has a look that Excel cannot take over.
             bool keepsPoints = !sourceSeries.HasUnprojectedAppearance && sourceSeries.PointStyles?.Count == labels.Length
-                && type is not (OfficeChartType.Line or OfficeChartType.Scatter);
+                && OdsSheet.TakesPointStyles(combined?[seriesIndex].Type ?? type);
             var target = new OfficeSeries(name, numbers) { PointStyles = keepsPoints ? sourceSeries.PointStyles : null };
+            if (combined != null) target = target with { ChartType = combined[seriesIndex].Type, AxisGroup = combined[seriesIndex].Axis };
             if (type == OfficeChartType.Scatter) {
                 // Series without X values of their own use the first ones that the chart names.
                 double[]? x = sharedX;

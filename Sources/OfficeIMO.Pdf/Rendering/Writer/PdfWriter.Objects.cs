@@ -310,6 +310,8 @@ internal static partial class PdfWriter {
         public double Y2 { get; set; }
         public FormFieldAnnotationKind Kind { get; set; }
         public string Name { get; set; } = string.Empty;
+        /// <summary>Placed content that the name belongs to, or null for a field of the document.</summary>
+        public object? NameScope { get; set; }
         public string Value { get; set; } = string.Empty;
         public string? AppearanceValue { get; set; }
         public PdfFormFieldStyle? AppearanceStyle { get; set; }
@@ -482,6 +484,8 @@ internal static partial class PdfWriter {
         public PdfInlineEquation? EquationSource { get; set; }
         public string StructureType { get; set; } = "P";
         public string AlternativeText { get; set; } = string.Empty;
+        /// <summary>The text in reading order, for content whose glyphs are painted in another order.</summary>
+        public string? ActualText { get; set; }
         public string TableHeaderScope { get; set; } = string.Empty;
         public int TableColumnSpan { get; set; } = 1;
         public int TableRowSpan { get; set; } = 1;

@@ -76,6 +76,7 @@ public sealed partial class EmailStore {
             content.Position = 0;
             IEnumerable<EmailDiagnostic> reported;
             if (extension == ".eml") {
+                document.MailboxStateHeldByTarget = new[] { PstMailboxMetadata.ReceivedDate };
                 KeepOriginal(reference, item, writer.Options, cancellationToken, "Status");
                 EmailSaveReport result = writer.Write(document, content, EmailFileFormat.Eml);
                 foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id.Value));
@@ -128,10 +129,8 @@ public sealed partial class EmailStore {
         ref string? view, string location, List<EmailDiagnostic> diagnostics) {
         bool isMessage = extension == ".eml";
         var state = new List<string>();
-        if (isMessage && MboxStatusFlags.IsAnswered(document)) state.Add("answered");
-        if (isMessage && MboxStatusFlags.IsForwarded(document)) state.Add("forwarded");
-        if (MboxStatusFlags.IsFlagged(document)) state.Add("flagged");
-        if (isMessage && MboxStatusFlags.IsSet(document, MboxStatusFlags.DeletedProperty)) state.Add("deleted");
+        if (isMessage) state.AddRange(PstMailboxMetadata.FindLostFlags(document).Select(static flag => flag.ToLowerInvariant()));
+        else if (MboxStatusFlags.IsFlagged(document)) state.Add("flagged");
         if (isMessage && document.MessageMetadata.IsDraft && folder.SpecialFolderKind != EmailStoreSpecialFolderKind.Drafts) state.Add("draft");
         if (isMessage && document.MessageMetadata.Categories.Count > 0) state.Add("tags");
         if (state.Count > 0) {

@@ -206,6 +206,8 @@ internal static partial class PdfWriter {
                     items.Add(new ColDrawing { Block = db2 });
                 } else if (cb is TransformBlock transform2) {
                     items.Add(new ColTransform { Block = transform2 });
+                } else if (cb is PagedFlowBlock pagedFlow2) {
+                    items.Add(new ColPagedFlow { Block = pagedFlow2 });
                 } else if (cb is FormFieldBlock field2) {
                     items.Add(new ColForm { Block = field2 });
                 } else if (cb is TextAnnotationBlock || cb is FreeTextAnnotationBlock || cb is HighlightAnnotationBlock) {
@@ -380,6 +382,8 @@ internal static partial class PdfWriter {
                 return ResolveColumnSpacingBefore(transform.Block.SpacingBefore, consumedBefore) + MeasureColumnTransformHeight(transform, smallest: false);
             }
 
+            if (item is ColPagedFlow pagedFlow) return MeasurePagedFlow(pagedFlow.Block, pagedFlow.ColumnWidth).Height;
+
             if (item is ColRepeat repeat) {
                 return repeat.Height;
             }
@@ -450,6 +454,8 @@ internal static partial class PdfWriter {
             if (item is ColTransform transform) {
                 return transform.Block.SpacingBefore + MeasureColumnTransformHeight(transform, smallest: true);
             }
+
+            if (item is ColPagedFlow pagedFlow) return MeasurePagedFlow(pagedFlow.Block, pagedFlow.ColumnWidth).FirstPieceHeight;
 
             if (item is ColRepeat repeat) {
                 return repeat.Height;

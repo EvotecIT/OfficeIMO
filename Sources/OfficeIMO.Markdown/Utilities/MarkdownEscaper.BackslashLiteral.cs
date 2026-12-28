@@ -16,7 +16,11 @@ internal static partial class MarkdownEscaper {
     /// <summary>Escapes text from another format: the usual punctuation, and marks that would read as a tag, a character reference, code, strikethrough, highlight, insertion or superscript.</summary>
     private static string EscapeConvertedText(string? text, bool isEscaped = false) {
         string escaped = isEscaped ? text ?? string.Empty : EscapeText(text);
+#if NET8_0_OR_GREATER
+        if (escaped.AsSpan().IndexOfAny(ConvertedTextReservedValues) < 0) return escaped;
+#else
         if (escaped.IndexOfAny(ConvertedTextReserved) < 0) return escaped;
+#endif
         var sb = new StringBuilder(escaped.Length + 8);
         Dictionary<(char Marker, int Length), int>? closings = null;
         for (int index = 0; index < escaped.Length; index++) {
@@ -48,7 +52,11 @@ internal static partial class MarkdownEscaper {
         return sb.ToString();
     }
 
+#if NET8_0_OR_GREATER
+    private static readonly System.Buffers.SearchValues<char> ConvertedTextReservedValues = System.Buffers.SearchValues.Create("`~<&=+^");
+#else
     private static readonly char[] ConvertedTextReserved = ['`', '~', '<', '&', '=', '+', '^'];
+#endif
 
     // A run such as "~~" is markup only when text follows it and a later run that matches it ends text.
     private static bool OpensPair(string text, int start, int end, Dictionary<(char Marker, int Length), int> closings) {

@@ -3,15 +3,17 @@ namespace OfficeIMO.Markdown;
 internal static partial class MarkdownReader {
     /// <summary>
     /// Parses display math when <see cref="MarkdownLoadOptions.Math"/> is enabled: either a line holding only
-    /// <c>$$...$$</c>, or an opening <c>$$</c> line, TeX lines and a closing <c>$$</c> line. An unclosed block is
-    /// left to the paragraph parser.
+    /// <c>$$...$$</c>, or an opening <c>$$</c> line, TeX lines and a closing <c>$$</c> line, or a TeX display environment
+    /// such as <c>\begin{align}</c> that stands without delimiters. An unclosed block is left to the paragraph parser.
     /// </summary>
     internal sealed class MathBlockParser : MarkdownSourceLinesBlockParser {
         public override bool TryParse(MarkdownSourceLines lines, ref int i, MarkdownLoadOptions options, MarkdownDocument doc, MarkdownReaderState state) {
             if (!options.Math || lines == null || i < 0 || i >= lines.Length) return false;
             string line = lines[i] ?? string.Empty;
             int indent = CountMathIndent(line);
-            if (indent > 3 || string.CompareOrdinal(line, indent, "$$", 0, 2) != 0) return false;
+            if (indent > 3) return false;
+            if (string.CompareOrdinal(line, indent, "\\begin{", 0, 7) == 0) return TryParseEnvironment(lines, ref i, indent, doc, state);
+            if (string.CompareOrdinal(line, indent, "$$", 0, 2) != 0) return false;
             string trimmed = line.Substring(indent).TrimEnd();
 
             if (trimmed.Length > 4 && trimmed.EndsWith("$$", StringComparison.Ordinal)) {
@@ -40,6 +42,34 @@ internal static partial class MarkdownReader {
             doc.Add(new MathBlock(content.ToString()) { IndentColumns = indent });
             i = j + 1;
             return true;
+        }
+
+        private static bool TryParseEnvironment(MarkdownSourceLines lines, ref int i, int indent, MarkdownDocument doc, MarkdownReaderState state) {
+            if (!MathBlock.StartsDisplayEnvironment(lines[i], indent, out string name)) return false;
+            string opening = "\\begin{" + name + "}";
+            int lineLimit = lines.Length - (state.HasSyntheticTerminalLine ? 1 : 0);
+            var content = new System.Text.StringBuilder();
+            for (int j = i; j < lineLimit && !lines.IsBlank(j); j++) {
+                string text = StripLeadingIndentColumns(lines[j], indent);
+                if (j > i) {
+                    // These environments don't nest, so the next one means that this one has no end. No line is scanned twice for one name.
+                    if (string.CompareOrdinal(text, CountMathIndent(text), opening, 0, opening.Length) == 0) return false;
+                    content.Append('\n');
+                }
+                int end = MathBlock.FindEnvironmentEnd(text, name);
+                // The space at the end of a line may belong to the command before it, as in "\ ".
+                content.Append(end < 0 ? text : text.TrimEnd());
+                if (end < 0) continue;
+                // Text after the environment, other than a comment, makes the lines a paragraph.
+                if (end != MathBlock.RemoveComment(text).TrimEnd().Length) return false;
+                doc.Add(new MathBlock(content.ToString()) {
+                    IsEnvironment = true, IndentColumns = indent, TrailingCharacters = lines[j].Length - lines[j].TrimEnd().Length
+                });
+                i = j + 1;
+                return true;
+            }
+
+            return false;
         }
 
         private static bool IsMathClosingLine(string? line) {

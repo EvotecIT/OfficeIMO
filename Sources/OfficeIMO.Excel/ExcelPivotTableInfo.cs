@@ -260,6 +260,9 @@ namespace OfficeIMO.Excel {
         /// <summary>Zero-based position of the Values pseudo-field within its axis, or null when absent or ambiguous.</summary>
         public int? ValuesAxisPosition { get; internal set; }
 
+        /// <summary>Rows that the filters above the pivot table take, when the file states them.</summary>
+        internal uint? PageRows { get; set; }
+
         /// <summary>Whether a row or column axis includes Excel's synthetic Values field.</summary>
         public bool HasValuesAxisField { get; }
 

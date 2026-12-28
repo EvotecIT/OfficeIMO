@@ -7,7 +7,6 @@ using OfficeIMO.Spreadsheet;
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
 
-        internal bool HasConditionalFormatting => ReadConditionalFormattingOwners().Any();
 
         internal int CountConditionalFormattingRules() => Locking.ExecuteRead(
             _excelDocument.EnsureLock(), () => {
@@ -31,107 +30,20 @@ namespace OfficeIMO.Excel {
         /// Lists conditional formatting rules on the worksheet.
         /// </summary>
         public IReadOnlyList<ExcelConditionalFormat> GetConditionalFormattingRules(string? a1Range = null) =>
-            GetConditionalFormattingRules(a1Range, int.MaxValue, out _);
+            Locking.ExecuteRead(_excelDocument.EnsureLock(), () => GetConditionalFormattingRulesCore(a1Range));
 
-        internal IReadOnlyList<ExcelConditionalFormat> GetConditionalFormattingRules(
-            string? a1Range,
-            int maximumRules,
-            out bool truncated) {
-            var result = Locking.ExecuteRead(_excelDocument.EnsureLock(), () => {
-                IReadOnlyList<ExcelConditionalFormat> rules = GetConditionalFormattingRulesCore(
-                    a1Range,
-                    maximumRules,
-                    out bool wasTruncated);
-                return (Rules: rules, Truncated: wasTruncated);
-            });
-            truncated = result.Truncated;
-            return result.Rules;
-        }
-
-        private IReadOnlyList<ExcelConditionalFormat> GetConditionalFormattingRulesCore(
-            string? a1Range,
-            int maximumRules,
-            out bool truncated) {
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumRules);
-
-            truncated = false;
+        private List<ExcelConditionalFormat> GetConditionalFormattingRulesCore(string? a1Range) {
             (int r1, int c1, int r2, int c2)? filter = string.IsNullOrWhiteSpace(a1Range) ? null : ParseReferenceArgument(a1Range!);
             ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
             OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(workbook);
             var list = new List<ExcelConditionalFormat>();
-            SortedSet<ConditionalFormattingCandidate>? retained = maximumRules == int.MaxValue
-                ? null
-                : new SortedSet<ConditionalFormattingCandidate>(ConditionalFormattingCandidateComparer.Instance);
-            long ruleOrder = 0L;
-            bool discoveryLimitReached = false;
-            int maximumDiscoveryItems = maximumRules == int.MaxValue
-                ? int.MaxValue
-                : maximumRules + 1;
-            int containersExamined = 0;
-            // A finite maximum is also a hard discovery-work budget. One lookahead rule may
-            // replace the current worst candidate; truncated signals that later priorities
-            // were intentionally not inspected.
             foreach ((OfficeXmlNode conditional, bool extended) in ReadConditionalFormattingOwners()) {
-                if (retained != null && containersExamined++ >= maximumDiscoveryItems) {
-                    truncated = true;
-                    break;
-                }
                 string range = ConditionalOwnerRange(conditional, extended);
-                if (filter.HasValue && !string.IsNullOrWhiteSpace(range)) {
-                    long maximumRangeCharacters = (long)maximumDiscoveryItems * 64L;
-                    if (range.Length > maximumRangeCharacters) {
-                        truncated = true;
-                        break;
-                    }
-                    bool referencesTruncated;
-                    if (!ReferenceListOverlaps(
-                        range,
-                        filter.Value,
-                        maximumDiscoveryItems,
-                        out referencesTruncated)) {
-                        if (referencesTruncated) {
-                            truncated = true;
-                            break;
-                        }
-                        continue;
-                    }
-                }
-
+                if (filter.HasValue && !string.IsNullOrWhiteSpace(range) && !ReferenceListOverlaps(range, filter.Value)) continue;
                 foreach (OfficeXmlNode rule in ReadConditionalRuleChildren(conditional, extended)) {
-                    if (retained == null) {
-                        list.Add(ReadConditionalFormattingInfo(rule, range, stylesheet, workbook));
-                        continue;
-                    }
-
-                    var candidate = new ConditionalFormattingCandidate(
-                        rule,
-                        range,
-                        NormalizeConditionalFormattingPriority(rule),
-                        ruleOrder++);
-                    if (retained.Count < maximumRules) {
-                        retained.Add(candidate);
-                        continue;
-                    }
-
-                    truncated = true;
-                    ConditionalFormattingCandidate worst = retained.Max;
-                    if (ConditionalFormattingCandidateComparer.Instance.Compare(candidate, worst) < 0) {
-                        retained.Remove(worst);
-                        retained.Add(candidate);
-                    }
-                    discoveryLimitReached = true;
-                    break;
-                }
-
-                if (discoveryLimitReached) break;
-            }
-
-            if (retained != null) {
-                foreach (ConditionalFormattingCandidate candidate in retained) {
-                    list.Add(ReadConditionalFormattingInfo(candidate.Rule, candidate.Range, stylesheet, workbook));
+                    list.Add(ReadConditionalFormattingInfo(rule, range, stylesheet, workbook));
                 }
             }
-
             return list;
         }
 
@@ -258,33 +170,6 @@ namespace OfficeIMO.Excel {
             }
             Persistence.LastConditionalFormattingPriority = 0;
             return changed;
-        }
-
-        private readonly struct ConditionalFormattingCandidate {
-            internal ConditionalFormattingCandidate(
-                OfficeXmlNode rule,
-                string range,
-                long priority,
-                long order) {
-                Rule = rule;
-                Range = range;
-                Priority = priority;
-                Order = order;
-            }
-
-            internal OfficeXmlNode Rule { get; }
-            internal string Range { get; }
-            internal long Priority { get; }
-            internal long Order { get; }
-        }
-
-        private sealed class ConditionalFormattingCandidateComparer : IComparer<ConditionalFormattingCandidate> {
-            internal static readonly ConditionalFormattingCandidateComparer Instance = new ConditionalFormattingCandidateComparer();
-
-            public int Compare(ConditionalFormattingCandidate left, ConditionalFormattingCandidate right) {
-                int priority = left.Priority.CompareTo(right.Priority);
-                return priority != 0 ? priority : left.Order.CompareTo(right.Order);
-            }
         }
 
         /// <summary>
@@ -705,27 +590,6 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            return false;
-        }
-
-        private static bool ReferenceListOverlaps(
-            string referenceList,
-            (int r1, int c1, int r2, int c2) filter,
-            int maximumReferences,
-            out bool truncated) {
-            int examined = 0;
-            foreach (ReferenceListPart part in SplitReferenceList(referenceList)) {
-                if (examined++ >= maximumReferences) {
-                    truncated = true;
-                    return false;
-                }
-                if (TryParseReference(part, out var bounds) && RangesOverlapInclusive(filter, bounds)) {
-                    truncated = false;
-                    return true;
-                }
-            }
-
-            truncated = false;
             return false;
         }
 

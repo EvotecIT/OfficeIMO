@@ -40,6 +40,15 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_KeepsAnEquationBesideAnEmptyRun() {
+        using WordDocument document = LoadReviewMarkupDocument("<w:p><w:r><w:t></w:t></w:r><m:oMathPara>" + TypesetFraction + "</m:oMathPara></w:p>");
+        using PdfDocument export = document.ToPdf(new WordPdfExportOptions(), out _);
+
+        byte[] bytes = export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+        Assert.Contains("(p)/(q)", PdfDocument.Load(new MemoryStream(bytes)).ExtractText());
+    }
+
+    [Fact]
     public void SaveAsPdf_ReportsEquationsLeftAsTextWhenNoMathFontMayBeUsed() {
         using WordDocument document = LoadReviewMarkupDocument("<w:p>" + TypesetFraction + "</w:p>");
         var pdfOptions = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };

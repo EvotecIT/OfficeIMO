@@ -324,7 +324,18 @@ async function updateContent(newBodyHtml) {
 """);
             if (mathOptions.EnableDollarDisplay) sb.Append("      delimiters.push({ left: \"$$\", right: \"$$\", display: true });\n");
             if (mathOptions.EnableDollarInline) sb.Append("      delimiters.push({ left: \"$\", right: \"$\", display: false });\n");
-            if (mathOptions.EnableBracketDisplay) sb.Append("      delimiters.push({ left: \"\\\\[\", right: \"\\\\]\", display: true });\n");
+            if (mathOptions.EnableBracketDisplay) {
+                sb.Append("      delimiters.push({ left: \"\\\\[\", right: \"\\\\]\", display: true });\n");
+                // Display environments stand without delimiters, so KaTeX looks for the ones it can draw.
+                sb.Append("""
+      for (const name of ['equation', 'align', 'gather', 'alignat']) {
+        for (const star of ['', '*']) {
+          delimiters.push({ left: `\\begin{${name}${star}}`, right: `\\end{${name}${star}}`, display: true });
+        }
+      }
+
+""");
+            }
             if (mathOptions.EnableParenInline) sb.Append("      delimiters.push({ left: \"\\\\(\", right: \"\\\\)\", display: false });\n");
             sb.Append("""
       if (delimiters.length > 0) {

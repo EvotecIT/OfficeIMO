@@ -86,7 +86,7 @@ internal sealed partial class JupyterMarkdownProjection {
             case "text/html":
                 return !NeedsScript(value, data) && TryAddHtml(value, new CellImages(this, null, location), location, authored: false);
             case "text/latex":
-                _blocks.Add(new MathBlock(TrimMathDelimiters(value)));
+                _blocks.Add(DisplayMath(TrimMathDelimiters(value)));
                 break;
             case "text/markdown":
                 AddMarkdown(value, new CellImages(this, null, location), location);

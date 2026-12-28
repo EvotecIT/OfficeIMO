@@ -11,6 +11,7 @@ internal sealed partial class ContentStreamBuilder {
         // The PDF line matrix no longer equals the tracked line origin: a repositioning was
         // folded into a TJ adjustment, so later relative moves must restate the text matrix.
         internal bool _isolatedText;
+        internal bool _showsRightToLeft;
         // Text-state cache, valid only inside the current text object while every byte appended
         // since the builder's last write is marked-content syntax.
         internal bool _inText, _positionKnown, _wordSpacingKnown, _characterSpacingKnown;
@@ -47,6 +48,7 @@ internal sealed partial class ContentStreamBuilder {
             _textScale = 1; _textLeading = 0; _textWordSpacing = 0; _textCharacterSpacing = 0;
             _syntheticOblique = false; _hasTextMatrix = false;
             _isolatedText = false;
+            _showsRightToLeft = false;
             _inText = false; _positionKnown = false; _wordSpacingKnown = false; _characterSpacingKnown = false;
             _fontResource = null;
             _fontSize = 0;

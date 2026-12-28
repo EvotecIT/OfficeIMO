@@ -223,7 +223,7 @@ internal static partial class PdfMerger {
             importedSources,
             options.PrimarySourceIndex,
             order.Select(static page => new OutputPageReference(page.SourceIndex, page.PageObjectNumber)).ToArray(),
-            out int composedObjectCount, out PdfFileForm composedForm, cancellationToken);
+            out int composedObjectCount, out PdfFileForm composedForm, cancellationToken: cancellationToken);
         PdfLoadOptions outputReadOptions = PdfLoadOptions.ForComposedOutput(
             sourceDocuments[options.PrimarySourceIndex].ReadOptions,
             sourceDocuments.Select(static document => document.ReadOptions),

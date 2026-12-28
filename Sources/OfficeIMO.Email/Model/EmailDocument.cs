@@ -135,6 +135,12 @@ public sealed partial class EmailDocument {
     /// </summary>
     internal byte[]? StoredSource { get; set; }
 
+    /// <summary>
+    /// The mailbox state, such as "Flagged" or "Forwarded", that the target of a store export keeps for this message. It is null
+    /// outside an export. The export reports the flags its target cannot hold, so the conversion analysis leaves them out.
+    /// </summary>
+    internal IReadOnlyCollection<string>? MailboxStateHeldByTarget { get; set; }
+
     /// <summary>Whether the header of <see cref="StoredSource"/> differs from the original in a field that a DKIM or ARC signature covers.</summary>
     internal bool StoredSourceBreaksTransportSignatures { get; set; }
 

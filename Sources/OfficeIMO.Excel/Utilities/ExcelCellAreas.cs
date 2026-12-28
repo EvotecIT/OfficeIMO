@@ -27,6 +27,33 @@ internal sealed class ExcelCellAreas {
         return result;
     }
 
+    /// <summary>The first and the last row that an area covers. False without areas.</summary>
+    internal bool TryGetRows(out int first, out int last) {
+        first = int.MaxValue;
+        last = 0;
+        foreach ((int row, _, int lastRow, _) in _areas) {
+            first = Math.Min(first, row);
+            last = Math.Max(last, lastRow);
+        }
+        return last > 0;
+    }
+
+    /// <summary>Leaves out the cells beyond a row and a column. Returns how many are left, those in several areas counted for each.</summary>
+    internal long Limit(int lastRow, int lastColumn) {
+        long count = 0;
+        int kept = 0;
+        for (int index = 0; index < _areas.Count; index++) {
+            (int row, int column, int endRow, int endColumn) = _areas[index];
+            if (row > lastRow || column > lastColumn) continue;
+            (int Row, int Column, int LastRow, int LastColumn) area = (row, column, Math.Min(endRow, lastRow), Math.Min(endColumn, lastColumn));
+            count += (area.LastRow - row + 1L) * (area.LastColumn - column + 1L);
+            _areas[kept++] = area;
+        }
+        _areas.RemoveRange(kept, _areas.Count - kept);
+        _sorted = false;
+        return count;
+    }
+
     internal bool Contains(int row, int column) {
         if (_areas.Count == 0) return false;
         if (!_sorted || row != _row) MoveTo(row);

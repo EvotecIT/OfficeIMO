@@ -397,6 +397,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         nestedOptions.Margins = HtmlRenderMargins.All(0D);
         nestedOptions.HonorCssPageRules = false;
         nestedOptions.AutoFitWidePrintRoot = false;
+        nestedOptions.FlowPlacement = null;
         nestedOptions.PrintFitContentWidth = null;
         nestedOptions.PrintFitScale = null;
         nestedOptions.BackgroundColor = OfficeColor.Transparent;

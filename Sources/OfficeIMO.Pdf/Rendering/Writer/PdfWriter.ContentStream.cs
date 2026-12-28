@@ -465,15 +465,19 @@ internal sealed partial class ContentStreamBuilder {
         int renderingMode = _textRenderingMode;
         bool paintArt = TryQueueColorGlyphArt(command, fontSize, currentTextRise);
         if (paintArt) TextRenderingMode(3);
-        if (!suppressActualText && command.IsScalarBidi && command.LogicalGlyphs is { } scalarGlyphs && command.ActualText is { } scalarText) {
-            if (TryWriteScalarBidiGlyphs(scalarGlyphs, scalarText, command, fontSize, currentTextRise)) {
-                if (paintArt) TextRenderingMode(renderingMode);
-                return this;
-            }
+        if (!suppressActualText && command.ActualText != null && command.VisualGlyphs is { } visualGlyphs && command.Pinner != null &&
+            PdfGlyphClusters.ShowsRightToLeftText(visualGlyphs, HasRightToLeftLetters)) {
+            WriteDirectionalGlyphs(visualGlyphs, command.Pinner is PdfGlyphTextPins pins ? command.ForDirectionalLetters(pins) : command, fontSize, currentTextRise);
+            if (paintArt) TextRenderingMode(renderingMode);
+            return this;
         }
         if (!suppressActualText && !command.IsScalarBidi && command.LogicalGlyphs is { } logicalGlyphs) {
-            if (command.IsolatedRightToLeft) T._showEnd = -1;
-            WriteLogicalGlyphs(logicalGlyphs, command, fontSize, currentTextRise);
+            if (command.IsolatedRightToLeft) {
+                T._showEnd = -1;
+                T._showsRightToLeft = true;
+                if (command.Pinner is PdfGlyphTextPins letterPins) command = command.ForDirectionalLetters(letterPins);
+            }
+            WriteLogicalGlyphs(logicalGlyphs, command, fontSize, currentTextRise, directional: HasRightToLeftLetters);
             if (command.IsolatedRightToLeft) T._showEnd = -1;
             if (paintArt) TextRenderingMode(renderingMode);
             return this;

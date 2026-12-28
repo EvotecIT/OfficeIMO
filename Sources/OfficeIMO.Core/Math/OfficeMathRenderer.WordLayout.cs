@@ -37,7 +37,7 @@ public static partial class OfficeMathRenderer {
         /// <summary>
         /// Rows of a matrix or equation array: at least one line of text apart, and never closer than a third of an em.
         /// </summary>
-        private LayoutBox WordGrid(IReadOnlyList<OfficeMathExpression> content, LayoutBox[,] cells, double[] widths, double[] baselines, double[] descents, bool aligned, double scale) {
+        private LayoutBox WordGrid(IReadOnlyList<OfficeMathExpression> content, LayoutBox[,] cells, double[] widths, double[] baselines, double[] descents, bool aligned, string? alignment, double scale) {
             int rows = baselines.Length, columns = widths.Length;
             double em = FontSize(scale), line = em * 1.18D, clearance = em * 0.34D;
             bool IsEmpty(int row, int column) =>
@@ -80,7 +80,8 @@ public static partial class OfficeMathRenderer {
                     LayoutBox cell = cells[row, column];
                     double free = widths[column] - cell.Width;
                     // Columns pair up around each alignment point, and Word leaves no gap between the pairs.
-                    double offset = !aligned || columns == 1 ? free / 2D : column % 2 == 0 ? free : 0D;
+                    char place = aligned && columns > 1 ? column % 2 == 0 ? 'r' : 'l' : alignment?[column] ?? 'c';
+                    double offset = place == 'l' ? 0D : place == 'r' ? free : free / 2D;
                     table.Add(cell, x + offset, positions[row] - cell.Baseline);
                     x += widths[column] + (aligned ? 0D : em) + (column == 1 ? side : 0D);
                 }
@@ -89,11 +90,7 @@ public static partial class OfficeMathRenderer {
         }
 
         /// <summary>A fraction without a bar, as in a binomial.</summary>
-        private LayoutBox WordStack(OfficeMathExpression top, OfficeMathExpression bottom, double scale) {
-            bool script = _compact && !_options.DisplayStyle;
-            double childScale = script ? ScriptScale(scale) : scale;
-            LayoutBox upper = CompactLayout(top, childScale, script);
-            LayoutBox lower = CompactLayout(bottom, childScale, script, cramped: true);
+        private LayoutBox FontStack(LayoutBox upper, LayoutBox lower, double scale) {
             double up = MathValue(_compact ? OfficeMathConstant.StackTopShiftUp : OfficeMathConstant.StackTopDisplayStyleShiftUp, scale);
             double down = MathValue(_compact ? OfficeMathConstant.StackBottomShiftDown : OfficeMathConstant.StackBottomDisplayStyleShiftDown, scale);
             double gap = up - (upper.Height - upper.Baseline) + down - lower.Baseline;

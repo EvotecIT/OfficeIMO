@@ -263,7 +263,7 @@ namespace OfficeIMO.Tests {
                     new SdtProperties(new SdtId { Val = 2078 }),
                     new SdtContentRun(
                         new Run(new Text("nested-prefix ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
-                        new M.OfficeMath(new M.Run(new M.Text("nested-linked"))),
+                        new M.OfficeMath(new M.Run(new M.Text("nestedLinked"))),
                         new Run(new Text(" nested-suffix") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })))) {
                 Anchor = "nested-equation-target"
             }));
@@ -273,8 +273,8 @@ namespace OfficeIMO.Tests {
 
             IElement anchor = Assert.IsAssignableFrom<IElement>(
                 HtmlDocumentParser.ParseDocument(html).QuerySelector("a[href='#nested-equation-target']"));
-            Assert.Equal("nested-prefix nested-linked nested-suffix", anchor.TextContent);
-            Assert.NotNull(anchor.QuerySelector("math[aria-label='nested-linked']"));
+            Assert.Equal("nested-prefix nestedLinked nested-suffix", anchor.TextContent);
+            Assert.NotNull(anchor.QuerySelector("math[aria-label='nestedLinked']"));
             Assert.Equal(1, html.Split(new[] { "nested-prefix" }, StringSplitOptions.None).Length - 1);
             Assert.Equal(1, html.Split(new[] { "nested-suffix" }, StringSplitOptions.None).Length - 1);
         }
@@ -336,7 +336,7 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = document.AddParagraph("before ");
             paragraph.Edit(xml => xml.Append(new InsertedRun(
                 new Run(new Text("revision-prefix ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
-                new M.OfficeMath(new M.Run(new M.Text("revision-equation"))),
+                new M.OfficeMath(new M.Run(new M.Text("revisionEquation"))),
                 new Run(new Text(" revision-suffix") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })) {
                 Id = "2078",
                 Author = "Reviewer"
@@ -350,7 +350,7 @@ namespace OfficeIMO.Tests {
             int suffix = output.InnerHtml.IndexOf("revision-suffix", StringComparison.Ordinal);
 
             Assert.True(prefix >= 0 && prefix < math && math < suffix, output.InnerHtml);
-            Assert.Contains("before revision-prefix revision-equation revision-suffix after", output.TextContent, StringComparison.Ordinal);
+            Assert.Contains("before revision-prefix revisionEquation revision-suffix after", output.TextContent, StringComparison.Ordinal);
             Assert.Equal(1, output.TextContent.Split(new[] { "revision-prefix" }, StringSplitOptions.None).Length - 1);
             Assert.Equal(1, output.TextContent.Split(new[] { "revision-suffix" }, StringSplitOptions.None).Length - 1);
         }

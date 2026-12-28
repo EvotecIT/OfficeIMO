@@ -397,6 +397,7 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
         target.CssMediaHeightOverride = CssMediaHeightOverride;
         target.PrintFitContentWidth = PrintFitContentWidth;
         target.PrintFitScale = PrintFitScale;
+        target.FlowPlacement = FlowPlacement;
         target.AutoFitWidePrintRoot = AutoFitWidePrintRoot;
         target.ClipContinuousSurfaceToViewport = ClipContinuousSurfaceToViewport;
         target.PageNumberOffset = PageNumberOffset;
@@ -434,6 +435,9 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     internal double? PrintFitScale { get; set; }
 
     internal bool AutoFitWidePrintRoot { get; set; }
+
+    // Set when the pages continue the flow of another document instead of being whole pages.
+    internal HtmlRenderFlowPlacement? FlowPlacement { get; set; }
 
     internal double CssMediaWidth => CssMediaWidthOverride
         ?? (Mode == HtmlRenderMode.Paged ? PageWidth : ViewportWidth);
