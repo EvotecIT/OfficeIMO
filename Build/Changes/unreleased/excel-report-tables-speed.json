@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Excel"
   ],
-  "description": "Workbooks with long tables, such as those made with `ExcelReportBuilder.AddTable`, save in less time and with less memory, because their texts are written once instead of several times. The workbooks hold the same content."
+  "description": "Workbooks with long tables, such as those made with `ExcelReportBuilder.AddTable`, save in less time and with less memory, because their texts are written once instead of several times. The workbooks hold the same content.",
+  "pr": 5066
 }
