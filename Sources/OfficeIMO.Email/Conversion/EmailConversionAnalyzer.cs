@@ -17,7 +17,9 @@ internal static class EmailConversionAnalyzer {
             // The state a store keeps outside the message, and the Bcc recipients, are still missing from the EML.
             diagnostics.AddRange(AnalyzeArchiveMetadata(document, targetFormat, preservesAppleMailMetadata, options.LossPolicy, copiesSource: true));
             diagnostics.AddRange(EmlSourceMetadata.Analyze(document, options, preservesAppleMailMetadata));
-        } else if (FindReusableSource(document, targetFormat, options) == null && MimeSubjectEditSource.FindEligible(document, targetFormat, options) == null) {
+        } else if (FindReusableSource(document, targetFormat, options) != null || MimeSubjectEditSource.FindEligible(document, targetFormat, options) != null) {
+            if (AnalyzeCopiedFlags(document, targetFormat, options, preservesAppleMailMetadata) is { } flags) diagnostics.Add(flags);
+        } else {
             EmailTransportIntegrity.Analyze(document, options, diagnostics, targetFormat == EmailFileFormat.Eml);
             AnalyzeDocumentTree(document, targetFormat, options, preservesAppleMailMetadata, diagnostics);
         }
@@ -80,8 +82,12 @@ internal static class EmailConversionAnalyzer {
             }
             if (targetFormat == EmailFileFormat.Eml) {
                 bool hasAppleMailFlags = preservesAppleMailMetadata && item.Depth == 0;
-                foreach (EmailDiagnostic diagnostic in EmlSourceMetadata.Analyze(item.Document, options, hasAppleMailFlags)) Add(diagnostic);
+                foreach (EmailDiagnostic diagnostic in EmlSourceMetadata.Analyze(item.Document, options, hasAppleMailFlags,
+                             writesStatusHeader: !preservesAppleMailMetadata && item.Depth == 0)) Add(diagnostic);
             }
+            // Only the outer message has an EMLX envelope or gets an X-Status header.
+            if (AnalyzeFlags(item.Document, targetFormat, options, preservesAppleMailMetadata && item.Depth == 0,
+                    PstMailboxMetadata.FindFlagsLostInMessageFile(item.Document, targetFormat, writesStatusHeader: item.Depth == 0)) is { } flags) Add(flags);
             // Only the outer RFC message has an EMLX envelope for its Apple metadata.
             foreach (EmailDiagnostic diagnostic in AnalyzeArchiveMetadata(item.Document, targetFormat,
                          preservesAppleMailMetadata && item.Depth == 0, options.LossPolicy)) Add(diagnostic);
@@ -311,6 +317,30 @@ internal static class EmailConversionAnalyzer {
         }
     }
 
+    /// <summary>
+    /// Reports the mailbox flags that a copy of the original message does not have. The copy keeps its bytes, so a flag changed
+    /// after the message was read is not in it.
+    /// </summary>
+    internal static EmailDiagnostic? AnalyzeCopiedFlags(EmailDocument document, EmailFileFormat targetFormat, EmailSaveOptions options,
+        bool preservesAppleMailMetadata) => targetFormat != EmailFileFormat.Eml ? null : AnalyzeFlags(document, targetFormat, options, preservesAppleMailMetadata,
+            PstMailboxMetadata.FindFlagsLostInMessageFile(document, targetFormat, writesStatusHeader: false)
+                .Concat(PstMailboxMetadata.FindFlagsLeftInOriginal(document)).ToArray(),
+            "The original message is saved as it is, so changes of these mailbox flags are not in it: ");
+
+    // Flags of an Apple Mail message are reported with its trailer, and an export reports them itself.
+    private static EmailDiagnostic? AnalyzeFlags(EmailDocument document, EmailFileFormat targetFormat, EmailSaveOptions options,
+        bool preservesAppleMailMetadata, string[] flags, string? message = null) {
+        if (flags.Length == 0 || preservesAppleMailMetadata || document.MailboxStateHeldByTarget != null || HasAppleMailTrailer(document)) return null;
+        // What a mailbox notes about a message is not its content, so only a policy the caller set stops the save.
+        return CreateLossDiagnostic(options.HasLossPolicy ? options.LossPolicy : OfficeLossPolicy.Report, PstMailboxMetadata.FlagsNotWritten,
+            message == null ? PstMailboxMetadata.DescribeLostFlags(flags) : message + string.Join(", ", flags) + ".", "source-metadata/flags");
+    }
+
+    private static bool HasAppleMailTrailer(EmailDocument document) => document.Properties.Keys.Any(static key =>
+        key.Equals("Emlx:Metadata", StringComparison.OrdinalIgnoreCase) ||
+        key.Equals("Emlx:RawMetadata", StringComparison.OrdinalIgnoreCase) ||
+        key.StartsWith("Emlx:Metadata:", StringComparison.OrdinalIgnoreCase));
+
     internal static IReadOnlyList<EmailDiagnostic> AnalyzeArchiveMetadata(EmailDocument document, EmailFileFormat targetFormat,
         bool preservesAppleMailMetadata = false, OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, bool reportsFlagsAndBookkeeping = true,
         bool copiesSource = false) {
@@ -319,10 +349,7 @@ internal static class EmailConversionAnalyzer {
             diagnostics.Add(CreateLossDiagnostic(lossPolicy, "EMAIL_OLM_PROJECTION_INCOMPLETE",
                 string.Join(" ", issues), "source-content/olm"));
         }
-        if (!preservesAppleMailMetadata && document.Properties.Keys.Any(key =>
-                key.Equals("Emlx:Metadata", StringComparison.OrdinalIgnoreCase) ||
-                key.Equals("Emlx:RawMetadata", StringComparison.OrdinalIgnoreCase) ||
-                key.StartsWith("Emlx:Metadata:", StringComparison.OrdinalIgnoreCase))) {
+        if (!preservesAppleMailMetadata && HasAppleMailTrailer(document)) {
             const int maximumNames = 10;
             IReadOnlyList<string>? lost = PstMailboxMetadata.FindTrailerLosses(document, targetFormat,
                 reportsFlagsAndBookkeeping && document.MailboxStateHeldByTarget == null, copiesSource);
@@ -336,11 +363,6 @@ internal static class EmailConversionAnalyzer {
             if (lost != null && reportsFlagsAndBookkeeping) {
                 PstMailboxMetadata.ReportBookkeeping(document, diagnostics, "EMAIL_EMLX_BOOKKEEPING_NOT_WRITTEN", "message artifact");
             }
-        } else if (!preservesAppleMailMetadata && reportsFlagsAndBookkeeping && document.MailboxStateHeldByTarget == null &&
-                   PstMailboxMetadata.FindFlagsLostInMessageFile(document, targetFormat) is { Length: > 0 } flags) {
-            // A Maildir, mbox or Zimbra message has flags without a trailer.
-            diagnostics.Add(CreateLossDiagnostic(lossPolicy, PstMailboxMetadata.FlagsNotWritten,
-                PstMailboxMetadata.DescribeLostFlags(flags), "source-metadata/flags"));
         }
         if (document.Properties.Keys.Any(key => key.StartsWith("Olm:", StringComparison.OrdinalIgnoreCase) &&
                 !key.Equals("Olm:EntryPath", StringComparison.OrdinalIgnoreCase) &&

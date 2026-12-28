@@ -44,7 +44,7 @@ public sealed class OutlookMessageToEmlTests {
     [InlineData(0x001A, "IPM.Note.Custom", "PidTagMessageClass")]
     [InlineData(0x0E02, "Hidden recipient", "PidTagDisplayBcc")]
     [InlineData(0x1090, 2, "PidTagFlagStatus")]
-    [InlineData(0x1081, 102, "0x1081")]
+    [InlineData(0x1081, 103, "0x1081")]
     [InlineData(0x56AA, 0, "0x56AA")]
     public void Values_eml_drops_block_the_default_conversion_and_are_named(int id, object value, string name) {
         EmailDocument source = EmailDocument.Load(NativePath("rtf.msg"));
@@ -57,7 +57,7 @@ public sealed class OutlookMessageToEmlTests {
     [Fact]
     public void Values_changed_after_loading_block_the_default_conversion_when_eml_drops_them() {
         AssertBlocked(Load(document => document.MessageClass = "IPM.Note.Custom"), "PidTagMessageClass");
-        AssertBlocked(Load(document => document.MessageMetadata.FollowUp.Status = OutlookFollowUpStatus.Flagged), "PidTagFlagStatus");
+        AssertBlocked(Load(document => document.MessageMetadata.FollowUp.Status = OutlookFollowUpStatus.Complete), "PidTagFlagStatus");
         AssertBlocked(Load(document => document.MessageMetadata.Reminder.IsSet = true), "PidLidReminderSet");
         AssertBlocked(Load(document => document.MessageMetadata.Voting.Response = "Yes"), "PidLidVerbResponse");
         AssertBlocked(Load(document => document.MessageMetadata.Voting.Options.Add(

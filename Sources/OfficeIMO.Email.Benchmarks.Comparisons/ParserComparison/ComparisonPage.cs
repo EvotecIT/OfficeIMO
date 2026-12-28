@@ -75,9 +75,16 @@ internal static class ComparisonPage {
         return page.ToString();
     }
 
-    /// <summary>Reads the number of Enron messages of every cause, which is the first column after its title.</summary>
-    private static Dictionary<string, string> ReadEnronCauses(string[] page) => page
-        .SkipWhile(line => !line.StartsWith("| Cause | Enron |", StringComparison.Ordinal))
-        .Where(line => line.StartsWith("| ", StringComparison.Ordinal) && !line.StartsWith("| Cause |", StringComparison.Ordinal) && !line.StartsWith("| ---", StringComparison.Ordinal))
-        .Select(line => line.Split(" | ")).ToDictionary(cells => cells[0][2..], cells => cells[1]);
+    /// <summary>Reads the number of Enron messages of every cause from the column with that name.</summary>
+    private static Dictionary<string, string> ReadEnronCauses(string[] page) {
+        var counts = new Dictionary<string, string>();
+        int column = -1;
+        foreach (string line in page) {
+            string[] cells = line.Split(" | ");
+            if (cells[0] == "| Cause") column = Array.IndexOf(cells, "Enron");
+            else if (!line.StartsWith("| ", StringComparison.Ordinal)) column = -1;
+            else if (column > 0 && !line.StartsWith("| ---", StringComparison.Ordinal)) counts[cells[0][2..]] = cells[column];
+        }
+        return counts;
+    }
 }
