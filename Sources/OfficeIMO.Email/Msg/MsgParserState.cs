@@ -31,6 +31,12 @@ internal sealed class MsgParserState {
 
     internal int TnefAttributeCount { get; private set; }
 
+    // Damaged files can name an attachment twice, and both would then return the same stream.
+    private readonly HashSet<byte[]> _takenStreams = new HashSet<byte[]>();
+
+    /// <summary>The bytes of a stream for the caller alone, which is the stream itself the first time.</summary>
+    internal byte[] TakeStream(byte[] stream) => _takenStreams.Add(stream) ? stream : (byte[])stream.Clone();
+
     // An embedded object is found by its path; indexing the directory once keeps that constant for every attachment.
     private OfficeCompoundFile? _storageOwner;
     private HashSet<string>? _storages;
@@ -121,7 +127,8 @@ internal sealed class MsgParserState {
         var lengths = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
         var levels = new List<List<string>>();
         foreach (KeyValuePair<string, byte[]> stream in compound.Streams) {
-            AddToParent(stream.Key, stream.Value.LongLength, lengths, levels);
+            long length = compound.LeftOutLengths != null && compound.LeftOutLengths.TryGetValue(stream.Key, out long leftOut) ? leftOut : stream.Value.LongLength;
+            AddToParent(stream.Key, length, lengths, levels);
         }
         for (int depth = levels.Count - 1; depth >= 0; depth--) {
             List<string> storages = levels[depth];

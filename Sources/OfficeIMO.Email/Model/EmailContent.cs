@@ -116,6 +116,7 @@ public sealed partial class EmailAttachment {
     private byte[]? _originalMessageState;
     private byte[]? _originalContentHash;
     private byte[]? _content;
+    private SharedBytes.Member? _sharedContent;
     private byte[]? _undecodedContent;
     private byte[]? _undecodedHash;
     private IEmailContentSource? _undecodedSource;
@@ -320,11 +321,19 @@ public sealed partial class EmailAttachment {
 
     /// <summary>Decoded content when requested by reader options. Setting it also sets <see cref="Length"/>.</summary>
     public byte[]? Content {
-        get => _content;
+        get => _content ?? _sharedContent?.Array;
         set {
             _content = value;
+            _sharedContent = null;
             if (value != null) Length = value.LongLength;
         }
+    }
+
+    /// <summary>Lets the content come from the same bytes as the property that holds it.</summary>
+    internal void SetSharedContent(SharedBytes.Member content) {
+        _content = null;
+        _sharedContent = content;
+        Length = content.Length;
     }
 
     /// <summary>

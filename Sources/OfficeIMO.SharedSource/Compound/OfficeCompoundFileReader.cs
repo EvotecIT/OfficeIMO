@@ -162,9 +162,23 @@ namespace OfficeIMO.Core.Internal {
 
                 var streams = new Dictionary<string, byte[]>(streamEntries.Length, StringComparer.OrdinalIgnoreCase);
                 var miniChain = new SectorChain(miniFat.Length);
+                Dictionary<string, long>? leftOutLengths = null;
                 foreach (DirectoryEntry entry in streamEntries) {
                     cancellationToken.ThrowIfCancellationRequested();
                     string path = streamPaths[entry.Index];
+                    // A damaged directory can name a path twice, and the last stream counts.
+                    leftOutLengths?.Remove(path);
+                    if (options.LeaveOutStream != null && entry.Size >= miniCutoff && entry.Size > 0) {
+                        int length = FindRegularStream(bytes, sectorSize, fat, fatChain, entry.StartSector, entry.Size, long.MaxValue, cancellationToken, false);
+                        if (options.LeaveOutStream(path, new ReadOnlySpan<byte>(bytes, fatChain.Offsets[0], Math.Min(sectorSize, length)))) {
+                            leftOutLengths ??= new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+                            leftOutLengths[path] = length;
+                            streams[path] = Array.Empty<byte>();
+                        } else {
+                            streams[path] = CopyStreamSectors(new ArraySegment<byte>(bytes), fatChain.Offsets, sectorSize, length, cancellationToken);
+                        }
+                        continue;
+                    }
                     byte[] data = entry.Size < miniCutoff
                         ? ReadMiniStream(miniStream, miniFat, miniChain, entry.StartSector, entry.Size, cancellationToken)
                         : ReadRegularStream(bytes, sectorSize, fat, fatChain, entry.StartSector, entry.Size, cancellationToken: cancellationToken);
@@ -175,9 +189,9 @@ namespace OfficeIMO.Core.Internal {
                 // Finding the paths proved the directory tree, so building the entries later cannot fail. A tree that leads
                 // back to its root is walked differently there, so its entries are built now.
                 compoundFile = storagePaths == null
-                    ? new OfficeCompoundFile(streams, BuildCompoundEntries(entries, out _, cancellationToken, streamPaths), rootEntry)
+                    ? new OfficeCompoundFile(streams, BuildCompoundEntries(entries, out _, cancellationToken, streamPaths), rootEntry) { LeftOutLengths = leftOutLengths }
                     : new OfficeCompoundFile(streams, () => BuildCompoundEntries(entries, out _, CancellationToken.None, streamPaths),
-                        storagePaths, rootEntry);
+                        storagePaths, rootEntry) { LeftOutLengths = leftOutLengths };
                 return true;
             } catch (Exception ex) when (ex is IOException || ex is ArgumentException || ex is InvalidDataException || ex is OverflowException || ex is IndexOutOfRangeException) {
                 compoundFile = null;
@@ -879,9 +893,18 @@ namespace OfficeIMO.Core.Internal {
 
         internal Action<string, long>? StreamSizeValidator { get; }
 
+        /// <summary>
+        /// Decides from the path and the first bytes of a stream in regular sectors whether its content is not needed. Its size
+        /// and sectors are checked like those of the others. Only reading from an array uses it.
+        /// </summary>
+        internal LeaveOutStream? LeaveOutStream { get; set; }
+
         /// <summary>Opts into structured native admission failures. Caller validator exceptions always propagate independently.</summary>
         internal bool PreserveResourceLimits { get; }
     }
+
+    /// <summary>Returns true for a stream whose content the caller does not need.</summary>
+    internal delegate bool LeaveOutStream(string path, ReadOnlySpan<byte> start);
 
     /// <summary>Signals a path-aware stream-size rejection before compound stream bytes are buffered.</summary>
     internal sealed class OfficeCompoundStreamLimitExceededException : Exception {
