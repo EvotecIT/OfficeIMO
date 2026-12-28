@@ -480,7 +480,7 @@ public sealed partial class ReaderMediaAdapterTests {
         Assert.Contains("```python", result.Markdown, StringComparison.Ordinal);
         Assert.Contains("print('ok')", result.Markdown, StringComparison.Ordinal);
         Assert.Contains("**done**", result.Markdown, StringComparison.Ordinal);
-        Assert.Contains("first\nsecond", result.Markdown, StringComparison.Ordinal);
+        Assert.Contains("RuntimeError: failed\nfirst\nsecond", result.Markdown, StringComparison.Ordinal);
         Assert.Contains(result.Metadata, item => item.Name == "NbFormat" && item.Value == "4");
         Assert.Contains(OfficeDocumentReaderBuilderJupyterExtensions.HandlerId, result.CapabilitiesUsed);
     }
@@ -698,7 +698,7 @@ public sealed partial class ReaderMediaAdapterTests {
 
     [Theory]
     [InlineData("""{ "output_type": "stream", "name": "stdout", "text": "😀output" }""")]
-    [InlineData("""{ "output_type": "error", "ename": "HiddenError", "evalue": "hidden", "traceback": ["😀output", "omitted"] }""")]
+    [InlineData("""{ "output_type": "error", "ename": "😀output", "evalue": "source", "traceback": ["at output()"] }""")]
     public void NotebookAdapter_TruncatesSourceAndOutputAtCompleteUnicodeScalars(string output) {
         string notebook = $$"""
             {
