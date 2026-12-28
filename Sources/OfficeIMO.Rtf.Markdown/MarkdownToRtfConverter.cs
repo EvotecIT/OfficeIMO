@@ -388,8 +388,10 @@ internal static class MarkdownToRtfConverter {
     }
 
     private static void ConvertTable(RtfDocument document, TableBlock table, MarkdownToRtfConversionContext context, IReadOnlyDictionary<string, FootnoteDefinitionBlock> footnoteDefinitions) {
+        IReadOnlyList<int[]>? layout = table.LayOutMergedCells();
         int rowCount = table.Rows.Count + (table.Headers.Count > 0 ? 1 : 0);
-        int columnCount = Math.Max(table.Headers.Count, table.Rows.Count == 0 ? 0 : table.Rows.Max(row => row.Count));
+        int columnCount = layout is { Count: > 0 } ? layout[0].Length
+            : Math.Max(table.Headers.Count, table.Rows.Count == 0 ? 0 : table.Rows.Max(row => row.Count));
         if (rowCount == 0 || columnCount == 0) {
             context.Report("MDRTF002", RtfMarkdownDiagnosticSeverity.Info, "Empty Markdown table omitted from RTF output.", action: RtfConversionAction.Omitted);
             return;
@@ -402,7 +404,7 @@ internal static class MarkdownToRtfConverter {
         if (table.Headers.Count > 0) {
             RtfTableRow headerRow = rtfTable.Rows[rtfRowIndex++];
             headerRow.RepeatHeader = true;
-            FillTableRow(headerRow, table.HeaderInlines, table.Alignments, document, context, footnoteDefinitions);
+            FillTableRow(headerRow, table.HeaderInlines, layout?[0], table.Alignments, document, context, footnoteDefinitions);
         }
 
         IReadOnlyList<IReadOnlyList<InlineSequence>> rowInlines = table.RowInlines;
@@ -410,7 +412,10 @@ internal static class MarkdownToRtfConverter {
             IReadOnlyList<InlineSequence> cells = rowIndex < rowInlines.Count
                 ? rowInlines[rowIndex]
                 : Array.Empty<InlineSequence>();
-            FillTableRow(rtfTable.Rows[rtfRowIndex++], cells, table.Alignments, document, context, footnoteDefinitions);
+            RtfTableRow row = rtfTable.Rows[rtfRowIndex];
+            if (rtfRowIndex < table.HeaderRowCount) row.RepeatHeader = true;
+            FillTableRow(row, cells, layout?[rtfRowIndex], table.Alignments, document, context, footnoteDefinitions);
+            rtfRowIndex++;
         }
     }
 
@@ -427,15 +432,16 @@ internal static class MarkdownToRtfConverter {
         }
     }
 
-    private static void FillTableRow(RtfTableRow row, IReadOnlyList<InlineSequence> cells, IReadOnlyList<OfficeAlignment?> alignments, RtfDocument document, MarkdownToRtfConversionContext context, IReadOnlyDictionary<string, FootnoteDefinitionBlock> footnoteDefinitions) {
+    private static void FillTableRow(RtfTableRow row, IReadOnlyList<InlineSequence> cells, int[]? layout, IReadOnlyList<OfficeAlignment?> alignments, RtfDocument document, MarkdownToRtfConversionContext context, IReadOnlyDictionary<string, FootnoteDefinitionBlock> footnoteDefinitions) {
         for (int column = 0; column < row.Cells.Count; column++) {
             RtfParagraph paragraph = row.Cells[column].AddParagraph();
             if (TryMapAlignment(alignments, column, out OfficeAlignment alignment)) {
                 paragraph.Alignment(alignment);
             }
 
-            if (column < cells.Count) {
-                AppendInlineSequence(paragraph, cells[column], document, context, InlineStyle.Normal, footnoteDefinitions);
+            int cell = layout == null ? column : layout[column];
+            if (cell >= 0 && cell < cells.Count) {
+                AppendInlineSequence(paragraph, cells[cell], document, context, InlineStyle.Normal, footnoteDefinitions);
             }
         }
     }
