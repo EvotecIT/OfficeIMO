@@ -321,11 +321,11 @@ internal static class AsciiDocTableParser {
         return true;
     }
 
-    // Behind text on the same line, a specifier has to start with a span or a repetition. Letters alone are text.
+    // Behind text on the same line, a specifier has to start with a span. Letters alone are text, and repeated cells are not supported.
     private static bool HasSpan(string source, int start, int end) {
         int index = start;
         while (index < end && (char.IsDigit(source[index]) || source[index] == '.')) index++;
-        return index > start && index < end && source[index] is '+' or '*' && char.IsDigit(source[index - 1]);
+        return index > start && index < end && source[index] == '+' && char.IsDigit(source[index - 1]);
     }
 
     private static bool IsSpecifierCharacter(char value) =>
