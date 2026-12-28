@@ -647,16 +647,29 @@ namespace OfficeIMO.Excel {
 
         private ExcelGridCell InsertCompactMarkup(in ExcelStoredCell value, int rowIndex, OfficeXmlNode before) {
             OfficeXmlNode node = Markup.InsertBefore(Markup.CreateElement(Spreadsheet, "c"), before);
-            var cell = new ExcelGridCell(node) { Row = this, Reference = ExcelA1.CellReference(rowIndex, value.Column) };
+            var cell = new ExcelGridCell(node) { Row = this };
+            WriteStoredCell(value, rowIndex, cell);
+            return cell;
+        }
+
+        /// <summary>A detached markup cell with what a compact cell holds, which leaves the compact cell in its row.</summary>
+        internal static ExcelGridCell CopyToMarkup(in ExcelStoredCell value, int rowIndex) {
+            var cell = new ExcelGridCell();
+            WriteStoredCell(value, rowIndex, cell);
+            return cell;
+        }
+
+        private static void WriteStoredCell(in ExcelStoredCell value, int rowIndex, ExcelGridCell cell) {
+            OfficeXmlNode node = cell.Markup;
+            cell.Reference = ExcelA1.CellReference(rowIndex, value.Column);
             if (value.HasStyle) cell.StyleIndex = value.Style;
             if (value.HasFormula) {
                 // As an authored formula is built: the f element in the cell's own markup, then its text.
                 node.Append(node.CreateElement(Spreadsheet, "f")).SetInnerText(value.FormulaText!);
-                return cell;
+                return;
             }
             if (value.Type != ExcelStoredCellType.Absent) node.SetAttribute("t", ExcelStoredCell.TypeName(value.Type));
             if (value.HasValue) cell.ValueText = value.Value;
-            return cell;
         }
 
         private uint? ReadIndex(string name) =>

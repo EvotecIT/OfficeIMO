@@ -154,6 +154,27 @@ namespace OfficeIMO.Excel {
         // Rows written one after another usually have the same width; a new row starts with room for it.
         private int _storedRowWidthHint = 4;
 
+        /// <summary>
+        /// Gives a cell a style without turning it into markup: a stored cell keeps its value or formula, and a cell the
+        /// row does not have yet is stored with the style alone. Returns false when the cell has markup or the worksheet
+        /// does not store cells.
+        /// </summary>
+        private bool TryStoreCellStyle(int row, int column, uint styleIndex) {
+            if (!UsesCellStore) return false;
+            ExcelGridRow storedRow = GetOrCreateRowForCell(GetOrCreateSheetData(), row, out _);
+            if (!storedRow.HasOrderedCells || !storedRow.HasRowIndexAttribute) return false;
+
+            int index = storedRow.FindStoredCell(column);
+            if (index >= 0) {
+                ref ExcelStoredCell stored = ref storedRow.CompactCellAt(index);
+                stored = stored.WithStyle(styleIndex, hasStyle: true);
+                return true;
+            }
+            if (TryGetCellInRow(storedRow, row, column) != null) return false;
+            SetStoredValue(storedRow, index, new ExcelStoredCell(column, styleIndex, hasStyle: true, ExcelStoredCellType.Absent, null));
+            return true;
+        }
+
         private void SetStoredValue(ExcelGridRow storedRow, int index, in ExcelStoredCell cell) {
             if (index >= 0) {
                 storedRow.SetCompactCell(index, cell);
