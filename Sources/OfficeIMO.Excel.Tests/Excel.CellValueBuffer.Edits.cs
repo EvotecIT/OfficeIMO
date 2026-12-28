@@ -136,6 +136,63 @@ namespace OfficeIMO.Tests {
             Assert.Equal(recorded, Cells(Save(openAfterCells: true)));
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task ASaveWritesOnlyItsOwnCellsWhenTheWorkbookIsDisposedMeanwhile(bool styled) {
+            const int rows = 60_000;
+            ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            for (int row = 1; row <= rows; row++) {
+                sheet.Cell(row, 1).Value(row);
+                sheet.Cell(row, 2).Value("row " + row);
+            }
+            if (styled) sheet.Range("A1:B1").Bold = true;
+
+            using var output = new PausedStream();
+            Task save = Task.Run(() => document.Save(output));
+            await output.Started;
+            document.Dispose();
+            // Another workbook takes whatever the first one gave back.
+            using (ExcelDocument other = ExcelDocument.Create()) {
+                ExcelSheet cells = other.AddSheet("Other");
+                for (int row = 1; row <= rows; row++) {
+                    cells.Cell(row, 1).Value(-1);
+                    cells.Cell(row, 2).Value("other");
+                }
+                output.Resume();
+                await Assert.ThrowsAsync<ObjectDisposedException>(() => save);
+            }
+
+            using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(output.ToArray()));
+            for (int row = 1; row <= rows; row += 997) {
+                Assert.Equal(row, saved.Sheets[0].Cell(row, 1).GetValue<int>());
+                Assert.Equal("row " + row, saved.Sheets[0].Cell(row, 2).GetValue<string>());
+            }
+        }
+
+        /// <summary>Holds the first large write until it is told to go on.</summary>
+        private sealed class PausedStream : MemoryStream {
+            private readonly TaskCompletionSource<bool> _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            private readonly ManualResetEventSlim _resumed = new(false);
+
+            internal Task Started => _started.Task;
+
+            internal void Resume() => _resumed.Set();
+
+            public override void Write(byte[] buffer, int offset, int count) {
+                if (count > 4096 && _started.TrySetResult(true)) _resumed.Wait();
+                base.Write(buffer, offset, count);
+            }
+
+#if NET
+            public override void Write(ReadOnlySpan<byte> buffer) {
+                if (buffer.Length > 4096 && _started.TrySetResult(true)) _resumed.Wait();
+                base.Write(buffer);
+            }
+#endif
+        }
+
         [Fact]
         public void CellValueBuffer_ReadsGiveTheValuesTheWorksheetGives() {
             static List<string> Read(bool materializeFirst) {

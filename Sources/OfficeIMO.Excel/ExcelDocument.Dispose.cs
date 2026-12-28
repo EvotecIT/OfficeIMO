@@ -89,12 +89,24 @@ namespace OfficeIMO.Excel {
             return cells;
         }
 
+        // Another workbook can rent the storage as soon as it is returned. While a save or another thread may still read
+        // the cells, the storage is left to the collector instead.
         private void ReleasePooledCells() {
-            lock (_pooledCells) {
-                foreach (WeakReference<IExcelPooledCells> reference in _pooledCells) {
-                    if (reference.TryGetTarget(out IExcelPooledCells? cells)) cells.Release();
+            ReaderWriterLockSlim? documentLock = Volatile.Read(ref _lock);
+            bool unused = Volatile.Read(ref _saveReport) == null
+                && (documentLock == null || !documentLock.IsReadLockHeld && !documentLock.IsUpgradeableReadLockHeld
+                    && !documentLock.IsWriteLockHeld && documentLock.TryEnterWriteLock(0));
+            try {
+                lock (_pooledCells) {
+                    if (unused) {
+                        foreach (WeakReference<IExcelPooledCells> reference in _pooledCells) {
+                            if (reference.TryGetTarget(out IExcelPooledCells? cells)) cells.Release();
+                        }
+                    }
+                    _pooledCells.Clear();
                 }
-                _pooledCells.Clear();
+            } finally {
+                if (unused) documentLock?.ExitWriteLock();
             }
         }
 
