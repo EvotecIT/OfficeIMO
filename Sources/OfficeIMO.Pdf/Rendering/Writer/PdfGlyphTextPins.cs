@@ -31,7 +31,7 @@ internal sealed class PdfGlyphTextPins : IPdfGlyphTextPinner {
     private readonly bool _allowAliases;
     // A glyph's pin never changes once set (until Clear), so the common "already pinned to this text" check
     // runs without the lock; choosing a pin or an alias still takes it.
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, string> _pins = new();
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, string> _pins = new(concurrencyLevel: 4, capacity: 31);
     private readonly SortedDictionary<int, int> _aliases = new();
     private readonly object _lock = new();
 

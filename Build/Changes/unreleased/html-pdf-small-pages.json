@@ -1,0 +1,7 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "Short HTML pages convert to PDF faster, because fonts are no longer compared byte by byte for every document. The first conversion in a process starts a little sooner too."
+}
