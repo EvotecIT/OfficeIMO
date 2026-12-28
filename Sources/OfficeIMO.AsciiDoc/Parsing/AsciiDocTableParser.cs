@@ -108,22 +108,15 @@ internal static class AsciiDocTableParser {
         var syntaxNodes = new List<AsciiDocSyntaxNode>(descriptors.Count);
         int logicalRow = 0;
         int logicalColumn = 0;
-        // Per column, the first row that no cell from above covers.
-        int[]? coveredUntil = null;
+        var free = new FreeColumns(factory, columns);
         for (int index = 0; index < descriptors.Count; index++) {
             if ((index & 1023) == 0) factory.CancellationToken.ThrowIfCancellationRequested();
             CellDescriptor descriptor = descriptors[index];
             if (configuration.Format != AsciiDocTableFormat.Psv) {
                 logicalRow = descriptor.Row;
                 logicalColumn = descriptor.Column;
-            } else if (coveredUntil != null) {
-                while (coveredUntil[logicalColumn] > logicalRow) {
-                    if (++logicalColumn < columns) continue;
-                    logicalRow++;
-                    logicalColumn = 0;
-                    // A row without cells of its own still counts.
-                    factory.ReserveTableCell();
-                }
+            } else {
+                free.MoveToNext(out logicalRow, out logicalColumn);
             }
             AsciiDocSyntaxNode cellSyntax = CreateCellSyntax(factory, descriptor, configuration);
             string leading = factory.Source.Text.Substring(descriptor.Start, descriptor.ContentStart - descriptor.Start);
@@ -142,15 +135,7 @@ internal static class AsciiDocTableParser {
                 throw AsciiDocDocument.Limit("MaxTableSpan", factory.Options.MaxTableSpan);
             cells.Add(cell);
             syntaxNodes.Add(cellSyntax);
-            if (configuration.Format == AsciiDocTableFormat.Psv) {
-                if (cell.RowSpan > 1) {
-                    coveredUntil ??= new int[columns];
-                    for (int column = logicalColumn; column < Math.Min(columns, (long)logicalColumn + cell.ColumnSpan); column++)
-                        coveredUntil[column] = checked(logicalRow + cell.RowSpan);
-                }
-                logicalColumn = checked(logicalColumn + cell.ColumnSpan);
-                if (logicalColumn >= columns) { logicalRow++; logicalColumn = 0; }
-            }
+            if (configuration.Format == AsciiDocTableFormat.Psv) free.Take(cell.ColumnSpan, cell.RowSpan);
         }
 
         bool autoHeader = configuration.Header || HasImplicitHeader(factory.Source.Text, cells, columns);
@@ -180,7 +165,8 @@ internal static class AsciiDocTableParser {
             if (!Matches(source, separator, index, end) || IsEscaped(source, index, start)) continue;
             int specifierStart = FindSpecifierStart(source, index, lineTextStart);
             bool atLineStart = specifierStart == lineTextStart;
-            bool separated = index == start || char.IsWhiteSpace(source[index - 1]);
+            bool separated = index == start || char.IsWhiteSpace(source[index - 1])
+                || specifierStart > start && char.IsWhiteSpace(source[specifierStart - 1]) && HasSpan(source, specifierStart, index);
             if (!atLineStart && !separated) continue;
             if (specifierStart < index && !IsCellSpecifier(source, specifierStart, index)) {
                 if (!separated) continue;
@@ -330,6 +316,13 @@ internal static class AsciiDocTableParser {
         return true;
     }
 
+    // Behind text on the same line, a specifier has to start with a span or a repetition. Letters alone are text.
+    private static bool HasSpan(string source, int start, int end) {
+        int index = start;
+        while (index < end && (char.IsDigit(source[index]) || source[index] == '.')) index++;
+        return index > start && index < end && source[index] is '+' or '*' && char.IsDigit(source[index - 1]);
+    }
+
     private static bool IsSpecifierCharacter(char value) =>
         char.IsDigit(value) || value == '.' || value == '+' || value == '*' ||
         value == '<' || value == '>' || value == '^' ||
@@ -347,6 +340,75 @@ internal static class AsciiDocTableParser {
         int slashes = 0;
         for (int current = index - 1; current >= rangeStart && source[current] == '\\'; current--) slashes++;
         return slashes % 2 != 0;
+    }
+
+    /// <summary>
+    /// Finds the place of each cell beside the merged cells above it. Only the free columns of a row are kept, as ranges, so
+    /// that the work follows the number of cells and not the number of columns they cover.
+    /// </summary>
+    private sealed class FreeColumns {
+        private readonly AsciiDocSyntaxFactory _factory;
+        // Columns that become free again, by the row where they do.
+        private readonly Dictionary<int, List<(int Start, int End)>> _released = new();
+        private List<(int Start, int End)> _current;
+        private List<(int Start, int End)> _next = new();
+        private int _range;
+        private int _row;
+        private int _column;
+
+        internal FreeColumns(AsciiDocSyntaxFactory factory, int columns) {
+            _factory = factory;
+            _current = new List<(int Start, int End)> { (0, columns) };
+        }
+
+        internal void MoveToNext(out int row, out int column) {
+            while (_range == _current.Count) {
+                StartRow();
+                // A row without cells of its own still counts.
+                if (_current.Count == 0) {
+                    _factory.CancellationToken.ThrowIfCancellationRequested();
+                    _factory.ReserveTableCell();
+                }
+            }
+            row = _row;
+            column = _column = Math.Max(_column, _current[_range].Start);
+        }
+
+        /// <summary>Places a cell at the last position of <see cref="MoveToNext"/>. It ends at the first covered column.</summary>
+        internal void Take(int columnSpan, int rowSpan) {
+            int end = (int)Math.Min(_current[_range].End, (long)_column + columnSpan);
+            if (rowSpan > 1) {
+                int releaseRow = checked(_row + rowSpan);
+                if (!_released.TryGetValue(releaseRow, out List<(int Start, int End)>? released)) _released[releaseRow] = released = new();
+                released.Add((_column, end));
+            } else {
+                Append(_next, (_column, end));
+            }
+            _column = end;
+            if (end == _current[_range].End) _range++;
+        }
+
+        private void StartRow() {
+            _row++;
+            _column = _range = 0;
+            List<(int Start, int End)> kept = _next;
+            _next = _current;
+            _next.Clear();
+            _current = kept;
+            if (!_released.TryGetValue(_row, out List<(int Start, int End)>? released)) return;
+            _released.Remove(_row);
+            released.Sort();
+            var merged = new List<(int Start, int End)>(kept.Count + released.Count);
+            for (int left = 0, right = 0; left < kept.Count || right < released.Count;) {
+                Append(merged, right == released.Count || left < kept.Count && kept[left].Start < released[right].Start ? kept[left++] : released[right++]);
+            }
+            _current = merged;
+        }
+
+        private static void Append(List<(int Start, int End)> ranges, (int Start, int End) range) {
+            if (ranges.Count > 0 && ranges[ranges.Count - 1].End == range.Start) ranges[ranges.Count - 1] = (ranges[ranges.Count - 1].Start, range.End);
+            else ranges.Add(range);
+        }
     }
 
     private readonly struct CellStart {

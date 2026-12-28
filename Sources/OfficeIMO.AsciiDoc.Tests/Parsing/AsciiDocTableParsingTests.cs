@@ -33,7 +33,7 @@ public sealed class AsciiDocTableParsingTests {
 
     [Fact]
     public void CellsTakeTheColumnsThatMergedCellsAboveLeaveFree() {
-        const string source = "[cols=3*]\n|===\n.2+|a |b |c\n2+|d\n.2+|e\n.2+|f\n.2+|g\n|h |i |j\n|===\n";
+        const string source = "[cols=3*]\n|===\n.2+|a |b |c\n2+|d\n.2+|e .2+|f .2+^.^s|g\n|h |i |j\n|===\n";
 
         AsciiDocTable table = Assert.Single(AsciiDocDocument.Parse(source).BlocksOfType<AsciiDocTableBlock>()).Table;
 
@@ -41,6 +41,15 @@ public sealed class AsciiDocTableParsingTests {
             table.Cells.Select(static cell => cell.Content.Trim() + " " + cell.RowIndex + "," + cell.ColumnIndex));
         Assert.Equal(new[] { 3, 1, 3, 0, 3 }, table.Rows.Select(static row => row.Cells.Count));
         Assert.Throws<OfficeLimitExceededException>(() => AsciiDocDocument.Parse(source, new AsciiDocLoadOptions { MaxTableCellCount = 10 }));
+        // Only the row without cells of its own counts in addition to the cells.
+        Assert.Equal(10, Assert.Single(AsciiDocDocument.Parse(source, new AsciiDocLoadOptions { MaxTableCellCount = 11 }).BlocksOfType<AsciiDocTableBlock>()).Table.Cells.Count);
+    }
+
+    [Fact]
+    public void WordsBeforeASeparatorAreNotACellSpecifier() {
+        AsciiDocTable table = Assert.Single(AsciiDocDocument.Parse("[cols=2*]\n|===\n|see a|b and C++|c |d\n|===\n").BlocksOfType<AsciiDocTableBlock>()).Table;
+
+        Assert.Equal(new[] { "see a|b and C++|c", "d" }, table.Cells.Select(static cell => cell.Content.Trim()));
     }
 
     [Fact]
