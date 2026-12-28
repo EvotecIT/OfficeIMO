@@ -268,12 +268,19 @@ public static partial class OfficeChartDrawingRenderer {
                 return null;
             }
             if (text.All(run => string.IsNullOrWhiteSpace(run.Text))) return null;
-            OfficeColor tile = CompositeLabelFill(node.Color, style.BackgroundColor);
-            OfficeColor? readable = _look == null ? style.DataLabelTextColor.HasValue ? null : GetReadableDataLabelColor(CompositeLabelFill(style.DataLabelFillColor ?? tile, tile))
+            // The labels of a file keep the colour Office gives them, which it does not choose by their box.
+            OfficeColor? readable = _look == null ? style.DataLabelTextColor.HasValue ? null : GetReadableDataLabelColor(GetLabelBackdrop(node, style))
                 : _look.DarkText is OfficeColor dark && style.DataLabelTextColor == _style.DataLabelTextColor && IsPale(node.Style?.FillColor) ? dark : null; // a single label can have a colour of its own
             if (readable is OfficeColor color) text = text.Select(run => run with { Color = color }).ToList();
             lineHeight = text.Max(run => run.FontSize) * LabelLineHeight;
             return BreakOfficeLabelText(text, available, out _);
+        }
+
+        // What a label lies on: its own box, over its tile, over the plot area and the chart.
+        private static OfficeColor GetLabelBackdrop(HierarchyNode node, OfficeChartStyle style) {
+            OfficeColor backdrop = CompositeLabelFill(style.PlotAreaBackgroundColor ?? style.BackgroundColor, style.BackgroundColor);
+            if (node.Style?.NoFill != true) backdrop = CompositeLabelFill(node.Color, backdrop);
+            return CompositeLabelFill(style.DataLabelFillColor ?? backdrop, backdrop);
         }
 
         // Automatic colours keep light text, also the pale ones.

@@ -22,7 +22,7 @@ Microsoft PowerPoint 16.118 on macOS 27.2 exported the presentation as PDF; the 
   groups lower than about 40 points have neither.
 - **Sunburst**: The hole is as wide as two rings. Segments run clockwise from the top, the largest first and of equal ones the last of the
   file. Labels run along the radius and are left out where the inner edge of the segment is shorter than their lines are high. They are white,
-  or dark over a pale fill.
+  or dark over a pale fill. A label box or a missing fill does not change it, so light text can vanish on them.
 - Labels of groups never show a value. The stored label positions have no effect.
 
 Not drawn as in the export:

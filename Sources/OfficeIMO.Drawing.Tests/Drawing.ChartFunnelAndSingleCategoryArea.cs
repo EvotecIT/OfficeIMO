@@ -48,17 +48,21 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
         Assert.DoesNotContain(drawing.Shapes, shape => shape.Shape.FillColor == OfficeChartDrawingRenderer.GetSeriesColor(1));
     }
 
-    [Fact]
-    public void NestedNamesInALabelBoxStayReadable() {
-        OfficeColor navy = OfficeColor.Parse("#1F3864");
+    [Theory]
+    [InlineData(false)] // on a white label box
+    [InlineData(true)] // on a tile without a fill
+    public void NestedNamesStayReadableOnWhatLiesBelowThem(bool noFill) {
+        var series = new OfficeSeries("Sales", new[] { 2d, 1d }) {
+            Color = OfficeColor.Parse("#1F3864"), SeriesStyle = noFill ? new OfficeChartPointStyle(noFill: true) : null
+        };
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Treemap,
-            new OfficeChartData(new[] { "North", "South" }, new[] { new OfficeSeries("Sales", new[] { 2d, 1d }) { Color = navy } })) {
-            Style = new OfficeChartStyle { DataLabelFillColor = OfficeColor.White },
+            new OfficeChartData(new[] { "North", "South" }, new[] { series })) {
+            Style = new OfficeChartStyle { DataLabelFillColor = noFill ? null : OfficeColor.White },
             Layout = new OfficeChartLayout { ShowDataLabels = true, ShowDataLabelCategoryNames = true, ShowLegend = false }
         }, null, null);
 
         OfficeDrawingText label = drawing.Elements.OfType<OfficeDrawingText>().First(text => text.Text.Contains("North"));
-        Assert.True(label.Color!.Value.R < 128, $"The label on its white box is drawn in {label.Color}.");
+        Assert.True(label.Color!.Value.R < 128, $"The label is drawn in {label.Color} on white.");
     }
 
     [Theory]
