@@ -17,15 +17,13 @@ public sealed partial class ArchiveReader {
         if (!source.IsTar) {
             string memberName = StreamCodecs.FileName(codec, source.StoredName, name);
             long size = source.Stream.Length;
-            _limits.CheckEntry(size);
             bool lzmaAlone = codec == StreamCodec.LzmaAlone;
             if (!lzmaAlone) _limits.Operation.AdmitEntries(1);
             return Array.AsReadOnly(new[] { TarEntry(0, memberName, size, ArchiveEntryKind.File, source.GZip?.ModificationTime,
                 null, null, lzmaAlone ? InputLength : null, lzmaAlone ? ArchiveCompression.Lzma : ArchiveCompression.Stored) });
         }
 
-        List<TarArchiveEntry> listing = source.ReadDirectory(_limits, token,
-            checkEntrySize: !_limits.DeferSizeLimitsUntilRead);
+        List<TarArchiveEntry> listing = source.ReadDirectory(_limits, token);
         var entries = new ArchiveEntry[listing.Count];
         _tarMembers = listing;
         long expanded = 0;

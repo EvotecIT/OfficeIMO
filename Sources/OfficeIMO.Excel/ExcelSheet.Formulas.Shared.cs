@@ -127,7 +127,7 @@ namespace OfficeIMO.Excel {
                 return formulas;
             }
 
-            IReadOnlyDictionary<ExcelFormulaCell, (int Row, int Column)> effectiveCoordinates = BuildEffectiveCellCoordinates();
+            IReadOnlyDictionary<ExcelFormulaCell, (int Row, int Column)> effectiveCoordinates = ReadFormulaCellCoordinates(formulaCells);
             IReadOnlyDictionary<uint, SharedFormulaDefinition> sharedFormulaDefinitions =
                 BuildSharedFormulaDefinitions(effectiveCoordinates);
             foreach (ExcelFormulaCell cell in formulaCells) {
@@ -138,6 +138,19 @@ namespace OfficeIMO.Excel {
             }
 
             return formulas;
+        }
+
+        /// <summary>
+        /// The effective coordinates of the sheet's formula cells. A stored reference is a cell's coordinate; only a cell
+        /// without one takes it from the cells before it, which needs the map of the whole sheet.
+        /// </summary>
+        private IReadOnlyDictionary<ExcelFormulaCell, (int Row, int Column)> ReadFormulaCellCoordinates(List<ExcelFormulaCell> formulaCells) {
+            var coordinates = new Dictionary<ExcelFormulaCell, (int Row, int Column)>(formulaCells.Count);
+            foreach (ExcelFormulaCell cell in formulaCells) {
+                if (!ExcelA1.TryParseCellReferenceFast(cell.Reference, out int row, out int column)) return BuildEffectiveCellCoordinates();
+                coordinates[cell] = (row, column);
+            }
+            return coordinates;
         }
 
         private static bool ContainsSharedFormulaCell(SharedFormulaDefinition definition, int row, int column) {

@@ -21,6 +21,8 @@ var report = notebook.SaveAsWord("analysis.docx", new JupyterWordExportOptions {
 
 The conversion runs locally and reads the notebook's existing outputs. It does not run the notebook or fetch external images. The report carries diagnostics from the notebook projection and the Word renderer. Set `LossPolicy = OfficeLossPolicy.Fail` to reject a conversion that would omit or approximate source content.
 
+Content that is hidden in Jupyter or tagged for removal, such as `remove_cell` or `hide_input`, is left out. Set `IncludeHidden` to show it, or change `HiddenTags`.
+
 <!-- officeimo-operation-catalog:start -->
 ## Generated capability summary
 

@@ -1,0 +1,23 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "mhtmlwrite",
+  "title": "MHTML archive writing",
+  "page": {
+    "title": "Save a web page as one MHTML file",
+    "task": "write",
+    "work": "Saves a prepared web page and its embedded files as a single MHTML archive in memory.",
+    "values": {
+      "Scale": { "Small": "4 KB page, 2 files", "Normal": "64 KB page, 16 files", "Large": "512 KB page, 64 files" }
+    }
+  },
+  "libraries": ["OfficeIMO", "MimeKit"],
+  "project": "Sources/OfficeIMO.Mhtml.Benchmarks.Comparisons/OfficeIMO.Mhtml.Benchmarks.Comparisons.csproj",
+  "filter": "*MhtmlWriteBenchmarks*",
+  "suite": "OfficeIMO.Mhtml.Write",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "MimeKit"],
+      "parameters": { "Scale": ["Small", "Normal", "Large"] }
+    }
+  ]
+}

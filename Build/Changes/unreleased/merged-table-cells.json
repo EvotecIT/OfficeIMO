@@ -1,0 +1,11 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Markdown",
+    "OfficeIMO.Markdown.Html",
+    "OfficeIMO.Markdown.Pdf",
+    "OfficeIMO.Word.Markdown",
+    "OfficeIMO.Rtf.Markdown"
+  ],
+  "description": "Tables with merged cells, such as pandas tables with grouped rows or columns, keep every value in its column in Markdown, Word and RTF. Header rows below the first stay in the header of HTML, PDF and Word tables."
+}

@@ -7,7 +7,8 @@ internal static partial class PdfWriter {
     private static double ResolveImportedLineFrameFitHeight(RichLine line,
         PdfStandardFont baseFont, double fontSize, PdfCreateOptions? options, PdfLineSpacing spacing) {
         double descent = 0D;
-        bool hasDescent = false, hasTallInline = false;
+        double textAscent = 0D, textDescent = 0D, inlineAscent = 0D, inlineDescent = 0D;
+        bool hasDescent = false;
         var raised = new RaisedTextExtent();
         foreach (RichSeg segment in line) {
             if (segment.Text.Length == 0 && (segment.LeadingSpace || segment.LeadingIsTab) && segment.InlineElement == null &&
@@ -15,33 +16,37 @@ internal static partial class PdfWriter {
             if (segment.InlineElement is PdfInlineFormWidget { SourceRun: not null } widget) {
                 if (segment.ContributesLineBoxDescent) {
                     GetInlineFormWidgetLineMetrics(widget, baseFont, fontSize, options, spacing,
-                        out _, out double runDescent);
+                        out double runAscent, out double runDescent);
                     descent = Math.Max(descent, runDescent);
+                    textAscent = Math.Max(textAscent, runAscent);
+                    textDescent = Math.Max(textDescent, runDescent);
                     raised.Add(0D, runDescent, segment.BaselineShift - segment.ScriptLineBox.Rise, spacing);
                     hasDescent = true;
                 }
             } else if (segment.InlineElement is { } inline && !UsesInlineRunTextMetrics(inline)) {
-                descent = Math.Max(descent, -inline.BaselineOffset.ToPoints());
+                inlineAscent = Math.Max(inlineAscent, inline.LineAscent);
+                inlineDescent = Math.Max(inlineDescent, -inline.BaselineOffset.ToPoints());
                 if (inline is PdfInlineImage && segment.Underline) {
                     GetRichRunLineMetrics(segment.Font, segment.NamedFont, segment.FontSize, OfficeTextBaseline.Normal,
                         options, spacing, out _, out double pictureDescent);
-                    descent = Math.Max(descent, pictureDescent);
+                    inlineDescent = Math.Max(inlineDescent, pictureDescent);
                 }
+                descent = Math.Max(descent, inlineDescent);
                 hasDescent = true;
-                // A gap, such as the one after a list number, leaves raised and lowered text its room.
-                hasTallInline |= ResolveInlineLineAscent(inline, spacing) > InlineSpacerHeight;
             } else if (segment.ContributesLineBoxDescent) {
                 GetRichRunLineMetrics(segment.Font, segment.NamedFont,
                     ResolveScriptLineBoxSize(segment.FontSize, segment.ScriptLineBox, spacing), segment.Baseline,
-                    options, spacing, out _, out double runDescent, segment.ScriptLineBox);
+                    options, spacing, out double runAscent, out double runDescent, segment.ScriptLineBox);
                 descent = Math.Max(descent, runDescent);
+                textAscent = Math.Max(textAscent, runAscent);
+                textDescent = Math.Max(textDescent, runDescent);
                 raised.Add(0D, runDescent, segment.BaselineShift - segment.ScriptLineBox.Rise, spacing);
                 hasDescent = true;
             }
         }
         if (!hasDescent)
             GetRichRunLineMetrics(baseFont, null, fontSize, OfficeTextBaseline.Normal, options, spacing, out _, out descent);
-        return Math.Max(0D, line.BaselineOffset + descent + (hasTallInline ? 0D : raised.ExtraDescent(descent)));
+        return Math.Max(0D, line.BaselineOffset + descent + (inlineAscent <= textAscent && inlineDescent <= textDescent ? raised.ExtraDescent(descent) : 0D));
     }
 
     private static double GetRichLineFrameFitHeight(IReadOnlyList<RichSeg> line, double advance, double? topGap = null) =>

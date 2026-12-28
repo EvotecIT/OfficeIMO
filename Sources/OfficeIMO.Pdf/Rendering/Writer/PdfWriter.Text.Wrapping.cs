@@ -64,6 +64,7 @@ internal static partial class PdfWriter {
         double pendingLeadingAdvance = 0;
         int pendingLeadingSpaceCount = 0;
         var pendingSpaceFragments = new PendingSpaceFragments();
+        List<RichSeg>? spacesBeforeBreak = null;
         List<(List<RichSeg> Line, RichSeg Anchor, RichSeg? SpaceStyle)>? invisibleFootnoteAnchors = null;
         RichSeg? currentSpaceStyle = null;
         SpaceSeparatorFormat? currentRunSpaceFormat = null, pendingSeparatorFormat = null;
@@ -147,6 +148,8 @@ internal static partial class PdfWriter {
         double currentLineHeight = Math.Max(lineHeight, minimumLineHeight ?? 0) + (currentFrame?.Gap ?? 0);
         double tabPastLineEnd = 0D;
         int tabPastLineEndLine = -1;
+        List<(bool Tab, bool Text, bool Nothing)>? tabsFollowedBy = null;
+        int tabIndex = 0;
         double CurrentMaxWidth() => (currentFrame?.Width ?? (lines.Count == 1 ? firstLineWidthPts ?? maxWidthPts : maxWidthPts)) +
             (tabPastLineEndLine == lines.Count - 1 ? tabPastLineEnd : 0D);
         double CurrentLineOriginOffset() => currentFrame?.Origin ?? (lines.Count == 1 ? firstLineOriginOffsetPts ?? 0D : 0D);
@@ -165,7 +168,12 @@ internal static partial class PdfWriter {
             compressWordSpaces ? naturalWidth - LineCompression(CompressionCandidateCapacity(probe!, continuation)) : naturalWidth;
 
         void RegisterLineHeight(double runFontSize) {
-            currentLineHeight = Math.Max(currentLineHeight, RunLineHeight(runFontSize) + (currentFrame?.Gap ?? 0));
+            double advance = RunLineHeight(runFontSize);
+            // A larger run in a face with a smaller line box than the paragraph's font, such as a symbol, brings its own box.
+            if (lineSpacing is { FontLineBoxMultiplier: double natural, Rule: OfficeLineSpacingRule.Multiple, LineGridPitch: null } && !currentRunIsInline &&
+                currentRunAscent + currentRunDescent > 0D)
+                advance = Math.Min(advance, (currentRunAscent + currentRunDescent) * lineSpacing.MultipleValue!.Value / natural);
+            currentLineHeight = Math.Max(currentLineHeight, advance + (currentFrame?.Gap ?? 0));
             RegisterTallFaceHeight(runFontSize);
             RegisterLineMetrics();
         }
@@ -448,6 +456,23 @@ internal static partial class PdfWriter {
         bool FitsPunctuationOnLine(List<RichSeg> line) => purpose == RichWrapPurpose.Layout &&
             line.Any(segment => segment.LineBreakRules?.Punctuation.HasFlag(PdfPunctuationFit.AnyAlignment) == true);
 
+        bool IsRuledSpace(RichSeg space) => options?.RulesEndingSpaces == true && (space.LeadingUnderlineStyle != OfficeIMO.OfficeTextDecorationStyle.None ||
+            space.LeadingStrikethroughStyle != OfficeIMO.OfficeTextDecorationStyle.None);
+
+        // The spaces after the last text of the paragraph or before a line break, up to the end of the line.
+        List<RichSeg>? TakeEndingSpaces() {
+            if (options?.RulesEndingSpaces != true || pendingLeadingIsTab || !pendingSpaceFragments.Any(fragment => IsRuledSpace(fragment.Style))) return null;
+            var spaces = new List<RichSeg>();
+            double room = CurrentMaxWidth() - lineWidth;
+            foreach (PendingSpaceFragment fragment in pendingSpaceFragments) {
+                double advance = Math.Min(fragment.Advance, room);
+                if (advance <= 0D) break;
+                room -= advance;
+                if (!fragment.Style.LeadingIsTab) spaces.Add(fragment.Style.WithLeadingAdvance(advance));
+            }
+            return spaces;
+        }
+
         // Ends a line before a word, whose spaces stay behind.
         void EndLineBeforeWord(List<RichSeg> line) {
             if (pendingLeadingAdvance > 0D) {
@@ -458,15 +483,18 @@ internal static partial class PdfWriter {
                 // Trailing spaces do not participate in the previous line's
                 // alignment or justification after its following word wraps.
                 RichSeg? trailingSpace = null;
+                List<RichSeg>? endingSpaces = null;
                 while (line.Count > 0 && line[line.Count - 1] is RichSeg trailing
                        && trailing.Text.Length == 0 && trailing.InlineElement == null
                        && trailing.LeadingSpace && !trailing.LeadingIsTab) {
                     trailingSpace = trailing;
+                    if (IsRuledSpace(trailing)) (endingSpaces ??= new List<RichSeg>()).Insert(0, trailing);
                     line.RemoveAt(line.Count - 1);
                 }
                 // The line-ending space keeps the formatting of its own run, as in Word.
                 // A line that ends between two runs of one word has none.
                 if (trailingSpace != null || pendingLeadingSeparator) MarkRichLineTextSeparator(line, trailingSpace ?? PendingSeparatorStyle());
+                if (endingSpaces != null && line.Count > 0) line[line.Count - 1].EndingSpaces = endingSpaces;
             }
             StartNewLine();
         }
@@ -691,7 +719,7 @@ internal static partial class PdfWriter {
             }
             // Raised and lowered text reaches past the text box, as in the finished line.
             double extra = 0D;
-            if (inlineAscent <= InlineSpacerHeight) {
+            if (inlineAscent <= textAscent && inlineDescent <= textDescent) {
                 RaisedTextExtent raised = currentLineRaised;
                 if (includeCurrentRun && !currentRunIsInline) raised.Add(currentRunAscent, currentRunContributesDescent ? currentRunDescent : 0D, currentRunShift, lineSpacing);
                 raised.Add(tab.Ascent, tab.Descent, 0D, lineSpacing);
@@ -719,14 +747,62 @@ internal static partial class PdfWriter {
 
         PdfTabStop? ResolveNextExplicitTabStop() {
             PdfTabStop? stop = TakeNextParagraphTabStop(explicitTabStops, CurrentLineOriginOffset() + lineWidth, ref nextExplicitTabStopIndex);
-            if (stop is { Alignment: PdfTabAlignment.Right, LineEndAllowance: > 0D } && tabPastLineEndLine != lines.Count - 1) {
-                double past = stop.Position.ToPoints() - CurrentLineOriginOffset() - CurrentMaxWidth();
-                if (past > 0D && past <= stop.LineEndAllowance + RichTextWidthTolerance) {
-                    tabPastLineEnd = past;
+            if (stop is { LineEndAllowance: > 0D } && tabPastLineEndLine != lines.Count - 1) {
+                double past = PastLineEnd(stop);
+                bool startsText = stop is { KeepsTabsOnFullLine: true, Alignment: PdfTabAlignment.Left } && past > -RichTextWidthTolerance;
+                if ((past > 0D || startsText) && past <= stop.LineEndAllowance + RichTextWidthTolerance) {
+                    // Text before a right tab ends at the stop; other text goes on up to the margin.
+                    tabPastLineEnd = stop.Alignment == PdfTabAlignment.Right ? past : stop.LineEndAllowance;
                     tabPastLineEndLine = lines.Count - 1;
                 }
             }
             return stop;
+        }
+        double PastLineEnd(PdfTabStop stop) => stop.Position.ToPoints() - CurrentLineOriginOffset() - CurrentMaxWidth();
+
+        // Word has no room on a line for a tab whose stop lies past the margin. Only the last tab of the line, when it
+        // aligns text that ends or centers at its stop, brings that text up to the margin instead. A stop at the margin
+        // itself has room for the tab, but not for text right after it.
+        bool LeavesLine(PdfTabStop? stop, (bool Tab, bool Text, bool Nothing) followed) => followsWordLines && stop is { KeepsTabsOnFullLine: false } &&
+            tabPastLineEndLine != lines.Count - 1 && (stop.Alignment == PdfTabAlignment.Left
+                ? PastLineEnd(stop) > stop.LineEndAllowance + (followed.Text ? -RichTextWidthTolerance : RichTextWidthTolerance)
+                : followed.Tab && PastLineEnd(stop) > stop.LineEndAllowance + RichTextWidthTolerance);
+
+        // Before Word 2013 tabs that end a line stay on it when one of the paragraph's stops stands at its end or past it.
+        bool HoldsEndingTabs() {
+            double end = CurrentLineOriginOffset() + CurrentMaxWidth() - RichTextWidthTolerance;
+            return explicitTabStops?.Any(stop => stop.KeepsTabsOnFullLine && stop.Position.ToPoints() >= end) == true;
+        }
+
+        // For the tabs of the paragraph in turn: whether another one stands before the next line break, whether text comes
+        // right after, and whether nothing but tabs and spaces is left on the line.
+        (bool Tab, bool Text, bool Nothing) TakeTabFollower() {
+            if (explicitTabStops == null) return default;
+            if (tabsFollowedBy == null) {
+                tabsFollowedBy = new List<(bool, bool, bool)>();
+                bool sameLine = false, adjacent = false;
+                int ending = 0;
+                foreach (PdfTextRun run in effectiveRuns) {
+                    foreach (char character in run.InlineElement != null ? "\uFFFC" : run.Text ?? string.Empty) {
+                        int last = tabsFollowedBy.Count - 1;
+                        if (character == '\t') {
+                            if (sameLine) tabsFollowedBy[last] = (true, tabsFollowedBy[last].Text, tabsFollowedBy[last].Nothing);
+                            tabsFollowedBy.Add((false, false, true));
+                            sameLine = adjacent = true;
+                            continue;
+                        }
+                        if (character is '\n' or '\r') {
+                            sameLine = false;
+                            ending = last + 1;
+                        } else if (character != ' ') {
+                            for (; ending <= last; ending++)
+                                tabsFollowedBy[ending] = (tabsFollowedBy[ending].Tab, adjacent && ending == last, false);
+                        }
+                        adjacent = false;
+                    }
+                }
+            }
+            return tabIndex < tabsFollowedBy.Count ? tabsFollowedBy[tabIndex++] : default;
         }
         PdfTabStop? ResolveRelativeTabStop(PdfTextRun? run) => run?.RelativeTabStop is { } relative
             ? new PdfTabStop(global::OfficeIMO.OfficeLength.Points(Math.Max(0.001D, maxWidthPts * relative.Fraction + relative.Offset)), run.TabAlignment, run.TabLeader)
@@ -852,6 +928,7 @@ internal static partial class PdfWriter {
                 : null;
 
         void SetPendingSeparator(bool hadTab, double spaceW, PdfTabAlignment tabAlignment, PdfTabLeaderStyle tabLeader) {
+            (bool Tab, bool Text, bool Nothing) followed = default;
             if (hadTab) {
                 // Spaces before a tab are part of the line, also when they run past its end.
                 if (preserveWhitespace && pendingSpaceFragments.Count > 0 && pendingLeadingAdvance > 0D &&
@@ -859,7 +936,8 @@ internal static partial class PdfWriter {
                     AppendRetainedSpaceFragments(ref pendingLeadingAdvance);
                     ResetPendingLeading();
                 } else if (pendingLeadingIsTab || pendingTabSourceStyle?.LeadingIsTab == true) CommitPendingTab();
-                if (StartsPastLineEnd() || StartsPastRelativeTab()) StartNewLine();
+                followed = TakeTabFollower();
+                if (!(followed.Nothing && HoldsEndingTabs()) && StartsPastLineEnd() || StartsPastRelativeTab()) StartNewLine();
             }
             oversizedWordContinuation = false;
             pendingLeadingSeparator = true;
@@ -900,6 +978,12 @@ internal static partial class PdfWriter {
             }
             pendingRelativeTabRun = currentTextRun?.RelativeTabStop.HasValue == true ? currentTextRun : null;
             PdfTabStop? explicitTabStop = ResolveRelativeTabStop(pendingRelativeTabRun) ?? ResolveNextExplicitTabStop();
+            bool leavesLine = pendingRelativeTabRun == null && LeavesLine(explicitTabStop, followed);
+            if (leavesLine && lines[lines.Count - 1].Count > 0) {
+                StartNewLine();
+                explicitTabStop = ResolveNextExplicitTabStop();
+                leavesLine = LeavesLine(explicitTabStop, followed);
+            }
             if (explicitTabStop is { IsHangingIndent: true }) explicitTabStop = new PdfTabStop(explicitTabStop.Position, tabAlignment, tabLeader);
             pendingSpaceFragments.Clear();
             pendingLeadingSpaceCount = 0;
@@ -915,6 +999,8 @@ internal static partial class PdfWriter {
             pendingLeadingIsTab = true;
             pendingTabSourceStyle = currentSpaceStyle?.WithSourceTabRun(currentTextRun);
             pendingTabSourceLine = lines.Count - 1;
+            // The tab takes a line of its own when its stop is out of reach there too, and what follows starts the next.
+            if (leavesLine) CommitPendingTab();
         }
 
         RichSeg? BufferedTabStyle() =>
@@ -967,6 +1053,8 @@ internal static partial class PdfWriter {
             List<RichSeg> line = lines[lines.Count - 1];
             RichSeg? text = line.LastOrDefault(IsLineTextSegment);
             line.Add(text == null ? breakSegment : CreateRichLineBreakSegment(currentTextRun!, text.Font, text.FontSize, text.NamedFont, text.Baseline));
+            line[line.Count - 1].EndingSpaces = spacesBeforeBreak;
+            spacesBeforeBreak = null;
         }
 
         // A line of pictures that already holds the paragraph mark's metrics: a break that ends it adds none of its own.
@@ -1279,8 +1367,10 @@ internal static partial class PdfWriter {
                 if (token.Length > 0) PrepareLineFrame(RunLineHeight(wordFontSize),
                     (rowComposition != null || continuation.Width > 0D) && minimumWordWidth <= maxWidthPts ? minimumWordWidth : 0D);
                 if (hadNewline && token.Length == 0) CommitPendingTab();
-                if (whitespaceMode == PdfTextWhitespaceMode.Preserve && hadNewline && token.Length == 0 && !pendingLeadingIsTab)
+                if (whitespaceMode == PdfTextWhitespaceMode.Preserve && hadNewline && token.Length == 0 && !pendingLeadingIsTab) {
+                    spacesBeforeBreak = TakeEndingSpaces();
                     ResetPendingLeading();
+                }
                 RichTabFieldMeasurement? tabField = token.Length > 0 &&
                     (pendingLeadingIsTab && (AlignsCompleteTabField(pendingLeadingTabAlignment) || mayReselectNonLeftTabStop) ||
                      BufferedTabNeedsFieldMeasurement())
@@ -1544,14 +1634,15 @@ internal static partial class PdfWriter {
                     bool mayMeasureBoundary = currentRunFeatureSettings.TryGetValue("kern", out int chunkKerning) && chunkKerning > 0
                         && (options?.TextShapingProviderSnapshot == null || ReferenceEquals(options.TextShapingProviderSnapshot, OfficeManagedTextShapingProvider.Instance));
                     bool measureKernedChunks = mayMeasureBoundary && !OfficeManagedTextShaper.RequiresComplexLayout(token);
-                    long remainingKernedChunkWork = Math.Max(4096L, 64L * token.Length);
+                    const int kernedChunkContext = 16;
                     // The document's limits are checked again on every line, so after a line that may not end in a hyphen the next one can.
                     bool resumesHyphenation = HyphenatesByLine() && GetValidHyphenationBreakpoints(token, options, currentRunHyphenation, wordStart).Length > 0;
                     bool brokeLine = false;
                     while (pos < token.Length && !(resumesHyphenation && brokeLine)) {
                         cancellationToken.ThrowIfCancellationRequested();
                         int take = 0;
-                        double chunkW = 0;
+                        double chunkW = 0, chunkTextWidth = 0D, chunkBoundary = 0D;
+                        int firstEmergencyIndex = emergencyIndex;
                         PrepareLineFrame(RunLineHeight(runLineBoxSize));
                         currentMaxWidth = CurrentMaxWidth();
                         double availableChunkWidth = currentMaxWidth - lineWidth;
@@ -1559,28 +1650,24 @@ internal static partial class PdfWriter {
                             if (((pos + take) & 255) == 0) cancellationToken.ThrowIfCancellationRequested();
                             int scalarLength = emergencyBoundaries == null
                                 ? 1 : emergencyBoundaries[emergencyIndex + 1] - (pos + take);
-                            if (measureKernedChunks || lastLine.Count > 0 && mayMeasureBoundary) {
-                                int prefixLength = take + scalarLength;
-                                long cost = prefixLength * ((measureKernedChunks ? 1L : 0L) +
-                                    (lastLine.Count > 0 && mayMeasureBoundary ? 1L : 0L));
-                                if (cost > remainingKernedChunkWork)
-                                    throw new System.IO.InvalidDataException("PDF text layout exceeds the kerned token work limit.");
-                                remainingKernedChunkWork -= cost;
-                            }
-                            double candidateWidth = measureKernedChunks
-                                ? MeasureRichText(token.Substring(pos, take + scalarLength), fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing)
-                                : chunkW + MeasureRichText(token.Substring(pos + take, scalarLength), fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
-                            // A new line has no cross-run boundary. Avoid copying a growing
-                            // prefix for every scalar in the common non-kerned case.
-                            if (lastLine.Count > 0 && mayMeasureBoundary) {
-                                candidateWidth += runKerning.MeasureBoundary(lastLine,
+                            // Kerning and ligatures join a character with the few before it, so only those are measured again with it.
+                            // The work then grows with the length of the word, however many of its characters a line holds.
+                            int joined = !measureKernedChunks ? 0 : emergencyBoundaries == null ? Math.Min(take, kernedChunkContext)
+                                : pos + take - emergencyBoundaries[Math.Max(firstEmergencyIndex, emergencyIndex - kernedChunkContext)];
+                            double MeasureChunkPart(int length) => MeasureRichText(token.Substring(pos + take - joined, length), fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
+                            double textWidth = chunkTextWidth + MeasureChunkPart(joined + scalarLength) - (joined > 0 ? MeasureChunkPart(joined) : 0D);
+                            // A new line has no cross-run boundary, and only the start of the chunk meets the text before it.
+                            if (lastLine.Count > 0 && mayMeasureBoundary && emergencyIndex - firstEmergencyIndex <= kernedChunkContext) {
+                                chunkBoundary = runKerning.MeasureBoundary(lastLine,
                                     CreateRunKerningProbe(token.Substring(pos, take + scalarLength), run, baseFont, fontSize, options));
                             }
+                            double candidateWidth = textWidth + chunkBoundary;
                             if ((take > 0 || lastLine.Count > 0) && candidateWidth > availableChunkWidth + RichTextWidthTolerance) {
                                 break;
                             }
 
                             chunkW = candidateWidth;
+                            chunkTextWidth = textWidth;
                             take += scalarLength;
                             emergencyIndex++;
                             if (chunkW >= availableChunkWidth) {
@@ -1799,6 +1886,7 @@ internal static partial class PdfWriter {
                 }
             }
         }
+        List<RichSeg>? paragraphEndSpaces = TakeEndingSpaces();
         CommitPendingTab();
         RetainRunProvenance();
         if (invisibleFootnoteAnchors != null) {
@@ -1814,6 +1902,7 @@ internal static partial class PdfWriter {
                 anchor.Line.Insert(index, anchor.Anchor);
             }
         }
+        if (paragraphEndSpaces != null && lines[lines.Count - 1] is { Count: > 0 } endingLine) endingLine[endingLine.Count - 1].EndingSpaces = paragraphEndSpaces;
         if (lines.Count > 0) BindRichLineBarTabs((RichLine)lines[lines.Count - 1], barTabStops,
             CurrentLineOriginOffset(), currentLineHeight - (currentFrame?.Gap ?? 0D));
         // A bar-only paragraph still owns one natural empty line. A trailing

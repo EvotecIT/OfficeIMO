@@ -60,10 +60,12 @@ internal static partial class HtmlPdfRenderedConverter {
             AddGlyphRunDecorationsAndLink(target, visual, lineMetrics, frameWidth, textX, resolvedAdvance, suppressLink);
         }
 
+        // Readers put one run from right to left in order themselves, and would turn its replacement text around once more.
+        bool readsRightToLeft = pdfRuns.Count == 1 && pdfRuns[0].RightToLeft;
         bool interactive = !suppressLink && !string.IsNullOrEmpty(visual.LinkUri);
         if (logicalTextOwned) {
             AddGlyphs(canvas);
-        } else if (interactive || replacesText || PdfCore.PdfExternalTextShaper.ContainsRightToLeftCharacter(visual.Text) || !string.Equals(sourceText.ToString(), visual.Text, StringComparison.Ordinal)
+        } else if (interactive || replacesText || !readsRightToLeft && PdfCore.PdfExternalTextShaper.ContainsRightToLeftCharacter(visual.Text) || !string.Equals(sourceText.ToString(), visual.Text, StringComparison.Ordinal)
             || IsClippedCarrier(visual, textX, resolvedAdvance, logicalClip)) {
             AddOutlinedLogicalTextReplacement(canvas, visual, textX, resolvedAdvance, asSpan, logicalClip, AddGlyphs);
         } else {

@@ -1,0 +1,24 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "wordtemplatefill",
+  "title": "DOCX template fill and save",
+  "page": {
+    "title": "Fill in a Word template",
+    "task": "edit",
+    "work": "Opens a template, fills ten different fields across the document and saves it.",
+    "values": {
+      "ItemCount": { "*": "{0} paragraphs" }
+    },
+    "note": "NPOI and the Open XML SDK fill all fields in one hand-written pass; OfficeIMO and OneDocument call their find-and-replace method once per field."
+  },
+  "libraries": ["OfficeIMO", "DocX", "NPOI", "Open XML SDK", "OneDocument.Documents"],
+  "project": "Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj",
+  "filter": "*WordTemplateFillComparisonBenchmarks*",
+  "suite": "OfficeIMO.Word.TemplateFill",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "DocX", "NPOI", "OpenXmlSdk", "OneDocument"],
+      "parameters": { "ItemCount": ["100", "1000"] }
+    }
+  ]
+}

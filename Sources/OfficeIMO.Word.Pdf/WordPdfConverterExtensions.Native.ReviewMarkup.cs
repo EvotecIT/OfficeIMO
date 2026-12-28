@@ -37,9 +37,13 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>Marks a body run with its comment highlight and the anchors the markup pane and change bars need.</summary>
         private static PdfCore.PdfTextRun ApplyNativeReviewMarkup(PdfCore.PdfTextRun run, WordParagraph source) {
+            if (run.InlineElement != null) return run;
             NativeReviewMarkup? markup = CurrentNativeReviewMarkup;
-            if (markup == null || run.InlineElement != null) return run;
-            return markup.Apply(run, source.RunNode());
+            OfficeXmlNode node = source.RunNode();
+            if (markup != null) run = markup.Apply(run, node);
+            if (CurrentNativeStyleReferences is not { } references) return run;
+            OfficeXmlNode original = markup?.GetRevisionSource(node) ?? default;
+            return references.ShowPageNumber(run, node).WithLayoutAnchor(references.AddMarks(run.LayoutAnchor, original.Exists ? original : node));
         }
 
         /// <summary>
@@ -74,7 +78,7 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>Puts the anchors of the comments that hang from an empty paragraph on its mark.</summary>
         private static PdfCore.PdfTextRun ApplyNativeReviewMarkup(PdfCore.PdfTextRun mark, OfficeXmlNode paragraph) =>
-            CurrentNativeReviewMarkup?.GetMarkAnchor(paragraph) is { } anchor ? mark.WithLayoutAnchor(anchor) : mark;
+            GetNativeMarkAnchor(paragraph) is { } anchor ? mark.WithLayoutAnchor(anchor) : mark;
 
         /// <summary>The revision colour Word gives <paramref name="revision"/>'s author.</summary>
         private static string GetNativeRevisionColor(OfficeXmlNode revision) =>
@@ -117,7 +121,7 @@ namespace OfficeIMO.Word.Pdf {
             private const string RevisionAnchor = "r";
             // In a run's anchor list: the line of its first or last word has a change bar.
             private const string RevisedLine = "line";
-            private const string CommentAnchorPrefix = "c=";
+            internal const string CommentAnchorPrefix = "c=";
             // Mark the one run whose end, or start, a comment's balloon hangs from.
             internal const string BalloonEndSuffix = "!";
             internal const string BalloonStartSuffix = "^";
@@ -636,7 +640,7 @@ namespace OfficeIMO.Word.Pdf {
 
             // A legacy check box or drop-down field without a result is drawn from the run that begins it.
             private static bool DrawsFormField(WordDocument document, OfficeXmlNode run) =>
-                run.WElements("fldChar").Any(field => GetNativeLegacyFormFieldText(document, field) != null);
+                run.WElements("fldChar").Any(field => GetNativeLegacyFormFieldText(field) != null);
 
             private void Register(string id, Dictionary<string, WordComment> commentsById) {
                 if (_comments.ContainsKey(id)) return;

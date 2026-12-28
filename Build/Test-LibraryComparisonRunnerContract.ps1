@@ -230,9 +230,8 @@ if ($pdfStructuredRead.Count -ne 1 -or
     throw 'The canonical PDF read profiles are not isolated as non-catalog route-health measurements.'
 }
 
-# The declarations the catalog checks results against are generated from the runner definitions and the library
-# policy, and are current.
-& (Join-Path $PSScriptRoot 'Export-BenchmarkDeclarations.ps1') -Check
+# Every benchmark data file is valid, and the declarations the catalog checks results against build from them.
+$null = & (Join-Path $PSScriptRoot 'Build-BenchmarkData.ps1')
 $declarations = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'benchmark-declarations.json') -Raw | ConvertFrom-Json
 foreach ($comparison in @($declarations.comparisons)) {
     if ($comparison.comparisonId -match '-net\d|-affinity-') {
@@ -271,19 +270,10 @@ if ('OpenStandardLibrary|Scale=Normal' -notin @($odsPlan[0].ExpectedCases)) {
     throw 'The plan must list every expected method and parameter combination.'
 }
 
-# The library policy declares every compared library, and only open libraries reach a published lane.
-. (Join-Path $PSScriptRoot 'LibraryComparisonDefinitions.ps1')
+# Only open libraries reach a published lane.
+. (Join-Path $PSScriptRoot 'BenchmarkData.ps1')
 . (Join-Path $PSScriptRoot 'BenchmarkLibraryPolicy.ps1')
 $policy = Get-BenchmarkLibraryPolicy
-foreach ($library in @($policy.libraries)) {
-    $hasLicense = $library.license -and ($library.license.expression -or $library.license.name) -and $library.license.url
-    if (-not $hasLicense -or [string]::IsNullOrWhiteSpace($library.reason) -or $null -eq $library.packages) {
-        throw "Benchmark library '$($library.id)' needs packages, a licence with a URL and a reason."
-    }
-    if ($library.restriction -eq 'acceptance-required' -and $null -eq $library.acceptance) {
-        throw "Benchmark library '$($library.id)' requires acceptance but does not say what the caller supplies."
-    }
-}
 foreach ($framework in @('net10.0')) {
     foreach ($entry in (Get-LibraryComparisonDefinitions -Framework $framework).GetEnumerator()) {
         foreach ($name in @($entry.Value.Libraries)) {
@@ -394,7 +384,7 @@ $taggedLibraries = @(Get-ChildItem -LiteralPath $repositoryRoot -Recurse -File -
         ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups['id'].Value } | Sort-Object -Unique)
 foreach ($taggedLibrary in $taggedLibraries) {
     if ($policyLibraryNames -notcontains $taggedLibrary) {
-        throw "Benchmark category 'library:$taggedLibrary' names a library that Build/benchmark-libraries.json does not declare."
+        throw "Benchmark category 'library:$taggedLibrary' names a library that has no file in Build/Benchmarks/Libraries."
     }
 }
 # A restricted library runs only when the caller lists it (case-insensitively) in OFFICEIMO_BENCHMARK_ENABLED_LIBRARIES;

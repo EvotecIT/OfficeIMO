@@ -59,14 +59,16 @@ public sealed class PdfImageColorPreservationTests {
     }
 
     [Theory]
-    [InlineData(PdfFileVersion.Pdf14, 8)]
-    [InlineData(PdfFileVersion.Pdf17, 16)]
-    public void TenBitAvifRespectsTargetVersion(PdfFileVersion version, int bits) {
-        byte[] avif = File.ReadAllBytes(System.IO.Path.Combine(AppContext.BaseDirectory, "TestAssets", "Avif", "avif-main10-420-full-alpha.avif"));
+    [InlineData("avif-main10-420-full-alpha", 10, PdfFileVersion.Pdf14, 8)]
+    [InlineData("avif-main10-420-full-alpha", 10, PdfFileVersion.Pdf17, 16)]
+    [InlineData("avif-444-12-alpha", 12, PdfFileVersion.Pdf14, 8)]
+    [InlineData("avif-444-12-alpha", 12, PdfFileVersion.Pdf17, 16)]
+    public void DeepAvifRespectsTargetVersion(string name, int sourceBits, PdfFileVersion version, int bits) {
+        byte[] avif = File.ReadAllBytes(System.IO.Path.Combine(AppContext.BaseDirectory, "TestAssets", "Avif", name + ".avif"));
         var report = new PdfConversionReport();
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions { FileVersion = version }.ReportDiagnosticsTo(report)).Image(avif, 49, 33).ToBytes();
         Assert.All(Images(PdfSyntax.ParseObjects(pdf).Map), image => Assert.Equal(bits, image.Dictionary.Get<PdfNumber>("BitsPerComponent")!.Value));
-        AssertReduction(report, bits == 16 ? 0 : 10);
+        AssertReduction(report, bits == 16 ? 0 : sourceBits);
     }
 
     [Fact]

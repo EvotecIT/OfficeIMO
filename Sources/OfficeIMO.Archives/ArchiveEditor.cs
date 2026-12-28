@@ -7,10 +7,9 @@ namespace OfficeIMO.Archives;
 /// atomically, and only if the original is unchanged by then.</summary>
 public static class ArchiveEditor {
     /// <summary>Applies the edits that <paramref name="configure"/> records against the archive's current entries.</summary>
-    /// <remarks>ZIP members that are kept or renamed retain their compressed bytes and descriptors; retained members use
-    /// supported ZIP flags and stored, Deflate, bzip2, Zstandard or XZ compression, with or without ZipCrypto or
-    /// WinZip AES. ZIPs with a central-directory digital signature or bytes after their
-    /// comment are refused, and the archive comment is kept. TAR and 7z archives are rewritten in the same format: member
+    /// <remarks>ZIP members that are kept or renamed retain their compressed bytes, descriptors and times, in any compression
+    /// method the reader supports, with or without ZipCrypto or WinZip AES. The archive comment is kept, and padding after it
+    /// is left out. ZIPs with a central-directory digital signature or other data after their comment are refused. TAR and 7z archives are rewritten in the same format: member
     /// content, names, modification times and Unix modes are kept, and so are TAR symbolic and hard links and each TAR member's
     /// extended attributes and other pax records. Owners and global pax records are not. Archives holding special files, 7z links or encrypted 7z content are refused. Additions and replacements are
     /// written with <paramref name="options"/>. Cancellation before publication leaves the original file in place.</remarks>
@@ -99,7 +98,7 @@ public static class ArchiveEditor {
         var names = new string[records.Count];
         for (int i = 0; i < records.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
-            names[i] = ArchiveZipNames.Decode(records[i], limits.ZipLegacyCodePage);
+            names[i] = ArchiveZipNames.List(records[i], limits.ZipLegacyCodePage, out _);
         }
 
         var edits = new ArchiveEdits(names);
@@ -108,8 +107,11 @@ public static class ArchiveEditor {
         if (!edits.HasChanges) return false;
         if (directory.HasDirectorySignature)
             throw new NotSupportedException("A ZIP with a central-directory digital signature cannot be updated.");
-        if (directory.CommentOffset + directory.CommentLength != source.Length)
-            throw new NotSupportedException("A ZIP with bytes after its end record and comment cannot be updated.");
+        long end = directory.CommentOffset + directory.CommentLength;
+        // Reading accepts bytes after the end record. Padding is left out; anything else could be data worth keeping.
+        if (ZipArchiveWriter.ReadAt(source, end, checked((int)(source.Length - end)), cancellationToken)
+            .Any(value => value is not (0 or (byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n' or 0x1a)))
+            throw new NotSupportedException("A ZIP with data after its end record and comment cannot be updated.");
         ArchiveLimits.Check(edits.ResultCount, limits.Entries, nameof(ArchiveReaderOptions.MaxEntryCount));
 
         using var destination = OfficeFileCommit.CreateTemporaryFile(target, FileOptions.SequentialScan, out temporaryPath);

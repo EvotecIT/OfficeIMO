@@ -20,7 +20,7 @@ internal sealed class ZipForwardReader : IDisposable {
     private OfficeArchiveSafety.ZipCentralDirectoryRecord _record;
     private ArchiveEntry? _entry;
     private byte[] _header = Array.Empty<byte>();
-    private long _start, _end, _declared, _read, _work;
+    private long _start, _end, _read, _work;
 
     internal ZipForwardReader(ArchiveForwardStream input, ArchiveLimits limits) {
         _input = input; _limits = limits;
@@ -69,7 +69,7 @@ internal sealed class ZipForwardReader : IDisposable {
         if (!OfficeArchiveSafety.TryResolveZipLocalSizes(ArchiveLittleEndian.Read32(fields, 18), ArchiveLittleEndian.Read32(fields, 22), extra,
             out long packed, out long plain, out bool wide))
             throw ArchiveCorruption.At(_start, "ZIP local extra fields are malformed or lack a ZIP64 size");
-        string path = ArchiveZipNames.Decode(name, flags, _limits.ZipLegacyCodePage, "name", extra);
+        string path = ArchiveZipNames.List(name, flags, _limits.ZipLegacyCodePage, extra, out _);
         long payload = _input.Position;
         _capture.Begin(_header);
         bool descriptor = (flags & 8) != 0, wideDescriptor = false;
@@ -89,13 +89,9 @@ internal sealed class ZipForwardReader : IDisposable {
         _record = new OfficeArchiveSafety.ZipCentralDirectoryRecord(flags, method, checksum, packed, plain, name, localHeaderOffset: 0,
             payloadUpperBound: _header.Length + (_end - payload), usesZip64: wide, dosTime: ArchiveLittleEndian.Read16(fields, 10),
             dosDate: ArchiveLittleEndian.Read16(fields, 12), centralExtra: extra, usesZip64Sizes: wide);
-        if (!_limits.DeferSizeLimitsUntilRead) {
-            _limits.CheckEntry(plain);
-            ArchiveLimits.Add(ref _declared, plain, _limits.Expanded, nameof(ArchiveReaderOptions.MaxExpandedBytes));
-        }
         ArchiveDiagnostic? problem = ZipEncryption.Inspect(_record, out ZipMemberScheme scheme, allowReadOnlyMethods: true);
         _seen.Add(new Seen(_start, path, name, flags, method, checksum, packed, plain, scheme, problem?.Code, descriptor && !wideDescriptor));
-        return _entry = ArchiveReader.ZipEntry(_seen.Count - 1, path, _record, _limits);
+        return _entry = ArchiveReader.ZipEntry(_seen.Count - 1, _record, _limits);
     }
 
     // Only Deflate marks its own end in a way this reader measures. A stored member has none, so a descriptor found by searching
@@ -104,23 +100,15 @@ internal sealed class ZipForwardReader : IDisposable {
         if (method == 0 && (flags & 1) == 0 && ZipArchiveContent.IsDirectory(path)) return (0, 0);
         if (method != 8 || (flags & 1) != 0)
             throw new NotSupportedException($"ZIP member '{path}' gives its size only after its content, and only unencrypted Deflate content shows where it ends. Read the archive without ReadZipForward.");
-        // The content may take this much work, and decode to this many bytes.
-        long work = _limits.DecompressionWork.MaxBytes - _work, shared = _limits.Operation.RemainingWorkBytes, output = long.MaxValue;
-        bool ownWork = work <= shared, wholeArchive = false;
-        if (!_limits.DeferSizeLimitsUntilRead) {
-            wholeArchive = _limits.Expanded - _declared <= _limits.Entry;
-            output = wholeArchive ? _limits.Expanded - _declared : _limits.Entry;
-        }
+        // The content may take this much work, which also bounds what it decodes to.
+        long work = _limits.DecompressionWork.MaxBytes - _work, shared = _limits.Operation.RemainingWorkBytes;
+        bool ownWork = work <= shared;
         _capture.Position = _header.Length;
         long packed = 0, plain = 0;
         bool charged = false;
         try {
-            bool valid = OfficeDeflateStreamValidator.TryMeasure(_capture, long.MaxValue, output, Math.Min(work, shared), out packed, out plain,
-                out bool tooLong, out bool tooMuchWork, token);
-            if (tooLong) {
-                throw wholeArchive ? ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxExpandedBytes), _limits.Expanded)
-                    : ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxEntryBytes), _limits.Entry);
-            }
+            bool valid = OfficeDeflateStreamValidator.TryMeasure(_capture, long.MaxValue, long.MaxValue, Math.Min(work, shared), out packed, out plain,
+                out _, out bool tooMuchWork, token);
             if (tooMuchWork) {
                 throw ownWork ? ArchiveLimits.Exceeded(nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes), _limits.DecompressionWork.MaxBytes)
                     : ArchiveLimits.Exceeded("Operation.MaxDecompressionWorkBytes", _limits.Operation.WorkLimitBytes);
@@ -267,7 +255,7 @@ internal sealed class ZipForwardReader : IDisposable {
             string? problem = ZipEncryption.Inspect(record, out ZipMemberScheme scheme, allowReadOnlyMethods: true)?.Code;
             if (!flags || record.CompressionMethod != Method || record.Crc32 != Checksum || record.CompressedSize != Packed
                 || record.UncompressedSize != Plain || !record.NameBytes.AsSpan().SequenceEqual(Name)
-                || ArchiveZipNames.Decode(record, limits.ZipLegacyCodePage) != Path || problem != Problem || !scheme.Equals(Scheme)
+                || ArchiveZipNames.List(record, limits.ZipLegacyCodePage, out _) != Path || problem != Problem || !scheme.Equals(Scheme)
                 || NarrowDescriptor && record.UsesZip64Sizes)
                 throw ArchiveCorruption.At(Offset, $"The ZIP directory disagrees with the header of member '{Path}'");
         }

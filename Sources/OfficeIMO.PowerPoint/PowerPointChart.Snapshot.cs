@@ -99,11 +99,11 @@ namespace OfficeIMO.PowerPoint {
                 return false;
             }
             try {
-                if (IsExtended) {
+                if (IsExtended && (forDataUpdate || !IsDrawnExtended)) {
                     failureReason = ExtendedRenderNotice;
                     return Fail(out snapshot);
                 }
-                IOfficeChartPart chartPart = SharedChartPart;
+                IOfficeChartPart chartPart = IsExtended ? OfficeOpenXmlChartExReader.Restate(SharedChartPart, ChartSpaceNode) : SharedChartPart;
                 OfficeXmlNode chart = chartPart.ChartSpace.Child(CNs, "chart");
                 OfficeXmlNode plotArea = chart.Child(CNs, "plotArea");
                 if (chart.IsNone || plotArea.IsNone) {
@@ -210,7 +210,7 @@ namespace OfficeIMO.PowerPoint {
                 }
 
                 snapshot = CreateSnapshot(chart, snapshotKind, data, bubbleSizeMode, bubbleScalePercent,
-                    forDataUpdate, colorScheme, visibility);
+                    forDataUpdate, colorScheme, visibility, chartPart);
                 return true;
             } catch (Exception exception) when (IsExpectedSnapshotFailure(exception)) {
                 failureReason = DescribeSnapshotFailure(exception);
@@ -416,7 +416,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointChartSnapshotKind kind, PowerPointChartData data,
             OfficeChartBubbleSizeMode bubbleSizeMode = OfficeChartBubbleSizeMode.Area,
             double bubbleScalePercent = 100D, bool forDataUpdate = false,
-            OfficeXmlNode colorScheme = default, OfficeOpenXmlChartSeriesReader.SourceVisibility? visibility = null) {
+            OfficeXmlNode colorScheme = default, OfficeOpenXmlChartSeriesReader.SourceVisibility? visibility = null, IOfficeChartPart? chartPart = null) {
             HashSet<uint> hiddenLegendSeries = GetHiddenLegendSeriesIndexes(chart);
             bool hasLegend = chart.Child(CNs, "legend").Exists;
             for (int seriesIndex = 0; seriesIndex < data.Series.Count; seriesIndex++) {
@@ -457,7 +457,7 @@ namespace OfficeIMO.PowerPoint {
                     style, data.Categories.Count, presentation: true, visibility: visibility);
             // Scatter charts are drawn without the formatting that cannot be expressed, and report it, in every projection.
             OfficeChartStyle ReadStyle() => OfficeOpenXmlChartSeriesReader.ReadStyleOrApproximate(
-                SharedChartPart, chart, PowerPointChartSnapshotMapper.MapKind(kind), colorScheme, style, presentation: true, visibility: visibility);
+                chartPart ?? SharedChartPart, chart, PowerPointChartSnapshotMapper.MapKind(kind), colorScheme, style, presentation: true, visibility: visibility);
             // Single-group category charts project their native surfaces and axis styling too, so a chart area
             // written without fill on a dark slide is not drawn as a white panel. Formatting the shared contract
             // cannot express skips the chart in strict projections; best-effort projections keep the text-only style

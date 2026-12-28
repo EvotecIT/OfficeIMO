@@ -356,7 +356,7 @@ namespace OfficeIMO.Word {
                 levelText = levelDefinition.LevelText;
                 leftIndentTwips = levelDefinition.LeftIndentTwips;
                 hangingIndentTwips = levelDefinition.HangingIndentTwips;
-                markerFontFamily = levelDefinition.MarkerFontFamily;
+                markerFontFamily = ResolveThemeFont(paragraph._document, levelDefinition.MarkerThemeFont) ?? levelDefinition.MarkerFontFamily;
                 markerBold = levelDefinition.MarkerBold;
                 markerItalic = levelDefinition.MarkerItalic;
                 markerColorHex = levelDefinition.MarkerColorHex;
@@ -539,6 +539,7 @@ namespace OfficeIMO.Word {
                 legacySpacing: OfficeXmlViewValues.ParseOnOff(legacy.WAttr("legacy")) == true
                     ? (legacy.WInt32("legacySpace") ?? 0, legacy.WInt32("legacyIndent") ?? 0) : null) {
                 ParagraphJustification = paragraphProperties.Child(W, "jc").WVal(),
+                MarkerThemeFont = FirstNonWhiteSpace(fonts.WAttr("asciiTheme"), fonts.WAttr("hAnsiTheme")),
                 MarkerUnderline = markerProperties.Child(W, "u").WVal(),
                 MarkerStrike = markerProperties.Child(W, "strike").OnOff()
             };
@@ -662,8 +663,17 @@ namespace OfficeIMO.Word {
             internal int? FirstLineIndentTwips { get; }
             internal (int Space, int Indent)? LegacySpacing { get; }
             internal string? ParagraphJustification { get; init; }
+            /// <summary>The theme font of the label, which goes before its named font.</summary>
+            internal string? MarkerThemeFont { get; init; }
             internal string? MarkerUnderline { get; init; }
             internal bool? MarkerStrike { get; init; }
+        }
+
+        private static string? ResolveThemeFont(WordDocument document, string? theme) {
+            if (theme == null) return null;
+            string? face = theme.StartsWith("major", StringComparison.Ordinal) ? "majorFont" : theme.StartsWith("minor", StringComparison.Ordinal) ? "minorFont" : null;
+            string script = theme.EndsWith("Bidi", StringComparison.Ordinal) ? "cs" : theme.EndsWith("EastAsia", StringComparison.Ordinal) ? "ea" : "latin";
+            return face == null ? null : FirstNonWhiteSpace(document.ThemeNode().Child(A, "themeElements").Child(A, "fontScheme").Child(A, face).Child(A, script).Attr("typeface"));
         }
 
         private static double? ResolveListMarkerFontSize(string? value) {

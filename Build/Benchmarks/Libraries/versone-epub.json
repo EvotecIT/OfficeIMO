@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "VersOne.Epub",
+  "packages": [{ "id": "VersOne.Epub", "version": "3.3.6" }],
+  "license": {
+    "expression": "Unlicense",
+    "url": "https://licenses.nuget.org/Unlicense"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "Unlicense.",
+  "about": "Reads EPUB books",
+  "link": "https://github.com/vers-one/EpubReader"
+}

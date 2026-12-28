@@ -160,7 +160,7 @@ internal static partial class PdfWriter {
                 // mark at the end of the line comes last.
                 if (glyph < 0) continue;
                 if (EndsWithAutomaticGap(segment, character, next)) resources.Add(new OfficeTextSpacingResource(boundary, 1, AutomaticGap(segment) / 2D, 0D));
-                if (PauseAndClosingMarks.Contains(character) && Permits(segment, PdfPunctuationFit.Compresses)) resources.Add(new OfficeTextSpacingResource(boundary, boundary == final ? 2 : 0, MarkCompression(segment), 0D));
+                if (PauseAndClosingMarks.Contains(character) && Permits(segment, PdfPunctuationFit.Compresses) && !Permits(segment, PdfPunctuationFit.Narrowed)) resources.Add(new OfficeTextSpacingResource(boundary, boundary == final ? 2 : 0, MarkCompression(segment), 0D));
                 if (OpeningMarks.Contains(next) && Permits(segments[owners[boundary + 1].Segment], PdfPunctuationFit.Compresses))
                     resources.Add(new OfficeTextSpacingResource(boundary, 0, MarkCompression(segments[owners[boundary + 1].Segment]), 0D));
                 continue;

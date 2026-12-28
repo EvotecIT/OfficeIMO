@@ -205,7 +205,7 @@ public sealed class ZipDeflate64Tests {
     }
 
     [Fact]
-    public void ZipDeflate64DoesNotWidenPackageOrEditorPolicies() {
+    public void PackagesRefuseDeflate64AndTheEditorCopiesItAsStored() {
         byte[] zip = Fixture("method9-hints-0.zip");
         using var input = new MemoryStream(zip);
         using var package = OfficeZipPackageReader.Open(input);
@@ -214,8 +214,14 @@ public sealed class ZipDeflate64Tests {
 
         using var fixture = new ArchiveFixtures();
         string path = fixture.Package(zip);
-        Assert.Throws<NotSupportedException>(() => ArchiveEditor.Update(path, edit => edit.Rename(0, "renamed.bin")));
-        Assert.Equal(zip, File.ReadAllBytes(path));
+        byte[] expected;
+        using (ArchiveReader before = ArchiveReader.Open(path)) expected = Assert.Single(before.ReadFiles()).Bytes.ToArray();
+        ArchiveEditor.Update(path, edit => edit.Rename(0, "renamed.bin"));
+        using ArchiveReader after = ArchiveReader.Open(path);
+        ArchiveEntryData renamed = Assert.Single(after.ReadFiles());
+        Assert.Equal("renamed.bin", renamed.Entry.Path);
+        Assert.Equal((ushort)9, renamed.Entry.RawCompression);
+        Assert.Equal(expected, renamed.Bytes.ToArray());
     }
 
     private static byte[] Fixture(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentZipDeflate64", name));

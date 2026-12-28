@@ -34,13 +34,14 @@ namespace OfficeIMO.Word.Pdf {
             NativeFontMap? nativeFontMap,
             bool bold,
             bool italic,
-            string?[] familyCandidates) {
+            string?[] familyCandidates,
+            bool complexScript = false) {
             foreach (string? candidate in familyCandidates) {
                 if (string.IsNullOrWhiteSpace(candidate)) {
                     continue;
                 }
 
-                if (nativeFontMap?.TryResolveLineSpacingRatio(candidate, bold, italic, out double resolvedRatio) == true) {
+                if (nativeFontMap?.TryResolveLineSpacingRatio(candidate, bold, italic, complexScript, out double resolvedRatio) == true) {
                     return resolvedRatio;
                 }
 

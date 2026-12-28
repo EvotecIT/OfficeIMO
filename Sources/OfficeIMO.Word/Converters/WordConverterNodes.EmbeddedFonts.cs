@@ -9,7 +9,10 @@ namespace OfficeIMO.Word;
 /// <param name="Bold">The bold face, or null.</param>
 /// <param name="Italic">The italic face, or null.</param>
 /// <param name="BoldItalic">The bold italic face, or null.</param>
-internal sealed record WordEmbeddedFontFamily(string FamilyName, byte[]? Regular, byte[]? Bold, byte[]? Italic, byte[]? BoldItalic);
+internal sealed record WordEmbeddedFontFamily(string FamilyName, byte[]? Regular, byte[]? Bold, byte[]? Italic, byte[]? BoldItalic) {
+    /// <summary>The character set the font table declares for the family, as two hexadecimal digits, or null.</summary>
+    internal string? CharacterSet { get; init; }
+}
 
 internal static partial class WordConverterNodes {
     private const int MaximumEmbeddedFontBytes = 64 * 1024 * 1024;
@@ -44,7 +47,7 @@ internal static partial class WordConverterNodes {
             byte[]? italic = faces.Read(font.WChild("embedItalic"));
             byte[]? boldItalic = faces.Read(font.WChild("embedBoldItalic"));
             if (regular == null && bold == null && italic == null && boldItalic == null) continue;
-            yield return new WordEmbeddedFontFamily(name!, regular, bold, italic, boldItalic);
+            yield return new WordEmbeddedFontFamily(name!, regular, bold, italic, boldItalic) { CharacterSet = font.WChild("charset").WVal() };
         }
     }
 

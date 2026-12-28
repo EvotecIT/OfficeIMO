@@ -506,7 +506,13 @@ internal sealed class OfficeDeflateEncoder : IDisposable {
                 uint here = origin + (uint)position;
                 uint distance = here - head;
                 head = here;
-                if (distance - 1 < HistoryLength && distance <= (uint)position
+                // In text most slots hold a position within reach, but which ones is as good as random. Masking the distance
+                // instead of testing it leaves one comparison, which nearly always fails; a position out of reach reads
+                // the wrong bytes, and the full check rejects it should they match anyway.
+                int candidate = position - (int)(distance & (HistoryLength - 1));
+                candidate &= ~(candidate >> 31);
+                if (Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref data, candidate)) == prefix
+                    && distance - 1 < HistoryLength && distance <= (uint)position
                     && Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref data, position - (int)distance)) == prefix) {
                     int length = ExtendMatch(ref data, position - (int)distance, position, Math.Min(MaximumMatch, end - position));
                     int offset = (int)distance - 1;

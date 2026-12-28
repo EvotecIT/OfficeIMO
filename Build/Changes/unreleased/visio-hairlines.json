@@ -1,9 +1,0 @@
-{
-  "kind": "fixed",
-  "pr": 4978,
-  "packages": [
-    "OfficeIMO.Visio",
-    "OfficeIMO.Visio.Pdf"
-  ],
-  "description": "Lines saved with a weight of zero in Visio files are drawn as the thinnest line, as Visio does, instead of being left out. Setting `StrokeWidth` to zero still removes the line, also when the saved file is opened in Visio."
-}

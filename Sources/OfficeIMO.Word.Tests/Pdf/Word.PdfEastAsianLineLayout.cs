@@ -56,6 +56,49 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(18D, starts[1] - starts[0], 1);
     }
 
+    // Full-width marks count twice as well. In a grid of lines and characters every character takes the grid's spacing, here -2 points,
+    // whatever its size; where the widths are balanced a letter takes half of it.
+    [Theory]
+    [InlineData("\u3002\u3002", true, 0, 16D)]
+    [InlineData("\u6F22\u6F22", true, -8192, 14D)]
+    [InlineData("AA", true, -8192, 17D)]
+    [InlineData("\u6F22\u6F22", false, -8192, 16D)]
+    [InlineData("AA", false, -8192, 16D)]
+    public void BalancedMarksAndTheCharacterGridSpaceTheText(string text, bool balanced, int grid, double advance) {
+        double[] starts = Letters(text, true, null, condensed: true, balanced, grid: grid).Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(advance, starts[1] - starts[0], 1);
+    }
+
+    // Kerned text closes up two adjacent full-width marks: the first one gives up half of its width.
+    [Theory]
+    [InlineData("\u3002\u300C\u6F22", true, "zh-CN", 10D)]
+    [InlineData("\u3002\u300C\u6F22", true, "ja-JP", 10D)]
+    [InlineData("\u3002\u300C\u6F22", false, "zh-CN", 20D)]
+    [InlineData("\u3002\u300C\u6F22", true, "ko-KR", 20D)]
+    [InlineData("\u3002\u6F22\u6F22", true, "zh-CN", 20D)]
+    public void KernedTextClosesUpAdjacentMarks(string text, bool kerned, string language, double advance) {
+        double[] starts = Letters(text, true, null, language: language, kerned: kerned).Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(advance, starts[1] - starts[0], 1);
+        Assert.Equal(20D, starts[2] - starts[1], 1);
+    }
+
+    // Windows thickens a font without a bold face and widens each letter by a unit of the em square, here 1/256 of 20 points.
+    [Theory]
+    [InlineData(256, 20D * 257D / 256D)]
+    [InlineData(1000, 20D)]
+    public void ThickenedLettersOfACoarseFontAreAUnitWider(int unitsPerEm, double advance) {
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithUniformAdvance((ushort)unitsPerEm, (ushort)unitsPerEm, blankSpace: true, ' ', 0x6F22);
+        double[] starts = Letters(new string('\u6F22', 11), true, null, font: font, bold: true).Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(advance, (starts[10] - starts[0]) / 10D, 2);
+    }
+
+    // Without rules for its language, a line also ends between a letter or digit and a full-width mark.
+    [Theory]
+    [InlineData("\u6F22AAA\u3002AAA")]
+    [InlineData("\u6F22111\u3002111")]
+    public void LinesBreakBetweenLettersAndFullWidthMarksOfOtherLanguages(string text) =>
+        Assert.Equal(4, FirstLine(Letters(text, true, null, justified: (85, false, false), left: true, mode: "15", language: "en-US")).Count);
+
     // Up to Word 2007 an unspaced stretch of ideographs is one word without an East Asian default font, so it starts on the next line.
     [Theory]
     [InlineData(true, null, true)]
@@ -358,7 +401,8 @@ public sealed class WordPdfEastAsianLineLayoutTests {
     private static IReadOnlyList<UglyToad.PdfPig.Content.Letter> Letters(string text, bool eastAsian, bool? digitSpacing,
         bool condensed = false, bool balanced = false, string? afterEmptyRun = null,
         (int Width, bool Compress, bool Overflow)? justified = null, bool wordPerfect = false, string? larger = null,
-        bool modern = false, bool distributed = false, bool left = false, string? mode = null, string language = "zh-CN", bool? kinsoku = null, (string Name, string Charset)? defaultFont = null, bool tracked = false, byte[]? font = null, bool kerned = false) {
+        bool modern = false, bool distributed = false, bool left = false, string? mode = null, string language = "zh-CN", bool? kinsoku = null, (string Name, string Charset)? defaultFont = null, bool tracked = false, byte[]? font = null, bool kerned = false,
+        bool bold = false, int grid = 0) {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditSettings(document, settings => {
             settings.RemoveAllChildren<W.ThemeFontLanguages>();
@@ -383,6 +427,11 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         WordParagraph paragraph = document.AddParagraph(text);
         paragraph.EditRun(run => run.RunProperties = new W.RunProperties(
             new W.RunFonts { Ascii = Family, HighAnsi = Family, EastAsia = Family }, new W.FontSize { Val = "40" }));
+        if (bold) paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Bold(), run.RunProperties.GetFirstChild<W.FontSize>()));
+        if (grid != 0) WordPartXml.EditSectionProperties(document.Sections[0], section => {
+            section.RemoveAllChildren<W.DocGrid>();
+            section.AppendChild(new W.DocGrid { Type = W.DocGridValues.LinesAndChars, LinePitch = 360, CharacterSpace = grid });
+        });
         if (kerned) paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Kern { Val = 2U }, run.RunProperties.GetFirstChild<W.FontSize>()));
         if (condensed) paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Spacing { Val = -40 }, run.RunProperties.GetFirstChild<W.FontSize>()));
         if (tracked) {

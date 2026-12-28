@@ -1,0 +1,88 @@
+using OfficeIMO.Drawing;
+using OfficeIMO.PowerPoint;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+/// <summary>Compares Office 2016 charts with the PowerPoint export described in Documents/Charts/Office2016/PROVENANCE.md.</summary>
+public sealed class PowerPointOffice2016ChartTests {
+    private static readonly string Fixture = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "Charts", "Office2016", "office-2016-charts.pptx");
+
+    // Pixels of the 960 x 540 slide with the colours of the PowerPoint export.
+    [Theory]
+    [InlineData(1, 180, 160, "156082")] // funnel: the largest value fills the plot
+    [InlineData(1, 180, 215, "FFFFFF")] // the next one is narrower and centred
+    [InlineData(1, 230, 215, "156082")]
+    [InlineData(5, 300, 215, "00B050")] // the fill of one bar
+    [InlineData(6, 480, 300, "FFFFFF")] // a missing value keeps its place
+    [InlineData(14, 200, 320, "FFFFFF")] // histogram: three values up to the underflow
+    [InlineData(14, 300, 320, "156082")] // four in the first bin
+    [InlineData(14, 800, 280, "156082")] // five above the overflow
+    [InlineData(26, 205, 200, "156082")] // Pareto: the largest value comes first
+    [InlineData(26, 418, 201, "E97132")] // the line of the shares
+    [InlineData(26, 525, 365, "FFFFFF")]
+    [InlineData(54, 230, 340, "FFC000")] // box: the fill of the series
+    [InlineData(38, 215, 332, "156082")] // the median in the colour of the series, over a fill of its own
+    [InlineData(38, 227, 356, "156082")] // a whisker
+    [InlineData(54, 268, 240, "FFFFFF")] // between the whisker and the outlier
+    [InlineData(63, 190, 400, "2A2A2A")] // waterfall: the outline of the chart style
+    public void ChartsLookAsInOffice(int number, int x, int y, string expected) {
+        OfficeImageExportResult image = Render(number);
+
+        Assert.DoesNotContain(image.Diagnostics, diagnostic => diagnostic.Code is OfficeDiagnosticCodes.ChartApproximation or OfficeDiagnosticCodes.UnsupportedChart);
+        Assert.True(OfficePngReader.TryDecode(image.Bytes, out OfficeRasterImage? raster));
+        OfficeColor actual = raster!.GetPixel(x, y), wanted = OfficeColor.Parse("#" + expected);
+        Assert.True(Math.Abs(actual.R - wanted.R) <= 12 && Math.Abs(actual.G - wanted.G) <= 12 && Math.Abs(actual.B - wanted.B) <= 12,
+            $"{actual.ToRgbHex()} instead of {expected}");
+    }
+
+    [Theory]
+    [InlineData(39, OfficeDiagnosticCodes.ChartApproximation)] // the labels of a box
+    [InlineData(75, OfficeDiagnosticCodes.UnsupportedChart)] // a funnel of two series
+    public void WhatIsNotDrawnIsReported(int number, string code) =>
+        Assert.Contains(Render(number).Diagnostics, diagnostic => diagnostic.Code == code);
+
+    // A series names its axis, so the order of the axes means nothing.
+    [Fact]
+    public void ParetoAxesAreFoundByTheirSeries() {
+        byte[] deck = PackageEntries.RewriteXml(File.ReadAllBytes(Fixture), "ppt/charts/chart26.xml", root => {
+            var scales = root.Descendants().Where(element => element.Name.LocalName == "valScaling").Select(element => element.Parent!).ToArray();
+            Assert.Equal(2, scales.Length);
+            scales[1].Remove();
+            scales[0].AddBeforeSelf(scales[1]);
+        });
+        using PowerPointDocument document = PowerPointDocument.Load(new MemoryStream(deck));
+
+        Assert.Equal(Render(26).Bytes, document.Slides[25].ToImage().Bytes);
+    }
+
+    [Fact]
+    public void TotalsOfAWaterfallAreWrittenKeptAndReplaced() {
+        static OfficeChartData Data(params int[]? totals) => new(new[] { "Start", "Costs", "End" }, new[] { new OfficeSeries("Amount", new[] { 90D, -40D, 50D }) { Totals = totals } });
+        using var stream = new MemoryStream();
+        using (PowerPointDocument created = PowerPointDocument.Create()) {
+            created.AddSlide().AddChart(OfficeChartType.Waterfall, Data(2, 0, 2));
+            created.Save(stream);
+        }
+        using PowerPointDocument document = PowerPointDocument.Load(new MemoryStream(stream.ToArray()));
+        PowerPointChart chart = document.Slides[0].Charts.Single();
+        IReadOnlyList<int>? Totals() => chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot) ? snapshot.Data.Series[0].Totals : null;
+
+        Assert.Equal(new[] { 0, 2 }, Totals());
+        chart.UpdateData(Data(null));
+        Assert.Equal(new[] { 0, 2 }, Totals());
+        chart.UpdateData(new OfficeChartData(new[] { "Start", "Costs" }, new[] { new OfficeSeries("Amount", new[] { 90D, -40D }) }));
+        chart.UpdateData(Data(null)); // the last value came back as a change
+        Assert.Equal(new[] { 0 }, Totals());
+        chart.UpdateData(Data(1));
+        Assert.Equal(new[] { 1 }, Totals());
+        chart.UpdateData(Data());
+        Assert.Empty(Totals()!);
+        Assert.Throws<ArgumentOutOfRangeException>(() => Data(3));
+    }
+
+    private static OfficeImageExportResult Render(int number) {
+        using PowerPointDocument document = PowerPointDocument.Load(Fixture);
+        return document.Slides[number - 1].ToImage();
+    }
+}

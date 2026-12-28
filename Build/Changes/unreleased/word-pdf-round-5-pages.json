@@ -1,6 +1,0 @@
-{
-  "kind": "fixed",
-  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
-  "description": "Word to PDF export breaks more long documents at the same pages as Word: table rows placed by a paragraph frame leave the table, tables whose tracked change replaced fixed columns split into the parts Word shows, fixed tables with tracked columns keep their saved widths, a paragraph in an older document stays on its page when only its footnote has to wait, empty lines after a line break take the size of the break or the paragraph mark, and Palatino uses an installed Palatino face.",
-  "pr": 4948
-}

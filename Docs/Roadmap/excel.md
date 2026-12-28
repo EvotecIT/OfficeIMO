@@ -50,10 +50,8 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 
 ## Speed and memory
 
-- **Workbook inspection**: Collect the formulas, comments, links, table cells and counts the Reader needs from worksheet XML in one pass. `ExcelDocument.Inspect` took 62% of a 25,000-row Reader read. The full snapshot stays available, with the same limits and cancellation.
 - **Opening and scanning XLSX**: Lower first-row delay and allocation for shared strings, styles, XML and the ZIP index across typical workbook shapes. The whole selected worksheet and its shared strings are still validated before the first row.
 - **Large typed reads**: Speed up typed scans of up to one million rows, including numeric and decimal `DataTable` loads and worksheets without cell references. Investigate the uneven allocation at 65,000 rows before setting limits.
-- **Writing long text**: Make long plain text export to XLSX 25 to 30% faster through `WriteRows`, `WriteRowsAsync`, `WriteDataReader` and `WriteUtf8`. Set separate limits for compact and default output, and measure XLSB saving the same way.
 - **CSV writing**: Reduce time and allocation for mixed fields, file output and first use without losing the gains for long notes and heavily quoted text. Measure on Windows, Linux and macOS.
 - **Backslash-escaped TSV**: Read escaped TSV through the span and UTF-8 fast paths instead of creating a string for every field.
 - **Tabular benchmarks**: Extend the Windows .NET 10 reading benchmarks to native Linux and macOS and the remaining sizes, covering first-row delay, peak memory and high-cardinality strings. Compared readers must return equivalent, validated output.

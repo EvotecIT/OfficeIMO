@@ -37,6 +37,8 @@ public static partial class WordPdfConverterExtensions {
         if (source.Exists && !GetNativeParagraphBookmarkNames(paragraph).Any() &&
             headingDestinations.TryGetValue(source, out string? generatedDestination)) pdf.Bookmark(generatedDestination);
         bool continues = false;
+        bool drewPart = false;
+        using var broken = new NativeBrokenParagraph(source);
         // The parts are copies the numbering does not know. The first one takes the list item's own indents.
         double? listIndent = WordDocumentTraversal.GetListInfo(paragraph) is { } list
             ? ResolveNativeListIndentation(paragraph, GetNativeParagraphStyleDefaults(paragraph), list).Left : null;
@@ -55,6 +57,7 @@ public static partial class WordPdfConverterExtensions {
                 before.PageBreakBeforeOverride = false;
                 before.KeepWithNextOverride = false;
                 before.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                broken.Draw(before, followsPart: drewPart, precedesPart: after != null && HasNativeRenderableOpenXmlContent(after.Node(), keepDeletedText: true, countBookmarks: false));
                 RenderNativeParagraph(pdf, before, marker, getMarker, System.Array.Empty<int>(), footnoteNumbersById,
                     options, headingDestinations, nativeDefaults, nativeFontMap, null);
                 marker = null;
@@ -130,7 +133,9 @@ public static partial class WordPdfConverterExtensions {
             }
             if (listIndent.HasValue && after.IndentStart == null)
                 after.IndentStart = global::OfficeIMO.OfficeLength.Points(listIndent.Value);
+            drewPart |= before != null;
             if (!TrySplitNativeParagraphAtVisibleFlowBreak(after, out breakType, out before, out WordParagraph? remaining)) {
+                broken.Draw(after, drewPart, precedesPart: false);
                 RenderNativeParagraph(pdf, after, marker, getMarker, System.Array.Empty<int>(), footnoteNumbersById,
                     options, headingDestinations, nativeDefaults, nativeFontMap, nextParagraph);
                 return true;

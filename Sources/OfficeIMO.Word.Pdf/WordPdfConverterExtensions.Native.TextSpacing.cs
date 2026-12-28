@@ -17,6 +17,8 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>Whether the text is marked as right-to-left.</summary>
             public bool? RightToLeft { get; init; }
             public NativeTextShadow? Shadow { get; init; }
+            /// <summary>Whether the font adds no East Asian leading here, although it is an East Asian one.</summary>
+            public bool OmitsEastAsianLeading { get; init; }
 
             public NativeTextSpacing Merge(OfficeXmlNode properties) => Merge(new NativeTextSpacing(
                 ReadNativeCharacterScale(properties.WChild("w")),
@@ -67,7 +69,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (run.HorizontalTextScaling != width) run = run.WithHorizontalTextScaling(width);
                 if ((run.CharacterSpacing.ToPoints()) != spacing) run = run.WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(spacing));
                 run = run.WithFeatureSettings(ResolveFeatureSettings((run.FontSize?.ToPoints()) ?? defaultFontSize));
-                // w:position raises or lowers the glyphs without changing the line box.
+                // w:position raises or lowers the glyphs, and the line grows by what reaches past its box. Inline objects take it as their baseline.
                 if (run.InlineElement == null) {
                     run.BaselineShift = Position ?? 0D;
                     if (Shadow is { } shadow) {
@@ -76,6 +78,7 @@ namespace OfficeIMO.Word.Pdf {
                         run.ScriptLineBox = run.ScriptLineBox.WithEffectReach(run.Text, above, below);
                         run.Effects = shadow.CreateEffects(shadowFontSize);
                     }
+                    if (OmitsEastAsianLeading) run.ScriptLineBox = run.ScriptLineBox with { OmitsEastAsianLeading = true };
                     if (Hyphenation != null) run.Hyphenation = Hyphenation;
                     if (LineBreakRules != null) run.LineBreakRules = LineBreakRules;
                     if (RightToLeft == true) run.Embedding = new PdfCore.PdfTextEmbedding(true, false);

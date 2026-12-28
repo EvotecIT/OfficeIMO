@@ -10,7 +10,7 @@ namespace OfficeIMO.PowerPoint {
         internal IReadOnlyList<PowerPointShape> GetInheritedShapesForExport() {
             var shapes = new List<PowerPointShape>();
             foreach (PowerPointPartRef part in InheritedShapeParts()) {
-                foreach (OfficeXmlNode element in ShownElements(ShapeTree(part))) {
+                foreach (OfficeXmlNode element in ShownElements(ShapeTree(part), part)) {
                     PowerPointShape? shape = WrapSlideShape(element, part);
                     // Placeholders supply geometry and text styles. Their prompts appear only on the editing canvas.
                     if (shape != null && !shape.HasPlaceholderShape) shapes.Add(shape);

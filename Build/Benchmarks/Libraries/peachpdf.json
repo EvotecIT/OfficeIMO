@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "PeachPDF",
+  "packages": [{ "id": "PeachPDF", "version": "0.10.2" }],
+  "license": {
+    "expression": "BSD-3-Clause",
+    "url": "https://licenses.nuget.org/BSD-3-Clause"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "BSD-3-Clause.",
+  "about": "Converts HTML and CSS to PDF",
+  "link": "https://peachpdf.net/"
+}

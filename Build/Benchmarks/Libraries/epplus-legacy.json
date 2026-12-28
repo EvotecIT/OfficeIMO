@@ -1,0 +1,13 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "EPPlus 4.5.3.3",
+  "packages": [{ "id": "EPPlus", "version": "4.5.3.3" }],
+  "license": {
+    "name": "GNU LGPL 3.0",
+    "url": "https://www.gnu.org/licenses/lgpl-3.0.html"
+  },
+  "licenseSource": "package-file",
+  "restriction": "open",
+  "reason": "The last LGPL release of EPPlus. It runs in its own process and only when the Excel comparison suite is given --include-legacy-epplus.",
+  "cases": ["EPPlus 4.5.3.3"]
+}

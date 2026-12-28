@@ -20,7 +20,7 @@ public static partial class WordPdfConverterExtensions {
     private static bool IsNativeFloatingVmlPicture(OfficeXmlNode shape) {
         if (shape.IsNone || !shape.Is(WordXml.V, "shape") || !(shape.Parent.IsW("pict") || shape.Parent.IsW("object")) || shape.Attr("type") != "#_x0000_t75" ||
             shape.Ancestor(WordXml.V, "group").Exists || shape.Ancestor(WordXml.Mc, "AlternateContent").Exists ||
-            shape.Ancestor(WordXml.W, "tc").Exists || shape.Ancestor(WordXml.W, "txbxContent").Exists ||
+            shape.Ancestor(WordXml.W, "txbxContent").Exists ||
             shape.Elements(WordXml.V, "imagedata").Count() != 1 ||
             !shape.Child(WordXml.V, "imagedata").Attributes().All(IsNativeVmlPictureSetting) ||
             IsNativeVmlHidden(shape)) return false;
@@ -31,8 +31,8 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>Reads where a floating picture is placed, from its anchor or from its legacy style.</summary>
     private static bool TryReadNativeFloatingPictureLayout(OfficeXmlNode source, out WordDrawingLayoutInfo layout, WordDocument? document = null) {
-        if (!source.Is(WordXml.V, "shape"))
-            return document == null ? WordConverterNodes.TryReadDrawingLayout(source, out layout) : TryReadNativeDrawingLayout(document, source, out layout);
+        if (document != null) return TryReadNativeDrawingLayout(document, source, out layout);
+        if (!source.Is(WordXml.V, "shape")) return WordConverterNodes.TryReadDrawingLayout(source, out layout);
         layout = null!;
         Dictionary<string, string> style = ParseNativeVmlStyle(source.Attr("style"));
         string? Value(string name) => style.TryGetValue(name, out string? value) ? value.ToLowerInvariant() : null;
@@ -65,7 +65,7 @@ public static partial class WordPdfConverterExtensions {
                 "topAndBottom" => WordDrawingWrapKind.TopAndBottom,
                 _ => WordDrawingWrapKind.Square
             },
-            behindDocument: zOrder < 0L, layoutInCell: true, allowOverlap: true, (uint)Math.Min(uint.MaxValue, relativeHeight), isGroup: false);
+            behindDocument: zOrder < 0L, layoutInCell: source.Attribute(WordXml.O, "allowincell") is not ("f" or "false" or "0"), allowOverlap: true, (uint)Math.Min(uint.MaxValue, relativeHeight), isGroup: false);
         return true;
     }
 

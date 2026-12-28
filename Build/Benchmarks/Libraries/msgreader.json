@@ -1,0 +1,12 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "MsgReader",
+  "packages": [{ "id": "MsgReader", "version": "6.2.3" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://licenses.nuget.org/MIT"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT."
+}

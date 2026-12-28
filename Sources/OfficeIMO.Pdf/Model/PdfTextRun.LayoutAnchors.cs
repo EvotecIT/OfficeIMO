@@ -11,6 +11,18 @@ public sealed partial class PdfTextRun {
         private set { if (_rare != null || value != null) EditRare().LayoutAnchor = value; }
     }
 
+    /// <summary>Starts a part of an anchor list whose number the page keeps, so running content can tell what stands on a page.</summary>
+    internal const string PageMarkPrefix = "\u0002";
+
+    /// <summary>The numbers of the page marks in an anchor.</summary>
+    internal static IEnumerable<int> ReadPageMarks(string anchor) {
+        if (!anchor.Contains(PageMarkPrefix)) yield break;
+        foreach (string part in anchor.Substring(anchor.LastIndexOf('=') + 1).Split(','))
+            if (part.StartsWith(PageMarkPrefix, StringComparison.Ordinal) &&
+                int.TryParse(part.Substring(PageMarkPrefix.Length).TrimEnd('^', '!'), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int mark))
+                yield return mark;
+    }
+
     /// <summary>Returns a copy of this run that records its laid-out rectangles under <paramref name="anchor"/>.</summary>
     internal PdfTextRun WithLayoutAnchor(string? anchor) {
         if (string.Equals(LayoutAnchor, anchor, StringComparison.Ordinal)) return this;
@@ -53,7 +65,8 @@ public sealed partial class PdfTextRun {
         copy.CharacterSpacing = global::OfficeIMO.OfficeLength.Points(CharacterSpacing.ToPoints() * factor);
         copy.BaselineShift = BaselineShift * factor;
         copy.ScriptLineBox = new PdfScriptLineBox(ScriptLineBox.FontSize * factor, ScriptLineBox.Rise * factor) {
-            EffectAbove = ScriptLineBox.EffectAbove * factor, EffectBelow = ScriptLineBox.EffectBelow * factor
+            EffectAbove = ScriptLineBox.EffectAbove * factor, EffectBelow = ScriptLineBox.EffectBelow * factor,
+            OmitsEastAsianLeading = ScriptLineBox.OmitsEastAsianLeading
         };
         return copy;
     }

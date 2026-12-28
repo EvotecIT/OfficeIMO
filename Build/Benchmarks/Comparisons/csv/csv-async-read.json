@@ -1,0 +1,21 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvasyncread",
+  "title": "CSV asynchronous reading",
+  "page": {
+    "title": "Read a CSV asynchronously",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only snapshot/incremental profile; excluded from public library comparisons.",
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvAsyncReadBenchmarks*",
+  "suite": "OfficeIMO.Csv.AsyncRead",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO_Snapshot", "OfficeIMO_Incremental"],
+      "parameters": { "Operation": ["FirstRow", "AllRows"], "RowCount": ["1000", "100000"], "Shape": ["Plain", "Multiline"] }
+    }
+  ]
+}

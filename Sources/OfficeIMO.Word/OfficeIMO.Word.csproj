@@ -100,6 +100,7 @@
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartSeriesReader*.cs" Link="SharedSource\OpenXml\%(Filename)%(Extension)" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartWriter*.cs" Link="SharedSource\OpenXml\%(Filename)%(Extension)" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartExWriter.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartExWriter.cs" />
+        <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartExReader.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartExReader.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartWords.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartWords.cs" />
     </ItemGroup>
 

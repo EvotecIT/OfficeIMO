@@ -13,7 +13,7 @@ dotnet run -c Release --framework net10.0 --project .\OfficeIMO.Excel.Benchmarks
 The release-style runner uses twenty warmups because isolated ARM64 reruns
 showed tiered-PGO transitions still occurring after fifteen invocations. This
 keeps compilation transitions out of the measured samples for every library.
-EPPlus 8 is a restricted library in `Build/benchmark-libraries.json`: its cases
+EPPlus 8 is a restricted library in `Build/Benchmarks/Libraries`: its cases
 run only when `OFFICEIMO_BENCHMARK_ENABLED_LIBRARIES` lists `epplus` and
 `EPPlusLicense` holds your own licence declaration; otherwise they are left out.
 `--include-legacy-epplus` adds the isolated EPPlus 4.5.3.3 (LGPL) process,

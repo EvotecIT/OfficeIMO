@@ -87,6 +87,9 @@ internal readonly record struct PdfScriptLineBox(double FontSize, double Rise) {
     /// <summary>How far an effect of the text makes the font's line box reach down.</summary>
     internal double EffectBelow { get; init; }
 
+    /// <summary>Whether the line box leaves out the leading an East Asian font adds.</summary>
+    internal bool OmitsEastAsianLeading { get; init; }
+
     internal PdfScriptLineBox WithEffectReach(string text, double above, double below) =>
         string.IsNullOrWhiteSpace(text) ? this with { EffectAbove = 0D, EffectBelow = 0D } : this with { EffectAbove = above, EffectBelow = below };
 }

@@ -29,9 +29,9 @@ namespace OfficeIMO.OpenXml.Internal {
                     OfficeOpenXmlChartFidelityScope.Approximate("Trendlines on bubble charts cannot be projected.",
                         "Trendlines on bubble charts are left out.");
                 if (!forDataUpdate && (
-                    HasUnsupportedSeriesStyle(element.Child(NsC, "spPr")) || HasUnresolvedSeriesColor(element.Child(NsC, "spPr"), colorScheme) ||
+                    HasUnsupportedSeriesStyle(element.Child(NsC, "spPr"), colorScheme) || HasUnresolvedSeriesColor(element.Child(NsC, "spPr"), colorScheme) ||
                     OfficeOpenXmlChartPointStyles.GetBoundedPoints(element, maximumPointOverrides).Any(point =>
-                        HasUnsupportedPointStyle(point.Child(NsC, "spPr")) || HasUnresolvedPointColor(point.Child(NsC, "spPr"), colorScheme)))) return null;
+                        HasUnsupportedPointStyle(point.Child(NsC, "spPr"), colorScheme) || HasUnresolvedPointColor(point.Child(NsC, "spPr"), colorScheme)))) return null;
                 OfficeXmlNode xSource = element.Child(NsC, "xVal");
                 OfficeXmlNode ySource = element.Child(NsC, "yVal");
                 OfficeXmlNode sizeSource = element.Child(NsC, "bubbleSize");
@@ -108,23 +108,21 @@ namespace OfficeIMO.OpenXml.Internal {
             return categories == null || series.Count == 0 ? null : new Result(categories, series);
         }
 
-        private static bool HasUnsupportedEffects(OfficeXmlNode properties) =>
-            properties.Child(NsA, "effectLst").HasChildElements() ||
+        private static bool HasUnsupportedEffects(OfficeXmlNode properties, OfficeXmlNode scheme) =>
             properties.Child(NsA, "effectDag").HasChildElements() ||
-            properties.Children().ToList().Any(child =>
-                child.LocalName == "scene3d" ||
-                child.LocalName == "sp3d");
+            properties.Children().ToList().Any(child => (child.IsDrawing("effectLst") || child.IsDrawing("scene3d") || child.IsDrawing("sp3d")) &&
+                !OfficeOpenXmlChartPointStyles.IsSupportedEffect(child, scheme));
 
         private static bool HasUnsupportedSeriesStyle(
-            OfficeXmlNode properties) =>
-            HasUnsupportedPointStyle(properties);
+            OfficeXmlNode properties, OfficeXmlNode scheme) =>
+            HasUnsupportedPointStyle(properties, scheme);
 
         private static bool HasUnsupportedPointStyle(
-            OfficeXmlNode properties) =>
+            OfficeXmlNode properties, OfficeXmlNode scheme) =>
             properties.Children().ToList().Any(child => child.NamespaceId == NsA && child.LocalName is "gradFill" or "blipFill" or "grpFill") ||
             (properties.Child(NsA, "pattFill") is { IsNone: false } pattern &&
                 !OfficeOpenXmlChartPointStyles.ReadHatch(pattern.Attribute("prst")).HasValue) ||
-            HasUnsupportedEffects(properties) ||
+            HasUnsupportedEffects(properties, scheme) ||
             HasUnsupportedOutlineFill(properties.Child(NsA, "ln"));
 
         private static bool HasUnsupportedOutlineFill(OfficeXmlNode outline) =>

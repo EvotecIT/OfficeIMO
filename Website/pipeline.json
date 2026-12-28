@@ -91,6 +91,18 @@
     },
     {
       "task": "exec",
+      "id": "build-benchmark-data",
+      "command": "pwsh",
+      "argsList": [
+        "-NoLogo",
+        "-NoProfile",
+        "-File",
+        "../Build/Build-BenchmarkData.ps1"
+      ],
+      "workingDirectory": "."
+    },
+    {
+      "task": "exec",
       "id": "build-roadmap",
       "command": "pwsh",
       "argsList": [
@@ -197,6 +209,7 @@
       "task": "exec",
       "id": "test-agent-integrations",
       "dependsOn": [
+        "update-cli-catalog",
         "test-studio-feature-matrix"
       ],
       "command": "pwsh",
@@ -875,6 +888,7 @@
       "id": "build-site",
       "dependsOn": [
         "build-releases",
+        "build-benchmark-data",
         "build-roadmap",
         "build-studio-downloads",
         "test-documentation-contracts",

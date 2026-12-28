@@ -172,6 +172,9 @@ internal static partial class PdfWriter {
 
         double advance = nextStop - anchorWidth - lineWidth;
         if (explicitTabStop != null) {
+            // Word moves text that would run past the line's end from its center or decimal stop back onto the line.
+            if (options is { UseFontUnitTextLayout: true } && boundedMaxWidth.HasValue && alignment is PdfTabAlignment.Center or PdfTabAlignment.DecimalSeparator)
+                advance = Math.Min(advance, boundedMaxWidth.Value - followingTextWidth - lineWidth);
             return Math.Max(0D, advance);
         }
 

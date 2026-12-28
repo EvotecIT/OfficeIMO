@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "wordruns",
+  "title": "DOCX run enumeration",
+  "page": {
+    "title": "List the text runs of a Word document",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only API scaling measurement; not a library comparison.",
+  "project": "Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj",
+  "filter": "*WordRunEnumerationBenchmarks*",
+  "suite": "OfficeIMO.Word.RunEnumeration",
+  "expectedCases": [
+    {
+      "methods": ["EnumerateRuns"],
+      "parameters": { "ParagraphCount": ["1000", "4000"] }
+    }
+  ]
+}

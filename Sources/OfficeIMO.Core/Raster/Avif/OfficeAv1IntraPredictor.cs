@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>Sequential 8/10-bit prediction owner over explicitly available reconstructed edges.</summary>
+/// <summary>Sequential prediction owner over explicitly available reconstructed edges.</summary>
 /// <remarks>The reconstruction consumer derives availability from tile and decode order, and budgets
 /// retained outputs separately. Input edges are copied before filtering; results never expose scratch.</remarks>
 internal sealed partial class OfficeAv1IntraPredictor {
@@ -16,7 +16,7 @@ internal sealed partial class OfficeAv1IntraPredictor {
     internal OfficeAv1IntraPredictor(int bitDepth,OfficeRasterDecodeOptions options) {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();options.CancellationToken.ThrowIfCancellationRequested();
-        if(bitDepth!=8 && bitDepth!=10) throw new FormatException("Unsupported AV1 prediction bit depth.");
+        if(bitDepth is not (8 or 10 or 12)) throw new FormatException("Unsupported AV1 prediction bit depth.");
         _maximumSample=(1<<bitDepth)-1;_middle=1<<(bitDepth-1);
         const long context=ContextBytes; // reusable edges, CfL samples, numeric facts and object/array overhead
         if(options.RetainedManagedBytes>OfficeRasterGuards.MaxDecodedBytes-context)

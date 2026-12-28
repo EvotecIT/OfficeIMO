@@ -1,0 +1,12 @@
+{{~ # The share of faster, even and slower results: $1 is the tally. Used once per format, library and page. ~}}
+{{~ t = $1 ~}}
+<span class="imo-bm-share" data-bench-share>
+  <span class="imo-bm-share__bar" aria-hidden="true">
+    <i class="is-faster" style="flex-grow:{{ t.faster }}"{{ if t.faster == 0 }} hidden{{ end }}></i><i class="is-even" style="flex-grow:{{ t.even }}"{{ if t.even == 0 }} hidden{{ end }}></i><i class="is-slower" style="flex-grow:{{ t.slower }}"{{ if t.slower == 0 }} hidden{{ end }}></i>
+  </span>
+  <span class="imo-bm-share__counts">
+    <span class="is-faster"><b data-count="faster">{{ t.faster }}</b> faster</span>
+    <span class="is-even"><b data-count="even">{{ t.even }}</b> even or mixed</span>
+    <span class="is-slower"><b data-count="slower">{{ t.slower }}</b> slower</span>
+  </span>
+</span>

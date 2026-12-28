@@ -1,0 +1,63 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvdbatoolsparity",
+  "title": "CSV dbatools reader parity",
+  "page": {
+    "title": "Read the dbatools CSV test files",
+    "why": "check"
+  },
+  "libraries": ["OfficeIMO", "Dataplat.Dbatools.Csv", "LumenWorks", "Sep", "Sylvan.Data.Csv", "CsvHelper"],
+  "notPublishable": "Lanes check only row counts and total field lengths, not decoded values, and the groups use different baselines; not published until values are compared.",
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvDbatoolsLibraryParityBenchmarks*",
+  "suite": "OfficeIMO.CSV.DbatoolsParity",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "expectedCases": [
+    {
+      "methods": [
+        "CsvHelper_Large",
+        "CsvHelper_Medium",
+        "CsvHelper_QuickTest_AllColumns",
+        "CsvHelper_QuickTest_SingleColumn",
+        "Dataplat_AllValues",
+        "Dataplat_Large",
+        "Dataplat_Large_Modern",
+        "Dataplat_Medium",
+        "Dataplat_Medium_Modern",
+        "Dataplat_QuickTest_AllColumns",
+        "Dataplat_QuickTest_SingleColumn",
+        "Dataplat_Quoted",
+        "Dataplat_Small",
+        "Dataplat_Wide",
+        "LumenWorks_AllValues",
+        "LumenWorks_Large",
+        "LumenWorks_Medium",
+        "LumenWorks_QuickTest_AllColumns",
+        "LumenWorks_QuickTest_SingleColumn",
+        "LumenWorks_Quoted",
+        "LumenWorks_Small",
+        "LumenWorks_Wide",
+        "OfficeIMO_AllValues",
+        "OfficeIMO_DataReader_AllValues",
+        "OfficeIMO_DataReader_QuickTest_GetValues",
+        "OfficeIMO_Large",
+        "OfficeIMO_Large_Modern",
+        "OfficeIMO_Medium",
+        "OfficeIMO_Medium_Modern",
+        "OfficeIMO_QuickTest_AllColumns",
+        "OfficeIMO_QuickTest_SingleColumn",
+        "OfficeIMO_Quoted",
+        "OfficeIMO_Small",
+        "OfficeIMO_Wide",
+        "Sep_Large",
+        "Sep_Medium",
+        "Sep_QuickTest_AllColumns",
+        "Sep_QuickTest_SingleColumn",
+        "Sylvan_Large",
+        "Sylvan_Medium",
+        "Sylvan_QuickTest_AllColumns",
+        "Sylvan_QuickTest_SingleColumn"
+      ]
+    }
+  ]
+}

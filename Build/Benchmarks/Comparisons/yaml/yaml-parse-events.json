@@ -1,0 +1,41 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "yamlparse",
+  "title": "YAML parse to events",
+  "page": {
+    "title": "Scan a YAML file",
+    "task": "read",
+    "work": "Reads YAML once from start to end without building a document.",
+    "values": {
+      "Workload": {
+        "SmallConfig": "10 KB workflow file",
+        "KubernetesStream": "10 MB of Kubernetes documents",
+        "DeepNesting": "57 levels of nesting",
+        "BlockScalars": "multi-line text blocks",
+        "FlowHeavy": "2 MB of JSON-style YAML",
+        "AnchorHeavy": "file with anchors and aliases",
+        "ManySmallFiles": "1,000 small files"
+      }
+    }
+  },
+  "libraries": ["OfficeIMO", "YamlDotNet", "SharpYaml", "VYaml", "Meziantou.Framework.Yaml"],
+  "project": "Sources/OfficeIMO.Yaml.Benchmarks/OfficeIMO.Yaml.Benchmarks.csproj",
+  "filter": "*YamlParseEventsBenchmarks*",
+  "suite": "OfficeIMO.Yaml.ParseEvents",
+  "expectedCases": [
+    {
+      "methods": ["YamlDotNet", "SharpYaml", "OfficeIMOYaml", "VYaml", "Meziantou"],
+      "parameters": {
+        "Workload": [
+          "SmallConfig",
+          "KubernetesStream",
+          "DeepNesting",
+          "BlockScalars",
+          "FlowHeavy",
+          "AnchorHeavy",
+          "ManySmallFiles"
+        ]
+      }
+    }
+  ]
+}

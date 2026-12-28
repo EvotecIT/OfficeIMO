@@ -125,7 +125,11 @@ internal static partial class PdfWriter {
                     if (fit.HasFlag(PdfPunctuationFit.Gaps) || Permits(parts[index + 1], PdfPunctuationFit.Gaps)) compression += AutomaticGap(part) / 2D;
                     expansion += AutomaticGap(part);
                 }
-                int marks = CountCompressibleMarks(piece, followsCharacter);
+                bool narrowed = fit.HasFlag(PdfPunctuationFit.Narrowed);
+                // Half of the mark is what it has left, so it gets as much back at the end of the line.
+                if (narrowed && last) width += MeasureRichText(piece, part.Font, part.NamedFont, part.FontSize, part.Baseline, options, part.FeatureSettings,
+                    part.HorizontalTextScaling, part.CharacterSpacing, part.TextDirection);
+                int marks = narrowed && !last ? 0 : CountCompressibleMarks(piece, followsCharacter);
                 if (fit.HasFlag(PdfPunctuationFit.Compresses)) {
                     compresses = true;
                     compression += marks * MarkCompression(part);
@@ -158,13 +162,18 @@ internal static partial class PdfWriter {
         MeasureRichText("-", part.Font, part.NamedFont, part.FontSize, part.Baseline, options, part.FeatureSettings,
             part.HorizontalTextScaling, part.CharacterSpacing, part.TextDirection);
 
-    /// <summary>Drops the space between East Asian and Latin text where the line ends between the two.</summary>
+    /// <summary>
+    /// Drops the space between East Asian and Latin text where the line ends between the two, and gives a mark that closed up
+    /// with the one after it its width back. Returns the width taken off the line.
+    /// </summary>
     private static double DropEndingAutomaticGap(List<RichSeg> line, char next) {
-        if (line.Count == 0 || !EndsWithAutomaticGap(line[line.Count - 1], next)) return 0D;
+        if (line.Count == 0) return 0D;
         RichSeg last = line[line.Count - 1];
-        double gap = AutomaticGap(last);
+        bool narrowed = Permits(last, PdfPunctuationFit.Narrowed);
+        if (!narrowed && !EndsWithAutomaticGap(last, next)) return 0D;
+        double gap = narrowed ? -last.MeasuredWidth : AutomaticGap(last);
         line[line.Count - 1] = last.WithoutEndingGap(gap);
-        line[line.Count - 1].LineBreakRules = last.LineBreakRules!.WithPunctuation(last.LineBreakRules.Punctuation & ~PdfPunctuationFit.EndsWithGap);
+        line[line.Count - 1].LineBreakRules = last.LineBreakRules!.WithPunctuation(last.LineBreakRules.Punctuation & ~(PdfPunctuationFit.EndsWithGap | PdfPunctuationFit.Narrowed));
         return gap;
     }
 }

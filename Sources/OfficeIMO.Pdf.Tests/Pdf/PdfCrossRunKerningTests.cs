@@ -199,13 +199,22 @@ public sealed class PdfCrossRunKerningTests {
             fontSize: OfficeLength.Points(20D), fontFamily: ManagedTextShapingTestAssets.FamilyName,
             color: index % 2 == 0 ? global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0) : global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255))
             .WithFeatureSettings(OfficeTextFeatureSettings.Default.With("kern", kern ? 1 : 0))).ToArray();
-        if (kern) {
-            var error = Assert.Throws<System.IO.InvalidDataException>(() => Create(30_000D, OfficeAlignment.Left, runs));
-            Assert.Contains("kerning work limit", error.Message);
-        } else {
-            using var pdf = PdfPigDocument.Open(Create(30_000D, OfficeAlignment.Left, runs));
-            Assert.Equal(2048, pdf.GetPage(1).Letters.Count);
-        }
+        // Kerning between runs is measured up to a limit; the word is drawn whole on both sides of it.
+        using var pdf = PdfPigDocument.Open(Create(30_000D, OfficeAlignment.Left, runs));
+        Assert.Equal(2048, pdf.GetPage(1).Letters.Count);
+    }
+
+    [Fact]
+    public void LongKernedWordFillsEveryLine() {
+        var word = new PdfTextRun(string.Concat(Enumerable.Repeat("AV", 500)), fontSize: OfficeLength.Points(20D),
+            fontFamily: ManagedTextShapingTestAssets.FamilyName).WithFeatureSettings(OfficeTextFeatureSettings.Default.With("kern", 1));
+        Letter[] letters = Render(3_000D, OfficeAlignment.Left, word);
+        Assert.Equal(1_000, letters.Length);
+        // Every line but the last has no room for one more letter, which is less than 20 points wide.
+        double[] edges = letters.GroupBy(letter => Math.Round(letter.StartBaseLine.Y, 1)).OrderByDescending(line => line.Key)
+            .Select(line => line.Max(letter => letter.EndBaseLine.X) - 20D).ToArray();
+        Assert.True(edges.Length > 2);
+        Assert.All(edges.Take(edges.Length - 1), edge => Assert.InRange(edge, 2_980D, 3_000.01D));
     }
 
     private static byte[] Create(double width, OfficeAlignment align, params PdfTextRun[] runs) {

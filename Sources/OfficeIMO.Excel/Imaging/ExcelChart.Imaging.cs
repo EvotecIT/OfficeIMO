@@ -90,7 +90,7 @@ namespace OfficeIMO.Excel {
                 OfficeLength.Pixels(ExcelImageExportLimits.ExtentPixels(info.Width)).ToPoints(),
                 OfficeLength.Pixels(ExcelImageExportLimits.ExtentPixels(info.Height)).ToPoints(),
                 null, _sheetName, out OfficeChartSnapshot? created) || created == null) return false;
-            snapshot = created;
+            snapshot = _chartEx != null ? OfficeOpenXmlChartExReader.AsStoredType(created, _chartEx.ReadPart().Root, cells: true) : created;
             return true;
         }
 

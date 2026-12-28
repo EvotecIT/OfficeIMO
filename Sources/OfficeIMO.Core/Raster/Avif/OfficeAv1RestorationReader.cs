@@ -5,7 +5,7 @@ namespace OfficeIMO.Drawing;
 /// Units are streamed before partition syntax, without retaining a frame-sized filter grid.</remarks>
 internal sealed class OfficeAv1RestorationReader {
     private readonly OfficeAv1TileGeometry _geometry;
-    private readonly int _height, _width, _denominator, _planes;
+    private readonly int _height, _width, _denominator, _planes, _subX, _subY;
     private readonly int[] _types=new int[3], _sizes=new int[3];
     private readonly int[] _wiener={11570,32768,0}, _sgr={16855,32768,0}, _switch={9413,22581,32768,0};
     private readonly int[,,] _referenceWiener=new int[3,2,3];
@@ -30,7 +30,7 @@ internal sealed class OfficeAv1RestorationReader {
         if(options.RetainedManagedBytes>OfficeRasterGuards.MaxDecodedBytes-fixedBytes)
             throw new FormatException("AV1 restoration context exceeds the retained-memory limit.");
         _height=frame.Height; _width=frame.UpscaledWidth; _denominator=frame.SuperResolutionDenominator;
-        _planes=sequence.Monochrome?1:3; _cancellation=options.CancellationToken;
+        _planes=sequence.Monochrome?1:3; _subX=frame.SubsamplingX; _subY=frame.SubsamplingY; _cancellation=options.CancellationToken;
         for(int p=0;p<3;p++) {
             int type=frame.RestorationTypes[p], size=frame.RestorationUnitSizes[p];
             if((uint)type>3 || (p>=_planes && type!=0) ||
@@ -57,12 +57,12 @@ internal sealed class OfficeAv1RestorationReader {
         try {
             int units=_geometry.SuperblockPixels/4;
             for(int p=0;p<_planes;p++) if(_types[p]!=0) {
-                int sub=p==0?0:1, size=_sizes[p];
-                int rows=Math.Max((((_height+(1<<sub)-1)>>sub)+size/2)/size,1);
-                int cols=Math.Max((((_width+(1<<sub)-1)>>sub)+size/2)/size,1);
-                int firstRow=(row*(4>>sub)+size-1)/size;
-                int endRow=Math.Min(rows,((row+units)*(4>>sub)+size-1)/size);
-                int numerator=(4>>sub)*_denominator, denominator=size*8;
+                int subX=p==0?0:_subX, subY=p==0?0:_subY, size=_sizes[p];
+                int rows=Math.Max((((_height+(1<<subY)-1)>>subY)+size/2)/size,1);
+                int cols=Math.Max((((_width+(1<<subX)-1)>>subX)+size/2)/size,1);
+                int firstRow=(row*(4>>subY)+size-1)/size;
+                int endRow=Math.Min(rows,((row+units)*(4>>subY)+size-1)/size);
+                int numerator=(4>>subX)*_denominator, denominator=size*8;
                 int firstCol=(col*numerator+denominator-1)/denominator;
                 int endCol=Math.Min(cols,((col+units)*numerator+denominator-1)/denominator);
                 for(int y=firstRow;y<endRow;y++) for(int x=firstCol;x<endCol;x++) {

@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelstyleheavywrite",
+  "title": "XLSX writing with 240 distinct cell styles",
+  "page": {
+    "title": "Write 120,000 cells in 240 styles",
+    "task": "write",
+    "work": "Writes 20,000 rows and 6 columns with 240 combinations of bold, italic, fill colour and number format."
+  },
+  "libraries": ["OfficeIMO", "ClosedXML"],
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelStyleHeavyWriteBenchmarks.*",
+  "suite": "OfficeIMO.Excel.StyleHeavyWrite",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO_Write_Styled", "ClosedXML_Write_Styled"],
+      "parameters": { "RowCount": ["20000"] }
+    }
+  ]
+}

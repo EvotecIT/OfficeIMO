@@ -1,0 +1,19 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csv",
+  "title": "CSV 65K typed reading",
+  "page": {
+    "title": "Read a 65,000-row CSV file",
+    "task": "read",
+    "work": "Reads all 14 columns of a public sales file with 65,535 rows from disk and returns every field as text."
+  },
+  "libraries": ["OfficeIMO", "ExcelReader.NET", "Sep", "Sylvan.Data.Csv", "CsvHelper", "Dataplat.Dbatools.Csv", "LumenWorks"],
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*MarkPflug65KCsvBenchmarks*",
+  "suite": "OfficeIMO.Csv.MarkPflug65K",
+  "expectedCases": [
+    {
+      "methods": ["OfficeIMO", "ExcelReaderNet", "Sep", "Sylvan", "CsvHelper", "DataplatDbatools", "LumenWorks"]
+    }
+  ]
+}

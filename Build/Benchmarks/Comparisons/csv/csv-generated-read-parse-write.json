@@ -1,0 +1,35 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvexcelreadergenerated",
+  "title": "CSV generated 50K read, parse and write",
+  "page": {
+    "title": "Read, map and write a 50,000-row CSV",
+    "task": "read",
+    "work": "Works on 50,000 rows and 10 columns in memory: reading every field as text, turning every row into an object, and writing the rows back.",
+    "values": {
+      "Case": { "Read": "read every field", "Parse": "turn rows into objects", "Write": "write the rows" }
+    }
+  },
+  "libraries": ["OfficeIMO", "ExcelReader.NET", "Sylvan.Data.Csv", "Sep", "CsvHelper", "Dataplat.Dbatools.Csv"],
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*CsvExcelReaderGeneratedBenchmarks*",
+  "suite": "OfficeIMO.CSV.GeneratedReadParseWrite",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "expectedCases": [
+    {
+      "methods": [
+        "CsvHelper_Parse",
+        "CsvHelper_Read",
+        "Dataplat_Read",
+        "ExcelReaderNet_Parse",
+        "ExcelReaderNet_Read",
+        "ExcelReaderNet_Write",
+        "OfficeIMO_Parse",
+        "OfficeIMO_Read",
+        "OfficeIMO_Write",
+        "Sep_Read",
+        "Sylvan_Read"
+      ]
+    }
+  ]
+}

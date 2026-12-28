@@ -405,7 +405,7 @@ public static partial class ExcelHtmlConverterExtensions {
         ExcelHtmlExportOptions options, IList<HtmlDiagnostic> diagnostics) {
         if (options.IncludeFormulaInventory) AppendFormulaInventory(body, FilterFormulas(sheet.GetFormulaCells(), rowWindow));
         AppendCommentInventory(body, FilterComments(sheet.GetDisplayedComments(), rowWindow));
-        AppendChartInventory(body, FilterCharts(sheet.ClassicCharts, rowWindow), options, diagnostics);
+        AppendChartInventory(body, FilterCharts(sheet.DrawnCharts, rowWindow), options, diagnostics);
         AppendImageInventory(body, FilterImages(sheet.Images, rowWindow), options.IncludeObjectMetadata, diagnostics);
         AppendObjectInventory(body, sheet, rowWindow);
         if (options.IncludePivotInventory) AppendPivotInventory(body, sheet.GetPivotTables(), diagnostics);
@@ -598,7 +598,7 @@ public static partial class ExcelHtmlConverterExtensions {
             if (hasSnapshot) {
                 // A rendered chart keeps its data available without competing with the picture.
                 if (renderedChart) body.Append("<details class=\"officeimo-chart-details\"><summary>Chart data</summary>");
-                AppendChartDataTable(body, snapshot, options.Culture);
+                AppendChartDataTable(body, snapshot, chart.ChartExType, chart.WaterfallTotals, options.Culture);
                 if (renderedChart) body.Append("</details>");
             } else {
                 diagnostics.Add(new HtmlDiagnostic(
@@ -660,7 +660,7 @@ public static partial class ExcelHtmlConverterExtensions {
         return end < 0 ? trimmed : trimmed.Substring(end + 2).TrimStart();
     }
 
-    private static void AppendChartDataTable(StringBuilder body, ExcelChartInfo snapshot, CultureInfo? culture) {
+    private static void AppendChartDataTable(StringBuilder body, ExcelChartInfo snapshot, OfficeChartType? modernType, IReadOnlyList<IReadOnlyList<int>?> totals, CultureInfo? culture) {
         ExcelChartData data = snapshot.SourceData;
         OfficeChartType defaultChartType = snapshot.ChartType;
         body.Append("<table class=\"officeimo-chart-data\"");
@@ -674,12 +674,18 @@ public static partial class ExcelHtmlConverterExtensions {
         }
 
         body.Append("</tr></thead><tbody>");
-        foreach (ExcelChartSeries series in data.Series) {
-            OfficeChartType chartType = series.ChartType ?? defaultChartType;
+        int position = 0;
+        // The line of a Pareto chart is calculated from its columns.
+        foreach (ExcelChartSeries series in modernType == OfficeChartType.Pareto ? data.Series.Take(1) : data.Series) {
+            // The Excel 2016 types are drawn as classic charts, but keep their type in the data.
+            OfficeChartType chartType = modernType ?? series.ChartType ?? defaultChartType;
             body.Append("<tr");
             body.Append(" data-officeimo-chart-type=\"")
                 .Append(OfficeHtmlText.EscapeAttribute(OfficeIMO.Internal.OfficeChartTypeName.Format(chartType)))
                 .Append('"');
+            if (position < totals.Count && totals[position] is { Count: > 0 } points)
+                body.Append(" data-officeimo-chart-totals=\"").Append(string.Join(" ", points)).Append('"');
+            position++;
 
             body.Append("><th>")
                 .Append(OfficeHtmlText.Escape(series.Name))

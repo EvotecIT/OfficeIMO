@@ -13,9 +13,9 @@
   "ThemesRoot": "themes",
   "DataRoot": "data",
   "BenchmarkEvidence": [
-    { "Name": "benchmarks", "Catalog": "static/data/benchmarks/evidence/index.json", "Output": "data/benchmarks", "AreaFragments": true }
+    { "Name": "benchmarks", "Catalog": "static/data/benchmarks/evidence/index.json", "Output": "data/benchmarks" }
   ],
-  "Templates": { "LoopLimit": 100000 },
+  "Templates": { "LoopLimit": 1000000 },
   "TemplateExports": [
     { "Name": "documentation-shell", "SourceRoute": "/docs/", "Layout": "documentation-shell" }
   ],
@@ -467,6 +467,9 @@
         "Name": "benchmarks",
         "Css": [
           "/css/benchmarks.css"
+        ],
+        "Js": [
+          "/js/benchmarks.js"
         ]
       },
       {

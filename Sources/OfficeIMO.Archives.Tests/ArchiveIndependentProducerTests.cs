@@ -15,8 +15,9 @@ namespace OfficeIMO.Archives.Tests {
             int? encoding = codePage == 0 ? null : codePage;
             if (requiresCodePage) {
                 Assert.Throws<NotSupportedException>(() => ArchiveFormatReader.ReadZip(bytes));
-                Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(path));
-                Assert.Throws<NotSupportedException>(() => ArchiveReader.Open(new MemoryStream(bytes)));
+                using var refused = new ArchiveFixtures();
+                Assert.Throws<NotSupportedException>(() => ArchiveReader.Extract(path, refused.Destination));
+                Assert.False(Directory.Exists(refused.Destination));
             }
             using var inspection = ArchiveReader.Open(path, new() { ZipLegacyCodePage = encoding });
             Assert.Equal("zażółć-gęślą-jaźń.txt", Assert.Single(inspection.Traverse().Entries).Path);

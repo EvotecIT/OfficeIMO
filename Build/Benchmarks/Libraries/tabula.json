@@ -1,0 +1,12 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "Tabula",
+  "packages": [{ "id": "Tabula", "version": "1.0.1" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://licenses.nuget.org/MIT"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT."
+}

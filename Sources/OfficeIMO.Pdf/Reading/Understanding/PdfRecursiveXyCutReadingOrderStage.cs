@@ -118,7 +118,7 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
         WhitespaceCut? horizontal = FindBestCut(context, boxes, horizontal: true, minimumHorizontalGap);
         WhitespaceCut? vertical = forceSingleColumn
             ? null
-            : FindBestCut(context, boxes, horizontal: false, minimumVerticalGap);
+            : FindColumnCut(context, boxes, minimumVerticalGap);
         if (!forceSingleColumn &&
             TryAppendSpanningEdgeRegion(
                 context,
@@ -317,6 +317,21 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
         return prose * 10 >= total * 9;
     }
 
+    /// <summary>
+    /// The gap between columns. Newspapers and official records can set theirs as close as a wide space, which counts
+    /// only between two columns of many lines of text.
+    /// </summary>
+    private static WhitespaceCut? FindColumnCut(PdfUnderstandingPageContext context, IReadOnlyList<RegionBox> boxes, double minimumGap) {
+        const int MinimumProseLines = 10;
+        if (FindBestCut(context, boxes, horizontal: false, minimumGap) is { } cut) return cut;
+        if (boxes.Sum(static box => box.ProseLines) < MinimumProseLines * 2 ||
+            FindBestCut(context, boxes, horizontal: false, Math.Max(3D, Median(boxes.Select(static box => box.FontSize)) * 0.5D)) is not { } narrow) return null;
+        return CountProse(before: true) >= MinimumProseLines && CountProse(before: false) >= MinimumProseLines ? narrow : null;
+
+        int CountProse(bool before) => boxes.Where(box => (box.Left + box.Right) / 2D < narrow.Midpoint == before)
+            .Sum(static box => box.ProseLines);
+    }
+
     private static bool TryAppendSpanningEdgeRegion(
         PdfUnderstandingPageContext context,
         IReadOnlyList<RegionBox> boxes,
@@ -338,7 +353,7 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
             // A column beside another one is not a band above or below it, even when its centre is slightly higher.
             if (remaining.Any(box => IsBeside(candidate, box))) continue;
 
-            WhitespaceCut? columnCut = FindBestCut(context, remaining, horizontal: false, minimumVerticalGap);
+            WhitespaceCut? columnCut = FindColumnCut(context, remaining, minimumVerticalGap);
             bool spansColumnGap = columnCut.HasValue &&
                                   candidate.Left <= columnCut.Value.Start &&
                                   candidate.Right >= columnCut.Value.End;
@@ -520,7 +535,7 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
             FontSize = fontSize;
             // Read once here, because every cut asks for them again.
             TextLength = PdfUnicodeScalarAnalysis.CountScalars(region.Text);
-            HasProse = region.Lines.Any(static line =>
+            ProseLines = region.Lines.Count(static line =>
                 line.Words.Count >= 3 && line.Words.Count(static word => PdfUnicodeScalarAnalysis.ContainsLetter(word.Text)) * 2 >= line.Words.Count);
         }
 
@@ -531,7 +546,8 @@ internal sealed class PdfRecursiveXyCutReadingOrderStage : IPdfReadingOrderStage
         internal double Top { get; }
         internal double FontSize { get; }
         internal int TextLength { get; }
-        internal bool HasProse { get; }
+        internal int ProseLines { get; }
+        internal bool HasProse => ProseLines > 0;
 
         internal static RegionBox From(
             PdfUnderstandingPageContext context,

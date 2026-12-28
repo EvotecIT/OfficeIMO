@@ -1,0 +1,24 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "csvpackageassets",
+  "title": "CSV PackageAssets reading",
+  "page": {
+    "title": "Read a wide 50,000-line CSV",
+    "task": "read",
+    "work": "Reads 50,000 lines with 25 columns of NuGet package data from memory and returns every field as text.",
+    "values": {
+      "Shape": { "Plain": "no quotes", "Quotes": "most columns in quotes" }
+    }
+  },
+  "libraries": ["OfficeIMO", "Sep", "Sylvan.Data.Csv", "CsvHelper"],
+  "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",
+  "filter": "*PackageAssetsCsvBenchmarks*",
+  "suite": "OfficeIMO.CSV.PackageAssets",
+  "fullRunArguments": ["--warmupCount", "6", "--iterationCount", "12", "--outliers", "DontRemove"],
+  "expectedCases": [
+    {
+      "methods": ["CsvHelper", "OfficeIMO", "Sep", "Sylvan"],
+      "parameters": { "Shape": ["Plain", "Quotes"] }
+    }
+  ]
+}

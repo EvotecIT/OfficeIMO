@@ -1,0 +1,20 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "excelnativebinarymodelread",
+  "title": "XLS and XLSB workbook model loading",
+  "page": {
+    "title": "Load XLS and XLSB workbooks for editing",
+    "why": "own"
+  },
+  "libraries": ["OfficeIMO"],
+  "notPublishable": "OfficeIMO-only native binary model profile; not a library comparison.",
+  "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
+  "filter": "*.ExcelNativeBinaryModelReadBenchmarks.*",
+  "suite": "OfficeIMO.Excel.NativeBinaryModelRead",
+  "expectedCases": [
+    {
+      "methods": ["LoadModel"],
+      "parameters": { "Format": ["Xls", "Xlsb"], "RowCount": ["20000"] }
+    }
+  ]
+}

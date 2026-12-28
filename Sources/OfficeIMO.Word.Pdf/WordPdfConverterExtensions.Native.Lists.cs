@@ -605,6 +605,8 @@ namespace OfficeIMO.Word.Pdf {
             const int maxElements = 1_000_000;
             int visited = 0;
             OfficeXmlNode paragraphNode = paragraph.Node();
+            // Inside a form field that shows its state in place of the result it stores.
+            int formFieldDepth = 0;
             var pending = new Stack<(OfficeXmlNode Next, OfficeXmlNode Hyperlink, int Depth)>();
             pending.Push((container.FirstChild, hyperlink, 0));
             while (pending.Count > 0) {
@@ -617,8 +619,14 @@ namespace OfficeIMO.Word.Pdf {
                 OfficeXmlNode nested = default;
                 OfficeXmlNode nestedHyperlink = frame.Hyperlink;
                 if (element.IsW("r")) {
-                    bool visibleBeforeRun = fieldVisibility.IsVisible;
+                    bool visibleBeforeRun = fieldVisibility.IsVisible && formFieldDepth == 0;
                     OfficeXmlNode visibleRun = fieldVisibility.GetVisibleRunNode(element, out var visibleSourceChildren);
+                    if (formFieldDepth > 0) visibleRun = default;
+                    foreach (OfficeXmlNode mark in element.WElements("fldChar")) {
+                        string? type = mark.WAttr("fldCharType");
+                        if (type == "begin" && (formFieldDepth > 0 || visibleBeforeRun && GetNativeLegacyFormFieldText(mark) != null)) formFieldDepth++;
+                        else if (type == "end" && formFieldDepth > 0) formFieldDepth--;
+                    }
                     bool ruby = visibleRun == element && element.WChild("ruby").Exists;
                     OfficeXmlNode markupRun = visibleRun.IsNone || ruby ? element : ApplyNativeTrackedChangeMarkup(element);
                     if (ruby)

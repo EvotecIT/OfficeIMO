@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "HypeLab.IO.Excel",
+  "packages": [{ "id": "HypeLab.IO.Excel", "version": "1.0.7" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://licenses.nuget.org/MIT"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT.",
+  "about": "Reads and writes Excel files",
+  "link": "https://hype-lab.it/strumenti-per-sviluppatori/excel"
+}

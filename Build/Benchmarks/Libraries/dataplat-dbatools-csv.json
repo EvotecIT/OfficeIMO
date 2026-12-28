@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "Dataplat.Dbatools.Csv",
+  "packages": [{ "id": "Dataplat.Dbatools.Csv", "version": "1.1.15" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://licenses.nuget.org/MIT"
+  },
+  "licenseSource": "package",
+  "restriction": "open",
+  "reason": "MIT.",
+  "about": "CSV reader for database imports",
+  "link": "https://dataplat.dbatools.io/csv"
+}

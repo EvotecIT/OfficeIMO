@@ -171,6 +171,7 @@ internal static partial class PdfWriter {
         var svgForms = new SvgFormRegistry();
         IReadOnlyList<PageNumberInfo>? previousRunningPages = null;
         int previousDocumentPages = 1;
+        IReadOnlyList<IReadOnlyList<int>>? previousPageMarks = null;
         IReadOnlyDictionary<PictureAnchorKey, PictureAnchorPlacement>? previousPictures = null;
         IReadOnlyDictionary<int, PageBodyExtent>? previousBodyExtents = null;
         IReadOnlyDictionary<TableBlock, EarlierTextTable>? previousTables = null;
@@ -185,11 +186,15 @@ internal static partial class PdfWriter {
                 runningAssets: runningAssets, previousRunningPages: previousRunningPages,
                 previousDocumentPages: previousDocumentPages, cancellationToken: cancellationToken,
                 drawingPatternAnnotations: drawingPatternAnnotations, pictureAnchors: pictures, svgForms: svgForms, previousBodyExtents: previousBodyExtents) {
-                NumbersLines = true, PreviousEarlierTextTables = previousTables
+                NumbersLines = true, PreviousEarlierTextTables = previousTables, PreviousPageMarks = previousPageMarks
             };
             result = context.Layout(blockList);
             IReadOnlyList<PageNumberInfo> runningPages = BuildPageNumberInfos(result.Pages);
-            bool runningStable = RunningContentContextsMatch(result, runningPages);
+            IReadOnlyList<IReadOnlyList<int>> pageMarks = ReadPageMarks(result);
+            // A heading can move to the next page because of the header or page number that shows it; the last pass keeps what they show.
+            bool runningStable = RunningContentContextsMatch(result, runningPages) && (pass == MaxLayoutPasses - 1 ||
+                RunningContentMarksMatch(result, pageMarks) && RefreshPageNumberTexts(result, opts.PageNumberTexts, pageMarks, runningPages));
+            previousPageMarks = pageMarks;
             picturesStable = PictureAnchorsEqual(previousPictures, pictures.Observed);
             previousPictures = pictures.Observed;
             // An aligned page keeps its last position when its content still changes after the final pass.

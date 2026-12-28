@@ -85,5 +85,38 @@
       "title": "Invoicing",
       "summary": "Electronic invoice XML writing and reading, and invoice PDF generation."
     }
-  ]
+  ],
+  "tasks": [
+    {
+      "id": "read",
+      "title": "Read"
+    },
+    {
+      "id": "write",
+      "title": "Create and write"
+    },
+    {
+      "id": "edit",
+      "title": "Edit and save"
+    },
+    {
+      "id": "convert",
+      "title": "Convert"
+    },
+    {
+      "id": "combine",
+      "title": "Merge and split"
+    },
+    {
+      "id": "calculate",
+      "title": "Calculate"
+    }
+  ],
+  "reasons": {
+    "own": "Compares OfficeIMO only with itself, so there is nobody to be faster or slower than.",
+    "check": "The check that every library returned the right result isn't strict enough.",
+    "uneven": "The libraries do different amounts of work, so the times can't be compared.",
+    "waiting": "There is no complete set of results.",
+    "repeat": "Repeats a comparison shown on this page."
+  }
 }

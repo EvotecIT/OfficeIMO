@@ -1,0 +1,14 @@
+{
+  "$schema": "../library.schema.json",
+  "name": "ShapeCrawler",
+  "packages": [{ "id": "ShapeCrawler", "version": "0.82.0" }],
+  "license": {
+    "expression": "MIT",
+    "url": "https://github.com/ShapeCrawler/ShapeCrawler"
+  },
+  "licenseSource": "repository",
+  "restriction": "open",
+  "reason": "MIT according to the source repository; the package itself carries no licence metadata.",
+  "about": "PowerPoint library built on the Open XML SDK",
+  "link": "https://github.com/ShapeCrawler/ShapeCrawler"
+}

@@ -7,6 +7,7 @@ namespace OfficeIMO.Drawing;
 internal sealed partial class OfficeAv1CopyMotionReader {
     private readonly OfficeAv1TileGeometry _geometry;
     private readonly bool _allowed, _monochrome;
+    private readonly int _subX, _subY;
     private readonly CancellationToken _cancellation;
     // Per-Mi cell: signed row/col (16 bits each), width/height in Mi units (6 bits each), decoded/copy flags.
     private readonly ulong[] _cells;
@@ -27,7 +28,7 @@ internal sealed partial class OfficeAv1CopyMotionReader {
         options.Validate(); options.CancellationToken.ThrowIfCancellationRequested();
         _geometry=new OfficeAv1TileGeometry(frame,tile,sequence.Use128Superblock?128:64);
         _geometry.EnsurePixelBudget(options.MaxDecodedPixels);
-        _allowed=frame.AllowIntraBlockCopy; _monochrome=sequence.Monochrome; _cancellation=options.CancellationToken;
+        _allowed=frame.AllowIntraBlockCopy; _monochrome=sequence.Monochrome; _subX=frame.SubsamplingX; _subY=frame.SubsamplingY; _cancellation=options.CancellationToken;
         const string limit="AV1 copy context exceeds the retained-memory limit.";
         if (options.RetainedManagedBytes>OfficeRasterGuards.MaxDecodedBytes-4096) throw new FormatException(limit);
         long retained=options.RetainedManagedBytes+4096;
@@ -42,7 +43,7 @@ internal sealed partial class OfficeAv1CopyMotionReader {
         ArgumentNullException.ThrowIfNull(symbols);
         _geometry.Validate(block);
         if (_pending) throw new InvalidOperationException("Complete the current AV1 copy leaf before reading another.");
-        bool chroma=!_monochrome && !(block.Height==4 && (block.MiRow&1)==0) && !(block.Width==4 && (block.MiCol&1)==0);
+        bool chroma=!_monochrome && OfficeAv1IntraModeReader.HasChroma(block,_subX,_subY);
         if (modes.HasChroma!=chroma || (modes.UseIntraBlockCopy && !_allowed) || Cell(block.MiRow,block.MiCol)!=0)
             throw new FormatException("Invalid AV1 copy leaf contract.");
         try {

@@ -198,7 +198,7 @@ internal sealed partial class RarLegacyArchive {
     internal byte[] ReadMember(int ordinal, CancellationToken token) {
         if (HasSolidGroups) return ReadSelectedPayloads(PlanSelection(new[] { ordinal }, token), token)[ordinal];
         Member member = _members[ordinal];
-        ArchiveLimits.Check(member.Length, int.MaxValue, nameof(ArchiveDecompressionOptions.MaxEntryBytes));
+        ArchiveLimits.Check(member.Length, int.MaxValue, nameof(ArchiveReaderOptions.MaxEntryBytes));
         PrepareRead(member, token);
         var bytes = new byte[(int)member.Length];
         using var output = new MemoryStream(bytes, writable: true);
@@ -297,6 +297,8 @@ internal sealed partial class RarLegacyArchive {
 
         internal string Name => Identity.Name;
         internal string RelativePath { get; }
+        /// <summary>The DOS modification time, with the time in the low word and the date in the high word.</summary>
+        internal ArchiveMemberTime LastWriteTime => ArchiveTimestamp.ReadDos((ushort)(Identity.Time >> 16), (ushort)Identity.Time);
         internal long Length => Identity.Unpacked;
         internal long PackedLength { get; private set; }
         internal byte Method => Identity.Method;

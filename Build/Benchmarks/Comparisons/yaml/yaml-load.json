@@ -1,0 +1,54 @@
+{
+  "$schema": "../../comparison.schema.json",
+  "workload": "yamlload",
+  "title": "YAML load to model",
+  "page": {
+    "title": "Load a YAML document",
+    "task": "read",
+    "work": "Loads YAML into memory and reads every value.",
+    "other": { "LazyValues": "without reading the values" },
+    "values": {
+      "Workload": {
+        "SmallConfig": "10 KB workflow file",
+        "KubernetesStream": "10 MB of Kubernetes documents",
+        "DeepNesting": "57 levels of nesting",
+        "BlockScalars": "multi-line text blocks",
+        "FlowHeavy": "2 MB of JSON-style YAML",
+        "AnchorHeavy": "file with anchors and aliases",
+        "ManySmallFiles": "1,000 small files"
+      }
+    },
+    "note": "OfficeIMO, YamlDotNet and SharpYaml build a document tree. OneYaml and VYaml build plain dictionaries and lists."
+  },
+  "libraries": ["OfficeIMO", "YamlDotNet", "SharpYaml", "VYaml", "OneYaml", "Meziantou.Framework.Yaml"],
+  "project": "Sources/OfficeIMO.Yaml.Benchmarks/OfficeIMO.Yaml.Benchmarks.csproj",
+  "filter": "*YamlLoadTreeBenchmarks*",
+  "suite": "OfficeIMO.Yaml.Load",
+  "methods": {
+    "OfficeIMOYaml": { "library": "OfficeIMO", "case": "LazyValues" },
+    "OfficeIMOYamlWithValues": { "library": "OfficeIMO", "case": "Default" }
+  },
+  "expectedCases": [
+    {
+      "methods": ["OneYaml", "YamlDotNet", "SharpYaml", "OfficeIMOYaml", "OfficeIMOYamlWithValues", "Meziantou"],
+      "parameters": {
+        "Workload": [
+          "SmallConfig",
+          "KubernetesStream",
+          "DeepNesting",
+          "BlockScalars",
+          "FlowHeavy",
+          "AnchorHeavy",
+          "ManySmallFiles"
+        ]
+      }
+    },
+    {
+      "methods": ["VYaml"],
+      "parameters": {
+        "Workload": ["SmallConfig", "KubernetesStream", "DeepNesting", "BlockScalars", "FlowHeavy", "AnchorHeavy"]
+      }
+    }
+  ],
+  "remarks": "VYaml resolves the plain scalar 'infinity' in one corpus file as a float, so the benchmark's lane filter leaves its ManySmallFiles load out."
+}

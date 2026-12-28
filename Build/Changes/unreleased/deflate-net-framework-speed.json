@@ -1,8 +1,0 @@
-{
-  "kind": "performance",
-  "packages": [
-    "OfficeIMO.Core",
-    "OfficeIMO.Archives"
-  ],
-  "description": "Reading ZIP and gzip content on .NET Framework is two to three times faster, with the same checks and limits. Checking the parts of Word, Excel and PowerPoint files uses the same faster code."
-}
