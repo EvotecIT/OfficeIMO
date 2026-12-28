@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 5053,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Reading XLSX files uses less memory. The first read of a worksheet over 1 MB allocates 40 to 65 percent less for its buffers, opening a workbook under 80 KB allocates up to 40 percent less, and `DataTable` loads with repeated fractional numbers about 7 percent less. The first row of a worksheet with many shared strings arrives sooner. Values, checks and errors stay the same."
+}

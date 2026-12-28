@@ -14,7 +14,7 @@ public class PdfColorEmojiTests {
     private const string Family = "Color emoji";
     private const double FontSize = 50D;
 
-    public static TheoryData<string> ColorFonts => new() { "colr", "large-palette", "cbdt", "sbix", "svg" };
+    public static TheoryData<string> ColorFonts => new() { "colr", "large-palette", "cbdt", "bitmap-only", "sbix", "svg" };
 
     // Neither standard has transparency. A PNG and a layer with only the page below it can be flattened;
     // a translucent layer over another one, or a translucent drawing, is refused.
@@ -244,6 +244,7 @@ public class PdfColorEmojiTests {
             "cbdt-hebrew" => ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: false, sameGlyphScalars: new[] { 0x05D0 }),
             "red-sequence" => ManagedTextShapingTestAssets.CreateEmojiSequenceFont(redFirstLigature: true),
             "svg" => ManagedTextShapingTestAssets.CreateSvgColorFont(0x1F600),
+            "bitmap-only" => ManagedTextShapingTestAssets.CreateBitmapOnlyFont(0x1F600),
             "cbdt" => ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: false),
             _ => ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: true)
         };

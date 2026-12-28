@@ -39,7 +39,8 @@ internal static class PdfOpenTypeFontInspector {
             throw new NotSupportedException("OpenType/CFF font is missing the required CFF table.");
         }
 
-        if (isTrueType && !tables.ContainsKey("glyf")) {
+        bool bitmapOnly = tables.ContainsKey("CBDT") && tables.ContainsKey("CBLC");
+        if (isTrueType && !bitmapOnly && !tables.ContainsKey("glyf")) {
             throw new NotSupportedException("TrueType font is missing the required glyf table.");
         }
 
