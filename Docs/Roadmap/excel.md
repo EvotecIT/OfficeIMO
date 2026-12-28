@@ -51,6 +51,7 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 
 - **Opening and scanning XLSX**: Lower first-row delay for worksheets with large shared-string tables, the cost of the first workbook opened in a process, and the allocation for styles and the ZIP index in small workbooks. The checks that run before the first row stay the same.
 - **Large typed reads**: Speed up typed scans of up to one million rows, worksheets without cell references and scans of text-heavy worksheets. For `DataTable` loads, reduce the time to read decimals.
+- **Formulas in row writers**: Write formulas to XLSB and XLS with the forward-only writer, and from its incremental tables.
 - **CSV writing**: Reduce time and allocation for mixed fields, file output and first use without losing the gains for long notes and heavily quoted text. Measure on Windows, Linux and macOS.
 - **Backslash-escaped TSV**: Read escaped TSV through the span and UTF-8 fast paths instead of creating a string for every field.
 - **Tabular benchmarks**: Extend the Windows .NET 10 reading benchmarks to native Linux and macOS and the remaining sizes, covering first-row delay, peak memory and high-cardinality strings. Compared readers must return equivalent, validated output.

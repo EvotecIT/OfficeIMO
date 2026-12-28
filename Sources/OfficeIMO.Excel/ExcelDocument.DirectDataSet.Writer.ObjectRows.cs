@@ -234,6 +234,29 @@ namespace OfficeIMO.Excel {
                 return this;
             }
 
+            /// <summary>Writes a formula cell, such as <c>=B2*C2</c>. Excel calculates it when the workbook opens.</summary>
+            /// <remarks>
+            /// The cell has no result until then, as with a formula set on <see cref="ExcelCell"/> and not calculated, and XLSX is
+            /// the only format. Formulas that spill over other cells or read another workbook need an <see cref="ExcelDocument"/>.
+            /// </remarks>
+            /// <exception cref="ArgumentException">The formula is empty or longer than Excel allows; the row keeps its position.</exception>
+            /// <exception cref="NotSupportedException">The writer or the formula is not of a supported kind; the row keeps its position.</exception>
+            public ExcelTabularRowWriter WriteFormula(string formula) {
+                ArgumentException.ThrowIfNullOrWhiteSpace(formula);
+                if (_native != null) throw new NotSupportedException("Row writers write formulas to XLSX only.");
+                if (ExcelDocument.UsesAnotherWorkbook(formula)) {
+                    throw new NotSupportedException("A row writer has no links to other workbooks. Set the formula on a cell of an ExcelDocument.");
+                }
+                if (ExcelSheet.IsDynamicArrayFormula(formula)) {
+                    throw new NotSupportedException("A row writer cannot spill a formula over other cells. Set the formula on a cell of an ExcelDocument.");
+                }
+
+                string stored = Utilities.ExcelSanitizer.SanitizeFormula(formula, qualifyArrayFunctions: true);
+                BeginCell();
+                DirectDataSetWorkbookWriter.WriteFormulaCellValue(_writer, stored);
+                return this;
+            }
+
             private void BeginCell(object? value = null, bool useRuntimeStyle = false) {
                 BeginCellCore(useRuntimeStyle ? DirectDataSetWorkbookWriter.CreateStyleAttributeForValue(value, _useCellValueNumberFormats) : null);
             }

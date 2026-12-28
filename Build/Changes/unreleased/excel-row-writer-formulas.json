@@ -1,0 +1,5 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.Excel"],
+  "description": "`WriteFormula` adds formulas to the rows of a forward-only XLSX writer from `ExcelDocument.CreateWriter`, next to `Write` and `WriteBlank`. Excel calculates them when the workbook opens."
+}
