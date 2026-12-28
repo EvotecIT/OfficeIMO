@@ -105,6 +105,15 @@ public sealed class ExcelArrayArgumentTests {
         Assert.False(sheet.TryGetCachedFormulaValue(1, 13, out _));
     }
 
+    [Fact]
+    public void Index_over_plain_cells_of_another_sheet_stays_uncalculated() {
+        using ExcelDocument document = CreateOrders(out _);
+        ExcelSheet sheet = document.AddSheet("Other");
+        sheet.SetArrayFormula("D1:D2", "INDEX(Orders!A2:C6,{1;2},0)");
+        document.Calculate();
+        Assert.False(sheet.TryGetCachedFormulaValue(1, 4, out _));
+    }
+
     [Theory]
     [InlineData("IFERROR(VSTACK(1/0,CELL(\"contents\",A1)),0)")]
     [InlineData("IFERROR(EDATE(C2:C6,CELL(\"contents\",A1)),0)")]
