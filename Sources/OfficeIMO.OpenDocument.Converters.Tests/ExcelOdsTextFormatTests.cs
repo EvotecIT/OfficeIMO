@@ -102,6 +102,35 @@ public sealed class ExcelOdsTextFormatTests {
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ShapesTurnedAQuarterStayWhereTheyAreSeen(bool inCell) {
+        OdsDocument created = OdsDocument.Create();
+        created.AddSheet("Data");
+        // The frame of 120 by 60 points is seen as 60 by 120 points, starting at 15 and 15 points.
+        const string shape = """
+            <draw:custom-shape svg:width="120pt" svg:height="60pt" draw:transform="rotate (1.5707963267949) translate (15pt 135pt)"><text:p>Turned</text:p>
+            <draw:enhanced-geometry svg:viewBox="0 0 21600 21600" draw:type="rectangle" draw:enhanced-path="M 0 0 L 21600 0 21600 21600 0 21600 0 0 Z N"/></draw:custom-shape>
+            """;
+        Fill(created, "content.xml", "spreadsheet", "<table:table table:name=\"Data\">" + (inCell ? string.Empty : "<table:shapes>" + shape + "</table:shapes>") +
+            "<table:table-column/><table:table-row><table:table-cell>" + (inCell ? shape : string.Empty) + "</table:table-cell></table:table-row></table:table>");
+
+        using ExcelDocument workbook = OdsDocument.Load(new MemoryStream(created.ToBytes())).ToExcel();
+        using var file = new MemoryStream();
+        workbook.Save(file);
+        using var archive = new ZipArchive(file, ZipArchiveMode.Read);
+        using Stream part = archive.Entries.Single(static item => item.FullName.StartsWith("xl/drawings/drawing", StringComparison.Ordinal)).Open();
+        XElement anchor = XDocument.Load(part).Root!.Elements().Single();
+        XNamespace drawing = anchor.Name.Namespace;
+        XElement start = anchor.Element(drawing + (inCell ? "from" : "pos"))!;
+        double x = inCell ? (double)start.Element(drawing + "colOff")! : (double)start.Attribute("x")!;
+        double y = inCell ? (double)start.Element(drawing + "rowOff")! : (double)start.Attribute("y")!;
+        Assert.Equal(15D, x / 12700D, 1);
+        Assert.Equal(15D, y / 12700D, 1);
+        Assert.Equal(60D, (double)anchor.Element(drawing + "ext")!.Attribute("cx")! / 12700D, 1);
+    }
+
     [Fact]
     public void FormatWordsStayVisibleAndTheStoredValueStaysTheSame() {
         using ExcelDocument source = ExcelDocument.Create();

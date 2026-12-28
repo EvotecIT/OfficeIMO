@@ -13,7 +13,7 @@ public static partial class ExcelOdsConverterExtensions {
         IReadOnlyList<SpreadsheetNumberFormatToken> tokens = format.Tokens;
         int end = tokens.TakeWhile(static token => token.Kind != SpreadsheetNumberFormatTokenKind.SectionSeparator).Count();
         // Excel ends many date formats with a section that shows text as it is.
-        if (tokens.Skip(end + 1).Any(static token => token.Kind != SpreadsheetNumberFormatTokenKind.TextPlaceholder)) return false;
+        if (end + 1 == tokens.Count || tokens.Skip(end + 1).Any(static token => token.Kind != SpreadsheetNumberFormatTokenKind.TextPlaceholder)) return false;
         var parts = new List<XElement>();
         var words = new StringBuilder();
         CultureInfo? culture = null;

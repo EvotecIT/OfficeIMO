@@ -79,10 +79,11 @@ namespace OfficeIMO.Excel {
         /// <returns>The attached shape.</returns>
         public ExcelShape AddShape(OfficeLength x, OfficeLength y, ExcelShapeOptions? options = null) {
             long left = x.ToEmus(), top = y.ToEmus();
-            if (left < 0 || top < 0) throw new ArgumentOutOfRangeException(left < 0 ? nameof(x) : nameof(y), "The shape must start inside the worksheet.");
             ExcelShapeOptions settings = (options ?? new ExcelShapeOptions()).Snapshot();
             (long cx, long cy) = ResolveShapeSize(settings);
+            // A shape turned a quarter can lie inside the worksheet while its frame starts before the edge.
             var outline = ExcelDrawingAnchorGeometry.OutlineOf((left, top, cx, cy), IsQuarterTurned(settings));
+            if (outline.X < 0 || outline.Y < 0) throw new ArgumentOutOfRangeException(outline.X < 0 ? nameof(x) : nameof(y), "The shape must start inside the worksheet.");
             return AddShapeCore(DrawingAnchorSpec.Absolute(outline.X, outline.Y, outline.Width, outline.Height), settings, cx, cy, left, top);
         }
 

@@ -80,12 +80,11 @@ namespace OfficeIMO.Excel {
 
             var cells = new List<(int Row, int Column, object Value)>(cellCapacity);
             // A missing value is an empty cell. A chart would plot anything written there.
+            bool hasMissingValues = false;
             void AddValue(int row, int column, double value) {
-                if (!double.IsNaN(value)) cells.Add((row, column, value));
-                else if (TryGetCellText(row, column, out string? existing) && !string.IsNullOrEmpty(existing)) {
-                    string cell = ExcelA1.CellReference(row, column);
-                    ClearRange(cell + ":" + cell, ExcelClearOptions.Values | ExcelClearOptions.Formulas);
-                }
+                bool missing = double.IsNaN(value);
+                hasMissingValues |= missing;
+                cells.Add((row, column, missing ? DBNull.Value : value));
             }
 
             if (orientation == ExcelChartDataOrientation.Vertical) {
@@ -134,7 +133,9 @@ namespace OfficeIMO.Excel {
             }
 
             using (var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks()) {
-                if (!TryApplyPlainCellsByAppendingRows(cells, CancellationToken.None)) {
+                if (hasMissingValues) {
+                    CellValuesCore(cells, null, CancellationToken.None, preserveMissingValues: true);
+                } else if (!TryApplyPlainCellsByAppendingRows(cells, CancellationToken.None)) {
                     SetValues(cells, null);
                 }
             }

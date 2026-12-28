@@ -17,10 +17,10 @@ public sealed partial class OdsDataStyle {
     };
 
     /// <summary>Writes a style and the styles it applies under conditions as the sections of one Excel format.</summary>
-    private static bool TryBuildSections(XElement style, OdfStyleRepository styles, out string formatCode, ref bool addsPercentSign) {
+    private static bool TryBuildSections(XElement style, OdfStyleRepository styles, out string formatCode, ref bool changesPercentSign) {
         formatCode = string.Empty;
         XElement[] maps = style.Elements(OdfNamespaces.Style + "map").ToArray();
-        if (!TryBuildSection(style, allowNoNumber: maps.Length > 0, out string otherwise, ref addsPercentSign)) return false;
+        if (!TryBuildSection(style, allowNoNumber: maps.Length > 0, out string otherwise, ref changesPercentSign)) return false;
         if (maps.Length == 0) {
             formatCode = otherwise;
             return true;
@@ -34,7 +34,7 @@ public sealed partial class OdsDataStyle {
             string? name = (string?)map.Attribute(OdfNamespaces.Style + "apply-style-name");
             XElement? applied = name == null || style.Parent == null ? null : styles.FindDataStyle(style.Parent, name) ?? styles.FindCommonDataStyleElement(name);
             if (!match.Success || applied == null || applied.Elements(OdfNamespaces.Style + "map").Any()
-                || !TryBuildSection(applied, allowNoNumber: true, out string code, ref addsPercentSign)) return false;
+                || !TryBuildSection(applied, allowNoNumber: true, out string code, ref changesPercentSign)) return false;
             sections.Add((match.Groups[1].Value, match.Groups[2].Value, code));
         }
         string conditions = string.Join(" ", sections.Select(static section => section.Operator + section.Operand));
@@ -51,7 +51,7 @@ public sealed partial class OdsDataStyle {
         return formatCode.Length <= MaxExcelNumberFormatCodeLength;
     }
 
-    private static bool TryBuildSection(XElement style, bool allowNoNumber, out string code, ref bool addsPercentSign) {
+    private static bool TryBuildSection(XElement style, bool allowNoNumber, out string code, ref bool changesPercentSign) {
         code = string.Empty;
         bool isPercentage = style.Name == OdfNamespaces.Number + "percentage-style";
         bool isText = style.Name == OdfNamespaces.Number + "text-style";
@@ -78,6 +78,8 @@ public sealed partial class OdsDataStyle {
                     if (!TryAppendExcelLiteral(builder, text.Substring(0, percent)) || !TryAppend(builder, "%")
                         || !TryAppendExcelLiteral(builder, text.Substring(percent + 1))) return false;
                     wrotePercent = true;
+                    // Excel knows one percent sign only.
+                    changesPercentSign |= text[percent] != '%';
                 }
             } else if (child.Name == OdfNamespaces.Number + "fill-character" || child.Name == OdfNamespaces.LoExt + "fill-character") {
                 if (child.Value.Length != 1 || !TryAppend(builder, "*" + child.Value)) return false;
@@ -94,7 +96,7 @@ public sealed partial class OdsDataStyle {
         if (isPercentage && wroteNumber && !wrotePercent) {
             if (builder.Length >= MaxExcelNumberFormatCodeLength) return false;
             builder.Insert(numberEnd, '%');
-            addsPercentSign = true;
+            changesPercentSign = true;
         }
         code = builder.ToString();
         return true;

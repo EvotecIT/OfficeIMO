@@ -41,7 +41,7 @@ public static partial class ExcelOdsConverterExtensions {
             lines.AddRange(ReadEmptyLines(items[items.Count - 1].Source.ElementsAfterSelf()));
             OfficeLength x = ReadPosition(shape, "x"), y = ReadPosition(shape, "y");
             OfficeLength? width = ReadExtent(shape, "width"), height = ReadExtent(shape, "height");
-            double rotation = ReadTransform(shape, ref x, ref y, ref width, ref height);
+            double rotation = ReadTransform(shape, ref x, ref y, ref width, ref height, asSeen: row >= 0);
             var settings = new ExcelShapeOptions {
                 TextBox = true, Text = string.Join("\n", lines.Select(static line => line.Text)), Name = (string?)shape.Attribute(OdfNamespaces.Draw + "name"),
                 Width = width, Height = height, Rotation = rotation,
@@ -135,8 +135,9 @@ public static partial class ExcelOdsConverterExtensions {
     private static OfficeLength? ReadExtent(XElement shape, string name) =>
         ReadLength(shape, name) is OfficeLength value && value.ToEmus() > 0 ? value : null;
 
-    /// <summary>Moves the place of a turned or moved shape to the frame it is turned in, and returns the turn in degrees.</summary>
-    private static double ReadTransform(XElement shape, ref OfficeLength x, ref OfficeLength y, ref OfficeLength? width, ref OfficeLength? height) {
+    /// <summary>Moves the place of a turned or moved shape to the frame it is turned in, and returns the turn in degrees.
+    /// Excel measures a shape in a cell as it is seen, where a quarter turn exchanges its sides.</summary>
+    private static double ReadTransform(XElement shape, ref OfficeLength x, ref OfficeLength y, ref OfficeLength? width, ref OfficeLength? height, bool asSeen) {
         if (width == null || height == null) return 0D;
         try {
             OfficeTransform transform = OfficeTransform.Identity;
@@ -147,11 +148,18 @@ public static partial class ExcelOdsConverterExtensions {
             OfficePoint center = transform.TransformPoint(new OfficePoint(left + width.Value.ToPoints() / 2D, top + height.Value.ToPoints() / 2D));
             double newWidth = width.Value.ToPoints() * Math.Sqrt(transform.M11 * transform.M11 + transform.M12 * transform.M12);
             double newHeight = height.Value.ToPoints() * Math.Sqrt(transform.M21 * transform.M21 + transform.M22 * transform.M22);
-            if (!(newWidth > 0D && newHeight > 0D && newWidth < 100000D && newHeight < 100000D && Math.Abs(center.X) < 1000000D && Math.Abs(center.Y) < 1000000D)) return 0D;
+            if (!(newWidth > 0.001D && newHeight > 0.001D && newWidth < 100000D && newHeight < 100000D && Math.Abs(center.X) < 1000000D && Math.Abs(center.Y) < 1000000D)) return 0D;
             (width, height) = (OfficeLength.Points(newWidth), OfficeLength.Points(newHeight));
-            x = OfficeLength.Points(Math.Max(0D, center.X - newWidth / 2D));
-            y = OfficeLength.Points(Math.Max(0D, center.Y - newHeight / 2D));
-            return Math.Atan2(transform.M12, transform.M11) * 180D / Math.PI;
+            double rotation = Math.Atan2(transform.M12, transform.M11) * 180D / Math.PI;
+            bool quarter = ExcelDrawingAnchorGeometry.IsQuarterTurn(ExcelDrawingAnchorGeometry.RotationUnits(rotation));
+            // The outline is what has to start inside the sheet, a little inside so that rounding cannot move it out.
+            double seenX = Math.Max(0D, center.X - (quarter ? newHeight : newWidth) / 2D), seenY = Math.Max(0D, center.Y - (quarter ? newWidth : newHeight) / 2D);
+            if (quarter && !asSeen) {
+                seenX = Math.Max(0.001D, seenX) + (newHeight - newWidth) / 2D;
+                seenY = Math.Max(0.001D, seenY) + (newWidth - newHeight) / 2D;
+            }
+            (x, y) = (OfficeLength.Points(seenX), OfficeLength.Points(seenY));
+            return rotation;
         } catch (Exception exception) when (exception is FormatException or ArgumentException or NotSupportedException or OverflowException) {
             return 0D;
         }

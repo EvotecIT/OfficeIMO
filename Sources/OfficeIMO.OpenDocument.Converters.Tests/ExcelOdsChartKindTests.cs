@@ -102,6 +102,11 @@ public sealed class ExcelOdsChartKindTests {
         Assert.Equal(new[] { 2d, 1d, 0d }, snapshot.SourceData.Series[1].BubbleSizes!);
         // The converted chart has everything that ODF needs, so it can go back again.
         Assert.Single(ConvertToOds(back).GetSheet("Data")!.Charts);
+        // A series whose values are all missing leaves the others in place.
+        for (int row = 1; row <= 3; row++) ods.GetSheet("Data")!.Cell(row, 3).ClearValue();
+        using ExcelDocument partial = OdsDocument.Load(new MemoryStream(ods.ToBytes())).ToExcel();
+        Assert.True(Assert.Single(partial["Data"].Charts).TryGetSnapshot(out ExcelChartInfo remaining));
+        Assert.Equal(new[] { 10d, 20d, double.NaN }, remaining.SourceData.Series[0].Values);
     }
 
     [Fact]
