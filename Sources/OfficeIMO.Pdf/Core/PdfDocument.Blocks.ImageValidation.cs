@@ -202,6 +202,11 @@ public sealed partial class PdfDocument {
             imageInfo = prepared.Info;
             return true;
         } catch (NotSupportedException ex) {
+            if (TryPrepareImageWithoutColorProfile(data, cancellationToken, out PreparedImage converted)) {
+                preparedBytes = CloneWithCancellation(converted.Data, cancellationToken);
+                imageInfo = converted.Info;
+                return true;
+            }
             unsupportedReason = ex.Message;
             return false;
         } catch (ArgumentException ex) {
@@ -212,6 +217,40 @@ public sealed partial class PdfDocument {
             return false;
         }
     }
+
+    /// <summary>
+    /// Prepares a picture whose embedded color profile the PDF writer can neither keep nor apply itself. A document shows such a
+    /// picture all the same: four ink JPEG is converted to sRGB through its profile, and other pictures keep their stored colors.
+    /// </summary>
+    private static bool TryPrepareImageWithoutColorProfile(byte[] data, CancellationToken cancellationToken, out PreparedImage prepared) {
+        prepared = default;
+        try {
+            if (!OfficeImageReader.TryIdentifyByContent(data, null, cancellationToken, out OfficeImageInfo info) ||
+                info.Format is not (OfficeImageFormat.Jpeg or OfficeImageFormat.Tiff or OfficeImageFormat.Gif or OfficeImageFormat.Webp or OfficeImageFormat.Bmp) ||
+                !OfficeImagePdfCompatibility.TryValidateTranscodeDimensions(info, OfficeImagePdfCompatibility.DefaultMaxTranscodePixels, out _)) return false;
+            OfficeImageMetadataSnapshot metadata = OfficeImageMetadataInspector.Inspect(data, info.Format, retainedManagedBytes: 0L, cancellationToken: cancellationToken);
+            if ((metadata.Kinds & OfficeImageMetadataKinds.Icc) == 0) return false;
+
+            if (info.Format == OfficeImageFormat.Jpeg && metadata.Icc != null &&
+                PdfWriter.TryGetJpegComponentCount(data, cancellationToken, out int components) && components == 4 &&
+                OfficeIccColorProfile.TryCreate(metadata.Icc, out OfficeIccColorProfile? profile) && profile != null &&
+                OfficeIccRasterConverter.TryDecodeToSrgb(data, profile, new OfficeRasterDecodeOptions { CancellationToken = cancellationToken },
+                    out OfficeRasterImage? raster) && raster != null) {
+                prepared = PrepareImageBytes(OfficeJpegWriter.WriteRgba(raster.Width, raster.Height, raster.PixelBuffer, raster.RowLength, ConvertedPhotoQuality), cancellationToken);
+                return true;
+            }
+
+            OfficeImageMetadataRemovalResult plain = OfficeImageMetadata.Remove(data, OfficeImageMetadataProfileKinds.Icc, cancellationToken);
+            if ((plain.RemovedProfiles & OfficeImageMetadataProfileKinds.Icc) == 0) return false;
+            prepared = PrepareImageBytes(plain.EncodedBytes, cancellationToken);
+            return true;
+        } catch (Exception exception) when (exception is NotSupportedException or FormatException or ArgumentException or InvalidDataException or OfficeLimitExceededException) {
+            return false;
+        }
+    }
+
+    /// <summary>The JPEG quality for a photo whose colors had to be converted.</summary>
+    private const int ConvertedPhotoQuality = 90;
 
     /// <summary>Identifies SVG by content without parsing or rendering it.</summary>
     internal static bool IsSvgImage(byte[] data, out OfficeImageInfo info) {

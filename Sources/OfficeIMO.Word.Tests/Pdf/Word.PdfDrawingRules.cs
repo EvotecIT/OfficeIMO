@@ -61,6 +61,25 @@ public partial class Word {
     private static bool IsBlue(OfficeColor color) => color.B > 200 && color.R < 60 && color.G < 60;
     private static bool IsYellow(OfficeColor color) => color.R > 200 && color.G > 200 && color.B < 60;
 
+    [Theory]
+    [InlineData(OfficeImageExportFormat.Jpeg, "red.jpg")]
+    [InlineData(OfficeImageExportFormat.Tiff, "red.tiff")]
+    public void SaveAsPdf_ShowsAPictureWhoseColorProfileCannotBeUsed(OfficeImageExportFormat format, string name) {
+        // A profile that has a header and no colors.
+        var profile = new byte[132];
+        profile[3] = 132;
+        "acsp"u8.CopyTo(profile.AsSpan(36));
+        byte[] encoded = OfficeImageMetadata.Apply(
+            OfficeRasterImageEncoder.Encode(new OfficeRasterImage(16, 16, OfficeColor.Red), format), new OfficeImageMetadata { IccProfile = profile });
+        using WordDocument document = WordDocument.Create();
+        using (var picture = new MemoryStream(encoded))
+            document.AddParagraph().AddImage(picture, OfficeLength.Points(60D), OfficeLength.Points(40D), new WordImageOptions { FileName = name });
+
+        var drawn = FindColor(RenderDrawingRulePage(document), IsRed);
+
+        Assert.InRange(drawn.Right - drawn.Left, 238, 242);
+    }
+
     [Fact]
     public void SaveAsPdf_DrawsEachLineOfATableOnce() {
         using WordDocument document = WordDocument.Create();
