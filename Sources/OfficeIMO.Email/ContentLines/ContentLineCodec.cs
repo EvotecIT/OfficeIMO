@@ -64,11 +64,12 @@ internal static class ContentLineCodec {
             text = RemoveControlCharacters(text, diagnostics);
             var roots = new List<ContentLineComponent>();
             var stack = new Stack<ContentLineComponent>();
+            var known = new RepeatedText(text.Length);
             int componentCount = 0;
             int propertyCount = 0;
             foreach (string line in Unfold(text, options)) {
                 if (line.Length == 0) continue;
-                ContentLineProperty property = ParseProperty(line, decodeRfc6868Parameters);
+                ContentLineProperty property = ParseProperty(line, decodeRfc6868Parameters, known);
                 if (decode != null) DecodeProperty(property, decode);
                 if (property.Group == null && string.Equals(property.Name, "BEGIN", StringComparison.OrdinalIgnoreCase)) {
                     if (property.Parameters.Count != 0)
@@ -108,7 +109,8 @@ internal static class ContentLineCodec {
 
     /// <summary>Neither format allows these characters, so a document that kept them could not be written again.</summary>
     private static string RemoveControlCharacters(string text, ICollection<EmailDiagnostic>? diagnostics) {
-        int count = text.Count(IsProhibitedControl);
+        int count = 0;
+        for (int index = 0; index < text.Length; index++) if (IsProhibitedControl(text[index])) count++;
         if (count == 0) return text;
         var kept = new StringBuilder(text.Length);
         foreach (char character in text) if (!IsProhibitedControl(character)) kept.Append(character);
@@ -285,10 +287,10 @@ internal static class ContentLineCodec {
         return false;
     }
 
-    private static ContentLineProperty ParseProperty(string line, bool decodeRfc6868Parameters) {
+    private static ContentLineProperty ParseProperty(string line, bool decodeRfc6868Parameters, RepeatedText known) {
         int colon = FindDelimiter(line, ':');
         if (colon <= 0) throw new InvalidDataException("A content line does not contain a property/value delimiter.");
-        List<string> segments = SplitDelimited(line.Substring(0, colon), ';');
+        List<string> segments = SplitDelimited(line, 0, colon, ';', known);
         string propertyToken = segments[0];
         string? group = null;
         int dot = propertyToken.IndexOf('.');
@@ -296,7 +298,7 @@ internal static class ContentLineCodec {
             group = ContentLineSyntax.RequireToken(propertyToken.Substring(0, dot), "group");
             propertyToken = propertyToken.Substring(dot + 1);
         }
-        var property = new ContentLineProperty(propertyToken, line.Substring(colon + 1)) { Group = group };
+        var property = new ContentLineProperty(propertyToken, known.Get(line, colon + 1, line.Length - colon - 1)) { Group = group };
         for (int index = 1; index < segments.Count; index++) {
             string segment = segments[index];
             int equals = FindDelimiter(segment, '=');
@@ -305,10 +307,10 @@ internal static class ContentLineCodec {
                 continue;
             }
             if (equals == 0) throw new InvalidDataException("A content-line parameter is malformed.");
-            var parameter = new ContentLineParameter(segment.Substring(0, equals));
-            foreach (string value in SplitDelimited(segment.Substring(equals + 1), ',')) {
+            var parameter = new ContentLineParameter(known.Get(segment, 0, equals));
+            foreach (string value in SplitDelimited(segment, equals + 1, segment.Length, ',', known)) {
                 bool quoted = value.Length >= 2 && value[0] == '"' && value[value.Length - 1] == '"';
-                parameter.Values.Add(DecodeParameter(Unquote(value), quoted, decodeRfc6868Parameters));
+                parameter.Values.Add(DecodeParameter(quoted ? known.Get(value, 1, value.Length - 2) : value, quoted, decodeRfc6868Parameters));
             }
             property.Parameters.Add(parameter);
         }
@@ -455,17 +457,19 @@ internal static class ContentLineCodec {
         return -1;
     }
 
-    private static List<string> SplitDelimited(string value, char delimiter) {
+    private static List<string> SplitDelimited(string value, char delimiter) => SplitDelimited(value, 0, value.Length, delimiter, null);
+
+    private static List<string> SplitDelimited(string value, int start, int end, char delimiter, RepeatedText? known) {
+        bool hasAmbiguousQuotes = HasNonStandardEscapedQuoteCandidate(value, start, end);
+        if (hasAmbiguousQuotes && end - start != value.Length) return SplitDelimited(value.Substring(start, end - start), delimiter);
         var parts = new List<string>();
         bool quoted = false;
-        int start = 0;
-        bool hasAmbiguousQuotes = HasNonStandardEscapedQuoteCandidate(value);
         bool[]? canFinishUnquoted = null;
         bool[]? canFinishQuoted = null;
         if (hasAmbiguousQuotes) {
             BuildQuoteReachability(value, null, out canFinishUnquoted, out canFinishQuoted);
         }
-        for (int index = 0; index < value.Length; index++) {
+        for (int index = start; index < end; index++) {
             if (value[index] == '"') {
                 if (hasAmbiguousQuotes && IsBackslashQuote(value, index) &&
                     ShouldTreatAsEscapedQuote(quoted, index,
@@ -473,12 +477,12 @@ internal static class ContentLineCodec {
                 quoted = !quoted;
             }
             else if (value[index] == delimiter && !quoted) {
-                parts.Add(value.Substring(start, index - start));
+                parts.Add(known?.Get(value, start, index - start) ?? value.Substring(start, index - start));
                 start = index + 1;
             }
         }
         if (quoted) throw new InvalidDataException("A quoted content-line parameter is unterminated.");
-        parts.Add(value.Substring(start));
+        parts.Add(known?.Get(value, start, end - start) ?? value.Substring(start, end - start));
         return parts;
     }
 
@@ -486,8 +490,35 @@ internal static class ContentLineCodec {
         ? value.Substring(1, value.Length - 2)
         : value;
 
-    private static bool HasNonStandardEscapedQuoteCandidate(string value) {
-        for (int index = 0; index < value.Length; index++) {
+    /// <summary>
+    /// Gives the same instance for text that a document repeats, such as names and the people of each changed occurrence.
+    /// It remembers one text for each slot, so it never holds more than a few.
+    /// </summary>
+    private sealed class RepeatedText {
+        private const int MaxLength = 64;
+        private readonly string?[] _slots;
+
+        internal RepeatedText(int documentLength) {
+            int slots = 64;
+            while (slots < 2048 && slots < documentLength / 64) slots *= 2;
+            _slots = new string?[slots];
+        }
+
+        internal string Get(string text, int start, int length) {
+            if (length == 0) return string.Empty;
+            if (length > MaxLength) return text.Substring(start, length);
+            uint hash = 2166136261;
+            for (int index = start; index < start + length; index++) hash = unchecked((hash ^ text[index]) * 16777619);
+            ref string? slot = ref _slots[(int)((hash ^ hash >> 16) & (uint)(_slots.Length - 1))];
+            if (slot == null || slot.Length != length || string.CompareOrdinal(slot, 0, text, start, length) != 0) slot = text.Substring(start, length);
+            return slot;
+        }
+    }
+
+    private static bool HasNonStandardEscapedQuoteCandidate(string value) => HasNonStandardEscapedQuoteCandidate(value, 0, value.Length);
+
+    private static bool HasNonStandardEscapedQuoteCandidate(string value, int start, int end) {
+        for (int index = start; index < end; index++) {
             if (value[index] == '"' && IsBackslashQuote(value, index)) return true;
         }
         return false;

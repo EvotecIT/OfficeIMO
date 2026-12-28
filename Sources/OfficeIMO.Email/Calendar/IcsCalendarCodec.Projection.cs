@@ -29,8 +29,14 @@ internal static partial class IcsCalendarCodec {
         if (causes != null && !causes.Contains(cause)) causes.Add(cause);
     }
 
-    private static bool IsBookkeeping(string name) => BookkeepingProperties.Contains(name) ||
-        BookkeepingPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal));
+    private static bool IsBookkeeping(string name) => BookkeepingProperties.Contains(name) || HasBookkeepingPrefix(name);
+
+    private static bool HasBookkeepingPrefix(string name) {
+        foreach (string prefix in BookkeepingPrefixes) {
+            if (name.StartsWith(prefix, StringComparison.Ordinal)) return true;
+        }
+        return false;
+    }
 
     /// <summary>
     /// Exchange and Apple repeat some properties in their own form, or write one to say that they have nothing to add.
@@ -78,7 +84,7 @@ internal static partial class IcsCalendarCodec {
     private static bool IsBookkeepingParameter(string name, string value) =>
         value.Length == 0 || name == "LANGUAGE" || name == "X-LIC-ERROR" || name == "X-NUM-GUESTS" && value == "0" ||
         name.StartsWith("SCHEDULE-", StringComparison.Ordinal) || name.StartsWith("X-CALENDARSERVER-", StringComparison.Ordinal) ||
-        BookkeepingPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal));
+        HasBookkeepingPrefix(name);
 
     private static bool IsCalendarDateProperty(string name) => name is "DTSTART" or "DTEND" or "DUE" or "COMPLETED" or "EXDATE" or
         "RECURRENCE-ID" or "X-OFFICEIMO-COMMON-START" or "X-OFFICEIMO-COMMON-END" or "X-OFFICEIMO-TODO-ORDINAL-DATE" or
