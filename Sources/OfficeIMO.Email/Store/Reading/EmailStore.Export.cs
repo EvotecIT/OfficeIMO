@@ -294,7 +294,11 @@ public sealed partial class EmailStore {
             }
 
             temporaryPath = OfficeFileCommit.CreateStagingPath(path);
-            if (format == EmailFileFormat.Eml) KeepOriginal(reference, item, writer.Options, cancellationToken);
+            PstMailboxMetadata.ReportLostExportFlags(item.Document, format, reference.Id.Value, diagnostics);
+            if (format == EmailFileFormat.Eml) {
+                MboxStatusFlags.WriteToHeaders(item.Document);
+                KeepOriginal(reference, item, writer.Options, cancellationToken);
+            }
             EmailSaveReport result;
             using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
                 result = writer.Write(item.Document, stream, format);

@@ -142,6 +142,8 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreB
                 document = result.Document;
                 ValidateFileSource(file, stream, cancellationToken);
                 _resources.Adopt(result);
+                // A message file has no other place for these flags. In a Maildir they belong to the file name.
+                if (file.RelativePath.EndsWith(".eml", StringComparison.OrdinalIgnoreCase)) MboxStatusFlags.ApplyFromHeaders(document);
             }
             ApplyDirectoryProperties(document, file.Id, file.FolderId, file.RelativePath);
             ApplyMaildirFlags(document, file.MaildirFlags);

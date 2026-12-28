@@ -4,7 +4,7 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>
 /// Maps the mbox <c>X-Status</c> convention (A answered, F flagged, D deleted) to the store's shared
-/// message-flag properties, so flags survive conversion between mbox, Maildir and EMLX.
+/// message-flag properties, so flags survive conversion between mbox, EML, Maildir and EMLX.
 /// The read state travels separately through the <c>Status</c> header.
 /// </summary>
 internal static class MboxStatusFlags {
@@ -56,6 +56,11 @@ internal static class MboxStatusFlags {
             document.Properties.ContainsKey(FlaggedProperty) ||
             document.Properties.ContainsKey(DeletedProperty);
         if (!known) return;
+        // A header that already says this stays as it is, also when it is empty or has its letters in another order.
+        EmailHeader[] stored = document.Headers.Where(header =>
+            string.Equals(header.Name, HeaderName, StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (stored.Length == 1 && stored[0].Value is string current && current.IndexOf('A') >= 0 == answered &&
+            current.IndexOf('F') >= 0 == flagged && current.IndexOf('D') >= 0 == deleted) return;
         // Flags other than A, F and D (such as T for a draft) have no shared property; keep them as they were.
         var other = new StringBuilder();
         for (int index = document.Headers.Count - 1; index >= 0; index--) {

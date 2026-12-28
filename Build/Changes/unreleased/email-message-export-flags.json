@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "`EmailStore.SaveAsMessages` keeps the flagged, answered, forwarded and deleted state of Maildir, mbox, EMLX and Zimbra messages where the file format has a place for it. Outlook files get a follow-up flag and the last action. EML files get an `X-Status` header with the flagged, answered and deleted state, which is read back when the folder is opened. The report names every state a file cannot hold, such as forwarded in EML or deleted in MSG."
+}

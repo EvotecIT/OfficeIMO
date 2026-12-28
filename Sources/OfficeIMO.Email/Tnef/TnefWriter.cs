@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Email.Store;
 
 namespace OfficeIMO.Email;
 
@@ -61,7 +62,9 @@ internal static class TnefWriter {
                     TnefMapiCodec.WriteRecipientTable(rows, codePage, diagnostics, "tnef/recipients"));
             }
 
-            MapiProperty[] messageProperties = MsgWriter.CreateMessageProperties(document, diagnostics, "tnef", options).Properties
+            MsgPropertyBuilder builder = MsgWriter.CreateMessageProperties(document, diagnostics, "tnef", options);
+            PstMailboxMetadata.AddMessageState(builder, document);
+            MapiProperty[] messageProperties = builder.Properties
                 .Where(property => !IsMessageAttributeProperty(property.PropertyId)).ToArray();
             if (messageProperties.Length > 0) {
                 WriteAttribute(output, TnefAttributeLevel.Message, TnefConstants.MessageProperties,
