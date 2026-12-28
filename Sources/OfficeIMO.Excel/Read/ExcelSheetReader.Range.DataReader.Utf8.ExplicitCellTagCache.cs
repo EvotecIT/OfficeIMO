@@ -54,10 +54,7 @@ namespace OfficeIMO.Excel {
                 if (entry.Replacements >= MaximumCachedTagReplacements) return;
                 ReadOnlySpan<byte> tag = _buffer!.AsSpan(start, end - start);
                 if (!tag.StartsWith("<c r=\""u8)) return;
-                int prefixLength = 6;
-                while (prefixLength < tag.Length && (uint)((tag[prefixLength] | 0x20) - 'a') < 26) prefixLength++;
-                int suffixStart = prefixLength;
-                while (suffixStart < tag.Length && (uint)(tag[suffixStart] - '0') <= 9) suffixStart++;
+                FindRowNumber(tag, out int prefixLength, out int suffixStart);
                 ReadOnlySpan<byte> suffix = tag.Slice(suffixStart);
                 // An empty attribute value is reported for every cell, so such tags are always parsed.
                 if (prefixLength is 6 or > 8 || suffixStart == prefixLength || suffix.Length is 0 or > 16
@@ -89,6 +86,14 @@ namespace OfficeIMO.Excel {
                     DateStylesEnabled = dateStylesEnabled,
                     Replacements = (byte)(entry.Replacements + 1)
                 };
+            }
+
+            // Apart from the stack buffers above: together they would make the JIT optimize the method on first use.
+            private static void FindRowNumber(ReadOnlySpan<byte> tag, out int start, out int end) {
+                start = 6;
+                while (start < tag.Length && (uint)((tag[start] | 0x20) - 'a') < 26) start++;
+                end = start;
+                while (end < tag.Length && (uint)(tag[end] - '0') <= 9) end++;
             }
 
             private struct Utf8ExplicitCellTagCacheEntry {

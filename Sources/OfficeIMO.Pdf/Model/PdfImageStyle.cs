@@ -109,7 +109,7 @@ public sealed class PdfImageStyle {
     }
 
     /// <summary>
-    /// Shadow behind the visible picture area, or null for none. Pictures inside a line of text, headers and footers draw none.
+    /// Shadow behind the visible picture area, or null for none. Pictures of page headers and footers draw none.
     /// Offsets, blur and spread are in points; positive offsets move the shadow right and down, and a negative spread makes it smaller
     /// than the picture. It takes no room in the layout and moves no page break.
     /// </summary>

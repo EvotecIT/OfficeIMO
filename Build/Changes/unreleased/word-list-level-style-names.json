@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word", "OfficeIMO.Word.Pdf"],
+  "description": "A numbering level that names a style no longer numbers paragraphs whose style has no numbering of its own.",
+  "pr": 5028
+}

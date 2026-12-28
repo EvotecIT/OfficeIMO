@@ -3,6 +3,8 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 internal static class MsgPropertyWriter {
+    private const string ValueStreamPrefix = "__substg1.0_";
+
     internal static void Write(string prefix, MsgPropertyStreamKind kind, IReadOnlyList<MapiProperty> properties,
         int recipientCount, int attachmentCount, MsgNamedPropertyWriter names, IList<OfficeCompoundStream> streams,
         IList<EmailDiagnostic> diagnostics, int string8CodePage, uint objectReserved = 0,
@@ -46,8 +48,7 @@ internal static class MsgPropertyWriter {
                         byte[] value = EncodeVariable(property, string8CodePage);
                         // The stream must not be empty, or Outlook does not open the file. An empty text is one null character.
                         if (value.Length == 0) value = AppendTerminator(value, terminator);
-                        streams.Add(new OfficeCompoundStream(EmailBinary.CombinePath(prefix,
-                            string.Concat("__substg1.0_", tag.ToString("X8", CultureInfo.InvariantCulture))), value));
+                        streams.Add(new OfficeCompoundStream(GetStreamPath(prefix, tag), value));
                         // MS-OXMSG 2.4.2.2: the size counts a terminating null character that the stream does not hold.
                         uint size = unchecked((uint)(value.Length + terminator));
                         EmailBinary.WriteUInt32(propertyStream, offset + 8, size);
@@ -69,7 +70,7 @@ internal static class MsgPropertyWriter {
         IList<OfficeCompoundStream> streams, int string8CodePage) {
         object[] values = MsgValueWriter.GetMultipleValues(property);
         MapiPropertyType itemType = MsgValueWriter.GetMultipleItemType(property.PropertyType);
-        string baseName = string.Concat("__substg1.0_", tag.ToString("X8", CultureInfo.InvariantCulture));
+        string baseName = string.Concat(ValueStreamPrefix, tag.ToString("X8", CultureInfo.InvariantCulture));
         if (property.PropertyType == MapiPropertyType.MultipleBinary ||
             property.PropertyType == MapiPropertyType.MultipleString8 ||
             property.PropertyType == MapiPropertyType.MultipleUnicode) {
@@ -116,6 +117,23 @@ internal static class MsgPropertyWriter {
         byte[] result = new byte[value.Length + count];
         Buffer.BlockCopy(value, 0, result, 0, value.Length);
         return result;
+    }
+
+    /// <summary>Returns the path of the stream that holds a value: the storage, "__substg1.0_" and the tag in hexadecimal.</summary>
+    private static string GetStreamPath(string prefix, uint tag) {
+#if NET
+        return string.Create(prefix.Length + (prefix.Length == 0 ? 0 : 1) + ValueStreamPrefix.Length + 8, (prefix, tag), static (path, source) => {
+            if (source.prefix.Length > 0) {
+                source.prefix.CopyTo(path);
+                path[source.prefix.Length] = '/';
+                path = path.Slice(source.prefix.Length + 1);
+            }
+            ValueStreamPrefix.CopyTo(path);
+            source.tag.TryFormat(path.Slice(ValueStreamPrefix.Length), out _, "X8", CultureInfo.InvariantCulture);
+        });
+#else
+        return EmailBinary.CombinePath(prefix, string.Concat(ValueStreamPrefix, tag.ToString("X8", CultureInfo.InvariantCulture)));
+#endif
     }
 
     private static uint ResolveTag(MapiProperty property, MsgNamedPropertyWriter names) =>

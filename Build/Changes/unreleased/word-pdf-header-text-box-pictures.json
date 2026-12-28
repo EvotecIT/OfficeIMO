@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "Word to PDF export shows the pictures of text boxes and table cells in headers and footers, and paints a floating drawing on the page of its anchor.",
+  "pr": 5028
+}

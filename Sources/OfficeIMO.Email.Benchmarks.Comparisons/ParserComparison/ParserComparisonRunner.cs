@@ -94,7 +94,7 @@ internal static class ParserComparisonRunner {
         foreach (var group in unexplained.GroupBy(value => (value.Collection, value.Field, value.Agreement)))
             Console.WriteLine($"UNEXPLAINED {group.Key.Collection} {group.Key.Field} {group.Key.Agreement}: {group.Count()}, first {group.Min(value => value.Item + value.Embedded)}");
         if (unexplained.Length > 0) return 1;
-        if (page != null) File.WriteAllText(page, ComparisonPage.Write(messages, differences, byCause, step, PythonMailObserver.ReadVersion(python, script)));
+        if (page != null) File.WriteAllText(page, ComparisonPage.Write(messages, differences, byCause, step, PythonMailObserver.ReadVersion(python, script), File.Exists(page) ? File.ReadAllLines(page) : []));
         return 0;
     }
 

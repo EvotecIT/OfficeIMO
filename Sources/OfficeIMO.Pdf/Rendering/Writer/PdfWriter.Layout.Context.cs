@@ -218,6 +218,7 @@ internal static partial class PdfWriter {
             currentPage = new LayoutResult.Page {
                 Options = currentOpts, PageGroupId = currentPageGroupId,
                 OperationCancellationToken = cancellationToken,
+                PaintInlineShadow = DrawInlineImageShadow,
                 // The section at the page start owns its running fields even
                 // when it is empty and a continuous successor supplies the body.
                 RunningContentSectionId = currentRunningSectionId,
@@ -330,6 +331,7 @@ internal static partial class PdfWriter {
             if (currentPage.ContinuedPageGroups != null)
                 foreach (var continued in currentPage.ContinuedPageGroups) currentPage.Options.MergeFontProgramUsageFrom(continued.Options);
             currentPage.Content = pageContents.Store(sb, PredictSavedContentPrefix(currentPage));
+            currentPage.PaintInlineShadow = null;
             pages.Add(currentPage);
             emittedPageGroups.Add(currentPage.PageGroupId);
             emittedPageGroupCounts.TryGetValue(currentPage.PageGroupId, out int groupCount);

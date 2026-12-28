@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "Word to PDF export crops the pictures of older documents, and transparent GIF pictures no longer turn black.",
+  "pr": 5028
+}

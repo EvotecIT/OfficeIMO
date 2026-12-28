@@ -12,6 +12,10 @@ public static partial class WordPdfConverterExtensions {
         internal int ColorChanges { get; set; }
         /// <summary>Whether a color change makes parts of the picture transparent, down to the page behind it.</summary>
         internal bool ClearsPixels { get; set; }
+        /// <summary>Whether recoloring two colors and then mixing them differs from recoloring their mixture. Clipped levels set this as they occur.</summary>
+        internal bool BendsMixtures { get; set; }
+        /// <summary>Whether neighbouring colors can become very different ones, which a gradient between recolored ends does not show.</summary>
+        internal bool SplitsColors { get; set; }
         /// <summary>The opacity of the whole picture, after the other effects.</summary>
         internal double Opacity { get; set; } = 1D;
         internal bool Any => Steps.Count > 0 || Opacity < 1D;
@@ -40,7 +44,7 @@ public static partial class WordPdfConverterExtensions {
                     break;
                 case "biLevel":
                     double threshold = ReadNativeRelativeEdge(effect, "thresh") * 255D;
-                    effects.Steps.Add(color => NativeGray(color, NativeLuminance(color) >= threshold ? 255D : 0D));
+                    AddNativeThresholdEffect(effects, threshold);
                     break;
                 case "duotone":
                     OfficeXmlNode[] ends = effect.Elements().Where(node => node.NamespaceId == A).ToArray();
@@ -69,6 +73,7 @@ public static partial class WordPdfConverterExtensions {
                     // Without the alpha, the color changes at every transparency, which the pixel keeps.
                     bool useAlpha = WordXml.ParseBoolean(effect.Attr("useA")) != false;
                     effects.ClearsPixels |= useAlpha && to.A < from.A;
+                    effects.BendsMixtures = effects.SplitsColors = true;
                     effects.Steps.Insert(effects.ColorChanges++, color => color.R == from.R && color.G == from.G && color.B == from.B && (!useAlpha || color.A == from.A)
                         ? OfficeColor.FromRgba(to.R, to.G, to.B, useAlpha ? to.A : color.A) : color);
                     break;
@@ -84,22 +89,35 @@ public static partial class WordPdfConverterExtensions {
         double blackLevel = ParseNativeVmlFraction(GetNativeOpenXmlAttribute(imageData, "blacklevel")) ?? 0D;
         AddNativeGainEffect(effects, Math.Max(0D, gain), blackLevel);
         if (ParseNativeVmlFraction(GetNativeOpenXmlAttribute(imageData, "gamma")) is double gamma && gamma > 0D && gamma != 1D) {
+            effects.BendsMixtures = true;
             double Curve(byte channel) => Math.Pow(channel / 255D, 1D / gamma) * 255D;
             effects.Steps.Add(color => OfficeColor.FromRgba(NativeChannel(Curve(color.R)), NativeChannel(Curve(color.G)), NativeChannel(Curve(color.B)), color.A));
         }
         bool twoLevels = ParseNativeVmlBoolean(GetNativeOpenXmlAttribute(imageData, "bilevel")) == true;
-        if (twoLevels) effects.Steps.Add(color => NativeGray(color, NativeLuminance(color) >= 127.5D ? 255D : 0D));
+        if (twoLevels) AddNativeThresholdEffect(effects, 127.5D);
         else if (ParseNativeVmlBoolean(GetNativeOpenXmlAttribute(imageData, "grayscale")) == true) effects.Steps.Add(color => NativeGray(color, NativeLuminance(color)));
         if (GetNativeOpenXmlAttribute(imageData, "chromakey") != null) effects.Unsupported.Add("chromakey");
+    }
+
+    private static void AddNativeThresholdEffect(NativePictureEffects effects, double threshold) {
+        effects.BendsMixtures = effects.SplitsColors = true;
+        effects.Steps.Add(color => NativeGray(color, NativeLuminance(color) >= threshold ? 255D : 0D));
     }
 
     /// <summary>Brightness and contrast: the gain works around the middle of the range, and the black level moves the middle before and after it.</summary>
     private static void AddNativeGainEffect(NativePictureEffects effects, double gain, double blackLevel) {
         if (gain == 1D && blackLevel == 0D) return;
         var levels = new byte[256];
-        for (int level = 0; level < levels.Length; level++)
-            levels[level] = NativeChannel((gain * (level / 255D - .5D + blackLevel) + .5D + blackLevel) * 255D);
-        effects.Steps.Add(color => OfficeColor.FromRgba(levels[color.R], levels[color.G], levels[color.B], color.A));
+        var clipped = new bool[256];
+        for (int level = 0; level < levels.Length; level++) {
+            double value = (gain * (level / 255D - .5D + blackLevel) + .5D + blackLevel) * 255D;
+            levels[level] = NativeChannel(value);
+            clipped[level] = value is < -.5D or > 255.5D;
+        }
+        effects.Steps.Add(color => {
+            if (clipped[color.R] || clipped[color.G] || clipped[color.B]) effects.BendsMixtures = true;
+            return OfficeColor.FromRgba(levels[color.R], levels[color.G], levels[color.B], color.A);
+        });
     }
 
     private static double NativeLuminance(OfficeColor color) => color.R * .2126D + color.G * .7152D + color.B * .0722D;
@@ -111,12 +129,13 @@ public static partial class WordPdfConverterExtensions {
         return OfficeColor.FromRgba(channel, channel, channel, color.A);
     }
 
-    /// <summary>The most pixels that the effects of one picture may read together, the measure that metafile pictures have too.</summary>
+    /// <summary>The most pixels and vector colors that the effects of one picture may read together, the measure that metafile pictures have too.</summary>
     private const long MaximumNativeEffectPixels = 8 * OfficeRasterGuards.MaxPixels;
 
     /// <summary>
     /// Recolors prepared picture bytes as the picture asks. Photos stay JPEG unless the effect makes parts of them
-    /// transparent, and vector pictures stay vectors unless a color of them becomes transparent. Unknown effects and more
+    /// transparent, and vector pictures stay vectors unless recoloring their parts would show other colors than recoloring
+    /// the finished picture. Unknown effects and more
     /// effects than a picture of its size may have keep the stored colors and leave a warning.
     /// </summary>
     private static byte[] ApplyNativePictureEffects(byte[] bytes, OfficeXmlNode blip, OfficeXmlNode vmlImageData,
@@ -169,20 +188,27 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>
     /// Recolors the shapes, text and pictures of an SVG picture. Returns false when the recolored drawing cannot be kept as
-    /// vectors; <paramref name="result"/> is null when the remaining <paramref name="pixels"/> do not suffice for its pictures.
+    /// vectors, as when shapes show through others and the effects treat the mixture unlike its parts;
+    /// <paramref name="result"/> is null when the remaining <paramref name="pixels"/> do not suffice for its colors and pictures.
     /// </summary>
     private static bool TryRecolorNativeVectors(byte[] svg, NativePictureEffects effects, ref long pixels, out byte[]? result, CancellationToken cancellationToken) {
         result = null;
         long remaining = pixels;
         OfficeDrawing drawing = PdfCore.PdfSvgImageReader.Read(svg, cancellationToken: cancellationToken);
         if (effects.Steps.Count > 0) {
+            if (effects.BendsMixtures && MixesNativeColors(drawing, effects.SplitsColors)) return false;
+            long colors = 0L;
+            drawing.MapColors(color => { colors++; return color; }, _ => null);
+            pixels = remaining -= colors * effects.Steps.Count;
+            if (pixels < 0L) return true;
             drawing = drawing.MapColors(color => {
+                cancellationToken.ThrowIfCancellationRequested();
                 foreach (Func<OfficeColor, OfficeColor> step in effects.Steps) color = step(color);
                 return color;
             }, image => RecolorNativePixels(image, effects, 1D, ref remaining, cancellationToken, keepPhoto: false));
+            pixels = remaining;
+            if (pixels < 0L) return true;
         }
-        pixels = remaining;
-        if (pixels < 0L) return true;
         if (effects.Opacity < 1D) {
             // The picture fades as a whole: shapes that cover others still hide them.
             drawing = new OfficeDrawing(drawing.Width, drawing.Height).AddEffectDrawing(drawing, OfficeTransform.Identity, effects.Opacity);
@@ -195,5 +221,19 @@ public static partial class WordPdfConverterExtensions {
         }
         result = recoloredSvg;
         return true;
+    }
+
+    /// <summary>Whether the drawing shows colors that none of its parts has, where one shape shows through another or along a gradient.</summary>
+    private static bool MixesNativeColors(OfficeDrawing drawing, bool gradients) {
+        return OfficeSvgDrawingReader.ContainsTranslucentFilterPaint(drawing) || drawing.Elements.Any(Mixes);
+
+        bool Mixes(OfficeDrawingElement element) => element switch {
+            OfficeDrawingShape { Shape: var shape } => gradients && (shape.FillGradient ?? shape.StrokeGradient) != null ||
+                gradients && (shape.FillRadialGradient ?? shape.StrokeRadialGradient) != null,
+            OfficeDrawingGroup group => group.InnerDrawing.Elements.Any(Mixes),
+            OfficeDrawingEffectGroup effect => effect.BlendMode != OfficeBlendMode.Normal || effect.InnerDrawing.Elements.Any(Mixes),
+            OfficeDrawingTilingPattern pattern => pattern.InnerTile.Elements.Any(Mixes),
+            _ => false
+        };
     }
 }

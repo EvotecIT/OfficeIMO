@@ -140,6 +140,9 @@ internal sealed partial class PdfTrueTypeFontProgram {
             ? command.WithColorArt(glyphs.Select(glyph => source.GetThinOutlineArt(glyph.GlyphId)).ToArray()) : null;
     }
 
+    /// <summary>The plain outline of one glyph.</summary>
+    internal PdfColorGlyphArt GetGlyphOutline(int glyphId) => _colorGlyphSource.Value.GetThinOutlineArt(glyphId);
+
     /// <summary>
     /// Whether a painted glyph has no artwork the writer can draw, such as one with unreadable color data.
     /// PDF text paints outlines only, so such a glyph would leave a silent blank. The blank glyphs of

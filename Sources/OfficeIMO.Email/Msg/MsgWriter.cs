@@ -20,7 +20,8 @@ internal static partial class MsgWriter {
 
     internal static void Write(Stream output, EmailDocument document, EmailSaveOptions options,
         IList<EmailDiagnostic> diagnostics, bool asTemplate = false) {
-        var streams = new List<OfficeCompoundStream>();
+        // Most messages have about a hundred streams.
+        var streams = new List<OfficeCompoundStream>(128);
         var resources = new List<IDisposable>();
         var names = new MsgNamedPropertyWriter();
         try {
@@ -50,7 +51,7 @@ internal static partial class MsgWriter {
             .ToArray();
         EmailAttachment[] writableAttachments = OutlookTaskCommunicationAttachmentProjection
             .GetWritableAttachments(document);
-        int codePage = MapiStringEncodingContext.FromCodePage(document.OutlookCodePage ?? 65001).PrimaryCodePage;
+        int codePage = MapiStringEncodingContext.GetWritingCodePage(document);
         MsgPropertyBuilder messageProperties = CreateMessageProperties(document, diagnostics, prefix, options,
             asTemplate);
         PstMailboxMetadata.AddMessageState(messageProperties, document);
@@ -151,7 +152,7 @@ internal static partial class MsgWriter {
         IList<EmailDiagnostic> diagnostics, string location, EmailSaveOptions? options = null,
         bool asTemplate = false) {
         var properties = new MsgPropertyBuilder(document.MapiProperties);
-        int codePage = MapiStringEncodingContext.FromCodePage(document.OutlookCodePage ?? 65001).PrimaryCodePage;
+        int codePage = MapiStringEncodingContext.GetWritingCodePage(document);
         EmailMessageMetadata metadata = document.MessageMetadata;
         string messageClass = ResolveMessageClass(document);
         properties.Set(MapiKnownProperties.PidTag.MessageClass, messageClass);
@@ -483,11 +484,21 @@ internal static partial class MsgWriter {
         }
     }
 
-    private static string? JoinRecipients(EmailDocument document, EmailRecipientKind kind) {
-        string[] values = document.Recipients.Where(recipient => recipient.Kind == kind)
-            .Select(recipient => kind == EmailRecipientKind.ReplyTo ? FormatReplyRecipient(recipient.Address) : recipient.Address.ToString())
-            .Where(value => value.Length > 0).ToArray();
-        return values.Length == 0 ? null : string.Join("; ", values);
+    private static string? JoinRecipients(EmailDocument document, EmailRecipientKind kind) => JoinRecipients(document, kind,
+        recipient => recipient.Kind == EmailRecipientKind.ReplyTo ? FormatReplyRecipient(recipient.Address) : recipient.Address.ToString());
+
+    /// <summary>Joins the texts of the recipients of one kind, leaving out those without a text.</summary>
+    internal static string? JoinRecipients(EmailDocument document, EmailRecipientKind kind, Func<EmailRecipient, string?> format) {
+        string? first = null;
+        StringBuilder? all = null;
+        foreach (EmailRecipient recipient in document.Recipients) {
+            if (recipient.Kind != kind) continue;
+            string? text = format(recipient);
+            if (string.IsNullOrEmpty(text)) continue;
+            if (first == null) first = text;
+            else (all ??= new StringBuilder(first)).Append("; ").Append(text);
+        }
+        return all?.ToString() ?? first;
     }
 
     // Readers split this list into addresses again, so a separator in a name must not start another one.

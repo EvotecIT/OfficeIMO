@@ -126,7 +126,7 @@ internal static class PstPropertyContextWriter {
                 if (candidate.UseSubnode) candidate.SubnodeNid = checked((localIndex++ << 5) | 0x1FU);
             }
         }
-        PstWriterHeap heap = FillHeap(candidates, out uint headerHid);
+        PstWriterHeap heap = FillHeap(candidates, out uint headerHid, out byte[] records);
         long serializedDataLength = heap.SerializedLength;
         foreach (EncodedProperty candidate in candidates) {
             if (candidate.UseSubnode) serializedDataLength = checked(serializedDataLength + candidate.Bytes!.LongLength);
@@ -140,7 +140,11 @@ internal static class PstPropertyContextWriter {
                 item.PropertyType == MapiPropertyType.Integer32 && item.IsInline);
             size.InlineValue = checked((uint)Math.Min(serializedDataLength, int.MaxValue));
             // The value is stored inline, so the heap keeps the length that was counted.
-            heap = FillHeap(candidates, out headerHid);
+            if (records.Length <= PstWriterHeap.MaximumAllocationBytes) {
+                EmailBinary.WriteUInt32(records, candidates.IndexOf(size) * 8 + 4, size.InlineValue);
+            } else {
+                heap = FillHeap(candidates, out headerHid, out _);
+            }
         }
         foreach (EncodedProperty candidate in candidates) {
             if (candidate.UseSubnode) {
@@ -152,11 +156,11 @@ internal static class PstPropertyContextWriter {
         return new PstWriterContextResult(dataBid, subnodeBid, serializedDataLength);
     }
 
-    private static PstWriterHeap FillHeap(IReadOnlyList<EncodedProperty> candidates, out uint headerHid) {
+    private static PstWriterHeap FillHeap(List<EncodedProperty> candidates, out uint headerHid, out byte[] records) {
         var heap = new PstWriterHeap(0xBC);
         var bthHeader = new byte[8];
         headerHid = heap.Add(bthHeader);
-        var records = new byte[candidates.Count * 8];
+        records = new byte[candidates.Count * 8];
         for (int index = 0; index < candidates.Count; index++) {
             EncodedProperty candidate = candidates[index];
             uint rawValue;

@@ -186,6 +186,8 @@ internal static partial class PdfWriter {
             public System.Collections.Generic.List<HighlightAnnotation> HighlightAnnotations { get; } = new();
             public System.Collections.Generic.List<FormFieldAnnotation> FormFields { get; } = new();
             public System.Collections.Generic.List<PageImage> Images { get; } = new();
+            /// <summary>While the page is laid out, writes the shadow of a picture that stands in a line of text; the flag leaves out its artifact marks.</summary>
+            public Action<StringBuilder, Page, PageImage, OfficeShadow, bool>? PaintInlineShadow { get; set; }
             public System.Collections.Generic.List<PageGraphicsState> GraphicsStates { get; } = new();
             public System.Collections.Generic.List<PageShading> Shadings { get; } = new();
             public System.Collections.Generic.List<PageEffectGroup> EffectGroups { get; } = new();

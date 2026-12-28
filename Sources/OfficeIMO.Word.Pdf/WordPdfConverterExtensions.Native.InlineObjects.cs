@@ -88,17 +88,18 @@ namespace OfficeIMO.Word.Pdf {
                 string.Equals(position, "absolute", StringComparison.OrdinalIgnoreCase) ? default : vml;
         }
 
+        /// <summary>Finds the charts, groups and shapes of a run with their source nodes, in the order they stand in it.</summary>
         private static bool TryGetNativeInlineObject(IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineObjects,
-            WordParagraph run, out List<PdfCore.PdfTextRun> objects) {
-            objects = new List<PdfCore.PdfTextRun>();
+            WordParagraph run, out List<(OfficeXmlNode Node, PdfCore.PdfTextRun Object)> objects) {
+            objects = new List<(OfficeXmlNode, PdfCore.PdfTextRun)>();
             if (inlineObjects == null || inlineObjects.Count == 0) return false;
-            foreach (WordChart chart in run.EnumerateCharts())
-                if (inlineObjects.TryGetValue(chart.DrawingNode(), out PdfCore.PdfTextRun? inline)) objects.Add(inline);
-            foreach (OfficeXmlNode groupDrawing in EnumerateNativeInlineGroups(run))
-                if (inlineObjects.TryGetValue(groupDrawing, out PdfCore.PdfTextRun? inline)) objects.Add(inline);
-            foreach (WordShape shape in run.EnumerateShapes())
-                if (GetNativeInlineShapeKey(shape) is { IsNone: false } key && inlineObjects.TryGetValue(key, out PdfCore.PdfTextRun? inline))
-                    objects.Add(inline);
+            foreach (OfficeXmlNode node in run.EnumerateCharts().Select(chart => chart.DrawingNode())
+                .Concat(EnumerateNativeInlineGroups(run)).Concat(run.EnumerateShapes().Select(GetNativeInlineShapeKey)))
+                if (node.Exists && inlineObjects.TryGetValue(node, out PdfCore.PdfTextRun? inline)) objects.Add((node, inline));
+            if (objects.Count > 1) {
+                List<OfficeXmlNode> order = run.EffectiveRunContentNodes().SelectMany(child => child.DescendantElements().Prepend(child)).ToList();
+                objects = objects.OrderBy(entry => order.IndexOf(entry.Node)).ToList();
+            }
             return objects.Count > 0;
         }
 

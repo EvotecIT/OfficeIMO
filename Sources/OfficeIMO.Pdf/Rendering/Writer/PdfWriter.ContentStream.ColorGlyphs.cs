@@ -196,6 +196,19 @@ internal sealed partial class ContentStreamBuilder {
         return this;
     }
 
+    /// <summary>Paints outlines at the places and in the sizes that the device grid gave the glyphs of an upright line.</summary>
+    internal ContentStreamBuilder PaintGlyphOutlines(IEnumerable<(PdfColorGlyphArt Art, double X, double FontSize)> glyphs, double textRise) {
+        SyncTextState();
+        _deferredGlyphArt ??= new List<DeferredGlyphArt>();
+        foreach ((PdfColorGlyphArt art, double x, double size) in glyphs) {
+            double unit = size / art.UnitsPerEm;
+            _deferredGlyphArt.Add(new DeferredGlyphArt(unit * T._textScale, 0D, unit * T._textC, unit * T._textD,
+                x + textRise * T._textC, textRise * T._textD + T._textF, art, _paintFillColor,
+                T._syntheticBold ? SyntheticBoldStrokeWidth(size) * SyntheticBoldScale / unit : 0D, unit * T._textC, x + textRise * T._textC));
+        }
+        return this;
+    }
+
     private void FlushDeferredGlyphArt() {
         if (_deferredGlyphArt == null || _deferredGlyphArt.Count == 0) return;
         foreach (DeferredGlyphArt item in _deferredGlyphArt) {

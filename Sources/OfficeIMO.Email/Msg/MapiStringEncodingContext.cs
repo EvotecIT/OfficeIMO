@@ -24,6 +24,12 @@ internal sealed class MapiStringEncodingContext {
 
     internal int PrimaryCodePage => _candidateCodePages[0];
 
+    /// <summary>The code page a writer uses for the 8-bit strings of a message: the one it names, or 1252 when that one does not exist.</summary>
+    internal static int GetWritingCodePage(EmailDocument document) {
+        int codePage = document.OutlookCodePage ?? 65001;
+        return TryGetStrictEncoding(codePage, out _) ? codePage : 1252;
+    }
+
     internal static MapiStringEncodingContext FromCodePage(int? codePage) {
         return new MapiStringEncodingContext(new[] { codePage.GetValueOrDefault(1252), 1252 });
     }

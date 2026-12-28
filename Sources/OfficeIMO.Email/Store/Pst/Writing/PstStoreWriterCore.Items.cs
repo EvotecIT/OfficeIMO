@@ -64,7 +64,7 @@ internal sealed partial class PstStoreWriterCore {
         messageBuilder.Set(MapiKnownProperties.PidTag.MessageSize, 0);
         TranslateDiagnostics(emailDiagnostics);
 
-        int codePage = MapiStringEncodingContext.FromCodePage(document.OutlookCodePage ?? 65001).PrimaryCodePage;
+        int codePage = MapiStringEncodingContext.GetWritingCodePage(document);
         IReadOnlyList<MapiProperty> messageProperties = MapProperties(messageBuilder, codePage,
             string.Concat("message/", FormatId(messageNid)));
         var messageSubnodes = new List<PstWriterSubnode>();
@@ -344,7 +344,11 @@ internal sealed partial class PstStoreWriterCore {
         if (topic.Length == 0) return null;
         string normalized = topic.Length > 255 ? topic.Substring(0, 255) : topic;
         byte[] bytes = Encoding.Unicode.GetBytes(normalized.ToUpperInvariant());
+#if NET
+        return MD5.HashData(bytes);
+#else
         using (MD5 md5 = MD5.Create()) return md5.ComputeHash(bytes);
+#endif
     }
 
     private byte[] CreateObjectKey(uint value) {

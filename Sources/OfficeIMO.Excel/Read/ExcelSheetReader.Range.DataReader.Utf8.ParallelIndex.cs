@@ -5,7 +5,7 @@ using System.Buffers;
 namespace OfficeIMO.Excel {
     internal sealed partial class ExcelSheetReader {
         private sealed partial class ExcelUtf8RangeRowSource {
-            private const int MinimumParallelIndexBytes = 1024 * 1024;
+            private const int MinimumParallelIndexBytes = OpenXmlPackagePartBufferReader.MinimumPipelinedBytes;
             private const int MinimumParallelChunkBytes = 64 * 1024;
             private const int MaximumParallelIndexHelpers = 3;
             private ParallelRowIndex? _parallelIndex;

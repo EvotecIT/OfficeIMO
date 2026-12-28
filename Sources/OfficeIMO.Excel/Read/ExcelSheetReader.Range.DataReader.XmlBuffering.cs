@@ -88,6 +88,9 @@ namespace OfficeIMO.Excel {
             }
 
             private void ReleaseCurrentValueReferences() {
+                // A blank row never holds values and the slots were cleared when it became current. One stray cell in the
+                // last column would otherwise clear 16,384 slots for each of a million blank rows.
+                if (ReferenceEquals(_currentRow, _blankRow)) return;
                 if (_currentRow != null && !ReferenceEquals(_currentRow, _currentValues)) {
                     _currentRow.AsSpan().Clear();
                 }
@@ -105,6 +108,11 @@ namespace OfficeIMO.Excel {
             }
 
             private void ReleaseXmlReader() {
+                // The stream is only opened for the XML path; even a null check of the reader would load System.Xml.
+                if (!ReferenceEquals(_stream, Stream.Null)) DisposeXmlReader();
+            }
+
+            private void DisposeXmlReader() {
                 // Disposing XmlReader alone can retain its CDATA strings and
                 // builder storage. Failed/closed readers must drop that root.
                 XmlReader? reader = _reader;

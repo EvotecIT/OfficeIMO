@@ -4,9 +4,10 @@ using Xunit;
 namespace OfficeIMO.Email.Tests;
 
 public sealed class EmailMailboxTests {
-    [Fact]
-    public void ReadWritePreservesAnUnparseableRawEnvelopeLine() {
-        const string rawFromLine = "From vendor@example.test Vendor-Date-Token";
+    [Theory]
+    [InlineData("From vendor@example.test Vendor-Date-Token", false)]
+    [InlineData("From root 2026-03-02T10:00:00+01:00", true)]
+    public void ReadWritePreservesAnUnusualRawEnvelopeLine(string rawFromLine, bool hasDate) {
         byte[] source = Encoding.ASCII.GetBytes(rawFromLine +
             "\nDate: Fri, 17 Jul 2026 09:00:00 +0000\nSubject: Vendor envelope\n\nBody\n");
 
@@ -16,16 +17,17 @@ public sealed class EmailMailboxTests {
         EmailMailboxEntry reparsed = Assert.Single(EmailMailbox.Load(serialized).Messages);
 
         Assert.Equal(rawFromLine, entry.RawFromLine);
-        Assert.Null(entry.EnvelopeDate);
+        Assert.Equal(hasDate, entry.EnvelopeDate.HasValue);
         Assert.StartsWith(rawFromLine + "\n", Encoding.ASCII.GetString(serialized),
             StringComparison.Ordinal);
         Assert.Equal(rawFromLine, reparsed.RawFromLine);
-        Assert.Null(reparsed.EnvelopeDate);
+        Assert.Equal(hasDate, reparsed.EnvelopeDate.HasValue);
     }
 
     [Theory]
     [InlineData("From attacker@example.test\nFrom injected@example.test")]
     [InlineData("From attacker@example.test\u007Ftrailer")]
+    [InlineData("From root Vendor-Date-Token")]
     public void WriterRegeneratesAnUnsafeRawEnvelopeLineWithoutInjectingASeparator(
         string unsafeRawFromLine) {
         var mailbox = EmailMailbox.Create();
@@ -35,6 +37,7 @@ public sealed class EmailMailboxTests {
             .Subject("Safe envelope")) {
             RawFromLine = unsafeRawFromLine
         });
+        mailbox.AddMessage(mailbox.Messages[0]);
         using var output = new MemoryStream();
 
         EmailSaveReport result = new EmailMailboxWriter().Write(mailbox, output);
@@ -46,6 +49,7 @@ public sealed class EmailMailboxTests {
         Assert.StartsWith("From sender@example.test Fri Jul 17 09:00:00 2026\n",
             serialized, StringComparison.Ordinal);
         Assert.DoesNotContain(unsafeRawFromLine, serialized, StringComparison.Ordinal);
+        Assert.Equal(2, EmailMailbox.Load(output.ToArray()).Messages.Count);
     }
 
     [Fact]
@@ -213,6 +217,7 @@ public sealed class EmailMailboxTests {
     [InlineData("Mon Mar  2 10:00:00 +0100 2026 remote from host", "2026-03-02T09:00:00Z")]
     [InlineData("Mon Mar  2 10:00:00 GMT +0100 2026", "2026-03-02T09:00:00Z")]
     [InlineData("Mon Mar  2 10:00:00 GMT DST 2026", "2026-03-02T10:00:00Z")]
+    [InlineData("Thu Jul  2 10:00:00 MET DST 2026", "2026-07-02T08:00:00Z")]
     [InlineData("2026-03-02T10:00:00+01:00", "2026-03-02T09:00:00Z")]
     [InlineData("2026-03-02 10:00 +01:00", "2026-03-02T09:00:00Z")]
     // Only one of the numbers can be the month.
@@ -412,6 +417,10 @@ public sealed class EmailMailboxTests {
     [InlineData("From -\r\nX-{0}: value\r\nSubject: Second\r\n\r\nbody\r\n", 2)]
     [InlineData("From b@example.test 2026-03-02T10:00:00+01:00\r\n\r\nbody\r\n", 2)]
     [InlineData("From two o'clock\r\n2:30 at the latest\r\n", 1)]
+    [InlineData("From Russia with love\r\nYear: 1963\r\n\r\nWhat happens now?\r\n", 1)]
+    [InlineData("From - to Berlin\r\nDeparture: Monday\r\n", 1)]
+    [InlineData("From root\r\nSubject: Second\r\n\r\nbody\r\n", 2)]
+    [InlineData("From root Mon Mar 2 2026\r\nSubject: Second\r\n\r\nbody\r\n", 2)]
     public void BothReadersFindTheSameNextMessage(string next, int count) {
         byte[] source = Encoding.ASCII.GetBytes("From -\r\nSubject: First\r\n\r\nbody\r\n" + next.Replace("{0}", new string('X', 700)));
         var reader = new EmailMailboxReader();

@@ -260,7 +260,54 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             exception is ArgumentOutOfRangeException || exception is IndexOutOfRangeException) { return true; }
     }
 
-    private bool LookupMayStartAt(int lookupIndex, ICollection<int> glyphIds, ref int operations, CancellationToken cancellationToken) {
+    /// <summary>The <c>next</c> glyph of the last glyph of a run, which no ligature component matches.</summary>
+    internal const int NoNextGlyph = 0x10000;
+
+    /// <summary>
+    /// Whether no default Latin lookup can start on <paramref name="glyphId"/> while <paramref name="next"/> follows it.
+    /// A run whose glyphs are all kept shapes to its nominal glyphs.
+    /// </summary>
+    internal bool KeepsNominalLatinGlyph(int glyphId, int scalar, int next) {
+        try {
+            LatinDefaultLookupCache selected = ResolveLatinDefaultLookups(OfficeTextFeatureSettings.Default, CancellationToken.None);
+            if (selected.Lookups == null) return false;
+            OfficeOpenTypeGlyphFilter? filter = _glyphFilter.Value;
+            if (selected.FiltersMarks && (filter == null || filter.GetGlyphClass(glyphId, scalar, false, NoCharge) == 3)) return false;
+            int operations = 0;
+            int[] glyph = { glyphId };
+            foreach (LatinDefaultLookup lookup in selected.Lookups) {
+                // A lookup that skips glyphs may take its second component from further along the run.
+                if (lookup.Filtered && filter == null || LookupMayStartAt(lookup.Index, glyph, ref operations, CancellationToken.None,
+                        lookup.Filtered ? null : next)) return false;
+            }
+            return true;
+        } catch (Exception exception) when (exception is InvalidDataException || exception is OverflowException ||
+            exception is ArgumentOutOfRangeException || exception is IndexOutOfRangeException) { return false; }
+    }
+
+    // Whether a ligature of the covered glyph has one component, or takes next as its second.
+    private bool LigatureMayStart(int subtable, int coverageIndex, int next) {
+        Ensure(subtable, 6);
+        int setCount = _reader.ReadUInt16(subtable + 4);
+        if (setCount > MaximumCoverageGlyphs) return true;
+        if (coverageIndex >= setCount) return false;
+        Ensure(subtable + 6, checked(setCount * 2));
+        int set = Relative(subtable, _reader.ReadUInt16(subtable + 6 + coverageIndex * 2), 2);
+        int count = _reader.ReadUInt16(set);
+        if (count > MaximumCoverageGlyphs) return true;
+        Ensure(set + 2, checked(count * 2));
+        for (int index = 0; index < count; index++) {
+            int ligature = Relative(set, _reader.ReadUInt16(set + 2 + index * 2), 4);
+            int components = _reader.ReadUInt16(ligature + 2);
+            if (components == 1) return true;
+            if (components < 2) continue;
+            Ensure(ligature + 4, 2);
+            if (_reader.ReadUInt16(ligature + 4) == next) return true;
+        }
+        return false;
+    }
+
+    private bool LookupMayStartAt(int lookupIndex, ICollection<int> glyphIds, ref int operations, CancellationToken cancellationToken, int? next = null) {
         Ensure(_lookupList, 2);
         int lookupCount = _reader.ReadUInt16(_lookupList);
         if (lookupCount > MaximumLookupRecords || lookupIndex < 0 || lookupIndex >= lookupCount) return true;
@@ -285,7 +332,8 @@ internal sealed partial class OfficeOpenTypeSubstitution {
             int coverage = FirstGlyphCoverage(type, subtable);
             if (coverage < 0) return true;
             foreach (int glyphId in glyphIds) {
-                if (CoverageIndex(coverage, glyphId, ref operations) >= 0) return true;
+                int covered = CoverageIndex(coverage, glyphId, ref operations);
+                if (covered >= 0 && (type != 4 || next == null || LigatureMayStart(subtable, covered, next.Value))) return true;
             }
         }
         return false;

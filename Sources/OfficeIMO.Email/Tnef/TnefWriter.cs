@@ -35,7 +35,7 @@ internal static class TnefWriter {
     private static void WriteMessage(Stream output, EmailDocument document, EmailSaveOptions options,
         IList<EmailDiagnostic> diagnostics, int depth) {
         if (depth > options.MaxNestedMessageDepth) throw new OfficeLimitExceededException(OfficeLimitOwners.Email, "MaxNestedMessageDepth", options.MaxNestedMessageDepth, message: "The embedded-message write depth exceeds the configured maximum.");
-        int codePage = MapiStringEncodingContext.FromCodePage(document.OutlookCodePage ?? 65001).PrimaryCodePage;
+        int codePage = MapiStringEncodingContext.GetWritingCodePage(document);
         EmailBinary.WriteUInt32(output, TnefConstants.Signature);
             EmailBinary.WriteUInt16(output, 1);
             WriteAttribute(output, TnefAttributeLevel.Message, TnefConstants.TnefVersion, EncodeUInt32(TnefConstants.Version));
