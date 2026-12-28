@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Pdf;
 
@@ -55,6 +56,68 @@ internal static partial class PdfWriter {
             pageDirty = true;
         }
 
+        // Readers reorder the letters of a right-to-left replacement text, which already are in reading order. Text whose
+        // glyphs show all of its letters is left to them; tagged files keep the reading order in the structure tree.
+        private void RenderPaintedRightToLeftText(PdfCanvasActualTextItem item) {
+            EnsurePage();
+            int? markedContentId = RegisterTextStructureElement("Span", _canvasStructureParentElement, logicalOrder: item.LogicalOrder);
+            if (markedContentId.HasValue) currentPage!.StructElements[currentPage.StructElements.Count - 1].ActualText = item.Text;
+            bool previousAccessibility = _suppressCanvasAccessibilityWrappers;
+            bool previousStructure = _suppressCanvasStructureRegistration;
+            _suppressCanvasAccessibilityWrappers = true;
+            _suppressCanvasStructureRegistration = true;
+            AppendMarkedContentBegin(sb, "Span", markedContentId);
+            try {
+                RenderCanvasItems(item.Items);
+            } finally {
+                _suppressCanvasAccessibilityWrappers = previousAccessibility;
+                _suppressCanvasStructureRegistration = previousStructure;
+            }
+            AppendMarkedContentEnd(sb, markedContentId);
+            pageDirty = true;
+        }
 
+        private static bool PaintsRightToLeftText(PdfCanvasActualTextItem item) {
+            if (!PdfExternalTextShaper.ContainsRightToLeftCharacter(item.Text)) return false;
+            var painted = new List<(double X, double Y, string Text)>();
+            if (!TryAddPaintedText(item.Items, painted)) return false;
+            return painted.Count > 0 && painted.All(fragment => Math.Abs(fragment.Y - painted[0].Y) < MaximumLineOffset) &&
+                GetSortedLetters(string.Concat(painted.Select(static fragment => fragment.Text))) == GetSortedLetters(item.Text) &&
+                PdfTextDirectionAnalysis.ReadsAsPainted(painted.Select(static fragment => (fragment.X, fragment.Text)), item.Text);
+        }
+
+        private const double MaximumLineOffset = 1D;
+
+        private static bool TryAddPaintedText(IReadOnlyList<PdfCanvasItem> items, List<(double X, double Y, string Text)> painted) {
+            foreach (PdfCanvasItem item in items) {
+                switch (item) {
+                    case PdfCanvasTextItem text:
+                        foreach (PdfTextRun run in text.Runs) if (run.InlineElement != null) return false;
+                        painted.Add((text.X, text.Y, string.Concat(text.Runs.Select(static run => run.Text))));
+                        break;
+                    case PdfCanvasGlyphRunsItem glyphs:
+                        foreach (PdfCanvasGlyphRun run in glyphs.Runs) painted.Add((run.X, glyphs.Y, run.Text));
+                        break;
+                    case PdfCanvasClipItem clip when !TryAddPaintedText(clip.Items, painted):
+                    case PdfCanvasStructureItem structure when !TryAddPaintedText(structure.Items, painted):
+                        return false;
+                    case PdfCanvasClipItem or PdfCanvasStructureItem or PdfCanvasShapeItem or PdfCanvasNamedDestinationItem
+                        or PdfCanvasNamedDestinationLinkItem or PdfCanvasHighlightAnnotationItem:
+                        break;
+                    default:
+                        return false;
+                }
+            }
+            return true;
+        }
+
+        // Painted fragments come in another order, and can hold joined letters and mirrored brackets.
+        private static string GetSortedLetters(string text) {
+            char[] letters = PdfTextDirectionAnalysis.NormalizeArabicForms(text)
+                .Where(static character => !char.IsWhiteSpace(character) && char.GetUnicodeCategory(character) != System.Globalization.UnicodeCategory.Format)
+                .Select(static character => OfficeBidiMirroring.Mirror(character) is var mirrored && mirrored < character ? mirrored : character).ToArray();
+            Array.Sort(letters);
+            return new string(letters);
+        }
     }
 }

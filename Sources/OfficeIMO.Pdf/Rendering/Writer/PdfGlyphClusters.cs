@@ -1,3 +1,5 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.Pdf;
 
 /// <summary>Shared source-ownership boundaries for glyph emission and text distribution.</summary>
@@ -18,10 +20,50 @@ internal static class PdfGlyphClusters {
 
     /// <summary>Whether the glyphs show right-to-left text, so every later cluster holds earlier source text.</summary>
     internal static bool ReadRightToLeft(IReadOnlyList<PdfGlyphInfo> glyphs, int start, int limit) {
-        if (limit <= start || !PdfExternalTextShaper.ContainsRightToLeftCharacter(glyphs[limit - 1].UnicodeText)) return false;
-        for (int index = start + 1; index < limit; index++)
-            if (glyphs[index].LogicalClusterStart > glyphs[index - 1].LogicalClusterStart) return false;
-        return limit - start == 1 || glyphs[limit - 1].LogicalClusterStart < glyphs[start].LogicalClusterStart;
+        bool letters = false;
+        for (int index = start; index < limit; index++) {
+            if (index > start && glyphs[index].LogicalClusterStart > glyphs[index - 1].LogicalClusterStart) return false;
+            letters |= PdfExternalTextShaper.ContainsRightToLeftCharacter(glyphs[index].UnicodeText);
+        }
+        return letters;
+    }
+
+    /// <summary>
+    /// Whether the glyphs show right-to-left letters in the order such text is painted in, or numbers and punctuation of
+    /// a line that has such letters. An override can paint the letters in another order, and a number between letters of
+    /// both directions can belong to either; only a replacement text explains those.
+    /// </summary>
+    internal static bool ShowsRightToLeftText(IReadOnlyList<PdfGlyphInfo> glyphs, bool lineHasRightToLeftLetters) {
+        bool rightToLeft = false, letters = false, digits = false;
+        int previous = -1;
+        for (int index = 0; index < glyphs.Count; index++) {
+            PdfGlyphInfo glyph = glyphs[index];
+            if (!PdfExternalTextShaper.ContainsRightToLeftCharacter(glyph.UnicodeText)) {
+                letters |= glyph.UnicodeText.Length > 0 && char.IsLetter(glyph.UnicodeText, 0);
+                digits |= glyph.UnicodeText.Any(char.IsDigit);
+                previous = -1;
+                continue;
+            }
+            if (previous >= 0 && glyph.LogicalClusterStart > previous) return false;
+            previous = glyph.LogicalClusterStart;
+            rightToLeft = true;
+        }
+        return rightToLeft ? !(letters && digits) : lineHasRightToLeftLetters && !letters;
+    }
+
+    /// <summary>Finds the end of the glyphs that go on in the direction the first one reads.</summary>
+    internal static int EndOfDirection(IReadOnlyList<PdfGlyphInfo> glyphs, int start) {
+        int index = start, sign = 0;
+        while (++index < glyphs.Count) {
+            int step = Math.Sign(glyphs[index].LogicalClusterStart - glyphs[index - 1].LogicalClusterStart);
+            if (step == 0 || step == sign) continue;
+            if (sign != 0) break;
+            sign = step;
+        }
+        // The glyph where the order turns belongs with the letters of its own direction.
+        if (index < glyphs.Count && index - 1 > start &&
+            PdfExternalTextShaper.ContainsRightToLeftCharacter(glyphs[index - 1].UnicodeText) != sign < 0) index--;
+        return index;
     }
 
     /// <summary>Finds the end of one source cluster among glyphs for which <see cref="ReadRightToLeft"/> holds.</summary>
@@ -42,6 +84,9 @@ internal static class PdfGlyphClusters {
         "\u0644\u0627" => "\uFEFB",
         _ => text
     };
+
+    /// <summary>The replacement text of one right-to-left cluster: plain letters, with the two of a joined lam-alef as one character.</summary>
+    internal static string GetReplacementText(string text) => JoinLamAlef(OfficeArabicTextShaper.ToLogicalText(text));
 
     /// <summary>The letters of a replacement text that is only the joined pair, isolated or at the end of a word.</summary>
     internal static string SplitLamAlef(string text) => text switch {

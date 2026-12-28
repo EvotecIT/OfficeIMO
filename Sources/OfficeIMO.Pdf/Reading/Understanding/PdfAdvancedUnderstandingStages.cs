@@ -186,15 +186,22 @@ internal static partial class PdfAdvancedUnderstandingStages {
         cancellationCheck?.Invoke();
         if (words.Length == 0) return string.Empty;
         var text = new System.Text.StringBuilder(words.Sum(static word => word.Text.Length) + words.Length);
-        text.Append(words[0].Text);
+        bool readsNumbersFromRight = direction == PdfReadingDirection.RightToLeft && words.Any(static word => OfficeTextElements.ContainsRightToLeft(word.Text));
+        text.Append(GetLineWordText(words[0]));
         double minimumSpace = GetMinimumSpaceEm(words, angle);
         for (int wordIndex = 1; wordIndex < words.Length; wordIndex++) {
             PdfUnderstandingWord previous = words[wordIndex - 1];
             PdfUnderstandingWord current = words[wordIndex];
             if (NeedsSyntheticSpace(previous, current, angle, direction, minimumSpace)) text.Append(' ');
-            text.Append(current.Text);
+            text.Append(GetLineWordText(current));
         }
-        return text.ToString();
+        return words.All(IsReplacement) ? text.ToString() : PdfTextDirectionAnalysis.RestoreBrackets(text.ToString());
+
+        string GetLineWordText(PdfUnderstandingWord word) => readsNumbersFromRight &&
+            word.SourceRuns.All(static run => !run.HasActualText && run.VisualGlyphLengths is null)
+            ? PdfTextDirectionAnalysis.RestoreNumberPunctuation(word.Text) : word.Text;
+
+        static bool IsReplacement(PdfUnderstandingWord word) => word.SourceRuns.Any(static run => run.HasActualText);
     }
 
     private const double MaximumSpaceEm = 0.18D;

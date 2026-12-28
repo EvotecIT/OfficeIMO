@@ -123,6 +123,88 @@ internal static class PdfTextDirectionAnalysis {
     internal static string GetLogicalText(PdfTextSpan run, PdfReadingDirection? lineDirection = null) =>
         run.VisualGlyphLengths is null ? NormalizeArabicForms(run.Text) : new VisualRunReader(run, lineDirection).Read(0, run.Text.Length);
 
+    /// <summary>
+    /// The logical text of a number painted with its punctuation in a right-to-left line, where the period that ends a
+    /// sentence is on the left of the number before it. Text with letters is returned as it is.
+    /// </summary>
+    internal static string RestoreNumberPunctuation(string text) {
+        bool digit = false, punctuation = false;
+        foreach (char character in text) {
+            if (char.IsLetter(character) || char.IsSurrogate(character)) return NormalizeArabicForms(text);
+            if (char.IsDigit(character)) digit = true;
+            else punctuation |= !char.IsWhiteSpace(character);
+        }
+        if (!digit || !punctuation) return text;
+        return OfficeBidiTextResolver.RestoreLogicalGlyphText(text.Select(static character => character.ToString()).ToArray(),
+            OfficeTextDirection.RightToLeft, marksPrecedeLetters: false);
+    }
+
+    /// <summary>
+    /// Mirrors the brackets of right-to-left text that name their painted shape: such a pair closes before it opens in
+    /// the logical text of its line.
+    /// </summary>
+    internal static string RestoreBrackets(string line) {
+        if (line.IndexOfAny(s_closingBrackets) < 0 || !OfficeTextElements.ContainsRightToLeft(line)) return line;
+        char[]? restored = null;
+        for (int index = 0, open = 0, painted = -1; index < line.Length; index++) {
+            char character = line[index];
+            if (character is ')' or ']' or '}') {
+                if (open > 0) open--;
+                else if (painted < 0) painted = index;
+            } else if (character is '(' or '[' or '{') {
+                if (painted >= 0 && line[painted] == OfficeBidiMirroring.Mirror(character) && IsBesideRightToLeft(line, painted, index)) {
+                    restored ??= line.ToCharArray();
+                    restored[painted] = character;
+                    restored[index] = line[painted];
+                } else open++;
+                painted = -1;
+            }
+        }
+        return restored == null ? line : new string(restored);
+    }
+
+    // A pair in a left-to-right phrase of the line is not mirrored: right-to-left letters are in the pair or on both sides.
+    private static bool IsBesideRightToLeft(string line, int start, int end) =>
+        OfficeTextElements.ContainsRightToLeft(line.Substring(start, end - start)) ||
+        OfficeTextElements.ContainsRightToLeft(line.Substring(0, start)) && OfficeTextElements.ContainsRightToLeft(line.Substring(end));
+
+    private static readonly char[] s_closingBrackets = { ')', ']', '}' };
+
+    /// <summary>
+    /// Whether a line reads as written from its painted fragments alone. In "Left SHALOM 42", with right-to-left capitals, the
+    /// number is painted before the word, exactly as in "Left 42 SHALOM"; such a line needs a replacement text.
+    /// </summary>
+    internal static bool ReadsAsPainted(IEnumerable<(double X, string Text)> line, string text) {
+        var fragments = new List<(string Text, bool RightToLeft)>();
+        foreach ((_, string fragment) in line.OrderBy(static item => item.X)) AddPaintedFragments(fragments, fragment);
+        (string Text, bool RightToLeft)[] letters = fragments.Where(static fragment => fragment.Text.Any(char.IsLetter)).ToArray();
+        if (letters.Length == 0) return true;
+        bool sameEnds = letters[0].RightToLeft == letters[letters.Length - 1].RightToLeft;
+        OfficeTextDirection direction = !sameEnds ? GetDominantDirection(text)
+            : letters[0].RightToLeft ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight;
+        return KeepLettersAndDigits(string.Concat(RestoreLogicalFragmentOrder(fragments, static fragment => fragment.Text, ToReadingDirection(direction))
+            .Select(static fragment => fragment.Text))) == KeepLettersAndDigits(text);
+    }
+
+    // Adds the pieces of one direction, from left to right.
+    private static void AddPaintedFragments(List<(string Text, bool RightToLeft)> fragments, string text) {
+        if (!OfficeTextElements.ContainsRightToLeft(text)) {
+            fragments.Add((text, false));
+            return;
+        }
+        int[] scalars = OfficeUnicodeBidi.ToScalars(text, out _);
+        byte[] levels = OfficeUnicodeBidi.Resolve(scalars, paragraphLevel: null).GetLineLevels(0, scalars.Length);
+        int[] order = OfficeUnicodeBidi.ReorderLine(levels);
+        for (int start = 0, end; start < order.Length; start = end) {
+            byte level = levels[order[start]];
+            for (end = start + 1; end < order.Length && levels[order[end]] == level;) end++;
+            string piece = string.Concat(order.Skip(start).Take(end - start).OrderBy(static index => index).Select(index => char.ConvertFromUtf32(scalars[index])));
+            fragments.Add((piece, (level & 1) == 1));
+        }
+    }
+
+    private static string KeepLettersAndDigits(string text) => new(NormalizeArabicForms(text).Where(char.IsLetterOrDigit).ToArray());
+
     /// <summary>Reads parts of a run painted from left to right in logical order, each part after the previous one.</summary>
     internal sealed class VisualRunReader {
         private readonly string _text;

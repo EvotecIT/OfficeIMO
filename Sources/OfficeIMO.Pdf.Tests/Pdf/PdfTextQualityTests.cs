@@ -141,10 +141,9 @@ public class PdfTextQualityTests {
         using var loaded = PdfDocument.Load(pdf);
         Assert.Equal(text, loaded.Read().Text.Trim());
         var spans = PdfReadDocument.Open(pdf).Pages[0].GetTextSpans().Where(static span => span.Text.Trim().Length > 0).ToArray();
-        // Simple reverse runs use ToUnicode in paint order. Composed clusters
-        // can instead carry their original word through logical ActualText.
-        static string Logical(PdfTextSpan span) => span.SourceActualText
-            ?? (span.HasActualText ? span.Text : new string(span.Text.Reverse().ToArray()));
+        // Other readers put painted words in reading order, so a word needs no replacement text.
+        Assert.All(spans, static span => Assert.False(span.HasActualText));
+        static string Logical(PdfTextSpan span) => new(span.Text.Reverse().ToArray());
         var first = Assert.Single(spans, span => Logical(span).Trim() == "مرحبا");
         var second = Assert.Single(spans, span => Logical(span).Trim() == "بالعالم");
         // The first word is on the right in either case. Only untagged text
