@@ -72,7 +72,7 @@ internal enum PdfInlineImageStrike {
 public sealed class PdfInlineImage : PdfInlineElement {
     internal ImageBlock Block { get; }
     internal int TableTextRotation { get; }
-    /// <summary>Imported flow pictures retain their authored frame beyond paragraph bounds.</summary>
+    /// <summary>Imported flow pictures and drawings retain their authored frame beyond paragraph bounds.</summary>
     internal bool AllowFrameOverflow { get; init; }
     /// <summary>Clips imported exact-height picture paint to its paragraph fragment without changing frame admission.</summary>
     internal bool ClipToParagraphFragment { get; init; }
@@ -220,16 +220,15 @@ public sealed class PdfInlineImage : PdfInlineElement {
 
     /// <summary>
     /// A drawing frame wider than <paramref name="maxWidth"/>, scaled down proportionally to it; other images, and
-    /// drawings that fit, are returned unchanged.
+    /// drawings that fit or may pass the end of the line, are returned unchanged.
     /// </summary>
     internal PdfInlineImage FitDrawingToWidth(double maxWidth) {
         double width = Width.ToPoints();
-        if (_drawing == null || !(maxWidth > 0D) || width <= maxWidth + 0.001D) return this;
+        if (_drawing == null || AllowFrameOverflow || !(maxWidth > 0D) || width <= maxWidth + 0.001D) return this;
         double scale = maxWidth / width;
         return new PdfInlineImage(_drawing, global::OfficeIMO.OfficeLength.Points(maxWidth),
             global::OfficeIMO.OfficeLength.Points(Height.ToPoints() * scale), AltText,
             global::OfficeIMO.OfficeLength.Points(BaselineOffset.ToPoints() * scale)) {
-            AllowFrameOverflow = AllowFrameOverflow,
             ClipToParagraphFragment = ClipToParagraphFragment,
             EquationText = EquationText,
             SearchableText = SearchableText,

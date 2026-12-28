@@ -2,6 +2,7 @@ using OfficeIMO.Pdf;
 using OfficeIMO.TestAssets;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
+using UglyToad.PdfPig.Core;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 
@@ -84,6 +85,21 @@ public sealed partial class WordPdfWordLayoutTests {
             return Baseline(pdf, "TOP") - Baseline(pdf, "NEXT");
         }
         Assert.Equal(Next(InlinePicture(10D)), Next(Inline(10D, Shape(0, 100D, BoxHeight, "<a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>", "<a:noFill/>", null, "t"))), 0.15D);
+    }
+
+    // A shape in the line of text keeps its size and the room of its effects where the line, the cell or the page is smaller.
+    [Theory]
+    [InlineData(600D, 40D, 0D)]
+    [InlineData(200D, 40D, 100D)]
+    [InlineData(200D, 900D, 0D)]
+    public void SaveAsPdf_InlineShapeKeepsItsSizePastTheEndOfItsLine(double width, double height, double cell) {
+        string shape = Inline(10D, Shape(0, width, height, "<a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>", "<a:noFill/>", null, "t"), width, height);
+        string paragraph = Paragraph("TEXT", 240, shape);
+        using PdfPigDocument pdf = Render(cell > 0D ? Table(cell, Row(Cell(cell, paragraph))) + Paragraph("END", 240) : paragraph);
+        PdfRectangle painted = Assert.Single(pdf.GetPages().SelectMany(page => Painted(pdf, page.Number, 1D, 0D, 0D)));
+        Assert.Equal(width, painted.Width, 0.3D);
+        Assert.Equal(height, painted.Height, 0.3D);
+        Assert.Equal(Margin + 10D + (cell > 0D ? 5.4D : 0D), painted.Left, 0.3D);
     }
 
     // The strike of a run lies behind a shape in it, also when the shape is deleted. An older VML shape has none.
