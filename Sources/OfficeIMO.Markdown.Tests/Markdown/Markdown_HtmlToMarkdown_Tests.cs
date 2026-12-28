@@ -1677,6 +1677,9 @@ public sealed class MarkdownHtmlToMarkdownTests {
     // Merged cells end with their row group.
     [InlineData("<thead><tr><th rowspan='2'>A</th><th>B</th></tr></thead><tbody><tr><td>C</td><td rowspan='5'>D</td></tr></tbody><tfoot><tr><td>E</td><td>F</td></tr></tfoot>",
         1, "| A | B |\n| --- | --- |\n| C | D |\n| E | F |")]
+    // A row that is covered from above has no cells of its own and still takes its place.
+    [InlineData("<tr><th>A</th><th>B</th></tr><tr><td rowspan='2'>C</td><td rowspan='2'>D</td></tr><tr></tr><tr><td>E</td><td>F</td></tr>",
+        1, "| A | B |\n| --- | --- |\n| C | D |\n|  |  |\n| E | F |")]
     public void HtmlToMarkdown_EndsHeadersAndMergedCellsWithTheirRowGroup(string rows, int headerRows, string expected) {
         MarkdownDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse("<table>" + rows + "</table>").ToMarkdown();
 
