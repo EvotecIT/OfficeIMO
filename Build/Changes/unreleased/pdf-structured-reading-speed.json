@@ -1,5 +1,6 @@
 {
   "kind": "performance",
   "packages": ["OfficeIMO.Pdf"],
-  "description": "Reading a PDF into the logical document or to Markdown takes less time and memory, most of all for Markdown with embedded pictures, JBIG2 scans and pages with Type 3 fonts."
+  "description": "Reading a PDF into the logical document or to Markdown takes less time and memory, most of all for Markdown with embedded pictures, JBIG2 scans and pages with Type 3 fonts.",
+  "pr": 5045
 }
