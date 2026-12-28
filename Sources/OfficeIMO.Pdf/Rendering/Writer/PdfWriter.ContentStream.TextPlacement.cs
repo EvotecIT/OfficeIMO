@@ -65,11 +65,11 @@ internal sealed partial class ContentStreamBuilder {
             open = true;
             for (int glyphIndex = clusterStart; glyphIndex < index; glyphIndex++) {
                 PdfGlyphInfo glyph = glyphs[glyphIndex];
-                double extra = T._textCharacterSpacing * scale + command.GetJustificationAdvance(glyphIndex)
-                    + (command.TrackingBoundaries != null && command.TrackingBoundaries[glyphIndex] ? tracking : 0D);
+                double spacing = T._textCharacterSpacing * scale + (command.TrackingBoundaries != null && command.TrackingBoundaries[glyphIndex] ? tracking : 0D);
+                double justification = command.GetJustificationAdvance(glyphIndex);
                 double width1000 = command.Pinner.GetDesignWidth1000(glyph.GlyphId, glyph.NominalWidth1000) + glyph.AdvanceWidth1000 - glyph.NominalWidth1000;
-                double layoutEnd = layout + width1000 * fontSize / 1000D * scale + extra;
-                double steps = placement.GetAdvanceSteps(width1000 * painted / 1000D * scale + extra);
+                double layoutEnd = layout + width1000 * fontSize / 1000D * scale + spacing + justification;
+                double steps = placement.GetAdvanceSteps(width1000 * painted / 1000D * scale + justification) + placement.GetSpacingSteps(spacing);
                 double measured = (layoutEnd - T._gridStartLayout) * measure;
                 if (measured > GridMeasure) {
                     MoveGridPosition(T._gridStart + Math.Floor((layout - T._gridStartLayout) * measure + 0.5D) - T._gridPosition);

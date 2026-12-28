@@ -161,6 +161,14 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { 600, 685 }, Columns(pdf, "wZ"));
     }
 
+    // A ten point "i" is 18.4 steps wide and the space between the letters 2.1. Word rounds them one by one, to 18 and 2.
+    [Fact]
+    public void SpaceBetweenLettersIsRoundedByItself() {
+        using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(GridText(new string('i', 40), 20, formatting: "<w:spacing w:val=\"5\"/>") + GridText("B", 20)), 1440);
+
+        Assert.Equal(new[] { 1424 }, Columns(pdf, "B"));
+    }
+
     // Word paints a run in blocks of 256 characters, each of which starts on a whole step. The letters before it lag a little behind, which leaves
     // 21.67 steps between the last of them and the block. The gap is what the reader of the file does not round.
     [Fact]

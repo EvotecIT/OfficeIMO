@@ -30,6 +30,9 @@ internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double 
     /// </summary>
     internal double GetAdvanceSteps(double width) => Math.Floor(Math.Floor(width / Unit * 64D + 0.5D) / 64D + 0.5D);
 
+    /// <summary>Returns the whole steps the space set between characters adds to a glyph's own, exact halves away from zero.</summary>
+    internal double GetSpacingSteps(double spacing) => Math.Round(spacing / Unit, MidpointRounding.AwayFromZero);
+
     internal double GetGridLine(double position) => Math.Floor(position / Unit + 0.5D + 1E-6D);
 
     /// <summary>Returns the column of the left edge of text: the nearest one, and the lower one from exactly between two.</summary>
