@@ -300,10 +300,14 @@ public sealed class OfficeMathExpression : IEquatable<OfficeMathExpression> {
 
     internal OfficeMathExpression WithColor(OfficeColor? color) => Copy(Text, PaintText, LayoutHint, color);
 
-    /// <summary>The node with other children, the hint and none of its stretching overrides.</summary>
+    /// <summary>The node with other children and layout hint.</summary>
     internal OfficeMathExpression WithStructure(IEnumerable<OfficeMathExpression> children, OfficeMathLayoutHint hint) => new OfficeMathExpression(
-        Kind, Text, children, Character, SecondaryCharacter, RowCount, ColumnCount, SeparatorCharacter, _naryUpperOnly, null, LargeOperator,
-        OperatorForm, OperatorLeftSpace, OperatorRightSpace) { LayoutHint = hint, Color = Color };
+        Kind, Text, children, Character, SecondaryCharacter, RowCount, ColumnCount, SeparatorCharacter, _naryUpperOnly, Stretchy, LargeOperator,
+        OperatorForm, OperatorLeftSpace, OperatorRightSpace) { LayoutHint = hint, ColumnAlignment = ColumnAlignment, Color = Color };
+
+    internal OfficeMathExpression WithStretchy(bool? stretchy) => new OfficeMathExpression(
+        Kind, Text, _children, Character, SecondaryCharacter, RowCount, ColumnCount, SeparatorCharacter, _naryUpperOnly, stretchy, LargeOperator,
+        OperatorForm, OperatorLeftSpace, OperatorRightSpace) { LayoutHint = LayoutHint, PaintText = PaintText, ColumnAlignment = ColumnAlignment, Color = Color };
 
     private OfficeMathExpression WithText(string text) => Copy(text, null, LayoutHint, Color);
 

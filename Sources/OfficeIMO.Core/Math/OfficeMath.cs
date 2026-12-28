@@ -58,13 +58,14 @@ public static class OfficeMath {
     public static OfficeMathExpression SlashedFraction(OfficeMathExpression numerator, OfficeMathExpression denominator) =>
         Create(OfficeMathKind.SlashedFraction, children: Required(numerator, denominator));
 
-    /// <summary>Creates a large operator with content and optional limits.</summary>
+    /// <summary>Creates a large operator with content and optional limits, which stand beside an integral sign and below and above other operators.</summary>
     public static OfficeMathExpression Nary(string character, OfficeMathExpression content, OfficeMathExpression? lower = null, OfficeMathExpression? upper = null) {
         ArgumentException.ThrowIfNullOrEmpty(character);
         var children = new List<OfficeMathExpression> { content ?? throw new ArgumentNullException(nameof(content)) };
         if (lower != null) children.Add(lower);
         if (upper != null) children.Add(upper);
-        return Create(OfficeMathKind.Nary, character: character, children: children, naryUpperOnly: lower == null && upper != null);
+        return Create(OfficeMathKind.Nary, character: character, children: children, naryUpperOnly: lower == null && upper != null)
+            .WithLayoutHint((lower ?? upper) != null && OfficeMathSymbols.IsIntegral(character) ? OfficeMathLayoutHint.SideLimits : OfficeMathLayoutHint.None);
     }
 
     /// <summary>Creates delimited content.</summary>

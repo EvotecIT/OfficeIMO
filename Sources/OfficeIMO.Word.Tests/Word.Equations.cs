@@ -315,6 +315,23 @@ namespace OfficeIMO.Tests {
             Assert.Empty(document.ValidateDocument());
         }
 
+        [Theory]
+        [InlineData(@"\int_0^1 f", "subSup")]
+        [InlineData(@"\int\limits_0^1 f", "undOvr")]
+        [InlineData(@"\sum\nolimits_0^1 f", "subSup")]
+        [InlineData(@"\sum_0^1 f", null)]
+        public void LimitsKeepTheirPlaceInOfficeMath(string latex, string? location) {
+            OfficeMathExpression expression = OfficeMathMarkup.FromLatex(latex);
+            string omml = WordMathMarkup.ToOmml(expression);
+
+            if (location == null) Assert.DoesNotContain("limLoc", omml, StringComparison.Ordinal);
+            else Assert.Contains("<m:limLoc m:val=\"" + location + "\"", omml, StringComparison.Ordinal);
+            Assert.Equal(expression, WordMathMarkup.FromOmml(omml));
+            // Word sets the limits of an integral beside the sign when nothing is said.
+            OfficeMathExpression unstated = WordMathMarkup.FromOmml(System.Text.RegularExpressions.Regex.Replace(omml, "<m:limLoc[^>]*>", string.Empty));
+            Assert.Equal(OfficeMathMarkup.FromLatex(latex.Replace("\\limits", string.Empty).Replace("\\nolimits", string.Empty)), unstated);
+        }
+
         [Fact]
         public void SharedMathReplacementPreservesDisplayMathParagraphProperties() {
             const string omml = "<m:oMathPara xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:oMathParaPr><m:jc m:val=\"center\"/></m:oMathParaPr><m:oMath><m:r><m:t>x</m:t></m:r></m:oMath></m:oMathPara>";

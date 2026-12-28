@@ -587,6 +587,43 @@ public sealed class NativeInkMathWriterTests {
         Assert.All(expressions, expression => Assert.Equal(expression, OneNoteMathNativeCodec.Canonicalize(expression)));
     }
 
+    [Theory]
+    [InlineData("<mrow><mo stretchy='false'>|</mo><mi>x</mi><mo stretchy='true'>|</mo></mrow>")]
+    [InlineData("<mtable><mtr><mtd><mi>a</mi></mtd><mtd><mi>b</mi></mtd></mtr></mtable>")]
+    public void NativeMathKeepsStretchingAndCenteredColumns(string mathMl) {
+        OfficeMathExpression expression = OfficeMathMarkup.FromMathMl("<math>" + mathMl + "</math>");
+
+        Assert.Equal(expression, SaveAndLoadMath(expression));
+    }
+
+    [Theory]
+    [InlineData(@"\begin{pmatrix}a&b&c\\d&e&f\end{pmatrix}")]
+    [InlineData(@"\begin{array}{ll}1&x\\0&y\end{array}")]
+    [InlineData(@"\begin{aligned}a&=b\\c&=d\end{aligned}")]
+    [InlineData(@"\left|x\right|+(\widehat{xy})")]
+    public void NativeMathKeepsTheLayoutOfTexFormulas(string latex) {
+        OfficeMathExpression expression = OfficeMathMarkup.FromLatex(latex);
+
+        Assert.Equal(expression, SaveAndLoadMath(expression));
+    }
+
+    [Fact]
+    public void NativeMathWriterReportsColumnAlignmentItCannotKeep() {
+        OfficeMathExpression expression = OfficeMathMarkup.FromLatex(@"\begin{array}{lcr}a&b&c\end{array}");
+
+        Assert.Equal("ONENOTE_WRITE_MATH_LOSS", Assert.Throws<OneNoteFormatException>(() => SaveAndLoadMath(expression)).Code);
+    }
+
+    private static OfficeMathExpression SaveAndLoadMath(OfficeMathExpression expression) {
+        var section = OneNoteSection.Create().Name("Math layout");
+        var page = new OneNotePage { Title = "Math" };
+        page.AddDirectContent(new OneNoteMath().Expression(expression));
+        section.AddPage(page);
+        OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
+        var paragraph = Assert.IsType<OneNoteParagraph>(Assert.Single(Assert.Single(Assert.Single(loaded.Pages).Outlines).Children));
+        return Assert.Single(paragraph.Runs).MathExpression!;
+    }
+
     [Fact]
     public void NativeMathWriterPreservesAdjacentTokenKindsWithoutMutatingTheCaller() {
         OfficeMathExpression expression = OfficeMath.Row(

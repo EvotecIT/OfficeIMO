@@ -15,8 +15,8 @@ public static partial class OfficeMathMarkup {
         internal MathMlParser(Action<XElement, OfficeMathExpression>? tokenParsed = null) => _tokenParsed = tokenParsed;
         internal OfficeMathExpression ParseMathMlElement(XElement element) {
             OfficeMathExpression expression = ParseElementCore(element);
-            // The HTML adapter resolves colors itself.
-            if (_tokenParsed == null && (string?)element.Attribute("mathcolor") is { } value && OfficeColor.TryParse(value, OfficeColorSyntax.Css, out OfficeColor color)) {
+            // The HTML adapter resolves colors itself. A container that stands for its only child keeps the child's own color.
+            if (_tokenParsed == null && expression.Color == null && (string?)element.Attribute("mathcolor") is { } value && OfficeColor.TryParse(value, OfficeColorSyntax.Css, out OfficeColor color)) {
                 expression = expression.WithColor(color);
             }
             if (element.Name.LocalName is "mi" or "mtext" or "mn" or "mo")
@@ -75,7 +75,7 @@ public static partial class OfficeMathMarkup {
                     string close = (string?)element.Attribute("close") ?? ")";
                     OfficeMathExpression fencedContent = CollapseRow(children.Select(ParseMathMlElement));
                     if (children.Count == 1 && children[0].Name.LocalName == "mtable" && open == "[" && close == "]" &&
-                        fencedContent.Kind == OfficeMathKind.EquationArray && fencedContent.LayoutHint == OfficeMathLayoutHint.None) {
+                        fencedContent.Kind == OfficeMathKind.EquationArray && fencedContent.LayoutHint == OfficeMathLayoutHint.None && fencedContent.Color == null) {
                         return OfficeMath.Create(OfficeMathKind.Matrix, children: fencedContent.Children,
                             rowCount: fencedContent.RowCount, columnCount: fencedContent.ColumnCount);
                     }
@@ -117,6 +117,8 @@ public static partial class OfficeMathMarkup {
             if (children.Count != 2) return false;
             OfficeMathExpression head = children[0];
             OfficeMathExpression content = children[1];
+            // A color of the sign alone must not spread to its content.
+            if (head.Color != null) return false;
             if (head.Kind == OfficeMathKind.Operator && !head.HasOperatorSpacingOverrides && head.LargeOperator != false && OfficeMathSymbols.IsLargeOperator(head.Text)) {
                 expression = OfficeMath.Nary(head.Text!, content);
                 return true;
@@ -129,12 +131,14 @@ public static partial class OfficeMathMarkup {
         private OfficeMathExpression ParseOverUnder(List<XElement> children, bool over, bool both, XElement source) {
             OfficeMathExpression basis = ParseRequired(children, 0, source.Name.LocalName);
             OfficeMathExpression first = ParseRequired(children, 1, source.Name.LocalName);
-            if (basis.Kind == OfficeMathKind.Operator && !basis.HasOperatorSpacingOverrides && basis.LargeOperator != false && OfficeMathSymbols.IsLargeOperator(basis.Text)) {
+            if (basis.Kind == OfficeMathKind.Operator && basis.Color == null && !basis.HasOperatorSpacingOverrides && basis.LargeOperator != false && OfficeMathSymbols.IsLargeOperator(basis.Text)) {
                 OfficeMathExpression content = OfficeMath.Text(string.Empty);
-                return both
+                OfficeMathExpression nary = both
                     ? OfficeMath.Nary(basis.Text!, content, first, ParseRequired(children, 2, source.Name.LocalName))
                     : over ? OfficeMath.Nary(basis.Text!, content, null, first) : OfficeMath.Nary(basis.Text!, content, first);
+                return nary.WithLayoutHint(OfficeMathLayoutHint.None);
             }
+            if (both && basis.Color != null) return OfficeMath.UpperLimit(OfficeMath.LowerLimit(basis, first), ParseRequired(children, 2, source.Name.LocalName));
             if (both) return OfficeMath.SubSuperscript(basis, first, ParseRequired(children, 2, source.Name.LocalName));
             bool accent = string.Equals((string?)source.Attribute(over ? "accent" : "accentunder"), "true", StringComparison.OrdinalIgnoreCase);
             bool bar = accent && first.Stretchy != false && first.ToPlainText() == (over ? "¯" : "_");

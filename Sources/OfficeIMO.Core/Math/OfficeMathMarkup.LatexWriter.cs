@@ -114,7 +114,10 @@ public static partial class OfficeMathMarkup {
                 }
                 if (command != null) AppendLatexCommand(builder, "\\" + command, children[0]);
                 else {
-                    AppendStyledLatexToken(builder, "stackrel", accent);
+                    // \mathord tells the accent from text that stands over a base.
+                    builder.Append("\\stackrel{");
+                    AppendStyledLatexToken(builder, "mathord", accent);
+                    builder.Append('}');
                     AppendLatexGroup(builder, children[0]);
                 }
                 break;
@@ -198,7 +201,8 @@ public static partial class OfficeMathMarkup {
         string text = expression.Text ?? string.Empty;
         if (TryAppendLatexArrow(builder, expression)) return;
         if (expression.Stretchy == true && LatexParser.IsDelimiter(text)) builder.Append("\\big").Append(DelimiterToLatex(text));
-        else if (OfficeMathSymbols.IsLargeOperator(text)) AppendStyledLatexToken(builder, "mathbin", text);
+        // The command of a letter would read back as an identifier.
+        else if (OfficeMathSymbols.IsLargeOperator(text) || text.Length == 1 && char.IsLetter(text[0])) AppendStyledLatexToken(builder, "mathbin", text);
         else {
             // A brace outside \left and \right keeps its size when it is read back.
             string latex = text is "{" or "}" && expression.Stretchy != false ? text : SymbolToLatex(text);

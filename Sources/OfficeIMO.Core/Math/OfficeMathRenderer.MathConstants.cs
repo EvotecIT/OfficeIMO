@@ -54,7 +54,8 @@ public static partial class OfficeMathRenderer {
             double superShift = sup == null ? 0D : Math.Max(MathValue(_cramped
                     ? OfficeMathConstant.SuperscriptShiftUpCramped : OfficeMathConstant.SuperscriptShiftUp, scale),
                 Math.Max(MathValue(OfficeMathConstant.SuperscriptBottomMin, scale) + sup.Height - sup.Baseline, drop));
-            superShift = shift ?? superShift;
+            // Beside a taller base the prime rises until its top meets the top of the base.
+            if (shift is { } raised) superShift = Math.Max(raised, basis.Baseline - sup!.Baseline);
             if (sub != null && sup != null) {
                 double gap = subShift - sub.Baseline + superShift - (sup.Height - sup.Baseline);
                 double missing = MathValue(OfficeMathConstant.SubSuperscriptGapMin, scale) - gap;

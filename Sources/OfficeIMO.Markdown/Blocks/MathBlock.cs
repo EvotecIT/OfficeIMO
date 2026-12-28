@@ -40,6 +40,9 @@ public sealed class MathBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdownBl
 
     internal int IndentColumns { get; set; }
 
+    /// <summary>The number of characters after an environment on its last line, all white space.</summary>
+    internal int TrailingCharacters { get; set; }
+
     string IMarkdownBlock.RenderMarkdown() =>
         IsEnvironment ? Content
             : IsSingleLine && Content.IndexOf('\n') < 0
@@ -75,13 +78,19 @@ public sealed class MathBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdownBl
         }
 
         MarkdownSourceSpan value = span.Value;
-        if (IsEnvironment || !value.StartColumn.HasValue) {
+        if (!value.StartColumn.HasValue) {
             ContentSourceSpan = value;
             return;
         }
 
         int startColumn = value.StartColumn.Value + IndentColumns;
         int? startOffset = value.StartOffset.HasValue ? value.StartOffset.Value + IndentColumns : null;
+        if (IsEnvironment) {
+            ContentSourceSpan = new MarkdownSourceSpan(value.StartLine, startColumn, value.EndLine, value.EndColumn!.Value - TrailingCharacters,
+                startOffset, value.EndOffset - TrailingCharacters);
+            return;
+        }
+
         OpeningDelimiterSourceSpan = new MarkdownSourceSpan(value.StartLine, startColumn, value.StartLine, startColumn + 1,
             startOffset, startOffset + 1);
         if (IsSingleLine) {

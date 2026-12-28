@@ -11,6 +11,13 @@ internal static class OneNoteMathNativeCodec {
     private const byte IdentifierAtomMarker = 0xF1;
     private const byte NumberAtomMarker = 0xF2;
     private const byte OperatorAtomMarker = 0xF3;
+    // An operator or accent that is told to keep its size or to grow.
+    private const byte FixedSizeMarker = 0xF4;
+    private const byte StretchedMarker = 0xF5;
+    // The alignment byte of a grid keeps the value OneNote writes in its low bits. The high bits hold the position in this
+    // list, from one, of the alignment that all columns share.
+    private const byte GridAlignment = 1;
+    private const string SharedColumnAlignments = "clr";
 
     internal sealed class EncodedRun {
         internal EncodedRun(string text, OneNoteMathInlineDescriptor descriptor) { Text = text; Descriptor = descriptor; }
@@ -56,19 +63,17 @@ internal static class OneNoteMathNativeCodec {
     internal static bool SameNativeStructure(OfficeMathExpression? expected, OfficeMathExpression? actual) =>
         expected == null || actual == null ? expected == actual : NativeStructure(expected).Equals(NativeStructure(actual));
 
-    /// <summary>The expression without the details of its setting, such as upright names or limits beside a sign, that OneNote decides itself.</summary>
+    /// <summary>
+    /// The expression without the details of its setting that OneNote decides itself: upright names and limits beside a sign.
+    /// Stretching and the alignment of columns stay, so a write that would lose them fails.
+    /// </summary>
     private static OfficeMathExpression NativeStructure(OfficeMathExpression expression) {
         OfficeMathExpression[] children = expression.Children.Select(NativeStructure).ToArray();
-        switch (expression.Kind) {
-            case OfficeMathKind.EquationArray:
-            case OfficeMathKind.Matrix when expression.ColumnAlignment != null:
-                return OfficeMath.EquationArray(expression.RowCount, expression.ColumnCount, children).WithColor(expression.Color);
-            case OfficeMathKind.Row:
-                // Native math has no nested rows.
-                children = children.SelectMany(child => child.Kind == OfficeMathKind.Row && child.Color == null ? child.Children : new[] { child }).ToArray();
-                break;
+        if (expression.Kind == OfficeMathKind.Row) {
+            // Native math has no nested rows.
+            children = children.SelectMany(child => child.Kind == OfficeMathKind.Row && child.Color == null ? child.Children : new[] { child }).ToArray();
         }
-        OfficeMathLayoutHint hint = expression.LayoutHint is OfficeMathLayoutHint.NoBar or OfficeMathLayoutHint.AccentBelow
+        OfficeMathLayoutHint hint = expression.LayoutHint is OfficeMathLayoutHint.NoBar or OfficeMathLayoutHint.AccentBelow or OfficeMathLayoutHint.AlignedColumns
             ? expression.LayoutHint : OfficeMathLayoutHint.None;
         return expression.WithStructure(children, hint);
     }
@@ -107,7 +112,7 @@ internal static class OneNoteMathNativeCodec {
         var descriptor = new OneNoteMathInlineDescriptor {
             Type = 12,
             Count = 1,
-            Alignment = SimpleAtomMarker(expression.Kind)
+            Alignment = SimpleAtomMarker(expression)
         };
         runs.Add(new EncodedRun(ObjectStart.ToString(), descriptor));
         runs.Add(new EncodedRun(Sanitize(expression.ToPlainText()) + ObjectEnd, descriptor.Clone()));
@@ -129,15 +134,18 @@ internal static class OneNoteMathNativeCodec {
         }
     }
 
-    private static byte SimpleAtomMarker(OfficeMathKind kind) {
-        switch (kind) {
+    private static byte SimpleAtomMarker(OfficeMathExpression expression) {
+        switch (expression.Kind) {
             case OfficeMathKind.Text: return TextAtomMarker;
             case OfficeMathKind.Identifier: return IdentifierAtomMarker;
             case OfficeMathKind.Number: return NumberAtomMarker;
-            case OfficeMathKind.Operator: return OperatorAtomMarker;
-            default: throw new ArgumentOutOfRangeException(nameof(kind));
+            case OfficeMathKind.Operator: return StretchMarker(expression) ?? OperatorAtomMarker;
+            default: throw new ArgumentOutOfRangeException(nameof(expression));
         }
     }
+
+    private static byte? StretchMarker(OfficeMathExpression expression) =>
+        expression.Stretchy switch { true => StretchedMarker, false => FixedSizeMarker, null => null };
 
     private static OneNoteMathInlineDescriptor Descriptor(OfficeMathExpression expression, uint type) {
         var descriptor = new OneNoteMathInlineDescriptor { Type = type };
@@ -152,11 +160,19 @@ internal static class OneNoteMathNativeCodec {
         descriptor.Character = NativeCharacter(primary, "primary");
         descriptor.Character1 = NativeCharacter(secondary, "secondary");
         descriptor.Character2 = NativeCharacter(tertiary, "separator");
+        if (expression.Kind == OfficeMathKind.Accent) descriptor.Alignment = StretchMarker(expression);
         if (expression.Kind == OfficeMathKind.Matrix || expression.Kind == OfficeMathKind.EquationArray) {
             descriptor.Column = (byte)Math.Min(byte.MaxValue, expression.ColumnCount);
-            descriptor.Alignment = 1;
+            descriptor.Alignment = (byte)(GridAlignment | SharedAlignmentIndex(expression) << 4);
         }
         return descriptor;
+    }
+
+    /// <summary>One more than the position of the alignment all columns share, or zero for the native layout. Mixed columns have no native form.</summary>
+    private static int SharedAlignmentIndex(OfficeMathExpression grid) {
+        if (grid.Kind == OfficeMathKind.EquationArray) return grid.LayoutHint == OfficeMathLayoutHint.AlignedColumns ? 0 : 1;
+        string? columns = grid.ColumnAlignment;
+        return string.IsNullOrEmpty(columns) || columns!.Any(column => column != columns[0]) ? 0 : SharedColumnAlignments.IndexOf(columns[0]) + 1;
     }
 
     internal static void ValidateNativeCharacters(OfficeMathExpression expression) {
@@ -286,7 +302,7 @@ internal static class OneNoteMathNativeCodec {
             OfficeMathExpression Child(int index) => index < children.Count ? children[index] : Empty();
             string character = descriptor.Character.HasValue ? ((char)descriptor.Character.Value).ToString() : string.Empty;
             switch (descriptor.Type) {
-                case 10: return OfficeMath.Accent(Child(0), string.IsNullOrEmpty(character) ? "^" : character);
+                case 10: return OfficeMath.Accent(Child(0), string.IsNullOrEmpty(character) ? "^" : character).WithStretchy(Stretchy(descriptor));
                 case 11: return OfficeMath.Box(Child(0));
                 case 12:
                     OfficeMathExpression grouped = Collapse(children);
@@ -296,6 +312,9 @@ internal static class OneNoteMathNativeCodec {
                         case IdentifierAtomMarker: return OfficeMath.Identifier(groupedText);
                         case NumberAtomMarker: return OfficeMath.Number(groupedText);
                         case OperatorAtomMarker: return OfficeMath.Operator(groupedText);
+                        case FixedSizeMarker:
+                        case StretchedMarker:
+                            return OfficeMath.Operator(groupedText).WithStretchy(Stretchy(descriptor));
                         default: return grouped;
                     }
                 case 13:
@@ -344,14 +363,19 @@ internal static class OneNoteMathNativeCodec {
             }
         }
 
+        private static bool? Stretchy(OneNoteMathInlineDescriptor descriptor) =>
+            descriptor.Alignment switch { StretchedMarker => true, FixedSizeMarker => false, _ => null };
+
         private static OfficeMathExpression Matrix(OfficeMathKind kind, OneNoteMathInlineDescriptor descriptor, IReadOnlyList<OfficeMathExpression> children) {
             int columns = Math.Max(1, Math.Min(children.Count, descriptor.Column ?? (byte)1));
             int rows = Math.Max(1, (int)Math.Ceiling(children.Count / (double)columns));
             var cells = new List<OfficeMathExpression>(rows * columns);
             cells.AddRange(children);
             while (cells.Count < rows * columns) cells.Add(OfficeMath.Text(string.Empty));
-            return kind == OfficeMathKind.Matrix
-                ? OfficeMath.Matrix(rows, columns, cells.ToArray())
+            int shared = (descriptor.Alignment ?? 0) >> 4;
+            string? alignment = shared > 0 && shared <= SharedColumnAlignments.Length ? new string(SharedColumnAlignments[shared - 1], columns) : null;
+            return kind == OfficeMathKind.Matrix ? OfficeMath.Matrix(rows, columns, cells.ToArray()).WithColumnAlignment(alignment)
+                : alignment != null ? OfficeMath.EquationArray(rows, columns, cells.ToArray()).WithLayoutHint(OfficeMathLayoutHint.None)
                 : OfficeMath.EquationArray(rows, columns, cells.ToArray());
         }
 

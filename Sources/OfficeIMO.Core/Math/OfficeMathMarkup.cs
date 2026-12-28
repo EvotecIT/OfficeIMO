@@ -77,7 +77,7 @@ public static partial class OfficeMathMarkup {
             string close = (string?)fence.Attribute("close") ?? ")";
             string separator = (string?)fence.Attribute("separators") ?? ",";
             fence.Name = MathMlNamespace + "mrow";
-            fence.RemoveAttributes();
+            fence.Attributes().Where(attribute => attribute.Name != "mathcolor").Remove();
             if (fence.FirstNode?.NextNode != null && separator.Length > 0) {
                 XElement[] items = fence.Elements().ToArray();
                 fence.RemoveNodes();

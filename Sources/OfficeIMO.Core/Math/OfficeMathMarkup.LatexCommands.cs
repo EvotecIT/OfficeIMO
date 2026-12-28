@@ -146,12 +146,12 @@ public static partial class OfficeMathMarkup {
                     OfficeMathExpression limit = ParseArgument();
                     return WithLimit(ParseArgument(), limit, command == "overset");
                 case "stackrel":
-                    bool accentToken = StartsWith("{\\text{");
+                    bool accentToken = StartsWith("{\\mathord{\\text{");
                     OfficeMathExpression above = ParseArgument();
                     OfficeMathExpression basis = ParseArgument();
-                    // ToLatex writes an accent without a TeX command as a one-character text over its base.
-                    if (accentToken && above.Kind == OfficeMathKind.Text && above.Text!.Length == 1 && basis.Kind != OfficeMathKind.Operator) {
-                        return OfficeMath.Accent(basis, above.Text);
+                    // The form ToLatex gives an accent without a TeX command.
+                    if (accentToken && above.Kind == OfficeMathKind.Text) {
+                        return OfficeMath.Accent(basis, above.Text!);
                     }
                     basis = WithLimit(basis, above, true);
                     _atom = Atom.Relation;

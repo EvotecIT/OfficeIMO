@@ -90,11 +90,7 @@ public static partial class OfficeMathRenderer {
         }
 
         /// <summary>A fraction without a bar, as in a binomial.</summary>
-        private LayoutBox WordStack(OfficeMathExpression top, OfficeMathExpression bottom, double scale) {
-            bool script = _compact && !_options.DisplayStyle;
-            double childScale = script ? ScriptScale(scale) : scale;
-            LayoutBox upper = CompactLayout(top, childScale, script);
-            LayoutBox lower = CompactLayout(bottom, childScale, script, cramped: true);
+        private LayoutBox FontStack(LayoutBox upper, LayoutBox lower, double scale) {
             double up = MathValue(_compact ? OfficeMathConstant.StackTopShiftUp : OfficeMathConstant.StackTopDisplayStyleShiftUp, scale);
             double down = MathValue(_compact ? OfficeMathConstant.StackBottomShiftDown : OfficeMathConstant.StackBottomDisplayStyleShiftDown, scale);
             double gap = up - (upper.Height - upper.Baseline) + down - lower.Baseline;

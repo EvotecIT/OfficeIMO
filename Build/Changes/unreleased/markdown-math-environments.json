@@ -1,7 +1,8 @@
 {
   "kind": "added",
   "packages": [
-    "OfficeIMO.Markdown"
+    "OfficeIMO.Markdown",
+    "OfficeIMO.MarkdownRenderer"
   ],
-  "description": "With `MarkdownLoadOptions.Math`, a bare `\\begin{equation}` block becomes display math, as in Jupyter. The same applies to `align`, `gather`, `multline` and similar environments."
+  "description": "With `MarkdownLoadOptions.Math`, a bare `\\begin{equation}` block becomes display math, as in Jupyter. The same applies to `align`, `gather`, `multline` and similar environments. `OfficeIMO.MarkdownRenderer` lets KaTeX draw the ones it supports."
 }

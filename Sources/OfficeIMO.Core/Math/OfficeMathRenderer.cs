@@ -182,7 +182,10 @@ public static partial class OfficeMathRenderer {
         }
 
         internal LayoutBox Layout(OfficeMathExpression expression, double scale) {
-            LayoutBox box = LayoutNode(expression, scale);
+            return Paint(LayoutNode(expression, scale), expression);
+        }
+
+        private static LayoutBox Paint(LayoutBox box, OfficeMathExpression expression) {
             if (expression.Color is { } color) box.Commands.ForEach(command => command.Color ??= color);
             return box;
         }
@@ -311,7 +314,7 @@ public static partial class OfficeMathRenderer {
             double childScale = script ? ScriptScale(scale) : scale;
             LayoutBox numerator = CompactLayout(expression.Children[0], childScale, script);
             LayoutBox denominator = CompactLayout(expression.Children[1], childScale, script, cramped: true);
-            if (expression.LayoutHint == OfficeMathLayoutHint.NoBar && _mathConstants != null) return WordStack(expression.Children[0], expression.Children[1], scale);
+            if (expression.LayoutHint == OfficeMathLayoutHint.NoBar && _mathConstants != null) return FontStack(numerator, denominator, scale);
             if (expression.LayoutHint == OfficeMathLayoutHint.NoBar) return UnruledFraction(numerator, denominator, scale);
             if (_mathConstants != null) return FontFraction(numerator, denominator, scale);
             // Without font MATH constants, compact fractions use the caller's minimum
@@ -405,18 +408,16 @@ public static partial class OfficeMathRenderer {
             return box;
         }
 
-        private LayoutBox Limit(OfficeMathExpression expression, double scale, bool over) {
+        private LayoutBox Limit(OfficeMathExpression expression, double scale, bool over, double arrowWidth = 0D) {
             OfficeMathExpression basisExpression = expression.Children[0];
-            LayoutBox basis = Layout(basisExpression, scale);
             LayoutBox limit = CompactLayout(expression.Children[1], ScriptScale(scale), script: true, cramped: !over);
-            // An arrow grows to the text it carries.
-            OfficeMathExpression arrow = basisExpression.Kind == OfficeMathKind.LowerLimit ? basisExpression.Children[0] : basisExpression;
-            if (arrow.Kind == OfficeMathKind.Operator && arrow.Stretchy == true && limit.Width + FontSize(scale) * 0.4D > basis.Width) {
-                LayoutBox? stretched = StretchGlyph(arrow.Text!, scale, limit.Width + FontSize(scale) * 0.4D, horizontal: true);
-                if (stretched != null && basisExpression != arrow) {
-                    stretched = FontLimit(stretched, CompactLayout(basisExpression.Children[1], ScriptScale(scale), script: true, cramped: true), scale, over: false);
-                }
-                basis = stretched ?? basis;
+            // An arrow grows to the text it carries, above as well as below.
+            arrowWidth = Math.Max(arrowWidth, limit.Width + FontSize(scale) * 0.4D);
+            LayoutBox basis = over && basisExpression.Kind == OfficeMathKind.LowerLimit
+                ? Paint(Limit(basisExpression, scale, over: false, arrowWidth), basisExpression) : Layout(basisExpression, scale);
+            if (basisExpression.Kind == OfficeMathKind.Operator && basisExpression.Stretchy == true && arrowWidth > basis.Width &&
+                StretchGlyph(basisExpression.Text!, scale, arrowWidth, horizontal: true) is { } stretched) {
+                basis = Paint(stretched, basisExpression);
             }
             if (_mathConstants != null) return FontLimit(basis, limit, scale, over);
             double gap = _options.RuleGap * scale;
@@ -495,7 +496,11 @@ public static partial class OfficeMathRenderer {
         }
 
         private LayoutBox Stack(IReadOnlyList<OfficeMathExpression> rows, double scale) {
-            if (WordLayout && rows.Count == 2) return WordStack(rows[0], rows[1], scale);
+            if (WordLayout && rows.Count == 2) {
+                bool script = _compact && !_options.DisplayStyle;
+                double childScale = script ? ScriptScale(scale) : scale;
+                return FontStack(CompactLayout(rows[0], childScale, script), CompactLayout(rows[1], childScale, script, cramped: true), scale);
+            }
             var boxes = rows.Select(row => Layout(row, scale)).ToArray();
             double gap = _options.MatrixGap * scale;
             double width = boxes.Max(box => box.Width);

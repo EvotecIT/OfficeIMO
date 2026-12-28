@@ -265,7 +265,9 @@ namespace OfficeIMO.Word {
 
         private static void AppendNaryOmml(XElement parent, OfficeMathExpression expression) {
             var properties = CharacterProperties("naryPr", "chr", expression.Character ?? "∑");
+            // Word sets the limits of an integral beside the sign and those of other operators below and above it, unless told otherwise.
             if (expression.LayoutHint == OfficeMathLayoutHint.SideLimits) properties.Add(CharacterValue("limLoc", "subSup"));
+            else if (expression.Children.Count > 1 && OfficeMathSymbols.IsIntegral(expression.Character)) properties.Add(CharacterValue("limLoc", "undOvr"));
             // Word shows a placeholder for a limit that is missing but not hidden.
             if (expression.NaryLowerLimit == null) properties.Add(CharacterValue("subHide", "1"));
             if (expression.NaryUpperLimit == null) properties.Add(CharacterValue("supHide", "1"));
@@ -350,8 +352,11 @@ namespace OfficeIMO.Word {
                 content,
                 lower.ToPlainText().Length == 0 ? null : lower,
                 upper.ToPlainText().Length == 0 ? null : upper);
-            return ReadMathValue(FindFirstChild(FindFirstChild(element, "naryPr"), "limLoc")) == "subSup"
-                ? nary.WithLayoutHint(OfficeMathLayoutHint.SideLimits) : nary;
+            return ReadMathValue(FindFirstChild(FindFirstChild(element, "naryPr"), "limLoc")) switch {
+                "subSup" => nary.WithLayoutHint(OfficeMathLayoutHint.SideLimits),
+                "undOvr" => nary.WithLayoutHint(OfficeMathLayoutHint.None),
+                _ => nary
+            };
         }
 
         private static OfficeMathExpression DelimitedExpression(OfficeXmlNode element) {

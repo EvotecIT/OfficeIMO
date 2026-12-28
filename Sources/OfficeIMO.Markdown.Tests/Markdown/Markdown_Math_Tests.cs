@@ -93,6 +93,36 @@ public class Markdown_Math_Tests {
         Assert.DoesNotContain(MarkdownDocument.Parse(source).Blocks, block => block is MathBlock);
     }
 
+    [Fact]
+    public void Math_Environment_Ends_Before_The_Next_One_Of_Its_Name() {
+        const string source = "\\begin{equation}\n# Heading\n  \\begin{equation}\n  x\n  \\end{equation}  \n";
+        var document = MarkdownDocument.Parse(source, new MarkdownLoadOptions { Math = true });
+
+        Assert.Equal(new[] { typeof(ParagraphBlock), typeof(HeadingBlock), typeof(MathBlock) }, document.Blocks.Select(block => block.GetType()));
+        Assert.Equal("\\begin{equation}\nx\n\\end{equation}", Assert.IsType<MathBlock>(document.Blocks[2]).Content);
+        Assert.DoesNotContain(MarkdownDocument.Parse("\\begin{equation**}\nx\n\\end{equation**}", new MarkdownLoadOptions { Math = true }).Blocks, block => block is MathBlock);
+    }
+
+    [Fact]
+    public void Math_Environments_Reach_The_Browser_Math_Setup_With_Display_Math() {
+        string Shell(bool display) => MarkdownRenderer.MarkdownRenderer.BuildShellHtml("Math", new MarkdownRenderer.MarkdownRendererOptions {
+            Math = { EnableBracketDisplay = display }
+        });
+
+        Assert.Contains("left: `\\\\begin{${name}${star}}`", Shell(true), StringComparison.Ordinal);
+        Assert.DoesNotContain("\\\\begin{", Shell(false), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Math_Environment_Source_Span_Excludes_The_White_Space_Around_It() {
+        const string source = "  \\begin{equation}\n  x\n  \\end{equation}  \n";
+        var document = MarkdownReader.ParseWithSyntaxTree(source, new MarkdownLoadOptions { Math = true }).Document;
+
+        MarkdownSourceSpan span = Assert.IsType<MathBlock>(Assert.Single(document.Blocks)).ContentSourceSpan!.Value;
+        Assert.Equal(new MarkdownSourceSpan(1, 3, 3, 16), StripOffsets(span));
+        Assert.Equal(source.Trim(), source.Substring(span.StartOffset!.Value, span.EndOffset!.Value - span.StartOffset.Value + 1));
+    }
+
     [Theory]
     [InlineData("Pay $5 and $10 today.")]
     [InlineData("A lone $ sign.")]

@@ -179,6 +179,8 @@ public static partial class OfficeMathMarkup {
                         continue;
                     }
                     if (TryReadInfix(out string infix)) {
+                        // A color that starts the group covers the whole fraction.
+                        ApplyColors(items, colors, 1);
                         OfficeMathExpression above = CollapseRow(items);
                         items.Clear();
                         items.Add(Infix(infix, above, ParseSequence(terminator)));
@@ -204,19 +206,26 @@ public static partial class OfficeMathMarkup {
                     if (current != Atom.Space) previous = current;
                     else if (previous == Atom.Function) previous = Atom.Large;
                 }
-                for (int index = colors.Count - 1; index >= 0; index--) {
-                    int start = Math.Min(colors[index].Start, Math.Max(0, items.Count - 1)), count = items.Count - start;
-                    if (count == 0) continue;
-                    OfficeMathExpression colored = Colored(CollapseRow(items.GetRange(start, count)), colors[index].Color);
-                    items.RemoveRange(start, count);
-                    items.Add(colored);
-                }
+                ApplyColors(items, colors, 0);
                 _atom = Atom.Ordinary;
                 _takesLimits = _isLargeOperator = false;
                 return CollapseRow(items);
             } finally {
                 _letters = letters;
                 _depth--;
+            }
+        }
+
+        /// <summary>Colors the items after each color command from <paramref name="first"/> on; a command with nothing after it has no effect.</summary>
+        private static void ApplyColors(List<OfficeMathExpression> items, List<(int Start, OfficeColor Color)> colors, int first) {
+            for (int index = colors.Count - 1; index >= 0 && colors[index].Start >= first; index--) {
+                (int start, OfficeColor color) = colors[index];
+                colors.RemoveAt(index);
+                int count = items.Count - start;
+                if (count == 0) continue;
+                OfficeMathExpression colored = Colored(CollapseRow(items.GetRange(start, count)), color);
+                items.RemoveRange(start, count);
+                items.Add(colored);
             }
         }
 
@@ -260,7 +269,7 @@ public static partial class OfficeMathMarkup {
             if (large) {
                 OfficeMathExpression content = StartsOperand(terminator) ? ParseOperand(terminator) : OfficeMath.Text(string.Empty);
                 atom = OfficeMath.Nary(atom.Text!, content, subscript, superscript);
-                if (!limits && (subscript != null || superscript != null)) atom = atom.WithLayoutHint(OfficeMathLayoutHint.SideLimits);
+                if (subscript != null || superscript != null) atom = atom.WithLayoutHint(limits ? OfficeMathLayoutHint.None : OfficeMathLayoutHint.SideLimits);
             } else if (limits) {
                 if (subscript != null) atom = OfficeMath.LowerLimit(atom, subscript);
                 if (superscript != null) atom = OfficeMath.UpperLimit(atom, superscript);
@@ -318,7 +327,8 @@ public static partial class OfficeMathMarkup {
             };
         }
 
-        private OfficeMathExpression? ParseAtom() {
+        /// <param name="single">Reads one letter even where the letters of a word belong together, as for an argument without braces.</param>
+        private OfficeMathExpression? ParseAtom(bool single = false) {
             (_atom, _takesLimits, _isLargeOperator) = (Atom.Ordinary, false, false);
             char value = _text[_position++];
             switch (value) {
@@ -354,7 +364,7 @@ public static partial class OfficeMathMarkup {
                 // Letters of a named alphabet or an upright word belong together; variables are one letter each.
                 int start = _position - 1;
                 while (_position < _text.Length && (CharUnicodeInfo.GetUnicodeCategory(_text[_position]) == UnicodeCategory.NonSpacingMark ||
-                    _letters.Style != LetterStyle.Variable && char.IsLetter(_text[_position]))) _position++;
+                    !single && _letters.Style != LetterStyle.Variable && char.IsLetter(_text[_position]))) _position++;
                 return Word(_text.Substring(start, _position - start));
             }
             return Symbol(text, OfficeMathSymbols.TryGetValue(text, out _, out kind) ? kind : null);
@@ -417,7 +427,7 @@ public static partial class OfficeMathMarkup {
             if (Peek('{')) return ParseGroup();
             EnterDepth();
             try {
-                OfficeMathExpression? argument = char.IsDigit(_text[_position]) ? Digits(_text[_position++].ToString()) : ParseAtom();
+                OfficeMathExpression? argument = char.IsDigit(_text[_position]) ? Digits(_text[_position++].ToString()) : ParseAtom(single: true);
                 return argument ?? OfficeMath.Text(string.Empty);
             } finally {
                 (_atom, _takesLimits, _isLargeOperator) = (Atom.Ordinary, false, false);

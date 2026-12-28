@@ -445,7 +445,8 @@ namespace OfficeIMO.Word {
             OfficeMathExpression content = LayoutChild(element, "e", context);
             if (character.Length == 0) return content;
             if (!side && (lower || upper)) {
-                return Expr.Nary(character, content, lower ? LayoutChild(element, "sub", script) : null, upper ? LayoutChild(element, "sup", script) : null);
+                return Expr.Nary(character, content, lower ? LayoutChild(element, "sub", script) : null, upper ? LayoutChild(element, "sup", script) : null)
+                    .WithLayoutHint(OfficeMathLayoutHint.None);
             }
             OfficeMathExpression sign = SpacedOperator(character, null, 0D, 0D, large: true);
             OfficeMathExpression limits = lower && upper

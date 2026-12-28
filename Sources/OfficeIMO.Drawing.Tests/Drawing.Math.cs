@@ -196,6 +196,7 @@ public class DrawingMathTests {
     [InlineData(@"\lfloor x \rfloor \mid \lVert w \rVert", "⌊x⌋∣‖w‖")]
     [InlineData(@"\mathcal{L} \mathbf{A} \boldsymbol{\mu} \mathfrak{g} \textbf{x}", "ℒ𝐀𝝁𝔤𝐱")]
     [InlineData(@"x'' \ldots \cdots \xrightarrow{f}", "x^(″)…⋯→^(f)")]
+    [InlineData(@"\mathbf xy \mathrm ab \stackrel{\text{c}}{z}", "𝐱yabz^(c)")]
     [InlineData(@"\hbar\ \{1\} \Rightarrow \langle u \rangle", "ℏ\u00A0{1}⇒⟨u⟩")]
     public void LatexCommandsReadAsTheSymbolTheyName(string latex, string expected) {
         OfficeMathExpression expression = OfficeMathMarkup.FromLatex(latex);
@@ -217,12 +218,30 @@ public class DrawingMathTests {
     [InlineData(@"\left[\begin{matrix}1 & 0\\0 & 1\end{matrix}\right] \big( x \big)^2")]
     [InlineData(@"\left\{x \middle| x > 0\right\} 17 \equiv 2 \pmod 5, a \bmod b")]
     [InlineData(@"\color{red}{x} \textcolor[HTML]{0000FF}{\frac{a}{b}} \boxed{x} \substack{a\\b}")]
+    [InlineData(@"\textcolor{red}{\left(x\right)} \textcolor{blue}{\left[\begin{matrix}1&0\end{matrix}\right]}")]
+    [InlineData(@"\textcolor{red}{\sum}x")]
     [InlineData(@"\stackrel{d}{=} \underset{x}{\operatorname{argmin}} \hspace{1cm} x=1 \tag{1}")]
     public void LatexStructuresSurviveLatexAndMathMl(string latex) {
         OfficeMathExpression expression = OfficeMathMarkup.FromLatex(latex);
 
         Assert.Equal(expression, OfficeMathMarkup.FromLatex(OfficeMathMarkup.ToLatex(expression)));
         Assert.Equal(expression, OfficeMathMarkup.FromMathMl(OfficeMathMarkup.ToMathMl(expression)));
+    }
+
+    [Fact]
+    public void ColorCoversOnlyWhatItIsWrittenFor() {
+        OfficeMathExpression red = OfficeMath.Identifier("y").WithColor(OfficeColor.Red);
+        Assert.Equal(OfficeMath.Row(OfficeMath.Identifier("x"), red), OfficeMathMarkup.FromLatex(@"x\color{red}y\color{blue}"));
+        Assert.Equal(OfficeMath.Fraction(OfficeMath.Row(OfficeMath.Identifier("x"), red), OfficeMath.Identifier("z")),
+            OfficeMathMarkup.FromLatex(@"x\color{red}y \over z"));
+
+        Assert.Equal(red, OfficeMathMarkup.FromMathMl("<math mathcolor='blue'><mrow><mi mathcolor='red'>y</mi></mrow></math>"));
+        OfficeMathExpression limits = OfficeMathMarkup.FromMathMl("<math><munderover><mo mathcolor='red'>∑</mo><mi>i</mi><mi>n</mi></munderover></math>");
+        Assert.Null(limits.Color);
+        Assert.Equal(OfficeColor.Red, limits.Children[0].Children[0].Color);
+
+        string browser = OfficeMathMarkup.ToBrowserMathMl(OfficeMathMarkup.FromLatex(@"\textcolor{red}{\left(x\right)}"), display: true);
+        Assert.Contains("<mrow mathcolor=\"#FF0000\"><mo", browser, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -317,6 +336,7 @@ public class DrawingMathTests {
             OfficeMath.Operator("=>"),
             OfficeMath.Operator("_"),
             OfficeMath.Operator("∑"),
+            OfficeMath.Operator("α"),
             OfficeMath.Operator("&"),
             OfficeMath.Operator("%"),
             OfficeMath.Operator("#"),
@@ -355,6 +375,7 @@ public class DrawingMathTests {
         OfficeMathExpression[] expressions = {
             OfficeMath.DelimiterList("[", "]", ";", OfficeMath.Identifier("a"), OfficeMath.Identifier("b")),
             OfficeMath.Accent(OfficeMath.Identifier("x"), "★"),
+            OfficeMath.Accent(OfficeMath.Operator("="), "two words"),
             OfficeMath.StretchStack(OfficeMath.Identifier("x"), OfficeMath.Identifier("y")),
             OfficeMath.SlashedFraction(OfficeMath.Identifier("a"), OfficeMath.Identifier("b")),
             OfficeMath.LeftSubSuperscript(OfficeMath.Identifier("T"), OfficeMath.Identifier("i"), OfficeMath.Identifier("j")),

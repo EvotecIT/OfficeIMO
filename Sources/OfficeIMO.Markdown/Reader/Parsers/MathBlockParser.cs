@@ -50,19 +50,26 @@ internal static partial class MarkdownReader {
             if (nameEnd < 0) return false;
             string name = line.Substring(nameStart, nameEnd - nameStart);
             // The environments that start display math on their own in TeX.
-            if (name.TrimEnd('*') is not ("equation" or "align" or "gather" or "multline" or "eqnarray" or "alignat" or "flalign" or "displaymath" or "math")) return false;
-            string closing = "\\end{" + name + "}";
+            string plainName = name.EndsWith("*", StringComparison.Ordinal) ? name.Substring(0, name.Length - 1) : name;
+            if (plainName is not ("equation" or "align" or "gather" or "multline" or "eqnarray" or "alignat" or "flalign" or "displaymath" or "math")) return false;
+            string opening = line.Substring(indent, nameEnd + 1 - indent), closing = "\\end{" + name + "}";
             int lineLimit = lines.Length - (state.HasSyntheticTerminalLine ? 1 : 0);
             var content = new System.Text.StringBuilder();
             for (int j = i; j < lineLimit && !lines.IsBlank(j); j++) {
                 string text = StripLeadingIndentColumns(lines[j], indent).TrimEnd();
-                if (j > i) content.Append('\n');
+                if (j > i) {
+                    // These environments don't nest, so the next one means that this one has no end. No line is scanned twice for one name.
+                    if (string.CompareOrdinal(text, CountMathIndent(text), opening, 0, opening.Length) == 0) return false;
+                    content.Append('\n');
+                }
                 content.Append(text);
                 int end = text.IndexOf(closing, StringComparison.Ordinal);
                 if (end < 0) continue;
                 // Text after the environment makes the lines a paragraph.
                 if (end + closing.Length != text.Length) return false;
-                doc.Add(new MathBlock(content.ToString()) { IsEnvironment = true, IndentColumns = indent });
+                doc.Add(new MathBlock(content.ToString()) {
+                    IsEnvironment = true, IndentColumns = indent, TrailingCharacters = lines[j].Length - lines[j].TrimEnd().Length
+                });
                 i = j + 1;
                 return true;
             }
