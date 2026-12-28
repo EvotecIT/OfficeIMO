@@ -29,7 +29,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<string>? categories = null;
             foreach (OfficeXmlNode item in source.OrderBy(item => item.Child(C, "order").UInt32Val()!.Value)) {
                 // Excel leaves a point without X or Y out, and draws no bubble without a size.
-                if (!TryReadBubbleNumbers(item.Child(C, "yVal"), sheet, budget, double.NaN, out var y)) return null;
+                if (!TryReadBubbleNumbers(item.Child(C, "yVal"), sheet, budget, double.NaN, out var y, mayBeEmpty: true)) return null;
                 OfficeXmlNode xSource = item.Child(C, "xVal"), sizeSource = item.Child(C, "bubbleSize");
                 IReadOnlyList<string>? names = null;
                 IReadOnlyList<double>? x, sizes;
@@ -52,6 +52,7 @@ namespace OfficeIMO.Excel {
                     .WithImageExportStyle(null, null, null, null, true, false, null, null, null, null)
                     .WithBubbleSizes(sizes!));
             }
+            if (series.All(static item => item.Values.All(double.IsNaN))) return null;
             return categories == null ? null : new ExcelChartData(categories, series);
         }
 
@@ -76,12 +77,12 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool TryReadBubbleNumbers(OfficeXmlNode container, ExcelSheet sheet,
-            ChartDataPointBudget budget, double missing, out IReadOnlyList<double>? values) {
+            ChartDataPointBudget budget, double missing, out IReadOnlyList<double>? values, bool mayBeEmpty = false) {
             values = null;
             if (container.IsNone) return false;
             OfficeXmlNode reference = container.Child(C, "numRef");
             if (TryReadReferencedNumbers(sheet, reference.ChildText(C, "f"), budget, missing, out values))
-                return values!.Any(value => !double.IsNaN(value)) && !values!.Any(double.IsInfinity);
+                return (mayBeEmpty || values!.Any(value => !double.IsNaN(value))) && !values!.Any(double.IsInfinity);
 
             OfficeXmlNode cache = container.Child(C, "numLit");
             if (cache.IsNone) cache = reference.Child(C, "numCache");

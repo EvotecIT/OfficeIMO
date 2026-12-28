@@ -439,12 +439,19 @@ internal static partial class TextLayoutEngine {
         StringBuilder text = t_lineText ?? new StringBuilder();
         t_lineText = null;
         List<(int Start, int End)>? replaced = null;
+        (int[] Visual, int[] Reading)? painted = ReferenceEquals(textSpans, visualOrder) ? null : PdfTextDirectionAnalysis.MapPaintedOrder(textSpans, visualOrder);
         for (int i = 0; i < textSpans.Count; i++) {
             var s = textSpans[i];
             string logicalText = PdfTextDirectionAnalysis.GetLogicalText(s, direction);
-            if (readsNumbersFromRight && !s.HasActualText && s.VisualGlyphLengths is null) logicalText = PdfTextDirectionAnalysis.RestoreNumberPunctuation(logicalText);
+            if (readsNumbersFromRight && !s.HasActualText && s.VisualGlyphLengths is null) logicalText = PdfTextDirectionAnalysis.RestorePunctuation(
+                PdfTextDirectionAnalysis.RestoreNumberPunctuation(logicalText), i > 0 ? textSpans[i - 1].Text : null, i + 1 < textSpans.Count ? textSpans[i + 1].Text : null);
             if (i > 0) {
                 var previous = textSpans[i - 1];
+                if (painted is { } order) {
+                    (int beside, int current) = PdfTextDirectionAnalysis.GetPaintedNeighbors(order.Visual, order.Reading, i);
+                    previous = textSpans[beside];
+                    s = textSpans[current];
+                }
                 double previousAlong = coordinates.Along(previous), along = coordinates.Along(s);
                 double previousEnd = previousAlong + Math.Max(0D, previous.LogicalLayoutAdvance), end = along + Math.Max(0D, s.LogicalLayoutAdvance);
                 bool readsFromRight = PdfTextDirectionAnalysis.ReadsFromRight(previous.Text, previousAlong + previousEnd, s.Text, along + end, direction);
@@ -486,6 +493,7 @@ internal static partial class TextLayoutEngine {
                     if (gap > 0 && text.Length > 0 && text[text.Length - 1] != ' ') text.Append(' '); // one space before leader
                 }
             }
+            s = textSpans[i];
             // drop duplicate shadows: if same text repeats with almost no gap
             if (text.Length > 0 && IsSameAsTail(text, logicalText) && i > 0) {
                 var prev = textSpans[i - 1];

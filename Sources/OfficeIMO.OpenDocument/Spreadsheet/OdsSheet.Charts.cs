@@ -2,32 +2,52 @@ using OfficeIMO.Spreadsheet;
 
 namespace OfficeIMO.OpenDocument;
 
+/// <summary>How an ODF chart is drawn beyond its type.</summary>
+/// <param name="IsDeep">Whether the series of a three-dimensional chart stand behind each other.</param>
+/// <param name="SolidType">The shape of three-dimensional bars.</param>
+/// <param name="EmptyCells">What an empty value cell becomes, or none for the default of the chart type.</param>
+/// <param name="HasCandleSticks">Whether bars show the opening and closing values of a stock chart.</param>
+internal readonly record struct OdsChartForm(bool IsDeep, string? SolidType = null, string? EmptyCells = null, bool HasCandleSticks = false);
+
 public sealed partial class OdsSheet {
     /// <summary>
     /// Adds a bounded chart linked to existing ODS cells and anchored in this sheet. Native authoring supports column, bar, line, area and
-    /// pie charts in their flat and three-dimensional forms, stacked ones included, and radar, scatter and doughnut charts; other chart types throw
-    /// <see cref="NotSupportedException"/>. A scatter chart takes its X values from <paramref name="categoriesAddress"/>.
+    /// pie charts in their flat and three-dimensional forms, stacked ones included, and radar, scatter, doughnut and stock charts; other chart types throw
+    /// <see cref="NotSupportedException"/>. A scatter chart takes its X values from <paramref name="categoriesAddress"/>. A stock chart
+    /// needs the high, low and closing values in this order, and optionally the opening values before them.
     /// </summary>
     public OdsChart AddChart(OfficeChartType type, string categoriesAddress,
         IReadOnlyList<OdsChartSeries> series, long anchorRow, long anchorColumn,
         OfficeRect bounds, string? title = null, string? name = null) =>
         AddChart(type, categoriesAddress, series, anchorRow, anchorColumn, bounds, title, name,
-            deep: type is OfficeChartType.Line3D or OfficeChartType.Area3D, solidType: null);
+            new OdsChartForm(type is OfficeChartType.Line3D or OfficeChartType.Area3D, HasCandleSticks: true));
 
     internal OdsChart AddChart(OfficeChartType type, string categoriesAddress,
         IReadOnlyList<OdsChartSeries> series, long anchorRow, long anchorColumn,
-        OfficeRect bounds, string? title, string? name, bool deep, string? solidType) {
-        if (!IsSupportedChartType(type)) throw new NotSupportedException($"ODS chart authoring does not support {type} charts.");
+        OfficeRect bounds, string? title, string? name, OdsChartForm form) {
+        bool bubble = type == OfficeChartType.Bubble && series?.All(static item => item?.DomainAddress != null && item.SecondDomainAddress != null) == true;
+        if (!bubble && !IsSupportedChartType(type)) throw new NotSupportedException($"ODS chart authoring does not support {type} charts.");
         ArgumentOutOfRangeException.ThrowIfNegative(anchorRow);
         ArgumentOutOfRangeException.ThrowIfNegative(anchorColumn);
         if (series == null || series.Count < 1 || series.Count > OdsChart.MaximumSeries)
             throw new ArgumentException("A chart requires one to 256 series.", nameof(series));
         if (type is OfficeChartType.Pie or OfficeChartType.Pie3D && series.Count != 1)
             throw new ArgumentException("A pie chart requires one series.", nameof(series));
+        if (type == OfficeChartType.Stock) {
+            // ODF names the lowest value before the highest one.
+            if (series.Count is not (3 or 4))
+                throw new ArgumentException("A stock chart requires three series (high, low, close) or four series (open, high, low, close).", nameof(series));
+            series = series.Count == 3 ? new[] { series[1], series[0], series[2] } : new[] { series[0], series[2], series[1], series[3] };
+        }
         int pointCount = ValidateChartRange(categoriesAddress, nameof(categoriesAddress), singleCell: false);
         foreach (OdsChartSeries item in series) {
             if (item == null) throw new ArgumentException("Chart series cannot be null.", nameof(series));
-            if (ValidateChartRange(item.ValuesAddress, nameof(series), singleCell: false) != pointCount)
+            if (bubble) {
+                pointCount = ValidateChartRange(item.ValuesAddress, nameof(series), singleCell: false);
+                if (ValidateChartRange(item.DomainAddress!, nameof(series), singleCell: false) != pointCount
+                    || ValidateChartRange(item.SecondDomainAddress!, nameof(series), singleCell: false) != pointCount)
+                    throw new ArgumentException("A bubble series requires as many X and Y values as sizes.", nameof(series));
+            } else if (ValidateChartRange(item.ValuesAddress, nameof(series), singleCell: false) != pointCount)
                 throw new ArgumentException("Each chart series must match the category count.", nameof(series));
             if (item.LabelAddress != null) ValidateChartRange(item.LabelAddress, nameof(series), singleCell: true);
             if (item.PointStyles != null && item.PointStyles.Count != pointCount)
@@ -64,7 +84,7 @@ public sealed partial class OdsSheet {
                 new XAttribute(chart + "name", axisName), new XAttribute(chart + "style-name", styleName), categories);
         XElement plot = new XElement(chart + "plot-area", new XAttribute(chart + "style-name", "PlotStyle"),
             Axis("x", "primary-x", "AxisStyle",
-                type == OfficeChartType.Scatter ? null
+                type is OfficeChartType.Scatter or OfficeChartType.Bubble ? null
                     : new XElement(chart + "categories", new XAttribute(OdfNamespaces.Table + "cell-range-address", categoriesAddress))),
             Axis("y", "primary-y", radial ? "SliceAxisStyle" : "AxisStyle"),
             hasSecondaryAxis ? Axis("y", "secondary-y", "SecondaryAxisStyle") : null);
@@ -94,12 +114,34 @@ public sealed partial class OdsSheet {
                     new XElement(OdfNamespaces.Style + "chart-properties", new XAttribute(chart + "symbol-type", item.ShowsSymbols ? "automatic" : "none")),
                     item.ConnectsPoints ? null : new XElement(OdfNamespaces.Style + "graphic-properties", new XAttribute(OdfNamespaces.Draw + "stroke", "none"))));
             }
+            if (bubble) {
+                // The first domain holds the Y values, the second one the X values.
+                output.Add(new XElement(chart + "domain", new XAttribute(OdfNamespaces.Table + "cell-range-address", item.DomainAddress!)),
+                    new XElement(chart + "domain", new XAttribute(OdfNamespaces.Table + "cell-range-address", item.SecondDomainAddress!)));
+            }
             if (!radial) output.SetAttributeValue(chart + "attached-axis", item.IsSecondary ? "secondary-y" : "primary-y");
             if (item.LabelAddress != null)
                 output.SetAttributeValue(chart + "label-cell-address", item.LabelAddress);
             OdsChartPointStyles.Write(item.PointStyles, pointCount, seriesIndex,
                 output, pointStyleDefinitions, hatchDefinitions);
             plot.Add(output);
+        }
+        if (type == OfficeChartType.Stock) {
+            void AddStockStyle(string element, string styleName, string? fill) {
+                plot.Add(new XElement(chart + element, new XAttribute(chart + "style-name", styleName)));
+                pointStyleDefinitions.Add(new XElement(OdfNamespaces.Style + "style",
+                    new XAttribute(OdfNamespaces.Style + "name", styleName), new XAttribute(OdfNamespaces.Style + "family", "chart"),
+                    new XElement(OdfNamespaces.Style + "graphic-properties",
+                        new XAttribute(OdfNamespaces.Draw + "stroke", "solid"), new XAttribute(OdfNamespaces.Svg + "stroke-color", "#000000"),
+                        fill == null ? null : new object[] {
+                            new XAttribute(OdfNamespaces.Draw + "fill", "solid"), new XAttribute(OdfNamespaces.Draw + "fill-color", fill)
+                        })));
+            }
+            if (form.HasCandleSticks && series.Count == 4) {
+                AddStockStyle("stock-gain-marker", "StockGainStyle", "#FFFFFF");
+                AddStockStyle("stock-loss-marker", "StockLossStyle", "#000000");
+            }
+            AddStockStyle("stock-range-line", "StockRangeStyle", null);
         }
         var chartElement = new XElement(chart + "chart",
             new XAttribute(chart + "class", chartClass),
@@ -124,8 +166,10 @@ public sealed partial class OdsSheet {
             new XAttribute(chart + "stacked", stacked ? "true" : "false"),
             new XAttribute(chart + "percentage", percentage ? "true" : "false"),
             new XAttribute(chart + "three-dimensional", IsThreeDimensional(type) ? "true" : "false"),
-            deep ? new XAttribute(chart + "deep", "true") : null,
-            solidType == null ? null : new XAttribute(chart + "solid-type", solidType),
+            form.IsDeep ? new XAttribute(chart + "deep", "true") : null,
+            form.SolidType == null ? null : new XAttribute(chart + "solid-type", form.SolidType),
+            form.EmptyCells == null ? null : new XAttribute(chart + "treat-empty-cells", form.EmptyCells),
+            type != OfficeChartType.Stock ? null : new XAttribute(chart + "japanese-candle-stick", form.HasCandleSticks && series.Count == 4 ? "true" : "false"),
             // Bars of the second axis stand in front of the others, as they do in Excel.
             hasSecondaryAxis ? new XAttribute(chart + "group-bars-per-axis", "true") : null,
             chartClass != "chart:bar" ? null : new XAttribute(chart + "vertical", type is OfficeChartType.BarClustered or OfficeChartType.BarStacked
@@ -200,7 +244,7 @@ public sealed partial class OdsSheet {
     }
 
     internal static bool IsSupportedChartType(OfficeChartType type) =>
-        type is >= OfficeChartType.ColumnClustered and <= OfficeChartType.Doughnut || IsThreeDimensional(type);
+        type is >= OfficeChartType.ColumnClustered and <= OfficeChartType.Doughnut or OfficeChartType.Stock || IsThreeDimensional(type);
 
     internal static bool IsThreeDimensional(OfficeChartType type) => type is >= OfficeChartType.Column3DClustered and <= OfficeChartType.Pie3D;
 
@@ -212,6 +256,8 @@ public sealed partial class OdsSheet {
         OfficeChartType.Scatter => "chart:scatter",
         OfficeChartType.Pie or OfficeChartType.Pie3D => "chart:circle",
         OfficeChartType.Doughnut => "chart:ring",
+        OfficeChartType.Stock => "chart:stock",
+        OfficeChartType.Bubble => "chart:bubble",
         _ => "chart:bar"
     };
 

@@ -48,21 +48,41 @@ public sealed partial class OdsDataStyle {
 
     /// <summary>Attempts to project the represented common ODF style to a bounded Excel number-format code.</summary>
     public bool TryGetExcelNumberFormatCode(out string formatCode) {
+        if (TryGetExcelNumberFormatCode(null, out formatCode, out bool approximated) && !approximated) return true;
         formatCode = string.Empty;
-        if (Kind == OdsDataStyleKind.Date || Kind == OdsDataStyleKind.Time) {
-            return TryBuildDateTimeFormat(out formatCode);
-        }
-        return TryBuildSections(Element, _definition.Document.Styles, out formatCode);
+        return false;
     }
+
+    /// <summary>Projects the style for a cell in the given language, which names months and days when the style has no language of its own.</summary>
+    /// <param name="cellLanguage">Language tag of the cell, or null.</param>
+    /// <param name="formatCode">The Excel format.</param>
+    /// <param name="approximated">Whether Excel shows a percent sign the style leaves out, or names in the language of the reader.</param>
+    internal bool TryGetExcelNumberFormatCode(string? cellLanguage, out string formatCode, out bool approximated) {
+        formatCode = string.Empty;
+        approximated = false;
+        if (Kind == OdsDataStyleKind.Date || Kind == OdsDataStyleKind.Time) {
+            return TryBuildDateTimeFormat(cellLanguage, out formatCode, out approximated);
+        }
+        return TryBuildSections(Element, _definition.Document.Styles, out formatCode, ref approximated);
+    }
+
+    /// <summary>Whether the style shows names of months or days without saying in which language.</summary>
+    internal bool ShowsNamesOfCellLanguage => Kind == OdsDataStyleKind.Date && HasNamedComponents() && ReadLanguage(Element) == null;
 
     internal XElement Element => _definition.Element;
     private int? ReadDigits(string localName) => int.TryParse((string?)Element.Descendants(OdfNamespaces.Number + "number").FirstOrDefault()
         ?.Attribute(OdfNamespaces.Number + localName), NumberStyles.Integer, CultureInfo.InvariantCulture, out int digits) ? digits : null;
 
-    private bool TryBuildDateTimeFormat(out string formatCode) {
+    private bool TryBuildDateTimeFormat(string? cellLanguage, out string formatCode, out bool approximated) {
         formatCode = string.Empty;
-        if (HasLocalizedTextComponents() || HasUnsupportedCalendarComponents()) return false;
+        approximated = false;
+        if (HasUnsupportedCalendarComponents()) return false;
         var builder = new System.Text.StringBuilder();
+        if (HasNamedComponents() && (ReadLanguage(Element) ?? cellLanguage) is { } language) {
+            if (GetExcelLocale(language) is { } locale) builder.Append("[$-").Append(locale).Append(']');
+            else approximated = true;
+        }
+        int prefixLength = builder.Length;
         bool hasHourContext = Element.Elements().Any(child => child.Name == OdfNamespaces.Number + "hours");
         bool hasSecondContext = Element.Elements().Any(child => child.Name == OdfNamespaces.Number + "seconds");
         if (!TryReadBoolean(Element, "truncate-on-overflow", true, out bool truncateOnOverflow)) return false;
@@ -118,27 +138,51 @@ public sealed partial class OdsDataStyle {
                 return false;
             }
         }
-        formatCode = builder.Length == 0
+        formatCode = builder.Length == prefixLength
             ? (Kind == OdsDataStyleKind.Date ? "yyyy-mm-dd" : (useElapsedComponent ? "[h]:mm:ss" : "hh:mm:ss"))
             : builder.ToString();
         return true;
     }
 
     /// <summary>Projects a <c>number:text-style</c> with words of its own or sections for numbers to an Excel format.</summary>
-    internal static bool TryGetExcelTextFormatCode(XElement textStyle, OdfStyleRepository styles, out string formatCode) =>
-        TryBuildSections(textStyle, styles, out formatCode) && formatCode.Length > 0;
+    internal static bool TryGetExcelTextFormatCode(XElement textStyle, OdfStyleRepository styles, out string formatCode) {
+        bool approximated = false;
+        return TryBuildSections(textStyle, styles, out formatCode, ref approximated) && formatCode.Length > 0;
+    }
 
-    private bool HasLocalizedTextComponents() {
-        bool hasTextualComponent = Element.Elements().Any(child =>
-            child.Name == OdfNamespaces.Number + "day-of-week" ||
-            (child.Name == OdfNamespaces.Number + "month" && OdfBoolean.ReadCompatible(
-                (string?)child.Attribute(OdfNamespaces.Number + "textual"), fallback: false)));
-        if (!hasTextualComponent) return false;
+    private bool HasNamedComponents() => Element.Elements().Any(child =>
+        child.Name == OdfNamespaces.Number + "day-of-week" ||
+        (child.Name == OdfNamespaces.Number + "month" && OdfBoolean.ReadCompatible(
+            (string?)child.Attribute(OdfNamespaces.Number + "textual"), fallback: false)));
 
-        return HasValue(Element, "language") ||
-               HasValue(Element, "country") ||
-               HasValue(Element, "script") ||
-               HasValue(Element, "rfc-language-tag");
+    private static string? ReadLanguage(XElement style) => ReadLanguage(style, OdfNamespaces.Number, OdfNamespaces.Number);
+
+    /// <summary>Reads the language tag of a data style or of text properties, or null when they state none.</summary>
+    internal static string? ReadLanguage(XElement properties, XNamespace attributes, XNamespace tagAttribute) {
+        string? Read(XName name) => (string?)properties.Attribute(name) is { } value && value.Trim() is var trimmed &&
+            trimmed.Length > 0 && trimmed is not ("none" or "zxx" or "und") ? trimmed : null;
+        if (Read(tagAttribute + "rfc-language-tag") is { } tag) return tag;
+        return Read(attributes + "language") is { } language
+            ? string.Join("-", new[] { language, Read(attributes + "script"), Read(attributes + "country") }.Where(static part => part != null)) : null;
+    }
+
+    /// <summary>Gets the number by which an Excel format names a language and the Gregorian calendar, or null for a language without one.</summary>
+    private static string? GetExcelLocale(string language) {
+        // A language used in a country without a number of its own, such as English in Poland, has the names of the language.
+        foreach (string tag in new[] { language, language.Split('-')[0] }) {
+            CultureInfo culture;
+            try {
+                culture = CultureInfo.GetCultureInfo(tag);
+                if (culture.IsNeutralCulture) culture = CultureInfo.CreateSpecificCulture(culture.Name);
+            } catch (CultureNotFoundException) {
+                continue;
+            }
+            // 0x1000 stands for every culture without a number, 0x7F for the invariant one.
+            if (culture.LCID is 0x1000 or 0x7F) continue;
+            const int gregorian = 0x1010000;
+            return (culture.DateTimeFormat.Calendar is GregorianCalendar ? culture.LCID : gregorian | culture.LCID).ToString("X", CultureInfo.InvariantCulture);
+        }
+        return null;
     }
 
     private bool HasUnsupportedCalendarComponents() => Element.Elements().Any(child => {
@@ -146,9 +190,6 @@ public sealed partial class OdsDataStyle {
         return !string.IsNullOrWhiteSpace(calendar) &&
                !string.Equals(calendar, "gregorian", StringComparison.OrdinalIgnoreCase);
     });
-
-    private static bool HasValue(XElement element, string localName) =>
-        !string.IsNullOrWhiteSpace((string?)element.Attribute(OdfNamespaces.Number + localName));
 
     private static bool TryReadNonNegativeInteger(XElement? element, string localName, int fallback, out int value) {
         string? lexical = (string?)element?.Attribute(OdfNamespaces.Number + localName);

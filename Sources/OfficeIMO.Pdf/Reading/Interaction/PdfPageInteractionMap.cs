@@ -290,6 +290,7 @@ public sealed partial class PdfPageInteractionMap {
         List<PdfPageInteractionRegion> regions,
         Func<PdfContentOrderKey?, string?> watermarkIdentity,
         IReadOnlyList<PdfTextSpan>? sourceSpans = null,
+        Func<PdfSelectionQuad, bool>? include = null,
         CancellationToken cancellationToken = default) {
         IReadOnlyList<PdfTextSpan> spans = sourceSpans ?? page.GetInteractionTextSpans(int.MaxValue, int.MaxValue, cancellationToken,
             options.ReadableTextOnly ? static (_, _) => { } : null);
@@ -329,7 +330,7 @@ public sealed partial class PdfPageInteractionMap {
                 PdfSelectionQuad quad = FromVisualBaseline(
                     startX, startY, endX, endY,
                     normalX, normalY, ascent, descent, pageHeight);
-                if (!quad.Intersects(0D, 0D, pageWidth, pageHeight)) {
+                if (!quad.Intersects(0D, 0D, pageWidth, pageHeight) || include?.Invoke(quad) == false) {
                     continue;
                 }
                 if (textIndex >= options.MaxTextRegions) {
