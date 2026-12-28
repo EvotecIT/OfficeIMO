@@ -10,21 +10,23 @@ internal static partial class OfficeRasterImageDecoder {
                 OfficeImageMetadataKinds.Icc) != 0 ? OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage : null;
         if (format is not (OfficeImageFormat.Png or OfficeImageFormat.Jpeg or OfficeImageFormat.Webp or
             OfficeImageFormat.Tiff or OfficeImageFormat.JpegXr)) return null;
-        byte[]? profile = OfficeImageMetadataInspector.ReadIccProfile(bytes, format, OfficeIccPixelConverter.MaximumProfileBytes,
+        long retained = options.RetainedManagedBytes + bytes.LongLength;
+        long live = retained + image.PixelBuffer.LongLength + (options.DeepSamples?.Rgba?.LongLength ?? 0L) * sizeof(ushort);
+        byte[]? profile = OfficeImageMetadataInspector.ReadIccProfile(bytes, format, OfficeIccPixelConverter.GetMaximumProfileBytes(live),
             options.CancellationToken, out bool hasProfile, options.FrameIndex);
         if (!hasProfile) return null;
-        long retained = options.RetainedManagedBytes + bytes.LongLength;
-        bool inks = profile is { Length: > 20 } && profile[16] == 'C' && profile[17] == 'M' && profile[18] == 'Y' && profile[19] == 'K';
+        bool inks = OfficeIccPixelConverter.HasColorSpace(profile, "CMYK");
         if (!inks && format != OfficeImageFormat.JpegXr) {
             return HoldsInks(bytes, format, options) ? OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage
                 : OfficeIccPixelConverter.Apply(image, options.DeepSamples, profile, retained, options.CancellationToken);
         }
         // The decoded pixels are already an approximation of the inks, or of JPEG XR samples beyond the range of a byte,
         // so the picture is decoded again through its profile.
-        if (retained + image.PixelBuffer.LongLength + OfficeIccPixelConverter.GetWorkingBytes(profile) > OfficeRasterGuards.MaxDecodedBytes ||
+        if (live + OfficeIccPixelConverter.GetWorkingBytes(profile) > OfficeRasterGuards.MaxDecodedBytes ||
             profile == null || !OfficeIccColorProfile.TryCreate(profile, out OfficeIccColorProfile? source) || source == null) return OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage;
-        if (!inks && OfficeJpegXrDecoder.ReadContainer(bytes, options.CancellationToken).BitDepth < 3 && OfficeIccPixelConverter.Create(profile) is { IsSrgb: true }) return null;
-        if (!OfficeIccRasterConverter.TryDecodeToSrgb(bytes, source, options.WithAdditionalRetainedManagedBytes(image.PixelBuffer.LongLength), out OfficeRasterImage? converted) ||
+        if (!inks && OfficeJpegXrDecoder.ReadContainer(bytes, options.CancellationToken) is { BitDepth: < 3 } container &&
+            container.ColorComponents == source.ComponentCount && OfficeIccPixelConverter.Create(profile) is { IsSrgb: true }) return null;
+        if (!OfficeIccRasterConverter.TryDecodeToSrgb(bytes, source, options.WithAdditionalRetainedManagedBytes(live - retained), out OfficeRasterImage? converted) ||
             converted == null || converted.Width != image.Width || converted.Height != image.Height) return OfficeRasterDecodeInfo.ColorProfileNotAppliedMessage;
         image = converted;
         if (options.DeepSamples != null) options.DeepSamples.Rgba = null;
@@ -35,7 +37,9 @@ internal static partial class OfficeRasterImageDecoder {
     private static string? ApplyEmbeddedColorProfile(byte[] bytes, OfficeImageFormat format, OfficeRasterDecodeOptions options, OfficeRasterImage[] frames) {
         if (format != OfficeImageFormat.Webp) return ApplyEmbeddedColorProfile(bytes, format, options, ref frames[0]);
         if (options.KeepSourceColors) return null;
-        byte[]? profile = OfficeImageMetadataInspector.ReadIccProfile(bytes, format, OfficeIccPixelConverter.MaximumProfileBytes, options.CancellationToken, out bool hasProfile);
+        long live = options.RetainedManagedBytes + bytes.LongLength;
+        foreach (OfficeRasterImage frame in frames) live += frame.PixelBuffer.LongLength;
+        byte[]? profile = OfficeImageMetadataInspector.ReadIccProfile(bytes, format, OfficeIccPixelConverter.GetMaximumProfileBytes(live), options.CancellationToken, out bool hasProfile);
         return hasProfile ? OfficeIccPixelConverter.Apply(frames, null, profile, options.RetainedManagedBytes + bytes.LongLength, options.CancellationToken) : null;
     }
 

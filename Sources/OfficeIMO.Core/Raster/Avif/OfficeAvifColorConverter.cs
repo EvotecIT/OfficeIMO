@@ -58,7 +58,7 @@ internal static partial class OfficeAvifColorConverter {
         // wrong hue, reported as an approximation, serves a document better than a missing picture.
         // Without memory for it, or when it does not fit the picture, a profile leaves the choice to the code points.
         OfficeIccPixelConverter? profile = iccProfile != null &&
-            options.RetainedManagedBytes + storage + OfficeIccPixelConverter.GetWorkingBytes(iccProfile) <= OfficeRasterGuards.MaxDecodedBytes
+            options.RetainedManagedBytes + storage + (deep?.LongLength ?? 0L) * sizeof(ushort) + OfficeIccPixelConverter.GetWorkingBytes(iccProfile) <= OfficeRasterGuards.MaxDecodedBytes
                 ? OfficeIccPixelConverter.Create(iccProfile) : null;
         if (profile is { IsGray: true } && frame.PlaneCount != 1) profile = null;
         if (mixedColors && profile == null) throw new FormatException("AVIF grid tiles have different color descriptions.");

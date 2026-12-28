@@ -28,10 +28,11 @@ public sealed class DrawingEmbeddedProfileTests {
     }
 
     [Theory]
-    [InlineData(OfficeImageExportFormat.Png)]
-    [InlineData(OfficeImageExportFormat.Jpeg)]
-    public void ProfileOfAnotherColorModelLeavesTheColorsAndIsReported(OfficeImageExportFormat format) {
-        byte[] encoded = Encode(format, Profile("littlecms-cmyk-lut.icc"));
+    [InlineData(OfficeImageExportFormat.Png, "littlecms-cmyk-lut.icc")]
+    [InlineData(OfficeImageExportFormat.Jpeg, "littlecms-cmyk-lut.icc")]
+    [InlineData(OfficeImageExportFormat.Jpeg, "littlecms-3clr-mab.icc")]
+    public void ProfileOfAnotherColorModelLeavesTheColorsAndIsReported(OfficeImageExportFormat format, string profileName) {
+        byte[] encoded = Encode(format, Profile(profileName));
 
         Assert.True(OfficeRasterImageDecoder.TryDecode(encoded, null, out OfficeRasterImage? shown, out OfficeRasterDecodeInfo info));
 

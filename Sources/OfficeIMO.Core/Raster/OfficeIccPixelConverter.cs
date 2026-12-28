@@ -47,10 +47,18 @@ internal sealed class OfficeIccPixelConverter {
     internal static OfficeIccPixelConverter? Create(byte[]? profileBytes) {
         if (profileBytes == null || profileBytes.Length > MaximumProfileBytes ||
             !OfficeIccColorProfile.TryCreate(profileBytes, out OfficeIccColorProfile? profile) ||
-            profile == null || profile.ComponentCount is not (1 or 3)) return null;
+            profile == null || !(profile.ComponentCount == 3 ? HasColorSpace(profileBytes, "RGB ") : HasColorSpace(profileBytes, "GRAY"))) return null;
         var converter = new OfficeIccPixelConverter(profile);
         return converter.TryCompareWithSrgb() ? converter : null;
     }
+
+    /// <summary>True when the profile header names the four-letter device color space. Other models can have as many components.</summary>
+    internal static bool HasColorSpace(byte[]? profileBytes, string signature) => profileBytes is { Length: > 20 } &&
+        profileBytes[16] == signature[0] && profileBytes[17] == signature[1] && profileBytes[18] == signature[2] && profileBytes[19] == signature[3];
+
+    /// <summary>Largest profile that can be read and converted while <paramref name="retainedBytes"/> stay in memory, at least 1.</summary>
+    internal static int GetMaximumProfileBytes(long retainedBytes) => (int)Math.Max(1, Math.Min(MaximumProfileBytes,
+        (OfficeRasterGuards.MaxDecodedBytes - retainedBytes - TableBytes) / ParsedBytesPerProfileByte));
 
     internal static long GetWorkingBytes(byte[]? profileBytes) => (profileBytes?.LongLength ?? 0L) * ParsedBytesPerProfileByte + TableBytes;
 
