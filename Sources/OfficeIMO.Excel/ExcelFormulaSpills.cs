@@ -83,6 +83,8 @@ namespace OfficeIMO.Excel {
                     foreach (bool part in ReadArguments(depth)) operand |= part;
                     array |= operand && !intersects;
                     intersects = false;
+                } else if (char.IsDigit(current) || current == '.') {
+                    SkipNumber();
                 } else if (IsNameStart(current)) {
                     array |= ReadName(depth) && !intersects;
                     intersects = false;
@@ -112,28 +114,30 @@ namespace OfficeIMO.Excel {
             string name = ReadPlainName();
             int next = _position;
             while (next < _formula.Length && char.IsWhiteSpace(_formula[next])) next++;
-            bool known = _names.TryGetValue(name, out bool array) && !qualified;
+            // A sheet name and a function are not the LET name spelled like them.
+            qualified |= _position < _formula.Length && _formula[_position] == '!';
+            bool called = next < _formula.Length && _formula[next] == '(';
+            bool known = _names.TryGetValue(name, out bool array) && !qualified && !(called && ExcelFormulaCapabilities.IsBuiltInFunction(name));
             if (next >= _formula.Length || _formula[next] != '(') return known && array;
 
             _position = next;
-            if (!known && name.Equals("LET", StringComparison.OrdinalIgnoreCase)) return ReadBindings(depth, lambda: false);
-            if (!known && name.Equals("LAMBDA", StringComparison.OrdinalIgnoreCase)) {
+            if (name.Equals("LET", StringComparison.OrdinalIgnoreCase)) return ReadBindings(depth, lambda: false);
+            if (name.Equals("LAMBDA", StringComparison.OrdinalIgnoreCase)) {
                 array = ReadBindings(depth, lambda: true);
-                // Excel stores a call of a function that returns an array as an array formula wherever it stands.
-                if (_position < _formula.Length && _formula[_position] == '(') {
-                    ReadArguments(depth);
-                    _meetsSingleValue |= array;
-                }
-                return array;
+                return _position < _formula.Length && _formula[_position] == '(' ? CallLambda(array, ReadArguments(depth)) : array;
             }
             int start = _position;
             List<bool> arguments = ReadArguments(depth);
             if (_unreadable) return false;
-            if (known) {
-                _meetsSingleValue |= array;
-                return array;
-            }
+            if (known) return CallLambda(array, arguments);
             return !qualified && Call(name, arguments, start);
+        }
+
+        // Excel takes what a LAMBDA returns for a possible array, and stores one that works with an array as an array
+        // formula wherever the call stands.
+        private bool CallLambda(bool returnsArray, List<bool> arguments) {
+            _meetsSingleValue |= returnsArray || arguments.Contains(true);
+            return true;
         }
 
         private bool Call(string name, List<bool> arguments, int start) {
@@ -177,9 +181,10 @@ namespace OfficeIMO.Excel {
             int positions = 0;
             while (cursor > 0) {
                 int end = cursor;
-                while (cursor > 0 && (char.IsDigit(arguments[cursor - 1]) || char.IsWhiteSpace(arguments[cursor - 1]))) cursor--;
+                while (cursor > 0 && (char.IsDigit(arguments[cursor - 1]) || arguments[cursor - 1] == '.' || char.IsWhiteSpace(arguments[cursor - 1]))) cursor--;
                 if (cursor == 0 || arguments[cursor - 1] != ',') break;
-                if (arguments.Substring(cursor, end - cursor).Trim().TrimStart('0').Length == 0) return false;
+                // Excel drops the fraction of a position.
+                if (arguments.Substring(cursor, end - cursor).Split('.')[0].Trim().TrimStart('0').Length == 0) return false;
                 positions++;
                 cursor--;
             }
@@ -231,6 +236,15 @@ namespace OfficeIMO.Excel {
                 if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) name = name.Substring(prefix.Length);
             }
             return name;
+        }
+
+        // The E of 1E-3 is not a name and its sign not an operator.
+        private void SkipNumber() {
+            while (_position < _formula.Length && (char.IsDigit(_formula[_position]) || _formula[_position] == '.')) _position++;
+            if (_position >= _formula.Length || _formula[_position] is not ('E' or 'e')) return;
+            int exponent = _position + 1;
+            if (exponent < _formula.Length && _formula[exponent] is '+' or '-') exponent++;
+            if (exponent < _formula.Length && char.IsDigit(_formula[exponent])) _position = exponent;
         }
 
         // A doubled quotation mark or apostrophe ends one quoted part and starts the next, which reads the same here.

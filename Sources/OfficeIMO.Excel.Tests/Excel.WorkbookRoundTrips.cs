@@ -162,7 +162,12 @@ public sealed class ExcelWorkbookRoundTrips {
     [InlineData("LET(bound,SEQUENCE(2,3),ROWS(bound))", false)]
     [InlineData("ROWS(SEQUENCE(2,3))+1", false)]
     [InlineData("INDEX(SORT(A1:A3),1)", false)]
-    [InlineData("LET(items,SEQUENCE(3),LAMBDA(items,[more],items+1)(1))", false)]
+    [InlineData("INDEX(SORT(A1:A3),1.0)", false)]
+    [InlineData("LAMBDA(items,items+1)(SEQUENCE(3))", true)]
+    [InlineData("LET(items,SEQUENCE(3),addOne,LAMBDA(item,item+1),addOne(2))", true)]
+    [InlineData("LET(items,SEQUENCE(3),SUM(LAMBDA(items,[more],items+1)(1)))", false)]
+    [InlineData("LET(e,SEQUENCE(3),SUM(e)*1E-3+Data!A1)", false)]
+    [InlineData("LET(data,SEQUENCE(3),rows,2,ROWS(data)+Data!A1)", false)]
     [InlineData("sumproduct(A1:A3,B1:B3,sequence(3))", false)]
     [InlineData("\"SORT(\"&A1&'SORT('!A1", false)]
     public void FormulaWithAnArrayInsideIsStoredAsExcelStoresIt(string formula, bool dynamic) {
