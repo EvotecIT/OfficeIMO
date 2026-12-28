@@ -6,13 +6,13 @@ compares the current `OfficeIMO.Word` source with:
 - [DocX 5.2.0](https://www.nuget.org/packages/DocX/5.2.0), a high-level Word
   library available for open-source and non-commercial use under the
   [Xceed Community License](https://github.com/xceedsoftware/DocX/blob/master/CommunityLicense.txt).
-- [NPOI 2.8.1](https://www.nuget.org/packages/NPOI/2.8.1), a high-level Word API
+- [NPOI 2.8.2](https://www.nuget.org/packages/NPOI/2.8.2), a high-level Word API
   whose source is Apache-2.0 licensed and whose official binary package is
   subject to the [NPOI binary EULA](https://github.com/nissl-lab/npoi/blob/master/OSMFEULA.txt).
 - [Open XML SDK 3.5.1](https://github.com/dotnet/Open-XML-SDK), Microsoft's MIT-
   licensed low-level API for the document format.
 
-- [RecursiveAI.OneDocument.Documents 1.0.1](https://www.nuget.org/packages/RecursiveAI.OneDocument.Documents/1.0.1),
+- [RecursiveAI.OneDocument.Documents 1.1.0](https://www.nuget.org/packages/RecursiveAI.OneDocument.Documents/1.1.0),
   a managed Word library licensed `MIT OR Apache-2.0`. It targets `net10.0`
   only, so its lanes exist only when the runner is built for `net10.0`.
 

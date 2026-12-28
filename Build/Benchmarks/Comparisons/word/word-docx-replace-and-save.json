@@ -9,7 +9,7 @@
     "values": {
       "ItemCount": { "*": "{0} paragraphs" }
     },
-    "note": "NPOI and the Open XML SDK use a hand-written loop; OfficeIMO and OneDocument call their find-and-replace method."
+    "note": "NPOI and the Open XML SDK use a hand-written loop; OfficeIMO and OneDocument call their find-and-replace method. The Open XML SDK wrote the documents."
   },
   "libraries": ["OfficeIMO", "DocX", "NPOI", "Open XML SDK", "OneDocument.Documents"],
   "project": "Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj",

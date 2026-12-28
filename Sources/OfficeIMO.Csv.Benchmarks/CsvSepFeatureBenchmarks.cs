@@ -2,11 +2,9 @@ using System.Data.Common;
 using System.Globalization;
 using System.Text;
 using BenchmarkDotNet.Attributes;
-using CsvHelper;
-using CsvHelper.Configuration;
 using nietras.SeparatedValues;
 using OfficeIMO.Data;
-using CsvHelperParser = CsvHelper.CsvParser;
+using CsvHelperReader = CsvHelper.CsvReader;
 using SepLib = nietras.SeparatedValues.Sep;
 
 namespace OfficeIMO.Csv.Benchmarks;
@@ -105,17 +103,13 @@ public class CsvTrimUnescapeBenchmarks {
     [BenchmarkCategory("library:CsvHelper", "case:Strings")]
     public CsvReadObservation CsvHelperStrings() {
         using var text = new StringReader(_csvText);
-        var configuration = new CsvConfiguration(CultureInfo.InvariantCulture) {
-            HasHeaderRecord = false,
-            TrimOptions = TrimOptions.Trim
-        };
-        using var parser = new CsvHelperParser(text, configuration);
+        using var reader = CsvHelperReader.Create(text, CsvHelperSettings.Reader with { HasHeader = false, TrimWhitespace = true });
         var observation = new CsvObservationAccumulator();
         int rows = 0;
-        while (parser.Read()) {
+        while (reader.Read()) {
             rows++;
-            for (int column = 0; column < parser.Count; column++) {
-                observation.Add(parser[column]);
+            for (int column = 0; column < reader.FieldCount; column++) {
+                observation.Add(reader.GetString(column));
             }
         }
 

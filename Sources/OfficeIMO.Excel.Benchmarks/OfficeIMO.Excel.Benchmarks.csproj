@@ -21,7 +21,7 @@
 
   <ItemGroup>
     <PackageReference Include="ClosedXML" Version="0.105.1" />
-    <PackageReference Include="EPPlus" Version="8.7.2" />
+    <PackageReference Include="EPPlus" Version="8.7.4" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
@@ -35,23 +35,23 @@
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
     <PackageReference Include="ExcelDataReader" Version="3.9.0" />
     <PackageReference Include="ExcelDataReader.DataSet" Version="3.9.0" />
-    <PackageReference Include="Excel-PRIME" Version="5.2610.18" />
+    <PackageReference Include="Excel-PRIME" Version="6.2611.15" />
     <PackageReference Include="HypeLab.IO.Excel" Version="1.0.7" />
     <!-- Runtime APIs are benchmarked directly. The source generator targets a newer Roslyn than the repository SDK ships. -->
     <PackageReference Include="ExcelReader.NET" Version="$(ExcelReaderBenchmarkVersion)" ExcludeAssets="analyzers" />
     <PackageReference Include="ExcelReader.Arrow" Version="$(ExcelReaderBenchmarkVersion)" />
     <PackageReference Include="LargeXlsx" Version="2.0.2" />
-    <PackageReference Include="MiniExcel" Version="1.46.0" />
-    <PackageReference Include="SpreadCheetah" Version="1.28.0" />
+    <PackageReference Include="MiniExcel" Version="2.0.1" />
+    <PackageReference Include="SpreadCheetah" Version="1.29.0" />
     <PackageReference Include="Sylvan.Data" Version="0.2.17" />
     <PackageReference Include="Sylvan.Data.Excel" Version="$(SylvanExcelBenchmarkVersion)" />
     <PackageReference Include="Sylvan.Data.Csv" Version="1.4.4" />
-    <PackageReference Include="XLibur.Bundle" Version="0.960.0" />
+    <PackageReference Include="XLibur.Bundle" Version="0.961.0" />
   </ItemGroup>
 
   <!-- OneDocument ships net10.0 only, so its comparison lanes compile only for that target. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageReference Include="RecursiveAI.OneDocument.Spreadsheets" Version="1.0.1" />
+    <PackageReference Include="RecursiveAI.OneDocument.Spreadsheets" Version="1.1.0" />
   </ItemGroup>
 
   <ItemGroup>

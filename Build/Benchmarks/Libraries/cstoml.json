@@ -1,7 +1,7 @@
 {
   "$schema": "../library.schema.json",
   "name": "CsToml",
-  "packages": [{ "id": "CsToml", "version": "1.8.6" }],
+  "packages": [{ "id": "CsToml", "version": "1.9.0" }],
   "license": {
     "expression": "MIT",
     "url": "https://licenses.nuget.org/MIT"

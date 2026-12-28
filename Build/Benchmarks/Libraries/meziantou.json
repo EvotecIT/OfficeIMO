@@ -15,18 +15,18 @@
     "Meziantou.Framework.Yaml"
   ],
   "packages": [
-    { "id": "Meziantou.Framework.AtlassianDataFormat", "version": "1.0.5" },
-    { "id": "Meziantou.Framework.Compression", "version": "1.0.7" },
-    { "id": "Meziantou.Framework.Csv", "version": "6.0.5" },
-    { "id": "Meziantou.Framework.Email", "version": "1.0.4" },
-    { "id": "Meziantou.Framework.HtmlToMarkdown", "version": "2.0.41" },
-    { "id": "Meziantou.Framework.Imaging", "version": "1.2.30" },
-    { "id": "Meziantou.Framework.Markdown", "version": "2.1.3" },
-    { "id": "Meziantou.Framework.Pdf", "version": "1.0.27" },
-    { "id": "Meziantou.Framework.Toml", "version": "2.0.4" },
-    { "id": "Meziantou.Framework.WebPlatform.PdfRendering", "version": "1.0.25" },
-    { "id": "Meziantou.Framework.Yaml", "version": "2.0.23" },
-    { "id": "Meziantou.Framework.WebPlatform.Imaging", "version": "1.0.28" }
+    { "id": "Meziantou.Framework.AtlassianDataFormat", "version": "1.0.6" },
+    { "id": "Meziantou.Framework.Compression", "version": "1.0.9" },
+    { "id": "Meziantou.Framework.Csv", "version": "6.0.7" },
+    { "id": "Meziantou.Framework.Email", "version": "1.0.6" },
+    { "id": "Meziantou.Framework.HtmlToMarkdown", "version": "2.0.43" },
+    { "id": "Meziantou.Framework.Imaging", "version": "1.2.32" },
+    { "id": "Meziantou.Framework.Markdown", "version": "2.1.5" },
+    { "id": "Meziantou.Framework.Pdf", "version": "1.0.29" },
+    { "id": "Meziantou.Framework.Toml", "version": "2.0.6" },
+    { "id": "Meziantou.Framework.WebPlatform.PdfRendering", "version": "1.0.27" },
+    { "id": "Meziantou.Framework.Yaml", "version": "2.0.25" },
+    { "id": "Meziantou.Framework.WebPlatform.Imaging", "version": "1.0.30" }
   ],
   "declare": [
     {
@@ -34,24 +34,24 @@
       "package": "Meziantou.Framework.AtlassianDataFormat",
       "version": "1.0.5"
     },
-    { "id": "Meziantou.Framework.Compression", "package": "Meziantou.Framework.Compression", "version": "1.0.7" },
-    { "id": "Meziantou.Framework.Csv", "package": "Meziantou.Framework.Csv", "version": "6.0.5" },
-    { "id": "Meziantou.Framework.Email", "package": "Meziantou.Framework.Email", "version": "1.0.4" },
+    { "id": "Meziantou.Framework.Compression", "package": "Meziantou.Framework.Compression", "version": "1.0.9" },
+    { "id": "Meziantou.Framework.Csv", "package": "Meziantou.Framework.Csv", "version": "6.0.7" },
+    { "id": "Meziantou.Framework.Email", "package": "Meziantou.Framework.Email", "version": "1.0.6" },
     {
       "id": "Meziantou.Framework.HtmlToMarkdown",
       "package": "Meziantou.Framework.HtmlToMarkdown",
       "version": "2.0.41"
     },
-    { "id": "Meziantou.Framework.Imaging", "package": "Meziantou.Framework.Imaging", "version": "1.2.30" },
-    { "id": "Meziantou.Framework.Markdown", "package": "Meziantou.Framework.Markdown", "version": "2.1.3" },
-    { "id": "Meziantou.Framework.Pdf", "package": "Meziantou.Framework.Pdf", "version": "1.0.27" },
-    { "id": "Meziantou.Framework.Toml", "package": "Meziantou.Framework.Toml", "version": "2.0.4" },
+    { "id": "Meziantou.Framework.Imaging", "package": "Meziantou.Framework.Imaging", "version": "1.2.32" },
+    { "id": "Meziantou.Framework.Markdown", "package": "Meziantou.Framework.Markdown", "version": "2.1.5" },
+    { "id": "Meziantou.Framework.Pdf", "package": "Meziantou.Framework.Pdf", "version": "1.0.29" },
+    { "id": "Meziantou.Framework.Toml", "package": "Meziantou.Framework.Toml", "version": "2.0.6" },
     {
       "id": "Meziantou.Framework.WebPlatform.PdfRendering",
       "package": "Meziantou.Framework.WebPlatform.PdfRendering",
       "version": "1.0.25"
     },
-    { "id": "Meziantou.Framework.Yaml", "package": "Meziantou.Framework.Yaml", "version": "2.0.23" }
+    { "id": "Meziantou.Framework.Yaml", "package": "Meziantou.Framework.Yaml", "version": "2.0.25" }
   ],
   "license": {
     "expression": "MIT",

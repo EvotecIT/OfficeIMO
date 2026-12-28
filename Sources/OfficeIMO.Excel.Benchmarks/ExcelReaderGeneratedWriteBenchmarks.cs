@@ -1,4 +1,5 @@
 #if NET10_0_OR_GREATER
+using SpreadCheetah;
 using BenchmarkDotNet.Attributes;
 using OfficeIMO.Benchmarks;
 
@@ -37,6 +38,20 @@ public class ExcelReaderGeneratedWriteBenchmarks {
         Record("OfficeIMO", "MatchingWriteData", () => Validate(OfficeIMO_MatchingWriteData()));
     }
 
+    [GlobalSetup(Targets = [nameof(ExcelReaderNet_Prefetch), nameof(ExcelReaderNet_Parallel1), nameof(ExcelReaderNet_Parallel8)])]
+    public void SetupExcelReaderOptions() {
+        ApplyPriorityOverride();
+        Record("ExcelReader.NET", "Prefetch", () => Validate(ExcelReaderNet_Prefetch()));
+        Record("ExcelReader.NET", "Parallel1", () => Validate(ExcelReaderNet_Parallel1()));
+        Record("ExcelReader.NET", "Parallel8", () => Validate(ExcelReaderNet_Parallel8()));
+    }
+
+    [GlobalSetup(Target = nameof(SpreadCheetah))]
+    public void SetupSpreadCheetah() {
+        ApplyPriorityOverride();
+        Record("SpreadCheetah", "Default", () => Validate(SpreadCheetah()));
+    }
+
     [Benchmark]
     [BenchmarkCategory("case:WriteData")]
     public byte[] OfficeIMO_WriteData() => ExcelReaderGeneratedBenchmarks.WriteOfficeIMOBuffered(Format, RowCount);
@@ -55,6 +70,43 @@ public class ExcelReaderGeneratedWriteBenchmarks {
     public byte[] ExcelReaderNet() => ExcelReaderGeneratedBenchmarks.WriteExcelReader(Format, RowCount);
 
     /// <summary>Validates one lane's output and records the result; ExcelDataReader rereads every row of the package.</summary>
+    // ExcelReader.NET's own faster options, for XLSX and XLSB only.
+    [Benchmark]
+    [BenchmarkCategory("case:Prefetch")]
+    public byte[] ExcelReaderNet_Prefetch() => ExcelReaderGeneratedBenchmarks.WriteExcelReader(Format, RowCount, prefetch: true);
+
+    [Benchmark]
+    [BenchmarkCategory("case:Parallel1")]
+    public byte[] ExcelReaderNet_Parallel1() => ExcelReaderGeneratedBenchmarks.WriteExcelReader(Format, RowCount, parallelism: 1);
+
+    [Benchmark]
+    [BenchmarkCategory("case:Parallel8")]
+    public byte[] ExcelReaderNet_Parallel8() => ExcelReaderGeneratedBenchmarks.WriteExcelReader(Format, RowCount, parallelism: 8);
+
+    /// <summary>SpreadCheetah writes XLSX only.</summary>
+    [Benchmark]
+    [BenchmarkCategory("case:Default")]
+    public byte[] SpreadCheetah() => WriteSpreadCheetah().GetAwaiter().GetResult();
+
+    private async Task<byte[]> WriteSpreadCheetah() {
+        using var output = new MemoryStream();
+        await using var writer = await global::SpreadCheetah.Spreadsheet.CreateNewAsync(output);
+        await writer.StartWorksheetAsync("Data");
+        var cells = new DataCell[4];
+        for (int column = 0; column < cells.Length; column++) cells[column] = new DataCell(ExcelReaderGeneratedBenchmarks.Headers[column]);
+        await writer.AddRowAsync(cells);
+        for (int index = 0; index < RowCount; index++) {
+            var value = ExcelReaderGeneratedBenchmarks.CreateRecord(index);
+            cells[0] = new DataCell(value.Name);
+            cells[1] = new DataCell(value.Id);
+            cells[2] = new DataCell(value.CreatedOn);
+            cells[3] = new DataCell(value.Amount);
+            await writer.AddRowAsync(cells);
+        }
+        await writer.FinishAsync();
+        return output.ToArray();
+    }
+
     internal void Record(string library, string caseName, Action validate) =>
         ExcelOutputValidation.Check(library, caseName,
             $"Format={Format}; RowCount={RowCount}; ExcelDataReader reread every row's name, id, date and amount", validate);

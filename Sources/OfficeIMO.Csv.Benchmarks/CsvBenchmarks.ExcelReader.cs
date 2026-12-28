@@ -48,7 +48,7 @@ public class CsvExcelReaderGeneratedBenchmarks {
         foreach (string lane in new[] {
             nameof(OfficeIMO_Read), nameof(ExcelReaderNet_Read), nameof(Sylvan_Read), nameof(Sep_Read), nameof(CsvHelper_Read),
             nameof(Dataplat_Read), nameof(OfficeIMO_Parse), nameof(ExcelReaderNet_Parse), nameof(CsvHelper_Parse),
-            nameof(OfficeIMO_Write), nameof(ExcelReaderNet_Write) }) {
+            nameof(OfficeIMO_WriteRows), nameof(ExcelReaderNet_WriteRows) }) {
             CsvBenchmarkOutputValidator.RecordPassed(lane, "RowCount=50000; Shape=Mixed; every field compared with the generated rows");
         }
     }
@@ -79,10 +79,10 @@ public class CsvExcelReaderGeneratedBenchmarks {
     [BenchmarkCategory("library:CsvHelper", "case:Parse")]
     [Benchmark]
     public int CsvHelper_Parse() => _workload.CsvHelper_ReadTypedRecordsUtf8();
-    [BenchmarkCategory("library:OfficeIMO", "case:Write")]
+    [BenchmarkCategory("library:OfficeIMO", "case:WriteRows")]
     [Benchmark]
-    public int OfficeIMO_Write() => _workload.OfficeIMO_WriteProjectedRowsUtf8();
-    [BenchmarkCategory("library:ExcelReader.NET", "case:Write")]
+    public int OfficeIMO_WriteRows() => _workload.OfficeIMO_WriteProjectedRowsUtf8();
+    [BenchmarkCategory("library:ExcelReader.NET", "case:WriteRows")]
     [Benchmark]
-    public int ExcelReaderNet_Write() => _workload.ExcelReaderNet_WriteProjectedRows();
+    public int ExcelReaderNet_WriteRows() => _workload.ExcelReaderNet_WriteProjectedRows();
 }

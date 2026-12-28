@@ -1,9 +1,9 @@
 # Current CSV comparisons
 
-I use this opt-in runner for CsvHelper 34.0.0, FourLambda.Csv 1.1.0 and
-Meziantou.Framework.Csv 6.0.5 alongside OfficeIMO.Csv and Sep 0.19.0. CsvHelper 34 replaces the configuration and parser APIs used by
-the existing comparison project. Keeping the runners separate preserves that
-project's CsvHelper 33.1.0, wide-field, delimiter and writer comparisons. This
+This opt-in runner compares FourLambda.Csv 1.1.0 and
+Meziantou.Framework.Csv 6.0.7 with OfficeIMO.Csv, CsvHelper and Sep. The
+wide-field, delimiter and most writer comparisons are in the
+[main comparison project](../OfficeIMO.Csv.Benchmarks/README.md). This
 project stays outside the normal solution and does not ship with either library.
 FourLambda's MPL-2.0 dependency is confined to this opt-in executable.
 
@@ -34,7 +34,7 @@ overload. Output is validated like every other lane.
 
 ## Generated input
 
-`CsvGeneratedModernReadBenchmarks` compares OfficeIMO, CsvHelper 34, Sep and
+`CsvGeneratedModernReadBenchmarks` compares OfficeIMO, CsvHelper, Sep and
 FourLambda on the same 50,000 mixed rows and ten columns used by the existing
 [generated comparison](../OfficeIMO.Csv.Benchmarks/README.md#generated-excelreader-comparison).
 Both projects use the shared record generator, header order and input serializer.
@@ -45,9 +45,9 @@ timed call verifies the row count and accumulated field lengths.
 
 These methods use in-memory UTF-8 streams. OfficeIMO uses its default reader;
 CsvHelper uses invariant culture, Sep uses comma separation with unescaping,
-and FourLambda enables headers. The generated comparison in the original
-project keeps its CsvHelper 33.1.0 API and additional read, parse and write lanes.
-The shared OfficeIMO and Sep participants help compare the separate cohorts;
+and FourLambda enables headers. The generated comparison in the main
+project has more libraries and additional parse and write lanes.
+The shared OfficeIMO and Sep participants help compare the two runs;
 I keep their results separate rather than combining timings from different runs.
 
 ```sh
@@ -57,7 +57,7 @@ dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Csv.Benchmarks.Mo
 ## Typed reads and complete writes
 
 `CsvGeneratedModernTypedBenchmarks` uses the same shared 50,000-row record generator
-and ten-column schema. It compares OfficeIMO `RowsAs<T>` with CsvHelper 34's
+and ten-column schema. It compares OfficeIMO `RowsAs<T>` with CsvHelper's
 source-generated record mapping. The write methods use `CsvDocument.WriteObjects`,
 `CsvRowWriter.CreateStream` with `WriteObject`, and CsvHelper's source-generated
 `WriteRecords`. Every write includes formatting, headers, final disposal, flushing
@@ -87,14 +87,14 @@ this nonpackable executable.
 
 ## Write sources, shapes and sinks
 
-`CsvWriteModernBenchmarks` runs the write comparison of `OfficeIMO.Csv.Benchmarks` against CsvHelper 34: the same records, `DataTable`, data reader, UTF-8 stream and `TextWriter` sinks, and the same byte-identity and value checks. CsvHelper 34 writes the records through its source-generated record writers, the dates through `[CsvFormat]`, and the readers through typed `WriteField` calls.
+`CsvWriteModernBenchmarks` runs the write comparison of `OfficeIMO.Csv.Benchmarks` against CsvHelper: the same records, `DataTable`, data reader, UTF-8 stream and `TextWriter` sinks, and the same byte-identity and value checks. CsvHelper writes the records through its source-generated record writers, the dates through `[CsvFormat]`, and the readers through typed `WriteField` calls.
 
 ## PackageAssets shapes
 
-`PackageAssetsModernCsvBenchmarks` compares OfficeIMO, CsvHelper 34 and Sep on
+`PackageAssetsModernCsvBenchmarks` compares OfficeIMO, CsvHelper and Sep on
 the pinned 50,000-line NCsvPerf PackageAssets input in its `Plain`, `Quotes` and
 `SpacesQuotes` shapes, described with the
-[CsvHelper 33.1.0 lanes](../OfficeIMO.Csv.Benchmarks/README.md#packageassets-shapes).
+[lanes of the other libraries](../OfficeIMO.Csv.Benchmarks/README.md#packageassets-shapes).
 Every reader returns an owned, unescaped string for each field of the same
 in-memory UTF-8 bytes; `SpacesQuotes` trims whitespace outside quotes in all
 three readers. Setup and every timed call check the counts, decoded characters

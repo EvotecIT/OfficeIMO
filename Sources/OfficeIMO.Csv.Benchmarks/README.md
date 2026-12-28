@@ -10,15 +10,14 @@ text-reader APIs include decoding inside the operation. The separate text-input
 benchmarks retain their predecoded input. I compare materialized field reads across OfficeIMO,
 ExcelReader.NET, Sylvan, Sep, CsvHelper and Dataplat; object parsing across
 OfficeIMO, ExcelReader.NET and CsvHelper; and complete UTF-8 projected-row writes
-across OfficeIMO and ExcelReader.NET. Setup validates every decoded field,
+across OfficeIMO and ExcelReader.NET, both with LF line endings. Setup validates every decoded field,
 header and row count and reopens each writer's output. Validation is outside
 timing. This keeps string reads separate from raw span scans.
 
 The .NET 10 comparison uses the published MIT ExcelReader.NET 7.6.0 package;
 .NET 8 retains the compatible package pin as a separate cohort.
 The [opt-in current reader runner](../OfficeIMO.Csv.Benchmarks.Modern/README.md)
-adds CsvHelper 34.0.0 and FourLambda on the same generated UTF-8 input without
-changing this project's 33.1.0 comparison contract.
+adds FourLambda and Meziantou.Framework.Csv on the same generated UTF-8 input.
 
 ```sh
 dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Csv.Benchmarks -- --filter "*CsvExcelReaderGeneratedBenchmarks*" --inProcess --warmupCount 8 --iterationCount 12 --invocationCount 4 --unrollFactor 1 --outliers DontRemove
@@ -44,7 +43,7 @@ dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Csv.Benchmarks --
 that Sep publishes results for. The source file is pinned by commit and SHA-256
 and expanded in memory exactly like Sep's line cache: no header, 25 columns,
 CRLF line endings. The `Plain` shape is the original rows; `Quotes` wraps every
-column except 0, 1 and 4 in quotes. OfficeIMO, Sep, Sylvan and CsvHelper 33.1.0
+column except 0, 1 and 4 in quotes. OfficeIMO, Sep, Sylvan and CsvHelper
 read the same UTF-8 bytes from a memory stream and return an owned, unescaped
 string for every field. Setup and every timed call compare row and cell counts,
 decoded characters and an ordered checksum with values computed from the
@@ -53,7 +52,7 @@ source rows.
 `PackageAssetsSpacesQuotesCsvBenchmarks` adds one space outside and inside each
 quote and reads with whitespace outside quotes trimmed, so quoted values keep
 their inner spaces. Sylvan has no trimming option and is not part of that lane.
-The CsvHelper 34 versions of these lanes are in the
+Lanes for FourLambda and Meziantou.Framework.Csv are in the
 [current comparisons](../OfficeIMO.Csv.Benchmarks.Modern/README.md#packageassets-shapes).
 
 ```sh
@@ -68,7 +67,7 @@ Sep and the MIT RecordParser 2.3.0 package at 25,000 and 100,000 rows.
 four, eight and sixteen workers. Each reader decodes quoted fields, preserves source order,
 and passes a property-by-property preflight, including UTC date kinds. The
 compiled RecordParser map is prepared outside timing; every read checks its
-expected header layout. The CsvHelper methods in this project use the 33.1.0 API.
+expected header layout.
 
 ## Asynchronous input
 
@@ -203,7 +202,7 @@ records the long-note improvement and the limits of short-row timing on a busy P
 
 ## Write sources, shapes and sinks
 
-`CsvWriteComparisonBenchmarks` writes the same data from typed objects, a `DataTable` and an `IDataReader`, to a UTF-8 stream and to a `TextWriter`, for quoting-heavy text, numbers, dates and a 31-column shape. It compares OfficeIMO with CsvHelper 33, Sep, Sylvan's `CsvDataWriter` and, for streams, ExcelReader.NET. Each library is driven as its users drive it: object mapping where it has one, typed field writes otherwise, the DataTable through its data reader. All lanes use the same newline (`Environment.NewLine`, which Sep always writes), the same explicit date format and invariant numbers; setup fails unless every lane writes output byte-identical to OfficeIMO's data-reader lane, which is also checked value by value against the source. CsvHelper 33 gets a `ShouldQuote` that keeps its default quoting of any CR or LF, which it drops once `NewLine` is set. Sep's object lanes need .NET 9 or later and ExcelReader.NET's lanes need .NET 10. The CsvHelper 34 lanes are in `OfficeIMO.Csv.Benchmarks.Modern`. Run them with `./Build/Benchmarks/Run-ExcelCsvComparison.ps1 -Lane CsvWrite,CsvWriteModern`.
+`CsvWriteComparisonBenchmarks` writes the same data from typed objects, a `DataTable` and an `IDataReader`, to a UTF-8 stream and to a `TextWriter`, for quoting-heavy text, numbers, dates and a 31-column shape. It compares OfficeIMO with CsvHelper, Sep, Sylvan's `CsvDataWriter` and, for streams, ExcelReader.NET. Each library is driven as its users drive it: object mapping where it has one, typed field writes otherwise, the DataTable through its data reader. All lanes use the same newline (`Environment.NewLine`, which Sep always writes), the same explicit date format and invariant numbers; setup fails unless every lane writes output byte-identical to OfficeIMO's data-reader lane, which is also checked value by value against the source. CsvHelper 33 gets a `ShouldQuote` that keeps its default quoting of any CR or LF, which it drops once `NewLine` is set. Sep's object lanes need .NET 9 or later and ExcelReader.NET's lanes need .NET 10. The Meziantou.Framework.Csv lanes are in `OfficeIMO.Csv.Benchmarks.Modern`. Run them with `./Build/Benchmarks/Run-ExcelCsvComparison.ps1 -Lane CsvWrite,CsvWriteModern`.
 
 ## Document saves and compression
 
@@ -287,7 +286,7 @@ Workload: RowCount=25000
 | Shape Multiline · Case WriteDataReaderParallel | **7.47 ms** | — |
 | Shape Quoted · Case WriteDataReaderParallel | **9.22 ms** | — |
 
-- **OfficeIMO and Sylvan.Data.Csv are about as fast** (similar allocations · geometric mean of 3 cases)
+- **OfficeIMO is about even with the fastest in 3 of 3 variants**
 - Times are medians; results whose confidence intervals overlap are reported as even.
 - Runner: BenchmarkDotNet · median · 5 warmups · 15 iterations · 1 launch · sequential
 
@@ -301,12 +300,7 @@ Workload: Case=Default
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | CSV 65K typed reading | **15.6 ms** | 22.0 ms (1.41×) | 24.6 ms (1.58×) | 27.6 ms (1.76×) | 35.2 ms (2.3×) | 41.6 ms (2.7×) | 53.0 ms (3.4×) |
 
-- **OfficeIMO is 1.41× faster than Sep** (similar allocations · 1 case)
-- **OfficeIMO is 1.58× faster than ExcelReader.NET** (OfficeIMO allocates 1.04× less · 1 case)
-- **OfficeIMO is 1.76× faster than Sylvan.Data.Csv** (OfficeIMO allocates 1.04× less · 1 case)
-- **OfficeIMO is 2.3× faster than Dataplat.Dbatools.Csv** (OfficeIMO allocates 1.05× less · 1 case)
-- **OfficeIMO is 2.7× faster than LumenWorks** (OfficeIMO allocates 1.05× less · 1 case)
-- **OfficeIMO is 3.4× faster than CsvHelper** (OfficeIMO allocates 1.04× less · 1 case)
+- **OfficeIMO is fastest in 1 of 1 variant**
 - Times are medians; results whose confidence intervals overlap are reported as even.
 - Runner: BenchmarkDotNet · median · 5 warmups · 15 iterations · 1 launch · sequential
 <!-- officeimo-csv-benchmark-table:end -->

@@ -8,8 +8,9 @@
     "work": "Reads every value of 8 sheets with 25,000 rows and 4 columns each from a file.",
     "values": {
       "Format": { "Xlsx": "XLSX", "Xlsb": "XLSB", "Xls": "XLS" },
-      "Case": { "Sequential": "one sheet after another", "Parallel": "all sheets at once" }
-    }
+      "Case": { "SheetBySheet": "one sheet after another", "Parallel": "all sheets at once" }
+    },
+    "note": "OfficeIMO wrote the Excel files."
   },
   "libraries": ["OfficeIMO", "ExcelReader.NET", "Sylvan.Data.Excel", "ExcelDataReader"],
   "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
@@ -18,7 +19,7 @@
   "frameworks": ["net10.0"],
   "expectedCases": [
     {
-      "methods": ["OfficeIMO_Sequential"],
+      "methods": ["OfficeIMO_SheetBySheet"],
       "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "SheetCount": ["8"], "RowsPerSheet": ["25000"] }
     },
     {
@@ -26,7 +27,7 @@
       "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "SheetCount": ["8"], "RowsPerSheet": ["25000"] }
     },
     {
-      "methods": ["ExcelReaderNet_Sequential"],
+      "methods": ["ExcelReaderNet_SheetBySheet"],
       "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "SheetCount": ["8"], "RowsPerSheet": ["25000"] }
     },
     {
@@ -34,11 +35,11 @@
       "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "SheetCount": ["8"], "RowsPerSheet": ["25000"] }
     },
     {
-      "methods": ["Sylvan_Sequential"],
+      "methods": ["Sylvan_SheetBySheet"],
       "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "SheetCount": ["8"], "RowsPerSheet": ["25000"] }
     },
     {
-      "methods": ["ExcelDataReader_Sequential"],
+      "methods": ["ExcelDataReader_SheetBySheet"],
       "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "SheetCount": ["8"], "RowsPerSheet": ["25000"] }
     }
   ]

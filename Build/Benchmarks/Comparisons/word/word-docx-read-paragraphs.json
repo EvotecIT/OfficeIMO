@@ -16,7 +16,8 @@
       "ReaderStreamedText": "text only through OfficeIMO.Reader",
       "StreamedBodyText": "body text only, an internal step",
       "PackageReader": "file reader only, an internal step"
-    }
+    },
+    "note": "The Open XML SDK wrote the documents."
   },
   "libraries": ["OfficeIMO", "DocX", "NPOI", "Open XML SDK", "OneDocument.Documents"],
   "project": "Sources/OfficeIMO.Word.Benchmarks/OfficeIMO.Word.Benchmarks.csproj",

@@ -13,19 +13,12 @@ measured reads verify the row count and a checksum over every value.
 `EscapedNames` selects either `Name 123` or `Name <123> & "quoted" 'apostrophe'`.
 I measure both profiles independently, including the owned strings each returns.
 
-I use `ExcelReaderGeneratedZipPrefetchBenchmarks` to include the optional
-decompression-prefetch reader on XLSX and XLSB. It runs the same plain and
-escaped-name scans through the ordinary OfficeIMO reader and both ExcelReader.NET
-options, with ZIP checksum verification enabled. Setup checks every field and
-header before timing; each scan still verifies the complete row count and checksum.
-
-```sh
-dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Excel.Benchmarks -- --filter "*ExcelReaderGeneratedZipPrefetchBenchmarks*" --inProcess --warmupCount 12 --iterationCount 12 --iterationTime 250 --unrollFactor 1 --outliers DontRemove
-```
+`ExcelReaderNet_ReadPrefetch` runs the same XLSX and XLSB scans through
+ExcelReader.NET's optional decompression prefetch.
 
 I use `ExcelOrderedParallelComparisonBenchmarks` for complete, ordered typed
 reads of the same 50,000-row XLSX and XLSB inputs, including escaped names.
-OfficeIMO enables schema inference so column types permit parallel mapping.
+Neither library detects column types first.
 Each library receives a requested degree of one or four through its public API;
 these settings have different producer and worker counts. Setup checks every
 field and source order, and each measured read checks the complete row count
@@ -35,9 +28,9 @@ and checksum. ZIP checksum validation keeps its default setting.
 dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Excel.Benchmarks -- --filter "*ExcelOrderedParallelComparisonBenchmarks*" --inProcess --warmupCount 12 --iterationCount 12 --iterationTime 250 --unrollFactor 1 --outliers DontRemove
 ```
 
-`ExcelReaderGeneratedXlsxWriteBenchmarks` compares complete in-memory XLSX
-packages from OfficeIMO, ExcelReader.NET and SpreadCheetah.
-`ExcelReaderGeneratedWriteBenchmarks` covers XLSB and XLS. I retain both the typed
+`ExcelReaderGeneratedWriteBenchmarks` compares complete in-memory packages from
+OfficeIMO and ExcelReader.NET in XLSX, XLSB and XLS, and from SpreadCheetah in
+XLSX. I retain both the typed
 `CreateWriter(format, ...)` callback and the existing `WriteData` plus `Save` route
 as separate OfficeIMO lanes. The typed lane writes XLSX without cell references
 and XLS text inline, so it does less work than `WriteData` plus `Save`;
@@ -48,16 +41,9 @@ output with ExcelDataReader and the strict OfficeIMO reader. The XLS lane also
 requires the BIFF8 Index/DBCell structure. A failed preflight stays visible as
 an unavailable timing, without ranking invalid output against a valid package.
 
-`ExcelWriterOptionsComparisonBenchmarks` adds complete XLSX and XLSB writes from
-that same generated source, with serial, compression-prefetch and parallel-record
-methods labelled separately. The parallel methods use one or eight batches in
-flight, with 8,192 rows per batch. Every method finalizes the package and returns
-its bytes; setup validates every output through the same independent reader.
-Generation and the final byte-array copy are included in each measurement.
-
-```sh
-dotnet run -c Release -f net10.0 --project ./Sources/OfficeIMO.Excel.Benchmarks -- --filter "*ExcelWriterOptionsComparisonBenchmarks*" --inProcess --warmupCount 12 --iterationCount 12 --invocationCount 16 --unrollFactor 1 --outliers DontRemove
-```
+The same class measures ExcelReader.NET's optional writers for XLSX and XLSB:
+compression prefetch, and parallel records with one or eight batches of 8,192
+rows in flight.
 
 For CPU sampling I use `--profile-native-generated-write xlsb 600` (or `xls`).
 This .NET 10 entry point runs the same complete 50,000-row writer workload,
@@ -106,7 +92,7 @@ the checksum over all typed values.
 default double-valued cells. Both numeric modes use `GetDecimal` for the five
 monetary columns and contribute the same complete typed observation.
 
-The XLSX and XLSB comparisons also include Excel-PRIME 5.2610.18 (MIT). Its
+The XLSX and XLSB comparisons also include Excel-PRIME 6.2611.15 (MIT). Its
 default managed forward reader and `ExcelCellStyle` conversion option are
 separate lanes. Both read all fourteen columns and normalize numeric cells
 through the same IEEE-to-decimal conversion as the other readers. Every row
@@ -123,7 +109,7 @@ extracted rows are not reused between operations. `--validate-hypelab-reader`
 checks the complete observation once on either .NET target without timings.
 
 The XLSX, XLSB and XLS sales comparisons and `ExcelDataReaderWriteBenchmarks`
-include OneDocument 1.0.1 (`RecursiveAI.OneDocument.Spreadsheets`, MIT or
+include OneDocument 1.1.0 (`RecursiveAI.OneDocument.Spreadsheets`, MIT or
 Apache-2.0). The package targets only .NET 10, so these lanes compile only for
 `net10.0`. The read lanes use its forward-only cursors (`XlsxStreamReader`,
 `XlsbStreamReader`, `XlsStreamReader`) and consume all fourteen typed columns,
@@ -1138,10 +1124,7 @@ Workload: Case=Default
 | --- | ---: | ---: | ---: | ---: | ---: |
 | XLS 65K typed reading | **26.3 ms** | 29.2 ms (1.11×) | 31.3 ms (1.19×) | 39.0 ms (1.48×) | 130 ms (5.0×) |
 
-- **OfficeIMO and Sylvan.Data.Excel are about as fast** (similar allocations · 1 case)
-- **OfficeIMO is 1.19× faster than ExcelReader.NET** (OfficeIMO allocates 7.7× more · 1 case)
-- **OfficeIMO is 1.48× faster than OneDocument.Spreadsheets** (OfficeIMO allocates 10× less · 1 case)
-- **OfficeIMO is 5.0× faster than ExcelDataReader** (OfficeIMO allocates 503× less · 1 case)
+- **OfficeIMO is about even with the fastest in 1 of 1 variant**
 - Times are medians; results whose confidence intervals overlap are reported as even.
 - Runner: BenchmarkDotNet · median · 5 warmups · 15 iterations · 1 launch · sequential
 
@@ -1156,11 +1139,7 @@ Windows · net10.0 · Standard run · 2026-11-19 · AMD Ryzen 9 9950X3D2 (32 thr
 | SinglePass | **19.4 ms** | — | — | — | — | — |
 | TypedStyles | — | — | — | **106 ms** | — | — |
 
-- **OfficeIMO and ExcelReader.NET are about as fast** (OfficeIMO allocates 8.1× more · 1 case)
-- **OfficeIMO is 1.16× faster than Sylvan.Data.Excel** (OfficeIMO allocates 2.6× less · 1 case)
-- **OfficeIMO is 3.2× faster than Excel-PRIME** (OfficeIMO allocates 589× less · 1 case)
-- **OfficeIMO is 1.81× faster than OneDocument.Spreadsheets** (OfficeIMO allocates 5.5× less · 1 case)
-- **OfficeIMO is 5.0× faster than ExcelDataReader** (OfficeIMO allocates 556× less · 1 case)
+- **OfficeIMO is about even with the fastest in 1 of 1 variant**
 - Times are medians; results whose confidence intervals overlap are reported as even.
 - Runner: BenchmarkDotNet · median · 5 warmups · 15 iterations · 1 launch · sequential
 
@@ -1180,15 +1159,7 @@ Windows · net10.0 · Standard run · 2026-11-19 · AMD Ryzen 9 9950X3D2 (32 thr
 | SinglePass | **26.5 ms** | — | — | — | — | — | — | — | — | — |
 | TypedStyles | — | — | **343 ms** | — | — | — | — | — | — | — |
 
-- **OfficeIMO is 1.29× faster than ExcelReader.NET** (OfficeIMO allocates 8.1× more · geometric mean of 3 cases)
-- **OfficeIMO is 8.6× faster than Excel-PRIME** (OfficeIMO allocates 249× less · 1 case)
-- **OfficeIMO is 4.5× faster than OneDocument.Spreadsheets** (OfficeIMO allocates 6.7× less · 1 case)
-- **OfficeIMO is 5.2× faster than Sylvan.Data.Excel** (OfficeIMO allocates 6.4× less · 1 case)
-- **OfficeIMO is 9.6× faster than HypeLab.IO.Excel** (OfficeIMO allocates 845× less · 1 case)
-- **OfficeIMO is 10× faster than XLibur** (OfficeIMO allocates 995× less · 1 case)
-- **OfficeIMO is 14× faster than ExcelDataReader** (OfficeIMO allocates 1895× less · 1 case)
-- **OfficeIMO is 16× faster than MiniExcel** (OfficeIMO allocates 8655× less · 1 case)
-- **OfficeIMO is 45× faster than ClosedXML** (OfficeIMO allocates 7196× less · 1 case)
+- **OfficeIMO is fastest in 3 of 3 variants**
 - Times are medians; results whose confidence intervals overlap are reported as even.
 - Runner: BenchmarkDotNet · median · 5 warmups · 15 iterations · 1 launch · sequential
 
@@ -1202,10 +1173,7 @@ Workload: RowCount=25000 · Case=Default
 | --- | ---: | ---: | ---: | ---: | ---: |
 | XLSX data-reader writing | **16.9 ms** | 20.1 ms (1.18×) | 23.9 ms (1.41×) | 28.6 ms (1.69×) | 33.9 ms (2.0×) |
 
-- **OfficeIMO is 1.18× faster than SpreadCheetah** (OfficeIMO allocates 1.15× more · 1 case)
-- **OfficeIMO is 1.41× faster than LargeXlsx** (OfficeIMO allocates 1.14× more · 1 case)
-- **OfficeIMO is 1.69× faster than Sylvan.Data.Excel** (OfficeIMO allocates 1.17× less · 1 case)
-- **OfficeIMO is 2.0× faster than OneDocument.Spreadsheets** (OfficeIMO allocates 1.39× less · 1 case)
+- **OfficeIMO is fastest in 1 of 1 variant**
 - Times are medians; results whose confidence intervals overlap are reported as even.
 - Runner: BenchmarkDotNet · median · 5 warmups · 15 iterations · 1 launch · sequential
 <!-- officeimo-excel-benchmark-table:end -->

@@ -2,7 +2,6 @@ using System.Data.Common;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using BenchmarkDotNet.Attributes;
-using CsvHelper.Configuration;
 using nietras.SeparatedValues;
 using OfficeIMO.Benchmarks;
 using CsvHelperReader = CsvHelper.CsvReader;
@@ -70,8 +69,7 @@ public class PackageAssetsCsvBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:CsvHelper", "case:Default")]
     public CsvReadObservation CsvHelper() {
-        using var text = new StreamReader(new MemoryStream(_input, writable: false));
-        using var reader = new CsvHelperReader(text, new CsvConfiguration(CultureInfo.InvariantCulture) { HasHeaderRecord = false });
+        using var reader = CsvHelperReader.Create(new MemoryStream(_input, writable: false), CsvHelperSettings.Reader with { HasHeader = false });
         return Validate(PackageAssetsCsvObservation.Observe(reader));
     }
 
@@ -126,11 +124,8 @@ public class PackageAssetsSpacesQuotesCsvBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:CsvHelper", "case:Default")]
     public CsvReadObservation CsvHelper() {
-        using var text = new StreamReader(new MemoryStream(_input, writable: false));
-        using var reader = new CsvHelperReader(text, new CsvConfiguration(CultureInfo.InvariantCulture) {
-            HasHeaderRecord = false,
-            TrimOptions = TrimOptions.Trim
-        });
+        using var reader = CsvHelperReader.Create(new MemoryStream(_input, writable: false),
+            CsvHelperSettings.Reader with { HasHeader = false, TrimWhitespace = true });
         return Validate(PackageAssetsCsvObservation.Observe(reader));
     }
 
@@ -168,8 +163,8 @@ internal static class PackageAssetsCsvObservation {
         var values = new CsvObservationAccumulator();
         int rows = 0;
         while (reader.Read()) {
-            int count = reader.Parser.Count;
-            for (int column = 0; column < count; column++) values.Add(reader.GetField(column));
+            int count = reader.FieldCount;
+            for (int column = 0; column < count; column++) values.Add(reader.GetString(column));
             rows++;
         }
         return values.ToObservation(rows);

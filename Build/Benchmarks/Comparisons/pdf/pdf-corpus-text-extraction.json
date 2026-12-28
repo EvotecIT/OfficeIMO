@@ -16,7 +16,7 @@
       "Case": { "Default": "" }
     },
     "modes": { "Parallel": "4 pages at once" },
-    "note": "The libraries order and space text differently, so the check asks for most of the expected words rather than identical text."
+    "note": "The libraries order and space text differently, so the check asks for most of the expected words rather than identical text. OfficeIMO wrote the 500-page document; the others are public files."
   },
   "libraries": ["OfficeIMO", "PdfPig", "iText", "OnePDF", "Meziantou.Framework.Pdf"],
   "project": "Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/OfficeIMO.Pdf.Benchmarks.Comparisons.csproj",

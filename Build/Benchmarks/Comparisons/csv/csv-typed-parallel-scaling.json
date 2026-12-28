@@ -7,8 +7,9 @@
     "task": "read",
     "work": "Turns 100,000 rows with 10 columns into typed objects and keeps their order.",
     "values": {
-      "DegreeOfParallelism": { "1": "1 thread", "*": "up to {0} threads" }
-    }
+      "DegreeOfParallelism": { "1": "parallel readers held to 1 thread", "*": "up to {0} threads" }
+    },
+    "note": "OfficeIMO wrote the CSV data that is read."
   },
   "libraries": ["OfficeIMO", "Sep", "RecordParser"],
   "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",

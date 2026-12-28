@@ -7,11 +7,10 @@
     "task": "convert",
     "work": "Converts 50,000 CSV rows with 4 columns to an XLSX file in memory.",
     "values": {
-      "Case": { "Default": "" }
+      "Case": { "Default": "", "StreamingText": "" }
     },
-    "modes": { "StreamingText": "streaming" },
     "other": { "ImportCsv": "editable workbook with column types and a table" },
-    "note": "The libraries were timed with different settings here, so the times are shown but not counted as faster or slower."
+    "note": "Every library copies the CSV text into text cells while it reads. Sylvan stores repeated texts once, OfficeIMO and MiniExcel write each text in its cell."
   },
   "libraries": ["OfficeIMO", "MiniExcel", "Sylvan.Data.Excel"],
   "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",

@@ -13,6 +13,10 @@ public partial class ExcelReaderGeneratedBenchmarks {
     [Benchmark, BenchmarkCategory("Read", "case:Read")]
     public long ExcelReaderNet_Read() => ReadExcelReader(options: null);
 
+    /// <summary>ExcelReader.NET decompressing on a second thread, for XLSX and XLSB only.</summary>
+    [Benchmark, BenchmarkCategory("Read", "case:ReadPrefetch")]
+    public long ExcelReaderNet_ReadPrefetch() => ReadExcelReader(PrefetchReaderOptions);
+
     internal long ReadExcelReader(global::ExcelReader.Core.Reader.ExcelReaderOptions? options) {
         long checksum = 0;
         int count = 0;

@@ -1,6 +1,6 @@
 # OfficeIMO YAML Benchmarks
 
-This opt-in project measures OfficeIMO.Yaml and the reference YAML libraries, YamlDotNet 18.1.0, SharpYaml 3.17.0, VYaml 1.6.1, OneYaml 1.2.1 and Meziantou.Framework.Yaml 2.0.23, against the same conformance data and workloads. The libraries are referenced here only; OfficeIMO runtime projects do not depend on this project.
+This opt-in project measures OfficeIMO.Yaml and the reference YAML libraries, YamlDotNet 18.1.2, SharpYaml 3.19.1, VYaml 1.6.2, OneYaml 1.2.3 and Meziantou.Framework.Yaml 2.0.25, against the same conformance data and workloads. The libraries are referenced here only; OfficeIMO runtime projects do not depend on this project.
 
 ## Conformance comparison
 

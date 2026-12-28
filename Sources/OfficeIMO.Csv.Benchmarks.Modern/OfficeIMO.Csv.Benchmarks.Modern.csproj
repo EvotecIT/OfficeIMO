@@ -5,7 +5,7 @@
 
     <LangVersion>Latest</LangVersion>
     <IsPackable>false</IsPackable>
-    <CsvHelperBenchmarkVersion>34.0.0</CsvHelperBenchmarkVersion>
+    <CsvHelperBenchmarkVersion>34.1.0</CsvHelperBenchmarkVersion>
     <SepBenchmarkVersion>0.19.0</SepBenchmarkVersion>
     <!-- Opt-in competitor watch: -p:OfficeImoLatestCompetitors=true floats CsvHelper and Sep to their newest stable
          versions; restore it into its own packages and artifacts folders. -->
@@ -16,7 +16,7 @@
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
     <PackageReference Include="CsvHelper" Version="$(CsvHelperBenchmarkVersion)" />
     <PackageReference Include="FourLambda.Csv" Version="1.1.0" />
-    <PackageReference Include="Meziantou.Framework.Csv" Version="6.0.5" />
+    <PackageReference Include="Meziantou.Framework.Csv" Version="6.0.7" />
     <PackageReference Include="Sep" Version="$(SepBenchmarkVersion)" />
     <PackageReference Include="Sylvan.Data" Version="0.2.17" />
     <PackageReference Include="Sylvan.Data.Csv" Version="1.4.4" />
@@ -30,6 +30,7 @@
     <Compile Include="..\Benchmarks\CsvBenchmarkData.cs" Link="Shared\CsvBenchmarkData.cs" />
     <Compile Include="..\Benchmarks\PackageAssetsCsvFixture.cs" Link="Shared\PackageAssetsCsvFixture.cs" />
     <Compile Include="..\Benchmarks\CsvWriteBenchmarkBase.cs" Link="Shared\CsvWriteBenchmarkBase.cs" />
+    <Compile Include="..\Benchmarks\CsvHelperWriteRecords.cs" Link="Shared\CsvHelperWriteRecords.cs" />
     <Compile Include="..\Benchmarks\CsvWriteComparisonData.cs" Link="Shared\CsvWriteComparisonData.cs" />
     <Compile Include="..\OfficeIMO.Csv.Benchmarks\BenchmarkArrayDataReader.cs" Link="Shared\BenchmarkArrayDataReader.cs" />
     <Compile Include="..\OfficeIMO.Csv.Benchmarks\CsvBenchmarkOutputValidator.cs" Link="Shared\CsvBenchmarkOutputValidator.cs" />

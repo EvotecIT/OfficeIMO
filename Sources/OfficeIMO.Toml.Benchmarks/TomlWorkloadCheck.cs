@@ -88,6 +88,7 @@ public static class TomlWorkloadCheck {
         string detail = "Workload=" + workload + "; " + tomlyn.Sum(leaves => leaves.Count) + " leaf values with their table and array paths (hash " +
             TomlContentCheck.Hash(tomlyn.SelectMany(leaves => leaves)) + ")";
         TomlContentCheck.Record("OfficeIMO", "Default", detail + " match Tomlyn's model", () => CompareEach(inputs, index => TomlContentCheck.Compare("leaves against Tomlyn", tomlyn[index], officeIMO[index])));
+        TomlContentCheck.Record("OfficeIMO", "LazyValues", detail + " match Tomlyn's model", () => CompareEach(inputs, index => TomlContentCheck.Compare("leaves against Tomlyn", tomlyn[index], officeIMO[index])));
         TomlContentCheck.Record("Tomlet", "Default", detail + " match Tomlyn's model", () => CompareEach(inputs, index => TomlContentCheck.Compare("leaves against Tomlyn", tomlyn[index], tomlet[index])));
         TomlContentCheck.Record("CsToml", "Default", detail + " match Tomlyn's model", () => CompareEach(inputs, index => TomlContentCheck.Compare("leaves against Tomlyn", tomlyn[index], csToml[index])));
         TomlContentCheck.Record("Meziantou.Framework.Toml", "Default", detail + " match Tomlyn's model", () => CompareEach(inputs, index => TomlContentCheck.Compare("leaves against Tomlyn", tomlyn[index], meziantou[index])));

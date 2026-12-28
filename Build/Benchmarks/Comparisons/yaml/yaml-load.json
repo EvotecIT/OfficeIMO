@@ -18,7 +18,7 @@
         "ManySmallFiles": "1,000 small files"
       }
     },
-    "note": "OfficeIMO, YamlDotNet and SharpYaml build a document tree. OneYaml and VYaml build plain dictionaries and lists."
+    "note": "OfficeIMO, YamlDotNet and SharpYaml build a document tree. OneYaml and VYaml build plain dictionaries and lists. OneYaml, VYaml and Meziantou.Framework.Yaml read UTF-8 bytes; the other libraries read text."
   },
   "libraries": ["OfficeIMO", "YamlDotNet", "SharpYaml", "VYaml", "OneYaml", "Meziantou.Framework.Yaml"],
   "project": "Sources/OfficeIMO.Yaml.Benchmarks/OfficeIMO.Yaml.Benchmarks.csproj",

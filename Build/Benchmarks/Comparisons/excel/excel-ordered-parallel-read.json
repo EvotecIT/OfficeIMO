@@ -9,9 +9,9 @@
     "values": {
       "Format": { "Xlsx": "XLSX", "Xlsb": "XLSB" },
       "RequestedDop": { "1": "1 thread", "*": "{0} threads" },
-      "EscapedNames": { "False": "plain names", "True": "names with special characters" },
-      "InferSchema": { "False": "no column type detection", "True": "OfficeIMO detects column types first" }
-    }
+      "EscapedNames": { "False": "plain names", "True": "names with special characters" }
+    },
+    "note": "OfficeIMO wrote the Excel files."
   },
   "libraries": ["OfficeIMO", "ExcelReader.NET"],
   "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
@@ -24,8 +24,7 @@
       "parameters": {
         "Format": ["Xlsx", "Xlsb"],
         "RequestedDop": ["1", "4"],
-        "EscapedNames": ["False", "True"],
-        "InferSchema": ["False", "True"]
+        "EscapedNames": ["False", "True"]
       }
     }
   ]

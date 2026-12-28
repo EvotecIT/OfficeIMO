@@ -8,11 +8,9 @@
     "work": "Writes sheets with 5,000 rows and 4 columns each to an XLSX file in memory.",
     "values": {
       "SheetCount": { "*": "{0} sheets" },
-      "Case": { "Default": "" }
+      "Case": { "Default": "", "TypedNoTable": "" }
     },
-    "modes": { "TypedNoTable": "row by row" },
-    "other": { "Typed": "with a filterable table on every sheet", "Editable": "editable workbook, then save" },
-    "note": "The libraries were timed with different settings here, so the times are shown but not counted as faster or slower."
+    "other": { "Typed": "with a filterable table on every sheet", "Editable": "editable workbook, then save" }
   },
   "libraries": ["OfficeIMO", "SpreadCheetah", "ExcelReader.NET", "MiniExcel", "LargeXlsx"],
   "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",

@@ -13,7 +13,8 @@
         "LockFile": "352 KB lock file",
         "Corpus": "14 real files, 466 KB"
       }
-    }
+    },
+    "note": "Meziantou.Framework.Toml reads UTF-8 bytes, the form it is built for; the other libraries read text."
   },
   "libraries": ["OfficeIMO", "Tomlyn", "Meziantou.Framework.Toml"],
   "project": "Sources/OfficeIMO.Toml.Benchmarks/OfficeIMO.Toml.Benchmarks.csproj",

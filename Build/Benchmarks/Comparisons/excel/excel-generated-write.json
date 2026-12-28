@@ -10,10 +10,17 @@
       "Format": { "Xlsx": "XLSX", "Xlsb": "XLSB", "Xls": "XLS" },
       "Case": { "Default": "" }
     },
-    "modes": { "MatchingWriteData": "same output as an edited workbook" },
-    "other": { "WriteData": "editable workbook, then save" }
+    "modes": {
+      "MatchingWriteData": "same output as an edited workbook",
+      "Prefetch": "background compression",
+      "Parallel1": "in batches, 1 thread",
+      "Parallel8": "in batches, 8 threads"
+    },
+    "other": { "WriteData": "editable workbook, then save" },
+    "replaces": ["excel-generated-xlsx-write", "excel-generated-write-options"],
+    "note": "SpreadCheetah writes only XLSX. ExcelReader.NET's background compression and batches work for XLSX and XLSB."
   },
-  "libraries": ["OfficeIMO", "ExcelReader.NET"],
+  "libraries": ["OfficeIMO", "ExcelReader.NET", "SpreadCheetah"],
   "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
   "filter": "*.ExcelReaderGeneratedWriteBenchmarks.*",
   "suite": "OfficeIMO.Excel.GeneratedWrite",
@@ -34,6 +41,14 @@
     {
       "methods": ["ExcelReaderNet"],
       "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "RowCount": ["50000"] }
+    },
+    {
+      "methods": ["ExcelReaderNet_Prefetch", "ExcelReaderNet_Parallel1", "ExcelReaderNet_Parallel8"],
+      "parameters": { "Format": ["Xlsx", "Xlsb"], "RowCount": ["50000"] }
+    },
+    {
+      "methods": ["SpreadCheetah"],
+      "parameters": { "Format": ["Xlsx"], "RowCount": ["50000"] }
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "$schema": "../library.schema.json",
   "name": "DocX",
-  "packages": [{ "id": "DocX", "version": "5.2.0" }],
+  "packages": [{ "id": "DocX", "version": "6.1.0" }],
   "license": {
     "name": "Xceed Community License Agreement (non-commercial use)",
     "url": "https://github.com/xceedsoftware/DocX/blob/master/LICENSE"

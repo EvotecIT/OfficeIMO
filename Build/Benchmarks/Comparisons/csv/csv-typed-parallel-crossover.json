@@ -5,7 +5,8 @@
   "page": {
     "title": "Read 25,000 CSV rows into objects on 16 threads",
     "task": "read",
-    "work": "Turns 25,000 rows with 10 columns into typed objects using up to 16 threads. It shows whether extra threads still help on a small file."
+    "work": "Turns 25,000 rows with 10 columns into typed objects using up to 16 threads. It shows whether extra threads still help on a small file.",
+    "note": "OfficeIMO wrote the CSV data that is read."
   },
   "libraries": ["OfficeIMO", "Sep"],
   "project": "Sources/OfficeIMO.Csv.Benchmarks/OfficeIMO.Csv.Benchmarks.csproj",

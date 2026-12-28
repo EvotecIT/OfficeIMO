@@ -28,9 +28,6 @@ public class ExcelOrderedParallelComparisonBenchmarks {
     [Params(false, true)]
     public bool EscapedNames { get; set; }
 
-    [Params(false, true)]
-    public bool InferSchema { get; set; }
-
     [GlobalSetup]
     public void Setup() {
         _fixture = new ExcelReaderGeneratedBenchmarks {
@@ -45,7 +42,7 @@ public class ExcelOrderedParallelComparisonBenchmarks {
                 ExcelReaderGeneratedBenchmarks.CreateRecord(index, EscapedNames));
         _validate = true;
         try {
-            string detail = $"Format={Format}; RequestedDop={RequestedDop}; EscapedNames={EscapedNames}; InferSchema={InferSchema}; every row checked in order";
+            string detail = $"Format={Format}; RequestedDop={RequestedDop}; EscapedNames={EscapedNames}; every row checked in order";
             ExcelOutputValidation.Check("OfficeIMO", "Ordered", detail, () => OfficeIMO_Ordered());
             ExcelOutputValidation.Check("ExcelReader.NET", "Ordered", detail, () => ExcelReaderNet_Ordered().GetAwaiter().GetResult());
         } catch { Cleanup(); throw; }
@@ -58,7 +55,7 @@ public class ExcelOrderedParallelComparisonBenchmarks {
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("case:Ordered")]
     public long OfficeIMO_Ordered() {
-        using var reader = ExcelDocument.OpenReader(_path, new ExcelReaderOptions { InferSchema = InferSchema });
+        using var reader = ExcelDocument.OpenReader(_path);
         long checksum = 0;
         int count = 0;
         foreach (GeneratedRecord row in reader.RowsAsParallel<GeneratedRecord>(_mapping)) {

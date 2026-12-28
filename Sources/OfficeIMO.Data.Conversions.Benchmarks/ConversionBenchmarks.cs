@@ -4,7 +4,6 @@ using System.Text.Json;
 using System.Xml.Linq;
 using BenchmarkDotNet.Attributes;
 using CsvHelper;
-using CsvHelper.Configuration;
 using Newtonsoft.Json;
 using YamlDotNet.Core;
 using YamlDotNet.Core.Events;
@@ -96,16 +95,16 @@ public class ConversionBenchmarks {
     public long JsonToCsvOfficeIMO() => Run(_flatJson, DataFormat.Json, DataFormat.Csv);
 
     [Benchmark(Description = "JSON->CSV JsonDocument + CsvHelper")]
-    public long JsonToCsvCsvHelper() => JsonToDelimited(_flatJson, ",");
+    public long JsonToCsvCsvHelper() => JsonToDelimited(_flatJson, ',');
 
     [Benchmark(Description = "CSV->JSON OfficeIMO (typed columns)")]
     public long CsvToJsonOfficeIMO() => Run(_csv, DataFormat.Csv, DataFormat.Json);
 
     [Benchmark(Description = "CSV->JSON CsvHelper dynamic + System.Text.Json (strings only)")]
     public long CsvToJsonCsvHelper() {
-        using var reader = new CsvReader(new StringReader(_csvText), CultureInfo.InvariantCulture);
-        var rows = new List<IDictionary<string, object>>();
-        foreach (dynamic record in reader.GetRecords<dynamic>()) rows.Add((IDictionary<string, object>)record);
+        using var reader = CsvReader.Create(new StringReader(_csvText), new CsvReaderOptions { Separator = ',' });
+        var rows = new List<Dictionary<string, string>>();
+        foreach (CsvDynamicRecord record in reader.GetRecords<CsvDynamicRecord>()) rows.Add(record.ToDictionary());
         return System.Text.Json.JsonSerializer.Serialize(rows, new JsonSerializerOptions { WriteIndented = true }).Length;
     }
 
@@ -115,16 +114,16 @@ public class ConversionBenchmarks {
     public long JsonToTsvOfficeIMO() => Run(_flatJson, DataFormat.Json, DataFormat.Tsv);
 
     [Benchmark(Description = "JSON->TSV JsonDocument + CsvHelper (tab)")]
-    public long JsonToTsvCsvHelper() => JsonToDelimited(_flatJson, "\t");
+    public long JsonToTsvCsvHelper() => JsonToDelimited(_flatJson, '\t');
 
     [Benchmark(Description = "TSV->JSON OfficeIMO (typed columns)")]
     public long TsvToJsonOfficeIMO() => Run(_tsv, DataFormat.Tsv, DataFormat.Json);
 
     [Benchmark(Description = "TSV->JSON CsvHelper dynamic (tab) + System.Text.Json (strings only)")]
     public long TsvToJsonCsvHelper() {
-        using var reader = new CsvReader(new StringReader(_tsvText), new CsvConfiguration(CultureInfo.InvariantCulture) { Delimiter = "\t", Mode = CsvMode.NoEscape });
-        var rows = new List<IDictionary<string, object>>();
-        foreach (dynamic record in reader.GetRecords<dynamic>()) rows.Add((IDictionary<string, object>)record);
+        using var reader = CsvReader.Create(new StringReader(_tsvText), new CsvReaderOptions { Separator = '\t', Mode = CsvMode.NoEscape });
+        var rows = new List<Dictionary<string, string>>();
+        foreach (CsvDynamicRecord record in reader.GetRecords<CsvDynamicRecord>()) rows.Add(record.ToDictionary());
         return System.Text.Json.JsonSerializer.Serialize(rows, new JsonSerializerOptions { WriteIndented = true }).Length;
     }
 
@@ -142,15 +141,15 @@ public class ConversionBenchmarks {
     [Benchmark(Description = "JSON->TOML JsonDocument + Tomlyn model + TomlSerializer")]
     public long JsonToTomlTomlyn() => TomlynPipelines.FromJson(_nestedJson).Length;
 
-    internal static long JsonToDelimited(byte[] json, string delimiter) {
+    internal static long JsonToDelimited(byte[] json, char delimiter) {
         using JsonDocument document = JsonDocument.Parse(json);
         var output = new StringWriter();
-        using var csv = new CsvWriter(output, new CsvConfiguration(CultureInfo.InvariantCulture) { Delimiter = delimiter });
+        using var csv = CsvWriter.Create(output, new CsvWriterOptions { Separator = delimiter });
         bool header = true;
         foreach (JsonElement row in document.RootElement.EnumerateArray()) {
             if (header) {
                 foreach (JsonProperty property in row.EnumerateObject()) csv.WriteField(property.Name);
-                csv.NextRecord();
+                csv.EndRecord();
                 header = false;
             }
 
@@ -158,7 +157,7 @@ public class ConversionBenchmarks {
                 csv.WriteField(property.Value.ValueKind == JsonValueKind.String ? property.Value.GetString() : property.Value.GetRawText());
             }
 
-            csv.NextRecord();
+            csv.EndRecord();
         }
 
         csv.Flush();

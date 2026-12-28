@@ -6,9 +6,9 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
-    <PackageReference Include="itext" Version="9.7.0" />
-    <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.4" />
-    <PackageReference Include="PdfPig" Version="0.1.15" />
+    <PackageReference Include="itext" Version="9.8.2" />
+    <PackageReference Include="PDFsharp-MigraDoc" Version="6.5.1" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="8.0.2" />
   </ItemGroup>
   <ItemGroup Condition="'$(UseBaseline)' != 'true'">

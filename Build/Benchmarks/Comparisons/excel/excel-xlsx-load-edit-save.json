@@ -8,7 +8,8 @@
     "work": "Loads a workbook with 8 columns, adds a column with 100 values and saves it.",
     "values": {
       "RowCount": { "*": "{0} rows" }
-    }
+    },
+    "note": "OfficeIMO wrote the Excel files."
   },
   "libraries": ["OfficeIMO", "ClosedXML"],
   "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",

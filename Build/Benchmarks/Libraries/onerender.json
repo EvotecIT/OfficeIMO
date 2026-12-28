@@ -1,8 +1,8 @@
 {
   "$schema": "../library.schema.json",
   "name": "OneRender",
-  "packages": [{ "id": "RecursiveAI.OneRender", "version": "1.8.1" }, { "id": "RecursiveAI.OneRender.Pdf", "version": "1.8.1" }],
-  "declare": [{ "id": "OneRender", "package": "RecursiveAI.OneRender.Pdf", "version": "1.8.1" }],
+  "packages": [{ "id": "RecursiveAI.OneRender", "version": "1.13.1" }, { "id": "RecursiveAI.OneRender.Pdf", "version": "1.13.1" }],
+  "declare": [{ "id": "OneRender", "package": "RecursiveAI.OneRender.Pdf", "version": "1.13.1" }],
   "license": {
     "expression": "(MIT OR Apache-2.0) AND OFL-1.1",
     "url": "https://licenses.nuget.org/(MIT%20OR%20Apache-2.0)%20AND%20OFL-1.1"

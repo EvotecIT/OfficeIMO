@@ -3,9 +3,9 @@
   "name": "OneDocument",
   "aliases": ["OneDocument.Documents", "OneDocument.Spreadsheets", "OneDocument.Presentations"],
   "packages": [
-    { "id": "RecursiveAI.OneDocument.Documents", "version": "1.0.1" },
-    { "id": "RecursiveAI.OneDocument.Spreadsheets", "version": "1.0.1" },
-    { "id": "RecursiveAI.OneDocument.Presentations", "version": "1.0.1" }
+    { "id": "RecursiveAI.OneDocument.Documents", "version": "1.1.0" },
+    { "id": "RecursiveAI.OneDocument.Spreadsheets", "version": "1.1.0" },
+    { "id": "RecursiveAI.OneDocument.Presentations", "version": "1.1.0" }
   ],
   "declare": [
     {

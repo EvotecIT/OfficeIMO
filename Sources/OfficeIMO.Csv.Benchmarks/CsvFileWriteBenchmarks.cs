@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 using BenchmarkDotNet.Attributes;
-using CsvHelper.Configuration;
+using CsvHelper;
 using OfficeIMO.Benchmarks;
 
 namespace OfficeIMO.Csv.Benchmarks;
@@ -25,7 +25,7 @@ public class CsvFileWriteBenchmarks {
     private string _officePath = "";
     private string _peerPath = "";
 
-    [Params("ShortAscii", "ShortUnicode", "DenseJson", "QuoteRuns", "LongNotes", "TypedValues", "MixedJson25K")]
+    [Params("ShortAscii", "UnicodeText", "DenseJson", "QuotesOnly", "LongNotes", "TypedValues", "MixedNotes25K")]
     public string Shape { get; set; } = "ShortAscii";
 
     [Params(CsvQuoteMode.AsNeeded, CsvQuoteMode.Always)]
@@ -35,17 +35,17 @@ public class CsvFileWriteBenchmarks {
     public void Setup() {
         string? priority = Environment.GetEnvironmentVariable("OFFICEIMO_BENCHMARK_PROCESS_PRIORITY");
         if (!string.IsNullOrEmpty(priority)) BenchmarkProcessorAffinity.ApplyPriority(priority);
-        _typedValues = Shape is "TypedValues" or "MixedJson25K";
+        _typedValues = Shape is "TypedValues" or "MixedNotes25K";
         _headers = Headers;
         _types = Types;
         (string delimiter, string payload) = Shape switch {
             "ShortAscii" => (",", "short ordinary description"),
-            "ShortUnicode" => ("||", "Łódź 🚀 漢字 || \"notes\"\nnext line"),
+            "UnicodeText" => (";", "Łódź 🚀 漢字 || \"notes\"\nnext line"),
             "DenseJson" => (",", "{" + string.Concat(Enumerable.Repeat("\"key\":\"value\",", 292)) + "\"last\":null}"),
-            "QuoteRuns" => ("※", new string('"', 4096)),
+            "QuotesOnly" => (",", new string('"', 4096)),
             "LongNotes" => (";", new string('n', 2048) + ";\"Łódź 🚀\"\n" + new string('x', 2048)),
             "TypedValues" => (";", ""),
-            "MixedJson25K" => ("||", ""),
+            "MixedNotes25K" => (";", ""),
             _ => throw new InvalidOperationException($"Unknown file-write shape: {Shape}.")
         };
         _delimiter = delimiter;
@@ -53,10 +53,10 @@ public class CsvFileWriteBenchmarks {
             _headers = ["Id", "Label", "Score", "Created", "Enabled"];
             _types = [typeof(int), typeof(string), typeof(decimal), typeof(DateTime), typeof(bool)];
             var start = new DateTime(2026, 1, 1, 12, 30, 0, DateTimeKind.Utc);
-            int rowCount = Shape == "MixedJson25K" ? 25_000 : 1_000;
+            int rowCount = Shape == "MixedNotes25K" ? 25_000 : 1_000;
             _rows = Enumerable.Range(0, rowCount).Select(index => new object?[] {
                 index,
-                index % 11 == 0 ? null : Shape == "MixedJson25K"
+                index % 11 == 0 ? null : Shape == "MixedNotes25K"
                     ? "{\"row\":" + index.ToString(CultureInfo.InvariantCulture)
                         + ",\"city\":\"Łódź 🚀 || 漢字\",\"note\":\"quoted value\"}"
                     : "Łódź; \"row " + index.ToString(CultureInfo.InvariantCulture) + "\"",
@@ -116,25 +116,23 @@ public class CsvFileWriteBenchmarks {
     [BenchmarkCategory("library:CsvHelper", "case:Default")]
     public int CsvHelper() {
         using var stream = new FileStream(_peerPath, FileMode.Create, FileAccess.Write, FileShare.None, 65536);
-        using (var writer = new StreamWriter(stream, Utf8, 65536, leaveOpen: true)) {
-            var configuration = new CsvConfiguration(CultureInfo.InvariantCulture) { NewLine = "\n", Delimiter = _delimiter };
-            if (QuoteMode == CsvQuoteMode.Always) configuration.ShouldQuote = _ => true;
-            using var csv = new global::CsvHelper.CsvWriter(writer, configuration, leaveOpen: true);
-            if (_typedValues) csv.Context.TypeConverterOptionsCache.GetOptions<DateTime>().Formats = ["O"];
+        using (var csv = global::CsvHelper.CsvWriter.Create(stream, CsvHelperSettings.Writer with {
+                   Separator = _delimiter[0], Quoting = QuoteMode == CsvQuoteMode.Always ? CsvQuoting.Always : CsvQuoting.WhenNeededOrWhitespace
+               }, leaveOpen: true)) {
             using var reader = new BenchmarkArrayDataReader(_headers, _rows, _types);
             for (int column = 0; column < reader.FieldCount; column++) csv.WriteField(reader.GetName(column));
-            csv.NextRecord();
+            csv.EndRecord();
             while (reader.Read()) {
                 if (_typedValues) {
-                    csv.WriteField(reader.GetInt32(0));
+                    csv.WriteField(reader.GetInt32(0), default);
                     csv.WriteField(reader.GetString(1));
-                    csv.WriteField(reader.GetDecimal(2));
-                    csv.WriteField(reader.GetDateTime(3));
+                    csv.WriteField(reader.GetDecimal(2), default);
+                    csv.WriteField(reader.GetDateTime(3), "O");
                     csv.WriteField(reader.GetBoolean(4));
                 } else {
                     for (int column = 0; column < reader.FieldCount; column++) csv.WriteField(reader.GetString(column));
                 }
-                csv.NextRecord();
+                csv.EndRecord();
             }
         }
         return checked((int)stream.Position);

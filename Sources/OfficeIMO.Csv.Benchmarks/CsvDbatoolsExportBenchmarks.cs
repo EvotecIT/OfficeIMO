@@ -4,7 +4,6 @@ using System.Globalization;
 using System.Text;
 using BenchmarkDotNet.Attributes;
 using OfficeIMO.Benchmarks;
-using CsvHelperConfiguration = CsvHelper.Configuration.CsvConfiguration;
 using CsvHelperWriter = CsvHelper.CsvWriter;
 using DataplatCsvDataReader = Dataplat.Dbatools.Csv.Reader.CsvDataReader;
 using DataplatCsvReaderOptions = Dataplat.Dbatools.Csv.Reader.CsvReaderOptions;
@@ -167,20 +166,15 @@ public class CsvDbatoolsExportBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:CsvHelper", "case:DataReader")]
     public long CsvHelper_DataReader() {
-        var configuration = new CsvHelperConfiguration(CultureInfo.InvariantCulture) {
-            HasHeaderRecord = false,
-            NewLine = Environment.NewLine
-        };
-        using (var text = new StreamWriter(_writePath, append: false, new UTF8Encoding(false), WriteBufferSize))
-        using (var csv = new CsvHelperWriter(text, configuration)) {
-            csv.Context.TypeConverterOptionsCache.GetOptions<DateTime>().Formats = [DateFormat];
+        using (CsvHelperWriter csv = CsvHelperWriter.ToFile(_writePath,
+                   CsvHelperSettings.Writer with { NewLine = Environment.NewLine, BufferSize = WriteBufferSize })) {
             using var reader = new ExportShapeDataReader(RowCount);
             while (reader.Read()) {
-                csv.WriteField(reader.GetInt32(0));
+                csv.WriteField(reader.GetInt32(0), default);
                 csv.WriteField(reader.GetString(1));
-                csv.WriteField(reader.GetDecimal(2));
-                csv.WriteField(reader.GetDateTime(3));
-                csv.NextRecord();
+                csv.WriteField(reader.GetDecimal(2), default);
+                csv.WriteField(reader.GetDateTime(3), DateFormat);
+                csv.EndRecord();
             }
         }
 

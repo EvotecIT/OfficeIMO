@@ -1,7 +1,7 @@
 {
   "$schema": "../library.schema.json",
   "name": "OneYaml",
-  "packages": [{ "id": "OneYaml", "version": "1.2.1" }],
+  "packages": [{ "id": "OneYaml", "version": "1.2.3" }],
   "license": {
     "expression": "MIT OR Apache-2.0",
     "url": "https://licenses.nuget.org/MIT%20OR%20Apache-2.0"

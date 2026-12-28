@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Data.Common;
 using System.Runtime.CompilerServices;
 using BenchmarkDotNet.Attributes;
-using CsvHelper.Configuration;
 using ExcelReader.Core.Reader;
 using nietras.SeparatedValues;
 using OfficeIMO.Benchmarks;
@@ -102,17 +101,13 @@ public class MarkPflug65KCsvBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:CsvHelper", "case:Default")]
     public CsvReadObservation CsvHelper() {
-        var configuration = new CsvConfiguration(CultureInfo.InvariantCulture) { HasHeaderRecord = true };
-        using var text = new StreamReader(MarkPflug65KFixture.CsvPath);
-        using var reader = new CsvHelperReader(text, configuration);
-        reader.Read();
-        reader.ReadHeader();
+        using var reader = CsvHelperReader.Create(File.OpenRead(MarkPflug65KFixture.CsvPath), CsvHelperSettings.Reader);
 
         var values = new CsvObservationAccumulator();
         int rows = 0;
         while (reader.Read()) {
-            int count = reader.Parser.Count;
-            for (int column = 0; column < count; column++) values.Add(reader.GetField(column));
+            int count = reader.FieldCount;
+            for (int column = 0; column < count; column++) values.Add(reader.GetString(column));
             rows++;
         }
 

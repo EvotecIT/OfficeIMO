@@ -16,7 +16,8 @@
         "AnchorHeavy": "file with anchors and aliases",
         "ManySmallFiles": "1,000 small files"
       }
-    }
+    },
+    "note": "VYaml and Meziantou.Framework.Yaml read UTF-8 bytes; the other libraries read text."
   },
   "libraries": ["OfficeIMO", "YamlDotNet", "SharpYaml", "VYaml", "Meziantou.Framework.Yaml"],
   "project": "Sources/OfficeIMO.Yaml.Benchmarks/OfficeIMO.Yaml.Benchmarks.csproj",

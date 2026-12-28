@@ -1,12 +1,12 @@
 {
   "$schema": "../library.schema.json",
   "name": "MigraDoc",
-  "packages": [{ "id": "PDFsharp-MigraDoc", "version": "6.2.4" }],
+  "packages": [{ "id": "PDFsharp-MigraDoc", "version": "6.5.1" }],
   "license": {
-    "expression": "MIT",
-    "url": "https://licenses.nuget.org/MIT"
+    "expression": "AGPL-3.0-only",
+    "url": "https://licenses.nuget.org/AGPL-3.0-only"
   },
   "licenseSource": "package",
   "restriction": "open",
-  "reason": "MIT."
+  "reason": "AGPL-3.0 since 6.5; earlier releases were MIT. Running and publishing comparison results is allowed; benchmark binaries are not distributed."
 }

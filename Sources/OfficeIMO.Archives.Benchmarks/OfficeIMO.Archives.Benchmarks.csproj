@@ -24,7 +24,7 @@
     <PackageReference Include="ZstdSharp.Port" Version="0.9.1" />
     <PackageReference Include="K4os.Compression.LZ4" Version="1.3.8" />
     <PackageReference Include="K4os.Compression.LZ4.Streams" Version="1.3.8" />
-    <PackageReference Include="Meziantou.Framework.Compression" Version="1.0.7" />
+    <PackageReference Include="Meziantou.Framework.Compression" Version="1.0.9" />
     <PackageReference Include="System.IO.Hashing" Version="11.0.1" />
   </ItemGroup>
 

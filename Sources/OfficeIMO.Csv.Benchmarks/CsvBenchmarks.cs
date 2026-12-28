@@ -4,7 +4,6 @@ using System.Text;
 using BenchmarkDotNet.Attributes;
 using nietras.SeparatedValues;
 using OfficeIMO.Data;
-using CsvHelperConfiguration = CsvHelper.Configuration.CsvConfiguration;
 using CsvHelperReader = CsvHelper.CsvReader;
 using CsvHelperWriter = CsvHelper.CsvWriter;
 using DataplatCsvDataReader = Dataplat.Dbatools.Csv.Reader.CsvDataReader;
@@ -36,7 +35,6 @@ public partial class CsvBenchmarks
     private string? _capturedWriteOutput;
     private static readonly DataplatCsvReaderOptions DataplatReaderOptions = new() { HasHeaderRow = true };
     private static readonly DataplatCsvWriterOptions DataplatWriterOptions = new() { NewLine = "\n" };
-    private static readonly CsvHelperConfiguration CsvHelperWriteConfiguration = new(CultureInfo.InvariantCulture) { NewLine = "\n" };
     private static readonly SepReaderOptions SepReadOptions = SepLib.New(',').Reader(options => options with { Unescape = true });
     private static readonly SepWriterOptions SepWriteOptions = SepLib.New(',').Writer(options => options with { WriteHeader = true, Escape = true });
     private static readonly SylvanCsvDataWriterOptions SylvanWriterOptions = new() { NewLine = "\n" };
@@ -248,8 +246,9 @@ public partial class CsvBenchmarks
     public int CsvHelper_WriteTypedRecords()
     {
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        using var csv = new CsvHelperWriter(writer, CsvHelperWriteConfiguration);
+        using var csv = CsvHelperWriter.Create(writer, CsvHelperSettings.Writer);
         csv.WriteRecords(_rows);
+        csv.Flush();
         return CompleteWrite(writer);
     }
 
@@ -277,7 +276,9 @@ public partial class CsvBenchmarks
     {
         using var stream = new MemoryStream();
 #if NET10_0_OR_GREATER
-        using (ExcelReaderNetCsvWriter workbook = ExcelReaderNetCsvWriter.Create(stream, leaveOpen: true))
+        // CRLF is its default; the OfficeIMO lane ends rows with LF.
+        var options = new ExcelReader.Core.Writer.Csv.CsvWriterOptions { NewLine = ExcelReader.Core.Writer.Csv.CsvNewLine.LineFeed };
+        using (ExcelReaderNetCsvWriter workbook = ExcelReaderNetCsvWriter.Create(stream, leaveOpen: true, options))
         using (var csv = workbook.AddSheet("Data"))
 #else
         using (ExcelReaderNetCsvWriter csv = ExcelReaderNetCsvWriter.Create(stream, leaveOpen: true))
@@ -371,13 +372,8 @@ public partial class CsvBenchmarks
     public int CsvHelper_WriteProjectedRows()
     {
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        using var csv = new CsvHelperWriter(writer, CsvHelperWriteConfiguration);
-        foreach (string header in Headers)
-        {
-            csv.WriteField(header);
-        }
-
-        csv.NextRecord();
+        using var csv = CsvHelperWriter.Create(writer, CsvHelperSettings.Writer);
+        csv.WriteHeader(Headers);
 
         foreach (object?[] row in _projectedRows)
         {
@@ -386,9 +382,10 @@ public partial class CsvBenchmarks
                 csv.WriteField(value);
             }
 
-            csv.NextRecord();
+            csv.EndRecord();
         }
 
+        csv.Flush();
         return CompleteWrite(writer);
     }
 
@@ -397,13 +394,8 @@ public partial class CsvBenchmarks
     public int CsvHelper_WriteTextRows()
     {
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        using var csv = new CsvHelperWriter(writer, CsvHelperWriteConfiguration);
-        foreach (string header in Headers)
-        {
-            csv.WriteField(header);
-        }
-
-        csv.NextRecord();
+        using var csv = CsvHelperWriter.Create(writer, CsvHelperSettings.Writer);
+        csv.WriteHeader(Headers);
 
         foreach (string?[] row in _projectedTextRows)
         {
@@ -412,9 +404,10 @@ public partial class CsvBenchmarks
                 csv.WriteField(value);
             }
 
-            csv.NextRecord();
+            csv.EndRecord();
         }
 
+        csv.Flush();
         return CompleteWrite(writer);
     }
 

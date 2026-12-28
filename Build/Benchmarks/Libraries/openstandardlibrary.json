@@ -1,7 +1,7 @@
 {
   "$schema": "../library.schema.json",
   "name": "OpenStandardLibrary",
-  "packages": [{ "id": "OpenStandardLibrary", "version": "1.0.2" }],
+  "packages": [{ "id": "OpenStandardLibrary", "version": "1.2.0" }],
   "license": {
     "expression": "MIT",
     "url": "https://licenses.nuget.org/MIT"

@@ -8,7 +8,8 @@
     "work": "Opens a deck, adds a copy of every slide and saves it. Every slide has a title, three lines of text, a small table and a picture.",
     "values": {
       "SlideCount": { "*": "{0} slides" }
-    }
+    },
+    "note": "The Open XML SDK wrote the slides."
   },
   "libraries": ["OfficeIMO", "ShapeCrawler", "Open XML SDK", "OneDocument.Presentations"],
   "project": "Sources/OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler/OfficeIMO.PowerPoint.Benchmarks.ShapeCrawler.csproj",

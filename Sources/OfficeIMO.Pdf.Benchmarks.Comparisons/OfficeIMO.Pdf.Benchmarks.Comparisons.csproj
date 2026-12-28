@@ -12,7 +12,7 @@
     <!-- Docnet.Core's PDFium build fails fast under CET shadow stacks (0xC0000409). -->
     <CETCompat>false</CETCompat>
     <PeachPdfBenchmarkVersion>0.10.2</PeachPdfBenchmarkVersion>
-    <PdfPeckerBenchmarkVersion>1.22.0</PdfPeckerBenchmarkVersion>
+    <PdfPeckerBenchmarkVersion>1.26.1</PdfPeckerBenchmarkVersion>
     <KillerPdfBenchmarkVersion>2.0.0</KillerPdfBenchmarkVersion>
     <MiPdfBenchmarkVersion>1.11.1</MiPdfBenchmarkVersion>
     <QuestPdfBenchmarkVersion Condition="'$(QuestPdfBenchmarkVersion)' == ''">2026.5.0</QuestPdfBenchmarkVersion>
@@ -51,9 +51,9 @@
 
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
-    <PackageReference Include="itext" Version="9.7.0" />
-    <PackageReference Include="PdfPig" Version="0.1.15" />
-    <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.4" />
+    <PackageReference Include="itext" Version="9.8.2" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+    <PackageReference Include="PDFsharp-MigraDoc" Version="6.5.1" />
     <!--
       2026.5.0 is the last QuestPDF release whose embedded Community license
       grants eligible open-source projects the MIT license. Starting with
@@ -65,10 +65,11 @@
 
   <!--
     OnePDF ships net10.0 only, so its read, layout and page-render lanes compile only for that target.
-    The vendor releases often; keep both packages pinned to the same reviewed version.
+    The vendor releases often; keep both OnePdf packages pinned to the same reviewed version.
+    OneImage.Pdf stays at the version OneRender's image package requires, because both need an exact OneImage.
   -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageReference Include="RecursiveAI.OneImage.Pdf" Version="1.13.0" />
+    <PackageReference Include="RecursiveAI.OneImage.Pdf" Version="1.11.6" />
     <PackageReference Include="RecursiveAI.OnePdf" Version="1.29.0" />
     <PackageReference Include="RecursiveAI.OnePdf.Layout" Version="1.29.0" />
   </ItemGroup>
@@ -78,8 +79,8 @@
     Keep the layout engine and its PDF writer pinned to the same reviewed version.
   -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageReference Include="RecursiveAI.OneRender" Version="1.8.1" />
-    <PackageReference Include="RecursiveAI.OneRender.Pdf" Version="1.8.1" />
+    <PackageReference Include="RecursiveAI.OneRender" Version="1.13.1" />
+    <PackageReference Include="RecursiveAI.OneRender.Pdf" Version="1.13.1" />
   </ItemGroup>
 
   <!--
@@ -88,10 +89,10 @@
     Meziantou.Framework.Imaging encodes.
   -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageReference Include="Meziantou.Framework.Imaging" Version="1.2.30" />
-    <PackageReference Include="Meziantou.Framework.Pdf" Version="1.0.27" />
-    <PackageReference Include="Meziantou.Framework.WebPlatform.Imaging" Version="1.0.28" />
-    <PackageReference Include="Meziantou.Framework.WebPlatform.PdfRendering" Version="1.0.25" />
+    <PackageReference Include="Meziantou.Framework.Imaging" Version="1.2.32" />
+    <PackageReference Include="Meziantou.Framework.Pdf" Version="1.0.29" />
+    <PackageReference Include="Meziantou.Framework.WebPlatform.Imaging" Version="1.0.30" />
+    <PackageReference Include="Meziantou.Framework.WebPlatform.PdfRendering" Version="1.0.27" />
   </ItemGroup>
 
   <!--
@@ -118,7 +119,7 @@
     <!-- PDFium through Docnet.Core is the page-render comparison engine; it ships native PDFium binaries. -->
     <PackageReference Include="Docnet.Core" Version="2.6.0" />
     <PackageReference Include="HtmlTinkerX" Version="3.0.5" Condition="'$(HtmlTinkerXProjectPath)' == ''" />
-    <PackageReference Include="itext.pdfhtml" Version="6.3.3" />
+    <PackageReference Include="itext.pdfhtml" Version="6.3.4" />
     <PackageReference Include="PeachPDF" Version="$(PeachPdfBenchmarkVersion)" />
     <PackageReference Include="PdfPecker" Version="$(PdfPeckerBenchmarkVersion)" GeneratePathProperty="true" />
     <!-- Tabula (MIT) is the ruled-table extraction comparison; it reads pages through the PdfPig pinned above. -->

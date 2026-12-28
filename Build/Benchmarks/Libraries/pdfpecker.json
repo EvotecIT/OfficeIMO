@@ -1,10 +1,10 @@
 {
   "$schema": "../library.schema.json",
   "name": "PdfPecker",
-  "packages": [{ "id": "PdfPecker", "version": "1.22.0" }],
+  "packages": [{ "id": "PdfPecker", "version": "1.26.1" }],
   "license": {
     "expression": "MIT AND OFL-1.1 AND Bitstream-Vera AND APAFML AND BSD-3-Clause AND MIT-Modern-Variant AND Unicode-3.0 AND FSFAP AND LPPL-1.3c",
-    "url": "https://www.nuget.org/packages/PdfPecker/1.22.0/License"
+    "url": "https://www.nuget.org/packages/PdfPecker/1.26.1/License"
   },
   "licenseSource": "package-file",
   "restriction": "open",

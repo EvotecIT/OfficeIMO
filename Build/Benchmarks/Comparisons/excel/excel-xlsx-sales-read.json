@@ -13,7 +13,8 @@
         "Read_DataTable": "DataTable",
         "Read_DataTableCount": "DataTable, checked and closed"
       }
-    }
+    },
+    "note": "OfficeIMO wrote the Excel files."
   },
   "libraries": ["OfficeIMO", "ClosedXML"],
   "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",

@@ -10,7 +10,10 @@
       "Format": { "Xlsx": "XLSX", "Xlsb": "XLSB", "Xls": "XLS" },
       "EscapedNames": { "False": "plain names", "True": "names with special characters" },
       "Case": { "Read": "read values", "Parse": "turn rows into objects" }
-    }
+    },
+    "modes": { "ReadPrefetch": "background decompression" },
+    "replaces": ["excel-generated-zip-prefetch-read"],
+    "note": "OfficeIMO wrote the Excel files."
   },
   "libraries": ["OfficeIMO", "Sylvan.Data.Excel", "ExcelDataReader", "ExcelReader.NET"],
   "project": "Sources/OfficeIMO.Excel.Benchmarks/OfficeIMO.Excel.Benchmarks.csproj",
@@ -33,6 +36,10 @@
     {
       "methods": ["ExcelReaderNet_Read"],
       "parameters": { "Format": ["Xlsx", "Xlsb", "Xls"], "RowCount": ["50000"], "EscapedNames": ["False", "True"] }
+    },
+    {
+      "methods": ["ExcelReaderNet_ReadPrefetch"],
+      "parameters": { "Format": ["Xlsx", "Xlsb"], "RowCount": ["50000"], "EscapedNames": ["False", "True"] }
     },
     {
       "methods": ["OfficeIMO_Parse"],

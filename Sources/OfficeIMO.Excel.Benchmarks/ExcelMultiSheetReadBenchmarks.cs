@@ -63,12 +63,12 @@ public class ExcelMultiSheetReadBenchmarks {
                     lane();
                 }
             }
-            Lane("OfficeIMO", "Sequential", () => OfficeIMO_Sequential());
+            Lane("OfficeIMO", "SheetBySheet", () => OfficeIMO_SheetBySheet());
             Lane("OfficeIMO", "Parallel", () => OfficeIMO_Parallel());
-            Lane("ExcelReader.NET", "Sequential", () => ExcelReaderNet_Sequential());
+            Lane("ExcelReader.NET", "SheetBySheet", () => ExcelReaderNet_SheetBySheet());
             Lane("ExcelReader.NET", "Parallel", () => ExcelReaderNet_Parallel());
-            Lane("Sylvan.Data.Excel", "Sequential", () => Sylvan_Sequential());
-            Lane("ExcelDataReader", "Sequential", () => ExcelDataReader_Sequential());
+            Lane("Sylvan.Data.Excel", "SheetBySheet", () => Sylvan_SheetBySheet());
+            Lane("ExcelDataReader", "SheetBySheet", () => ExcelDataReader_SheetBySheet());
         } catch { Cleanup(); throw; }
     }
 
@@ -101,8 +101,8 @@ public class ExcelMultiSheetReadBenchmarks {
 
     // Streaming readers ---------------------------------------------------------------------------
 
-    [Benchmark(Baseline = true), BenchmarkCategory("Stream", "case:Sequential")]
-    public long OfficeIMO_Sequential() {
+    [Benchmark(Baseline = true), BenchmarkCategory("Stream", "case:SheetBySheet")]
+    public long OfficeIMO_SheetBySheet() {
         using var reader = ExcelDocument.OpenReader(_path);
         int sheet = 0;
         long total = 0;
@@ -123,11 +123,39 @@ public class ExcelMultiSheetReadBenchmarks {
         return CheckSheets(SheetCount, results.Sum());
     }
 
-    [Benchmark, BenchmarkCategory("Stream", "case:Sequential")]
-    public long ExcelReaderNet_Sequential() {
+    [Benchmark, BenchmarkCategory("Stream", "case:SheetBySheet")]
+    public long ExcelReaderNet_SheetBySheet() {
         long total = 0;
-        for (int sheet = 0; sheet < SheetCount; sheet++) total += Check(sheet, ReadExcelReaderSheet(_path, sheet));
-        return CheckSheets(SheetCount, total);
+        switch (Format) {
+            case ExcelFileFormat.Xlsx:
+                using (var workbook = ExcelReaderApi.FromXlsxFile(_path)) {
+                    for (int sheet = 0; sheet < SheetCount; sheet++) {
+                        var state = new RowState(workbook.IsDate1904);
+                        foreach (Row row in workbook.Sheets[sheet]) state.Add(row);
+                        total += Check(sheet, state.Result);
+                    }
+                    return CheckSheets(workbook.Sheets.Count, total);
+                }
+            case ExcelFileFormat.Xlsb:
+                using (var workbook = ExcelReaderApi.FromXlsbFile(_path)) {
+                    for (int sheet = 0; sheet < SheetCount; sheet++) {
+                        var state = new RowState(workbook.IsDate1904);
+                        foreach (Row row in workbook.Sheets[sheet]) state.Add(row);
+                        total += Check(sheet, state.Result);
+                    }
+                    return CheckSheets(workbook.Sheets.Count, total);
+                }
+            case ExcelFileFormat.Xls:
+                using (var workbook = ExcelReaderApi.FromXlsFile(_path)) {
+                    for (int sheet = 0; sheet < SheetCount; sheet++) {
+                        var state = new RowState(workbook.IsDate1904);
+                        foreach (Row row in workbook.Sheets[sheet]) state.Add(row);
+                        total += Check(sheet, state.Result);
+                    }
+                    return CheckSheets(workbook.Sheets.Count, total);
+                }
+            default: throw new ArgumentOutOfRangeException();
+        }
     }
 
     [Benchmark, BenchmarkCategory("Stream", "case:Parallel")]
@@ -137,8 +165,8 @@ public class ExcelMultiSheetReadBenchmarks {
         return CheckSheets(SheetCount, results.Sum());
     }
 
-    [Benchmark, BenchmarkCategory("Stream", "case:Sequential")]
-    public long Sylvan_Sequential() {
+    [Benchmark, BenchmarkCategory("Stream", "case:SheetBySheet")]
+    public long Sylvan_SheetBySheet() {
         using var reader = global::Sylvan.Data.Excel.ExcelDataReader.Create(_path);
         int sheet = 0;
         long total = 0;
@@ -149,8 +177,8 @@ public class ExcelMultiSheetReadBenchmarks {
         return CheckSheets(sheet, total);
     }
 
-    [Benchmark, BenchmarkCategory("Stream", "case:Sequential")]
-    public long ExcelDataReader_Sequential() {
+    [Benchmark, BenchmarkCategory("Stream", "case:SheetBySheet")]
+    public long ExcelDataReader_SheetBySheet() {
         using var stream = File.OpenRead(_path);
         using var reader = global::ExcelDataReader.ExcelReaderFactory.CreateReader(stream);
         int sheet = 0;

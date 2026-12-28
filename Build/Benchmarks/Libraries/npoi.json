@@ -1,7 +1,7 @@
 {
   "$schema": "../library.schema.json",
   "name": "NPOI",
-  "packages": [{ "id": "NPOI", "version": "2.8.1" }],
+  "packages": [{ "id": "NPOI", "version": "2.8.2" }],
   "license": {
     "expression": "Apache-2.0",
     "url": "https://github.com/nissl-lab/npoi/blob/master/LICENSE",

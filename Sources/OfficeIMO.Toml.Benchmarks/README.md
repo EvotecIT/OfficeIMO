@@ -1,6 +1,6 @@
 # OfficeIMO TOML Benchmarks
 
-This opt-in project measures OfficeIMO.Toml against the reference .NET TOML libraries, [Tomlyn](https://github.com/xoofx/Tomlyn) 2.11.1, [Tomlet](https://github.com/SamboyCoding/Tomlet) 6.2.0, [CsToml](https://github.com/prozolic/CsToml) 1.8.6 and [Meziantou.Framework.Toml](https://www.nuget.org/packages/Meziantou.Framework.Toml) 2.0.4, on the same inputs. The libraries are referenced here only; OfficeIMO runtime projects do not depend on this project, and it is not part of the solution.
+This opt-in project measures OfficeIMO.Toml against the reference .NET TOML libraries, [Tomlyn](https://github.com/xoofx/Tomlyn) 2.11.6, [Tomlet](https://github.com/SamboyCoding/Tomlet) 7.0.0, [CsToml](https://github.com/prozolic/CsToml) 1.9.0 and [Meziantou.Framework.Toml](https://www.nuget.org/packages/Meziantou.Framework.Toml) 2.0.6, on the same inputs. The libraries are referenced here only; OfficeIMO runtime projects do not depend on this project, and it is not part of the solution.
 
 ## Running
 

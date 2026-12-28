@@ -1,7 +1,7 @@
 {
   "$schema": "../library.schema.json",
   "name": "Excel-PRIME",
-  "packages": [{ "id": "Excel-PRIME", "version": "5.2610.18" }],
+  "packages": [{ "id": "Excel-PRIME", "version": "6.2611.15" }],
   "license": {
     "expression": "MIT",
     "url": "https://licenses.nuget.org/MIT"

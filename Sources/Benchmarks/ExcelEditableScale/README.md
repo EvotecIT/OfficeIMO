@@ -2,7 +2,7 @@
 
 This opt-in .NET 10 console project measures editable-workbook workloads that
 ordinary read/write benchmarks leave out. It compares OfficeIMO with ClosedXML,
-EPPlus, NPOI, XLibur, OneDocument.Spreadsheets 1.0.1 and, where it can do the
+EPPlus, NPOI, XLibur, OneDocument.Spreadsheets 1.1.0 and, where it can do the
 same work, the Open XML SDK. It stays outside the normal solution, so the comparison libraries never reach
 OfficeIMO's runtime dependencies.
 

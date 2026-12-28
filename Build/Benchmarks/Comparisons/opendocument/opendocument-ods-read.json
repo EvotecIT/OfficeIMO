@@ -8,7 +8,8 @@
     "work": "Opens a spreadsheet with 8 columns of short text and visits every cell. The file was written by OfficeIMO.",
     "values": {
       "Scale": { "Small": "100 rows", "Normal": "1,000 rows" }
-    }
+    },
+    "note": "OfficeIMO wrote the ODS files."
   },
   "libraries": ["OfficeIMO", "OpenStandardLibrary"],
   "project": "Sources/OfficeIMO.OpenDocument.Benchmarks.Comparisons/OfficeIMO.OpenDocument.Benchmarks.Comparisons.csproj",
