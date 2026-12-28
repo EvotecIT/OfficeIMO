@@ -14,10 +14,10 @@ public partial class Word {
     private const string DrawingRuleSpacing = "<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/>";
 
     /// <summary>Loads a document whose body holds a red picture of 60 by 40 points wherever the body asks for its drawing.</summary>
-    private static WordDocument LoadPictureRuleDocument(Func<string, string> body, WordCompatibilityMode? mode = null) {
+    private static WordDocument LoadPictureRuleDocument(Func<string, string> body, WordCompatibilityMode? mode = null, OfficeRasterImage? image = null) {
         var package = new MemoryStream();
         using (WordDocument source = WordDocument.Create()) {
-            using var picture = new MemoryStream(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(6, 4, OfficeColor.Red), OfficeImageExportFormat.Png));
+            using var picture = new MemoryStream(OfficeRasterImageEncoder.Encode(image ?? new OfficeRasterImage(6, 4, OfficeColor.Red), OfficeImageExportFormat.Png));
             source.AddParagraph().AddImage(picture, OfficeLength.Points(60D), OfficeLength.Points(40D), new WordImageOptions { FileName = "red.png" });
             if (mode is { } value) source.CompatibilitySettings.CompatibilityMode = value;
             source.Save(package);
@@ -113,6 +113,18 @@ public partial class Word {
         Assert.InRange(color.R, red - 12, red + 12);
         Assert.InRange(color.G, green - 12, green + 12);
         Assert.InRange(color.B, blue - 12, blue + 12);
+    }
+
+    // The effects of a picture together may read as many pixels as eight pictures of the largest size have.
+    [Fact]
+    public void SaveAsPdf_LeavesOutMorePictureEffectsThanItsSizeAllows() {
+        string effects = string.Concat(Enumerable.Repeat("<a:grayscl/>", 401));
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:r>" +
+            Regex.Replace(drawing, "(<a:blip [^>]*?)(?:/>|>.*?</a:blip>)", "$1>" + effects + "</a:blip>", RegexOptions.Singleline) + "</w:r></w:p>",
+            image: new OfficeRasterImage(1000, 1000, OfficeColor.Red));
+
+        Assert.Single(document.ConvertToPdfWithEvidence(DrawingRuleOptions()).Report.Warnings, warning => warning.Code == "native-image-effect-unsupported");
+        Assert.True(IsRed(RenderDrawingRulePage(document).GetPixel((72 + 30) * 4, (72 + 20) * 4)));
     }
 
     // Since Word 2013 a picture that text runs around does not rise into the top margin with its paragraph.

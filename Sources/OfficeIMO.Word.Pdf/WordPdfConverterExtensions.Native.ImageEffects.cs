@@ -102,9 +102,13 @@ public static partial class WordPdfConverterExtensions {
         return OfficeColor.FromRgba(channel, channel, channel, color.A);
     }
 
+    /// <summary>The most pixels that the effects of one picture may read together, the measure that metafile pictures have too.</summary>
+    private const long MaximumNativeEffectPixels = 8 * OfficeRasterGuards.MaxPixels;
+
     /// <summary>
     /// Recolors prepared picture bytes as the picture asks. Photos stay JPEG unless the effect makes parts of them
-    /// transparent. Vector pictures and unknown effects keep their stored colors and leave a warning.
+    /// transparent. Vector pictures, unknown effects and more effects than a picture of its size may have keep the stored
+    /// colors and leave a warning.
     /// </summary>
     private static byte[] ApplyNativePictureEffects(byte[] bytes, OfficeXmlNode blip, OfficeXmlNode vmlImageData,
         WordPdfExportOptions? options, string source, CancellationToken cancellationToken) {
@@ -120,6 +124,14 @@ public static partial class WordPdfConverterExtensions {
                 : "Picture effects that are not supported were not applied: " + string.Join(", ", effects.Unsupported.Distinct()) + ".");
         if (vector || effects.Steps.Count == 0) return bytes;
         if (!OfficeRasterImageDecoder.TryDecode(bytes, out OfficeRasterImage? image, cancellationToken: cancellationToken) || image == null) return bytes;
+        if ((long)image.Width * image.Height * effects.Steps.Count > MaximumNativeEffectPixels) {
+            if (options != null) {
+                options.RecoloredImages[owner] = (bytes, bytes);
+                if (options.DiagnosedImageEffects.Add(owner)) AddNativeExportWarning(options, "native-image-effect-unsupported", source,
+                    "The effects of a picture were not applied because there are too many of them for its size; the picture keeps its stored colors.");
+            }
+            return bytes;
+        }
 
         bool transparent = false;
         OfficeRasterImage recolored = OfficeRasterFilters.Map(image, (color, _, _) => {
