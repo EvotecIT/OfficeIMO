@@ -94,19 +94,53 @@ public static partial class WordPdfConverterExtensions {
     }
 
     /// <summary>
-    /// Adds the drawn state of a legacy check box or drop-down field that starts in
-    /// <paramref name="run"/>, formatted like the run that holds its field code.
+    /// Adds what a run with marks or the stored result of legacy form fields shows: the state of each check box or drop-down field that
+    /// starts in it, formatted like the run, and the content before, between and after the fields. The depth is the number of open
+    /// fields, counted from the form field that shows its state.
     /// </summary>
-    private static void AddNativeLegacyFormFieldRun(List<WordParagraph> runs, WordParagraph paragraph,
-        OfficeXmlNode run, OfficeXmlNode hyperlink) {
-        foreach (OfficeXmlNode fieldBegin in run.WElements("fldChar")) {
-            if (GetNativeLegacyFormFieldText(fieldBegin) is not string text) continue;
-            OfficeXmlNode paragraphNode = paragraph.Node();
+    private static void AddNativeLegacyFormFieldRuns(List<WordParagraph> runs, WordParagraph paragraph, OfficeXmlNode run, OfficeXmlNode hyperlink,
+        WordComplexFieldRunVisibility fieldVisibility, ref int depth, Dictionary<OfficeXmlNode, OfficeXmlNode>? markupRunSources) {
+        static List<OfficeXmlNode> ReadContent(OfficeXmlNode source) => source.SelectedChildren().Where(child => !child.IsW("rPr")).ToList();
+        OfficeXmlNode paragraphNode = paragraph.Node();
+        OfficeXmlNode markup = default;
+        List<OfficeXmlNode> content = ReadContent(run), drawn = content, shown = new();
+        for (int index = 0; index < content.Count; index++) {
+            OfficeXmlNode child = content[index];
+            if (!child.IsW("fldChar")) {
+                if (depth > 0 || !fieldVisibility.IsVisible || child.IsW("instrText") || child.IsW("delInstrText")) continue;
+                if (markup.IsNone) {
+                    // The markup of a tracked change keeps the children of the run in their order.
+                    markup = ApplyNativeTrackedChangeMarkup(run);
+                    if (markup != run && ReadContent(markup) is { } marked && marked.Count == content.Count) {
+                        drawn = marked;
+                        if (markupRunSources != null) markupRunSources[markup] = run;
+                    } else markup = run;
+                }
+                shown.Add(drawn[index]);
+                continue;
+            }
+            string? state = depth == 0 && fieldVisibility.IsVisible ? GetNativeLegacyFormFieldText(child) : null;
+            fieldVisibility.Observe(child);
+            if (depth > 0) {
+                string? type = child.WAttr("fldCharType");
+                if (type == "begin") depth++;
+                else if (type == "end") depth--;
+            }
+            if (state == null) continue;
+            AddShown();
+            depth = 1;
             OfficeXmlNode resolvedRun = paragraphNode.CreateElement(WordXml.W, "r");
             OfficeXmlNode properties = run.WChild("rPr");
             if (properties.Exists) resolvedRun.Append(properties.Clone());
-            resolvedRun.Append(CreateNativeTextElement(resolvedRun, text));
+            resolvedRun.Append(CreateNativeTextElement(resolvedRun, state));
             runs.Add(paragraph._document.RunView(paragraphNode, run, hyperlink, resolvedRun));
+        }
+        AddShown();
+
+        void AddShown() {
+            if (shown.Count == 0) return;
+            AppendNativeVisibleRunContent(runs, CreateNativeRunContentView(paragraph._document.RunView(paragraphNode, markup, hyperlink), shown.ToArray()));
+            shown.Clear();
         }
     }
 

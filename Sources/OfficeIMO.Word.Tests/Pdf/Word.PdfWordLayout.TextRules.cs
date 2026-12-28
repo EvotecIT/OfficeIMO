@@ -123,6 +123,18 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.InRange(pdf.GetPage(1).Letters.Single(letter => letter.Value == "F").StartBaseLine.X, Margin + 15D, Margin + 30D);
     }
 
+    // The marks of a form field can share a run with the text around the field or with the marks of another one.
+    [Theory]
+    [InlineData("</w:r><w:r>")]
+    [InlineData("")]
+    public void SaveAsPdf_FormFieldKeepsTheTextThatSharesARunWithItsMarks(string split) {
+        string field = "<w:fldChar w:fldCharType=\"begin\"><w:ffData><w:enabled/><w:ddList><w:listEntry w:val=\"FIRST\"/></w:ddList></w:ffData></w:fldChar>" +
+            split + "<w:instrText xml:space=\"preserve\"> FORMDROPDOWN </w:instrText><w:fldChar w:fldCharType=\"separate\"/>" + split + "<w:t>STORED</w:t>" + split + "<w:fldChar w:fldCharType=\"end\"/>";
+        using PdfPigDocument pdf = Render("<w:p><w:r><w:t xml:space=\"preserve\">BEFORE </w:t>" + field + "<w:t xml:space=\"preserve\"> BETWEEN </w:t>" + field + field +
+            "<w:t xml:space=\"preserve\"> AFTER</w:t></w:r></w:p>");
+        Assert.Equal(new[] { "BEFORE", "FIRST", "BETWEEN", "FIRSTFIRST", "AFTER" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
     private static string FormField(string code, string state, string stored) => "<w:r><w:fldChar w:fldCharType=\"begin\"><w:ffData><w:enabled/>" + state + "</w:ffData></w:fldChar></w:r>" +
         "<w:r><w:instrText xml:space=\"preserve\"> " + code + " </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r>" + stored +
         "</w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
