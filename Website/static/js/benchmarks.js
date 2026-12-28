@@ -133,7 +133,9 @@
       row.hidden = !verdicts[name] && (!!share || !!chosen.task || !!chosen.platform);
       if (share && verdicts[name]) show(share, count(verdicts[name]));
       row.classList.toggle("is-chosen", on);
-      row.querySelector("a").setAttribute("aria-current", on ? "true" : "false");
+      var link = row.querySelector("a");
+      link.setAttribute("aria-current", on ? "true" : "false");
+      link.href = location.pathname + query({ task: chosen.task, against: name, platform: chosen.platform });
     });
   }
 

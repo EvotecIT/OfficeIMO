@@ -7,7 +7,7 @@
     "task": "calculate",
     "work": "Recalculates every formula of a loaded workbook with 2,000 order rows. Loading the file is not timed.",
     "values": {
-      "Shape": { "RowFormulas": "12,004 formulas", "ConditionalTotals": "14,004 formulas with whole-column SUMIFS" }
+      "Shape": { "RowFormulas": "12,004 formulas", "ConditionalTotals": "14,004 formulas with SUMIFS over 2,000 rows" }
     }
   },
   "libraries": ["OfficeIMO", "ClosedXML", "EPPlus", "OneDocument.Spreadsheets"],

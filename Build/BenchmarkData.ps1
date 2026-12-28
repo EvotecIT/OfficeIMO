@@ -159,7 +159,14 @@ function Get-BenchmarkDataProblems {
             else { $names[$name] = [pscustomobject]@{ File = $file.BaseName; Words = @(@($library.declare) + $library | Where-Object { $_ -and ($_.id -eq $name -or $_ -eq $library) -and $_.about -and $_.link }).Count -gt 0 } }
         }
     }
-    $recorded = @(Get-BenchmarkRunFiles | Where-Object { $_.Data.entry } | ForEach-Object { $_.Data.entry })
+    $runFiles = @(Get-BenchmarkRunFiles)
+    $lanes = @{}
+    foreach ($file in $runFiles) {
+        $path = & $relative $file.Path
+        $lane = $file.Data.entry ? $file.Data.entry.laneKey : @($file.Data.superseded)[0].laneKey
+        if ($lanes.ContainsKey([string] $lane)) { "${path}: the lane '$lane' is already recorded in $($lanes[[string] $lane])." } else { $lanes[[string] $lane] = $path }
+    }
+    $recorded = @($runFiles | Where-Object { $_.Data.entry } | ForEach-Object { $_.Data.entry })
     $published = @($recorded | Where-Object publish)
     $ids = @{}
     $workloads = @{}
