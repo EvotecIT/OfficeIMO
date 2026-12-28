@@ -272,7 +272,7 @@ struct HealthSheet: View {
                 } header: {
                     Text("Copies")
                 } footer: {
-                    Text("Optimizing makes the file smaller without changing what it shows. Repairing writes out the problems worked around while reading. Sanitizing removes scripts, actions, attachments and other hidden content. This document stays as it is.")
+                    Text("Optimizing makes the file smaller without changing what it shows. Repairing writes out the problems worked around while reading. Sanitizing removes scripts, actions and attachments; Clean Before Sharing also removes names and comments. This document stays as it is.")
                 }
             }
         }

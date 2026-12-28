@@ -20,6 +20,7 @@ enum LaunchDocuments {
         case .sample: open { SampleDocument.url }
         case .templates: TemplateLibrary.present()
         case .projectSchedules: ProjectWorkbench.present()
+        case .cleanForSharing: ShareCleaner.present()
         default: openFromFiles(for: tool)
         }
     }

@@ -41,6 +41,47 @@
         }
       }
     },
+    "%@ (clean)" : {
+      "comment" : "The file name of a copy without hidden data",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (bereinigt)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (limpio)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (nettoyé)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (pulito)"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (oczyszczony)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (limpo)"
+          }
+        }
+      }
+    },
     "%@ Comments" : {
       "localizations" : {
         "de" : {
@@ -1082,6 +1123,46 @@
         }
       }
     },
+    "A record of how the content was made or edited." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Nachweis, wie der Inhalt erstellt oder bearbeitet wurde."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un registro de cómo se creó o editó el contenido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un historique de la création ou de la modification du contenu."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una traccia di come il contenuto è stato creato o modificato."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapis tego, jak powstała lub była edytowana zawartość."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um registro de como o conteúdo foi criado ou editado."
+          }
+        }
+      }
+    },
     "A recovery copy contains changes from the last session. Restore them or discard the copy to keep the saved document." : {
       "localizations" : {
         "de" : {
@@ -1118,6 +1199,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uma cópia de recuperação contém alterações da última sessão. Restaure as alterações ou descarte a cópia para manter o documento salvo sem alterações."
+          }
+        }
+      }
+    },
+    "A small picture of the first page." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein kleines Bild der ersten Seite."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una imagen pequeña de la primera página."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une petite image de la première page."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una piccola immagine della prima pagina."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mały obraz pierwszej strony."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma imagem pequena da primeira página."
           }
         }
       }
@@ -1238,6 +1359,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A5"
+          }
+        }
+      }
+    },
+    "AI Label" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KI-Kennzeichnung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etiqueta de IA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mention IA"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etichetta IA"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oznaczenie AI"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rótulo de IA"
           }
         }
       }
@@ -2802,6 +2963,46 @@
         }
       }
     },
+    "Attached Files" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angehängte Dateien"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivos adjuntos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichiers joints"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File allegati"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Załączone pliki"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivos anexados"
+          }
+        }
+      }
+    },
     "Attachments" : {
       "localizations" : {
         "de" : {
@@ -2878,6 +3079,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Autor"
+          }
+        }
+      }
+    },
+    "Author, last saved by, company, manager and editing time." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autor, zuletzt gespeichert von, Firma, Manager und Bearbeitungszeit."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autor, último en guardar, empresa, responsable y tiempo de edición."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auteur, dernier enregistrement par, société, responsable et temps d’édition."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autore, ultimo salvataggio, azienda, responsabile e tempo di modifica."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autor, osoba zapisująca, firma, menedżer i czas edycji."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autor, último a salvar, empresa, gerente e tempo de edição."
           }
         }
       }
@@ -3078,6 +3319,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entre PDF, Word, Excel, PowerPoint e outros"
+          }
+        }
+      }
+    },
+    "Bookmarks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lesezeichen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcadores"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signets"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segnalibri"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zakładki"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marcadores"
           }
         }
       }
@@ -3478,6 +3759,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Currículo"
+          }
+        }
+      }
+    },
+    "Camera, location and editing details in pictures. The pictures look the same." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kamera, Ort und Bearbeitungsangaben in Bildern. Die Bilder sehen gleich aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cámara, ubicación y datos de edición de las imágenes. Se ven igual."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appareil, lieu et retouches enregistrés dans les images. Leur aspect ne change pas."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotocamera, posizione e dati di modifica nelle immagini. L’aspetto non cambia."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aparat, miejsce i dane edycji zapisane w zdjęciach. Zdjęcia wyglądają tak samo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Câmera, local e dados de edição nas imagens. A aparência não muda."
           }
         }
       }
@@ -4282,6 +4603,46 @@
         }
       }
     },
+    "Check These" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese prüfen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa estos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À vérifier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da controllare"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprawdź te dane"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confira estes"
+          }
+        }
+      }
+    },
     "Check for PDF/A, PDF/UA and PDF/X" : {
       "localizations" : {
         "de" : {
@@ -4478,6 +4839,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escolher"
+          }
+        }
+      }
+    },
+    "Choose File…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datei auswählen …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir archivo…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir un fichier…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli file…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz plik…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolher arquivo…"
           }
         }
       }
@@ -4842,6 +5243,126 @@
         }
       }
     },
+    "Clean" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bereinigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpiar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nettoyer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulisci"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oczyść"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpar"
+          }
+        }
+      }
+    },
+    "Clean Before Sharing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vor dem Teilen bereinigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpiar antes de compartir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nettoyer avant de partager"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulisci prima di condividere"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oczyść przed udostępnieniem"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpar antes de compartilhar"
+          }
+        }
+      }
+    },
+    "Clean Before Sharing…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vor dem Teilen bereinigen …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpiar antes de compartir…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nettoyer avant de partager…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulisci prima di condividere…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oczyść przed udostępnieniem…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limpar antes de compartilhar…"
+          }
+        }
+      }
+    },
     "Clear" : {
       "localizations" : {
         "de" : {
@@ -4918,6 +5439,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Clique onde deseja assinar."
+          }
+        }
+      }
+    },
+    "Codes that can link copies of the same file." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codes, die Kopien derselben Datei verbinden können."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Códigos que pueden relacionar copias del mismo archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codes pouvant relier des copies du même fichier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codici che possono collegare copie dello stesso file."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kody, które mogą powiązać kopie tego samego pliku."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Códigos que podem relacionar cópias do mesmo arquivo."
           }
         }
       }
@@ -5398,6 +5959,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Comentários, respostas e marcações que você adicionar levam este nome."
+          }
+        }
+      }
+    },
+    "Comments, replies and notes. The text they point to stays." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kommentare, Antworten und Notizen. Der zugehörige Text bleibt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comentarios, respuestas y notas. El texto al que se refieren se queda."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commentaires, réponses et notes. Le texte concerné reste."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commenti, risposte e note. Il testo a cui si riferiscono resta."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komentarze, odpowiedzi i notatki. Tekst, do którego się odnoszą, zostaje."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comentários, respostas e notas. O texto a que se referem fica."
           }
         }
       }
@@ -5918,6 +6519,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conteúdo"
+          }
+        }
+      }
+    },
+    "Content Credentials" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Content Credentials"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Credenciales de contenido"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Content Credentials"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Credenziali del contenuto"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poświadczenia zawartości"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Credenciais de conteúdo"
           }
         }
       }
@@ -7042,6 +7683,86 @@
         }
       }
     },
+    "Custom Properties" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigene Eigenschaften"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propiedades personalizadas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propriétés personnalisées"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proprietà personalizzate"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Właściwości niestandardowe"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propriedades personalizadas"
+          }
+        }
+      }
+    },
+    "Data from Other Apps" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daten anderer Apps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datos de otras apps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Données d’autres apps"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dati di altre app"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dane innych aplikacji"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dados de outros apps"
+          }
+        }
+      }
+    },
     "Delete" : {
       "localizations" : {
         "de" : {
@@ -7762,6 +8483,46 @@
         }
       }
     },
+    "Document Properties" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokumenteigenschaften"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propiedades del documento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propriétés du document"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proprietà del documento"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Właściwości dokumentu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Propriedades do documento"
+          }
+        }
+      }
+    },
     "Document Templates" : {
       "localizations" : {
         "de" : {
@@ -7798,6 +8559,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modelos de documentos"
+          }
+        }
+      }
+    },
+    "Document Variables" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokumentvariablen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Variables del documento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Variables du document"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Variabili del documento"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmienne dokumentu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Variáveis do documento"
           }
         }
       }
@@ -9122,6 +9923,46 @@
         }
       }
     },
+    "Editing Session Codes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bearbeitungscodes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Códigos de sesión de edición"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codes de session d’édition"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codici delle sessioni di modifica"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kody sesji edycji"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Códigos de sessão de edição"
+          }
+        }
+      }
+    },
     "Edit…" : {
       "localizations" : {
         "de" : {
@@ -9682,6 +10523,46 @@
         }
       }
     },
+    "Extra details added by people or other apps." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zusätzliche Angaben von Personen oder anderen Apps."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detalles añadidos por personas u otras apps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détails ajoutés par des personnes ou d’autres apps."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dettagli aggiunti da persone o altre app."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodatkowe informacje dodane przez ludzi lub inne aplikacje."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detalhes adicionados por pessoas ou outros apps."
+          }
+        }
+      }
+    },
     "Extract PDF Pages" : {
       "localizations" : {
         "de" : {
@@ -9958,6 +10839,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arquivos"
+          }
+        }
+      }
+    },
+    "Files carried inside the document." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien, die im Dokument enthalten sind."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivos incluidos en el documento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichiers contenus dans le document."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File contenuti nel documento."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pliki zapisane wewnątrz dokumentu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivos contidos no documento."
           }
         }
       }
@@ -10478,6 +11399,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ocorrências"
+          }
+        }
+      }
+    },
+    "Finds names, comments, photo locations and other hidden data in Word, Excel, PowerPoint, PDF and image files, and saves a copy without it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Findet Namen, Kommentare, Aufnahmeorte und andere verborgene Daten in Word-, Excel-, PowerPoint-, PDF- und Bilddateien und sichert eine Kopie ohne sie."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca nombres, comentarios, ubicaciones de fotos y otros datos ocultos en archivos de Word, Excel, PowerPoint, PDF e imágenes, y guarda una copia sin ellos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouve les noms, commentaires, lieux de prise de vue et autres données masquées dans les fichiers Word, Excel, PowerPoint, PDF et les images, et enregistre une copie sans ces données."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trova nomi, commenti, luoghi delle foto e altri dati nascosti nei file Word, Excel, PowerPoint, PDF e nelle immagini, e salva una copia senza di essi."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znajduje nazwiska, komentarze, miejsca wykonania zdjęć i inne ukryte dane w plikach Word, Excel, PowerPoint, PDF i obrazach oraz zapisuje kopię bez nich."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encontra nomes, comentários, locais de fotos e outros dados ocultos em arquivos do Word, Excel, PowerPoint, PDF e imagens, e salva uma cópia sem eles."
           }
         }
       }
@@ -11202,6 +12163,46 @@
         }
       }
     },
+    "Found by the document engine." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von der Dokument-Engine gefunden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encontrados por el motor de documentos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouvées par le moteur de documents."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trovati dal motore dei documenti."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znalezione przez silnik dokumentów."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encontrados pelo mecanismo de documentos."
+          }
+        }
+      }
+    },
     "Get Text" : {
       "localizations" : {
         "de" : {
@@ -11558,6 +12559,126 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Títulos, parágrafos, listas e tabelas para notas e editores."
+          }
+        }
+      }
+    },
+    "Hidden Content" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verborgene Inhalte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contenido oculto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contenu masqué"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contenuto nascosto"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukryta zawartość"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conteúdo oculto"
+          }
+        }
+      }
+    },
+    "Hidden Data" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verborgene Daten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datos ocultos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Données masquées"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dati nascosti"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukryte dane"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dados ocultos"
+          }
+        }
+      }
+    },
+    "Hidden text, sheets, rows, slides and layers. Formulas may use them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verborgener Text, Blätter, Zeilen, Folien und Ebenen. Formeln können sie verwenden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texto, hojas, filas, diapositivas y capas ocultos. Las fórmulas pueden usarlos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texte, feuilles, lignes, diapositives et calques masqués. Des formules peuvent les utiliser."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testo, fogli, righe, diapositive e livelli nascosti. Le formule possono usarli."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukryty tekst, arkusze, wiersze, slajdy i warstwy. Mogą ich używać formuły."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texto, planilhas, linhas, slides e camadas ocultos. Fórmulas podem usá-los."
           }
         }
       }
@@ -12722,6 +13843,46 @@
         }
       }
     },
+    "Links to Other Files" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verknüpfungen zu anderen Dateien"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enlaces a otros archivos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liens vers d’autres fichiers"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collegamenti ad altri file"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Łącza do innych plików"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links para outros arquivos"
+          }
+        }
+      }
+    },
     "Location" : {
       "localizations" : {
         "de" : {
@@ -12758,6 +13919,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Local"
+          }
+        }
+      }
+    },
+    "Looking for hidden data…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verborgene Daten werden gesucht …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscando datos ocultos…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche de données masquées…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricerca di dati nascosti…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szukanie ukrytych danych…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Procurando dados ocultos…"
           }
         }
       }
@@ -14242,6 +15443,86 @@
         }
       }
     },
+    "Names of People" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namen von Personen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombres de personas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noms de personnes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nomi di persone"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nazwiska osób"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nomes de pessoas"
+          }
+        }
+      }
+    },
+    "Names on comments and changes that stay become “Author”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namen an verbleibenden Kommentaren und Änderungen werden zu „Author“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los nombres en los comentarios y cambios que se quedan pasan a ser «Author»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les noms sur les commentaires et modifications conservés deviennent « Author »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I nomi sui commenti e sulle modifiche che restano diventano “Author”."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nazwiska przy pozostających komentarzach i zmianach zostaną zastąpione słowem „Author”."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os nomes em comentários e alterações que ficam viram “Author”."
+          }
+        }
+      }
+    },
     "New Blank PDF" : {
       "localizations" : {
         "de" : {
@@ -15482,6 +16763,46 @@
         }
       }
     },
+    "Nothing hidden found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine verborgenen Daten gefunden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se encontraron datos ocultos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune donnée masquée trouvée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun dato nascosto trovato"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie znaleziono ukrytych danych"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum dado oculto encontrado"
+          }
+        }
+      }
+    },
     "Number the pages of legal documents" : {
       "localizations" : {
         "de" : {
@@ -16082,42 +17403,42 @@
         }
       }
     },
-    "Optimizing makes the file smaller without changing what it shows. Repairing writes out the problems worked around while reading. Sanitizing removes scripts, actions, attachments and other hidden content. This document stays as it is." : {
+    "Optimizing makes the file smaller without changing what it shows. Repairing writes out the problems worked around while reading. Sanitizing removes scripts, actions and attachments; Clean Before Sharing also removes names and comments. This document stays as it is." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Optimieren verkleinert die Datei, ohne ihre Darstellung zu ändern. Reparieren schreibt die beim Lesen umgangenen Probleme fest. Bereinigen entfernt Skripte, Aktionen, Anhänge und andere versteckte Inhalte. Dieses Dokument bleibt unverändert."
+            "value" : "Optimieren verkleinert die Datei, ohne ihre Darstellung zu ändern. Reparieren schreibt die beim Lesen umgangenen Probleme fest. Beim Bereinigen werden Skripte, Aktionen und Anhänge entfernt. „Vor dem Teilen bereinigen“ entfernt auch Namen und Kommentare. Dieses Dokument bleibt unverändert."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Optimizar reduce el tamaño del archivo sin cambiar lo que muestra. Reparar guarda las correcciones de los problemas sorteados durante la lectura. Sanear elimina scripts, acciones, adjuntos y otros contenidos ocultos. Este documento permanece sin cambios."
+            "value" : "Optimizar reduce el tamaño del archivo sin cambiar lo que muestra. Reparar guarda las correcciones de los problemas sorteados durante la lectura. El saneamiento quita scripts, acciones y adjuntos; «Limpiar antes de compartir» también quita nombres y comentarios. Este documento no cambia."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’optimisation réduit le fichier sans changer son affichage. La réparation corrige durablement les problèmes contournés à la lecture. Le nettoyage supprime scripts, actions, pièces jointes et autres contenus masqués. Ce document reste inchangé."
+            "value" : "L’optimisation réduit le fichier sans changer son affichage. La réparation corrige durablement les problèmes contournés à la lecture. L’assainissement retire les scripts, les actions et les pièces jointes ; « Nettoyer avant de partager » retire aussi les noms et les commentaires. Ce document reste inchangé."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'ottimizzazione riduce il file senza modificarne l'aspetto. La riparazione salva le correzioni ai problemi aggirati durante la lettura. La sanificazione rimuove script, azioni, allegati e altri contenuti nascosti. Questo documento resta invariato."
+            "value" : "L'ottimizzazione riduce il file senza modificarne l'aspetto. La riparazione salva le correzioni ai problemi aggirati durante la lettura. La sanificazione rimuove script, azioni e allegati; “Pulisci prima di condividere” rimuove anche nomi e commenti. Questo documento resta invariato."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Optymalizacja zmniejsza plik bez zmiany wyglądu. Naprawa utrwala poprawki problemów obchodzonych podczas odczytu. Oczyszczanie usuwa skrypty, akcje, załączniki i inne ukryte treści. Ten dokument pozostaje bez zmian."
+            "value" : "Optymalizacja zmniejsza plik bez zmiany wyglądu. Naprawa utrwala poprawki problemów obchodzonych podczas odczytu. Oczyszczanie usuwa skrypty, akcje i załączniki, a „Oczyść przed udostępnieniem” usuwa też nazwiska i komentarze. Ten dokument pozostaje bez zmian."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otimizar reduz o tamanho do arquivo sem alterar sua aparência. Reparar grava as correções dos problemas contornados durante a leitura. Sanitizar remove scripts, ações, anexos e outros conteúdos ocultos. Este documento fica como está."
+            "value" : "Otimizar reduz o tamanho do arquivo sem alterar sua aparência. Reparar grava as correções dos problemas contornados durante a leitura. A sanitização remove scripts, ações e anexos; “Limpar antes de compartilhar” também remove nomes e comentários. Este documento não muda."
           }
         }
       }
@@ -16282,6 +17603,46 @@
         }
       }
     },
+    "Origin Label" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herkunftskennzeichnung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etiqueta de origen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mention d’origine"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etichetta di origine"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oznaczenie pochodzenia"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rótulo de origem"
+          }
+        }
+      }
+    },
     "Other Document" : {
       "localizations" : {
         "de" : {
@@ -16318,6 +17679,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Outro documento"
+          }
+        }
+      }
+    },
+    "Other Hidden Data" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere verborgene Daten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otros datos ocultos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autres données masquées"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altri dati nascosti"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inne ukryte dane"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outros dados ocultos"
           }
         }
       }
@@ -17780,6 +19181,46 @@
         }
       }
     },
+    "Paths to templates and linked files. Links that formulas need stay." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfade zu Vorlagen und verknüpften Dateien. Von Formeln benötigte bleiben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rutas a plantillas y archivos vinculados. Los que usan las fórmulas se quedan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chemins vers les modèles et fichiers liés. Ceux utiles aux formules restent."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Percorsi di modelli e file collegati. Quelli usati dalle formule restano."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ścieżki do szablonów i połączonych plików. Łącza potrzebne formułom zostają."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caminhos de modelos e arquivos vinculados. Os usados por fórmulas ficam."
+          }
+        }
+      }
+    },
     "Pen" : {
       "localizations" : {
         "de" : {
@@ -17896,6 +19337,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Senha de permissões"
+          }
+        }
+      }
+    },
+    "Photo Details" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotodetails"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detalles de fotos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détails des photos"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dettagli delle foto"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dane zdjęć"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detalhes das fotos"
           }
         }
       }
@@ -18300,6 +19781,46 @@
         }
       }
     },
+    "Preview Picture" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschaubild"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imagen de vista previa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image d’aperçu"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immagine di anteprima"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obraz podglądu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imagem de pré-visualização"
+          }
+        }
+      }
+    },
     "Previous" : {
       "localizations" : {
         "de" : {
@@ -18496,6 +20017,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Imprimir"
+          }
+        }
+      }
+    },
+    "Printer Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Druckereinstellungen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes de impresora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages d’imprimante"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni stampante"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustawienia drukarki"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes de impressora"
+          }
+        }
+      }
+    },
+    "Printer names and setup." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Druckernamen und Einrichtung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombres y configuración de impresoras."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noms et configuration des imprimantes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nomi e configurazione delle stampanti."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nazwy i konfiguracja drukarek."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nomes e configuração de impressoras."
           }
         }
       }
@@ -20220,6 +21821,46 @@
         }
       }
     },
+    "Remove names, comments and hidden data from a copy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namen, Kommentare und verborgene Daten aus einer Kopie entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quita nombres, comentarios y datos ocultos de una copia"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer les noms, commentaires et données masquées d’une copie"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi nomi, commenti e dati nascosti da una copia"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuń nazwiska, komentarze i ukryte dane z kopii"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remova nomes, comentários e dados ocultos de uma cópia"
+          }
+        }
+      }
+    },
     "Remove text and areas permanently" : {
       "localizations" : {
         "de" : {
@@ -20260,6 +21901,46 @@
         }
       }
     },
+    "Removed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retiré"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimosso"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usunięto"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removido"
+          }
+        }
+      }
+    },
     "Removes the document’s properties, attachments, scripts and comments too." : {
       "localizations" : {
         "de" : {
@@ -20296,6 +21977,126 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove também propriedades, anexos, scripts e comentários do documento."
+          }
+        }
+      }
+    },
+    "Removing them accepts every change." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Entfernen werden alle Änderungen angenommen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al quitarlos se aceptan todos los cambios."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les retirer accepte toutes les modifications."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovendole si accettano tutte le modifiche."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usunięcie oznacza zaakceptowanie wszystkich zmian."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removê-las aceita todas as alterações."
+          }
+        }
+      }
+    },
+    "Removing these can change what readers see or get, so they stay unless you choose them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Entfernen kann ändern, was andere sehen oder erhalten. Deshalb bleiben sie erhalten, wenn Sie sie nicht auswählen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitarlos puede cambiar lo que otros ven o reciben, así que se quedan salvo que los elijas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les retirer peut changer ce que les lecteurs voient ou reçoivent ; ils restent donc sauf si vous les choisissez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuoverli può cambiare ciò che gli altri vedono o ricevono, quindi restano a meno che tu non li scelga."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usunięcie tych danych może zmienić to, co czytelnicy widzą lub otrzymują, dlatego pozostaną, jeśli ich nie wybierzesz."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removê-los pode mudar o que os leitores veem ou recebem, então eles ficam, a menos que você os escolha."
+          }
+        }
+      }
+    },
+    "Removing these doesn’t change what readers see on the page." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Entfernen ändert nicht, was auf der Seite zu sehen ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitarlos no cambia lo que se ve en la página."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les retirer ne change pas ce que les lecteurs voient sur la page."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuoverli non cambia ciò che si vede nella pagina."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usunięcie tych danych nie zmienia tego, co czytelnicy widzą na stronie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removê-los não muda o que os leitores veem na página."
           }
         }
       }
@@ -22016,6 +23817,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salvar…"
+          }
+        }
+      }
+    },
+    "Says how the content was made, without AI. It always stays." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gibt an, wie der Inhalt ohne KI entstanden ist. Sie bleibt immer erhalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indica cómo se creó el contenido, sin IA. Siempre se queda."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indique comment le contenu a été créé, sans IA. Elle reste toujours."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indica come è stato creato il contenuto, senza IA. Resta sempre."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informuje, jak powstała zawartość, bez AI. Zawsze zostaje."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indica como o conteúdo foi criado, sem IA. Sempre fica."
+          }
+        }
+      }
+    },
+    "Says the content was made or changed with AI." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gibt an, dass der Inhalt mit KI erstellt oder geändert wurde."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indica que el contenido se creó o cambió con IA."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indique que le contenu a été créé ou modifié avec l’IA."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indica che il contenuto è stato creato o modificato con l’IA."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informuje, że zawartość utworzono lub zmieniono za pomocą AI."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indica que o conteúdo foi criado ou alterado com IA."
           }
         }
       }
@@ -23820,6 +25701,46 @@
         }
       }
     },
+    "Speaker Notes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vortragsnotizen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notas del orador"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commentaires du présentateur"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note del relatore"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notatki prelegenta"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anotações do orador"
+          }
+        }
+      }
+    },
     "Split" : {
       "localizations" : {
         "de" : {
@@ -24180,6 +26101,46 @@
         }
       }
     },
+    "Still in the Copy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch in der Kopie"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todavía en la copia"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encore dans la copie"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora nella copia"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nadal w kopii"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda na cópia"
+          }
+        }
+      }
+    },
     "Stop" : {
       "localizations" : {
         "de" : {
@@ -24216,6 +26177,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Parar"
+          }
+        }
+      }
+    },
+    "Stored by add-ins and document systems." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von Add-ins und Dokumentsystemen gespeichert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardados por complementos y sistemas documentales."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrées par des compléments et des systèmes documentaires."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvati da componenti aggiuntivi e sistemi documentali."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapisane przez dodatki i systemy obsługi dokumentów."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvos por suplementos e sistemas de documentos."
           }
         }
       }
@@ -25346,6 +27347,46 @@
         }
       }
     },
+    "The Content Credentials cover the whole file, so any clean copy loses them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Content Credentials gelten für die ganze Datei. Jede bereinigte Kopie verliert sie."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las credenciales de contenido abarcan todo el archivo, así que cualquier copia limpia las pierde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les Content Credentials couvrent tout le fichier ; toute copie nettoyée les perd."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le credenziali del contenuto coprono l’intero file, quindi ogni copia pulita le perde."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poświadczenia zawartości obejmują cały plik, więc każda oczyszczona kopia je traci."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As credenciais de conteúdo cobrem o arquivo inteiro, então qualquer cópia limpa as perde."
+          }
+        }
+      }
+    },
     "The comment these replies were written to was removed or replaced by an edit. Select a comment without a reply to restore one, or copy its text." : {
       "localizations" : {
         "de" : {
@@ -25586,6 +27627,86 @@
         }
       }
     },
+    "The copy was checked again, and some of what you chose is still in it. See below before you share it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Kopie wurde erneut geprüft und enthält noch einen Teil der ausgewählten Daten. Prüfen Sie die Angaben unten vor dem Teilen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copia se comprobó de nuevo y todavía contiene parte de lo que elegiste. Mira abajo antes de compartirla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copie a été vérifiée à nouveau et contient encore une partie de ce que vous avez choisi. Voyez ci-dessous avant de la partager."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copia è stata ricontrollata e contiene ancora parte di ciò che hai scelto. Controlla qui sotto prima di condividerla."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopia została ponownie sprawdzona i nadal zawiera część wybranych danych. Sprawdź poniżej przed udostępnieniem."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A cópia foi verificada novamente e ainda contém parte do que você escolheu. Veja abaixo antes de compartilhar."
+          }
+        }
+      }
+    },
+    "The copy was checked again, and what you chose to remove is gone. The original stays as it is." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Kopie wurde erneut geprüft und enthält die ausgewählten Daten nicht mehr. Das Original bleibt unverändert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copia se comprobó de nuevo y ya no contiene lo que elegiste quitar. El original no cambia."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copie a été vérifiée à nouveau et ne contient plus ce que vous avez choisi de retirer. L’original reste inchangé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copia è stata ricontrollata e non contiene più ciò che hai scelto di rimuovere. L’originale resta invariato."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopia została ponownie sprawdzona i nie zawiera już wybranych danych. Oryginał pozostaje bez zmian."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A cópia foi verificada novamente e não contém mais o que você escolheu remover. O original não muda."
+          }
+        }
+      }
+    },
     "The document hasn’t changed since it was signed; the certificate isn’t trusted on this device" : {
       "localizations" : {
         "de" : {
@@ -25786,6 +27907,46 @@
         }
       }
     },
+    "The list readers use to move around the document." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Liste zum Bewegen im Dokument."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lista para moverse por el documento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La liste qui sert à se déplacer dans le document."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’elenco per spostarsi nel documento."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lista ułatwiająca poruszanie się po dokumencie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A lista usada para navegar pelo documento."
+          }
+        }
+      }
+    },
     "The note goes in the middle of the page in view." : {
       "localizations" : {
         "de" : {
@@ -25822,6 +27983,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A nota fica no centro da página visível."
+          }
+        }
+      }
+    },
+    "The notes under each slide." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Notizen unter den Folien."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las notas debajo de cada diapositiva."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les notes sous chaque diapositive."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le note sotto ogni diapositiva."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notatki pod slajdami."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As anotações abaixo de cada slide."
           }
         }
       }
@@ -27066,6 +29267,46 @@
         }
       }
     },
+    "This file has none of the names, comments, hidden content or photo details this tool looks for. It doesn’t check what the text itself says." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datei enthält keine der Namen, Kommentare, verborgenen Inhalte oder Fotodetails, nach denen dieses Werkzeug sucht. Was im Text selbst steht, wird nicht geprüft."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este archivo no contiene los nombres, comentarios, contenido oculto ni detalles de fotos que busca esta herramienta. No se comprueba lo que dice el texto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier ne contient aucun des noms, commentaires, contenus masqués ou détails de photo recherchés par cet outil. Le texte lui-même n’est pas vérifié."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo file non contiene i nomi, i commenti, i contenuti nascosti o i dettagli delle foto cercati da questo strumento. Il testo stesso non viene controllato."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten plik nie zawiera nazwisk, komentarzy, ukrytej zawartości ani danych zdjęć, których szuka to narzędzie. Treść samego tekstu nie jest sprawdzana."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este arquivo não tem os nomes, comentários, conteúdo oculto ou detalhes de fotos que esta ferramenta procura. O que o texto diz não é verificado."
+          }
+        }
+      }
+    },
     "This page is only in the other document." : {
       "localizations" : {
         "de" : {
@@ -27786,6 +30027,46 @@
         }
       }
     },
+    "Tracked Changes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachverfolgte Änderungen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Control de cambios"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivi des modifications"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisioni"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Śledzone zmiany"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterações controladas"
+          }
+        }
+      }
+    },
     "Trim the edges of pages" : {
       "localizations" : {
         "de" : {
@@ -28346,6 +30627,46 @@
         }
       }
     },
+    "Values stored by macros and templates." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von Makros und Vorlagen gespeicherte Werte."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valores guardados por macros y plantillas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valeurs enregistrées par des macros et des modèles."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valori salvati da macro e modelli."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartości zapisane przez makra i szablony."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valores salvos por macros e modelos."
+          }
+        }
+      }
+    },
     "Verify" : {
       "localizations" : {
         "de" : {
@@ -28702,6 +31023,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Endereço web ou de e-mail"
+          }
+        }
+      }
+    },
+    "What runs or opens something when the file is used." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was beim Verwenden der Datei etwas ausführt oder öffnet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo que ejecuta o abre algo al usar el archivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce qui exécute ou ouvre quelque chose à l’utilisation du fichier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciò che esegue o apre qualcosa quando si usa il file."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elementy, które coś uruchamiają lub otwierają podczas używania pliku."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que executa ou abre algo quando o arquivo é usado."
           }
         }
       }

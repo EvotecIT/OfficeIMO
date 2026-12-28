@@ -7734,4 +7734,63 @@ Opzione 2</value>
   <data name="Templates.SlideDeck.Description" xml:space="preserve">
     <value>Cinque diapositive: titolo, punti, opzioni, numeri e prossimi passi</value>
   </data>
+  <data name="Commands.CleanForSharing.Title" xml:space="preserve"><value>Pulisci prima di condividere</value></data>
+  <data name="Commands.CleanForSharing.Description" xml:space="preserve"><value>Rimuovi nomi, commenti e dati nascosti da una copia.</value></data>
+  <data name="Share.Intro" xml:space="preserve"><value>Trova nomi, commenti, luoghi delle foto e altri dati nascosti nei file Word, Excel, PowerPoint, PDF e nelle immagini, e salva una copia senza di essi.</value></data>
+  <data name="Share.Open" xml:space="preserve"><value>Scegli file</value></data>
+  <data name="Share.Save" xml:space="preserve"><value>Salva copia pulita</value></data>
+  <data name="Share.CopyName" xml:space="preserve"><value>{0} (pulito)</value></data>
+  <data name="Share.Counted" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Share.Invalid" xml:space="preserve"><value>Mantieni lo stesso tipo di file per la copia.</value></data>
+  <data name="Share.Saved" xml:space="preserve"><value>{0} è stato salvato. La copia è stata ricontrollata e non contiene più ciò che hai scelto di rimuovere.</value></data>
+  <data name="Share.SavedIncomplete" xml:space="preserve"><value>{0} è stato salvato, ma contiene ancora parte di ciò che hai scelto. Controlla l’elenco prima di condividerlo.</value></data>
+  <data name="Share.Removed" xml:space="preserve"><value>Rimosso: {0}</value></data>
+  <data name="Share.Kept" xml:space="preserve"><value>Ancora nella copia: {0}</value></data>
+  <data name="Share.Nothing" xml:space="preserve"><value>Nessun dato nascosto trovato</value></data>
+  <data name="Share.NothingDetail" xml:space="preserve"><value>Questo file non contiene i nomi, i commenti, i contenuti nascosti o i dettagli delle foto cercati da questo strumento. Il testo stesso non viene controllato.</value></data>
+  <data name="Share.Usual" xml:space="preserve"><value>Dati nascosti</value></data>
+  <data name="Share.UsualDetail" xml:space="preserve"><value>Rimuoverli non cambia ciò che si vede nella pagina.</value></data>
+  <data name="Share.Others" xml:space="preserve"><value>Da controllare</value></data>
+  <data name="Share.OthersDetail" xml:space="preserve"><value>Rimuoverli può cambiare ciò che gli altri vedono o ricevono, quindi restano a meno che tu non li scelga.</value></data>
+  <data name="Share.WholeFile" xml:space="preserve"><value>Le credenziali del contenuto coprono l’intero file, quindi ogni copia pulita le perde.</value></data>
+  <data name="Share.Kind.properties.Title" xml:space="preserve"><value>Proprietà del documento</value></data>
+  <data name="Share.Kind.properties.Detail" xml:space="preserve"><value>Autore, ultimo salvataggio, azienda, responsabile e tempo di modifica.</value></data>
+  <data name="Share.Kind.custom-properties.Title" xml:space="preserve"><value>Proprietà personalizzate</value></data>
+  <data name="Share.Kind.custom-properties.Detail" xml:space="preserve"><value>Dettagli aggiunti da persone o altre app.</value></data>
+  <data name="Share.Kind.comments.Title" xml:space="preserve"><value>Commenti</value></data>
+  <data name="Share.Kind.comments.Detail" xml:space="preserve"><value>Commenti, risposte e note. Il testo a cui si riferiscono resta.</value></data>
+  <data name="Share.Kind.people.Title" xml:space="preserve"><value>Nomi di persone</value></data>
+  <data name="Share.Kind.people.Detail" xml:space="preserve"><value>I nomi sui commenti e sulle modifiche che restano diventano “Author”.</value></data>
+  <data name="Share.Kind.speaker-notes.Title" xml:space="preserve"><value>Note del relatore</value></data>
+  <data name="Share.Kind.speaker-notes.Detail" xml:space="preserve"><value>Le note sotto ogni diapositiva.</value></data>
+  <data name="Share.Kind.image-metadata.Title" xml:space="preserve"><value>Dettagli delle foto</value></data>
+  <data name="Share.Kind.image-metadata.Detail" xml:space="preserve"><value>Fotocamera, posizione e dati di modifica nelle immagini. L’aspetto non cambia.</value></data>
+  <data name="Share.Kind.thumbnail.Title" xml:space="preserve"><value>Immagine di anteprima</value></data>
+  <data name="Share.Kind.thumbnail.Detail" xml:space="preserve"><value>Una piccola immagine della prima pagina.</value></data>
+  <data name="Share.Kind.active-content.Title" xml:space="preserve"><value>Script e azioni</value></data>
+  <data name="Share.Kind.active-content.Detail" xml:space="preserve"><value>Ciò che esegue o apre qualcosa quando si usa il file.</value></data>
+  <data name="Share.Kind.external-references.Title" xml:space="preserve"><value>Collegamenti ad altri file</value></data>
+  <data name="Share.Kind.external-references.Detail" xml:space="preserve"><value>Percorsi di modelli e file collegati. Quelli usati dalle formule restano.</value></data>
+  <data name="Share.Kind.custom-xml.Title" xml:space="preserve"><value>Dati di altre app</value></data>
+  <data name="Share.Kind.custom-xml.Detail" xml:space="preserve"><value>Salvati da componenti aggiuntivi e sistemi documentali.</value></data>
+  <data name="Share.Kind.document-variables.Title" xml:space="preserve"><value>Variabili del documento</value></data>
+  <data name="Share.Kind.document-variables.Detail" xml:space="preserve"><value>Valori salvati da macro e modelli.</value></data>
+  <data name="Share.Kind.printer-settings.Title" xml:space="preserve"><value>Impostazioni stampante</value></data>
+  <data name="Share.Kind.printer-settings.Detail" xml:space="preserve"><value>Nomi e configurazione delle stampanti.</value></data>
+  <data name="Share.Kind.revision-ids.Title" xml:space="preserve"><value>Codici delle sessioni di modifica</value></data>
+  <data name="Share.Kind.revision-ids.Detail" xml:space="preserve"><value>Codici che possono collegare copie dello stesso file.</value></data>
+  <data name="Share.Kind.tracked-changes.Title" xml:space="preserve"><value>Revisioni</value></data>
+  <data name="Share.Kind.tracked-changes.Detail" xml:space="preserve"><value>Rimuovendole si accettano tutte le modifiche.</value></data>
+  <data name="Share.Kind.hidden-content.Title" xml:space="preserve"><value>Contenuto nascosto</value></data>
+  <data name="Share.Kind.hidden-content.Detail" xml:space="preserve"><value>Testo, fogli, righe, diapositive e livelli nascosti. Le formule possono usarli.</value></data>
+  <data name="Share.Kind.attachments.Title" xml:space="preserve"><value>File allegati</value></data>
+  <data name="Share.Kind.attachments.Detail" xml:space="preserve"><value>File contenuti nel documento.</value></data>
+  <data name="Share.Kind.bookmarks.Title" xml:space="preserve"><value>Segnalibri</value></data>
+  <data name="Share.Kind.bookmarks.Detail" xml:space="preserve"><value>L’elenco per spostarsi nel documento.</value></data>
+  <data name="Share.Kind.content-credentials.Title" xml:space="preserve"><value>Credenziali del contenuto</value></data>
+  <data name="Share.Kind.content-credentials.Detail" xml:space="preserve"><value>Una traccia di come il contenuto è stato creato o modificato.</value></data>
+  <data name="Share.Kind.ai-labels.Title" xml:space="preserve"><value>Etichetta IA</value></data>
+  <data name="Share.Kind.ai-labels.Detail" xml:space="preserve"><value>Indica che il contenuto è stato creato o modificato con l’IA.</value></data>
+  <data name="Share.Kind.source-labels.Title" xml:space="preserve"><value>Etichetta di origine</value></data>
+  <data name="Share.Kind.source-labels.Detail" xml:space="preserve"><value>Indica come è stato creato il contenuto, senza IA. Resta sempre.</value></data>
 </root>

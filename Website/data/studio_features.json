@@ -364,6 +364,12 @@
           "support": { "windows": "available", "linux": "available", "mac": "available", "ipad": "available", "iphone": "available" }
         },
         {
+          "id": "clean-before-sharing",
+          "title": "Clean before sharing",
+          "detail": "List the names, comments, hidden content and photo details in Word, Excel, PowerPoint, OpenDocument, PDF and image files, choose what to remove and get a checked copy",
+          "support": { "windows": "available", "linux": "available", "mac": "available", "ipad": "available", "iphone": "available" }
+        },
+        {
           "id": "redact",
           "title": "Redaction",
           "detail": "Mark, review and permanently remove content",

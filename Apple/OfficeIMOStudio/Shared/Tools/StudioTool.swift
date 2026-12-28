@@ -6,7 +6,7 @@ enum StudioTool: String, CaseIterable, Identifiable {
     case convert, combine, scan, images, exportPDF, makeSearchable, compress, blank, templates, projectSchedules, sample
     case markup, fillForm, sign, signWithCertificate, verifySignatures
     case organize, split, crop, pageSize, headerFooter, watermark, bates
-    case password, redact, flatten
+    case cleanForSharing, password, redact, flatten
     case compare, standard, health
 
     enum Group: CaseIterable, Identifiable {
@@ -46,7 +46,7 @@ enum StudioTool: String, CaseIterable, Identifiable {
         case .convert, .combine, .scan, .images, .exportPDF, .makeSearchable, .compress, .blank, .templates, .projectSchedules, .sample: .create
         case .markup, .fillForm, .sign, .signWithCertificate, .verifySignatures: .sign
         case .organize, .split, .crop, .pageSize, .headerFooter, .watermark, .bates: .organize
-        case .password, .redact, .flatten: .protect
+        case .cleanForSharing, .password, .redact, .flatten: .protect
         case .compare, .standard, .health: .check
         }
     }
@@ -54,7 +54,7 @@ enum StudioTool: String, CaseIterable, Identifiable {
     /// Whether the tool works on a PDF the user chooses, rather than making a document itself.
     var needsDocument: Bool {
         switch self {
-        case .convert, .combine, .scan, .images, .blank, .templates, .projectSchedules, .sample: false
+        case .convert, .combine, .scan, .images, .blank, .templates, .projectSchedules, .sample, .cleanForSharing: false
         default: true
         }
     }
@@ -94,6 +94,7 @@ enum StudioTool: String, CaseIterable, Identifiable {
         case .headerFooter: "Header and Footer"
         case .watermark: "Watermark"
         case .bates: "Bates Numbering"
+        case .cleanForSharing: "Clean Before Sharing"
         case .password: "Protect with Password"
         case .redact: "Redact"
         case .flatten: "Flatten"
@@ -128,6 +129,7 @@ enum StudioTool: String, CaseIterable, Identifiable {
         case .headerFooter: "Add page numbers, dates and titles"
         case .watermark: "Put text such as DRAFT across pages"
         case .bates: "Number the pages of legal documents"
+        case .cleanForSharing: "Remove names, comments and hidden data from a copy"
         case .password: "Ask for a password to open the PDF"
         case .redact: "Remove text and areas permanently"
         case .flatten: "Make forms and markup part of the page"
@@ -162,6 +164,7 @@ enum StudioTool: String, CaseIterable, Identifiable {
         case .headerFooter: "textformat.123"
         case .watermark: "drop"
         case .bates: "number"
+        case .cleanForSharing: "eraser"
         case .password: "lock"
         case .redact: "rectangle.fill.badge.xmark"
         case .flatten: "square.stack.3d.down.forward"

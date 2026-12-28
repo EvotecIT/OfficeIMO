@@ -58,6 +58,11 @@ struct OfficeIMOStudioApp: App {
             .defaultLaunchBehavior(.suppressed)
             .restorationBehavior(.disabled)
 
+        WindowGroup("Clean Before Sharing", id: ShareCleaner.id) { ShareCleaner() }
+            .defaultSize(width: 520, height: 680)
+            .defaultLaunchBehavior(.suppressed)
+            .restorationBehavior(.disabled)
+
         WindowGroup("Document Templates", id: TemplateLibrary.id) { TemplateLibrary() }
             .defaultSize(width: 560, height: 700)
             .defaultLaunchBehavior(.suppressed)
@@ -99,6 +104,7 @@ struct StudioCommands: Commands {
             Button("Project Schedules") { openWindow(id: "project-workbench") }
             Button("New PDF from Images…") { ScanSources.newDocumentFromImageFiles(newDocument) }
             Button("Convert…") { ConversionSources.convert(newDocument) }
+            Button("Clean Before Sharing…") { openWindow(id: ShareCleaner.id) }
             Button("Combine Files…") { ConversionSources.newDocumentFromFiles(newDocument) }
             Button("Try a Sample PDF") { SampleDocument.open(newDocument) }
         }
