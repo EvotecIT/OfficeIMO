@@ -39,7 +39,7 @@ namespace OfficeIMO.Word.Pdf {
             private static readonly NativeMarkupPaneLayout Windows = new() {
                 ScaleSteps = 600D, ScaleRounding = 0.45D, SheetAllowance = 266.225D, ContentLeft = 0D, PaneGap = 9.03D, PaneWidth = 257.4D,
                 BalloonInset = 22.55D, BalloonWidth = 230.25D, BalloonFont = "Segoe UI", BalloonPaddingX = 4.45D, BalloonPaddingTop = 2.25D, BalloonPaddingBottom = 2.1D,
-                BalloonGap = 1.1D, IsWindows = true
+                BalloonGap = 1.15D, IsWindows = true
             };
 
             internal static NativeMarkupPaneLayout For(WordPdfWordEdition layout) => layout switch {

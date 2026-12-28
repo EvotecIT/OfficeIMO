@@ -73,6 +73,19 @@ public partial class Word {
         Assert.Equal(175.594D, page.Height - underline.GetBoundingRectangle()!.Value.Top, 0.02D);
     }
 
+    [Fact]
+    public void SaveAsPdf_StacksBalloonsAtTheDistanceWordKeeps() {
+        const string Times = "<w:rPr><w:rFonts w:ascii=\"Times New Roman\" w:hAnsi=\"Times New Roman\"/></w:rPr>";
+        int[] ids = Enumerable.Range(1, 15).ToArray();
+        using PdfPigDocument pdf = RenderBalloons(
+            BalloonParagraph(new[] { BalloonLine }.Concat(ids.Select(id => $"<w:commentRangeStart w:id=\"{id}\"/>" + BalloonRun("x", BalloonArial) +
+                $"<w:commentRangeEnd w:id=\"{id}\"/><w:r><w:commentReference w:id=\"{id}\"/></w:r>")).ToArray()),
+            string.Concat(ids.Select(id => $"<w:comment w:id=\"{id}\" w:author=\"Anna Smith\" w:initials=\"AS\"><w:p>" +
+                BalloonLine.Replace("</w:pPr>", Times + "</w:pPr>") + $"<w:r>{Times}<w:t>Note{(char)('A' + id - 1)}</w:t></w:r></w:p></w:comment>")), exact: false);
+
+        Assert.Equal(341.33D - 159.12D, BalloonBaseline(pdf, "NoteA") - BalloonBaseline(pdf, "NoteO"), 0.1D);
+    }
+
     [Theory]
     [InlineData("paragraphs")]
     [InlineData("table")]
