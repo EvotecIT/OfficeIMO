@@ -204,7 +204,7 @@ internal static partial class PdfWriter {
                 lineIndex += take;
                 runningAdmission = null;
                 firstLogicalLine = false;
-                if (lineIndex < lines.Count && (!admittedNewFootnote || y - GetRichLineFrameFitHeight(lines[lineIndex], lineHeights[lineIndex], lineGaps[lineIndex]) < FootnoteBodyBottom - .001D)) NewHeadingFrame();
+                if (lineIndex < lines.Count && (endsPage || !admittedNewFootnote || y - GetRichLineFrameFitHeight(lines[lineIndex], lineHeights[lineIndex], lineGaps[lineIndex]) < FootnoteBodyBottom - .001D)) NewHeadingFrame();
             }
             y -= spacingAfter;
             if (endsPage) y = Math.Min(y, FootnoteBodyBottom);

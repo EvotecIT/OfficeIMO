@@ -449,7 +449,7 @@ internal static partial class PdfWriter {
                 firstSegment = false;
                 firstLogicalLine = false;
                 if (lineIndex < lines.Count) {
-                    if (!admittedNewFootnote || y - GetRichLineFrameFitHeight(lines[lineIndex], lineHeights[lineIndex]) < FootnoteBodyBottom - .001D) NewParagraphPage();
+                    if (endsPage || !admittedNewFootnote || y - GetRichLineFrameFitHeight(lines[lineIndex], lineHeights[lineIndex]) < FootnoteBodyBottom - .001D) NewParagraphPage();
                 } else {
                     y -= spacingAfter;
                     if (endsPage) y = Math.Min(y, FootnoteBodyBottom);

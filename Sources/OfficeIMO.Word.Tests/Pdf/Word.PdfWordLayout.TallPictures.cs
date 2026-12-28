@@ -35,4 +35,19 @@ public sealed partial class WordPdfWordLayoutTests {
             "<w:spacing w:before=\"0\" w:after=\"0\"/></w:pPr>" + picture + "<w:r><w:t>ANCHOR</w:t><w:br/><w:t>SECOND</w:t></w:r></w:p>" + Exact("NEXT", 20D));
         Assert.Equal((2, 3, 3), (PageOf(pdf, "ANCHOR"), PageOf(pdf, "SECOND"), PageOf(pdf, "NEXT")));
     }
+
+    // A footnote in that line does not make room for a second one.
+    [Theory]
+    [InlineData("")]
+    [InlineData("<w:pStyle w:val=\"Heading1\"/><w:keepNext w:val=\"0\"/>")]
+    public void SaveAsPdf_LineWithAFootnoteSharesThePageOfItsPictureWithNoOtherLine(string style) {
+        string picture = $"<w:r>{AnchoredPicture(100D, 800D, 0D, 0D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0)}</w:r>";
+        using WordDocument document = Load("<w:p><w:pPr>" + style + "<w:spacing w:before=\"0\" w:after=\"0\"/></w:pPr>" + picture + "<w:r><w:t>ANCHOR</w:t></w:r></w:p>");
+        document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2013;
+        document.Paragraphs[0].AddFootnote("NOTE");
+        document.Paragraphs[document.Paragraphs.Count - 1].AddBreak();
+        document.Paragraphs[document.Paragraphs.Count - 1].AddText("SECOND");
+        using PdfPigDocument pdf = Export(document);
+        Assert.Equal((1, 1, 2), (PageOf(pdf, "ANCHOR"), PageOf(pdf, "NOTE"), PageOf(pdf, "SECOND")));
+    }
 }
