@@ -15,15 +15,16 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Evaluates an aggregate image allowance only when the background contains an image.</summary>
-        internal PowerPointSlideBackground GetBackground(Func<int> imageReadLimit) {
+        internal PowerPointSlideBackground GetBackground(Func<int> imageReadLimit, Func<byte[], OfficePictureColorEffects, byte[]?> recolor) {
             ArgumentNullException.ThrowIfNull(imageReadLimit);
-            return GetBackgroundCore(maximumImageBytes: null, imageReadLimit);
+            return GetBackgroundCore(maximumImageBytes: null, imageReadLimit, recolor: recolor);
         }
 
         /// <summary>Resolves fill colors for semantic exporters without opening or copying image part streams.</summary>
         internal PowerPointSlideBackground GetBackgroundColors() => GetBackgroundCore(maximumImageBytes: null, includeImageData: false);
 
-        private PowerPointSlideBackground GetBackgroundCore(int? maximumImageBytes, Func<int>? imageReadLimit = null, bool includeImageData = true) {
+        private PowerPointSlideBackground GetBackgroundCore(int? maximumImageBytes, Func<int>? imageReadLimit = null, bool includeImageData = true,
+            Func<byte[], OfficePictureColorEffects, byte[]?>? recolor = null) {
             PowerPointPartRef slide = PartRef;
             PowerPointPartRef layout = slide.RelatedPart(PowerPointPartRef.SlideLayoutRelationshipType);
             PowerPointPartRef master = layout.RelatedPart(PowerPointPartRef.SlideMasterRelationshipType);
@@ -65,7 +66,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeXmlNode picture = properties.Child(drawing, "blipFill");
             if (picture.Exists) {
                 return includeImageData
-                    ? GetBackgroundImage(picture, owner, imageReadLimit?.Invoke() ?? maximumImageBytes, recolor: imageReadLimit != null)
+                    ? GetBackgroundImage(picture, owner, imageReadLimit?.Invoke() ?? maximumImageBytes, recolor)
                     : PowerPointSlideBackground.None();
             }
 
@@ -117,7 +118,7 @@ namespace OfficeIMO.PowerPoint {
 
         // Exports show the picture with its color changes. The public snapshot holds the stored picture.
         private PowerPointSlideBackground GetBackgroundImage(
-            OfficeXmlNode blipFill, PowerPointPartRef owner, int? maximumImageBytes, bool recolor) {
+            OfficeXmlNode blipFill, PowerPointPartRef owner, int? maximumImageBytes, Func<byte[], OfficePictureColorEffects, byte[]?>? recolor) {
             const int drawing = OfficeXmlNamespaces.DrawingML;
             string? relationshipId = blipFill.Child(drawing, "blip").Attribute(OfficeXmlNamespaces.Relationships, "embed");
             if (string.IsNullOrWhiteSpace(relationshipId)) {
@@ -137,8 +138,8 @@ namespace OfficeIMO.PowerPoint {
 
             byte[] imageBytes = image.ReadBytes(maximumImageBytes);
             byte[] storedBytes = imageBytes;
-            if (recolor && PowerPointSlideImageRenderer.ReadPictureColors(blipFill.Child(drawing, "blip"), this) is { IsEmpty: false } effects
-                && effects.Apply(imageBytes, default) is { } recolored) {
+            if (recolor != null && PowerPointSlideImageRenderer.ReadPictureColors(blipFill.Child(drawing, "blip"), this) is { IsEmpty: false } effects
+                && recolor(imageBytes, effects) is { } recolored) {
                 imageBytes = recolored;
                 if (OfficeImageReader.TryIdentifyByContent(recolored, null, out OfficeImageInfo drawn)) contentType = drawn.ContentType;
             }
@@ -152,12 +153,12 @@ namespace OfficeIMO.PowerPoint {
                 double dpi = blipFill.Int32Attribute("dpi") ?? 0;
                 return PowerPointSlideBackground.Tiled(new PowerPointBackgroundTiles(imageBytes, contentType,
                     info.Width * 72D / (dpi > 0D ? dpi : info.DpiX) * (tile.Int32Attribute("sx") ?? 100000) / 100000D, info.Height * 72D / (dpi > 0D ? dpi : info.DpiY) * (tile.Int32Attribute("sy") ?? 100000) / 100000D,
-                    tile.Attribute("algn"), PowerPointUnits.ToPoints(tile.Int64Attribute("tx") ?? 0L), PowerPointUnits.ToPoints(tile.Int64Attribute("ty") ?? 0L)), reason);
+                    tile.Attribute("algn"), PowerPointUnits.ToPoints(tile.Int64Attribute("tx") ?? 0L), PowerPointUnits.ToPoints(tile.Int64Attribute("ty") ?? 0L)), reason, storedBytes.Length);
             }
 
             return PowerPointSlideBackground.Image(imageBytes, contentType, OfficeImageSourceCrop.FromClampedFractions(
                 ToCropFraction(crop.Int32Attribute("l")), ToCropFraction(crop.Int32Attribute("t")),
-                ToCropFraction(crop.Int32Attribute("r")), ToCropFraction(crop.Int32Attribute("b"))));
+                ToCropFraction(crop.Int32Attribute("r")), ToCropFraction(crop.Int32Attribute("b"))), storedBytes.Length);
         }
 
         private static double ToCropFraction(int? value) =>

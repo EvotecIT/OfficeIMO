@@ -11,8 +11,17 @@ namespace OfficeIMO.Excel {
             if ((item.HorizontalFlip || item.VerticalFlip) &&
                 OfficeShapePresets.TryCreate(item.ShapePresetName, shape.Width, shape.Height, out OfficeShape? original) && original != null)
                 shape = original;
+            var frame = new OfficeImageFrameTransform(item.RotationDegrees, x + shape.Width / 2, y + shape.Height / 2,
+                item.HorizontalFlip, item.VerticalFlip);
+            AddClippedPaint(drawing, shape, paint, x, y, scale, frame);
+        }
+
+        /// <summary>Fills a shape with a picture or pattern. An outline can leave its frame, as the tail of a callout does, and the fill goes with it.</summary>
+        private static void AddClippedPaint(OfficeDrawing drawing, OfficeShape shape, OfficeShapeFill paint, double x, double y, double scale,
+            OfficeImageFrameTransform frame) {
             if (!OfficeSvgDrawingReader.TryCreateShapeClipPath(shape, out OfficeClipPath? clip) || clip == null) return;
-            var surface = new OfficeDrawing(shape.Width, shape.Height);
+            var (left, top, right, bottom) = OfficePathGeometry.Reach(shape.Width, shape.Height, new[] { shape });
+            var surface = new OfficeDrawing(right - left, bottom - top);
             var area = new OfficeImagePlacement(0, 0, surface.Width, surface.Height);
             // Resolve repeats before clipping. A nested tiling pattern otherwise retains its
             // unrotated clip, and a PDF pattern resource cannot always carry the raster tile.
@@ -30,16 +39,14 @@ namespace OfficeIMO.Excel {
                 }
                 // Never fall through to a stretched fill when a tile cannot be decoded.
                 if (tile == null) return;
-                bytes = RepeatTile(tile, shape.Width / scale, shape.Height / scale);
+                bytes = RepeatTile(tile, surface.Width / scale, surface.Height / scale);
                 type = "image/png";
             }
             if (bytes == null) return;
             surface.AddImage(bytes, type, new OfficeImageProjection(area), new OfficeDrawingImageOptions {
                 Interpolate = paint.Kind == OfficeShapeFillKind.Picture, Opacity = paint.Opacity ?? 1D
             });
-            var frame = new OfficeImageFrameTransform(item.RotationDegrees, x + surface.Width / 2, y + surface.Height / 2,
-                item.HorizontalFlip, item.VerticalFlip);
-            drawing.AddClippedDrawing(surface, x, y, clip, frame);
+            drawing.AddClippedDrawing(surface, x, y, clip, left, top, frame);
         }
 
         private static byte[] RepeatTile(OfficeRasterImage tile, double width, double height) {

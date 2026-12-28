@@ -75,7 +75,8 @@ internal static partial class PowerPointSlideImageRenderer {
         return CreateShapeDrawing(picture, width, height, context, out reason, picture: content, placed: frame);
     }
 
-    private static byte[]? ReadRasterFallback(PowerPointImage picture, PowerPointEmbeddedImageReadBudget imageBudget) {
+    /// <summary>Reads the raster copy of an SVG picture, or returns null when there is none or the limits do not allow it.</summary>
+    internal static byte[]? ReadRasterFallback(PowerPointImage picture, PowerPointEmbeddedImageReadBudget imageBudget) {
         try {
             return picture.TryGetRasterFallback(imageBudget.Read, out byte[] fallback) ? fallback : null;
         } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException or InvalidDataException) {

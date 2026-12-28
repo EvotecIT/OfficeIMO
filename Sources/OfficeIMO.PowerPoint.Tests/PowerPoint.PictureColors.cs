@@ -46,6 +46,62 @@ public sealed class PowerPointPictureColorTests {
     }
 
     [Fact]
+    public void PictureAndPatternFillsReachTheTailOfACallout() {
+        using PowerPointDocument presentation = CreateDeck(out PowerPointSlide slide);
+        slide.BackgroundColor = OfficeColor.White;
+        Add(100).Fill = OfficeShapeFill.Picture(Picture());
+        Add(400).Fill = OfficeShapeFill.Patterned(OfficePresetPatternType.Percent50, Source, Source);
+
+        AssertColors(presentation, (150, 150, "4080C0"), (160, 208, "4080C0"), (250, 208, "FFFFFF"), (450, 150, "4080C0"), (460, 208, "4080C0"), (550, 208, "FFFFFF"));
+
+        PowerPointAutoShape Add(double left) => slide.AddShape(OfficePresetShapeType.WedgeRectangleCallout, OfficeLength.Points(left), OfficeLength.Points(100), OfficeLength.Points(200), OfficeLength.Points(100));
+    }
+
+    [Fact]
+    public void AnSvgPictureStaysWhenTheLimitExcludesItsRasterCopy() {
+        using PowerPointDocument presentation = CreateDeck(out PowerPointSlide slide);
+        slide.BackgroundColor = OfficeColor.White;
+        byte[] svg = System.Text.Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><rect width='10' height='10' fill='#4080C0'/></svg>");
+        slide.AddImage(svg, OfficeLength.Points(100), OfficeLength.Points(100), OfficeLength.Points(200), OfficeLength.Points(200)).Grayscale = true;
+
+        var export = presentation.SaveAsPdf(new MemoryStream(), new PowerPointPdfExportOptions { LossPolicy = OfficeLossPolicy.Report, MaxTotalEmbeddedImageBytes = svg.Length });
+
+        Assert.DoesNotContain(export.Diagnostics, diagnostic => diagnostic.Code == "unsupported-picture");
+        Assert.Single(export.Diagnostics, diagnostic => diagnostic.Message.Contains("'grayscl' recoloring"));
+    }
+
+    [Fact]
+    public void ThePhotographOnAShadedSideKeepsItsType() {
+        using PowerPointDocument presentation = CreateDeck(out PowerPointSlide slide);
+        slide.BackgroundColor = OfficeColor.White;
+        byte[] photograph = new OfficeRasterImage(16, 16, Source).ToBytes(OfficeImageExportFormat.Jpeg);
+        PowerPointImage cube = slide.AddImage(photograph, OfficeLength.Points(100), OfficeLength.Points(100), OfficeLength.Points(200), OfficeLength.Points(200));
+        cube.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "spPr").Child(A, "prstGeom").SetAttribute("prst", "cube");
+        OfficeXmlNode blip = Blip(cube.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "blipFill"));
+        blip.Append(blip.CreateElement(A, "alphaModFix")).SetAttribute("amt", "50000");
+
+        string svg = System.Text.Encoding.UTF8.GetString(slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
+
+        Assert.Contains("data:image/jpeg", svg);
+        Assert.DoesNotContain("data:image/png", svg);
+    }
+
+    [Fact]
+    public void TheImageLimitCountsTheStoredBackground() {
+        using PowerPointDocument presentation = CreateDeck(out PowerPointSlide slide);
+        // The coarse photograph grows when it is written again in other colors.
+        var image = new OfficeRasterImage(64, 64);
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) image.SetPixel(x, y, OfficeColor.FromRgb(200, 0, 0));
+        byte[] stored = image.ToBytes(OfficeImageExportFormat.Jpeg, new OfficeRasterEncodingOptions { Jpeg = new OfficeJpegEncodeOptions { Quality = 1 } });
+        slide.SetBackgroundImage(new MemoryStream(stored));
+        AddDuotone(Blip(slide.PartRef.Root.Child(OfficeXmlNamespaces.PresentationML, "cSld").Child(OfficeXmlNamespaces.PresentationML, "bg")
+            .Child(OfficeXmlNamespaces.PresentationML, "bgPr").Child(A, "blipFill")));
+
+        Assert.DoesNotContain(slide.ToImage(new PowerPointImageExportOptions { MaxTotalEmbeddedImageBytes = stored.Length }).Diagnostics,
+            diagnostic => diagnostic.Code == OfficeDiagnosticCodes.EmbeddedImageLimit || diagnostic.LossKind == OfficeConversionLossKind.Omission);
+    }
+
+    [Fact]
     public void EveryPresetShapeIsDrawn() {
         using PowerPointDocument presentation = CreateDeck(out PowerPointSlide slide);
         foreach (OfficePresetShapeType preset in Enum.GetValues(typeof(OfficePresetShapeType)))

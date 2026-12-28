@@ -1,9 +1,10 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing;
+using OfficeIMO.OpenXml.Internal;
 
-namespace OfficeIMO.OpenXml.Internal {
+namespace OfficeIMO.PowerPoint {
     /// <summary>Reads the colour changes of an <c>a:blip</c>.</summary>
-    internal static class OfficeXmlPictureColorEffects {
+    internal static class PowerPointPictureColorEffectsReader {
         private const int D = OfficeXmlNamespaces.DrawingML;
 
         /// <summary>

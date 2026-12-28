@@ -182,7 +182,7 @@ public static partial class PowerPointPdfConverterExtensions {
 
         PptCore.PowerPointSlideBackground background;
         try {
-            background = slide.GetBackground(options.ImageBudget.GetNextReadLimit);
+            background = slide.GetBackground(options.ImageBudget.GetNextReadLimit, (bytes, effects) => options.ImageBudget.Recolor(bytes, effects, options.CancellationToken));
             options.ImageBudget.Consume(background.ImageByteLength);
         } catch (Exception exception) when (exception is OfficeLimitExceededException or InvalidOperationException ||
             exception is InvalidDataException invalid && OfficeIMO.Core.Internal.OfficeStreamReader.IsSizeLimitException(invalid)) {
@@ -338,8 +338,9 @@ public static partial class PowerPointPdfConverterExtensions {
             var diagnostics = new List<OfficeDiagnostic>();
             PptCore.PowerPointShapePaintContext context = CreatePaintContext(picture, x, y, diagnostics, options);
             byte[] storedBytes = picture.GetImageBytes(options.ImageBudget.Read);
+            byte[]? raster = null;
             byte[] imageBytes = PptCore.PowerPointSlideImageRenderer.RecolorPicture(picture, storedBytes, context,
-                () => picture.TryGetRasterFallback(options.ImageBudget.Read, out byte[] raster) ? raster : null);
+                () => raster = PptCore.PowerPointSlideImageRenderer.ReadRasterFallback(picture, options.ImageBudget));
             // An SVG picture is parsed once here and drawn as vectors. One the PDF writer cannot draw
             // still exports through its raster fallback, read within what remains of the conversion's image budget.
             // A damaged SVG part that no longer identifies as SVG takes the fallback too.
@@ -347,8 +348,8 @@ public static partial class PowerPointPdfConverterExtensions {
             if (PdfCore.PdfDocument.IsSvgImage(imageBytes, out _) &&
                 PdfCore.PdfDocument.TryPrepareImageKeepingSvg(imageBytes, default, out byte[] svg, out _, out svgReason)) {
                 imageBytes = svg;
-            } else if (ReferenceEquals(imageBytes, storedBytes) && picture.TryGetRasterFallback(options.ImageBudget.Read, out byte[] fallback)) {
-                imageBytes = fallback;
+            } else if (ReferenceEquals(imageBytes, storedBytes) && (raster != null || picture.TryGetRasterFallback(options.ImageBudget.Read, out raster))) {
+                imageBytes = raster;
                 AddWarning(options, slideNumber, OfficeDiagnosticCodes.SvgImageRasterFallback,
                     "A PowerPoint SVG picture could not be drawn as vectors, so its stored raster fallback was exported. " + svgReason,
                     lossKind: OfficeConversionLossKind.Approximation);
@@ -430,7 +431,7 @@ public static partial class PowerPointPdfConverterExtensions {
     private static PptCore.PowerPointShapePaintContext CreatePaintContext(PptCore.PowerPointShape shape, double x, double y, List<OfficeDiagnostic> diagnostics, PowerPointPdfExportOptions options) =>
         PptCore.PowerPointSlideImageRenderer.CreatePaintContext(shape, x, y, diagnostics, part => {
             return PdfCore.PdfDocument.TryPrepareImageKeepingSvg(options.ImageBudget.Read(part), options.CancellationToken, out byte[] prepared, out _, out _) ? prepared : null;
-        }, options.CancellationToken);
+        }, options.CancellationToken, options.ImageBudget.Recolor);
 
     private static void AddShapeDiagnostics(List<OfficeDiagnostic> diagnostics, int slideNumber, PowerPointPdfExportOptions options) {
         foreach (OfficeDiagnostic diagnostic in diagnostics)

@@ -19,8 +19,8 @@ internal static partial class PowerPointSlideImageRenderer {
         foreach (string effect in left) ReportPictureRecolor(effect, shape, context);
         if (effects.IsEmpty) return bytes;
 
-        byte[]? recolored = effects.Apply(bytes, context.CancellationToken);
-        if (recolored == null && fallback?.Invoke() is { Length: > 0 } raster) recolored = effects.Apply(raster, context.CancellationToken);
+        byte[]? recolored = context.Recolor(bytes, effects, context.CancellationToken);
+        if (recolored == null && fallback?.Invoke() is { Length: > 0 } raster) recolored = context.Recolor(raster, effects, context.CancellationToken);
         if (recolored != null) return recolored;
         foreach (OfficeXmlNode effect in blip.Children())
             if (effect.NamespaceId == D && effect.LocalName is not ("alphaModFix" or "extLst") && !left.Contains(effect.LocalName)) ReportPictureRecolor(effect.LocalName, shape, context);
@@ -30,7 +30,7 @@ internal static partial class PowerPointSlideImageRenderer {
     internal static OfficePictureColorEffects ReadPictureColors(OfficeXmlNode blip, PowerPointSlide? slide, ICollection<string>? unsupported = null) {
         if (blip.FirstChild.IsNone) return new OfficePictureColorEffects();
         OfficeXmlNode colors = slide == null ? default : GetSlideColorScheme(slide), map = GetSlideColorMap(slide);
-        return OfficeXmlPictureColorEffects.Read(blip, node => OfficeXmlThemeColors.ResolveColor(node, colors, colorMap: map), unsupported);
+        return PowerPointPictureColorEffectsReader.Read(blip, node => OfficeXmlThemeColors.ResolveColor(node, colors, colorMap: map), unsupported);
     }
 
     private static void ReportPictureRecolor(string effect, PowerPointShape shape, PowerPointShapePaintContext context) =>

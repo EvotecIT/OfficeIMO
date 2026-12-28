@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Pdf.Word"],
+  "description": "Markdown from a tagged PDF keeps footnotes and endnotes as Markdown footnotes: the mark links to its note, and a note continued on later pages is written once. A note that holds a list or a table, or whose mark is not found, stays in the page text. The Markdown and Word imports no longer repeat a mark such as \"1\" that is set right against the text of the note.",
+  "pr": 5043
+}

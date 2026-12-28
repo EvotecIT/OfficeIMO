@@ -10,6 +10,9 @@ internal sealed class OfficePictureColorEffects {
 
     internal bool IsEmpty => _steps.Count == 0;
 
+    /// <summary>Tells these changes from others, so that the result for a picture can be used again.</summary>
+    internal string Key { get; private set; } = string.Empty;
+
     /// <summary>Changes brightness and contrast, both from -1 to 1.</summary>
     internal OfficePictureColorEffects AddLuminance(double brightness, double contrast) {
         brightness = Limit(brightness);
@@ -20,11 +23,13 @@ internal sealed class OfficePictureColorEffects {
         double gain = contrast < 0D ? 1D + contrast : 1D / Math.Max(1D / 255D, 1D - contrast), shift = 127.5D + brightness * 127.5D;
         var table = new byte[256];
         for (int i = 0; i < table.Length; i++) table[i] = Channel((i - 127.5D) * gain + shift);
+        Key += $"lum {brightness:R} {contrast:R}" + ";";
         _steps.Add(color => OfficeColor.FromRgba(table[color.R], table[color.G], table[color.B], color.A));
         return this;
     }
 
     internal OfficePictureColorEffects AddGrayscale() {
+        Key += "gray" + ";";
         _steps.Add(color => { byte gray = Channel(Luminance(color)); return OfficeColor.FromRgba(gray, gray, gray, color.A); });
         return this;
     }
@@ -32,12 +37,14 @@ internal sealed class OfficePictureColorEffects {
     /// <summary>Makes what is at least as light as the threshold, from 0 to 1, white and the rest black.</summary>
     internal OfficePictureColorEffects AddBlackAndWhite(double threshold) {
         double limit = threshold * 255D;
+        Key += $"bw {threshold:R}" + ";";
         _steps.Add(color => { byte tone = Luminance(color) >= limit ? (byte)255 : (byte)0; return OfficeColor.FromRgba(tone, tone, tone, color.A); });
         return this;
     }
 
     /// <summary>Replaces black by one colour, white by another and everything between them by their mixtures.</summary>
     internal OfficePictureColorEffects AddDuotone(OfficeColor dark, OfficeColor light) {
+        Key += $"duo {dark.ToHex()} {light.ToHex()}" + ";";
         _steps.Add(color => {
             double share = Luminance(color) / 255D;
             byte Mix(byte from, byte to) => Channel(from + (to - from) * share);
@@ -48,6 +55,7 @@ internal sealed class OfficePictureColorEffects {
 
     /// <summary>Replaces one colour, which is how a picture gets a transparent colour.</summary>
     internal OfficePictureColorEffects AddReplacement(OfficeColor from, OfficeColor to, bool useAlpha) {
+        Key += $"change {from.ToHex()} {to.ToHex()} {useAlpha}" + ";";
         _steps.Add(color => color.R != from.R || color.G != from.G || color.B != from.B || useAlpha && color.A != from.A ? color
             : OfficeColor.FromRgba(to.R, to.G, to.B, useAlpha ? to.A : color.A));
         return this;
@@ -55,6 +63,7 @@ internal sealed class OfficePictureColorEffects {
 
     /// <summary>Paints the whole picture in one colour and keeps its transparency.</summary>
     internal OfficePictureColorEffects AddSolid(OfficeColor solid) {
+        Key += $"solid {solid.ToHex()}" + ";";
         _steps.Add(color => OfficeColor.FromRgba(solid.R, solid.G, solid.B, color.A));
         return this;
     }

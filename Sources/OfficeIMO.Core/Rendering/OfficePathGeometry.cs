@@ -2,6 +2,25 @@ namespace OfficeIMO.Drawing;
 
 /// <summary>Geometry queries over normalized paths, without replacing curves by control-point hulls.</summary>
 internal static class OfficePathGeometry {
+    /// <summary>The frame of the given size, extended to the outlines that reach beyond it, such as the tail of a callout.</summary>
+    internal static (double Left, double Top, double Right, double Bottom) Reach(double width, double height, IEnumerable<OfficeShape> outlines) {
+        double left = 0D, top = 0D, right = width, bottom = height;
+        foreach (OfficeShape outline in outlines) {
+            foreach (OfficePoint point in outline.Points) Include(point.X, point.Y, point.X, point.Y);
+            if (outline.PathCommands.Count == 0) continue;
+            var path = Bounds(outline.PathCommands);
+            if (path.Left <= path.Right) Include(path.Left, path.Top, path.Right, path.Bottom);
+        }
+        return (left, top, right, bottom);
+
+        void Include(double x0, double y0, double x1, double y1) {
+            left = Math.Min(left, x0);
+            top = Math.Min(top, y0);
+            right = Math.Max(right, x1);
+            bottom = Math.Max(bottom, y1);
+        }
+    }
+
     internal static (double Left, double Top, double Right, double Bottom) Bounds(IReadOnlyList<OfficePathCommand> commands) {
         double left = double.PositiveInfinity, top = left, right = double.NegativeInfinity, bottom = right;
         OfficePoint current = default, start = default;
