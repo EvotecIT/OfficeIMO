@@ -3,7 +3,7 @@ using static OfficeIMO.Word.OpenXml.WordXml;
 namespace OfficeIMO.Word.Pdf;
 
 public static partial class WordPdfConverterExtensions {
-    /// <summary>Admits a rectangular inline VML picture without extending support to floating shapes or picture effects.</summary>
+    /// <summary>Admits a rectangular inline VML picture without extending support to floating shapes.</summary>
     private static bool IsNativeInlineVmlPicture(OfficeXmlNode shape) {
         if (shape.IsNone || !shape.Is(V, "shape") || !(shape.Parent.IsW("pict") || shape.Parent.IsW("object")) ||
             shape.Attr("type") != "#_x0000_t75" || shape.Ancestor(V, "group").Exists ||
@@ -14,14 +14,13 @@ public static partial class WordPdfConverterExtensions {
             WordVmlImageGeometry.ReadDimension(shape.Attr("style"), "height") is not double height || height <= 0D)
             return false;
 
-        // Current image style mapping has no VML crop/effect or floating-frame
-        // projection. Such sources retain their established bounded fallback.
+        // Sources with a floating frame retain their established bounded fallback.
         // The picture shape type is unfilled, so a fill colour alone paints nothing. Neither do border colours without
         // a border, and the address of a linked picture says only where the stored one came from.
         if (shape.Attributes().Any(attribute => attribute.LocalName is not ("id" or "spid" or "type" or "style" or "alt" or "ole" or "fillcolor" or
                 "bordertopcolor" or "borderleftcolor" or "borderbottomcolor" or "borderrightcolor") &&
                 !(attribute.LocalName == "stroked" && attribute.Value is "f" or "false")) ||
-            shape.Child(V, "imagedata").Attributes().Any(attribute => attribute.LocalName is not ("id" or "title" or "href"))) return false;
+            !shape.Child(V, "imagedata").Attributes().All(IsNativeVmlPictureSetting)) return false;
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (string declaration in (shape.Attr("style") ?? string.Empty).Split(';')) {
             if (string.IsNullOrWhiteSpace(declaration)) continue;
