@@ -148,13 +148,15 @@ namespace OfficeIMO.Excel {
             if (SpillingFunctions.Contains(name)) return true;
             if (!array) return false;
             return choice || ArrayResults.Contains(name)
-                || name.Equals("INDEX", StringComparison.OrdinalIgnoreCase) && !SelectsOneValue(start);
+                || name.Equals("INDEX", StringComparison.OrdinalIgnoreCase) && !SelectsOneValue(start, arguments.Count - 1);
         }
 
         private static bool TakesArray(string name, int index) {
             if (ArrayArguments.Contains(name)) return true;
             if (index == 0 && FirstArrayArgument.Contains(name)) return true;
-            switch (name.ToUpperInvariant()) {
+            // The native operand table holds upper case names.
+            name = name.ToUpperInvariant();
+            switch (name) {
                 // They take a reference, but calculate every value of an array.
                 case "N": case "T": return false;
                 case "TEXTSPLIT": case "XLOOKUP": case "FORECAST.LINEAR": return index is 1 or 2;
@@ -168,7 +170,7 @@ namespace OfficeIMO.Excel {
         }
 
         // INDEX with a missing, zero or calculated position may select a whole row or column.
-        private bool SelectsOneValue(int start) {
+        private bool SelectsOneValue(int start, int positionCount) {
             string arguments = _formula.Substring(start + 1, _position - start - 2);
             int cursor = arguments.Length;
             int positions = 0;
@@ -180,12 +182,7 @@ namespace OfficeIMO.Excel {
                 positions++;
                 cursor--;
             }
-            return positions > 0 && positions == TopLevelCommas(start);
-        }
-
-        private int TopLevelCommas(int start) {
-            var reader = new ExcelFormulaSpills(_formula) { _position = start };
-            return reader.ReadArguments(0).Count - 1;
+            return positions > 0 && positions == positionCount;
         }
 
         private bool ReadLet(int depth) {

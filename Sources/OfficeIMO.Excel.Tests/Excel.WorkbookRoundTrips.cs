@@ -162,6 +162,7 @@ public sealed class ExcelWorkbookRoundTrips {
     [InlineData("LET(bound,SEQUENCE(2,3),ROWS(bound))", false)]
     [InlineData("ROWS(SEQUENCE(2,3))+1", false)]
     [InlineData("INDEX(SORT(A1:A3),1)", false)]
+    [InlineData("sumproduct(A1:A3,B1:B3,sequence(3))", false)]
     [InlineData("\"SORT(\"&A1&'SORT('!A1", false)]
     public void FormulaWithAnArrayInsideIsStoredAsExcelStoresIt(string formula, bool dynamic) {
         using var doc = ExcelDocument.Create();
@@ -170,6 +171,16 @@ public sealed class ExcelWorkbookRoundTrips {
         var cell = Cell(Read(doc.ToBytes(), "xl/worksheets/sheet2.xml"), "E1");
         Assert.Equal(dynamic, cell.Attribute("cm") != null);
         Assert.Equal(dynamic ? "array" : null, (string?)cell.Element(Main + "f")!.Attribute("t"));
+    }
+
+    // Reading the array of every INDEX twice would take 2^60 steps here.
+    [Fact]
+    public void FormulaWithNestedIndexCallsIsStoredAsDynamic() {
+        string formula = "SEQUENCE(3,3)";
+        for (int level = 0; level < 60; level++) formula = "INDEX(" + formula + ",A1,1)";
+        using var doc = ExcelDocument.Create();
+        doc.AddSheet("Data").Cell(1, 5).Formula(formula);
+        Assert.NotNull(Cell(Read(doc.ToBytes()), "E1").Attribute("cm"));
     }
 
     [Theory]
