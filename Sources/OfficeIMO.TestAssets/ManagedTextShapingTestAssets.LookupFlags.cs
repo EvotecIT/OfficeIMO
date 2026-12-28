@@ -133,6 +133,14 @@ internal static partial class ManagedTextShapingTestAssets {
             glyphAdvances: advances, strictHeaders: true);
     }
 
+    /// <summary>A font without GDEF that forms fi, then replaces fi and a in a lookup that ignores ligatures.</summary>
+    internal static byte[] CreateLigatureFontWithoutGlyphClasses() => CreateFontFromCmap(
+        CreateDistinctFormat12Cmap(new int[] { 'a', 'f', 'i' }), glyphCount: 6, strictHeaders: true,
+        gsub: Layout(new[] { ("liga", new[] { 0, 1 }) }, new[] {
+            Lookup(4, 0, Ligature(2, 3, 4)),
+            Lookup(1, 0x0004, SingleSubstitution(new[] { 1, 4 }, new[] { 5, 5 }))
+        }));
+
     private static byte[] Ligature(int first, int second, int ligature) {
         var data = new LayoutBuilder(); data.U16(1); int coverage = data.Reserve(); data.U16(1); int set = data.Reserve();
         data.Offset(coverage, 0); data.Coverage(new[] { first });

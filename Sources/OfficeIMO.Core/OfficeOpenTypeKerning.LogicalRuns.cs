@@ -257,8 +257,11 @@ internal sealed partial class OfficeOpenTypeKerning {
                         ? "DFLT" : OfficeIndicProfiles.ScriptTag(scalar) ?? ScriptTagForScalar(scalar))
                     : ScriptTagForScalar(scalar);
                 if (OfficeTextElements.IsSharedArabicPunctuation(scalar)) script = "DFLT";
-                if (script != "DFLT") previous = script;
-                result[index] = OfficeOpenTypeGlyphFilter.IsUnicodeMark(tokens[index].Scalar) ? previous : script;
+                // A mark takes the script of the letter before it, as its attachment does, unless its script has marks of its own.
+                bool mark = OfficeOpenTypeGlyphFilter.IsUnicodeMark(scalar);
+                if (script != "DFLT" && (!mark || previous == "DFLT" || OfficeSoutheastAsianProfiles.UsesManagedPositioning(script)
+                    || OfficeIndicProfiles.ScriptTag(scalar) != null)) previous = script;
+                result[index] = mark ? previous : script;
             }
             string following = "DFLT";
             for (int index = tokens.Count - 1; index >= 0; index--) {

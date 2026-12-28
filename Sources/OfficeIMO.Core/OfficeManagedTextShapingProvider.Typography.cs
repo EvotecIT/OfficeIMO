@@ -79,7 +79,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
                 combinedPositioning || marksInOrder ? request.FeatureSettings : null, marksInOrder);
             List<int> visual;
             int[] logicalClusters;
-            if (cached.Substitution == null && !attachments.Any(item => item.IsMark) && kerning) {
+            if (cached.Substitution == null && !marksInOrder && !attachments.Any(item => item.IsMark) && kerning) {
                 // Preserve the established simple-font visual positioning route;
                 // source controls now remain explicit zero-advance glyphs.
                 visual = ResolveTypographyVisualOrder(request, tokens, attachments, starts, levels, out logicalClusters);

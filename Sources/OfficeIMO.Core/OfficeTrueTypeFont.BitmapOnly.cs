@@ -12,11 +12,15 @@ public sealed partial class OfficeTrueTypeFont {
         int count = ReadUInt16(data, 4);
         if (scaler != 0x00010000 && scaler != 0x74727565 || count > MaxFontTableRecords || data.Length < 12 + count * 16) return data;
         var records = new Dictionary<string, (uint Offset, uint Length)>(StringComparer.Ordinal);
+        long total = 0;
         for (int index = 0; index < count; index++) {
             int record = 12 + index * 16;
             string tag = OfficeOpenTypeTags.ToTag(ReadUInt32(data, record));
             uint offset = ReadUInt32(data, record + 8), length = ReadUInt32(data, record + 12);
             if (records.ContainsKey(tag) || offset > (uint)data.Length || length > (uint)data.Length - offset) return data;
+            // Tables that share bytes would make the rebuilt font larger than the file.
+            total += length;
+            if (total > data.Length) return data;
             records.Add(tag, (offset, length));
         }
         if (records.ContainsKey("glyf") || records.ContainsKey("CFF ") || records.ContainsKey("CFF2")

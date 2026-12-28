@@ -81,6 +81,10 @@ public sealed class ManagedShapingParityTests {
     public void MatchesHarfBuzzDefaultLatinLigaturesWithLookupFlags(string text) =>
         AssertParity(ManagedTextShapingTestAssets.CreateLatinAndArabicFont(), text, defaultLatinLigatures: true);
 
+    [Fact]
+    public void KeepsAnEarlierLigatureFromALookupThatIgnoresLigaturesWithoutGlyphClasses() =>
+        AssertParity(ManagedTextShapingTestAssets.CreateLigatureFontWithoutGlyphClasses(), "fia", defaultLatinLigatures: true);
+
     private static void AssertParity(byte[] fontData, string text, bool defaultLatinLigatures = false) {
         OfficeFontFace face = Assert.Single(new OfficeFontFaceCollection().Add("Parity", fontData).Faces);
         bool rightToLeft = text.Any(character => character is >= '\u0590' and <= '\u08FF');

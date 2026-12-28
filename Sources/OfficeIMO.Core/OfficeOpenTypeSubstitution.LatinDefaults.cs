@@ -107,17 +107,30 @@ internal sealed partial class OfficeOpenTypeSubstitution {
     // are applied unfiltered and a segment that has or gains a mark declines the run.
     private bool ApplyLatinDefaultLookups(List<GlyphToken> segment, LatinDefaultLookupCache selected,
         CancellationToken cancellationToken, ref int operations) {
+        // Without glyph classes in the font, a later lookup tells a ligature from a base by its recorded components.
+        bool recordsComponents = Array.Exists(selected.Lookups!, static lookup => lookup.Filtered) && _glyphFilter.Value is { HasGlyphClasses: false };
         foreach (LatinDefaultLookup lookup in selected.Lookups!) {
             if (selected.FiltersMarks && ContainsMarkGlyph(segment, cancellationToken)) return false;
-            if (!lookup.Filtered) {
+            if (!lookup.Filtered && !recordsComponents) {
                 ApplyLookup(segment, lookup.Index, lookup.Value, cancellationToken, ref operations);
                 continue;
             }
             if (_glyphFilter.Value is not { } filter) return false;
             NumberGlyphs(segment, ref operations);
             ApplyLookup(segment, lookup.Index, lookup.Value, cancellationToken, ref operations, CreateGlyphSkipping(lookup.Index, filter));
+            if (LeavesGlyphInsideLigature(segment, ref operations)) return false;
         }
         return !selected.FiltersMarks || !ContainsMarkGlyph(segment, cancellationToken);
+    }
+
+    // A ligature across a glyph that stays between its letters has no text of its own to report.
+    private static bool LeavesGlyphInsideLigature(List<GlyphToken> glyphs, ref int operations) {
+        ChargeOperations(ref operations, glyphs.Count);
+        for (int index = 0; index + 1 < glyphs.Count; index++) {
+            if (glyphs[index].LigatureComponentTextIndexes is { Count: > 1 } components && !glyphs[index + 1].IsUnicodeContinuation
+                && glyphs[index + 1].TextIndex < components[components.Count - 1]) return true;
+        }
+        return false;
     }
 
     private bool ContainsMarkGlyph(List<GlyphToken> glyphs, CancellationToken cancellationToken) {

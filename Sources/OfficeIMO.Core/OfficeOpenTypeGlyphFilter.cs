@@ -28,6 +28,9 @@ internal sealed class OfficeOpenTypeGlyphFilter {
             or ArgumentOutOfRangeException or IndexOutOfRangeException) { return null; }
     }
 
+    /// <summary>Whether the font says which glyphs are bases, ligatures and marks.</summary>
+    internal bool HasGlyphClasses => _classes != 0;
+
     /// <summary>Uses Unicode categories only when the font supplies no glyph-class definition.</summary>
     internal int GetGlyphClass(int glyphId, int scalar, bool isLigature, Action charge) {
         if ((uint)glyphId > ushort.MaxValue) throw new InvalidDataException("OpenType glyph is out of range.");
