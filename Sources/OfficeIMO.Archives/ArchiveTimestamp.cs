@@ -95,9 +95,25 @@ public static class ArchiveTimestamp {
         ArchiveMemberTime time = ReadDos((ushort)packed, (ushort)(packed >> 16), zone);
         if (time.Value is not { } value) return time;
         // makecab converts with the offset of the day it runs, so a winter file packed in summer is an hour ahead.
-        TimeSpan largest = new[] { 1, 7 }.Max(month => zone.GetUtcOffset(new DateTime(value.Year, month, 1)));
-        DateTime earliest = DateTime.SpecifyKind(value.DateTime - largest, DateTimeKind.Utc) - TimeSpan.FromSeconds(2);
+        DateTime earliest = DateTime.SpecifyKind(value.DateTime - LargestOffset(zone), DateTimeKind.Utc) - TimeSpan.FromSeconds(2);
         return earliest < time.EarliestUtc ? new ArchiveMemberTime(value, earliest) : time;
+    }
+
+    private static readonly DateTime FirstCabinets = new(1996, 1, 1);
+    private static Tuple<TimeZoneInfo, TimeSpan>? _largestOffset;
+
+    /// <summary>The largest offset a zone has had on any day since cabinets exist. Zones change their rules and some have more
+    /// than one change a year, so every day counts. The answer is kept, because all members of a cabinet ask for the same zone.</summary>
+    private static TimeSpan LargestOffset(TimeZoneInfo zone) {
+        Tuple<TimeZoneInfo, TimeSpan>? known = _largestOffset;
+        if (known != null && ReferenceEquals(known.Item1, zone)) return known.Item2;
+        TimeSpan largest = zone.BaseUtcOffset;
+        for (DateTime day = FirstCabinets, end = DateTime.Today.AddDays(2); day < end; day = day.AddDays(1)) {
+            TimeSpan offset = zone.GetUtcOffset(day);
+            if (offset > largest) largest = offset;
+        }
+        _largestOffset = Tuple.Create(zone, largest);
+        return largest;
     }
 
     /// <summary>Writes a time's own clock reading, so programs that know only the DOS fields show it unchanged.</summary>

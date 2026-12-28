@@ -41,10 +41,20 @@ public sealed class LzmaContainerTests {
         Assert.All(inspection.Verify().Members, member => Assert.Equal(ArchiveVerificationStatus.Verified, member.Status));
         Assert.Equal(new[] { "", "content\n" }, inspection.ReadFiles().Select(file => Encoding.ASCII.GetString(file.Bytes.ToArray())));
 
-        zip[71] = 0xff; // the first byte of the empty member's end marker
-        using var damaged = ArchiveReader.Open(new MemoryStream(zip));
-        Assert.Equal(new[] { ArchiveVerificationStatus.Invalid, ArchiveVerificationStatus.Verified },
-            damaged.Verify().Members.Select(member => member.Status));
+        // Any other byte in the empty member's end marker is damage, and so is a marker that both headers deny.
+        for (int index = 0; index < 10; index++) AssertDamaged(copy => copy[71 + index] ^= 1);
+        AssertDamaged(copy => {
+            copy[6] &= 0xfd;
+            copy[ArchiveZipInspectionTests.Central(copy) + 8] &= 0xfd;
+        });
+
+        void AssertDamaged(Action<byte[]> damage) {
+            byte[] copy = (byte[])zip.Clone();
+            damage(copy);
+            using var damaged = ArchiveReader.Open(new MemoryStream(copy));
+            Assert.Equal(new[] { ArchiveVerificationStatus.Invalid, ArchiveVerificationStatus.Verified },
+                damaged.Verify().Members.Select(member => member.Status));
+        }
     }
 
     [Theory]

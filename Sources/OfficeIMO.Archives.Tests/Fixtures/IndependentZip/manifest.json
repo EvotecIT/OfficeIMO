@@ -50,6 +50,7 @@
       "command": "7zz a -tzip -mcl=on -mcp=1250 output.zip zażółć-gęślą-jaźń.txt",
       "note": "POSIX local encoding is UTF-8 despite the requested numeric code page. Recorded bytes are unflagged UTF-8, not CP1250.",
       "legacyCodePage": 65001,
+      "readableWithoutCodePage": true,
       "entries": [
         {
           "name": "zażółć-gęślą-jaźń.txt",
@@ -65,6 +66,7 @@
       "producer": "CPython 3.9.6 zipfile with explicit CP1250 filename encoder",
       "command": "ZipFile.writestr(ZipInfo subclass overriding _encodeFilenameFlags to cp1250, payload)",
       "legacyCodePage": 1250,
+      "readableWithoutCodePage": false,
       "entries": [
         {
           "name": "zażółć-gęślą-jaźń.txt",

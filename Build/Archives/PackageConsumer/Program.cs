@@ -40,14 +40,15 @@ foreach (var fixture in manifest.RootElement.GetProperty("fixtures").EnumerateAr
     int? codePage = fixture.GetProperty("legacyCodePage").ValueKind == JsonValueKind.Null ? null : fixture.GetProperty("legacyCodePage").GetInt32();
     if (codePage.HasValue) {
         // Without a policy an unflagged name reads as UTF-8 when it is that. Any other still lists, but is not extracted.
+        bool readable = fixture.GetProperty("readableWithoutCodePage").GetBoolean();
+        string?[] names = fixture.GetProperty("entries").EnumerateArray().Select(e => e.GetProperty("name").GetString()).ToArray();
         using var unpoliced = ArchiveReader.Open(path);
-        if (!unpoliced.Entries.Select(e => e.RawName).SequenceEqual(
-            fixture.GetProperty("entries").EnumerateArray().Select(e => e.GetProperty("name").GetString()))) {
-            bool refused = false;
-            try { ArchiveReader.Extract(path, Path.Combine(output, "unpoliced-" + name)); }
-            catch (NotSupportedException) { refused = true; }
-            Require(refused, "Undecodable name extracted without a policy: " + name);
-        }
+        Require(unpoliced.Entries.Count == names.Length, "Entry count mismatch without a policy: " + name);
+        if (readable) Require(unpoliced.Entries.Select(e => e.RawName).SequenceEqual(names), "Name mismatch without a policy: " + name);
+        bool refused = false;
+        try { ArchiveReader.Extract(path, Path.Combine(output, "unpoliced-" + name)); }
+        catch (NotSupportedException) { refused = true; }
+        Require(refused != readable, (readable ? "Readable name refused" : "Undecodable name extracted") + " without a policy: " + name);
     }
     using var inspection = ArchiveReader.Open(path, new() { ZipLegacyCodePage = codePage });
     var traversal = inspection.Traverse(new() { DeterministicOrder = false });

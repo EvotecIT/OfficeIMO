@@ -69,6 +69,20 @@ namespace OfficeIMO.Archives.Tests {
             Assert.Equal(expected.AddHours(-hoursEarlier).AddSeconds(-2), time.EarliestUtc);
         }
 
+        [Fact]
+        public void ACabinetTimeAllowsForDaylightTimeInAnyMonth() {
+            var spring = TimeZoneInfo.CreateCustomTimeZone("spring", TimeSpan.Zero, "spring", "spring", "spring", new[] {
+                TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(DateTime.MinValue.Date, DateTime.MaxValue.Date, TimeSpan.FromHours(1),
+                    TimeZoneInfo.TransitionTime.CreateFixedDateRule(new DateTime(1, 1, 1, 2, 0, 0), 3, 5),
+                    TimeZoneInfo.TransitionTime.CreateFixedDateRule(new DateTime(1, 1, 1, 3, 0, 0), 3, 20))
+            });
+
+            ArchiveMemberTime time = ArchiveTimestamp.ReadCabinet((uint)Time(13, 0) << 16 | Date(2024, 1, 27), spring);
+
+            Assert.Equal(new DateTime(2024, 1, 27, 13, 0, 0), time.Value!.Value.UtcDateTime);
+            Assert.Equal(new DateTime(2024, 1, 27, 11, 59, 58), time.EarliestUtc);
+        }
+
         [Theory]
         [InlineData("", "2023-11-14T21:00:00")]
         [InlineData("555405000101f15365", "2023-11-14T22:13:21")]

@@ -17,7 +17,7 @@ internal static class LzmaMemberDecoder {
         string lengthLimitName, ArchiveLimits limits, ArchiveBlockBudget budget, CancellationToken token) {
         // libarchive writes an empty member as an end marker alone, too short to have the properties in front of it. They
         // don't affect how the marker is coded, so any valid ones read it.
-        if (decodedSize == 0 && source.Length - source.Position < SmallestZipMember)
+        if (decodedSize == 0 && (flags & ZipEndMarker) != 0 && source.Length - source.Position < SmallestZipMember)
             return Decode(source, destination, DefaultProperties, 0, 0, lengthLimitName, LzmaEndMode.RequireMarker, limits, budget, token);
         var prefix = new byte[4];
         ReadHeader(source, prefix, token);

@@ -16,8 +16,14 @@ public static partial class ArchiveRecovery {
         string? gapReason = null;
         var header = new byte[LocalHeaderBytes];
         var scanner = new SignatureScanner(data, length);
-        var index = LocalRecords(data, limits, cancellationToken);
         bool readsLinks = limits.Include != null || limits.Links != ArchiveExtractionLink.Refuse;
+        Dictionary<long, (long End, bool Link, DateTimeOffset? Time)> index;
+        try {
+            index = LocalRecords(data, limits, cancellationToken);
+        } catch (OfficeLimitExceededException) when (!readsLinks) {
+            // Without the directory only its times are missing. The local headers, which have limits of their own, still count.
+            index = new();
+        }
         while (true) {
             cancellationToken.ThrowIfCancellationRequested();
             long candidate = scanner.Find(position, cancellationToken);
@@ -92,9 +98,16 @@ public static partial class ArchiveRecovery {
         var records = new List<OfficeArchiveSafety.ZipCentralDirectoryRecord>();
         var scan = OfficeArchiveSafety.ScanZipCentralDirectoryForExtraction(data, data.Length, limits.Entries, records, token, limits.Metadata);
         if (!scan.IsValid) return index;
+        long metadata = 0;
+        var lengths = new byte[4];
         foreach (var record in records) {
             token.ThrowIfCancellationRequested();
             try {
+                // Several records can name one local header, or headers that overlap, and each reads its name and extra field.
+                if (record.LocalHeaderOffset > data.Length - LocalHeaderBytes) continue;
+                Read(data, record.LocalHeaderOffset + 26, lengths);
+                ArchiveLimits.Add(ref metadata, LocalHeaderBytes + (long)ArchiveLittleEndian.Read16(lengths, 0) + ArchiveLittleEndian.Read16(lengths, 2),
+                    limits.Metadata, nameof(ArchiveExtractionOptions.MaxMetadataBytes));
                 ZipEncryption.ValidatePayload(data, record, ZipEncryption.Describe(record, allowReadOnlyMethods: true), out long end);
                 index[record.LocalHeaderOffset] = (end, ZipArchiveContent.IsSymbolicLink(record),
                     ArchiveTimestamp.ReadZip(record.DosDate, record.DosTime, record.CentralExtra).Value);
