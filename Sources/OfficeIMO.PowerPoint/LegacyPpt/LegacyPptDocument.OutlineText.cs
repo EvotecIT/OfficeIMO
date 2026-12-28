@@ -15,6 +15,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
         private readonly Dictionary<(uint SlideId, int Index), LegacyPptRecord> _outlineStyles9 = new();
         private IReadOnlyList<IReadOnlyList<LegacyPptRecord>> _currentOutlineTexts =
             Array.Empty<IReadOnlyList<LegacyPptRecord>>();
+        private readonly HashSet<int> _usedOutlineTexts = new();
         private uint _currentOutlineSlideId;
 
         /// <summary>Groups the text records that follow each slide entry of the slide list.</summary>
@@ -41,13 +42,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
 
         private void SelectOutlineTexts(IReadOnlyList<IReadOnlyList<LegacyPptRecord>> texts, uint slideId) {
             _currentOutlineTexts = texts;
+            _usedOutlineTexts.Clear();
             _currentOutlineSlideId = slideId;
         }
 
         private void ClearOutlineTexts() => _currentOutlineTexts = Array.Empty<IReadOnlyList<LegacyPptRecord>>();
 
         /// <summary>
-        /// Returns the text box with the referenced text records in front of its own records, such as its ruler.
+        /// Returns the text box with the referenced text records in front of its own records, such as its ruler. Each text
+        /// belongs to one text box, so a second reference to it does not multiply the text.
         /// </summary>
         private LegacyPptRecord? ResolveOutlineText(LegacyPptRecord? textbox, LegacyPptImportOptions options,
             out LegacyPptRecord? style9) {
@@ -60,6 +63,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 if (options.ReportUnsupportedContent) {
                     AddDiagnostic("ppt-outline-text-missing", OfficeDiagnosticSeverity.Warning,
                         "A text box refers to title or body text that the slide list does not contain.",
+                        reference.Offset);
+                }
+                return textbox;
+            }
+            if (!_usedOutlineTexts.Add(index)) {
+                if (options.ReportUnsupportedContent) {
+                    AddDiagnostic("ppt-outline-text-repeated", OfficeDiagnosticSeverity.Warning,
+                        "A text box refers to title or body text that another text box of the slide already shows; it stays empty.",
                         reference.Offset);
                 }
                 return textbox;

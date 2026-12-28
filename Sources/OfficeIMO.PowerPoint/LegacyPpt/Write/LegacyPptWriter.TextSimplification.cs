@@ -70,6 +70,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
 
             Func<OfficeXmlNode, OfficeColor?> resolveColor = color =>
                 PowerPointEffectiveRunStyleResolver.ResolveTextColorElementForExport(color, textBox);
+            ShareIndentPairs(paragraphs, textBox);
             var ruler = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (OfficeXmlNode paragraph in paragraphs) {
                 foreach (OfficeXmlNode child in paragraph.Children().ToList()) {
@@ -132,6 +133,27 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 TryWriteCharacterException(Stream.Null, node, fonts, out _, excludeMetadata: true)
                 && TryReadTextSpecialInfo(node, out _, out _), resolveColor);
 
+        // Gives all paragraphs of a level the margin and indent of the first one that states any, in whole master units.
+        private static void ShareIndentPairs(IReadOnlyList<OfficeXmlNode> paragraphs, PowerPointTextBox textBox) {
+            foreach (IGrouping<int, OfficeXmlNode> level in paragraphs.GroupBy(paragraph =>
+                         Math.Min(4, Math.Max(0, paragraph.Child(A, "pPr").Int("lvl") ?? 0))).ToList()) {
+                OfficeXmlNode first = level.Select(paragraph => paragraph.Child(A, "pPr")).FirstOrDefault(StatesIndent);
+                if (first.IsNone) continue;
+                (int margin, int indent) = ResolveIndentPair(first, textBox, Math.Max(0, first.Int("lvl") ?? 0));
+                int left = ToWholeMasterUnits(margin);
+                int relative = ToWholeMasterUnits((long)margin + indent) - left;
+                foreach (OfficeXmlNode paragraph in level) {
+                    OfficeXmlNode properties = paragraph.Child(A, "pPr");
+                    if (properties.IsNone) properties = paragraph.InsertBefore(paragraph.CreateElement(A, "pPr"), paragraph.FirstChild);
+                    properties.SetInt32Attribute("marL", left);
+                    properties.SetInt32Attribute("indent", relative);
+                }
+            }
+        }
+
+        private static int ToWholeMasterUnits(long emus) => (int)Math.Round(Math.Min(short.MaxValue, Math.Max(short.MinValue,
+            Math.Round(emus / 1587.5D, MidpointRounding.AwayFromZero))) * 1587.5D, MidpointRounding.AwayFromZero);
+
         private static void SimplifyParagraph(OfficeXmlNode properties, LegacyPptWriterFontCatalog fonts,
             Func<OfficeXmlNode, OfficeColor?> resolveColor, Dictionary<string, string> ruler) {
             if (properties.IsNone) return;
@@ -141,12 +163,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 TryWriteParagraphException(Stream.Null, node, fonts, out _, allowAutoNumbering: true, excludeRuler: true)
                 && TryBuildTextRulerRecord(new[] { ParagraphOf(node) }, textBox: null, out _, out _), resolveColor);
             // One ruler serves the whole text, so the first paragraph that sets a value decides it.
-            foreach (string name in new[] { "marL", "indent", "defTabSz" }) {
-                string? value = properties.Attribute(name);
-                if (value != null && !KeepsRulerValue(ruler, name == "defTabSz" ? name : name + level, value)) {
-                    properties.RemoveAttribute(name);
-                }
-            }
+            string? defaultTab = properties.Attribute("defTabSz");
+            if (defaultTab != null && !KeepsRulerValue(ruler, "defTabSz", defaultTab)) properties.RemoveAttribute("defTabSz");
             OfficeXmlNode tabs = properties.Child(A, "tabLst");
             if (tabs.Exists && !KeepsRulerValue(ruler, "tabLst", string.Join(";", tabs.Children(A, "tab").ToList()
                     .Select(tab => tab.Attribute("pos") + tab.Attribute("algn"))))) tabs.Remove();

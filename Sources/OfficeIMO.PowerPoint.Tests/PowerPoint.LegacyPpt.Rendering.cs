@@ -89,12 +89,44 @@ public sealed class PowerPointLegacyPptRenderingTests {
         inherited.IndentStart = OfficeLength.Points(45D);
         stated.IndentStart = OfficeLength.Points(45D);
         stated.FirstLineIndent = OfficeLength.Points(-18D);
+        // A heading above a list states nothing and does not stop the save.
+        slide.AddTextBox("Heading", OfficeLength.Points(50D), OfficeLength.Points(320D), OfficeLength.Points(500D),
+            OfficeLength.Points(100D)).AddBullet("Item");
 
         byte[] saved = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
         using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(saved));
         PowerPointTextBox text = reopened.Slides[0].TextBoxes.First(box => box.Text.Contains("Stated", StringComparison.Ordinal));
         Assert.All(text.Paragraphs, paragraph => Assert.Equal((45D, -18D),
             (paragraph.IndentStart!.Value.ToPoints(), paragraph.FirstLineIndent!.Value.ToPoints())));
+    }
+
+    [Fact]
+    public void DifferentIndentsOfALevelAreReportedAndSharedWhenTheLossIsAccepted() {
+        using PowerPointDocument created = PowerPointDocument.Create();
+        PowerPointTextBox box = created.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Margin", OfficeLength.Points(50D),
+            OfficeLength.Points(100D), OfficeLength.Points(500D), OfficeLength.Points(200D));
+        box.Paragraphs[0].FirstLineIndent = OfficeLength.Points(0D);
+        box.AddParagraph("Indent").IndentStart = OfficeLength.Points(45D);
+        Assert.False(created.AnalyzeLegacyPptWrite().CanWrite);
+
+        // The inherited margin lies between two binary units.
+        OfficeXmlNode body = box.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "txBody");
+        OfficeXmlNode listStyle = body.Child(OfficeXmlNamespaces.DrawingML, "lstStyle");
+        if (listStyle.IsNone) {
+            listStyle = body.InsertBefore(body.CreateElement(OfficeXmlNamespaces.DrawingML, "lstStyle"),
+                body.Child(OfficeXmlNamespaces.DrawingML, "p"));
+        }
+        OfficeXmlNode level = listStyle.Append(body.CreateElement(OfficeXmlNamespaces.DrawingML, "lvl1pPr"));
+        level.SetInt32Attribute("marL", 412345);
+        level.SetInt32Attribute("indent", -228600);
+        byte[] saved = created.ToBytes(new PowerPointSaveOptions {
+            Format = PowerPointFileFormat.Ppt, LossPolicy = OfficeLossPolicy.Report
+        });
+        using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(saved));
+        Assert.All(Assert.Single(reopened.Slides[0].TextBoxes).Paragraphs, paragraph => {
+            Assert.Equal(412345D / 12700D, paragraph.IndentStart!.Value.ToPoints(), 0.1D);
+            Assert.Equal(0D, paragraph.FirstLineIndent!.Value.ToPoints(), 0.1D);
+        });
     }
 
     private static byte[] CreateGroupedBoxes(bool emus) {

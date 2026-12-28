@@ -476,8 +476,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return false;
         }
 
-        // Paragraphs that state only a margin or only an indent take the other one from the placeholder and master of the
-        // text box, because the binary ruler measures both from the edge of the text.
+        // The ruler holds one margin and first-line position per level, so the paragraphs of a level that state one must agree.
+        // What a paragraph does not state comes from the placeholder and master of its text box.
         private static bool TryBuildTextRulerRecord(
             IReadOnlyList<OfficeXmlNode> paragraphs, PowerPointTextBox? textBox, out byte[]? record,
             out string? reason) {
@@ -486,12 +486,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             short? defaultTab = null;
             IReadOnlyList<KeyValuePair<short, ushort>>? tabStops = null;
             var leftMargins = new Dictionary<int, short>();
-            var statedMargins = new Dictionary<int, int>();
-            var statedIndents = new Dictionary<int, int>();
+            var indentPairs = new Dictionary<int, (int Margin, int Indent)>();
             int maximumLevel = 0;
             foreach (OfficeXmlNode paragraph in paragraphs) {
                 OfficeXmlNode properties = paragraph.Child(A, "pPr");
-                if (properties.IsNone) continue;
                 int level = properties.Int("lvl") ?? 0;
                 if (level < 0 || level > 4) {
                     reason = "Base binary PowerPoint text supports paragraph levels zero through four.";
@@ -500,17 +498,32 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 maximumLevel = Math.Max(maximumLevel, level);
                 if (properties.Int("marL") is int leftMargin) {
                     if (!TryToMasterInt16(leftMargin,
-                            out short value)
-                        || !TrySetLevelValue(statedMargins, level, leftMargin)) {
-                        reason = "Paragraphs at one level use incompatible or out-of-range left margins for the shared binary text ruler.";
+                            out short value)) {
+                        reason = "A paragraph left margin is out of range for the binary text ruler.";
                         return false;
                     }
                     leftMargins[level] = value;
                 }
-                if (properties.Int("indent") is int indent && !TrySetLevelValue(statedIndents, level, indent)) {
-                    reason = IncompatibleIndentReason;
-                    return false;
+                if (properties.Int("indent") is int indent) {
+                    // A margin from the master can lie between two binary units, which is no fault of this paragraph.
+                    bool representable = properties.Int("marL") is int ownMargin
+                        ? TryToFirstLinePosition(ownMargin, indent, exact: true, out _)
+                        : TryToMasterInt16(indent, out _);
+                    if (!representable) {
+                        reason = OutOfRangeIndentReason;
+                        return false;
+                    }
                 }
+                // A plain paragraph takes the ruler of its neighbors, so a heading above a list can still be saved.
+                if (StatesIndent(properties)) {
+                    (int Margin, int Indent) pair = ResolveIndentPair(properties, textBox, level);
+                    if (indentPairs.TryGetValue(level, out (int Margin, int Indent) existing) && existing != pair) {
+                        reason = "Paragraphs at one level use different margins or first-line indents, but share one binary text ruler.";
+                        return false;
+                    }
+                    indentPairs[level] = pair;
+                }
+                if (properties.IsNone) continue;
                 if (properties.Int("defTabSz") is int defaultTabSize) {
                     if (!TryToMasterInt16(defaultTabSize,
                             out short value) || value < 0
@@ -537,14 +550,10 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 tabStops = values;
             }
             var indents = new Dictionary<int, short>();
-            foreach (int level in statedMargins.Keys.Union(statedIndents.Keys)) {
-                (int inheritedMargin, int inheritedIndent) = textBox == null
-                    ? default : PowerPointEffectiveRunStyleResolver.ResolveInheritedIndent(textBox, level);
-                bool statesIndent = statedIndents.TryGetValue(level, out int indent);
-                int margin = statedMargins.TryGetValue(level, out int stated) ? stated : inheritedMargin;
-                if (!TryToFirstLinePosition(margin, statesIndent ? indent : inheritedIndent, exact: statesIndent,
-                        out short position)) {
-                    reason = IncompatibleIndentReason;
+            foreach (int level in indentPairs.Keys) {
+                (int margin, int relative) = indentPairs[level];
+                if (!TryToFirstLinePosition(margin, relative, exact: false, out short position)) {
+                    reason = OutOfRangeIndentReason;
                     return false;
                 }
                 indents.Add(level, position);
@@ -582,16 +591,16 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return true;
         }
 
-        private const string IncompatibleIndentReason =
-            "Paragraphs at one level use incompatible or out-of-range first-line indents for the shared binary text ruler.";
+        private const string OutOfRangeIndentReason = "A paragraph first-line indent is out of range for the binary text ruler.";
 
-        private static bool TrySetLevelValue(IDictionary<int, int> values,
-            int level, int value) {
-            if (values.TryGetValue(level, out int existing)) {
-                return existing == value;
-            }
-            values.Add(level, value);
-            return true;
+        private static bool StatesIndent(OfficeXmlNode properties) =>
+            properties.Int("marL").HasValue || properties.Int("indent").HasValue;
+
+        private static (int Margin, int Indent) ResolveIndentPair(OfficeXmlNode properties, PowerPointTextBox? textBox, int level) {
+            int? margin = properties.Int("marL"), indent = properties.Int("indent");
+            if (margin.HasValue && indent.HasValue || textBox == null) return (margin ?? 0, indent ?? 0);
+            (int inheritedMargin, int inheritedIndent) = PowerPointEffectiveRunStyleResolver.ResolveInheritedIndent(textBox, level);
+            return (margin ?? inheritedMargin, indent ?? inheritedIndent);
         }
 
         internal sealed class LegacyPptWriterTextBoxContent {
