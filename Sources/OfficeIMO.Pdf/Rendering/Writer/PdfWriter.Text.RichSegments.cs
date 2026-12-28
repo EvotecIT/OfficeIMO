@@ -405,7 +405,8 @@ internal static partial class PdfWriter {
         public RichSeg WithLeadingAdvance(double advance) =>
             new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents, Font, FontSize, Baseline, MeasuredWidth, advance > 0, advance, LeadingSpaceIsExpandable, LeadingTabLeader, EndsWithHardBreak, EndsWithTextSeparator, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingStrikethroughStyle, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);
 
-        internal RichSeg WithBidiPaintSlice(string text, bool first, bool last, PdfCreateOptions options) {
+        internal RichSeg WithBidiPaintSlice(string text, int start, bool last, PdfCreateOptions options) {
+            bool first = start == 0;
             double width = MeasureRichText(text, Font, NamedFont, FontSize, Baseline, options, FeatureSettings,
                 HorizontalTextScaling, CharacterSpacing, TextDirection, FontMetricScale);
             var slice = new RichSeg(text, Bold, Italic, Underline, Strike, Color, BackgroundColor,
@@ -426,7 +427,9 @@ internal static partial class PdfWriter {
             slice.TextSeparatorStyle = last ? TextSeparatorStyle : null;
             slice.EndingSpaces = last ? EndingSpaces : null;
             slice.StartsRun = first && StartsRun;
-            slice.BlockStart = first && BlockStart < text.Length ? BlockStart : null;
+            int? block = BlockStart - start;
+            while (!first && block < 0) block += PdfTextPlacement.RunBlockLength;
+            slice.BlockStart = block < text.Length ? block : null;
             slice.EndsWithAddedHyphen = last && EndsWithAddedHyphen;
             slice.LeadingIsOrdinarySpace = first && LeadingIsOrdinarySpace;
             slice.FootnoteReference = first ? FootnoteReference : null;

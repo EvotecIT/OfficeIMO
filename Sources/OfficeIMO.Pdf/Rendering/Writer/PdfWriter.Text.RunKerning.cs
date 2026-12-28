@@ -43,8 +43,8 @@ internal static partial class PdfWriter {
             if (_options == null || left.Text.Length == 0 || right.Text.Length == 0 || !HasKerningFeature(left) || !HasKerningFeature(right)) return 0D;
             int last = left.Text.Length - (char.IsLowSurrogate(left.Text[left.Text.Length - 1]) && left.Text.Length > 1 ? 2 : 1);
             int first = char.IsHighSurrogate(right.Text[0]) && right.Text.Length > 1 ? 2 : 1;
-            return MeasureJoin(new[] { left.WithBidiPaintSlice(left.Text.Substring(last), first: last == 0, last: true, _options) },
-                new[] { right.WithBidiPaintSlice(right.Text.Substring(0, first), first: true, last: first == right.Text.Length, _options) });
+            return MeasureJoin(new[] { left.WithBidiPaintSlice(left.Text.Substring(last), start: last, last: true, _options) },
+                new[] { right.WithBidiPaintSlice(right.Text.Substring(0, first), start: 0, last: first == right.Text.Length, _options) });
         }
 
         public void Apply(IReadOnlyList<RichSeg> line) => PositionSpans(line, apply: true);

@@ -588,7 +588,7 @@ internal static partial class PdfWriter {
             RichSeg last = line[line.Count - 1];
             if (last.EndsWithHardBreak || last.EndsWithTextSeparator || last.InlineElement != null || last.Text.Length == 0 ||
                 last.Text[last.Text.Length - 1] != PdfTextLineBreakRules.OptionalHyphen) return;
-            RichSeg hyphenated = last.WithBidiPaintSlice(last.Text + "-", first: true, last: true, options);
+            RichSeg hyphenated = last.WithBidiPaintSlice(last.Text + "-", start: 0, last: true, options);
             // A part of a word that fills the line by itself leaves no room for the hyphen, and Word shows none there.
             if (lineWidth + hyphenated.MeasuredWidth - last.MeasuredWidth > CurrentMaxWidth() + RichTextWidthTolerance &&
                 line.All(segment => !segment.LeadingSpace && !segment.Text.Any(IsEastAsianText))) return;
