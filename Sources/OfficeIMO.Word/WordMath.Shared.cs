@@ -506,7 +506,7 @@ namespace OfficeIMO.Word {
                     continue;
                 }
                 Flush();
-                expressions.Add(ProjectExpression(part.Node));
+                expressions.Add(part.Text == null ? ProjectExpression(part.Node) : ClassifyToken(part.Node, part.Text));
             }
             Flush();
             return CollapseExpressions(expressions);
@@ -615,7 +615,8 @@ namespace OfficeIMO.Word {
         private static IEnumerable<OfficeMathExpression> ReadTokens(string text, bool upright) {
             for (int start = 0, end; start < text.Length; start = end) {
                 end = start + 1;
-                if (IsAsciiDigit(text[start])) {
+                // A number may start with its decimal point; the last dot of an ellipsis is none.
+                if (IsAsciiDigit(text[start]) || text[start] == '.' && end < text.Length && IsAsciiDigit(text[end]) && (start == 0 || text[start - 1] != '.')) {
                     while (end < text.Length && (IsAsciiDigit(text[end]) || text[end] == '.' && end + 1 < text.Length && IsAsciiDigit(text[end + 1]))) end++;
                     yield return OfficeIMO.Drawing.OfficeMath.Number(text.Substring(start, end - start));
                 } else if (char.IsWhiteSpace(text[start])) {

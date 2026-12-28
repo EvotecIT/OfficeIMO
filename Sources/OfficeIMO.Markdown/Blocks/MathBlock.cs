@@ -60,7 +60,7 @@ public sealed class MathBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdownBl
         for (int index = 0; index < lines.Length; index++) {
             if (string.IsNullOrWhiteSpace(lines[index]) || index > 0 && lines[index].TrimStart().StartsWith("\\begin{" + name + "}", StringComparison.Ordinal)) return false;
             int end = FindEnvironmentEnd(lines[index], name);
-            if (end >= 0) return index == lines.Length - 1 && end == lines[index].Length;
+            if (end >= 0) return index == lines.Length - 1 && end == RemoveComment(lines[index]).TrimEnd().Length;
         }
         return false;
     }

@@ -25,11 +25,49 @@ internal static class OfficeMathOperatorSpacing {
     internal static OfficeMathLayoutHint ReadClass(string? name) =>
         name == null ? OfficeMathLayoutHint.None : Classes.FirstOrDefault(entry => entry.Name == name).Class;
 
-    internal static bool TryGetClassSpace(OfficeMathLayoutHint hint, out double left, out double right) {
+    internal static bool TryGetClassSpace(OfficeMathLayoutHint hint, string form, out double left, out double right) {
         var entry = Classes.FirstOrDefault(candidate => candidate.Class == hint);
-        (left, right) = (entry.Left, entry.Right);
+        // A binary operator without an operand on both sides is a sign.
+        (left, right) = hint == OfficeMathLayoutHint.BinaryOperator && form != "infix" ? (0D, 0D) : (entry.Left, entry.Right);
         return entry.Name != null;
     }
+
+    /// <summary>The space of a class as MathML lengths, or null for an operator without one.</summary>
+    internal static (string? Left, string? Right)? ClassLengths(OfficeMathLayoutHint hint, string form) {
+        return TryGetClassSpace(hint, form, out double left, out double right) ? (Length(left), Length(right)) : null;
+
+        static string Length(double em) => em == 0D ? "0" : em.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) + "em";
+    }
+
+    /// <summary>What decides the space around an expression: itself, or what carries its limits and scripts.</summary>
+    internal static OfficeMathExpression Core(OfficeMathExpression expression) {
+        while (KeepsSpace(expression)) expression = expression.Children[0];
+        return expression;
+    }
+
+    /// <summary>Whether an expression is spaced as its base. Scripts on scripts need braces, which make an ordinary symbol of their base.</summary>
+    internal static bool KeepsSpace(OfficeMathExpression expression) =>
+        expression.Kind is OfficeMathKind.UpperLimit or OfficeMathKind.LowerLimit || HasScripts(expression) && !HasScripts(expression.Children[0]);
+
+    private static bool HasScripts(OfficeMathExpression expression) =>
+        expression.Kind is OfficeMathKind.Superscript or OfficeMathKind.Subscript or OfficeMathKind.SubSuperscript;
+
+    /// <summary>The form that the place in a row gives an operator. Spaces and text beside it don't count.</summary>
+    internal static string[] RowForms(IReadOnlyList<OfficeMathExpression> children) {
+        var forms = new string[children.Count];
+        int first = -1, last = -1;
+        for (int index = 0; index < forms.Length; index++) {
+            forms[index] = "infix";
+            if (IsSpaceLike(children[index])) continue;
+            if (first < 0) first = index;
+            last = index;
+        }
+        if (first != last) (forms[first], forms[last]) = ("prefix", "postfix");
+        return forms;
+    }
+
+    private static bool IsSpaceLike(OfficeMathExpression expression) =>
+        expression.Kind == OfficeMathKind.Text || expression.Kind is OfficeMathKind.Row or OfficeMathKind.Phantom && expression.Children.All(IsSpaceLike);
 
     /// <summary>Resolves em against the core token size, percent against one dictionary side, and pixels against the host's scene units.</summary>
     internal static double ResolveLength(string? value, double dictionaryValue, double em, double pixelScale) {

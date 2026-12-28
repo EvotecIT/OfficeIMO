@@ -159,28 +159,27 @@ public static partial class OfficeMathMarkup {
         }
     }
 
-    private static XElement OperatorMathMl(OfficeMathExpression expression, string? text) {
+    private static XElement OperatorMathMl(OfficeMathExpression expression, string? text, string rowForm = "infix") {
         XElement op = Element("mo", text);
         if (expression.Stretchy.HasValue) op.SetAttributeValue("stretchy", expression.Stretchy.Value ? "true" : "false");
         if (expression.LargeOperator.HasValue) op.SetAttributeValue("largeop", expression.LargeOperator.Value ? "true" : "false");
         if (expression.OperatorForm != null) op.SetAttributeValue("form", expression.OperatorForm);
-        else if (OfficeMathOperatorSpacing.TryGetClassSpace(expression.LayoutHint, out double left, out double right)) {
-            string Length(double em) => em == 0D ? "0" : em.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture) + "em";
-            op.Add(new XAttribute("lspace", Length(left)), new XAttribute("rspace", Length(right)),
-                new XAttribute(KindAttribute, OfficeMathOperatorSpacing.ClassName(expression.LayoutHint)!));
-        }
-        if (expression.OperatorLeftSpace != null) op.SetAttributeValue("lspace", expression.OperatorLeftSpace);
-        if (expression.OperatorRightSpace != null) op.SetAttributeValue("rspace", expression.OperatorRightSpace);
+        (string? left, string? right) = OfficeMathOperatorSpacing.ClassLengths(expression.LayoutHint, expression.OperatorForm ?? rowForm) ?? default;
+        op.SetAttributeValue("lspace", expression.OperatorLeftSpace ?? left);
+        op.SetAttributeValue("rspace", expression.OperatorRightSpace ?? right);
+        op.SetAttributeValue(KindAttribute, OfficeMathOperatorSpacing.ClassName(expression.LayoutHint));
         return op;
     }
 
-    private static XElement ToMathMlElement(OfficeMathExpression expression) {
-        XElement element = ToUncoloredMathMl(expression);
+    private static XElement ToMathMlElement(OfficeMathExpression expression) => ToMathMlElement(expression, "infix");
+
+    private static XElement ToMathMlElement(OfficeMathExpression expression, string rowForm) {
+        XElement element = ToUncoloredMathMl(expression, rowForm);
         if (expression.Color is { } color) element.SetAttributeValue("mathcolor", "#" + (color.A == 255 ? color.ToRgbHex() : color.ToHex()));
         return element;
     }
 
-    private static XElement ToUncoloredMathMl(OfficeMathExpression expression) {
+    private static XElement ToUncoloredMathMl(OfficeMathExpression expression, string rowForm) {
         switch (expression.Kind) {
             case OfficeMathKind.Text: return Element("mtext", expression.Text);
             case OfficeMathKind.Identifier when expression.LayoutHint == OfficeMathLayoutHint.Upright:
@@ -188,8 +187,10 @@ public static partial class OfficeMathMarkup {
             case OfficeMathKind.Identifier: return Element("mi", expression.Text);
             case OfficeMathKind.Number: return Element("mn", expression.Text);
             case OfficeMathKind.Operator:
-                return OperatorMathMl(expression, expression.Text);
-            case OfficeMathKind.Row: return Element("mrow", expression.Children.Select(ToMathMlElement));
+                return OperatorMathMl(expression, expression.Text, rowForm);
+            case OfficeMathKind.Row:
+                string[] forms = OfficeMathOperatorSpacing.RowForms(expression.Children);
+                return Element("mrow", expression.Children.Select((child, index) => ToMathMlElement(child, forms[index])));
             case OfficeMathKind.Fraction:
                 return Element("mfrac", expression.LayoutHint == OfficeMathLayoutHint.NoBar ? new XAttribute("linethickness", "0") : null,
                     ToMathMlElement(expression.Children[0]), ToMathMlElement(expression.Children[1]));
@@ -201,19 +202,19 @@ public static partial class OfficeMathMarkup {
                     ? Element("msqrt", ToMathMlElement(expression.Children[0]))
                     : Element("mroot", ToMathMlElement(expression.Children[0]), ToMathMlElement(expression.Children[1]));
             case OfficeMathKind.Superscript:
-                return Element("msup", ToMathMlElement(expression.Children[0]), ToMathMlElement(expression.Children[1]));
+                return Element("msup", ToMathMlElement(expression.Children[0], rowForm), ToMathMlElement(expression.Children[1]));
             case OfficeMathKind.Subscript:
-                return Element("msub", ToMathMlElement(expression.Children[0]), ToMathMlElement(expression.Children[1]));
+                return Element("msub", ToMathMlElement(expression.Children[0], rowForm), ToMathMlElement(expression.Children[1]));
             case OfficeMathKind.SubSuperscript:
-                return Element("msubsup", ToMathMlElement(expression.Children[0]), ToMathMlElement(expression.Children[1]), ToMathMlElement(expression.Children[2]));
+                return Element("msubsup", ToMathMlElement(expression.Children[0], rowForm), ToMathMlElement(expression.Children[1]), ToMathMlElement(expression.Children[2]));
             case OfficeMathKind.LeftSubSuperscript:
                 return Element("mmultiscripts", ToMathMlElement(expression.Children[0]),
                     new XElement(MathMlNamespace + "mprescripts"),
                     ToMathMlElement(expression.Children[1]), ToMathMlElement(expression.Children[2]));
             case OfficeMathKind.LowerLimit:
-                return Element("munder", ToMathMlElement(expression.Children[0]), ToMathMlElement(expression.Children[1]));
+                return Element("munder", ToMathMlElement(expression.Children[0], rowForm), ToMathMlElement(expression.Children[1]));
             case OfficeMathKind.UpperLimit:
-                return Element("mover", ToMathMlElement(expression.Children[0]), ToMathMlElement(expression.Children[1]));
+                return Element("mover", ToMathMlElement(expression.Children[0], rowForm), ToMathMlElement(expression.Children[1]));
             case OfficeMathKind.Delimited:
                 return new XElement(MathMlNamespace + "mfenced",
                     new XAttribute("open", expression.Character ?? "("),

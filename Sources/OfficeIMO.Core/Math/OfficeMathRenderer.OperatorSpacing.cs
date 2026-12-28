@@ -11,13 +11,13 @@ public static partial class OfficeMathRenderer {
         }
 
         private LayoutBox AddOperatorSpace(LayoutBox box, OfficeMathExpression expression, string inferredForm, double scale) {
-            // A relation keeps its space when it carries a limit.
-            while (expression.Kind is OfficeMathKind.UpperLimit or OfficeMathKind.LowerLimit) expression = expression.Children[0];
+            OfficeMathExpression carrier = expression;
+            expression = OfficeMathOperatorSpacing.Core(expression);
             if (expression.Kind != OfficeMathKind.Operator || expression.LayoutHint == OfficeMathLayoutHint.Unspaced) return box;
+            // A bar with a script closes what it stands around.
+            if (carrier != expression && expression.Text == "|" && expression.LayoutHint == OfficeMathLayoutHint.None) return box;
             string form = expression.OperatorForm ?? inferredForm;
-            bool known = OfficeMathOperatorSpacing.TryGetClassSpace(expression.LayoutHint, out double leftEm, out double rightEm);
-            // A binary operator without an operand on both sides is a sign.
-            if (expression.LayoutHint == OfficeMathLayoutHint.BinaryOperator && form != "infix") leftEm = rightEm = 0D;
+            bool known = OfficeMathOperatorSpacing.TryGetClassSpace(expression.LayoutHint, form, out double leftEm, out double rightEm);
             known = known || TryOperatorDictionary(expression.Text, form, out leftEm, out rightEm);
             if (!known && expression.OperatorForm == null) {
                 // MathML Core tries the other forms only when form was not authored.
@@ -36,23 +36,6 @@ public static partial class OfficeMathRenderer {
             spaced.Add(box, left, 0D);
             spaced.ItalicCorrection = box.ItalicCorrection;
             return spaced;
-        }
-
-        private static void FindNonSpaceRowChildren(IReadOnlyList<OfficeMathExpression> children, out int first, out int last) {
-            first = last = -1;
-            for (int i = 0; i < children.Count; i++) {
-                if (IsMathSpaceLike(children[i])) continue;
-                if (first < 0) first = i;
-                last = i;
-            }
-        }
-
-        private static bool IsMathSpaceLike(OfficeMathExpression expression) {
-            if (expression.Kind == OfficeMathKind.Text) return true;
-            if (expression.Kind is not (OfficeMathKind.Row or OfficeMathKind.Phantom)) return false;
-            for (int i = 0; i < expression.Children.Count; i++)
-                if (!IsMathSpaceLike(expression.Children[i])) return false;
-            return true;
         }
 
         // Selected ordinary arithmetic, relation, fence and punctuation entries from

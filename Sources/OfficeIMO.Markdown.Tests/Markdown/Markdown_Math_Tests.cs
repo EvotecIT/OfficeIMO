@@ -106,6 +106,8 @@ public class Markdown_Math_Tests {
     [Theory]
     [InlineData("x % \\end{equation}\n+ y \\end{equation}", true)]
     [InlineData("50\\% \\end{equation}", true)]
+    [InlineData("x\\end{equation} % note", true)]
+    [InlineData("x\\end{equation} y % note", false)]
     [InlineData("x \\\\end{equation}", false)]
     [InlineData("a\\end{equation}\\begin{equation}b\\end{equation}", false)]
     public void Math_Environment_Ends_At_The_First_Closing_Command_Outside_A_Comment(string body, bool math) {

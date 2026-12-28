@@ -176,9 +176,11 @@ internal sealed partial class JupyterMarkdownProjection {
     /// environment becomes the one that TeX uses there.
     /// </summary>
     private static MathInline InlineMath(MathInline math) {
-        string source = math.Source.Replace("\r\n", "\n").Replace('\r', '\n').Trim();
-        bool environment = MathBlock.IsDisplayEnvironment(source);
+        string source = math.Source.Replace("\r\n", "\n").Replace('\r', '\n');
+        bool environment = MathBlock.IsDisplayEnvironment(source.Trim());
         source = string.Join(" ", source.Split('\n').Select(MathBlock.RemoveComment).Where(static line => line.Trim().Length > 0));
+        // Only an environment is trimmed: the last space of a formula may belong to the command before it, as in "\ ".
+        if (environment) source = source.Trim();
         if (environment && MathBlock.StartsDisplayEnvironment(source, 0, out string name)) {
             string body = source.Substring(name.Length + 8, source.Length - 2 * name.Length - 14);
             string? inner = name.TrimEnd('*') switch {
@@ -188,7 +190,7 @@ internal sealed partial class JupyterMarkdownProjection {
                 "gather" => "gathered",
                 _ => null
             };
-            if (inner != null) source = inner.Length == 0 ? body.Trim() : "\\begin{" + inner + "}" + body + "\\end{" + inner + "}";
+            if (inner != null) source = inner.Length == 0 ? body : "\\begin{" + inner + "}" + body + "\\end{" + inner + "}";
         }
         return new MathInline(source, math.IsDisplay);
     }

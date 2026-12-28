@@ -60,8 +60,8 @@ internal static partial class MarkdownReader {
                 // The space at the end of a line may belong to the command before it, as in "\ ".
                 content.Append(end < 0 ? text : text.TrimEnd());
                 if (end < 0) continue;
-                // Text after the environment makes the lines a paragraph.
-                if (end != text.TrimEnd().Length) return false;
+                // Text after the environment, other than a comment, makes the lines a paragraph.
+                if (end != MathBlock.RemoveComment(text).TrimEnd().Length) return false;
                 doc.Add(new MathBlock(content.ToString()) {
                     IsEnvironment = true, IndentColumns = indent, TrailingCharacters = lines[j].Length - lines[j].TrimEnd().Length
                 });

@@ -4,7 +4,7 @@ namespace OfficeIMO.Tests;
 
 /// <summary>Builds random formulas that use every kind of node, always the same ones for a seed.</summary>
 internal sealed class MathExpressionGenerator {
-    private static readonly string[] Identifiers = { "x", "y", "α", "Γ", "ab", "𝐱", "ℝ", "𝟏" }, Numbers = { "2", "1.5", "𝟏" }, Operators = { "+", "=", "≤", "→", "⋅", "′", "%", "&", "_", "#", "'", "''", "/" };
+    private static readonly string[] Identifiers = { "x", "y", "α", "Γ", "ab", "𝐱", "ℝ", "𝟏" }, Numbers = { "2", "1.5", ".5", "𝟏" }, Operators = { "+", "=", "≤", "→", "⋅", "′", "%", "&", "_", "#", "'", "''", "/" };
     private static readonly OfficeMathLayoutHint[] Classes = { OfficeMathLayoutHint.Unspaced, OfficeMathLayoutHint.BinaryOperator, OfficeMathLayoutHint.RelationOperator, OfficeMathLayoutHint.SeparatorOperator };
     // TeX gives most of these characters a meaning of their own.
     private static readonly string[] Texts = { "", "", "if n", " ", "\u00A0", "\u2009", " a ", "50% {x} $5", "a_b^c & #1", "~\\n\\", "it's" };
@@ -27,7 +27,7 @@ internal sealed class MathExpressionGenerator {
     private OfficeMathExpression Structure(int depth) {
         OfficeMathExpression Child() => Next(depth);
         OfficeMathExpression[] Children(int count) => Enumerable.Range(0, count).Select(_ => Child()).ToArray();
-        switch (_random.Next(31)) {
+        switch (_random.Next(32)) {
             case 0: return OfficeMath.Fraction(Child(), Child());
             case 1: return OfficeMath.SlashedFraction(Child(), Child());
             case 2: return OfficeMath.Radical(Child());
@@ -62,6 +62,8 @@ internal sealed class MathExpressionGenerator {
                 return OfficeMath.Row(Child(), OfficeMath.Operator(Pick("+", "=", "−", ",")).WithColor(Paint()), Child().WithColor(Paint()),
                     OfficeMath.Operator(Pick("+", "=", ",")).WithColor(Paint()), Child().WithColor(Paint()));
             case 29: return OfficeMath.UpperLimit(Classified(Pick("=", "→", "R"), OfficeMathLayoutHint.RelationOperator), Child());
+            case 30: // A scripted sign is spaced as the sign is.
+                return OfficeMath.Row(Child(), OfficeMath.Subscript(Classified(Pick("+", "=", "R", "def", "∑"), Classes[_random.Next(Classes.Length)]), Child()), Child());
             default:
                 bool lower = _random.Next(2) == 0, upper = _random.Next(2) == 0;
                 OfficeMathExpression operation = OfficeMath.Nary(Pick("∑", "∫", "⋃"), Child(), lower ? Child() : null, upper ? Child() : null);

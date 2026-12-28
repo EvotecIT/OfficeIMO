@@ -194,9 +194,9 @@ public static partial class OfficeMathMarkup {
                     if (group) item = WithClass(item, Atom.Ordinary);
                     if (NeedsThinSpace(previous, !group && item.Kind == OfficeMathKind.Function ? Atom.Function : current, item)) items.Add(OfficeMath.Text(ThinSpace));
                     // The renderer sees by itself that a sign starts the row, also after a space.
-                    if (current == Atom.Binary && item.Kind == OfficeMathKind.Operator && item.Text is "+" or "-" or "−" or "±" or "∓" &&
+                    if (current == Atom.Binary && OfficeMathOperatorSpacing.Core(item) is { Kind: OfficeMathKind.Operator, Text: "+" or "-" or "−" or "±" or "∓" } &&
                         previous is not (Atom.Ordinary or Atom.Closing) && items.Exists(before => before.Kind != OfficeMathKind.Text)) {
-                        item = item.WithLayoutHint(OfficeMathLayoutHint.Unspaced);
+                        item = WithClass(item, Atom.Ordinary);
                         current = Atom.Ordinary;
                     }
                     if (color != colors[colors.Count - 1].Color) {

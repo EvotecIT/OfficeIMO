@@ -46,14 +46,20 @@ public static partial class OfficeMathMarkup {
                     OfficeMathExpression identifier = OfficeMath.Identifier(element.Value);
                     return (string?)element.Attribute("mathvariant") == "normal" ? identifier.WithLayoutHint(OfficeMathLayoutHint.Upright) : identifier;
                 case "mn": return OfficeMath.Number(element.Value);
-                case "mo" when OfficeMathOperatorSpacing.ReadClass((string?)element.Attribute(KindAttribute)) is var operatorClass && operatorClass != OfficeMathLayoutHint.None:
-                    return OfficeMath.Create(OfficeMathKind.Operator, text: element.Value, stretchy: OperatorBoolean(element, "stretchy"))
-                        .WithLayoutHint(operatorClass);
-                case "mo": return OfficeMath.Create(OfficeMathKind.Operator, text: element.Value,
-                    stretchy: OperatorBoolean(element, "stretchy"), largeOperator: OperatorBoolean(element, "largeop"),
-                    operatorForm: OfficeMathOperatorSpacing.NormalizeForm((string?)element.Attribute("form")),
-                    operatorLeftSpace: OfficeMathOperatorSpacing.NormalizeLength((string?)element.Attribute("lspace")),
-                    operatorRightSpace: OfficeMathOperatorSpacing.NormalizeLength((string?)element.Attribute("rspace")));
+                case "mo":
+                    OfficeMathLayoutHint operatorClass = OfficeMathOperatorSpacing.ReadClass((string?)element.Attribute(KindAttribute));
+                    string? left = OfficeMathOperatorSpacing.NormalizeLength((string?)element.Attribute("lspace"));
+                    string? right = OfficeMathOperatorSpacing.NormalizeLength((string?)element.Attribute("rspace"));
+                    // ToMathMl writes the space of a class for other readers. Only another one is stated by the source.
+                    if ((left, right) == OfficeMathOperatorSpacing.ClassLengths(operatorClass, "prefix")) left = right = null;
+                    if (OfficeMathOperatorSpacing.ClassLengths(operatorClass, "infix") is { } own) {
+                        if (left == own.Left) left = null;
+                        if (right == own.Right) right = null;
+                    }
+                    return OfficeMath.Create(OfficeMathKind.Operator, text: element.Value,
+                        stretchy: OperatorBoolean(element, "stretchy"), largeOperator: OperatorBoolean(element, "largeop"),
+                        operatorForm: OfficeMathOperatorSpacing.NormalizeForm((string?)element.Attribute("form")),
+                        operatorLeftSpace: left, operatorRightSpace: right).WithLayoutHint(operatorClass);
                 case "mfrac":
                     if ((string?)element.Attribute("linethickness") is "0" or "0px" or "0pt" or "0em") {
                         return OfficeMath.Fraction(ParseRequired(children, 0, name), ParseRequired(children, 1, name)).WithLayoutHint(OfficeMathLayoutHint.NoBar);
@@ -120,7 +126,7 @@ public static partial class OfficeMathMarkup {
             OfficeMathExpression content = children[1];
             // A color of the sign alone must not spread to its content.
             if (head.Color != null) return false;
-            if (head.Kind == OfficeMathKind.Operator && !head.HasOperatorSpacingOverrides && head.LargeOperator != false && OfficeMathSymbols.IsLargeOperator(head.Text)) {
+            if (head.Kind == OfficeMathKind.Operator && head.LayoutHint == OfficeMathLayoutHint.None && !head.HasOperatorSpacingOverrides && head.LargeOperator != false && OfficeMathSymbols.IsLargeOperator(head.Text)) {
                 expression = OfficeMath.Nary(head.Text!, content);
                 return true;
             }
@@ -133,7 +139,7 @@ public static partial class OfficeMathMarkup {
             OfficeMathExpression basis = ParseRequired(children, 0, source.Name.LocalName);
             OfficeMathExpression first = ParseRequired(children, 1, source.Name.LocalName);
             bool accent = !both && string.Equals((string?)source.Attribute(over ? "accent" : "accentunder"), "true", StringComparison.OrdinalIgnoreCase);
-            if (!accent && basis.Kind == OfficeMathKind.Operator && basis.Color == null && !basis.HasOperatorSpacingOverrides && basis.LargeOperator != false && OfficeMathSymbols.IsLargeOperator(basis.Text)) {
+            if (!accent && basis.Kind == OfficeMathKind.Operator && basis.LayoutHint == OfficeMathLayoutHint.None && basis.Color == null && !basis.HasOperatorSpacingOverrides && basis.LargeOperator != false && OfficeMathSymbols.IsLargeOperator(basis.Text)) {
                 OfficeMathExpression content = OfficeMath.Text(string.Empty);
                 OfficeMathExpression nary = both
                     ? OfficeMath.Nary(basis.Text!, content, first, ParseRequired(children, 2, source.Name.LocalName))

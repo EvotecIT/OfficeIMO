@@ -40,11 +40,9 @@ public static partial class OfficeMathMarkup {
             return item.Kind == OfficeMathKind.Operator && item.Stretchy != false && LatexParser.IsDelimiter(item.Text!);
         }
 
-        static bool IsEdge(OfficeMathExpression item) {
-            while (item.Kind is OfficeMathKind.UpperLimit or OfficeMathKind.LowerLimit) item = item.Children[0];
-            // A sign beside nothing but spaces is spaced as the first or last one.
-            return item.Kind is OfficeMathKind.Operator or OfficeMathKind.Text or OfficeMathKind.Phantom;
-        }
+        // A sign beside nothing but spaces is spaced as the first or last one.
+        static bool IsEdge(OfficeMathExpression item) =>
+            item.Kind is OfficeMathKind.Text or OfficeMathKind.Phantom || OfficeMathOperatorSpacing.Core(item).Kind == OfficeMathKind.Operator;
     }
 
     private static void AppendLatex(StringBuilder builder, OfficeMathExpression expression, bool sign = false) {
@@ -263,22 +261,21 @@ public static partial class OfficeMathMarkup {
             if (letter != '\0') builder.Append(letter);
             else if (expression.Stretchy != null && LatexParser.IsDelimiter(text)) AppendLatexOperator(builder, expression.WithLayoutHint(OfficeMathLayoutHint.None));
             // The second braces tell the text from the exact form of an operator without a class.
-            else if (expression.Stretchy != null || LatexParser.IsDelimiter(text) || SymbolToLatex(text) == text && !IsSafeLatexOperator(text) || OfficeMathSymbols.IsLargeOperator(text) ||
-                text.Length == 1 && char.IsLetter(text[0])) builder.Append("{\\text{").Append(EscapeLatexText(text)).Append("}}");
+            else if (expression.Stretchy != null || LatexParser.IsDelimiter(text) || NeedsExactLatex(text)) builder.Append("{\\text{").Append(EscapeLatexText(text)).Append("}}");
             else builder.Append(SymbolToLatex(text));
             builder.Append('}');
             return;
         }
         if (expression.Stretchy == true && LatexParser.IsDelimiter(text)) builder.Append("\\big").Append(DelimiterToLatex(text));
-        // The command of a letter would read back as an identifier.
-        else if (OfficeMathSymbols.IsLargeOperator(text) || text.Length == 1 && char.IsLetter(text[0])) AppendStyledLatexToken(builder, "mathrel", text);
-        else {
-            // A brace outside \left and \right keeps its size when it is read back.
-            string latex = text is "{" or "}" && expression.Stretchy != false ? text : SymbolToLatex(text);
-            if (latex != text || IsSafeLatexOperator(text)) builder.Append(latex);
-            else AppendStyledLatexToken(builder, "mathrel", text);
-        }
+        else if (NeedsExactLatex(text, expression.Stretchy)) AppendStyledLatexToken(builder, "mathrel", text);
+        else builder.Append(SymbolToLatex(text));
     }
+
+    /// <summary>Whether an operator without a class has no sign or command that reads back as it.
+    /// The command of a letter is an identifier, and that of a brace keeps its size.</summary>
+    private static bool NeedsExactLatex(string text, bool? stretchy = null) => text is "{" or "}" && stretchy != false ||
+        OfficeMathSymbols.IsLargeOperator(text) || text.Length == 1 && char.IsLetter(text[0]) ||
+        SymbolToLatex(text) == text && !IsSafeLatexOperator(text);
 
     /// <summary>Writes an arrow that stretches to what is written above and below it.</summary>
     private static bool TryAppendLatexArrow(StringBuilder builder, OfficeMathExpression expression) {

@@ -258,6 +258,8 @@ public class DrawingMathTests {
     [InlineData(@"a \mathbin{x} b", "lspace=\"0.2222em\" rspace=\"0.2222em\"")]
     [InlineData(@"a \mathrel{R} b", "lspace=\"0.2778em\" rspace=\"0.2778em\"")]
     [InlineData(@"a \mathpunct{:=} b", "lspace=\"0\" rspace=\"0.1667em\"")]
+    [InlineData(@"\mathbin{x} b", "lspace=\"0\" rspace=\"0\"")]
+    [InlineData(@"a \mathrel{\text{+}} b", "lspace=\"0.2778em\" rspace=\"0.2778em\"")]
     [InlineData(@"1{,}000", "lspace=\"0\" rspace=\"0\"")]
     [InlineData(@"a \mathord{+} b", "lspace=\"0\" rspace=\"0\"")]
     public void TheClassOfASymbolDecidesItsSpace(string latex, string space) {
@@ -265,6 +267,15 @@ public class DrawingMathTests {
 
         Assert.Contains(space, OfficeMathMarkup.ToMathMl(expression), StringComparison.Ordinal);
         Assert.Equal(expression, WordMathMarkup.FromOmml(WordMathMarkup.ToOmml(expression)));
+    }
+
+    [Fact]
+    public void MathMlKeepsWhatIsStatedBesideTheClassOfAnOperator() {
+        const string authored = "<mo largeop=\"false\" form=\"infix\" lspace=\"2em\" rspace=\"0.2222em\" data-officeimo-kind=\"binary\">∑</mo>";
+        OfficeMathExpression expression = OfficeMathMarkup.FromMathMl("<math>" + authored + "</math>");
+
+        Assert.Equal(("infix", "2em", null, false), (expression.OperatorForm, expression.OperatorLeftSpace, expression.OperatorRightSpace, expression.LargeOperator));
+        Assert.Contains(authored, OfficeMathMarkup.ToMathMl(expression), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -294,6 +305,9 @@ public class DrawingMathTests {
             OfficeMathExpression office = WordMathMarkup.FromOmml(WordMathMarkup.ToOmml(expression));
             Assert.True(OfficeForm(expression).Equals(OfficeForm(office)), index + ": " + OfficeMathMarkup.ToLatex(OfficeForm(office)) + " instead of " + OfficeMathMarkup.ToLatex(OfficeForm(expression)));
 
+            // The spaces written in MathML are those of the drawing, also for a reader that doesn't know the classes.
+            string plainMathMl = System.Text.RegularExpressions.Regex.Replace(mathMl, "(<mo[^>]*) data-officeimo-kind=\"[^\"]*\"", "$1");
+            Assert.True(SameWidth(expression, OfficeMathMarkup.FromMathMl(plainMathMl), 0.05D), index + ": spaces " + latex);
             // Neither colors nor the runs a document splits its text into change where the signs stand.
             string omml = WordMathMarkup.ToOmml(expression);
             Assert.True(SameWidth(office, WordMathMarkup.FromOmml(WordMathMarkup.ToOmml(Uncolored(expression)))), index + ": colors " + latex);
@@ -306,8 +320,8 @@ public class DrawingMathTests {
         // The rule of this root ends exactly at the edge of the drawing.
         OfficeMathRenderer.Render(OfficeMathMarkup.FromLatex(@"] ) \sqrt[3]{\operatorname{abc}}"), options);
 
-        bool SameWidth(OfficeMathExpression first, OfficeMathExpression second) =>
-            Math.Abs(OfficeMathRenderer.Measure(first, options).Width - OfficeMathRenderer.Measure(second, options).Width) < 0.0001D;
+        bool SameWidth(OfficeMathExpression first, OfficeMathExpression second, double tolerance = 0.0001D) =>
+            Math.Abs(OfficeMathRenderer.Measure(first, options).Width - OfficeMathRenderer.Measure(second, options).Width) < tolerance;
         static OfficeMathExpression Uncolored(OfficeMathExpression expression) =>
             expression.WithStructure(expression.Children.Select(Uncolored), expression.LayoutHint).WithColor(null);
         // The runs of another application, which say nothing about their tokens and may hold one character each.
@@ -339,11 +353,14 @@ public class DrawingMathTests {
             OfficeMathExpression? before = null;
             for (int index = 0; expression.Kind == OfficeMathKind.Row && index < children.Length; index++) {
                 if (children[index].Text is "\u00A0" or "\u2009") continue;
-                if (children[index] is { Kind: OfficeMathKind.Operator, Text: "+" or "−", LayoutHint: OfficeMathLayoutHint.None } && before != null && Leads(before)) children[index] = children[index].WithLayoutHint(OfficeMathLayoutHint.Unspaced);
+                if (before != null && Leads(before)) children[index] = Sign(children[index]);
                 before = children[index];
             }
             return expression.WithStructure(children, expression.LayoutHint);
         }
+        static OfficeMathExpression Sign(OfficeMathExpression expression) => OfficeMathOperatorSpacing.KeepsSpace(expression)
+            ? expression.WithStructure(expression.Children.Select((child, index) => index == 0 ? Sign(child) : child).ToArray(), expression.LayoutHint)
+            : expression is { Kind: OfficeMathKind.Operator, Text: "+" or "−", LayoutHint: OfficeMathLayoutHint.None } ? expression.WithLayoutHint(OfficeMathLayoutHint.Unspaced) : expression;
         static bool Leads(OfficeMathExpression before) {
             if (before.Kind == OfficeMathKind.Nary) return before.Children[0].Text == "";
             for (bool scripted = false; before.Kind is OfficeMathKind.UpperLimit or OfficeMathKind.LowerLimit or OfficeMathKind.Superscript or OfficeMathKind.Subscript or OfficeMathKind.SubSuperscript; before = before.Children[0]) {

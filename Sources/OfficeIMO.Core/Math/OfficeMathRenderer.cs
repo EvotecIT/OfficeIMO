@@ -291,11 +291,10 @@ public static partial class OfficeMathRenderer {
             }
             // Outside operator space is applied after stretching so a designed fence
             // replacement cannot discard authored lspace/rspace or duplicate its paint.
-            FindNonSpaceRowChildren(children, out int first, out int last);
+            string[] forms = OfficeMathOperatorSpacing.RowForms(children);
             double width = 0D;
             for (int index = 0; index < boxes.Count; index++) {
-                string form = first == last ? "infix" : index == first ? "prefix" : index == last ? "postfix" : "infix";
-                boxes[index] = AddOperatorSpace(boxes[index], children[index], form, scale);
+                boxes[index] = AddOperatorSpace(boxes[index], children[index], forms[index], scale);
                 if (WordLayout && index < boxes.Count - 1 && IsWordLargeOperator(children[index]))
                     boxes[index] = CombineOnBaseline(boxes[index], new LayoutBox(0D, boxes[index].Height, boxes[index].Baseline), WordOperatorSpace(scale));
                 width += boxes[index].Width;
