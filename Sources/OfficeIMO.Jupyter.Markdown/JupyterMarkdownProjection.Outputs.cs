@@ -76,7 +76,7 @@ internal sealed partial class JupyterMarkdownProjection {
 
     private bool TryAddDisplay(string mime, JsonElement item, IReadOnlyDictionary<string, JsonElement> data, string location) {
         if (mime.StartsWith("image/", StringComparison.Ordinal)) {
-            if (!TryGetImageUri(mime, item, out string imageUri)) return false;
+            if (!TryGetImageUri(mime, item, location, out string imageUri)) return false;
             _blocks.Add(new ImageBlock(imageUri, "Notebook output image", null));
             return true;
         }

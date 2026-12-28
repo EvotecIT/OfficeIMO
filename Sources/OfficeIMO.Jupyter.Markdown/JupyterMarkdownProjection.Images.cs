@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Html;
 
 namespace OfficeIMO.Jupyter.Markdown;
 
@@ -41,7 +42,7 @@ internal sealed partial class JupyterMarkdownProjection {
         }
 
         private string? ResolveData(string source) {
-            if (_projection.TryReadDataUri(source, out string imageUri)) return imageUri;
+            if (_projection.TryReadDataUri(source, _location, out string imageUri)) return imageUri;
             _projection.AddUnsupported("notebook-embedded-image", _location, "An embedded image is unsupported, invalid, or exceeds the conversion limit.");
             return null;
         }
@@ -54,7 +55,7 @@ internal sealed partial class JupyterMarkdownProjection {
             if (representations != null) {
                 foreach (string mime in PreferredImageTypes) {
                     if (!representations.TryGetValue(mime, out JsonElement value)) continue;
-                    if (_projection.TryGetImageUri(mime, value, out string imageUri)) return imageUri;
+                    if (_projection.TryGetImageUri(mime, value, _location, out string imageUri)) return imageUri;
                     _projection.AddUnsupported("notebook-attachment-representation", _location,
                         "The referenced " + mime + " attachment representation is invalid or exceeds the conversion limit.");
                 }
@@ -65,44 +66,39 @@ internal sealed partial class JupyterMarkdownProjection {
         }
     }
 
-    private bool TryGetImageUri(string mime, JsonElement item, out string uri) {
+    private bool TryGetImageUri(string mime, JsonElement item, string location, out string uri) {
         uri = string.Empty;
         if (mime == "image/svg+xml") {
             if (!TryReadMultiline(item, _options.MaxImageBytes, out string svg)
                 || Encoding.UTF8.GetByteCount(svg) > _options.MaxImageBytes) return false;
-            return TryGetImageUri(mime, Encoding.UTF8.GetBytes(svg), out uri);
+            return TryGetImageUri(mime, Encoding.UTF8.GetBytes(svg), location, out uri);
         }
 
         long base64Limit = (_options.MaxImageBytes + 2L) / 3L * 4L;
         if (!TryReadMultiline(item, (int)Math.Min(base64Limit, int.MaxValue), out string encoded)) return false;
         try {
-            return TryGetImageUri(mime, OfficeBase64.FromBase64String(encoded), out uri);
+            return TryGetImageUri(mime, OfficeBase64.FromBase64String(encoded), location, out uri);
         } catch (FormatException) {
             return false;
         }
     }
 
-    private bool TryReadDataUri(string source, out string uri) {
+    private bool TryReadDataUri(string source, string location, out string uri) {
         uri = string.Empty;
-        int comma = source.IndexOf(',');
-        if (comma < 0) return false;
-        string[] header = source.Substring(5, comma - 5).Split(';');
-        string mime = header[0].Trim().ToLowerInvariant();
+        // A byte takes at most three characters.
+        if (!HtmlDataUri.TryParse(source, out HtmlDataUri data) || source.Length > _options.MaxImageBytes * 3L + 1024) return false;
+        string mime = data.MediaType.ToLowerInvariant();
         if (mime == "image/jpg") mime = "image/jpeg";
-        bool base64 = header.Length > 1 && string.Equals(header[header.Length - 1].Trim(), "base64", StringComparison.OrdinalIgnoreCase);
-        // Every byte takes at least 4/3 characters as base64 and at most 3 characters with percent signs.
-        long maximum = base64 ? (_options.MaxImageBytes + 2L) / 3L * 4L : _options.MaxImageBytes * 3L;
-        if (Array.IndexOf(PreferredImageTypes, mime) < 0 || source.Length - comma - 1L > maximum) return false;
-        try {
-            byte[] bytes = base64 ? OfficeBase64.FromBase64String(source, comma + 1)
-                : Encoding.UTF8.GetBytes(Uri.UnescapeDataString(source.Substring(comma + 1)));
-            return TryGetImageUri(mime, bytes, out uri);
-        } catch (FormatException) {
-            return false;
+        if (Array.IndexOf(PreferredImageTypes, mime) < 0) return false;
+        if (!data.TryDecodeBytes(out byte[] bytes)) {
+            // Drawings are often written as plain text, with percent signs that escape nothing.
+            if (data.IsBase64 || mime != "image/svg+xml") return false;
+            bytes = Encoding.UTF8.GetBytes(Uri.UnescapeDataString(data.Data));
         }
+        return TryGetImageUri(mime, bytes, location, out uri);
     }
 
-    private bool TryGetImageUri(string mime, byte[] bytes, out string uri) {
+    private bool TryGetImageUri(string mime, byte[] bytes, string location, out string uri) {
         uri = string.Empty;
         if (bytes.Length > _options.MaxImageBytes) return false;
         if (mime == "image/svg+xml") {
@@ -122,7 +118,11 @@ internal sealed partial class JupyterMarkdownProjection {
             || !string.Equals(info.ContentType, mime, StringComparison.Ordinal)) return false;
         if (!_options.WebTarget && (mime is "image/gif" or "image/webp")) {
             // PDF and Word documents hold PNG and JPEG pictures.
-            if (!OfficeImagePngConverter.TryConvertToPng(bytes, out bytes) || bytes.Length > _options.MaxImageBytes) return false;
+            if (!OfficeImagePngConverter.TryConvertToPng(bytes, null, out bytes, out OfficeRasterDecodeInfo decoded, _cancellationToken)
+                || bytes.Length > _options.MaxImageBytes) return false;
+            if (decoded.AnimationDiscarded) {
+                AddUnsupported("notebook-image-animation", location, "An animated image is shown as its first frame.", OfficeConversionLossKind.Approximation);
+            }
             mime = "image/png";
         }
         uri = "data:" + mime + ";base64," + Convert.ToBase64String(bytes);

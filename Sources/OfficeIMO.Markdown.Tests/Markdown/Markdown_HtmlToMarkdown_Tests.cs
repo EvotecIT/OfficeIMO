@@ -1665,6 +1665,27 @@ public sealed class MarkdownHtmlToMarkdownTests {
         Assert.Contains("<tr><td></td><td>A</td></tr>", renderedHtml, StringComparison.Ordinal);
     }
 
+    [Theory]
+    // A label row in the body stays there, although it only has header cells.
+    [InlineData("<thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><th colspan='2'>Group</th></tr><tr><td>1</td><td>2</td></tr></tbody>",
+        1, "| A | B |\n| --- | --- |\n| Group |  |\n| 1 | 2 |")]
+    // Without a thead, a cell of the second header row ends with the header.
+    [InlineData("<tr><th>A</th><th>B</th></tr><tr><th rowspan='2'>C</th><th>D</th></tr><tr><td>E</td></tr>",
+        2, "| A | B |\n| --- | --- |\n| C | D |\n|  | E |")]
+    [InlineData("<tr><th>A</th><th>B</th><th rowspan='9'>X</th></tr><tr><th rowspan='3'>C</th><th>D</th></tr><tr><th>E</th></tr><tr><td>F</td></tr>",
+        3, "| A | B | X |\n| --- | --- | --- |\n| C | D |  |\n|  | E |  |\n|  | F |  |")]
+    // Merged cells end with their row group.
+    [InlineData("<thead><tr><th rowspan='2'>A</th><th>B</th></tr></thead><tbody><tr><td>C</td><td rowspan='5'>D</td></tr></tbody><tfoot><tr><td>E</td><td>F</td></tr></tfoot>",
+        1, "| A | B |\n| --- | --- |\n| C | D |\n| E | F |")]
+    public void HtmlToMarkdown_EndsHeadersAndMergedCellsWithTheirRowGroup(string rows, int headerRows, string expected) {
+        MarkdownDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse("<table>" + rows + "</table>").ToMarkdown();
+
+        Assert.Equal(expected, document.ToMarkdown().Replace("\r\n", "\n").Trim());
+        string head = ((IMarkdownBlock)Assert.Single(document.Blocks)).RenderHtml().Split(new[] { "</thead>" }, StringSplitOptions.None)[0];
+        Assert.Equal(headerRows, head.Split(new[] { "<tr>" }, StringSplitOptions.None).Length - 1);
+        Assert.NotEmpty(OfficeIMO.Markdown.Pdf.MarkdownPdfConverterExtensions.ToPdf(document).ToBytes());
+    }
+
     [Fact]
     public void HtmlToMarkdown_KeepsEveryCellInItsColumnWhenCellsAreMerged() {
         const string html = """

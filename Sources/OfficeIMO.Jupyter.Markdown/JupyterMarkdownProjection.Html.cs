@@ -13,6 +13,10 @@ internal sealed partial class JupyterMarkdownProjection {
     // What an object without a textual form shows for itself, such as <IPython.core.display.HTML object>.
     private static readonly Regex ObjectName = new("^\\s*<[^<>]+>\\s*$", RegexOptions.CultureInvariant);
 
+    private static readonly Regex NamespaceDeclaration = new("\\sxmlns\\s*=", RegexOptions.CultureInvariant);
+    // Their content is text, whatever it looks like.
+    private static readonly string[] RawTextElements = { "script", "style", "textarea", "title", "iframe", "xmp", "noframes", "noembed" };
+
     private static bool ContainsHtml(MarkdownDocument document) => document.Descendants()
         .Any(static node => node is HtmlRawBlock or HtmlCommentBlock or HtmlRawInline);
 
@@ -93,24 +97,57 @@ internal sealed partial class JupyterMarkdownProjection {
 
     // The importer reads pictures from sources, so a drawing written into the HTML becomes one. The resolver checks it like any other.
     private static string EmbedDrawings(string html) {
-        const string open = "<svg", close = "</svg>";
-        int start = html.IndexOf(open, StringComparison.OrdinalIgnoreCase);
-        if (start < 0) return html;
+        if (html.IndexOf("<svg", StringComparison.OrdinalIgnoreCase) < 0) return html;
         var result = new StringBuilder(html.Length);
-        int copied = 0;
-        while (start >= 0) {
-            int end = html.IndexOf(close, start, StringComparison.OrdinalIgnoreCase);
+        int copied = 0, start = 0, openEnd = 0, depth = 0;
+        for (int index = html.IndexOf('<'); index >= 0; index = html.IndexOf('<', index)) {
+            int end = MarkupEnd(html, index);
             if (end < 0) break;
-            end += close.Length;
-            string drawing = html.Substring(start, end - start);
-            int tagEnd = drawing.IndexOf('>');
-            if (drawing.IndexOf("xmlns=", 0, tagEnd, StringComparison.Ordinal) < 0) drawing = drawing.Insert(open.Length, " xmlns=\"http://www.w3.org/2000/svg\"");
-            result.Append(html, copied, start - copied).Append("<img src=\"data:image/svg+xml;base64,")
-                .Append(Convert.ToBase64String(Encoding.UTF8.GetBytes(drawing))).Append("\">");
-            copied = end;
-            start = html.IndexOf(open, end, StringComparison.OrdinalIgnoreCase);
+            if (IsTag(html, index, "<svg")) {
+                if (html[end - 2] != '/' && depth++ == 0) (start, openEnd) = (index, end);
+            } else if (depth > 0 && IsTag(html, index, "</svg") && --depth == 0) {
+                string drawing = html.Substring(start, end - start);
+                if (!NamespaceDeclaration.IsMatch(drawing.Substring(0, openEnd - start))) drawing = drawing.Insert(4, " xmlns=\"http://www.w3.org/2000/svg\"");
+                result.Append(html, copied, start - copied).Append("<img src=\"data:image/svg+xml;base64,")
+                    .Append(Convert.ToBase64String(Encoding.UTF8.GetBytes(drawing))).Append("\">");
+                copied = end;
+            } else if (depth == 0 && Array.Find(RawTextElements, name => IsTag(html, index, "<" + name)) is { } rawText) {
+                end = html.IndexOf("</" + rawText, end, StringComparison.OrdinalIgnoreCase);
+                if (end < 0) break;
+            }
+            index = end;
         }
-        return result.Append(html, copied, html.Length - copied).ToString();
+        return copied == 0 ? html : result.Append(html, copied, html.Length - copied).ToString();
+    }
+
+    private static bool IsTag(string html, int index, string tag) =>
+        string.Compare(html, index, tag, 0, tag.Length, StringComparison.OrdinalIgnoreCase) == 0
+        && index + tag.Length < html.Length && html[index + tag.Length] is ' ' or '\t' or '\r' or '\n' or '\f' or '/' or '>';
+
+    // Returns the position after the tag, comment or character data that starts here, or -1 when it doesn't end.
+    private static int MarkupEnd(string html, int start) {
+        int next = start + 1;
+        if (next == html.Length) return -1;
+        if (string.CompareOrdinal(html, start, "<!--", 0, 4) == 0) return After("-->", start + 4);
+        if (string.CompareOrdinal(html, start, "<![CDATA[", 0, 9) == 0) return After("]]>", start + 9);
+        // A sign in the text.
+        if (!char.IsLetter(html[next]) && html[next] is not ('/' or '!' or '?')) return next;
+        char previous = ' ';
+        for (int index = next; index < html.Length; index++) {
+            char character = html[index];
+            if (character == '>') return index + 1;
+            if (character is '"' or '\'' && previous == '=') {
+                index = html.IndexOf(character, index + 1);
+                if (index < 0) return -1;
+            }
+            if (!char.IsWhiteSpace(character)) previous = character;
+        }
+        return -1;
+
+        int After(string terminator, int from) {
+            int end = html.IndexOf(terminator, from, StringComparison.Ordinal);
+            return end < 0 ? -1 : end + terminator.Length;
+        }
     }
 
     // The Markdown renderer writes math as an element of the class "math" with TeX delimiters around the source.

@@ -66,6 +66,8 @@ public sealed class JupyterExportFidelityTests {
         Assert.DoesNotContain(word.Paragraphs, static paragraph => paragraph.Text.Contains("footer") || paragraph.Text.Contains("newpage"));
         Assert.Equal(new[] { "cells[14]", "cells[15]" }, report.Diagnostics
             .Where(static finding => finding.Code == "notebook-raw-cell-omitted").Select(static finding => finding.Location));
+        OfficeDiagnostic animation = Assert.Single(report.Diagnostics, static finding => finding.Code == "notebook-image-animation");
+        Assert.Equal(OfficeConversionLossKind.Approximation, animation.LossKind);
     }
 
     [Fact]
@@ -136,6 +138,14 @@ public sealed class JupyterExportFidelityTests {
     [InlineData("\u001b[38;5;1mred\u001b[0m \u001b(Bnormal", "red normal")]
     [InlineData("\u001b]0;title\aafter \u001b]8;;https://example.com\u001b\\link\u001b]8;;\u001b\\", "after link")]
     [InlineData("\u001b]unfinished\nkept", "unfinished\nkept")]
+    [InlineData("\u001bPprivate\nsecret\u001b\\shown", "shown")]
+    [InlineData("\u0090private\u009cshown", "shown")]
+    [InlineData("\u0098a\u009c1\u009eb\u009c2\u009fc\u009c3", "123")]
+    [InlineData("a\u001b[5GX", "a   X")]
+    [InlineData("\u001b[31ma\tb\u001b[0m\tc", "a\tb\tc")]
+    [InlineData("\tX\r123", "123     X")]
+    [InlineData("ab\r\tX", "ab      X")]
+    [InlineData("abcdef\b\b\u001b[1K", "     f")]
     [InlineData("cut\u001b[31", "cut")]
     [InlineData("cut\u001b", "cut")]
     public void TerminalOutputShowsWhatTheTerminalShowed(string written, string shown) {
@@ -143,6 +153,55 @@ public sealed class JupyterExportFidelityTests {
         notebook.AddCodeCell("run()").AddOutput(JupyterOutput.CreateStream("stdout", written));
         using MarkdownDocument model = notebook.ToMarkdown(new JupyterMarkdownExportOptions { IncludeCode = false });
         Assert.Equal(shown, Assert.Single(model.DescendantsOfType<CodeBlock>()).Content.Replace("\r\n", "\n"));
+    }
+
+    [Fact]
+    public void ShortControlSequencesCannotCauseUnboundedWork() {
+        // A string without a terminator is searched up to the next one only, and its text stays.
+        Assert.Equal("firstsecondend", Terminal("\u009dfirst\u009dsecond\u001b]\aend"));
+        // One sequence adds or erases at most a wide terminal row.
+        Assert.Equal(241, Terminal("\u001b[999999999GX").Length);
+        Assert.Equal(new string('x', 4761) + new string(' ', 239), Terminal(new string('x', 5000) + "\u001b[1K"));
+        // Erasing a long line leaves no long gap before the next text.
+        Assert.Equal(241, Terminal(new string('x', 5000) + "\u001b[2KX").Length);
+        // Padding is limited for the output as a whole.
+        Assert.InRange(Terminal(string.Concat(Enumerable.Repeat("\u001b[240GX\n", 10_000))).Length, 1024 * 1024, 1024 * 1024 + 20_000);
+
+        static string Terminal(string written) {
+            using JupyterDocument notebook = JupyterDocument.Create();
+            notebook.AddCodeCell("run()").AddOutput(JupyterOutput.CreateStream("stdout", written));
+            using MarkdownDocument model = notebook.ToMarkdown(new JupyterMarkdownExportOptions { IncludeCode = false });
+            return Assert.Single(model.DescendantsOfType<CodeBlock>()).Content;
+        }
+    }
+
+    [Theory]
+    [InlineData("<svg width='40' height='20'><svg width='20' height='20'><rect width='20' height='20'/></svg><rect x='30' width='9' height='9'/></svg>", 1)]
+    [InlineData("<!-- <svg> --><svg width='40' height='20'><!-- </svg> --><rect width='40' height='20'/></svg>", 1)]
+    [InlineData("<svg data-label='a > b' width='40' height='20'><rect width='40' height='20'/></svg><p>1 < 2</p><svg width='4' height='4'><rect width='4' height='4'/></svg>", 2)]
+    [InlineData("<svg/><p title=\"<svg width='4' height='4'>\">text</p><textarea><svg></textarea>", 0)]
+    public void DrawingsInHtmlAreReadAsWholeElements(string html, int pictures) {
+        using JupyterDocument notebook = JupyterDocument.Create();
+        notebook.AddMarkdownCell(html + "\n\nAfter");
+        OfficeConversionReport report = null!;
+        string markdown = Markdown(notebook, new JupyterMarkdownExportOptions { OnReport = value => report = value });
+        Assert.Equal(pictures, markdown.Split(new[] { "data:image/svg+xml;base64," }, StringSplitOptions.None).Length - 1);
+        Assert.EndsWith("After", markdown.TrimEnd(), StringComparison.Ordinal);
+        Assert.DoesNotContain(report.Diagnostics, static finding => finding.Code == "notebook-embedded-image");
+    }
+
+    [Theory]
+    [InlineData("image/png", false)]
+    [InlineData("image/png", true)]
+    [InlineData("image/svg+xml", true)]
+    public void EmbeddedImagesAreReadWithAndWithoutBase64(string mime, bool percent) {
+        byte[] bytes = mime == "image/png"
+            ? Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
+            : Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'><rect width='9' height='9'/></svg>");
+        string data = percent ? "," + string.Concat(bytes.Select(static value => "%" + value.ToString("X2"))) : ";base64," + Convert.ToBase64String(bytes);
+        using JupyterDocument notebook = JupyterDocument.Create();
+        notebook.AddMarkdownCell("<img alt=\"dot\" src=\"data:" + mime + data + "\">");
+        Assert.Contains("![dot](data:" + mime + ";base64,", Markdown(notebook), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -154,6 +213,10 @@ public sealed class JupyterExportFidelityTests {
         using JupyterDocument notebook = await JupyterDocument.LoadAsync(new MemoryStream(source));
         Assert.Equal("NaN \"Infinity\" \\", notebook.Cells[0].Source);
         Assert.Single(notebook.Diagnostics, static finding => finding.Code == "notebook-not-a-number");
+        // The values are no fault in the structure.
+        using (JupyterDocument strict = JupyterDocument.Load(source, new JupyterLoadOptions { RequireValidStructure = true })) {
+            Assert.Single(strict.Diagnostics);
+        }
 
         OfficeConversionReport report = null!;
         using var saved = new MemoryStream();
@@ -168,6 +231,9 @@ public sealed class JupyterExportFidelityTests {
     [InlineData("""{"nbformat":4,"nbformat_minor":5,"metadata":{},"cells":[Nan]}""")]
     [InlineData("""{"nbformat":4,"nbformat_minor":5,"metadata":{},"cells":[NaN,]}""")]
     [InlineData("""{"nbformat":4,"text":"unfinished \""")]
+    [InlineData("""{"nbformat":4,"nbformat_minor":5,"metadata":{"value":Infinity0},"cells":[]}""")]
+    [InlineData("""{"nbformat":4,"nbformat_minor":5,"metadata":{"value":1Infinity},"cells":[]}""")]
+    [InlineData("""{"nbformat":4,"nbformat_minor":5,"metadata":{"value":1-Infinity},"cells":[]}""")]
     public void InvalidJsonIsStillRefused(string source) =>
         Assert.Throws<OfficeInvalidFileException>(() => JupyterDocument.Load(Encoding.UTF8.GetBytes(source)));
 

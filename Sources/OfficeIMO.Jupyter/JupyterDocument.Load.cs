@@ -70,11 +70,11 @@ public sealed partial class JupyterDocument {
         }
         JupyterInputStream.CheckText(bytes);
         if (!takeOwnership) bytes = bytes.ToArray();
-        var diagnostics = new List<OfficeDiagnostic>();
-        return FinishLoad(ParseJson(bytes, options, diagnostics), path, options, diagnostics, cancellationToken, projection);
+        return FinishLoad(ParseJson(bytes, options, out OfficeDiagnostic? replacedValues), path, options, replacedValues, cancellationToken, projection);
     }
 
-    private static JsonDocument ParseJson(ReadOnlyMemory<byte> bytes, JupyterLoadOptions options, List<OfficeDiagnostic> diagnostics) {
+    private static JsonDocument ParseJson(ReadOnlyMemory<byte> bytes, JupyterLoadOptions options, out OfficeDiagnostic? replacedValues) {
+        replacedValues = null;
         var jsonOptions = new JsonDocumentOptions { MaxDepth = options.MaxJsonDepth };
         try {
             return JsonDocument.Parse(bytes, jsonOptions);
@@ -84,8 +84,8 @@ public sealed partial class JupyterDocument {
             try {
                 JsonDocument json = JsonDocument.Parse(replaced, jsonOptions);
                 if (notANumberCount > 0) {
-                    diagnostics.Add(new OfficeDiagnostic("notebook-not-a-number", OfficeDiagnosticSeverity.Warning,
-                        $"The notebook holds {notANumberCount.ToString(CultureInfo.InvariantCulture)} NaN values, which JSON cannot represent. They are read, and saved again, as null."));
+                    replacedValues = new OfficeDiagnostic("notebook-not-a-number", OfficeDiagnosticSeverity.Warning,
+                        $"The notebook holds {notANumberCount.ToString(CultureInfo.InvariantCulture)} NaN values, which JSON cannot represent. They are read, and saved again, as null.");
                 }
                 return json;
             } catch (JsonException replacedError) {
@@ -102,7 +102,7 @@ public sealed partial class JupyterDocument {
             : new InvalidDataException("Notebook input is not valid UTF-8 JSON.", error);
 
     private static JupyterDocument FinishLoad(JsonDocument json, string? path, JupyterLoadOptions options,
-        List<OfficeDiagnostic> diagnostics, CancellationToken cancellationToken, (int MaxCells, int MaxOutputsPerCell)? projection = null) {
+        OfficeDiagnostic? replacedValues, CancellationToken cancellationToken, (int MaxCells, int MaxOutputsPerCell)? projection = null) {
         try {
             cancellationToken.ThrowIfCancellationRequested();
             JsonElement root = json.RootElement;
@@ -111,6 +111,7 @@ public sealed partial class JupyterDocument {
             int? minor = ReadVersion(root, "nbformat_minor");
             if (major is not (null or 3 or 4)) throw new NotSupportedException($"Notebook version {major} is not supported.");
             var document = new JupyterDocument(path, json, major, minor);
+            var diagnostics = new List<OfficeDiagnostic>();
             List<JsonElement> sourceCells = JupyterParser.ReadSourceCells(root, document.NbFormat, projection?.MaxCells ?? options.MaxCells,
                 projection.HasValue, cancellationToken, diagnostics, out int sourceCellCount);
             document.SourceCellCount = sourceCellCount;
@@ -129,6 +130,8 @@ public sealed partial class JupyterDocument {
                         new OfficeConversionReport("Jupyter Notebook", "Jupyter Notebook", diagnostics: diagnostics));
                 }
             }
+            // Added after the structure check: the values are no structural problem.
+            if (replacedValues != null) diagnostics.Add(replacedValues);
             document.Diagnostics = diagnostics.AsReadOnly();
             return document;
         } catch (InvalidOperationException error) when (error is not OfficeConversionException) {
