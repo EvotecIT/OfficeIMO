@@ -38,6 +38,7 @@ public static partial class WordPdfConverterExtensions {
             headingDestinations.TryGetValue(source, out string? generatedDestination)) pdf.Bookmark(generatedDestination);
         bool continues = false;
         bool drewPart = false;
+        WordParagraph part = paragraph;
         using var broken = new NativeBrokenParagraph(source);
         // The parts are copies the numbering does not know. The first one takes the list item's own indents.
         double? listIndent = WordDocumentTraversal.GetListInfo(paragraph) is { } list
@@ -93,6 +94,14 @@ public static partial class WordPdfConverterExtensions {
                     breakStyle.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
                 RenderNativeEmptyParagraph(pdf, paragraph, breakStyle, nativeDefaults, nativeFontMap);
             }
+            // Between two breaks the borders and the fill of the paragraph go on around an empty line. Only its last part closes the box.
+            if (breakType == "page" && before == null && continues && DrawsNativeEmptyParagraphPanel(part)) {
+                PdfCore.PdfParagraphStyle partStyle = CreateNativeParagraphStyle(part, nativeDefaults, nativeFontMap);
+                partStyle.KeepWithNext = false;
+                partStyle.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                broken.Draw(part, followsPart: true, precedesPart: after != null);
+                RenderNativeEmptyParagraph(pdf, part, partStyle, nativeDefaults, nativeFontMap);
+            }
             if (breakType == "column") pdf.ColumnBreak();
             else pdf.PageBreak(preserveEmptyPage: true, after == null && !splitsMark && (before != null || continues)
                 ? MeasureNativePageBreakMark(paragraph, nextParagraph, nativeDefaults, nativeFontMap) : default);
@@ -134,6 +143,7 @@ public static partial class WordPdfConverterExtensions {
             if (listIndent.HasValue && after.IndentStart == null)
                 after.IndentStart = global::OfficeIMO.OfficeLength.Points(listIndent.Value);
             drewPart |= before != null;
+            part = after;
             if (!TrySplitNativeParagraphAtVisibleFlowBreak(after, out breakType, out before, out WordParagraph? remaining)) {
                 broken.Draw(after, drewPart, precedesPart: false);
                 RenderNativeParagraph(pdf, after, marker, getMarker, System.Array.Empty<int>(), footnoteNumbersById,

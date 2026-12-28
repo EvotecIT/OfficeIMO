@@ -258,6 +258,20 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(15D, Baseline(pdf.GetPage(2), "CCC") - Baseline(pdf.GetPage(2), "DDD"), 1);
     }
 
+    // The box of a paragraph that ends in two page breaks stays open on its first page and ends around the empty line of the second.
+    [Fact]
+    public void SaveAsPdf_BoxOfAParagraphThatEndsInPageBreaksIsClosedOnTheLastOne() {
+        using PdfPigDocument pdf = Render(Boxed("<w:r><w:t>BBB</w:t><w:br w:type=\"page\"/><w:br w:type=\"page\"/></w:r>") + Line("", "CCC"));
+        Assert.Equal(3, pdf.NumberOfPages);
+        Assert.Equal(new[] { 1, 1 }, new[] { 1, 2 }.Select(page => HorizontalRules(pdf.GetPage(page))));
+    }
+
+    private static string Boxed(string runs) => "<w:p><w:pPr><w:pBdr>" + string.Concat(new[] { "top", "left", "bottom", "right" }.Select(side =>
+        $"<w:{side} w:val=\"single\" w:sz=\"8\" w:space=\"4\"/>")) + "</w:pBdr><w:spacing w:before=\"0\" w:after=\"0\"/></w:pPr>" + runs + "</w:p>";
+
+    private static int HorizontalRules(UglyToad.PdfPig.Content.Page page) => page.Paths.Select(path => path.GetBoundingRectangle())
+        .Count(bounds => bounds is { Width: > 100D, Height: < 2D });
+
     // A joiner makes one emoji of several characters. When editing split it into two runs, its font is that of the first one. A link
     // on the runs covers all of their text.
     [Theory]
