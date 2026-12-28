@@ -11,6 +11,8 @@ public sealed partial class WordPdfWordLayoutTests {
     [InlineData("header", 6D, 3D)]
     [InlineData("split", 6D, 3D)]
     [InlineData("nested", 6D, 3D)]
+    // Merged cells, one of which starts in the row that opens the second page.
+    [InlineData("merged", 6D, 3D)]
     [InlineData("floating", 6D, 3D)]
     [InlineData("exact", 6D, 3D)]
     // A line that the cells set themselves stays.
@@ -21,6 +23,8 @@ public sealed partial class WordPdfWordLayoutTests {
         string? own = kind == "cells" ? "<w:tcBorders>" + Side("top", 12) + Side("bottom", 12) + "</w:tcBorders>" : null;
         string rows = kind == "split" ? Row(Cell(300D, Exact("FIRST", 20D))) + Row(Cell(300D, Lines("L", 50)))
             : string.Concat(Enumerable.Range(1, 50).Select(row => Row(Cell(300D, Exact("R" + row, 20D), own), kind == "exact" ? 24D : 0D)));
+        if (kind == "merged") rows = string.Concat(Enumerable.Range(1, 50).Select(row => Row(Cell(200D, Exact("R" + row, 20D)) +
+            Cell(100D, Exact("", 20D), row % 2 == 0 ? "<w:vMerge w:val=\"restart\"/>" : row > 1 ? "<w:vMerge/>" : null))));
         if (kind == "exact") rows = rows.Replace("/></w:trPr>", " w:hRule=\"exact\"/></w:trPr>");
         if (kind == "header") rows = Row(Cell(300D, Exact("HEAD", 20D))).Replace("<w:tr>", "<w:tr><w:trPr><w:tblHeader/></w:trPr>") + rows;
         string table = Table(300D, rows, (kind == "floating" ? "<w:tblpPr w:vertAnchor=\"text\" w:horzAnchor=\"margin\" w:tblpY=\"1\"/>" : null) + borders);
