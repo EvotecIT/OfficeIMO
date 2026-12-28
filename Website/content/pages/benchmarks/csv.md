@@ -1,6 +1,6 @@
 ---
 title: "CSV benchmarks"
-description: "How fast OfficeIMO reads and writes CSV files compared with other .NET libraries, on one thread and on several."
+description: "How fast OfficeIMO reads, trims, maps and writes CSV files next to Sep, Sylvan and CsvHelper, on one thread and on several."
 meta.seo_title: "CSV benchmarks for .NET libraries"
 layout: benchmarks
 meta.raw_html: true

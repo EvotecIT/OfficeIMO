@@ -1,6 +1,6 @@
 ---
 title: "Excel benchmarks"
-description: "Excel benchmarks comparing OfficeIMO with other .NET libraries: typed XLSX, XLSB and XLS reads and writes."
+description: "How fast OfficeIMO reads, writes, edits and recalculates XLSX, XLSB and XLS workbooks next to ClosedXML and other .NET libraries."
 meta.seo_title: "Excel benchmarks for .NET libraries"
 layout: benchmarks
 meta.raw_html: true

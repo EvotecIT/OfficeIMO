@@ -63,6 +63,18 @@ tally = bench_tally all
       </li>
       {{~ end ~}}
     </ul>
+    {{~
+    shown = formats | array.map "id"
+    others = []
+    for f in data.benchmark_areas.areas
+      if !(shown | array.contains f.id)
+        others = others | array.add f
+      end
+    end
+    ~}}
+    {{~ if others.size > 0 ~}}
+    <p class="imo-bm-small">We also test these formats, but have no fair comparison with other libraries to show: {{ for f in others }}<a href="/benchmarks/{{ f.id }}/">{{ f.title | html.escape }}</a>{{ if !for.last }}, {{ end }}{{ end }}.</p>
+    {{~ end ~}}
   </section>
   <details class="imo-bm-all-libraries" id="libraries">
     <summary>All {{ bench_filter_libraries.size }} libraries we compare with</summary>

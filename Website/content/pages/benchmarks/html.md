@@ -1,6 +1,6 @@
 ---
 title: "HTML benchmarks"
-description: "HTML benchmarks comparing OfficeIMO with other .NET libraries on converting HTML documents to Markdown."
+description: "Converting HTML pages to Markdown in .NET: how long OfficeIMO takes next to ReverseMarkdown, with the memory each one uses."
 meta.seo_title: "HTML benchmarks for .NET libraries"
 layout: benchmarks
 meta.raw_html: true

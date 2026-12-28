@@ -1,6 +1,6 @@
 ---
 title: "Markdown benchmarks"
-description: "Markdown benchmarks comparing OfficeIMO with other .NET libraries on CommonMark parsing and HTML rendering."
+description: "How fast OfficeIMO parses CommonMark Markdown and turns it into HTML next to Markdig, with times and memory for each document."
 meta.seo_title: "Markdown benchmarks for .NET libraries"
 layout: benchmarks
 meta.raw_html: true

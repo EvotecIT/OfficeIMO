@@ -1,6 +1,6 @@
 ---
 title: "Email benchmarks"
-description: "Email benchmarks comparing OfficeIMO with MimeKit and other .NET libraries on MIME message reading and writing."
+description: "How fast OfficeIMO reads and writes MIME email messages in .NET next to MimeKit and OneMail, measured on Windows and macOS."
 meta.seo_title: "Email benchmarks for .NET libraries"
 layout: benchmarks
 meta.raw_html: true

@@ -91,6 +91,7 @@ foreach ($area in @($index.areas)) {
 
     # The summaries on both pages are counts of the results shown below them.
     $listed = [regex]::Match($hubHtml, '<li data-bench-format="' + [regex]::Escape($area.id) + '"(?s:.*?)</li>')
+    if ($hubHtml -notmatch ('href="/benchmarks/' + [regex]::Escape($area.id) + '/"')) { $problems.Add("The main page has no link to /benchmarks/$($area.id)/.") }
     if ($listed.Success -ne ($published -gt 0)) { $problems.Add("The main page must list '$($area.id)' only when it has published comparisons.") }
     if ($published -eq 0) { continue }
     # The list of libraries counts the same answers that choosing a library shows.
