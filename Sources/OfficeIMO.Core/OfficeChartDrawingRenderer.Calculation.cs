@@ -19,7 +19,7 @@ public static partial class OfficeChartDrawingRenderer {
                 Binning = snapshot.ChartType == OfficeChartType.Histogram ? new OfficeChartBinning() : null
             };
             snapshot = snapshot.WithLayout(snapshot.Layout with {
-                BarGapWidthPercent = snapshot.ChartType == OfficeChartType.BoxWhisker ? 100 : 0, BarOverlapPercent = 0
+                BarGapWidthPercent = GapOr(snapshot.Layout, snapshot.ChartType == OfficeChartType.BoxWhisker ? 100 : 0), BarOverlapPercent = 0
             });
         }
         if (snapshot.Data.Series.Count == 0) return snapshot;
@@ -39,11 +39,16 @@ public static partial class OfficeChartDrawingRenderer {
         };
     }
 
+    // A layout that leaves the gap at its default gets the one of the chart.
+    private static int GapOr(OfficeChartLayout layout, int usual) => layout.BarGapWidthPercent == DefaultGap ? usual : layout.BarGapWidthPercent;
+
+    private static readonly int DefaultGap = new OfficeChartLayout().BarGapWidthPercent;
+
     // What the values mean stays when a caller replaces the layout.
     private static OfficeChartLayout KeepCalculation(OfficeChartLayout stored, OfficeChartLayout replacement) =>
         stored.PlotDetails is { Calculation: { } calculation } && replacement.PlotDetails?.Calculation == null
             ? replacement with {
-                BarGapWidthPercent = stored.BarGapWidthPercent, ReverseCategoryAxis = calculation.Kind == OfficeChartType.Funnel || replacement.ReverseCategoryAxis,
+                BarGapWidthPercent = GapOr(replacement, stored.BarGapWidthPercent), ReverseCategoryAxis = calculation.Kind == OfficeChartType.Funnel || replacement.ReverseCategoryAxis,
                 DataLabelPosition = calculation.Kind == OfficeChartType.Funnel ? OfficeChartDataLabelPosition.Center : replacement.DataLabelPosition,
                 PlotDetails = (replacement.PlotDetails ?? new OfficeChartPlotDetails()) with { Calculation = calculation }
             } : replacement;
@@ -113,7 +118,7 @@ public static partial class OfficeChartDrawingRenderer {
         if (!IsFiniteChartValue(width) || width <= 0D) width = 5D;
         // Adding up widths leaves digits behind that no value has, so a value this close to an edge lies on it.
         double nearness = Math.Min(width * 1E-3D, Math.Max(Math.Abs(start), Math.Abs(end)) * 1E-14D);
-        double From(int bin) => start + bin * width;
+        double From(int bin) => (start / 2D + bin * (width / 2D)) * 2D;
         bool Reaches(double value, double edge) => value >= edge - nearness;
         bool Exceeds(double value, double edge) => value > edge + nearness;
         bool Below(double value) => binning.Underflow is double low && (binning.LeftClosed ? value < low : value <= low);

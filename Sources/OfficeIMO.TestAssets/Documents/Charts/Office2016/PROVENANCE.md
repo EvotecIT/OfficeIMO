@@ -31,6 +31,9 @@ Microsoft PowerPoint 16.118 on macOS 27.2 exported the presentation as PDF; the 
   The value axis holds a shown mean beyond the whiskers. The names of the first series group the values of all series.
 - The outline for data points of the chart style applies to all these charts and to waterfall charts.
 
+PowerPoint also saved the presentation again. It writes `binSize`, `binCount` and `axisId` with a `val` attribute, as the generator
+does: `val="10.0"` came back as `val="10"`.
+
 Not drawn as in the export:
 
 - The data labels of box and whisker charts, and funnels, histograms and Pareto charts with several series, which PowerPoint draws over each

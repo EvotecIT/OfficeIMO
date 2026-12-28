@@ -67,6 +67,7 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
     [InlineData(1E9D, 1E9D + 4.6D, 2.3D, true, 2)]
     [InlineData(0D, 0.3D, 0.1D, false, 3)]
     [InlineData(1E10D, 1E10D + 1D, 1E-300D, false, 2000)] // drawn with wider bins
+    [InlineData(-1E308D, 1E308D, 1D, false, 2000)]
     public void HistogramKeepsValuesOnTheEdgesOfItsBins(double low, double high, double width, bool leftClosed, int bins) {
         var calculation = new OfficeChartCalculation(OfficeChartType.Histogram) { Binning = new OfficeChartBinning(Width: width, LeftClosed: leftClosed) };
         var columns = new List<OfficeChartPointPlacement>();
@@ -78,6 +79,21 @@ public sealed class DrawingChartFunnelAndSingleCategoryAreaTests {
         OfficeChartPointPlacement[] filled = columns.Where(column => column.Height > 2D).ToArray();
         Assert.Equal(2, filled.Length);
         Assert.Equal(bins, (int)Math.Round((filled[1].X + filled[1].Width - filled[0].X) / filled[0].Width));
+    }
+
+    [Theory]
+    [InlineData(null, 1D)] // columns touch
+    [InlineData(100, 2D)]
+    public void HistogramTakesTheGapOfItsLayout(int? gap, double pitch) {
+        var layout = gap is int percent ? new OfficeChartLayout { ShowLegend = false, BarGapWidthPercent = percent } : new OfficeChartLayout { ShowLegend = false };
+        var stored = new OfficeChartSnapshot(OfficeChartType.Histogram, new OfficeChartData(Enumerable.Repeat("", 8).ToArray(), new[] { new OfficeSeries("Marks", new[] { 1D, 1D, 1D, 1D, 9D, 9D, 9D, 9D }) }));
+        foreach (bool replaced in new[] { false, true }) {
+            var columns = new List<OfficeChartPointPlacement>();
+            OfficeChartSnapshot snapshot = stored with { Layout = replaced ? new OfficeChartLayout { BarGapWidthPercent = 0, PlotDetails = new OfficeChartPlotDetails { Calculation = new OfficeChartCalculation(OfficeChartType.Histogram) { Binning = new OfficeChartBinning() } } } : layout };
+            OfficeChartDrawingRenderer.Render(snapshot, replaced ? new OfficeChartRenderOptions { Layout = layout } : null, null, columns.Add);
+
+            Assert.Equal(pitch, (columns[1].X - columns[0].X) / columns[0].Width, 6);
+        }
     }
 
     [Theory]
