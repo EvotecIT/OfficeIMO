@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Formulas that calculate with an array function, such as `=UNIQUE(A1:A3)*2` or `=IF(B1,SORT(A1:A9),0)`, are stored as dynamic array formulas, so Excel spills every value instead of showing `@UNIQUE(...)` and only the first. Row writers refuse them, as they refuse a plain `UNIQUE`."
+}

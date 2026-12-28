@@ -145,6 +145,33 @@ public sealed class ExcelWorkbookRoundTrips {
         Assert.Equal("SUM(_xlfn.UNIQUE(A1:A3))", Cell(xml, "C1").Element(Main + "f")!.Value);
     }
 
+    // How desktop Excel saved each formula, or one of the same form.
+    [Theory]
+    [InlineData("(SEQUENCE(3))", true)]
+    [InlineData("SEQUENCE(3)*2", true)]
+    [InlineData("-SEQUENCE(3)", true)]
+    [InlineData("IF(MOD(SEQUENCE(2,3),2),SEQUENCE(2,3)*10,\"even\")", true)]
+    [InlineData("ISEVEN(FILTER({2;3},{TRUE;FALSE}))", true)]
+    [InlineData("SUM(E1^SEQUENCE(3))", true)]
+    [InlineData("LET(items,SEQUENCE(6),mask,MOD(items,2),FILTER(items,mask))", true)]
+    [InlineData("SUM(LAMBDA(item,SEQUENCE(item,2))(2))", true)]
+    [InlineData("INDEX(SEQUENCE(2,3),0,1)", true)]
+    [InlineData("COLUMNS(SEQUENCE(2,3))", false)]
+    [InlineData("SUM(CHOOSECOLS(A1:C3,HSTACK(\"2\")))", false)]
+    [InlineData("TYPE(FILTER({2;3},{TRUE;FALSE}))", false)]
+    [InlineData("LET(bound,SEQUENCE(2,3),ROWS(bound))", false)]
+    [InlineData("ROWS(SEQUENCE(2,3))+1", false)]
+    [InlineData("INDEX(SORT(A1:A3),1)", false)]
+    [InlineData("\"SORT(\"&A1&'SORT('!A1", false)]
+    public void FormulaWithAnArrayInsideIsStoredAsExcelStoresIt(string formula, bool dynamic) {
+        using var doc = ExcelDocument.Create();
+        doc.AddSheet("SORT(");
+        doc.AddSheet("Data").Cell(1, 5).Formula(formula);
+        var cell = Cell(Read(doc.ToBytes(), "xl/worksheets/sheet2.xml"), "E1");
+        Assert.Equal(dynamic, cell.Attribute("cm") != null);
+        Assert.Equal(dynamic ? "array" : null, (string?)cell.Element(Main + "f")!.Attribute("t"));
+    }
+
     [Theory]
     [InlineData(" Amount ")]
     [InlineData("Amount")]

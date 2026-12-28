@@ -1,0 +1,264 @@
+namespace OfficeIMO.Excel {
+    /// <summary>
+    /// Finds whether Excel stores a formula as a dynamic array formula because of the functions in it that return arrays.
+    /// It does when such an array is the formula's result, or meets an operator or an argument that takes one value, which
+    /// an ordinary formula would read as <c>@UNIQUE(...)</c>. An array given to an argument that takes arrays, as in
+    /// <c>SUM(UNIQUE(A1:A9))</c>, leaves the formula an ordinary one.
+    /// </summary>
+    internal sealed class ExcelFormulaSpills {
+        // Excel nests 64 calls; parentheses beyond this are left to it.
+        private const int MaximumDepth = 128;
+
+        private static readonly HashSet<string> SpillingFunctions = new(StringComparer.OrdinalIgnoreCase) {
+            "UNIQUE", "SORT", "SORTBY", "FILTER", "SEQUENCE", "RANDARRAY", "VSTACK", "HSTACK", "TEXTSPLIT", "TAKE", "DROP",
+            "CHOOSECOLS", "CHOOSEROWS", "MAP", "SCAN", "BYROW", "BYCOL", "MAKEARRAY", "TOCOL", "TOROW", "WRAPROWS", "WRAPCOLS",
+            "EXPAND", "TRIMRANGE", "GROUPBY", "PIVOTBY"
+        };
+
+        // Functions of the first worksheet versions are in the native operand table; these take arrays in every argument.
+        private static readonly HashSet<string> ArrayArguments = new(StringComparer.OrdinalIgnoreCase) {
+            "SORT", "SORTBY", "FILTER", "VSTACK", "HSTACK", "CHOOSECOLS", "CHOOSEROWS", "MAP", "SCAN", "REDUCE", "BYROW", "BYCOL",
+            "GROUPBY", "PIVOTBY", "TYPE", "XOR", "CONCAT", "TEXTJOIN", "ARRAYTOTEXT", "GCD", "LCM", "MULTINOMIAL", "STDEV.S", "STDEV.P",
+            "VAR.S", "VAR.P", "SKEW.P", "MODE.SNGL", "MODE.MULT", "COVARIANCE.P", "COVARIANCE.S", "CHISQ.TEST", "F.TEST"
+        };
+
+        private static readonly HashSet<string> FirstArrayArgument = new(StringComparer.OrdinalIgnoreCase) {
+            "UNIQUE", "TAKE", "DROP", "TOCOL", "TOROW", "WRAPROWS", "WRAPCOLS", "EXPAND", "TRIMRANGE", "INDEX", "PERCENTILE.INC",
+            "PERCENTILE.EXC", "QUARTILE.INC", "QUARTILE.EXC", "PERCENTRANK.INC", "PERCENTRANK.EXC", "Z.TEST"
+        };
+
+        // Functions that pass an array they are given on to their result.
+        private static readonly HashSet<string> ArrayResults = new(StringComparer.OrdinalIgnoreCase) {
+            "TRANSPOSE", "MMULT", "MINVERSE", "FREQUENCY", "MODE.MULT", "LINEST", "LOGEST", "TREND", "GROWTH", "XLOOKUP"
+        };
+
+        private readonly string _formula;
+        private readonly Dictionary<string, bool> _names = new(StringComparer.OrdinalIgnoreCase);
+        private int _position;
+        private bool _meetsSingleValue;
+        private bool _unreadable;
+
+        private ExcelFormulaSpills(string formula) {
+            _formula = formula;
+        }
+
+        internal static bool IsDynamicArrayFormula(string formula) {
+            if (!CallsSpillingFunction(formula)) return false;
+            var reader = new ExcelFormulaSpills(formula);
+            while (reader._position < formula.Length && (char.IsWhiteSpace(formula[reader._position]) || formula[reader._position] == '=')) {
+                reader._position++;
+            }
+            bool array = reader.ReadExpression(0);
+            return !reader._unreadable && (array || reader._meetsSingleValue);
+        }
+
+        // Most formulas call none of these functions, which the names before the parentheses show.
+        private static bool CallsSpillingFunction(string formula) {
+            for (int open = formula.IndexOf('('); open >= 0; open = formula.IndexOf('(', open + 1)) {
+                int end = open;
+                while (end > 0 && char.IsWhiteSpace(formula[end - 1])) end--;
+                int start = end;
+                while (start > 0 && char.IsLetter(formula[start - 1])) start--;
+                // The names have three to ten letters.
+                if (end - start is >= 3 and <= 10 && SpillingFunctions.Contains(formula.Substring(start, end - start))) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Reads up to the comma or parenthesis that ends an expression and returns whether it gives an array.</summary>
+        private bool ReadExpression(int depth) {
+            if (depth > MaximumDepth) _unreadable = true;
+            bool array = false, calculates = false, intersects = false;
+            while (!_unreadable && _position < _formula.Length) {
+                char current = _formula[_position];
+                bool operand = false;
+                if (current is ',' or ')') break;
+                if (current is '"' or '\'') {
+                    SkipQuoted(current);
+                } else if (current == '[') {
+                    SkipBrackets();
+                } else if (current == '{') {
+                    SkipConstant();
+                } else if (current == '(') {
+                    foreach (bool part in ReadArguments(depth)) operand |= part;
+                    array |= operand && !intersects;
+                    intersects = false;
+                } else if (IsNameStart(current)) {
+                    array |= ReadName(depth) && !intersects;
+                    intersects = false;
+                } else {
+                    if (current == '@') intersects = true;
+                    else if (current is '+' or '-' or '*' or '/' or '^' or '&' or '=' or '<' or '>' or '%') calculates = true;
+                    _position++;
+                }
+            }
+
+            _meetsSingleValue |= array && calculates;
+            return array;
+        }
+
+        private List<bool> ReadArguments(int depth) {
+            var arguments = new List<bool>();
+            do {
+                _position++;
+                arguments.Add(ReadExpression(depth + 1));
+            } while (_position < _formula.Length && _formula[_position] == ',');
+            if (_position++ >= _formula.Length) _unreadable = true;
+            return arguments;
+        }
+
+        private bool ReadName(int depth) {
+            bool qualified = _position > 0 && _formula[_position - 1] == '!';
+            string name = ReadPlainName();
+            int next = _position;
+            while (next < _formula.Length && char.IsWhiteSpace(_formula[next])) next++;
+            bool known = _names.TryGetValue(name, out bool array) && !qualified;
+            if (next >= _formula.Length || _formula[next] != '(') return known && array;
+
+            _position = next;
+            if (!known && name.Equals("LET", StringComparison.OrdinalIgnoreCase)) return ReadLet(depth);
+            int start = _position;
+            List<bool> arguments = ReadArguments(depth);
+            if (name.Equals("LAMBDA", StringComparison.OrdinalIgnoreCase)) {
+                array = arguments[arguments.Count - 1];
+                // Excel stores a call of a function that returns an array as an array formula wherever it stands.
+                if (_position < _formula.Length && _formula[_position] == '(') {
+                    ReadArguments(depth);
+                    _meetsSingleValue |= array;
+                }
+                return array;
+            }
+            if (known) {
+                _meetsSingleValue |= array;
+                return array;
+            }
+            return !qualified && Call(name, arguments, start);
+        }
+
+        private bool Call(string name, List<bool> arguments, int start) {
+            if (name.Equals("SINGLE", StringComparison.OrdinalIgnoreCase)) return false;
+            bool choice = name.Equals("IF", StringComparison.OrdinalIgnoreCase) || name.Equals("CHOOSE", StringComparison.OrdinalIgnoreCase);
+            bool array = false;
+            for (int index = 0; index < arguments.Count; index++) {
+                if (!arguments[index]) continue;
+                array = true;
+                if (!(choice ? index > 0 : TakesArray(name, index))) _meetsSingleValue = true;
+            }
+
+            if (SpillingFunctions.Contains(name)) return true;
+            if (!array) return false;
+            return choice || ArrayResults.Contains(name)
+                || name.Equals("INDEX", StringComparison.OrdinalIgnoreCase) && !SelectsOneValue(start);
+        }
+
+        private static bool TakesArray(string name, int index) {
+            if (ArrayArguments.Contains(name)) return true;
+            if (index == 0 && FirstArrayArgument.Contains(name)) return true;
+            switch (name.ToUpperInvariant()) {
+                // They take a reference, but calculate every value of an array.
+                case "N": case "T": return false;
+                case "TEXTSPLIT": case "XLOOKUP": case "FORECAST.LINEAR": return index is 1 or 2;
+                case "XMATCH": case "FVSCHEDULE": return index == 1;
+                case "T.TEST": return index < 2;
+                case "AGGREGATE": return index >= 2;
+                case "WORKDAY": case "NETWORKDAYS": return index == 2;
+                case "WORKDAY.INTL": case "NETWORKDAYS.INTL": case "SERIESSUM": return index == 3;
+                default: return ExcelNativeFormulaOperandTypes.TakesRange(name, index);
+            }
+        }
+
+        // INDEX with a missing, zero or calculated position may select a whole row or column.
+        private bool SelectsOneValue(int start) {
+            string arguments = _formula.Substring(start + 1, _position - start - 2);
+            int cursor = arguments.Length;
+            int positions = 0;
+            while (cursor > 0) {
+                int end = cursor;
+                while (cursor > 0 && (char.IsDigit(arguments[cursor - 1]) || char.IsWhiteSpace(arguments[cursor - 1]))) cursor--;
+                if (cursor == 0 || arguments[cursor - 1] != ',') break;
+                if (arguments.Substring(cursor, end - cursor).Trim().TrimStart('0').Length == 0) return false;
+                positions++;
+                cursor--;
+            }
+            return positions > 0 && positions == TopLevelCommas(start);
+        }
+
+        private int TopLevelCommas(int start) {
+            var reader = new ExcelFormulaSpills(_formula) { _position = start };
+            return reader.ReadArguments(0).Count - 1;
+        }
+
+        private bool ReadLet(int depth) {
+            var hidden = new List<(string Name, bool Known, bool Array)>();
+            bool array;
+            while (true) {
+                _position++;
+                while (_position < _formula.Length && char.IsWhiteSpace(_formula[_position])) _position++;
+                int start = _position;
+                string name = _position < _formula.Length && IsNameStart(_formula[_position]) ? ReadPlainName() : string.Empty;
+                while (_position < _formula.Length && char.IsWhiteSpace(_formula[_position])) _position++;
+                bool binding = name.Length != 0 && _position < _formula.Length && _formula[_position] == ',';
+                if (binding) {
+                    _position++;
+                    array = ReadExpression(depth + 1);
+                    bool known = _names.TryGetValue(name, out bool previous);
+                    hidden.Add((name, known, previous));
+                    _names[name] = array;
+                } else {
+                    _position = start;
+                    array = ReadExpression(depth + 1);
+                }
+                if (!binding || _unreadable || _position >= _formula.Length || _formula[_position] != ',') break;
+            }
+
+            if (_position >= _formula.Length || _formula[_position++] != ')') _unreadable = true;
+            for (int index = hidden.Count - 1; index >= 0; index--) {
+                if (hidden[index].Known) _names[hidden[index].Name] = hidden[index].Array;
+                else _names.Remove(hidden[index].Name);
+            }
+            return array;
+        }
+
+        // The name without the prefixes Excel stores before newer functions and LET and LAMBDA names.
+        private string ReadPlainName() {
+            int start = _position;
+            while (_position < _formula.Length && IsNamePart(_formula[_position])) _position++;
+            string name = _formula.Substring(start, _position - start);
+            foreach (string prefix in new[] { "_xlfn.", "_xlws.", "_xlpm." }) {
+                if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) name = name.Substring(prefix.Length);
+            }
+            return name;
+        }
+
+        // A doubled quotation mark or apostrophe ends one quoted part and starts the next, which reads the same here.
+        private void SkipQuoted(char quote) {
+            int end = _formula.IndexOf(quote, _position + 1);
+            if (end < 0) _unreadable = true;
+            _position = end + 1;
+        }
+
+        // Inside brackets an apostrophe takes the next character as it is.
+        private void SkipBrackets() {
+            int open = 0;
+            for (; _position < _formula.Length; _position++) {
+                char current = _formula[_position];
+                if (current == '\'') _position++;
+                else if (current == '[') open++;
+                else if (current == ']' && --open == 0) { _position++; return; }
+            }
+            _unreadable = true;
+        }
+
+        private void SkipConstant() {
+            while (_position < _formula.Length && _formula[_position] != '}') {
+                if (_formula[_position] == '"') SkipQuoted('"');
+                else _position++;
+                if (_unreadable) return;
+            }
+            if (_position++ >= _formula.Length) _unreadable = true;
+        }
+
+        private static bool IsNameStart(char value) => value == '_' || value == '\\' || char.IsLetter(value);
+        private static bool IsNamePart(char value) => IsNameStart(value) || char.IsDigit(value) || value == '.' || value == '?';
+    }
+}
