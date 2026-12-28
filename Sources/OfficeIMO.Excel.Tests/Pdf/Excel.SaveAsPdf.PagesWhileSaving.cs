@@ -23,18 +23,22 @@ public partial class Excel {
         }
         // On a page after the first, so pages with nothing to report are laid out before it.
         sheet.Cell(150, 1).Value(lateText);
+        // A font no machine has, so there is always a finding from the conversion as well.
+        sheet.Cell(3, 1).FontFamily("OfficeIMO Missing Sans");
         sheet.PageSetup.Footer.Center.Text = "Page &P of &N";
         var options = new ExcelPdfExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report };
 
-        using PdfDocument model = document.ToPdf(options, out _);
+        using PdfDocument model = document.ToPdf(options, out OfficeIMO.OfficeConversionReport expectedReport);
         using var expected = new MemoryStream();
-        OfficeIMO.OfficeConversionReport expectedReport = model.Save(expected, new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
+        model.Save(expected, new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using var actual = new MemoryStream();
         OfficeIMO.OfficeConversionReport actualReport = document.SaveAsPdf(actual, options);
 
         Assert.True(PdfReadDocument.Open(actual.ToArray()).Pages.Count > 2);
         Assert.Equal(expected.ToArray(), actual.ToArray());
+        Assert.Contains(expectedReport.Diagnostics, finding => finding.Code == "font-family-substitution");
         Assert.Equal(Findings(expectedReport), Findings(actualReport));
-        static string[] Findings(OfficeIMO.OfficeConversionReport report) => report.Diagnostics.Select(finding => finding.ToString()!).ToArray();
+        static string[] Findings(OfficeIMO.OfficeConversionReport report) => report.Diagnostics
+            .Select(finding => $"{finding.Code} | {finding.Severity} | {finding.LossKind} | {finding.Location} | {finding.Message}").ToArray();
     }
 }
