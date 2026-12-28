@@ -73,12 +73,14 @@ public sealed partial class WordPdfWordLayoutTests {
 
     // Puts the content on a page of its own whose left margin is the given number of twentieths of a point.
     private static PdfPigDocument RenderOnDeviceGrid(string body, int left, WordPdfWordEdition edition = WordPdfWordEdition.WordForWindows,
-        WordCompatibilityMode mode = WordCompatibilityMode.Word2013) {
+        WordCompatibilityMode mode = WordCompatibilityMode.Word2013, bool tagged = false) {
         using var document = Load(body + "<w:p><w:pPr><w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/>" +
             $"<w:pgMar w:top=\"720\" w:right=\"1134\" w:bottom=\"720\" w:left=\"{left}\" w:header=\"300\" w:footer=\"300\" w:gutter=\"0\"/></w:sectPr></w:pPr></w:p>");
         document.CompatibilitySettings.CompatibilityMode = mode;
+        PdfCreateOptions options = WordPdfTestFonts.CreateOptions();
+        if (tagged) options.TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers;
         return PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, WordEdition = edition, UseExactPlacement = false, PdfOptions = WordPdfTestFonts.CreateOptions()
+            IncludePageNumbers = false, WordEdition = edition, UseExactPlacement = false, PdfOptions = options
         }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
@@ -263,6 +265,19 @@ public sealed partial class WordPdfWordLayoutTests {
         using PdfPigDocument pdf = RenderOnDeviceGrid(GridParagraph(before + GridText("E", 20), "<w:tabs><w:tab w:val=\"left\" w:leader=\"dot\" w:pos=\"2000\"/></w:tabs>" + SingleSpacing), 1134);
 
         Assert.Equal(new[] { column }, Columns(pdf, "E"));
+    }
+
+    // A link is a text object of its own in a tagged file. The text after it still goes on where the link ends.
+    [Fact]
+    public void TextAfterALinkStandsInTheSamePlaceInATaggedFile() {
+        Assert.Equal(Places(false), Places(true));
+
+        static int[] Places(bool tagged) {
+            using PdfPigDocument pdf = RenderOnDeviceGrid("<w:p><w:bookmarkStart w:id=\"1\" w:name=\"target\"/><w:bookmarkEnd w:id=\"1\"/></w:p>" + string.Concat(Enumerable.Range(1, 8).Select(count =>
+                GridParagraph("<w:hyperlink w:anchor=\"target\">" + GridText(new string('A', count), 20) + "</w:hyperlink>" + GridText("E", 20), SingleSpacing))), 1440, tagged: tagged);
+            var page = pdf.GetPage(1);
+            return page.Letters.Where(letter => letter.Value == "E").Select(letter => Step(letter.StartBaseLine.X, page.Width)).ToArray();
+        }
     }
 
     // Margins of 56.7 and 72.6 points are 236.25 and 302.5 of the 1/300 inch steps of Word for Mac.
