@@ -81,6 +81,29 @@ public partial class Word {
         Assert.Equal(OfficeColor.Red, strike.Children[0].Color ?? strike.Color);
     }
 
+    [Theory]
+    [InlineData("{0}")]
+    [InlineData("<w:p><w:r><w:t>S</w:t></w:r></w:p>{0}")]
+    [InlineData("<w:tbl><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"3000\" w:type=\"dxa\"/></w:tcPr>{0}</w:tc></w:tr></w:tbl><w:p/>")]
+    public void SaveAsPdf_SmashedContentKeepsItsWholeInk(string body) {
+        const string fraction = "<m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:f><m:num><m:r><m:t>b</m:t></m:r></m:num><m:den><m:r><m:t>c</m:t></m:r></m:den></m:f></m:den></m:f>";
+        int? Ink(string content) {
+            using WordDocument document = LoadReviewMarkupDocument(body.Replace("{0}", "<w:p><m:oMath><m:r><m:t>x</m:t></m:r>" + content + "</m:oMath><w:r><w:t>after</w:t></w:r></w:p>"));
+            using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }, out OfficeConversionReport report);
+            if (report.Diagnostics.Any(item => item.Code == "native-equation-linear-text" && item.Message.Contains("no math font"))) return null;
+            byte[] pdf = export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+            Assert.Contains("after", PdfReadDocument.Open(pdf).ExtractText());
+            OfficeRasterImage page = OfficeDrawingRasterRenderer.Render(PdfPageImageRenderer.RenderPage(pdf), scale: 3D);
+            // The darkness of a thin line stays the same wherever it falls between the pixels.
+            int ink = 0;
+            for (int y = 0; y < page.Height; y++) for (int x = 0; x < page.Width; x++) if (page.GetPixel(x, y) is { A: > 0 } pixel) ink += (255 - pixel.R) * pixel.A / 255;
+            return ink;
+        }
+
+        if (Ink(fraction) is not { } expected) return;
+        Assert.InRange(Ink("<m:phant><m:phantPr><m:zeroAsc/><m:zeroDesc/></m:phantPr><m:e>" + fraction + "</m:e></m:phant>")!.Value, (int)(expected * 0.96D), (int)(expected * 1.04D));
+    }
+
     [Fact]
     public void SaveAsPdf_SmashedContentDoesNotMakeItsLineTaller() {
         const string x = "<m:r><m:t>x</m:t></m:r>";

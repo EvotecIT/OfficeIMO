@@ -149,14 +149,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
             style.BorderBottomWidth + style.PaddingBottom,
             contentSize.Width,
             contentSize.Height);
+        // What a smash draws past its line stays visible unless the element hides its overflow.
+        bool showsOverhang = overhang > 0D && style.OverflowX == "visible" && style.OverflowY == "visible";
         AddBoxClipVisuals(
             visuals,
             mathVisuals,
             contentX,
-            contentY,
+            showsOverhang ? paintY : contentY,
             contentSize.Width,
-            contentSize.Height,
-            contentRadii,
+            showsOverhang ? paintHeight : contentSize.Height,
+            showsOverhang ? default : contentRadii,
             source + ":content-clip");
         ReportReplacedElementFallbacks(style, element);
         AddBoxOutlinePaint(visuals, style, boxX, style.MarginTop, boxWidth, boxHeight, element);
