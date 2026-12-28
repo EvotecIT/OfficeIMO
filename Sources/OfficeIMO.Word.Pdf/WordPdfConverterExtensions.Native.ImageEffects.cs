@@ -8,6 +8,8 @@ public static partial class WordPdfConverterExtensions {
     /// <summary>How a picture changes the stored pixels before it is drawn.</summary>
     private sealed class NativePictureEffects {
         internal List<Func<OfficeColor, OfficeColor>> Steps { get; } = new();
+        /// <summary>The color changes at the start of <see cref="Steps"/>. Word makes them before every other effect, wherever they are stored.</summary>
+        internal int ColorChanges { get; set; }
         internal List<string> Unsupported { get; } = new();
     }
 
@@ -60,8 +62,10 @@ public static partial class WordPdfConverterExtensions {
                         effects.Unsupported.Add("clrChange");
                         break;
                     }
-                    effects.Steps.Add(color => color.R == from.R && color.G == from.G && color.B == from.B
-                        ? OfficeColor.FromRgba(to.R, to.G, to.B, NativeChannel(color.A * to.A / 255D)) : color);
+                    // Without the alpha, the color changes at every transparency, which the pixel keeps.
+                    bool useAlpha = WordXml.ParseBoolean(effect.Attr("useA")) != false;
+                    effects.Steps.Insert(effects.ColorChanges++, color => color.R == from.R && color.G == from.G && color.B == from.B && (!useAlpha || color.A == from.A)
+                        ? OfficeColor.FromRgba(to.R, to.G, to.B, useAlpha ? to.A : color.A) : color);
                     break;
                 default:
                     effects.Unsupported.Add(effect.LocalName);

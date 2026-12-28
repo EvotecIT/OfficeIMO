@@ -120,6 +120,26 @@ public partial class Word {
         Assert.InRange(color.B, blue - 12, blue + 12);
     }
 
+    // Word changes a color before every other effect, also when it is stored after them. The new color brings its own transparency
+    // and replaces the old one only where that is equally opaque; without the alpha it replaces it everywhere, and the pixels keep theirs.
+    [Theory]
+    [InlineData("<a:clrChange>", 127, 127, 255, 127, 255, 127)]
+    [InlineData("<a:clrChange useA=\"0\">", 127, 255, 127, 0, 255, 0)]
+    [InlineData("<a:grayscl/><a:clrChange useA=\"0\">", 218, 218, 218, 182, 182, 182)]
+    public void SaveAsPdf_ChangesAPictureColorAsWord(string start, params int[] expected) {
+        var image = new OfficeRasterImage(6, 4, OfficeColor.Blue);
+        for (int y = 0; y < 4; y++)
+            for (int x = 0; x < 3; x++) image.SetPixel(x, y, OfficeColor.FromRgba(0, 0, 255, 128));
+        using WordDocument document = LoadPictureRuleDocument(drawing => "<w:p><w:r>" +
+            Regex.Replace(drawing, "(<a:blip [^>]*?)(?:/>|>.*?</a:blip>)", "$1>" + start + "<a:clrFrom><a:srgbClr val=\"0000FF\"/></a:clrFrom>" +
+                "<a:clrTo><a:srgbClr val=\"00FF00\"><a:alpha val=\"50196\"/></a:srgbClr></a:clrTo></a:clrChange></a:blip>", RegexOptions.Singleline) + "</w:r></w:p>", image: image);
+        OfficeRasterImage page = RenderDrawingRulePage(document);
+        OfficeColor faint = page.GetPixel((72 + 10) * 4, (72 + 20) * 4), solid = page.GetPixel((72 + 50) * 4, (72 + 20) * 4);
+        int[] drawn = { faint.R, faint.G, faint.B, solid.R, solid.G, solid.B };
+
+        Assert.All(expected.Zip(drawn, (word, own) => Math.Abs(word - own)), difference => Assert.InRange(difference, 0, 3));
+    }
+
     // The effects of a picture together may read as many pixels as eight pictures of the largest size have.
     [Fact]
     public void SaveAsPdf_LeavesOutMorePictureEffectsThanItsSizeAllows() {
