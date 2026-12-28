@@ -71,7 +71,7 @@ namespace OfficeIMO.Word.Pdf {
                                               pdfOptions.ResourcePolicy.AllowDocumentFontEmbedding;
             // Embedded families are registered before the default font is chosen, so an embedded default family wins over
             // a substitute while caller-registered and installed families keep precedence.
-            if (allowDocumentFontEmbedding) RegisterNativeDocumentEmbeddedFonts(document, pdfOptions);
+            if (allowDocumentFontEmbedding) RegisterNativeDocumentEmbeddedFonts(document, pdfOptions, nativeFontMap);
             bool appliedNativeDefaultFont = false;
             if (!hasConfiguredPdfOptions || !string.IsNullOrWhiteSpace(pdfOptions.FontFamily)) {
                 appliedNativeDefaultFont = ApplyNativeDefaultFont(

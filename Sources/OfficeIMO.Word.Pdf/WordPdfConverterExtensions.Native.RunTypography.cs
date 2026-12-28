@@ -60,6 +60,7 @@ namespace OfficeIMO.Word.Pdf {
             builder.RunDefaults.LineBreakRules = style.TextSpacing.LineBreakRules;
             builder.RunDefaults.Embedding = style.TextSpacing.RightToLeft == true ? new PdfCore.PdfTextEmbedding(true, false) : null;
             builder.RunDefaults.EffectReach = style.TextSpacing.Shadow?.ResolveReach(style.EffectiveFontSize) ?? default;
+            builder.RunDefaults.OmitsEastAsianLeading = style.TextSpacing.OmitsEastAsianLeading;
             builder.RunDefaults.CharacterSpacing = global::OfficeIMO.OfficeLength.Points(style.TextSpacing.CharacterSpacing ?? 0D);
             builder.RunDefaults.FeatureSettings = style.TextSpacing.ResolveFeatureSettings(style.EffectiveFontSize);
             builder.RunDefaults.Bold = style.Bold;
@@ -181,6 +182,8 @@ namespace OfficeIMO.Word.Pdf {
                         ParagraphSpacing = new NativeParagraphSpacing { Kinsoku = tableRunStyleDefaults.Kinsoku }
                     })) is { } lineBreakRules)
                 textSpacing = textSpacing with { LineBreakRules = lineBreakRules };
+            if (nativeFontMap?.OmitsEastAsianLeading(fontFamily, IsNativeComplexScriptRun(paragraph, runProperties)) == true)
+                textSpacing = textSpacing with { OmitsEastAsianLeading = true };
             return new NativeResolvedTextStyle(bold, underlineStyle, italic, strikeStyle, allCaps, baseline, fontSize, font, fontFamily, color, background) {
                 SmallCaps = smallCaps,
                 SymbolFonts = GetNativeSymbolFontFamilies(paragraph, fontFamilies),
@@ -209,6 +212,7 @@ namespace OfficeIMO.Word.Pdf {
             builder.RunDefaults.LineBreakRules = null;
             builder.RunDefaults.Embedding = null;
             builder.RunDefaults.EffectReach = default;
+            builder.RunDefaults.OmitsEastAsianLeading = false;
             builder.RunDefaults.FeatureSettings = global::OfficeIMO.Drawing.OfficeTextFeatureSettings.Default;
             builder.RunDefaults.Bold = false;
             builder.RunDefaults.Italic = false;

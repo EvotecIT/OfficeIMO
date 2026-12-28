@@ -17,6 +17,8 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>Whether the text is marked as right-to-left.</summary>
             public bool? RightToLeft { get; init; }
             public NativeTextShadow? Shadow { get; init; }
+            /// <summary>Whether the font adds no East Asian leading here, although it is an East Asian one.</summary>
+            public bool OmitsEastAsianLeading { get; init; }
 
             public NativeTextSpacing Merge(OfficeXmlNode properties) => Merge(new NativeTextSpacing(
                 ReadNativeCharacterScale(properties.WChild("w")),
@@ -72,6 +74,7 @@ namespace OfficeIMO.Word.Pdf {
                     run.BaselineShift = Position ?? 0D;
                     if (Shadow?.ResolveReach(run.FontSize?.ToPoints() ?? defaultFontSize) is { } reach)
                         run.ScriptLineBox = run.ScriptLineBox.WithEffectReach(run.Text, reach.Above, reach.Below);
+                    if (OmitsEastAsianLeading) run.ScriptLineBox = run.ScriptLineBox with { OmitsEastAsianLeading = true };
                     if (Hyphenation != null) run.Hyphenation = Hyphenation;
                     if (LineBreakRules != null) run.LineBreakRules = LineBreakRules;
                     if (RightToLeft == true) run.Embedding = new PdfCore.PdfTextEmbedding(true, false);

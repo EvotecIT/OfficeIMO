@@ -224,6 +224,7 @@ internal static partial class PdfWriter {
             rise += ResolveFontLineAlignmentRise(font, namedFont, size, options, spacing);
         if (spacing?.FontLineBoxMultiplier is double natural) {
             OfficeIMO.Drawing.OfficeOpenTypeLineMetrics? metrics = ResolveFontLineMetrics(font, namedFont, options);
+            if (lineBox.OmitsEastAsianLeading) metrics = metrics?.WithoutEastAsianLeading();
             double fontDescent = metrics.HasValue ? size * metrics.Value.LineBoxDescentRatio
                 : GetDescenderForOptions(font, namedFont, size, options);
             ascent = rise + (spacing.FixedFontLeading.HasValue
