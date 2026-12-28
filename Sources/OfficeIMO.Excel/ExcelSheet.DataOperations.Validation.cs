@@ -128,6 +128,10 @@ namespace OfficeIMO.Excel {
             ValidationAdd(a1Range, ExcelDataValidationType.Custom, null, formula, null, allowBlank, errorTitle, errorMessage);
         }
 
+        /// <summary>Adds a rule of any kind whose operands are formulas.</summary>
+        internal void AddFormulaDataValidation(string a1Range, ExcelDataValidationType type, ExcelDataValidationOperator? @operator, string formula1, string? formula2, bool allowBlank) =>
+            ValidationAdd(a1Range, type, @operator, formula1, formula2, allowBlank, null, null);
+
         private void ValidationAdd(string a1Range, ExcelDataValidationType type, ExcelDataValidationOperator? @operator, string formula1, string? formula2, bool allowBlank, string? errorTitle, string? errorMessage) {
             if (string.IsNullOrWhiteSpace(a1Range)) throw new ArgumentNullException(nameof(a1Range));
             if (string.IsNullOrWhiteSpace(formula1)) throw new ArgumentNullException(nameof(formula1));

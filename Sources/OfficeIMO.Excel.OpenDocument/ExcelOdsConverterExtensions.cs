@@ -29,7 +29,9 @@ public static partial class ExcelOdsConverterExtensions {
 
         int cells = 0, formulas = 0, formulaTranslationFailures = 0, styles = 0, hyperlinks = 0, unsupportedHyperlinks = 0, hyperlinkTooltips = 0, comments = 0, richComments = 0, threadedComments = 0, merges = 0;
         int rows = 0, columns = 0, convertedValidations = 0, skippedValidations = 0, overlappingValidationAssignments = 0;
-        int tables = 0, filters = 0, formulasWithoutResult = 0, unsupportedStyles = 0, skippedStyles = 0, convertedConditionalRules = 0;
+        int tables = 0, filters = 0, formulasWithoutResult = 0, unsupportedStyles = 0, skippedStyles = 0, convertedConditionalRules = 0, incompleteConditionalRules = 0, unsupportedConditionalRules = 0;
+        var conditionalStyleNames = new Dictionary<string, string>(StringComparer.Ordinal);
+        var conditionalFormats = new List<(OdsSheet Sheet, XElement Formats)>();
         var shapeStyles = new Dictionary<string, string>(StringComparer.Ordinal);
         long materializedCells = 0, skippedCells = 0, skippedRows = 0, skippedColumns = 0, skippedMerges = 0;
         bool truncated = false;
@@ -168,13 +170,13 @@ public static partial class ExcelOdsConverterExtensions {
             int validationOrdinal = 0;
             foreach (ExcelDataValidation validation in worksheet.Validations) {
                 validationOrdinal++;
-                if (!TryCreateOdsValidationCondition(validation, source.DateSystem,
+                if (!TryCreateOdsValidationCondition(validation, source.DateSystem, formula => namedRangePlan.RewriteFormula(formula, worksheet.Name),
                     out OdsValidationConditionSyntax? condition)) {
                     skippedValidations++;
                     continue;
                 }
                 string? customBaseCellAddress = null;
-                if (condition!.ValueKind == OdsValidationValueKind.CustomFormula
+                if ((condition!.FirstOperand?.IndexOf('[') >= 0 || condition.SecondOperand?.IndexOf('[') >= 0)
                     && !TryFormatExcelValidationBaseCell(validation.Ranges[0], worksheet.Name,
                         out customBaseCellAddress)) {
                     skippedValidations++;
@@ -303,8 +305,12 @@ public static partial class ExcelOdsConverterExtensions {
                 materializedCells += newlyMaterializedCells;
                 merges++;
             }
-            convertedConditionalRules += ApplyExcelConditionalFormatting(source.Sheets[worksheetOrdinal - 1],
-                worksheet, target, sheet, effective, materializedCoordinates, ref materializedCells, ref truncated);
+            ExcelConditionalFormatExport conditions = ConvertExcelConditionalFormats(source.Sheets[worksheetOrdinal - 1], target, sheet, effective,
+                namedRangePlan, conditionalStyleNames, materializedCoordinates, ref materializedCells);
+            convertedConditionalRules += conditions.Converted;
+            incompleteConditionalRules += conditions.Incomplete;
+            unsupportedConditionalRules += conditions.Unsupported;
+            if (conditions.Formats != null) conditionalFormats.Add((sheet, conditions.Formats));
             convertedCellsBySheet.Add(worksheet.Name, materializedCoordinates);
             ConvertExcelTextOutsideCells(source.Sheets[worksheetOrdinal - 1], worksheetOrdinal, target, sheet, effective, shapeStyles,
                 materializedCoordinates, ref materializedCells, ref truncated, report);
@@ -323,6 +329,8 @@ public static partial class ExcelOdsConverterExtensions {
             ref materializedCells, ref truncated, out int sourceChartFrames,
             out int unsupportedRadialGeometry, ref replacedTexts);
         int convertedPivots = ConvertExcelPivots(source, snapshot, target, effective, convertedCellsBySheet);
+        // The conditional formats follow the rows of their sheet, which are complete now.
+        foreach ((OdsSheet sheet, XElement formats) in conditionalFormats) sheet.Element.Add(formats);
         foreach (NamedRangeConversionEntry named in namedRangePlan.Entries) {
             target.AddNamedRange(named.OutputName, named.Address, SpreadsheetAddressConverter.WholeRangeBaseCellAddress(named.Address));
         }
@@ -338,10 +346,11 @@ public static partial class ExcelOdsConverterExtensions {
         AddConverted(report, "worksheets", snapshot.Worksheets.Count);
         if (convertedConditionalRules > 0) report.Add("conditional-formatting",
             OdfConversionMappingStatus.Approximated, convertedConditionalRules,
-            "Bounded numeric cell-value rules with solid fills are represented by ODF conditional style maps.");
-        AddUnsupported(report, "conditional-formatting",
-            snapshot.Worksheets.Sum(sheet => sheet.ConditionalFormattingRuleCount) - convertedConditionalRules,
-            "Excel conditional-formatting rules outside the bounded numeric solid-fill subset are not projected to ODF conditional style maps.");
+            "Conditional-formatting rules are listed with their sheet the way LibreOffice stores them, and comparisons and formulas also as ODF style maps. Of several conditions on the same cells only the first true one applies.");
+        if (incompleteConditionalRules > 0) report.Add("conditional-formatting-looks", OdfConversionMappingStatus.Approximated, incompleteConditionalRules,
+            "Borders and number formats of conditional-formatting rules, and borders and right-to-left direction of data bars, were not transferred.");
+        AddUnsupported(report, "conditional-formatting", unsupportedConditionalRules,
+            "Reversed and custom icon sets, averages with standard deviations and conditional-formatting rules whose formula OpenDocument cannot hold were not transferred.");
         AddConverted(report, "cells", cells);
         AddConverted(report, "rows", rows);
         if (columns > 0) report.Add("column-layout", OdfConversionMappingStatus.Approximated, columns,
@@ -468,6 +477,9 @@ public static partial class ExcelOdsConverterExtensions {
             Math.Min(Math.Max(effective.MaxCells, 1_000_000L), long.MaxValue / MaxRepeatedCharactersPerCell);
         ExcelSheet? activeTarget = null;
         ExcelSheet? firstTarget = null;
+        var conditionalLooks = new OdsConditionalLooks(source);
+        // Every rule names its cells, so many rules for scattered cells could otherwise grow far beyond the sheet.
+        long conditionalReferencesLeft = effective.MaxCells;
         var conditionalPlans = new Dictionary<string, IReadOnlyList<OdsConditionalStylePlan>?>(StringComparer.Ordinal);
         var convertedConditionalStyles = new HashSet<string>(StringComparer.Ordinal);
         // Styles with a cell where conditions of the sheet itself arrived in place of theirs, and with one where that is not so.
@@ -502,11 +514,11 @@ public static partial class ExcelOdsConverterExtensions {
                 targets.Add(reference);
             }
             var sheetComments = new List<(int Row, int Column, string Text, string Author)>();
-            var conditionalTargets = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+            var conditionalTargets = new Dictionary<string, OdsConditionalCells>(StringComparer.Ordinal);
             var layoutStyleIndexes = new Dictionary<(uint BaseStyle, ExcelHorizontalAlignment? Horizontal,
                 ExcelVerticalAlignment? Vertical, bool? Wrap), uint>();
-            var conditionalTargetLimits = new HashSet<string>(StringComparer.Ordinal);
-            OdsSheetConditions listedConditions = effective.IncludeBasicStyles ? ReadSheetConditions(source, odsSheet, effective, sheetNameMap) : new OdsSheetConditions();
+            OdsSheetConditions listedConditions = effective.IncludeBasicStyles ? ReadSheetConditions(odsSheet, effective, conditionalLooks,
+                formula => ExcelDocument.ReplaceSheetNameReferences(namedRangePlan.RewriteFormula(formula), sheetNameMap), ref conditionalReferencesLeft) : new OdsSheetConditions();
             firstTarget ??= sheet;
             worksheetCount++;
             if (!string.Equals(sheet.Name, odsSheet.Name, StringComparison.Ordinal)) renamedSheets++;
@@ -869,8 +881,8 @@ public static partial class ExcelOdsConverterExtensions {
                                 if (unsupportedDataStyleFormat) unsupportedDataStyleFormats++;
                                 styles++;
                                 if (styledCellRun.EffectiveStyleName != null)
-                                    CollectOdsConditionalTarget(source, styledCellRun.EffectiveStyleName, excelRow, excelColumn,
-                                        conditionalPlans, conditionalTargets, conditionalTargetLimits, listedConditions,
+                                    CollectOdsConditionalTarget(source, conditionalLooks, styledCellRun.EffectiveStyleName, excelRow, excelColumn,
+                                        conditionalPlans, conditionalTargets, listedConditions,
                                         repeatedConditionalStyles, unrepeatedConditionalStyles);
                                 edgeKey = styledCellRun.EffectiveStyleName ?? string.Empty;
                                 if (!cellEdges.TryGetValue(edgeKey, out OdsCellEdges? edges)) cellEdges.Add(edgeKey, edges = ReadCellEdges(source, styledCellRun.EffectiveStyleName));
@@ -984,7 +996,8 @@ public static partial class ExcelOdsConverterExtensions {
             foreach (KeyValuePair<string, List<string>> entry in validationTargets) {
                 string references = string.Join(" ", entry.Value.Distinct(StringComparer.Ordinal));
                 if (!sourceValidations.TryGetValue(entry.Key, out OdsValidation? validation)
-                    || !TryApplyOdsValidation(sheet, odsSheet.Name, references, validation, sheetNameMap)) {
+                    || !TryApplyOdsValidation(sheet, odsSheet.Name, references, validation,
+                        formula => ExcelDocument.ReplaceSheetNameReferences(namedRangePlan.RewriteFormula(formula), sheetNameMap))) {
                     unsupportedValidationAssignments += entry.Value.Count;
                     continue;
                 }
@@ -993,9 +1006,8 @@ public static partial class ExcelOdsConverterExtensions {
                     && validation.DisplayList == OdsValidationDisplayList.SortAscending) sortedValidationLists++;
                 convertedValidations++;
             }
-            ApplyOdsConditionalStyles(sheet, conditionalPlans, conditionalTargets,
-                conditionalTargetLimits, convertedConditionalStyles, precedingRules: listedConditions.Rules.Count);
-            conditionalTargetLimitFailures += conditionalTargetLimits.Count;
+            conditionalTargetLimitFailures += ApplyOdsConditionalStyles(sheet, conditionalPlans, conditionalTargets, convertedConditionalStyles,
+                precedingRules: listedConditions.Rules.Count, ref conditionalReferencesLeft);
             AddConditionalRules(sheet, listedConditions.Rules);
             sheetConditions += listedConditions.Converted;
             unsupportedSheetConditions += listedConditions.Unsupported;
@@ -1057,9 +1069,9 @@ public static partial class ExcelOdsConverterExtensions {
         if (approximatedEdges > 0) report.Add("cell-borders", OdfConversionMappingStatus.Approximated, approximatedEdges,
             "Two different diagonal lines in one cell, unreadable borders and text turned by more than 90 degrees have no Excel counterpart.");
         if (sheetConditions > 0) report.Add("conditional-formatting", OdfConversionMappingStatus.Approximated, sheetConditions,
-            "Conditions keep their rule and the fill and font of their style.");
+            "Conditions keep their rule and the fill and font of their style, and color scales, data bars and icon sets their thresholds and colors.");
         AddUnsupported(report, "conditional-formatting", unsupportedSheetConditions,
-            "Color scales, data bars, icon sets, date conditions and conditions whose formula Excel cannot read were not transferred.");
+            "Custom icon sets and conditional formats with a formula, cells or a style that Excel cannot hold were not transferred.");
         if (approximatedFontFamilyLists > 0) report.Add("font-family-fallbacks", OdfConversionMappingStatus.Approximated,
             approximatedFontFamilyLists, "Excel cell styles retain the first ODF font family but cannot retain the authored fallback list.");
         AddUnsupported(report, "font-families", unsupportedFontFamilies,
@@ -1085,9 +1097,9 @@ public static partial class ExcelOdsConverterExtensions {
         int convertedConditionalMapCount = convertedConditionalStyles.Sum(styleName => conditionalPlans[styleName]!.Count);
         if (convertedConditionalMapCount > 0) report.Add("source-conditional-style-maps",
             OdfConversionMappingStatus.Approximated, convertedConditionalMapCount,
-            "Up to 16 ordered numeric cell-content comparisons or literal numeric between/not-between conditions per style, each with direct fill or supported font styling, are mapped to Excel differential styles with stop-if-true priority. Other applied-style properties and ODF evaluation details are not transferred.");
+            "Ordered numeric cell-content comparisons and literal numeric between/not-between conditions, each with direct fill or supported font styling, are mapped to Excel differential styles with stop-if-true priority. Other applied-style properties and ODF evaluation details are not transferred.");
         AddUnsupported(report, "conditional-formatting-cell-limits", conditionalTargetLimitFailures,
-            "A source style used on more than 4,096 cells in one sheet was not mapped to an Excel conditional-formatting rule for that sheet.");
+            "The cells of a conditional style on one sheet need more references than MaxCells allows and got no Excel conditional-formatting rule.");
         if (unsupportedValidationAssignments > 0) report.Add("validations", OdfConversionMappingStatus.Unsupported,
             unsupportedValidationAssignments,
             "Only explicit lists, scalar whole-number, decimal, text-length, constant-date, and whole-second time conditions, and bounded local-cell custom formulas have an exact Excel mapping.");

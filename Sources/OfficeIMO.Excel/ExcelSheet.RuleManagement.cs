@@ -163,7 +163,8 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode pattern = ExcelStylesheet.StyleCollection(fill, "patternFill");
             OfficeXmlNode foreground = ExcelStylesheet.StyleCollection(pattern, "fgColor");
             OfficeXmlNode background = ExcelStylesheet.StyleCollection(pattern, "bgColor");
-            bool solid = pattern.Attribute("patternType") == "solid";
+            // A conditional fill without a pattern is solid, and a solid one shows its background color.
+            bool solid = pattern.Exists && (pattern.Attribute("patternType") ?? "solid") == "solid";
             string? fontName = ExcelStylesheet.StyleCollection(font, "name").Attribute("val");
             double? fontSize = ExcelStylesheet.StyleCollection(font, "sz").DoubleAttribute("val");
             OfficeXmlNode owner = FindConditionalRuleOwner(rule);
@@ -179,7 +180,7 @@ namespace OfficeIMO.Excel {
                 StopIfTrue = rule.BooleanAttribute("stopIfTrue") ?? false,
                 DifferentialFormatId = differentialFormatId,
                 IsDirectRgbSolidFillOnlyDifferentialStyle = solid && IsDirectRgbSolidFillOnlyDifferentialStyle(differential, fill, pattern, foreground),
-                DifferentialFillColor = solid ? ExcelColor.TryFromArgb(ResolveColor(foreground) ?? ResolveColor(background)) : null,
+                DifferentialFillColor = solid ? ExcelColor.TryFromArgb(ResolveColor(background) ?? ResolveColor(foreground)) : null,
                 DifferentialFontColor = ExcelColor.TryFromArgb(ResolveColor(ExcelStylesheet.StyleCollection(font, "color"))),
                 DifferentialFontBold = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "b")),
                 DifferentialFontItalic = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "i")),
@@ -585,7 +586,7 @@ namespace OfficeIMO.Excel {
             return value.Replace("\"", "\"\"");
         }
 
-        private static string BuildTimePeriodFormula(string firstCell, ExcelConditionalTimePeriod timePeriod) {
+        internal static string BuildTimePeriodFormula(string firstCell, ExcelConditionalTimePeriod timePeriod) {
             string day = $"FLOOR({firstCell},1)";
             if (timePeriod == ExcelConditionalTimePeriod.Yesterday) return $"{day}=TODAY()-1";
             if (timePeriod == ExcelConditionalTimePeriod.Today) return $"{day}=TODAY()";

@@ -116,7 +116,7 @@ internal sealed class SpreadsheetRangeReference {
         if (cursor < value.Length && value[cursor] == ':') {
             cursor++;
             if (!TryReadEndpoint(value, ref cursor, dialect, allowPartial: true, allowImplicitCurrentSheet: true, out end)) return false;
-            end = InheritA1SheetQualifier(dialect, start!, end!);
+            end = InheritSheetQualifier(start!, end!);
         }
         if (cursor != value.Length) return false;
         if (end == null && !start!.IsCell) return false;
@@ -133,7 +133,7 @@ internal sealed class SpreadsheetRangeReference {
         return formatted;
     }
 
-    /// <summary>Attempts to format this address without changing relative-sheet or cross-sheet range semantics.</summary>
+    /// <summary>Attempts to format this address without changing which cells it names.</summary>
     public bool TryFormat(SpreadsheetAddressDialect dialect, out string formatted) {
         formatted = string.Empty;
         if (UsesA1Syntax(dialect) && !CanRepresentInA1Syntax()) return false;
@@ -144,8 +144,7 @@ internal sealed class SpreadsheetRangeReference {
             output.Append(':');
             bool sameSheet = string.Equals(Start.SheetName, End.SheetName, StringComparison.Ordinal)
                 && Start.IsSheetAbsolute == End.IsSheetAbsolute;
-            // OpenDocument's leading dot always means the current sheet; it does not inherit the
-            // first range endpoint. Repeat an authored qualifier to preserve same-sheet ranges.
+            // Older OpenDocument readers take a second endpoint without a sheet for the current one, so repeat the qualifier.
             bool includeSheet = dialect == SpreadsheetAddressDialect.OpenDocument && End.SheetName != null
                 ? true
                 : !sameSheet;
@@ -187,7 +186,7 @@ internal sealed class SpreadsheetRangeReference {
             cursor++;
             if (!TryReadEndpoint(text, ref cursor, SpreadsheetAddressDialect.ExcelA1, allowPartial: true,
                     allowImplicitCurrentSheet: false, out second)) return false;
-            second = InheritA1SheetQualifier(SpreadsheetAddressDialect.ExcelA1, first!, second!);
+            second = InheritSheetQualifier(first!, second!);
         }
         if (second == null && !first!.IsCell) return false;
         if (second != null && (first!.Column.HasValue != second.Column.HasValue || first.Row.HasValue != second.Row.HasValue)) return false;
@@ -447,12 +446,8 @@ internal sealed class SpreadsheetRangeReference {
     private static bool UsesA1Syntax(SpreadsheetAddressDialect dialect) =>
         dialect == SpreadsheetAddressDialect.ExcelA1 || dialect == SpreadsheetAddressDialect.UnboundedA1;
 
-    private bool CanRepresentInA1Syntax() {
-        if (Start.SheetName != null && !Start.IsSheetAbsolute) return false;
-        if (End == null) return true;
-        if (End.SheetName != null && !End.IsSheetAbsolute) return false;
-        return string.Equals(Start.SheetName, End.SheetName, StringComparison.Ordinal);
-    }
+    // A worksheet that OpenDocument names relative to the one of the formula is fixed in A1 syntax. That matters only when a sheet is copied.
+    private bool CanRepresentInA1Syntax() => End == null || string.Equals(Start.SheetName, End.SheetName, StringComparison.Ordinal);
 
     private bool FitsExcelGrid() => FitsExcelGrid(Start) && (End == null || FitsExcelGrid(End));
 
@@ -460,11 +455,11 @@ internal sealed class SpreadsheetRangeReference {
         (!endpoint.Column.HasValue || endpoint.Column.Value <= 16384) &&
         (!endpoint.Row.HasValue || endpoint.Row.Value <= 1048576L);
 
-    private static SpreadsheetCellReference InheritA1SheetQualifier(
-        SpreadsheetAddressDialect dialect,
+    // Both grammars let the second endpoint take the worksheet of the first one (OpenDocument 1.4, part 4, 5.8).
+    private static SpreadsheetCellReference InheritSheetQualifier(
         SpreadsheetCellReference first,
         SpreadsheetCellReference second) {
-        if (!UsesA1Syntax(dialect) || first.SheetName == null || second.SheetName != null) return second;
+        if (first.SheetName == null || second.SheetName != null) return second;
         return new SpreadsheetCellReference(
             first.SheetName,
             first.IsSheetAbsolute,

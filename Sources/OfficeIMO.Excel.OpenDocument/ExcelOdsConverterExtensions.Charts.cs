@@ -7,14 +7,13 @@ using OfficeIMO.Spreadsheet;
 namespace OfficeIMO.Excel.OpenDocument;
 
 public static partial class ExcelOdsConverterExtensions {
-    private const int MaximumConvertedChartSeries = 16;
-    private const int MaximumConvertedChartPoints = 4096;
-
     private static int ConvertOdsCharts(OdsDocument source,
         IReadOnlyList<(OdsSheet Source, ExcelSheet Target)> chartTargets,
         OdsExcelExportOptions options, ref long expandedCells, ref bool truncated) {
         int converted = 0;
         long nextChartDataRow = 1;
+        // Many charts can show the same cells, so what they read shares one budget.
+        long chartReadsLeft = options.MaxCells;
         var readers = new Dictionary<string, ChartCellReader>(StringComparer.Ordinal);
         foreach ((OdsSheet odsSheet, ExcelSheet excelSheet) in chartTargets) {
             IReadOnlyList<OdsChart> charts = odsSheet.GetCharts(OdsSheet.DefaultMaxChartFrames,
@@ -22,7 +21,7 @@ public static partial class ExcelOdsConverterExtensions {
             if (chartFramesTruncated) truncated = true;
             foreach (OdsChart chart in charts) {
                 (long Row, long Column, OfficeLength X, OfficeLength Y) anchor = FindChartAnchor(odsSheet, chart);
-                if (!TryCreateExcelChartData(source, odsSheet.Name, chart, anchor.Row, anchor.Column, options, readers,
+                if (!TryCreateExcelChartData(source, odsSheet.Name, chart, anchor.Row, anchor.Column, options, readers, ref chartReadsLeft,
                     out OfficeChartData? data, out OfficeChartType chartType, out string? title,
                     out OfficeLength width, out OfficeLength height, out bool sourceLimitExceeded)) {
                     if (sourceLimitExceeded) truncated = true;
@@ -82,7 +81,7 @@ public static partial class ExcelOdsConverterExtensions {
     }
 
     private static bool TryCreateExcelChartData(OdsDocument document, string hostSheetName, OdsChart chart, long anchorRow, long anchorColumn,
-        OdsExcelExportOptions options, Dictionary<string, ChartCellReader> readers,
+        OdsExcelExportOptions options, Dictionary<string, ChartCellReader> readers, ref long chartReadsLeft,
         out OfficeChartData? data,
         out OfficeChartType type, out string? title, out OfficeLength width, out OfficeLength height,
         out bool sourceLimitExceeded) {
@@ -96,12 +95,12 @@ public static partial class ExcelOdsConverterExtensions {
             return false;
         }
         double widthPoints = chart.Bounds.Width.ToPoints(), heightPoints = chart.Bounds.Height.ToPoints();
-        if (chart.Series.Count < 1 || chart.Series.Count > MaximumConvertedChartSeries
+        if (chart.Series.Count < 1 || chart.Series.Count > OdsChart.MaximumSeries
             || widthPoints <= 0 || heightPoints <= 0
             || widthPoints > 1500 || heightPoints > 1500
             || !TryGetExcelChartType(chart, out type)) return false;
-        bool TryReadCells(string? address, out OdsCellValue[] cells, ref bool exceeded) {
-            bool read = TryReadChartCells(document, hostSheetName, address, options, readers, out cells, out bool limitExceeded);
+        bool TryReadCells(string? address, out OdsCellValue[] cells, ref bool exceeded, ref long left) {
+            bool read = TryReadChartCells(document, hostSheetName, address, options, readers, ref left, out cells, out bool limitExceeded);
             exceeded |= limitExceeded;
             return read;
         }
@@ -116,12 +115,12 @@ public static partial class ExcelOdsConverterExtensions {
             return true;
         }
         if (chart.TitleCellRangeAddress != null) {
-            if (!TryReadCells(chart.TitleCellRangeAddress, out OdsCellValue[] titleCells, ref sourceLimitExceeded)) return false;
+            if (!TryReadCells(chart.TitleCellRangeAddress, out OdsCellValue[] titleCells, ref sourceLimitExceeded, ref chartReadsLeft)) return false;
             title = string.Join(" ", titleCells.Select(ReadText).Where(static text => text.Length > 0));
         }
         string[]? labels = null;
         if (type != OfficeChartType.Scatter && !string.IsNullOrEmpty(chart.CategoriesAddress)) {
-            if (!TryReadCells(chart.CategoriesAddress, out OdsCellValue[] categories, ref sourceLimitExceeded)) return false;
+            if (!TryReadCells(chart.CategoriesAddress, out OdsCellValue[] categories, ref sourceLimitExceeded, ref chartReadsLeft)) return false;
             labels = categories.Select(ReadText).ToArray();
         }
         var series = new List<OfficeSeries>(chart.Series.Count);
@@ -131,14 +130,14 @@ public static partial class ExcelOdsConverterExtensions {
             OdsChartSeries sourceSeries = chart.Series[seriesIndex];
             string expectedSeriesClass = chart.ChartClass == "chart:ring" ? "chart:circle" : chart.ChartClass;
             if (sourceSeries.ChartClass != null && sourceSeries.ChartClass != expectedSeriesClass) return false;
-            if (!TryReadCells(sourceSeries.ValuesAddress, out OdsCellValue[] values, ref sourceLimitExceeded)
+            if (!TryReadCells(sourceSeries.ValuesAddress, out OdsCellValue[] values, ref sourceLimitExceeded, ref chartReadsLeft)
                 || !TryReadNumbers(values, out double[] numbers)) return false;
             // A chart without a category range counts its points.
             labels ??= Enumerable.Range(1, values.Length).Select(static number => number.ToString(CultureInfo.InvariantCulture)).ToArray();
             if (values.Length != labels.Length) return false;
             string name = "Series " + (seriesIndex + 1).ToString(CultureInfo.InvariantCulture);
             if (sourceSeries.LabelAddress != null) {
-                if (!TryReadCells(sourceSeries.LabelAddress, out OdsCellValue[] nameCells, ref sourceLimitExceeded)) return false;
+                if (!TryReadCells(sourceSeries.LabelAddress, out OdsCellValue[] nameCells, ref sourceLimitExceeded, ref chartReadsLeft)) return false;
                 string text = string.Join(" ", nameCells.Select(ReadText).Where(static part => part.Length > 0));
                 if (!string.IsNullOrWhiteSpace(text)) name = text;
             }
@@ -150,7 +149,7 @@ public static partial class ExcelOdsConverterExtensions {
                 // Series without X values of their own use the first ones that the chart names.
                 double[]? x = sharedX;
                 if (sourceSeries.DomainAddress != null) {
-                    if (!TryReadCells(sourceSeries.DomainAddress, out OdsCellValue[] domain, ref sourceLimitExceeded)) return false;
+                    if (!TryReadCells(sourceSeries.DomainAddress, out OdsCellValue[] domain, ref sourceLimitExceeded, ref chartReadsLeft)) return false;
                     // Text cannot be placed on an axis of numbers, so the points are counted instead.
                     x = TryReadNumbers(domain, out double[] xValues) ? xValues : null;
                     if (!hasSharedX) sharedX = x;
@@ -202,7 +201,7 @@ public static partial class ExcelOdsConverterExtensions {
     }
 
     private static bool TryReadChartCells(OdsDocument document, string hostSheetName, string? address,
-        OdsExcelExportOptions options, Dictionary<string, ChartCellReader> readers,
+        OdsExcelExportOptions options, Dictionary<string, ChartCellReader> readers, ref long readsLeft,
         out OdsCellValue[] values, out bool sourceLimitExceeded) {
         values = Array.Empty<OdsCellValue>();
         sourceLimitExceeded = false;
@@ -222,7 +221,12 @@ public static partial class ExcelOdsConverterExtensions {
         if (firstRow > lastRow || firstColumn > lastColumn
             || (firstRow != lastRow && firstColumn != lastColumn)) return false;
         long count = firstRow == lastRow ? lastColumn - firstColumn + 1L : lastRow - firstRow + 1;
-        if (count < 1 || count > MaximumConvertedChartPoints) return false;
+        if (count < 1 || count > OdsSheet.MaximumChartPoints) return false;
+        if (count > readsLeft) {
+            sourceLimitExceeded = true;
+            return false;
+        }
+        readsLeft -= count;
         if (!readers.TryGetValue(startSheetName, out ChartCellReader? reader)) {
             OdsSheet? sheet = document.GetSheet(startSheetName);
             if (sheet == null) return false;

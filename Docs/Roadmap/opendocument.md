@@ -9,7 +9,6 @@ Open work for ODT, ODS, ODP and Draw files. The [OpenDocument guide](../officeim
 - **ODT pages**: Give the pages after the first one their own paper size when a page style hands over to another, follow page styles that alternate over several pages, start endnotes on a page of their own, and move a picture that does not fit to the next page.
 - **ODT lists and tables**: Match list numbering with very high start values, item overrides and levels that restart under a parent list, the width of nested and narrow tables, and the remaining symbol-font bullets.
 - **ODS charts**: Convert stock, bubble and add-in charts, charts that mix series kinds, and charts whose value cells are empty.
-- **ODS conditions**: Convert conditions on dates, color scales, data bars and icon sets.
 - **ODS cell and header text**: Write dates in the language of the cell, percentages without their sign, the file name in headers, and the text of custom shapes.
 - **Presentations to PDF**: Close the remaining text differences of ODP files, such as titles without a style, line height and list indents. Draw charts from their data instead of their words, text and shape shadows, outlined text, 3-D scenes and media poster frames.
 - **Damaged and unusual files**: Open packages with duplicate parts, a missing media type or template types under a document name when their content is safe to read, and print sheets above the cell limit of the PDF export in parts.

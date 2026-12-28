@@ -5,7 +5,7 @@ namespace OfficeIMO.OpenDocument;
 
 /// <summary>Bounded ODF point-style projection and native chart style emission.</summary>
 internal static class OdsChartPointStyles {
-    private const int MaximumPoints = 4096;
+    internal const int MaximumPoints = 4096;
 
     internal static bool TryRead(XElement series,
         Func<string?, XElement?> findStyle, XElement? defaultStyle,
@@ -17,6 +17,7 @@ internal static class OdsChartPointStyles {
         if (points.Length > MaximumPoints) return false;
         if (!TryGetPointCount((string?)series.Attribute(OdfNamespaces.Chart + "values-cell-range-address"),
                 out int pointCount)) return false;
+        if (pointCount > MaximumPoints) return points.All(static point => point.Attribute(OdfNamespaces.Chart + "style-name") == null);
         var result = new List<OfficeChartPointStyle?>();
         foreach (XElement point in points) {
             string? repeatedText = (string?)point.Attribute(OdfNamespaces.Chart + "repeated");
@@ -48,7 +49,7 @@ internal static class OdsChartPointStyles {
         long length = start.Row.Value == end.Row.Value
             ? (long)end.Column.Value - start.Column.Value + 1
             : end.Row.Value - start.Row.Value + 1;
-        if (length < 1 || length > MaximumPoints) return false;
+        if (length < 1 || length > OdsSheet.MaximumChartPoints) return false;
         count = (int)length;
         return true;
     }

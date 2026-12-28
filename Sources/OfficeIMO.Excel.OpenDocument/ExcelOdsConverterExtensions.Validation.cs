@@ -9,16 +9,23 @@ public static partial class ExcelOdsConverterExtensions {
     private static bool TryCreateOdsValidationCondition(
         ExcelDataValidation validation,
         ExcelDateSystem dateSystem,
+        Func<string, string> finishFormula,
         out OdsValidationConditionSyntax? condition) {
         condition = null;
         ExcelDataValidationType type = validation.Type;
         if (type == ExcelDataValidationType.List) {
-            if (!TryParseExcelValidationList(validation.Formula1, out IReadOnlyList<string>? values)) return false;
-            condition = OdsValidationConditionSyntax.CreateList(values!);
+            if (TryParseExcelValidationList(validation.Formula1, out IReadOnlyList<string>? values)) {
+                condition = OdsValidationConditionSyntax.CreateList(values!);
+                return true;
+            }
+            if (TranslateExcelValidationFormula(validation, validation.Formula1, finishFormula) is not { } source) return false;
+            condition = OdsValidationConditionSyntax.CreateListFrom(source);
             return true;
         }
         if (type == ExcelDataValidationType.Custom) {
-            return TryCreateOdsCustomValidationCondition(validation, out condition);
+            if (TranslateExcelValidationFormula(validation, validation.Formula1, finishFormula) is not { } expression) return false;
+            condition = OdsValidationConditionSyntax.CreateFormula(expression);
+            return true;
         }
 
         OdsValidationValueKind valueKind;
@@ -35,19 +42,21 @@ public static partial class ExcelOdsConverterExtensions {
         bool requiresSecond = comparison == OdsValidationComparison.Between
             || comparison == OdsValidationComparison.NotBetween;
         if (valueKind == OdsValidationValueKind.Date || valueKind == OdsValidationValueKind.Time) {
-            string? second = null;
-            if (!TryFormatTemporalOperand(validation.Formula1, valueKind, dateSystem, out string? first)
-                || (requiresSecond && !TryFormatTemporalOperand(validation.Formula2, valueKind, dateSystem,
-                    out second))) return false;
-            condition = OdsValidationConditionSyntax.Create(valueKind, comparison, first!, second);
-            return true;
+            return TryCreate(formula => TryFormatTemporalOperand(formula, valueKind, dateSystem, out string? operand) ? operand : null, out condition);
         }
+        return TryCreate(formula => IsInvariantValidationNumber(formula, valueKind) ? formula : null, out condition);
 
-        if (!IsInvariantValidationNumber(validation.Formula1, valueKind)
-            || (requiresSecond && !IsInvariantValidationNumber(validation.Formula2, valueKind))) return false;
-        condition = OdsValidationConditionSyntax.Create(valueKind, comparison, validation.Formula1!,
-            requiresSecond ? validation.Formula2 : null);
-        return true;
+        bool TryCreate(Func<string?, string?> readConstant, out OdsValidationConditionSyntax? created) {
+            created = null;
+            string? first = Read(validation.Formula1), second = requiresSecond ? Read(validation.Formula2) : null;
+            if (first == null || requiresSecond && second == null) return false;
+            created = OdsValidationConditionSyntax.Create(valueKind, comparison, first, second);
+            return true;
+
+            // A plain number that the kind of rule cannot hold is no formula.
+            string? Read(string? formula) => readConstant(formula)
+                ?? (IsInvariantValidationNumber(formula, OdsValidationValueKind.DecimalNumber) || IsTemporalConstant(formula, ',') ? null : TranslateExcelValidationFormula(validation, formula, finishFormula));
+        }
     }
 
     private static bool TryMapValidationOperator(ExcelDataValidationOperator? value, out OdsValidationComparison comparison) {
@@ -106,15 +115,13 @@ public static partial class ExcelOdsConverterExtensions {
     }
 
     private static bool TryApplyOdsValidation(ExcelSheet sheet, string sourceSheetName,
-        string references, OdsValidation validation, IReadOnlyDictionary<string, string> sheetNameMap) {
+        string references, OdsValidation validation, Func<string, string> finishFormula) {
         // Excel cannot retain a validation formula longer than 255 characters.
         // Leave room for translation without parsing arbitrarily large authored conditions.
         if (validation.Condition.Length > 1024) return false;
         OdsValidationConditionSyntax? condition = validation.ParsedCondition;
         if (condition == null) return false;
-        if (condition.ValueKind == OdsValidationValueKind.CustomFormula) {
-            return TryApplyOdsCustomValidation(sheet, sourceSheetName, references, validation, condition, sheetNameMap);
-        }
+        if (TryApplyOdsFormulaValidation(sheet, sourceSheetName, references, validation, condition, finishFormula) is { } applied) return applied;
         if (condition.ValueKind == OdsValidationValueKind.List) {
             if (condition.ListValues.Any(static item => item.IndexOf(',') >= 0)) return false;
             // Excel counts the separators and doubled quotes, excluding the enclosing quotes.

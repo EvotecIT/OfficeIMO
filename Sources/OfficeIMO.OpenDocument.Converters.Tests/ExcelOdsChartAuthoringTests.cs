@@ -55,6 +55,41 @@ public sealed class ExcelOdsChartAuthoringTests {
             new ExcelOdsExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
+    [Theory]
+    [InlineData(OfficeChartType.ColumnStacked, "chart:bar")]
+    [InlineData(OfficeChartType.BarStacked100, "chart:bar")]
+    [InlineData(OfficeChartType.LineStacked, "chart:line")]
+    [InlineData(OfficeChartType.Area, "chart:area")]
+    [InlineData(OfficeChartType.AreaStacked100, "chart:area")]
+    [InlineData(OfficeChartType.Radar, "chart:radar")]
+    [InlineData(OfficeChartType.Scatter, "chart:scatter")]
+    public void ChartsOfManySeriesAndOtherKindsComeBackFromOds(OfficeChartType type, string chartClass) {
+        using ExcelDocument source = ExcelDocument.Create();
+        ExcelSheet sheet = source.AddSheet("Summary");
+        double[] x = { 1.5, 2.5, 7 };
+        OfficeSeries[] series = Enumerable.Range(1, 20).Select(number => new OfficeSeries("S" + number, new double[] { number, 2 * number, 3 })).ToArray();
+        sheet.AddChart(type, new OfficeChartData(new[] { "1.5", "2.5", "7" }, series), new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
+
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
+        Assert.DoesNotContain(result.Report.Mappings, mapping => mapping is { Feature: "charts", Status: OdfConversionMappingStatus.Unsupported });
+        OdsDocument reopened = OdsDocument.Load(new MemoryStream(result.Value.ToBytes()));
+        Assert.True(reopened.Validate().IsValid);
+        OdsChart chart = Assert.Single(reopened.GetSheet("Summary")!.Charts);
+        Assert.Equal(chartClass, chart.ChartClass);
+        Assert.Equal(20, chart.Series.Count);
+
+        using ExcelDocument back = reopened.ToExcel();
+        using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(back.ToBytes()));
+        Assert.Empty(saved.ValidateDocument());
+        ExcelChart converted = Assert.Single(saved["Summary"].Charts);
+        Assert.Equal(type, converted.ChartType);
+        Assert.True(converted.TryGetChartData(out OfficeChartData actual));
+        Assert.Equal(series.Select(item => item.Name), actual.Series.Select(item => item.Name));
+        Assert.Equal(series.SelectMany(item => item.Values), actual.Series.SelectMany(item => item.Values));
+        if (type == OfficeChartType.Scatter) Assert.All(actual.Series, item => Assert.Equal(x, item.XValues));
+        else Assert.Equal(new[] { "1.5", "2.5", "7" }, actual.Categories);
+    }
+
     [Fact]
     public void ReplacedCharacterInAutomaticChartTitleIsReported() {
         using ExcelDocument source = ExcelDocument.Create();

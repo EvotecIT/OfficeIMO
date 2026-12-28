@@ -36,18 +36,35 @@ public sealed class SpreadsheetCustomValidationConversionTests {
     }
 
     [Fact]
-    public void FunctionsAndDisjointCustomRangesRemainExplicitLoss() {
+    public void ListsFromCellsAndFormulaOperandsRoundTrip() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        source.AddSheet("Other");
-        sheet.Range("C1:C2").Validation().CustomFormula("SUM(A1:B1)>10");
-        sheet.Range("E1 E3").Validation().CustomFormula("E1>0");
-        sheet.Range("G1").Validation().CustomFormula("Other!A1>0");
+        ExcelSheet lists = source.AddSheet("My lists");
+        lists.Cell(1, 1).Value("Open");
+        lists.Cell(2, 1).Value("Closed");
+        source.SetNamedRange("States", "'My lists'!$A$1:$A$2");
+        sheet.CreateDataValidationListRange("A1 C1", "$A$1:$A$2", "My lists");
+        sheet.CreateDataValidationListNamedRange("B1", "States");
+        sheet.AddFormulaDataValidation("D2:D9", ExcelDataValidationType.Whole, ExcelDataValidationOperator.Between, "$A$1", "SUM(B2:C2)", true);
+        sheet.AddFormulaDataValidation("E1", ExcelDataValidationType.Date, ExcelDataValidationOperator.GreaterThan, "TODAY()", null, true);
+        sheet.Range("F2:F9").Validation().CustomFormula("COUNTIF($F$2:$F$9,F2)=1");
+        sheet.Range("G1").Validation().CustomFormula("'My lists'!A1>0");
+        // Excel does not say which of the two ranges the relative cell counts from.
+        sheet.Range("H1 H3").Validation().CustomFormula("H1>0");
 
         OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
-        Assert.Empty(result.Value.Validations);
-        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "validations"
-            && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 3);
+        Assert.Contains(result.Report.Mappings, mapping => mapping is { Feature: "validations", Status: OdfConversionMappingStatus.Unsupported, Count: 1 });
+        OdsDocument ods = OdsDocument.Load(new MemoryStream(result.Value.ToBytes()));
+        Assert.True(ods.Validate().IsValid);
+        Assert.Contains("of:cell-content-is-in-list([$'My lists'.$A$1:$'My lists'.$A$2])", ods.Validations.Select(rule => rule.Condition));
+
+        using ExcelDocument back = ods.ToExcel();
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(back.ToBytes()));
+        Assert.Empty(reopened.ValidateDocument());
+        Assert.Equal(sheet.GetDataValidations().Where(rule => rule.Ranges[0] != "H1").Select(Describe).OrderBy(text => text, StringComparer.Ordinal),
+            reopened["Data"].GetDataValidations().Select(Describe).OrderBy(text => text, StringComparer.Ordinal));
+
+        static string Describe(ExcelDataValidation rule) => string.Join("|", rule.Type, rule.Operator, string.Join(" ", rule.Ranges.OrderBy(range => range, StringComparer.Ordinal)), rule.Formula1?.TrimStart('='), rule.Formula2);
     }
 
     [Theory]
@@ -107,19 +124,10 @@ public sealed class SpreadsheetCustomValidationConversionTests {
     }
 
     [Theory]
-    [InlineData("AND(C5>0)")]
-    [InlineData("OR(C5>0,)")]
-    [InlineData("AND(C5>0,SUM(C5)>1)")]
-    [InlineData("NOT()")]
-    [InlineData("NOT(C5>0,C5<10)")]
-    [InlineData("NOT(SUM(C5)>1)")]
-    [InlineData("ISBLANK()")]
-    [InlineData("ISBLANK(C5,D5)")]
-    [InlineData("ISBLANK(C5:D5)")]
-    [InlineData("ISNUMBER(Other!C5)")]
-    [InlineData("ISTEXT(SUM(C5))")]
-    [InlineData("ISBLANK(\"text\")")]
-    public void UnsupportedBooleanCustomFormulaRemainsExplicitLoss(string formula) {
+    [InlineData("C5>")]
+    [InlineData("SUM(C5 1)>0")]
+    [InlineData("SUM(Table1[Amount])>0")]
+    public void CustomFormulaWithoutOdfFormRemainsExplicitLoss(string formula) {
         using ExcelDocument source = ExcelDocument.Create();
         source.AddSheet("Data").Range("C5").Validation().CustomFormula(formula);
 

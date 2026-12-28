@@ -52,6 +52,7 @@ public sealed class SpreadsheetFormulaSyntaxTests {
     [InlineData("of:=SUM(([.A1]~[.B1]))", "=SUM((A1,B1))")]
     [InlineData("of:=SUM([.A1]![.B1])", "=SUM(A1 B1)")]
     [InlineData("of:=SUM([.$1:.$2])", "=SUM($1:$2)")]
+    [InlineData("of:=SUM([$Other.A1:.B2])+[Other.A1]", "=SUM('Other'!A1:B2)+'Other'!A1")]
     [InlineData("of1:=SUM([.A1])", "=SUM(A1)")]
     [InlineData("openformula_namespace_prefix_longer_than_thirty_two_characters:=SUM([.A1])", "=SUM(A1)")]
     public void OpenFormulaTranslationUsesStructuralContext(string openFormula, string expected) {
@@ -105,7 +106,6 @@ public sealed class SpreadsheetFormulaSyntaxTests {
     [Theory]
     [InlineData("of:=[.A1048577]", "FORMULA_TRANSLATION_REFERENCE_BOUNDS")]
     [InlineData("of:=[.XFE1]", "FORMULA_TRANSLATION_REFERENCE_BOUNDS")]
-    [InlineData("of:=SUM([$'Other'.A1:.B2])", "FORMULA_TRANSLATION_REFERENCE_SHEETS")]
     [InlineData("of:=SUM([.A1:$'Other'.B2])", "FORMULA_TRANSLATION_REFERENCE_SHEETS")]
     [InlineData("of:=SUM([$'First'.A1:$'Second'.B2])", "FORMULA_TRANSLATION_REFERENCE_SHEETS")]
     public void UnrepresentableOpenFormulaReferencesFailClosed(string formula, string expectedDiagnostic) {

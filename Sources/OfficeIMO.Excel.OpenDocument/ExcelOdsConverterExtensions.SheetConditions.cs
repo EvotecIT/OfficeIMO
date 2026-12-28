@@ -6,47 +6,56 @@ using OfficeIMO.Spreadsheet;
 namespace OfficeIMO.Excel.OpenDocument;
 
 public static partial class ExcelOdsConverterExtensions {
-    private const int MaximumSheetConditions = 4096;
-    private const int MaximumSheetConditionAreas = 16384;
-
     /// <summary>
-    /// Reads the conditions that LibreOffice lists for a whole sheet. It repeats some of them as maps of the cell styles, which the
-    /// cells that these conditions cover then do without.
+    /// Reads the conditional formats that LibreOffice lists for a whole sheet. It repeats some of them as maps of the cell styles,
+    /// which the cells that these formats cover then do without. Every rule repeats the areas of its format, which
+    /// <paramref name="referencesLeft"/> limits.
     /// </summary>
-    private static OdsSheetConditions ReadSheetConditions(OdsDocument source, OdsSheet odsSheet, OdsExcelExportOptions options,
-        IReadOnlyDictionary<string, string> sheetNames) {
+    private static OdsSheetConditions ReadSheetConditions(OdsSheet odsSheet, OdsExcelExportOptions options, OdsConditionalLooks looks,
+        Func<string, string> finishFormula, ref long referencesLeft) {
         var result = new OdsSheetConditions();
-        int seen = 0, areasLeft = MaximumSheetConditionAreas;
+        // Excel would not reach a scale, bar or icon set after a condition that is true, while LibreOffice shows both.
+        var conditions = new List<ExcelConditionalFormat>();
         foreach (XElement format in odsSheet.Element.Elements(OdfNamespaces.CalcExt + "conditional-formats").Elements(OdfNamespaces.CalcExt + "conditional-format")) {
             var areas = new List<(int Row, int Column, int LastRow, int LastColumn)>();
-            string origin = "A1";
-            string? range = seen >= MaximumSheetConditions ? null : ReadConditionalRange((string?)format.Attribute(OdfNamespaces.CalcExt + "target-range-address"),
+            string? range = ReadConditionalRange((string?)format.Attribute(OdfNamespaces.CalcExt + "target-range-address"),
                 (string?)format.Elements(OdfNamespaces.CalcExt + "condition").FirstOrDefault()?.Attribute(OdfNamespaces.CalcExt + "base-cell-address"), options,
-                areas, ref areasLeft, out origin);
-            int unsupported = result.Unsupported, rules = result.Rules.Count;
-            foreach (XElement condition in format.Elements()) {
+                areas, referencesLeft, out string origin);
+            int unsupported = result.Unsupported, rules = result.Rules.Count + conditions.Count;
+            foreach (XElement entry in format.Elements()) {
                 bool incomplete = false;
-                if (++seen <= MaximumSheetConditions && range != null && condition.Name == OdfNamespaces.CalcExt + "condition" &&
-                    CreateSheetCondition(source, condition, range, origin, sheetNames, out incomplete) is { } rule) result.Rules.Add(rule);
-                else incomplete = true;
-                if (incomplete) result.Unsupported++;
+                ExcelConditionalFormat? rule = null;
+                if (range != null && referencesLeft >= areas.Count) rule = entry.Name.NamespaceName != OdfNamespaces.CalcExt.NamespaceName ? null : entry.Name.LocalName switch {
+                    "condition" => CreateSheetCondition(looks, entry, range, origin, finishFormula, out incomplete),
+                    "date-is" => CreateSheetDateCondition(looks, entry, range, origin, out incomplete),
+                    "color-scale" => CreateSheetColorScale(entry, range, finishFormula),
+                    "data-bar" => CreateSheetDataBar(entry, range, finishFormula),
+                    "icon-set" => CreateSheetIconSet(entry, range, finishFormula),
+                    _ => null
+                };
+                if (rule != null) {
+                    referencesLeft -= areas.Count;
+                    (rule.StopIfTrue ? conditions : result.Rules).Add(rule);
+                }
+                if (incomplete || rule == null) result.Unsupported++;
                 else result.Converted++;
             }
-            if (result.Rules.Count > rules) result.Replaced.Add(areas);
+            if (result.Rules.Count + conditions.Count > rules) result.Replaced.Add(areas);
             if (result.Unsupported > unsupported) result.Incomplete.Add(areas);
         }
+        result.Rules.AddRange(conditions);
         return result;
     }
 
     /// <summary>Reads the cells a conditional format covers. The origin is the cell its formulas are written for, which Excel takes from the first area.</summary>
     private static string? ReadConditionalRange(string? addresses, string? baseCell, OdsExcelExportOptions options,
-        List<(int Row, int Column, int LastRow, int LastColumn)> cells, ref int areasLeft, out string origin) {
+        List<(int Row, int Column, int LastRow, int LastColumn)> cells, long limit, out string origin) {
         var areas = new List<string>();
         origin = "A1";
         int first = 0;
         string? stated = ReadConditionalBaseCell(baseCell);
         foreach (string token in SplitOdfAddressList(addresses ?? string.Empty)) {
-            if (--areasLeft < 0 || !SpreadsheetRangeReference.TryParse(token, SpreadsheetAddressDialect.OpenDocument, out SpreadsheetRangeReference? range) || range == null) return null;
+            if (cells.Count >= limit || !SpreadsheetRangeReference.TryParse(token, SpreadsheetAddressDialect.OpenDocument, out SpreadsheetRangeReference? range) || range == null) return null;
             SpreadsheetCellReference end = range.End ?? range.Start;
             if (!TryGetPrintCell(range.Start, options, out int row, out int column) || !end.IsCell) return null;
             int lastRow = (int)Math.Min(end.Row!.Value, options.MaxRows), lastColumn = Math.Min(end.Column!.Value, options.MaxColumns);
@@ -56,7 +65,7 @@ public static partial class ExcelOdsConverterExtensions {
                 first = areas.Count;
                 origin = start;
             }
-            areas.Add(row == lastRow && column == lastColumn ? start : start + ":" + SpreadsheetAddressConverter.ToA1(lastRow, lastColumn));
+            areas.Add(FormatArea(row, column, lastRow, lastColumn));
             cells.Add((row, column, lastRow, lastColumn));
         }
         if (areas.Count == 0) return null;
@@ -68,8 +77,8 @@ public static partial class ExcelOdsConverterExtensions {
         SpreadsheetRangeReference.TryParse(address ?? string.Empty, SpreadsheetAddressDialect.OpenDocument, out SpreadsheetRangeReference? cell) && cell is { Start.IsCell: true }
             ? SpreadsheetAddressConverter.ToA1((int)Math.Min(int.MaxValue, cell.Start.Row!.Value), cell.Start.Column!.Value) : null;
 
-    private static ExcelConditionalFormat? CreateSheetCondition(OdsDocument source, XElement condition, string range, string origin,
-        IReadOnlyDictionary<string, string> sheetNames, out bool incomplete) {
+    private static ExcelConditionalFormat? CreateSheetCondition(OdsConditionalLooks looks, XElement condition, string range, string origin,
+        Func<string, string> finishFormula, out bool incomplete) {
         incomplete = false;
         string value = ((string?)condition.Attribute(OdfNamespaces.CalcExt + "value"))?.Trim() ?? string.Empty;
         string? styleName = (string?)condition.Attribute(OdfNamespaces.CalcExt + "apply-style-name");
@@ -117,7 +126,15 @@ public static partial class ExcelOdsConverterExtensions {
                     "contains-text" => ExcelConditionalFormatType.ContainsText,
                     _ => ExcelConditionalFormatType.NotContainsText
                 };
-                if (words.Length > 0) adjust = rule => rule.Text = words;
+                if (words.Length > 0) adjust = rule => {
+                    rule.Text = words;
+                    rule.Operator = type switch {
+                        ExcelConditionalFormatType.BeginsWith => ExcelConditionalFormattingOperator.BeginsWith,
+                        ExcelConditionalFormatType.EndsWith => ExcelConditionalFormattingOperator.EndsWith,
+                        ExcelConditionalFormatType.ContainsText => ExcelConditionalFormattingOperator.ContainsText,
+                        _ => ExcelConditionalFormattingOperator.NotContains
+                    };
+                };
                 first = name switch {
                     "begins-with" => $"LEFT({origin},LEN({text}))={text}",
                     "ends-with" => $"RIGHT({origin},LEN({text}))={text}",
@@ -149,19 +166,117 @@ public static partial class ExcelOdsConverterExtensions {
                 break;
             default: return null;
         }
-        if (ReadConditionalStyle(source, styleName, comparison, first ?? string.Empty, second) is not { } plan) return null;
-        ExcelConditionalFormat result = CreateConditionalFormat(range, plan, type);
+        if (looks.Read(styleName) is not { } look) return null;
+        ExcelConditionalFormat result = CreateConditionalFormat(range, look, type, type == ExcelConditionalFormatType.CellIs ? comparison : null,
+            new[] { first, second }.Where(static formula => !string.IsNullOrEmpty(formula)).ToArray()!);
         adjust?.Invoke(result);
         // The rule still keeps the conditions after it from applying, but the look of its style is lost.
-        incomplete = plan.IsWithoutMappedLook;
+        incomplete = look.IsWithoutMappedLook;
         return result;
 
         string? Translate(string expression) {
             expression = expression.Trim();
-            if (expression.Length == 0 || !canHoldReferences && expression.IndexOf('[') >= 0) return null;
-            var translation = SpreadsheetAddressConverter.OpenFormulaToExcel("of:=" + expression);
-            return translation.IsSuccessful ? ExcelDocument.ReplaceSheetNameReferences(translation.Formula, sheetNames).TrimStart('=') : null;
+            return !canHoldReferences && expression.IndexOf('[') >= 0 ? null : TranslateConditionalFormula(expression, finishFormula);
         }
+    }
+
+    private static string? TranslateConditionalFormula(string expression, Func<string, string> finish) {
+        if (!OdsFormulaGrammar.IsExpression(expression)) return null;
+        var translation = SpreadsheetAddressConverter.OpenFormulaToExcel("of:=" + expression);
+        return translation.IsSuccessful ? finish(translation.Formula).TrimStart('=') : null;
+    }
+
+    private static ExcelConditionalFormat? CreateSheetDateCondition(OdsConditionalLooks looks, XElement condition, string range, string origin, out bool incomplete) {
+        incomplete = false;
+        string date = ((string?)condition.Attribute(OdfNamespaces.CalcExt + "date"))?.Trim() ?? string.Empty;
+        if ((string?)condition.Attribute(OdfNamespaces.CalcExt + "style") is not { } styleName || looks.Read(styleName) is not { } look) return null;
+        incomplete = look.IsWithoutMappedLook;
+        foreach ((string name, ExcelConditionalTimePeriod period) in ConditionalDates) {
+            if (name != date) continue;
+            ExcelConditionalFormat rule = CreateConditionalFormat(range, look, ExcelConditionalFormatType.TimePeriod, null, new[] { ExcelSheet.BuildTimePeriodFormula(origin, period) });
+            rule.TimePeriod = period;
+            return rule;
+        }
+        // Excel has no rule for the days of a year.
+        string? year = date switch { "this-year" => "YEAR(TODAY())", "last-year" => "YEAR(TODAY())-1", "next-year" => "YEAR(TODAY())+1", _ => null };
+        return year == null ? null : CreateConditionalFormat(range, look, ExcelConditionalFormatType.Expression, null, new[] { $"AND(ISNUMBER({origin}),YEAR({origin})={year})" });
+    }
+
+    private static ExcelConditionalFormat? CreateSheetColorScale(XElement scale, string range, Func<string, string> finishFormula) {
+        List<ExcelConditionalFormatThreshold>? thresholds = ReadConditionalEntries(scale, "color-scale-entry", finishFormula);
+        OfficeColor?[] colors = scale.Elements(OdfNamespaces.CalcExt + "color-scale-entry").Select(static entry => ReadConditionalColor(entry, "color")).ToArray();
+        return thresholds?.Count is not (2 or 3) || colors.Contains(null) || thresholds.Any(static threshold => IsAutomatic(threshold.Type)) ? null : new ExcelConditionalFormat {
+            Range = range, Type = ExcelConditionalFormatType.ColorScale, ColorScaleThresholds = thresholds, ColorScaleColors = colors
+        };
+    }
+
+    private static ExcelConditionalFormat? CreateSheetDataBar(XElement bar, string range, Func<string, string> finishFormula) {
+        List<ExcelConditionalFormatThreshold>? thresholds = ReadConditionalEntries(bar, "formatting-entry", finishFormula);
+        if (thresholds?.Count != 2 || ReadConditionalColor(bar, "positive-color") is not { } color) return null;
+        uint least = ReadLength("min-length", 0U), most = ReadLength("max-length", 100U);
+        return new ExcelConditionalFormat {
+            Range = range, Type = ExcelConditionalFormatType.DataBar, DataBarThresholds = thresholds, DataBarColor = color,
+            DataBarNegativeColor = ReadConditionalColor(bar, "negative-color") ?? OfficeColor.Red,
+            DataBarAxisColor = ReadConditionalColor(bar, "axis-color") ?? OfficeColor.Black,
+            DataBarAxisPosition = (string?)bar.Attribute(OdfNamespaces.CalcExt + "axis-position") switch {
+                "middle" => ExcelDataBarAxisPosition.Middle,
+                "none" => ExcelDataBarAxisPosition.None,
+                _ => ExcelDataBarAxisPosition.Automatic
+            },
+            DataBarGradient = !IsStatedFalse(bar, "gradient"), DataBarShowValue = !IsStatedFalse(bar, "show-value"),
+            DataBarMinimumLength = Math.Min(least, most), DataBarMaximumLength = Math.Max(least, most)
+        };
+
+        uint ReadLength(string name, uint fallback) =>
+            TryReadNumber((string?)bar.Attribute(OdfNamespaces.CalcExt + name), out double stated) && stated is >= 0D and <= 100D ? (uint)Math.Round(stated) : fallback;
+    }
+
+    private static ExcelConditionalFormat? CreateSheetIconSet(XElement icons, string range, Func<string, string> finishFormula) {
+        string name = (string?)icons.Attribute(OdfNamespaces.CalcExt + "icon-set-type") ?? string.Empty;
+        ExcelIconSet? set = ConditionalIconSets.TryGetValue(name, out ExcelIconSet known) ? known : null;
+        List<ExcelConditionalFormatThreshold>? thresholds = ReadConditionalEntries(icons, "formatting-entry", finishFormula);
+        if (set == null || thresholds?.Count != name[0] - '0' || thresholds.Any(static threshold => IsAutomatic(threshold.Type)) ||
+            string.Equals((string?)icons.Attribute(OdfNamespaces.CalcExt + "custom"), "true", StringComparison.Ordinal)) return null;
+        XElement[] entries = icons.Elements(OdfNamespaces.CalcExt + "formatting-entry").ToArray();
+        return new ExcelConditionalFormat {
+            // Three sets came with Excel 2010, which keeps them apart from the others.
+            Source = set is ExcelIconSet.ThreeStars or ExcelIconSet.ThreeTriangles or ExcelIconSet.FiveBoxes
+                ? ExcelConditionalFormattingSource.Office2010Extension : ExcelConditionalFormattingSource.Standard,
+            Range = range, Type = ExcelConditionalFormatType.IconSet, IconSet = set, IconSetShowValue = !IsStatedFalse(icons, "show-value"),
+            IconSetThresholds = thresholds.Select((threshold, index) => new ExcelConditionalIconSetThreshold {
+                Type = threshold.Type, Value = threshold.Value ?? "0",
+                GreaterThanOrEqual = !IsStatedFalse(entries[index], "greater_equal") && !IsStatedFalse(entries[index], "greater-equal")
+            }).ToArray()
+        };
+    }
+
+    private static readonly Dictionary<string, ExcelIconSet> ConditionalIconSets = Enumerable.Range(0, 64).Select(static value => (ExcelIconSet)value)
+        .Where(static set => Enum.IsDefined(typeof(ExcelIconSet), set) && set != ExcelIconSet.NoIcons).ToDictionary(static set => set.ToOpenXmlToken(), StringComparer.Ordinal);
+
+    private static bool IsAutomatic(ExcelConditionalFormatThresholdType type) =>
+        type is ExcelConditionalFormatThresholdType.AutoMinimum or ExcelConditionalFormatThresholdType.AutoMaximum;
+
+    private static bool IsStatedFalse(XElement element, string name) =>
+        string.Equals((string?)element.Attribute(OdfNamespaces.CalcExt + name), "false", StringComparison.Ordinal);
+
+    private static OfficeColor? ReadConditionalColor(XElement element, string name) =>
+        OdfColor.TryParse((string?)element.Attribute(OdfNamespaces.CalcExt + name), out OdfColor color) ? (OfficeColor)color : null;
+
+    /// <summary>Reads the thresholds of a scale, bar or icon set, or null when Excel has nothing for one of them.</summary>
+    private static List<ExcelConditionalFormatThreshold>? ReadConditionalEntries(XElement owner, string name, Func<string, string> finishFormula) {
+        var thresholds = new List<ExcelConditionalFormatThreshold>();
+        foreach (XElement entry in owner.Elements(OdfNamespaces.CalcExt + name)) {
+            string? type = (string?)entry.Attribute(OdfNamespaces.CalcExt + "type"), value = ((string?)entry.Attribute(OdfNamespaces.CalcExt + "value"))?.Trim();
+            int known = Array.FindIndex(ConditionalEntryTypes, candidate => candidate.Name == type);
+            if (known < 0) return null;
+            ExcelConditionalFormatThresholdType kind = ConditionalEntryTypes[known].Type;
+            if (IsFoundFromCells(kind)) value = null;
+            else if (kind == ExcelConditionalFormatThresholdType.Formula) value = TranslateConditionalFormula(value?.TrimStart('=') ?? string.Empty, finishFormula);
+            else if (!TryReadNumber(value, out _)) value = null;
+            if (value == null && !IsFoundFromCells(kind)) return null;
+            thresholds.Add(new ExcelConditionalFormatThreshold { Type = kind, Value = value });
+        }
+        return thresholds;
     }
 
     /// <summary>Splits the arguments of a condition at the commas outside of quotes, brackets and nested calls.</summary>

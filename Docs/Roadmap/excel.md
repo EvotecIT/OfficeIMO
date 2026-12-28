@@ -42,7 +42,7 @@ Open work for workbooks and tabular data. The [Excel support matrix](../officeim
 
 ## Other formats and data sources
 
-- **Excel and ODS**: Convert more custom validation formulas, conditional formatting, charts, pivot tables and advanced styles beyond the [current subsets](../../Sources/OfficeIMO.Excel.OpenDocument/README.md), checked with files from several producers.
+- **Excel and ODS**: Convert pivot tables with page filters, groups or several values, three-dimensional and combined charts, chart series that lie apart, averages with standard deviations and advanced styles from Excel to ODS, beyond the [current subsets](../../Sources/OfficeIMO.Excel.OpenDocument/README.md), checked with files from several producers.
 - **Arrow to XLSX**: Add a direct writer from Arrow `RecordBatch` to XLSX in the existing Arrow and Excel packages. Define the schema, null and empty text, date and time units, ownership and batch boundaries, and reuse the public row writer.
 - **Parquet conversion**: Add Parquet to the [structured-data conversions](../officeimo.data-conversions-design.md). The Parquet package reads and writes through ADO.NET today.
 - **Mapping to `ref struct` models**: Map rows to `ref struct` models without the factory that `RowsAsBorrowed<T>` needs on .NET 10. First define constructor and property binding, conversions, borrowed-field lifetime, supported types and target frameworks. Ordinary model mapping stays portable.

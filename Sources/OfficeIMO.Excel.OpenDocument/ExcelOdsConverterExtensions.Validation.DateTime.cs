@@ -113,6 +113,13 @@ public static partial class ExcelOdsConverterExtensions {
         return true;
     }
 
+    /// <summary>Whether an operand is a date or time of plain numbers. Those outside the range that both formats read alike stay a reported loss.</summary>
+    private static bool IsTemporalConstant(string? operand, char separator) {
+        string? text = operand?.Trim().TrimStart('=');
+        return (TrySplitTemporalFunction(text, "DATE", separator, out string[]? parts) || TrySplitTemporalFunction(text, "TIME", separator, out parts))
+            && parts!.All(static part => decimal.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out _));
+    }
+
     private static bool TrySplitTemporalFunction(string? operand, string name, char separator,
         out string[]? arguments) {
         arguments = null;

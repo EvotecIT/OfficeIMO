@@ -129,8 +129,8 @@ namespace OfficeIMO.Excel {
             if (series.Count != range.SeriesCount) return false;
             for (int index = 0; index < series.Count; index++) {
                 OfficeXmlNode item = series[index];
-                string? categories = ReferenceFormula(item.Child(C, "cat"), "strRef")
-                    ?? ReferenceFormula(item.Child(C, "cat"), "numRef");
+                OfficeXmlNode categorySource = item.Child(C, IsScatterSeries(item) ? "xVal" : "cat");
+                string? categories = ReferenceFormula(categorySource, "strRef") ?? ReferenceFormula(categorySource, "numRef");
                 if (!MatchesWorksheetRange(categories, range.SheetName,
                     range.CategoryStartRow, range.CategoryStartColumn,
                     range.CategoryEndRow, range.CategoryEndColumn)) return false;

@@ -14,6 +14,8 @@ public static partial class ExcelOdsConverterExtensions {
         int converted = 0;
         sourceChartFrames = 0;
         unsupportedRadialGeometry = 0;
+        // Many charts can show the same cells, so their points share one budget.
+        long chartCellsLeft = options.MaxCells;
         foreach (ExcelSheet sourceSheet in source.Sheets) {
             ExcelChart[] charts = sourceSheet.ClassicCharts.ToArray();
             sourceChartFrames += charts.Length;
@@ -25,10 +27,10 @@ public static partial class ExcelOdsConverterExtensions {
                     OfficeChartType type = default;
                     if (chart.IsPivotChart || chart.HasAbsoluteAnchor
                         || !OdsSheet.IsSupportedChartType(type = chart.ChartType)
-                        || chart.GetSourceDataRange(MaximumConvertedChartSeries) is not ExcelChartDataRange range
+                        || chart.GetSourceDataRange(OdsChart.MaximumSeries) is not ExcelChartDataRange range
                         || !range.HasHeaderRow
-                        || range.CategoryCount < 1 || range.CategoryCount > MaximumConvertedChartPoints
-                        || range.SeriesCount < 1 || range.SeriesCount > MaximumConvertedChartSeries
+                        || range.CategoryCount < 1 || range.CategoryCount > OdsSheet.MaximumChartPoints
+                        || range.SeriesCount < 1 || range.SeriesCount > OdsChart.MaximumSeries
                         || type == OfficeChartType.Pie && range.SeriesCount != 1
                         || !chart.HasCanonicalWorksheetReferences(range)
                         || source.Sheets.FirstOrDefault(sheet => string.Equals(sheet.Name, range.SheetName,
@@ -36,8 +38,11 @@ public static partial class ExcelOdsConverterExtensions {
                         || !convertedCellsBySheet.TryGetValue(dataSourceSheet.Name,
                             out HashSet<(int Row, int Column)>? dataCells)
                         || target.GetSheet(dataSourceSheet.Name) is not OdsSheet dataSheet
-                        || !HasChartSourceCoordinates(range, dataCells)
-                        || !chart.TryGetSnapshot(out ExcelChartInfo snapshot)) continue;
+                        || !HasChartSourceCoordinates(range, dataCells)) continue;
+                    long chartCells = (range.CategoryCount + 1L) * (range.SeriesCount + 1);
+                    if (chartCells > chartCellsLeft) { truncated = true; continue; }
+                    chartCellsLeft -= chartCells;
+                    if ( !chart.TryGetSnapshot(out ExcelChartInfo snapshot)) continue;
                     if ((type == OfficeChartType.Pie || type == OfficeChartType.Doughnut) &&
                         (snapshot.RadialLayout.FirstSliceAngleDegrees != OfficeChartRadialLayout.Default.FirstSliceAngleDegrees ||
                          type == OfficeChartType.Doughnut && snapshot.RadialLayout.DoughnutHolePercent !=
@@ -47,7 +52,7 @@ public static partial class ExcelOdsConverterExtensions {
                     }
                     if (snapshot.SourceData.Categories.Count != range.CategoryCount
                         || snapshot.SourceData.Series.Count != range.SeriesCount
-                        || type == OfficeChartType.Line && snapshot.SourceData.Series.Any(series =>
+                        || !OdsSheet.TakesPointStyles(type) && snapshot.SourceData.Series.Any(series =>
                             series.PointStyles?.Any(style => style != null) == true)
                         || snapshot.SourceData.Series.Any(series =>
                             series.ChartType.HasValue && series.ChartType.Value != chart.ChartType
@@ -59,7 +64,7 @@ public static partial class ExcelOdsConverterExtensions {
                         || snapshot.Width.ToPixels() < 1 || snapshot.Height.ToPixels() < 1
                         || snapshot.Width.ToPixels() > 2000 || snapshot.Height.ToPixels() > 2000
                         || snapshot.Title?.Length > 32767
-                        || !HasAllChartSourceCells(range, dataCells, dataSheet, snapshot.SourceData)) continue;
+                        || !HasAllChartSourceCells(range, dataCells, dataSheet, snapshot.SourceData, type == OfficeChartType.Scatter)) continue;
                     var series = new OdsChartSeries[range.SeriesCount];
                     bool valid = true;
                     for (int index = 0; index < series.Length; index++) {
@@ -74,7 +79,8 @@ public static partial class ExcelOdsConverterExtensions {
                             range.SeriesNameCellA1(index), dataSourceSheet.Name);
                         if (values.Length == 0 || label.Length == 0) { valid = false; break; }
                         series[index] = new OdsChartSeries(values, label)
-                            .WithPointStyles(snapshot.SourceData.Series[index].PointStyles);
+                            .WithPointStyles(OdsSheet.TakesPointStyles(type) ? snapshot.SourceData.Series[index].PointStyles : null)
+                            .WithLines(snapshot.SourceData.Series[index].ConnectLine != false, snapshot.SourceData.Series[index].ShowMarkers != false);
                     }
                     if (!valid) continue;
                     string categories = SpreadsheetAddressConverter.ExcelRangeToOpenAddress(
@@ -109,7 +115,7 @@ public static partial class ExcelOdsConverterExtensions {
 
 
     private static bool HasAllChartSourceCells(ExcelChartDataRange range,
-        HashSet<(int Row, int Column)> converted, OdsSheet dataSheet, ExcelChartData data) {
+        HashSet<(int Row, int Column)> converted, OdsSheet dataSheet, ExcelChartData data, bool numericCategories) {
         var reader = new ChartCellReader(dataSheet);
         if (range.HasHeaderRow) {
             for (int series = 0; series < range.SeriesCount; series++) {
@@ -126,6 +132,8 @@ public static partial class ExcelOdsConverterExtensions {
             int categoryColumn = range.Orientation == ExcelChartDataOrientation.Vertical
                 ? range.CategoryStartColumn : range.CategoryStartColumn + point;
             if (!converted.Contains((categoryRow, categoryColumn))) return false;
+            if (numericCategories && reader.GetValue(categoryRow - 1L, categoryColumn - 1).Kind
+                is not (OdsCellValueKind.Number or OdsCellValueKind.Percentage or OdsCellValueKind.Currency)) return false;
             for (int series = 0; series < range.SeriesCount; series++) {
                 int valueRow = range.Orientation == ExcelChartDataOrientation.Vertical
                     ? range.SeriesStartRow + point : range.SeriesStartRow + series;
@@ -133,7 +141,7 @@ public static partial class ExcelOdsConverterExtensions {
                     ? range.SeriesStartColumn + series : range.SeriesStartColumn + point;
                 if (!converted.Contains((valueRow, valueColumn))) return false;
                 OdsCellValue value = reader.GetValue(valueRow - 1L, valueColumn - 1);
-                if (value.Kind != OdsCellValueKind.Number
+                if (value.Kind is not (OdsCellValueKind.Number or OdsCellValueKind.Percentage or OdsCellValueKind.Currency)
                     || !OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value.LexicalValue, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)
                     || double.IsNaN(number) || double.IsInfinity(number)
                     || number != data.Series[series].Values[point]) return false;

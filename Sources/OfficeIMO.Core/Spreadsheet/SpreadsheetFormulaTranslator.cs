@@ -113,7 +113,7 @@ internal static class SpreadsheetFormulaTranslator {
                 diagnostics.Add(new SpreadsheetFormulaDiagnostic(
                     "FORMULA_TRANSLATION_REFERENCE_SHEETS",
                     SpreadsheetFormulaDiagnosticSeverity.Error,
-                    "The reference uses relative or different worksheet endpoints that Excel A1 syntax cannot preserve.",
+                    "The reference uses different worksheet endpoints that Excel A1 syntax cannot preserve.",
                     node.Position,
                     node.Text.Length));
                 return;

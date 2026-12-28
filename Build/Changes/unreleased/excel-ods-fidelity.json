@@ -1,0 +1,9 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Excel.OpenDocument",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.Excel"
+  ],
+  "description": "Conditional formats convert between Excel and ODS in both directions: comparisons, text, formulas, duplicates, averages, top and bottom values, dates, color scales, data bars and icon sets, without a small limit on rules or cells. Excel area, radar, scatter, stacked and percentage charts reach ODS, and charts keep up to 256 series and 32,000 points per series in both directions. `OdsSheet.AddChart` creates these charts too. Drop-down lists from cells or names and validation rules with formulas convert both ways. ODS formulas that name a range on another sheet, as LibreOffice writes them, stay formulas in Excel. Conditional fills that Excel stores without a pattern are read, also for images and PDFs."
+}

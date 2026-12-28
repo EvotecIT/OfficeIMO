@@ -5,22 +5,22 @@ using OfficeIMO.Spreadsheet;
 namespace OfficeIMO.Excel.OpenDocument;
 
 public static partial class ExcelOdsConverterExtensions {
-    private static bool TryCreateOdsCustomValidationCondition(
-        ExcelDataValidation validation, out OdsValidationConditionSyntax? condition) {
-        condition = null;
-        if (validation.Ranges.Count != 1 || !string.IsNullOrWhiteSpace(validation.Formula2)
-            || validation.Operator.HasValue
-            || string.IsNullOrWhiteSpace(validation.Formula1)) return false;
+    /// <summary>Translates a formula of a rule, or returns null when ODF has no form of it or its relative references have no single origin.</summary>
+    private static string? TranslateExcelValidationFormula(ExcelDataValidation validation, string? formula, Func<string, string> finishFormula) {
+        if (string.IsNullOrWhiteSpace(formula)) return null;
+        var translation = SpreadsheetAddressConverter.ExcelFormulaToOpenFormula(finishFormula(formula!.Trim().TrimStart('=')));
+        if (!translation.IsSuccessful) return null;
+        string expression = translation.Formula.Substring(translation.Formula.IndexOf('=') + 1);
+        return (validation.Ranges.Count == 1 || expression.IndexOf('[') < 0 || !HasRelativeReference(expression))
+            && OdsFormulaGrammar.IsExpression(expression) ? expression : null;
+    }
 
-        string formula = validation.Formula1!.Trim();
-        if (!formula.StartsWith("=", StringComparison.Ordinal)) formula = "=" + formula;
-        SpreadsheetFormulaSyntaxTree syntax = SpreadsheetFormulaSyntaxTree.Parse(
-            formula, SpreadsheetFormulaDialect.ExcelA1);
-        if (!OdsPortableValidationFormula.IsSupported(syntax)) return false;
-        SpreadsheetFormulaTranslationResult translated = syntax.TranslateTo(SpreadsheetFormulaDialect.OpenFormula);
-        if (!translated.IsSuccessful || !translated.Formula.StartsWith("of:=", StringComparison.Ordinal)) return false;
-        condition = OdsValidationConditionSyntax.CreateFormula(translated.Formula.Substring(4));
-        return true;
+    private static bool HasRelativeReference(string expression) {
+        return IsRelative(SpreadsheetFormulaSyntaxTree.Parse("of:=" + expression, SpreadsheetFormulaDialect.OpenFormula).Root);
+
+        static bool IsRelative(SpreadsheetFormulaSyntaxNode node) =>
+            node.Reference is { } reference && (Moves(reference.Start) || reference.End is { } end && Moves(end)) || node.Children.Any(IsRelative);
+        static bool Moves(SpreadsheetCellReference cell) => cell.Row.HasValue && !cell.IsRowAbsolute || cell.Column.HasValue && !cell.IsColumnAbsolute;
     }
 
     private static bool TryFormatExcelValidationBaseCell(string rangeText, string sheetName,
@@ -42,26 +42,45 @@ public static partial class ExcelOdsConverterExtensions {
         return true;
     }
 
-    private static bool TryApplyOdsCustomValidation(ExcelSheet sheet, string sourceSheetName,
-        string references, OdsValidation validation, OdsValidationConditionSyntax condition, IReadOnlyDictionary<string, string> sheetNameMap) {
-        if (string.IsNullOrWhiteSpace(condition.FirstOperand)
-            || !SpreadsheetRangeReference.TryParse(validation.BaseCellAddress,
-                SpreadsheetAddressDialect.OpenDocument, out SpreadsheetRangeReference? baseCell)
-            || baseCell!.End != null || !baseCell.Start.IsCell
-            || !string.Equals(baseCell.Start.SheetName, sourceSheetName, StringComparison.Ordinal)
-            || !TryGetRectangularValidationRange(references, baseCell.Start,
-                out string? range)) return false;
-
-        SpreadsheetFormulaSyntaxTree syntax = SpreadsheetFormulaSyntaxTree.Parse(
-            "of:=" + condition.FirstOperand, SpreadsheetFormulaDialect.OpenFormula);
-        if (!OdsPortableValidationFormula.IsSupported(syntax)) return false;
-        SpreadsheetFormulaTranslationResult translated = syntax.TranslateTo(SpreadsheetFormulaDialect.ExcelA1);
-        if (!translated.IsSuccessful || !translated.Formula.StartsWith("=", StringComparison.Ordinal)) return false;
-        string formula = ExcelDocument.ReplaceSheetNameReferences(translated.Formula.Substring(1), sheetNameMap);
-        if (formula.Length > ExcelSheet.MaxDataValidationFormulaLength) return false;
-        sheet.CreateDataValidationCustomFormula(range!, formula, validation.AllowEmptyCell);
+    /// <summary>Adds a rule whose operands are formulas. Returns null when they are constants, which have their own form in Excel.</summary>
+    private static bool? TryApplyOdsFormulaValidation(ExcelSheet sheet, string sourceSheetName,
+        string references, OdsValidation validation, OdsValidationConditionSyntax condition, Func<string, string> finishFormula) {
+        string? first = condition.FirstOperand, second = condition.SecondOperand;
+        if (first == null || condition.ValueKind is not (OdsValidationValueKind.CustomFormula or OdsValidationValueKind.List)
+            && IsConstantOperand(first) && (second == null || IsConstantOperand(second))) return null;
+        string range = references;
+        if (HasRelativeReference(first) || second != null && HasRelativeReference(second)) {
+            // Excel counts from the first cell of the range, so the rule needs one range that starts at the cell ODF counts from.
+            if (!SpreadsheetRangeReference.TryParse(validation.BaseCellAddress, SpreadsheetAddressDialect.OpenDocument, out SpreadsheetRangeReference? baseCell)
+                || baseCell!.End != null || !baseCell.Start.IsCell
+                || !string.Equals(baseCell.Start.SheetName, sourceSheetName, StringComparison.Ordinal)
+                || !TryGetRectangularValidationRange(references, baseCell.Start, out string? rectangle)) return false;
+            range = rectangle!;
+        }
+        ExcelDataValidationOperator? comparison = null;
+        if (condition.Comparison != null) {
+            if (!TryMapValidationComparison(condition.Comparison, out ExcelDataValidationOperator mapped)) return false;
+            comparison = mapped;
+        }
+        string? formula1 = Translate(first), formula2 = second == null ? null : Translate(second);
+        if (formula1 == null || second != null && formula2 == null) return false;
+        sheet.AddFormulaDataValidation(range, condition.ValueKind switch {
+            OdsValidationValueKind.List => ExcelDataValidationType.List,
+            OdsValidationValueKind.WholeNumber => ExcelDataValidationType.Whole,
+            OdsValidationValueKind.DecimalNumber => ExcelDataValidationType.Decimal,
+            OdsValidationValueKind.Date => ExcelDataValidationType.Date,
+            OdsValidationValueKind.Time => ExcelDataValidationType.Time,
+            OdsValidationValueKind.TextLength => ExcelDataValidationType.TextLength,
+            _ => ExcelDataValidationType.Custom
+        }, comparison, formula1, formula2, validation.AllowEmptyCell);
         return true;
+
+        string? Translate(string expression) => TranslateConditionalFormula(expression, finishFormula) is { Length: <= ExcelSheet.MaxDataValidationFormulaLength } formula ? formula : null;
     }
+
+    // A constant that the kind cannot hold is no formula either.
+    private static bool IsConstantOperand(string operand) =>
+        IsInvariantValidationNumber(operand, OdsValidationValueKind.DecimalNumber) || IsTemporalConstant(operand, ';');
 
     private static bool TryGetRectangularValidationRange(string references, SpreadsheetCellReference baseCell,
         out string? range) {

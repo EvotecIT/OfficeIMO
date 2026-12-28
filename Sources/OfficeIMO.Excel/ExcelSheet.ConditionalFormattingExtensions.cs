@@ -53,8 +53,8 @@ namespace OfficeIMO.Excel {
                 Text = rule.Attribute("text"),
                 Priority = rule.Int32Attribute("priority") ?? 0,
                 StopIfTrue = rule.BooleanAttribute("stopIfTrue") ?? false,
-                DifferentialFillColor = ExcelColor.TryFromArgb(ResolveColor(ExcelStylesheet.StyleCollection(pattern, "fgColor"))
-                    ?? ResolveColor(ExcelStylesheet.StyleCollection(pattern, "bgColor"))),
+                DifferentialFillColor = ExcelColor.TryFromArgb(ResolveColor(ExcelStylesheet.StyleCollection(pattern, "bgColor"))
+                    ?? ResolveColor(ExcelStylesheet.StyleCollection(pattern, "fgColor"))),
                 DifferentialFontColor = ExcelColor.TryFromArgb(ResolveColor(ExcelStylesheet.StyleCollection(font, "color"))),
                 DifferentialFontBold = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "b")),
                 DifferentialFontItalic = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "i")),
