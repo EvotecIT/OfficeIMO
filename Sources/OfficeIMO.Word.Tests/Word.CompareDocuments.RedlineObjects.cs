@@ -44,12 +44,65 @@ namespace OfficeIMO.Tests {
             Assert.Equal(0, kept);
             Assert.Equal("Opening words|First box lineSecond box line|Closing words", BodyLines(ResolveRedline(output, output, accept: false), out int restored));
             Assert.Equal(1, restored);
+        }
 
-            static string BodyLines(string path, out int boxes) {
+        [Fact]
+        public void CompareKeepsTextReplacedByATextBox() {
+            const string box = "<w:p><w:r><w:pict><v:shape id=\"box\" style=\"width:100pt;height:50pt\"><v:textbox><w:txbxContent>" +
+                "<w:p><w:r><w:t>First box line</w:t></w:r></w:p><w:p><w:r><w:t>Second box line</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>";
+            string output = CompareObjectBodies("<w:p><w:r><w:t>Words: 12</w:t></w:r></w:p><w:p><w:r><w:t>Pages: 3</w:t></w:r></w:p>", box, "box_added", out _, out _);
+
+            Assert.Equal("First box lineSecond box line", BodyLines(ResolveRedline(output, output, accept: true), out int kept).Trim('|'));
+            Assert.Equal(1, kept);
+            Assert.Equal("Words: 12|Pages: 3", BodyLines(ResolveRedline(output, output, accept: false), out int restored).Trim('|'));
+            Assert.Equal(0, restored);
+        }
+
+        [Fact]
+        public void CompareRestoresATextBoxOfARemovedControl() {
+            const string control = "<w:sdt><w:sdtPr><w:id w:val=\"41\"/></w:sdtPr><w:sdtContent><w:p><w:r><w:pict><v:shape id=\"box\" style=\"width:100pt;height:50pt\"><v:textbox><w:txbxContent>" +
+                "<w:sdt><w:sdtPr><w:alias w:val=\"Author\"/><w:id w:val=\"42\"/></w:sdtPr><w:sdtContent><w:p><w:r><w:t>Author name</w:t></w:r></w:p></w:sdtContent></w:sdt>" +
+                "</w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p></w:sdtContent></w:sdt>";
+            const string start = "<w:p><w:r><w:t>Opening words</w:t></w:r></w:p>", end = "<w:p><w:r><w:t>Closing words</w:t></w:r></w:p>";
+            string output = CompareObjectBodies(start + control + end, start + end, "box_control", out _, out _);
+
+            BodyLines(ResolveRedline(output, output, accept: true), out int kept);
+            Assert.Equal(0, kept);
+            Assert.Equal("Opening words|Author name|Closing words", BodyLines(ResolveRedline(output, output, accept: false), out int restored));
+            Assert.Equal(1, restored);
+        }
+
+        private static string BodyLines(string path, out int boxes) {
+            using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
+            Body body = package.MainDocumentPart!.Document.Body!;
+            boxes = body.Descendants<TextBoxContent>().Count();
+            return string.Join("|", body.Descendants<Paragraph>().Where(paragraph => !paragraph.Ancestors<TextBoxContent>().Any()).Select(paragraph => paragraph.InnerText));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CompareTracksAnAddedOrRemovedChart(bool added) {
+            string prefix = Path.Combine(_directoryWithFiles, $"compare_redline_object_chart_{added}_");
+            string plain = prefix + "plain.docx", charted = prefix + "charted.docx", output = prefix + "output.docx";
+            using (WordDocument document = WordDocument.Create(plain)) {
+                document.AddParagraph("Sales");
+                document.Save();
+            }
+            using (WordDocument document = WordDocument.Create(charted)) {
+                document.AddParagraph("Sales");
+                document.AddChart(OfficeIMO.OfficeChartType.Pie, new OfficeIMO.OfficeChartData(new[] { "A" }, new[] { new OfficeIMO.OfficeSeries("Plan", new[] { 1d }) }));
+                document.Save();
+            }
+            WordDocumentComparer.Compare(added ? plain : charted, added ? charted : plain, output);
+
+            Assert.Equal(added ? 1 : 0, Charts(ResolveRedline(output, output, accept: true)));
+            Assert.Equal(added ? 0 : 1, Charts(ResolveRedline(output, output, accept: false)));
+
+            static int Charts(string path) {
                 using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
-                Body body = package.MainDocumentPart!.Document.Body!;
-                boxes = body.Descendants<TextBoxContent>().Count();
-                return string.Join("|", body.Elements<Paragraph>().Select(paragraph => paragraph.InnerText));
+                MainDocumentPart main = package.MainDocumentPart!;
+                return main.Document.Descendants<DocumentFormat.OpenXml.Drawing.Charts.ChartReference>().Count(chart => main.GetPartById(chart.Id!.Value!) is ChartPart);
             }
         }
 

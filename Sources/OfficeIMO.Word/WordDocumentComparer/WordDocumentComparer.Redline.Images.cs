@@ -285,7 +285,8 @@ namespace OfficeIMO.Word {
 
             foreach (OfficeXmlNode paragraph in BlocksIn(body, "p").ToList()) {
                 foreach (OfficeXmlNode run in paragraph.Children(W, "r").ToList()) {
-                    foreach (OfficeXmlNode alternate in run.Children(Mc, "AlternateContent").ToList()) {
+                    foreach (OfficeXmlNode alternate in run.Children().ToList()) {
+                        if (!alternate.Is(Mc, "AlternateContent") && !alternate.Is(W, "drawing") && !alternate.Is(W, "pict")) continue;
                         // The word diff may already have revised text inside the new
                         // shape. Only pre-existing deletions belong to the edited input.
                         if (!alternate.DescendantElements(W, "txbxContent").Any() ||

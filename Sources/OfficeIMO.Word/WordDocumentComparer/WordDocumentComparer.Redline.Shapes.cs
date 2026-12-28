@@ -2,7 +2,7 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
-    // Shapes without a picture: lines, boxes, text boxes and horizontal rules. The paragraph and image passes track text and
+    // Drawings without a picture: lines, boxes, text boxes, charts, diagrams and horizontal rules. The paragraph and image passes track text and
     // pictures, so this one runs last and compares what the redline shows once every change is rejected with the source.
     public static partial class WordDocumentComparer {
         /// <summary>
@@ -38,12 +38,13 @@ namespace OfficeIMO.Word {
             var container = new RedlineImageContainer(0, BodyPartKey, targetMain, BodyOf(targetMain), BodyPartOrderBase);
             var placed = new Dictionary<OfficeXmlNode, OfficeXmlNode>();
             foreach (OfficeXmlNode shape in originals) {
-                if (restored.Contains(shape) || !TryGetBoxCopies(shape, deletedParagraphCopies, out List<OfficeXmlNode> boxCopies)) continue;
+                OfficeXmlNode refilled = RefilledParagraph(AncestorW(shape, "p"), out bool inRemovedControl);
+                if (restored.Contains(shape) || !TryGetBoxCopies(shape, inRemovedControl, deletedParagraphCopies, out List<OfficeXmlNode> boxCopies)) continue;
                 var entry = new RedlineImageEntry(0, 0, BodyPartKey, 0, sourceMain, BodyOf(sourceMain), shape.Parent, shape);
                 OfficeXmlNode run = CloneImageRunForPart(container.Container, entry, targetMain, target);
                 if (run.IsNone) continue;
                 // Without a paragraph of its own in the redline, the box stands where its text was.
-                OfficeXmlNode paragraph = targetForSourceParagraph(AncestorW(shape, "p"));
+                OfficeXmlNode paragraph = inRemovedControl ? refilled : targetForSourceParagraph(AncestorW(shape, "p"));
                 if (boxCopies.Count > 0 && !paragraph.Exists) {
                     paragraph = boxCopies[0];
                     ClearBoxCopy(paragraph);
@@ -73,14 +74,17 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// The deleted body copies the paragraph pass made of a removed box's text, which the box's own copy replaces.
-        /// False when part of the box lives on elsewhere, so the box can't come back as a whole.
+        /// False when part of the box lives on elsewhere, so the box can't come back as a whole. Nothing else brings back the
+        /// controls in a box of a removed control.
         /// </summary>
-        private static bool TryGetBoxCopies(OfficeXmlNode shape, Dictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphCopies, out List<OfficeXmlNode> copies) {
+        private static bool TryGetBoxCopies(OfficeXmlNode shape, bool inRemovedControl,
+            Dictionary<OfficeXmlNode, OfficeXmlNode> deletedParagraphCopies, out List<OfficeXmlNode> copies) {
             copies = new List<OfficeXmlNode>();
             foreach (OfficeXmlNode box in shape.DescendantElements(W, "txbxContent")) {
-                if (box.DescendantElements(W, "tbl").Any() || box.DescendantElements(W, "sdt").Any()) return false;
+                if (box.DescendantElements(W, "tbl").Any() || !inRemovedControl && box.DescendantElements(W, "sdt").Any()) return false;
                 foreach (OfficeXmlNode paragraph in box.DescendantElements(W, "p")) {
                     if (deletedParagraphCopies.TryGetValue(paragraph, out OfficeXmlNode copy)) {
+                        if (inRemovedControl && !copy.IsAttached) continue;
                         if (!copy.IsAttached || HasAncestorW(copy, "txbxContent") || HasPictures(copy) || HasDescendant(copy, W, "ins")) return false;
                         copies.Add(copy);
                     } else if (GetParagraphText(paragraph).Length != 0 && !InFallback(paragraph)) {
@@ -96,6 +100,22 @@ namespace OfficeIMO.Word {
                 }
                 return false;
             }
+        }
+
+        /// <summary>The paragraph that stands for a source paragraph in the restored content of a removed block control.</summary>
+        private static OfficeXmlNode RefilledParagraph(OfficeXmlNode paragraph, out bool inRemovedControl) {
+            inRemovedControl = false;
+            if (RedlineStories.Active is not { } stories) return default;
+            for (OfficeXmlNode ancestor = paragraph.Parent; ancestor.Exists; ancestor = ancestor.Parent) {
+                if (!stories.RefilledControls.TryGetValue(ancestor, out OfficeXmlNode content) || !content.IsAttached) continue;
+                inRemovedControl = true;
+                List<OfficeXmlNode> originals = Paragraphs(ancestor), copies = Paragraphs(content);
+                return originals.Count == copies.Count ? copies[originals.IndexOf(paragraph)] : default;
+            }
+            return default;
+
+            static List<OfficeXmlNode> Paragraphs(OfficeXmlNode root) =>
+                root.DescendantElements(W, "p").Where(paragraph => !HasAncestorW(paragraph, "txbxContent")).ToList();
         }
 
         private static void RemoveBoxCopy(OfficeXmlNode copy) {
@@ -138,8 +158,7 @@ namespace OfficeIMO.Word {
         /// <summary>The shape Word shows for run content: a horizontal rule or other legacy shape, or a drawing of the first branch.</summary>
         private static OfficeXmlNode ShapeOf(OfficeXmlNode content) {
             if (content.Is(W, "pict")) return content;
-            OfficeXmlNode drawing = content.Is(W, "drawing") ? content : FirstDescendant(content, W, "drawing");
-            return drawing.Exists && TryGetShapeGraphicData(drawing, out _) ? drawing : default;
+            return content.Is(W, "drawing") ? content : FirstDescendant(content, W, "drawing");
         }
 
         private static string GetShapeSignature(OfficeXmlNode content) => GetElementSignature(ShapeOf(content), ShapeSignatureRules.Instance);
@@ -151,7 +170,8 @@ namespace OfficeIMO.Word {
             internal override bool Skip(OfficeXmlNode element) => element.Is(W, "txbxContent");
 
             internal override void Rewrite(OfficeXmlNode element, List<WordXmlAttribute> attributes) =>
-                RemoveAll(attributes, static attribute => attribute.LocalName is "id" or "name" or "spid" or "anchorId" or "editId" or "relativeHeight" or "gfxdata");
+                RemoveAll(attributes, static attribute => attribute.NamespaceUri == OfficeRelationshipNamespace ||
+                    attribute.LocalName is "id" or "name" or "spid" or "anchorId" or "editId" or "relativeHeight" or "gfxdata");
         }
     }
 }

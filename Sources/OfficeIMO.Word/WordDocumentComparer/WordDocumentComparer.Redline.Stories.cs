@@ -646,6 +646,9 @@ namespace OfficeIMO.Word {
 
             private readonly List<(OfficeXmlNode Content, OfficeXmlNode SourceContent, bool InBody)> _deletedBlockControls = new();
 
+            /// <summary>The redline's copy of each removed block control's content, by the source content it repeats.</summary>
+            internal Dictionary<OfficeXmlNode, OfficeXmlNode> RefilledControls { get; } = new();
+
             /// <summary>
             /// Notes a placed deleted block control whose content <see cref="FillDeletedBlockControls"/> replaces once the
             /// image pass has placed removed pictures: its paragraphs would otherwise draw pictures that belong elsewhere.
@@ -734,6 +737,7 @@ namespace OfficeIMO.Word {
                         last.Append(picture);
                     }
                     if (HasDescendant(content, W, "txbxContent")) TrackDeletedMarkup(content.Parent, _options);
+                    RefilledControls[sourceContent] = content;
                     if (inBody) continue;
 
                     OfficeXmlNode styles = _target.Main is { } main ? StylesOf(main) : default;
