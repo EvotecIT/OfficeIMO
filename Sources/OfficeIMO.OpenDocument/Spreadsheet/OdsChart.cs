@@ -4,7 +4,7 @@ namespace OfficeIMO.OpenDocument;
 
 /// <summary>One embedded ODS chart and its source-cell references. Unsupported styling remains preserved package XML.</summary>
 public sealed class OdsChart {
-    private const int MaximumImportedChartSeries = 256;
+    internal const int MaximumSeries = 256;
     private OdsChart(string name, string chartClass, string? title, string? titleCellRangeAddress,
         string? categoriesAddress,
         IReadOnlyList<OdsChartSeries> series, bool isStacked, bool isPercentage, bool isThreeDimensional,
@@ -77,8 +77,8 @@ public sealed class OdsChart {
             string? categories = categoryAddresses.Length == 1 ? categoryAddresses[0] : null;
             // Bound native series before expanding compact repeated point styles.
             XElement[] seriesElements = plot.Elements(chart + "series")
-                .Take(MaximumImportedChartSeries + 1).ToArray();
-            if (seriesElements.Length > MaximumImportedChartSeries) return null;
+                .Take(MaximumSeries + 1).ToArray();
+            if (seriesElements.Length > MaximumSeries) return null;
             XDocument? stylesPart = document.Package.ContainsEntry(directory + "styles.xml")
                 ? document.Package.GetXml(directory + "styles.xml") : null;
             Dictionary<string, XElement> chartStyles = IndexChartStyles(part, stylesPart);
@@ -258,8 +258,15 @@ public sealed class OdsChartSeries {
     public IReadOnlyList<OfficeChartPointStyle?>? PointStyles { get; }
     internal bool HasUnprojectedAppearance { get; }
     internal string? DomainAddress { get; }
+    /// <summary>Whether a line connects the points of a scatter chart, which has only symbols otherwise.</summary>
+    internal bool ConnectsPoints { get; private set; }
+    /// <summary>Whether the points of a scatter chart have symbols.</summary>
+    internal bool ShowsSymbols { get; private set; } = true;
+
+    internal OdsChartSeries WithLines(bool connectsPoints, bool showsSymbols) =>
+        new OdsChartSeries(ValuesAddress, LabelAddress, ChartClass, PointStyles) { ConnectsPoints = connectsPoints, ShowsSymbols = showsSymbols };
 
     /// <summary>Returns a series with native per-point appearance overrides.</summary>
     public OdsChartSeries WithPointStyles(IReadOnlyList<OfficeChartPointStyle?>? styles) =>
-        new OdsChartSeries(ValuesAddress, LabelAddress, ChartClass, styles);
+        new OdsChartSeries(ValuesAddress, LabelAddress, ChartClass, styles) { ConnectsPoints = ConnectsPoints, ShowsSymbols = ShowsSymbols };
 }

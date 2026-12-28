@@ -128,6 +128,8 @@ public sealed class OpenDocumentValidationContractTests {
     [InlineData("of:is-true-formula([.C5]>0)", "of:is-true-formula([.C5]>0)")]
     [InlineData("of:is-true-formula(([.C5]>0))", "of:is-true-formula(([.C5]>0))")]
     [InlineData("of:is-true-formula(AND([.C5]>0;[.C5]<10))", "of:is-true-formula(AND([.C5]>0;[.C5]<10))")]
+    [InlineData("of:is-true-formula(COUNTIF([.$A$1:.$A$9];-[.C5]%)=1)", "of:is-true-formula(COUNTIF([.$A$1:.$A$9];-[.C5]%)=1)")]
+    [InlineData("of:cell-content-is-in-list([$Lists.$A$1:.$A$5])", "of:cell-content-is-in-list([$Lists.$A$1:.$A$5])")]
     public void ValidationConditionSyntax_RoundTripsSupportedGrammar(string text, string canonical) {
         OdsValidationConditionSyntax condition = OdsValidationConditionSyntax.Parse(text);
 
@@ -136,6 +138,7 @@ public sealed class OpenDocumentValidationContractTests {
         Assert.Equal(condition.ValueKind, reparsed!.ValueKind);
         Assert.Equal(condition.Comparison, reparsed.Comparison);
         Assert.Equal(condition.ListValues, reparsed.ListValues);
+        Assert.Equal(condition.FirstOperand, reparsed.FirstOperand);
     }
 
     [Theory]
@@ -147,8 +150,8 @@ public sealed class OpenDocumentValidationContractTests {
     [InlineData("of:is-true-formula()")]
     [InlineData("of:is-true-formula(1+)")]
     [InlineData("of:is-true-formula([.C5]>0())")]
-    [InlineData("of:is-true-formula(AND([.C5]>0))")]
-    [InlineData("of:is-true-formula(OR([.C5]>0;))")]
+    [InlineData("of:is-true-formula(SUM([.C5] 1))")]
+    [InlineData("of:is-true-formula(())")]
     public void ValidationConditionSyntax_RejectsUnsupportedOrMalformedExpressions(string text) {
         Assert.False(OdsValidationConditionSyntax.TryParse(text, out _));
     }

@@ -583,17 +583,6 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
     }
 
     [Fact]
-    public void ChartAuthoringRejectsUnqualifiedCrossSheetRangeEnd() {
-        OdsDocument document = OdsDocument.Create();
-        OdsSheet chartSheet = document.AddSheet("Summary");
-        document.AddSheet("Data");
-        Assert.Throws<ArgumentException>(() => chartSheet.AddChart(OfficeChartType.Line,
-            "Data.$A$1:.$A$2", new[] { new OdsChartSeries("Data.$B$1:Data.$B$2") },
-            0, 0, OdfTestGeometry.Cm(1, 1, 10, 6)));
-        Assert.Empty(chartSheet.Charts);
-    }
-
-    [Fact]
     public void AuthoredChartTitleEncodesSignificantWhitespace() {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
