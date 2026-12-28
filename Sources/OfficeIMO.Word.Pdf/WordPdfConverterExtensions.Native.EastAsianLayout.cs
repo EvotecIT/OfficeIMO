@@ -153,11 +153,15 @@ namespace OfficeIMO.Word.Pdf {
 
             // The space follows the text's last character.
             void InsertSpaced(int index, PdfCore.PdfTextRun run, string text) {
+                double space = MeasureNativeFontSize(run, nativeDefaults, nativeFontMap) * NativeEastAsianTextSpacing;
+                if (run.ShowsPageNumber) {
+                    result.Insert(index, run.WithEndSpacing(space));
+                    return;
+                }
                 int last = NativeLastCharacterStart(text, text.Length);
                 if (last > 0) result.Insert(index++, run.WithText(text.Substring(0, last)));
-                double fontSize = MeasureNativeFontSize(run, nativeDefaults, nativeFontMap);
                 PdfCore.PdfTextRun spaced = run.WithText(text.Substring(last)).WithCharacterSpacing(
-                    global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() + fontSize * NativeEastAsianTextSpacing));
+                    global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() + space));
                 spaced.LineBreakRules = (spaced.LineBreakRules ?? PdfCore.PdfTextLineBreakRules.Default).EndingWithGap;
                 result.Insert(index, spaced);
             }
