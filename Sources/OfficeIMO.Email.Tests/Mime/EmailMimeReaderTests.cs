@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using OfficeIMO.Email;
 using Xunit;
 
@@ -509,6 +510,51 @@ public sealed class EmailMimeReaderTests {
         int image = output.IndexOf("Content-Type: image/png", StringComparison.Ordinal);
         Assert.InRange(output.IndexOf(first, StringComparison.Ordinal), 0, image);
         Assert.True(output.IndexOf(last, StringComparison.Ordinal) > image);
+    }
+
+    [Fact]
+    public void EveryBodyKeepsItsOwnFormsAndResourcesWhenWrittenAgain() {
+        const string eml = "Subject: Three bodies\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n" +
+            "--x\r\nContent-Type: text/html\r\n\r\n<p>One</p>\r\n" +
+            "--x\r\nContent-Type: multipart/alternative; boundary=a\r\n\r\n--a\r\nContent-Type: text/plain\r\n\r\nTwo\r\n" +
+            "--a\r\nContent-Type: text/rtf\r\n\r\n{\\rtf1 Two}\r\n--a--\r\n" +
+            "--x\r\nContent-Type: multipart/related; boundary=r; type=\"text/html\"\r\n\r\n" +
+            "--r\r\nContent-Type: text/html\r\n\r\n<img src=\"cid:dot@example.test\">\r\n" +
+            "--r\r\nContent-Type: image/png\r\nContent-ID: <dot@example.test>\r\nContent-Transfer-Encoding: base64\r\n\r\nAAECAw==\r\n" +
+            "--r--\r\n--x--\r\n";
+        EmailDocument document = EmailDocument.Load(Encoding.ASCII.GetBytes(eml));
+
+        byte[] written = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = false }).ToBytes(document);
+
+        string output = Encoding.ASCII.GetString(written);
+        int previous = -1;
+        foreach (string part in new[] {
+            "<p>One</p>", "Content-Type: text/plain", "Content-Type: text/rtf", "Content-Type: multipart/related", "cid:dot@example.test",
+            "Content-Type: image/png"
+        }) {
+            int position = output.IndexOf(part, StringComparison.Ordinal);
+            Assert.True(position > previous, part + " is missing or out of order:\r\n" + output);
+            previous = position;
+        }
+        EmailDocument reopened = EmailDocument.Load(written);
+        Assert.Equal(document.Body.Html, reopened.Body.Html);
+        Assert.Equal(document.Body.Text, reopened.Body.Text);
+        Assert.True(Assert.Single(reopened.Attachments).IsMimeRelated);
+    }
+
+    [Fact]
+    public void AddsTextInsideTheBodyElementAndNotWhereItsTagsAreOnlyText() {
+        const string head = "<html><head><title><body></title><!-- <body> --><style>/* <body> */</style></head><body title=\"a > </body>\">";
+        const string content = "<p>Between</p><!-- </body> --><script>var end = '</body>';</script>";
+        string eml = "Subject: Pictures\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n" +
+            "--x\r\nContent-Type: text/plain\r\n\r\nBefore\r\n--x\r\nContent-Type: image/png; name=dot.png\r\n\r\nPNG\r\n" +
+            "--x\r\nContent-Type: text/html\r\n\r\n" + head + content + "</body><!-- </body> --></html>\r\n" +
+            "--x\r\nContent-Type: text/plain\r\n\r\nAfter\r\n--x--\r\n";
+
+        string html = EmailDocument.Load(Encoding.ASCII.GetBytes(eml)).Body.Html!;
+
+        Assert.Matches("^" + Regex.Escape(head) + "<div[^>]*>Before</div>" + Regex.Escape(content) +
+            "<div[^>]*>After</div>" + Regex.Escape("</body><!-- </body> --></html>") + "$", html);
     }
 
     [Fact]

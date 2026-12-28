@@ -640,6 +640,18 @@ public sealed class EmailMimeWriterTests {
         Assert.Equal(text, EmailDocument.Load(bytes).Body.Text);
     }
 
+    [Fact]
+    public void ALongRunOfQuotationMarksNeverLooksLikeAMailboxSeparator() {
+        var document = EmailDocument.Create().Subject("Quoted");
+        document.Body.Text = new string('>', 4_000_000) + "From here on";
+
+        byte[] bytes = document.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Eml });
+
+        string eml = Encoding.ASCII.GetString(bytes);
+        Assert.DoesNotContain(eml.Split('\n'), line => line.TrimStart('>').StartsWith("From ", StringComparison.Ordinal));
+        Assert.Equal(document.Body.Text, EmailDocument.Load(bytes).Body.Text);
+    }
+
     [Theory]
     [InlineData("attachment", "<p>Text</p>", false)]
     [InlineData("attachment", "<img src=\"cid:part@example.test\">", false)]

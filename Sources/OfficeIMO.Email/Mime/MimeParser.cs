@@ -159,6 +159,7 @@ internal static partial class MimeParser {
                 ? FindDefaultRelatedRoot(contentType, parts.Count, index => ReadPartType(data, parts[index], state, location))
                 : -1;
             if (isAlternative) state.Bodies.EnterAlternative();
+            if (isRelated) state.Bodies.EnterRelated();
             for (int i = 0; i < parts.Count; i++) {
                 state.ThrowIfCancellationRequested();
                 string partLocation = string.Concat(location, "/part[", i.ToString(CultureInfo.InvariantCulture), "]");
@@ -237,6 +238,7 @@ internal static partial class MimeParser {
                     partPreferredBodyContentId, isRelated, partIsDefaultRelatedRoot, bodyProtection,
                     nameIsBody: IsBodyPosition(contentType.Value, i, nameIsBody));
                 if (isAlternative) state.Bodies.EndForm();
+                if (partIsExplicitRelatedRoot || partIsDefaultRelatedRoot) state.Bodies.EndRelatedRoot();
                 // RFC 1847 section 2.1: the second part holds the signature. Its name and type do not tell it from a signed file.
                 if (i == 1 && document.Attachments.Count > 0 && contentType.Value.Equals("multipart/signed", StringComparison.OrdinalIgnoreCase)) {
                     EmailAttachment last = document.Attachments[document.Attachments.Count - 1];
@@ -255,6 +257,7 @@ internal static partial class MimeParser {
                 }
             }
             if (isAlternative) state.Bodies.LeaveAlternative();
+            if (isRelated) state.Bodies.LeaveRelated();
             if (hasExplicitRelatedRoot && !explicitRelatedRootMatched) {
                 state.Diagnostics.Add(new EmailDiagnostic(
                     RelatedRootMissingDiagnosticCode,

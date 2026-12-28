@@ -96,6 +96,33 @@ public sealed class PstMimeSourceFidelityTests {
             conversionOptions: new EmailStorePstExportOptions { ContinueOnError = false }));
     });
 
+    [Theory]
+    [InlineData("picture.png", true, true)]
+    [InlineData("report.pdf", true, false)]
+    [InlineData("picture.png", false, false)]
+    public void A_rendering_position_places_a_picture_in_a_rich_text_body_only(string fileName, bool isRichText, bool inline) => WithRoot(root => {
+        EmailDocument source = EmailDocument.Create().Subject("Placed");
+        if (isRichText) source.Body.Rtf = "{\\rtf1 See \\objattph  here}";
+        else source.Body.Html = "<p>See here</p>";
+        source.AddAttachment(new EmailAttachment { FileName = fileName, Content = Png, Length = Png.Length, RenderingPosition = 4 });
+        string path = Path.Combine(root, "placed.pst");
+        using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
+            writer.AddItem(writer.AddFolder("Inbox"), source);
+            writer.Complete();
+        }
+        using EmailStore store = EmailStore.Open(path);
+
+        foreach (EmailDocument read in new[] {
+            store.ReadItem(Assert.Single(store.EnumerateItems())).Document,
+            EmailDocument.Load(source.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Tnef })),
+            EmailDocument.Load(source.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg }))
+        }) {
+            EmailAttachment attachment = Assert.Single(read.Attachments);
+            Assert.Equal(4, attachment.RenderingPosition);
+            Assert.Equal(inline, attachment.IsInline);
+        }
+    });
+
     [Fact]
     public void Mime_details_of_an_attachment_survive_a_pst() => WithRoot(root => {
         const string message = "Subject: Export\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n" +

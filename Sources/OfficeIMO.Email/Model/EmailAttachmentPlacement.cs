@@ -3,12 +3,14 @@ namespace OfficeIMO.Email;
 /// <summary>
 /// Decides whether an attachment is part of the message body, in the same way for every format. An attachment that the
 /// sender declared as a file is one, even when the body also shows it. Any other is inline when the source says so, when
-/// it is a resource of a related set, or when the HTML body refers to it. An identifier alone says nothing: many mailers
-/// give one to every file.
+/// it is a resource of a related set, when the HTML body refers to it, or when it is a picture or an object that a
+/// rich-text body places in its text. An identifier alone says nothing: many mailers give one to every file.
 /// </summary>
 internal static class EmailAttachmentPlacement {
     /// <summary>PidTagAttachFlags value of an attachment that the HTML body shows.</summary>
     private const int RenderedInBody = 0x00000004;
+    /// <summary>PidTagAttachMethod value of an OLE object.</summary>
+    private const int OleObject = 6;
 
     // Outlook has no place for the MIME fields of an attachment. They are kept under the names that mail headers have there.
     internal static readonly MapiPropertyKey<string> ContentTypeField = CreateHeaderKey("content-type");
@@ -19,11 +21,24 @@ internal static class EmailAttachmentPlacement {
         MimeRelatedResourceReferences? references = null;
         foreach (EmailAttachment attachment in document.Attachments) {
             if (attachment.IsMimeAttachment) attachment.IsInline = false;
-            if (attachment.IsMimeAttachment || attachment.IsInline || !HasIdentity(attachment)) continue;
-            attachment.IsInline = attachment.IsMimeRelated || attachment.IsHidden ||
+            if (attachment.IsMimeAttachment || attachment.IsInline) continue;
+            if (IsPlacedInRichText(document.Body, attachment)) attachment.IsInline = true;
+            else if (HasIdentity(attachment)) attachment.IsInline = attachment.IsMimeRelated || attachment.IsHidden ||
                 (references ??= new MimeRelatedResourceReferences(document.Body.Html)).Contains(attachment);
         }
     }
+
+    /// <summary>
+    /// A rich-text body shows a picture or an object at its rendering position. Of any other file it shows only the icon, and a
+    /// position says nothing for other bodies.
+    /// </summary>
+    private static bool IsPlacedInRichText(EmailBody body, EmailAttachment attachment) =>
+        attachment.RenderingPosition >= 0 && body.Rtf != null && body.Html == null && !attachment.IsContactPhoto &&
+        (attachment.MapiAttachMethod == OleObject || IsPicture(attachment.ContentType) ||
+            !string.IsNullOrEmpty(attachment.FileName) && IsPicture(EmailAttachmentContentTypes.FromFileName(attachment.FileName!)));
+
+    private static bool IsPicture(string? contentType) =>
+        contentType?.TrimStart().StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true;
 
     /// <summary>Reads what the MAPI properties of an attachment say on their own.</summary>
     internal static void ReadProperties(EmailAttachment attachment) {

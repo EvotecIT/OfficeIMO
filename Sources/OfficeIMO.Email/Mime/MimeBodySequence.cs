@@ -57,31 +57,93 @@ internal sealed class MimeBodySequence {
 
     private static int FindBodyStart(string html) {
         int start = 0;
-        for (int index = html.IndexOf('<'); index >= 0 && index < html.Length; index = html.IndexOf('<', index)) {
-            if (string.CompareOrdinal(html, index, "<!--", 0, 4) == 0) {
-                int comment = html.IndexOf("-->", index + 4, StringComparison.Ordinal);
-                if (comment < 0) break;
-                index = comment + 3;
-                continue;
-            }
-            int close = html.IndexOf('>', index);
-            if (close < 0) break;
-            if (IsTag(html, index, "<body")) return close + 1;
-            if (IsTag(html, index, "<!doctype") || IsTag(html, index, "<html") || IsTag(html, index, "</head")) start = close + 1;
-            index = close + 1;
+        foreach (HtmlTag tag in ReadTags(html)) {
+            if (tag.Name == "body") return tag.End;
+            if (tag.Name is "!doctype" or "html" or "/head") start = tag.End;
         }
         return start;
     }
 
     private static int FindBodyEnd(string html, int start) {
-        int end = html.LastIndexOf("</body", StringComparison.OrdinalIgnoreCase);
-        if (end < start) end = html.LastIndexOf("</html", StringComparison.OrdinalIgnoreCase);
-        return end < start ? html.Length : end;
+        int body = -1, document = -1;
+        foreach (HtmlTag tag in ReadTags(html)) {
+            if (tag.Start < start) continue;
+            if (tag.Name == "/body") body = tag.Start;
+            if (tag.Name == "/html") document = tag.Start;
+        }
+        return body >= 0 ? body : document >= 0 ? document : html.Length;
     }
 
-    private static bool IsTag(string html, int index, string tag) =>
-        string.Compare(html, index, tag, 0, tag.Length, StringComparison.OrdinalIgnoreCase) == 0 &&
-        index + tag.Length < html.Length && !char.IsLetterOrDigit(html[index + tag.Length]);
+    /// <summary>Finds the tags of a document. Text that looks like one in a comment, a script or an attribute is none.</summary>
+    private static IEnumerable<HtmlTag> ReadTags(string html) {
+        for (int start = html.IndexOf('<'); start >= 0; ) {
+            int next = start + 1;
+            if (string.CompareOrdinal(html, start, "<!--", 0, 4) == 0) {
+                // "<!-->" and "<!--->" are complete comments.
+                int close = html.IndexOf("-->", start + 2, StringComparison.Ordinal);
+                if (close < 0) yield break;
+                next = close + 3;
+            } else {
+                if (next < html.Length && html[next] is ('/' or '!')) next++;
+                bool isTag = next < html.Length && char.IsLetter(html[next]);
+                while (isTag && next < html.Length && !EndsName(html[next])) next++;
+                if (!isTag) {
+                    next = start + 1;
+                } else {
+                    string name = html.Substring(start + 1, next - start - 1).ToLowerInvariant();
+                    int close = FindTagEnd(html, next);
+                    if (close < 0) yield break;
+                    next = close + 1;
+                    yield return new HtmlTag(name, start, next);
+                    if (name is "script" or "style" or "title" or "textarea" or "xmp" or "iframe" or "noembed" or "noframes") {
+                        next = FindEndTag(html, name, next);
+                        if (next < 0) yield break;
+                    }
+                }
+            }
+            start = html.IndexOf('<', next);
+        }
+    }
+
+    private static bool EndsName(char character) => character is '/' or '>' || char.IsWhiteSpace(character);
+
+    private static int FindTagEnd(string html, int index) {
+        bool startsValue = false;
+        for (; index < html.Length; index++) {
+            char character = html[index];
+            if (character == '>') return index;
+            if (startsValue && character is ('"' or '\'')) {
+                index = html.IndexOf(character, index + 1);
+                if (index < 0) return -1;
+            }
+            // A quotation mark anywhere else is part of a name or a value.
+            startsValue = character == '=' || startsValue && char.IsWhiteSpace(character);
+        }
+        return -1;
+    }
+
+    private static int FindEndTag(string html, string name, int index) {
+        string tag = "</" + name;
+        while ((index = html.IndexOf(tag, index, StringComparison.OrdinalIgnoreCase)) >= 0) {
+            int end = index + tag.Length;
+            if (end == html.Length || EndsName(html[end])) return index;
+            index = end;
+        }
+        return -1;
+    }
+
+    private readonly struct HtmlTag {
+        internal HtmlTag(string name, int start, int end) {
+            Name = name;
+            Start = start;
+            End = end;
+        }
+
+        /// <summary>Lowercase name, after a slash for an end tag.</summary>
+        internal string Name { get; }
+        internal int Start { get; }
+        internal int End { get; }
+    }
 }
 
 /// <summary>One of several bodies that a message shows one after the other, with its own alternative forms.</summary>
@@ -132,7 +194,9 @@ internal sealed class MimeBodyAssembler {
 
     private readonly List<MimeBodyBlock> _blocks = new List<MimeBodyBlock>();
     private readonly Stack<Alternative> _alternatives = new Stack<Alternative>();
+    private readonly Stack<RelatedScope> _related = new Stack<RelatedScope>();
     private MimeBodyBlock? _alternativeBlock;
+    private int _claimed;
     private bool _firstIsAlternative;
 
     internal static bool IsBodyType(string contentType) => contentType.ToLowerInvariant() is PlainText or Html or RichText;
@@ -153,15 +217,29 @@ internal sealed class MimeBodyAssembler {
         if (_alternatives.Count == 0) _alternativeBlock = null;
     }
 
+    internal void EnterRelated() => _related.Push(new RelatedScope { ClaimedBefore = _claimed });
+
+    /// <summary>Ends a root of the current multipart/related entity. Once a root was shown, the other parts are its resources.</summary>
+    internal void EndRelatedRoot() => _related.Peek().HasRoot = _claimed > _related.Peek().ClaimedBefore;
+
+    internal void LeaveRelated() => _related.Pop();
+
     /// <summary>
-    /// Finds the body that a displayable part belongs to, or null when the message already has another form of its content.
+    /// Finds the body that a displayable part belongs to, or null when the message already has another form of its content or
+    /// the part is a resource of a related set, even one that repeats the identifier of the root.
     /// </summary>
     /// <param name="contentType">Type of the part.</param>
     /// <param name="document">Message that is being read. Its own body object is the first body.</param>
     /// <param name="joinsHtml">True for plain text that continues the HTML form, which has no text part of its own.</param>
     internal MimeBodyBlock? Claim(string contentType, EmailDocument document, out bool joinsHtml) {
-        contentType = contentType.ToLowerInvariant();
         joinsHtml = false;
+        if (_related.Any(scope => scope.HasRoot)) return null;
+        MimeBodyBlock? block = Find(contentType.ToLowerInvariant(), document, ref joinsHtml);
+        if (block != null) _claimed++;
+        return block;
+    }
+
+    private MimeBodyBlock? Find(string contentType, EmailDocument document, ref bool joinsHtml) {
         if (_alternatives.Count > 0) {
             if (_alternatives.Any(level => level.Earlier.Contains(contentType))) {
                 joinsHtml = contentType == PlainText && _alternatives.Peek().Form.Contains(Html);
@@ -234,6 +312,11 @@ internal sealed class MimeBodyAssembler {
         target.HtmlMimeDecodingWasAmbiguous = source.HtmlMimeDecodingWasAmbiguous;
         target.HtmlMimeTransferDecodingWasAmbiguous = source.HtmlMimeTransferDecodingWasAmbiguous;
         foreach (EmailHeader header in source.HtmlMimeHeaders) target.HtmlMimeHeaders.Add(header);
+    }
+
+    private sealed class RelatedScope {
+        internal int ClaimedBefore { get; set; }
+        internal bool HasRoot { get; set; }
     }
 
     private sealed class Alternative {

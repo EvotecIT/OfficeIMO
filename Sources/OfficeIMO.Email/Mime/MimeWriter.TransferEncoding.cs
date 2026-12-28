@@ -35,7 +35,7 @@ internal static partial class MimeWriter {
         // A message that ends without a line end would get one in transport or in a mailbox.
         bool sevenBit = !endsOutput || data[data.Length - 1] == '\n';
         long quotedPrintable = 0;
-        int lineStart = 0;
+        int lineStart = 0, quotesEnd = 0;
         for (int index = 0; index < data.Length; index++) {
             byte value = data[index];
             if (EndsLine(data, index)) {
@@ -47,7 +47,7 @@ internal static partial class MimeWriter {
             }
             bool isPlain = value is >= 32 and < 127 or (byte)'\t';
             // Mailbox files change such a line, and a boundary would end the part.
-            sevenBit &= isPlain && !(index == lineStart && (StartsFromLine(data, index) || StartsWith(data, index, "--" + BoundaryPrefix)));
+            sevenBit &= isPlain && !(index == lineStart && (StartsFromLine(data, index, ref quotesEnd) || StartsWith(data, index, "--" + BoundaryPrefix)));
             quotedPrintable += isPlain && value != '=' ? 1 : 3;
         }
         int lastLine = data.Length - lineStart;
@@ -62,9 +62,13 @@ internal static partial class MimeWriter {
     private static bool EndsLine(byte[] data, int index) =>
         data[index] == '\r' && index + 1 < data.Length && data[index + 1] == '\n';
 
-    private static bool StartsFromLine(byte[] data, int index) {
-        while (index < data.Length && data[index] == '>') index++;
-        return StartsWith(data, index, "From ");
+    /// <param name="data">Text to look at.</param>
+    /// <param name="index">Start of the line.</param>
+    /// <param name="quotesEnd">End of the last run of quotation marks, so that each is read once although a run can span many lines.</param>
+    private static bool StartsFromLine(byte[] data, int index, ref int quotesEnd) {
+        if (quotesEnd < index) quotesEnd = index;
+        while (quotesEnd < data.Length && data[quotesEnd] == '>') quotesEnd++;
+        return StartsWith(data, quotesEnd, "From ");
     }
 
     private static bool StartsWith(byte[] data, int index, string value) {
@@ -76,7 +80,7 @@ internal static partial class MimeWriter {
     }
 
     private static void WriteQuotedPrintable(Stream output, byte[] data, bool endsOutput = false) {
-        int lineLength = 0;
+        int lineLength = 0, quotesEnd = 0;
         const string hex = "0123456789ABCDEF";
         var token = new byte[3];
         for (int index = 0; index < data.Length; index++) {
@@ -95,7 +99,7 @@ internal static partial class MimeWriter {
                 lineLength = 0;
             }
             // Mailbox files change a line that starts like their separator.
-            if (lineLength == 0 && (value == 'F' || value == '>') && StartsFromLine(data, index)) isPlain = false;
+            if (lineLength == 0 && (value == 'F' || value == '>') && StartsFromLine(data, index, ref quotesEnd)) isPlain = false;
             token[0] = isPlain ? value : (byte)'=';
             token[1] = (byte)hex[value >> 4];
             token[2] = (byte)hex[value & 15];
