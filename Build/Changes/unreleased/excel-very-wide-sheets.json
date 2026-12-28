@@ -4,5 +4,5 @@
     "OfficeIMO.Excel"
   ],
   "description": "Row-by-row reading of an XLSX sheet that spans all 16,384 columns but fills only a few of them takes about a third of the time or less: 100,000 rows drop from about 2 seconds to 0.65, and from 3 to 0.5 when the sheet doesn't declare its size.",
-  "pr": 0
+  "pr": 5090
 }
