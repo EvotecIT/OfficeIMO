@@ -11,14 +11,14 @@ namespace OfficeIMO.Core.Internal {
             private int[]? _distanceScratch;
             internal int[] Literals = Array.Empty<int>();
             internal int[] Distances = Array.Empty<int>();
-            internal int LiteralBits, LiteralMaximumBits, DistanceBits;
+            internal int LiteralBits, DistanceBits;
             internal bool Ready;
 
             internal void Build(HuffmanTable literals, HuffmanTable distances) {
                 _literalScratch ??= ArrayPool<int>.Shared.Rent(1 << 15);
                 _distanceScratch ??= ArrayPool<int>.Shared.Rent(1 << 15);
-                Literals = literals.GetFastLookup(_literalScratch, distanceTree: false, out LiteralBits, out LiteralMaximumBits);
-                Distances = distances.GetFastLookup(_distanceScratch, distanceTree: true, out DistanceBits, out _);
+                Literals = literals.GetFastLookup(_literalScratch, distanceTree: false, out LiteralBits);
+                Distances = distances.GetFastLookup(_distanceScratch, distanceTree: true, out DistanceBits);
                 Ready = Literals.Length != 0 && Distances.Length != 0;
             }
 
@@ -39,7 +39,7 @@ namespace OfficeIMO.Core.Internal {
             long maximumOutputBytes, ref int symbols, CancellationToken cancellationToken) {
             if (!reader.TryBeginWindow(out byte[] window, out int position, out int end, out ulong reservoir, out int available)) return false;
             int[] literalTable = tables.Literals, distanceTable = tables.Distances;
-            int literalBits = tables.LiteralBits, literalMaximumBits = tables.LiteralMaximumBits, distanceBits = tables.DistanceBits;
+            int literalBits = tables.LiteralBits, distanceBits = tables.DistanceBits;
             int literalMask = (1 << literalBits) - 1, distanceMask = (1 << distanceBits) - 1;
 #if NET8_0_OR_GREATER
             ref byte input = ref System.Runtime.InteropServices.MemoryMarshal.GetArrayDataReference(window);
@@ -52,41 +52,32 @@ namespace OfficeIMO.Core.Internal {
                 if ((symbols++ & 4095) == 0 && cancellationToken.IsCancellationRequested) break;
                 int startPosition = position, startAvailable = available;
                 ulong startReservoir = reservoir;
-                if (available < literalMaximumBits) DeflateBitReader.Refill64(ref input, ref position, ref reservoir, ref available);
+                // A complete match takes at most 15 + 5 + 15 + 13 bits.
+                if (available < 48) DeflateBitReader.Refill64(ref input, ref position, ref reservoir, ref available);
                 int entry = DeflateBitReader.LookupEntry(literalTable, reservoir, literalBits, literalMask);
-                int action = entry & (3 << 24);
-                if (entry == 0 || action == 3 << 24 || (action == 0 && count >= maximumOutputBytes)) {
+                if (entry == 0 || (entry & InflateInvalid) != 0 || ((entry & InflateLiteral) != 0 && count >= maximumOutputBytes)) {
                     position = startPosition; reservoir = startReservoir; available = startAvailable;
                     break;
                 }
-                int bits = entry & 15;
-                reservoir >>= bits;
-                available -= bits;
-                if (action == 0) {
+                int length = DeflateBitReader.InflateValue(entry, reservoir);
+                reservoir >>= entry;
+                available -= entry & 255;
+                if ((entry & InflateLiteral) != 0) {
                     count++;
                     continue;
                 }
-                if (action == 1 << 24) {
+                if ((entry & InflateEnd) != 0) {
                     ended = true;
                     break;
                 }
-                if (available < 33) DeflateBitReader.Refill64(ref input, ref position, ref reservoir, ref available);
-                int extraBits = (entry >> 4) & 15;
-                int length = ((entry >> 8) & 0xFFFF) + (int)(reservoir & ((1UL << extraBits) - 1));
-                reservoir >>= extraBits;
-                available -= extraBits;
                 entry = DeflateBitReader.LookupEntry(distanceTable, reservoir, distanceBits, distanceMask);
-                if (entry == 0 || (entry & (3 << 24)) != 0) {
+                if (entry == 0 || (entry & InflateInvalid) != 0) {
                     position = startPosition; reservoir = startReservoir; available = startAvailable;
                     break;
                 }
-                bits = entry & 15;
-                reservoir >>= bits;
-                available -= bits;
-                extraBits = (entry >> 4) & 15;
-                int distance = ((entry >> 8) & 0xFFFF) + (int)(reservoir & ((1UL << extraBits) - 1));
-                reservoir >>= extraBits;
-                available -= extraBits;
+                int distance = DeflateBitReader.InflateValue(entry, reservoir);
+                reservoir >>= entry;
+                available -= entry & 255;
                 if (distance > count || count > maximumOutputBytes - length) {
                     position = startPosition; reservoir = startReservoir; available = startAvailable;
                     break;

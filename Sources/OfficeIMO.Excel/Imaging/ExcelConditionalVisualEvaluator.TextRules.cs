@@ -32,11 +32,9 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        /// <summary>Reads the text that a cell value rule tests for equality, such as <c>"open"</c>.</summary>
-        private static bool TryReadTextOperand(ExcelConditionalFormat rule, out string? text) {
+        /// <summary>Reads a text that a rule compares with, such as <c>"open"</c>.</summary>
+        private static bool TryReadTextOperand(string formula, out string? text) {
             text = null;
-            if (rule.Operator is not (ExcelConditionalFormattingOperator.Equal or ExcelConditionalFormattingOperator.NotEqual)) return false;
-            string formula = rule.Formulas[0].Trim();
             if (formula.Length < 2 || formula[0] != '"' || formula[formula.Length - 1] != '"') return false;
             string content = formula.Substring(1, formula.Length - 2);
             if (content.Replace("\"\"", string.Empty).IndexOf('"') >= 0) return false;

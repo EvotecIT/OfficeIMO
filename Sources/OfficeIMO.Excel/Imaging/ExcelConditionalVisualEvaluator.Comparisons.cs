@@ -39,6 +39,25 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        /// <summary>Finds the first comparison outside sheet names and texts, which can hold the same characters. -1 without one.</summary>
+        private static int FindComparison(string expression, out string op) {
+            char quote = '\0';
+            for (int index = 0; index < expression.Length; index++) {
+                char current = expression[index];
+                if (quote != '\0') {
+                    // A doubled quote closes and opens again.
+                    if (current == quote) quote = '\0';
+                } else if (current is '\'' or '"') {
+                    quote = current;
+                } else if (current is '<' or '>' or '=') {
+                    op = ComparisonOperators.First(candidate => string.CompareOrdinal(expression, index, candidate, 0, candidate.Length) == 0);
+                    return index;
+                }
+            }
+            op = string.Empty;
+            return -1;
+        }
+
         private static string NormalizeCellReference(string reference, out bool absoluteColumn, out bool absoluteRow) {
             absoluteColumn = false;
             absoluteRow = false;
@@ -158,6 +177,8 @@ namespace OfficeIMO.Excel {
                 string normalized = NormalizeFormula(formula);
                 if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(normalized, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out double number))
                     return new RuleOperand { _constant = new RuleValue(RuleValueKind.Number, number) };
+                if (TryReadTextOperand(normalized, out string? text)) return new RuleOperand { _constant = new RuleValue(RuleValueKind.Text, text: text!) };
+                if (bool.TryParse(normalized, out bool logical)) return new RuleOperand { _constant = new RuleValue(RuleValueKind.Logical, logical ? 1D : 0D) };
 
                 ExcelSheet? source = sheet;
                 if (normalized.IndexOf('!') >= 0) {
@@ -174,8 +195,6 @@ namespace OfficeIMO.Excel {
                     _originRow = originRow, _originColumn = originColumn
                 };
             }
-
-            internal static RuleOperand FromText(string text) => new() { _constant = new RuleValue(RuleValueKind.Text, text: text) };
 
             internal RuleValue Read(ExcelVisualCell cell) {
                 if (_sheet == null) return _constant;
@@ -207,13 +226,9 @@ namespace OfficeIMO.Excel {
                 if (rule.Formulas.Count == 0) return null;
                 if (rule.Type == ExcelConditionalFormatType.Expression) {
                     string expression = NormalizeFormula(rule.Formulas[0]);
-                    foreach (string op in ComparisonOperators) {
-                        int index = expression.IndexOf(op, StringComparison.Ordinal);
-                        if (index <= 0 || index + op.Length >= expression.Length) continue;
-                        if (RuleOperand.Parse(sheet, rule.Range, expression.Substring(0, index)) is { } left &&
-                            RuleOperand.Parse(sheet, rule.Range, expression.Substring(index + op.Length)) is { } right) return new RuleComparison(sheet, rule, op, left, right);
-                    }
-                    return null;
+                    int index = FindComparison(expression, out string op);
+                    return index > 0 && RuleOperand.Parse(sheet, rule.Range, expression.Substring(0, index)) is { } left &&
+                        RuleOperand.Parse(sheet, rule.Range, expression.Substring(index + op.Length)) is { } right ? new RuleComparison(sheet, rule, op, left, right) : null;
                 }
 
                 string? comparison = rule.Operator switch {
@@ -225,7 +240,6 @@ namespace OfficeIMO.Excel {
                     ExcelConditionalFormattingOperator.NotEqual => "<>",
                     _ => null
                 };
-                if (comparison != null && TryReadTextOperand(rule, out string? text)) return new RuleComparison(sheet, rule, comparison, null, RuleOperand.FromText(text!));
                 if (comparison == null || RuleOperand.Parse(sheet, rule.Range, rule.Formulas[0]) is not { } first) return null;
                 if (rule.Operator is not (ExcelConditionalFormattingOperator.Between or ExcelConditionalFormattingOperator.NotBetween)) return new RuleComparison(sheet, rule, comparison, null, first);
                 return rule.Formulas.Count > 1 && RuleOperand.Parse(sheet, rule.Range, rule.Formulas[1]) is { } second

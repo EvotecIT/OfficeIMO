@@ -11,7 +11,8 @@ namespace OfficeIMO.Archives.Compression;
 /// Fastest probes one table of earlier positions by a six-byte hash. Fast and Default probe an eight-byte table first
 /// and a five- or six-byte table after it, so long matches win over the nearest short one. These three probe less often the
 /// longer a run of literals gets, so data that doesn't compress costs little. Best and Smallest search a chain of
-/// earlier positions with the same four-byte hash and look one position ahead before taking a match. Every level tries
+/// earlier positions with the same four-byte hash, weigh the length of a match against the bits its distance takes, and
+/// look one position ahead before taking it. Every level tries
 /// the most recent offset first, because a repeated offset costs only a few bits.
 /// The tables hold stream positions rather than buffer offsets, so they carry across blocks and history slides without
 /// being cleared or refilled: a candidate that has left the buffer or the window is ignored.
@@ -307,17 +308,20 @@ internal sealed partial class ZstandardBlockEncoder {
         int indexed = start;
         while (input <= lastStart) {
             int length = Find(input, end, rep, ref indexed, out int distance);
-            if (length < MinimumMatch) {
+            int gain = length < MinimumMatch ? 0 : Gain(length, distance, rep);
+            if (gain <= 0) {
                 input++;
                 continue;
             }
-            // Look ahead while the next position can still find a longer match.
+            // Look ahead while the next position can still find a better match.
             while (input < lastStart && length < _nice && length < end - input - 1) {
                 int nextLength = Find(input + 1, end, rep, ref indexed, out int nextDistance);
-                if (nextLength <= length) break;
+                int nextGain = nextLength < MinimumMatch ? 0 : Gain(nextLength, nextDistance, rep);
+                if (nextGain <= gain + 2) break;
                 input++;
                 length = nextLength;
                 distance = nextDistance;
+                gain = nextGain;
             }
 
             int matchStart = input;
@@ -346,11 +350,13 @@ internal sealed partial class ZstandardBlockEncoder {
         int nice = Math.Min(_nice, end - input);
         uint prefix = Load32(source, input);
         distance = 0;
+        int gain = int.MinValue;
         int repeated = input - rep;
         if (rep < _window && repeated >= 0 && Load32(source, repeated) == prefix) {
             best = MinimumMatch + CommonLength(source, repeated + MinimumMatch, input + MinimumMatch, end);
             distance = rep;
             if (best >= nice) return best;
+            gain = Gain(best, distance, rep);
         }
         int origin = _base;
         for (int depth = _depth; candidate >= limit && depth > 0; depth--) {
@@ -358,9 +364,15 @@ internal sealed partial class ZstandardBlockEncoder {
             if (Load32(source, candidate + best - 3) == Load32(source, input + best - 3) && Load32(source, candidate) == prefix) {
                 int length = MinimumMatch + CommonLength(source, candidate + MinimumMatch, input + MinimumMatch, end);
                 if (length > best) {
-                    best = length;
-                    distance = input - candidate;
-                    if (best >= nice) break;
+                    // The best so far must match in its last bytes, so a longer match that doesn't pay for its distance is
+                    // passed over without giving up the shorter one.
+                    int gained = Gain(length, input - candidate, rep);
+                    if (gained > gain || length >= nice) {
+                        best = length;
+                        distance = input - candidate;
+                        gain = gained;
+                        if (best >= nice) break;
+                    }
                 }
             }
             if (candidate <= linked) break;
@@ -368,6 +380,9 @@ internal sealed partial class ZstandardBlockEncoder {
         }
         return best;
     }
+
+    /// <summary>Roughly the bits a match saves: what its bytes would cost as literals, less what its length and distance cost.</summary>
+    private static int Gain(int length, int distance, int rep) => 4 * length - (distance == rep ? 1 : Log2((uint)distance) + 3);
 
     private int Insert(int position) {
         ref int slot = ref Slot(_short, Hash4(Load32(_source, position), _shortBits));

@@ -298,7 +298,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static bool TryEncodePrintTitlesFormula(string reference, IReadOnlyList<ExcelSheet> sheets, out byte[]? formula, out string? reason) {
             formula = null;
             reason = null;
-            string[] parts = reference.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            string[] parts = ExcelSheet.SplitDefinedNameParts(reference).ToArray();
             if (parts.Length == 0 || parts.Length > 2) {
                 reason = "print-title defined names with more than two ranges";
                 return false;
